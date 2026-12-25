@@ -14,8 +14,11 @@ data class RemoteEntry(
     val converted: Boolean = false,
 )
 
-/** Un pezzo di elenco; [next] è da ridare a [RemoteStore.list] per il seguito, null se è finito. */
-class RemotePage(val entries: List<RemoteEntry>, val next: String? = null)
+/**
+ * Un pezzo di elenco; [next] è da ridare a [RemoteStore.list] per il seguito, null se è finito. [shared]: i posti condivisi a cui si arriva
+ * dalla radice, che non stanno fra le sue voci; si elencano con [RemoteStore.SHARED].
+ */
+class RemotePage(val entries: List<RemoteEntry>, val next: String? = null, val shared: List<RemoteEntry> = emptyList())
 
 /** Quello che non tutti i servizi sanno fare; il resto del contratto c'è sempre. */
 enum class RemoteFeature { SPACE, MOVE, TRASH, RANGE }
@@ -66,4 +69,9 @@ interface RemoteStore : Closeable {
     fun delete(entry: RemoteEntry)
 
     fun space(): RemoteSpace?
+
+    companion object {
+        /** La cartella, che nel servizio non c'è, con i posti condivisi di [RemotePage.shared]. Ci si entra ma non ci si scrive. */
+        const val SHARED = "shared-drives"
+    }
 }

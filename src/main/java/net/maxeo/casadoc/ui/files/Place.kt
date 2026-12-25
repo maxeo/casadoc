@@ -3,6 +3,7 @@ package net.maxeo.casadoc.ui.files
 import androidx.annotation.StringRes
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.cloud.RemoteEntry
+import net.maxeo.casadoc.cloud.RemoteStore
 import net.maxeo.casadoc.files.Category
 import net.maxeo.casadoc.files.FileEntry
 import java.io.File
@@ -22,7 +23,10 @@ sealed interface Place {
     data class Old(val kind: OldFiles) : Place
 
     /** Una cartella di un collegamento, con quelle che ci portano: la prima è la sua cima. */
-    data class Remote(val account: String, val steps: List<Step>) : Place
+    data class Remote(val account: String, val steps: List<Step>) : Place {
+        /** L'elenco dei posti condivisi: ci si entra, ma non ci si mette niente. */
+        val isShared get() = steps.last().id == RemoteStore.SHARED
+    }
 
     /** Il modulo di un collegamento, nuovo o ([id]) da modificare. */
     data class Connect(val id: String?) : Place

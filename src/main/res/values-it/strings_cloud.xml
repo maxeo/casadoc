@@ -62,6 +62,7 @@
     <string name="cloud_upload">Carica file</string>
     <string name="cloud_refresh">Aggiorna</string>
     <string name="cloud_space_used">%1$s usati</string>
+    <string name="cloud_shared_drives">Drive condivisi</string>
     <string name="cloud_job_renaming">Rinomino «%1$s»</string>
     <string name="cloud_delete_one_text">«%1$s» si elimina dal server, non solo dal telefono.</string>
     <string name="cloud_delete_folder_text">«%1$s» si elimina dal server con tutto quello che contiene.</string>

@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,15 +32,19 @@ internal fun templatesShown(empty: Boolean, folder: String?, searching: Boolean,
  * documenti non si tocca.
  */
 @Composable
-fun TemplatesCard(count: Int?, modifier: Modifier, enabled: Boolean, onOpen: () -> Unit) {
+fun TemplatesCard(count: Int?, modifier: Modifier, enabled: Boolean, onOpen: () -> Unit) = SpecialFolderCard(Icons.Copy, stringResource(R.string.library_templates),
+    if (count == null) stringResource(R.string.common_counting) else pluralStringResource(R.plurals.library_templates_count, count, count), modifier, enabled, onOpen)
+
+/** Una cartella che non è vera, in cima a quelle vere e col suo colore. */
+@Composable
+fun SpecialFolderCard(icon: ImageVector, title: String, detail: String, modifier: Modifier, enabled: Boolean, onOpen: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val content: @Composable () -> Unit = {
         Row(Modifier.heightIn(min = 68.dp).padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconTile(Icons.Copy, colors.tertiary, colors.onTertiary)
+            IconTile(icon, colors.tertiary, colors.onTertiary)
             Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp), Arrangement.spacedBy(3.dp)) {
-                Text(stringResource(R.string.library_templates), style = MaterialTheme.typography.titleMedium, color = colors.onTertiaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(if (count == null) stringResource(R.string.common_counting) else pluralStringResource(R.plurals.library_templates_count, count, count),
-                    style = MaterialTheme.typography.bodyMedium, color = colors.onTertiaryContainer)
+                Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onTertiaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.onTertiaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Icon(Icons.Right, null, Modifier.size(22.dp), colors.onTertiaryContainer)
         }

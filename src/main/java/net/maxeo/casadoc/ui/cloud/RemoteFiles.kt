@@ -60,6 +60,10 @@ class RemoteFiles(private val app: CasadocApp, private val scope: CoroutineScope
     /** Quello che c'è nella cartella; la riga di ogni voce la dà [shown]. */
     private var all: List<Pair<RemoteEntry, FileEntry>> = emptyList()
 
+    /** I posti condivisi che si raggiungono da qui: hanno un riquadro loro in cima. */
+    var shared by mutableStateOf<List<String>>(emptyList())
+        private set
+
     /** Che cosa si cerca nella cartella; null se non si sta cercando. */
     var query by mutableStateOf<String?>(null)
     var form by mutableStateOf<RemoteForm?>(null)
@@ -83,6 +87,7 @@ class RemoteFiles(private val app: CasadocApp, private val scope: CoroutineScope
         query = null
         refused = false
         all = emptyList()
+        shared = emptyList()
         if (to is Place.Connect) form = RemoteForm(app, scope, to.id?.let(remotes::find)) else {
             form?.stop()
             form = null
@@ -105,6 +110,7 @@ class RemoteFiles(private val app: CasadocApp, private val scope: CoroutineScope
                 val before = next
                 val page = runInterruptible(Dispatchers.IO) { store.list(wayOf(p, store).last(), before) }
                 next = page.next?.takeIf { it != before }
+                if (before == null) shared = page.shared.map { it.name }
                 page.entries.mapTo(found) { it to rowOf(p.account, it) }
                 // un elenco lungo si vede dal primo pezzo, ma non si rimette in ordine a ognuno
                 if (before == null && next != null) show(found, true, arrived)

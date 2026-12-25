@@ -44,6 +44,7 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.cloud.RemoteEntry
 import net.maxeo.casadoc.cloud.RemoteFeature
+import net.maxeo.casadoc.cloud.RemoteStore
 import net.maxeo.casadoc.cloud.RemoteStores
 import net.maxeo.casadoc.cloud.RemoteTexts
 import net.maxeo.casadoc.cloud.SavedRemote
@@ -66,6 +67,7 @@ import net.maxeo.casadoc.ui.SearchField
 import net.maxeo.casadoc.ui.SortChoice
 import net.maxeo.casadoc.ui.SortMenu
 import net.maxeo.casadoc.ui.SortSwitch
+import net.maxeo.casadoc.ui.SpecialFolderCard
 import net.maxeo.casadoc.ui.files.FileCollection
 import net.maxeo.casadoc.ui.files.FilesTop
 import net.maxeo.casadoc.ui.files.FilesViewModel
@@ -138,8 +140,10 @@ fun RemoteScreen(model: AppViewModel, files: FilesViewModel, place: Place.Remote
                 SortSwitch(stringResource(R.string.files_grid), files.grid, files::toggleGrid)), sorting)
             OverflowMenu(stringResource(R.string.common_more), buildList {
                 if (entries != null) {
-                    add(MenuAction(Icons.Upload, stringResource(R.string.cloud_upload), run = upload))
-                    add(MenuAction(Icons.NewFolder, stringResource(R.string.common_new_folder)) { creating = true })
+                    if (!place.isShared) {
+                        add(MenuAction(Icons.Upload, stringResource(R.string.cloud_upload), run = upload))
+                        add(MenuAction(Icons.NewFolder, stringResource(R.string.common_new_folder)) { creating = true })
+                    }
                     if (entries.isNotEmpty() && !files.partial) add(MenuAction(Icons.Todo, stringResource(R.string.files_select_all)) { files.select(entries.map { it.path }) })
                 }
                 add(MenuAction(Icons.Sort, stringResource(R.string.common_sort)) { sorting.value = true })
@@ -162,13 +166,22 @@ fun RemoteScreen(model: AppViewModel, files: FilesViewModel, place: Place.Remote
         when {
             problem != null -> Trouble(problem.toString(), files::retry, if (remote.refused) ({ files.go(Place.Connect(place.account)) }) else null)
             entries == null -> Loading()
-            else -> FileCollection(files, entries, stringResource(if (remote.query.isNullOrBlank()) R.string.common_folder_empty else R.string.files_search_none), where = false) { e ->
+            else -> FileCollection(files, entries, stringResource(if (remote.query.isNullOrBlank()) R.string.common_folder_empty else R.string.files_search_none), where = false, top = sharedCard(files, place, !selecting)) { e ->
                 val id = if (e.folder) remote.entriesOf(setOf(e.path)).firstOrNull() else null
                 if (id != null) files.go(place.copy(steps = place.steps + Step(id.id, id.name))) else remote.open(model, place, e)
             }
         }
     }
     if (creating) NameDialog(stringResource(R.string.common_new_folder), stringResource(R.string.common_name), stringResource(R.string.common_new_folder), stringResource(R.string.common_create), { creating = false }) { remote.newFolder(place, it) }
+}
+
+/** «Drive condivisi», sopra quello che c'è nella radice; null se non ce ne sono. */
+@Composable
+private fun sharedCard(files: FilesViewModel, place: Place.Remote, enabled: Boolean): (@Composable () -> Unit)? {
+    val names = files.remote.shared
+    if (names.isEmpty() || !files.remote.query.isNullOrBlank()) return null
+    val title = stringResource(R.string.cloud_shared_drives)
+    return { SpecialFolderCard(Icons.Cloud, title, names.joinToString(), Modifier, enabled) { files.go(place.copy(steps = place.steps + Step(RemoteStore.SHARED, title))) } }
 }
 
 /** L'ordine di arrivo sul telefono qui non c'è, e nemmeno la data di creazione. */

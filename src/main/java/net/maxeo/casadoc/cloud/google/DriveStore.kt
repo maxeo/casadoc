@@ -27,7 +27,7 @@ import java.io.InputStream
 /**
  * Google Drive (API v3). Le voci hanno un codice e i nomi si possono ripetere: qui due file omonimi si vedono tutti e due, ma l'app non ne crea.
  *
- * Con tutto Drive nel permesso si sfogliano «Il mio Drive» e, in fondo alla radice, i Drive condivisi. Col solo `drive.file` si vedono soltanto i
+ * Con tutto Drive nel permesso si sfogliano «Il mio Drive» e, a parte, i Drive condivisi ([RemoteStore.SHARED]). Col solo `drive.file` si vedono soltanto i
  * file creati dall'app o scelti nella pagina di Google: la cartella di uno scelto di solito non si vede, quindi lui sta nella radice.
  */
 class DriveStore(private val session: OAuthSession, private val host: String = "https://www.googleapis.com") : RemoteStore {
@@ -50,6 +50,7 @@ class DriveStore(private val session: OAuthSession, private val host: String = "
 
     override fun list(folder: String, next: String?): RemotePage {
         if (folder == root && picked) return pickedRoot()
+        if (folder == RemoteStore.SHARED) return RemotePage(sharedDrives())
         var at = ItemRef.parse(folder).real
         // la scorciatoia non dice in quale Drive porta
         if (folder.contains('>') && next == null) at = ItemRef(folderAt(at).get("driveId").text, at.item)
@@ -57,8 +58,7 @@ class DriveStore(private val session: OAuthSession, private val host: String = "
         val found = Api.objects(o["files"]).map(::entryOf)
         // una cartella nel cestino si elenca vuota: va detto che non c'è più
         if (found.isEmpty() && next == null && folder != root && !at.isDrive) folderAt(at)
-        val after = o["nextPageToken"].text
-        return RemotePage(if (after == null && folder == root) found + sharedDrives() else found, after)
+        return RemotePage(found, o["nextPageToken"].text, if (folder == root && next == null) sharedDrives() else emptyList())
     }
 
     private fun query(q: String, drive: String?, next: String?, size: Int): JsonObject = api.json(
@@ -104,6 +104,7 @@ class DriveStore(private val session: OAuthSession, private val host: String = "
     override fun entry(id: String): RemoteEntry {
         // col permesso ristretto la radice vera non si può chiedere
         if (id == root) return RemoteEntry(root, "Google Drive", folder = true)
+        if (id == RemoteStore.SHARED) return RemoteEntry(id, "", folder = true)
         val ref = ItemRef.parse(id)
         if (ref.isDrive) return driveEntry(api.json(Request("GET", "$host/drive/v3/drives/${Http.encode(ref.item)}?fields=id,name")))
         return described(get(ref.item))
@@ -236,6 +237,7 @@ class DriveStore(private val session: OAuthSession, private val host: String = "
     private fun folderAt(ref: ItemRef): JsonObject = get(ref.item).also { if (it["mimeType"].text != FOLDER) throw RemoteException(RemoteProblem.UNSUPPORTED, "non è una cartella") }
 
     private fun requireFree(folder: String, name: String, except: String? = null): ItemRef {
+        if (folder == RemoteStore.SHARED) throw RemoteException(RemoteProblem.FORBIDDEN, "fra i Drive condivisi non si scrive")
         var at = ItemRef.parse(folder).real
         if (folder != root && !at.isDrive) at = ItemRef(folderAt(at)["driveId"].text, at.item)
         if (find(at, name).any { it != except }) throw RemoteException(RemoteProblem.EXISTS, "nome già usato")
@@ -256,7 +258,7 @@ class DriveStore(private val session: OAuthSession, private val host: String = "
     }
 
     /** La voce da rinominare, spostare o eliminare: non la radice né un Drive condiviso. */
-    private fun own(e: RemoteEntry): ItemRef = ItemRef.parse(e.id).also { if (e.id == root || it.isDrive) throw RemoteException(RemoteProblem.FORBIDDEN, "un Drive intero non si tocca") }
+    private fun own(e: RemoteEntry): ItemRef = ItemRef.parse(e.id).also { if (e.id == root || e.id == RemoteStore.SHARED || it.isDrive) throw RemoteException(RemoteProblem.FORBIDDEN, "un Drive intero non si tocca") }
 
     private val ItemRef.isDrive: Boolean get() = drive == item
 
