@@ -30,14 +30,14 @@ val languages = listOf("en") + file("src/main/res").listFiles().orEmpty()
 
 android {
     namespace = "net.maxeo.casadoc"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "net.maxeo.casadoc"
         minSdk = 29
-        targetSdk = 35
-        versionCode = 12
-        versionName = "0.4.8"
+        targetSdk = 36
+        versionCode = 13
+        versionName = "0.4.8.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // per sceglierle nelle impostazioni (l10n/AppLanguage): «pt-rBR» diventa «pt-BR»
         buildConfigField("String", "LANGUAGES", "\"${languages.joinToString(",") { it.replace("-r", "-") }}\"")
@@ -80,6 +80,11 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    // dal bundle lo Store manda solo le lingue del telefono: quelle scelte nell'app (l10n/AppLanguage) mancherebbero
+    bundle {
+        language { enableSplit = false }
     }
 
     lint {
