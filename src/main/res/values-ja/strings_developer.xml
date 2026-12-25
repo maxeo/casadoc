@@ -14,7 +14,10 @@
     <string name="dev_errors_hint">失敗した操作とその原因</string>
     <string name="dev_warnings_hint">アプリの動作を妨げなかった問題</string>
     <string name="dev_info_hint">アプリの起動、変換の完了、接続の成功</string>
-    <string name="dev_privacy">ログは自分で共有しない限り、端末内にのみ保存されます。ファイル名やファイルの内容、サーバーのアドレス、パスワードは含まれません。</string>
+    <string name="dev_detail_home">技術的な詳細と記録する内容</string>
+    <string name="dev_details">技術的な詳細</string>
+    <string name="dev_copied">コピーしました</string>
+    <string name="dev_log_off">ログはオフです。「問題とログ」でオンにできます。</string>
     <string name="dev_hide">開発者向けオプションを非表示にする</string>
     <string name="dev_all">すべて</string>
     <string name="dev_search">ログを検索</string>

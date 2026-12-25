@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="problems_title">Problemas e registro</string>
+    <string name="problems_detail">Registro e relatos de problemas</string>
+    <string name="settings_keys_problems">registro log erros fechamento bug problema relatar relato github diagnóstico</string>
+    <string name="problems_summary_on">Registro ativado</string>
+    <string name="problems_summary_off">Registro desativado</string>
+    <string name="problems_keep">Manter o registro no celular</string>
+    <string name="problems_keep_detail">Fechamentos, erros e avisos. Desativado, nada novo é gravado, e o que já existe fica até você limpar.</string>
+    <string name="problems_read">Ler o registro</string>
+    <string name="problems_report">Relatar um problema</string>
+    <string name="problems_report_detail">Prepare um relato no GitHub, que você mesmo envia</string>
+    <string name="problems_privacy">O registro fica no celular e o CasaDoc não o envia a ninguém: você compartilha, se quiser, também em um relato. Ele não contém nomes nem conteúdo de arquivos, endereços de servidores ou senhas.</string>
+    <string name="problems_crashed">O CasaDoc fechou por causa de um erro</string>
+    <string name="problems_see">Ver</string>
+    <string name="report_what">O que aconteceu?</string>
+    <string name="report_what_hint">Opcional. O que você estava fazendo e o que esperava. Os relatos são públicos: não escreva dados pessoais.</string>
+    <string name="report_public">Os relatos no GitHub são públicos. O CasaDoc não envia nada: o GitHub abre com o texto já escrito, e você o envia.</string>
+    <string name="report_account">É preciso ter uma conta no GitHub. Se não tiver, use Compartilhar.</string>
+    <string name="report_include_log">Incluir o registro</string>
+    <string name="report_include_log_detail">As últimas linhas, primeiro fechamentos e erros</string>
+    <string name="report_preview">O que o relato vai conter</string>
+    <string name="report_shortened">O registro foi encurtado para caber no link. Ao abrir o GitHub, o texto completo vai para a área de transferência.</string>
+    <string name="report_in_clipboard">O registro completo está na área de transferência: cole se precisar.</string>
+    <string name="report_open">Abrir no GitHub</string>
+    <string name="report_share">Compartilhar</string>
+    <string name="report_no_browser">Nenhum navegador pode abrir o GitHub. O texto está na área de transferência.</string>
+    <string name="report_preparing">Preparando o relato…</string>
+</resources>

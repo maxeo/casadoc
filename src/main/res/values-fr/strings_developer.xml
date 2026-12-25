@@ -14,7 +14,10 @@
     <string name="dev_errors_hint">Les opérations qui ont échoué et pourquoi</string>
     <string name="dev_warnings_hint">Les problèmes qui n’ont pas interrompu l’application</string>
     <string name="dev_info_hint">Démarrage de l’application, conversions et connexions terminées</string>
-    <string name="dev_privacy">Le journal reste sur votre téléphone, sauf si vous décidez de le partager. Il ne contient ni noms ni contenus de fichiers, ni adresses de serveurs, ni mots de passe.</string>
+    <string name="dev_detail_home">Détails techniques et ce qu’il faut journaliser</string>
+    <string name="dev_details">Détails techniques</string>
+    <string name="dev_copied">Copié</string>
+    <string name="dev_log_off">Le journal est désactivé : activez-le dans Problèmes et journal.</string>
     <string name="dev_hide">Masquer les options pour les développeurs</string>
     <string name="dev_all">Tout</string>
     <string name="dev_search">Rechercher dans le journal</string>

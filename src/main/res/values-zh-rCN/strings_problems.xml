@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="problems_title">问题与日志</string>
+    <string name="problems_detail">日志与问题报告</string>
+    <string name="settings_keys_problems">日志 log 错误 崩溃 闪退 bug 问题 报告 反馈 github 诊断</string>
+    <string name="problems_summary_on">日志已开启</string>
+    <string name="problems_summary_off">日志已关闭</string>
+    <string name="problems_keep">在手机上保留日志</string>
+    <string name="problems_keep_detail">崩溃、错误和警告。关闭后不再写入新内容，已有内容会保留到你清空为止。</string>
+    <string name="problems_read">查看日志</string>
+    <string name="problems_report">报告问题</string>
+    <string name="problems_report_detail">在 GitHub 上准备报告，由你自己发送</string>
+    <string name="problems_privacy">日志保存在手机上，CasaDoc 不会发给任何人：是否分享（包括放进报告）由你决定。日志不包含文件名、文件内容、服务器地址或密码。</string>
+    <string name="problems_crashed">CasaDoc 因错误而关闭</string>
+    <string name="problems_see">查看</string>
+    <string name="report_what">发生了什么？</string>
+    <string name="report_what_hint">可选。你当时在做什么，原本期望怎样。报告是公开的：请勿填写个人信息。</string>
+    <string name="report_public">GitHub 上的报告是公开的。CasaDoc 不会发送任何内容：GitHub 会打开并填好文字，由你来发送。</string>
+    <string name="report_account">需要 GitHub 账号。如果没有，请使用“分享”。</string>
+    <string name="report_include_log">包含日志</string>
+    <string name="report_include_log_detail">最新的几行，崩溃和错误在前</string>
+    <string name="report_preview">报告将包含的内容</string>
+    <string name="report_shortened">日志已缩短以放入链接。打开 GitHub 时，完整文字会复制到剪贴板。</string>
+    <string name="report_in_clipboard">完整日志已在剪贴板中：需要时请粘贴。</string>
+    <string name="report_open">在 GitHub 上打开</string>
+    <string name="report_share">分享</string>
+    <string name="report_no_browser">没有浏览器可以打开 GitHub。文字已在剪贴板中。</string>
+    <string name="report_preparing">正在准备报告…</string>
+</resources>
