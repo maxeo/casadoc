@@ -86,7 +86,8 @@ class BookListening(private val app: CasadocApp, private val say: (UiText) -> Un
     /** Il narratore di partenza: quello usato l'ultima volta, se c'è ancora. */
     fun preferred(s: BookSession): Narrator = when {
         s.info?.text == false -> Narrator.AUDIO
-        s.record.audio == null -> Narrator.VOICE
+        // l'audiolibro spostato o cancellato non ferma l'ascolto: legge la voce finché non si ricollega
+        s.record.audio == null || s.missing.isNotEmpty() -> Narrator.VOICE
         else -> s.record.narrator ?: Narrator.AUDIO
     }
 
