@@ -169,13 +169,14 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }) + inner.flatMap { x -> (listOf(x.file) + x.siblings).mapNotNull(library::idOf) } + converting.files.orEmpty().mapNotNull(library::idOf)
 
     /** Sullo schermo c'è altro di Documenti: foto da mettere in una sua cartella, una copia di sicurezza, la domanda su un documento che c'è già. */
-    val showsMore get() = conflict != null || backups.open || photoPdf.name != null && ((photoPdf.goal as? PagesGoal.New)?.place as? NewPlace.Documents)?.let { closed(it.folder) } == true
+    val showsMore get() = conflict != null || backups.open || toolViewer?.first == Tool.FILL && closed(null) || photoPdf.name != null && ((photoPdf.goal as? PagesGoal.New)?.place as? NewPlace.Documents)?.let { closed(it.folder) } == true
 
     /** Lascia quello che è chiuso e torna al resto dell'app; falso se si perderebbe qualcosa di non salvato. */
     val canLeave get() = editing.session == null && office.session == null && pdfEdit == null && pdfFill == null && photoPdf.name == null && conflict == null
 
     fun leave() {
         lock.giveUp()
+        toolViewer = null
         backups.open = false
         converting.close()
         inner.clear()
@@ -420,6 +421,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val camera = CameraMaking(this, saved)
     val templates = TemplateMaking(this, saved)
     val bundles = Bundling(this)
+    val tools = ToolHistory(app)
+    var toolViewer by mutableStateOf<Pair<Tool, File>?>(null)
     val pdfTools = PdfTooling(this, viewModelScope)
     val locks = PdfLocks(app, viewModelScope)
     val pages = PagesSaving(this)
@@ -907,12 +910,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 write(target, folder)
                 // la copia di un PDF protetto non deve mai restare senza protezione
                 lock?.open?.let { PdfTools.check(target, it.password, folder) }
-                val taken = d?.manifest?.attachments?.map { it.title }?.toSet() ?: original!!.let { id ->
-                    val here = library.folderOf(id)
+                val here = original?.let { library.folderOf(it) }
+                val taken = d?.manifest?.attachments?.map { it.title }?.toSet() ?: run {
                     library.list().filter { it.folder == here }.mapNotNull { it.file?.nameWithoutExtension }.toSet()
                 }
                 val title = generateSequence(1) { it + 1 }.map { if (it == 1) "$base ($word)" else "$base ($word $it)" }.first { it !in taken }
-                if (d == null) library.createFile(target, "$title.pdf", library.folderOf(original!!))
+                if (d == null) library.createFile(target, "$title.pdf", here)
                 else target.inputStream().use { library.addAttachment(d.id, it, "$title.pdf", "application/pdf", item.folder) }
             }
             withContext(Dispatchers.IO) { if (d == null) library.file(made) else library.open(d.id).run { manifest.attachments.firstOrNull { it.id == made }?.let { file(it.file) } } }?.let { locks.follow(file, it) }
@@ -920,6 +923,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             pdfEdit = null
             pdfFill = null
             if (d != null) pendingView = made else {
+                if (toolViewer?.second == file) toolViewer = null
                 val at = inner.indexOfFirst { it.file == file }
                 val copy = withContext(Dispatchers.IO) { innerOf(library.file(made)!!) }
                 if (at >= 0) inner[at] = copy else inner += copy
@@ -1013,6 +1017,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     /** Copia un file aperto dove si è scelto. */
+    fun copyTo(file: File, target: NewPlace.Phone) = task(UiText(R.string.common_copy_saved)) {
+        waiting(UiText(R.string.library_saving_named, file.name)) {
+            target.create(file.name, file.length()) { file.copyTo(it) }
+        }
+    }
+
     fun copyTo(file: File, target: Uri) = task(UiText(R.string.common_copy_saved)) { write(file, file.name, target) }
 
     fun openWithOtherApp(o: ShareOption) = task {

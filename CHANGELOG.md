@@ -4,6 +4,8 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.9
 
+- Added a Tools tab with file filters and shortcuts to the five most recently used tools.
+- Video trimming fills the timeline progressively and lets you drag the selection without changing its duration. Viewers now use the CasaDoc folder picker to copy files to the phone.
 - Tap the app version seven times in Settings to unlock developer options and view, search, share or clear the local error log
 - Three more languages: Japanese, Korean and Simplified Chinese
 - Text recognition also in Chinese, Japanese and Korean: on by itself for the languages in use, the others in the settings

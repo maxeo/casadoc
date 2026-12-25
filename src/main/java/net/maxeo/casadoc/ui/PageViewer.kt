@@ -178,7 +178,7 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: Lis
             if (CellName.typed(text) == null) model.say(UiText(R.string.viewer_cell_invalid, text.take(20))) else page.locate(text)
         }
         PagePanel.PDF -> SaveAsPdf(model, page, item, close)
-        PagePanel.SPEECH -> SpokenFilePanel(file, item, page.part, partAt(place, page.part), model::say, close)
+        PagePanel.SPEECH -> SpokenFilePanel(file, item, page.part, partAt(place, page.part), model::say, onClose = close)
         else -> Unit
     }
 }

@@ -44,8 +44,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.Section
+import net.maxeo.casadoc.Tool
 import net.maxeo.casadoc.files.TrashPart
 import net.maxeo.casadoc.ui.apps.AppsScreen
 import net.maxeo.casadoc.ui.apps.AppsViewModel
@@ -61,6 +66,7 @@ internal val Section.icon: ImageVector get() = when (this) {
     Section.DOCUMENTS -> Icons.Document
     Section.PHONE -> Icons.Phone
     Section.APPS -> Icons.App
+    Section.TOOLS -> Icons.Tool
 }
 
 /** Le parti dell'app, la libreria, i file del telefono e le applicazioni, con la barra per passare dall'una all'altra; [barSpace] è quanto occupa in basso. */
@@ -88,10 +94,11 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
             }
             Section.PHONE -> files.go(Place.Home)
             Section.APPS -> apps.home()
+            Section.TOOLS -> Unit
         }
     }
     val bar = !side && !typing && when (tab) {
-        Section.DOCUMENTS -> true
+        Section.DOCUMENTS, Section.TOOLS -> true
         Section.PHONE -> files.selected.isEmpty()
         Section.APPS -> apps.selected.isEmpty()
     }
@@ -100,6 +107,17 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
     val recording by model.app.recordings.state.collectAsState()
     val tape = recording?.takeIf { it.document == null && !typing }
     val under = bar || card || tape != null
+    LaunchedEffect(tab, files.place, before, files.granted) {
+        if (tab == Section.PHONE && before == Section.TOOLS) {
+            when (files.place) {
+                Place.Cleanup -> if (files.granted) model.tools.used(Tool.CLEAN)
+                Place.Similar -> if (files.granted) model.tools.used(Tool.SIMILAR)
+                Place.Bin -> model.tools.used(Tool.TRASH)
+                else -> Unit
+            }
+        }
+        if (tab == Section.PHONE && before == Section.TOOLS && files.place == Place.Home) choose(Section.TOOLS)
+    }
     LaunchedEffect(files.arriving) {
         if (files.arriving) {
             tab = Section.PHONE
@@ -117,7 +135,10 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
     Row(Modifier.fillMaxSize()) {
         if (side) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer, windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)) {
             Spacer(Modifier.weight(1f))
-            for (t in Section.entries) NavigationRailItem(tab == t, { choose(t) }, { Icon(t.icon, null, Modifier.size(24.dp)) }, label = { Text(stringResource(t.label)) })
+            Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                for (t in Section.entries) NavigationRailItem(tab == t, { choose(t) }, { Icon(t.icon, null, Modifier.size(24.dp)) },
+                    label = { Text(stringResource(t.label), textAlign = TextAlign.Center) })
+            }
             Spacer(Modifier.weight(1f))
         }
         Column(Modifier.weight(1f).then(if (side) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier)) {
@@ -139,6 +160,12 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
                                 files.go(Place.Folder(it))
                                 files.arriving = true
                             }
+                        }
+                        Section.TOOLS -> ToolsScreen(model, files) { destination ->
+                            files.go(Place.Home)
+                            if (destination == Place.Bin) files.openTrash(null) else files.go(destination)
+                            before = Section.TOOLS
+                            tab = Section.PHONE
                         }
                         Section.PHONE -> {
                             fun leave() {
@@ -168,11 +195,16 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
                     tape?.let { RecorderBar(model.app.recordings, if (model.app.lock.engaged) it.copy(title = "") else it, (if (card) Modifier else last).padding(10.dp)) }
                     job?.takeIf { card }?.let { JobCard(if (it.secret && model.app.lock.engaged) FileJob(UiText(R.string.lock_working), "", it.done, it.total) else it, files.jobs::cancel, last) }
                     if (bar) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                        for (t in Section.entries) NavigationBarItem(tab == t, { choose(t) }, { Icon(t.icon, null, Modifier.size(24.dp)) }, label = { Text(stringResource(t.label)) })
+                        val compact = screen.screenWidthDp / density.fontScale < 360
+                        for (t in Section.entries) NavigationBarItem(tab == t, { choose(t) }, { Icon(t.icon, null, Modifier.size(24.dp)) }, label = {
+                            Text(stringResource(if (compact && t == Section.APPS) R.string.common_app else t.label),
+                                textAlign = TextAlign.Center, letterSpacing = 0.sp, fontSize = if (compact) 10.sp else 12.sp)
+                        })
                     }
                 }
             }
         }
     }
+    ToolViewer(model)
     PhoneViewers(model, files)
 }

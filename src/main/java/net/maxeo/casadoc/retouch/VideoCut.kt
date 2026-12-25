@@ -83,6 +83,8 @@ class VideoCut(private val context: Context, private val source: VideoSource, pr
                     transformer = Transformer.Builder(context)
                         .setLooper(thread.looper)
                         .experimentalSetTrimOptimizationEnabled(true)
+                        // Per i verticali senza rotazione conserva i pixel in verticale anche quando ricomprime.
+                        .setPortraitEncodingEnabled(source.rotation % 180 == 0)
                         .setEncoderFactory(SameQuality())
                         .setMuxerFactory(InAppMp4Muxer.Factory())
                         // a un telefono lento un fotogramma 4K può costare molto: a decidere di smettere è chi guarda

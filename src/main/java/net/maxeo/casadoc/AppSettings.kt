@@ -21,7 +21,7 @@ enum class AppTheme(@StringRes val label: Int, val mode: Int) {
 }
 
 /** Le parti dell'app, nell'ordine della barra. */
-enum class Section(@StringRes val label: Int) { DOCUMENTS(R.string.common_documents), PHONE(R.string.common_phone), APPS(R.string.common_apps) }
+enum class Section(@StringRes val label: Int) { DOCUMENTS(R.string.common_documents), PHONE(R.string.common_phone), APPS(R.string.common_apps), TOOLS(R.string.tools_title) }
 
 /** L'ordine dei documenti. */
 enum class DocumentSort(@StringRes val label: Int, @StringRes val up: Int, @StringRes val down: Int, val descending: Boolean) {
