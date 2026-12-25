@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -45,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -55,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import kotlin.math.ceil
 import net.maxeo.casadoc.audio.AudioPlayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -70,6 +73,8 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.Loading
+import net.maxeo.casadoc.ui.MenuAction
+import net.maxeo.casadoc.ui.OverflowMenu
 import net.maxeo.casadoc.ui.Note
 import net.maxeo.casadoc.ui.PlayButton
 import net.maxeo.casadoc.ui.SeekBar
@@ -107,6 +112,10 @@ fun ReaderScreen(model: AppViewModel, books: Books, session: BookSession, onLink
         if (info != null && books.listenOnOpen) {
             books.listened()
             listening.start(session, listening.preferred(session))
+        }
+        if (info != null && info.text && books.narratorOnOpen) {
+            books.narratorOnOpen = false
+            sheet = ReaderSheet.NARRATOR
         }
     }
     val audio = session.audio
@@ -167,6 +176,10 @@ private fun TopBar(model: AppViewModel, session: BookSession, ready: Boolean, on
             }
             if (info.text) IconAction(Icons.Letter, stringResource(R.string.books_look)) { onSheet(ReaderSheet.LOOK) }
             IconAction(Icons.List, stringResource(R.string.audio_index)) { onSheet(ReaderSheet.CONTENTS) }
+            // collegare l'audiolibro serve di rado: sta nel menu, e porta a «Chi legge» come «cambia»
+            if (info.text) OverflowMenu(stringResource(R.string.common_more), listOf(
+                MenuAction(BookIcons.Ear, stringResource(if (session.record.audio == null) R.string.books_link_audio else R.string.books_change_audio)) { onSheet(ReaderSheet.NARRATOR) },
+            ))
         }
     }
 }
@@ -217,9 +230,15 @@ private fun Dock(session: BookSession, listening: BookListening, onLinkAudio: ()
 private fun Rest(session: BookSession, listening: BookListening) {
     val info = session.info ?: return
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 14.dp, top = 10.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        val chapter = stringResource(R.string.books_chapter_of, session.place.chapter + 1, info.chapters.size)
         val done = stringResource(R.string.books_of_book, bookPercent(info.progress(session.place)))
-        Text("$chapter\n$done", Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        // quanto manca alla fine del capitolo, in minuti di lettura dal testo che c'è già
+        val chapter = session.place.chapter
+        val words by produceState<Int?>(null, chapter) {
+            value = withContext(Dispatchers.IO) { runCatching { session.spoken?.text(chapter)?.paragraphs?.sumOf { WORD.findAll(it.text).count() } }.getOrNull() }
+        }
+        val minutes = words?.takeIf { it > 0 && !session.place.byTime }?.let { maxOf(1, ceil(it * (1 - session.place.at) / WORDS_PER_MINUTE).toInt()) }
+        val left = minutes?.let { pluralStringResource(R.plurals.books_minutes_left, it, it) }
+        Text(if (left != null) "$done\n$left" else done, Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         Button({ listening.start(session, listening.preferred(session)) }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
             Icon(BookIcons.Ear, null, Modifier.size(18.dp))
             Text(stringResource(R.string.books_listen_from_here), Modifier.padding(start = 6.dp))
@@ -260,5 +279,7 @@ private fun Active(session: BookSession, listening: BookListening, onSheet: (Rea
     }
 }
 
+private const val WORDS_PER_MINUTE = 220.0
+private val WORD = Regex("\\S+")
 private const val SIZE = "size"
 private const val PAPER = "paper"

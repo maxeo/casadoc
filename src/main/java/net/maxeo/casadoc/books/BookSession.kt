@@ -51,6 +51,9 @@ class BookInfo(
     /** «Capitolo 3», o il suo titolo. */
     fun name(chapter: Int) = chapters.getOrNull(chapter)?.trim()?.ifEmpty { null } ?: tr(R.string.audio_chapter_number, chapter + 1)
 
+    /** Il titolo che si vede per [chapter], dall'indice o dal capitolo; vuoto se non ne ha. */
+    fun titleOf(chapter: Int): String = (entry(chapter)?.title ?: chapters.getOrNull(chapter)).orEmpty().trim()
+
     /** La riga dell'indice in cui si è: l'ultima che porta a [chapter] o prima. */
     fun entry(chapter: Int): Contents? = contents.lastOrNull { it.chapter <= chapter }
 }
@@ -219,7 +222,7 @@ class BookSession(private val app: CasadocApp, val path: String, private val she
         place = to
         val progress = i.progress(to)
         val now = System.currentTimeMillis()
-        record = record.copy(place = to, progress = progress)
+        record = record.copy(place = to, progress = progress, chapterTitle = i.titleOf(to.chapter).take(200))
         if (now - saved > SAVE_EVERY) save()
     }
 
@@ -228,7 +231,9 @@ class BookSession(private val app: CasadocApp, val path: String, private val she
         val i = info ?: return
         saved = System.currentTimeMillis()
         val keep = record
-        thread { store.change(i.key) { it.copy(place = keep.place, progress = keep.progress) } }
+        // il titolo del capitolo va anche nei ricordi di prima, che non l'avevano
+        val title = keep.place?.let { i.titleOf(it.chapter).take(200) } ?: keep.chapterTitle
+        thread { store.change(i.key) { it.copy(place = keep.place, progress = keep.progress, chapterTitle = title) } }
     }
 
     private fun change(update: (BookRecord) -> BookRecord) {

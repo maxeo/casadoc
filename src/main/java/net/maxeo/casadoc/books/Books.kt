@@ -43,7 +43,8 @@ class Books(private val app: CasadocApp) {
     }
 
     /** Apre nel lettore il libro in [path], o l'audiolibro (con [key] se viene dallo scaffale); con [listen] parte anche l'ascolto. */
-    fun read(path: String, title: String, key: String? = null, listen: Boolean = false) {
+    fun read(path: String, title: String, key: String? = null, listen: Boolean = false, narrator: Boolean = false) {
+        narratorOnOpen = narrator
         if (session?.path == path) return
         close()
         val opened = BookSession(app, path, key, title)
@@ -55,6 +56,9 @@ class Books(private val app: CasadocApp) {
     fun listened() {
         listenOnOpen = false
     }
+
+    /** Si apre il libro per collegargli un audiolibro: il lettore mostra subito «Chi legge». */
+    var narratorOnOpen by mutableStateOf(false)
 
     /** Chiude il libro: l'ascolto si ferma e il punto si scrive. */
     fun close() {

@@ -198,6 +198,9 @@ class BooksLogicTest {
         // titolo e autore, senza badare a maiuscole e accenti
         assertEquals(listOf("c"), Shelf.show(books, ShelfFilter.ALL, "amicis", ShelfOrder.TITLE, it).map { it.key })
         assertEquals(listOf("d"), Shelf.show(books, ShelfFilter.ALL, "ÌSOLA", ShelfOrder.TITLE, it).map { it.key })
+        // i numeri contano come numeri, come nei file del telefono
+        val numbered = listOf("181", "9", "50").map { n -> books[0].copy(key = n, title = "Bosco $n") }
+        assertEquals(listOf("9", "50", "181"), Shelf.show(numbered, ShelfFilter.ALL, "", ShelfOrder.TITLE, it).map { it.key })
         // il finito non si propone per continuare
         assertEquals("a", Shelf.continuing(books)?.key)
         assertTrue(books[3].new)

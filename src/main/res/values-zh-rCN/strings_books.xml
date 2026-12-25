@@ -17,7 +17,6 @@
     <string name="books_choose_audio">选择有声书</string>
     <string name="books_finished">已读完</string>
     <string name="books_new">新书</string>
-    <string name="books_chapter_percent">第 %1$d 章 · %2$s</string>
     <string name="books_read">阅读</string>
     <string name="books_listen">收听</string>
     <string name="books_none">还没有图书。“文档”和手机中的图书（epub、fb2、mobi、azw3、m4b）会显示在这里。</string>
@@ -29,7 +28,6 @@
     <string name="books_bookmark_removed">已删除书签</string>
     <string name="books_look">文字和背景</string>
     <string name="books_relink">重新关联</string>
-    <string name="books_chapter_of">第 %1$d 章，共 %2$d 章</string>
     <string name="books_of_book">全书的 %1$s</string>
     <string name="books_listen_from_here">从这里开始收听</string>
     <string name="books_narrator_change">%1$s · 更改</string>
@@ -66,5 +64,8 @@
     <string name="books_matching_saved">章节已保存</string>
     <plurals name="books_files_linked">
         <item quantity="other">已关联 %1$d 个文件</item>
+    </plurals>
+    <plurals name="books_minutes_left">
+        <item quantity="other">距本章结束还有 %1$d 分钟</item>
     </plurals>
 </resources>

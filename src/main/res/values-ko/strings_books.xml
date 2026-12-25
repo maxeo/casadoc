@@ -17,7 +17,6 @@
     <string name="books_choose_audio">오디오북 선택</string>
     <string name="books_finished">다 읽음</string>
     <string name="books_new">새 책</string>
-    <string name="books_chapter_percent">챕터 %1$d · %2$s</string>
     <string name="books_read">읽기</string>
     <string name="books_listen">듣기</string>
     <string name="books_none">아직 책이 없습니다. 문서와 휴대전화에 있는 책(epub, fb2, mobi, azw3, m4b)이 여기에 표시됩니다.</string>
@@ -29,7 +28,6 @@
     <string name="books_bookmark_removed">책갈피 삭제됨</string>
     <string name="books_look">글자 및 배경</string>
     <string name="books_relink">다시 연결</string>
-    <string name="books_chapter_of">챕터 %1$d/%2$d</string>
     <string name="books_of_book">책의 %1$s</string>
     <string name="books_listen_from_here">여기서부터 듣기</string>
     <string name="books_narrator_change">%1$s · 변경</string>
@@ -66,5 +64,8 @@
     <string name="books_matching_saved">챕터 저장됨</string>
     <plurals name="books_files_linked">
         <item quantity="other">파일 %1$d개 연결됨</item>
+    </plurals>
+    <plurals name="books_minutes_left">
+        <item quantity="other">장 끝까지 %1$d분 남음</item>
     </plurals>
 </resources>

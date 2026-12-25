@@ -17,7 +17,6 @@
     <string name="books_choose_audio">オーディオブックを選択</string>
     <string name="books_finished">読了</string>
     <string name="books_new">新着</string>
-    <string name="books_chapter_percent">第%1$d章 · %2$s</string>
     <string name="books_read">読む</string>
     <string name="books_listen">聴く</string>
     <string name="books_none">まだ本がありません。ドキュメントや端末内の本（epub、fb2、mobi、azw3、m4b）がここに表示されます。</string>
@@ -29,7 +28,6 @@
     <string name="books_bookmark_removed">しおりを削除しました</string>
     <string name="books_look">文字と背景</string>
     <string name="books_relink">もう一度関連付ける</string>
-    <string name="books_chapter_of">%1$d / %2$d章</string>
     <string name="books_of_book">本の%1$s</string>
     <string name="books_listen_from_here">ここから聴く</string>
     <string name="books_narrator_change">%1$s · 変更</string>
@@ -66,5 +64,8 @@
     <string name="books_matching_saved">章を保存しました</string>
     <plurals name="books_files_linked">
         <item quantity="other">%1$d個のファイルを関連付けました</item>
+    </plurals>
+    <plurals name="books_minutes_left">
+        <item quantity="other">章の終わりまであと%1$d分</item>
     </plurals>
 </resources>

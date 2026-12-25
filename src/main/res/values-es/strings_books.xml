@@ -17,7 +17,6 @@
     <string name="books_choose_audio">Elige el audiolibro</string>
     <string name="books_finished">Terminado</string>
     <string name="books_new">Nuevo</string>
-    <string name="books_chapter_percent">Capítulo %1$d · %2$s</string>
     <string name="books_read">Leer</string>
     <string name="books_listen">Escuchar</string>
     <string name="books_none">Todavía no hay libros. Aquí aparecen los libros de Documentos y del teléfono (epub, fb2, mobi, azw3, m4b).</string>
@@ -29,7 +28,6 @@
     <string name="books_bookmark_removed">Marcador quitado</string>
     <string name="books_look">Texto y fondo</string>
     <string name="books_relink">Volver a vincular</string>
-    <string name="books_chapter_of">Capítulo %1$d de %2$d</string>
     <string name="books_of_book">%1$s del libro</string>
     <string name="books_listen_from_here">Escuchar desde aquí</string>
     <string name="books_narrator_change">%1$s · cambiar</string>
@@ -68,5 +66,10 @@
         <item quantity="one">%1$d archivo vinculado</item>
         <item quantity="many">%1$d archivos vinculados</item>
         <item quantity="other">%1$d archivos vinculados</item>
+    </plurals>
+    <plurals name="books_minutes_left">
+        <item quantity="one">Falta %1$d min para el final del capítulo</item>
+        <item quantity="many">Faltan %1$d min para el final del capítulo</item>
+        <item quantity="other">Faltan %1$d min para el final del capítulo</item>
     </plurals>
 </resources>

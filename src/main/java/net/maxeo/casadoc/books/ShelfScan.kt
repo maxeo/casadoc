@@ -119,7 +119,7 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
                 r?.audio != null -> BookKind.BOTH
                 else -> BookKind.READ
             }
-            ShelfBook(s.key, s.title, s.author, s.path, kind, coverOf(s.key).takeIf { s.cover }?.path, r?.progress ?: 0.0, r?.opened ?: 0, s.document, s.folder, r?.place?.chapter ?: -1)
+            ShelfBook(s.key, s.title, s.author, s.path, kind, coverOf(s.key).takeIf { s.cover }?.path, r?.progress ?: 0.0, r?.opened ?: 0, s.document, s.folder, r?.chapterTitle.orEmpty())
         }
     }
 

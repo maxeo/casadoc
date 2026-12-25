@@ -45,6 +45,8 @@ data class BookRecord(
     val audio: AudioLink? = null,
     val narrator: Narrator? = null,
     val own: Boolean = false,
+    /** Il titolo del capitolo in cui si è, per «Continua»; vuoto se il capitolo non ne ha. */
+    val chapterTitle: String = "",
 ) {
     val finished get() = progress >= FINISHED
 
@@ -130,6 +132,7 @@ class BookStore(private val file: File) {
             },
             "r" to r.narrator?.let { JsonText(it.name) },
             "w" to JsonBool(true).takeIf { r.own },
+            "n" to JsonText(r.chapterTitle).takeIf { r.chapterTitle.isNotEmpty() },
         ))
 
         private fun place(p: BookPlace) = JsonArray(listOfNotNull(JsonNumber(p.chapter.toLong()), JsonNumber(p.at), JsonBool(true).takeIf { p.byTime }))
@@ -154,6 +157,7 @@ class BookStore(private val file: File) {
                 },
                 narrator = o["r"].text?.let { n -> Narrator.entries.firstOrNull { it.name == n } },
                 own = (o["w"] as? JsonBool)?.value == true,
+                chapterTitle = o["n"].text.orEmpty().take(200),
             )
         }
 

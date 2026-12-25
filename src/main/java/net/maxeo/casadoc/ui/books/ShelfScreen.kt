@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -129,7 +130,7 @@ fun ShelfScreen(model: AppViewModel, books: Books, onAddAudio: () -> Unit) {
                 }
             }
             if (shown.isEmpty()) wide { Empty(books, all.isEmpty()) }
-            items(shown, { it.key }) { book -> BookTile(book) { books.read(book.path, book.title, book.key) } }
+            items(shown, { it.key }) { book -> BookTile(book, { books.read(book.path, book.title, book.key, narrator = true) }) { books.read(book.path, book.title, book.key) } }
             if (books.shelf.scanning && shown.isNotEmpty()) wide {
                 Text(stringResource(R.string.books_looking), Modifier.fillMaxWidth().padding(8.dp), MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
             }
@@ -187,8 +188,13 @@ private fun ContinueCard(book: ShelfBook, onRead: () -> Unit, onListen: () -> Un
         Column(Modifier.weight(1f)) {
             Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (book.author.isNotBlank()) Text(book.author, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val where = if (book.chapter >= 0) stringResource(R.string.books_chapter_percent, book.chapter + 1, bookPercent(book.progress)) else bookPercent(book.progress)
-            Text(where, Modifier.padding(top = 6.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            // il titolo del capitolo si accorcia, la percentuale resta intera
+            Row(Modifier.padding(top = 6.dp)) {
+                val style = MaterialTheme.typography.bodyMedium
+                val color = MaterialTheme.colorScheme.onSurfaceVariant
+                if (book.chapter.isNotBlank()) Text(book.chapter, Modifier.weight(1f, fill = false), color, maxLines = 1, overflow = TextOverflow.Ellipsis, style = style)
+                Text(if (book.chapter.isNotBlank()) " · " + bookPercent(book.progress) else bookPercent(book.progress), color = color, maxLines = 1, style = style)
+            }
             LinearProgressIndicator({ book.progress.toFloat() }, Modifier.fillMaxWidth().padding(vertical = 8.dp).clearAndSetSemantics { }, drawStopIndicator = {})
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
@@ -206,18 +212,31 @@ private fun ContinueCard(book: ShelfBook, onRead: () -> Unit, onListen: () -> Un
 }
 
 @Composable
-private fun BookTile(book: ShelfBook, onOpen: () -> Unit) {
+private fun BookTile(book: ShelfBook, onLink: () -> Unit, onOpen: () -> Unit) {
     val status = state(book)
     val kind = stringResource(when (book.kind) {
         BookKind.READ -> R.string.books_filter_read
         BookKind.LISTEN -> R.string.books_filter_listen
         BookKind.BOTH -> R.string.books_filter_both
     })
-    Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onOpen).semantics(mergeDescendants = true) { contentDescription = listOf(book.title, book.author, kind, status).filter { it.isNotBlank() }.joinToString(", ") }) {
+    // tenendo premuto: collegare o cambiare l'audiolibro di un libro da leggere, senza far partire la voce
+    var menu by remember { mutableStateOf(false) }
+    val linkLabel = stringResource(if (book.kind == BookKind.BOTH) R.string.books_change_audio else R.string.books_link_audio)
+    val canLink = book.kind != BookKind.LISTEN
+    Box {
+    Column(Modifier.clip(RoundedCornerShape(8.dp)).combinedClickable(role = Role.Button, onLongClickLabel = linkLabel.takeIf { canLink }, onLongClick = { if (canLink) menu = true }, onClick = onOpen)
+        .semantics(mergeDescendants = true) { contentDescription = listOf(book.title, book.author, kind, status).filter { it.isNotBlank() }.joinToString(", ") }) {
         BookCover(book.title, book.author, book.cover, Modifier.fillMaxWidth(), badges = (book.kind != BookKind.LISTEN) to (book.kind != BookKind.READ))
         LinearProgressIndicator({ book.progress.toFloat() }, Modifier.fillMaxWidth().padding(top = 6.dp).clearAndSetSemantics { }, drawStopIndicator = {})
         Text(book.title, Modifier.padding(top = 6.dp).clearAndSetSemantics { }, style = MaterialTheme.typography.labelLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
         Text(status, Modifier.clearAndSetSemantics { }, MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+    AppMenu(menu, { menu = false }) {
+        DropdownMenuItem({ Text(linkLabel) }, {
+            menu = false
+            onLink()
+        }, leadingIcon = { Icon(BookIcons.Ear, null) })
+    }
     }
 }
 

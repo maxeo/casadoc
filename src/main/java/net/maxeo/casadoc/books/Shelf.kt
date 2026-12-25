@@ -1,6 +1,6 @@
 package net.maxeo.casadoc.books
 
-import java.text.Collator
+import net.maxeo.casadoc.files.FileList
 import java.text.Normalizer
 import java.util.Locale
 
@@ -30,7 +30,8 @@ data class ShelfBook(
     val document: String? = null,
     val folder: String? = null,
     /** Il capitolo a cui si è, -1 se non si è mai aperto. */
-    val chapter: Int = -1,
+    /** Il titolo del capitolo in cui si è; vuoto se non ne ha. */
+    val chapter: String = "",
 ) {
     val finished get() = progress >= BookRecord.FINISHED
     val new get() = opened == 0L && progress <= 0.0
@@ -51,7 +52,8 @@ object Shelf {
             }
             kind && (wanted.isEmpty() || wanted in plain(b.title) || wanted in plain(b.author))
         }
-        val words = Collator.getInstance(locale).apply { strength = Collator.SECONDARY }
+        // come i file del telefono: «Bosco 9» prima di «Bosco 50»
+        val words = FileList.NameOrder(locale)
         val byTitle = Comparator<ShelfBook> { a, b -> words.compare(a.title, b.title) }
         return chosen.sortedWith(when (order) {
             // quelli mai aperti dopo, per titolo

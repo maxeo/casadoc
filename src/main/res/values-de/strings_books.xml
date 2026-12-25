@@ -17,7 +17,6 @@
     <string name="books_choose_audio">Hörbuch auswählen</string>
     <string name="books_finished">Beendet</string>
     <string name="books_new">Neu</string>
-    <string name="books_chapter_percent">Kapitel %1$d · %2$s</string>
     <string name="books_read">Lesen</string>
     <string name="books_listen">Hören</string>
     <string name="books_none">Noch keine Bücher. Hier erscheinen die Bücher aus „Dokumente“ und vom Smartphone (epub, fb2, mobi, azw3, m4b).</string>
@@ -29,7 +28,6 @@
     <string name="books_bookmark_removed">Lesezeichen entfernt</string>
     <string name="books_look">Text und Hintergrund</string>
     <string name="books_relink">Neu verknüpfen</string>
-    <string name="books_chapter_of">Kapitel %1$d von %2$d</string>
     <string name="books_of_book">%1$s des Buchs</string>
     <string name="books_listen_from_here">Ab hier anhören</string>
     <string name="books_narrator_change">%1$s · ändern</string>
@@ -67,5 +65,9 @@
     <plurals name="books_files_linked">
         <item quantity="one">%1$d Datei verknüpft</item>
         <item quantity="other">%1$d Dateien verknüpft</item>
+    </plurals>
+    <plurals name="books_minutes_left">
+        <item quantity="one">Noch %1$d Min. bis zum Kapitelende</item>
+        <item quantity="other">Noch %1$d Min. bis zum Kapitelende</item>
     </plurals>
 </resources>
