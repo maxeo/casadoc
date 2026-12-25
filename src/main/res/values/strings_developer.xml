@@ -41,6 +41,8 @@
     <string name="dev_event_conversion">Conversion failed</string>
     <string name="dev_event_backup">Backup failed</string>
     <string name="dev_event_backup_cleanup">Could not remove incomplete backup</string>
+    <string name="dev_event_book_open">Could not open the book</string>
+    <string name="dev_event_book_shelf">Could not read the bookshelf</string>
     <string name="dev_event_seek_copy">Could not create a copy for seeking</string>
     <string name="dev_event_javascript">JavaScript error</string>
     <string name="dev_event_file_io">Read or write failed</string>

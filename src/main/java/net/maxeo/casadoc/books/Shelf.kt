@@ -29,6 +29,8 @@ data class ShelfBook(
     val opened: Long = 0,
     val document: String? = null,
     val folder: String? = null,
+    /** Il capitolo a cui si è, -1 se non si è mai aperto. */
+    val chapter: Int = -1,
 ) {
     val finished get() = progress >= BookRecord.FINISHED
     val new get() = opened == 0L && progress <= 0.0

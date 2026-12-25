@@ -19,6 +19,8 @@ internal enum class LogEvent(val label: Int) {
     ANR(R.string.dev_event_anr),
     AUDIO_READ(R.string.dev_event_audio_read),
     AUDIO_SAVE(R.string.dev_event_audio_save),
+    BOOK_OPEN(R.string.dev_event_book_open),
+    BOOK_SHELF(R.string.dev_event_book_shelf),
     FOLDER_WATCH(R.string.dev_event_folder_watch),
     CONNECTED(R.string.dev_event_connected),
     CONNECTION(R.string.dev_event_connection),

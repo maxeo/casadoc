@@ -79,8 +79,8 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
     private var sleeping: Job? = null
     private val names = HashMap<String, String>()   // il nome da mostrare al posto di quello del file
 
-    /** Prepara [file] senza farlo partire (se è già quello non cambia niente); [queue] sono gli altri da sentire, lui compreso. */
-    fun open(file: File, title: String, queue: List<File>) {
+    /** Prepara [file] senza farlo partire (se è già quello non cambia niente); [queue] sono gli altri da sentire, lui compreso. Con [start] si comincia da lì. */
+    fun open(file: File, title: String, queue: List<File>, start: Double? = null) {
         if (_state.value.file == file || player != null && file.path == opened) return
         close()
         opened = file.path
@@ -91,13 +91,13 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
         preparing = scope.launch {
             // le registrazioni del browser non hanno l'indice: si ascolta la copia in cui ci si può spostare
             val source = withContext(Dispatchers.IO) { if (runCatching { SeekableAudio.needed(file) }.getOrDefault(false)) runCatching { SeekableAudio.copy(file, File(context.cacheDir, "audio")) }.getOrNull() else null }
-            val start = withContext(Dispatchers.IO) { positions.get(file) }
+            val from = start ?: withContext(Dispatchers.IO) { positions.get(file) }
             val p = LocalPlayer.create(context, video = false)
             player = p
             p.setWakeMode(C.WAKE_MODE_LOCAL)
             p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build()
             p.addListener(this@FileAudioPlayer)
-            p.setMediaItems(files.map { MediaItem.Builder().setMediaId(it.path).setUri(LocalPlayer.uriOf(if (it == file) source ?: it else it)).build() }, files.indexOf(file), (start * 1000).toLong())
+            p.setMediaItems(files.map { MediaItem.Builder().setMediaId(it.path).setUri(LocalPlayer.uriOf(if (it == file) source ?: it else it)).build() }, files.indexOf(file), (from * 1000).toLong())
             p.setPlaybackSpeed(_state.value.speed)
             session = MediaSession.Builder(context, QuietPlayer(context, p)).setId("files").setSessionActivity(MainActivity.pending(context)).setMediaButtonPreferences(buttons(files.size > 1)).build()
             p.prepare()
@@ -161,6 +161,14 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
         p.seekTo(index, 0)
         p.prepare()
         p.play()
+    }
+
+    /** Al secondo [seconds] del file [index] della coda, senza cambiare se suona o no. */
+    fun goTo(index: Int, seconds: Double) {
+        val p = player ?: return
+        if (index !in 0 until p.mediaItemCount) return
+        remember()
+        p.seekTo(index, (seconds.coerceAtLeast(0.0) * 1000).toLong())
     }
 
     fun next() = player?.let { jump(if (it.hasNextMediaItem()) it.nextMediaItemIndex else 0) }

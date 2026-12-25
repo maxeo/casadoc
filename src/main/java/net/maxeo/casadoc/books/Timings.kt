@@ -142,6 +142,9 @@ object Timings {
  * delle parole, se il file dà i loro tempi. Così il testo segue la voce dove si riconosce e non si segna dove no.
  */
 class TimedChapter(val cues: List<Cue>, letters: Letters) {
+    /** Le lettere del capitolo. */
+    val count = letters.count
+
     val sentences: List<IntRange?>
     val words: List<List<IntRange?>>
 

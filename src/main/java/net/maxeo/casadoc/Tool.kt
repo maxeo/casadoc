@@ -15,7 +15,7 @@ enum class Tool(val label: Int) {
     FILL(R.string.tools_fill), MERGE(R.string.pdftools_merge_action), SPLIT(R.string.pdftools_split),
     COMPRESS(R.string.pdftools_compress), PASSWORD(R.string.pdftools_password),
     RETOUCH(R.string.tools_retouch), TRIM(R.string.tools_trim), OCR(R.string.tools_ocr),
-    READ(R.string.viewer_read_aloud), EXPORT(R.string.tools_export),
+    BOOKS(R.string.books_title), READ(R.string.viewer_read_aloud), EXPORT(R.string.tools_export),
     CLEAN(R.string.files_cleanup), SIMILAR(R.string.similar_title), TRASH(R.string.common_trash), BACKUP(R.string.backup_title);
 
     val multiple get() = this == PHOTO_PDF || this == MERGE
