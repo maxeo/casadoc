@@ -32,6 +32,7 @@
     <string name="document_chosen">已选择</string>
     <string name="document_recordings_total">%1$s，总时长 %2$s</string>
     <string name="document_content_modified">内容修改时间</string>
+    <string name="document_content_created">内容创建时间</string>
     <plurals name="document_words">
         <item quantity="other">%1$s 个词</item>
     </plurals>

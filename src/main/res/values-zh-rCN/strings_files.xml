@@ -88,6 +88,7 @@
     </plurals>
     <string name="files_count_and_size">%1$s，%2$s</string>
     <string name="files_arrived_when">添加时间：%1$s</string>
+    <string name="files_created_when">创建时间：%1$s</string>
     <string name="files_channel">文件操作</string>
     <string name="files_waiting_choice">名称已被占用：请打开 CasaDoc 进行选择</string>
     <string name="files_restore">恢复</string>

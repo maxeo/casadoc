@@ -30,6 +30,7 @@ import net.maxeo.casadoc.archive.PasswordException
 import net.maxeo.casadoc.files.Category
 import net.maxeo.casadoc.files.Duplicates
 import net.maxeo.casadoc.files.FileEntry
+import net.maxeo.casadoc.files.CreationDates
 import net.maxeo.casadoc.files.FileList
 import net.maxeo.casadoc.files.FileNames
 import net.maxeo.casadoc.files.FileOperations
@@ -449,6 +450,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
                             when {
                                 list == null -> null
                                 order.by == SortBy.ADDED -> storage.added(p.file).let { arrivals -> FileList.sort(list.map { it.copy(added = arrivals[it.path] ?: 0) }, order) }
+                                // le date di creazione si leggono solo per quest'ordine, e restano per la volta dopo
+                                order.by == SortBy.CREATED -> FileList.sort(CreationDates.shared.fill(list, storage.taken(p.file)), order)
                                 weights.isNotEmpty() -> FileList.sort(list.map { it.copy(size = weights[it.path] ?: it.size) }, order)
                                 else -> list
                             }
@@ -481,7 +484,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
                             seen.put(key, weighed)
                         }
                     }
-                    is Place.Kind -> entries = withContext(Dispatchers.IO) { storage.of(p.category).let { if (choice == null) it else fitting(FileList.sort(it, order)) } }
+                    is Place.Kind -> entries = withContext(Dispatchers.IO) { storage.of(p.category).let { if (choice == null) it else FileList.sort(dated(fitting(it)), order) } }
                     Place.Recent -> entries = withContext(Dispatchers.IO) { if (choice == null) storage.recent() else storage.recent(100, choice::accepts) }
                     Place.Bin -> {
                         val all = withContext(Dispatchers.IO) { bin().sortedByDescending { it.deleted } }
@@ -655,22 +658,35 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         } catch (e: CancellationException) {
             if (!enough) throw e
         }
-        val sorted = withContext(Dispatchers.Default) { FileList.sort(found, order) }
+        val sorted = withContext(Dispatchers.IO) { FileList.sort(dated(found), order) }
         entries = inside?.after(sorted, order) ?: sorted
     }
 
     // ---------------------------------------------------------------- come si vede
 
     /** Un altro tocco sullo stesso ordine lo inverte. */
-    fun sort(by: SortBy) = arrange(if (order.by == by) order.copy(descending = !order.descending) else order.copy(by = by, descending = by == SortBy.DATE || by == SortBy.ADDED || by == SortBy.SIZE))
+    fun sort(by: SortBy) = arrange(if (order.by == by) order.copy(descending = !order.descending) else order.copy(by = by, descending = by == SortBy.DATE || by == SortBy.CREATED || by == SortBy.ADDED || by == SortBy.SIZE))
+
+    // con l'ordine per creazione, [list] con le date
+    private suspend fun dated(list: List<FileEntry>) = if (order.by == SortBy.CREATED) CreationDates.shared.fill(list) else list
 
     fun arrange(x: SortOrder) {
         order = x
         settings.edit().putString("order", x.by.name).putBoolean("descending", x.descending).putBoolean("foldersFirst", x.foldersFirst).apply()
         // queste cose l'elenco non le ha ancora
-        if (place is Place.Folder && (x.by == SortBy.ADDED || x.by == SortBy.SIZE)) load()
-        val here = entries ?: return
-        if (place is Place.Folder || place is Place.Search || place is Place.Remote || choice != null && place is Place.Kind) entries = if (place is Place.Search && inside != null) inside.after(FileList.sort(here.filterNot(inside::isOnlyInside), order), order) else FileList.sort(here, order)
+        if (place is Place.Folder && (x.by == SortBy.ADDED || x.by == SortBy.SIZE || x.by == SortBy.CREATED)) load()
+        if (!(place is Place.Folder || place is Place.Search || place is Place.Remote || choice != null && place is Place.Kind)) return
+        // la data di creazione si vede solo nel suo ordine
+        val here = (entries ?: return).let { all -> if (x.by != SortBy.CREATED && all.any { it.created != 0L }) all.map { it.copy(created = 0) } else all }
+        fun sorted(list: List<FileEntry>) = if (place is Place.Search && inside != null) inside.after(FileList.sort(list.filterNot(inside::isOnlyInside), order), order) else FileList.sort(list, order)
+        when {
+            // la cartella si rilegge già con le date; altrove si leggono fuori dal thread dell'interfaccia
+            x.by != SortBy.CREATED || place is Place.Remote -> entries = sorted(here)
+            place !is Place.Folder -> viewModelScope.launch {
+                val dated = withContext(Dispatchers.IO) { CreationDates.shared.fill(here) }
+                if (order == x && entries?.size == here.size) entries = sorted(dated)
+            }
+        }
     }
 
     fun toggleGrid() {
@@ -739,7 +755,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     }
 
     /** Si può incollare qui quello che si è scelto? Un archivio si estrae solo sul telefono. */
-    val canPaste get() = place is Place.Folder || place is Place.Remote && clipboard?.mode != PasteMode.EXTRACT
+    val canPaste get() = place is Place.Folder || (place as? Place.Remote)?.isShared == false && clipboard?.mode != PasteMode.EXTRACT
 
     fun forgetClipboard() { clipboard = null }
 

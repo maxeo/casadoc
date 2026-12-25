@@ -62,6 +62,7 @@
     <string name="cloud_upload">上传文件</string>
     <string name="cloud_refresh">刷新</string>
     <string name="cloud_space_used">已用 %1$s</string>
+    <string name="cloud_shared_drives">共享云端硬盘</string>
     <string name="cloud_job_renaming">正在重命名“%1$s”</string>
     <string name="cloud_delete_one_text">“%1$s”会从服务器上删除，而不仅是从手机上删除。</string>
     <string name="cloud_delete_folder_text">“%1$s”及其中的所有内容会从服务器上删除。</string>

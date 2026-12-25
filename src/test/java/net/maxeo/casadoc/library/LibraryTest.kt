@@ -19,6 +19,8 @@ import net.maxeo.casadoc.l10n.XmlTexts
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -424,6 +426,43 @@ class LibraryTest {
         assertThrows(CasadocException::class.java) { library.create(" \n ") }
         assertThrows(CasadocException::class.java) { library.saveText(first, "x".repeat(1024 * 1024 + 1)) }
         assertEquals("a-b- c.casadoc", Library.fileName("a/b? c...", ".casadoc"))
+    }
+
+    @Test fun `la creazione resta distinta dall'ultima modifica`() {
+        val id = library.create("Nuovo")
+        val born = library.list().single().created!!
+        library.saveText(id, "Cambiato")
+        val d = library.list().single()
+        assertEquals(born, d.created)
+        assertTrue(d.changed > born)
+        // anche i file e i casadoc che arrivano nascono qui, e chi ne prende il posto resta nato quando era nato
+        val file = (library.importFile("x".byteInputStream(), "a.txt", "text/plain") as ImportResult.Added).id
+        assertNotNull(library.list().first { it.id == file }.created)
+        val other = added(Samples.valid())
+        val first = library.list().first { it.id == other }.created
+        library.saveText(other, "Mio")
+        assertEquals(other, library.replace((import(Samples.valid("Terzo")) as ImportResult.Conflict).pending))
+        assertEquals(first, library.list().first { it.id == other }.created)
+    }
+
+    @Test fun `per i documenti di prima vale solo una data vera`() {
+        // fino alla 0.4.8 info.json non aveva la creazione
+        fun forget(id: String) = File(root, "documents/$id/info.json").let { it.writeText(it.readText().replace(Regex(",?\\s*\"created\"\\s*:\\s*\\d+"), "")) }
+        fun created(id: String) = library.list().first { it.id == id }.created
+        // mai cambiato: è nato quando è arrivato
+        val arrived = added(Samples.valid())
+        forget(arrived)
+        assertEquals(library.list().first { it.id == arrived }.changed, created(arrived))
+        // cambiato: vale «creato» scritto nel casadoc
+        val written = added(archive(manifest(""","creato":"2026-12-01T09:00:00+01:00"""", title = "Altro"), entry("testo.md", "Testo")))
+        library.saveText(written, "Cambiato")
+        forget(written)
+        assertEquals(OffsetDateTime.parse("2026-12-01T09:00:00+01:00").toInstant().toEpochMilli(), created(written))
+        // un file cambiato non ha niente: non si copia l'ultima modifica
+        val file = (library.importFile("x".byteInputStream(), "b.txt", "text/plain") as ImportResult.Added).id
+        library.replaceFile(file, "y".toByteArray()) { true }
+        forget(file)
+        assertNull(created(file))
     }
 
     @Test fun foldersKeepDocuments() {

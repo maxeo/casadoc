@@ -105,6 +105,7 @@
         <item quantity="other">ゴミ箱に移動します。%1$d日間は復元できます。</item>
     </plurals>
     <string name="library_edited_when">編集：%1$s</string>
+    <string name="library_created_when">作成：%1$s</string>
     <string name="library_added_when">追加：%1$s</string>
     <string name="library_rename_folder">フォルダの名前を変更</string>
     <string name="library_move_folder">フォルダを移動</string>
@@ -163,4 +164,8 @@
     <string name="library_nothing_to_compress">圧縮する項目がもうありません。</string>
     <string name="library_no_attachments">casadocに添付ファイルがありません。</string>
     <string name="library_open_templates">テンプレートのフォルダを開く</string>
+    <string name="library_templates">テンプレート</string>
+    <plurals name="library_templates_count">
+        <item quantity="other">テンプレート%1$d件</item>
+    </plurals>
 </resources>

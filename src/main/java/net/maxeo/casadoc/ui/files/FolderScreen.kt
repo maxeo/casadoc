@@ -123,7 +123,7 @@ internal fun FolderContent(files: FilesViewModel, folder: File, empty: String, o
         problem != null -> Note(problem.toString())
         entries == null -> Loading()
         entries.isEmpty() && files.covered > 0 -> OnlyHidden(files.covered, files::uncover)
-        else -> FileCollection(files, entries, empty, where = false, onOpen)
+        else -> FileCollection(files, entries, empty, where = false, onOpen = onOpen)
     }
 }
 
@@ -172,7 +172,7 @@ fun SearchScreen(files: FilesViewModel, root: File, selecting: Boolean, categori
         Looking(files)
         val entries = files.entries
         if (entries == null) Note(stringResource(R.string.files_search_hint))
-        else if (entries.isNotEmpty() || files.looking == null) FileCollection(files, entries, stringResource(R.string.files_search_none), where = true, onOpen)
+        else if (entries.isNotEmpty() || files.looking == null) FileCollection(files, entries, stringResource(R.string.files_search_none), where = true, onOpen = onOpen)
     }
 }
 
@@ -205,7 +205,7 @@ fun ListScreen(model: AppViewModel, files: FilesViewModel, place: Place, selecti
 internal fun ListContent(files: FilesViewModel, onOpen: (FileEntry) -> Unit) {
     Looking(files)
     val entries = files.entries
-    if (entries == null) { if (files.looking == null) Loading() } else FileCollection(files, entries, stringResource(R.string.files_none_here), where = true, onOpen)
+    if (entries == null) { if (files.looking == null) Loading() } else FileCollection(files, entries, stringResource(R.string.files_none_here), where = true, onOpen = onOpen)
 }
 
 @Composable

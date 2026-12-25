@@ -64,6 +64,10 @@ class TemplateMaking(private val model: AppViewModel, private val saved: SavedSt
         private set
     val folder: File get() = templates.folder
 
+    /** Quanti modelli ci sono, per la cartella «Modelli» fra i documenti; null finché non si sono contati. */
+    var count by mutableStateOf<Int?>(null)
+        private set
+
     private var loading: Job? = null
     private var creating = false
 
@@ -123,6 +127,13 @@ class TemplateMaking(private val model: AppViewModel, private val saved: SavedSt
                 entries = emptyList()
                 model.say(model.explain(e))
             }
+        }
+    }
+
+    /** Riconta i modelli: tornando sui documenti possono esserne arrivati altri. */
+    fun recount() {
+        model.viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { templates.count(language, storage.granted()) } }.onSuccess { count = it }
         }
     }
 

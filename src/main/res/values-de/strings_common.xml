@@ -84,6 +84,7 @@
     <string name="common_folder">Ordner</string>
     <string name="common_counting">Wird berechnet…</string>
     <string name="common_created">Erstellt</string>
+    <string name="common_creation">Erstellungsdatum</string>
     <string name="common_open_settings">Einstellungen öffnen</string>
     <string name="common_open_full_screen">Im Vollbild öffnen</string>
     <string name="common_settings">Einstellungen</string>

@@ -4,6 +4,8 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.9
 
+- Google Drive among the connections: browse, open, edit, copy and move its files, shared drives included. Google shows a notice because the app is not verified yet
+- Each kind of connection has its own icon
 - Added a Tools tab with file filters and shortcuts to the five most recently used tools.
 - Video trimming fills the timeline progressively and lets you drag the selection without changing its duration. Viewers now use the CasaDoc folder picker to copy files to the phone.
 - Tap the app version seven times in Settings to unlock developer options and view, search, share or clear the local error log
@@ -12,6 +14,10 @@ The section of a version becomes the notes of its GitHub release.
 - Text added to a PDF and values in forms can be Chinese, Japanese, Korean, Greek or Cyrillic, drawn with the phone's own fonts and still searchable
 - Settings in pages by topic, grouped like the phone's own, with the current value under each one and a search that finds every setting by its name, its values or similar words
 - The privacy policy can be read inside the app, without network
+- Templates are a folder of their own on the main Documents page, first and in their own colour, with how many there are
+- Documents and the phone's files can be sorted by creation date, kept apart from the last change: when a document was born in the app,
+  and when a photo or video was taken. Where it is not known it is not guessed: those items go last and the info leaves it out
+- Opening a folder no longer reloads it over and over in some cases
 - Books: a shelf with the books in Documents and on the phone (epub, fb2, mobi, azw3 and m4b audiobooks), with covers, progress, filters and search. Open it from Tools or Phone
 - One reader to read and listen from the same place: tap a sentence to listen from there, with the phone's voice or a linked audiobook (an m4b, or a folder of audio files). With .lrc, .srt or .vtt timings the text follows the voice sentence by sentence
 - Bookmarks, text size and sepia or black paper in the reader. Reading places from earlier versions are kept

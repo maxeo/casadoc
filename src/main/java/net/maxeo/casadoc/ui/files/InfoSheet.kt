@@ -47,6 +47,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.Category
+import net.maxeo.casadoc.files.CreationDates
+import net.maxeo.casadoc.files.FileEntry
 import net.maxeo.casadoc.files.Digests
 import net.maxeo.casadoc.files.FileSearch
 import net.maxeo.casadoc.files.FileTree
@@ -61,12 +63,9 @@ import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.sizeText
 import java.io.File
 import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.attribute.BasicFileAttributes
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 fun copyText(context: Context, text: String) = context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("CasaDoc", text))
@@ -158,9 +157,9 @@ private fun basics(f: File): List<Pair<String, String>> = buildList {
     add(tr(R.string.common_path) to f.path)
     if (!folder) add(tr(R.string.common_size) to exactSize(f.length()))
     add(tr(R.string.files_modified) to momentText(f.lastModified()))
-    val created = runCatching { Files.readAttributes(f.toPath(), BasicFileAttributes::class.java).creationTime().toMillis() }.getOrDefault(0)
-    // dove la data di creazione non c'è Android ridà quella di modifica
-    if (created > 0 && created / 60_000 != f.lastModified() / 60_000) add(tr(R.string.common_created) to momentText(created))
+    // la creazione è lo scatto di foto e video: degli altri file Android non la tiene, e non si inventa
+    val created = if (folder) FileEntry.UNKNOWN else CreationDates.shared.of(FileEntry.of(f))
+    if (created > 0) add(tr(if (Category.of(f.name) == Category.PHOTOS) R.string.files_taken_on else R.string.common_created) to momentText(created))
 }
 
 internal fun kindLabel(c: Category) = when (c) {
@@ -188,9 +187,6 @@ private fun photo(f: File): List<Pair<String, String>> = buildList {
     }
     if (exif == null) return@buildList
     fun tag(name: String) = exif.getAttribute(name)?.trim()?.takeIf { it.isNotEmpty() }
-    tag(ExifInterface.TAG_DATETIME_ORIGINAL)?.let { t ->
-        add(tr(R.string.files_taken_on) to (runCatching { Formats.longMoment(LocalDateTime.parse(t, DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss"))) }.getOrNull() ?: t))
-    }
     listOfNotNull(tag(ExifInterface.TAG_MAKE), tag(ExifInterface.TAG_MODEL)).let { (it.lastOrNull()?.takeIf { m -> it.size == 2 && m.startsWith(it[0], ignoreCase = true) } ?: it.joinToString(" ")).takeIf { t -> t.isNotEmpty() } }?.let { add(tr(R.string.files_camera) to it) }
     val time = exif.getAttributeDouble(ExifInterface.TAG_EXPOSURE_TIME, 0.0)
     val aperture = exif.getAttributeDouble(ExifInterface.TAG_F_NUMBER, 0.0)

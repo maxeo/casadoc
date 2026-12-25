@@ -59,6 +59,8 @@ data class DocumentSummary(
     val folder: String?,
     /** Il file, per una voce che non è un casadoc: il titolo allora è il suo nome. */
     val file: File? = null,
+    /** Quando è nato nella libreria, in millisecondi; null se non si sa. */
+    val created: Long? = null,
 )
 
 /** Un documento o una cartella nel cestino; [from] è la cartella da cui viene, [deleted] in millisecondi, [documents] quanti ne ha una cartella e null per un documento. */
@@ -184,7 +186,7 @@ class Library(
         val touched = info.touched
         if (!content(id).isDirectory) {
             val file = plain(home(id))
-            return DocumentSummary(id, file?.name ?: tr(R.string.library_file_unreadable), if (file == null) "" else "file", null, changed, touched, 0.0, 0, 0, file?.length() ?: 0, "", file != null, folder, file)
+            return DocumentSummary(id, file?.name ?: tr(R.string.library_file_unreadable), if (file == null) "" else "file", null, changed, touched, 0.0, 0, 0, file?.length() ?: 0, "", file != null, folder, file, born(info, null))
         }
         return try {
             val m = manifest(id)
@@ -192,12 +194,23 @@ class Library(
                 ?.let { f -> f.inputStream().use { String(readUpTo(it, 8 * 1024)) } }.orEmpty()
             DocumentSummary(id, m.title, m.kind, m.date, changed, touched, m.audio.sumOf { it.duration }, m.audio.size, m.attachments.size,
                 (m.audio.map { it.file } + m.attachments.map { it.file } + CasadocFormat.TEXT).sumOf { File(content(id), it).length() },
-                Markdown.preview(text.replace("\uFFFD", ""), 160), Document.canRename(m), folder)
+                Markdown.preview(text.replace("\uFFFD", ""), 160), Document.canRename(m), folder, created = born(info, m))
         } catch (e: Exception) {
             // non dovrebbe succedere: si vede comunque nell'elenco, così si può eliminare
-            DocumentSummary(id, tr(R.string.library_document_unreadable), "", null, changed, touched, 0.0, 0, 0, 0, "", false, folder)
+            DocumentSummary(id, tr(R.string.library_document_unreadable), "", null, changed, touched, 0.0, 0, 0, 0, "", false, folder, created = born(info, null))
         }
     }
+
+    /**
+     * Quando è nato nella libreria. Dalla 0.4.9 è scritto; per quelli di prima vale solo un dato vero che c'è già: l'arrivo se da allora
+     * non è cambiato, se no la creazione scritta nel casadoc. Senza, null: non si inventa.
+     */
+    private fun born(info: Info, m: Manifest?): Long? = info.created ?: info.changed.takeIf { !info.touched } ?: m?.created?.let(::instantOf)
+
+    // «creato» nel casadoc: con il fuso, come lo scrive l'app; senza, in quello del telefono
+    private fun instantOf(text: String): Long? = runCatching { OffsetDateTime.parse(text).toInstant().toEpochMilli() }.recoverCatching {
+        java.time.LocalDateTime.parse(text).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+    }.getOrNull()
 
     private fun readUpTo(input: InputStream, max: Int): ByteArray {
         val b = ByteArray(max)
@@ -382,7 +395,8 @@ class Library(
                 val known = documents.list().orEmpty().filter { content(it).isDirectory }
                 val same = known.firstOrNull { read.digest in info(it).digests }
                 if (same != null) return@locked ImportResult.Existing(same, info(same).edited)
-                write(File(folder, INFO), Info(now().toInstant().toEpochMilli(), listOf(read.digest), edited = false, touched = false).bytes())
+                val born = now().toInstant().toEpochMilli()
+                write(File(folder, INFO), Info(born, listOf(read.digest), edited = false, touched = false, created = born).bytes())
                 val twin = known.firstOrNull { id -> runCatching { sameDocument(manifest(id), read.manifest) }.getOrDefault(false) }
                 if (twin != null) {
                     keep = true
@@ -416,7 +430,7 @@ class Library(
         val place = home(p.existing.id)
         val old = File(documents, p.existing.id + REPLACED)
         // resta nella cartella dov'era
-        readInfo(File(p.folder, INFO))?.let { write(File(p.folder, INFO), it.copy(folder = info(p.existing.id).folder).bytes()) }
+        readInfo(File(p.folder, INFO))?.let { write(File(p.folder, INFO), it.copy(folder = info(p.existing.id).folder, created = p.existing.created ?: it.created).bytes()) }
         if (place.exists()) move(place, old)
         move(p.folder, place)
         remove(old)
@@ -736,7 +750,8 @@ class Library(
 
     /** Un documento nuovo in [folder], copia di un casadoc usato come modello: ha un'identità sua, e non se ne cerca uno uguale. */
     fun createFrom(input: InputStream, title: String, folder: String?): String = renewed(input, title) { temp ->
-        write(File(temp, INFO), Info(now().toInstant().toEpochMilli(), emptyList(), edited = true, touched = true, readFolders()[folder]?.id).bytes())
+        val born = now().toInstant().toEpochMilli()
+        write(File(temp, INFO), Info(born, emptyList(), edited = true, touched = true, readFolders()[folder]?.id, born).bytes())
         UUID.randomUUID().toString().also { move(temp, home(it)) }
     }
 
@@ -921,13 +936,14 @@ class Library(
     }
 
     /** Le cose dell'app per un documento appena arrivato, da mettere nella sua cartella [home]. */
-    internal fun writeInfo(home: File, digests: List<String>, folder: String?) =
-        write(File(home, INFO), Info(now().toInstant().toEpochMilli(), digests, edited = digests.isEmpty(), touched = digests.isEmpty(), folder).bytes())
+    internal fun writeInfo(home: File, digests: List<String>, folder: String?) = now().toInstant().toEpochMilli().let { born ->
+        write(File(home, INFO), Info(born, digests, edited = digests.isEmpty(), touched = digests.isEmpty(), folder, born).bytes())
+    }
 
-    // edited: diverso dall'ultima copia importata o esportata; touched: diverso da come è arrivato
-    private data class Info(val changed: Long, val digests: List<String>, val edited: Boolean, val touched: Boolean, val folder: String? = null) {
+    // edited: diverso dall'ultima copia importata o esportata; touched: diverso da come è arrivato; created: quando è nato qui, dalla 0.4.9
+    private data class Info(val changed: Long, val digests: List<String>, val edited: Boolean, val touched: Boolean, val folder: String? = null, val created: Long? = null) {
         fun bytes() = Json.write(JsonObject("changed" to JsonNumber(changed), "digests" to JsonArray(digests.map(::JsonText)),
-            "edited" to JsonBool(edited), "touched" to JsonBool(touched), "folder" to folder?.let(::JsonText))).toByteArray()
+            "edited" to JsonBool(edited), "touched" to JsonBool(touched), "folder" to folder?.let(::JsonText), "created" to created?.let { JsonNumber(it) })).toByteArray()
     }
 
     /** La cartella scritta in `info.json` di [home], anche se non c'è più; null se è in cima, o se il file non si legge e allora [broken]. */
@@ -943,7 +959,8 @@ class Library(
 
     private fun readInfo(file: File): Info? = try {
         val o = Json.parse(file.readText()) as JsonObject
-        Info((o["changed"] as JsonNumber).raw.toLong(), (o["digests"] as JsonArray).items.mapNotNull { it.text }, (o["edited"] as JsonBool).value, (o["touched"] as JsonBool).value, o["folder"].text)
+        Info((o["changed"] as JsonNumber).raw.toLong(), (o["digests"] as JsonArray).items.mapNotNull { it.text }, (o["edited"] as JsonBool).value, (o["touched"] as JsonBool).value, o["folder"].text,
+            (o["created"] as? JsonNumber)?.raw?.toLongOrNull())
     } catch (e: Exception) {
         null
     }

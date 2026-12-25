@@ -64,6 +64,8 @@ jobs:
           printf '%s' "$KEYSTORE" | base64 -d > "$CASADOC_STORE_FILE"
           bash gradlew --no-daemon assembleRelease
           cp build/outputs/apk/release/casadoc-release.apk "dist/casadoc-$VERSION.apk"
+          # R8 renames and renumbers: without this file the traces in the app's log cannot be read
+          gzip -9 -n -c build/outputs/mapping/release/mapping.txt > "dist/casadoc-$VERSION-mapping.txt.gz"
 
       - name: Check the APK
         run: |
@@ -106,4 +108,4 @@ jobs:
         run: |
           set -euo pipefail
           (cd dist && sha256sum -c ./*.sha256)
-          gh release create "$GITHUB_REF_NAME" dist/*.apk dist/*.sha256 --verify-tag --title "CasaDoc ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md
+          gh release create "$GITHUB_REF_NAME" dist/*.apk dist/*.sha256 dist/*-mapping.txt.gz --verify-tag --title "CasaDoc ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md

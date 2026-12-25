@@ -62,6 +62,7 @@
     <string name="cloud_upload">Upload files</string>
     <string name="cloud_refresh">Refresh</string>
     <string name="cloud_space_used">%1$s used</string>
+    <string name="cloud_shared_drives">Shared drives</string>
     <string name="cloud_job_renaming">Renaming “%1$s”</string>
     <string name="cloud_delete_one_text">“%1$s” will be deleted from the server, not only from the phone.</string>
     <string name="cloud_delete_folder_text">“%1$s” and everything in it will be deleted from the server.</string>

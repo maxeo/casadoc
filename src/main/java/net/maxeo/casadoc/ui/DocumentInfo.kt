@@ -39,6 +39,7 @@ import net.maxeo.casadoc.ui.files.exactSize
 import net.maxeo.casadoc.ui.files.media
 import net.maxeo.casadoc.ui.files.momentText
 import java.io.File
+import java.time.OffsetDateTime
 
 /** Le informazioni di uno o più documenti della libreria; ogni riga si tocca per copiarla. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,7 +50,7 @@ fun DocumentInfoSheet(model: AppViewModel, documents: List<DocumentSummary>, onD
         value = withContext(Dispatchers.IO) {
             if (one?.file != null) listOf(tr(R.string.common_size) to exactSize(one.size)) + media(one.file)
             else if (one != null) try {
-                documentFacts(model.app.library.open(one.id))
+                documentFacts(model.app.library.open(one.id), one.created)
             } catch (e: CasadocException) {
                 listOf(tr(R.string.document_problem) to e.message.orEmpty())
             } else listOf(tr(R.string.common_size) to exactSize(documents.sumOf { d -> if (d.file != null) d.size else runCatching { weight(model.app.library.open(d.id).folder) }.getOrDefault(0) }))
@@ -63,6 +64,7 @@ fun DocumentInfoSheet(model: AppViewModel, documents: List<DocumentSummary>, onD
                 InfoLine(stringResource(R.string.common_type), listOfNotNull(typeName(one), one.file?.let { FileTypes.mimeOf(it.name) }).joinToString(" · "), model::say)
                 one.date?.let { InfoLine(stringResource(R.string.library_document_date), shortDate(it), model::say) }
                 InfoLine(stringResource(R.string.common_folder), model.folders.path(one.folder), model::say)
+                one.created?.let { InfoLine(stringResource(R.string.common_created), momentText(it), model::say) }
                 InfoLine(if (one.touched) stringResource(R.string.document_edited_on_phone) else stringResource(R.string.document_added_on_phone), momentText(one.changed), model::say)
             } else {
                 InfoLine(stringResource(R.string.document_chosen), pluralStringResource(R.plurals.library_documents_count, documents.size, documents.size), model::say)
@@ -77,11 +79,13 @@ fun DocumentInfoSheet(model: AppViewModel, documents: List<DocumentSummary>, onD
 
 private fun weight(folder: File) = folder.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
-/** Quello che si sa di un documento oltre a titolo, tipo e data. */
-internal fun documentFacts(d: Document): List<Pair<String, String>> = buildList {
+/** Quello che si sa di un documento oltre a titolo, tipo e data; [created] è quando è nato nella libreria, già mostrato. */
+internal fun documentFacts(d: Document, created: Long? = null): List<Pair<String, String>> = buildList {
     val m = d.manifest
     add(tr(R.string.common_size) to exactSize(weight(d.folder)))
-    m.created?.let { add(tr(R.string.common_created) to shortInstant(it)) }
+    // la creazione del contenuto, se è un'altra: per un casadoc arrivato da fuori è quando l'hanno scritto
+    m.created?.takeIf { c -> created == null || runCatching { OffsetDateTime.parse(c).toInstant().toEpochMilli() / 60_000 != created / 60_000 }.getOrDefault(true) }
+        ?.let { add(tr(R.string.document_content_created) to shortInstant(it)) }
     m.modified?.takeIf { it != m.created }?.let { add(tr(R.string.document_content_modified) to shortInstant(it)) }
     d.text?.let { text ->
         val words = Regex("[\\p{L}\\p{N}]+").findAll(text).count()

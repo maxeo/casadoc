@@ -64,8 +64,11 @@ fun open(model: AppViewModel, files: FilesViewModel, e: FileEntry, around: List<
 
 /** Un elenco di file da aprire o da scegliere, a righe o a griglia; [where] scrive anche in che cartella sono. */
 @Composable
-fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: String, where: Boolean, onOpen: (FileEntry) -> Unit) {
-    if (entries.isEmpty()) return Note(empty)
+fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: String, where: Boolean, top: (@Composable () -> Unit)? = null, onOpen: (FileEntry) -> Unit) {
+    if (entries.isEmpty()) {
+        if (top != null) Box(Modifier.padding(12.dp, 4.dp)) { top() }
+        return Note(empty)
+    }
     val place = files.place
     // fra i più grandi conta la misura, e di quelli trovati dentro il testo: la griglia non li scrive
     val found = files.inside.takeIf { place is Place.Search }
@@ -94,6 +97,7 @@ fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: Strin
     val list = @Composable {
         LazyVerticalGrid(if (grid) GridCells.Adaptive(108.dp) else GridCells.Adaptive(330.dp), Modifier.fillMaxSize(), state, PaddingValues(12.dp, 4.dp, 12.dp, 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(if (grid) 8.dp else 4.dp)) {
+            if (top != null) item(TOP, { GridItemSpan(maxLineSpan) }) { Box(Modifier.padding(bottom = 4.dp)) { top() } }
             // prima quelli trovati per nome, poi quelli per quello che contengono
             val named = if (found == null) entries.size else entries.indexOfFirst(found::isOnlyInside).let { if (it < 0) entries.size else it }
             val row: @Composable (FileEntry) -> Unit = { e ->
@@ -120,7 +124,7 @@ fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: Strin
     val mark = marks(files, entries)
     Box {
         if (files.canReload) Refreshable(files.refreshing, files::reload) { list() } else list()
-        FastScroller(state, Modifier.padding(top = 4.dp, bottom = 24.dp), mark = mark)
+        FastScroller(state, Modifier.padding(top = 4.dp, bottom = 24.dp), if (top == null) 0 else 1, mark)
     }
 }
 
@@ -143,6 +147,7 @@ private fun marks(files: FilesViewModel, entries: List<FileEntry>): (Int) -> Scr
                 if (apart && e.folder) ScrollMark(folders, null) else when (by) {
                     SortBy.NAME -> marks.name(e.name)
                     SortBy.DATE -> marks.date(e.modified)
+                    SortBy.CREATED -> marks.date(e.created)
                     SortBy.ADDED -> marks.date(if (e.added > 0) e.added else e.modified)
                     SortBy.SIZE -> marks.size(e.size)
                     SortBy.TYPE -> FileTypes.extensionOf(e.name).takeIf { it.isNotEmpty() }?.let(marks::plain)
@@ -154,6 +159,7 @@ private fun marks(files: FilesViewModel, entries: List<FileEntry>): (Int) -> Scr
 
 // un percorso comincia con «/»
 private const val INSIDE = "inside"
+private const val TOP = "top"
 
 @Composable
 fun FileRow(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifier, onOpen: () -> Unit, name: String = e.name, documents: Int? = null, tag: String? = null, snippet: Snippet? = null, onSelect: () -> Unit) =
@@ -166,12 +172,21 @@ fun FileRow(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifier
                     Text(name, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (tag != null) Text(tag, Modifier.alignByBaseline(), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                 }
-                Text(listOfNotNull(if (e.folder) stringResource(R.string.common_folder) else null, documents?.let { pluralStringResource(R.plurals.library_documents_count, it, it) }, if (!e.folder || e.size > 0) sizeText(e.size) else null, if (e.added > 0) stringResource(R.string.files_arrived_when, relativeDay(e.added)) else if (e.modified > 0) relativeDay(e.modified) else null).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(listOfNotNull(if (e.folder) stringResource(R.string.common_folder) else null, documents?.let { pluralStringResource(R.plurals.library_documents_count, it, it) }, if (!e.folder || e.size > 0) sizeText(e.size) else null, dateText(e)).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (snippet != null) SnippetText(snippet)
                 if (where != null) Text(where, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.StartEllipsis)
             }
         }
     }
+
+// la data dell'ordine scelto: arrivo e creazione ci sono solo nel loro; una creazione che non si sa non si sostituisce con la modifica
+@Composable
+private fun dateText(e: FileEntry) = when {
+    e.added > 0 -> stringResource(R.string.files_arrived_when, relativeDay(e.added))
+    e.created > 0 -> stringResource(R.string.files_created_when, relativeDay(e.created))
+    e.created == FileEntry.UNKNOWN || e.modified <= 0 -> null
+    else -> relativeDay(e.modified)
+}
 
 @Composable
 fun FileTile(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifier, onOpen: () -> Unit, onSelect: () -> Unit) =

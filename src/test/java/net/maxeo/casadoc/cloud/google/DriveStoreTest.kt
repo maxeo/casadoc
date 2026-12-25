@@ -86,7 +86,11 @@ class DriveStoreTest : RemoteStoreContract() {
 
     @Test fun sharedDrives() {
         drive.addDrive("0ADcondiviso", "Studio")
-        val d = list(store.root).single { it.name == "Studio" }
+        // hanno un posto loro: fra le cartelle dell'utente non si riconoscerebbero
+        assertEquals(listOf("Studio"), store.list(store.root).shared.map { it.name })
+        assertFalse(list(store.root).any { it.name == "Studio" })
+        val d = list(RemoteStore.SHARED).single()
+        for (b in listOf<() -> Unit>({ store.createFolder(RemoteStore.SHARED, "x") }, { write("x.txt", "x", into = store.entry(RemoteStore.SHARED)) })) assertEquals(RemoteProblem.FORBIDDEN, problem(b))
         assertEquals("Studio", store.entry(d.id).name)
         assertEquals(emptyList<Any>(), list(d.id))
         val sub = store.createFolder(d.id, "dentro")
