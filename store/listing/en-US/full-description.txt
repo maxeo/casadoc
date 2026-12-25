@@ -21,7 +21,7 @@ PDF
 • Add text, check marks and highlights; rotate, move and delete pages
 • Merge, split, compress, add or remove a password
 • Always saves a copy: the original is left untouched
-• Recognizes the text in scans directly on your phone
+• Recognizes the text in scans directly on your phone: Latin alphabet, Chinese, Japanese and Korean
 
 DOCUMENTS AND BOOKS
 • DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="officeedit_unusual">此文件的写法不寻常，在此编辑可能会损坏文件，因此仅供查看。</string>
+    <string name="officeedit_check_failed">新文件未通过检查，因此没有保存。原文件保持不变。</string>
+    <string name="officeedit_copy_failed">副本未能正确写入：请将其删除，然后在其他位置重试。</string>
+    <string name="officeedit_pending">无法在此计算该结果：用电子表格程序打开文件后会显示。</string>
+    <string name="officeedit_recalculated">使用此值的公式已重新计算。标有“=”的公式需要用电子表格程序计算。</string>
+    <string name="officeedit_macros">无法在此编辑包含宏的文件。</string>
+    <string name="officeedit_signed">此文件带有数字签名：编辑会使签名失效。</string>
+    <string name="officeedit_protected">作者已保护此文档，禁止更改。</string>
+    <string name="officeedit_too_large">文件太大，无法在手机上编辑。</string>
+    <string name="officeedit_tracking">此文档启用了修订，但在此进行的更改不会被标记。</string>
+    <string name="officeedit_field">此文本属于由 Word 填写的域，例如目录：无法在此编辑。</string>
+    <string name="officeedit_elsewhere">无法在此编辑页眉、页脚、注释和文本框。</string>
+    <string name="officeedit_control">此文本位于表单控件中：无法在此编辑。</string>
+    <string name="officeedit_revisions">此段落包含修订：请先在 Word 中接受或拒绝。</string>
+    <string name="officeedit_formula">暂时无法在此编辑公式。</string>
+    <string name="officeedit_no_formulas">暂时无法在此输入公式。要输入以“=”开头的文本，请在前面加一个撇号。</string>
+    <string name="officeedit_sheet_protected">此单元格已锁定：工作表受保护。</string>
+    <string name="officeedit_special_cell">此单元格包含特殊内容，例如图片或链接的数据：无法在此编辑。</string>
+    <string name="officeedit_table_header">这是表格的列名：无法在此更改。</string>
+    <string name="officeedit_pivot">此单元格属于数据透视表，由其自动填写。</string>
+    <string name="officeedit_cell_too_long">一个单元格最多可容纳 32,767 个字符。</string>
+    <string name="officeedit_fixed_piece">“￼”代表非文本内容，例如图片、注释或域：必须保留。</string>
+    <string name="officeedit_fixed_note">“￼”是图片、注释或域：请在其前后输入。</string>
+    <string name="officeedit_tap_paragraph">点按要更正的文本</string>
+    <string name="officeedit_tap_cell">点按要更改的单元格</string>
+    <string name="officeedit_paragraph">段落</string>
+    <string name="officeedit_add_after">在下方添加段落</string>
+    <string name="officeedit_delete">删除段落</string>
+    <string name="officeedit_close">关闭段落</string>
+    <string name="officeedit_restore">恢复原来的内容</string>
+    <string name="officeedit_save_copy">保存副本</string>
+    <string name="officeedit_kind_empty">空</string>
+    <string name="officeedit_kind_text">文本</string>
+    <string name="officeedit_kind_number">数字</string>
+    <string name="officeedit_kind_percent">百分比</string>
+    <string name="officeedit_kind_date">日期</string>
+    <string name="officeedit_kind_time">时间</string>
+    <string name="officeedit_kind_moment">日期和时间</string>
+    <string name="officeedit_kind_boolean">真或假</string>
+    <string name="officeedit_kind_formula">公式</string>
+</resources>

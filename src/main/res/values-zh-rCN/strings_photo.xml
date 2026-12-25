@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_damaged">图片已损坏，无法读取。</string>
+    <string name="photo_raw_note">RAW 照片的预览</string>
+    <string name="photo_partial_note">文件不完整：此处显示现有的部分</string>
+    <string name="photo_too_large_memory">图片太大，手机内存不足。</string>
+    <string name="photo_raw_no_preview">此 RAW 照片没有可显示的预览。</string>
+    <string name="photo_avif_version">AVIF 图片需要 Android 12 或更高版本才能查看。</string>
+    <string name="photo_too_large">图片太大，手机无法处理：%1$d × %2$d 像素。</string>
+    <string name="photo_texture_compression">无法读取此纹理所用的压缩方式。</string>
+    <string name="photo_eps_no_preview">此 EPS 图形不含预览，需要图形处理程序才能绘制。</string>
+    <string name="photo_exr_deep">无法读取“深度”EXR 图片。</string>
+    <string name="photo_exr_compression">无法读取此 EXR 图片所用的压缩方式。</string>
+    <string name="photo_jp2_new">此 JPEG 2000 图片属于较新的类型，无法读取。</string>
+    <string name="photo_jp2_unsupported">此 JPEG 2000 图片的编码方式无法读取。</string>
+    <string name="photo_too_large_claimed">图片声明的尺寸太大，手机无法处理：%1$d × %2$d 像素。</string>
+    <string name="photo_photoshop_colors">无法读取此 Photoshop 文件的颜色。</string>
+    <string name="photo_tiff_compression">无法读取此 TIFF 所用的压缩方式 (%1$d)。</string>
+    <string name="photo_tiff_colors">无法读取此 TIFF 的颜色。</string>
+    <string name="photo_tiff_old_jpeg">此 TIFF 采用旧式 JPEG 压缩，无法读取。</string>
+    <string name="photo_motion_unreadable">无法读取此照片中的视频</string>
+    <string name="photo_rotate">旋转</string>
+</resources>

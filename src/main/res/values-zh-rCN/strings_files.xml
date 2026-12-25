@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_sort_added">添加到手机的时间</string>
+    <string name="files_name_empty">请输入名称。</string>
+    <string name="files_name_forbidden">名称不能包含 / \\ : * ? \" &lt; > |</string>
+    <string name="files_name_bad_end">名称不能以空格或句点结尾。</string>
+    <string name="files_name_too_long">名称太长。</string>
+    <string name="files_target_gone">目标文件夹已不存在。</string>
+    <string name="files_cannot_move_inside_itself">无法将“%1$s”移动到其自身内部。</string>
+    <string name="files_cannot_copy_inside_itself">无法将“%1$s”复制到其自身内部。</string>
+    <string name="files_already_here">文件已在此文件夹中。</string>
+    <string name="files_gone">已不存在。</string>
+    <string name="files_folder_with_same_name">已有同名文件夹。</string>
+    <string name="files_copied_original_left">已复制，但原位置有内容无法删除，或在此期间发生了变化。</string>
+    <string name="files_names_differ_by_case">其中有两个名称仅大小写不同，而此存储空间无法区分。</string>
+    <string name="files_read_write_failed">无法读取或写入。</string>
+    <string name="files_read_failed">无法读取。</string>
+    <string name="files_not_copyable">“%1$s”不是可复制的文件。</string>
+    <string name="files_named_changed_while_copying">“%1$s”在复制过程中发生了变化。</string>
+    <string name="files_changed_while_copying">在复制过程中发生了变化。</string>
+    <string name="files_cannot_write_here">无法写入此处。</string>
+    <string name="files_name_taken">“%1$s”已存在。</string>
+    <string name="files_cannot_create_folder_here">无法在此创建文件夹。</string>
+    <string name="files_cannot_rename">无法重命名“%1$s”。</string>
+    <string name="files_no_space">空间不足。</string>
+    <string name="files_cannot_be_deleted">无法删除“%1$s”。</string>
+    <string name="files_trash_not_ready">无法设置回收站：“%1$s”仍在原处。</string>
+    <string name="files_delete_failed">未能删除“%1$s”。</string>
+    <string name="files_folder_not_recreated">无法重新创建文件夹“%1$s”。</string>
+    <string name="files_restore_failed">无法恢复“%1$s”。</string>
+    <string name="files_cleanup">清理</string>
+    <string name="files_cleanup_section">可删除的内容</string>
+    <string name="files_cleanup_hint">选择要查看的内容：在你决定之前，不会删除任何文件。</string>
+    <string name="files_cleanup_needs_access">需要权限才能查看：点按即可授予</string>
+    <string name="files_checking">正在检查…</string>
+    <string name="files_cleanup_no_apps">无</string>
+    <string name="files_trash_empty_short">空</string>
+    <string name="files_largest">最大的文件</string>
+    <string name="files_largest_detail">占用空间最多的 100 个文件</string>
+    <string name="files_duplicates">重复文件</string>
+    <string name="files_duplicates_detail">不同文件夹中的相同文件</string>
+    <string name="files_heaviest_folders">最大的文件夹</string>
+    <plurals name="files_items">
+        <item quantity="other">%1$d 项</item>
+    </plurals>
+    <plurals name="files_delete_many_title">
+        <item quantity="other">删除 %1$d 项？</item>
+    </plurals>
+    <string name="files_delete_one_title">删除文件？</string>
+    <string name="files_delete_many_text">这些内容会移至回收站，可以从那里恢复。</string>
+    <string name="files_delete_folder_text">“%1$s”及其中的所有内容会移至回收站，可以从那里恢复。</string>
+    <string name="files_delete_one_text">“%1$s”会移至回收站，可以从那里恢复。</string>
+    <string name="files_conflict_folder_title">文件夹已存在</string>
+    <string name="files_conflict_title">已存在</string>
+    <string name="files_conflict_text">“%1$s”中已有“%2$s”。</string>
+    <string name="files_conflict_merge_text">“%1$s”中已有“%2$s”。如果合并，所有文件都会保留，遇到同名文件时会询问如何处理。</string>
+    <string name="files_conflict_kinds_text">“%1$s”中已有“%2$s”。其中一个是文件夹，另一个是文件。</string>
+    <string name="files_conflict_compare">新文件：%1$s，%2$s\n现有文件：%3$s，%4$s</string>
+    <string name="files_same_for_all">对其余项执行相同操作</string>
+    <string name="files_keep_both_folders">两个都保留</string>
+    <string name="files_merge">合并</string>
+    <string name="files_skip">跳过</string>
+    <string name="files_cancel_all">全部取消</string>
+    <string name="files_archive_locked">“%1$s”受密码保护。</string>
+    <string name="files_password">密码</string>
+    <string name="files_create_archive">创建压缩包</string>
+    <string name="files_compression">压缩程度</string>
+    <string name="files_password_optional">密码（可选）</string>
+    <string name="files_busy">请等待当前操作完成。</string>
+    <string name="files_failed_io">操作失败：无法读取或写入。</string>
+    <string name="files_failed">操作失败。</string>
+    <plurals name="files_items_copied">
+        <item quantity="other">已复制 %1$d 项</item>
+    </plurals>
+    <plurals name="files_items_moved">
+        <item quantity="other">已移动 %1$d 项</item>
+    </plurals>
+    <plurals name="files_items_skipped">
+        <item quantity="other">已跳过 %1$d 项</item>
+    </plurals>
+    <string name="files_item_failed">“%1$s”失败：%2$s</string>
+    <plurals name="files_item_failed_and_others">
+        <item quantity="other">“%2$s”和另外 %1$d 项失败：%3$s</item>
+    </plurals>
+    <string name="files_more_coming">正在加载其他文件…</string>
+    <plurals name="files_plain_count">
+        <item quantity="other">%1$d 个文件</item>
+    </plurals>
+    <string name="files_count_and_size">%1$s，%2$s</string>
+    <string name="files_arrived_when">添加时间：%1$s</string>
+    <string name="files_channel">文件操作</string>
+    <string name="files_waiting_choice">名称已被占用：请打开 CasaDoc 进行选择</string>
+    <string name="files_restore">恢复</string>
+    <string name="files_delete_forever">永久删除</string>
+    <string name="files_move">移动</string>
+    <string name="files_forever_one_title">永久删除？</string>
+    <plurals name="files_forever_many_title">
+        <item quantity="other">永久删除 %1$d 项？</item>
+    </plurals>
+    <string name="files_forever_one_text">“%1$s”将无法找回。</string>
+    <string name="files_forever_many_text">这些内容将无法找回。</string>
+    <string name="files_go_to_folder">前往文件夹</string>
+    <string name="files_compress_to">压缩为 %1$s</string>
+    <string name="files_create_archive_menu">创建压缩包…</string>
+    <string name="files_extract_here">解压到此处</string>
+    <string name="files_extract_elsewhere">解压到其他文件夹</string>
+    <string name="files_add_to_documents">添加到“文档”</string>
+    <string name="files_favorite_remove">从收藏中移除</string>
+    <string name="files_favorite_add">添加到收藏</string>
+    <string name="files_copy_paths">复制路径</string>
+    <string name="files_copying_named">复制“%1$s”</string>
+    <string name="files_moving_named">移动“%1$s”</string>
+    <string name="files_extracting_named">解压“%1$s”</string>
+    <plurals name="files_copying_many">
+        <item quantity="other">复制 %1$d 项</item>
+    </plurals>
+    <plurals name="files_moving_many">
+        <item quantity="other">移动 %1$d 项</item>
+    </plurals>
+    <string name="files_open_destination">打开目标文件夹</string>
+    <string name="files_paste_here">粘贴到此处</string>
+    <string name="files_access_title">手机上的文件</string>
+    <string name="files_access_text">要显示和整理手机上的文件夹，需要“所有文件访问权限”。</string>
+    <string name="files_access_missing">此手机没有授予该权限的设置。</string>
+    <plurals name="files_trash_note_same">
+        <item quantity="other">删除的内容会在此保留 %1$d 天，之后自动清除。</item>
+    </plurals>
+    <plurals name="files_trash_note_own">
+        <item quantity="other">删除的内容会在 Android 回收站中保留 %2$d 天，在 CasaDoc 回收站中保留 %1$d 天，之后自动清除。</item>
+    </plurals>
+    <string name="files_folder_unreadable">无法读取此文件夹。</string>
+    <string name="files_folder_gone">此文件夹已不存在。</string>
+    <string name="files_favorite_added">已添加到收藏</string>
+    <string name="files_favorite_removed">已从收藏中移除</string>
+    <string name="files_job_moving_named">正在移动“%1$s”</string>
+    <string name="files_job_copying_named">正在复制“%1$s”</string>
+    <plurals name="files_job_moving_many">
+        <item quantity="other">正在移动 %1$d 项</item>
+    </plurals>
+    <plurals name="files_job_copying_many">
+        <item quantity="other">正在复制 %1$d 项</item>
+    </plurals>
+    <string name="files_other_trashed">另一项已移至回收站。</string>
+    <plurals name="files_others_trashed">
+        <item quantity="other">其余 %1$d 项已移至回收站。</item>
+    </plurals>
+    <string name="files_trashed_one">“%1$s”已移至回收站</string>
+    <plurals name="files_trashed_many">
+        <item quantity="other">%1$d 项已移至回收站</item>
+    </plurals>
+    <plurals name="files_documents_restored">
+        <item quantity="other">已恢复 %1$d 个文档</item>
+    </plurals>
+    <string name="files_restored_in">已恢复到“%1$s”</string>
+    <plurals name="files_restored_many">
+        <item quantity="other">已恢复 %1$d 项</item>
+    </plurals>
+    <string name="files_job_deleting_named">正在删除“%1$s”</string>
+    <plurals name="files_job_deleting_many">
+        <item quantity="other">正在删除 %1$d 项</item>
+    </plurals>
+    <plurals name="files_deleted_forever">
+        <item quantity="other">已永久删除 %1$d 项</item>
+    </plurals>
+    <string name="files_creating">正在创建“%1$s”</string>
+    <string name="files_created">“%1$s”已创建</string>
+    <string name="files_extracting">正在解压“%1$s”</string>
+    <string name="files_extracted">已解压到“%1$s”</string>
+    <string name="files_extracted_partly">已解压到“%1$s”，但文件太多，仅解压了前 50,000 个</string>
+    <string name="files_reserved">Android 不允许读取此文件夹：其中存放着其他应用的私有数据。</string>
+    <string name="files_search_here">在此处搜索</string>
+    <string name="files_select_all">全选</string>
+    <string name="files_show_list">以列表显示</string>
+    <string name="files_hide_hidden">不显示隐藏文件</string>
+    <plurals name="files_only_hidden">
+        <item quantity="other">此处只有隐藏内容：%1$d 项。</item>
+    </plurals>
+    <plurals name="files_reveal_hidden">
+        <item quantity="other">显示</item>
+    </plurals>
+    <string name="files_folders_first">文件夹在前</string>
+    <string name="files_hidden">隐藏文件</string>
+    <string name="files_search_in">在“%1$s”中搜索</string>
+    <string name="files_search_name">文件名</string>
+    <string name="files_search_hint">输入名称的一部分，或选择类型。</string>
+    <string name="files_search_none">未找到文件。</string>
+    <string name="files_comparing">正在比较“%1$s”</string>
+    <plurals name="files_looked_at">
+        <item quantity="other">已检查 %1$s 个文件</item>
+    </plurals>
+    <string name="files_looking">正在检查文件…</string>
+    <string name="files_recent">最近</string>
+    <string name="files_none_here">没有内容。</string>
+    <string name="files_choose_copies">选择副本</string>
+    <string name="files_no_duplicates">没有相同的文件。</string>
+    <string name="files_duplicates_total">总共可释放 %1$s。</string>
+    <string name="files_empty_trash">清空</string>
+    <string name="files_trash_empty">回收站是空的。%1$s</string>
+    <string name="files_deleted_when">删除时间：%1$s，原位置：%2$s</string>
+    <string name="files_content">内容</string>
+    <string name="files_compute_hashes">计算 MD5 和 SHA-256</string>
+    <string name="files_computing_hashes">正在计算校验和…</string>
+    <string name="files_file_unreadable">无法读取文件。</string>
+    <string name="files_modified">修改时间</string>
+    <string name="files_resolution">分辨率</string>
+    <string name="files_megapixels">%1$s（%2$s 百万像素）</string>
+    <string name="files_taken_on">拍摄时间</string>
+    <string name="files_camera">相机</string>
+    <string name="files_exposure">曝光</string>
+    <string name="files_place">位置</string>
+    <string name="files_duration">时长</string>
+    <string name="files_artist">艺术家</string>
+    <string name="files_album">专辑</string>
+    <string name="files_bitrate">比特率</string>
+    <string name="files_search_internal">搜索内部存储空间</string>
+    <string name="files_folders">文件夹</string>
+    <string name="files_favorites">收藏</string>
+    <string name="files_see_all">查看全部</string>
+    <string name="files_categories">类别</string>
+    <string name="files_space">存储空间</string>
+    <string name="files_cleanup_detail">查看占用空间的内容和可删除的内容</string>
+    <string name="files_space_used">已使用 %1$s，共 %2$s</string>
+    <string name="files_internal_storage">内部存储空间</string>
+    <string name="files_sd_card">SD 卡</string>
+    <string name="files_downloads">下载</string>
+    <string name="files_pictures">图片</string>
+    <string name="files_music">音乐</string>
+    <string name="files_old_downloads">旧的下载内容</string>
+    <string name="files_old_downloads_detail">在“下载”中超过 90 天</string>
+    <string name="files_old_screenshots">旧的屏幕截图</string>
+    <string name="files_old_screenshots_detail">截取时间超过 30 天</string>
+    <string name="files_installers">安装文件</string>
+    <string name="files_installers_detail">下载的 APK，不包括已安装的应用</string>
+    <string name="files_space_title">空间占用情况</string>
+    <string name="files_counting">正在统计文件…</string>
+    <string name="files_space_archives">压缩包和安装文件</string>
+    <string name="files_space_other">其他文件</string>
+    <string name="files_space_apps">应用及其数据</string>
+    <string name="files_space_apps_only">应用（不含数据）</string>
+    <string name="files_space_system">系统和其他</string>
+    <string name="files_grid">以网格显示</string>
+    <plurals name="files_same_count">
+        <item quantity="other">%1$d 个相同</item>
+    </plurals>
+    <string name="files_size_each">每个 %1$s</string>
+    <string name="files_old_none">无</string>
+    <string name="files_old_detail">%1$s：%2$s</string>
+    <string name="files_whatsapp">WhatsApp</string>
+    <string name="files_space_used_only">已使用 %1$s</string>
+    <string name="files_space_reserved">Android 保留</string>
+    <string name="files_space_service">服务文件</string>
+    <string name="files_space_service_note">服务文件是除去其他各项后剩下的部分：Android 不提供其具体构成。</string>
+    <string name="files_space_outside_note">在手机的标称存储空间中，另有约 %1$s 被 Android 的分区占用，未计入此处。</string>
+    <string name="files_space_hide_parts">隐藏“%1$s”的明细</string>
+    <string name="files_space_show_parts">显示“%1$s”的明细</string>
+    <string name="files_cache_title">应用缓存</string>
+    <string name="files_cache_text">临时文件：应用会在需要时重新创建。</string>
+    <string name="files_cache_counting">正在计算缓存…</string>
+    <string name="files_cache_give_access">授予权限以查看大小</string>
+    <string name="files_cache_all_at_once">可一次性清除</string>
+    <string name="files_cache_one_by_one">只能逐个应用清除</string>
+    <string name="files_cache_nothing">目前没有 Android 可一次性清除的内容。</string>
+    <string name="files_cache_clear">清除缓存</string>
+    <string name="files_cache_checking">正在检查释放了多少空间…</string>
+    <string name="files_cache_freed">已释放 %1$s</string>
+    <string name="files_cache_none_freed">未释放任何空间</string>
+    <string name="files_cache_left">Android 保留了 %1$s：有应用正在使用，或已重新创建。</string>
+    <string name="files_trash_android">Android 回收站</string>
+    <string name="files_trash_casadoc">CasaDoc 回收站</string>
+    <string name="files_trash_phone_files">手机文件</string>
+    <plurals name="files_trash_whole_count">
+        <item quantity="other">共 %1$d 项</item>
+    </plurals>
+    <string name="files_trash_show_all">全部显示</string>
+    <string name="files_trash_empty_title">清空回收站？</string>
+    <string name="files_trash_everything">全部</string>
+    <string name="files_trash_empty_warning">删除的内容将无法找回。</string>
+    <plurals name="files_job_trashing">
+        <item quantity="other">正在删除 %1$d 项</item>
+    </plurals>
+    <plurals name="files_job_restoring">
+        <item quantity="other">正在恢复 %1$d 项</item>
+    </plurals>
+    <plurals name="files_trash_stopped">
+        <item quantity="other">已取消：%1$d 项已在回收站中</item>
+    </plurals>
+    <plurals name="files_restore_stopped">
+        <item quantity="other">已取消：%1$d 项已恢复</item>
+    </plurals>
+    <string name="files_open_folder">打开文件夹</string>
+    <string name="files_trash_access">处理手机上的文件需要“所有文件访问权限”。</string>
+    <string name="files_pick_many">选择文件</string>
+    <string name="files_pick_media">照片和视频</string>
+    <string name="files_pick_photos">选择照片</string>
+    <string name="files_pick_other_apps">其他应用…</string>
+    <string name="files_pick_limit">最多可选择 %1$d 个。</string>
+    <string name="files_pick_access_title">文件就在这里</string>
+    <string name="files_pick_access_text">授予“所有文件访问权限”后，无需离开 CasaDoc 就能从最近的文件、照片和文件夹中选择。如果不授予，则使用 Android 自带的文件选择器。</string>
+    <string name="files_pick_later">以后再说</string>
+</resources>

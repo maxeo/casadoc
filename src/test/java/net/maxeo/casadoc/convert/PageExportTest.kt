@@ -62,6 +62,15 @@ class PageExportTest {
         assertTrue(made, "- primo\n- secondo\n\nDopo l'elenco \\*vero\\*." in made)
     }
 
+    @Test
+    fun linesJoinWithASpaceWhereTheLanguageWantsIt() {
+        fun joined(a: String, b: String) = Markdown.of(listOf(listOf(line(a, 100f), line(b, 113f)))).trim()
+        assertEquals("会議は来週の月曜日に開きます。", joined("会議は来週の", "月曜日に開きます。"))
+        assertEquals("会议将在下周一举行。", joined("会议将在", "下周一举行。"))
+        assertEquals("회의는 다음 주 월요일에 열립니다.", joined("회의는 다음 주", "월요일에 열립니다."))
+        assertEquals("資料は PDF です", joined("資料は", "PDF です"))
+    }
+
     private fun operations(free: Long = Long.MAX_VALUE) = FileOperations({ folder.root }, { a, b -> a.renameTo(b) }, { free })
 
     private fun left() = folder.root.walk().filter { it.isFile }.map { it.name }.toList()

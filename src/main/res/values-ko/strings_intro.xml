@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_show">CasaDoc 사용 방법</string>
+    <string name="intro_show_detail">소개와 권한을 다시 봅니다.</string>
+    <string name="intro_skip">건너뛰기</string>
+    <string name="intro_next">다음</string>
+    <string name="intro_start">시작하기</string>
+    <string name="intro_page">%1$d/%2$d페이지: %3$s</string>
+    <string name="intro_about_title">CasaDoc을 소개합니다</string>
+    <string name="intro_about_text">파일 관리자, 거의 모든 파일을 여는 뷰어, 내 문서 보관함을 앱 하나에 담았습니다.</string>
+    <string name="intro_sections_title">세 가지 섹션</string>
+    <string name="intro_sections_text">앱의 메뉴 바에서 찾을 수 있습니다.</string>
+    <string name="intro_documents_detail">문서를 폴더에 보관하고, 열고, 수정하고, 새로 만듭니다.</string>
+    <string name="intro_phone_detail">휴대전화의 파일을 둘러보며 열고, 이동하고, 압축하고, 공간을 확보합니다.</string>
+    <string name="intro_apps_detail">설치된 앱과 앱이 차지하는 공간, 더 이상 사용하지 않는 앱을 확인합니다.</string>
+    <string name="intro_casadoc_title">casadoc 하나에 모두 담기</string>
+    <string name="intro_casadoc_text">찾기도 공유하기도 쉬운 파일 하나입니다. 다음과 같은 내용을 넣을 수 있습니다.</string>
+    <string name="intro_notes_detail">제목, 목록, 굵은 글씨로 작성합니다.</string>
+    <string name="intro_todos">할 일</string>
+    <string name="intro_todos_detail">탭 한 번으로 체크하는 체크박스입니다.</string>
+    <string name="intro_photos">사진 및 기타 파일</string>
+    <string name="intro_photos_detail">카메라, 갤러리, 휴대전화의 폴더에서 가져옵니다.</string>
+    <string name="intro_recordings_detail">화면이 꺼져 있어도 음성을 녹음합니다.</string>
+    <string name="intro_listening">소리 내어 읽기</string>
+    <string name="intro_listening_detail">첨부한 PDF, 책, 텍스트를 휴대전화가 소리 내어 읽어 줍니다.</string>
+    <string name="intro_permissions_title">권한</string>
+    <string name="intro_permissions_text">모두 선택사항입니다. 권한 없이 시작하고 나중에 필요할 때 허용할 수 있습니다.</string>
+    <string name="intro_allow">허용</string>
+    <string name="intro_state_given">허용됨</string>
+    <string name="intro_state_missing">허용되지 않음</string>
+    <string name="intro_state_blocked">거부됨</string>
+    <string name="intro_files">모든 파일 액세스</string>
+    <string name="intro_files_detail">“휴대전화”에서 파일을 표시하고 정리하는 데 필요합니다. 이 권한이 없으면 해당 섹션이 작동하지 않습니다.</string>
+    <string name="intro_usage">사용 정보 액세스</string>
+    <string name="intro_usage_detail">앱이 차지하는 공간과 사용하지 않는 앱을 보여 줍니다.</string>
+    <string name="intro_usage_restricted">Android에서 차단하면 설정, 앱, CasaDoc을 차례로 연 다음 점 3개 메뉴에서 “제한된 설정 허용”을 선택하세요. 그런 다음 다시 시도하세요.</string>
+    <string name="intro_notifications">알림</string>
+    <string name="intro_notifications_detail">복사와 녹음의 진행 상황을 표시합니다.</string>
+    <string name="intro_microphone">마이크</string>
+    <string name="intro_microphone_detail">녹음에만 사용합니다.</string>
+</resources>

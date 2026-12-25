@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_theme_system">跟随手机</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_language">语言</string>
+    <string name="settings_language_system">系统语言</string>
+    <string name="settings_theme">主题</string>
+    <string name="settings_start">启动时显示</string>
+    <string name="settings_order">排序方式</string>
+    <string name="settings_reverse">反转顺序</string>
+    <string name="settings_keep_opened">保留从其他应用打开的文件</string>
+    <string name="settings_keep_opened_detail">使用“打开方式”打开的文件也会添加到文档中；否则仅打开</string>
+    <string name="settings_folders_first">文件夹排在文件之前</string>
+    <string name="settings_confirm_delete">删除前询问</string>
+    <string name="settings_confirm_delete_detail">关闭后，文件仍会移至回收站，可以从中恢复</string>
+    <string name="settings_show_hidden">显示隐藏文件</string>
+    <string name="settings_show_hidden_detail">名称以句点开头的文件</string>
+    <string name="settings_grid">以网格显示</string>
+    <string name="settings_trash_days">CasaDoc 回收站保留天数</string>
+    <string name="settings_quick_archive">一键压缩格式</string>
+    <string name="settings_unused_days">应用多少天未打开后视为不常用</string>
+    <string name="settings_pdf_scroll">页面滚动方向</string>
+    <string name="settings_pdf_down">从上到下</string>
+    <string name="settings_pdf_side">横向</string>
+    <string name="settings_read_scans">识别扫描件中的文字</string>
+    <string name="settings_read_scans_detail">打开由图片组成的 PDF 时立即识别，以便搜索和朗读。否则仅在“仅文本”中手动识别。</string>
+    <string name="settings_scripts">要识别的文字</string>
+    <string name="settings_scripts_detail">正在使用的语言对应的文字始终启用。每多启用一种，识别时间就会更长。</string>
+    <string name="settings_script_latin">拉丁字母</string>
+    <string name="settings_resume_video">从上次停止的位置继续播放</string>
+    <string name="settings_video_jump">快进和快退的秒数</string>
+    <string name="settings_hold_speed">长按时的速度</string>
+    <plurals name="settings_trash_days_detail">
+        <item quantity="other">适用于文档和文件夹。单个文件通常移至 Android 回收站，固定保留 %1$d 天。</item>
+    </plurals>
+    <string name="settings_coffee">请我喝杯咖啡</string>
+    <string name="settings_coffee_detail">如果想表示感谢，可以请我喝杯咖啡。</string>
+    <string name="settings_privacy">隐私政策</string>
+    <string name="settings_version">版本 %1$s</string>
+</resources>

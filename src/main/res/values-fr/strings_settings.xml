@@ -26,6 +26,9 @@
     <string name="settings_pdf_side">Sur le côté</string>
     <string name="settings_read_scans">Reconnaître le texte des scans</string>
     <string name="settings_read_scans_detail">Dès l\'ouverture d\'un PDF fait d\'images, pour pouvoir y chercher et l\'écouter. Sinon, seulement à la demande, depuis «\u00A0Texte seul\u00A0».</string>
+    <string name="settings_scripts">Écritures à reconnaître</string>
+    <string name="settings_scripts_detail">Celles des langues que vous utilisez sont toujours actives. Chaque écriture ajoutée allonge la reconnaissance.</string>
+    <string name="settings_script_latin">Alphabet latin</string>
     <string name="settings_resume_video">Reprendre là où vous en étiez</string>
     <string name="settings_video_jump">Secondes à sauter</string>
     <string name="settings_hold_speed">Vitesse en maintenant appuyé</string>

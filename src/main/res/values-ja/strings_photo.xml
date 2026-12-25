@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_damaged">画像が破損しているため、読み込めません。</string>
+    <string name="photo_raw_note">RAW写真のプレビュー</string>
+    <string name="photo_partial_note">ファイルが不完全なため、残っている部分だけを表示しています</string>
+    <string name="photo_too_large_memory">画像が大きすぎて、端末のメモリに収まりません。</string>
+    <string name="photo_raw_no_preview">このRAW写真には表示できるプレビューがありません。</string>
+    <string name="photo_avif_version">AVIF画像はAndroid 12以降で表示できます。</string>
+    <string name="photo_too_large">画像が端末には大きすぎます：%1$d × %2$dピクセル。</string>
+    <string name="photo_texture_compression">このテクスチャは、対応していない方式で圧縮されています。</string>
+    <string name="photo_eps_no_preview">このEPS図にはプレビューがなく、表示にはグラフィックソフトが必要です。</string>
+    <string name="photo_exr_deep">「ディープ」EXR画像は読み込めません。</string>
+    <string name="photo_exr_compression">このEXR画像は、対応していない方式で圧縮されています。</string>
+    <string name="photo_jp2_new">このJPEG 2000画像は、対応していない新しい種類です。</string>
+    <string name="photo_jp2_unsupported">このJPEG 2000画像は、対応していない方式で書かれています。</string>
+    <string name="photo_too_large_claimed">ファイルに記載された画像サイズが端末には大きすぎます：%1$d × %2$dピクセル。</string>
+    <string name="photo_photoshop_colors">このPhotoshopファイルの色には対応していません。</string>
+    <string name="photo_tiff_compression">このTIFFは、対応していない方式で圧縮されています（%1$d）。</string>
+    <string name="photo_tiff_colors">このTIFFの色には対応していません。</string>
+    <string name="photo_tiff_old_jpeg">このTIFFは、対応していない古いJPEG方式で圧縮されています。</string>
+    <string name="photo_motion_unreadable">この写真の動画を読み込めません</string>
+    <string name="photo_rotate">回転</string>
+</resources>

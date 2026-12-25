@@ -75,6 +75,7 @@ object PhotoPdf {
               base: File? = null, password: String = "", step: (Int) -> Unit = {}) {
         try {
             (if (base == null) PDDocument(MemoryUsageSetting.setupTempFileOnly().setTempDir(temporaries)) else PdfEditing.open(base, temporaries, password)).use { pdf ->
+                val letters = Lettering(pdf, hidden = true)
                 pages.forEachIndexed { i, photo ->
                     step(i)
                     val sheet = try {
@@ -89,9 +90,10 @@ object PhotoPdf {
                     val image = PDImageXObject(pdf, jpeg.bytes.inputStream(), COSName.DCT_DECODE, jpeg.width, jpeg.height, 8, PDDeviceRGB.INSTANCE)
                     PDPageContentStream(pdf, page).use {
                         it.drawImage(image, at.x, at.y, at.width, at.height)
-                        HiddenText.write(it, sheet.lines, jpeg.width, jpeg.height, at)
+                        HiddenText.write(it, letters, sheet.lines, jpeg.width, jpeg.height, at)
                     }
                 }
+                letters.finish()
                 step(pages.size)
                 pdf.save(target)
             }

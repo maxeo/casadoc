@@ -44,6 +44,7 @@ import net.maxeo.casadoc.files.Trash
 import net.maxeo.casadoc.files.TrashItem
 import net.maxeo.casadoc.files.TrashPart
 import net.maxeo.casadoc.files.Trashing
+import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.l10n.trCount
@@ -831,8 +832,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
             refused != null -> FileJobs.explain(refused).let { why ->
                 when (result.done) {
                     0 -> why
-                    1 -> UiText.plain("$why ${tr(R.string.files_other_trashed)}")
-                    else -> UiText.plain("$why ${trCount(R.plurals.files_others_trashed, result.done, result.done)}")
+                    1 -> UiText.plain(Formats.join(listOf("$why", tr(R.string.files_other_trashed))))
+                    else -> UiText.plain(Formats.join(listOf("$why", trCount(R.plurals.files_others_trashed, result.done, result.done))))
                 }
             }
             all.size == 1 -> UiText(R.string.files_trashed_one, all[0].name.take(40))

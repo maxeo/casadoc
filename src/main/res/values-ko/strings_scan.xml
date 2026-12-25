@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_document">문서 스캔</string>
+    <string name="scan_document_detail">카메라로 촬영해 검색할 수 있는 PDF로 만듭니다</string>
+    <string name="scan_name">스캔 %1$s</string>
+    <string name="scan_empty">페이지를 스캔하거나 사진을 추가하세요.</string>
+    <string name="scan_add_pages">페이지 추가</string>
+    <string name="scan_scan">스캔</string>
+    <string name="scan_turn">%1$d페이지 회전</string>
+    <string name="scan_save_title">스캔 저장</string>
+    <string name="scan_as_pdf">PDF</string>
+    <string name="scan_as_pdf_detail">파일 하나로 저장하며 텍스트를 검색하고 들을 수 있습니다</string>
+    <string name="scan_as_images">이미지</string>
+    <string name="scan_as_images_detail">페이지마다 JPEG 한 장</string>
+    <string name="scan_saving">텍스트를 인식하고 저장하는 중…</string>
+    <string name="scan_saving_images">이미지를 저장하는 중…</string>
+    <string name="scan_leave_title">스캔을 삭제할까요?</string>
+    <string name="scan_leave_text">여기에 추가한 페이지가 사라집니다.</string>
+    <string name="scan_left_title">이전 페이지를 계속할까요?</string>
+    <string name="scan_left_resume">계속</string>
+    <string name="scan_loading">Google 스캐너를 다운로드하는 중입니다. 처음 한 번만 필요합니다. 그동안 사진을 사용할 수 있습니다.</string>
+    <string name="scan_problem_title">스캐너를 시작할 수 없음</string>
+    <string name="scan_problem_photos">대신 카메라나 갤러리의 사진으로 PDF를 만들 수 있습니다.</string>
+    <string name="scan_problem_missing">Google Play 서비스가 필요하지만 이 휴대전화에는 없습니다.</string>
+    <string name="scan_problem_disabled">Google Play 서비스가 필요하지만 이 휴대전화에서 사용 중지되어 있습니다.</string>
+    <string name="scan_problem_update">이 휴대전화의 Google Play 서비스를 업데이트해야 합니다.</string>
+    <string name="scan_problem_download">처음에는 다운로드해야 하는데 완료하지 못했습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="scan_problem_failed">Google 스캐너에 문제가 발생했습니다. 나중에 다시 시도하세요.</string>
+    <plurals name="scan_left_text">
+        <item quantity="other">아직 저장하지 않은 페이지가 %1$d개 있습니다.</item>
+    </plurals>
+    <plurals name="scan_images_saved">
+        <item quantity="other">이미지 %1$d개 저장됨</item>
+    </plurals>
+</resources>

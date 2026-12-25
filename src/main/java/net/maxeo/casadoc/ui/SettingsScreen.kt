@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -47,6 +48,7 @@ import net.maxeo.casadoc.files.SortBy
 import net.maxeo.casadoc.files.Trash
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.ocr.OcrScript
 import net.maxeo.casadoc.ui.apps.AppSort
 import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.files.FilesTop
@@ -105,6 +107,7 @@ fun SettingsScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewMod
                 Group("PDF") {
                     Choice(stringResource(R.string.settings_pdf_scroll), listOf(true, false), settings.pdfDown, { if (it) stringResource(R.string.settings_pdf_down) else stringResource(R.string.settings_pdf_side) }, onChoose = settings::pdfDown)
                     Toggle(stringResource(R.string.settings_read_scans), stringResource(R.string.settings_read_scans_detail), settings.readScans, settings::readScans)
+                    Scripts(settings)
                 }
                 Group(stringResource(R.string.common_videos)) {
                     Toggle(stringResource(R.string.settings_resume_video), null, settings.resumeVideo, settings::resumeVideo)
@@ -165,6 +168,27 @@ internal fun Toggle(title: String, detail: String?, on: Boolean, onChange: (Bool
         }
         Switch(on, null)
     }
+
+/** Le scritture delle lingue in uso sono sempre accese; le altre si aggiungono qui. */
+@Composable
+private fun Scripts(settings: AppSettings) = Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    val own = settings.ocrOwn
+    Text(stringResource(R.string.settings_scripts), style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(R.string.settings_scripts_detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (s in OcrScript.entries) FilterChip(s in own || s in settings.ocrExtra, { settings.ocrExtra(s) }, {
+            // ognuna col nome che le dà chi la usa
+            Text(when (s) {
+                OcrScript.LATIN -> stringResource(R.string.settings_script_latin)
+                OcrScript.CHINESE -> "中文"
+                OcrScript.JAPANESE -> "日本語"
+                OcrScript.KOREAN -> "한국어"
+            })
+        }, enabled = s !in own, colors = FilterChipDefaults.filterChipColors(
+            // non si spengono, ma sono accese: il grigio direbbe il contrario
+            disabledSelectedContainerColor = MaterialTheme.colorScheme.secondaryContainer, disabledLabelColor = MaterialTheme.colorScheme.onSecondaryContainer))
+    }
+}
 
 /** Le voci stanno in fila finché sono poche; se sono tante si apre un elenco. */
 @Composable

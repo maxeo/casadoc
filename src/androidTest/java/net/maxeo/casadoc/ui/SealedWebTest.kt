@@ -162,7 +162,7 @@ class SealedWebTest {
         }
         picture.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         val before = TrafficStats.getUidTxPackets(Process.myUid())
-        net.maxeo.casadoc.ocr.OcrEngine(app).use { ocr -> repeat(3) { assertTrue(ocr.photo(picture)!!.text.contains("12345")) } }
+        net.maxeo.casadoc.ocr.OcrEngine(app, net.maxeo.casadoc.ocr.OcrScript.entries).use { ocr -> repeat(3) { assertTrue(ocr.photo(picture)!!.text.contains("12345")) } }
         // la libreria manda i suoi conti con calma
         Thread.sleep(40_000)
         assertEquals(before, TrafficStats.getUidTxPackets(Process.myUid()))

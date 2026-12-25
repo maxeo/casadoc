@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.files.index
 
+import net.maxeo.casadoc.format.isWide
 import net.maxeo.casadoc.library.Search
 import java.text.Normalizer
 
@@ -16,12 +17,23 @@ object IndexQuery {
     fun match(query: String): String? = words(query).mapNotNull { word ->
         val parts = parts(word)
         when {
-            parts.isEmpty() || parts.size == 1 && parts[0].length == 1 && !parts[0][0].isDigit() -> null
+            parts.isEmpty() || parts.size == 1 && parts[0].length == 1 && !parts[0][0].isDigit() && !parts[0][0].isWide -> null
             // una cifra sola: quella, non tutti i numeri che cominciano così
             parts.last().length == 1 -> parts.joinToString(" ", "\"", "\"")
             else -> parts.joinToString(" ", "\"", "*\"")
         }
     }.distinct().take(MAX_WORDS).ifEmpty { null }?.joinToString(" ")
+
+    /**
+     * Il testo come lo vuole l'indice: per FTS4 una fila di segni cinesi, giapponesi o coreani è una parola sola, e quello che sta in mezzo non si
+     * troverebbe. Fra l'uno e l'altro va uno spazio largo zero, che [snippet] toglie; [match] chiede gli stessi segni in fila.
+     */
+    fun apart(text: String): String = buildString(text.length) {
+        for (c in text) {
+            if (isNotEmpty() && (c.isWide || last().isWide) && c.isLetterOrDigit() && last().isLetterOrDigit()) append(BREAK)
+            append(c)
+        }
+    }
 
     /** Che cosa cercare nel visore di un file trovato: tutta la domanda se nel testo è scritta così, se no la sua parola più lunga. */
     fun forViewer(query: String, snippet: Snippet): String {
@@ -37,9 +49,11 @@ object IndexQuery {
         for (c in raw) when (c) {
             OPEN -> from = text.length
             CLOSE -> {
-                if (from in 0 until text.length) marks += from until text.length
+                // segni in fila sono un pezzo solo
+                if (from in 0 until text.length) marks += (if (marks.lastOrNull()?.last == from - 1) marks.removeAt(marks.size - 1).first else from) until text.length
                 from = -1
             }
+            BREAK -> Unit
             else -> text.append(c)
         }
         return Snippet(text.toString(), marks)
@@ -52,11 +66,12 @@ object IndexQuery {
         val out = ArrayList<String>()
         val part = StringBuilder()
         for (c in word.codePoints().toArray()) {
-            if (Character.isLetterOrDigit(c)) part.appendCodePoint(c)
-            else if (part.isNotEmpty()) {
+            val letter = Character.isLetterOrDigit(c)
+            if (part.isNotEmpty() && (!letter || part.last().isWide || c < 0x10000 && c.toChar().isWide)) {
                 out += part.toString()
                 part.clear()
             }
+            if (letter) part.appendCodePoint(c)
         }
         if (part.isNotEmpty()) out += part.toString()
         return out
@@ -69,4 +84,5 @@ object IndexQuery {
     // l'indice non li contiene mai: IndexText toglie i caratteri di controllo
     const val OPEN = '\u0001'
     const val CLOSE = '\u0002'
+    private const val BREAK = '\u200b'
 }

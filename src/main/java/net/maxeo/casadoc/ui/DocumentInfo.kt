@@ -85,11 +85,11 @@ internal fun documentFacts(d: Document): List<Pair<String, String>> = buildList 
     m.modified?.takeIf { it != m.created }?.let { add(tr(R.string.document_content_modified) to shortInstant(it)) }
     d.text?.let { text ->
         val words = Regex("[\\p{L}\\p{N}]+").findAll(text).count()
-        if (words > 0) add(tr(R.string.common_text) to count(R.plurals.document_words, words) + ", " + count(R.plurals.document_characters, text.length))
+        if (words > 0) add(tr(R.string.common_text) to Formats.commas(listOf(count(R.plurals.document_words, words), count(R.plurals.document_characters, text.length))))
     }
     d.visit?.let { addAll(visitFacts(it)) }
     fun items(title: String, all: List<ManifestItem>, line: (ManifestItem) -> List<String?>) {
-        if (all.isNotEmpty()) add(title to all.joinToString("\n") { x -> tr(R.string.document_item_line, x.title, line(x).filterNotNull().joinToString(", ")) })
+        if (all.isNotEmpty()) add(title to all.joinToString("\n") { x -> tr(R.string.document_item_line, x.title, Formats.commas(line(x).filterNotNull())) })
     }
     items(if (m.audio.size == 1) tr(R.string.common_recording) else tr(R.string.document_recordings_heading, m.audio.size, clock(m.audio.sumOf { it.duration })), m.audio) {
         listOf(clock(it.duration), shortInstant(it.start), FileTypes.extensionOf(it.file), sizeText(d.file(it.file).length()))
@@ -111,7 +111,7 @@ private fun visitFacts(v: Visit) = buildList {
             if (done > 0) tr(R.string.visit_todos_done, all, Formats.number(done.toLong())) else all
         },
         v.sections.count { !it.isEmpty }.takeIf { it > 0 }?.let { count(R.plurals.visit_sections_count, it) },
-    ).takeIf { it.isNotEmpty() }?.let { add(tr(R.string.visit_from_visit) to it.joinToString(", ")) }
+    ).takeIf { it.isNotEmpty() }?.let { add(tr(R.string.visit_from_visit) to Formats.commas(it)) }
     if (v.turns.isNotEmpty()) add(tr(R.string.visit_transcript) to count(R.plurals.visit_turns_count, v.turns.size))
 }
 

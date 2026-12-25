@@ -10,7 +10,9 @@ import androidx.compose.runtime.setValue
 import net.maxeo.casadoc.apps.InstalledApp
 import net.maxeo.casadoc.archive.ArchiveFormat
 import net.maxeo.casadoc.files.Trash
+import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.media.HoldSpeed
+import net.maxeo.casadoc.ocr.OcrScript
 import net.maxeo.casadoc.ui.intro.introPending
 import java.io.File
 
@@ -66,6 +68,14 @@ class AppSettings(private val context: Context) {
     /** Le pagine dei PDF che sono immagini si riconoscono da sole all'apertura; se no solo quando lo si chiede. */
     var readScans by mutableStateOf(saved.getBoolean("readScans", true))
         private set
+
+    /** Le scritture da riconoscere accese a mano, oltre a quelle delle lingue in uso. */
+    var ocrExtra by mutableStateOf(saved.getStringSet("ocrExtra", null).orEmpty().mapNotNull { n -> OcrScript.entries.firstOrNull { it.name == n } }.toSet())
+        private set
+
+    /** Quelle delle lingue dell'app e del telefono. */
+    val ocrOwn get() = OcrScript.wanted(AppLanguage.used(context), emptySet())
+    val ocrScripts get() = OcrScript.wanted(AppLanguage.used(context), ocrExtra)
 
     /** I video ripartono da dove si era rimasti. */
     var resumeVideo by mutableStateOf(saved.getBoolean("resumeVideo", true))
@@ -147,6 +157,11 @@ class AppSettings(private val context: Context) {
     fun readScans(x: Boolean) {
         readScans = x
         saved.edit().putBoolean("readScans", x).apply()
+    }
+
+    fun ocrExtra(x: OcrScript) {
+        ocrExtra = if (x in ocrExtra) ocrExtra - x else ocrExtra + x
+        saved.edit().putStringSet("ocrExtra", ocrExtra.map { it.name }.toSet()).apply()
     }
 
     fun resumeVideo(x: Boolean) {

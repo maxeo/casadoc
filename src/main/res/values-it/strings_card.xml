@@ -125,9 +125,17 @@
         <item quantity="many">ogni %1$d anni</item>
         <item quantity="other">ogni %1$d anni</item>
     </plurals>
+    <string name="card_every_second_one">ogni secondo</string>
+    <string name="card_every_minute_one">ogni minuto</string>
+    <string name="card_every_hour_one">ogni ora</string>
+    <string name="card_every_day_one">ogni giorno</string>
+    <string name="card_every_week_one">ogni settimana</string>
+    <string name="card_every_month_one">ogni mese</string>
+    <string name="card_every_year_one">ogni anno</string>
     <string name="card_working_days">dal lunedì al venerdì</string>
     <string name="card_on_days">di %1$s</string>
     <string name="card_in_months">di %1$s</string>
+    <string name="card_day_in_months">%1$s di %2$s</string>
     <string name="card_on_date">il %1$s</string>
     <string name="card_on_date_elided">l\'%1$s</string>
     <string name="card_until">fino al %1$s</string>

@@ -36,10 +36,13 @@ object Formats {
     fun time(t: LocalTime): String = t.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
 
     /** «18 dicembre 2026, 10:30». */
-    fun longMoment(t: LocalDateTime) = "${longDate(t.toLocalDate())}, ${time(t.toLocalTime())}"
+    fun longMoment(t: LocalDateTime) = moment(longDate(t.toLocalDate()), t)
 
     /** «18 dic 2026, 10:30». */
-    fun shortMoment(t: LocalDateTime) = "${shortDate(t.toLocalDate())}, ${time(t.toLocalTime())}"
+    fun shortMoment(t: LocalDateTime) = moment(shortDate(t.toLocalDate()), t)
+
+    /** [day] già scritto, con l'ora di [t]: fra i due c'è la virgola, ma non in ogni lingua. */
+    fun moment(day: String, t: LocalDateTime): String = tr(R.string.common_moment, day, time(t.toLocalTime()))
 
     /** Un giorno di quest'anno: «18 dic». */
     fun dayAndMonth(d: LocalDate): String = d.format(DateTimeFormatter.ofPattern(tr(R.string.common_day_month_pattern), locale))
@@ -74,7 +77,7 @@ object Formats {
     fun writtenDate(d: LocalDate): String = written(d, pattern(FormatStyle.LONG))
 
     /** «1° marzo 2026, 10:30». */
-    fun writtenMoment(t: LocalDateTime) = "${writtenDate(t.toLocalDate())}, ${time(t.toLocalTime())}"
+    fun writtenMoment(t: LocalDateTime) = moment(writtenDate(t.toLocalDate()), t)
 
     /** «1° marzo», senza l'anno. */
     fun writtenDay(day: Int, month: Int): String = written(LocalDate.of(2024, month, day), tr(R.string.common_full_day_month_pattern))
@@ -115,25 +118,35 @@ object Formats {
     fun duration(seconds: Long): String = when {
         seconds >= 86_400 -> trCount(R.plurals.common_days, quantity(seconds / 86_400), number(seconds / 86_400))
             .let { days -> (seconds % 86_400).let { if (it >= 60) list(listOf(days, duration(it))) else days } }
-        seconds >= 3600 -> "${seconds / 3600} h" + (seconds % 3600 / 60).let { if (it > 0) " ${"%02d".format(Locale.ROOT, it)} min" else "" }
-        seconds >= 60 -> "${seconds / 60} min"
-        else -> "$seconds s"
+        seconds >= 3600 -> hours(seconds / 3600).let { h -> (seconds % 3600 / 60).let { if (it > 0) join(listOf(h, minutes("%02d".format(Locale.ROOT, it)))) else h } }
+        seconds >= 60 -> minutes(seconds / 60)
+        else -> seconds(seconds)
     }
 
     /** Una durata prevista, al minuto: «2 g 3 h 5 min». */
     fun shortDuration(seconds: Long): String {
         val minutes = (seconds + 30) / 60
         return when {
-            seconds < 60 -> "$seconds s"
-            minutes < 60 -> "$minutes min"
-            minutes < 24 * 60 -> "${minutes / 60} h ${minutes % 60} min"
-            else -> "${tr(R.string.common_days_short, "${minutes / 1440}")} ${minutes / 60 % 24} h ${minutes % 60} min"
+            seconds < 60 -> seconds(seconds)
+            minutes < 60 -> minutes(minutes)
+            minutes < 24 * 60 -> join(listOf(hours(minutes / 60), minutes(minutes % 60)))
+            else -> join(listOf(tr(R.string.common_days_short, "${minutes / 1440}"), hours(minutes / 60 % 24), minutes(minutes % 60)))
         }
     }
 
+    private fun hours(n: Any) = tr(R.string.common_hours_short, "$n")
+    private fun minutes(n: Any) = tr(R.string.common_minutes_short, "$n")
+    private fun seconds(n: Any) = tr(R.string.common_seconds_short, "$n")
+
+    /** Pezzi di frase, o frasi, uno dopo l'altro: con lo spazio in mezzo, dove la lingua lo usa. */
+    fun join(parts: List<String>): String = parts.reduceOrNull { a, b -> tr(R.string.common_join, a, b) }.orEmpty()
+
+    /** «a, b, c», con la virgola della lingua. */
+    fun commas(items: List<String>): String = items.reduceOrNull { a, b -> tr(R.string.common_list_next, a, b) }.orEmpty()
+
     /** «a, b e c». */
     fun list(items: List<String>): String =
-        if (items.size < 2) items.joinToString("") else tr(R.string.common_list_last, items.dropLast(1).joinToString(", "), items.last())
+        if (items.size < 2) items.joinToString("") else tr(R.string.common_list_last, commas(items.dropLast(1)), items.last())
 
     /** I segni dei numeri, tenuti da parte: i fogli di calcolo li chiedono per ogni cella. */
     val symbols: DecimalFormatSymbols

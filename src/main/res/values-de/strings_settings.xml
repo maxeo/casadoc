@@ -26,6 +26,9 @@
     <string name="settings_pdf_side">Seitwärts</string>
     <string name="settings_read_scans">Text in Scans erkennen</string>
     <string name="settings_read_scans_detail">Sobald ein PDF aus Bildern geöffnet wird, um es durchsuchen und anhören zu können. Sonst nur auf Wunsch über „Nur Text“.</string>
+    <string name="settings_scripts">Zu erkennende Schriften</string>
+    <string name="settings_scripts_detail">Die Schriften deiner Sprachen sind immer aktiv. Jede weitere verlängert die Erkennung.</string>
+    <string name="settings_script_latin">Lateinische Schrift</string>
     <string name="settings_resume_video">An der letzten Stelle fortsetzen</string>
     <string name="settings_video_jump">Sekunden pro Sprung</string>
     <string name="settings_hold_speed">Geschwindigkeit beim Gedrückthalten</string>

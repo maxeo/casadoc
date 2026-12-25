@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_theme_system">端末と同じ</string>
+    <string name="settings_theme_light">ライト</string>
+    <string name="settings_theme_dark">ダーク</string>
+    <string name="settings_appearance">外観</string>
+    <string name="settings_language">言語</string>
+    <string name="settings_language_system">システムの言語</string>
+    <string name="settings_theme">テーマ</string>
+    <string name="settings_start">起動時に表示</string>
+    <string name="settings_order">並べ替え</string>
+    <string name="settings_reverse">逆順</string>
+    <string name="settings_keep_opened">他のアプリから開いたファイルを残す</string>
+    <string name="settings_keep_opened_detail">「アプリで開く」で開いたファイルをドキュメントにも追加します。オフの場合は開くだけです</string>
+    <string name="settings_folders_first">フォルダをファイルより先に表示</string>
+    <string name="settings_confirm_delete">削除前に確認</string>
+    <string name="settings_confirm_delete_detail">オフでもファイルはゴミ箱に移動し、復元できます</string>
+    <string name="settings_show_hidden">隠しファイルを表示</string>
+    <string name="settings_show_hidden_detail">名前がピリオドで始まるファイル</string>
+    <string name="settings_grid">グリッド表示</string>
+    <string name="settings_trash_days">CasaDocのゴミ箱に残す日数</string>
+    <string name="settings_quick_archive">ワンタップ圧縮の形式</string>
+    <string name="settings_unused_days">アプリを未使用とみなすまでの日数</string>
+    <string name="settings_pdf_scroll">ページのスクロール</string>
+    <string name="settings_pdf_down">上から下</string>
+    <string name="settings_pdf_side">横方向</string>
+    <string name="settings_read_scans">スキャンの文字を認識</string>
+    <string name="settings_read_scans_detail">画像でできたPDFを開くとすぐに文字を認識し、検索や読み上げができるようにします。オフの場合は、「テキストのみ」から指示したときだけ認識します。</string>
+    <string name="settings_scripts">認識する文字</string>
+    <string name="settings_scripts_detail">使用中の言語の文字は常に認識されます。追加するほど認識に時間がかかります。</string>
+    <string name="settings_script_latin">ラテン文字</string>
+    <string name="settings_resume_video">前回の続きから再生</string>
+    <string name="settings_video_jump">スキップする秒数</string>
+    <string name="settings_hold_speed">長押し中の速度</string>
+    <plurals name="settings_trash_days_detail">
+        <item quantity="other">ドキュメントとフォルダが対象です。個別のファイルは通常Androidのゴミ箱に入り、常に%1$d日間保管されます。</item>
+    </plurals>
+    <string name="settings_coffee">コーヒーをおごる</string>
+    <string name="settings_coffee_detail">お気に召しましたら、コーヒー1杯で応援していただけるとうれしいです。</string>
+    <string name="settings_privacy">プライバシーポリシー</string>
+    <string name="settings_version">バージョン %1$s</string>
+</resources>

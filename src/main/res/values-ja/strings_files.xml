@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_sort_added">端末への追加日</string>
+    <string name="files_name_empty">名前を入力してください。</string>
+    <string name="files_name_forbidden">名前に次の文字は使えません：/ \\ : * ? \" &lt; > |</string>
+    <string name="files_name_bad_end">名前の末尾にスペースやピリオドは使えません。</string>
+    <string name="files_name_too_long">名前が長すぎます。</string>
+    <string name="files_target_gone">保存先のフォルダが見つかりません。</string>
+    <string name="files_cannot_move_inside_itself">「%1$s」をその中に移動することはできません。</string>
+    <string name="files_cannot_copy_inside_itself">「%1$s」をその中にコピーすることはできません。</string>
+    <string name="files_already_here">ファイルはすでにこのフォルダにあります。</string>
+    <string name="files_gone">見つかりません。</string>
+    <string name="files_folder_with_same_name">同じ名前のフォルダがすでにあります。</string>
+    <string name="files_copied_original_left">コピーはできましたが、元の項目の一部を削除できないか、途中で変更されました。</string>
+    <string name="files_names_differ_by_case">大文字と小文字だけが異なる名前が含まれており、このストレージでは区別できません。</string>
+    <string name="files_read_write_failed">読み取りまたは書き込みができません。</string>
+    <string name="files_read_failed">読み取れません。</string>
+    <string name="files_not_copyable">「%1$s」はコピーできるファイルではありません。</string>
+    <string name="files_named_changed_while_copying">コピー中に「%1$s」が変更されました。</string>
+    <string name="files_changed_while_copying">コピー中に変更されました。</string>
+    <string name="files_cannot_write_here">ここには書き込めません。</string>
+    <string name="files_name_taken">「%1$s」はすでにあります。</string>
+    <string name="files_cannot_create_folder_here">ここにはフォルダを作成できません。</string>
+    <string name="files_cannot_rename">「%1$s」の名前を変更できません。</string>
+    <string name="files_no_space">空き容量が足りません。</string>
+    <string name="files_cannot_be_deleted">「%1$s」は削除できません。</string>
+    <string name="files_trash_not_ready">ゴミ箱を用意できないため、「%1$s」は元の場所に残っています。</string>
+    <string name="files_delete_failed">「%1$s」を削除できませんでした。</string>
+    <string name="files_folder_not_recreated">フォルダ「%1$s」を作り直せません。</string>
+    <string name="files_restore_failed">「%1$s」を復元できません。</string>
+    <string name="files_cleanup">空き容量を増やす</string>
+    <string name="files_cleanup_section">削除の候補</string>
+    <string name="files_cleanup_hint">確認したい項目を選んでください。自分で決めるまで何も削除されません。</string>
+    <string name="files_cleanup_needs_access">確認にはアクセス権が必要です。タップして許可</string>
+    <string name="files_checking">確認中…</string>
+    <string name="files_cleanup_no_apps">なし</string>
+    <string name="files_trash_empty_short">空</string>
+    <string name="files_largest">大きいファイル</string>
+    <string name="files_largest_detail">容量の大きい上位100個</string>
+    <string name="files_duplicates">重複ファイル</string>
+    <string name="files_duplicates_detail">別々のフォルダにある同一のファイル</string>
+    <string name="files_heaviest_folders">大きいフォルダ</string>
+    <plurals name="files_items">
+        <item quantity="other">%1$d件</item>
+    </plurals>
+    <plurals name="files_delete_many_title">
+        <item quantity="other">%1$d件を削除しますか？</item>
+    </plurals>
+    <string name="files_delete_one_title">ファイルを削除しますか？</string>
+    <string name="files_delete_many_text">ゴミ箱に移動します。ゴミ箱から復元できます。</string>
+    <string name="files_delete_folder_text">「%1$s」とその中身をすべてゴミ箱に移動します。ゴミ箱から復元できます。</string>
+    <string name="files_delete_one_text">「%1$s」をゴミ箱に移動します。ゴミ箱から復元できます。</string>
+    <string name="files_conflict_folder_title">フォルダがすでにあります</string>
+    <string name="files_conflict_title">すでにあります</string>
+    <string name="files_conflict_text">「%1$s」には「%2$s」がすでにあります。</string>
+    <string name="files_conflict_merge_text">「%1$s」には「%2$s」がすでにあります。統合すると、すべてのファイルが残り、同じ名前のファイルは1つずつ確認します。</string>
+    <string name="files_conflict_kinds_text">「%1$s」には「%2$s」がすでにあります。一方はフォルダ、もう一方はファイルです。</string>
+    <string name="files_conflict_compare">新規：%1$s、%2$s\n既存：%3$s、%4$s</string>
+    <string name="files_same_for_all">残りにも適用</string>
+    <string name="files_keep_both_folders">両方残す</string>
+    <string name="files_merge">統合</string>
+    <string name="files_skip">スキップ</string>
+    <string name="files_cancel_all">すべてキャンセル</string>
+    <string name="files_archive_locked">「%1$s」は保護されています。</string>
+    <string name="files_password">パスワード</string>
+    <string name="files_create_archive">圧縮ファイルを作成</string>
+    <string name="files_compression">圧縮率</string>
+    <string name="files_password_optional">パスワード（省略可）</string>
+    <string name="files_busy">現在の処理が終わるまでお待ちください。</string>
+    <string name="files_failed_io">失敗しました：読み取りまたは書き込みができません。</string>
+    <string name="files_failed">失敗しました。</string>
+    <plurals name="files_items_copied">
+        <item quantity="other">%1$d件コピー完了</item>
+    </plurals>
+    <plurals name="files_items_moved">
+        <item quantity="other">%1$d件移動完了</item>
+    </plurals>
+    <plurals name="files_items_skipped">
+        <item quantity="other">%1$d件スキップ</item>
+    </plurals>
+    <string name="files_item_failed">「%1$s」は失敗：%2$s</string>
+    <plurals name="files_item_failed_and_others">
+        <item quantity="other">「%2$s」は失敗：%3$s（ほか%1$d件）</item>
+    </plurals>
+    <string name="files_more_coming">残りのファイルを読み込み中…</string>
+    <plurals name="files_plain_count">
+        <item quantity="other">%1$dファイル</item>
+    </plurals>
+    <string name="files_count_and_size">%1$s、%2$s</string>
+    <string name="files_arrived_when">追加：%1$s</string>
+    <string name="files_channel">ファイル操作</string>
+    <string name="files_waiting_choice">同じ名前があります。CasaDocを開いて選択してください</string>
+    <string name="files_restore">復元</string>
+    <string name="files_delete_forever">完全に削除</string>
+    <string name="files_move">移動</string>
+    <string name="files_forever_one_title">完全に削除しますか？</string>
+    <plurals name="files_forever_many_title">
+        <item quantity="other">%1$d件を完全に削除しますか？</item>
+    </plurals>
+    <string name="files_forever_one_text">「%1$s」は元に戻せなくなります。</string>
+    <string name="files_forever_many_text">元に戻せなくなります。</string>
+    <string name="files_go_to_folder">フォルダへ移動</string>
+    <string name="files_compress_to">%1$sに圧縮</string>
+    <string name="files_create_archive_menu">圧縮ファイルを作成…</string>
+    <string name="files_extract_here">ここに解凍</string>
+    <string name="files_extract_elsewhere">別のフォルダに解凍</string>
+    <string name="files_add_to_documents">ドキュメントに追加</string>
+    <string name="files_favorite_remove">お気に入りから削除</string>
+    <string name="files_favorite_add">お気に入りに追加</string>
+    <string name="files_copy_paths">パスをコピー</string>
+    <string name="files_copying_named">「%1$s」をコピー</string>
+    <string name="files_moving_named">「%1$s」を移動</string>
+    <string name="files_extracting_named">「%1$s」を解凍</string>
+    <plurals name="files_copying_many">
+        <item quantity="other">%1$d件をコピー</item>
+    </plurals>
+    <plurals name="files_moving_many">
+        <item quantity="other">%1$d件を移動</item>
+    </plurals>
+    <string name="files_open_destination">保存先のフォルダを開いてください</string>
+    <string name="files_paste_here">ここに貼り付け</string>
+    <string name="files_access_title">端末のファイル</string>
+    <string name="files_access_text">端末のフォルダを表示して整理するには、「全ファイルへのアクセス」が必要です。</string>
+    <string name="files_access_missing">この端末には、許可するための設定がありません。</string>
+    <plurals name="files_trash_note_same">
+        <item quantity="other">削除した項目は%1$d日間ここに残り、その後自動的に消去されます。</item>
+    </plurals>
+    <plurals name="files_trash_note_own">
+        <item quantity="other">削除した項目は、Androidのゴミ箱に%2$d日間、CasaDocのゴミ箱に%1$d日間残り、その後自動的に消去されます。</item>
+    </plurals>
+    <string name="files_folder_unreadable">このフォルダは読み取れません。</string>
+    <string name="files_folder_gone">このフォルダはもうありません。</string>
+    <string name="files_favorite_added">お気に入りに追加しました</string>
+    <string name="files_favorite_removed">お気に入りから削除しました</string>
+    <string name="files_job_moving_named">「%1$s」を移動中</string>
+    <string name="files_job_copying_named">「%1$s」をコピー中</string>
+    <plurals name="files_job_moving_many">
+        <item quantity="other">%1$d件を移動中</item>
+    </plurals>
+    <plurals name="files_job_copying_many">
+        <item quantity="other">%1$d件をコピー中</item>
+    </plurals>
+    <string name="files_other_trashed">もう1件はゴミ箱に移動しました。</string>
+    <plurals name="files_others_trashed">
+        <item quantity="other">残りの%1$d件はゴミ箱に移動しました。</item>
+    </plurals>
+    <string name="files_trashed_one">「%1$s」をゴミ箱に移動しました</string>
+    <plurals name="files_trashed_many">
+        <item quantity="other">%1$d件をゴミ箱に移動しました</item>
+    </plurals>
+    <plurals name="files_documents_restored">
+        <item quantity="other">ドキュメント%1$d件を復元しました</item>
+    </plurals>
+    <string name="files_restored_in">「%1$s」に復元しました</string>
+    <plurals name="files_restored_many">
+        <item quantity="other">%1$d件を復元しました</item>
+    </plurals>
+    <string name="files_job_deleting_named">「%1$s」を削除中</string>
+    <plurals name="files_job_deleting_many">
+        <item quantity="other">%1$d件を削除中</item>
+    </plurals>
+    <plurals name="files_deleted_forever">
+        <item quantity="other">%1$d件を完全に削除しました</item>
+    </plurals>
+    <string name="files_creating">「%1$s」を作成中</string>
+    <string name="files_created">「%1$s」を作成しました</string>
+    <string name="files_extracting">「%1$s」を解凍中</string>
+    <string name="files_extracted">「%1$s」に解凍しました</string>
+    <string name="files_extracted_partly">ファイルが多すぎるため、最初の50,000個だけを「%1$s」に解凍しました</string>
+    <string name="files_reserved">このフォルダには他のアプリの非公開データがあるため、Androidの制限により読み取れません。</string>
+    <string name="files_search_here">この中を検索</string>
+    <string name="files_select_all">すべて選択</string>
+    <string name="files_show_list">リスト表示</string>
+    <string name="files_hide_hidden">隠しファイルを非表示</string>
+    <plurals name="files_only_hidden">
+        <item quantity="other">ここには隠し項目が%1$d件あるだけです。</item>
+    </plurals>
+    <plurals name="files_reveal_hidden">
+        <item quantity="other">表示する</item>
+    </plurals>
+    <string name="files_folders_first">フォルダを先に表示</string>
+    <string name="files_hidden">隠しファイル</string>
+    <string name="files_search_in">%1$s内を検索</string>
+    <string name="files_search_name">ファイル名</string>
+    <string name="files_search_hint">名前の一部を入力するか、種類を選んでください。</string>
+    <string name="files_search_none">ファイルが見つかりません。</string>
+    <string name="files_comparing">%1$sを比較中</string>
+    <plurals name="files_looked_at">
+        <item quantity="other">%1$s個のファイルを確認済み</item>
+    </plurals>
+    <string name="files_looking">ファイルを確認中…</string>
+    <string name="files_recent">最近</string>
+    <string name="files_none_here">該当する項目はありません。</string>
+    <string name="files_choose_copies">コピーを選択</string>
+    <string name="files_no_duplicates">重複するファイルはありません。</string>
+    <string name="files_duplicates_total">合計%1$sの空き容量を増やせます。</string>
+    <string name="files_empty_trash">空にする</string>
+    <string name="files_trash_empty">ゴミ箱は空です。%1$s</string>
+    <string name="files_deleted_when">削除：%1$s（元の場所：%2$s）</string>
+    <string name="files_content">内容</string>
+    <string name="files_compute_hashes">MD5とSHA-256を計算</string>
+    <string name="files_computing_hashes">チェックサムを計算中…</string>
+    <string name="files_file_unreadable">ファイルを読み取れません。</string>
+    <string name="files_modified">更新日時</string>
+    <string name="files_resolution">解像度</string>
+    <string name="files_megapixels">%1$s（%2$sメガピクセル）</string>
+    <string name="files_taken_on">撮影日時</string>
+    <string name="files_camera">カメラ</string>
+    <string name="files_exposure">露出</string>
+    <string name="files_place">場所</string>
+    <string name="files_duration">長さ</string>
+    <string name="files_artist">アーティスト</string>
+    <string name="files_album">アルバム</string>
+    <string name="files_bitrate">ビットレート</string>
+    <string name="files_search_internal">内部ストレージを検索</string>
+    <string name="files_folders">フォルダ</string>
+    <string name="files_favorites">お気に入り</string>
+    <string name="files_see_all">すべて表示</string>
+    <string name="files_categories">カテゴリ</string>
+    <string name="files_space">ストレージ</string>
+    <string name="files_cleanup_detail">容量を使っている項目と削除できる項目</string>
+    <string name="files_space_used">%2$s中%1$sを使用</string>
+    <string name="files_internal_storage">内部ストレージ</string>
+    <string name="files_sd_card">SDカード</string>
+    <string name="files_downloads">ダウンロード</string>
+    <string name="files_pictures">画像</string>
+    <string name="files_music">音楽</string>
+    <string name="files_old_downloads">古いダウンロード</string>
+    <string name="files_old_downloads_detail">ダウンロードから90日以上経過</string>
+    <string name="files_old_screenshots">古いスクリーンショット</string>
+    <string name="files_old_screenshots_detail">撮影から30日以上経過</string>
+    <string name="files_installers">インストール用ファイル</string>
+    <string name="files_installers_detail">ダウンロードしたAPK（インストール済みのアプリは含みません）</string>
+    <string name="files_space_title">容量の内訳</string>
+    <string name="files_counting">ファイルを集計中…</string>
+    <string name="files_space_archives">圧縮ファイルとインストール用ファイル</string>
+    <string name="files_space_other">その他のファイル</string>
+    <string name="files_space_apps">アプリとそのデータ</string>
+    <string name="files_space_apps_only">アプリ（データを除く）</string>
+    <string name="files_space_system">システムとその他</string>
+    <string name="files_grid">グリッド表示</string>
+    <plurals name="files_same_count">
+        <item quantity="other">同一ファイル%1$d個</item>
+    </plurals>
+    <string name="files_size_each">各%1$s</string>
+    <string name="files_old_none">なし</string>
+    <string name="files_old_detail">%1$s：%2$s</string>
+    <string name="files_whatsapp">WhatsApp</string>
+    <string name="files_space_used_only">%1$sを使用</string>
+    <string name="files_space_reserved">Androidの予約領域</string>
+    <string name="files_space_service">管理用ファイル</string>
+    <string name="files_space_service_note">管理用ファイルは、他の項目を差し引いた残りです。中身はAndroidから取得できません。</string>
+    <string name="files_space_outside_note">端末の公称容量のうち、ほかに約%1$sがAndroidのパーティションに使われており、ここには含まれていません。</string>
+    <string name="files_space_hide_parts">%1$sの内訳を隠す</string>
+    <string name="files_space_show_parts">%1$sの内訳を表示</string>
+    <string name="files_cache_title">アプリのキャッシュ</string>
+    <string name="files_cache_text">一時ファイルです。必要になるとアプリが作り直します。</string>
+    <string name="files_cache_counting">キャッシュを計測中…</string>
+    <string name="files_cache_give_access">容量を確認するにはアクセスを許可</string>
+    <string name="files_cache_all_at_once">一括で消去可能</string>
+    <string name="files_cache_one_by_one">アプリごとにのみ消去可能</string>
+    <string name="files_cache_nothing">現在、Androidが一括で消去できるものはありません。</string>
+    <string name="files_cache_clear">キャッシュを消去</string>
+    <string name="files_cache_checking">空いた容量を確認中…</string>
+    <string name="files_cache_freed">%1$sの空き容量を増やしました</string>
+    <string name="files_cache_none_freed">空き容量は増えませんでした</string>
+    <string name="files_cache_left">Androidが%1$sを残しました。アプリが使用中か、すでに作り直したためです。</string>
+    <string name="files_trash_android">Androidのゴミ箱</string>
+    <string name="files_trash_casadoc">CasaDocのゴミ箱</string>
+    <string name="files_trash_phone_files">端末のファイル</string>
+    <plurals name="files_trash_whole_count">
+        <item quantity="other">合計%1$d件</item>
+    </plurals>
+    <string name="files_trash_show_all">すべて表示</string>
+    <string name="files_trash_empty_title">ゴミ箱を空にしますか？</string>
+    <string name="files_trash_everything">すべて</string>
+    <string name="files_trash_empty_warning">削除した項目は元に戻せません。</string>
+    <plurals name="files_job_trashing">
+        <item quantity="other">%1$d件を削除中</item>
+    </plurals>
+    <plurals name="files_job_restoring">
+        <item quantity="other">%1$d件を復元中</item>
+    </plurals>
+    <plurals name="files_trash_stopped">
+        <item quantity="other">キャンセルしました。%1$d件はすでにゴミ箱にあります</item>
+    </plurals>
+    <plurals name="files_restore_stopped">
+        <item quantity="other">キャンセルしました。%1$d件はすでに復元されています</item>
+    </plurals>
+    <string name="files_open_folder">フォルダを開く</string>
+    <string name="files_trash_access">端末のファイルには「全ファイルへのアクセス」が必要です。</string>
+    <string name="files_pick_many">ファイルを選択</string>
+    <string name="files_pick_media">写真と動画</string>
+    <string name="files_pick_photos">写真を選択</string>
+    <string name="files_pick_other_apps">他のアプリ…</string>
+    <string name="files_pick_limit">選択できるのは%1$d個までです。</string>
+    <string name="files_pick_access_title">ファイルをこの画面で選択</string>
+    <string name="files_pick_access_text">「全ファイルへのアクセス」を許可すると、CasaDocから離れずに最近のファイル、写真、フォルダから選べます。許可しない場合は、Androidのファイル選択画面を使います。</string>
+    <string name="files_pick_later">後で</string>
+</resources>

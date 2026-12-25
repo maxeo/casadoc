@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pdftools_title">PDFツール</string>
+    <string name="pdftools_original">元のファイルはそのまま残ります。</string>
+    <string name="pdftools_split">分割</string>
+    <string name="pdftools_split_detail">複数のファイルに分ける、または必要なページだけ取り出す</string>
+    <string name="pdftools_compress">圧縮</string>
+    <string name="pdftools_compress_detail">画像を軽くします。文字は鮮明なままです</string>
+    <string name="pdftools_lock">パスワードを追加</string>
+    <string name="pdftools_lock_detail">コピーはパスワードがないと開けません</string>
+    <string name="pdftools_unlock">パスワードを解除</string>
+    <string name="pdftools_unlock_detail">パスワードなしで開けるコピーを作成します</string>
+    <string name="pdftools_merge">1つのPDFに結合</string>
+    <string name="pdftools_merge_action">結合</string>
+    <string name="pdftools_signed">このPDFにはデジタル署名があります。コピーでは無効になります。</string>
+    <string name="pdftools_signed_some">デジタル署名のあるPDFが含まれています。新しいPDFでは署名が無効になります。</string>
+    <string name="pdftools_damaged">PDFが壊れているか、処理できない形式で作成されています。</string>
+    <string name="pdftools_too_large">PDFが大きすぎて、端末のメモリに収まりません。</string>
+    <string name="pdftools_password_title">パスワードが必要です</string>
+    <string name="pdftools_password_for">「%1$s」はパスワードで保護されています。</string>
+    <string name="pdftools_password_needed">PDFはパスワードで保護されています。</string>
+    <string name="pdftools_password_wrong">パスワードが違います。もう一度お試しください。</string>
+    <string name="pdftools_owner_needed">このPDFの作成者が操作を制限しています。権限用のパスワードが必要です。</string>
+    <string name="pdftools_password_characters">パスワードに使用できない文字が含まれています。</string>
+    <string name="pdftools_password">パスワード</string>
+    <string name="pdftools_password_repeat">パスワードを再入力</string>
+    <string name="pdftools_password_different">パスワードが一致しません。</string>
+    <string name="pdftools_password_too_long">パスワードが長すぎます。</string>
+    <string name="pdftools_password_forget">忘れるとファイルを開けなくなります。パスワードは誰にも復元できません。</string>
+    <string name="pdftools_password_show">パスワードを表示</string>
+    <string name="pdftools_password_hide">パスワードを隠す</string>
+    <string name="pdftools_same_password">新しいファイルにも同じパスワードが設定されます。</string>
+    <string name="pdftools_continue">続ける</string>
+    <string name="pdftools_light">軽め</string>
+    <string name="pdftools_light_detail">画像の見た目は印刷しても変わりません</string>
+    <string name="pdftools_medium">標準</string>
+    <string name="pdftools_medium_detail">画面できれいに見え、普段の印刷にも十分です</string>
+    <string name="pdftools_strong">強め</string>
+    <string name="pdftools_strong_detail">ファイルは最小になりますが、画像の細部が失われます</string>
+    <string name="pdftools_mode_chosen">選択したページ</string>
+    <string name="pdftools_mode_every">数ページごと</string>
+    <string name="pdftools_mode_single">1ページずつ</string>
+    <string name="pdftools_pages_field">ページ（例：1-3, 7）</string>
+    <string name="pdftools_pages_bad">1から%1$dまでのページを入力してください（例：1-3, 7）</string>
+    <string name="pdftools_every_field">1ファイルあたりのページ数</string>
+    <string name="pdftools_every_bad">1から%1$dまでの数字を入力してください</string>
+    <string name="pdftools_pick_pages">必要なページをタップするか、上に入力してください。</string>
+    <string name="pdftools_merge_name">新しいPDFの名前</string>
+    <string name="pdftools_merge_two">PDFが2つ以上必要です。</string>
+    <string name="pdftools_merge_open">新しいPDFにはパスワードが設定されません。</string>
+    <string name="pdftools_reading">読み込み中…</string>
+    <string name="pdftools_drag">ドラッグして「%1$s」を移動</string>
+    <string name="pdftools_move_up">上へ移動</string>
+    <string name="pdftools_move_down">下へ移動</string>
+    <string name="pdftools_take_out">「%1$s」をリストから外す</string>
+    <string name="pdftools_merging">PDFを結合中</string>
+    <string name="pdftools_splitting">「%1$s」を分割中</string>
+    <string name="pdftools_compressing">「%1$s」を圧縮中</string>
+    <string name="pdftools_locking">「%1$s」を保護中</string>
+    <string name="pdftools_unlocking">「%1$s」のパスワードを解除中</string>
+    <string name="pdftools_background">バックグラウンドで続ける</string>
+    <string name="pdftools_created_in_documents">「%1$s」を「ドキュメント」に作成しました</string>
+    <string name="pdftools_compressed">「%1$s」を作成しました：%2$sから%3$sへ、%4$d%%削減</string>
+    <string name="pdftools_not_smaller">この方法ではこれ以上小さくできないため、コピーは作成しませんでした。</string>
+    <string name="pdftools_suffix_merged">結合</string>
+    <string name="pdftools_suffix_compressed">圧縮</string>
+    <string name="pdftools_suffix_locked">保護</string>
+    <string name="pdftools_suffix_unlocked">パスワードなし</string>
+    <plurals name="pdftools_files">
+        <item quantity="other">%1$d個のファイルが作成されます</item>
+    </plurals>
+    <plurals name="pdftools_pages">
+        <item quantity="other">%1$dページ</item>
+    </plurals>
+    <plurals name="pdftools_total">
+        <item quantity="other">合計%1$dページ</item>
+    </plurals>
+    <plurals name="pdftools_created">
+        <item quantity="other">%1$d個のPDFを作成しました</item>
+    </plurals>
+</resources>

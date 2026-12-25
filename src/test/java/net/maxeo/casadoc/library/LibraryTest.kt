@@ -278,7 +278,8 @@ class LibraryTest {
         val before = Texts.current
         fun language(id: String) = (library.open(id).manifest.raw["lingua"] as JsonText).value
         try {
-            val made = listOf("values-it" to "it", "values" to "en", "values-es" to "es", "values-fr" to "fr", "values-de" to "de", "values-pt-rBR" to "pt-BR").map { (folder, tag) ->
+            val made = listOf("values-it" to "it", "values" to "en", "values-es" to "es", "values-fr" to "fr", "values-de" to "de", "values-pt-rBR" to "pt-BR",
+                "values-ja" to "ja", "values-zh-rCN" to "zh-CN", "values-ko" to "ko").map { (folder, tag) ->
                 Texts.current = XmlTexts(folder, Locale.forLanguageTag(tag))
                 val file = library.createFile("a".byteInputStream(), "$tag.txt", null)
                 val ids = listOf(library.create(tag), library.putInCasadoc(listOf(file), emptyList(), "$tag 2", null, Progress()))

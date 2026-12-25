@@ -21,7 +21,9 @@ opens right there. No account, no ads and no analytics.
 - **Servers and cloud**: add your own connections, then browse, open, edit and copy their files like the ones on the phone.
 - **Installed apps**: size, permissions and last use; extract an APK or uninstall.
 
-The app speaks English, French, German, Italian, Portuguese (Brazil) and Spanish.
+The app speaks English, Chinese (Simplified), French, German, Italian, Japanese, Korean, Portuguese (Brazil) and Spanish. Text recognition reads
+the Latin alphabet, Chinese, Japanese and Korean, with the models inside the app. Text added to a PDF can use every character the phone can draw,
+except emoji and scripts whose letters join, such as Arabic.
 
 ## Privacy
 

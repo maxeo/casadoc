@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_secret_key">비공개 키</string>
+    <string name="text_secret_key_warning">이 키를 가진 사람은 누구나 나를 사칭할 수 있습니다. 아무에게도 보내지 마세요.</string>
+    <string name="text_show_key">키 표시</string>
+    <string name="text_certificate_unreadable">읽을 수 없는 인증서</string>
+    <string name="text_certificate_expired">만료됨</string>
+    <string name="text_certificate_not_yet_valid">아직 유효하지 않음</string>
+    <string name="text_certificate_valid">유효기간 내</string>
+    <string name="text_certificate">인증서</string>
+    <string name="text_certificate_subject">주체</string>
+    <string name="text_certificate_issuer">발급자</string>
+    <string name="text_certificate_self_signed">자기 자신(자체 서명)</string>
+    <string name="text_certificate_from">유효기간 시작</string>
+    <string name="text_certificate_until">유효기간 종료</string>
+    <string name="text_certificate_names">이름</string>
+    <string name="text_certificate_key">키</string>
+    <string name="text_certificate_key_bits">%1$s, %2$d비트</string>
+    <string name="text_certificate_signature">서명</string>
+    <string name="text_certificate_fingerprint">%1$s 지문</string>
+    <string name="text_public_key">공개 키</string>
+    <string name="text_pgp_public_key">PGP 공개 키</string>
+    <string name="text_certificate_request">인증서 요청</string>
+    <string name="text_certificates_revoked">해지된 인증서</string>
+    <string name="text_pgp_message">PGP 암호화 메시지</string>
+    <string name="text_pgp_signature">PGP 서명</string>
+    <string name="text_pkcs7_container">PKCS #7 컨테이너</string>
+    <string name="text_dh_parameters">Diffie-Hellman 매개변수</string>
+    <string name="text_too_large_for_tree">파일이 매우 커서 트리 없이 텍스트만 표시됩니다.</string>
+    <string name="text_json_loose">엄격한 JSON 형식이 아닙니다: %1$s.</string>
+    <string name="text_json_invalid">올바른 JSON이 아닙니다: %1$s. 텍스트가 원본 그대로 표시됩니다.</string>
+    <string name="text_json_bad_line">%1$d번째 줄이 올바르지 않습니다: %2$s</string>
+    <string name="text_json_problem_at_line">%1$s(%2$d번째 줄)</string>
+    <string name="text_json_loose_at_line">%2$d번째 줄에 %1$s</string>
+    <string name="text_json_after_end">끝난 뒤에 다른 내용이 있음</string>
+    <string name="text_json_comment">주석</string>
+    <string name="text_json_comment_open">주석이 닫히지 않음</string>
+    <string name="text_json_too_deep">중첩 단계가 너무 많음</string>
+    <string name="text_json_ends_early">파일이 너무 일찍 끝남</string>
+    <string name="text_json_bare_key">따옴표 없는 키</string>
+    <string name="text_json_colon_missing">“%1$s” 뒤에 콜론이 없음</string>
+    <string name="text_json_unexpected_sign">예상하지 못한 문자 “%1$s”</string>
+    <string name="text_json_odd_number">다른 방식으로 쓴 숫자</string>
+    <string name="text_json_not_a_value">“%1$s”: 값이 아님</string>
+    <string name="text_json_sign_missing">“%1$s” 누락</string>
+    <string name="text_json_extra_comma">불필요한 쉼표</string>
+    <string name="text_json_comma_missing">쉼표 또는 “%1$s” 누락</string>
+    <string name="text_json_single_quotes">작은따옴표로 묶은 텍스트</string>
+    <string name="text_json_text_open">텍스트가 닫히지 않음</string>
+    <string name="text_json_text_many_lines">여러 줄에 걸친 텍스트</string>
+    <string name="text_json_bad_character">잘못 쓴 문자가 있음</string>
+    <string name="text_log_all">전체</string>
+    <string name="text_log_errors">오류</string>
+    <string name="text_log_warnings">경고</string>
+    <string name="text_log_info">정보</string>
+    <string name="text_log_debug">디버그</string>
+    <string name="text_log_none">로그에 해당 항목이 없습니다.</string>
+    <plurals name="text_log_many">
+        <item quantity="other">항목이 많아 처음 %1$d개만 표시됩니다.</item>
+    </plurals>
+    <string name="text_line_cut">줄이 잘림</string>
+    <plurals name="text_log_more_lines">
+        <item quantity="other">%1$d줄 더 있음</item>
+    </plurals>
+    <string name="text_playlist_long">재생목록이 매우 길어 처음 %1$d개 항목만 표시됩니다.</string>
+    <string name="text_wrap">자동 줄바꿈</string>
+    <plurals name="text_tree_cut">
+        <item quantity="other">… (%1$s자: 전체 내용은 “%2$s” 보기에 있음)</item>
+    </plurals>
+    <plurals name="text_tree_items">
+        <item quantity="other">항목 %1$s개</item>
+    </plurals>
+    <plurals name="text_tree_fields">
+        <item quantity="other">필드 %1$s개</item>
+    </plurals>
+    <string name="text_view_tree">트리</string>
+    <string name="text_view_page">페이지</string>
+    <string name="text_view_source">소스</string>
+    <string name="text_web_built_by_script">스크립트로 만들어지는 페이지인데 여기에서는 스크립트가 실행되지 않아 빈 화면으로 보일 수 있습니다. 내용은 “%1$s”에서 볼 수 있습니다.</string>
+    <string name="text_web_no_network">페이지가 외부에서 불러오는 이미지와 스타일은 표시되지 않습니다.</string>
+    <string name="text_web_too_large">페이지가 너무 커서 레이아웃 대신 소스가 표시됩니다.</string>
+    <string name="text_xml_bad_line">XML에 오류가 있습니다(%1$d번째 줄). 텍스트가 원본 그대로 표시됩니다.</string>
+    <string name="text_xml_bad">XML에 오류가 있습니다. 텍스트가 원본 그대로 표시됩니다.</string>
+    <string name="text_xml_too_complex">XML이 너무 복잡하여 트리로 표시할 수 없습니다. 텍스트가 원본 그대로 표시됩니다.</string>
+    <string name="text_image">이미지</string>
+    <string name="text_markdown_long">파일이 매우 길어 앞부분만 표시됩니다.</string>
+    <string name="text_web_archive_empty">이 웹 보관 파일에는 페이지가 없습니다.</string>
+    <string name="text_web_page_too_large">페이지가 너무 커서 휴대전화 메모리로 처리할 수 없습니다.</string>
+</resources>

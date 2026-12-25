@@ -2,6 +2,7 @@ package net.maxeo.casadoc.files.index
 
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
+import net.maxeo.casadoc.format.isWide
 import java.io.Closeable
 import java.io.File
 
@@ -69,12 +70,13 @@ class TextIndex(private val file: File) : Closeable {
     /** Il testo di un file cominciato; con [found] null non si è potuto leggere. */
     fun finish(id: Long, found: FoundText?) = db.change {
         val state = if (found == null) Known.State.FAILED else if (found.scanned) Known.State.SCANNED else Known.State.READ
+        val text = found?.text?.ifEmpty { null }?.let(IndexQuery::apart)
         update("files", ContentValues().apply {
             put("state", state.ordinal)
             put("recognized", found?.recognized == true)
-            put("text", found?.text?.ifEmpty { null })
+            put("text", text)
         }, "id = $id", null)
-        if (!found?.text.isNullOrEmpty()) execSQL("INSERT INTO words (docid, text) VALUES (?, ?)", arrayOf(id, found.text))
+        if (text != null) execSQL("INSERT INTO words (docid, text) VALUES (?, ?)", arrayOf(id, text))
     }
 
     fun remove(ids: Collection<Long>) {
@@ -106,14 +108,14 @@ class TextIndex(private val file: File) : Closeable {
 
     /** Una riga di testo intorno a quello che si è trovato nel file [id]. */
     fun snippet(id: Long, match: String): Snippet? =
-        db.rawQuery("SELECT snippet(words, '${IndexQuery.OPEN}', '${IndexQuery.CLOSE}', '…', 0, 14) FROM words WHERE docid = $id AND words MATCH ?", arrayOf(match)).use { c ->
+        db.rawQuery("SELECT snippet(words, '${IndexQuery.OPEN}', '${IndexQuery.CLOSE}', '…', 0, ${if (match.any { it.isWide }) 40 else 14}) FROM words WHERE docid = $id AND words MATCH ?", arrayOf(match)).use { c ->
             if (c.moveToFirst()) IndexQuery.snippet(c.getString(0)) else null
         }
 
     override fun close() = db.close()
 
     companion object {
-        private const val VERSION = 1
+        private const val VERSION = 2
         private const val STARTED = 3
 
         /** I file del disco che compongono l'indice in [file]. */

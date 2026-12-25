@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_problem_not_backup">このファイルはCasaDocのバックアップではありません</string>
+    <string name="backup_problem_newer">新しいバージョンで作成されたバックアップです。CasaDocを更新してください</string>
+    <string name="backup_problem_password_needed">このバックアップにはパスワードが必要です</string>
+    <string name="backup_problem_wrong_password">パスワードが違います</string>
+    <string name="backup_problem_cut">バックアップが不完全です。ファイルの末尾がありません</string>
+    <string name="backup_problem_damaged">バックアップが破損しているか不完全なため、使用できません</string>
+    <string name="backup_problem_memory">メモリが足りずバックアップを開けません。他のアプリを閉じて、もう一度お試しください</string>
+    <string name="backup_problem_changed">途中でドキュメントまたはバックアップが変更されました。何も追加していません。もう一度お試しください</string>
+    <string name="backup_title">バックアップ</string>
+    <string name="backup_row_detail">すべてのドキュメントを1つのファイルにまとめる、または復元する</string>
+    <string name="backup_have_one">バックアップをお持ちですか？</string>
+    <string name="backup_have_one_detail">別の端末や以前のインストールからドキュメントを復元します</string>
+    <string name="backup_about">CasaDocのドキュメントはこの端末にだけ保存されます。アンインストールしたり端末をなくしたりすると失われます。バックアップを作成すると、すべてを1つのファイルにまとめて別の場所に保管できます。</string>
+    <string name="backup_new_section">新しいバックアップ</string>
+    <string name="backup_never">バックアップはまだありません</string>
+    <string name="backup_last">前回のバックアップ：%1$s</string>
+    <string name="backup_with_trash">ゴミ箱を含める</string>
+    <string name="backup_protect">パスワードで保護</string>
+    <string name="backup_protect_detail">パスワードを知っている人だけがバックアップを読めます</string>
+    <string name="backup_password_again">パスワードを再入力</string>
+    <string name="backup_password_short">%1$d文字以上</string>
+    <string name="backup_password_differs">パスワードが一致しません</string>
+    <string name="backup_password_show">パスワードの表示と非表示を切り替え</string>
+    <string name="backup_password_warning">安全な場所に書き留めておいてください。忘れるとバックアップを開けなくなり、開発者にも復元できません。</string>
+    <string name="backup_open_warning">パスワードがないと、ファイルを手にした人は誰でもすべてのドキュメントを読めます。</string>
+    <string name="backup_open_warning_lock">パスワードがないと、ファイルを手にした人は誰でも、ロック中のものも含めてすべてのドキュメントを読めます。</string>
+    <string name="backup_renounce_title">パスワードなしでバックアップしますか？</string>
+    <string name="backup_renounce">パスワードなし</string>
+    <string name="backup_type_again">パスワードをもう一度入力してください。CasaDocはパスワードを保存しません。選択したファイルはまだ空です。</string>
+    <string name="backup_size">ファイルのサイズは約%1$sになります</string>
+    <string name="backup_create">バックアップを作成</string>
+    <string name="backup_create_here">%1$sに保存</string>
+    <string name="backup_elsewhere">この端末にしかないと、端末と一緒に失われます。パソコン、USBメモリ、クラウドのフォルダにもコピーしてください。</string>
+    <string name="backup_remind">リマインド</string>
+    <string name="backup_remind_detail">前回のバックアップから30日たつと「ドキュメント」に表示します。通知は送りません</string>
+    <string name="backup_due">新しいバックアップを作成する時期です。前回：%1$s</string>
+    <string name="backup_due_never">ドキュメントのバックアップがまだありません</string>
+    <string name="backup_later">1週間後</string>
+    <string name="backup_restore_section">復元</string>
+    <string name="backup_restore_about">バックアップのドキュメントをCasaDocに戻します。今あるドキュメントはそのまま残り、削除や置き換えはされません。</string>
+    <string name="backup_choose">バックアップを選択</string>
+    <string name="backup_password_title">保護されたバックアップ</string>
+    <string name="backup_password_text">このバックアップの作成時に設定したパスワードを入力してください。</string>
+    <string name="backup_ready_title">バックアップに問題はありません</string>
+    <string name="backup_ready_made">作成日：%1$s</string>
+    <plurals name="backup_ready_new">
+        <item quantity="other">追加するドキュメント：%1$d件（%2$s）</item>
+    </plurals>
+    <plurals name="backup_ready_trash">
+        <item quantity="other">ゴミ箱に入る項目：%1$d件</item>
+    </plurals>
+    <plurals name="backup_ready_same">
+        <item quantity="other">同じものがすでにある：%1$d件</item>
+    </plurals>
+    <string name="backup_ready_safe">今あるドキュメントは残ります。バックアップと内容が異なる場合は、両方を残します。</string>
+    <string name="backup_ready_settings">設定も復元</string>
+    <string name="backup_nothing_new">このバックアップの内容はすべて揃っています</string>
+    <string name="backup_from_settings">バックアップは「設定」の「バックアップ」から復元します</string>
+    <string name="backup_file_exists">同じ名前のファイルがすでにあります。もう一度お試しください</string>
+    <string name="backup_no_space">空き容量が足りません。%1$s必要です</string>
+    <string name="backup_file_name">CasaDocバックアップ %1$s</string>
+    <string name="backup_making">バックアップを作成中</string>
+    <string name="backup_made">バックアップを作成し、確認しました：%1$s</string>
+    <string name="backup_checking">バックアップを確認中</string>
+    <string name="backup_restoring">バックアップを復元中</string>
+    <plurals name="backup_restored">
+        <item quantity="other">%1$d件のドキュメントを復元しました。</item>
+    </plurals>
+    <string name="backup_settings_later">一部の設定は次回アプリを開いたときに反映されます。</string>
+</resources>

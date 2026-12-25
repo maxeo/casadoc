@@ -113,7 +113,7 @@ internal class Recurrence private constructor(private val fields: Map<String, St
     /** «ogni settimana di lunedì e giovedì fino al 3 marzo 2027». */
     fun words(start: LocalDate, end: LocalDate?): String {
         val unit = UNITS[frequency] ?: return tr(R.string.card_repeat_unknown)
-        val base = trCount(unit, interval.toInt(), interval.toInt())
+        val base = if (interval.toInt() == 1) tr(unit.first) else trCount(unit.second, interval.toInt(), interval.toInt())
         val plainDays = weekdays.filter { it.nth == 0 }.map { it.day }.distinct().sorted()
         val working = plainDays.size == 5 && plainDays.last() == DayOfWeek.FRIDAY
         val where = when (every) {
@@ -129,13 +129,15 @@ internal class Recurrence private constructor(private val fields: Map<String, St
             }
             null -> ""
         }
-        val inMonths = if (months.isEmpty() || every == Every.YEARLY && weekdays.isEmpty() && monthDays.size <= 1 && (monthDays.firstOrNull() ?: 1) > 0 && months.size == 1) "" else tr(R.string.card_in_months, Formats.list(months.sorted().map { Formats.monthName(it) }))
+        val inMonths = if (months.isEmpty() || every == Every.YEARLY && weekdays.isEmpty() && monthDays.size <= 1 && (monthDays.firstOrNull() ?: 1) > 0 && months.size == 1) null else Formats.list(months.sorted().map { Formats.monthName(it) })
         val stop = when {
             end != null -> tr(if (elided(end.dayOfMonth)) R.string.card_until_elided else R.string.card_until, Formats.writtenDate(end))
             count != null -> trCount(R.plurals.card_times, count, Formats.number(count.toLong()))
             else -> ""
         }
-        return listOf(base, where, inMonths, stop).filter { it.isNotEmpty() }.joinToString(" ")
+        // «ogni anno la seconda domenica di maggio»: altrove il mese viene prima
+        val days = if (inMonths == null) listOf(where) else if (every == Every.YEARLY) listOf(tr(R.string.card_day_in_months, where, inMonths)) else listOf(where, tr(R.string.card_in_months, inMonths))
+        return Formats.join((listOf(base) + days + stop).filter { it.isNotEmpty() })
     }
 
     private fun inMonth(start: LocalDate): String {
@@ -174,7 +176,14 @@ internal class Recurrence private constructor(private val fields: Map<String, St
 
     companion object {
         private val DAYS = mapOf("MO" to DayOfWeek.MONDAY, "TU" to DayOfWeek.TUESDAY, "WE" to DayOfWeek.WEDNESDAY, "TH" to DayOfWeek.THURSDAY, "FR" to DayOfWeek.FRIDAY, "SA" to DayOfWeek.SATURDAY, "SU" to DayOfWeek.SUNDAY)
-        private val UNITS = mapOf("SECONDLY" to R.plurals.card_every_second, "MINUTELY" to R.plurals.card_every_minute, "HOURLY" to R.plurals.card_every_hour, "DAILY" to R.plurals.card_every_day, "WEEKLY" to R.plurals.card_every_week, "MONTHLY" to R.plurals.card_every_month, "YEARLY" to R.plurals.card_every_year)
+        // «ogni settimana» a parte: giapponese, cinese e coreano hanno una sola forma plurale, col numero
+        private val UNITS = mapOf("SECONDLY" to (R.string.card_every_second_one to R.plurals.card_every_second),
+            "MINUTELY" to (R.string.card_every_minute_one to R.plurals.card_every_minute),
+            "HOURLY" to (R.string.card_every_hour_one to R.plurals.card_every_hour),
+            "DAILY" to (R.string.card_every_day_one to R.plurals.card_every_day),
+            "WEEKLY" to (R.string.card_every_week_one to R.plurals.card_every_week),
+            "MONTHLY" to (R.string.card_every_month_one to R.plurals.card_every_month),
+            "YEARLY" to (R.string.card_every_year_one to R.plurals.card_every_year))
 
         // maschile e femminile, dal primo al quinto e dall'ultimo al quinto ultimo
         private val NTH = listOf(R.string.card_nth_1 to R.string.card_nth_1_feminine, R.string.card_nth_2 to R.string.card_nth_2_feminine, R.string.card_nth_3 to R.string.card_nth_3_feminine, R.string.card_nth_4 to R.string.card_nth_4_feminine, R.string.card_nth_5 to R.string.card_nth_5_feminine)

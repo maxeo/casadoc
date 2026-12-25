@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_slide_failed">이 슬라이드를 표시할 수 없습니다.</string>
+    <string name="page_part_failed">이 부분을 표시할 수 없습니다.</string>
+    <string name="page_file_failed">파일을 표시할 수 없습니다.</string>
+    <string name="page_long_file">파일이 매우 길어 앞부분만 검색하고 인쇄할 수 있습니다.</string>
+    <plurals name="page_slides">
+        <item quantity="other">슬라이드 %1$d장</item>
+    </plurals>
+    <string name="page_book_leading">줄 간격</string>
+    <string name="page_book_leading_narrow">좁게</string>
+    <string name="page_book_leading_medium">보통</string>
+    <string name="page_book_leading_wide">넓게</string>
+    <string name="page_book_margins">여백</string>
+    <string name="page_book_margins_narrow">좁게</string>
+    <string name="page_book_margins_medium">보통</string>
+    <string name="page_book_margins_wide">넓게</string>
+    <string name="page_book_sepia">세피아</string>
+    <string name="page_book_back">↩ 뒤로</string>
+    <string name="page_book_back_label">읽던 곳으로 돌아가기</string>
+    <string name="page_book_look">텍스트 모양</string>
+    <string name="page_book_close_contents">목차 닫기</string>
+    <string name="page_book_size">크기</string>
+    <string name="page_book_smaller">텍스트 작게</string>
+    <string name="page_book_larger">텍스트 크게</string>
+    <string name="page_model_first_point">첫 번째 점을 탭하세요.</string>
+    <string name="page_model_second_point">두 번째 점을 탭하세요.</string>
+    <string name="page_model_no_point">여기에는 아무것도 없습니다. 모델 위의 점을 탭하세요.</string>
+    <string name="page_model_no_3d">이 휴대전화에서는 3D를 표시할 수 없습니다.</string>
+    <string name="page_model_too_large">모델이 너무 커서 이 휴대전화의 그래픽으로 처리할 수 없습니다.</string>
+    <string name="page_model_layer">레이어 %1$s/%2$s · %3$s mm</string>
+    <string name="page_model_distance">%1$s mm\n너비 %2$s · 깊이 %3$s · 높이 %4$s</string>
+    <string name="page_drawing_distance">%1$s %2$s\n가로 %3$s · 세로 %4$s</string>
+</resources>

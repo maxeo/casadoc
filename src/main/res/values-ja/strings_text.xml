@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_secret_key">秘密鍵</string>
+    <string name="text_secret_key_warning">この鍵を持つ人は、あなたになりすますことができます。誰にも送らないでください。</string>
+    <string name="text_show_key">鍵を表示</string>
+    <string name="text_certificate_unreadable">読み込めない証明書</string>
+    <string name="text_certificate_expired">期限切れ</string>
+    <string name="text_certificate_not_yet_valid">有効期間前</string>
+    <string name="text_certificate_valid">有効期間内</string>
+    <string name="text_certificate">証明書</string>
+    <string name="text_certificate_subject">サブジェクト</string>
+    <string name="text_certificate_issuer">発行者</string>
+    <string name="text_certificate_self_signed">自分自身（自己署名）</string>
+    <string name="text_certificate_from">有効期間の開始</string>
+    <string name="text_certificate_until">有効期間の終了</string>
+    <string name="text_certificate_names">名前</string>
+    <string name="text_certificate_key">鍵</string>
+    <string name="text_certificate_key_bits">%1$s、%2$dビット</string>
+    <string name="text_certificate_signature">署名</string>
+    <string name="text_certificate_fingerprint">%1$sフィンガープリント</string>
+    <string name="text_public_key">公開鍵</string>
+    <string name="text_pgp_public_key">PGP公開鍵</string>
+    <string name="text_certificate_request">証明書の要求</string>
+    <string name="text_certificates_revoked">失効した証明書</string>
+    <string name="text_pgp_message">PGP暗号化メッセージ</string>
+    <string name="text_pgp_signature">PGP署名</string>
+    <string name="text_pkcs7_container">PKCS #7コンテナ</string>
+    <string name="text_dh_parameters">Diffie-Hellmanパラメータ</string>
+    <string name="text_too_large_for_tree">ファイルが非常に大きいため、ツリーなしでテキストを表示しています。</string>
+    <string name="text_json_loose">厳密なJSONではありません：%1$s。</string>
+    <string name="text_json_invalid">JSONが無効です：%1$s。テキストをそのまま表示しています。</string>
+    <string name="text_json_bad_line">%1$d行目が無効です：%2$s</string>
+    <string name="text_json_problem_at_line">%1$s（%2$d行目）</string>
+    <string name="text_json_loose_at_line">%2$d行目に%1$s</string>
+    <string name="text_json_after_end">終わりの後に続きがあります</string>
+    <string name="text_json_comment">コメント</string>
+    <string name="text_json_comment_open">コメントが閉じられていません</string>
+    <string name="text_json_too_deep">入れ子の階層が深すぎます</string>
+    <string name="text_json_ends_early">ファイルが途中で終わっています</string>
+    <string name="text_json_bare_key">引用符のないキー</string>
+    <string name="text_json_colon_missing">「%1$s」の後にコロンがありません</string>
+    <string name="text_json_unexpected_sign">想定外の文字「%1$s」があります</string>
+    <string name="text_json_odd_number">別の書き方の数値</string>
+    <string name="text_json_not_a_value">「%1$s」は値ではありません</string>
+    <string name="text_json_sign_missing">「%1$s」がありません</string>
+    <string name="text_json_extra_comma">余分なコンマ</string>
+    <string name="text_json_comma_missing">コンマまたは「%1$s」がありません</string>
+    <string name="text_json_single_quotes">単一引用符で囲まれたテキスト</string>
+    <string name="text_json_text_open">テキストが閉じられていません</string>
+    <string name="text_json_text_many_lines">複数行にわたるテキスト</string>
+    <string name="text_json_bad_character">文字の書き方に誤りがあります</string>
+    <string name="text_log_all">すべて</string>
+    <string name="text_log_errors">エラー</string>
+    <string name="text_log_warnings">警告</string>
+    <string name="text_log_info">情報</string>
+    <string name="text_log_debug">デバッグ</string>
+    <string name="text_log_none">ログに該当する行はありません。</string>
+    <plurals name="text_log_many">
+        <item quantity="other">多数あるため、最初の%1$d件を表示しています。</item>
+    </plurals>
+    <string name="text_line_cut">行を省略</string>
+    <plurals name="text_log_more_lines">
+        <item quantity="other">ほか%1$d行</item>
+    </plurals>
+    <string name="text_playlist_long">再生リストが非常に長いため、最初の%1$d件を表示しています。</string>
+    <string name="text_wrap">行を折り返す</string>
+    <plurals name="text_tree_cut">
+        <item quantity="other">…（%1$s文字：全文は「%2$s」表示で）</item>
+    </plurals>
+    <plurals name="text_tree_items">
+        <item quantity="other">%1$s項目</item>
+    </plurals>
+    <plurals name="text_tree_fields">
+        <item quantity="other">%1$sフィールド</item>
+    </plurals>
+    <string name="text_view_tree">ツリー</string>
+    <string name="text_view_page">ページ</string>
+    <string name="text_view_source">ソース</string>
+    <string name="text_web_built_by_script">このページはスクリプトで生成されますが、ここでは実行されないため、空白になることがあります。内容は「%1$s」で確認できます。</string>
+    <string name="text_web_no_network">外部から読み込まれる画像とスタイルは表示されません。</string>
+    <string name="text_web_too_large">ページが大きすぎてレイアウトできないため、ソースを表示しています。</string>
+    <string name="text_xml_bad_line">このXMLにはエラーがあります（%1$d行目）。テキストをそのまま表示しています。</string>
+    <string name="text_xml_bad">このXMLにはエラーがあります。テキストをそのまま表示しています。</string>
+    <string name="text_xml_too_complex">このXMLは複雑すぎてツリーにできません。テキストをそのまま表示しています。</string>
+    <string name="text_image">画像</string>
+    <string name="text_markdown_long">ファイルが非常に長いため、最初の部分だけを表示しています。</string>
+    <string name="text_web_archive_empty">このウェブアーカイブにはページがありません。</string>
+    <string name="text_web_page_too_large">このページは大きすぎて、端末のメモリに収まりません。</string>
+</resources>

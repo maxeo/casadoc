@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_unsupported_video">此手机无法播放视频“%1$s”（格式：%2$s）。</string>
+    <string name="media_unsupported_audio">此手机无法播放音频“%1$s”（格式：%2$s）。</string>
+    <string name="media_damaged_video">视频“%1$s”已损坏或不完整，无法播放。</string>
+    <string name="media_damaged_audio">音频“%1$s”已损坏或不完整，无法播放。</string>
+    <string name="media_only_sound">此文件只包含音频。</string>
+    <string name="media_only_sound_format">仅有音频：此手机无法显示画面（格式：%1$s）。</string>
+    <string name="media_only_pictures">视频播放时没有声音：此手机无法读取音频（格式：%1$s）。</string>
+    <string name="media_chapter">第 %1$d 章</string>
+    <string name="media_format_unknown">未知</string>
+    <string name="media_format_aiff">压缩的 AIFF</string>
+    <string name="media_format_flash">Flash 编号 %1$d</string>
+    <string name="media_format_animation">QuickTime 动画</string>
+    <string name="media_format_protected">受版权保护</string>
+    <string name="media_format_code">“%1$s”</string>
+    <string name="media_subtitles">字幕</string>
+    <string name="media_track_number">音轨 %1$d</string>
+    <string name="media_subtitles_number">字幕 %1$d</string>
+    <string name="media_mono">单声道</string>
+    <string name="media_stereo">立体声</string>
+</resources>

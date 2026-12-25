@@ -42,6 +42,21 @@ class TextIndexDeviceTest {
         for (q in listOf("rossi perche", "ardi", "rossi.mario")) assertEquals(q, emptyList<String>(), find(q))
     }
 
+    /** Scritture senza spazi, o con le particelle attaccate: si trova anche quello che sta in mezzo. */
+    @Test fun wideLettersAreFoundInTheMiddle() {
+        val ja = put("ja.txt", "来週の月曜日に会議はPDF資料と議事録を確認します")
+        put("zh.txt", "请在下周一之前提交会议记录和预算表")
+        put("ko.txt", "휴대전화에서 회의록을 확인하세요")
+        for (q in listOf("月曜", "会議", "pdf資料", "議事録 月曜", "曜")) assertEquals(q, listOf("ja.txt"), find(q))
+        for (q in listOf("会议", "预算", "下周一")) assertEquals(q, listOf("zh.txt"), find(q))
+        for (q in listOf("전화", "회의록", "회의록을 확인")) assertEquals(q, listOf("ko.txt"), find(q))
+        for (q in listOf("曜月", "会录", "의회")) assertEquals(q, emptyList<String>(), find(q))
+        val s = index.snippet(ja, IndexQuery.match("会議")!!)!!
+        assertEquals(listOf("会議"), s.marks.map { s.text.substring(it) })
+        assertTrue(s.text, "月曜日に会議はPDF資料" in s.text)
+        check()
+    }
+
     @Test fun nothingWrittenCanBreakTheSearch() {
         put("a.txt", "uno due or near")
         val all = (32..0x250).map { it.toChar().toString() } + listOf("\"", "\"\"", "uno\" OR \"x", "uno OR due", "NEAR/3", "-due", "text:uno", "(((", "*", "uno*", "'; DROP TABLE files; --", "a\u0000b", "\ud83d", "😀uno", "ŀa", "ß ẞ", "日本語", "\u0301\u0301")

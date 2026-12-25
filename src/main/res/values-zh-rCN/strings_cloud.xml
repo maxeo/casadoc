@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_add">添加连接</string>
+    <string name="cloud_add_detail">服务器、NAS 或云端的文件</string>
+    <string name="cloud_edit">编辑连接</string>
+    <string name="cloud_remove">移除</string>
+    <string name="cloud_remove_title">移除连接？</string>
+    <string name="cloud_remove_text">“%1$s”及其密码会从手机中移除。服务器上的文件保持不变。</string>
+    <string name="cloud_password_again">请重新输入密码</string>
+    <string name="cloud_locked">已保存的密码无法再读取。请编辑连接并重新输入。</string>
+    <string name="cloud_gone">此连接已不存在。</string>
+    <string name="cloud_saved">连接已保存</string>
+    <string name="cloud_connect">连接</string>
+    <string name="cloud_try_and_save">测试并保存</string>
+    <string name="cloud_sign_in">在浏览器中登录</string>
+    <string name="cloud_connecting">正在测试连接…</string>
+    <string name="cloud_optional">可选</string>
+    <string name="cloud_password_or_key">请输入密码或私钥。</string>
+    <string name="cloud_key_from_file">从文件读取密钥</string>
+    <string name="cloud_fill_fields">请填写突出显示的字段。</string>
+    <string name="cloud_type_again">请重新输入密码：已保存的密码不会用于其他服务器。</string>
+    <string name="cloud_wrong_address">地址无效。</string>
+    <string name="cloud_wrong_port">端口必须是 1 到 65535 之间的数字。</string>
+    <string name="cloud_check_field">请检查此字段</string>
+    <string name="cloud_kept">已保存：留空则保持不变</string>
+    <string name="cloud_hide">隐藏</string>
+    <string name="cloud_plain_warning">地址以 http:// 开头：密码和文件在传输时不受保护，同一网络中的任何人都能读取。如果服务器支持，请使用 https://。</string>
+    <string name="cloud_trust_title">你认识此服务器吗？</string>
+    <string name="cloud_trust_key">这是首次连接此服务器。它的指纹如下：</string>
+    <string name="cloud_trust_certificate">它的证书未经已知机构确认，许多家用服务器都是如此。它的指纹如下：</string>
+    <string name="cloud_trust_note">如有可能，请与服务器上显示的指纹比对。如果以后发生变化，CasaDoc 会停止连接并告知你。</string>
+    <string name="cloud_trust">信任</string>
+    <string name="cloud_trusted">受信任的指纹</string>
+    <string name="cloud_forget_trusted">忘记并重新询问</string>
+    <string name="cloud_server_changed">已停止：指纹已改变，这不是你信任的那台服务器。它可能重新安装过，也可能有人在冒充它。如果你知道原因，请编辑连接并忘记该指纹。</string>
+    <string name="cloud_field_name">显示名称</string>
+    <string name="cloud_field_address">地址</string>
+    <string name="cloud_field_port">端口</string>
+    <string name="cloud_field_user">用户名</string>
+    <string name="cloud_field_password">密码</string>
+    <string name="cloud_field_private_key">私钥</string>
+    <string name="cloud_field_passphrase">密钥的密码</string>
+    <string name="cloud_field_share">共享文件夹</string>
+    <string name="cloud_field_domain">域</string>
+    <string name="cloud_field_bucket">存储桶</string>
+    <string name="cloud_field_region">区域</string>
+    <string name="cloud_field_access_key">访问密钥</string>
+    <string name="cloud_field_secret_key">私有访问密钥</string>
+    <string name="cloud_field_folder">起始文件夹</string>
+    <string name="cloud_field_token">令牌</string>
+    <string name="cloud_hint_webdav">例如 https://cloud.example.com/remote.php/dav/files/name</string>
+    <string name="cloud_hint_s3">例如 https://s3.example.com</string>
+    <string name="cloud_hint_host">名称或数字，例如 192.168.1.20</string>
+    <string name="cloud_hint_share">它在服务器上的名称，例如 Photos</string>
+    <string name="cloud_hint_guest">留空则以访客身份进入</string>
+    <string name="cloud_hint_folder">留空则从顶层开始</string>
+    <string name="cloud_about_webdav">Nextcloud、ownCloud、许多 NAS 和网盘</string>
+    <string name="cloud_about_s3">Amazon、MinIO、Backblaze、Cloudflare 等提供的存储</string>
+    <string name="cloud_about_sftp">任何可通过 SSH 连接的服务器</string>
+    <string name="cloud_about_smb">Windows、NAS 或 Samba 共享的文件夹</string>
+    <string name="cloud_about_sign_in">在服务自己的页面上登录</string>
+    <string name="cloud_upload">上传文件</string>
+    <string name="cloud_refresh">刷新</string>
+    <string name="cloud_space_used">已用 %1$s</string>
+    <string name="cloud_job_renaming">正在重命名“%1$s”</string>
+    <string name="cloud_delete_one_text">“%1$s”会从服务器上删除，而不仅是从手机上删除。</string>
+    <string name="cloud_delete_folder_text">“%1$s”及其中的所有内容会从服务器上删除。</string>
+    <string name="cloud_delete_to_trash">服务会将删除的内容放入自己的回收站，可以从那里恢复。</string>
+    <string name="cloud_delete_forever">此服务没有回收站：删除后无法恢复。</string>
+    <string name="cloud_too_deep">文件夹嵌套层数过多。</string>
+    <string name="cloud_problem_auth">登录失败。请检查登录信息或重新登录。</string>
+    <string name="cloud_problem_forbidden">服务器不允许此操作。</string>
+    <string name="cloud_problem_not_found">内容已不存在，或地址有误。</string>
+    <string name="cloud_problem_exists">已有同名内容。</string>
+    <string name="cloud_problem_conflict">其间服务器上的内容已更改。</string>
+    <string name="cloud_problem_offline">无法连接到服务器。请检查网络连接和地址。</string>
+    <string name="cloud_problem_certificate">服务器的证书无效。</string>
+    <string name="cloud_problem_full">服务器空间已满。</string>
+    <string name="cloud_problem_busy">服务器繁忙。请稍后重试。</string>
+    <string name="cloud_problem_unsupported">此服务不支持该操作。</string>
+    <string name="cloud_problem_broken">服务器返回了无法理解的响应。</string>
+    <plurals name="cloud_job_uploading">
+        <item quantity="other">正在上传 %1$d 个文件</item>
+    </plurals>
+    <plurals name="cloud_items_uploaded">
+        <item quantity="other">已上传 %1$d 个文件</item>
+    </plurals>
+    <plurals name="cloud_items_trashed">
+        <item quantity="other">已将 %1$d 项移至服务的回收站</item>
+    </plurals>
+    <plurals name="cloud_items_deleted">
+        <item quantity="other">已删除 %1$d 项</item>
+    </plurals>
+    <plurals name="cloud_delete_many_text">
+        <item quantity="other">将从服务器上删除 %1$d 项，文件夹会连同其中的所有内容一起删除。</item>
+    </plurals>
+</resources>

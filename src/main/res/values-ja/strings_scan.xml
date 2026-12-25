@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_document">ドキュメントをスキャン</string>
+    <string name="scan_document_detail">カメラで撮影し、検索できるPDFにします</string>
+    <string name="scan_name">スキャン %1$s</string>
+    <string name="scan_empty">ページをスキャンするか、写真を追加してください。</string>
+    <string name="scan_add_pages">ページを追加</string>
+    <string name="scan_scan">スキャン</string>
+    <string name="scan_turn">%1$dページを回転</string>
+    <string name="scan_save_title">スキャンを保存</string>
+    <string name="scan_as_pdf">PDF</string>
+    <string name="scan_as_pdf_detail">1つのファイルにまとめ、文字の検索と読み上げができます</string>
+    <string name="scan_as_images">画像</string>
+    <string name="scan_as_images_detail">1ページにつきJPEG 1枚</string>
+    <string name="scan_saving">文字を認識して保存しています…</string>
+    <string name="scan_saving_images">画像を保存しています…</string>
+    <string name="scan_leave_title">スキャンを破棄しますか？</string>
+    <string name="scan_leave_text">ここに追加したページは失われます。</string>
+    <string name="scan_left_title">前回のページに戻りますか？</string>
+    <string name="scan_left_resume">続ける</string>
+    <string name="scan_loading">Googleのスキャナーをダウンロードしています。初回のみ必要です。その間は写真を使えます。</string>
+    <string name="scan_problem_title">スキャナーを起動できません</string>
+    <string name="scan_problem_photos">代わりに、カメラやギャラリーの写真からPDFを作成できます。</string>
+    <string name="scan_problem_missing">Google Play開発者サービスが必要ですが、この端末にはありません。</string>
+    <string name="scan_problem_disabled">Google Play開発者サービスが必要ですが、この端末では無効になっています。</string>
+    <string name="scan_problem_update">この端末のGoogle Play開発者サービスを更新する必要があります。</string>
+    <string name="scan_problem_download">初回はダウンロードが必要ですが、完了できませんでした。接続を確認して、もう一度お試しください。</string>
+    <string name="scan_problem_failed">Googleのスキャナーで問題が発生しました。しばらくしてからもう一度お試しください。</string>
+    <plurals name="scan_left_text">
+        <item quantity="other">まだ保存していないページが%1$dページあります。</item>
+    </plurals>
+    <plurals name="scan_images_saved">
+        <item quantity="other">画像を%1$d枚保存しました</item>
+    </plurals>
+</resources>
