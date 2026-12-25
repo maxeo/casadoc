@@ -25,6 +25,8 @@ import net.maxeo.casadoc.cloud.RemoteTexts
 import net.maxeo.casadoc.cloud.SavedRemote
 import net.maxeo.casadoc.cloud.host
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.ui.files.FileJobs
 import java.util.UUID
 
@@ -123,18 +125,22 @@ class RemoteForm(private val app: CasadocApp, private val scope: CoroutineScope,
                 now = now.copy(name = now.name.ifEmpty { now.host.ifEmpty { RemoteTexts.name(now.kind) } })
                 runInterruptible(Dispatchers.IO) { RemoteStores.open(now) { now = now.copy(fields = now.fields + (RemoteField.TOKEN to it)) }.use { it.check() } }
                 withContext(Dispatchers.IO) { app.remotes.save(now) }
+                AppLog.info("CasadocCloud", LogEvent.CONNECTED)
                 done = now
             } catch (e: RemoteException) {
                 // interrotto con «Annulla»: il servizio lo racconta come connessione persa
                 ensureActive()
                 val print = e.fingerprint
-                if (e.problem != RemoteProblem.CERTIFICATE || print == null) problem = RemoteTexts.of(e)
-                else if (account.trusted == null) {
+                if (e.problem != RemoteProblem.CERTIFICATE || print == null) {
+                    AppLog.error("CasadocCloud", LogEvent.CONNECTION, e)
+                    problem = RemoteTexts.of(e)
+                } else if (account.trusted == null) {
                     pending = account
                     asking = print
                 } else problem = UiText(R.string.cloud_server_changed)
             } catch (e: Exception) {
                 ensureActive()
+                AppLog.error("CasadocCloud", LogEvent.CONNECTION_SAVE, e)
                 problem = FileJobs.explain(e)
             } finally {
                 if (isActive) busy = false

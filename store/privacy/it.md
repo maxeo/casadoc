@@ -62,6 +62,7 @@ Con nessuno, da parte nostra. Un file lascia l'app solo se lo decidi tu: quando 
 - I widget mostrano titoli e testi nella schermata iniziale, solo se li aggiungi.
 - L'app conserva sul telefono le impostazioni, il punto a cui eri arrivato nei file e copie temporanee, come le miniature.
 - Quello che elimini dal telefono va nel cestino e viene cancellato dopo il tempo indicato nelle impostazioni (30 giorni, se non lo cambi). Puoi svuotarlo quando vuoi. Quello che elimini da un server segue le regole di quel server, e l'app ti dice prima se si può recuperare.
+- Il registro degli errori resta sul telefono, è escluso dalle copie di sicurezza di CasaDoc e di Android e viene condiviso solo se lo decidi tu.
 - Disinstallando l'app si cancella tutto quello che sta nel suo spazio privato, compresi i dati di accesso. I file del telefono restano dove sono, compresi quelli nel cestino dei file.
 
 Noi non abbiamo copie dei tuoi dati, quindi non possiamo consultarli, recuperarli o cancellarli.

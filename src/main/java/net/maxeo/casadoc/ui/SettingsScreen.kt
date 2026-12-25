@@ -34,12 +34,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.AppSettings
 import net.maxeo.casadoc.AppTheme
 import net.maxeo.casadoc.AppViewModel
-import net.maxeo.casadoc.BuildConfig
 import net.maxeo.casadoc.DocumentSort
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
@@ -51,6 +49,8 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.ocr.OcrScript
 import net.maxeo.casadoc.ui.apps.AppSort
 import net.maxeo.casadoc.ui.apps.AppsViewModel
+import net.maxeo.casadoc.ui.developer.DeveloperScreen
+import net.maxeo.casadoc.ui.developer.Version
 import net.maxeo.casadoc.ui.files.FilesTop
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.files.InsideSettings
@@ -70,12 +70,18 @@ fun SettingsScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewMod
     val settings = model.app.settings
     val close = { model.settingsOpen = false }
     var widgets by rememberSaveable { mutableStateOf(false) }
+    var developer by rememberSaveable { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    if (developer && settings.developer) {
+        DeveloperScreen(settings) { developer = false }
+        return
+    }
     BackHandler(onBack = close)
     if (widgets) WidgetSheet { widgets = false }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
             FilesTop(stringResource(R.string.common_settings), close)
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 24.dp), Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(scroll).navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 24.dp), Arrangement.spacedBy(10.dp)) {
                 LanguageRow()
                 Group(stringResource(R.string.settings_appearance)) {
                     if (settings.canChooseTheme) Choice(stringResource(R.string.settings_theme), AppTheme.entries, settings.theme, { stringResource(it.label) }, onChoose = settings::choose)
@@ -121,7 +127,10 @@ fun SettingsScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewMod
                     }
                 }
                 Links(model::say)
-                Version()
+                if (settings.developer) Group(stringResource(R.string.dev_group)) {
+                    SheetRow(Icons.Code, stringResource(R.string.dev_options)) { developer = true }
+                }
+                Version(settings)
             }
         }
     }
@@ -149,13 +158,6 @@ private fun Links(say: (UiText) -> Unit) {
             SheetRow(Icons.Coffee, stringResource(R.string.settings_coffee), stringResource(R.string.settings_coffee_detail)) { open("https://ko-fi.com/maxeo") }
         }
     }
-}
-
-/** In fondo a tutto: nome e versione, solo da leggere. */
-@Composable
-private fun Version() = Column(Modifier.fillMaxWidth().padding(vertical = 16.dp).semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleSmall)
-    Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

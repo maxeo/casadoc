@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.archive.PasswordException
+import net.maxeo.casadoc.backup.BackupException
 import net.maxeo.casadoc.cloud.RemoteException
 import net.maxeo.casadoc.cloud.RemoteTexts
 import net.maxeo.casadoc.files.Answer
@@ -28,6 +29,8 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.inSentence
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.l10n.trCount
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.IOException
@@ -98,6 +101,11 @@ class FileJobs(private val app: CasadocApp) {
             } catch (e: CancellationException) {
                 say(UiText(R.string.common_cancelled))
             } catch (e: Exception) {
+                when (e) {
+                    is BackupException -> AppLog.error("CasadocBackup", LogEvent.BACKUP, e)
+                    is RemoteException -> AppLog.error("CasadocCloud", LogEvent.REMOTE, e)
+                    is IOException -> AppLog.error("CasadocFiles", LogEvent.FILE_IO, e)
+                }
                 say(if (secret && app.lock.engaged) UiText(R.string.files_failed) else explain(e))
             } finally {
                 service.cancel()

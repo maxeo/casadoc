@@ -15,7 +15,6 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import net.maxeo.casadoc.CasadocApp
@@ -25,6 +24,8 @@ import net.maxeo.casadoc.format.CasadocReader
 import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 
 /**
  * Registra dal microfono con un servizio in primo piano di tipo microfono e un wake lock parziale: continua a schermo
@@ -78,7 +79,7 @@ class RecordingService : Service() {
             ServiceCompat.startForeground(this, NOTIFICATION, notification(state),
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0)
         } catch (e: Exception) {
-            Log.e(TAG, "Servizio in primo piano non avviato", e)
+            AppLog.error(TAG, LogEvent.FOREGROUND, e)
             recordings.say(UiText(R.string.audio_recording_no_microphone))
             stopSelf()
             return
@@ -95,15 +96,15 @@ class RecordingService : Service() {
             r.setAudioSamplingRate(48_000)
             r.setAudioEncodingBitRate(32_000)
             r.setOutputFile(own.audio)
-            r.setOnErrorListener { _, what, extra ->
-                Log.e(TAG, "Registratore in errore ($what, $extra)")
+            r.setOnErrorListener { _, _, _ ->
+                AppLog.error(TAG, LogEvent.RECORDER)
                 recordings.say(UiText(R.string.audio_recording_interrupted))
                 finish()
             }
             r.prepare()
             r.start()
         } catch (e: Exception) {
-            Log.e(TAG, "Registratore non avviato", e)
+            AppLog.error(TAG, LogEvent.RECORDER_START, e)
             r.release()
             own.audio.delete()
             own.info.delete()
@@ -128,7 +129,7 @@ class RecordingService : Service() {
         try {
             if (s.paused) r.resume() else r.pause()
         } catch (e: IllegalStateException) {
-            Log.w(TAG, "Pausa non riuscita", e)
+            AppLog.warning(TAG, LogEvent.PAUSE, e)
             return
         }
         val next = s.copy(paused = !s.paused, before = s.elapsed(), since = SystemClock.elapsedRealtime())

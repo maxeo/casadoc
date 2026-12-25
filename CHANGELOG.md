@@ -4,6 +4,7 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.9
 
+- Tap the app version seven times in Settings to unlock developer options and view, search, share or clear the local error log
 - Three more languages: Japanese, Korean and Simplified Chinese
 - Text recognition also in Chinese, Japanese and Korean: on by itself for the languages in use, the others in the settings
 - Text added to a PDF and values in forms can be Chinese, Japanese, Korean, Greek or Cyrillic, drawn with the phone's own fonts and still searchable

@@ -62,6 +62,7 @@ Nobody, on our part. A file leaves the app only when you decide so: when you sha
 - Widgets show titles and text on your home screen, only if you add them.
 - The app keeps its settings, your place in files and temporary copies, such as thumbnails, on your phone.
 - What you delete from your phone goes to the trash and is erased after the time set in the settings (30 days unless you change it). You can empty it whenever you like. What you delete from a server follows that server's rules, and the app tells you beforehand whether it can be recovered.
+- The error log stays on your phone, is excluded from CasaDoc and Android backups and is shared only if you choose to share it.
 - Uninstalling the app erases everything in its private storage, including sign-in details. The files on your phone stay where they are, including those in the file trash.
 
 We hold no copies of your data, so we cannot view, recover or delete it.

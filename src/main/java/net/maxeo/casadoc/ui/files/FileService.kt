@@ -11,7 +11,6 @@ import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.os.IBinder
 import android.os.PowerManager
-import android.util.Log
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +26,8 @@ import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 
 /** Tiene vive le operazioni di [FileJobs] a schermo spento o con l'app in secondo piano, con l'avanzamento nella notifica. */
 class FileService : Service() {
@@ -46,7 +47,7 @@ class FileService : Service() {
         try {
             startForeground(NOTIFICATION, notification(jobs.state.value, false), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } catch (e: Exception) {
-            Log.w(TAG, "Servizio dei file non in primo piano: ${e.javaClass.simpleName}")
+            AppLog.warning(TAG, LogEvent.FILES_FOREGROUND, e)
         }
         if (intent?.action == CANCEL) jobs.cancel()
         if (watching == null) {
@@ -109,7 +110,7 @@ class FileService : Service() {
                 ContextCompat.startForegroundService(context, Intent(context, FileService::class.java))
             } catch (e: Exception) {
                 // dal secondo piano Android può non volerlo: l'operazione va avanti finché l'app è viva
-                Log.w(TAG, "Servizio dei file non avviato: ${e.javaClass.simpleName}")
+                AppLog.warning(TAG, LogEvent.FILES_START, e)
             }
         }
     }

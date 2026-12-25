@@ -10,7 +10,6 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.os.IBinder
-import android.util.Log
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +23,8 @@ import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 
 /**
  * Tiene vivo l'ascolto a schermo spento o con l'app in secondo piano: in primo piano finché [AudioPlayer] suona, con la
@@ -56,7 +57,7 @@ open class PlaybackService : Service() {
         try {
             startForeground(number, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         } catch (e: Exception) {
-            Log.w(TAG, "Servizio di ascolto non in primo piano: ${e.javaClass.simpleName}")
+            AppLog.warning(TAG, LogEvent.PLAYBACK_FOREGROUND, e)
         }
         when (intent?.action) {
             TOGGLE -> player.toggle()
@@ -123,7 +124,7 @@ open class PlaybackService : Service() {
                 ContextCompat.startForegroundService(context, Intent(context, service))
             } catch (e: Exception) {
                 // dal secondo piano Android può non volerlo: si sente finché può
-                Log.w(TAG, "Servizio di ascolto non avviato: ${e.javaClass.simpleName}")
+                AppLog.warning(TAG, LogEvent.PLAYBACK_START, e)
             }
         }
     }

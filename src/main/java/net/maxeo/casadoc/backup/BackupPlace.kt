@@ -8,12 +8,13 @@ import android.provider.DocumentsContract
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
-import android.util.Log
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.FileNames
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.format.StorageException
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -81,7 +82,7 @@ sealed interface BackupPlace {
                 if (!done) try {
                     DocumentsContract.deleteDocument(resolver, now)
                 } catch (e: Exception) {
-                    Log.w("CasadocBackup", "Copia non finita rimasta dov'era: ${e.javaClass.simpleName}")
+                    AppLog.warning("CasadocBackup", LogEvent.BACKUP_CLEANUP, e)
                 }
             }
         }
