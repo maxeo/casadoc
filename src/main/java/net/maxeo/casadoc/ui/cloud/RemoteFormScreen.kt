@@ -82,7 +82,7 @@ fun RemoteFormScreen(files: FilesViewModel, form: RemoteForm) = Column(Modifier.
     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, bottom = 24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = 560.dp), Arrangement.spacedBy(12.dp)) {
             val kind = form.kind
-            if (kind == null) for (k in RemoteStores.available) Line(Icons.Cloud, RemoteTexts.name(k), RemoteTexts.about(k).toString()) { form.choose(k) }
+            if (kind == null) for (k in RemoteStores.available) Line(iconOf(k), RemoteTexts.name(k), RemoteTexts.about(k).toString()) { form.choose(k) }
             else Fields(form, kind)
         }
     }

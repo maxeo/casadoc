@@ -755,7 +755,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     }
 
     /** Si può incollare qui quello che si è scelto? Un archivio si estrae solo sul telefono. */
-    val canPaste get() = place is Place.Folder || place is Place.Remote && clipboard?.mode != PasteMode.EXTRACT
+    val canPaste get() = place is Place.Folder || (place as? Place.Remote)?.isShared == false && clipboard?.mode != PasteMode.EXTRACT
 
     fun forgetClipboard() { clipboard = null }
 

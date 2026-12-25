@@ -64,8 +64,11 @@ fun open(model: AppViewModel, files: FilesViewModel, e: FileEntry, around: List<
 
 /** Un elenco di file da aprire o da scegliere, a righe o a griglia; [where] scrive anche in che cartella sono. */
 @Composable
-fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: String, where: Boolean, onOpen: (FileEntry) -> Unit) {
-    if (entries.isEmpty()) return Note(empty)
+fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: String, where: Boolean, top: (@Composable () -> Unit)? = null, onOpen: (FileEntry) -> Unit) {
+    if (entries.isEmpty()) {
+        if (top != null) Box(Modifier.padding(12.dp, 4.dp)) { top() }
+        return Note(empty)
+    }
     val place = files.place
     // fra i più grandi conta la misura, e di quelli trovati dentro il testo: la griglia non li scrive
     val found = files.inside.takeIf { place is Place.Search }
@@ -94,6 +97,7 @@ fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: Strin
     val list = @Composable {
         LazyVerticalGrid(if (grid) GridCells.Adaptive(108.dp) else GridCells.Adaptive(330.dp), Modifier.fillMaxSize(), state, PaddingValues(12.dp, 4.dp, 12.dp, 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(if (grid) 8.dp else 4.dp)) {
+            if (top != null) item(TOP, { GridItemSpan(maxLineSpan) }) { Box(Modifier.padding(bottom = 4.dp)) { top() } }
             // prima quelli trovati per nome, poi quelli per quello che contengono
             val named = if (found == null) entries.size else entries.indexOfFirst(found::isOnlyInside).let { if (it < 0) entries.size else it }
             val row: @Composable (FileEntry) -> Unit = { e ->
@@ -120,7 +124,7 @@ fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: Strin
     val mark = marks(files, entries)
     Box {
         if (files.canReload) Refreshable(files.refreshing, files::reload) { list() } else list()
-        FastScroller(state, Modifier.padding(top = 4.dp, bottom = 24.dp), mark = mark)
+        FastScroller(state, Modifier.padding(top = 4.dp, bottom = 24.dp), if (top == null) 0 else 1, mark)
     }
 }
 
@@ -155,6 +159,7 @@ private fun marks(files: FilesViewModel, entries: List<FileEntry>): (Int) -> Scr
 
 // un percorso comincia con «/»
 private const val INSIDE = "inside"
+private const val TOP = "top"
 
 @Composable
 fun FileRow(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifier, onOpen: () -> Unit, name: String = e.name, documents: Int? = null, tag: String? = null, snippet: Snippet? = null, onSelect: () -> Unit) =
