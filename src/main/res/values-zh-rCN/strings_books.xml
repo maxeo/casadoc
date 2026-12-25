@@ -14,7 +14,7 @@
     <string name="books_order_author">作者</string>
     <string name="books_order_progress">进度</string>
     <string name="books_add_audio">添加有声书</string>
-    <string name="books_choose_audio">选择有声书的文件</string>
+    <string name="books_choose_audio">选择有声书</string>
     <string name="books_finished">已读完</string>
     <string name="books_new">新书</string>
     <string name="books_chapter_percent">第 %1$d 章 · %2$s</string>

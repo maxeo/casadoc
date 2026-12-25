@@ -14,7 +14,7 @@
     <string name="books_order_author">저자</string>
     <string name="books_order_progress">진행률</string>
     <string name="books_add_audio">오디오북 추가</string>
-    <string name="books_choose_audio">오디오북 파일 선택</string>
+    <string name="books_choose_audio">오디오북 선택</string>
     <string name="books_finished">다 읽음</string>
     <string name="books_new">새 책</string>
     <string name="books_chapter_percent">챕터 %1$d · %2$s</string>

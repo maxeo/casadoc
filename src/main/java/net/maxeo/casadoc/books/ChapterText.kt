@@ -36,6 +36,13 @@ class ChapterText(val letters: Letters, val paragraphs: List<Paragraph>) {
     }
 
     /** Le lettere della frase in cui sta [place]. */
+    /** Le parole della frase di [place], per i segnalibri messi ascoltando. */
+    fun sentenceText(place: Place): String {
+        val p = paragraphs.getOrNull(place.paragraph) ?: return ""
+        val i = p.sentences.indexOfLast { it <= place.offset }.coerceAtLeast(0)
+        return p.text.substring(p.sentences.getOrElse(i) { 0 }.coerceIn(0, p.text.length), p.sentences.getOrElse(i + 1) { p.text.length }.coerceIn(0, p.text.length))
+    }
+
     fun sentence(place: Place): IntRange? {
         val p = paragraphs.getOrNull(place.paragraph) ?: return null
         val starts = p.sentences

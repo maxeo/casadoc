@@ -12,6 +12,9 @@ The section of a version becomes the notes of its GitHub release.
 - Text added to a PDF and values in forms can be Chinese, Japanese, Korean, Greek or Cyrillic, drawn with the phone's own fonts and still searchable
 - Settings in pages by topic, grouped like the phone's own, with the current value under each one and a search that finds every setting by its name, its values or similar words
 - The privacy policy can be read inside the app, without network
+- Books: a shelf with the books in Documents and on the phone (epub, fb2, mobi, azw3 and m4b audiobooks), with covers, progress, filters and search. Open it from Tools or Phone
+- One reader to read and listen from the same place: tap a sentence to listen from there, with the phone's voice or a linked audiobook (an m4b, or a folder of audio files). With .lrc, .srt or .vtt timings the text follows the voice sentence by sentence
+- Bookmarks, text size and sepia or black paper in the reader. Reading places from earlier versions are kept
 
 ## 0.4.8.1
 

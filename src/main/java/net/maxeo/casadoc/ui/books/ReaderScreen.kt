@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import net.maxeo.casadoc.AppViewModel
@@ -237,19 +238,25 @@ private fun Active(session: BookSession, listening: BookListening, onSheet: (Rea
             Text(clock(at), color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
             Text("−" + clock((listening.duration - at).coerceAtLeast(0.0)), Modifier.weight(1f), colors.onSurfaceVariant, textAlign = TextAlign.End, style = MaterialTheme.typography.labelMedium)
         }
+        // in orizzontale sul telefono lo spazio in altezza è poco: chi legge va sulla riga dei comandi, e la nota dei capitoli si tace
+        val low = LocalConfiguration.current.screenHeightDp < 480
+        val narrator: @Composable () -> Unit = {
+            if (session.info?.text == true) TextButton({ onSheet(ReaderSheet.NARRATOR) }, Modifier.heightIn(min = 48.dp)) {
+                Icon(if (listening.narrator == Narrator.AUDIO) BookIcons.Ear else Icons.Wave, null, Modifier.size(16.dp), colors.onSurfaceVariant)
+                Text(stringResource(R.string.books_narrator_change, stringResource(if (listening.narrator == Narrator.AUDIO) R.string.books_audiobook else R.string.books_phone_voice)),
+                    Modifier.padding(start = 6.dp), colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             SpeedButton(listening.speed, listening::chooseSpeed)
             SkipButton(false) { listening.skip(-AudioPlayer.SKIP) }
-            PlayButton(listening.playing, 58.dp, waiting = listening.waiting, onClick = listening::toggle)
+            PlayButton(listening.playing, if (low) 48.dp else 58.dp, waiting = listening.waiting, onClick = listening::toggle)
             SkipButton(true) { listening.skip(AudioPlayer.SKIP) }
             IconAction(Icons.Timer, stringResource(R.string.audio_sleep_timer), tint = if (listening.sleep == BookSleep.OFF) colors.onSurface else colors.primary) { onSheet(ReaderSheet.TIMER) }
+            if (low) narrator()
         }
-        if (listening.byChapter) Text(stringResource(R.string.books_by_chapter), color = colors.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
-        if (session.info?.text == true) TextButton({ onSheet(ReaderSheet.NARRATOR) }, Modifier.heightIn(min = 48.dp)) {
-            Icon(if (listening.narrator == Narrator.AUDIO) BookIcons.Ear else Icons.Wave, null, Modifier.size(16.dp), colors.onSurfaceVariant)
-            Text(stringResource(R.string.books_narrator_change, stringResource(if (listening.narrator == Narrator.AUDIO) R.string.books_audiobook else R.string.books_phone_voice)),
-                Modifier.padding(start = 6.dp), colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        }
+        if (listening.byChapter && !low) Text(stringResource(R.string.books_by_chapter), color = colors.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+        if (!low) narrator()
     }
 }
 

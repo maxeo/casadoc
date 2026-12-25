@@ -110,14 +110,16 @@ class SpeechReader(private val context: Context) : Listening {
      * Prepara un testo (se non è già quello) senza cominciare a leggerlo, e da qui lo chiude lui. Riparte da dove si era rimasti o,
      * la prima volta, dalla pagina [page], al punto [at] fra 0 e 1.
      */
-    fun load(document: SpokenDocument, title: String, page: Int = 0, at: Double = 0.0, start: Mark? = null) {
+    fun load(document: SpokenDocument, title: String, page: Int = 0, at: Double = 0.0, start: Mark? = null, play: Boolean = false) {
         val old = this.document
         if (old?.key == document.key) {
             if (old !== document) thread { document.close() }
             start?.let(::jump)
+            if (play && !_state.value.playing) play()
             return
         }
         stop()
+        playOnArrive = play
         this.document = document
         _state.value = PlayerState(title = title, speed = preferences.getFloat(SPEED, 1f))
         val saved = (start ?: bookmarks[document.key])?.takeIf { it.section < document.sections }
@@ -176,8 +178,13 @@ class SpeechReader(private val context: Context) : Listening {
         if (started) keep()
         if (speech == null) prepare()
         if (_state.value.playing) say()
+        else if (playOnArrive) play()
+        playOnArrive = false
         commands.publish()
     }
+
+    // il testo si legge in un altro thread: «play» aspetta che arrivi
+    private var playOnArrive = false
 
     // una sezione rovinata non ferma le altre
     private fun read(from: SpokenDocument, section: Int): List<Paragraph> = try {

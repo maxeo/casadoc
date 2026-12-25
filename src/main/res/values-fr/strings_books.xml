@@ -14,7 +14,7 @@
     <string name="books_order_author">Auteur</string>
     <string name="books_order_progress">Progression</string>
     <string name="books_add_audio">Ajouter un livre audio</string>
-    <string name="books_choose_audio">Choisissez les fichiers du livre audio</string>
+    <string name="books_choose_audio">Choisir le livre audio</string>
     <string name="books_finished">Terminé</string>
     <string name="books_new">Nouveau</string>
     <string name="books_chapter_percent">Chapitre %1$d · %2$s</string>

@@ -197,17 +197,20 @@ class BookSession(private val app: CasadocApp, val path: String, private val she
 
     /** Il capitolo [part] e la lettera [letter] su [count], dalla pagina che si scorre. */
     internal fun read(part: Int, letter: Int, count: Int, to: Double, text: String) {
+        placed = true
+        // mentre si ascolta il segno, e il segnalibro, li dà quello che si sente
+        if (app.books.listening.active && app.books.listening.session === this) return
         seenTo = to
         seenText = text
-        placed = true
-        // mentre si ascolta il segno lo dà quello che si sente
-        if (app.books.listening.active) return
         move(BookPlace(part, Fractions.of(letter, count)))
     }
 
     /** Dove si sente, da chi legge ad alta voce. */
-    fun heard(to: BookPlace) {
+    fun heard(to: BookPlace, text: String = "") {
         placed = true
+        // il segnalibro va dove si sente, non dove si guarda
+        seenTo = to.at
+        seenText = text
         move(to)
     }
 

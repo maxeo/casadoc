@@ -14,7 +14,7 @@
     <string name="books_order_author">著者</string>
     <string name="books_order_progress">進み具合</string>
     <string name="books_add_audio">オーディオブックを追加</string>
-    <string name="books_choose_audio">オーディオブックのファイルを選択</string>
+    <string name="books_choose_audio">オーディオブックを選択</string>
     <string name="books_finished">読了</string>
     <string name="books_new">新着</string>
     <string name="books_chapter_percent">第%1$d章 · %2$s</string>

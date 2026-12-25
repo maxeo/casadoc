@@ -5,12 +5,16 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.audio.Mark
@@ -29,7 +33,8 @@ enum class BookSleep(val label: Int, val minutes: Int = 0) {
  * nella pagina seguono la voce: frase e parola, o solo il capitolo per un audiolibro senza i tempi del testo. Dal thread principale.
  */
 class BookListening(private val app: CasadocApp, private val say: (UiText) -> Unit) {
-    var session: BookSession? = null
+    // stato di Compose: la barra in basso guarda prima questo, e senza non vedrebbe cambiare il resto
+    var session by mutableStateOf<BookSession?>(null)
         private set
 
     /** Chi legge adesso; null se non si ascolta (in basso c'è «Ascolta da qui»). */
@@ -87,7 +92,8 @@ class BookListening(private val app: CasadocApp, private val say: (UiText) -> Un
 
     private fun voice(s: BookSession, from: BookPlace) {
         val spoken = s.spoken ?: return say(UiText(R.string.books_voice_needs_text))
-        if (narrator == Narrator.AUDIO) app.fileAudio.pause()
+        // un lettore solo alla volta, anche nelle notifiche
+        if (narrator == Narrator.AUDIO) closeAudio()
         narrator = Narrator.VOICE
         byChapter = false
         s.setNarrator(Narrator.VOICE)
@@ -100,15 +106,15 @@ class BookListening(private val app: CasadocApp, private val say: (UiText) -> Un
                 }.getOrNull()
             } ?: Mark(Place(0), at.chapter)
             if (session !== s || narrator != Narrator.VOICE) return@launch
-            app.speech.load(spoken, s.info?.title ?: s.shownTitle, start = mark)
-            app.speech.play()
+            app.speech.load(spoken, s.info?.title ?: s.shownTitle, start = mark, play = true)
             follow()
         }
     }
 
     private fun audio(s: BookSession, from: BookPlace) {
-        val book = s.audio ?: return say(if (s.missing.isNotEmpty()) UiText(R.string.books_audio_missing) else UiText(R.string.books_audio_preparing))
-        if (narrator == Narrator.VOICE) app.speech.pause()
+        if (s.missing.isNotEmpty()) return say(UiText(R.string.books_audio_missing))
+        val book = s.audio ?: return later(s, from)
+        if (narrator == Narrator.VOICE && app.speech.document === s.spoken) app.speech.stop()
         narrator = Narrator.AUDIO
         s.setNarrator(Narrator.AUDIO)
         prepare(s, book)
@@ -122,6 +128,22 @@ class BookListening(private val app: CasadocApp, private val say: (UiText) -> Un
             if (player.state.value.queue == queue) player.goTo(file, seconds) else player.open(queue[file], s.info?.title ?: s.shownTitle, queue, seconds)
             if (!player.state.value.playing) player.toggle()
             follow()
+        }
+    }
+
+    // l'audiolibro si legge appena si apre il libro: se non è ancora pronto si aspetta, con la rotella
+    private fun later(s: BookSession, from: BookPlace) {
+        if (s.record.audio == null) return say(UiText(R.string.books_audio_preparing))
+        if (narrator == Narrator.VOICE && app.speech.document === s.spoken) app.speech.stop()
+        narrator = Narrator.AUDIO
+        waiting = true
+        app.scope.launch {
+            val book = withTimeoutOrNull(WAIT) { snapshotFlow { s.audio }.filterNotNull().first() }
+            if (session !== s || narrator != Narrator.AUDIO) return@launch
+            waiting = false
+            if (book != null) return@launch audio(s, from)
+            narrator = null
+            say(UiText(if (s.missing.isNotEmpty()) R.string.books_audio_missing else R.string.common_file_damaged))
         }
     }
 
@@ -242,7 +264,7 @@ class BookListening(private val app: CasadocApp, private val say: (UiText) -> Un
         val text = spoken.ready(section) ?: return
         val here = speech.here() ?: return
         val letter = text.letterOf(here.place)
-        if (letter != null && speech.started) s.heard(BookPlace(section, text.fraction(letter)))
+        if (letter != null && speech.started) s.heard(BookPlace(section, text.fraction(letter)), text.sentenceText(here.place))
         val word = speech.word?.takeIf { !it.isEmpty() }?.let { text.range(speech.paragraph, it) }
         show(s, section, text.sentence(here.place), word)
     }
@@ -279,7 +301,7 @@ class BookListening(private val app: CasadocApp, private val say: (UiText) -> Un
         if (timedText != null && timedText.recognized > 0) {
             val cue = Timings.current(timedText.cues, global)
             val sentence = timedText.sentences.getOrNull(cue)
-            if (sentence != null) s.heard(BookPlace(chapter, Fractions.of(sentence.first, timedText.count)))
+            if (sentence != null) s.heard(BookPlace(chapter, Fractions.of(sentence.first, timedText.count)), timedText.cues[cue].text)
             show(s, chapter, sentence, if (sentence == null) null else timedText.word(cue, global))
             return
         }
@@ -389,6 +411,10 @@ class BookListening(private val app: CasadocApp, private val say: (UiText) -> Un
         }
     }
 
+    private fun closeAudio() {
+        if (mapped?.files?.map { it.path } == app.fileAudio.state.value.queue.map { it.path }) app.fileAudio.close()
+    }
+
     /** Si smette di ascoltare: si esce dal libro. */
     fun stop() {
         val s = session ?: return
@@ -396,7 +422,7 @@ class BookListening(private val app: CasadocApp, private val say: (UiText) -> Un
         ticker = null
         when (narrator) {
             Narrator.VOICE -> if (app.speech.document === s.spoken) app.speech.stop()
-            Narrator.AUDIO -> if (mapped?.files?.map { it.path } == app.fileAudio.state.value.queue.map { it.path }) app.fileAudio.close()
+            Narrator.AUDIO -> closeAudio()
             null -> Unit
         }
         s.mark(-1, null, null, false)
@@ -411,5 +437,6 @@ class BookListening(private val app: CasadocApp, private val say: (UiText) -> Un
 
     private companion object {
         const val TICK = 200L
+        const val WAIT = 20_000L
     }
 }

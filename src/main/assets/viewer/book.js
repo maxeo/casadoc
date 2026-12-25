@@ -184,6 +184,12 @@ function report() {
     const bottom = section.getBoundingClientRect().bottom < innerHeight ? total - 1 : letterBelow(section, innerHeight - 4);
     const at = point(section, here.letter);
     const text = at ? (at.node.data.slice(at.offset) + ' ' + (letters(section).nodes[letters(section).nodes.indexOf(at.node) + 1]?.data ?? '')).replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+    // in fondo al libro la cima della pagina non arriva alle ultime righe: si è alla fine, e il libro è finito
+    const last = root.children[root.children.length - 1];
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2 && last.getBoundingClientRect().bottom <= innerHeight + 2) {
+      const end = letters(last).total;
+      if (end) return reader.place(root.children.length - 1, end - 1, end, 1, text);
+    }
     reader.place(here.part, here.letter, total, total ? (bottom + 0.5) / total : 0, text);
   }, 250);
 }
