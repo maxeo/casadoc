@@ -33,6 +33,14 @@ enum class DocumentSort(@StringRes val label: Int, @StringRes val up: Int, @Stri
 /** Le scelte della pagina «Impostazioni». Le schermate le leggono direttamente: cambiandole si aggiornano da sole. */
 class AppSettings(private val context: Context) {
     private val saved = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    var developer by mutableStateOf(saved.getBoolean("developer", false))
+        private set
+
+    fun showDeveloper(show: Boolean) {
+        developer = show
+        saved.edit().putBoolean("developer", show).apply()
+    }
+
 
     var theme by mutableStateOf(AppTheme.entries.firstOrNull { it.name == saved.getString("theme", null) } ?: AppTheme.SYSTEM)
         private set

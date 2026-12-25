@@ -9,7 +9,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +24,8 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 
 /** Tiene viva l'app mentre [SpeechExport] salva un audio, anche a schermo spento, con la notifica di quanto manca. */
 class SpeechExportService : Service() {
@@ -52,7 +53,7 @@ class SpeechExportService : Service() {
         else try {
             startForeground(NUMBER, notification(export.state.value ?: ExportState("")), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } catch (e: Exception) {
-            Log.w(TAG, "Salvataggio non in primo piano: ${e.javaClass.simpleName}")
+            AppLog.warning(TAG, LogEvent.EXPORT_FOREGROUND, e)
         }
         if (export.state.value == null) stopSelf()
         return START_NOT_STICKY
@@ -100,7 +101,7 @@ class SpeechExportService : Service() {
                 ContextCompat.startForegroundService(context, Intent(context, SpeechExportService::class.java))
             } catch (e: Exception) {
                 // dal secondo piano Android può non volerlo: si salva finché l'app resta viva
-                Log.w(TAG, "Servizio del salvataggio non avviato: ${e.javaClass.simpleName}")
+                AppLog.warning(TAG, LogEvent.EXPORT_START, e)
             }
         }
     }

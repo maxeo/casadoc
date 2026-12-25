@@ -8,7 +8,6 @@ import android.provider.DocumentsContract
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,6 +27,8 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
@@ -174,7 +175,7 @@ class SpeechExport(private val context: Context, private val scope: CoroutineSco
 
     // nel registro solo che errore è: il messaggio potrebbe dire altro
     private fun failed(e: Exception, message: UiText): ExportException {
-        Log.w(TAG, "Audio non salvato: ${e.javaClass.simpleName}")
+        AppLog.warning(TAG, LogEvent.AUDIO_SAVE, e)
         return ExportException(message, e)
     }
 

@@ -9,7 +9,6 @@ import android.os.Looper
 import android.print.PdfExport
 import android.print.PrintAttributes
 import android.print.PrintManager
-import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
@@ -29,6 +28,8 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.view.Answer
 import net.maxeo.casadoc.view.PageServer
 import net.maxeo.casadoc.view.PageSource
@@ -143,7 +144,7 @@ class ViewerPage(private val context: Context, file: File, type: String, private
             webViewClient = Client()
             webChromeClient = object : WebChromeClient() {
                 override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-                    Log.i("CasadocViewer", message.message())
+                    if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) AppLog.warning("CasadocViewer", LogEvent.JAVASCRIPT)
                     return true
                 }
             }

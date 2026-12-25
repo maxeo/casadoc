@@ -9,9 +9,10 @@ import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.CancellationSignal
 import android.provider.Settings
-import android.util.Log
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 
 /** Impronta, volto o blocco schermo: la richiesta è quella di Android, e Casadoc sa solo se è andata bene. */
 object DeviceAuth {
@@ -39,7 +40,7 @@ object DeviceAuth {
                 override fun onAuthenticationError(code: Int, message: CharSequence?) = answer(false)
             })
         } catch (e: RuntimeException) {
-            Log.w("CasadocLock", "Richiesta non partita: ${e.javaClass.simpleName}")
+            AppLog.warning("CasadocLock", LogEvent.AUTHENTICATION, e)
             answer(false)
         }
         return signal

@@ -2,11 +2,12 @@
 
 package net.maxeo.casadoc.audio
 
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.media.QuietPlayer
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
-import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -104,7 +105,7 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
             try {
                 context.startService(Intent(context, FilePlaybackService::class.java))
             } catch (e: IllegalStateException) {
-                Log.w(TAG, "Servizio di ascolto non avviato: ${e.javaClass.simpleName}")
+                AppLog.warning(TAG, LogEvent.PLAYBACK_START, e)
             }
             ticking = scope.launch {
                 while (true) {
@@ -265,7 +266,7 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
     }
 
     override fun onPlayerError(error: PlaybackException) {
-        Log.w(TAG, "Audio non leggibile: ${error.errorCodeName}")
+        AppLog.warning(TAG, LogEvent.AUDIO_READ, error)
         remoteProblem(error)?.let {
             player?.pause()
             _state.value = _state.value.copy(problem = RemoteTexts.of(it))

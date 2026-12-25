@@ -10,6 +10,8 @@ import net.maxeo.casadoc.convert.ConvertRun
 import net.maxeo.casadoc.convert.Converted
 import net.maxeo.casadoc.convert.Target
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.ui.files.FileJobs
 import java.io.File
@@ -77,6 +79,7 @@ class ConvertMaking(private val app: CasadocApp, private val saved: SavedStateHa
                 for ((i, file) in todo.withIndex()) try {
                     progress.step(0, 0, file.name)
                     done += runner.convert(file, target, options, progress)
+                    AppLog.info("CasadocConvert", LogEvent.CONVERTED)
                 } catch (e: CancellationException) {
                     if (current === mine && done.isNotEmpty()) results = done
                     throw e
@@ -89,6 +92,7 @@ class ConvertMaking(private val app: CasadocApp, private val saved: SavedStateHa
                         return@start null
                     }
                 } catch (e: Exception) {
+                    AppLog.error("CasadocConvert", LogEvent.CONVERSION, e)
                     done += failed(file, e)
                 }
             } finally {

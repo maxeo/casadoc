@@ -93,6 +93,7 @@ class CasadocApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        net.maxeo.casadoc.log.AppLog.start(this)
         Texts.current = AndroidTexts(this)
         // se Android chiude l'app mentre lo scanner di Google è davanti, la prima a rinascere è la sua schermata, che senza cade
         OcrEngine.initialize(this)

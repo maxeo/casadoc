@@ -2,7 +2,6 @@ package net.maxeo.casadoc.audio
 
 import android.content.Intent
 import android.os.SystemClock
-import android.util.Log
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -23,6 +22,8 @@ import net.maxeo.casadoc.format.clock
 import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import java.io.File
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
@@ -68,7 +69,7 @@ class Recordings(private val app: CasadocApp) {
             ContextCompat.startForegroundService(app, Intent(app, RecordingService::class.java)
                 .putExtra(RecordingService.DOCUMENT, document).putExtra(RecordingService.TITLE, title).putExtra(RecordingService.FOLDER, folder))
         } catch (e: Exception) {
-            Log.e(TAG, "Servizio della registrazione non avviato", e)
+            AppLog.error(TAG, LogEvent.RECORDING_START, e)
             say(UiText(R.string.audio_recording_not_started))
         }
     }
@@ -105,7 +106,7 @@ class Recordings(private val app: CasadocApp) {
     internal fun finished(files: Files) {
         _state.value = null
         app.scope.launch {
-            val seconds = withContext(Dispatchers.IO) { runCatching { keep(files.audio) }.onFailure { Log.e(TAG, "Registrazione non salvata", it) } }
+            val seconds = withContext(Dispatchers.IO) { runCatching { keep(files.audio) }.onFailure { AppLog.error(TAG, LogEvent.RECORDING_SAVE, it) } }
             app.changed()
             say(when {
                 seconds.isFailure -> UiText(R.string.audio_recording_not_kept)
@@ -119,7 +120,7 @@ class Recordings(private val app: CasadocApp) {
     suspend fun recover() {
         val saved = withContext(Dispatchers.IO) {
             folder.listFiles { f -> f.name.endsWith(AUDIO) }.orEmpty().filter { it !in own }.mapNotNull { f ->
-                runCatching { keep(f) }.onFailure { Log.e(TAG, "Registrazione non recuperata", it) }.getOrNull()
+                runCatching { keep(f) }.onFailure { AppLog.error(TAG, LogEvent.RECORDING_RECOVER, it) }.getOrNull()
             }
         }
         if (saved.isEmpty()) return
