@@ -185,6 +185,21 @@ class DropboxStore(private val session: OAuthSession, private val apiHost: Strin
         return RemoteSpace(used ?: 0, mine ?: Api.long(a?.get("allocated")))
     }
 
+    /** Solo per le foto che Dropbox sa ridurre, e non oltre i 20 MB. */
+    override fun thumbnail(entry: RemoteEntry, side: Int): InputStream? {
+        if (entry.folder || entry.converted || entry.id.substringAfterLast('.', "") !in PICTURES || (entry.size ?: 0) > PICTURE_MAX) return null
+        val arg = JsonObject(
+            "resource" to JsonObject(".tag" to JsonText("path"), "path" to JsonText(entry.id)),
+            "format" to JsonText("jpeg"), "size" to JsonText(if (side <= 256) "w256h256" else "w480h320"), "mode" to JsonText("bestfit"),
+        )
+        val r = content("files/get_thumbnail_v2", arg, ByteArray(0), again = true, accept = setOf(409))
+        if (r.ok) return r.body()
+        val reason = dropboxReason(r.text())
+        if ("not_found" in reason) throw RemoteException(RemoteProblem.NOT_FOUND, "risposta 409 $reason")
+        // immagine che non sa leggere, cifrata o vietata: niente anteprima
+        return null
+    }
+
     override fun close() = Unit
 
     private fun path(id: String) = JsonObject("path" to JsonText(id))
@@ -218,6 +233,8 @@ class DropboxStore(private val session: OAuthSession, private val apiHost: Strin
     private companion object {
         /** Dropbox consiglia multipli di 4 MB. */
         const val PIECE = ContentHash.BLOCK
+        val PICTURES = setOf("jpg", "jpeg", "png", "tiff", "tif", "gif", "webp", "ppm", "bmp")
+        const val PICTURE_MAX = 20L * 1024 * 1024
     }
 }
 

@@ -15,8 +15,8 @@
 
     <!-- i collegamenti a server e cloud. Le pagine dei visori restano senza rete (ui/SealedWeb.kt) -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- lo portano Media3 e la libreria che riconosce il testo (ML Kit, per la sua telemetria): non serve -->
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <!-- sapere se la rete è a consumo: lì i file interi non si scaricano per farne anteprime -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- «Installa» su un apk: a chiedere conferma è sempre Android -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- «Telefono», il gestore di file: chiesti solo entrandoci. Da Android 11 l'accesso a tutti i file, prima il permesso della memoria -->

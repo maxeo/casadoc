@@ -18,6 +18,7 @@ import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -33,6 +34,24 @@ class DropboxStoreTest : RemoteStoreContract() {
     override fun wrongCredentials(): RemoteStore = DropboxStore(box.tokens.session(box.http.url, token = "sbagliato"), box.http.url, box.http.url)
     override fun unreachable(): RemoteStore = "http://127.0.0.1:9".let { DropboxStore(box.tokens.session(it), it, it) }
     override fun almostFull(): RemoteStore = FakeDropbox(quota = 1000).store()
+
+    @Test fun thumbnails() {
+        val photo = write("Foto.JPG", "x")
+        box.items.getValue(photo.id).thumb = "anteprima".toByteArray()
+        assertEquals("anteprimaw480h320", store.thumbnail(photo, 320)!!.use { String(it.readBytes()) })
+        assertEquals("anteprimaw256h256", store.thumbnail(photo, 200)!!.use { String(it.readBytes()) })
+        // un'immagine che Dropbox non sa ridurre, e un tipo che non riduce: senza chiedere
+        assertNull(store.thumbnail(write("rotta.png", "y"), 320))
+        val text = write("testo.txt", "z")
+        val seen = box.http.seen.size
+        assertNull(store.thumbnail(text, 320))
+        assertNull(store.thumbnail(photo.copy(size = 21L shl 20), 320))
+        assertEquals(seen, box.http.seen.size)
+        assertEquals(RemoteProblem.NOT_FOUND, problem { store.thumbnail(photo.copy(id = "/non/c'è.jpg"), 320) })
+        box.http.before = { if ("thumbnail" in it.path) Answer(429, "") else null }
+        assertEquals(RemoteProblem.BUSY, problem { store.thumbnail(photo, 320) })
+        box.http.before = { null }
+    }
 
     @Test fun capitalsAreTheSameName() {
         val e = write("Foto.TXT", "x")
@@ -124,7 +143,9 @@ class DropboxStoreTest : RemoteStoreContract() {
 }
 
 class FakeDropbox(private val quota: Long = 2L shl 30, private val rootSpace: String = "1") {
-    class Item(val name: String, val data: ByteArray?, val rev: String = "a1c10ce0dd78", val export: String? = null)
+    class Item(val name: String, val data: ByteArray?, val rev: String = "a1c10ce0dd78", val export: String? = null) {
+        var thumb: ByteArray? = null
+    }
 
     private class Session(val data: java.io.ByteArrayOutputStream = java.io.ByteArrayOutputStream())
 
@@ -215,6 +236,12 @@ class FakeDropbox(private val quota: Long = 2L shl 30, private val rootSpace: St
     private fun content(route: String, c: Call, o: JsonObject): Answer {
         val path = o["path"].text?.lowercase()
         when (route) {
+            "get_thumbnail_v2" -> {
+                val r = o["resource"] as JsonObject
+                if (r[".tag"].text != "path" || o["format"].text != "jpeg" || o["mode"].text != "bestfit") return Answer(400, "argomenti sbagliati")
+                val i = items[r["path"].text] ?: return error("path/not_found")
+                return Answer(200, (i.thumb ?: return error("unsupported_image")) + o["size"].text!!.toByteArray())
+            }
             "download", "export" -> {
                 val i = items[path] ?: return error("path/not_found")
                 if (route == "export") return if (i.export == null) error("non_exportable") else Answer(200, "convertito")

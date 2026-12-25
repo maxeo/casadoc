@@ -23,6 +23,7 @@ import net.maxeo.casadoc.cloud.RemoteProblem
 import net.maxeo.casadoc.cloud.RemoteSpace
 import net.maxeo.casadoc.cloud.RemoteStore
 import net.maxeo.casadoc.cloud.RemoteTexts
+import net.maxeo.casadoc.cloud.RemoteThumbnailSession
 import net.maxeo.casadoc.cloud.RemoteTransfer
 import net.maxeo.casadoc.cloud.Remotes
 import net.maxeo.casadoc.edit.EditTarget
@@ -59,6 +60,7 @@ class RemoteFiles(private val app: CasadocApp, private val scope: CoroutineScope
 
     /** Quello che c'è nella cartella; la riga di ogni voce la dà [shown]. */
     private var all: List<Pair<RemoteEntry, FileEntry>> = emptyList()
+    private var byPath: Map<String, RemoteEntry> = emptyMap()
 
     /** I posti condivisi che si raggiungono da qui: hanno un riquadro loro in cima. */
     var shared by mutableStateOf<List<String>>(emptyList())
@@ -87,6 +89,7 @@ class RemoteFiles(private val app: CasadocApp, private val scope: CoroutineScope
         query = null
         refused = false
         all = emptyList()
+        byPath = emptyMap()
         shared = emptyList()
         if (to is Place.Connect) form = RemoteForm(app, scope, to.id?.let(remotes::find)) else {
             form?.stop()
@@ -132,6 +135,7 @@ class RemoteFiles(private val app: CasadocApp, private val scope: CoroutineScope
 
     private fun show(found: List<Pair<RemoteEntry, FileEntry>>, more: Boolean, arrived: (Boolean) -> Unit) {
         all = found.toList()
+        byPath = all.associate { it.second.path to it.first }
         arrived(more)
     }
 
@@ -143,6 +147,12 @@ class RemoteFiles(private val app: CasadocApp, private val scope: CoroutineScope
         val words = query.orEmpty().trim()
         return FileList.sort(all.map { it.second }.filter { words.isEmpty() || it.name.contains(words, ignoreCase = true) }, order)
     }
+
+    /** La voce di una riga, se è ancora nella cartella. */
+    fun entryOf(row: FileEntry): RemoteEntry? = byPath[row.path]
+
+    /** Le anteprime per le righe di [p]: una serie nuova per ogni cartella. */
+    fun previews(p: Place.Remote) = RemotePreviews(this, p.account, RemoteThumbnailSession(remotes.thumbnails, p.account, RemotePreviews.SIDE) { block -> remotes.use(p.account) { block(it) } })
 
     fun entriesOf(paths: Set<String>) = all.filter { it.second.path in paths }.map { it.first }
 

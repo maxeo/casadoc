@@ -183,6 +183,16 @@ class OneDriveStore(session: OAuthSession, private val host: String = "https://g
         return RemoteSpace(Api.long(q["used"]) ?: 0, Api.long(q["total"])?.takeIf { it > 0 })
     }
 
+    /** L'anteprima entro un quadrato di [side] punti; come il contenuto, sta su un altro server e lì il token non va. */
+    override fun thumbnail(entry: RemoteEntry, side: Int): InputStream? {
+        if (entry.folder) return null
+        val r = api.send(Request("GET", "${at(ItemRef.parse(entry.id).real)}/thumbnails/0/c${side}x$side/content"), accept = setOf(302, 404))
+        if (r.code == 404) return null.also { r.close() }
+        if (r.code != 302) return r.body()
+        val there = r.use { it.header("Location") } ?: return null
+        return api.send(Request("GET", there), authorized = false).body()
+    }
+
     override fun close() = Unit
 
     private fun at(ref: ItemRef): String = "$host/" + (if (ref.drive == null) "me/drive" else "drives/${Http.encode(ref.drive)}") + if (ref.item == root) "/root" else "/items/${Http.encode(ref.item)}"
