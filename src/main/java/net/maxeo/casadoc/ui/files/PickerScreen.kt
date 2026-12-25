@@ -69,7 +69,7 @@ fun PickerScreen(files: FilesViewModel, choice: Choosing, onClose: () -> Unit, o
     val open = { e: FileEntry ->
         when {
             e.folder -> files.go(Place.Folder(e.file))
-            request.multiple && (kind.media || selecting) -> files.toggle(e.path)
+            request.multiple && (kind.media || selecting || request.tool != null) -> files.toggle(e.path)
             else -> onDone(listOf(e.file))
         }
     }
@@ -85,7 +85,7 @@ fun PickerScreen(files: FilesViewModel, choice: Choosing, onClose: () -> Unit, o
         }
         Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .then(if (selecting) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)))) {
-            if (place is Place.Search) SearchScreen(files, place.root, selecting, kind.searches, open)
+            if (place is Place.Search) SearchScreen(files, place.root, selecting, if (request.tool == null) kind.searches else emptyList(), open)
             else {
                 if (!selecting) FilesTop(if (request.copy != null) stringResource(R.string.common_copy_to_phone) else titleOf(request), { if (inside) files.back() else onClose() }) { PickerActions(files, search, onOthers) }
                 QuickPlaces(choice.places, place, files::enter)
@@ -99,14 +99,14 @@ fun PickerScreen(files: FilesViewModel, choice: Choosing, onClose: () -> Unit, o
                 .padding(12.dp).heightIn(min = 48.dp)) { Text(stringResource(R.string.files_paste_here)) }
         }
         if (selecting) Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-            Button({ onDone(selected.map(::File)) }, Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            Button({ onDone(selected.map(::File)) }, enabled = request.tool != net.maxeo.casadoc.Tool.MERGE || selected.size >= 2, modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                 .padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 50.dp)) { Text(stringResource(R.string.library_add_count, selected.size), style = MaterialTheme.typography.titleMedium) }
         }
     }
 }
 
 @Composable
-private fun titleOf(r: PickRequest) = stringResource(when (r.kind) {
+private fun titleOf(r: PickRequest) = stringResource(r.tool?.label ?: when (r.kind) {
     PickKind.FILES -> if (r.multiple) R.string.files_pick_many else R.string.common_open_file
     PickKind.MEDIA -> R.string.files_pick_media
     PickKind.PHOTOS -> R.string.files_pick_photos
@@ -125,7 +125,7 @@ private fun PickerActions(files: FilesViewModel, search: () -> Unit, onOthers: (
     // su uno schermo stretto toglierebbe il posto al titolo: resta nei tre puntini
     if (LocalConfiguration.current.screenWidthDp >= 400) IconAction(gridIcon, gridLabel, onClick = files::toggleGrid)
     OverflowMenu(stringResource(R.string.common_more), buildList {
-        if (files.choice?.request?.copy == null) add(MenuAction(Icons.App, stringResource(R.string.files_pick_other_apps), run = onOthers))
+        if (files.choice?.request?.run { copy == null && tool == null } == true) add(MenuAction(Icons.App, stringResource(R.string.files_pick_other_apps), run = onOthers))
         if (sorts) add(MenuAction(Icons.Sort, stringResource(R.string.common_sort)) { sorting.value = true })
         add(MenuAction(gridIcon, gridLabel, run = files::toggleGrid))
         if (files.place is Place.Folder) add(MenuAction(Icons.Eye, stringResource(if (files.hiddenShown) R.string.files_hide_hidden else R.string.settings_show_hidden), run = files::toggleHiddenHere))
