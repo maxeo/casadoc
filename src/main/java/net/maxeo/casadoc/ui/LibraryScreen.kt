@@ -83,7 +83,8 @@ import net.maxeo.casadoc.ui.files.rememberFilePicker
 
 @Composable
 fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onTemplates: () -> Unit) {
-    val openFile = rememberFilePicker(PickKind.FILES) { model.import(it, model.folder) }
+    val openFile = rememberFilePicker(PickKind.FILES, multiple = false, onPicked = model::openPicked)
+    val addFiles = rememberFilePicker(PickKind.FILES) { model.import(it, model.folder) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var ask by remember { mutableStateOf<FolderAsk?>(null) }
     // il nome della registrazione, mentre Android chiede il microfono
@@ -94,9 +95,10 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onTemplates: () -> U
     val empty = documents.isEmpty() && model.folders.all.isEmpty()
     LaunchedEffect(empty) { raised.value = if (empty) 0.dp else 76.dp }
 
-    // aprire e creare: le prime voci dei tre puntini
+    // aprire, aggiungere e creare: le prime voci dei tre puntini
     val starting = listOf(
         MenuAction(Icons.Open, stringResource(R.string.common_open_file), run = openFile),
+        MenuAction(Icons.Document, stringResource(R.string.files_add_to_documents), run = addFiles),
         MenuAction(Icons.Add, stringResource(R.string.library_new_document)) { creating = true },
         MenuAction(Icons.NewFolder, stringResource(R.string.common_new_folder)) { ask = FolderAsk.Create },
         MenuAction(Icons.Folder, stringResource(R.string.library_open_templates), run = onTemplates),

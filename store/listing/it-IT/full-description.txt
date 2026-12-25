@@ -1,4 +1,4 @@
-Casadoc è un gestore di file con i visori già dentro. Sfogli le cartelle del telefono, tocchi un file e lo apri lì, senza cercare un'altra app. Lavora tutto sul telefono: l'app non ha il permesso di usare la rete, non chiede un account e non mostra pubblicità.
+Casadoc è un gestore di file con i visori già dentro. Sfogli le cartelle del telefono, tocchi un file e lo apri lì, senza cercare un'altra app. I tuoi file restano sul telefono: non chiede un account e non mostra pubblicità.
 
 GESTORE DI FILE
 • Memoria interna e schede SD, preferiti, file recenti, categorie e ricerca

@@ -82,7 +82,7 @@
     <string name="text_view_page">Seite</string>
     <string name="text_view_source">Quelltext</string>
     <string name="text_web_built_by_script">Diese Seite wird von einem Skript erzeugt, das hier nicht läuft: Sie kann leer bleiben. Ihr Inhalt steht unter „%1$s“.</string>
-    <string name="text_web_no_network">Bilder und Stile, die die Seite von außen lädt, werden nicht angezeigt: Die App nutzt kein Netzwerk.</string>
+    <string name="text_web_no_network">Bilder und Stile, die die Seite von außen lädt, werden nicht angezeigt.</string>
     <string name="text_web_too_large">Die Seite ist zu groß für die Darstellung: Angezeigt wird der Quelltext.</string>
     <string name="text_xml_bad_line">Dieses XML ist fehlerhaft (Zeile %1$d). Der Text wird unverändert angezeigt.</string>
     <string name="text_xml_bad">Dieses XML ist fehlerhaft. Der Text wird unverändert angezeigt.</string>

@@ -82,7 +82,7 @@
     <string name="text_view_page">Page</string>
     <string name="text_view_source">Source</string>
     <string name="text_web_built_by_script">This page is built by a script, which doesn\'t run here: it may stay blank. Its content is under “%1$s”.</string>
-    <string name="text_web_no_network">Images and styles the page loads from elsewhere aren\'t shown: the app doesn\'t use the network.</string>
+    <string name="text_web_no_network">Images and styles the page loads from elsewhere aren\'t shown.</string>
     <string name="text_web_too_large">The page is too large to lay out: its source is shown.</string>
     <string name="text_xml_bad_line">This XML has errors (line %1$d). The text is shown as it is.</string>
     <string name="text_xml_bad">This XML has errors. The text is shown as it is.</string>

@@ -95,7 +95,7 @@
     <string name="library_new_document_title">Notizen vom %1$s</string>
     <string name="library_welcome">Deine Dokumente, hier</string>
     <string name="library_welcome_text">Öffne ein Casadoc, ein PDF, ein Word-, Excel- oder PowerPoint-Dokument, ein Foto oder eine beliebige andere Datei, oder erstelle etwas Neues. Ein Casadoc hält Notizen, Aufgaben, Aufnahmen und Fotos zusammen.</string>
-    <string name="library_welcome_offline">Alles bleibt auf dem Smartphone: Die App nutzt kein Netzwerk.</string>
+    <string name="library_welcome_offline">Deine Dokumente bleiben auf dem Smartphone.</string>
     <string name="library_move_to_folder">In einen Ordner verschieben</string>
     <string name="library_search">In Titeln und Texten suchen</string>
     <string name="library_no_documents">Keine Dokumente.</string>

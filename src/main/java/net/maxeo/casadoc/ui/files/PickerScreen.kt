@@ -102,7 +102,7 @@ fun PickerScreen(files: FilesViewModel, choice: Choosing, onClose: () -> Unit, o
 
 @Composable
 private fun titleOf(r: PickRequest) = stringResource(when (r.kind) {
-    PickKind.FILES -> R.string.files_pick_many
+    PickKind.FILES -> if (r.multiple) R.string.files_pick_many else R.string.common_open_file
     PickKind.MEDIA -> R.string.files_pick_media
     PickKind.PHOTOS -> R.string.files_pick_photos
     PickKind.SUBTITLES -> R.string.media_subtitles

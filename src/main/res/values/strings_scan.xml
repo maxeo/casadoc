@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_document">Scan document</string>
+    <string name="scan_document_detail">With the camera, into a PDF you can search</string>
+    <string name="scan_name">Scan, %1$s</string>
+    <string name="scan_empty">Scan the pages, or add photos.</string>
+    <string name="scan_add_pages">Add pages</string>
+    <string name="scan_scan">Scan</string>
+    <string name="scan_turn">Rotate page %1$d</string>
+    <string name="scan_save_title">Save the scan</string>
+    <string name="scan_as_pdf">PDF</string>
+    <string name="scan_as_pdf_detail">A single file, with text you can search and listen to</string>
+    <string name="scan_as_images">Images</string>
+    <string name="scan_as_images_detail">One JPEG per page</string>
+    <string name="scan_saving">Recognizing text and saving…</string>
+    <string name="scan_saving_images">Saving the images…</string>
+    <string name="scan_leave_title">Discard the scan?</string>
+    <string name="scan_leave_text">The pages added here will be lost.</string>
+    <string name="scan_left_title">Go back to your pages?</string>
+    <string name="scan_left_resume">Continue</string>
+    <string name="scan_loading">Downloading Google\'s scanner: this happens only the first time. Meanwhile you can use photos.</string>
+    <string name="scan_problem_title">The scanner can\'t start</string>
+    <string name="scan_problem_photos">Meanwhile you can make a PDF from photos, with the camera or the gallery.</string>
+    <string name="scan_problem_missing">It needs Google Play services, which this phone doesn\'t have.</string>
+    <string name="scan_problem_disabled">It needs Google Play services, which are turned off on this phone.</string>
+    <string name="scan_problem_update">Google Play services on this phone need an update.</string>
+    <string name="scan_problem_download">The first time it has to be downloaded, and that didn\'t work. Check the connection and try again.</string>
+    <string name="scan_problem_failed">Something went wrong in Google\'s scanner. Try again later.</string>
+    <plurals name="scan_left_text">
+        <item quantity="one">One page hasn\'t been saved yet.</item>
+        <item quantity="other">%1$d pages haven\'t been saved yet.</item>
+    </plurals>
+    <plurals name="scan_images_saved">
+        <item quantity="one">Image saved</item>
+        <item quantity="other">%1$d images saved</item>
+    </plurals>
+</resources>

@@ -97,6 +97,10 @@ object ShareOptions {
 
     fun uri(context: Context, file: File, name: String): Uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file, name)
 
+    /** Il file del telefono dietro un indirizzo dato da [uri], null se è di un'altra app o di una copia. */
+    fun phoneFile(context: Context, uri: Uri): File? =
+        uri.path?.takeIf { uri.authority == "${context.packageName}.files" && it.startsWith("/storage/") }?.let(::File)
+
     fun send(uri: Uri, mime: String, title: String): Intent = Intent.createChooser(Intent(Intent.ACTION_SEND).setType(mime)
         .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, title).apply { clipData = ClipData.newRawUri(null, uri) }
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)

@@ -101,11 +101,14 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.Document
 import net.maxeo.casadoc.library.Library.Collection
+import net.maxeo.casadoc.edit.PagesGoal
 import net.maxeo.casadoc.edit.TextMode
 import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.ui.edit.CodeSwitch
 import net.maxeo.casadoc.ui.edit.TextBar
+import net.maxeo.casadoc.ui.edit.ScanIcon
 import net.maxeo.casadoc.ui.edit.TextEditor
+import net.maxeo.casadoc.ui.edit.addPagesAction
 import net.maxeo.casadoc.ui.edit.editActions
 import net.maxeo.casadoc.ui.files.rememberFilePicker
 
@@ -275,6 +278,10 @@ private fun NotesBar(model: AppViewModel, session: DocumentSession, d: Document,
     if (adding) ModalBottomSheet({ adding = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Text(stringResource(R.string.document_add_title), Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            SheetRow(ScanIcon, stringResource(R.string.scan_document), stringResource(R.string.scan_document_detail)) {
+                adding = false
+                model.photoPdf.scan(PagesGoal.Attach(d.id))
+            }
             SheetRow(Icons.Photo, stringResource(R.string.document_take_photo), stringResource(R.string.document_take_photo_detail)) {
                 adding = false
                 attempt { camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", model.cameraFile().also { it.delete() })) }
@@ -490,6 +497,7 @@ private fun fileActions(model: AppViewModel, session: DocumentSession, d: Docume
     add(MenuAction(Icons.Document, tr(R.string.library_copy_out)) { model.bundles.copyOut(d.id, a.id) })
     if (ShareOptions.canOpen(a)) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { model.openWithOtherApp(option) })
     if (d.canEdit && session.editor == null) {
+        if (session.open?.attachments?.get(a.id) == FileKind.PDF) add(addPagesAction(model, d.id, a.id))
         add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { itemDialog.value = ItemDialog(Collection.ATTACHMENTS, a, rename = true) })
         add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { itemDialog.value = ItemDialog(Collection.ATTACHMENTS, a, rename = false) })
     }

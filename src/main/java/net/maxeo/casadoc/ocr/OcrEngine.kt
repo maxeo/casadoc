@@ -16,6 +16,7 @@ import net.maxeo.casadoc.pdf.PdfPages
 import net.maxeo.casadoc.pdf.Spot
 import java.io.Closeable
 import java.io.File
+import java.util.concurrent.ExecutionException
 
 /** Il riconoscitore di ML Kit col modello dentro l'app: niente rete. Tiene in memoria il modello finché non si chiude. Tutto bloccante. */
 class OcrEngine(context: Context) : Closeable {
@@ -39,6 +40,13 @@ class OcrEngine(context: Context) : Closeable {
         }
     }
 
+    /** Le righe di un'immagine già aperta, che resta aperta; vuoto se non si riesce a leggere. */
+    fun lines(bitmap: Bitmap): List<OcrLine> = try {
+        if (minOf(bitmap.width, bitmap.height) < OcrPlan.MIN_SIDE) emptyList() else lines(Tasks.await(client.process(InputImage.fromBitmap(bitmap, 0))))
+    } catch (e: ExecutionException) {
+        emptyList()
+    }
+
     private fun attempt(draw: () -> Bitmap?): PageText? {
         var bitmap: Bitmap? = null
         return try {
@@ -57,17 +65,17 @@ class OcrEngine(context: Context) : Closeable {
     private fun lines(text: Text) = text.textBlocks.flatMap { it.lines }.mapNotNull { line ->
         line.elements.mapNotNull { e ->
             corners(e.cornerPoints)?.let { c -> OcrWord(e.text, c, e.symbols.mapNotNull { s -> corners(s.cornerPoints)?.let { OcrSymbol(s.text, it) } }) }
-        }.takeIf { it.isNotEmpty() }?.let(::OcrLine)
+        }.takeIf { it.isNotEmpty() }?.let { OcrLine(it, line.confidence) }
     }
 
     private fun corners(points: Array<Point>?) = points?.takeIf { it.size == 4 }?.map { Spot(it.x.toFloat(), it.y.toFloat()) }
 
     override fun close() = client.close()
 
-    private companion object {
+    companion object {
         private var initialized = false
 
-        /** Dal manifesto è tolto quello che accende ML Kit insieme all'app: si accende qui, una volta sola (la seconda darebbe errore). */
+        /** Dal manifesto è tolto quello che accende ML Kit insieme all'app: si accende qui, una volta sola (una seconda darebbe errore). */
         @Synchronized fun initialize(context: Context) {
             if (initialized) return
             MlKit.initialize(context)

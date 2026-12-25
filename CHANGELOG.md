@@ -2,6 +2,14 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.7
+
+- Document scanner: from paper to a PDF with searchable text, or to images; in Documents, in a phone folder, among the attachments
+- "Add pages" to a PDF, saved as a copy; pages can be rotated before saving, also in "PDF from photos"
+- Pages not saved yet are found again if the app closes
+- Clearer wording about where your files are kept
+- "Open a file" only opens it; "Add to Documents", in the three-dot menu, keeps a copy
+
 ## 0.4.6
 
 - First public source release: the project builds on its own, without a signing key

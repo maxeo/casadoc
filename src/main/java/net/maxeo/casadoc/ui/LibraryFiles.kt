@@ -17,6 +17,7 @@ import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.DocumentSummary
+import net.maxeo.casadoc.ui.edit.addPagesAction
 import net.maxeo.casadoc.ui.edit.editActions
 import net.maxeo.casadoc.ui.files.kindLabel
 import java.io.File
@@ -42,6 +43,7 @@ fun LibraryViewer(model: AppViewModel, x: InnerFile, onCopy: (File) -> Unit, onC
         val id = model.app.library.idOf(file) ?: return emptyList()
         return buildList {
             addAll(editActions(model, model.editing.targetOf(id, file, kind), file.name))
+            if (kind == FileKind.PDF) add(addPagesAction(model, null, file.path))
             if (ShareOptions.canOpen(model.itemOf(file))) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { model.openWithOtherApp(ShareOptions.inner(file)) })
             add(MenuAction(Icons.Save, tr(R.string.common_copy_to_phone)) { onCopy(file) })
             add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { renaming = id })

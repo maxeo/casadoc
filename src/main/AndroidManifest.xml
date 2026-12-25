@@ -148,7 +148,7 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- ML Kit: niente telemetria, e non parte insieme all'app (lo accende ocr/OcrEngine.kt quando serve) -->
+        <!-- ML Kit: niente telemetria, e non si accende da solo (lo fa ocr/OcrEngine.kt) -->
         <provider
             android:name="com.google.mlkit.common.internal.MlKitInitProvider"
             android:authorities="${applicationId}.mlkitinitprovider"

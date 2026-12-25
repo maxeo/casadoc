@@ -100,7 +100,7 @@
     <string name="library_new_document_title">Notes du %1$s</string>
     <string name="library_welcome">Vos documents, ici</string>
     <string name="library_welcome_text">Ouvrez un casadoc, un PDF, un document Word, Excel ou PowerPoint, une photo ou n\'importe quel autre fichier, ou créez-en un nouveau. Un casadoc réunit notes, tâches, enregistrements et photos.</string>
-    <string name="library_welcome_offline">Tout reste sur le téléphone\u00A0: l\'application n\'utilise pas le réseau.</string>
+    <string name="library_welcome_offline">Vos documents restent sur le téléphone.</string>
     <string name="library_move_to_folder">Déplacer dans un dossier</string>
     <string name="library_search">Rechercher dans les titres et textes</string>
     <string name="library_no_documents">Aucun document.</string>

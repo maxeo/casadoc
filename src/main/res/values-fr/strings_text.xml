@@ -87,7 +87,7 @@
     <string name="text_view_page">Page</string>
     <string name="text_view_source">Source</string>
     <string name="text_web_built_by_script">Cette page est créée par un script, qui ne s\'exécute pas ici\u00A0: elle peut rester vide. Son contenu se trouve dans «\u00A0%1$s\u00A0».</string>
-    <string name="text_web_no_network">Les images et les styles que la page charge de l\'extérieur ne s\'affichent pas\u00A0: l\'application n\'utilise pas le réseau.</string>
+    <string name="text_web_no_network">Les images et les styles que la page charge de l\'extérieur ne s\'affichent pas.</string>
     <string name="text_web_too_large">La page est trop grosse pour être mise en page\u00A0: sa source est affichée.</string>
     <string name="text_xml_bad_line">Ce XML est mal écrit (ligne %1$d). Le texte est affiché tel quel.</string>
     <string name="text_xml_bad">Ce XML est mal écrit. Le texte est affiché tel quel.</string>

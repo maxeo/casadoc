@@ -24,7 +24,9 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.edit.NewFile
+import net.maxeo.casadoc.edit.PagesGoal
 import net.maxeo.casadoc.format.longDay
+import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.MenuAction
@@ -37,6 +39,7 @@ private val NewFile.icon get() = when (this) {
     NewFile.TEXT -> Icons.Letter
     NewFile.MARKDOWN -> Icons.Heading
     NewFile.TABLE -> Icons.Grid
+    NewFile.SCAN -> ScanIcon
     NewFile.PHOTO -> Icons.Photo
     NewFile.VIDEO -> Icons.Film
     NewFile.PDF -> Icons.Gallery
@@ -69,6 +72,11 @@ fun NewFileSheet(title: String, kinds: List<NewFile>, onDismiss: () -> Unit, pro
         // si seleziona solo il nome: l'estensione si vede, e si può cambiare
         NameDialog(stringResource(kind.title), stringResource(if (kind.extension == null) R.string.common_title else R.string.common_name), name, stringResource(R.string.common_create), onDismiss, name.length - (kind.extension?.length?.plus(1) ?: 0)) { onCreate(kind, it) }
     }
+}
+
+/** «Aggiungi pagine» nel menu di un PDF: un allegato del casadoc [document], o un file di Documenti col suo percorso in [item]. */
+fun addPagesAction(model: AppViewModel, document: String?, item: String) = MenuAction(ScanIcon, tr(R.string.scan_add_pages)) {
+    if (model.pdfFill?.changed == true) model.say(UiText(R.string.pdf_save_first)) else model.photoPdf.scan(PagesGoal.Append(document, item))
 }
 
 /** «Modifica» nel menu di un file, se si può; altrimenti niente. */

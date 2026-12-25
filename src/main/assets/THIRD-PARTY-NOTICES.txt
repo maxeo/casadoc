@@ -25,6 +25,8 @@ Not open source
   ML Kit Text Recognition                  Google LLC. Used under the ML Kit Terms of Service,
                                            https://developers.google.com/ml-kit/terms
                                            Its own notices are published by Google with the library.
+  ML Kit Document Scanner                  Google LLC. Same terms. The app only contains the code that opens it: the scanner is
+                                           part of Google Play services, on the phone.
   Google Play services, ODML Image         Google LLC. They come with ML Kit, under the Android SDK License,
                                            https://developer.android.com/studio/terms.html
 

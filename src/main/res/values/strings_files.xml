@@ -130,7 +130,7 @@
     <string name="files_open_destination">Open the destination folder</string>
     <string name="files_paste_here">Paste here</string>
     <string name="files_access_title">Files on your phone</string>
-    <string name="files_access_text">To show and organize your phone\'s folders, “All files access” is needed. The app doesn\'t use the network: your files stay here.</string>
+    <string name="files_access_text">To show and organize your phone\'s folders, “All files access” is needed. Your files stay on your phone.</string>
     <string name="files_access_missing">This phone doesn\'t have the setting to allow it.</string>
     <plurals name="files_trash_note_same">
         <item quantity="one">What you delete stays here for %1$d day, then disappears by itself.</item>
@@ -324,6 +324,6 @@
     <string name="files_pick_other_apps">Other apps…</string>
     <string name="files_pick_limit">You can choose up to %1$d.</string>
     <string name="files_pick_access_title">Your files, right here</string>
-    <string name="files_pick_access_text">With “All files access” you choose from recent files, photos and folders without leaving Casadoc. Without it, you use Android\'s own file picker. The app doesn\'t use the network: your files stay here.</string>
+    <string name="files_pick_access_text">With “All files access” you choose from recent files, photos and folders without leaving Casadoc. Without it, you use Android\'s own file picker. Your files stay on your phone.</string>
     <string name="files_pick_later">Not now</string>
 </resources>

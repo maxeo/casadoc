@@ -54,6 +54,7 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.edit.FileEditorScreen
 import net.maxeo.casadoc.ui.edit.CameraLauncher
+import net.maxeo.casadoc.ui.edit.LeftPagesDialog
 import net.maxeo.casadoc.ui.edit.PhotoPdfScreen
 import net.maxeo.casadoc.ui.edit.TemplatesScreen
 import net.maxeo.casadoc.ui.files.FileDialogs
@@ -132,6 +133,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             if (model.settingsOpen && model.session == null) SettingsScreen(model, files, apps)
             if (model.intro == IntroMode.AGAIN) IntroScreen(model, apps, IntroMode.AGAIN)
             if (model.photoPdf.name != null) PhotoPdfScreen(model)
+            LeftPagesDialog(model)
             if (model.templates.place != null) TemplatesScreen(model) {
                 // la cartella dei modelli, in «Telefono»
                 model.templates.close()

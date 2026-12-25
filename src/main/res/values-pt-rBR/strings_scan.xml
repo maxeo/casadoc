@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_document">Digitalizar documento</string>
+    <string name="scan_document_detail">Com a câmera, em um PDF em que dá para pesquisar</string>
+    <string name="scan_name">Digitalização de %1$s</string>
+    <string name="scan_empty">Digitalize as páginas ou adicione fotos.</string>
+    <string name="scan_add_pages">Adicionar páginas</string>
+    <string name="scan_scan">Digitalizar</string>
+    <string name="scan_turn">Girar a página %1$d</string>
+    <string name="scan_save_title">Salvar a digitalização</string>
+    <string name="scan_as_pdf">PDF</string>
+    <string name="scan_as_pdf_detail">Um só arquivo, com texto para pesquisar e ouvir</string>
+    <string name="scan_as_images">Imagens</string>
+    <string name="scan_as_images_detail">Um JPEG por página</string>
+    <string name="scan_saving">Reconhecendo o texto e salvando…</string>
+    <string name="scan_saving_images">Salvando as imagens…</string>
+    <string name="scan_leave_title">Descartar a digitalização?</string>
+    <string name="scan_leave_text">As páginas adicionadas aqui serão perdidas.</string>
+    <string name="scan_left_title">Continuar com as páginas de antes?</string>
+    <string name="scan_left_resume">Continuar</string>
+    <string name="scan_loading">Baixando o scanner do Google: só acontece na primeira vez. Enquanto isso, você pode usar fotos.</string>
+    <string name="scan_problem_title">O scanner não abre</string>
+    <string name="scan_problem_photos">Enquanto isso, você pode criar um PDF de fotos, com a câmera ou a galeria.</string>
+    <string name="scan_problem_missing">Ele precisa do Google Play Services, que este celular não tem.</string>
+    <string name="scan_problem_disabled">Ele precisa do Google Play Services, que está desativado neste celular.</string>
+    <string name="scan_problem_update">O Google Play Services deste celular precisa ser atualizado.</string>
+    <string name="scan_problem_download">Na primeira vez ele precisa ser baixado, e não deu certo. Verifique a conexão e tente de novo.</string>
+    <string name="scan_problem_failed">Algo deu errado no scanner do Google. Tente de novo mais tarde.</string>
+    <plurals name="scan_left_text">
+        <item quantity="one">Uma página ainda não foi salva.</item>
+        <item quantity="many">%1$d páginas ainda não foram salvas.</item>
+        <item quantity="other">%1$d páginas ainda não foram salvas.</item>
+    </plurals>
+    <plurals name="scan_images_saved">
+        <item quantity="one">Imagem salva</item>
+        <item quantity="many">%1$d imagens salvas</item>
+        <item quantity="other">%1$d imagens salvas</item>
+    </plurals>
+</resources>

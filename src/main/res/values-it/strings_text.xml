@@ -87,7 +87,7 @@
     <string name="text_view_page">Pagina</string>
     <string name="text_view_source">Sorgente</string>
     <string name="text_web_built_by_script">Questa pagina la costruisce uno script, che qui non parte: può restare vuota. Il suo contenuto è in «%1$s».</string>
-    <string name="text_web_no_network">Le immagini e gli stili che la pagina prende da fuori non si vedono: l\'app non usa la rete.</string>
+    <string name="text_web_no_network">Le immagini e gli stili che la pagina prende da fuori non si vedono.</string>
     <string name="text_web_too_large">La pagina è troppo grande per impaginarla: si vede il sorgente.</string>
     <string name="text_xml_bad_line">Questo XML è scritto male (riga %1$d). Si vede il testo com\'è.</string>
     <string name="text_xml_bad">Questo XML è scritto male. Si vede il testo com\'è.</string>

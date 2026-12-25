@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_document">Dokument scannen</string>
+    <string name="scan_document_detail">Mit der Kamera, als durchsuchbares PDF</string>
+    <string name="scan_name">Scan vom %1$s</string>
+    <string name="scan_empty">Scanne die Seiten oder füge Fotos hinzu.</string>
+    <string name="scan_add_pages">Seiten hinzufügen</string>
+    <string name="scan_scan">Scannen</string>
+    <string name="scan_turn">Seite %1$d drehen</string>
+    <string name="scan_save_title">Scan speichern</string>
+    <string name="scan_as_pdf">PDF</string>
+    <string name="scan_as_pdf_detail">Eine einzige Datei, mit Text zum Suchen und Anhören</string>
+    <string name="scan_as_images">Bilder</string>
+    <string name="scan_as_images_detail">Ein JPEG pro Seite</string>
+    <string name="scan_saving">Text wird erkannt und gespeichert…</string>
+    <string name="scan_saving_images">Bilder werden gespeichert…</string>
+    <string name="scan_leave_title">Scan verwerfen?</string>
+    <string name="scan_leave_text">Die hier hinzugefügten Seiten gehen verloren.</string>
+    <string name="scan_left_title">Mit den vorigen Seiten weitermachen?</string>
+    <string name="scan_left_resume">Weitermachen</string>
+    <string name="scan_loading">Der Scanner von Google wird heruntergeladen: nur beim ersten Mal. Inzwischen kannst du Fotos verwenden.</string>
+    <string name="scan_problem_title">Der Scanner startet nicht</string>
+    <string name="scan_problem_photos">Inzwischen kannst du ein PDF aus Fotos erstellen, mit der Kamera oder der Galerie.</string>
+    <string name="scan_problem_missing">Er braucht die Google Play-Dienste, die es auf diesem Smartphone nicht gibt.</string>
+    <string name="scan_problem_disabled">Er braucht die Google Play-Dienste, die auf diesem Smartphone deaktiviert sind.</string>
+    <string name="scan_problem_update">Die Google Play-Dienste auf diesem Smartphone müssen aktualisiert werden.</string>
+    <string name="scan_problem_download">Beim ersten Mal muss er heruntergeladen werden, und das hat nicht geklappt. Prüfe die Verbindung und versuche es noch einmal.</string>
+    <string name="scan_problem_failed">Im Scanner von Google ist etwas schiefgegangen. Versuche es später noch einmal.</string>
+    <plurals name="scan_left_text">
+        <item quantity="one">Eine Seite ist noch nicht gespeichert.</item>
+        <item quantity="other">%1$d Seiten sind noch nicht gespeichert.</item>
+    </plurals>
+    <plurals name="scan_images_saved">
+        <item quantity="one">Bild gespeichert</item>
+        <item quantity="other">%1$d Bilder gespeichert</item>
+    </plurals>
+</resources>

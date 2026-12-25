@@ -100,7 +100,7 @@
     <string name="library_new_document_title">Appunti del %1$s</string>
     <string name="library_welcome">I tuoi documenti, qui</string>
     <string name="library_welcome_text">Apri un casadoc, un PDF, un documento di Word, Excel o PowerPoint, una foto o qualunque altro file, oppure creane uno nuovo. Un casadoc tiene insieme appunti, cose da fare, registrazioni e foto.</string>
-    <string name="library_welcome_offline">Resta tutto sul telefono: l\'app non usa la rete.</string>
+    <string name="library_welcome_offline">I tuoi documenti restano sul telefono.</string>
     <string name="library_move_to_folder">Sposta in una cartella</string>
     <string name="library_search">Cerca nei titoli e nei testi</string>
     <string name="library_no_documents">Nessun documento.</string>

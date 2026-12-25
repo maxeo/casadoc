@@ -125,7 +125,6 @@ private fun About() {
     // di traverso il disegno manderebbe il testo fuori dallo schermo
     if (LocalConfiguration.current.screenHeightDp >= 480) Image(painterResource(R.drawable.empty_library), null, Modifier.size(190.dp))
     Title(IntroPage.ABOUT, R.string.intro_about_text)
-    Point(Icons.Lock, stringResource(R.string.intro_private), stringResource(R.string.library_welcome_offline))
 }
 
 @Composable

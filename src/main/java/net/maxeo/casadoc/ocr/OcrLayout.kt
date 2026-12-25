@@ -15,19 +15,24 @@ import kotlin.math.sin
  *  sinistra di chi legge (anche se il testo è storto o girato). */
 class OcrSymbol(val text: String, val corners: List<Spot>)
 class OcrWord(val text: String, val corners: List<Spot>, val symbols: List<OcrSymbol> = emptyList())
-class OcrLine(val words: List<OcrWord>)
+/** [confidence] va da 0 a 1: sotto 0,8 di solito la pagina è mossa o sfocata. */
+class OcrLine(val words: List<OcrWord>, val confidence: Float = 1f)
 
 /** Mette le righe riconosciute nell'ordine in cui si leggono e ne fa lo stesso [PageText] di un PDF col testo suo. */
 object OcrLayout {
     /** [width] e [height] sono le misure dell'immagine: i riquadri escono in parti della pagina come la si vede. */
     fun pageText(lines: List<OcrLine>, width: Int, height: Int): PageText {
         val out = Writer(width.toFloat(), height.toFloat())
+        ordered(lines).forEach { out.row(it.words) }
+        return out.page()
+    }
+
+    /** Le righe come si leggono, una per riga del foglio anche quando il riconoscimento le dà a pezzi. */
+    fun ordered(lines: List<OcrLine>): List<OcrLine> =
         // il testo può stare di traverso sul foglio (un timbro, una scansione girata): ogni verso si legge per conto suo, il più scritto prima
         lines.filter { l -> l.words.any { w -> w.text.any(Char::isLetterOrDigit) } }
             .groupBy { quarter(it) }.values.sortedByDescending { g -> g.sumOf { length(it).toDouble() } }
-            .forEach { group -> readingRows(pieces(group)).forEach { row -> out.row(row.flatMap { it.words }) } }
-        return out.page()
-    }
+            .flatMap { group -> readingRows(pieces(group)).map { row -> OcrLine(row.flatMap { it.words }) } }
 
     private fun direction(line: OcrLine): Spot {
         // dall'inizio della prima parola alla fine dell'ultima: più preciso di una parola sola

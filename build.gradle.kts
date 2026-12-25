@@ -32,8 +32,8 @@ android {
         applicationId = "net.maxeo.casadoc"
         minSdk = 29
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.4.6"
+        versionCode = 11
+        versionName = "0.4.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // per sceglierle nelle impostazioni (l10n/AppLanguage): «pt-rBR» diventa «pt-BR»
         buildConfigField("String", "LANGUAGES", "\"${languages.joinToString(",") { it.replace("-r", "-") }}\"")
@@ -139,6 +139,8 @@ dependencies {
     implementation("androidx.media3:media3-ui:$media3")
     // per riconoscere il testo nelle immagini: il modello è dentro l'app, senza rete (i permessi che porta li toglie il manifesto)
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // lo scanner di documenti di Google: qui c'è solo chi lo apre, il resto sta nei servizi di Google del telefono
+    implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
     // libarchive: rar, 7z, tar e gli altri archivi che Java non sa leggere, e gli zip con password
     implementation("me.zhanghai.android.libarchive:library:1.1.7")
     testImplementation("junit:junit:4.13.2")

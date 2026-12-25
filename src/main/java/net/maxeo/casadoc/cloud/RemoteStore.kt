@@ -1,0 +1,62 @@
+package net.maxeo.casadoc.cloud
+
+import java.io.Closeable
+import java.io.IOException
+import java.io.InputStream
+
+/**
+ * Una voce di un posto remoto. [id] la identifica per il suo servizio: un percorso per WebDAV, S3, SFTP, SMB e FTP, un codice per Drive. Chi
+ * la mostra non lo interpreta. [version] cambia quando cambia il contenuto (ETag, revisione), null se il servizio non lo dice.
+ */
+data class RemoteEntry(val id: String, val name: String, val folder: Boolean, val size: Long? = null, val modified: Long? = null, val version: String? = null, val mime: String? = null)
+
+/** Un pezzo di elenco; [next] è da ridare a [RemoteStore.list] per il seguito, null se è finito. */
+class RemotePage(val entries: List<RemoteEntry>, val next: String? = null)
+
+/** Quello che non tutti i servizi sanno fare; il resto del contratto c'è sempre. */
+enum class RemoteFeature { SPACE, MOVE, TRASH, RANGE }
+
+/** Byte usati e totali; [total] è null se non c'è un limite. */
+class RemoteSpace(val used: Long, val total: Long?)
+
+enum class RemoteProblem { AUTH, FORBIDDEN, NOT_FOUND, EXISTS, CONFLICT, OFFLINE, CERTIFICATE, FULL, BUSY, UNSUPPORTED, BROKEN }
+
+/** Un guaio col servizio. [message] è per i registri, senza segreti: quello che si mostra dipende da [problem]. */
+class RemoteException(val problem: RemoteProblem, message: String, cause: Throwable? = null) : IOException(message, cause)
+
+/**
+ * Un posto remoto già collegato. I metodi bloccano il thread e si interrompono con esso; lanciano solo [RemoteException]. Solo Kotlin e Java,
+ * niente classi `android.*`: si prova sul PC. Una istanza si usa da più thread insieme.
+ */
+interface RemoteStore : Closeable {
+    /** L'[RemoteEntry.id] della cartella da cui si parte. */
+    val root: String
+    val features: Set<RemoteFeature>
+
+    /** Si collega e legge la radice: dice se indirizzo e credenziali vanno bene. */
+    fun check()
+
+    fun list(folder: String, next: String? = null): RemotePage
+
+    fun entry(id: String): RemoteEntry
+
+    /** Il contenuto, da [from] se c'è [RemoteFeature.RANGE]. */
+    fun read(id: String, from: Long = 0): InputStream
+
+    /**
+     * Scrive [size] byte in [folder] col nome [name]. Con [replacing] null non sovrascrive mai: se il nome c'è lancia EXISTS. Se no sostituisce
+     * quella voce, e lancia CONFLICT se la sua versione nel frattempo è cambiata. Interrotto a metà, il file di prima resta intero.
+     */
+    fun write(folder: String, name: String, size: Long, source: InputStream, replacing: RemoteEntry? = null): RemoteEntry
+
+    fun createFolder(folder: String, name: String): RemoteEntry
+
+    fun rename(entry: RemoteEntry, name: String): RemoteEntry
+
+    fun move(entry: RemoteEntry, folder: String): RemoteEntry
+
+    /** Nel cestino del servizio se c'è [RemoteFeature.TRASH], se no per sempre. Una cartella va via con quello che contiene. */
+    fun delete(entry: RemoteEntry)
+
+    fun space(): RemoteSpace?
+}

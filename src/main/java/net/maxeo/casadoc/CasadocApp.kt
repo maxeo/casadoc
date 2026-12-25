@@ -18,6 +18,7 @@ import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.l10n.Texts
 import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.media.Positions
+import net.maxeo.casadoc.ocr.OcrEngine
 import net.maxeo.casadoc.ocr.OcrStore
 import net.maxeo.casadoc.ui.files.FileJobs
 import java.io.File
@@ -64,6 +65,8 @@ class CasadocApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Texts.current = AndroidTexts(this)
+        // se Android chiude l'app mentre lo scanner di Google è davanti, la prima a rinascere è la sua schermata, che senza cade
+        OcrEngine.initialize(this)
         // subito: nate mentre la schermata si compone, un'altra parte dell'app non le potrebbe ancora leggere
         settings = AppSettings(this)
         library = Library(File(filesDir, "library"), dispose = ::dispose)

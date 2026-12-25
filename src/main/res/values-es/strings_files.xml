@@ -140,7 +140,7 @@
     <string name="files_open_destination">Abre la carpeta de destino</string>
     <string name="files_paste_here">Pegar aquí</string>
     <string name="files_access_title">Los archivos del teléfono</string>
-    <string name="files_access_text">Para mostrar y ordenar las carpetas del teléfono hace falta el «Acceso a todos los archivos». La aplicación no usa la red: los archivos se quedan aquí.</string>
+    <string name="files_access_text">Para mostrar y ordenar las carpetas del teléfono hace falta el «Acceso a todos los archivos». Tus archivos se quedan en el teléfono.</string>
     <string name="files_access_missing">En este teléfono falta el ajuste para darlo.</string>
     <plurals name="files_trash_note_same">
         <item quantity="one">Lo que eliminas se queda aquí %1$d día y luego desaparece solo.</item>
@@ -353,6 +353,6 @@
     <string name="files_pick_other_apps">Otras aplicaciones…</string>
     <string name="files_pick_limit">Puedes elegir %1$d como máximo.</string>
     <string name="files_pick_access_title">Tus archivos, aquí mismo</string>
-    <string name="files_pick_access_text">Con el «Acceso a todos los archivos» eliges entre los archivos recientes, las fotos y las carpetas sin salir de Casadoc. Sin él se usa el selector de archivos de Android. La aplicación no usa la red: los archivos se quedan aquí.</string>
+    <string name="files_pick_access_text">Con el «Acceso a todos los archivos» eliges entre los archivos recientes, las fotos y las carpetas sin salir de Casadoc. Sin él se usa el selector de archivos de Android. Tus archivos se quedan en el teléfono.</string>
     <string name="files_pick_later">Ahora no</string>
 </resources>

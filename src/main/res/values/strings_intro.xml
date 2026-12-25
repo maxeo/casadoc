@@ -8,7 +8,6 @@
     <string name="intro_page">Page %1$d of %2$d: %3$s</string>
     <string name="intro_about_title">This is Casadoc</string>
     <string name="intro_about_text">A file manager, a viewer for almost any file and a home for your documents, all in one app.</string>
-    <string name="intro_private">Just yours</string>
     <string name="intro_sections_title">Three sections</string>
     <string name="intro_sections_text">You\'ll find them in the app\'s bar.</string>
     <string name="intro_documents_detail">Keep your documents in folders, open them, edit them and create new ones.</string>

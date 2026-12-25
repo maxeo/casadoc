@@ -8,7 +8,6 @@
     <string name="intro_page">Página %1$d de %2$d: %3$s</string>
     <string name="intro_about_title">Este é o Casadoc</string>
     <string name="intro_about_text">Um gerenciador de arquivos, um visualizador para quase todo tipo de arquivo e um lugar para seus documentos, em um só app.</string>
-    <string name="intro_private">Só seu</string>
     <string name="intro_sections_title">Três partes</string>
     <string name="intro_sections_text">Elas ficam na barra do app.</string>
     <string name="intro_documents_detail">Guarde seus documentos em pastas, abra, edite e crie novos.</string>

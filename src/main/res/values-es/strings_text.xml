@@ -87,7 +87,7 @@
     <string name="text_view_page">Página</string>
     <string name="text_view_source">Código</string>
     <string name="text_web_built_by_script">Esta página la genera un script, que aquí no se ejecuta: puede quedar vacía. Su contenido está en «%1$s».</string>
-    <string name="text_web_no_network">Las imágenes y los estilos que la página toma de fuera no se ven: la aplicación no usa la red.</string>
+    <string name="text_web_no_network">Las imágenes y los estilos que la página toma de fuera no se ven.</string>
     <string name="text_web_too_large">La página es demasiado grande para maquetarla: se ve el código.</string>
     <string name="text_xml_bad_line">Este XML está mal escrito (línea %1$d). Se ve el texto tal cual.</string>
     <string name="text_xml_bad">Este XML está mal escrito. Se ve el texto tal cual.</string>

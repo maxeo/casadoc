@@ -35,8 +35,8 @@ class PhotoPdfTest {
         val sizes = mapOf("a" to (2000 to 1000), "b" to (900 to 1600), "c" to (50 to 50))
         val target = File(temp.root, "foto.pdf")
         val steps = ArrayList<Int>()
-        PhotoPdf.write(listOf("b", "a", "c").map(::File), target, temp.root, { f -> sizes.getValue(f.name).let { (w, h) -> PhotoPdf.Jpeg("jpeg ${f.name}".toByteArray(), w, h) } }) { steps += it }
-        assertEquals(listOf(0, 1, 2), steps)
+        PhotoPdf.write(listOf("b", "a", "c").map { PhotoPage(File(it)) }, target, temp.root, { p -> sizes.getValue(p.file.name).let { (w, h) -> PhotoPdf.Sheet(PhotoPdf.Jpeg("jpeg ${p.file.name}".toByteArray(), w, h)) } }) { steps += it }
+        assertEquals(listOf(0, 1, 2, 3), steps)
         PDDocument.load(target).use { pdf ->
             assertEquals(3, pdf.numberOfPages)
             assertEquals(listOf(false, true, false), pdf.pages.map { it.mediaBox.width > it.mediaBox.height })
@@ -45,8 +45,35 @@ class PhotoPdfTest {
         }
     }
 
+    /** Una scansione riempie il foglio; uno scontrino ha la pagina della sua forma. */
+    @Test fun scanFillsThePage() {
+        fun size(w: Int, h: Int) = PhotoPlace.scan(w, h).let {
+            assertEquals(listOf(0f, 0f, it.pageWidth, it.pageHeight), listOf(it.x, it.y, it.width, it.height))
+            it.pageWidth.toInt() to it.pageHeight.toInt()
+        }
+        assertEquals(595 to 841, size(1660, 2339))
+        assertEquals(841 to 595, size(2339, 1640))
+        assertEquals(612 to 792, size(1700, 2200))
+        assertEquals(210 to 841, size(500, 2000))
+        assertEquals(595 to 595, size(900, 900))
+    }
+
+    /** Le pagine nuove vanno in fondo a quelle che c'erano. */
+    @Test fun pagesAreAppended() {
+        val base = File(temp.root, "base.pdf")
+        val target = File(temp.root, "copia.pdf")
+        fun read(p: PhotoPage) = PhotoPdf.Sheet(PhotoPdf.Jpeg(p.file.name.toByteArray(), 1000, 1414))
+        PhotoPdf.write(listOf(PhotoPage(File("a")), PhotoPage(File("b"))), base, temp.root, ::read)
+        val before = base.readBytes()
+        PhotoPdf.write(listOf(PhotoPage(File("c"))), target, temp.root, ::read, PhotoPlace::scan, base)
+        PDDocument.load(target).use { pdf ->
+            assertEquals(listOf("a", "b", "c"), pdf.pages.map { p -> p.resources.xObjectNames.single().let { n -> String(p.resources.getXObject(n).stream.cosObject.createRawInputStream().use { it.readBytes() }) } })
+        }
+        assertTrue(before.contentEquals(base.readBytes()))
+    }
+
     @Test fun badPhotoIsNamed() {
-        val e = assertThrows(CasadocException::class.java) { PhotoPdf.write(listOf(File("x")), File(temp.root, "a.pdf"), temp.root, { throw PhotoException(UiText.plain("no")) }) }
+        val e = assertThrows(CasadocException::class.java) { PhotoPdf.write(listOf(PhotoPage(File("x"))), File(temp.root, "a.pdf"), temp.root, { throw PhotoException(UiText.plain("no")) }) }
         assertTrue(e.message!!.contains("foto 1"))
     }
 }

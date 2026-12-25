@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_document">Numériser un document</string>
+    <string name="scan_document_detail">Avec l\'appareil photo, dans un PDF où l\'on peut chercher</string>
+    <string name="scan_name">Numérisation du %1$s</string>
+    <string name="scan_empty">Numérisez les pages ou ajoutez des photos.</string>
+    <string name="scan_add_pages">Ajouter des pages</string>
+    <string name="scan_scan">Numériser</string>
+    <string name="scan_turn">Pivoter la page %1$d</string>
+    <string name="scan_save_title">Enregistrer la numérisation</string>
+    <string name="scan_as_pdf">PDF</string>
+    <string name="scan_as_pdf_detail">Un seul fichier, avec du texte à chercher et à écouter</string>
+    <string name="scan_as_images">Images</string>
+    <string name="scan_as_images_detail">Un JPEG par page</string>
+    <string name="scan_saving">Reconnaissance du texte et enregistrement…</string>
+    <string name="scan_saving_images">Enregistrement des images…</string>
+    <string name="scan_leave_title">Abandonner la numérisation\u00A0?</string>
+    <string name="scan_leave_text">Les pages ajoutées ici seront perdues.</string>
+    <string name="scan_left_title">Reprendre les pages précédentes\u00A0?</string>
+    <string name="scan_left_resume">Reprendre</string>
+    <string name="scan_loading">Téléchargement du scanner de Google\u00A0: seulement la première fois. En attendant, vous pouvez utiliser des photos.</string>
+    <string name="scan_problem_title">Le scanner ne démarre pas</string>
+    <string name="scan_problem_photos">En attendant, vous pouvez créer un PDF à partir de photos, avec l\'appareil photo ou la galerie.</string>
+    <string name="scan_problem_missing">Il a besoin des services Google Play, absents de ce téléphone.</string>
+    <string name="scan_problem_disabled">Il a besoin des services Google Play, désactivés sur ce téléphone.</string>
+    <string name="scan_problem_update">Les services Google Play de ce téléphone doivent être mis à jour.</string>
+    <string name="scan_problem_download">La première fois, il doit être téléchargé, et cela n\'a pas fonctionné. Vérifiez la connexion et réessayez.</string>
+    <string name="scan_problem_failed">Un problème est survenu dans le scanner de Google. Réessayez plus tard.</string>
+    <plurals name="scan_left_text">
+        <item quantity="one">Une page n\'est pas encore enregistrée.</item>
+        <item quantity="many">%1$d pages ne sont pas encore enregistrées.</item>
+        <item quantity="other">%1$d pages ne sont pas encore enregistrées.</item>
+    </plurals>
+    <plurals name="scan_images_saved">
+        <item quantity="one">Image enregistrée</item>
+        <item quantity="many">%1$d images enregistrées</item>
+        <item quantity="other">%1$d images enregistrées</item>
+    </plurals>
+</resources>

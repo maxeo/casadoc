@@ -8,7 +8,6 @@
     <string name="intro_page">Seite %1$d von %2$d: %3$s</string>
     <string name="intro_about_title">Das ist Casadoc</string>
     <string name="intro_about_text">Ein Dateimanager, ein Betrachter für fast jede Datei und eine Sammlung deiner Dokumente, alles in einer App.</string>
-    <string name="intro_private">Nur für dich</string>
     <string name="intro_sections_title">Drei Bereiche</string>
     <string name="intro_sections_text">Du findest sie in der Leiste der App.</string>
     <string name="intro_documents_detail">Bewahre deine Dokumente in Ordnern auf, öffne und bearbeite sie oder erstelle neue.</string>

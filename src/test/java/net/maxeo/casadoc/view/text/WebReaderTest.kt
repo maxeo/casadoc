@@ -32,7 +32,7 @@ class WebReaderTest {
 
     @Test fun saysWhatIsMissing() {
         web("a.html", "<div id=root></div><script>build()</script>".toByteArray()) { assertTrue(it.info.warnings.single().contains("script")) }
-        web("a.html", "<p>ciao<img src=\"https://x.it/a.png\">".toByteArray()) { assertTrue(it.info.warnings.single().contains("rete")) }
+        web("a.html", "<p>ciao<img src=\"https://x.it/a.png\">".toByteArray()) { assertTrue(it.info.warnings.single().contains("da fuori")) }
         web("a.html", "<p>ciao<img src=\"data:image/png;base64,AA\">".toByteArray()) { assertTrue(it.info.warnings.isEmpty()) }
     }
 

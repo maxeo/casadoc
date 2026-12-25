@@ -37,6 +37,7 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `edit/` | editing files, without UI: encodings, CSV, safe saving, drafts, templates |
 | `view/` | the readers: from a file to a page |
 | `media/`, `audio/`, `photo/`, `pdf/`, `ocr/` | video, sound and read aloud, image decoders, PDF, text recognition |
+| `scan/` | opens Google's document scanner ([measurements and limits](scanner.md), in Italian) |
 | `l10n/` | the app's language, dates and numbers |
 | `ui/` | the Compose screens |
 

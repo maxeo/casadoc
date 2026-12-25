@@ -12,14 +12,15 @@ enum class NewFile(@StringRes val title: Int, @StringRes val detail: Int, val ex
     TEXT(R.string.edit_text_file, R.string.edit_text_file_detail, "txt", R.string.edit_text_file_name),
     MARKDOWN(R.string.edit_markdown, R.string.edit_markdown_detail, "md", R.string.edit_text_file_name),
     TABLE(R.string.edit_table, R.string.edit_table_detail, "csv", R.string.edit_table_name),
+    SCAN(R.string.scan_document, R.string.scan_document_detail, null, R.string.scan_name),
     PHOTO(R.string.common_photo, R.string.edit_photo_detail, null, R.string.edit_photo_name),
     VIDEO(R.string.common_video, R.string.edit_video_detail, null, R.string.edit_video_name),
     PDF(R.string.edit_photo_pdf, R.string.edit_photo_pdf_detail, null, R.string.edit_photo_pdf_name),
     RECORDING(R.string.common_recording, R.string.edit_recording_detail, null, R.string.edit_recording_name),
     TEMPLATE(R.string.edit_from_template, R.string.edit_from_template_detail, null, R.string.common_file);
 
-    /** Se il nome si chiede prima: le foto e i video si rinominano dopo, e coi modelli si sceglie prima quale. */
-    val asksName get() = this != PHOTO && this != VIDEO && this != TEMPLATE
+    /** Se il nome si chiede prima: alle scansioni si dà alla fine, le foto e i video si rinominano dopo, e coi modelli si sceglie prima quale. */
+    val asksName get() = this != SCAN && this != PHOTO && this != VIDEO && this != TEMPLATE
 
     /** Il nome del file: resta l'estensione scritta, se è di quelle giuste, altrimenti si aggiunge la solita. */
     fun fileName(typed: String): String {

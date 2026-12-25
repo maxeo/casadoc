@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_document">Scansiona documento</string>
+    <string name="scan_document_detail">Con la fotocamera, in un PDF in cui si può cercare</string>
+    <string name="scan_name">Scansione del %1$s</string>
+    <string name="scan_empty">Scansiona le pagine, o aggiungi delle foto.</string>
+    <string name="scan_add_pages">Aggiungi pagine</string>
+    <string name="scan_scan">Scansiona</string>
+    <string name="scan_turn">Gira la pagina %1$d</string>
+    <string name="scan_save_title">Salva la scansione</string>
+    <string name="scan_as_pdf">PDF</string>
+    <string name="scan_as_pdf_detail">Un file solo, col testo da cercare e ascoltare</string>
+    <string name="scan_as_images">Immagini</string>
+    <string name="scan_as_images_detail">Un JPEG per ogni pagina</string>
+    <string name="scan_saving">Riconosco il testo e salvo…</string>
+    <string name="scan_saving_images">Salvo le immagini…</string>
+    <string name="scan_leave_title">Lasciar perdere la scansione?</string>
+    <string name="scan_leave_text">Le pagine aggiunte qui vanno perse.</string>
+    <string name="scan_left_title">Riprendere le pagine di prima?</string>
+    <string name="scan_left_resume">Riprendi</string>
+    <string name="scan_loading">Si sta scaricando lo scanner di Google: succede solo la prima volta. Intanto puoi usare le foto.</string>
+    <string name="scan_problem_title">Lo scanner non parte</string>
+    <string name="scan_problem_photos">Intanto puoi fare un PDF da foto, con la fotocamera o la galleria.</string>
+    <string name="scan_problem_missing">Usa i servizi di Google, che su questo telefono non ci sono.</string>
+    <string name="scan_problem_disabled">Usa i servizi di Google, che su questo telefono sono disattivati.</string>
+    <string name="scan_problem_update">I servizi di Google di questo telefono vanno aggiornati.</string>
+    <string name="scan_problem_download">La prima volta va scaricato, e non ci si è riusciti. Controlla la connessione e riprova.</string>
+    <string name="scan_problem_failed">Qualcosa è andato storto nello scanner di Google. Riprova più tardi.</string>
+    <plurals name="scan_left_text">
+        <item quantity="one">Una pagina non è ancora salvata.</item>
+        <item quantity="many">%1$d pagine non sono ancora salvate.</item>
+        <item quantity="other">%1$d pagine non sono ancora salvate.</item>
+    </plurals>
+    <plurals name="scan_images_saved">
+        <item quantity="one">Immagine salvata</item>
+        <item quantity="many">%1$d immagini salvate</item>
+        <item quantity="other">%1$d immagini salvate</item>
+    </plurals>
+</resources>

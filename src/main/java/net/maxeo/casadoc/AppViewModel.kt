@@ -33,6 +33,7 @@ import net.maxeo.casadoc.archive.PasswordException
 import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
+import net.maxeo.casadoc.edit.PagesGoal
 import net.maxeo.casadoc.files.Category
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
@@ -345,6 +346,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val camera = CameraMaking(this, saved)
     val templates = TemplateMaking(this, saved)
     val bundles = Bundling(this)
+    val pages = PagesSaving(this)
 
     /** Una cosa nuova di tipo [kind], da scrivere, fotografare o preparare, nella cartella di Documenti che si guarda o in una del telefono. */
     fun create(kind: NewFile, name: String, place: NewPlace = NewPlace.Documents(folder)) {
@@ -352,38 +354,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             NewFile.NOTES -> create(name)
             NewFile.PHOTO, NewFile.VIDEO -> camera.start(kind == NewFile.VIDEO, name, place)
             NewFile.TEMPLATE -> templates.start(place)
-            NewFile.PDF -> photoPdf.start(Library.cleanTitle(name), place)
+            NewFile.PDF -> photoPdf.start(Library.cleanTitle(name), PagesGoal.New(place))
+            NewFile.SCAN -> photoPdf.scan(PagesGoal.New(place))
             NewFile.RECORDING -> if (app.recordings.state.value != null) say(UiText(R.string.library_stop_recording_first)) else app.recordings.start(null, Library.cleanTitle(name), folder)
             else -> if (place is NewPlace.Phone) editing.create(place.folder, kind, name) else task {
                 val (id, file) = withContext(Dispatchers.IO) { library.createFile(ByteArray(0).inputStream(), kind.fileName(name), folder).let { it to library.file(it)!! } }
                 editing.open(EditTarget.LibraryFile(id), file.name)
             }
-        }
-    }
-
-    /** Il PDF con le foto scelte, in Documenti o nella cartella del telefono. */
-    fun makePhotoPdf() {
-        val name = photoPdf.name ?: return
-        val photos = photoPdf.photos.toList()
-        runWork(UiText(R.string.library_preparing_pdf)) { progress ->
-            when (val place = photoPdf.place) {
-                is NewPlace.Documents -> {
-                    val id = photoPdf.make(photos, progress) { library.createFile(it, "$name.pdf", place.folder) }
-                    withContext(Dispatchers.Main) {
-                        photoPdf.close()
-                        openEntry(id)
-                    }
-                }
-                is NewPlace.Phone -> {
-                    val file = photoPdf.make(photos, progress) { pdf -> place.create(Library.fileName(name, ".pdf"), pdf.length()) { pdf.copyTo(it) } }
-                    withContext(Dispatchers.Main) {
-                        photoPdf.close()
-                        editing.changed(file)
-                        openFile(file)
-                    }
-                }
-            }
-            null
         }
     }
 
@@ -703,6 +680,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** La voce con cui i visori mostrano un file che non sta in un documento. */
     fun itemOf(file: File) = ManifestItem(ShareOptions.inner(file).id, file.name, file.name.substringBeforeLast('.').ifEmpty { file.name }, JsonObject())
 
+    /** «Apri un file»: quello scelto si guarda soltanto, dov'è se è del telefono; nei documenti si mette con «Aggiungi a Documenti». */
+    fun openPicked(uris: List<Uri>) {
+        val uri = uris.firstOrNull() ?: return
+        val file = ShareOptions.phoneFile(app, uri)
+        if (file != null) openFile(file) else view(listOf(uri))
+    }
+
     /** Mostra i file arrivati con «Apri» senza metterli nella libreria; di più foto e video insieme si passa dall'uno all'altro. */
     fun view(uris: List<Uri>) {
         val resolver = app.contentResolver
@@ -785,7 +769,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         saveCopy(document, item, file, if (signatures.isEmpty()) tr(R.string.library_suffix_filled) else tr(R.string.library_suffix_signed)) { target, folder -> PdfForm.fill(file, target, values, signatures, folder) }
     }
 
-    private fun saveCopy(d: Document?, item: ManifestItem, file: File, done: String, write: (File, File) -> Unit) = task(UiText(R.string.library_copy_saved_original_kept)) {
+    internal fun saveCopy(d: Document?, item: ManifestItem, file: File, done: String, onSaved: () -> Unit = {}, write: (File, File) -> Unit) = task(UiText(R.string.library_copy_saved_original_kept)) {
         work = Work(UiText(R.string.library_saving_pdf), null, false)
         val folder = File(app.cacheDir, "pdf-edit/${UUID.randomUUID()}")
         try {
@@ -805,6 +789,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 if (d == null) library.createFile(target, "$title.pdf", library.folderOf(original!!))
                 else target.inputStream().use { library.addAttachment(d.id, it, "$title.pdf", "application/pdf", item.folder) }
             }
+            onSaved()
             pdfEdit = null
             pdfFill = null
             if (d != null) pendingView = made else {

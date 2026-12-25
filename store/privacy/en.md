@@ -22,6 +22,10 @@ The app uses this data only on your phone, for the features you choose to use.
 
 Photos taken for a document are taken by your phone's camera app.
 
+## Document scanner
+
+The scanner is a Google component that belongs to Google Play services, not to Casadoc: it uses the camera itself and hands the finished pages to Casadoc. Pages are processed on the phone. Google Play services downloads it on first use and may collect technical data about how it works, under Google's own policy. If you prefer not to use it, you can make a PDF from photos.
+
 ## Text recognition and read aloud
 
 Text in scans and images is recognized on your phone, with a model included in the app (Google ML Kit). The parts of that library that send data have been removed.

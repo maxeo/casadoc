@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_document">Escanear documento</string>
+    <string name="scan_document_detail">Con la cámara, en un PDF en el que se puede buscar</string>
+    <string name="scan_name">Escaneo del %1$s</string>
+    <string name="scan_empty">Escanea las páginas o añade fotos.</string>
+    <string name="scan_add_pages">Añadir páginas</string>
+    <string name="scan_scan">Escanear</string>
+    <string name="scan_turn">Girar la página %1$d</string>
+    <string name="scan_save_title">Guardar el escaneo</string>
+    <string name="scan_as_pdf">PDF</string>
+    <string name="scan_as_pdf_detail">Un solo archivo, con texto para buscar y escuchar</string>
+    <string name="scan_as_images">Imágenes</string>
+    <string name="scan_as_images_detail">Un JPEG por página</string>
+    <string name="scan_saving">Reconociendo el texto y guardando…</string>
+    <string name="scan_saving_images">Guardando las imágenes…</string>
+    <string name="scan_leave_title">¿Descartar el escaneo?</string>
+    <string name="scan_leave_text">Las páginas añadidas aquí se perderán.</string>
+    <string name="scan_left_title">¿Seguir con las páginas de antes?</string>
+    <string name="scan_left_resume">Seguir</string>
+    <string name="scan_loading">Se está descargando el escáner de Google: solo ocurre la primera vez. Mientras tanto puedes usar fotos.</string>
+    <string name="scan_problem_title">El escáner no se abre</string>
+    <string name="scan_problem_photos">Mientras tanto puedes hacer un PDF a partir de fotos, con la cámara o la galería.</string>
+    <string name="scan_problem_missing">Necesita los servicios de Google Play, que este teléfono no tiene.</string>
+    <string name="scan_problem_disabled">Necesita los servicios de Google Play, que están desactivados en este teléfono.</string>
+    <string name="scan_problem_update">Hay que actualizar los servicios de Google Play de este teléfono.</string>
+    <string name="scan_problem_download">La primera vez hay que descargarlo, y no se ha podido. Comprueba la conexión y vuelve a intentarlo.</string>
+    <string name="scan_problem_failed">Algo ha fallado en el escáner de Google. Vuelve a intentarlo más tarde.</string>
+    <plurals name="scan_left_text">
+        <item quantity="one">Una página aún no está guardada.</item>
+        <item quantity="many">%1$d páginas aún no están guardadas.</item>
+        <item quantity="other">%1$d páginas aún no están guardadas.</item>
+    </plurals>
+    <plurals name="scan_images_saved">
+        <item quantity="one">Imagen guardada</item>
+        <item quantity="many">%1$d imágenes guardadas</item>
+        <item quantity="other">%1$d imágenes guardadas</item>
+    </plurals>
+</resources>
