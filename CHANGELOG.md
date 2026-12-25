@@ -2,6 +2,10 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.8.1
+
+- Targets Android 16, as Google Play requires. Nothing else changes from 0.4.8
+
 ## 0.4.8
 
 - Connections to your own servers and cloud services, in Phone: browse, open, edit, copy and move files. The app now has the network
