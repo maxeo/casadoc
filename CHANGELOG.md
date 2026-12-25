@@ -21,6 +21,10 @@ The section of a version becomes the notes of its GitHub release.
 - Documents and the phone's files can be sorted by creation date, kept apart from the last change: when a document was born in the app,
   and when a photo or video was taken. Where it is not known it is not guessed: those items go last and the info leaves it out
 - Opening a folder no longer reloads it over and over in some cases
+- Going to the folder of a selected file no longer closes the app
+- Previews in the folders of connections, as for the phone's files: from the service when it makes them (Google Drive, Dropbox, OneDrive),
+  otherwise from photos and PDFs up to 10 MB, never downloaded on a metered network. Kept in the phone's cache and shown at once on the next visit
+- Photoshop files show the preview saved inside them, read from the first megabytes only, also on the phone
 
 ## 0.4.8.1
 

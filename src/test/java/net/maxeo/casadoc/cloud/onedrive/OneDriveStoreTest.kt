@@ -17,6 +17,7 @@ import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -33,6 +34,21 @@ class OneDriveStoreTest : RemoteStoreContract() {
     override fun wrongCredentials(): RemoteStore = OneDriveStore(graph.tokens.session(graph.http.url, token = "sbagliato"), graph.base)
     override fun unreachable(): RemoteStore = OneDriveStore(graph.tokens.session("http://127.0.0.1:9"), "http://127.0.0.1:9")
     override fun almostFull(): RemoteStore = FakeGraph(quota = 1000).store()
+
+    @Test fun thumbnails() {
+        val photo = write("foto.jpg", "x")
+        val item = graph.items.values.first { it.name == "foto.jpg" }
+        item.thumb = "anteprima".toByteArray()
+        // l'anteprima sta su un altro server, come il contenuto: lì il token non va
+        assertEquals("anteprimac320x320", store.thumbnail(photo, 320)!!.use { String(it.readBytes()) })
+        assertNull(store.thumbnail(write("b.txt", "y"), 320))
+        assertNull(store.thumbnail(folder, 320))
+        graph.http.before = { if ("/thumbnails/" in it.path) Answer(429, "") else null }
+        assertEquals(RemoteProblem.BUSY, problem { store.thumbnail(photo, 320) })
+        graph.http.before = { if ("/thumbnails/" in it.path) Answer(403, """{"error": {"code": "accessDenied"}}""") else null }
+        assertEquals(RemoteProblem.FORBIDDEN, problem { store.thumbnail(photo, 320) })
+        graph.http.before = { null }
+    }
 
     @Test fun namesOneDriveRefuses() {
         val e = write("a.txt", "x")
@@ -135,6 +151,7 @@ class FakeGraph(private val quota: Long = 5L shl 30) {
     class Item(val id: String, var name: String, var data: ByteArray?, var parent: String, val drive: String, val remote: Item?) {
         var etag = 1
         var ctag = 1
+        var thumb: ByteArray? = null
     }
 
     class Upload(val finish: (ByteArray) -> Answer) {
@@ -185,6 +202,10 @@ class FakeGraph(private val quota: Long = 5L shl 30) {
         val at = items[m.groupValues[4].ifEmpty { "$drive!root" }]?.takeIf { it.drive == drive } ?: return error(404, "itemNotFound")
         val name = m.groups[5]?.value
         val item = if (name == null) at else child(at, name)
+        if (m.groupValues[6].startsWith("/thumbnails/0/") && m.groupValues[6].endsWith("/content")) {
+            downloads["${++count}"] = (item?.thumb ?: return error(404, "itemNotFound")) + m.groupValues[6].split('/')[3].toByteArray()
+            return Answer(302, "", "Location" to "${http.url}/dl/$count")
+        }
         when (m.groupValues[6]) {
             "/children" -> return if (c.method == "POST") {
                 val o = c.json

@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -73,6 +74,7 @@ import net.maxeo.casadoc.ui.files.FileCollection
 import net.maxeo.casadoc.ui.files.FilesTop
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.files.Line
+import net.maxeo.casadoc.ui.files.LocalThumbnailSource
 import net.maxeo.casadoc.ui.files.PasteMode
 import net.maxeo.casadoc.ui.files.Place
 import net.maxeo.casadoc.ui.files.Step
@@ -178,9 +180,12 @@ fun RemoteScreen(model: AppViewModel, files: FilesViewModel, place: Place.Remote
         when {
             problem != null -> Trouble(problem.toString(), files::retry, if (remote.refused) ({ files.go(Place.Connect(place.account)) }) else null)
             entries == null -> Loading()
-            else -> FileCollection(files, entries, stringResource(if (remote.query.isNullOrBlank()) R.string.common_folder_empty else R.string.files_search_none), where = false, top = sharedCard(files, place, !selecting)) { e ->
-                val id = if (e.folder) remote.entriesOf(setOf(e.path)).firstOrNull() else null
-                if (id != null) files.go(place.copy(steps = place.steps + Step(id.id, id.name))) else remote.open(model, place, e)
+            // una serie nuova per ogni cartella: uscendo, quello che si stava scaricando si ferma
+            else -> CompositionLocalProvider(LocalThumbnailSource provides remember(place) { remote.previews(place) }) {
+                FileCollection(files, entries, stringResource(if (remote.query.isNullOrBlank()) R.string.common_folder_empty else R.string.files_search_none), where = false, top = sharedCard(files, place, !selecting)) { e ->
+                    val id = if (e.folder) remote.entriesOf(setOf(e.path)).firstOrNull() else null
+                    if (id != null) files.go(place.copy(steps = place.steps + Step(id.id, id.name))) else remote.open(model, place, e)
+                }
             }
         }
     }

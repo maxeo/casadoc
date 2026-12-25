@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,9 +36,29 @@ private val PICTURED = setOf(Category.PHOTOS, Category.VIDEOS, Category.AUDIO)
 
 fun hasThumbnail(e: FileEntry) = e.category in PICTURED || FileTypes.extensionOf(e.name) in setOf("pdf", "apk")
 
+/** Chi dà le miniature di file che non sono sul telefono, come quelli dei collegamenti. */
+interface ThumbnailSource {
+    fun wants(e: FileEntry): Boolean
+
+    /** Quella già in memoria, per mostrarla subito. */
+    fun ready(e: FileEntry): ImageBitmap?
+
+    /** Si annulla se la riga non si vede più. */
+    suspend fun load(e: FileEntry): ImageBitmap?
+}
+
+/** Dove le righe non sono file del telefono, le miniature le dà questo. */
+val LocalThumbnailSource = staticCompositionLocalOf<ThumbnailSource?> { null }
+
 /** L'immagine piccola di un file; null se non ne ha o non è ancora pronta. */
 @Composable
 private fun rememberThumbnail(e: FileEntry): ImageBitmap? {
+    val source = LocalThumbnailSource.current
+    if (source != null) {
+        if (!source.wants(e)) return null
+        val image by produceState(source.ready(e), source, e.path, e.modified, e.size) { if (value == null) value = source.load(e) }
+        return image
+    }
     if (!hasThumbnail(e)) return null
     val context = LocalContext.current
     val image by produceState<ImageBitmap?>(null, e.path, e.modified, e.size) {
