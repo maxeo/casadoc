@@ -82,6 +82,7 @@
     <string name="common_folder">폴더</string>
     <string name="common_counting">계산 중…</string>
     <string name="common_created">만든 날짜</string>
+    <string name="common_creation">만든 날짜</string>
     <string name="common_open_settings">설정 열기</string>
     <string name="common_open_full_screen">전체 화면으로 열기</string>
     <string name="common_settings">설정</string>

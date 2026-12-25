@@ -121,6 +121,7 @@
         <item quantity="other">Vanno nel cestino, da cui si possono ripristinare per %1$d giorni.</item>
     </plurals>
     <string name="library_edited_when">Modificato %1$s</string>
+    <string name="library_created_when">Creato %1$s</string>
     <string name="library_added_when">Aggiunto %1$s</string>
     <string name="library_rename_folder">Rinomina la cartella</string>
     <string name="library_move_folder">Sposta la cartella</string>

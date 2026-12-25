@@ -32,6 +32,7 @@
     <string name="document_chosen">選択中</string>
     <string name="document_recordings_total">%1$s、合計%2$s</string>
     <string name="document_content_modified">内容の最終更新</string>
+    <string name="document_content_created">内容の作成日時</string>
     <plurals name="document_words">
         <item quantity="other">%1$s語</item>
     </plurals>

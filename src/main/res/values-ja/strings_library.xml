@@ -105,6 +105,7 @@
         <item quantity="other">ゴミ箱に移動します。%1$d日間は復元できます。</item>
     </plurals>
     <string name="library_edited_when">編集：%1$s</string>
+    <string name="library_created_when">作成：%1$s</string>
     <string name="library_added_when">追加：%1$s</string>
     <string name="library_rename_folder">フォルダの名前を変更</string>
     <string name="library_move_folder">フォルダを移動</string>

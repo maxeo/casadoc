@@ -32,6 +32,7 @@
     <string name="document_chosen">Ausgewählt</string>
     <string name="document_recordings_total">%1$s, insgesamt %2$s</string>
     <string name="document_content_modified">Inhalt zuletzt geändert</string>
+    <string name="document_content_created">Inhalt erstellt</string>
     <plurals name="document_words">
         <item quantity="one">%1$s Wort</item>
         <item quantity="other">%1$s Wörter</item>

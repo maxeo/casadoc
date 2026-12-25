@@ -105,6 +105,7 @@
         <item quantity="other">휴지통으로 이동하며, %1$d일 동안 복원할 수 있습니다.</item>
     </plurals>
     <string name="library_edited_when">%1$s 수정됨</string>
+    <string name="library_created_when">%1$s 만듦</string>
     <string name="library_added_when">%1$s 추가됨</string>
     <string name="library_rename_folder">폴더 이름 변경</string>
     <string name="library_move_folder">폴더 이동</string>

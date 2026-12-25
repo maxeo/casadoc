@@ -95,6 +95,7 @@
     </plurals>
     <string name="files_count_and_size">%1$s, %2$s</string>
     <string name="files_arrived_when">added %1$s</string>
+    <string name="files_created_when">created %1$s</string>
     <string name="files_channel">File operations</string>
     <string name="files_waiting_choice">A name is already taken: open CasaDoc to choose</string>
     <string name="files_restore">Restore</string>

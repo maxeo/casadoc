@@ -79,6 +79,7 @@ import net.maxeo.casadoc.ShareOptions
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.FileEntry
+import net.maxeo.casadoc.files.byDate
 import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
@@ -178,9 +179,12 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
     // cercando si guarda in tutte le cartelle
     val shown = (if (found != null) documents.filter { it.id in found } else documents.filter { it.folder == here?.id })
         .let {
+            val byTitle = compareBy<DocumentSummary, String>(String.CASE_INSENSITIVE_ORDER) { d -> d.title }
+            // quelli di cui non si sa quando sono nati vanno in fondo, in tutti e due i versi
+            if (model.sort == DocumentSort.CREATED) return@let it.sortedWith(byDate(model.descending, { d -> d.created }, byTitle))
             val by: Comparator<DocumentSummary> = when (model.sort) {
-                DocumentSort.NAME -> compareBy(String.CASE_INSENSITIVE_ORDER) { d -> d.title }
-                DocumentSort.CHANGED -> compareBy { d -> d.changed }
+                DocumentSort.NAME -> byTitle
+                DocumentSort.CHANGED, DocumentSort.CREATED -> compareBy { d -> d.changed }
                 DocumentSort.DATE -> compareBy { d -> d.date.orEmpty() }
                 DocumentSort.SIZE -> compareBy { d -> d.size }
                 DocumentSort.LENGTH -> compareBy { d -> d.audioSeconds }
@@ -303,7 +307,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
                     model.app.lock.scope == LockScope.FOLDERS && f.id in model.app.lock.folders, model.closed(f.id))
             }
             items(shown, { it.id }) { d ->
-                DocumentCard(d, tree.path(d.folder).takeIf { found != null && d.folder != null }, Modifier.animateItem(), if (selecting) d.id in chosen else null, { if (d.file == null) model.show(d.id) else model.openEntry(d.id, shown) }, { toggle(d.id) }, actionsOf(d))
+                DocumentCard(d, tree.path(d.folder).takeIf { found != null && d.folder != null }, model.sort == DocumentSort.CREATED, Modifier.animateItem(), if (selecting) d.id in chosen else null, { if (d.file == null) model.show(d.id) else model.openEntry(d.id, shown) }, { toggle(d.id) }, actionsOf(d))
             }
             if (shown.isEmpty() && found == null && inside.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(if (here != null) stringResource(R.string.common_folder_empty) else stringResource(R.string.library_no_documents), Modifier.fillMaxWidth().padding(vertical = 60.dp), MaterialTheme.colorScheme.onSurfaceVariant,
@@ -324,6 +328,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
                 when (model.sort) {
                     DocumentSort.NAME -> marks.name(d.title)
                     DocumentSort.CHANGED -> marks.date(d.changed)
+                    DocumentSort.CREATED -> marks.date(d.created ?: 0)
                     DocumentSort.DATE -> marks.date(d.date)
                     DocumentSort.SIZE -> marks.size(d.size)
                     DocumentSort.LENGTH -> ScrollMark(Formats.duration(d.audioSeconds.toLong()), null)
@@ -415,7 +420,7 @@ fun SearchField(query: String, onChange: (String) -> Unit, hint: String, modifie
 }
 
 @Composable
-private fun DocumentCard(d: DocumentSummary, where: String?, modifier: Modifier, selected: Boolean?, onOpen: () -> Unit, onSelect: () -> Unit, actions: List<MenuAction>) {
+private fun DocumentCard(d: DocumentSummary, where: String?, byCreation: Boolean, modifier: Modifier, selected: Boolean?, onOpen: () -> Unit, onSelect: () -> Unit, actions: List<MenuAction>) {
     val (container, content) = kindColors(d.kind)
     SelectablePanel(modifier.fillMaxWidth(), selected, onOpen, onSelect) {
         Row(Modifier.padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 2.dp)) {
@@ -433,7 +438,10 @@ private fun DocumentCard(d: DocumentSummary, where: String?, modifier: Modifier,
                     if (d.audioCount > 0) Small(Icons.Mic, if (d.audioSeconds > 0) clock(d.audioSeconds) else "${d.audioCount}",
                         pluralStringResource(R.plurals.common_recordings_count, d.audioCount, d.audioCount) + if (d.audioSeconds > 0) ", ${clock(d.audioSeconds)}" else "")
                     if (d.attachmentCount > 0) Small(Icons.Clip, "${d.attachmentCount}", pluralStringResource(R.plurals.common_attachments_count, d.attachmentCount, d.attachmentCount))
-                    Text(stringResource(if (d.touched) R.string.library_edited_when else R.string.library_added_when, relativeDay(d.changed)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // la data dell'ordine scelto; una creazione che non si sa non si sostituisce con la modifica
+                    val moment = if (byCreation) d.created?.let { stringResource(R.string.library_created_when, relativeDay(it)) }
+                        else stringResource(if (d.touched) R.string.library_edited_when else R.string.library_added_when, relativeDay(d.changed))
+                    if (moment != null) Text(moment, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (selected == null) OverflowMenu(stringResource(R.string.common_more_for, d.title), actions) else Spacer(Modifier.size(12.dp))

@@ -88,6 +88,7 @@
     </plurals>
     <string name="files_count_and_size">%1$s、%2$s</string>
     <string name="files_arrived_when">追加：%1$s</string>
+    <string name="files_created_when">作成：%1$s</string>
     <string name="files_channel">ファイル操作</string>
     <string name="files_waiting_choice">同じ名前があります。CasaDocを開いて選択してください</string>
     <string name="files_restore">復元</string>

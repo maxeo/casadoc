@@ -86,6 +86,7 @@
     <string name="common_folder">Dossier</string>
     <string name="common_counting">Calcul en cours…</string>
     <string name="common_created">Créé</string>
+    <string name="common_creation">Création</string>
     <string name="common_open_settings">Ouvrir les paramètres</string>
     <string name="common_open_full_screen">Ouvrir en plein écran</string>
     <string name="common_settings">Paramètres</string>

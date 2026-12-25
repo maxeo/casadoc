@@ -84,6 +84,7 @@
     <string name="common_folder">Folder</string>
     <string name="common_counting">Calculating…</string>
     <string name="common_created">Created</string>
+    <string name="common_creation">Creation date</string>
     <string name="common_open_settings">Open settings</string>
     <string name="common_open_full_screen">Open full screen</string>
     <string name="common_settings">Settings</string>

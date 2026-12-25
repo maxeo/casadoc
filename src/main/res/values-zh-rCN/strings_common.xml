@@ -82,6 +82,7 @@
     <string name="common_folder">文件夹</string>
     <string name="common_counting">正在计算…</string>
     <string name="common_created">创建时间</string>
+    <string name="common_creation">创建时间</string>
     <string name="common_open_settings">打开设置</string>
     <string name="common_open_full_screen">全屏打开</string>
     <string name="common_settings">设置</string>

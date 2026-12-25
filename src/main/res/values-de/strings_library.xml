@@ -113,6 +113,7 @@
         <item quantity="other">Sie kommen in den Papierkorb und lassen sich dort %1$d Tage lang wiederherstellen.</item>
     </plurals>
     <string name="library_edited_when">Geändert: %1$s</string>
+    <string name="library_created_when">Erstellt: %1$s</string>
     <string name="library_added_when">Hinzugefügt: %1$s</string>
     <string name="library_rename_folder">Ordner umbenennen</string>
     <string name="library_move_folder">Ordner verschieben</string>

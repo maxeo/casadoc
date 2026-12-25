@@ -171,8 +171,8 @@ fun RemoteScreen(model: AppViewModel, files: FilesViewModel, place: Place.Remote
     if (creating) NameDialog(stringResource(R.string.common_new_folder), stringResource(R.string.common_name), stringResource(R.string.common_new_folder), stringResource(R.string.common_create), { creating = false }) { remote.newFolder(place, it) }
 }
 
-/** L'ordine di arrivo sul telefono qui non c'è. */
-private val SORTS = SortBy.entries - SortBy.ADDED
+/** L'ordine di arrivo sul telefono qui non c'è, e nemmeno la data di creazione. */
+private val SORTS = SortBy.entries - SortBy.ADDED - SortBy.CREATED
 
 /** La cartella non si apre: perché, e che cosa si può fare. */
 @Composable

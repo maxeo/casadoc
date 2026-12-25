@@ -121,6 +121,7 @@
         <item quantity="other">Van a la papelera, desde donde se pueden restaurar durante %1$d días.</item>
     </plurals>
     <string name="library_edited_when">Modificado: %1$s</string>
+    <string name="library_created_when">Creado: %1$s</string>
     <string name="library_added_when">Añadido: %1$s</string>
     <string name="library_rename_folder">Cambiar nombre de la carpeta</string>
     <string name="library_move_folder">Mover la carpeta</string>

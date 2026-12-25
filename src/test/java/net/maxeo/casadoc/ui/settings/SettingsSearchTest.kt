@@ -34,6 +34,11 @@ class SettingsSearchTest {
         assertTrue(setting(Setting.START) in found("applicazioni"))
     }
 
+    @Test fun laCreazioneSiTrovaFraGliOrdini() {
+        assertTrue(found("creazione").containsAll(listOf(setting(Setting.DOCUMENT_ORDER), setting(Setting.FILE_ORDER))))
+        assertTrue(found("creation", entries("values")).containsAll(listOf(setting(Setting.DOCUMENT_ORDER), setting(Setting.FILE_ORDER))))
+    }
+
     @Test fun tutteLeParoleDevonoEsserci() {
         val reverse = found("ordine inverso")
         assertTrue(reverse.containsAll(listOf(setting(Setting.DOCUMENT_REVERSE), setting(Setting.FILE_REVERSE), setting(Setting.APP_REVERSE))))

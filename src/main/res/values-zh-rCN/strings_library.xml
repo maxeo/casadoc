@@ -105,6 +105,7 @@
         <item quantity="other">这些内容会移至回收站，%1$d 天内可以恢复。</item>
     </plurals>
     <string name="library_edited_when">编辑时间：%1$s</string>
+    <string name="library_created_when">创建时间：%1$s</string>
     <string name="library_added_when">添加时间：%1$s</string>
     <string name="library_rename_folder">重命名文件夹</string>
     <string name="library_move_folder">移动文件夹</string>

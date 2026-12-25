@@ -121,6 +121,7 @@
         <item quantity="other">Ils vont dans la corbeille, d\'où ils peuvent être restaurés pendant %1$d jours.</item>
     </plurals>
     <string name="library_edited_when">Modifié\u00A0: %1$s</string>
+    <string name="library_created_when">Créé\u00A0: %1$s</string>
     <string name="library_added_when">Ajouté\u00A0: %1$s</string>
     <string name="library_rename_folder">Renommer le dossier</string>
     <string name="library_move_folder">Déplacer le dossier</string>
