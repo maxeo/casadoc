@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="problems_title">Problems and log</string>
+    <string name="problems_detail">Log and problem reports</string>
+    <string name="settings_keys_problems">log error crash bug problem report issue github diagnostics feedback</string>
+    <string name="problems_summary_on">Log on</string>
+    <string name="problems_summary_off">Log off</string>
+    <string name="problems_keep">Keep the log on the phone</string>
+    <string name="problems_keep_detail">Crashes, errors and warnings. When off, nothing new is written, and what is already there stays until you clear it.</string>
+    <string name="problems_read">Read the log</string>
+    <string name="problems_report">Report a problem</string>
+    <string name="problems_report_detail">Prepare a report on GitHub, which you send yourself</string>
+    <string name="problems_privacy">The log stays on your phone and CasaDoc sends it to nobody: you share it, if you want, also in a report. It contains no file names, file contents, server addresses or passwords.</string>
+    <string name="problems_crashed">CasaDoc closed because of an error</string>
+    <string name="problems_see">See</string>
+    <string name="report_what">What happened?</string>
+    <string name="report_what_hint">Optional. What you were doing and what you expected. Reports are public: do not write personal details.</string>
+    <string name="report_public">Reports on GitHub are public. CasaDoc sends nothing: GitHub opens with the text already written, and you send it.</string>
+    <string name="report_account">You need a GitHub account. If you do not have one, use Share.</string>
+    <string name="report_include_log">Include the log</string>
+    <string name="report_include_log_detail">The latest lines, crashes and errors first</string>
+    <string name="report_preview">What the report will contain</string>
+    <string name="report_shortened">The log was shortened to fit in the link. When you open GitHub, the whole text goes to the clipboard.</string>
+    <string name="report_in_clipboard">The whole log is in the clipboard: paste it if needed.</string>
+    <string name="report_open">Open on GitHub</string>
+    <string name="report_share">Share</string>
+    <string name="report_no_browser">No browser can open GitHub. The text is in the clipboard.</string>
+    <string name="report_preparing">Preparing the report…</string>
+</resources>

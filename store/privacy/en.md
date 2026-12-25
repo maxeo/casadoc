@@ -55,6 +55,8 @@ Read aloud passes the text to the speech engine installed on your phone. CasaDoc
 
 Nobody, on our part. A file leaves the app only when you decide so: when you share it, open it with another app, print it, save it to a folder other apps can access, or put it on a server or cloud service. If you tap a link or an address, it opens in the browser or app you have chosen, which follows its own rules.
 
+If you report a problem from the app, it opens GitHub in your browser with the text already written, which you can read first: nothing is sent until you send it yourself, and reports on GitHub are public. Without a GitHub account you can share the same text however you like.
+
 ## Where data is kept, and for how long
 
 - Library documents, notes and recordings are kept in the app's private storage, protected by Android. They are not included in Android backups.

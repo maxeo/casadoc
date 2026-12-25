@@ -95,9 +95,12 @@ class SettingsSearchTest {
         assertFalse(HomeItem.DEVELOPER in titles(false))
         assertEquals(titles(false) + HomeItem.DEVELOPER, titles(true))
         val texts = XmlTexts("values-it", Locale.ITALIAN)
-        fun target(on: Boolean) = found("registro errori", SettingsSearch.entries({ texts.string(it, emptyArray()) }, groups = homeGroups(on)))
-        assertTrue(target(false).isEmpty())
-        assertEquals(listOf(SettingsTarget.Home(HomeItem.DEVELOPER)), target(true))
+        fun target(words: String, on: Boolean) = found(words, SettingsSearch.entries({ texts.string(it, emptyArray()) }, groups = homeGroups(on)))
+        assertTrue(target("sviluppatore", false).isEmpty())
+        assertEquals(listOf(SettingsTarget.Home(HomeItem.DEVELOPER)), target("sviluppatore", true))
+        // il registro e le segnalazioni invece li trova chiunque
+        assertTrue(SettingsTarget.Home(HomeItem.PROBLEMS) in target("registro errori", false))
+        assertTrue(SettingsTarget.Home(HomeItem.PROBLEMS) in target("segnala problema", false))
     }
 
     /** Le pagine disegnano le voci dalla descrizione: nessuna riga delle impostazioni fuori da lì. */

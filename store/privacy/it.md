@@ -55,6 +55,8 @@ La lettura ad alta voce passa il testo da leggere al sintetizzatore vocale insta
 
 Con nessuno, da parte nostra. Un file lascia l'app solo se lo decidi tu: quando lo condividi, lo apri con un'altra app, lo stampi, lo salvi in una cartella accessibile ad altre app o lo metti su un server o un servizio cloud. Se tocchi un collegamento o un indirizzo, si apre nel browser o nell'app che hai scelto, che segue le proprie regole.
 
+Se segnali un problema dall'app, si apre GitHub nel browser con il testo già scritto, che puoi leggere prima: non parte niente finché non lo invii tu, e le segnalazioni su GitHub sono pubbliche. Senza un account GitHub puoi condividere lo stesso testo come preferisci.
+
 ## Dove stanno i dati, e per quanto
 
 - I documenti della libreria, gli appunti e le registrazioni stanno nello spazio privato dell'app, protetto da Android. Non vengono inclusi nei backup di Android.

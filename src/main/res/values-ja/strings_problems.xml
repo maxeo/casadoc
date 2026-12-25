@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="problems_title">問題とログ</string>
+    <string name="problems_detail">ログと問題の報告</string>
+    <string name="settings_keys_problems">ログ log エラー クラッシュ 終了 バグ 問題 報告 github 診断</string>
+    <string name="problems_summary_on">ログ オン</string>
+    <string name="problems_summary_off">ログ オフ</string>
+    <string name="problems_keep">ログを端末に保存</string>
+    <string name="problems_keep_detail">クラッシュ、エラー、警告。オフにすると新しい記録は書かれず、すでにある記録は消去するまで残ります。</string>
+    <string name="problems_read">ログを見る</string>
+    <string name="problems_report">問題を報告</string>
+    <string name="problems_report_detail">GitHub で報告を準備し、自分で送信します</string>
+    <string name="problems_privacy">ログは端末内に残り、CasaDoc が誰かに送ることはありません。共有するかどうかは報告を含めてあなたが決めます。ファイル名やファイルの内容、サーバーのアドレス、パスワードは含まれません。</string>
+    <string name="problems_crashed">CasaDoc はエラーのため終了しました</string>
+    <string name="problems_see">表示</string>
+    <string name="report_what">何が起きましたか？</string>
+    <string name="report_what_hint">任意。何をしていて、どうなるはずだったか。報告は公開されます。個人情報は書かないでください。</string>
+    <string name="report_public">GitHub の報告は公開されます。CasaDoc は何も送信しません。文章が入力された状態で GitHub が開くので、あなたが送信します。</string>
+    <string name="report_account">GitHub アカウントが必要です。お持ちでない場合は「共有」を使ってください。</string>
+    <string name="report_include_log">ログを含める</string>
+    <string name="report_include_log_detail">最新の行。クラッシュとエラーを先に</string>
+    <string name="report_preview">報告に含まれる内容</string>
+    <string name="report_shortened">リンクに収まるようにログを短くしました。GitHub を開くと全文がクリップボードにコピーされます。</string>
+    <string name="report_in_clipboard">ログの全文はクリップボードにあります。必要なら貼り付けてください。</string>
+    <string name="report_open">GitHub で開く</string>
+    <string name="report_share">共有</string>
+    <string name="report_no_browser">GitHub を開けるブラウザがありません。文章はクリップボードにあります。</string>
+    <string name="report_preparing">報告を準備しています…</string>
+</resources>
