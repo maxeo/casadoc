@@ -113,6 +113,7 @@
         <item quantity="other">Sie kommen in den Papierkorb und lassen sich dort %1$d Tage lang wiederherstellen.</item>
     </plurals>
     <string name="library_edited_when">Geändert: %1$s</string>
+    <string name="library_created_when">Erstellt: %1$s</string>
     <string name="library_added_when">Hinzugefügt: %1$s</string>
     <string name="library_rename_folder">Ordner umbenennen</string>
     <string name="library_move_folder">Ordner verschieben</string>
@@ -178,4 +179,9 @@
     <string name="library_nothing_to_compress">Es gibt nichts mehr zu komprimieren.</string>
     <string name="library_no_attachments">Das CasaDoc hat keine Anhänge.</string>
     <string name="library_open_templates">Vorlagenordner öffnen</string>
+    <string name="library_templates">Vorlagen</string>
+    <plurals name="library_templates_count">
+        <item quantity="one">%1$d Vorlage</item>
+        <item quantity="other">%1$d Vorlagen</item>
+    </plurals>
 </resources>

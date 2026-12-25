@@ -143,6 +143,7 @@ private fun marks(files: FilesViewModel, entries: List<FileEntry>): (Int) -> Scr
                 if (apart && e.folder) ScrollMark(folders, null) else when (by) {
                     SortBy.NAME -> marks.name(e.name)
                     SortBy.DATE -> marks.date(e.modified)
+                    SortBy.CREATED -> marks.date(e.created)
                     SortBy.ADDED -> marks.date(if (e.added > 0) e.added else e.modified)
                     SortBy.SIZE -> marks.size(e.size)
                     SortBy.TYPE -> FileTypes.extensionOf(e.name).takeIf { it.isNotEmpty() }?.let(marks::plain)
@@ -166,12 +167,21 @@ fun FileRow(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifier
                     Text(name, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (tag != null) Text(tag, Modifier.alignByBaseline(), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                 }
-                Text(listOfNotNull(if (e.folder) stringResource(R.string.common_folder) else null, documents?.let { pluralStringResource(R.plurals.library_documents_count, it, it) }, if (!e.folder || e.size > 0) sizeText(e.size) else null, if (e.added > 0) stringResource(R.string.files_arrived_when, relativeDay(e.added)) else if (e.modified > 0) relativeDay(e.modified) else null).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(listOfNotNull(if (e.folder) stringResource(R.string.common_folder) else null, documents?.let { pluralStringResource(R.plurals.library_documents_count, it, it) }, if (!e.folder || e.size > 0) sizeText(e.size) else null, dateText(e)).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (snippet != null) SnippetText(snippet)
                 if (where != null) Text(where, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.StartEllipsis)
             }
         }
     }
+
+// la data dell'ordine scelto: arrivo e creazione ci sono solo nel loro; una creazione che non si sa non si sostituisce con la modifica
+@Composable
+private fun dateText(e: FileEntry) = when {
+    e.added > 0 -> stringResource(R.string.files_arrived_when, relativeDay(e.added))
+    e.created > 0 -> stringResource(R.string.files_created_when, relativeDay(e.created))
+    e.created == FileEntry.UNKNOWN || e.modified <= 0 -> null
+    else -> relativeDay(e.modified)
+}
 
 @Composable
 fun FileTile(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifier, onOpen: () -> Unit, onSelect: () -> Unit) =

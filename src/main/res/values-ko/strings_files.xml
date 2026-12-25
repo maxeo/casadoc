@@ -88,6 +88,7 @@
     </plurals>
     <string name="files_count_and_size">%1$s, %2$s</string>
     <string name="files_arrived_when">%1$s 추가됨</string>
+    <string name="files_created_when">%1$s 만듦</string>
     <string name="files_channel">파일 작업</string>
     <string name="files_waiting_choice">같은 이름이 이미 있습니다. CasaDoc을 열어 선택하세요</string>
     <string name="files_restore">복원</string>

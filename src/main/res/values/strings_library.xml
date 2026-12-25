@@ -113,6 +113,7 @@
         <item quantity="other">They go to the trash, where you can restore them for %1$d days.</item>
     </plurals>
     <string name="library_edited_when">Edited %1$s</string>
+    <string name="library_created_when">Created %1$s</string>
     <string name="library_added_when">Added %1$s</string>
     <string name="library_rename_folder">Rename folder</string>
     <string name="library_move_folder">Move folder</string>
@@ -178,4 +179,9 @@
     <string name="library_nothing_to_compress">There\'s nothing left to compress.</string>
     <string name="library_no_attachments">The casadoc has no attachments.</string>
     <string name="library_open_templates">Open the templates folder</string>
+    <string name="library_templates">Templates</string>
+    <plurals name="library_templates_count">
+        <item quantity="one">%1$d template</item>
+        <item quantity="other">%1$d templates</item>
+    </plurals>
 </resources>

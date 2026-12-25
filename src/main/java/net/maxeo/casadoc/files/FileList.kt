@@ -39,6 +39,8 @@ data class FileEntry(
     val file: File, val folder: Boolean, val size: Long, val modified: Long,
     /** Quando è arrivato sul telefono, se si è chiesto; 0 se non si sa. */
     val added: Long = 0,
+    /** Quando è nato (lo scatto di foto e video), se si è chiesto: 0 se non si è chiesto, [UNKNOWN] se non si sa. */
+    val created: Long = 0,
 ) {
     val path: String get() = file.path
     val name: String get() = file.name
@@ -46,6 +48,8 @@ data class FileEntry(
     val category: Category? by lazy { if (folder) null else Category.of(name) }
 
     companion object {
+        const val UNKNOWN = -1L
+
         /** Come [of], con una domanda sola al disco: in una cartella di migliaia di file si sente. */
         fun quick(file: File): FileEntry = try {
             val a = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java)
@@ -64,6 +68,7 @@ data class FileEntry(
 /** L'ordine dei file; [up] e [down] dicono come viene nei due versi. */
 enum class SortBy(@StringRes val label: Int, @StringRes val up: Int, @StringRes val down: Int) {
     NAME(R.string.common_name, R.string.common_sort_a_to_z, R.string.common_sort_z_to_a), DATE(R.string.common_last_modified, R.string.common_sort_oldest, R.string.common_sort_newest),
+    CREATED(R.string.common_creation, R.string.common_sort_oldest, R.string.common_sort_newest),
     ADDED(R.string.files_sort_added, R.string.common_sort_oldest, R.string.common_sort_newest), SIZE(R.string.common_size, R.string.common_sort_smallest, R.string.common_sort_largest),
     TYPE(R.string.common_type, R.string.common_sort_a_to_z, R.string.common_sort_z_to_a)
 }
@@ -82,6 +87,8 @@ object FileList {
         val by: Comparator<FileEntry> = when (order.by) {
             SortBy.NAME -> byName
             SortBy.DATE -> compareBy { it.modified }
+            // quelli senza data in fondo, in tutti e due i versi
+            SortBy.CREATED -> return entries.sortedWith(compareBy<FileEntry> { order.foldersFirst && !it.folder }.then(byDate(order.descending, { it.created.takeIf { c -> c > 0 } }, byName)))
             SortBy.ADDED -> compareBy { if (it.added > 0) it.added else it.modified }
             // le cartelle non ancora misurate restano in ordine di nome
             SortBy.SIZE -> compareBy { it.size }

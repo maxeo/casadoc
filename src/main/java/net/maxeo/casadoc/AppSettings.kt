@@ -26,6 +26,7 @@ enum class Section(@StringRes val label: Int) { DOCUMENTS(R.string.common_docume
 /** L'ordine dei documenti. */
 enum class DocumentSort(@StringRes val label: Int, @StringRes val up: Int, @StringRes val down: Int, val descending: Boolean) {
     NAME(R.string.common_name, R.string.common_sort_a_to_z, R.string.common_sort_z_to_a, false), CHANGED(R.string.common_last_modified, R.string.common_sort_oldest, R.string.common_sort_newest, true),
+    CREATED(R.string.common_creation, R.string.common_sort_oldest, R.string.common_sort_newest, true),
     DATE(R.string.library_document_date, R.string.common_sort_oldest, R.string.common_sort_newest, true), SIZE(R.string.common_size, R.string.common_sort_smallest, R.string.common_sort_largest, true),
     LENGTH(R.string.library_recordings_length, R.string.library_sort_shortest, R.string.library_sort_longest, true), KIND(R.string.common_type, R.string.common_sort_a_to_z, R.string.common_sort_z_to_a, false)
 }

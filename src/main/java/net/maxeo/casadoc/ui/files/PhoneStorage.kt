@@ -126,9 +126,11 @@ class PhoneStorage(private val context: Context) {
             SortBy.DATE -> MediaStore.Files.FileColumns.DATE_MODIFIED
             SortBy.SIZE -> MediaStore.Files.FileColumns.SIZE
             SortBy.ADDED -> MediaStore.Files.FileColumns.DATE_ADDED
+            SortBy.CREATED -> MediaStore.MediaColumns.DATE_TAKEN
             SortBy.TYPE -> return emptyList()
         }
-        val start = from?.takeIf { order.by != SortBy.ADDED && it.isFile && it.parentFile == folder }
+        val taken = order.by == SortBy.CREATED
+        val start = from?.takeIf { order.by != SortBy.ADDED && !taken && it.isFile && it.parentFile == folder }
         val options = Bundle().apply {
             // così l'indice chiama le cartelle
             val bucket = folder.path.lowercase(Locale.ROOT).hashCode().toString()
@@ -140,15 +142,18 @@ class PhoneStorage(private val context: Context) {
                     else -> it.name
                 }
             }).toTypedArray())
-            putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, "$column ${if (order.descending) "DESC" else "ASC"}")
+            // quelli senza scatto in fondo, come poi nell'elenco intero
+            putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, (if (taken) "$column IS NULL, " else "") + "$column ${if (order.descending) "DESC" else "ASC"}")
             putInt(ContentResolver.QUERY_ARG_LIMIT, count)
         }
         val out = ArrayList<FileEntry>()
         try {
-            context.contentResolver.query(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), arrayOf(MediaStore.Files.FileColumns.DATA), options, null)?.use { c ->
+            context.contentResolver.query(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), arrayOf(MediaStore.Files.FileColumns.DATA, column), options, null)?.use { c ->
                 while (out.size < count && c.moveToNext()) {
                     val file = File(c.getString(0) ?: continue)
-                    if (file.parentFile == folder && (hidden || !file.name.startsWith('.')) && file.exists()) out += FileEntry.quick(file)
+                    // intanto, quello che non sa l'indice resta senza data: arriva con l'elenco intero
+                    if (file.parentFile == folder && (hidden || !file.name.startsWith('.')) && file.exists())
+                        out += FileEntry.quick(file).let { if (taken) it.copy(created = c.getLong(1).takeIf { t -> t > 0 } ?: FileEntry.UNKNOWN) else it }
                 }
             }
         } catch (e: RuntimeException) {
@@ -167,6 +172,20 @@ class PhoneStorage(private val context: Context) {
                 "bucket_id = ?", arrayOf(folder.path.lowercase(Locale.ROOT).hashCode().toString()), null)?.use { c -> while (c.moveToNext()) out[c.getString(0) ?: continue] = c.getLong(1) * 1000 }
         } catch (e: RuntimeException) {
             // senza indice vale la data di modifica
+        }
+        return out
+    }
+
+    /** Lo scatto delle foto e dei video di [folder] secondo l'indice di Android, per percorso: dove manca lo si legge dal file. */
+    fun taken(folder: File): Map<String, Long> {
+        val out = HashMap<String, Long>()
+        try {
+            context.contentResolver.query(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), arrayOf(MediaStore.Files.FileColumns.DATA, MediaStore.MediaColumns.DATE_TAKEN),
+                "bucket_id = ? AND ${MediaStore.MediaColumns.DATE_TAKEN} > 0", arrayOf(folder.path.lowercase(Locale.ROOT).hashCode().toString()), null)?.use { c ->
+                while (c.moveToNext()) out[c.getString(0) ?: continue] = c.getLong(1)
+            }
+        } catch (e: RuntimeException) {
+            // senza indice si legge tutto dai file
         }
         return out
     }

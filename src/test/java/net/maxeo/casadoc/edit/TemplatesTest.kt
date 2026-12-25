@@ -154,6 +154,23 @@ class TemplatesTest {
         assertEquals(listOf("Diario.md", "Spese.csv"), templates(italian + ("fr/Journal.md" to "# Journal")).builtIn("de").map { it.name })
     }
 
+    @Test fun countMatchesWhatTheScreenShows() {
+        val all = templates()
+        // senza accesso ai file solo quelli di base; prima della prima apertura anche quelli che arriveranno
+        assertEquals(2, all.count("it", granted = false))
+        assertEquals(2, all.count("it", granted = true))
+        own("Mio.txt", "x".toByteArray())
+        assertEquals(3, all.count("it", granted = true))
+        all.prepare("it")
+        File(all.folder, ".nascosto").writeText("x")
+        File(all.folder, "Lavoro/Contratto.md").apply { parentFile!!.mkdirs() }.writeText("x")
+        File(all.folder, "Vuota").mkdirs()
+        assertEquals(4, all.count("it", granted = true))
+        // chi cancella quelli di base non se li ritrova contati
+        File(all.folder, "Spese.csv").delete()
+        assertEquals(3, all.count("it", granted = true))
+    }
+
     @Test fun guideKnowsOwnTemplates() {
         val all = templates(italian + ("en/Diary.md" to "# Diary"))
         assertFalse(all.hasOwn())

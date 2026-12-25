@@ -121,6 +121,7 @@
         <item quantity="other">Vão para a lixeira, de onde podem ser restaurados por %1$d dias.</item>
     </plurals>
     <string name="library_edited_when">Editado: %1$s</string>
+    <string name="library_created_when">Criado: %1$s</string>
     <string name="library_added_when">Adicionado: %1$s</string>
     <string name="library_rename_folder">Renomear a pasta</string>
     <string name="library_move_folder">Mover a pasta</string>
@@ -193,4 +194,10 @@
     <string name="library_nothing_to_compress">Não há mais nada para compactar.</string>
     <string name="library_no_attachments">O casadoc não tem anexos.</string>
     <string name="library_open_templates">Abrir a pasta de modelos</string>
+    <string name="library_templates">Modelos</string>
+    <plurals name="library_templates_count">
+        <item quantity="one">%1$d modelo</item>
+        <item quantity="many">%1$d modelos</item>
+        <item quantity="other">%1$d modelos</item>
+    </plurals>
 </resources>

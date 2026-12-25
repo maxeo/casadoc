@@ -82,6 +82,7 @@
     <string name="common_folder">フォルダ</string>
     <string name="common_counting">計算中…</string>
     <string name="common_created">作成日時</string>
+    <string name="common_creation">作成日時</string>
     <string name="common_open_settings">設定を開く</string>
     <string name="common_open_full_screen">全画面で開く</string>
     <string name="common_settings">設定</string>

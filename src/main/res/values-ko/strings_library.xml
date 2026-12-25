@@ -105,6 +105,7 @@
         <item quantity="other">휴지통으로 이동하며, %1$d일 동안 복원할 수 있습니다.</item>
     </plurals>
     <string name="library_edited_when">%1$s 수정됨</string>
+    <string name="library_created_when">%1$s 만듦</string>
     <string name="library_added_when">%1$s 추가됨</string>
     <string name="library_rename_folder">폴더 이름 변경</string>
     <string name="library_move_folder">폴더 이동</string>
@@ -163,4 +164,8 @@
     <string name="library_nothing_to_compress">압축할 항목이 남아 있지 않습니다.</string>
     <string name="library_no_attachments">casadoc에 첨부파일이 없습니다.</string>
     <string name="library_open_templates">템플릿 폴더 열기</string>
+    <string name="library_templates">템플릿</string>
+    <plurals name="library_templates_count">
+        <item quantity="other">템플릿 %1$d개</item>
+    </plurals>
 </resources>

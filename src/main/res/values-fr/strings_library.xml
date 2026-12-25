@@ -121,6 +121,7 @@
         <item quantity="other">Ils vont dans la corbeille, d\'où ils peuvent être restaurés pendant %1$d jours.</item>
     </plurals>
     <string name="library_edited_when">Modifié\u00A0: %1$s</string>
+    <string name="library_created_when">Créé\u00A0: %1$s</string>
     <string name="library_added_when">Ajouté\u00A0: %1$s</string>
     <string name="library_rename_folder">Renommer le dossier</string>
     <string name="library_move_folder">Déplacer le dossier</string>
@@ -193,4 +194,10 @@
     <string name="library_nothing_to_compress">Il n\'y a plus rien à compresser.</string>
     <string name="library_no_attachments">Le casadoc n\'a pas de pièces jointes.</string>
     <string name="library_open_templates">Ouvrir le dossier des modèles</string>
+    <string name="library_templates">Modèles</string>
+    <plurals name="library_templates_count">
+        <item quantity="one">%1$d modèle</item>
+        <item quantity="many">%1$d modèles</item>
+        <item quantity="other">%1$d modèles</item>
+    </plurals>
 </resources>

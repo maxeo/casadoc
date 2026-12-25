@@ -121,6 +121,7 @@
         <item quantity="other">Van a la papelera, desde donde se pueden restaurar durante %1$d días.</item>
     </plurals>
     <string name="library_edited_when">Modificado: %1$s</string>
+    <string name="library_created_when">Creado: %1$s</string>
     <string name="library_added_when">Añadido: %1$s</string>
     <string name="library_rename_folder">Cambiar nombre de la carpeta</string>
     <string name="library_move_folder">Mover la carpeta</string>
@@ -193,4 +194,10 @@
     <string name="library_nothing_to_compress">Ya no hay nada que comprimir.</string>
     <string name="library_no_attachments">El casadoc no tiene adjuntos.</string>
     <string name="library_open_templates">Abrir la carpeta de plantillas</string>
+    <string name="library_templates">Plantillas</string>
+    <plurals name="library_templates_count">
+        <item quantity="one">%1$d plantilla</item>
+        <item quantity="many">%1$d plantillas</item>
+        <item quantity="other">%1$d plantillas</item>
+    </plurals>
 </resources>
