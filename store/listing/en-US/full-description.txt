@@ -1,4 +1,4 @@
-Casadoc is a file manager with the viewers built in. Browse the folders on your phone, tap a file and it opens right there, with no need to look for another app. Your files stay on your phone: no account and no ads.
+Casadoc is a file manager with the viewers built in. Browse the folders on your phone, tap a file and it opens right there, with no need to look for another app. No account and no ads.
 
 FILE MANAGER
 • Internal storage and SD cards, favorites, recent files, categories and search

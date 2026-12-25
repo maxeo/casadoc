@@ -3,7 +3,7 @@
 *[Leggi in italiano](README.it.md)*
 
 Casadoc is an Android file manager with the viewers built in, and a private library for notes, recordings and documents. Tap a file and it
-opens right there. Your files stay on the phone: no account, no ads and no analytics.
+opens right there. No account, no ads and no analytics.
 
 ## What it does
 
@@ -15,7 +15,7 @@ opens right there. Your files stay on the phone: no account, no ads and no analy
 - **Media**: photos (raw, psd, tiff, heic, svg…), video, audio, 3D models (stl, 3mf, step, gcode…).
 - **Document scanner**: paper to PDF with searchable text, or to images; more pages can be added to an existing PDF. It needs Google Play
   services; without them, photos can be used.
-- **Text recognition and read aloud**, both on the device. The reading can be saved as an audio file.
+- **Text recognition and read aloud**. The reading can be saved as an audio file.
 - **Library**: files, notes with checkboxes, photos and recordings, in folders. Notes can be packed in a single `.casadoc` file, an
   [open format](docs/casadoc-format.md) (specification in Italian).
 - **Installed apps**: size, permissions and last use; extract an APK or uninstall.
@@ -24,7 +24,7 @@ The app speaks English, French, German, Italian, Portuguese (Brazil) and Spanish
 
 ## Privacy
 
-What you open, write or record stays on your phone, and leaves it only when you share it. Permissions for files, microphone, usage data and
+Casadoc does not collect your data. Permissions for files, microphone, usage data and
 notifications are all optional: the app explains them at the first start and asks only when you tap. See the
 [privacy policy](store/privacy/en.md).
 
@@ -44,7 +44,7 @@ JDK 17 and the Android SDK (platform 35). No key and no other setup:
 
 [docs/development.md](docs/development.md) covers the architecture, signing and releases, and how to add a file format or a language.
 
-## Support
+## Support me
 
 Casadoc is free and complete. If you like it you can [buy me a coffee on Ko-fi](https://ko-fi.com/maxeo): it is optional and unlocks nothing.
 

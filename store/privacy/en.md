@@ -6,7 +6,7 @@ This policy covers the Android app **Casadoc**, published on Google Play by **Ma
 
 ## In short
 
-Casadoc does not collect data and does not send it to anyone. The app has no network permission: what you open, write or record is processed on your phone. There are no accounts, ads, usage statistics or tracking tools.
+Casadoc does not collect data and does not send it to anyone. What you open, write or record is processed on your phone. There are no accounts, ads, usage statistics or tracking tools.
 
 ## What the app accesses, and why
 

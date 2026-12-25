@@ -3,13 +3,15 @@
 *[Read in English](README.md)*
 
 Un gestore di file per Android con i visori già dentro, e una libreria privata per appunti, registrazioni e documenti. Tocchi un file e si
-apre lì. I tuoi file restano sul telefono: non chiede account, non ha pubblicità né statistiche.
+apre lì. Non chiede account, non ha pubblicità né statistiche.
 
 - **Che cosa apre**: PDF (anche da compilare e firmare), documenti d'ufficio, libri, email, testi e codice, foto, video, audio, archivi,
   modelli 3D. I testi, il Markdown e i CSV si modificano.
 - **Scanner**: i fogli diventano un PDF col testo da cercare, o immagini. Usa i servizi di Google del telefono; senza, bastano le foto.
 - **Libreria**: file, appunti con caselle, foto e registrazioni, in cartelle. Il formato `.casadoc` è [aperto](docs/casadoc-format.md).
-- **Sul telefono e basta**: anche il riconoscimento del testo e la lettura ad alta voce. Vedi l'[informativa](store/privacy/it.md).
+- **Testo e voce**: riconosce il testo nelle immagini e legge i documenti ad alta voce.
+
+Che cosa succede ai tuoi dati è scritto nell'[informativa](store/privacy/it.md).
 
 **Installare**: Android 10 o successivo, a 64 bit. Si scarica l'APK dalla pagina delle release, si confronta l'impronta SHA-256 e lo si apre
 sul telefono. Disinstallando l'app si cancella la sua libreria: prima esporta quello che vuoi tenere.
@@ -17,7 +19,7 @@ sul telefono. Disinstallando l'app si cancella la sua libreria: prima esporta qu
 **Compilare**: JDK 17 e Android SDK, poi `./gradlew testDebugUnitTest assembleDebug`. Il resto è in
 [docs/development.md](docs/development.md) (in inglese).
 
-**Sostenere**: l'app è gratuita e completa. Se ti piace puoi offrirmi un caffè su [Ko-fi](https://ko-fi.com/maxeo): è facoltativo e non
+**Sostienimi**: l'app è gratuita e completa. Se ti piace puoi offrirmi un caffè su [Ko-fi](https://ko-fi.com/maxeo): è facoltativo e non
 sblocca niente.
 
 **Licenza**: [MIT](LICENSE). Le librerie di altri mantengono le loro licenze e i loro avvisi

@@ -6,7 +6,7 @@ Questa informativa riguarda l'app Android **Casadoc**, pubblicata su Google Play
 
 ## In breve
 
-Casadoc non raccoglie dati e non li invia a nessuno. L'app non ha il permesso di accedere alla rete: quello che apri, scrivi o registri viene elaborato sul tuo telefono. Non ci sono account, pubblicità, statistiche d'uso o strumenti di tracciamento.
+Casadoc non raccoglie dati e non li invia a nessuno. Quello che apri, scrivi o registri viene elaborato sul tuo telefono. Non ci sono account, pubblicità, statistiche d'uso o strumenti di tracciamento.
 
 ## A che cosa accede l'app, e perché
 
