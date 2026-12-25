@@ -2,6 +2,8 @@
 
 package net.maxeo.casadoc.ui
 
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.media.QuietPlayer
 import android.content.Context
 import android.media.MediaExtractor
@@ -9,7 +11,6 @@ import android.media.MediaFormat
 import android.net.Uri
 import android.os.SystemClock
 import android.provider.OpenableColumns
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -348,7 +349,7 @@ class VideoState(private val context: Context, private val file: File, private v
     }
 
     override fun onPlayerError(error: PlaybackException) {
-        Log.w("CasadocVideo", "Video non leggibile: ${error.errorCodeName}")
+        AppLog.warning("CasadocVideo", LogEvent.VIDEO_READ, error)
         val format = (error as? ExoPlaybackException)?.takeIf { it.type == ExoPlaybackException.TYPE_RENDERER }?.rendererFormat
         val type = format?.sampleMimeType?.let { if (it.startsWith("video/")) C.TRACK_TYPE_VIDEO else if (it.startsWith("audio/")) C.TRACK_TYPE_AUDIO else null }
         val now = SystemClock.elapsedRealtime()

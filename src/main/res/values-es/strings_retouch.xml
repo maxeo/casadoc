@@ -42,6 +42,8 @@
     <string name="retouch_end">Final %1$s</string>
     <string name="retouch_kept">Se conservan %1$s de %2$s</string>
     <string name="retouch_play_kept">Reproducir la parte que conservas</string>
+    <string name="retouch_shift_back">Mover la selección 0,1 segundos atrás</string>
+    <string name="retouch_shift_forward">Mover la selección 0,1 segundos adelante</string>
     <string name="retouch_tenth_back">Atrás 0,1 segundos</string>
     <string name="retouch_tenth_forward">Adelante 0,1 segundos</string>
     <string name="retouch_frame_back">Atrás un fotograma</string>

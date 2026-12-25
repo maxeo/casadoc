@@ -18,10 +18,11 @@ class SettingsHit(val entry: SettingsEntry, val path: List<IntRange>, val title:
 object SettingsSearch {
     /**
      * Tutte le voci, nell'ordine della prima pagina: dopo ogni pagina le sue impostazioni. [text] dà un testo delle risorse, [extra] le scelte
-     * che non ne hanno uno (numeri, nomi delle lingue), [shown] dice quali impostazioni si vedono adesso.
+     * che non ne hanno uno (numeri, nomi delle lingue), [shown] dice quali impostazioni si vedono adesso, [groups] quali riquadri.
      */
-    fun entries(text: (Int) -> String, extra: (Setting) -> List<String> = { emptyList() }, shown: (Setting) -> Boolean = { true }): List<SettingsEntry> =
-        SETTINGS_HOME.flatMap { group ->
+    fun entries(text: (Int) -> String, extra: (Setting) -> List<String> = { emptyList() }, shown: (Setting) -> Boolean = { true },
+        groups: List<HomeGroup> = SETTINGS_HOME): List<SettingsEntry> =
+        groups.flatMap { group ->
             group.items.flatMap { item ->
                 val home = SettingsEntry(SettingsTarget.Home(item), text(group.title), text(item.title), item.detail?.let(text), text(item.keys))
                 listOf(home) + item.page?.settings.orEmpty().filter(shown).map { s ->

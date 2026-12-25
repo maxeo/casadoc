@@ -88,6 +88,7 @@ import net.maxeo.casadoc.ui.Toggle
 import net.maxeo.casadoc.ui.Version
 import net.maxeo.casadoc.ui.apps.AppSort
 import net.maxeo.casadoc.ui.apps.AppsViewModel
+import net.maxeo.casadoc.ui.developer.developerTaps
 import net.maxeo.casadoc.ui.displayBlocks
 import net.maxeo.casadoc.ui.files.FilesTop
 import net.maxeo.casadoc.ui.files.FilesViewModel
@@ -123,7 +124,7 @@ fun SettingsHome(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel
                 unfocusedIndicatorColor = Color.Transparent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }))
         if (query.isBlank()) {
-            for (group in SETTINGS_HOME) {
+            for (group in homeGroups(model.app.settings.developer)) {
                 GroupTitle(stringResource(group.title))
                 Panel(Modifier.fillMaxWidth()) {
                     Column {
@@ -134,7 +135,7 @@ fun SettingsHome(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel
                     }
                 }
             }
-            Version()
+            Version(developerTaps(model.app.settings))
         } else Results(model, query) { target ->
             keyboard?.hide()
             when (target) {
@@ -154,7 +155,8 @@ private fun Results(model: AppViewModel, query: String, onOpen: (SettingsTarget)
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val extra = extras()
-    val entries = remember(configuration, shown, extra) { SettingsSearch.entries(context.resources::getString, extra::getValue, shown) }
+    val groups = homeGroups(model.app.settings.developer)
+    val entries = remember(configuration, shown, extra, groups) { SettingsSearch.entries(context.resources::getString, extra::getValue, shown, groups) }
     val hits = remember(entries, query) { SettingsSearch.find(entries, query) }
     GroupTitle(stringResource(R.string.settings_results))
     Panel(Modifier.fillMaxWidth()) {
@@ -219,6 +221,7 @@ private fun HomeItem.icon() = when (this) {
     HomeItem.INTRO -> Icons.Info
     HomeItem.PRIVACY -> Icons.Notes
     HomeItem.COFFEE -> Icons.Coffee
+    HomeItem.DEVELOPER -> Icons.Code
 }
 
 /** I colori del quadrato: azzurro per l'app e le informazioni, verde per i contenuti, giallo per i visori, rosso per il blocco. */

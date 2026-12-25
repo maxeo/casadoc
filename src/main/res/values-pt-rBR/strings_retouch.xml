@@ -42,6 +42,8 @@
     <string name="retouch_end">Fim %1$s</string>
     <string name="retouch_kept">Ficam %1$s de %2$s</string>
     <string name="retouch_play_kept">Reproduzir a parte que fica</string>
+    <string name="retouch_shift_back">Recuar a seleção em 0,1 segundo</string>
+    <string name="retouch_shift_forward">Avançar a seleção em 0,1 segundo</string>
     <string name="retouch_tenth_back">Voltar 0,1 segundo</string>
     <string name="retouch_tenth_forward">Avançar 0,1 segundo</string>
     <string name="retouch_frame_back">Voltar um quadro</string>

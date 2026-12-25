@@ -64,6 +64,7 @@ class FilePickerActivity : ComponentActivity() {
                     choice.notice = null
                 }
                 WindowGate(application as CasadocApp) { if (files.granted) PickerScreen(files, choice, ::finish, { attempt { others.launch(PickFiles.documents(this, request)) } }, ::choose)
+                else if (request.tool != null) AccessScreen(getString(net.maxeo.casadoc.R.string.files_access_title), getString(net.maxeo.casadoc.R.string.files_access_text), ::say)
                 else {
                     LaunchedEffect(Unit) { PickFiles.offer(this@FilePickerActivity) }
                     PickerAccess(::say) {
@@ -78,9 +79,15 @@ class FilePickerActivity : ComponentActivity() {
     }
 
     private fun choose(chosen: List<File>) {
+        if (request.copy != null) {
+            val folder = chosen.single()
+            if (!folder.isDirectory) return say(UiText(R.string.files_target_gone))
+            files.choice?.remember(files.place)
+            return finish(Intent().putExtra("folder", folder.path))
+        }
         val there = chosen.filter { it.isFile }
         if (there.isEmpty()) return say(UiText(R.string.common_file_gone))
-        files.choice?.remember(files.place)
+        if (request.tool == null) files.choice?.remember(files.place)
         finish(PickFiles.answer(there.map<File, Uri> { ShareOptions.uri(this, it, it.name) }))
     }
 

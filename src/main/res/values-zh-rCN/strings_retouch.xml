@@ -42,6 +42,8 @@
     <string name="retouch_end">结束 %1$s</string>
     <string name="retouch_kept">保留 %1$s，共 %2$s</string>
     <string name="retouch_play_kept">播放保留的部分</string>
+    <string name="retouch_shift_back">将选区移至早 0.1 秒的位置</string>
+    <string name="retouch_shift_forward">将选区移至晚 0.1 秒的位置</string>
     <string name="retouch_tenth_back">后退 0.1 秒</string>
     <string name="retouch_tenth_forward">前进 0.1 秒</string>
     <string name="retouch_frame_back">后退一帧</string>

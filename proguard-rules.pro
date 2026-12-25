@@ -1,3 +1,7 @@
+# il codice è pubblico: coi nomi veri le tracce del registro si leggono anche nella versione pubblicata
+-dontobfuscate
+-keepattributes LineNumberTable
+
 # pdfbox-android: le foto JPEG 2000 vogliono una libreria in più che qui non serve
 -dontwarn com.gemalto.jp2.**
 

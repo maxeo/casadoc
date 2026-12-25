@@ -8,7 +8,6 @@ import android.media.metrics.LogSessionId
 import android.net.Uri
 import android.os.Handler
 import android.os.HandlerThread
-import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
@@ -33,6 +32,8 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
@@ -82,6 +83,8 @@ class VideoCut(private val context: Context, private val source: VideoSource, pr
                     transformer = Transformer.Builder(context)
                         .setLooper(thread.looper)
                         .experimentalSetTrimOptimizationEnabled(true)
+                        // Per i verticali senza rotazione conserva i pixel in verticale anche quando ricomprime.
+                        .setPortraitEncodingEnabled(source.rotation % 180 == 0)
                         .setEncoderFactory(SameQuality())
                         .setMuxerFactory(InAppMp4Muxer.Factory())
                         // a un telefono lento un fotogramma 4K può costare molto: a decidere di smettere è chi guarda
@@ -126,8 +129,7 @@ class VideoCut(private val context: Context, private val source: VideoSource, pr
         }
         if (dimmed || source.hdr && error != null) throw FileProblem(UiText(R.string.retouch_video_hdr))
         error?.let {
-            // nel registro solo che errore è
-            Log.w(TAG, "Video non tagliato: ${(it as? ExportException)?.errorCodeName ?: it.javaClass.simpleName}")
+            AppLog.error(TAG, LogEvent.TRIM, it)
             throw FileProblem(UiText(R.string.retouch_video_failed))
         }
         return result!!
@@ -179,10 +181,11 @@ class VideoCut(private val context: Context, private val source: VideoSource, pr
 
     /** Rilegge la copia: se non è come doveva non la si tiene. */
     private fun check(target: File) {
-        val made = runCatching { VideoSource.open(context, target) }.getOrNull()
+        val check = runCatching { VideoSource.open(context, target) }
+        val made = check.getOrNull()
         val sounds = if (mute) 0 else source.audio.size
         if (made == null || made.audio.size != sounds || abs(made.length - range.kept) > 1_500_000 || (made.rotation - source.rotation) % 180 != 0) {
-            Log.w(TAG, "Copia scartata: ${made?.length} us invece di ${range.kept}, ${made?.audio?.size} tracce audio invece di $sounds, rotazione ${made?.rotation}")
+            AppLog.error(TAG, LogEvent.TRIM_CHECK, check.exceptionOrNull())
             throw FileProblem(UiText(R.string.retouch_video_failed))
         }
     }

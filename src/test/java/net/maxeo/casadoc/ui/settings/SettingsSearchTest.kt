@@ -85,6 +85,16 @@ class SettingsSearchTest {
         }
     }
 
+    @Test fun sviluppatoreSoloSbloccato() {
+        fun titles(on: Boolean) = homeGroups(on).flatMap { it.items }
+        assertFalse(HomeItem.DEVELOPER in titles(false))
+        assertEquals(titles(false) + HomeItem.DEVELOPER, titles(true))
+        val texts = XmlTexts("values-it", Locale.ITALIAN)
+        fun target(on: Boolean) = found("registro errori", SettingsSearch.entries({ texts.string(it, emptyArray()) }, groups = homeGroups(on)))
+        assertTrue(target(false).isEmpty())
+        assertEquals(listOf(SettingsTarget.Home(HomeItem.DEVELOPER)), target(true))
+    }
+
     /** Le pagine disegnano le voci dalla descrizione: nessuna riga delle impostazioni fuori da lì. */
     @Test fun lePagineSeguonoLaDescrizione() {
         val views = File("src/main/java/net/maxeo/casadoc/ui/settings/SettingsViews.kt").readText()

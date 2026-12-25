@@ -42,6 +42,8 @@
     <string name="retouch_end">끝 %1$s</string>
     <string name="retouch_kept">%2$s 중 %1$s 유지</string>
     <string name="retouch_play_kept">남길 부분 재생</string>
+    <string name="retouch_shift_back">선택 영역을 0.1초 이전으로 이동</string>
+    <string name="retouch_shift_forward">선택 영역을 0.1초 이후로 이동</string>
     <string name="retouch_tenth_back">0.1초 뒤로</string>
     <string name="retouch_tenth_forward">0.1초 앞으로</string>
     <string name="retouch_frame_back">한 프레임 뒤로</string>

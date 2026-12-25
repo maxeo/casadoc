@@ -3,6 +3,8 @@ package net.maxeo.casadoc.audio
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -14,7 +16,6 @@ import android.media.MediaMetadata
 import android.media.MediaPlayer
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
-import android.util.Log
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -110,7 +111,7 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Copia per spostarsi non riuscita: ${e.javaClass.simpleName}")
+                AppLog.warning(TAG, LogEvent.SEEK_COPY, e)
                 null
             }
             copying = null
@@ -154,14 +155,14 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
                 publish()
             }
             p.setOnCompletionListener { ended() }
-            p.setOnErrorListener { _, what, extra ->
-                Log.w(TAG, "Audio non leggibile ($what, $extra)")
+            p.setOnErrorListener { _, _, _ ->
+                AppLog.warning(TAG, LogEvent.AUDIO_READ)
                 fail()
                 true
             }
             p.prepareAsync()
         } catch (e: Exception) {
-            Log.w(TAG, "Audio non leggibile: ${e.javaClass.simpleName}")
+            AppLog.warning(TAG, LogEvent.AUDIO_READ, e)
             fail()
         }
     }

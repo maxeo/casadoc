@@ -10,6 +10,21 @@ import java.util.Locale
 class TrimRangeTest {
     private val all = TrimRange(0, 8_000_000, 8_000_000)
 
+    @Test fun spostamentoConservaDurataAncheAiBordi() {
+        val part = TrimRange(2_000_000, 5_000_000, all.length)
+        assertEquals(TrimRange(0, 3_000_000, all.length), part.shiftedBy(Long.MIN_VALUE))
+        assertEquals(TrimRange(5_000_000, all.length, all.length), part.shiftedBy(Long.MAX_VALUE))
+        assertEquals(part, part.shiftedBy(123_456).shiftedBy(-123_456))
+        assertEquals(all, all.shiftedBy(1))
+    }
+
+    @Test fun spostamentoDiUnaParteCortissima() {
+        val tiny = TrimRange(0, TrimRange.LEAST, 600_000_000)
+        assertEquals(tiny.kept, tiny.shiftedBy(tiny.length).kept)
+        assertEquals(tiny.length, tiny.shiftedBy(tiny.length).end)
+        assertEquals(1L, tiny.shiftedBy(1).start)
+    }
+
     @Test fun startAndEndStayInOrder() {
         assertTrue(all.whole)
         assertEquals(2_000_000L, all.withStart(2_000_000).start)

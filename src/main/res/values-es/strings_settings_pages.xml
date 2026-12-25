@@ -49,6 +49,7 @@
     <string name="settings_keys_intro">ayuda guía presentación introducción tutorial permisos bienvenida</string>
     <string name="settings_keys_privacy">privacidad datos rgpd personales política</string>
     <string name="settings_keys_coffee">donación donar apoyar propina gracias ko-fi</string>
+    <string name="settings_keys_developer">desarrollador debug log registro errores cierres diagnóstico</string>
     <string name="settings_keys_language">idioma lengua traducción language</string>
     <string name="settings_keys_theme">oscuro claro noche modo colores dark</string>
     <string name="settings_keys_start">inicio apertura primera pantalla pestaña</string>

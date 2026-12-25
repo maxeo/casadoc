@@ -7,9 +7,10 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import android.provider.MediaStore
-import android.util.Log
 import kotlinx.coroutines.launch
 import net.maxeo.casadoc.CasadocApp
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 
 /**
  * Per il widget «Cartella» con una cartella del telefono, in cui i file li mettono le altre app: Android sveglia Casadoc quando cambia
@@ -44,7 +45,7 @@ class FolderWatch : JobService() {
                     .setTriggerContentUpdateDelay(CALM).setTriggerContentMaxDelay(LATEST).build())
             } catch (e: RuntimeException) {
                 // resta l'aggiornamento uscendo dall'app
-                Log.w("CasadocWidgets", "Cartella non seguita: ${e.javaClass.simpleName}")
+                AppLog.warning("CasadocWidgets", LogEvent.FOLDER_WATCH, e)
             }
         }
     }
