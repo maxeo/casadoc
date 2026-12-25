@@ -178,4 +178,9 @@
     <string name="library_nothing_to_compress">Es gibt nichts mehr zu komprimieren.</string>
     <string name="library_no_attachments">Das CasaDoc hat keine Anhänge.</string>
     <string name="library_open_templates">Vorlagenordner öffnen</string>
+    <string name="library_templates">Vorlagen</string>
+    <plurals name="library_templates_count">
+        <item quantity="one">%1$d Vorlage</item>
+        <item quantity="other">%1$d Vorlagen</item>
+    </plurals>
 </resources>

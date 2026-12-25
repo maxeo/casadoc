@@ -95,6 +95,16 @@ class Templates(volume: File, private val base: BaseTemplates, private val done:
         return FileList.sort(entries, SortOrder()).map { e -> Template(e) { base.open(all.getValue(e.name)) } }
     }
 
+    /**
+     * Quanti modelli si vedono, anche nelle sottocartelle. Senza l'accesso ai file ([granted] falso) si vedono solo quelli di base; prima
+     * della prima apertura contano anche quelli di base che arriveranno.
+     */
+    fun count(language: String, granted: Boolean): Int {
+        if (!granted) return paths(language).size
+        val own = folder.walkTopDown().onEnter { it == folder || !it.name.startsWith('.') }.count { it.isFile && !it.name.startsWith('.') }
+        return own + if (done.exists()) 0 else paths(language).count { !File(folder, it.substringAfter('/')).present() }
+    }
+
     /** Vero se c'è almeno un modello messo da chi usa l'app, anche in una sottocartella. */
     fun hasOwn(): Boolean {
         val known = base.list("").flatMap(base::list).toSet()

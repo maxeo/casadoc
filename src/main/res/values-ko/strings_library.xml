@@ -163,4 +163,8 @@
     <string name="library_nothing_to_compress">압축할 항목이 남아 있지 않습니다.</string>
     <string name="library_no_attachments">casadoc에 첨부파일이 없습니다.</string>
     <string name="library_open_templates">템플릿 폴더 열기</string>
+    <string name="library_templates">템플릿</string>
+    <plurals name="library_templates_count">
+        <item quantity="other">템플릿 %1$d개</item>
+    </plurals>
 </resources>

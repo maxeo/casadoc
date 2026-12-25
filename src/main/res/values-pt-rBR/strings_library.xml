@@ -193,4 +193,10 @@
     <string name="library_nothing_to_compress">Não há mais nada para compactar.</string>
     <string name="library_no_attachments">O casadoc não tem anexos.</string>
     <string name="library_open_templates">Abrir a pasta de modelos</string>
+    <string name="library_templates">Modelos</string>
+    <plurals name="library_templates_count">
+        <item quantity="one">%1$d modelo</item>
+        <item quantity="many">%1$d modelos</item>
+        <item quantity="other">%1$d modelos</item>
+    </plurals>
 </resources>

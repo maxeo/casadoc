@@ -193,4 +193,10 @@
     <string name="library_nothing_to_compress">Ya no hay nada que comprimir.</string>
     <string name="library_no_attachments">El casadoc no tiene adjuntos.</string>
     <string name="library_open_templates">Abrir la carpeta de plantillas</string>
+    <string name="library_templates">Plantillas</string>
+    <plurals name="library_templates_count">
+        <item quantity="one">%1$d plantilla</item>
+        <item quantity="many">%1$d plantillas</item>
+        <item quantity="other">%1$d plantillas</item>
+    </plurals>
 </resources>

@@ -9,6 +9,7 @@ The section of a version becomes the notes of its GitHub release.
 - Text added to a PDF and values in forms can be Chinese, Japanese, Korean, Greek or Cyrillic, drawn with the phone's own fonts and still searchable
 - Settings in pages by topic, grouped like the phone's own, with the current value under each one and a search that finds every setting by its name, its values or similar words
 - The privacy policy can be read inside the app, without network
+- Templates are a folder of their own on the main Documents page, first and in their own colour, with how many there are
 
 ## 0.4.8.1
 

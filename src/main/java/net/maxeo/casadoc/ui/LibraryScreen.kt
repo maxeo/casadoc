@@ -69,6 +69,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.flow.first
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.DocumentSort
@@ -188,6 +189,13 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
             it.sortedWith(if (model.descending) by.reversed() else by)
         }
     val inside = if (found == null) tree.inside(here?.id) else emptyList()
+    // la cartella «Modelli», prima delle altre; non conta fra le cartelle e non si sceglie
+    val templates = templatesShown(empty = false, here?.id, found != null, model.closed(null))
+    val opening = model.templates.place != null
+    if (templates) LifecycleResumeEffect(opening) {
+        if (!opening) model.templates.recount()
+        onPauseOrDispose { }
+    }
     val grid = model.grid
     val top by remember(grid) { derivedStateOf { grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset < 40 } }
     var sharing by remember { mutableStateOf<ShareRequest?>(null) }
@@ -287,6 +295,9 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
                 }
             }
             if (here == null && found == null && model.backups.due) item("backup", { GridItemSpan(maxLineSpan) }) { BackupReminder(model) }
+            if (templates) item("templates") {
+                TemplatesCard(model.templates.count, Modifier.animateItem(), !selecting) { model.templates.start(NewPlace.Documents(null)) }
+            }
             items(inside, { "folder:${it.id}" }) { f ->
                 FolderCard(f, documents.count { it.folder == f.id }, tree.inside(f.id).size, Modifier.animateItem(), if (selecting) f.id in picked else null, { model.enter(f.id) }, { if (!model.holdsClosed(f.id)) toggle(f.id) }, actionsOf(f),
                     model.app.lock.scope == LockScope.FOLDERS && f.id in model.app.lock.folders, model.closed(f.id))
@@ -308,7 +319,8 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
         val marks = remember(shown, model.sort) { ScrollMarks() }
         val folders = stringResource(R.string.files_folders)
         FastScroller(grid, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, bottom = 88.dp), if (here == null && found == null && model.backups.due) 2 else 1) { i ->
-            if (i < inside.size) ScrollMark(folders, null) else shown.getOrNull(i - inside.size)?.let { d ->
+            val before = inside.size + if (templates) 1 else 0
+            if (i < before) ScrollMark(folders, null) else shown.getOrNull(i - before)?.let { d ->
                 when (model.sort) {
                     DocumentSort.NAME -> marks.name(d.title)
                     DocumentSort.CHANGED -> marks.date(d.changed)

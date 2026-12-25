@@ -163,4 +163,8 @@
     <string name="library_nothing_to_compress">圧縮する項目がもうありません。</string>
     <string name="library_no_attachments">casadocに添付ファイルがありません。</string>
     <string name="library_open_templates">テンプレートのフォルダを開く</string>
+    <string name="library_templates">テンプレート</string>
+    <plurals name="library_templates_count">
+        <item quantity="other">テンプレート%1$d件</item>
+    </plurals>
 </resources>

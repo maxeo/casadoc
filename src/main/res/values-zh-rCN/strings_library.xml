@@ -163,4 +163,8 @@
     <string name="library_nothing_to_compress">已没有可压缩的内容。</string>
     <string name="library_no_attachments">此 casadoc 没有附件。</string>
     <string name="library_open_templates">打开模板文件夹</string>
+    <string name="library_templates">模板</string>
+    <plurals name="library_templates_count">
+        <item quantity="other">%1$d 个模板</item>
+    </plurals>
 </resources>
