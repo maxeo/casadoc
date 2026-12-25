@@ -17,8 +17,4 @@
     <string name="book_topaz">この本は古いTopaz形式のため、Kindleアプリでしか開けません。</string>
     <string name="book_palm_not_a_book">このPalmファイルには読める本が含まれていません。</string>
     <string name="book_incomplete">ファイルが不完全か破損しているため、読み込めません。</string>
-    <string name="book_look_theme">配色</string>
-    <string name="book_look_font">フォント</string>
-    <string name="book_look_serif">明朝体</string>
-    <string name="book_look_sans">ゴシック体</string>
 </resources>

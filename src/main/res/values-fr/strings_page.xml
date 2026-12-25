@@ -9,22 +9,8 @@
         <item quantity="many">%1$d diapositives</item>
         <item quantity="other">%1$d diapositives</item>
     </plurals>
-    <string name="page_book_leading">Interligne</string>
-    <string name="page_book_leading_narrow">Serré</string>
-    <string name="page_book_leading_medium">Moyen</string>
-    <string name="page_book_leading_wide">Large</string>
-    <string name="page_book_margins">Marges</string>
-    <string name="page_book_margins_narrow">Étroites</string>
-    <string name="page_book_margins_medium">Moyennes</string>
-    <string name="page_book_margins_wide">Larges</string>
-    <string name="page_book_sepia">Sépia</string>
     <string name="page_book_back">↩ Retour</string>
     <string name="page_book_back_label">Revenir où vous étiez</string>
-    <string name="page_book_look">Apparence du texte</string>
-    <string name="page_book_close_contents">Fermer le sommaire</string>
-    <string name="page_book_size">Taille</string>
-    <string name="page_book_smaller">Texte plus petit</string>
-    <string name="page_book_larger">Texte plus grand</string>
     <string name="page_model_first_point">Touchez le premier point.</string>
     <string name="page_model_second_point">Touchez le deuxième point.</string>
     <string name="page_model_no_point">Il n\'y a rien ici\u00A0: touchez un point du modèle.</string>
