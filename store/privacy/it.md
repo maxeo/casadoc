@@ -19,7 +19,7 @@ L'app usa questi dati sul telefono, per le funzioni che scegli di usare.
 | Elenco delle app installate, con permessi e dimensioni | La schermata Applicazioni: vedere, disinstallare, estrarre l'APK | Quando apri Applicazioni, Pulizia o un APK |
 | Dati di utilizzo delle app | Mostrare l'ultimo uso e lo spazio occupato | Solo se dai l'accesso nelle impostazioni di Android |
 | Microfono | Le registrazioni nei tuoi documenti | Solo mentre registri |
-| Rete | I collegamenti a server e servizi cloud | Solo per i collegamenti che aggiungi tu |
+| Rete | I collegamenti a server e servizi cloud, e sapere se la connessione è a consumo per non scaricare file interi solo per le anteprime | Solo per i collegamenti che aggiungi tu |
 
 Le foto scattate per un documento vengono fatte dall'app fotocamera del telefono. L'impronta o il volto, se attivi il blocco dell'app, li controlla Android: CasaDoc sa solo se lo sblocco è riuscito.
 
@@ -32,7 +32,7 @@ Se vuoi, puoi aggiungere collegamenti ai tuoi server (WebDAV, SFTP, cartelle con
 - **Che cosa viaggia.** I dati di accesso, gli elenchi di file e cartelle e i file che apri, carichi, modifichi, sposti o elimini. Vanno dal telefono al server o al servizio che hai scelto, e viceversa.
 - **Dati di accesso.** Password, chiavi e autorizzazioni sono salvate solo sul telefono, cifrate con una chiave custodita da Android. A Google Drive, Dropbox e OneDrive accedi nel browser, sulla loro pagina: CasaDoc non vede la tua password, riceve solo un'autorizzazione.
 - **Protezione.** I collegamenti a Google Drive, Dropbox e OneDrive sono sempre cifrati. Con un tuo server la cifratura dipende da come è fatto: se l'indirizzo comincia con `http://` l'app ti avvisa che i dati viaggiano senza protezione.
-- **Copie.** Per aprire un file remoto l'app può tenerne una copia temporanea sul telefono.
+- **Copie.** Per aprire un file remoto l'app può tenerne una copia temporanea sul telefono, e tiene nella sua cache le anteprime dei file che mostra.
 - **Come si toglie.** Togliendo un collegamento si cancellano dal telefono i suoi dati di accesso. I file sul server restano. Puoi revocare l'autorizzazione anche dalle impostazioni del tuo account Google, Dropbox o Microsoft.
 
 Il server o il servizio che hai scelto tratta i dati secondo la propria informativa.

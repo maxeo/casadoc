@@ -3,6 +3,10 @@ package net.maxeo.casadoc.photo
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.media.MediaMetadataRetriever
@@ -18,6 +22,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
+import net.maxeo.casadoc.photo.decode.PsdPreview
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -67,7 +72,8 @@ object Thumbnails {
 
     private fun folder(context: Context) = File(context.cacheDir, "thumbnails").also { it.mkdirs() }
 
-    private fun make(context: Context, file: File, side: Int): Bitmap? = try {
+    /** La miniatura di [file] fatta adesso, senza conservarla: per chi ha una cache sua. */
+    fun make(context: Context, file: File, side: Int): Bitmap? = try {
         if (FileTypes.extensionOf(file.name) == "apk") appIcon(context, file)
         else picture(file, side)?.let { Photos.shrink(it, side) }
     } catch (e: IOException) {
@@ -82,13 +88,36 @@ object Thumbnails {
     private fun picture(file: File, side: Int): Bitmap? {
         val head = file.inputStream().use { s -> ByteArray(FileTypes.HEAD).let { b -> b.copyOf(maxOf(0, s.read(b))) } }
         return when (FileTypes.kindOf(head, file.name)) {
-            FileKind.PHOTO -> Photos.small(file, side)
+            // un psd può pesare giga: la miniatura che ha in testa arriva subito
+            FileKind.PHOTO -> embedded(file, side) ?: Photos.small(file, side)
             FileKind.VIDEO -> ThumbnailUtils.createVideoThumbnail(file, Size(side, side), null)
             FileKind.AUDIO -> cover(file, side)
             FileKind.PDF -> firstPage(file, side)
             else -> null
         }
     }
+
+    private fun embedded(file: File, side: Int): Bitmap? {
+        if (FileTypes.extensionOf(file.name) !in setOf("psd", "psb")) return null
+        return file.inputStream().buffered().use { PsdPreview.find(it) }?.let { image(it.jpeg, side, it.swapped) }
+    }
+
+    /** Un'immagine già piccola (la miniatura di un psd, l'anteprima di un servizio); con [swapped] rosso e blu sono scambiati. */
+    fun image(bytes: ByteArray, side: Int, swapped: Boolean = false): Bitmap? {
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it) }
+        if (size.outWidth <= 0 || size.outHeight <= 0) return null
+        val b = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = maxOf(1, maxOf(size.outWidth, size.outHeight) / side) }) ?: return null
+        val fit = Photos.shrink(b, side)
+        if (!swapped) return fit
+        val out = Bitmap.createBitmap(fit.width, fit.height, Bitmap.Config.ARGB_8888)
+        val swap = ColorMatrix(floatArrayOf(0f, 0f, 1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 1f, 0f))
+        Canvas(out).drawBitmap(fit, 0f, 0f, Paint().apply { colorFilter = ColorMatrixColorFilter(swap) })
+        return out
+    }
+
+    /** Come si conserva una miniatura su disco. */
+    @Suppress("DEPRECATION")   // WEBP_LOSSY c'è solo da Android 11
+    fun encode(bitmap: Bitmap): ByteArray = java.io.ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.WEBP, 82, it) }.toByteArray()
 
     private fun appIcon(context: Context, file: File): Bitmap? = context.packageManager.getPackageArchiveInfo(file.path, 0)?.applicationInfo?.let { info ->
         // senza il percorso Android cercherebbe l'icona in un'app installata

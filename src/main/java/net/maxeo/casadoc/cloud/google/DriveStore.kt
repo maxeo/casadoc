@@ -224,6 +224,31 @@ class DriveStore(private val session: OAuthSession, private val host: String = "
         return RemoteSpace(Api.long(q?.get("usage")) ?: 0, Api.long(q?.get("limit")))
     }
 
+    /** Il link dell'anteprima scade in fretta: si chiede ogni volta, per la destinazione se è una scorciatoia. */
+    override fun thumbnail(entry: RemoteEntry, side: Int): InputStream? {
+        if (entry.folder) return null
+        val o = api.json(Request("GET", "$files/${Http.encode(ItemRef.parse(entry.id).real.item)}?" + Http.query("supportsAllDrives" to "true", "fields" to "thumbnailLink,trashed")))
+        if (o["trashed"] == JsonBool(true)) throw RemoteException(RemoteProblem.NOT_FOUND, "nel cestino")
+        // la misura sta in coda: «=s220»
+        val link = o["thumbnailLink"].text?.replace(Regex("=s\\d+$"), "=s$side") ?: return null
+        // se il file non è pubblico il link vuole il token, che va solo a Google
+        if (!ours(link)) return null
+        val r = api.send(Request("GET", link), accept = setOf(404))
+        if (r.code == 404) return null.also { r.close() }
+        return r.body()
+    }
+
+    private fun ours(link: String): Boolean {
+        if (link.startsWith("$host/")) return true
+        val uri = try {
+            java.net.URI(link)
+        } catch (_: java.net.URISyntaxException) {
+            return false
+        }
+        val name = uri.host?.lowercase() ?: return false
+        return uri.scheme == "https" && uri.rawUserInfo == null && GOOGLE_HOSTS.any { name == it || name.endsWith(".$it") }
+    }
+
     override fun close() = Unit
 
     private fun get(item: String): JsonObject {
@@ -308,6 +333,7 @@ class DriveStore(private val session: OAuthSession, private val host: String = "
             GOOGLE + "drawing" to Export("application/pdf", ".pdf"),
         )
         val BUSY = setOf("rateLimitExceeded", "userRateLimitExceeded")
+        val GOOGLE_HOSTS = listOf("googleusercontent.com", "googleapis.com", "google.com")
     }
 }
 
