@@ -27,7 +27,7 @@ internal class Tokenizer(private val formula: String) {
                 }
                 c in "+-*/^&=<>%" -> out += single(TokenKind.OPERATOR)
                 c.isLetter() || c == '_' || c == '$' || c == '\'' -> out += word()
-                else -> throw FormulaException(FormulaError.NAME)
+                else -> throw Unsupported
             }
         }
         out += Token(TokenKind.END, "")

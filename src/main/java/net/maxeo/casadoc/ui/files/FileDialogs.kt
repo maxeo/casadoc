@@ -55,16 +55,16 @@ import net.maxeo.casadoc.ui.sizeText
 @Composable
 fun FileDialogs(files: FilesViewModel) {
     val question by files.jobs.question.collectAsState()
-    question?.let { q -> ConflictDialog(q, q.conflict.existing.parentFile?.let(files::volumeName).orEmpty()) }
+    question?.let { q -> ConflictDialog(q, q.conflict.place ?: q.conflict.existing.parentFile?.let(files::volumeName).orEmpty()) }
     files.removal?.let { r ->
         val one = r.files.singleOrNull()
-
+        val text = if (one == null) stringResource(R.string.files_delete_many_text) else stringResource(if (one.isDirectory) R.string.files_delete_folder_text else R.string.files_delete_one_text, one.name)
         ConfirmDialog(if (one == null) pluralStringResource(R.plurals.files_delete_many_title, r.files.size, r.files.size) else if (one.isDirectory) stringResource(R.string.library_delete_folder_title) else stringResource(R.string.files_delete_one_title),
-            if (one == null) stringResource(R.string.files_delete_many_text) else stringResource(if (one.isDirectory) R.string.files_delete_folder_text else R.string.files_delete_one_text, one.name),
+            if (r.wiped > 0) pluralStringResource(R.plurals.similar_whole_groups, r.wiped, r.wiped) + "\n\n" + text else text,
             stringResource(R.string.common_delete), danger = true, files::dismissRemoval, r.confirmed)
     }
     files.locked?.let { l ->
-        PasswordDialog(l, { files.locked = null }) { files.extract(l.archive, l.folder, it) }
+        PasswordDialog(l.archive.name, l.wrong, stringResource(R.string.archive_extract), { files.locked = null }) { files.extract(l.archive, l.folder, it) }
     }
 }
 
@@ -112,19 +112,19 @@ private fun Password(value: String, label: String, modifier: Modifier = Modifier
     keyboardActions = KeyboardActions(onDone = onDone?.let { done -> { done() } }))
 
 @Composable
-private fun PasswordDialog(l: Locked, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var password by remember(l) { mutableStateOf("") }
+internal fun PasswordDialog(archive: String, wrong: Boolean, action: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var password by remember(archive, wrong) { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     AlertDialog(onDismiss,
-        title = { Text(if (l.wrong) stringResource(R.string.archive_password_was_wrong) else stringResource(R.string.archive_password_title), style = MaterialTheme.typography.headlineSmall) },
+        title = { Text(if (wrong) stringResource(R.string.archive_password_was_wrong) else stringResource(R.string.archive_password_title), style = MaterialTheme.typography.headlineSmall) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.files_archive_locked, l.archive.name), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.files_archive_locked, archive), style = MaterialTheme.typography.bodyLarge)
                 Password(password, stringResource(R.string.files_password), Modifier.focusRequester(focus), { if (password.isNotEmpty()) onConfirm(password) }) { password = it }
-                LaunchedEffect(l) { focus.requestFocus() }
+                LaunchedEffect(Unit) { focus.requestFocus() }
             }
         },
-        confirmButton = { TextButton({ onConfirm(password) }, enabled = password.isNotEmpty()) { Text(stringResource(R.string.archive_extract)) } },
+        confirmButton = { TextButton({ onConfirm(password) }, enabled = password.isNotEmpty()) { Text(action) } },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.common_cancel)) } })
 }
 

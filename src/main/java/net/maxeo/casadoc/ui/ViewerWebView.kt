@@ -31,6 +31,7 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.Answer
 import net.maxeo.casadoc.view.PageServer
+import net.maxeo.casadoc.view.PageSource
 import net.maxeo.casadoc.view.Readers
 import net.maxeo.casadoc.view.UnreadableException
 import org.json.JSONObject
@@ -56,7 +57,9 @@ class OpenedPage(json: JSONObject) {
 
 /** La WebView con un file, che riparte da [place]; le risposte della pagina arrivano su [Host] e da lì sul thread dell'interfaccia. */
 @SuppressLint("SetJavaScriptEnabled")
-class ViewerPage(private val context: Context, file: File, type: String, private val model: AppViewModel, @Volatile private var place: String) {
+class ViewerPage(private val context: Context, file: File, type: String, private val model: AppViewModel, @Volatile private var place: String,
+    /** Da dove si legge, se non basta aprire [file]: mentre lo si modifica. */
+    private val source: () -> PageSource = { Readers.open(file, file.name, type) }) {
     var opened by mutableStateOf<OpenedPage?>(null)
         private set
 
@@ -91,13 +94,16 @@ class ViewerPage(private val context: Context, file: File, type: String, private
     var onPick: (Int) -> Unit = {}
     var onPlace: (String) -> Unit = {}
 
+    /** Il paragrafo o la cella toccati mentre si modifica. */
+    var onEdit: (String) -> Unit = {}
+
     private val main = Handler(Looper.getMainLooper())
     private var closed = false
     private var whenDrawn: (() -> Unit)? = null
     // nei fogli cerca il lettore, che vede anche le celle non disegnate; nel resto la WebView
     private val byReader get() = opened?.layout == "sheet"
     private val assets = context.applicationContext.assets
-    private val server = PageServer({ Readers.open(file, file.name, type) }) { name ->
+    private val server = PageServer(source) { name ->
         try {
             assets.open("viewer/$name").use { it.readBytes() }
         } catch (e: IOException) {
@@ -124,9 +130,6 @@ class ViewerPage(private val context: Context, file: File, type: String, private
                 javaScriptEnabled = true
                 // i libri ricordano il punto di lettura e l'aspetto del testo (book.js)
                 domStorageEnabled = true
-                allowFileAccess = false
-                allowContentAccess = false
-                blockNetworkLoads = true
                 useWideViewPort = true
                 loadWithOverviewMode = true
                 setSupportZoom(true)
@@ -135,6 +138,7 @@ class ViewerPage(private val context: Context, file: File, type: String, private
                 // pagine, slide e fogli hanno misure loro: il testo più grande uscirebbe dai bordi
                 textZoom = 100
             }
+            SealedWeb.seal(this)
             addJavascriptInterface(Host(), "host")
             webViewClient = Client()
             webChromeClient = object : WebChromeClient() {
@@ -144,7 +148,7 @@ class ViewerPage(private val context: Context, file: File, type: String, private
                 }
             }
             setFindListener { at, count, done -> if (done) hits = at to count }
-            loadUrl("$ORIGIN/index.html")
+            SealedWeb.load(this, "${SealedWeb.ORIGIN}/index.html")
         }
     }
 
@@ -164,6 +168,18 @@ class ViewerPage(private val context: Context, file: File, type: String, private
     fun step(by: Int) = if (byReader) run("viewer.step($by)") else view.findNext(by > 0)
 
     fun locate(reference: String) = run("viewer.locate(${JSONObject.quote(reference)})")
+
+    /** Da qui in poi un tocco sceglie che cosa correggere. */
+    fun edit() = run("viewer.edit()")
+
+    /** Mette in risalto quello che si corregge e lo porta in vista; vuoto per niente. */
+    fun choose(id: String) = run("viewer.choose(${JSONObject.quote(id)})")
+
+    /** Rilegge il file da [source] e ridisegna, restando dove si è. Bloccante. */
+    fun refresh() {
+        server.replace(source)
+        onMain { run("viewer.refresh()") }
+    }
 
     fun closePanel() = run("viewer.closePanel()")
 
@@ -196,17 +212,7 @@ class ViewerPage(private val context: Context, file: File, type: String, private
     /** Scrive il PDF in [target], su carta grande come le pagine del file; [done] riceve vero se è riuscito. Dà come annullare. */
     fun pdf(title: String, target: File, done: (Boolean) -> Unit): () -> Unit {
         val page = opened!!
-        val flow = page.layout == "flow"
-        val size = if (flow) null else paperSize(page.width, page.height)
-        // la WebView conta i margini in punti di questa risoluzione ma li usa come punti tipografici, 72 per pollice
-        val dpi = if (flow) 72 else 300
-        val attributes = PrintAttributes.Builder()
-            .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
-            .setResolution(PrintAttributes.Resolution("pdf", "PDF", dpi, dpi))
-            .setMediaSize(size?.let { (w, h) -> PrintAttributes.MediaSize("document", tr(R.string.viewer_document), w, h) } ?: PrintAttributes.MediaSize.ISO_A4)
-            // le pagine del file hanno già i loro margini; il testo che scorre no
-            .setMinMargins(if (flow) PrintAttributes.Margins(500, 500, 500, 500) else PrintAttributes.Margins.NO_MARGINS)
-            .build()
+        val attributes = pdfPaper(page.layout == "flow", page.width, page.height)
         var export: PdfExport? = null
         var cancelled = false
         // sulla carta ci vanno le pagine vere, anche se sullo schermo c'è il testo adattato
@@ -264,6 +270,8 @@ class ViewerPage(private val context: Context, file: File, type: String, private
 
         @JavascriptInterface fun hits(at: Int, count: Int) = onMain { hits = at to count }
 
+        @JavascriptInterface fun edit(id: String) = onMain { onEdit(id) }
+
         @JavascriptInterface fun tap() = onMain { onTap() }
 
         @JavascriptInterface fun place(at: Int, json: String) = onMain {
@@ -312,7 +320,7 @@ class ViewerPage(private val context: Context, file: File, type: String, private
         // risponde sempre l'app: fuori da qui non c'è niente
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
             val url = request.url
-            val answer = if (url.scheme == "https" && url.host == HOST) server.answer(url.path.orEmpty().removePrefix("/"), url.queryParameterNames.associateWith { url.getQueryParameter(it).orEmpty() })
+            val answer = if (url.scheme == "https" && url.host == SealedWeb.HOST) server.answer(url.path.orEmpty().removePrefix("/"), url.queryParameterNames.associateWith { url.getQueryParameter(it).orEmpty() })
             else Answer(404, "text/plain", ByteArray(0))
             return WebResourceResponse(answer.type, "utf-8", answer.status, if (answer.status == 200) "OK" else "Not found", answer.headers, answer.bytes.inputStream())
         }
@@ -340,9 +348,6 @@ class ViewerPage(private val context: Context, file: File, type: String, private
     }
 
     private companion object {
-        /** Un indirizzo che non esiste in rete: risponde solo [Client]. */
-        const val HOST = "appassets.androidplatform.net"
-        const val ORIGIN = "https://$HOST"
         const val TEXT_SIZE = "textSize"
     }
 }

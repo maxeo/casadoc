@@ -81,7 +81,7 @@
     <string name="audio_reading_aloud">Lectura en voz alta</string>
     <string name="audio_no_voice">El teléfono no tiene ninguna voz que lea textos.</string>
     <string name="audio_no_voice_for">En el teléfono falta la voz para leer en %1$s.</string>
-    <string name="audio_session">Casadoc, lectura</string>
+    <string name="audio_session">CasaDoc, lectura</string>
     <string name="audio_text_unreadable">No se puede leer el texto de este archivo.</string>
     <string name="audio_sleep_timer">Temporizador de apagado</string>
     <string name="audio_choose_voice">Elegir la voz</string>

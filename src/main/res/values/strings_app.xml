@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- il nome dell'app è uguale in tutte le lingue: questo file c'è solo qui -->
-    <string name="app_name" translatable="false">Casadoc</string>
+    <string name="app_name" translatable="false">CasaDoc</string>
 </resources>

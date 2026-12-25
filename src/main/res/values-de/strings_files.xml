@@ -96,7 +96,7 @@
     <string name="files_count_and_size">%1$s, %2$s</string>
     <string name="files_arrived_when">hinzugefügt: %1$s</string>
     <string name="files_channel">Dateivorgänge</string>
-    <string name="files_waiting_choice">Ein Name ist schon vorhanden: Öffne Casadoc, um zu wählen</string>
+    <string name="files_waiting_choice">Ein Name ist schon vorhanden: Öffne CasaDoc, um zu wählen</string>
     <string name="files_restore">Wiederherstellen</string>
     <string name="files_delete_forever">Endgültig löschen</string>
     <string name="files_move">Verschieben</string>
@@ -130,15 +130,15 @@
     <string name="files_open_destination">Öffne den Zielordner</string>
     <string name="files_paste_here">Hier einfügen</string>
     <string name="files_access_title">Dateien auf dem Smartphone</string>
-    <string name="files_access_text">Um die Ordner des Smartphones anzuzeigen und zu ordnen, ist der „Zugriff auf alle Dateien“ nötig. Deine Dateien bleiben auf dem Smartphone.</string>
+    <string name="files_access_text">Um die Ordner des Smartphones anzuzeigen und zu ordnen, ist der „Zugriff auf alle Dateien“ nötig.</string>
     <string name="files_access_missing">Auf diesem Smartphone fehlt die Einstellung dafür.</string>
     <plurals name="files_trash_note_same">
         <item quantity="one">Was du löschst, bleibt %1$d Tag hier und verschwindet dann von selbst.</item>
         <item quantity="other">Was du löschst, bleibt %1$d Tage hier und verschwindet dann von selbst.</item>
     </plurals>
     <plurals name="files_trash_note_own">
-        <item quantity="one">Was du löschst, bleibt %2$d Tage im Android-Papierkorb und %1$d Tag im Casadoc-Papierkorb und verschwindet dann von selbst.</item>
-        <item quantity="other">Was du löschst, bleibt %2$d Tage im Android-Papierkorb und %1$d Tage im Casadoc-Papierkorb und verschwindet dann von selbst.</item>
+        <item quantity="one">Was du löschst, bleibt %2$d Tage im Android-Papierkorb und %1$d Tag im CasaDoc-Papierkorb und verschwindet dann von selbst.</item>
+        <item quantity="other">Was du löschst, bleibt %2$d Tage im Android-Papierkorb und %1$d Tage im CasaDoc-Papierkorb und verschwindet dann von selbst.</item>
     </plurals>
     <string name="files_folder_unreadable">Dieser Ordner lässt sich nicht lesen.</string>
     <string name="files_folder_gone">Diesen Ordner gibt es nicht mehr.</string>
@@ -290,7 +290,7 @@
     <string name="files_cache_none_freed">Nichts wurde freigegeben</string>
     <string name="files_cache_left">Android hat %1$s übrig gelassen: Eine App benutzt sie gerade oder hat sie schon neu angelegt.</string>
     <string name="files_trash_android">Android-Papierkorb</string>
-    <string name="files_trash_casadoc">Casadoc-Papierkorb</string>
+    <string name="files_trash_casadoc">CasaDoc-Papierkorb</string>
     <string name="files_trash_phone_files">Dateien vom Smartphone</string>
     <plurals name="files_trash_whole_count">
         <item quantity="one">Insgesamt %1$d Element</item>
@@ -324,6 +324,6 @@
     <string name="files_pick_other_apps">Andere Apps …</string>
     <string name="files_pick_limit">Höchstens %1$d auf einmal.</string>
     <string name="files_pick_access_title">Deine Dateien, direkt hier</string>
-    <string name="files_pick_access_text">Mit dem „Zugriff auf alle Dateien“ wählst du aus zuletzt verwendeten Dateien, Fotos und Ordnern, ohne Casadoc zu verlassen. Ohne ihn öffnet sich die Dateiauswahl von Android. Deine Dateien bleiben auf dem Smartphone.</string>
+    <string name="files_pick_access_text">Mit dem „Zugriff auf alle Dateien“ wählst du aus zuletzt verwendeten Dateien, Fotos und Ordnern, ohne CasaDoc zu verlassen. Ohne ihn öffnet sich die Dateiauswahl von Android.</string>
     <string name="files_pick_later">Nicht jetzt</string>
 </resources>

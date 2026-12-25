@@ -12,6 +12,7 @@ import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.CasadocReader
+import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.l10n.Texts
 import net.maxeo.casadoc.l10n.XmlTexts
@@ -156,7 +157,7 @@ class LibraryTest {
         library.trash(alone)
         assertEquals(emptyList<DocumentSummary>(), library.list())
         val t = library.trashed().single()
-        assertEquals(listOf("Nota.txt", 5L, true, "Casadoc/Note"), listOf(t.title, t.size, t.file, t.from))
+        assertEquals(listOf("Nota.txt", 5L, true, "CasaDoc/Note"), listOf(t.title, t.size, t.file, t.from))
         // intanto il nome l'ha preso un altro
         val other = new("dopo")
         library.restore(alone)
@@ -300,7 +301,7 @@ class LibraryTest {
         library.trash(id)
         assertEquals(emptyList<DocumentSummary>(), library.list())
         val gone = library.trashed().single()
-        assertEquals(listOf(id, "Da ritrovare", "Casadoc/Bollette"), listOf(gone.id, gone.title, gone.from))
+        assertEquals(listOf(id, "Da ritrovare", "CasaDoc/Bollette"), listOf(gone.id, gone.title, gone.from))
         library.tidyTrash(30)
         library.restore(id)
         assertEquals(listOf(id to folder), library.list().map { it.id to it.folder })
@@ -378,6 +379,21 @@ class LibraryTest {
         val raw = d.file("visit.json").readText()
         assertTrue("\"campoNuovo\": \"resta\"" in raw && "\"extra\": 7" in raw)
         CasadocReader().read(export(id).inputStream())
+        library.delete(id)
+        // cambia solo la spunta: le sezioni restano com'erano scritte, e una visita della versione 1 resta tale
+        for (text in listOf(Samples.VISIT, Samples.VISIT_V1)) {
+            val visit = added(Samples.visit(text))
+            library.setTodo(visit, "d1", true)
+            assertEquals(Json.parse(text.replaceFirst("\"done\":false", "\"done\":true")), Json.parse(library.open(visit).file("visit.json").readText()))
+            library.delete(visit)
+        }
+    }
+
+    @Test fun sectionsAreSearched() {
+        val id = added(Samples.visit())
+        for (x in listOf("decisioni", "pavimento", "parete nord", "due mani", "consegna", "ditta inventata", "12,5")) assertTrue(x, Search.matches(library.searchable(id), x))
+        library.delete(id)
+        assertTrue(Search.matches(library.searchable(added(Samples.visit(Samples.VISIT_V1))), "lotto prova1"))
     }
 
     @Test fun interruptedReplaceIsRepaired() {
@@ -412,7 +428,7 @@ class LibraryTest {
     @Test fun foldersKeepDocuments() {
         val home = library.createFolder("Casa", null)
         val bills = library.createFolder("Bol/lette", home)
-        assertEquals("Casadoc/Casa/Bol-lette", library.folders().path(bills))
+        assertEquals("CasaDoc/Casa/Bol-lette", library.folders().path(bills))
         assertThrows(CasadocException::class.java) { library.createFolder("casa", null) }
         val id = added(Samples.valid())
         val before = library.list().single()
@@ -427,7 +443,7 @@ class LibraryTest {
         assertEquals(bills, library.list().single().folder)
         assertThrows(CasadocException::class.java) { library.moveTo(bills, emptyList(), listOf(home)) }
         library.renameFolder(home, "Vecchia")
-        assertEquals("Casadoc/Vecchia/Bol-lette", library.folders().path(bills))
+        assertEquals("CasaDoc/Vecchia/Bol-lette", library.folders().path(bills))
         assertEquals(emptyList<String>(), leftovers())
     }
 
@@ -450,11 +466,11 @@ class LibraryTest {
         val paths = paths()
 
         library.deleteFolder(bills)
-        assertEquals(mapOf("Fuori" to "Casadoc/Casa"), places())
-        assertEquals(setOf("Casadoc/Casa"), paths())
+        assertEquals(mapOf("Fuori" to "CasaDoc/Casa"), places())
+        assertEquals(setOf("CasaDoc/Casa"), paths())
         // una voce sola, più il documento eliminato prima
         val (gone, before) = library.trashed()
-        assertEquals(listOf("Bollette", 2, "Casadoc/Casa"), listOf(gone.title, gone.documents, gone.from))
+        assertEquals(listOf("Bollette", 2, "CasaDoc/Casa"), listOf(gone.title, gone.documents, gone.from))
         assertTrue(gone.size > 0)
         assertEquals(listOf(alone, null), listOf(before.id, before.documents))
 
@@ -463,7 +479,7 @@ class LibraryTest {
         assertEquals(paths, paths())
         assertEquals(listOf(alone), library.trashed().map { it.id })
         library.restore(alone)
-        assertEquals("Casadoc/Casa/Bollette", places()["Da solo"])
+        assertEquals("CasaDoc/Casa/Bollette", places()["Da solo"])
         assertEquals(emptyList<TrashedEntry>(), library.trashed())
         assertEquals(emptyList<String>(), leftovers())
     }
@@ -472,9 +488,9 @@ class LibraryTest {
         library.deleteFolder(library.createFolder("Vuota", null))
         assertEquals(emptySet<String>(), paths())
         val gone = library.trashed().single()
-        assertEquals(listOf("Vuota", 0, 0L, "Casadoc"), listOf(gone.title, gone.documents, gone.size, gone.from))
+        assertEquals(listOf("Vuota", 0, 0L, "CasaDoc"), listOf(gone.title, gone.documents, gone.size, gone.from))
         library.restore(gone.id)
-        assertEquals(setOf("Casadoc/Vuota"), paths())
+        assertEquals(setOf("CasaDoc/Vuota"), paths())
     }
 
     @Test fun restoredFoldersFindAPlace() {
@@ -486,13 +502,13 @@ class LibraryTest {
         library.createFolder("bollette", home)
         library.createFolder("Bollette (2)", home)
         library.restore(library.trashed().single().id)
-        assertEquals(mapOf("Gas" to "Casadoc/Casa/Bollette (3)"), places())
+        assertEquals(mapOf("Gas" to "CasaDoc/Casa/Bollette (3)"), places())
         // la cartella di sopra non c'è più
         library.deleteFolder(bills)
         library.deleteFolder(home)
         library.restore(library.trashed().single { it.documents == 1 }.id)
-        assertEquals(mapOf("Gas" to "Casadoc/Bollette (3)"), places())
-        assertEquals(setOf("Casadoc/Bollette (3)"), paths())
+        assertEquals(mapOf("Gas" to "CasaDoc/Bollette (3)"), places())
+        assertEquals(setOf("CasaDoc/Bollette (3)"), paths())
     }
 
     @Test fun interruptedFolderDeletionLosesNothing() {
@@ -507,14 +523,14 @@ class LibraryTest {
         File(root, "folders.json").writeBytes(index)
         val entry = File(root, "trash").listFiles()!!.single()
         assertTrue(File(entry, "documents/$first").renameTo(File(root, "documents/$first")))
-        assertEquals(mapOf("Primo" to "Casadoc/Casa"), places(Library(root)))
+        assertEquals(mapOf("Primo" to "CasaDoc/Casa"), places(Library(root)))
         assertEquals(1, library.trashed().single().documents)
         // riprovando la parte che manca è un'altra voce, e insieme rifanno tutto
         library.deleteFolder(home)
         assertEquals(emptyMap<String, String>(), places())
         library.trashed().forEach { library.restore(it.id) }
         assertEquals(places, places())
-        assertEquals(setOf("Casadoc/Casa", "Casadoc/Casa/Bollette"), paths())
+        assertEquals(setOf("CasaDoc/Casa", "CasaDoc/Casa/Bollette"), paths())
 
         // ripristinando subito si usano le cartelle che ci sono ancora
         library.deleteFolder(home)
@@ -556,7 +572,7 @@ class LibraryTest {
         File(root, "trash/${gone.id}/folder.json").writeText("rotto")
         assertEquals(1, library.trashed().single().documents)
         library.restore(gone.id)
-        assertEquals(mapOf("Dentro" to "Casadoc"), places())
+        assertEquals(mapOf("Dentro" to "CasaDoc"), places())
     }
 
     @Test fun brokenFoldersNeverHideDocuments() {

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="officeedit_unusual">Ce fichier est écrit d\'une façon inhabituelle\u00A0: le modifier ici pourrait l\'abîmer. Il reste en lecture seule.</string>
+    <string name="officeedit_check_failed">Le nouveau fichier n\'a pas passé la vérification et n\'a pas été enregistré. L\'original est inchangé.</string>
+    <string name="officeedit_copy_failed">La copie n\'a pas été écrite correctement\u00A0: supprimez-la et réessayez ailleurs.</string>
+    <string name="officeedit_pending">Ce résultat ne peut pas être calculé ici\u00A0: il apparaîtra en ouvrant le fichier dans un tableur.</string>
+    <string name="officeedit_recalculated">Les formules qui utilisent cette valeur ont été recalculées. «\u00A0=\u00A0» marque celles qui ont besoin d\'un tableur.</string>
+    <string name="officeedit_macros">Les fichiers avec des macros ne peuvent pas être modifiés ici.</string>
+    <string name="officeedit_signed">Ce fichier est signé numériquement\u00A0: le modifier rendrait la signature non valide.</string>
+    <string name="officeedit_protected">L\'auteur a protégé ce document contre les modifications.</string>
+    <string name="officeedit_too_large">Le fichier est trop volumineux pour être modifié sur le téléphone.</string>
+    <string name="officeedit_tracking">Ce document suit les modifications, mais celles faites ici ne seront pas marquées.</string>
+    <string name="officeedit_field">Ce texte fait partie d\'un champ rempli par Word, comme une table des matières\u00A0: il ne peut pas être modifié ici.</string>
+    <string name="officeedit_elsewhere">Les en-têtes, pieds de page, notes et zones de texte ne peuvent pas être modifiés ici.</string>
+    <string name="officeedit_control">Ce texte est dans un contrôle de formulaire\u00A0: il ne peut pas être modifié ici.</string>
+    <string name="officeedit_revisions">Ce paragraphe contient des modifications suivies\u00A0: acceptez-les ou refusez-les d\'abord dans Word.</string>
+    <string name="officeedit_formula">Les formules ne peuvent pas encore être modifiées ici.</string>
+    <string name="officeedit_no_formulas">Vous ne pouvez pas encore écrire de formules ici. Pour un texte qui commence par «\u00A0=\u00A0», mettez une apostrophe devant.</string>
+    <string name="officeedit_sheet_protected">Cette cellule est verrouillée\u00A0: la feuille est protégée.</string>
+    <string name="officeedit_special_cell">Cette cellule a un contenu spécial, comme une image ou des données liées\u00A0: elle ne peut pas être modifiée ici.</string>
+    <string name="officeedit_table_header">C\'est le nom d\'une colonne de tableau\u00A0: il ne peut pas être changé ici.</string>
+    <string name="officeedit_pivot">Cette cellule appartient à un tableau croisé dynamique, qui la remplit tout seul.</string>
+    <string name="officeedit_cell_too_long">Une cellule contient au maximum 32\u00A0767 caractères.</string>
+    <string name="officeedit_fixed_piece">«\u00A0￼\u00A0» remplace quelque chose qui n\'est pas du texte, comme une image, une note ou un champ\u00A0: il doit rester.</string>
+    <string name="officeedit_fixed_note">«\u00A0￼\u00A0» est une image, une note ou un champ\u00A0: écrivez autour.</string>
+    <string name="officeedit_tap_paragraph">Touchez le texte à corriger</string>
+    <string name="officeedit_tap_cell">Touchez la cellule à modifier</string>
+    <string name="officeedit_paragraph">Paragraphe</string>
+    <string name="officeedit_add_after">Ajouter un paragraphe en dessous</string>
+    <string name="officeedit_delete">Supprimer le paragraphe</string>
+    <string name="officeedit_close">Fermer le paragraphe</string>
+    <string name="officeedit_restore">Remettre comme avant</string>
+    <string name="officeedit_save_copy">Enregistrer une copie</string>
+    <string name="officeedit_kind_empty">vide</string>
+    <string name="officeedit_kind_text">texte</string>
+    <string name="officeedit_kind_number">nombre</string>
+    <string name="officeedit_kind_percent">pourcentage</string>
+    <string name="officeedit_kind_date">date</string>
+    <string name="officeedit_kind_time">heure</string>
+    <string name="officeedit_kind_moment">date et heure</string>
+    <string name="officeedit_kind_boolean">vrai ou faux</string>
+    <string name="officeedit_kind_formula">formule</string>
+</resources>

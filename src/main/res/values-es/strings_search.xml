@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_inside">También dentro de los archivos</string>
+    <string name="search_explain">CasaDoc lee el texto de los archivos del teléfono para que puedas buscar en él. El texto se queda en este teléfono.\n\nLo hace mientras usas la app: con miles de archivos la primera vez puede tardar una hora o más, pero ya puedes buscar en lo que se ha leído.</string>
+    <string name="search_turn_on">Activar</string>
+    <string name="search_progress">%1$s de %2$s archivos leídos.</string>
+    <string name="search_paused_battery">En pausa: queda poca batería o está activado el ahorro de energía.</string>
+    <string name="search_paused_heat">En pausa: el teléfono está caliente.</string>
+    <string name="search_paused_space">En pausa: el teléfono está casi lleno.</string>
+    <string name="search_preparing">Buscando qué archivos leer…</string>
+    <string name="search_found_inside">Dentro de los archivos</string>
+    <string name="search_settings">Búsqueda en Teléfono</string>
+    <string name="search_inside_setting">Buscar dentro de los archivos</string>
+    <string name="search_inside_detail">Encuentra los archivos por el texto que contienen. Al desactivarla se borra el índice.</string>
+    <string name="search_ready">Se han leído todos los archivos. Al desactivarla se borra el índice.</string>
+    <string name="search_photos">También el texto de las fotos</string>
+    <string name="search_photos_detail">Y de los PDF escaneados. Casi todo se lee mientras el teléfono se carga.</string>
+    <string name="search_erase">Borrar el índice</string>
+    <string name="search_size">Ocupa %1$s</string>
+    <string name="search_erase_text">Se borra el texto leído hasta ahora; tus archivos no se tocan. Si la búsqueda sigue activada, todo se vuelve a leer la próxima vez que abras la app.</string>
+    <plurals name="search_photos_left">
+        <item quantity="one">%1$d imagen se leerá mientras el teléfono se carga.</item>
+        <item quantity="many">%1$d de imágenes se leerán mientras el teléfono se carga.</item>
+        <item quantity="other">%1$d imágenes se leerán mientras el teléfono se carga.</item>
+    </plurals>
+</resources>

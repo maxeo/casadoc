@@ -1,4 +1,4 @@
-# Developing Casadoc
+# Developing CasaDoc
 
 Comments, test names and commit messages are in Italian; identifiers and new files are in English. Text shown by the app always lives in
 the resources, in every language.
@@ -25,6 +25,25 @@ To look at a viewer without a phone, open files in the real page with
 `./gradlew testDebugUnitTest --tests '*PreviewTest' "-Ppreview=/path/a.docx;/path/b.docx"`: screenshots go to `build/preview/`. It needs Python
 with Playwright (`PREVIEW_PYTHON`) and Edge.
 
+The remote folders (`cloud/`) are tested against real servers in Docker containers; without them those tests are skipped:
+
+```bash
+bash tools/cloud-servers/servers.sh up     # MinIO, Garage, Nextcloud, Apache, OpenSSH, Samba, on 127.0.0.1 only
+./gradlew testDebugUnitTest --tests 'net.maxeo.casadoc.cloud.*'
+```
+
+R8 and Android differ from the computer, so after updating those libraries also run the probe: a release build with one more screen, on an
+emulator (which sees the computer as 10.0.2.2). It writes `OK` or `KO` for each service to the log.
+
+```bash
+./gradlew -I tools/cloud-servers/probe/probe.gradle assembleRelease
+adb install -r build/outputs/apk/release/casadoc-release.apk
+adb shell am start -n net.maxeo.casadoc.probe/net.maxeo.casadoc.cloud.CloudProbe \
+  --es ed25519 "$(base64 -w0 build/cloud-servers/ed25519-phrase)" --es rsa "$(base64 -w0 build/cloud-servers/rsa-phrase)"
+adb logcat -s CloudProbe
+bash tools/cloud-servers/servers.sh down
+```
+
 ## Architecture
 
 One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casadoc/`:
@@ -33,21 +52,30 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 |---|---|
 | `format/` | the casadoc format ([specification](casadoc-format.md)), JSON, Markdown, and `FileTypes.kt`, the single list of file types |
 | `library/` | documents on disk: import, atomic changes, export, search |
+| `backup/` | one-file backup and restore ([format](backup-format.md)) |
+| `lock/` | fingerprint lock ([ways in](app-lock.md)) |
 | `files/`, `apps/`, `archive/` | the phone's files, installed apps, archives |
 | `edit/` | editing files, without UI: encodings, CSV, safe saving, drafts, templates |
+| `edit/office/` | correcting docx and xlsx in place: only the bytes of the touched XML change |
 | `view/` | the readers: from a file to a page |
+| `cloud/` | remote folders: the `RemoteStore` contract and one folder per service (WebDAV, S3, SFTP, SMB) |
 | `media/`, `audio/`, `photo/`, `pdf/`, `ocr/` | video, sound and read aloud, image decoders, PDF, text recognition |
+| `retouch/` | cropping and adjusting photos, trimming videos, without UI: geometry, colors, EXIF, JPEG and PNG written in strips |
+| `convert/` | conversions between formats: `Converters.kt` is the list, `mp3/` a Kotlin MP3 encoder |
 | `scan/` | opens Google's document scanner ([measurements and limits](scanner.md), in Italian) |
 | `l10n/` | the app's language, dates and numbers |
 | `ui/` | the Compose screens |
+| `widget/` | the home screen widgets (`RemoteViews`, no library): `Widgets` says when to redraw, `WidgetReader` what to show, `WidgetDrawing` how |
 
 Outside the app: `web/` is the source of the text editor (TypeScript, CodeMirror 6), `visit-view/` holds the functions shared by those who
 show a recorded visit, `tools/casadoc.mjs` creates and checks `.casadoc` files.
 
 Rules that hold everywhere:
 
-- **No network.** The manifest removes the `INTERNET` permission that libraries bring in. After updating one, check the APK with
-  `aapt2 dump permissions`; the build workflow does it too.
+- **Network only for the user's connections.** Only the code in `cloud/` opens connections, and only to servers the user has added. The APK's
+  permissions must be exactly those in `.github/permissions.txt`: the workflows check it, so a library cannot slip one in.
+- **Pages have no network.** Every WebView goes through `ui/SealedWeb.kt`, and its client answers every request. After touching one, run
+  `SealedWebTest` on a device: hostile files try every way out, and a local server must hear nothing.
 - **Files are not trusted.** Whatever comes from a file goes through `Html.text`, `Html.attribute` or `Html.link`; scripts in a file never run;
   rows, images and depth have limits. A broken file gives an `UnreadableException` with a clear message, never a crash.
 - **Nothing is half written.** Files are written aside and take their name only when complete.
@@ -62,6 +90,15 @@ Rules that hold everywhere:
 Readers use no `android.*` classes, so they are tested on the computer. Related formats share the rendering: text documents produce the model
 in `view/word/model/`, spreadsheets the one in `view/sheet/`, presentations the one in `view/powerpoint/model/`.
 
+## Add a server or cloud service
+
+1. Fields and names: a value in `cloud/RemoteKind.kt`, its texts in `cloud/RemoteTexts.kt`.
+2. A class that implements `RemoteStore`, whose comments say what is expected; building it must not open connections, `check()` does.
+3. A line in `cloud/RemoteStores.kt`, plus a `SignIn` if you sign in from the browser.
+
+In the debug app, a connection whose address ends in `.trial.test` opens a folder in the app's `files/trial/` instead of a server, and a text
+file next to it causes delays and errors: see `src/debug/java/net/maxeo/casadoc/cloud/`.
+
 ## Add a language
 
 1. Copy the `strings_*.xml` files of `src/main/res/values/` (English, the fallback) to `values-xx/`, except `strings_app.xml`.
@@ -70,6 +107,23 @@ in `view/word/model/`, spreadsheets the one in `view/sheet/`, presentations the 
 3. Run `./gradlew testDebugUnitTest`: `TranslationsTest` says what is missing.
 
 The language then appears in the app's settings and in Android's. Templates are optional: `src/main/assets/templates/xx/`.
+
+## Cloud services
+
+Google Drive, Dropbox and OneDrive need an app registered by whoever publishes it. Put the identifiers in `local.properties` or in environment
+variables of the same name; a service without its own is left out of the app. They are public identifiers, not secrets: sign-in uses PKCE.
+
+```properties
+CLOUD_GOOGLE_CLIENT_ID=….apps.googleusercontent.com
+# optional: only the files the user picks, instead of the whole Drive
+CLOUD_GOOGLE_SCOPE=drive.file
+CLOUD_DROPBOX_APP_KEY=…
+CLOUD_ONEDRIVE_CLIENT_ID=…
+```
+
+Redirect addresses: `net.maxeo.casadoc:/oauth2redirect` (Google, with the custom URI scheme enabled in the Android client),
+`net.maxeo.casadoc://oauth/dropbox` and `net.maxeo.casadoc://oauth/onedrive`. A fork with another application id uses that instead.
+The release workflow reads them from the repository variables.
 
 ## Signing and releases
 
@@ -102,4 +156,4 @@ gh secret set CASADOC_KEY_PASSWORD
 ```
 
 Pull requests run only the build workflow, which uses no secrets. Android installs an update only if it is signed with the same key: losing
-the key means that users have to uninstall the app, and lose their library.
+the key means that users have to uninstall the app, and lose the library if they have no backup.

@@ -117,7 +117,7 @@ fun ReadingPanel(title: String, document: SpokenDocument?, page: Int, at: Double
     if (document != null) DisposableEffect(document) {
         speech.load(document, title, page, at)
         // se la schermata si ricrea, per esempio per il tema scuro, si continua
-        onDispose { if ((context as? Activity)?.isChangingConfigurations != true) speech.stop() }
+        onDispose { if ((context as? Activity)?.isChangingConfigurations != true && !app.lock.covering) speech.stop() }
     }
     val paragraphs = if (document == null) null else speech.paragraphs
     PanelScreen(title, onClose, action = {

@@ -5,10 +5,14 @@ import java.io.IOException
 import java.io.InputStream
 
 /**
- * Una voce di un posto remoto. [id] la identifica per il suo servizio: un percorso per WebDAV, S3, SFTP, SMB e FTP, un codice per Drive. Chi
+ * Una voce di un posto remoto. [id] la identifica per il suo servizio: un percorso per WebDAV, S3, SFTP e SMB, un codice per Drive. Chi
  * la mostra non lo interpreta. [version] cambia quando cambia il contenuto (ETag, revisione), null se il servizio non lo dice.
+ * [converted]: un documento che vive solo nel servizio (Documenti Google) e si scarica convertito, per esempio in docx; non si riscrive.
  */
-data class RemoteEntry(val id: String, val name: String, val folder: Boolean, val size: Long? = null, val modified: Long? = null, val version: String? = null, val mime: String? = null)
+data class RemoteEntry(
+    val id: String, val name: String, val folder: Boolean, val size: Long? = null, val modified: Long? = null, val version: String? = null, val mime: String? = null,
+    val converted: Boolean = false,
+)
 
 /** Un pezzo di elenco; [next] è da ridare a [RemoteStore.list] per il seguito, null se è finito. */
 class RemotePage(val entries: List<RemoteEntry>, val next: String? = null)
@@ -21,8 +25,11 @@ class RemoteSpace(val used: Long, val total: Long?)
 
 enum class RemoteProblem { AUTH, FORBIDDEN, NOT_FOUND, EXISTS, CONFLICT, OFFLINE, CERTIFICATE, FULL, BUSY, UNSUPPORTED, BROKEN }
 
-/** Un guaio col servizio. [message] è per i registri, senza segreti: quello che si mostra dipende da [problem]. */
-class RemoteException(val problem: RemoteProblem, message: String, cause: Throwable? = null) : IOException(message, cause)
+/**
+ * Un guaio col servizio. [message] è per i registri, senza segreti: quello che si mostra dipende da [problem]. Con CERTIFICATE,
+ * [fingerprint] è l'impronta che il server ha mostrato e che non è quella di [RemoteAccount.trusted]: la si fa vedere e si chiede.
+ */
+class RemoteException(val problem: RemoteProblem, message: String, cause: Throwable? = null, val fingerprint: String? = null) : IOException(message, cause)
 
 /**
  * Un posto remoto già collegato. I metodi bloccano il thread e si interrompono con esso; lanciano solo [RemoteException]. Solo Kotlin e Java,

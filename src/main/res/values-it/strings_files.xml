@@ -103,7 +103,7 @@
     <string name="files_count_and_size">%1$s, %2$s</string>
     <string name="files_arrived_when">arrivato %1$s</string>
     <string name="files_channel">Operazioni sui file</string>
-    <string name="files_waiting_choice">C\'è un nome già presente: apri Casadoc per scegliere</string>
+    <string name="files_waiting_choice">C\'è un nome già presente: apri CasaDoc per scegliere</string>
     <string name="files_restore">Ripristina</string>
     <string name="files_delete_forever">Elimina per sempre</string>
     <string name="files_move">Sposta</string>
@@ -140,7 +140,7 @@
     <string name="files_open_destination">Apri la cartella d\'arrivo</string>
     <string name="files_paste_here">Incolla qui</string>
     <string name="files_access_title">I file del telefono</string>
-    <string name="files_access_text">Per mostrare e riordinare le cartelle del telefono serve l\'«Accesso a tutti i file». I tuoi file restano sul telefono.</string>
+    <string name="files_access_text">Per mostrare e riordinare le cartelle del telefono serve l\'«Accesso a tutti i file».</string>
     <string name="files_access_missing">Su questo telefono manca l\'impostazione per darlo.</string>
     <plurals name="files_trash_note_same">
         <item quantity="one">Quello che elimini resta qui %1$d giorno, poi sparisce da solo.</item>
@@ -148,9 +148,9 @@
         <item quantity="other">Quello che elimini resta qui %1$d giorni, poi sparisce da solo.</item>
     </plurals>
     <plurals name="files_trash_note_own">
-        <item quantity="one">Quello che elimini resta %2$d giorni nel cestino di Android e %1$d in quello di Casadoc, poi sparisce da solo.</item>
-        <item quantity="many">Quello che elimini resta %2$d giorni nel cestino di Android e %1$d in quello di Casadoc, poi sparisce da solo.</item>
-        <item quantity="other">Quello che elimini resta %2$d giorni nel cestino di Android e %1$d in quello di Casadoc, poi sparisce da solo.</item>
+        <item quantity="one">Quello che elimini resta %2$d giorni nel cestino di Android e %1$d in quello di CasaDoc, poi sparisce da solo.</item>
+        <item quantity="many">Quello che elimini resta %2$d giorni nel cestino di Android e %1$d in quello di CasaDoc, poi sparisce da solo.</item>
+        <item quantity="other">Quello che elimini resta %2$d giorni nel cestino di Android e %1$d in quello di CasaDoc, poi sparisce da solo.</item>
     </plurals>
     <string name="files_folder_unreadable">Questa cartella non si riesce a leggere.</string>
     <string name="files_folder_gone">Questa cartella non c\'è più.</string>
@@ -314,7 +314,7 @@
     <string name="files_cache_none_freed">Non si è liberato niente</string>
     <string name="files_cache_left">Android ne ha lasciati %1$s: qualche app li sta usando o li ha già ricreati.</string>
     <string name="files_trash_android">Cestino di Android</string>
-    <string name="files_trash_casadoc">Cestino di Casadoc</string>
+    <string name="files_trash_casadoc">Cestino di CasaDoc</string>
     <string name="files_trash_phone_files">File del telefono</string>
     <plurals name="files_trash_whole_count">
         <item quantity="one">%1$d elemento in tutto</item>
@@ -353,6 +353,6 @@
     <string name="files_pick_other_apps">Altre app…</string>
     <string name="files_pick_limit">Se ne possono scegliere al massimo %1$d.</string>
     <string name="files_pick_access_title">I tuoi file, subito qui</string>
-    <string name="files_pick_access_text">Con l\'«Accesso a tutti i file» scegli fra i file recenti, le foto e le cartelle senza uscire da Casadoc. Senza, si usa la scelta dei file di Android. I tuoi file restano sul telefono.</string>
+    <string name="files_pick_access_text">Con l\'«Accesso a tutti i file» scegli fra i file recenti, le foto e le cartelle senza uscire da CasaDoc. Senza, si usa la scelta dei file di Android.</string>
     <string name="files_pick_later">Non ora</string>
 </resources>

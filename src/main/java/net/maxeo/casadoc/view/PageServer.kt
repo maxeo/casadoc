@@ -52,6 +52,14 @@ class PageServer(private val open: () -> PageSource, private val asset: (String)
     /** Scrive un allegato del file aperto in [target]. */
     @Synchronized fun extract(index: Int, target: File) = source!!.extract(index, target)
 
+    /** Mette al posto del file aperto quello che dà [next], per esempio dopo una modifica: la pagina poi richiede quello che mostra. */
+    @Synchronized fun replace(next: () -> PageSource) {
+        if (closed) return
+        val old = source
+        source = next()
+        old?.close()
+    }
+
     /** Aspetta la lettura in corso; quelle in coda non cominciano più. */
     override fun close() {
         closed = true

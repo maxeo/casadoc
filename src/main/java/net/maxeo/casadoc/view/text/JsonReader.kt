@@ -57,6 +57,15 @@ internal class JsonTree(private val s: String) {
         return root
     }
 
+    /** Come [document] per un elenco, dando i suoi elementi uno alla volta invece di tenerli. */
+    fun items(each: (TreeNode) -> Unit) {
+        space()
+        if (s.getOrNull(at) != '[') fail(tr(R.string.text_json_unexpected_sign, s.getOrNull(at) ?: ' '))
+        items(']') { value(null, 1).also(each).let { SEEN } }
+        space()
+        if (at < s.length) fail(tr(R.string.text_json_after_end))
+    }
+
     private fun line(): Int {
         var n = 1
         for (i in 0 until minOf(at, s.length)) if (s[i] == '\n') n++
@@ -174,6 +183,7 @@ internal class JsonTree(private val s: String) {
     }
 
     private companion object {
+        val SEEN = TreeNode(Kind.WORD)
         val NUMBER = Regex("-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?")
         val LOOSE_NUMBER = Regex("[+-]?(0[xX][0-9a-fA-F]+|Infinity|NaN|[0-9]+[.]?[0-9]*([eE][+-]?[0-9]+)?|[.][0-9]+([eE][+-]?[0-9]+)?)")
     }

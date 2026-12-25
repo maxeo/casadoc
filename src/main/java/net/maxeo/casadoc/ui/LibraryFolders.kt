@@ -51,13 +51,13 @@ fun copyPath(model: AppViewModel, path: String) {
 }
 
 @Composable
-fun FolderCard(f: LibraryFolder, documents: Int, folders: Int, modifier: Modifier, selected: Boolean?, onOpen: () -> Unit, onSelect: () -> Unit, actions: List<MenuAction>) = SelectablePanel(modifier.fillMaxWidth(), selected, onOpen, onSelect) {
+fun FolderCard(f: LibraryFolder, documents: Int, folders: Int, modifier: Modifier, selected: Boolean?, onOpen: () -> Unit, onSelect: () -> Unit, actions: List<MenuAction>, locked: Boolean = false, closed: Boolean = false) = SelectablePanel(modifier.fillMaxWidth(), selected, onOpen, onSelect) {
     Row(Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         if (selected == true) IconTile(Icons.Check, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
-        else IconTile(Icons.Folder, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+        else IconTile(if (locked) Icons.Lock else Icons.Folder, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
         Column(Modifier.weight(1f).padding(start = 14.dp), Arrangement.spacedBy(3.dp)) {
             Text(f.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(listOfNotNull(
+            Text(if (closed) stringResource(R.string.lock_closed) else listOfNotNull(
                 if (folders > 0) pluralStringResource(R.plurals.library_folders_count, folders, folders) else null,
                 if (documents > 0) pluralStringResource(R.plurals.library_documents_count, documents, documents) else null,
             ).joinToString(" · ").ifEmpty { stringResource(R.string.common_empty) }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -108,7 +108,7 @@ private fun MoveSheet(model: AppViewModel, ask: FolderAsk.Move, onDismiss: () ->
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(stringResource(R.string.common_move_to), Modifier.padding(horizontal = 24.dp, vertical = 10.dp), style = MaterialTheme.typography.titleLarge)
-            if (offered(null)) SheetRow(Icons.Document, "Casadoc", stringResource(R.string.library_outside_folders)) { move(null) }
+            if (offered(null)) SheetRow(Icons.Document, "CasaDoc", stringResource(R.string.library_outside_folders)) { move(null) }
             val targets = tree.all.filter { offered(it.id) }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { tree.path(it.id) })
             for (f in targets) SheetRow(Icons.Folder, f.name, f.parent?.let { tree.path(it).replace("/", " › ") }) { move(f.id) }
             if (targets.isEmpty() && !offered(null)) Text(stringResource(R.string.library_no_other_folders), Modifier.padding(horizontal = 24.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyLarge)

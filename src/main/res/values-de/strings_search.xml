@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_inside">Auch in den Dateien</string>
+    <string name="search_explain">CasaDoc liest den Text der Dateien auf dem Smartphone, damit du darin suchen kannst. Der Text bleibt auf diesem Smartphone.\n\nDas geschieht, während du die App benutzt: Bei Tausenden Dateien kann es beim ersten Mal eine Stunde oder länger dauern, aber was schon gelesen ist, lässt sich sofort durchsuchen.</string>
+    <string name="search_turn_on">Einschalten</string>
+    <string name="search_progress">%1$s von %2$s Dateien gelesen.</string>
+    <string name="search_paused_battery">Pausiert: Der Akku ist schwach oder im Energiesparmodus.</string>
+    <string name="search_paused_heat">Pausiert: Das Smartphone ist heiß.</string>
+    <string name="search_paused_space">Pausiert: Das Smartphone ist fast voll.</string>
+    <string name="search_preparing">Es wird geprüft, welche Dateien zu lesen sind…</string>
+    <string name="search_found_inside">In den Dateien</string>
+    <string name="search_settings">Suche in Smartphone</string>
+    <string name="search_inside_setting">In den Dateien suchen</string>
+    <string name="search_inside_detail">Findet Dateien nach ihrem Text. Beim Ausschalten wird der Index gelöscht.</string>
+    <string name="search_ready">Alle Dateien sind gelesen. Beim Ausschalten wird der Index gelöscht.</string>
+    <string name="search_photos">Auch der Text in Fotos</string>
+    <string name="search_photos_detail">Und in gescannten PDFs. Die meisten werden beim Laden des Smartphones gelesen.</string>
+    <string name="search_erase">Index löschen</string>
+    <string name="search_size">Belegt %1$s</string>
+    <string name="search_erase_text">Der bisher gelesene Text wird gelöscht, deine Dateien bleiben unverändert. Bleibt die Suche eingeschaltet, wird beim nächsten Öffnen der App alles neu gelesen.</string>
+    <plurals name="search_photos_left">
+        <item quantity="one">%1$d Bild wird beim Laden des Smartphones gelesen.</item>
+        <item quantity="other">%1$d Bilder werden beim Laden des Smartphones gelesen.</item>
+    </plurals>
+</resources>

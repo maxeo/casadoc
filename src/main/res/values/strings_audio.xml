@@ -80,7 +80,7 @@
     <string name="audio_reading_aloud">Reading aloud</string>
     <string name="audio_no_voice">Your phone doesn\'t have a voice that can read text.</string>
     <string name="audio_no_voice_for">Your phone doesn\'t have the voice for reading this language: %1$s.</string>
-    <string name="audio_session">Casadoc, reading aloud</string>
+    <string name="audio_session">CasaDoc, reading aloud</string>
     <string name="audio_text_unreadable">The text in this file can\'t be read.</string>
     <string name="audio_sleep_timer">Sleep timer</string>
     <string name="audio_choose_voice">Choose voice</string>

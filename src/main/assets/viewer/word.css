@@ -200,7 +200,17 @@
 /* scritto in chiaro su uno sfondo che qui non c'è più (vedi word.js) */
 .fluid .sky-docx-pale { color: #202124 !important; }
 
+/* Una sezione è un foglio solo, alto quanto serve: per andare a capo di pagina come in Word diventa una tabella, così intestazione, piè di pagina e
+   i loro margini si ripetono su ogni foglio. */
 @media print {
   .sky-docx-doc { display: block; }
-  .sky-docx-page { box-shadow: none; break-after: page; }
+  .sky-docx-page { display: table; table-layout: fixed; border-spacing: 0; box-shadow: none; padding-top: 0 !important; padding-bottom: 0 !important; }
+  .sky-docx-page + .sky-docx-page, .part + .part .sky-docx-page:first-child { break-before: page; }
+  .sky-docx-page > .sky-docx-header { display: table-header-group; break-inside: avoid; }
+  .sky-docx-page > .sky-docx-body { display: table-row-group; }
+  .sky-docx-page > .sky-docx-footer { display: table-footer-group; break-inside: avoid; }
+  .sky-docx-page > .sky-docx-header::before { content: ""; display: block; height: var(--head); }
+  .sky-docx-page > .sky-docx-footer::after { content: ""; display: block; height: var(--foot); }
+  .sky-docx-pagebreak { margin: 0; border: 0; break-after: page; }
+  .sky-docx-pb { margin-top: 0; border: 0; break-before: page; }
 }

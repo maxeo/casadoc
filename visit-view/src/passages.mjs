@@ -1,5 +1,5 @@
 // @ts-check
-// Da una voce di una visita (appunto, cosa da fare, farmaco) al tratto di registrazione in cui se ne parla. Funzioni pure,
+// Da una voce di una visita (appunto, cosa da fare, voce di una sezione) al tratto di registrazione in cui se ne parla. Funzioni pure,
 // senza DOM né dipendenze: le usano la schermata della visita e, con ./passages-cli.mjs, gli strumenti in Python. Le regole
 // stanno in docs/casadoc-format.md §8 («Collegamenti all'audio»), gli esempi in ../test/passages.json.
 

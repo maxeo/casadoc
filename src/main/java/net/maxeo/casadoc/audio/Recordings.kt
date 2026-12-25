@@ -28,6 +28,7 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /** La registrazione in corso. I tempi sono di SystemClock.elapsedRealtime. */
 data class RecordingState(
@@ -56,6 +57,9 @@ class Recordings(private val app: CasadocApp) {
 
     class Files(val audio: File, val info: File)
 
+    // quelle cominciate da quando l'app è accesa: da un widget si può cominciare prima che [recover] abbia finito
+    private val own = ConcurrentHashMap.newKeySet<File>()
+
     /** Comincia: in un casadoc, o se [document] è null in un file nuovo di Documenti, che si chiama [title] e va in [folder]. */
     fun start(document: String?, title: String, folder: String? = null) {
         if (_state.value != null) return
@@ -82,6 +86,7 @@ class Recordings(private val app: CasadocApp) {
         folder.mkdirs()
         val id = UUID.randomUUID().toString()
         val files = Files(File(folder, "$id$AUDIO"), File(folder, "$id$INFO"))
+        own += files.audio
         val start = OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
         files.info.writeText(Json.write(JsonObject("document" to document?.let(::JsonText), "title" to JsonText(title), "start" to JsonText(start),
             "file" to JsonBool(document == null), "folder" to into?.let(::JsonText))))
@@ -113,7 +118,7 @@ class Recordings(private val app: CasadocApp) {
     /** All'avvio: le registrazioni rimaste a metà quando l'app è morta. */
     suspend fun recover() {
         val saved = withContext(Dispatchers.IO) {
-            folder.listFiles { f -> f.name.endsWith(AUDIO) }.orEmpty().mapNotNull { f ->
+            folder.listFiles { f -> f.name.endsWith(AUDIO) }.orEmpty().filter { it !in own }.mapNotNull { f ->
                 runCatching { keep(f) }.onFailure { Log.e(TAG, "Registrazione non recuperata", it) }.getOrNull()
             }
         }

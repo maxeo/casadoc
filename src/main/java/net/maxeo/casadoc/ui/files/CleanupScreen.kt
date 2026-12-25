@@ -57,6 +57,7 @@ fun CleanupScreen(files: FilesViewModel, apps: AppsViewModel, onUnused: () -> Un
             item { Line(Icons.Trash, stringResource(R.string.common_trash), if (home.bin.count == 0) stringResource(R.string.files_trash_empty_short) else amountText(home.bin)) { files.clean(Place.Bin) } }
             item { Line(Icons.Weight, stringResource(R.string.files_largest), stringResource(R.string.files_largest_detail)) { files.clean(Place.Largest) } }
             item { Line(Icons.Copy, stringResource(R.string.files_duplicates), stringResource(R.string.files_duplicates_detail)) { files.clean(Place.Same) } }
+            item { Line(Icons.Gallery, stringResource(R.string.similar_title), stringResource(R.string.similar_detail)) { files.clean(Place.Similar) } }
             for (kind in OldFiles.entries) item {
                 val a = home.old.getValue(kind)
                 val icon = when (kind) {

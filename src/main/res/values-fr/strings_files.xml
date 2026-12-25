@@ -103,7 +103,7 @@
     <string name="files_count_and_size">%1$s, %2$s</string>
     <string name="files_arrived_when">arrivé\u00A0: %1$s</string>
     <string name="files_channel">Opérations sur les fichiers</string>
-    <string name="files_waiting_choice">Un nom existe déjà\u00A0: ouvrez Casadoc pour choisir</string>
+    <string name="files_waiting_choice">Un nom existe déjà\u00A0: ouvrez CasaDoc pour choisir</string>
     <string name="files_restore">Restaurer</string>
     <string name="files_delete_forever">Supprimer définitivement</string>
     <string name="files_move">Déplacer</string>
@@ -140,7 +140,7 @@
     <string name="files_open_destination">Ouvrez le dossier de destination</string>
     <string name="files_paste_here">Coller ici</string>
     <string name="files_access_title">Les fichiers du téléphone</string>
-    <string name="files_access_text">Pour afficher et organiser les dossiers du téléphone, il faut «\u00A0Accès à tous les fichiers\u00A0». Vos fichiers restent sur le téléphone.</string>
+    <string name="files_access_text">Pour afficher et organiser les dossiers du téléphone, il faut «\u00A0Accès à tous les fichiers\u00A0».</string>
     <string name="files_access_missing">Ce téléphone n\'a pas le réglage nécessaire.</string>
     <plurals name="files_trash_note_same">
         <item quantity="one">Ce que vous supprimez reste ici %1$d jour, puis disparaît tout seul.</item>
@@ -148,9 +148,9 @@
         <item quantity="other">Ce que vous supprimez reste ici %1$d jours, puis disparaît tout seul.</item>
     </plurals>
     <plurals name="files_trash_note_own">
-        <item quantity="one">Ce que vous supprimez reste %2$d jours dans la corbeille d\'Android et %1$d jour dans celle de Casadoc, puis disparaît tout seul.</item>
-        <item quantity="many">Ce que vous supprimez reste %2$d jours dans la corbeille d\'Android et %1$d dans celle de Casadoc, puis disparaît tout seul.</item>
-        <item quantity="other">Ce que vous supprimez reste %2$d jours dans la corbeille d\'Android et %1$d dans celle de Casadoc, puis disparaît tout seul.</item>
+        <item quantity="one">Ce que vous supprimez reste %2$d jours dans la corbeille d\'Android et %1$d jour dans celle de CasaDoc, puis disparaît tout seul.</item>
+        <item quantity="many">Ce que vous supprimez reste %2$d jours dans la corbeille d\'Android et %1$d dans celle de CasaDoc, puis disparaît tout seul.</item>
+        <item quantity="other">Ce que vous supprimez reste %2$d jours dans la corbeille d\'Android et %1$d dans celle de CasaDoc, puis disparaît tout seul.</item>
     </plurals>
     <string name="files_folder_unreadable">Impossible de lire ce dossier.</string>
     <string name="files_folder_gone">Ce dossier n\'existe plus.</string>
@@ -314,7 +314,7 @@
     <string name="files_cache_none_freed">Rien n\'a été libéré</string>
     <string name="files_cache_left">Android en a laissé %1$s\u00A0: une application les utilise ou les a déjà recréés.</string>
     <string name="files_trash_android">Corbeille d\'Android</string>
-    <string name="files_trash_casadoc">Corbeille de Casadoc</string>
+    <string name="files_trash_casadoc">Corbeille de CasaDoc</string>
     <string name="files_trash_phone_files">Fichiers du téléphone</string>
     <plurals name="files_trash_whole_count">
         <item quantity="one">%1$d élément en tout</item>
@@ -353,6 +353,6 @@
     <string name="files_pick_other_apps">Autres applications…</string>
     <string name="files_pick_limit">%1$d au maximum.</string>
     <string name="files_pick_access_title">Vos fichiers, directement ici</string>
-    <string name="files_pick_access_text">Avec l\'«\u00A0Accès à tous les fichiers\u00A0», vous choisissez parmi les fichiers récents, les photos et les dossiers sans quitter Casadoc. Sans lui, c\'est le sélecteur de fichiers d\'Android qui s\'ouvre. Vos fichiers restent sur le téléphone.</string>
+    <string name="files_pick_access_text">Avec l\'«\u00A0Accès à tous les fichiers\u00A0», vous choisissez parmi les fichiers récents, les photos et les dossiers sans quitter CasaDoc. Sans lui, c\'est le sélecteur de fichiers d\'Android qui s\'ouvre.</string>
     <string name="files_pick_later">Pas maintenant</string>
 </resources>

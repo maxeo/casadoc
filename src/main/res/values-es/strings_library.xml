@@ -100,7 +100,6 @@
     <string name="library_new_document_title">Notas del %1$s</string>
     <string name="library_welcome">Tus documentos, aquí</string>
     <string name="library_welcome_text">Abre un casadoc, un PDF, un documento de Word, Excel o PowerPoint, una foto o cualquier otro archivo, o crea uno nuevo. Un casadoc reúne notas, tareas, grabaciones y fotos.</string>
-    <string name="library_welcome_offline">Tus documentos se quedan en el teléfono.</string>
     <string name="library_move_to_folder">Mover a una carpeta</string>
     <string name="library_search">Buscar en títulos y textos</string>
     <string name="library_no_documents">Ningún documento.</string>

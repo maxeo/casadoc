@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="officeedit_unusual">Este archivo está escrito de una forma poco común: editarlo aquí podría dañarlo. Queda en solo lectura.</string>
+    <string name="officeedit_check_failed">El archivo nuevo no ha superado la comprobación y no se ha guardado. El original sigue igual.</string>
+    <string name="officeedit_copy_failed">La copia no se ha escrito bien: elimínala y prueba en otro sitio.</string>
+    <string name="officeedit_pending">Este resultado no se puede calcular aquí: aparecerá al abrir el archivo en un programa de hojas de cálculo.</string>
+    <string name="officeedit_recalculated">Las fórmulas que usan este valor se han recalculado. «=» señala las que necesitan un programa de hojas de cálculo.</string>
+    <string name="officeedit_macros">Los archivos con macros no se pueden editar aquí.</string>
+    <string name="officeedit_signed">Este archivo está firmado digitalmente: si se edita, la firma deja de ser válida.</string>
+    <string name="officeedit_protected">El autor ha protegido este documento contra cambios.</string>
+    <string name="officeedit_too_large">El archivo es demasiado grande para editarlo en el teléfono.</string>
+    <string name="officeedit_tracking">Este documento controla los cambios, pero los que hagas aquí no quedarán marcados.</string>
+    <string name="officeedit_field">Este texto forma parte de un campo que rellena Word, como un índice: aquí no se puede editar.</string>
+    <string name="officeedit_elsewhere">Los encabezados, pies de página, notas y cuadros de texto no se pueden editar aquí.</string>
+    <string name="officeedit_control">Este texto está en un control de formulario: aquí no se puede editar.</string>
+    <string name="officeedit_revisions">Este párrafo tiene cambios sin revisar: primero acéptalos o recházalos en Word.</string>
+    <string name="officeedit_formula">Las fórmulas todavía no se pueden editar aquí.</string>
+    <string name="officeedit_no_formulas">Todavía no se pueden escribir fórmulas aquí. Para un texto que empieza por «=», pon antes un apóstrofo.</string>
+    <string name="officeedit_sheet_protected">Esta celda está bloqueada: la hoja está protegida.</string>
+    <string name="officeedit_special_cell">Esta celda tiene un contenido especial, como una imagen o datos vinculados: aquí no se puede editar.</string>
+    <string name="officeedit_table_header">Es el nombre de una columna de una tabla: aquí no se puede cambiar.</string>
+    <string name="officeedit_pivot">Esta celda es de una tabla dinámica, que la rellena sola.</string>
+    <string name="officeedit_cell_too_long">Una celda admite 32.767 caracteres como máximo.</string>
+    <string name="officeedit_fixed_piece">«￼» ocupa el lugar de algo que no es texto, como una imagen, una nota o un campo: tiene que quedarse.</string>
+    <string name="officeedit_fixed_note">«￼» es una imagen, una nota o un campo: escribe alrededor.</string>
+    <string name="officeedit_tap_paragraph">Toca el texto que quieras corregir</string>
+    <string name="officeedit_tap_cell">Toca la celda que quieras cambiar</string>
+    <string name="officeedit_paragraph">Párrafo</string>
+    <string name="officeedit_add_after">Añadir un párrafo debajo</string>
+    <string name="officeedit_delete">Eliminar el párrafo</string>
+    <string name="officeedit_close">Cerrar el párrafo</string>
+    <string name="officeedit_restore">Volver a como estaba</string>
+    <string name="officeedit_save_copy">Guardar una copia</string>
+    <string name="officeedit_kind_empty">vacía</string>
+    <string name="officeedit_kind_text">texto</string>
+    <string name="officeedit_kind_number">número</string>
+    <string name="officeedit_kind_percent">porcentaje</string>
+    <string name="officeedit_kind_date">fecha</string>
+    <string name="officeedit_kind_time">hora</string>
+    <string name="officeedit_kind_moment">fecha y hora</string>
+    <string name="officeedit_kind_boolean">verdadero o falso</string>
+    <string name="officeedit_kind_formula">fórmula</string>
+</resources>

@@ -50,10 +50,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -63,23 +69,32 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.DocumentSort
+import net.maxeo.casadoc.PdfPlace
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.ShareOptions
 import net.maxeo.casadoc.edit.NewFile
+import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.FileEntry
 import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.format.clock
+import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.DocumentSummary
 import net.maxeo.casadoc.library.LibraryFolder
+import net.maxeo.casadoc.lock.LockScope
+import net.maxeo.casadoc.ui.backup.BackupReminder
+import net.maxeo.casadoc.ui.lock.unlockAction
 import net.maxeo.casadoc.ui.edit.NewFileSheet
 import net.maxeo.casadoc.ui.edit.editActions
 import net.maxeo.casadoc.ui.files.Thumbnail
 import net.maxeo.casadoc.ui.files.rememberFilePicker
+import net.maxeo.casadoc.ui.pdf.pdfMergeActions
+import net.maxeo.casadoc.ui.files.convertActions
 
 @Composable
 fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onTemplates: () -> Unit) {
@@ -93,7 +108,11 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onTemplates: () -> U
     val raised = LocalRaised.current
     val documents = model.documents ?: return
     val empty = documents.isEmpty() && model.folders.all.isEmpty()
-    LaunchedEffect(empty) { raised.value = if (empty) 0.dp else 76.dp }
+    LaunchedEffect(empty) {
+        raised.value = if (empty) 0.dp else 76.dp
+        // senza documenti non c'è niente da cercare
+        if (empty) model.widgets.searching = false
+    }
 
     // aprire, aggiungere e creare: le prime voci dei tre puntini
     val starting = listOf(
@@ -140,8 +159,6 @@ private fun EmptyLibrary(openFile: () -> Unit, create: () -> Unit) {
             Button(openFile, Modifier.fillMaxWidth().heightIn(min = 54.dp)) { ButtonContent(Icons.Open, stringResource(R.string.common_open_file)) }
             OutlinedButton(create, Modifier.fillMaxWidth().heightIn(min = 54.dp)) { ButtonContent(Icons.Add, stringResource(R.string.library_new_document)) }
         }
-        Spacer(Modifier.height(26.dp))
-        Text(stringResource(R.string.library_welcome_offline), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
@@ -179,16 +196,29 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
     // tenendo premuto un documento o una cartella si comincia a scegliere; tolto l'ultimo si smette
     var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val chosen = shown.map { it.id }.filter { it in picked }.toSet()
-    val chosenFolders = inside.filter { it.id in picked }
+    val chosenFolders = inside.filter { it.id in picked && !model.holdsClosed(it.id) }
     val count = chosen.size + chosenFolders.size
     val selecting = count > 0
-    val pickAll = { picked = inside.map { it.id } + shown.map { it.id } }
+    // una cartella con dentro qualcosa di bloccato non si sceglie: quello che la tocca intera toccherebbe anche quello
+    val pickAll = { picked = inside.map { it.id }.filterNot(model::holdsClosed) + shown.map { it.id } }
     val toggle = { id: String -> picked = if (id in picked) picked - id else picked + id }
     var deletingChosen by rememberSaveable { mutableStateOf(false) }
     var ask by remember { mutableStateOf<FolderAsk?>(null) }
     var informing by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var bundling by remember { mutableStateOf<BundleAsk?>(null) }
     val sorting = remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val window = LocalWindowInfo.current
+    // dal widget «Cerca»: la tastiera si apre solo quando la finestra è davanti
+    if (model.widgets.searching) LaunchedEffect(Unit) {
+        grid.scrollToItem(0)
+        snapshotFlow { window.isWindowFocused }.first { it }
+        withFrameNanos { }
+        focus.requestFocus()
+        keyboard?.show()
+        model.widgets.searching = false
+    }
     val save = LocalSave.current
     // un file si manda com'è: non c'è niente da scegliere
     fun share(d: DocumentSummary) {
@@ -200,6 +230,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
             add(MenuAction(Icons.Share, tr(R.string.common_share)) { share(d) })
             add(MenuAction(Icons.Save, tr(R.string.common_copy_to_phone)) { if (d.file != null) save(d.id, ShareOptions.inner(d.file)) else sharing = ShareRequest(d.id, save = true) })
         }
+        if (d.file != null) addAll(convertActions(model, listOf(d.file)) { picked = emptyList() })
         if (d.canRename) add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { renaming = d.id })
         if (tree.all.isNotEmpty()) add(MenuAction(Icons.Move, tr(R.string.library_move_to_folder)) { ask = FolderAsk.Move(listOf(d.id)) })
         if (d.kind.isNotEmpty()) addAll(bundleActions(model, listOf(d.id), emptyList(), { picked = emptyList() }) { bundling = it })
@@ -208,7 +239,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
         add(MenuAction(Icons.Info, tr(R.string.common_info)) { informing = listOf(d.id) })
         add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { deleting = d.id })
     }
-    fun actionsOf(f: LibraryFolder) = buildList {
+    fun actionsOf(f: LibraryFolder) = if (model.holdsClosed(f.id)) listOf(unlockAction(model)) else buildList {
         addAll(folderActions(f) { ask = it })
         addAll(size - 1, bundleActions(model, emptyList(), listOf(f.id), { picked = emptyList() }) { bundling = it } +
             MenuAction(Icons.Copy, tr(R.string.common_copy_path)) { copyPath(model, tree.path(f.id)) })
@@ -234,7 +265,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
                 Column(Modifier.statusBarsPadding().padding(top = 8.dp, bottom = 4.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         if (here != null) IconAction(Icons.Back, stringResource(R.string.common_back)) { model.enter(here.parent) }
-                        Text(here?.name ?: "Casadoc", Modifier.weight(1f).padding(start = 4.dp).semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        Text(here?.name ?: "CasaDoc", Modifier.weight(1f).padding(start = 4.dp).semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = if (here == null) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineMedium)
                         IconAction(Icons.NewFolder, stringResource(R.string.common_new_folder), tint = MaterialTheme.colorScheme.primary, onClick = createFolder)
                         SortMenu(DocumentSort.entries.map { SortChoice(it.label, it.up, it.down) { model.sort(it) } }, model.sort.ordinal, model.descending, shown = sorting)
@@ -244,19 +275,21 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
                             if (shown.isNotEmpty() || inside.isNotEmpty()) add(MenuAction(Icons.Todo, stringResource(R.string.common_select_all), run = pickAll))
                             add(MenuAction(Icons.Sort, stringResource(R.string.common_sort)) { sorting.value = true })
                             add(MenuAction(Icons.Copy, stringResource(R.string.common_copy_path)) { copyPath(model, tree.path(here?.id)) })
-                            if (here != null) addAll(folderActions(here) { ask = it })
+                            if (here != null) if (model.holdsClosed(here.id)) add(unlockAction(model)) else addAll(folderActions(here) { ask = it })
                             add(MenuAction(Icons.Trash, stringResource(R.string.common_trash), run = onTrash))
                             add(settingsAction(model))
                         })
                     }
                     if (here != null) Text(tree.path(here.id).replace("/", " › "), Modifier.padding(start = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(8.dp))
-                    SearchField(model.query, model::search, stringResource(R.string.library_search))
+                    SearchField(model.query, model::search, stringResource(R.string.library_search), Modifier.focusRequester(focus))
                     Spacer(Modifier.height(6.dp))
                 }
             }
+            if (here == null && found == null && model.backups.due) item("backup", { GridItemSpan(maxLineSpan) }) { BackupReminder(model) }
             items(inside, { "folder:${it.id}" }) { f ->
-                FolderCard(f, documents.count { it.folder == f.id }, tree.inside(f.id).size, Modifier.animateItem(), if (selecting) f.id in picked else null, { model.enter(f.id) }, { toggle(f.id) }, actionsOf(f))
+                FolderCard(f, documents.count { it.folder == f.id }, tree.inside(f.id).size, Modifier.animateItem(), if (selecting) f.id in picked else null, { model.enter(f.id) }, { if (!model.holdsClosed(f.id)) toggle(f.id) }, actionsOf(f),
+                    model.app.lock.scope == LockScope.FOLDERS && f.id in model.app.lock.folders, model.closed(f.id))
             }
             items(shown, { it.id }) { d ->
                 DocumentCard(d, tree.path(d.folder).takeIf { found != null && d.folder != null }, Modifier.animateItem(), if (selecting) d.id in chosen else null, { if (d.file == null) model.show(d.id) else model.openEntry(d.id, shown) }, { toggle(d.id) }, actionsOf(d))
@@ -272,6 +305,20 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
                 }
             }
         } }
+        val marks = remember(shown, model.sort) { ScrollMarks() }
+        val folders = stringResource(R.string.files_folders)
+        FastScroller(grid, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, bottom = 88.dp), if (here == null && found == null && model.backups.due) 2 else 1) { i ->
+            if (i < inside.size) ScrollMark(folders, null) else shown.getOrNull(i - inside.size)?.let { d ->
+                when (model.sort) {
+                    DocumentSort.NAME -> marks.name(d.title)
+                    DocumentSort.CHANGED -> marks.date(d.changed)
+                    DocumentSort.DATE -> marks.date(d.date)
+                    DocumentSort.SIZE -> marks.size(d.size)
+                    DocumentSort.LENGTH -> ScrollMark(Formats.duration(d.audioSeconds.toLong()), null)
+                    DocumentSort.KIND -> marks.plain(typeName(d))
+                }
+            }
+        }
         if (selecting) SelectionBar(count, shown.size + inside.size, { picked = emptyList() }, pickAll) {
             // di una cartella si condividono i documenti che ha
             val shared = chosen + model.documentsIn(chosenFolders.map { it.id }.toSet())
@@ -286,6 +333,8 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
                 else -> listOfNotNull(
                     if (shared.isNotEmpty()) MenuAction(Icons.Share, stringResource(R.string.common_share), run = share) else null,
                     MenuAction(Icons.Move, stringResource(R.string.library_move_to_folder), run = move),
+                    *pdfMergeActions(model, shown.filter { it.id in chosen }.map { it.file } + chosenFolders.map { null }, PdfPlace.Folder(NewPlace.Documents(model.folder))) { picked = emptyList() }.toTypedArray(),
+                    *convertActions(model, chosen.map { id -> documents.first { it.id == id }.file }.takeIf { chosenFolders.isEmpty() && null !in it }.orEmpty().filterNotNull()) { picked = emptyList() }.toTypedArray(),
                     *bundleActions(model, chosen.toList(), chosenFolders.map { it.id }, { picked = emptyList() }) { bundling = it }.toTypedArray(),
                     if (chosenFolders.isEmpty()) MenuAction(Icons.Info, stringResource(R.string.common_info)) { informing = chosen.toList() } else null,
                     MenuAction(Icons.Trash, stringResource(R.string.common_delete), danger = true) { deletingChosen = true },
@@ -300,10 +349,12 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
     }
 
     documents.filter { it.id in informing }.takeIf { it.isNotEmpty() }?.let { DocumentInfoSheet(model, it) { informing = emptyList() } }
-    ask?.let { FolderDialogs(model, it, { a -> ask = a }) { picked = emptyList() } }
-    sharing?.let { ShareSheet(model, it) { sharing = null } }
+    // richiuso il blocco con una finestra aperta, quella di un documento protetto non resta
+    fun visible(ids: List<String>, inside: List<String> = emptyList()) = ids.all { id -> documents.any { it.id == id } } && inside.none(model::holdsClosed)
+    ask?.takeIf { it !is FolderAsk.Move || visible(it.documents, it.folders.map { f -> f.id }) }?.let { FolderDialogs(model, it, { a -> ask = a }) { picked = emptyList() } }
+    sharing?.takeIf { visible(listOf(it.document)) }?.let { ShareSheet(model, it) { sharing = null } }
     documents.firstOrNull { it.id == renaming }?.let { d -> RenameDocumentDialog(model, d) { renaming = null } }
-    bundling?.let { BundleDialog(model, it, { bundling = null }) { picked = emptyList() } }
+    bundling?.takeIf { visible(it.documents, it.folders) }?.let { BundleDialog(model, it, { bundling = null }) { picked = emptyList() } }
     if (deletingChosen && selecting) {
         val dismiss = { deletingChosen = false }
         val confirm = {

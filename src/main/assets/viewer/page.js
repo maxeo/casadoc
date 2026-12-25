@@ -1,5 +1,6 @@
 // La pagina che mostra un file. Il contenuto lo dà PageServer.kt (open, part/N, res/nome, sheet, window, find, goto, locate); l'app dà i
 // comandi con «viewer» e riceve le notizie con «host». Qui sta solo quello che vale per ogni formato: il resto è in <stile>.css e <stile>.js.
+import {fitForeign} from './foreign.js';
 import texts from './texts.js';
 
 const root = document.getElementById('root');
@@ -66,24 +67,6 @@ async function openPaper() {
   await openFlow();
 }
 
-// Una pagina scritta da altri (il corpo di un'email, un capitolo): sta in una cornice senza script, alta quanto il suo contenuto.
-function fitForeign(foreign) {
-  const fit = () => {
-    const inside = foreign.contentDocument?.documentElement;
-    if (!inside) return;
-    if (inside.scrollWidth > innerWidth + 4) showZoomed(inside.scrollWidth);
-    // scrollHeight non scende mai sotto la cornice: così si restringe anche quando qualcosa si richiude
-    foreign.style.height = `${Math.max(inside.offsetHeight, foreign.contentDocument.body?.scrollHeight ?? 0)}px`;
-  };
-  const watch = () => {
-    fit();
-    if (foreign.contentDocument?.body) new ResizeObserver(fit).observe(foreign.contentDocument.body);
-    foreign.contentDocument?.addEventListener('click', tapped);
-  };
-  foreign.addEventListener('load', watch);
-  if (foreign.contentDocument?.readyState === 'complete') watch();
-}
-
 // ---------------------------------------------------------------- parti e slide che si disegnano quando si avvicinano
 
 const drawn = new WeakMap();   // quanto testo c'è in ogni parte disegnata
@@ -92,7 +75,7 @@ let drawing = Promise.resolve();
 function fill(part, content) {
   part.innerHTML = content;
   drawn.set(part, part.textContent.length);
-  part.querySelectorAll('iframe[data-foreign]').forEach(fitForeign);
+  part.querySelectorAll('iframe[data-foreign]').forEach(foreign => fitForeign(foreign, showZoomed, tapped));
 }
 
 const draw = part => drawing = drawing.catch(() => {}).then(async () => {
@@ -183,13 +166,18 @@ async function openSheet(index = 0) {
     scroll.addEventListener('click', e => showCell(e.target.closest('td')));
   }
   sheet = index;
-  const size = await json('sheet', {index});
-  sizer.style.width = `${size.width}px`;
-  sizer.style.height = `${size.height}px`;
+  await measureSheet();
   showCell(null);
-  range = marked = '';
+  marked = '';
   scroll.scrollTo(0, 0);
   await drawWindow();
+}
+
+async function measureSheet() {
+  const size = await json('sheet', {index: sheet});
+  sizer.style.width = `${size.width}px`;
+  sizer.style.height = `${size.height}px`;
+  range = '';
 }
 
 function refresh() {
@@ -256,6 +244,8 @@ async function reveal({left, top, width, height}) {
 // le celle sul telefono sono strette: quella toccata si legge intera qui sotto
 function showCell(cell) {
   const strip = document.getElementById('cell');
+  // mentre si corregge la cella intera sta nel campo dell'app
+  if (editing) return strip.hidden = true;
   // la nota di una cella, che col dito non si vedrebbe, sta nel title
   const words = [cell?.textContent, cell?.title].filter(Boolean).join('\n\n');
   strip.hidden = !words;
@@ -428,7 +418,7 @@ addEventListener('touchend', e => {
 
 // ---------------------------------------------------------------- comandi dell'app
 
-let hits = 0, hit = 0;
+let hits = 0, hit = 0, editing;
 
 window.viewer = {
   async sheet(index) {
@@ -477,6 +467,15 @@ window.viewer = {
     showCell(markCell());
   },
   mode: setMode,
+  /** Da qui in poi un tocco sceglie che cosa correggere: edit.js. */
+  edit() {
+    editing ??= import('./edit.js').then(module => module.startEditing(root, info, host, {
+      text, fill, ready: () => format?.ready?.(root, info, host), sheet: () => sheet, openSheet, measureSheet, drawWindow,
+      mark: cell => (marked = cell, markCell()),
+    }));
+  },
+  choose: async id => (await editing)?.choose(id),
+  refresh: async () => (await editing)?.refresh(),
   /** Il testo sta per cambiare grandezza: resta in vista quello che si leggeva. */
   hold: () => hold(),
   /** Il tasto Indietro, quando il modulo del formato ha detto con host.panel che c'è un suo pannello aperto. */

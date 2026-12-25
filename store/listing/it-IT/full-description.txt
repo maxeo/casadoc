@@ -1,4 +1,4 @@
-Casadoc è un gestore di file con i visori già dentro. Sfogli le cartelle del telefono, tocchi un file e lo apri lì, senza cercare un'altra app. Non chiede un account e non mostra pubblicità.
+CasaDoc è un gestore di file con i visori già dentro. Sfogli le cartelle del telefono, tocchi un file e lo apri lì, senza cercare un'altra app. Non chiede un account e non mostra pubblicità.
 
 GESTORE DI FILE
 • Memoria interna e schede SD, preferiti, file recenti, categorie e ricerca
@@ -42,6 +42,9 @@ I TUOI DOCUMENTI
 • Una libreria privata in cartelle, separata dal resto del telefono
 • Appunti con caselle da spuntare, foto, allegati e registrazioni audio
 
+I TUOI SERVER
+• Cartelle di rete Windows e NAS (SMB), SFTP, WebDAV, Nextcloud e archivi S3, da sfogliare come le cartelle del telefono
+
 PERMESSI, CHIESTI SOLO QUANDO SERVONO
 • Accesso a tutti i file: per il gestore di file. Se non lo dai, puoi comunque aprire i file da altre app e usare la tua libreria
 • Elenco delle app installate e dati di utilizzo: per la schermata Applicazioni e per calcolare lo spazio
@@ -49,4 +52,4 @@ PERMESSI, CHIESTI SOLO QUANDO SERVONO
 • Microfono: solo per le registrazioni che avvii tu
 • Notifiche: per i comandi dell'audio e l'avanzamento delle operazioni
 
-Niente di quello che apri, scrivi o registri viene inviato a noi o ad altri. I file escono dal telefono solo se li condividi tu.
+Niente di quello che apri, scrivi o registri arriva a noi. I file escono dal telefono solo se li condividi o li copi tu su un server che hai collegato.

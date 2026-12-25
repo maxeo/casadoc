@@ -65,6 +65,7 @@ open class PlaybackService : Service() {
         }
         val s = player.state.value
         if (s.key == null) stopSelf() else if (!s.playing) paused()
+        (application as CasadocApp).widgets.listening.moved()
         return START_NOT_STICKY
     }
 
@@ -88,12 +89,12 @@ open class PlaybackService : Service() {
 
     private fun notification(): Notification {
         val s = player.state.value
-        fun action(icon: Int, title: String, action: String) = Notification.Action.Builder(Icon.createWithResource(this, icon), title,
-            PendingIntent.getForegroundService(this, action.hashCode(), Intent(this, javaClass).setAction(action), PendingIntent.FLAG_IMMUTABLE)).build()
+        val quiet = (application as CasadocApp).lock.on
+        fun action(icon: Int, title: String, action: String) = Notification.Action.Builder(Icon.createWithResource(this, icon), title, command(this, action, javaClass)).build()
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(s.title)
-            .setContentText(s.subtitle)
+            .setContentTitle(if (quiet) tr(R.string.app_name) else s.title)
+            .setContentText(if (quiet) "" else s.subtitle)
             .setContentIntent(MainActivity.pending(this))
             .setOngoing(s.playing)
             .setShowWhen(false)
@@ -109,9 +110,13 @@ open class PlaybackService : Service() {
     companion object {
         private const val TAG = "CasadocPlayer"
         private const val CHANNEL = "playback"
-        private const val TOGGLE = "toggle"
-        private const val BACK = "back"
-        private const val FORWARD = "forward"
+        const val TOGGLE = "toggle"
+        const val BACK = "back"
+        const val FORWARD = "forward"
+
+        /** Un comando da dare da fuori dall'app, nella notifica o in un widget: in primo piano, se no Android non lascerebbe ripartire. */
+        fun command(context: Context, action: String, service: Class<out PlaybackService> = PlaybackService::class.java): PendingIntent =
+            PendingIntent.getForegroundService(context, action.hashCode(), Intent(context, service).setAction(action), PendingIntent.FLAG_IMMUTABLE)
 
         fun start(context: Context, service: Class<out PlaybackService> = PlaybackService::class.java) {
             try {

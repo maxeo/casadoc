@@ -95,7 +95,6 @@
     <string name="library_new_document_title">Notes, %1$s</string>
     <string name="library_welcome">Your documents, here</string>
     <string name="library_welcome_text">Open a casadoc, a PDF, a Word, Excel or PowerPoint document, a photo or any other file, or create a new one. A casadoc keeps notes, to-dos, recordings and photos together.</string>
-    <string name="library_welcome_offline">Your documents stay on your phone.</string>
     <string name="library_move_to_folder">Move to a folder</string>
     <string name="library_search">Search titles and text</string>
     <string name="library_no_documents">No documents.</string>
@@ -154,7 +153,7 @@
     <string name="library_bundle_title">Collection, %1$s</string>
     <string name="library_put_in_casadoc">Put in a casadoc</string>
     <string name="library_making_casadoc">Creating the casadoc “%1$s”</string>
-    <string name="library_made_casadoc">Casadoc “%1$s” created</string>
+    <string name="library_made_casadoc">CasaDoc “%1$s” created</string>
     <string name="library_unpack">Extract to Documents</string>
     <string name="library_unpacking">Extracting to Documents</string>
     <string name="library_copy_out">Copy to Documents</string>

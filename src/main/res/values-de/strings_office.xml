@@ -24,7 +24,6 @@
     <string name="office_off">Aus</string>
     <string name="office_error_value">#WERT!</string>
     <string name="office_error_reference">#BEZUG!</string>
-    <string name="office_error_name">#NAME?</string>
     <string name="office_error_number">#ZAHL!</string>
     <string name="office_error_division">#DIV/0!</string>
     <string name="office_excel_too_old">Die Datei stammt aus einer zu alten Excel-Version, um sie hier zu lesen.</string>

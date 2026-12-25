@@ -40,10 +40,17 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.Category
 import net.maxeo.casadoc.files.FileEntry
+import net.maxeo.casadoc.files.SortBy
+import net.maxeo.casadoc.files.index.Snippet
+import net.maxeo.casadoc.format.FileTypes
+import net.maxeo.casadoc.ui.FastScroller
 import net.maxeo.casadoc.ui.IconTile
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.Note
 import net.maxeo.casadoc.ui.Refreshable
+import net.maxeo.casadoc.ui.ScrollMark
+import net.maxeo.casadoc.ui.ScrollMarks
+import net.maxeo.casadoc.ui.SectionTitle
 import net.maxeo.casadoc.ui.SelectablePanel
 import net.maxeo.casadoc.ui.relativeDay
 import net.maxeo.casadoc.ui.sizeText
@@ -52,7 +59,7 @@ import net.maxeo.casadoc.ui.sizeText
 fun open(model: AppViewModel, files: FilesViewModel, e: FileEntry, around: List<FileEntry>) {
     if (e.folder) return files.go(Place.Folder(e.file))
     val group = listOf(setOf(Category.PHOTOS, Category.VIDEOS), setOf(Category.AUDIO)).firstOrNull { e.category in it }.orEmpty()
-    model.openFile(e.file, around.filter { it.category in group }.map { it.file })
+    model.openFile(e.file, around.filter { it.category in group }.map { it.file }, files.inside?.wordFor(e))
 }
 
 /** Un elenco di file da aprire o da scegliere, a righe o a griglia; [where] scrive anche in che cartella sono. */
@@ -60,8 +67,9 @@ fun open(model: AppViewModel, files: FilesViewModel, e: FileEntry, around: List<
 fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: String, where: Boolean, onOpen: (FileEntry) -> Unit) {
     if (entries.isEmpty()) return Note(empty)
     val place = files.place
-    // fra i più grandi conta la misura, che la griglia non scrive
-    val grid = files.grid && place != Place.Largest
+    // fra i più grandi conta la misura, e di quelli trovati dentro il testo: la griglia non li scrive
+    val found = files.inside.takeIf { place is Place.Search }
+    val grid = files.grid && place != Place.Largest && entries.none { found?.snippet(it) != null }
     val state = remember(place) {
         val before = files.scrolls[place]
         // arrivando qui con «Vai alla cartella» si parte dal file cercato
@@ -86,11 +94,18 @@ fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: Strin
     val list = @Composable {
         LazyVerticalGrid(if (grid) GridCells.Adaptive(108.dp) else GridCells.Adaptive(330.dp), Modifier.fillMaxSize(), state, PaddingValues(12.dp, 4.dp, 12.dp, 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(if (grid) 8.dp else 4.dp)) {
-            items(entries, { it.path }, contentType = { grid }) { e ->
+            // prima quelli trovati per nome, poi quelli per quello che contengono
+            val named = if (found == null) entries.size else entries.indexOfFirst(found::isOnlyInside).let { if (it < 0) entries.size else it }
+            val row: @Composable (FileEntry) -> Unit = { e ->
                 val selected = if (selecting && files.selectable(e)) e.path in files.selected else null
                 val select = { if (files.selectable(e)) files.toggle(e.path) else onOpen(e) }
                 if (grid) FileTile(e, selected, if (where) files.pathText(e) else null, Modifier, { onOpen(e) }, select)
-                else FileRow(e, selected, if (where) files.pathText(e) else null, Modifier, { onOpen(e) }, onSelect = select)
+                else FileRow(e, selected, if (where) files.pathText(e) else null, Modifier, { onOpen(e) }, snippet = found?.snippet(e), onSelect = select)
+            }
+            items(entries.subList(0, named), { it.path }, contentType = { grid }) { row(it) }
+            if (named < entries.size) {
+                item(INSIDE, { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.search_found_inside), Modifier.padding(start = 4.dp, top = 14.dp, bottom = 4.dp)) }
+                items(entries.subList(named, entries.size), { it.path }, contentType = { grid }) { row(it) }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 val folders = entries.count { it.folder }
@@ -102,11 +117,46 @@ fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: Strin
             }
         }
     }
-    if (files.canReload) Refreshable(files.refreshing, files::reload) { list() } else list()
+    val mark = marks(files, entries)
+    Box {
+        if (files.canReload) Refreshable(files.refreshing, files::reload) { list() } else list()
+        FastScroller(state, Modifier.padding(top = 4.dp, bottom = 24.dp), mark = mark)
+    }
 }
 
+/** Che cosa scrive [FastScroller] in ogni punto: segue l'ordine in cui sono i file, che non in tutti i posti è quello scelto. */
 @Composable
-fun FileRow(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifier, onOpen: () -> Unit, name: String = e.name, documents: Int? = null, tag: String? = null, onSelect: () -> Unit) =
+private fun marks(files: FilesViewModel, entries: List<FileEntry>): (Int) -> ScrollMark? {
+    val folders = stringResource(R.string.files_folders)
+    val by = when (files.place) {
+        is Place.Kind -> if (files.choice != null) files.order.by else SortBy.DATE
+        Place.Recent -> SortBy.DATE
+        Place.Largest, is Place.Old -> SortBy.SIZE
+        else -> files.order.by
+    }
+    return remember(entries, by, folders) {
+        val marks = ScrollMarks()
+        // le cartelle in cima ricomincerebbero anni e lettere: si dice solo che sono cartelle
+        val apart = entries.any { it.folder } && entries.any { !it.folder };
+        { i: Int ->
+            entries.getOrNull(i)?.let { e ->
+                if (apart && e.folder) ScrollMark(folders, null) else when (by) {
+                    SortBy.NAME -> marks.name(e.name)
+                    SortBy.DATE -> marks.date(e.modified)
+                    SortBy.ADDED -> marks.date(if (e.added > 0) e.added else e.modified)
+                    SortBy.SIZE -> marks.size(e.size)
+                    SortBy.TYPE -> FileTypes.extensionOf(e.name).takeIf { it.isNotEmpty() }?.let(marks::plain)
+                }
+            }
+        }
+    }
+}
+
+// un percorso comincia con «/»
+private const val INSIDE = "inside"
+
+@Composable
+fun FileRow(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifier, onOpen: () -> Unit, name: String = e.name, documents: Int? = null, tag: String? = null, snippet: Snippet? = null, onSelect: () -> Unit) =
     SelectablePanel(modifier.fillMaxWidth(), selected, onOpen, onSelect) {
         Row(Modifier.heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             if (selected == true) IconTile(Icons.Check, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, 46.dp)
@@ -116,7 +166,8 @@ fun FileRow(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifier
                     Text(name, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (tag != null) Text(tag, Modifier.alignByBaseline(), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                 }
-                Text(listOfNotNull(if (e.folder) stringResource(R.string.common_folder) else null, documents?.let { pluralStringResource(R.plurals.library_documents_count, it, it) }, if (!e.folder || e.size > 0) sizeText(e.size) else null, if (e.added > 0) stringResource(R.string.files_arrived_when, relativeDay(e.added)) else relativeDay(e.modified)).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(listOfNotNull(if (e.folder) stringResource(R.string.common_folder) else null, documents?.let { pluralStringResource(R.plurals.library_documents_count, it, it) }, if (!e.folder || e.size > 0) sizeText(e.size) else null, if (e.added > 0) stringResource(R.string.files_arrived_when, relativeDay(e.added)) else if (e.modified > 0) relativeDay(e.modified) else null).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (snippet != null) SnippetText(snippet)
                 if (where != null) Text(where, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.StartEllipsis)
             }
         }

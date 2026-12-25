@@ -22,8 +22,10 @@ import net.maxeo.casadoc.edit.Draft
 import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.edit.EditableText
 import net.maxeo.casadoc.edit.NewFile
+import net.maxeo.casadoc.edit.EditStore
 import net.maxeo.casadoc.edit.SafeFile
 import net.maxeo.casadoc.edit.TextFiles
+import net.maxeo.casadoc.edit.office.OfficeWork
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
@@ -47,6 +49,7 @@ class FileEditing(
     var version by mutableIntStateOf(0)
         private set
 
+    internal val store = EditStore(app)
     private val draft = File(app.filesDir, "draft/draft.txt")
     private val draftLock = Mutex()
     private var opening = false
@@ -66,19 +69,21 @@ class FileEditing(
 
     // ---------------------------------------------------------------- aprire
 
+    fun canEdit(name: String, type: String, kind: FileKind) = TextFiles.canEdit(name, type, kind) || kind == FileKind.PAGE && OfficeWork.offers(name)
+
     /** Che cosa si modifica toccando «Modifica» su un file del telefono; null se non si può. */
     fun targetOf(x: File, kind: FileKind): EditTarget? =
-        if (TextFiles.canEdit(x.name, "", kind) && x.canWrite()) EditTarget.Phone(x.path) else null
+        if (canEdit(x.name, "", kind) && x.canWrite()) EditTarget.Phone(x.path) else null
 
     /** Lo stesso per il file di Documenti [id]. */
-    fun targetOf(id: String, x: File, kind: FileKind): EditTarget? = if (TextFiles.canEdit(x.name, "", kind)) EditTarget.LibraryFile(id) else null
+    fun targetOf(id: String, x: File, kind: FileKind): EditTarget? = if (canEdit(x.name, "", kind)) EditTarget.LibraryFile(id) else null
 
     fun targetOf(d: Document, a: ManifestItem, kind: FileKind?): EditTarget? =
-        if (kind != null && d.canEdit && TextFiles.canEdit(a.file, a.type, kind)) EditTarget.Attachment(d.id, a.id) else null
+        if (kind != null && d.canEdit && canEdit(a.file, a.type, kind)) EditTarget.Attachment(d.id, a.id) else null
 
     /** Un file di un'altra app: solo se chi lo ha mandato lascia davvero scriverci. Bloccante. */
     fun sharedTarget(uri: Uri, copy: File, kind: FileKind): EditTarget? {
-        if (!TextFiles.canEdit(copy.name, "", kind)) return null
+        if (!canEdit(copy.name, "", kind)) return null
         if (app.checkUriPermission(uri, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != PackageManager.PERMISSION_GRANTED) return null
         // aperto in lettura e scrittura non si svuota: è solo una prova
         val writable = runCatching { app.contentResolver.openFileDescriptor(uri, "rw")?.use { true } }.getOrNull() == true
@@ -105,12 +110,12 @@ class FileEditing(
     private class Loaded(val target: EditTarget, val name: String, val type: String, val content: EditableText, val digest: String, val table: CsvTable?, val note: UiText?)
 
     private suspend fun load(target: EditTarget, name: String, type: String): Loaded = withContext(Dispatchers.IO) {
-        val bytes = read(target)
+        val bytes = store.read(target)
         val content = EditableText.read(bytes)
         var table: CsvTable? = null
         var note: UiText? = null
         if (TextFiles.isTable(name, type)) {
-            val separator = CsvTable.separatorOf(fileOf(target), FileTypes.extensionOf(name))
+            val separator = CsvTable.separatorOf(store.fileOf(target), FileTypes.extensionOf(name))
             table = separator?.let { CsvTable.parse(content.text, it) }
             if (table == null) note = UiText(if (separator == null) R.string.edit_columns_by_spaces else R.string.edit_table_too_large)
         }
@@ -126,7 +131,7 @@ class FileEditing(
 
     private suspend fun resume(d: Draft) {
         // quello che c'è nel file serve solo per sapere se la bozza è diversa; se intanto è cambiato lo si dirà salvando
-        val now = withContext(Dispatchers.IO) { runCatching { read(d.target) }.getOrNull()?.takeIf { SafeFile.digest(it) == d.digest }?.let { runCatching { EditableText.read(it).text }.getOrNull() } }
+        val now = withContext(Dispatchers.IO) { runCatching { store.read(d.target) }.getOrNull()?.takeIf { SafeFile.digest(it) == d.digest }?.let { runCatching { EditableText.read(it).text }.getOrNull() } }
         if (now == null && !d.dirty) return forget()
         val table = d.separator?.let { withContext(Dispatchers.Default) { CsvTable.parse(d.text, it) } }
         session = FileEditSession(d.target, d.name, d.type, d.encoding, d.digest, now, d.text, table, app.settings.markdownCode, scope, ::keep)
@@ -193,26 +198,15 @@ class FileEditing(
                 val text = s.raw()
                 val (bytes, encoding) = withContext(Dispatchers.Default) { s.encoding.encode(text) }
                 if (bytes.size > EditableText.MAX_BYTES) throw CasadocException(UiText(R.string.edit_text_over_limit))
-                if (!withContext(Dispatchers.IO) { write(s.target, bytes, s.digest.takeUnless { force }) }) {
+                val written = withContext(Dispatchers.IO) { store.write(s.target, bytes, s.digest.takeUnless { force }) }
+                if (written == null) {
                     s.clash = FileEditSession.Clash(close)
                     return@launch
                 }
                 val converted = encoding != s.encoding
-                s.saved(text, encoding, SafeFile.digest(bytes))
+                s.saved(text, encoding, SafeFile.digest(bytes), written)
                 say(UiText(if (converted) R.string.edit_saved_as_utf8 else R.string.document_saved))
-                when (val t = s.target) {
-                    is EditTarget.Phone -> {
-                        version++
-                        changed(File(t.path))
-                    }
-                    // il contenuto nuovo sta in un file nuovo: chi lo mostra se ne accorge da sé
-                    is EditTarget.Attachment -> app.changed()
-                    is EditTarget.LibraryFile -> {
-                        version++
-                        app.changed()
-                    }
-                    is EditTarget.Shared -> version++
-                }
+                rewritten(s.target)
                 // scritto dell'altro mentre si salvava: resta aperto
                 if (close) s.collect()
                 if (close && !s.dirty) close() else keep()
@@ -232,74 +226,19 @@ class FileEditing(
         forget()
         val t = s.target
         // cambiato da un'altra app mentre era aperto qui: chi lo mostra ha ancora quello di prima
-        scope.launch { if (withContext(Dispatchers.IO) { runCatching { changedOutside(t, s.digest) }.getOrDefault(false) }) version++ }
+        scope.launch { if (withContext(Dispatchers.IO) { runCatching { store.changedOutside(t, s.digest) }.getOrDefault(false) }) version++ }
     }
 
-    // ---------------------------------------------------------------- dove sta il file
-
-    private fun fileOf(t: EditTarget): File = when (t) {
-        is EditTarget.Phone -> File(t.path)
-        is EditTarget.Attachment -> app.library.attachment(t.document, t.item) ?: throw CasadocException(UiText(R.string.library_attachment_gone))
-        is EditTarget.LibraryFile -> app.library.file(t.id) ?: throw CasadocException(UiText(R.string.common_file_gone))
-        is EditTarget.Shared -> File(t.copy)
-    }
-
-    private fun read(t: EditTarget): ByteArray {
-        if (t is EditTarget.Shared) return readShared(t)
-        val file = fileOf(t)
-        if (!file.isFile) throw CasadocException(UiText(R.string.common_named_file_gone, file.name))
-        if (file.length() > EditableText.MAX_BYTES) throw CasadocException(EditableText.TOO_LONG)
-        return file.readBytes()
-    }
-
-    private fun readShared(t: EditTarget.Shared): ByteArray {
-        val input = app.contentResolver.openInputStream(Uri.parse(t.uri)) ?: throw CasadocException(UiText(R.string.common_file_gone))
-        val limit = EditableText.MAX_BYTES + 1
-        val bytes = input.use { s ->
-            val out = java.io.ByteArrayOutputStream()
-            val buffer = ByteArray(64 * 1024)
-            while (out.size() < limit) {
-                val n = s.read(buffer)
-                if (n < 0) break
-                out.write(buffer, 0, n)
-            }
-            out.toByteArray()
+    /** Il file è stato riscritto, qui o da [OfficeEditing]: chi lo mostra o lo elenca lo deve sapere. */
+    fun rewritten(t: EditTarget) {
+        // il contenuto nuovo di un allegato sta in un file nuovo: chi lo mostra se ne accorge da sé
+        if (t !is EditTarget.Attachment) version++
+        when (t) {
+            is EditTarget.Phone -> changed(File(t.path))
+            is EditTarget.Attachment, is EditTarget.LibraryFile -> app.changed()
+            is EditTarget.Remote -> app.files.changed()
+            is EditTarget.Shared -> Unit
         }
-        if (bytes.size >= limit) throw CasadocException(EditableText.TOO_LONG)
-        return bytes
-    }
-
-    private fun changedOutside(t: EditTarget, digest: String): Boolean = when (t) {
-        is EditTarget.Phone -> !SafeFile.isStill(File(t.path), digest)
-        is EditTarget.Attachment, is EditTarget.LibraryFile -> false
-        is EditTarget.Shared -> readShared(t).let { now ->
-            (SafeFile.digest(now) != digest).also { if (it) File(t.copy).writeBytes(now) }
-        }
-    }
-
-    // falso se il contenuto non è più quello di impronta [expected]
-    private fun write(t: EditTarget, bytes: ByteArray, expected: String?): Boolean = when (t) {
-        is EditTarget.Phone -> SafeFile.replace(File(t.path), bytes, expected)
-        is EditTarget.Attachment -> app.library.replaceAttachment(t.document, t.item, bytes) { expected == null || SafeFile.isStill(it, expected) }
-        is EditTarget.LibraryFile -> app.library.replaceFile(t.id, bytes) { expected == null || SafeFile.isStill(it, expected) }
-        is EditTarget.Shared -> writeShared(t, bytes, expected)
-    }
-
-    // accanto a un file di un'altra app non si può scrivere: si riscrive lui, e si rilegge per essere sicuri. La bozza intanto resta
-    private fun writeShared(t: EditTarget.Shared, bytes: ByteArray, expected: String?): Boolean {
-        val uri = Uri.parse(t.uri)
-        val whole = try {
-            if (expected != null && SafeFile.digest(readShared(t)) != expected) return false
-            (app.contentResolver.openOutputStream(uri, "wt") ?: throw CasadocException(REFUSED)).use { it.write(bytes) }
-            readShared(t).contentEquals(bytes)
-        } catch (e: SecurityException) {
-            throw CasadocException(UiText(R.string.edit_no_longer_writable))
-        } catch (e: java.io.IOException) {
-            throw CasadocException(REFUSED)
-        }
-        if (!whole) throw CasadocException(REFUSED)
-        File(t.copy).let { if (it.parentFile?.isDirectory == true) it.writeBytes(bytes) }
-        return true
     }
 
     /** Un file del telefono è nuovo o cambiato: Foto, Galleria e gli elenchi di «Telefono» lo devono sapere. */
@@ -310,6 +249,5 @@ class FileEditing(
 
     private companion object {
         const val OPEN = "fileEditing"
-        val REFUSED = UiText(R.string.edit_refused)
     }
 }

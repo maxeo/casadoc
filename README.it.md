@@ -1,4 +1,4 @@
-# Casadoc
+# CasaDoc
 
 *[Read in English](README.md)*
 
@@ -9,6 +9,7 @@ apre lì. Non chiede account, non ha pubblicità né statistiche.
   modelli 3D. I testi, il Markdown e i CSV si modificano.
 - **Scanner**: i fogli diventano un PDF col testo da cercare, o immagini. Usa i servizi di Google del telefono; senza, bastano le foto.
 - **Libreria**: file, appunti con caselle, foto e registrazioni, in cartelle. Il formato `.casadoc` è [aperto](docs/casadoc-format.md).
+- **Server e cloud**: aggiungi i tuoi collegamenti e ne sfogli, apri, modifichi e copi i file come quelli del telefono.
 - **Testo e voce**: riconosce il testo nelle immagini e legge i documenti ad alta voce.
 
 Che cosa succede ai tuoi dati è scritto nell'[informativa](store/privacy/it.md).

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android non sa quali server aggiungerà chi usa l'app: http qui è permesso, e lo usa solo un collegamento scritto con http://, dopo un
+     avviso (cloud/RemoteDraft.kt). I servizi dal nome fisso parlano solo https. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">googleapis.com</domain>
+        <domain includeSubdomains="true">google.com</domain>
+        <domain includeSubdomains="true">dropbox.com</domain>
+        <domain includeSubdomains="true">dropboxapi.com</domain>
+        <domain includeSubdomains="true">dropboxusercontent.com</domain>
+        <domain includeSubdomains="true">microsoft.com</domain>
+        <domain includeSubdomains="true">microsoftonline.com</domain>
+        <domain includeSubdomains="true">live.com</domain>
+        <domain includeSubdomains="true">sharepoint.com</domain>
+        <domain includeSubdomains="true">1drv.com</domain>
+        <domain includeSubdomains="true">amazonaws.com</domain>
+    </domain-config>
+</network-security-config>

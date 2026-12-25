@@ -67,8 +67,9 @@ internal class CsvFormat(val start: Long, val separator: Int, val wide: Wide?) {
 /**
  * Legge un file di righe una cella alla volta, direttamente dai byte: così si sa a che punto del file sta ogni riga, e per contarle
  * non si creano testi. Virgolette, virgolette raddoppiate e a capo dentro le celle come in Excel.
+ * [longest] sono i byte oltre i quali una cella si taglia.
  */
-internal class CsvTokenizer(private val file: RandomAccessFile, private val format: CsvFormat, from: Long = format.start) {
+internal class CsvTokenizer(private val file: RandomAccessFile, private val format: CsvFormat, from: Long = format.start, private val longest: Int = MAX_BYTES) {
     private val buffer = ByteArray(64 * 1024)
     private val size = if (format.wide == null) 1 else 2
     private val high = if (format.wide == CsvFormat.Wide.BIG) 0 else 1
@@ -124,7 +125,7 @@ internal class CsvTokenizer(private val file: RandomAccessFile, private val form
         val n = minOf(length, cell.size)
         if (format.wide != null) return String(cell, 0, n, Charsets.UTF_16LE)
         // ogni cella per conto suo: UTF-8 se lo è davvero, altrimenti Windows-1252. Nei file messi insieme da più parti ci sono tutti e due
-        return String(cell, 0, n, if (isUtf8(cell, n, n >= MAX_BYTES)) Charsets.UTF_8 else WINDOWS)
+        return String(cell, 0, n, if (isUtf8(cell, n, n >= longest)) Charsets.UTF_8 else WINDOWS)
     }
 
     private fun quoted(): Boolean {
@@ -144,7 +145,7 @@ internal class CsvTokenizer(private val file: RandomAccessFile, private val form
     }
 
     private fun add(c: Int) {
-        if (length >= MAX_BYTES) return
+        if (length >= longest) return
         if (length + 2 > cell.size) cell = cell.copyOf(cell.size * 2)
         cell[length++] = c.toByte()
         if (size == 2) cell[length++] = (c shr 8).toByte()

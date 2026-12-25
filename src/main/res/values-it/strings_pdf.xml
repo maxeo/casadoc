@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pdf_protected">Il PDF è protetto: non si può modificare.</string>
     <string name="pdf_signed">Il PDF ha una firma digitale: cambiarlo la renderebbe non valida.</string>
     <string name="pdf_password_edit">Il PDF è protetto da una password: non si può modificare.</string>
     <string name="pdf_damaged_edit">Il PDF è rovinato o fatto in un modo che non si riesce a modificare.</string>
@@ -13,7 +12,6 @@
     <string name="pdf_page_named">Pagina %1$d di «%2$s»</string>
     <string name="pdf_page_unreadable">La pagina non si riesce a mostrare</string>
     <string name="pdf_no_pages">Il PDF non ha pagine.</string>
-    <string name="pdf_password">Il PDF è protetto da una password: aprilo con un\'altra app dal menu in alto.</string>
     <string name="pdf_damaged">Il PDF è rovinato e non si riesce ad aprire.</string>
     <string name="pdf_search">Cerca nel PDF</string>
     <string name="pdf_reading_text">Leggo il testo…</string>

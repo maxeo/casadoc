@@ -17,19 +17,27 @@ internal object XmlReader {
     fun open(source: File, file: TextFile): PageSource {
         if (file.size > Tree.MAX_BYTES) return TextSource(file, Languages.MARKUP, warnings = listOf(tr(R.string.text_too_large_for_tree)))
         return try {
-            val handler = Handler()
-            source.inputStream().use { Xml.read(it, handler) }
-            TreeSource(file, Languages.MARKUP, Tree(handler.root!!), null)
+            TreeSource(file, Languages.MARKUP, Tree(tree(source)), null)
         } catch (e: UnreadableException) {
-            val problem = e.cause as? SAXParseException
-            val why = when {
-                file.size == 0L -> return TextSource(file)
-                problem != null && problem.lineNumber > 0 -> tr(R.string.text_xml_bad_line, problem.lineNumber)
-                problem != null -> tr(R.string.text_xml_bad)
-                else -> tr(R.string.text_xml_too_complex)
-            }
-            TextSource(file, Languages.MARKUP, warnings = listOf(why))
+            if (file.size == 0L) TextSource(file) else TextSource(file, Languages.MARKUP, warnings = listOf(why(e)))
         }
+    }
+
+    /** Che cosa non va nel file per cui [tree] ha lanciato [e]. */
+    fun why(e: UnreadableException): String {
+        val problem = e.cause as? SAXParseException
+        return when {
+            problem != null && problem.lineNumber > 0 -> tr(R.string.text_xml_bad_line, problem.lineNumber)
+            problem != null -> tr(R.string.text_xml_bad)
+            else -> tr(R.string.text_xml_too_complex)
+        }
+    }
+
+    /** L'elemento principale, con dentro tutti gli altri. */
+    fun tree(source: File): TreeNode {
+        val handler = Handler()
+        source.inputStream().use { Xml.read(it, handler) }
+        return handler.root!!
     }
 
     private class Handler : DefaultHandler() {

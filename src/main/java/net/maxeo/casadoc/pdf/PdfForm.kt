@@ -50,10 +50,13 @@ class PdfForm(val boxes: List<FormBox>, val shown: File?) {
             PdfForm(boxes, shown.takeIf { flat })
         }
 
-        /** Scrive in [target] una copia di [source] compilata: resta un modulo, ancora da cambiare; le firme si disegnano nel loro riquadro. */
-        fun fill(source: File, target: File, values: Map<String, String>, signatures: Map<String, Content.Ink>, folder: File) {
+        /** Scrive in [target] una copia di [source] compilata: resta un modulo, ancora da cambiare, protetto com'era; le firme si disegnano nel loro riquadro. */
+        fun fill(source: File, target: File, values: Map<String, String>, signatures: Map<String, Content.Ink>, folder: File, password: String = "") {
             try {
-                load(source, folder).use { pdf ->
+                load(source, folder, password).use { pdf ->
+                    val can = pdf.currentAccessPermission
+                    if (!can.canModify() && !can.canFillInForm() && !can.canModifyAnnotations()) throw CasadocException(UiText(R.string.pdftools_owner_needed))
+                    PdfProtection.keep(pdf)
                     val form = pdf.documentCatalog.acroForm ?: throw IOException("modulo sparito")
                     val fields = terminals(form).associateBy { it.fullyQualifiedName }
                     // la copia XFA dei valori resterebbe quella vecchia, e chi la legge mostrerebbe quella
@@ -72,7 +75,7 @@ class PdfForm(val boxes: List<FormBox>, val shown: File?) {
             }
         }
 
-        private fun load(source: File, folder: File) = PDDocument.load(source, MemoryUsageSetting.setupTempFileOnly().setTempDir(folder))
+        private fun load(source: File, folder: File, password: String = "") = PDDocument.load(source, password, MemoryUsageSetting.setupTempFileOnly().setTempDir(folder))
 
         private fun terminals(form: PDAcroForm) = form.fieldTree.filterIsInstance<PDTerminalField>()
 

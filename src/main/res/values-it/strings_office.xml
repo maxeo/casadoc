@@ -25,7 +25,6 @@
     <string name="office_off">No</string>
     <string name="office_error_value">#VALORE!</string>
     <string name="office_error_reference">#RIF!</string>
-    <string name="office_error_name">#NOME?</string>
     <string name="office_error_number">#NUM!</string>
     <string name="office_error_division">#DIV/0!</string>
     <string name="office_excel_too_old">Il file è di un Excel troppo vecchio per leggerlo qui.</string>

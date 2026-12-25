@@ -1,5 +1,8 @@
 package net.maxeo.casadoc.audio
 
+import net.maxeo.casadoc.CasadocApp
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.l10n.tr
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -309,8 +312,9 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
         val s = _state.value
         if (!sessionUsed && !s.playing) return
         sessionUsed = true
-        session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, s.title)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, s.subtitle)
+        val quiet = (context.applicationContext as CasadocApp).lock.on
+        session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, if (quiet) tr(R.string.app_name) else s.title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, if (quiet) "" else s.subtitle)
             .putLong(MediaMetadata.METADATA_KEY_DURATION, (s.duration * 1000).toLong()).build())
         session.setPlaybackState(PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or

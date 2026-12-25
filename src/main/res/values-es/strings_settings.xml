@@ -18,7 +18,7 @@
     <string name="settings_show_hidden">Mostrar archivos ocultos</string>
     <string name="settings_show_hidden_detail">Los que tienen un nombre que empieza por punto</string>
     <string name="settings_grid">Mostrar en cuadrícula</string>
-    <string name="settings_trash_days">Días en la papelera de Casadoc</string>
+    <string name="settings_trash_days">Días en la papelera de CasaDoc</string>
     <string name="settings_quick_archive">Archivo comprimido creado con un toque</string>
     <string name="settings_unused_days">Días sin abrirla para considerarla no usada</string>
     <string name="settings_pdf_scroll">Las páginas se desplazan</string>
@@ -36,4 +36,6 @@
     </plurals>
     <string name="settings_coffee">Invítame a un café</string>
     <string name="settings_coffee_detail">Si quieres darme las gracias, invítame a un café.</string>
+    <string name="settings_privacy">Política de privacidad</string>
+    <string name="settings_version">Versión %1$s</string>
 </resources>

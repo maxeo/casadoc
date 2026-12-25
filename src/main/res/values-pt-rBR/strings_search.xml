@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_inside">Também dentro dos arquivos</string>
+    <string name="search_explain">O CasaDoc lê o texto dos arquivos do celular para você poder pesquisar nele. O texto fica neste celular.\n\nIsso acontece enquanto você usa o app: com milhares de arquivos, a primeira vez pode levar uma hora ou mais, mas o que já foi lido pode ser pesquisado na hora.</string>
+    <string name="search_turn_on">Ativar</string>
+    <string name="search_progress">%1$s de %2$s arquivos lidos.</string>
+    <string name="search_paused_battery">Em pausa: a bateria está fraca ou em economia de energia.</string>
+    <string name="search_paused_heat">Em pausa: o celular está quente.</string>
+    <string name="search_paused_space">Em pausa: o celular está quase cheio.</string>
+    <string name="search_preparing">Vendo quais arquivos ler…</string>
+    <string name="search_found_inside">Dentro dos arquivos</string>
+    <string name="search_settings">Pesquisa em Celular</string>
+    <string name="search_inside_setting">Pesquisar dentro dos arquivos</string>
+    <string name="search_inside_detail">Encontra os arquivos pelo texto que contêm. Ao desativar, o índice é apagado.</string>
+    <string name="search_ready">Todos os arquivos foram lidos. Ao desativar, o índice é apagado.</string>
+    <string name="search_photos">Também o texto das fotos</string>
+    <string name="search_photos_detail">E dos PDFs digitalizados. A maior parte é lida com o celular carregando.</string>
+    <string name="search_erase">Apagar o índice</string>
+    <string name="search_size">Ocupa %1$s</string>
+    <string name="search_erase_text">O texto lido até agora é apagado; seus arquivos não são alterados. Se a pesquisa continuar ativada, tudo é lido de novo na próxima vez que você abrir o app.</string>
+    <plurals name="search_photos_left">
+        <item quantity="one">%1$d imagem será lida com o celular carregando.</item>
+        <item quantity="many">%1$d de imagens serão lidas com o celular carregando.</item>
+        <item quantity="other">%1$d imagens serão lidas com o celular carregando.</item>
+    </plurals>
+</resources>

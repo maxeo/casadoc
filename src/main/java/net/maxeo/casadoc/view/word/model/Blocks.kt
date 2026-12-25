@@ -19,6 +19,8 @@ class Paragraph(
     /** I segnalibri che stanno qui: ci si arriva con un collegamento `#nome`. */
     val bookmarks: List<String> = emptyList(),
     val inlines: List<Inline> = emptyList(),
+    /** Quale elemento è nel corpo del documento, per correggerlo; -1 se sta altrove. */
+    val source: Int = -1,
 ) : Block()
 
 /** Il numero o il pallino di un elenco. */

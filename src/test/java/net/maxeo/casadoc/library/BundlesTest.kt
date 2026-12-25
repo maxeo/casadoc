@@ -82,12 +82,12 @@ class BundlesTest {
         library.delete(id)
         val again = (out.inputStream().use { library.import(it) } as ImportResult.Added).id
         val folder = library.unpackCasadoc(again, Progress())
-        assertEquals("Casadoc/Casa 2026", library.folders().path(folder))
+        assertEquals("CasaDoc/Casa 2026", library.folders().path(folder))
         assertEquals(before, content(folder))
         assertTrue(library.exists(again))
         // la seconda volta la cartella prende un altro nome, e il casadoc di prima si riconosce ancora
         val second = library.unpackCasadoc(again, Progress())
-        assertEquals("Casadoc/Casa 2026 (2)", library.folders().path(second))
+        assertEquals("CasaDoc/Casa 2026 (2)", library.folders().path(second))
         assertEquals(emptyList<String>(), leftovers())
     }
 
@@ -104,9 +104,9 @@ class BundlesTest {
         assertTrue(File(work, "Bollette/Vuota").isDirectory)
         assertTrue(File(work, "Bollette/2026/Domande inventate.casadoc").inputStream().use { s -> CasadocFormat.isCasadoc(ByteArray(8).also { s.read(it) }) })
         val folder = library.adopt(work, "Casa", into)
-        assertEquals("Casadoc/Archivi/Casa", library.folders().path(folder))
+        assertEquals("CasaDoc/Archivi/Casa", library.folders().path(folder))
         assertEquals(before, content(folder))
-        assertTrue(library.folders().let { t -> t.all.any { t.path(it.id) == "Casadoc/Archivi/Casa/Bollette/Vuota" } })
+        assertTrue(library.folders().let { t -> t.all.any { t.path(it.id) == "CasaDoc/Archivi/Casa/Bollette/Vuota" } })
         assertEquals(emptyList<String>(), leftovers())
     }
 

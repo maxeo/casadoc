@@ -20,7 +20,8 @@ object WordReader {
     /** Una parte scritta male non deve far durare la lettura per sempre, né riempire la pagina. */
     const val MAX_BLOCKS = 20_000
 
-    fun open(file: File, name: String): PageSource {
+    /** Con [marked] ogni paragrafo dice quale è nel file ([WordPage]). */
+    fun open(file: File, name: String, marked: Boolean = false): PageSource {
         // questo resta aperto per le immagini; quello della lettura si chiude, e con lui l'XML
         val pack = OfficePackage.open(file)
         try {
@@ -28,7 +29,7 @@ object WordReader {
             val read = OfficePackage.open(file).use { read(it, images) }
             return WordPage(read.document, read.warnings, { name ->
                 read.charts[name]?.let { PageResource("image/svg+xml", it.toByteArray()) } ?: read.fonts[name]?.let { key -> font(pack, name, key) } ?: images.resource(name)
-            }, pack)
+            }, pack, marked)
         } catch (e: Throwable) {
             pack.close()
             throw e

@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.view.sheet.formula
 
 import net.maxeo.casadoc.view.sheet.Sheet
+import net.maxeo.casadoc.view.sheet.CellRange
 import net.maxeo.casadoc.view.sheet.SheetBuilder
 import net.maxeo.casadoc.view.sheet.Workbook
 import org.junit.Assert.assertEquals
@@ -60,15 +61,15 @@ class CalculatorTest {
             "_xlfn.CONCAT(A1,B1)" to "10ciao",
             "Dati!A2" to 20.0,
             "'Dati'!A1:A3" to FormulaError.VALUE,
-            "Altro!A1" to FormulaError.REF,
+            "Altro!A1" to Calculator.PENDING,
             "ZZZZ1" to FormulaError.REF,
-            "SCONOSCIUTA(1)" to FormulaError.NAME,
+            "SCONOSCIUTA(1)" to Calculator.PENDING,
             "SQRT(-1)" to FormulaError.NUM,
             "Z99" to null,
-        ) + listOf("", "(", "1+", "SUM(", "SUM(1", "A1 A2", "1.2.3", "{1}", "#REF!", ")", "nome", "\"aperto", "MID(1,1)").associateWith { null }
+        ) + listOf("", "(", "1+", "SUM(", "SUM(1", "A1 A2", "1.2.3", "{1}", "#REF!", ")", "nome", "\"aperto", "MID(1,1)", "IFERROR(SCONOSCIUTA(1),2)").associateWith { null }
         for ((formula, value) in expected) {
             val result = calculate(formula)
-            if (value == null && formula != "Z99") assertTrue("$formula: $result", result is FormulaError)
+            if (value == null && formula != "Z99") assertTrue("$formula: $result", result is FormulaError || result === Calculator.PENDING)
             else if (value is Double) assertEquals(formula, value, result as Double, 1e-9)
             else assertEquals(formula, value, result)
         }
@@ -77,7 +78,20 @@ class CalculatorTest {
     @Test fun usesOtherFormulasAndRefusesCircles() {
         assertEquals(61.0, calculate("A5+1") { formula(5, 1, "SUM(A1:A3)") })
         assertEquals(FormulaError.REF, calculate("J4000+1"))
-        assertEquals(FormulaError.NAME, calculate("(".repeat(5000) + "1" + ")".repeat(5000)))
+        assertEquals(Calculator.PENDING, calculate("(".repeat(5000) + "1" + ")".repeat(5000)))
+    }
+
+    @Test fun anUnknownResultIsNotAnError() {
+        val unknown: SheetBuilder.() -> Unit = { formula(5, 1, "SCONOSCIUTA(1)") }
+        for (f in listOf("A5+1", "IFERROR(A5,2)", "COUNT(A5)", "SUM(A1:A9)")) assertSame(f, Calculator.PENDING, calculate(f, unknown))
+    }
+
+    @Test fun sharedFormulasMove() {
+        val moved = mapOf("A1+\$A1+A\$1+\$A\$1" to "C4+\$A4+C\$1+\$A\$1", "SUM(A:B)+SUM(2:\$3)" to "SUM(C:D)+SUM(5:\$3)", "LOG10(A1)&\"A1\"&'A1'!B2&Q1!A1" to "LOG10(C4)&\"A1\"&'A1'!D5&Q1!C4", "Tab[A1]+nome1+ABCD1" to "Tab[A1]+nome1+ABCD1", "XFD1" to "B4")
+        for ((from, to) in moved) assertEquals(to, FormulaText.shift(from, 3, 2))
+        assertEquals(null, FormulaText.references("INDIRECT(\"A1\")"))
+        assertEquals(null, FormulaText.references("tasso*2"))
+        assertEquals(listOf(null to CellRange(1, 1, 3, 1), "Altro" to CellRange(2, 2, 2, 2)), FormulaText.references("SUM(A1:A3)+Altro!\$B\$2"))
     }
 
     @Test fun longChainsDoNotOverflow() {

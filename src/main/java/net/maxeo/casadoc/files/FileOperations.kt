@@ -18,16 +18,17 @@ import java.util.concurrent.CancellationException
 
 enum class Choice { KEEP_BOTH, REPLACE, SKIP }
 
-/** Nella cartella d'arrivo c'è già qualcosa con lo stesso nome. */
-class Conflict(val source: File, val existing: File) {
-    val folders = source.isDirectory && existing.isDirectory
-
+/** Nella cartella d'arrivo, che in un posto remoto si chiama [place], c'è già qualcosa con lo stesso nome. */
+class Conflict(val new: FileEntry, val old: FileEntry, val place: String? = null) {
     /** Letti qui, sul thread dell'operazione: la finestra non deve aspettare il disco. */
-    val new = FileEntry.of(source)
-    val old = FileEntry.of(existing)
+    constructor(source: File, existing: File) : this(FileEntry.of(source), FileEntry.of(existing))
+
+    val source get() = new.file
+    val existing get() = old.file
+    val folders = new.folder && old.folder
 
     /** Un file non prende mai il posto di una cartella, né il contrario. Due cartelle si uniscono. */
-    val canReplace = source.isDirectory == existing.isDirectory
+    val canReplace = new.folder == old.folder
 }
 
 class Answer(val choice: Choice, val forAll: Boolean)
@@ -256,17 +257,39 @@ class FileOperations(
         }
     }
 
-    /** Scrive con [write] un file, o una cartella, nuovo in [folder]: prende il nome [name] (o uno libero) solo quando è finito. */
-    fun create(folder: File, name: String, isFolder: Boolean, write: (File) -> Unit): File = try {
+    /** Scrive con [write] un file, o una cartella, nuovo in [folder]: prende il nome [name] (o uno libero, se non è [replacing]) solo quando è finito. */
+    fun create(folder: File, name: String, isFolder: Boolean, replacing: Boolean = false, write: (File) -> Unit): File = try {
         lateinit var target: File
         stage(folder) { temp ->
             if (isFolder && !temp.mkdir()) throw IOException("mkdir")
             write(temp)
-            target = synchronized(Renames) { FileNames.free(folder, name, isFolder).takeIf { rename(temp, it) } } ?: throw IOException("rename")
+            target = synchronized(Renames) { (if (replacing) File(folder, name) else FileNames.free(folder, name, isFolder)).takeIf { rename(temp, it) } } ?: throw IOException("rename")
         }
         target
     } catch (e: IOException) {
         if (freeSpace(folder) < RESERVE / 2) throw FileProblem(NO_SPACE) else throw e
+    }
+
+    /** Come [create], per chi fa più file: [write] li scrive in una cartella provvisoria. Uno solo esce da solo, di più restano insieme in una cartella [name]. */
+    fun createAll(folder: File, name: String, write: (File) -> Unit): List<File> {
+        lateinit var made: List<File>
+        stage(folder) { temp ->
+            try {
+                if (!temp.mkdir()) throw IOException("mkdir")
+                write(temp)
+                val files = temp.listFiles().orEmpty().sortedBy { it.name }
+                if (files.isEmpty()) throw IOException("empty")
+                val from = files.singleOrNull() ?: temp
+                val target = synchronized(Renames) { FileNames.free(folder, if (from == temp) name else from.name, from == temp).takeIf { rename(from, it) } } ?: throw IOException("rename")
+                made = if (from == temp) files.map { File(target, it.name) } else listOf(target)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // si guarda adesso, che quello scritto a metà c'è ancora
+                if (freeSpace(folder) < RESERVE / 2) throw FileProblem(NO_SPACE) else throw e
+            }
+        }
+        return made
     }
 
     fun requireSpace(folder: File, bytes: Long) {

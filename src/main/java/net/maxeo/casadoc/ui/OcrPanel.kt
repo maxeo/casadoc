@@ -85,7 +85,9 @@ import java.io.IOException
 private fun store(context: Context) = (context.applicationContext as CasadocApp).ocr
 
 /** Il testo di un PDF, più quello riconosciuto nelle pagine che sono immagini, o in tutte ([whole]) se quello scritto non va bene. Il riconoscimento parte con [start]. */
-class PdfOcr(private val context: Context, private val file: File, private val own: PdfText, private val scope: CoroutineScope) {
+class PdfOcr(private val context: Context, private val file: File, private val own: PdfText, private val scope: CoroutineScope,
+             /** Di un PDF protetto: il testo resta qui, in memoria, e non su disco. */
+             private val kept: MutableMap<Int, PageText>? = null) {
     private val images = OcrPlan.missing(own.pages).toSet()
     private val missing: Set<Int> get() = if (whole) own.pages.indices.toSet() else images
     private var key: String? = null
@@ -131,13 +133,14 @@ class PdfOcr(private val context: Context, private val file: File, private val o
         cancel()
         this.whole = whole
         if (whole) scope.launch {
-            if (key == null) recall()
+            if (key == null && found.isEmpty()) recall()
             if (this@PdfOcr.whole) start(from)
         }
     }
 
     private suspend fun recall() {
-        try {
+        if (kept != null) found = kept.toMap()
+        else try {
             withContext(Dispatchers.IO) {
                 val name = OcrStore.key(file) { ensureActive() }
                 key = name
@@ -171,6 +174,7 @@ class PdfOcr(private val context: Context, private val file: File, private val o
                                 ensureActive()
                                 if (page == null) failed += i else {
                                     found += i to page
+                                    kept?.put(i, page)
                                     key?.let { store(context).write(it, i, page) }
                                 }
                             }
@@ -201,10 +205,10 @@ class PdfOcr(private val context: Context, private val file: File, private val o
 
 /** Il riconoscimento per [file], quando se ne è letto il testo ([own]); si ferma quando si chiude il visore. */
 @Composable
-fun rememberPdfOcr(file: File, own: PdfText?): PdfOcr? {
+fun rememberPdfOcr(file: File, own: PdfText?, kept: MutableMap<Int, PageText>? = null): PdfOcr? {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    val ocr = remember(file, own) { own?.let { PdfOcr(context, file, it, scope) } }
+    val ocr = remember(file, own) { own?.let { PdfOcr(context, file, it, scope, kept) } }
     LaunchedEffect(ocr) { ocr?.load() }
     DisposableEffect(ocr) { onDispose { ocr?.cancel() } }
     return ocr

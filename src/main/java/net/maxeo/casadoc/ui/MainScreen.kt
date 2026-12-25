@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.ui
 
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.l10n.UiText
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,9 +50,11 @@ import net.maxeo.casadoc.files.TrashPart
 import net.maxeo.casadoc.ui.apps.AppsScreen
 import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.files.FilesScreen
+import net.maxeo.casadoc.ui.files.FileJob
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.files.JobCard
 import net.maxeo.casadoc.ui.files.PhoneViewers
+import net.maxeo.casadoc.ui.lock.LockView
 import net.maxeo.casadoc.ui.files.Place
 
 internal val Section.icon: ImageVector get() = when (this) {
@@ -103,6 +107,10 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
             files.arriving = false
         }
     }
+    LaunchedEffect(model.widgets.section) {
+        model.widgets.section?.let { tab = it }
+        model.widgets.section = null
+    }
     LaunchedEffect(under) { if (!under) barSpace.value = 0.dp }
     DisposableEffect(Unit) { onDispose { barSpace.value = 0.dp } }
 
@@ -119,8 +127,10 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
                     before = Section.DOCUMENTS
                 }
                 // il nome e non la parte: di quella Compose usa un numero che cambia a ogni avvio, e lo stato salvato non si ritroverebbe
-                holder.SaveableStateProvider(tab.name) {
-                    when (tab) {
+                val shut = tab == Section.DOCUMENTS && model.closed(model.folder)
+                holder.SaveableStateProvider(if (shut) "lock" else tab.name) {
+                    if (shut) LockView(model, if (model.closed(null)) null else ({ model.leaveFolder() }))
+                    else when (tab) {
                         Section.DOCUMENTS -> LibraryScreen(model, {
                             files.openTrash(null)
                             tab = Section.PHONE
@@ -155,8 +165,8 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
                 val inset = WindowInsets.navigationBars.getBottom(density)
                 Column(Modifier.onSizeChanged { barSpace.value = with(density) { (it.height - inset).coerceAtLeast(0).toDp() } }) {
                     val last = if (bar) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-                    tape?.let { RecorderBar(model.app.recordings, it, (if (card) Modifier else last).padding(10.dp)) }
-                    job?.takeIf { card }?.let { JobCard(it, files.jobs::cancel, last) }
+                    tape?.let { RecorderBar(model.app.recordings, if (model.app.lock.engaged) it.copy(title = "") else it, (if (card) Modifier else last).padding(10.dp)) }
+                    job?.takeIf { card }?.let { JobCard(if (it.secret && model.app.lock.engaged) FileJob(UiText(R.string.lock_working), "", it.done, it.total) else it, files.jobs::cancel, last) }
                     if (bar) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                         for (t in Section.entries) NavigationBarItem(tab == t, { choose(t) }, { Icon(t.icon, null, Modifier.size(24.dp)) }, label = { Text(stringResource(t.label)) })
                     }

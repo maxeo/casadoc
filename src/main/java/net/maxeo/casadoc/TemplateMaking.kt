@@ -20,6 +20,7 @@ import net.maxeo.casadoc.edit.EditableText
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.edit.Template
 import net.maxeo.casadoc.edit.Templates
+import net.maxeo.casadoc.edit.office.OfficeWork
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.l10n.Texts
@@ -185,7 +186,8 @@ class TemplateMaking(private val model: AppViewModel, private val saved: SavedSt
     }
 
     private suspend fun openCopy(file: File, targetOf: (FileKind) -> EditTarget?) {
-        val target = withContext(Dispatchers.IO) { targetOf(app.library.kindOf(file, "")).takeIf { file.length() <= EditableText.MAX_BYTES } }
+        // i documenti d'ufficio si guardano, e da lì si modificano
+        val target = if (OfficeWork.offers(file.name)) null else withContext(Dispatchers.IO) { targetOf(app.library.kindOf(file, "")).takeIf { file.length() <= EditableText.MAX_BYTES } }
         if (target != null) model.editing.open(target, file.name) else model.openFile(file)
     }
 

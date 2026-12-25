@@ -2,6 +2,7 @@
 
 package net.maxeo.casadoc.audio
 
+import net.maxeo.casadoc.media.QuietPlayer
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
@@ -25,6 +26,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.cloud.RemoteTexts
+import net.maxeo.casadoc.media.remoteProblem
+import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.UiText
@@ -94,7 +98,7 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
             p.addListener(this@FileAudioPlayer)
             p.setMediaItems(files.map { MediaItem.Builder().setMediaId(it.path).setUri(LocalPlayer.uriOf(if (it == file) source ?: it else it)).build() }, files.indexOf(file), (start * 1000).toLong())
             p.setPlaybackSpeed(_state.value.speed)
-            session = MediaSession.Builder(context, p).setId("files").setSessionActivity(MainActivity.pending(context)).setMediaButtonPreferences(buttons(files.size > 1)).build()
+            session = MediaSession.Builder(context, QuietPlayer(context, p)).setId("files").setSessionActivity(MainActivity.pending(context)).setMediaButtonPreferences(buttons(files.size > 1)).build()
             p.prepare()
             // il servizio si avvia adesso, che l'app è davanti: poi pensa da solo a mettersi in primo piano quando suona
             try {
@@ -239,6 +243,7 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
     }
 
     override fun onEvents(p: Player, events: Player.Events) {
+        if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) (context.applicationContext as CasadocApp).widgets.listening.moved()
         if (!events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_AVAILABLE_COMMANDS_CHANGED)) return
         val s = _state.value
         _state.value = s.copy(duration = if (p.duration == C.TIME_UNSET) 0.0 else p.duration / 1000.0, seekable = p.isCurrentMediaItemSeekable)
@@ -261,6 +266,11 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
 
     override fun onPlayerError(error: PlaybackException) {
         Log.w(TAG, "Audio non leggibile: ${error.errorCodeName}")
+        remoteProblem(error)?.let {
+            player?.pause()
+            _state.value = _state.value.copy(problem = RemoteTexts.of(it))
+            return
+        }
         fail((error as? ExoPlaybackException)?.takeIf { it.type == ExoPlaybackException.TYPE_RENDERER }?.rendererFormat?.sampleMimeType)
     }
 

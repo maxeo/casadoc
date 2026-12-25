@@ -20,6 +20,10 @@ val signingKeys = listOf("STORE_FILE", "STORE_PASSWORD", "KEY_ALIAS", "KEY_PASSW
 val signingMissing = signingKeys.filter { signingValue(it) == null }
 val signingReady = signingMissing.isEmpty()
 
+// i servizi con accesso nel browser (docs/development.md): identificativi pubblici, non segreti. Chi non c'è non compare nell'app
+fun cloudId(key: String): String = (propertiesOf(file("local.properties")).getProperty(key) ?: System.getenv(key)).orEmpty().trim()
+    .also { if (!Regex("[A-Za-z0-9._-]*").matches(it)) throw GradleException("$key: only letters, digits, dots, dashes and underscores") }
+
 // le lingue dell'app sono le cartelle values-xx coi testi, più l'inglese di values: nessun altro elenco da tenere
 val languages = listOf("en") + file("src/main/res").listFiles().orEmpty()
     .filter { it.resolve("strings_common.xml").exists() && it.name.startsWith("values-") }.map { it.name.removePrefix("values-") }.sorted()
@@ -32,11 +36,12 @@ android {
         applicationId = "net.maxeo.casadoc"
         minSdk = 29
         targetSdk = 35
-        versionCode = 11
-        versionName = "0.4.7"
+        versionCode = 12
+        versionName = "0.4.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // per sceglierle nelle impostazioni (l10n/AppLanguage): «pt-rBR» diventa «pt-BR»
         buildConfigField("String", "LANGUAGES", "\"${languages.joinToString(",") { it.replace("-r", "-") }}\"")
+        for (key in listOf("CLOUD_GOOGLE_CLIENT_ID", "CLOUD_GOOGLE_SCOPE", "CLOUD_DROPBOX_APP_KEY", "CLOUD_ONEDRIVE_CLIENT_ID")) buildConfigField("String", key, "\"${cloudId(key)}\"")
     }
 
     androidResources {
@@ -130,19 +135,34 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.1")
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("org.brotli:dec:0.1.2")
+    // chiude la rete alle WebView anche dove blockNetworkLoads non arriva (ui/SealedWeb.kt)
+    implementation("androidx.webkit:webkit:1.14.0")
     // per scrivere la firma dentro i PDF (a mostrarli basta Android)
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    // Argon2, per la password delle copie di sicurezza: è già qui dentro per i PDF, non aggiunge niente
+    implementation("org.bouncycastle:bcprov-jdk15to18:1.72")
     // video e audio dei file: niente moduli di rete. «ui» solo per disegnare i sottotitoli. Dalla 1.10 vuole compileSdk 36
     val media3 = "1.9.5"
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-session:$media3")
     implementation("androidx.media3:media3-ui:$media3")
+    // per tagliare e convertire: video in mp4, e le foto in avif dove il telefono ha il codificatore
+    implementation("androidx.media3:media3-transformer:$media3")
+    implementation("androidx.media3:media3-effect:$media3")
+    implementation("androidx.heifwriter:heifwriter:1.1.0")
+    // il taglio rimonta da sé i video con più tracce audio
+    implementation("androidx.media3:media3-muxer:$media3")
     // per riconoscere il testo nelle immagini: il modello è dentro l'app, senza rete (i permessi che porta li toglie il manifesto)
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // lo scanner di documenti di Google: qui c'è solo chi lo apre, il resto sta nei servizi di Google del telefono
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
     // libarchive: rar, 7z, tar e gli altri archivi che Java non sa leggere, e gli zip con password
     implementation("me.zhanghai.android.libarchive:library:1.1.7")
+    // cartelle remote (cloud/): HTTP con PROPFIND, SFTP e SMB
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.github.mwiede:jsch:2.28.10")
+    // le stesse classi di Bouncy Castle arrivano già da pdfbox-android, con un altro nome di libreria
+    implementation("com.hierynomus:smbj:0.15.0") { exclude(group = "org.bouncycastle") }
     testImplementation("junit:junit:4.13.2")
     // rilegge i codici a barre dei biglietti (view/card/barcode); nell'app non entra
     testImplementation("com.google.zxing:core:3.5.3")

@@ -69,12 +69,14 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,9 +87,9 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.format.Dialogue
 import net.maxeo.casadoc.format.DialogueVersion
 import net.maxeo.casadoc.format.Visit
+import net.maxeo.casadoc.format.VisitSection
 import net.maxeo.casadoc.format.clock
 import net.maxeo.casadoc.format.longDay
-import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.Document
 import net.maxeo.casadoc.library.Search
@@ -317,43 +319,22 @@ private fun marked(text: String, query: String, match: IntRange?): AnnotatedStri
 
 // ---------------------------------------------------------------- riepilogo
 
-private fun hasSummary(v: Visit) = !v.summary.isNullOrBlank() || v.notes.isNotEmpty() || v.todos.isNotEmpty() || v.medicines.isNotEmpty() || v.vaccinations.isNotEmpty() || v.works.isNotEmpty()
+private fun hasSummary(v: Visit) = !v.summary.isNullOrBlank() || v.notes.isNotEmpty() || v.todos.isNotEmpty() || v.sections.any { !it.isEmpty }
 
 @Composable
 private fun SummaryList(v: Visit, d: Document, modifier: Modifier, onTodo: (String, Boolean) -> Unit) {
     LazyColumn(modifier, contentPadding = PaddingValues(16.dp, 14.dp, 16.dp, 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         fun section(icon: ImageVector, title: String, count: String? = null, content: @Composable () -> Unit) = item(title) {
-            Panel(Modifier.widthIn(max = 760.dp).fillMaxWidth()) {
-                Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), Arrangement.spacedBy(10.dp)) {
-                    Row(Modifier.semantics(mergeDescendants = true) { heading() }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                        Icon(icon, null, Modifier.size(22.dp), MaterialTheme.colorScheme.primary)
-                        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        if (count != null) Text(count, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    content()
-                }
-            }
+            SummaryPanel(title, count, { Icon(icon, null, Modifier.size(22.dp), MaterialTheme.colorScheme.primary) }, content)
         }
         if (!v.summary.isNullOrBlank()) section(Icons.Summary, tr(R.string.visit_summary)) { Text(v.summary.trim(), style = MaterialTheme.typography.bodyLarge) }
         if (v.notes.isNotEmpty()) section(Icons.Notes, tr(R.string.visit_notes), "${v.notes.size}") {
-            for (n in v.notes) Row {
-                Text("•", Modifier.widthIn(min = 18.dp), MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                Text(n.trim(), style = MaterialTheme.typography.bodyLarge)
-            }
+            for (n in v.notes) Bullet(n)
         }
         if (v.todos.isNotEmpty()) section(Icons.Todo, tr(R.string.visit_todos), "${v.todos.count { it.done }}/${v.todos.size}") {
             Column { for (t in v.todos) TodoRow(t, onTodo) }
         }
-        if (v.medicines.isNotEmpty()) section(Icons.Pill, tr(R.string.visit_medicines), "${v.medicines.size}") {
-            for (m in v.medicines) Pair2(m.name, m.decision)
-        }
-        if (v.vaccinations.isNotEmpty()) section(Icons.Syringe, tr(R.string.visit_vaccinations), "${v.vaccinations.size}") {
-            for (x in v.vaccinations) Pair2(x.vaccine, listOfNotNull(shortDate(x.date), x.dose, x.booster?.let { stringResource(R.string.visit_booster, shortDate(it)) }, x.batch?.let { stringResource(R.string.visit_batch, it) }).joinToString(" · "))
-        }
-        if (v.works.isNotEmpty()) section(Icons.Tool, tr(R.string.visit_works), "${v.works.size}") {
-            for (x in v.works) Pair2(x.description, listOfNotNull(workName(x.kind), shortDate(x.date), x.place, x.km?.let { stringResource(R.string.visit_km, Formats.number(it)) },
-                x.cost?.let { Formats.euro(it) }, x.next?.let { stringResource(R.string.visit_next, shortDate(it)) }).joinToString(" · "))
-        }
+        v.sections.forEachIndexed { i, x -> if (!x.isEmpty) item("section$i") { SectionPanel(x) } }
         if (v.people.isNotEmpty()) section(Icons.Person, tr(R.string.visit_people)) {
             for (p in v.people) Pair2(p.name, p.role)
         }
@@ -361,16 +342,38 @@ private fun SummaryList(v: Visit, d: Document, modifier: Modifier, onTodo: (Stri
     }
 }
 
-/** Il tipo di un intervento, che nel formato è una parola fissa. */
-private fun workName(kind: String) = when (kind) {
-    "tagliando" -> tr(R.string.visit_work_service)
-    "revisione" -> tr(R.string.visit_work_inspection)
-    "riparazione" -> tr(R.string.visit_work_repair)
-    "gomme" -> tr(R.string.visit_work_tires)
-    "visita" -> tr(R.string.visit_work_visit)
-    "vaccino" -> tr(R.string.visit_work_vaccine)
-    "trattamento" -> tr(R.string.visit_work_treatment)
-    else -> tr(R.string.visit_work_other)
+/** Una sezione scritta nel documento: l'app sa solo com'è fatta, non di che cosa parla. */
+@Composable
+private fun SectionPanel(s: VisitSection) = SummaryPanel(s.title, if (s.text == null) "${s.items.size}" else null, {
+    // l'emoji è un ornamento: chi ascolta sente il titolo
+    if (s.symbol != null) Text(s.symbol, Modifier.widthIn(min = 22.dp).clearAndSetSemantics { }, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+    else Icon(Icons.List, null, Modifier.size(22.dp), MaterialTheme.colorScheme.primary)
+}) {
+    if (s.text != null) Text(s.text.trim(), style = MaterialTheme.typography.bodyLarge)
+    for (x in s.items) if (x.title == null) Bullet(x.text.orEmpty()) else Column {
+        Text(x.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        val details = listOfNotNull(x.date?.let(::shortDate)) + x.details.map { it.shown() }
+        for (line in listOf(x.text.orEmpty().trim(), details.joinToString(" · "))) if (line.isNotEmpty())
+            Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun SummaryPanel(title: String, count: String?, icon: @Composable () -> Unit, content: @Composable () -> Unit) = Panel(Modifier.widthIn(max = 760.dp).fillMaxWidth()) {
+    Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.semantics(mergeDescendants = true) { heading() }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            icon()
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            if (count != null) Text(count, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        content()
+    }
+}
+
+@Composable
+private fun Bullet(text: String) = Row {
+    Text("•", Modifier.widthIn(min = 18.dp), MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+    Text(text.trim(), style = MaterialTheme.typography.bodyLarge)
 }
 
 @Composable

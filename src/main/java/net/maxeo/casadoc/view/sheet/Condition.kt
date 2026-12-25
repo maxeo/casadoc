@@ -5,7 +5,6 @@ import net.maxeo.casadoc.view.sheet.formula.Calculator
 import net.maxeo.casadoc.view.sheet.formula.Context
 import net.maxeo.casadoc.view.sheet.formula.Expression
 import net.maxeo.casadoc.view.sheet.formula.FormulaError
-import net.maxeo.casadoc.view.sheet.formula.FormulaException
 import net.maxeo.casadoc.view.sheet.formula.Parser
 import net.maxeo.casadoc.view.sheet.formula.Values
 
@@ -52,11 +51,7 @@ internal class ConditionFormat(private val sheet: Sheet, private val index: Int,
     /** Una regola con le formule preparate e i conti sui numeri del suo intervallo, fatti alla prima cella disegnata. */
     inner class Ready(val condition: Condition) {
         private val operands: List<Expression>? by lazy(LazyThreadSafetyMode.NONE) {
-            try {
-                (condition.rule as CompareRule).operands.map(Parser::compile)
-            } catch (_: FormulaException) {
-                null
-            }
+            (condition.rule as CompareRule).operands.map { Parser.compileOrNull(it) ?: return@lazy null }
         }
         private val numbers: DoubleArray by lazy(LazyThreadSafetyMode.NONE) {
             val out = ArrayList<Double>()
@@ -83,7 +78,7 @@ internal class ConditionFormat(private val sheet: Sheet, private val index: Int,
             val first = condition.ranges.first()
             val context = Context(calculator, index, row - first.firstRow, column - first.firstColumn)
             val against = operands?.map { calculator.evaluate(it, context) } ?: return false
-            if (against.isEmpty() || against.any { it is FormulaError }) return false
+            if (against.isEmpty() || against.any { it is FormulaError || it === Calculator.PENDING }) return false
             if (operator != "between" && operator != "notBetween") return Parser.compare(operator, value, against[0])
             if (against.size < 2) return false
             val (low, high) = if (Values.compare(against[0], against[1]) <= 0) against[0] to against[1] else against[1] to against[0]
@@ -95,7 +90,7 @@ internal class ConditionFormat(private val sheet: Sheet, private val index: Int,
             val (low, high) = numbers.first() to numbers.last()
             if (point.type == "min") return low
             if (point.type == "max") return high
-            val n = point.value?.let { Values.parse(it) ?: try { calculator.evaluate(Parser.compile(it), Context(calculator, index)) as? Double } catch (_: FormulaException) { null } } ?: return null
+            val n = point.value?.let { Values.parse(it) ?: Parser.compileOrNull(it)?.let { e -> calculator.evaluate(e, Context(calculator, index)) as? Double } } ?: return null
             return when (point.type) {
                 "percent" -> low + (high - low) * n / 100
                 "percentile" -> {

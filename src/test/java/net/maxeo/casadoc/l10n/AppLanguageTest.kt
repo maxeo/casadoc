@@ -32,6 +32,12 @@ class AppLanguageTest {
         assertEquals(listOf("fr", "it-IT", "de"), AppLanguage.order(locale("fr"), phone).map(::tag))
     }
 
+    /** La lingua di sistema è la prima del telefono in cui c'è l'app; se non ce n'è nessuna, l'inglese. */
+    @Test fun thePhoneLanguageIsOneOfTheTranslations() {
+        assertEquals("de", tag(AppLanguage.followed(listOf("th-TH", "de-AT", "it-IT").map(::locale))))
+        assertEquals("en", tag(AppLanguage.followed(listOf(locale("th-TH")))))
+    }
+
     /** Aggiornando il telefono la scelta passa ad Android, ma non sopra una già fatta lì; una lingua tolta non passa. */
     @Test fun theChoiceMovesToAndroid() {
         assertEquals("fr", tag(AppLanguage.passed("fr", free = true)))

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_inside">Anche dentro i file</string>
+    <string name="search_explain">CasaDoc legge il testo dei file del telefono, così ci puoi cercare. Il testo resta su questo telefono.\n\nLo fa mentre usi l\'app: con migliaia di file la prima volta può volerci un\'ora o più, ma quello già letto si può cercare subito.</string>
+    <string name="search_turn_on">Accendi</string>
+    <string name="search_progress">Letti %1$s file su %2$s.</string>
+    <string name="search_paused_battery">In pausa: la batteria è scarica o in risparmio energetico.</string>
+    <string name="search_paused_heat">In pausa: il telefono scotta.</string>
+    <string name="search_paused_space">In pausa: il telefono è quasi pieno.</string>
+    <string name="search_preparing">Guardo quali file leggere…</string>
+    <string name="search_found_inside">Dentro i file</string>
+    <string name="search_settings">Ricerca in Telefono</string>
+    <string name="search_inside_setting">Cerca dentro i file</string>
+    <string name="search_inside_detail">Trova i file dal testo che contengono. Spegnendola si cancella l\'indice.</string>
+    <string name="search_ready">Tutti i file sono stati letti. Spegnendola si cancella l\'indice.</string>
+    <string name="search_photos">Anche il testo nelle foto</string>
+    <string name="search_photos_detail">E nei PDF fatti di scansioni. Quasi tutto si legge col telefono in carica.</string>
+    <string name="search_erase">Cancella l\'indice</string>
+    <string name="search_size">Occupa %1$s</string>
+    <string name="search_erase_text">Si cancella il testo letto finora, i file non si toccano. Se la ricerca resta accesa, alla prossima apertura dell\'app si rilegge tutto.</string>
+    <plurals name="search_photos_left">
+        <item quantity="one">%1$d immagine si leggerà col telefono in carica.</item>
+        <item quantity="many">%1$d immagini si leggeranno col telefono in carica.</item>
+        <item quantity="other">%1$d immagini si leggeranno col telefono in carica.</item>
+    </plurals>
+</resources>

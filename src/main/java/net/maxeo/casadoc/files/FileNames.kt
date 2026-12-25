@@ -34,6 +34,21 @@ object FileNames {
         return name.substring(0, at) to name.substring(at)
     }
 
+    /** [name], che viene da fuori, fatto diventare un nome buono per il telefono. */
+    fun clean(name: String): String {
+        var s = name.map { if (it in FORBIDDEN || it.isISOControl()) '_' else it }.joinToString("").trimEnd(' ', '.').ifBlank { "_" }
+        val extension = split(s, false).second.takeIf { it.length < 20 }.orEmpty()
+        while (s.toByteArray().size > MAX_BYTES) s = s.removeSuffix(extension).let { it.dropLast(if (it.last().isLowSurrogate()) 2 else 1) } + extension
+        return s
+    }
+
+    /** Come [name], con « (2)», « (3)»… quando [taken] dice che è già preso. */
+    fun free(name: String, isFolder: Boolean, taken: (String) -> Boolean): String {
+        if (!taken(name)) return name
+        val (base, extension) = split(name, isFolder)
+        return generateSequence(2) { it + 1 }.map { "$base ($it)$extension" }.first { !taken(it) }
+    }
+
     /** Un nome libero in [folder]: [name], o con « (2)», « (3)»… prima dell'estensione. */
     fun free(folder: File, name: String, isFolder: Boolean): File {
         val first = File(folder, name)

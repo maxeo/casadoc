@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="intro_show">Cómo funciona Casadoc</string>
+    <string name="intro_show">Cómo funciona CasaDoc</string>
     <string name="intro_show_detail">Vuelve a ver la presentación y los permisos.</string>
     <string name="intro_skip">Saltar</string>
     <string name="intro_next">Siguiente</string>
     <string name="intro_start">Empezar</string>
     <string name="intro_page">Página %1$d de %2$d: %3$s</string>
-    <string name="intro_about_title">Esto es Casadoc</string>
+    <string name="intro_about_title">Esto es CasaDoc</string>
     <string name="intro_about_text">Un gestor de archivos, un visor para casi cualquier archivo y una colección de tus documentos, en una sola aplicación.</string>
     <string name="intro_sections_title">Tres partes</string>
     <string name="intro_sections_text">Las encuentras en la barra de la aplicación.</string>
@@ -33,7 +33,7 @@
     <string name="intro_files_detail">«Teléfono» lo necesita para mostrar y ordenar tus archivos. Sin él, esa parte no funciona.</string>
     <string name="intro_usage">Acceso a datos de uso</string>
     <string name="intro_usage_detail">Dice cuánto ocupan las aplicaciones y cuáles no usas.</string>
-    <string name="intro_usage_restricted">Si Android lo bloquea, abre Ajustes, Aplicaciones, Casadoc, luego los tres puntos y «Permitir ajustes restringidos». Después, inténtalo de nuevo.</string>
+    <string name="intro_usage_restricted">Si Android lo bloquea, abre Ajustes, Aplicaciones, CasaDoc, luego los tres puntos y «Permitir ajustes restringidos». Después, inténtalo de nuevo.</string>
     <string name="intro_notifications">Notificaciones</string>
     <string name="intro_notifications_detail">Muestran cómo van las copias y las grabaciones.</string>
     <string name="intro_microphone">Micrófono</string>

@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,6 +17,7 @@ import net.maxeo.casadoc.ui.AppRoot
 import net.maxeo.casadoc.ui.CasadocTheme
 import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.files.FilesViewModel
+import net.maxeo.casadoc.ui.lock.LockGate
 
 class MainActivity : ComponentActivity() {
     private val model: AppViewModel by viewModels()
@@ -27,7 +29,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { CasadocTheme { AppRoot(model, files, apps) } }
+        setContent { CasadocTheme { LockGate(model) { AppRoot(model, files, apps) } } }
         // a schermata pronta: prima, Android non la rifarebbe e resterebbe nella lingua del telefono
         window.decorView.post { AppLanguage.handOver(this) }
         // non dopo una rotazione, né riaprendo l'app dalle recenti: il file di allora è già nella libreria
@@ -44,9 +46,18 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         model.session?.flush()
         model.editing.flush()
+        model.office.flush()
+        // uscendo si rivede la schermata iniziale: permessi, tema e file possono essere cambiati
+        model.app.widgets.run { listening.moved(); refresh() }
+    }
+
+    override fun onPictureInPictureModeChanged(inside: Boolean, config: Configuration) {
+        super.onPictureInPictureModeChanged(inside, config)
+        model.app.lock.pictured(inside)
     }
 
     private fun receive(intent: Intent) {
+        if (model.widgets.take(files)) return
         val uris: List<Uri> = when (intent.action) {
             Intent.ACTION_VIEW -> listOfNotNull(intent.data)
             Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))

@@ -2,6 +2,24 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.8
+
+- Connections to your own servers and cloud services, in Phone: browse, open, edit, copy and move files. The app now has the network
+  permission and uses it only for the connections you add
+- Search inside the files of the phone, not only by name: texts, PDF, office documents, books, mail and, if you want, the text in photos. Off until you turn it on
+- Convert: documents, PDFs, photos, books, tables, video, audio and archives to other formats
+- Nine home screen widgets: record, new, recent documents, note, to-do, storage, folder, search, listening
+- PDF tools: merge, split, compress, add or remove a password. They always create new files next to the original
+- Password-protected PDFs open in the app: it asks for the password and never saves it. Edited copies keep the same password and permissions
+- "Retouch" a photo: crop, rotate, straighten, mirror, light and color; "Trim" a video, with or without its sound. Always saved as a copy
+- "Similar photos" in Clean up: near-identical shots, smaller or compressed copies, and blurry photos, compared on the phone; nothing is selected for you
+- Correct Word and Excel files (docx, xlsx): tap a paragraph or a cell and change it; everything else in the file stays exactly as it was
+- Long lists have a handle on the right edge: drag it to jump by date, letter or size
+- The language is chosen from a list at the top of Settings, or on the first page of the introduction
+- Backup of all your documents in one file, protected by a password, and restore
+- Fingerprint lock for the whole app, Documents or some folders
+- Recorded visits can have any sections, with their own titles, instead of three fixed lists; older files still open
+
 ## 0.4.7
 
 - Document scanner: from paper to a PDF with searchable text, or to images; in Documents, in a phone folder, among the attachments

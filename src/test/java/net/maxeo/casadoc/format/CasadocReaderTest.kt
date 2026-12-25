@@ -154,13 +154,15 @@ class CasadocReaderTest {
         assertEquals(listOf("lavagna"), open(Samples.valid(extra = ""","richiede":["caselle","lavagna"]""")).manifest.unknownFeatures)
     }
 
+    private fun wrong(visit: String, reason: String, from: String, to: String) {
+        assertTrue(from, from in visit)
+        check(reason, Samples.visit(visit.replaceFirst(from, to)))
+    }
+
     @Test fun wrongVisits() {
-        fun wrong(reason: String, from: String, to: String) {
-            assertTrue(from, from in Samples.VISIT)
-            check(reason, Samples.visit(Samples.VISIT.replaceFirst(from, to)))
-        }
-        wrong("version 2", "\"version\":1", "\"version\":2")
-        wrong("version", "\"version\":1", "\"version\":\"1\"")
+        fun wrong(reason: String, from: String, to: String) = wrong(Samples.VISIT, reason, from, to)
+        wrong("version 3", "\"version\":2", "\"version\":3")
+        wrong("version", "\"version\":2", "\"version\":\"2\"")
         wrong("non è fra le persone", "\"person\":\"a\"", "\"person\":\"nessuno\"")
         wrong("people.1: id", "\"id\":\"a\"", "\"id\":\"../a\"")
         wrong("people.1: un oggetto", "\"people\":[", "\"people\":[null,")
@@ -177,12 +179,72 @@ class CasadocReaderTest {
         wrong("listening «x»", "\"prima\":\"audio/uno-ascolto.ogg\"", "\"x\":\"audio/uno-ascolto.ogg\"")
         wrong("listening «prima»", "\"audio/uno-ascolto.ogg\"", "\"../documento.json\"")
         wrong("listening «prima»", "\"audio/uno-ascolto.ogg\"", "\"audio/due.webm\"")
-        wrong("vaccinations.1.date", "\"version\":1", "\"version\":1,\"vaccinations\":[{\"date\":\"ieri\",\"vaccine\":\"x\"}]")
-        wrong("works.1.kind", "\"version\":1", "\"version\":1,\"works\":[{\"date\":\"2026-11-14\",\"kind\":\"x\",\"description\":\"y\"}]")
         check("manca il file audio/uno-ascolto.ogg", Samples.visit(listening = null))
         check("«lavagna»", Samples.visit(extra = Samples.VISIT_AUDIO + ""","richiede":["lavagna"]"""))
         for (x in listOf(Entry("images/pianta.jpg", Samples.JPEG), entry("extensions/lavagna/x.json", "{}"), entry("altro.json", "{}")))
             check("una visita può avere solo", Samples.visit(more = listOf(x)))
         check("Manca visit.json", archive(manifest(kind = "visita")))
+    }
+
+    private fun visit(text: String) = open(Samples.visit(text)).visit!!
+
+    private fun shown(v: Visit) = v.sections.map { s -> listOfNotNull(s.symbol, s.title, s.text) + s.items.map { x -> (listOfNotNull(x.title, x.text, x.date) + x.details.map { it.shown() }).joinToString("|") } }
+
+    @Test fun sectionsAreRead() {
+        assertEquals(listOf(
+            listOf("✅", "Decisioni", "Ritinteggiare la sala", "Tenere il pavimento"),
+            listOf("Misure", "Parete nord: quattro metri.\nParete sud: tre."),
+            listOf("🧾", "Preventivi", "Vernice lavabile|Due mani|2026-12-28|Costo: 1.240,50\u00A0€|Litri: 12,5|Consegna: 8 gen 2027|Ditta inventata", "Battiscopa"),
+        ), shown(visit(Samples.VISIT)))
+        // nella versione 2 i campi della 1 sono campi sconosciuti, e viceversa
+        assertEquals(3, visit(Samples.VISIT.replace("\"version\":2", "\"version\":2,\"medicines\":7")).sections.size)
+        assertEquals(3, visit(Samples.VISIT_V1.replace("\"version\":1", "\"version\":1,\"sections\":7")).sections.size)
+        assertEquals(emptyList<Any>(), open(Samples.visit("""{"version":2}""", listening = null)).visit!!.sections)
+    }
+
+    @Test fun versionOneBecomesSections() = assertEquals(listOf(
+        listOf("💊", "Medicine", "Vitamina inventata|Una al giorno"),
+        listOf("💉", "Vaccini", "Vaccino inventato|2026-11-14|1ª dose|Richiamo: 14 nov 2027|Lotto: PROVA1"),
+        listOf("🔧", "Lavori", "Olio e filtri|2026-11-15|Tagliando|Officina Prova|Km: 45.200|35,50\u00A0€|Prossimo: 15 nov 2027"),
+    ), shown(visit(Samples.VISIT_V1)))
+
+    @Test fun wrongVersionOne() {
+        fun wrong(reason: String, from: String, to: String) = wrong(Samples.VISIT_V1, reason, from, to)
+        wrong("vaccinations.1.date", "2026-11-14", "ieri")
+        wrong("vaccinations.1.booster", "2027-11-14", "2025-11-14")
+        wrong("works.1.kind", "tagliando", "x")
+        wrong("works.1.km", "45200", "1.5")
+        wrong("works: al più 50 voci", "\"works\":[", "\"works\":[" + "{},".repeat(50))
+        wrong("medicines.1.name", "Vitamina inventata", " ")
+    }
+
+    @Test fun wrongSections() {
+        fun wrong(reason: String, from: String, to: String) = wrong(Samples.VISIT, reason, from, to)
+        wrong("sections: un elenco", "\"sections\":[", "\"sections\":{},\"x\":[")
+        wrong("sections: al più 30 voci", "\"sections\":[", "\"sections\":[" + "{},".repeat(30))
+        wrong("sections.1.title", "\"Decisioni\"", "\"De\\ncisioni\"")
+        wrong("sections.1.title", "\"Decisioni\"", "\"${"x".repeat(81)}\"")
+        wrong("sections.1.type: uno fra text, list, entries", "\"list\"", "\"table\"")
+        wrong("sections.1.key", "\"decisions\"", "\"../x\"")
+        wrong("sections.2.key", "\"title\":\"Misure\"", "\"title\":\"Misure\",\"key\":\"decisions\"")
+        wrong("sections.1.items: un elenco", "\"items\"", "\"voci\"")
+        wrong("sections.1.items: al più 200 voci", "\"items\":[", "\"items\":[" + "{},".repeat(199))
+        wrong("sections.1.items.1.text", "\"Ritinteggiare la sala\"", "\" \"")
+        wrong("sections.1.items.1.sources", "[\"t1\"]", "[1]")
+        wrong("sections.2.text", "\"text\":\"Parete", "\"testo\":\"Parete")
+        wrong("sections.3.items.1.title", "\"title\":\"Vernice lavabile\"", "\"x\":1")
+        wrong("sections.3.items.1.date", "2026-12-28", "2026-12-28T10:00")
+        wrong("sections.3.items.1.details: al più 12 voci", "\"details\":[", "\"details\":[" + "{},".repeat(9))
+        wrong("sections.3.items.1.details.1.value", "1240.5", "1e999")
+        wrong("sections.3.items.1.details.2.type: uno fra text, date, number, money", "\"number\"", "\"link\"")
+        wrong("sections.3.items.1.details.3.value", "2027-01-08", "2027-02-30")
+        wrong("sections.3.items.1.details.4.value", "\"Ditta inventata\"", "7")
+    }
+
+    @Test fun symbolsAreOneEmoji() {
+        for (x in listOf("💊", "🔧", "❤️", "👍🏽", "👩‍🔧", "🏳️‍🌈", "🇮🇹", "1️⃣", "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "✓"))
+            assertEquals(x, visit(Samples.VISIT.replace("✅", x)).sections.first().symbol)
+        for (x in listOf("", "a", "è", "✅✅", "🇮", "1", "✅ ", "<b>", "👩‍"))
+            wrong(Samples.VISIT, "sections.1.symbol: una sola emoji", "✅", x)
     }
 }

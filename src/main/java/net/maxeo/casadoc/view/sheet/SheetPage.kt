@@ -62,9 +62,8 @@ class SheetPage(private val workbook: Workbook) : SheetSource() {
         val m = TextMatcher(query.trim().ifEmpty { return 0 })
         val found = ArrayList<Long>()
         run {
-            sheet.forEach { row, column, i ->
-                if (geometry.rowHeight(row) == 0 || geometry.columnWidth(column) == 0) return@forEach
-                repeat(m.offsets(shown(sheet.cell(i), row, column).text).size) {
+            eachShown { row, column, text ->
+                repeat(m.offsets(text).size) {
                     if (found.size == MAX_HITS) return@run
                     found += CellName.key(row, column)
                 }
@@ -73,6 +72,12 @@ class SheetPage(private val workbook: Workbook) : SheetSource() {
         matcher = m
         hits = found
         return found.size
+    }
+
+    override fun texts(cell: (String) -> Boolean) = eachShown { _, _, text -> if (!cell(text)) return }
+
+    private inline fun eachShown(action: (row: Int, column: Int, text: String) -> Unit) = sheet.forEach { row, column, i ->
+        if (geometry.rowHeight(row) != 0 && geometry.columnWidth(column) != 0) action(row, column, shown(sheet.cell(i), row, column).text)
     }
 
     private fun clear() {
@@ -117,19 +122,80 @@ class SheetPage(private val workbook: Workbook) : SheetSource() {
         return if (range == known) null else SheetPart(range, draw(area))
     }
 
-    private fun draw(area: CellRange): String {
-        val window = GridWindow(sheet, geometry, area, MAX_DRAWN)
+    /** Dove arriva quello che si vede del foglio [index], che diventa quello corrente: valori, colori, bordi e celle unite. Null se è vuoto. */
+    internal fun used(index: Int): CellRange? {
+        select(index)
+        var rows = 0
+        var columns = 0
+        sheet.forEach { row, column, i ->
+            if (sheet.kind(i) != CellKind.EMPTY || sheet.cell(i).style.hasVisibleBox) {
+                rows = row
+                columns = maxOf(columns, column)
+            }
+        }
+        if (rows == 0) return null
+        for (m in sheet.merges) if (m.firstRow <= rows && m.firstColumn <= columns) {
+            rows = maxOf(rows, minOf(m.lastRow, geometry.totalRows))
+            columns = maxOf(columns, minOf(m.lastColumn, geometry.totalColumns))
+        }
+        widths = wide(columns)
+        return CellRange(1, 1, rows, columns)
+    }
+
+    // sulla carta una colonna stretta non si può allargare: si allarga qui finché il contenuto ci sta, se no date e numeri uscirebbero tagliati
+    private fun wide(columns: Int): IntArray {
+        val widths = IntArray(columns + 1) { if (it == 0) 0 else geometry.columnWidth(it) }
+        val merged = HashSet<Long>()
+        for (m in sheet.merges) for (r in m.firstRow..minOf(m.lastRow, geometry.totalRows)) for (c in m.firstColumn..minOf(m.lastColumn, columns)) merged += CellName.key(r, c)
+        sheet.forEach { row, column, i ->
+            if (column > columns || widths[column] == 0 || geometry.rowHeight(row) == 0 || CellName.key(row, column) in merged) return@forEach
+            val cell = sheet.cell(i)
+            if (cell.kind == CellKind.EMPTY || cell.style.wrap) return@forEach
+            val size = (cell.style.fontSize ?: 11.0) * 4 / 3 * (if (cell.style.bold) 0.63 else 0.58)
+            val needed = (shown(cell, row, column).text.length * size).toInt() + 10
+            if (needed > widths[column]) widths[column] = maxOf(widths[column], minOf(needed, MAX_WIDENED))
+        }
+        return widths
+    }
+
+    /** Quanto è larga la parte [area] del foglio corrente, scritta per intero. */
+    internal fun width(area: CellRange): Long = (1..area.lastColumn).sumOf { widths[it].toLong() }
+
+    private var widths = IntArray(0)
+
+    /** La parte [area] del foglio corrente senza le intestazioni, a tabelle una sotto l'altra: una sola sarebbe troppo per la pagina. */
+    internal fun whole(area: CellRange): String = buildString {
+        var row = 1
+        while (row <= area.lastRow) {
+            var end = minOf(area.lastRow, row + GridWindow.MAX_ROWS - 1)
+            // il taglio non passa in mezzo a una cella unita
+            sheet.merges.filter { it.firstRow in (row + 1)..end && it.lastRow > end }.minOfOrNull { it.firstRow }?.let { end = it - 1 }
+            if ((row..end).any { geometry.rowHeight(it) > 0 }) append(draw(CellRange(row, 1, end, area.lastColumn), false))
+            row = end + 1
+        }
+    }
+
+    private fun draw(area: CellRange, headers: Boolean = true): String {
+        val window = if (headers) GridWindow(sheet, geometry, area, MAX_DRAWN) else GridWindow(sheet, geometry, area, Int.MAX_VALUE, Sheet.MAX_COLUMNS)
         val rules = conditions.within(CellRange(window.rows.first(), window.columns.first(), window.rows.last(), window.columns.last()))
+        val width = { c: Int -> if (headers) geometry.columnWidth(c) else widths[c] }
         return buildString(64 * 1024) {
-            append("<table class=\"sky-xlsx-grid\" style=\"left:").append(geometry.columnLeft(window.columns[0])).append("px;top:").append(geometry.rowTop(window.rows[0]))
-            append("px;width:").append(ROW_HEADER_WIDTH + window.columns.sumOf { geometry.columnWidth(it).toLong() }).append("px\"><colgroup><col style=\"width:${ROW_HEADER_WIDTH}px\">")
-            for (c in window.columns) append("<col style=\"width:").append(geometry.columnWidth(c)).append("px\">")
-            append("</colgroup><thead><tr style=\"height:${HEADER_HEIGHT}px;line-height:${HEADER_HEIGHT - 1}px\"><th class=\"sky-xlsx-corner\"></th>")
-            for (c in window.columns) append("<th class=\"sky-xlsx-colhead\">").append(CellName.ofColumn(c)).append("</th>")
-            append("</tr></thead><tbody>")
+            append("<table class=\"sky-xlsx-grid\" style=\"")
+            if (headers) append("left:").append(geometry.columnLeft(window.columns[0])).append("px;top:").append(geometry.rowTop(window.rows[0])).append("px;")
+            append("width:").append((if (headers) ROW_HEADER_WIDTH else 0) + window.columns.sumOf { width(it).toLong() }).append("px\"><colgroup>")
+            if (headers) append("<col style=\"width:${ROW_HEADER_WIDTH}px\">")
+            for (c in window.columns) append("<col style=\"width:").append(width(c)).append("px\">")
+            append("</colgroup>")
+            if (headers) {
+                append("<thead><tr style=\"height:${HEADER_HEIGHT}px;line-height:${HEADER_HEIGHT - 1}px\"><th class=\"sky-xlsx-corner\"></th>")
+                for (c in window.columns) append("<th class=\"sky-xlsx-colhead\">").append(CellName.ofColumn(c)).append("</th>")
+                append("</tr></thead>")
+            }
+            append("<tbody>")
             for (row in window.rows) {
                 val height = geometry.rowHeight(row)
-                append("<tr style=\"height:").append(height).append("px;line-height:").append(height - 1).append("px\"><th class=\"sky-xlsx-rowhead\">").append(sheet.rowNumber(row)).append("</th>")
+                append("<tr style=\"height:").append(height).append("px;line-height:").append(height - 1).append("px\">")
+                if (headers) append("<th class=\"sky-xlsx-rowhead\">").append(sheet.rowNumber(row)).append("</th>")
                 for (column in window.columns) if (CellName.key(row, column) !in window.covered) drawCell(window, rules, row, column)
                 append("</tr>")
             }
@@ -151,7 +217,7 @@ class SheetPage(private val workbook: Workbook) : SheetSource() {
         append('"')
         if (span != null && span.rows > 1) append(" rowspan=\"").append(span.rows).append('"')
         if (span != null && span.columns > 1) append(" colspan=\"").append(span.columns).append('"')
-        sheet.notes[key]?.let { append(" title=\"").append(Html.attribute(it)).append('"') }
+        listOfNotNull(if (shown?.pending == true) tr(R.string.officeedit_pending) else null, sheet.notes[key]).ifEmpty { null }?.joinToString("\n\n")?.let { append(" title=\"").append(Html.attribute(it)).append('"') }
         val style = tables.css(row, column) + (cell?.style?.css ?: "") + rules.css(fromRow, fromColumn, if (cell == null) null else ConditionFormat.value(sheet, i, index, fromRow, fromColumn, calculator)) +
             (shown?.align?.let { "text-align:$it;" } ?: "") + (shown?.color?.let { "color:$it;" } ?: "")
         if (style.isNotEmpty()) append(" style=\"").append(Html.attribute(style)).append('"')
@@ -172,7 +238,7 @@ class SheetPage(private val workbook: Workbook) : SheetSource() {
     }
 
     /** Il contenuto di una cella come si vede. */
-    private class Shown(val text: String, val align: String?, val color: String? = null, val error: Boolean = false)
+    private class Shown(val text: String, val align: String?, val color: String? = null, val error: Boolean = false, val pending: Boolean = false)
 
     private fun shown(cell: Cell, row: Int, column: Int): Shown = when (cell.kind) {
         CellKind.EMPTY -> Shown("", cell.style.horizontalAlign)
@@ -186,7 +252,7 @@ class SheetPage(private val workbook: Workbook) : SheetSource() {
             is Boolean -> Shown(Values.logical(result), cell.style.horizontalAlign ?: "center")
             is String -> text(result, cell.style)
             null -> Shown("", cell.style.horizontalAlign)
-            else -> Shown("=", cell.style.horizontalAlign)
+            else -> Shown("=", cell.style.horizontalAlign, pending = true)
         }
     }
 
@@ -203,5 +269,6 @@ class SheetPage(private val workbook: Workbook) : SheetSource() {
         val BUFFERS = listOf(0.75, 0.4, 0.15, 0.0)
         const val MAX_DRAWN = 2500
         const val MAX_HITS = 10_000
+        const val MAX_WIDENED = 420
     }
 }

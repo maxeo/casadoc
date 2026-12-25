@@ -86,6 +86,7 @@ import kotlinx.coroutines.launch
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.DocumentSession
 import net.maxeo.casadoc.OpenDocument
+import net.maxeo.casadoc.PdfPlace
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.ShareOption
 import net.maxeo.casadoc.ShareOptions
@@ -110,7 +111,9 @@ import net.maxeo.casadoc.ui.edit.ScanIcon
 import net.maxeo.casadoc.ui.edit.TextEditor
 import net.maxeo.casadoc.ui.edit.addPagesAction
 import net.maxeo.casadoc.ui.edit.editActions
+import net.maxeo.casadoc.ui.retouch.retouchActions
 import net.maxeo.casadoc.ui.files.rememberFilePicker
+import net.maxeo.casadoc.ui.pdf.pdfToolActions
 
 @Composable
 fun DocumentScreen(model: AppViewModel, session: DocumentSession) {
@@ -229,7 +232,7 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
         }
         if (pdf != null) key(pdf.id) {
             val option = ShareOptions.attachment(d, pdf)
-            PdfViewer(pdf, d.file(pdf.file), fileActions(model, session, d, pdf, option, LocalSave.current), { model.share(option) }, model::say, d.canEdit,
+            PdfViewer(model.locks, pdf, d.file(pdf.file), fileActions(model, session, d, pdf, option, LocalSave.current), { model.share(option) }, model::say, d.canEdit,
                 model.pdfEdit?.takeIf { it.item == pdf.id }, { model.pdfEdit = it }, { model.saveEdit(d, pdf, d.file(pdf.file), it) },
                 model.pdfFill?.takeIf { it.item == pdf.id }, { model.pdfFill = it }, { model.saveFill(d, pdf, d.file(pdf.file), it) }, { viewing = null }, model.copiedSignature)
         } else if (other != null) key(other.id) {
@@ -237,7 +240,8 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
             FileViewer(model, other, d.file(other.file), open.attachments.getValue(other.id), fileActions(model, session, d, other, option, LocalSave.current), { model.share(option) }) { viewing = null }
         } else if (shown != null) {
             if (media.none { it.id == shown }) viewing = null
-            else MediaViewer(media, open.attachments, shown, { d.file(it.file) }, { attachmentActions(model, session, d, it) }) { viewing = null }
+            // la copia ritoccata si apre al posto dell'originale
+            else key(shown) { MediaViewer(media, open.attachments, shown, { d.file(it.file) }, { attachmentActions(model, session, d, it) }) { viewing = null } }
         }
         for (x in model.inner) key(x.option.id) {
             val save = LocalSave.current
@@ -485,6 +489,7 @@ private fun attachmentActions(model: AppViewModel, session: DocumentSession, d: 
         add(MenuAction(Icons.Document, tr(R.string.library_copy_out)) { model.bundles.copyOut(d.id, a.id) })
         if (ShareOptions.canOpen(a)) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { model.openWithOtherApp(option) })
         if (d.canEdit && session.editor == null) {
+            addAll(retouchActions(model, d.file(a.file), a, session.open?.attachments?.get(a.id), d))
             add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { itemDialog.value = ItemDialog(Collection.ATTACHMENTS, a, rename = true) })
             add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { itemDialog.value = ItemDialog(Collection.ATTACHMENTS, a, rename = false) })
         }
@@ -493,11 +498,12 @@ private fun attachmentActions(model: AppViewModel, session: DocumentSession, d: 
 
 private fun fileActions(model: AppViewModel, session: DocumentSession, d: Document, a: ManifestItem, option: ShareOption, save: (String, ShareOption) -> Unit) = buildList {
     if (session.editor == null) addAll(editActions(model, model.editing.targetOf(d, a, session.open?.attachments?.get(a.id)), option.name, a.type))
+    if (d.canEdit && session.editor == null) addAll(pdfToolActions(model, d.file(a.file), PdfPlace.Attachments(d.id, a.folder), option.name))
     add(MenuAction(Icons.Save, tr(R.string.common_copy_to_phone)) { save(d.id, option) })
     add(MenuAction(Icons.Document, tr(R.string.library_copy_out)) { model.bundles.copyOut(d.id, a.id) })
     if (ShareOptions.canOpen(a)) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { model.openWithOtherApp(option) })
     if (d.canEdit && session.editor == null) {
-        if (session.open?.attachments?.get(a.id) == FileKind.PDF) add(addPagesAction(model, d.id, a.id))
+        if (session.open?.attachments?.get(a.id) == FileKind.PDF) add(addPagesAction(model, d.file(a.file), d.id, a.id))
         add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { itemDialog.value = ItemDialog(Collection.ATTACHMENTS, a, rename = true) })
         add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { itemDialog.value = ItemDialog(Collection.ATTACHMENTS, a, rename = false) })
     }

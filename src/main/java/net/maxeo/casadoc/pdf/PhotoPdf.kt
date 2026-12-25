@@ -70,11 +70,11 @@ object PhotoPdf {
     /** Una pagina pronta; [lines] è il testo da metterle sotto, nei punti di [jpeg]. */
     class Sheet(val jpeg: Jpeg, val lines: List<OcrLine> = emptyList())
 
-    /** Scrive in [target] le pagine nell'ordine in cui sono, in fondo a quelle di [base] se c'è; [step] riceve quale si sta facendo e può fermare tutto. */
+    /** Scrive in [target] le pagine nell'ordine in cui sono, in fondo a quelle di [base], che si apre con [password], se c'è; [step] riceve quale si sta facendo e può fermare tutto. */
     fun write(pages: List<PhotoPage>, target: File, temporaries: File, read: (PhotoPage) -> Sheet = { Sheet(jpeg(it)) }, place: (Int, Int) -> PhotoPlace = PhotoPlace::of,
-              base: File? = null, step: (Int) -> Unit = {}) {
+              base: File? = null, password: String = "", step: (Int) -> Unit = {}) {
         try {
-            (if (base == null) PDDocument(MemoryUsageSetting.setupTempFileOnly().setTempDir(temporaries)) else PdfEditing.open(base, temporaries)).use { pdf ->
+            (if (base == null) PDDocument(MemoryUsageSetting.setupTempFileOnly().setTempDir(temporaries)) else PdfEditing.open(base, temporaries, password)).use { pdf ->
                 pages.forEachIndexed { i, photo ->
                     step(i)
                     val sheet = try {

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_inside">Aussi dans les fichiers</string>
+    <string name="search_explain">CasaDoc lit le texte des fichiers du téléphone pour que vous puissiez y chercher. Le texte reste sur ce téléphone.\n\nCela se fait pendant que vous utilisez l\'application : avec des milliers de fichiers, la première fois peut prendre une heure ou plus, mais ce qui est déjà lu peut être cherché tout de suite.</string>
+    <string name="search_turn_on">Activer</string>
+    <string name="search_progress">%1$s fichiers lus sur %2$s.</string>
+    <string name="search_paused_battery">En pause : la batterie est faible ou en mode économie d\'énergie.</string>
+    <string name="search_paused_heat">En pause : le téléphone est chaud.</string>
+    <string name="search_paused_space">En pause : le téléphone est presque plein.</string>
+    <string name="search_preparing">Recherche des fichiers à lire…</string>
+    <string name="search_found_inside">Dans les fichiers</string>
+    <string name="search_settings">Recherche dans Téléphone</string>
+    <string name="search_inside_setting">Chercher dans les fichiers</string>
+    <string name="search_inside_detail">Trouve les fichiers d\'après le texte qu\'ils contiennent. La désactiver supprime l\'index.</string>
+    <string name="search_ready">Tous les fichiers ont été lus. La désactiver supprime l\'index.</string>
+    <string name="search_photos">Aussi le texte des photos</string>
+    <string name="search_photos_detail">Et des PDF numérisés. La plupart sont lus pendant la charge du téléphone.</string>
+    <string name="search_erase">Supprimer l\'index</string>
+    <string name="search_size">Occupe %1$s</string>
+    <string name="search_erase_text">Le texte lu jusqu\'ici est supprimé, vos fichiers ne sont pas touchés. Si la recherche reste activée, tout est relu à la prochaine ouverture de l\'application.</string>
+    <plurals name="search_photos_left">
+        <item quantity="one">%1$d image sera lue pendant la charge du téléphone.</item>
+        <item quantity="many">%1$d d\'images seront lues pendant la charge du téléphone.</item>
+        <item quantity="other">%1$d images seront lues pendant la charge du téléphone.</item>
+    </plurals>
+</resources>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_problem_not_backup">Ce fichier n\'est pas une sauvegarde de CasaDoc</string>
+    <string name="backup_problem_newer">Cette sauvegarde vient d\'une version plus récente : mettez CasaDoc à jour</string>
+    <string name="backup_problem_password_needed">Cette sauvegarde demande son mot de passe</string>
+    <string name="backup_problem_wrong_password">Mot de passe incorrect</string>
+    <string name="backup_problem_cut">La sauvegarde est incomplète : il manque la fin du fichier</string>
+    <string name="backup_problem_damaged">La sauvegarde est abîmée ou incomplète, elle n\'est pas fiable</string>
+    <string name="backup_problem_memory">Mémoire insuffisante pour ouvrir la sauvegarde : fermez d\'autres applis et réessayez</string>
+    <string name="backup_problem_changed">Les documents ou la sauvegarde ont changé entre-temps. Rien n\'a été ajouté : réessayez</string>
+    <string name="backup_title">Sauvegarde</string>
+    <string name="backup_row_detail">Tous les documents dans un seul fichier, ou les récupérer</string>
+    <string name="backup_have_one">Vous avez déjà une sauvegarde ?</string>
+    <string name="backup_have_one_detail">Retrouvez les documents d\'un autre téléphone ou d\'avant</string>
+    <string name="backup_about">CasaDoc garde les documents uniquement sur ce téléphone : si vous la désinstallez ou perdez le téléphone, ils disparaissent. Une sauvegarde les met tous dans un seul fichier, à garder ailleurs.</string>
+    <string name="backup_new_section">Nouvelle sauvegarde</string>
+    <string name="backup_never">Aucune sauvegarde pour l\'instant</string>
+    <string name="backup_last">Dernière sauvegarde : %1$s</string>
+    <string name="backup_with_trash">Inclure la corbeille</string>
+    <string name="backup_protect">Protéger par un mot de passe</string>
+    <string name="backup_protect_detail">Seules les personnes qui le connaissent peuvent lire la sauvegarde</string>
+    <string name="backup_password_again">Répétez le mot de passe</string>
+    <string name="backup_password_short">Au moins %1$d caractères</string>
+    <string name="backup_password_differs">Les mots de passe sont différents</string>
+    <string name="backup_password_show">Afficher ou masquer le mot de passe</string>
+    <string name="backup_password_warning">Notez-le en lieu sûr. Si vous l\'oubliez, la sauvegarde ne s\'ouvrira plus : même nous ne pouvons pas le retrouver.</string>
+    <string name="backup_open_warning">Sans mot de passe, toute personne qui a le fichier peut lire tous vos documents.</string>
+    <string name="backup_open_warning_lock">Sans mot de passe, toute personne qui a le fichier peut lire tous vos documents, même ceux qui sont verrouillés.</string>
+    <string name="backup_renounce_title">Sauvegarde sans mot de passe ?</string>
+    <string name="backup_renounce">Sans mot de passe</string>
+    <string name="backup_type_again">Retapez le mot de passe : CasaDoc ne l\'enregistre jamais. Le fichier choisi est resté vide.</string>
+    <string name="backup_size">Le fichier fera environ %1$s</string>
+    <string name="backup_create">Créer une sauvegarde</string>
+    <string name="backup_create_here">Enregistrer dans %1$s</string>
+    <string name="backup_elsewhere">Si le fichier reste seulement sur ce téléphone, il sera perdu avec lui : copiez-le aussi sur un ordinateur, une clé USB ou un dossier cloud.</string>
+    <string name="backup_remind">Me le rappeler</string>
+    <string name="backup_remind_detail">Un rappel dans Documents quand la dernière sauvegarde date de 30 jours, sans notifications</string>
+    <string name="backup_due">Il est temps de refaire une sauvegarde. Dernière : %1$s</string>
+    <string name="backup_due_never">Vous n\'avez pas encore de sauvegarde de vos documents</string>
+    <string name="backup_later">Dans une semaine</string>
+    <string name="backup_restore_section">Restaurer</string>
+    <string name="backup_restore_about">Remet dans CasaDoc les documents d\'une sauvegarde. Ceux que vous avez restent : rien n\'est supprimé ni remplacé.</string>
+    <string name="backup_choose">Choisir la sauvegarde</string>
+    <string name="backup_password_title">Sauvegarde protégée</string>
+    <string name="backup_password_text">Saisissez le mot de passe choisi lors de la sauvegarde.</string>
+    <string name="backup_ready_title">La sauvegarde est bonne</string>
+    <string name="backup_ready_made">Faite le %1$s</string>
+    <plurals name="backup_ready_new">
+        <item quantity="one">%1$d document à ajouter (%2$s)</item>
+        <item quantity="many">%1$d documents à ajouter (%2$s)</item>
+        <item quantity="other">%1$d documents à ajouter (%2$s)</item>
+    </plurals>
+    <plurals name="backup_ready_trash">
+        <item quantity="one">%1$d élément pour la corbeille</item>
+        <item quantity="many">%1$d éléments pour la corbeille</item>
+        <item quantity="other">%1$d éléments pour la corbeille</item>
+    </plurals>
+    <plurals name="backup_ready_same">
+        <item quantity="one">%1$d que vous avez déjà, identique</item>
+        <item quantity="many">%1$d que vous avez déjà, identiques</item>
+        <item quantity="other">%1$d que vous avez déjà, identiques</item>
+    </plurals>
+    <string name="backup_ready_safe">Vos documents restent. Si l\'un diffère de la sauvegarde, vous gardez les deux.</string>
+    <string name="backup_ready_settings">Restaurer aussi les réglages</string>
+    <string name="backup_nothing_new">Vous avez déjà tout ce qu\'il y a dans cette sauvegarde</string>
+    <string name="backup_from_settings">Les sauvegardes se restaurent dans les Réglages, à « Sauvegarde »</string>
+    <string name="backup_file_exists">Un fichier porte déjà ce nom : réessayez</string>
+    <string name="backup_no_space">Espace insuffisant : il faut %1$s</string>
+    <string name="backup_file_name">Sauvegarde CasaDoc %1$s</string>
+    <string name="backup_making">Création de la sauvegarde</string>
+    <string name="backup_made">Sauvegarde faite et vérifiée : %1$s</string>
+    <string name="backup_checking">Vérification de la sauvegarde</string>
+    <string name="backup_restoring">Restauration de la sauvegarde</string>
+    <plurals name="backup_restored">
+        <item quantity="one">%1$d document restauré.</item>
+        <item quantity="many">%1$d documents restaurés.</item>
+        <item quantity="other">%1$d documents restaurés.</item>
+    </plurals>
+    <string name="backup_settings_later">Certains réglages prendront effet à la prochaine ouverture de l\'appli.</string>
+</resources>

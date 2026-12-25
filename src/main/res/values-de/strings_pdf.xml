@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pdf_protected">Das PDF ist geschützt und kann nicht bearbeitet werden.</string>
     <string name="pdf_signed">Das PDF hat eine digitale Signatur: Durch eine Änderung würde sie ungültig.</string>
     <string name="pdf_password_edit">Das PDF ist passwortgeschützt und kann nicht bearbeitet werden.</string>
     <string name="pdf_damaged_edit">Das PDF ist beschädigt oder so aufgebaut, dass es sich nicht bearbeiten lässt.</string>
@@ -13,7 +12,6 @@
     <string name="pdf_page_named">Seite %1$d von „%2$s“</string>
     <string name="pdf_page_unreadable">Die Seite lässt sich nicht anzeigen</string>
     <string name="pdf_no_pages">Das PDF enthält keine Seiten.</string>
-    <string name="pdf_password">Das PDF ist passwortgeschützt: Öffne es über das Menü oben mit einer anderen App.</string>
     <string name="pdf_damaged">Das PDF ist beschädigt und lässt sich nicht öffnen.</string>
     <string name="pdf_search">Im PDF suchen</string>
     <string name="pdf_reading_text">Text wird gelesen…</string>

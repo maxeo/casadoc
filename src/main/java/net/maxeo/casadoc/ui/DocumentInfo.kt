@@ -110,9 +110,7 @@ private fun visitFacts(v: Visit) = buildList {
             val done = v.todos.count { t -> t.done }
             if (done > 0) tr(R.string.visit_todos_done, all, Formats.number(done.toLong())) else all
         },
-        v.medicines.size.takeIf { it > 0 }?.let { count(R.plurals.visit_medicines_count, it) },
-        v.vaccinations.size.takeIf { it > 0 }?.let { count(R.plurals.visit_vaccinations_count, it) },
-        v.works.size.takeIf { it > 0 }?.let { count(R.plurals.visit_works_count, it) },
+        v.sections.count { !it.isEmpty }.takeIf { it > 0 }?.let { count(R.plurals.visit_sections_count, it) },
     ).takeIf { it.isNotEmpty() }?.let { add(tr(R.string.visit_from_visit) to it.joinToString(", ")) }
     if (v.turns.isNotEmpty()) add(tr(R.string.visit_transcript) to count(R.plurals.visit_turns_count, v.turns.size))
 }

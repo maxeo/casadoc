@@ -50,6 +50,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import net.maxeo.casadoc.ui.SealedWeb
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.edit.EditorState
 import net.maxeo.casadoc.edit.LiveText
@@ -92,11 +93,9 @@ class TextPage(context: Context, private val live: LiveText, wrap: Boolean, priv
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         settings.apply {
             javaScriptEnabled = true
-            allowFileAccess = false
-            allowContentAccess = false
-            blockNetworkLoads = true
             setSupportZoom(false)
         }
+        SealedWeb.seal(this)
         addJavascriptInterface(Host(), "host")
         webViewClient = Client()
         webChromeClient = object : WebChromeClient() {
@@ -105,7 +104,7 @@ class TextPage(context: Context, private val live: LiveText, wrap: Boolean, priv
                 return true
             }
         }
-        loadUrl("$ORIGIN/index.html")
+        SealedWeb.load(this, "${SealedWeb.ORIGIN}/index.html")
     }
 
     fun attach(context: Context) {
@@ -198,7 +197,7 @@ class TextPage(context: Context, private val live: LiveText, wrap: Boolean, priv
         // risponde sempre l'app: fuori da qui non c'è niente
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
             val url = request.url
-            val path = if (url.scheme == "https" && url.host == HOST) url.path.orEmpty().removePrefix("/") else ""
+            val path = if (url.scheme == "https" && url.host == SealedWeb.HOST) url.path.orEmpty().removePrefix("/") else ""
             val type = TYPES[path.substringAfterLast('.').lowercase()]
             val bytes = if (type == null) null else try {
                 val image = path.removePrefix("images/")
@@ -210,7 +209,7 @@ class TextPage(context: Context, private val live: LiveText, wrap: Boolean, priv
             } catch (e: IOException) {
                 null
             }
-            return if (bytes == null) WebResourceResponse("text/plain", "utf-8", 404, "Not found", emptyMap(), ByteArray(0).inputStream())
+            return if (bytes == null) SealedWeb.nothing()
             else WebResourceResponse(type, "utf-8", 200, "OK", emptyMap(), bytes.inputStream())
         }
 
@@ -226,9 +225,6 @@ class TextPage(context: Context, private val live: LiveText, wrap: Boolean, priv
     }
 
     private companion object {
-        /** Un indirizzo che non esiste in rete: risponde solo [Client]. */
-        const val HOST = "appassets.androidplatform.net"
-        const val ORIGIN = "https://$HOST"
         const val SEND_TIMEOUT = 2000L
         val PAGES = setOf("index.html", "editor.js", "editor.css")
         val TYPES = mapOf("html" to "text/html", "js" to "text/javascript", "css" to "text/css", "jpg" to "image/jpeg", "png" to "image/png", "webp" to "image/webp")

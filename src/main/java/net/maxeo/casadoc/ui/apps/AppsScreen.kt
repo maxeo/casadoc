@@ -94,6 +94,8 @@ import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.OverflowMenu
 import net.maxeo.casadoc.ui.Panel
 import net.maxeo.casadoc.ui.Refreshable
+import net.maxeo.casadoc.ui.FastScroller
+import net.maxeo.casadoc.ui.ScrollMarks
 import net.maxeo.casadoc.ui.SearchField
 import net.maxeo.casadoc.ui.SelectablePanel
 import net.maxeo.casadoc.ui.SelectionBar
@@ -150,8 +152,10 @@ fun AppsScreen(model: AppViewModel, apps: AppsViewModel, onTrash: () -> Unit) {
 }
 
 @Composable
-private fun AppGrid(model: AppViewModel, apps: AppsViewModel, shown: List<InstalledApp>, selecting: Boolean, filters: ScrollState) =
-    LazyVerticalGrid(GridCells.Adaptive(330.dp), Modifier.fillMaxSize(), rememberLazyGridState(), PaddingValues(12.dp, 0.dp, 12.dp, 24.dp),
+private fun AppGrid(model: AppViewModel, apps: AppsViewModel, shown: List<InstalledApp>, selecting: Boolean, filters: ScrollState) = Box {
+    val grid = rememberLazyGridState()
+    val unused = !selecting && apps.query.isEmpty() && (apps.filter == AppFilter.MINE || apps.filter == AppFilter.UNUSED && !apps.seesUsage)
+    LazyVerticalGrid(GridCells.Adaptive(330.dp), Modifier.fillMaxSize(), grid, PaddingValues(12.dp, 0.dp, 12.dp, 24.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item("head", { GridItemSpan(maxLineSpan) }) {
             val scope = rememberCoroutineScope()
@@ -182,7 +186,7 @@ private fun AppGrid(model: AppViewModel, apps: AppsViewModel, shown: List<Instal
                 if (apps.seesUsage && shown.isNotEmpty() && apps.filter != AppFilter.ARCHIVED) SpaceSummary(apps, shown)
             }
         }
-        if (!selecting && apps.query.isEmpty() && (apps.filter == AppFilter.MINE || apps.filter == AppFilter.UNUSED && !apps.seesUsage)) item("unused", { GridItemSpan(maxLineSpan) }) { UnusedCard(apps) }
+        if (unused) item("unused", { GridItemSpan(maxLineSpan) }) { UnusedCard(apps) }
         val by = apps.order
         // le barre si confrontano con la più grande; negli altri ordini non servono
         val most = if ((by == AppSort.SIZE || by.part) && !apps.measuring && apps.filter != AppFilter.ARCHIVED) shown.maxOfOrNull(by::sizeOf) ?: 0 else 0
@@ -192,6 +196,20 @@ private fun AppGrid(model: AppViewModel, apps: AppsViewModel, shown: List<Instal
                 Modifier.fillMaxWidth().padding(12.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         }
     }
+
+    val marks = remember(shown, apps.order) { ScrollMarks() }
+    FastScroller(grid, Modifier.padding(top = 8.dp, bottom = 24.dp), if (unused) 2 else 1) { i ->
+        shown.getOrNull(i)?.let { a ->
+            when (apps.order) {
+                AppSort.NAME -> marks.name(a.name)
+                AppSort.UPDATED -> marks.date(a.updated)
+                AppSort.INSTALLED -> marks.date(a.installed)
+                AppSort.UNUSED -> marks.date(a.usage?.opened ?: 0)
+                AppSort.SIZE, AppSort.CODE, AppSort.DATA, AppSort.CACHE -> marks.size(apps.order.sizeOf(a))
+            }
+        }
+    }
+}
 
 /** Quanto occupano in tutto le app dell'elenco, diviso in parti: toccandone una l'elenco mostra quella, dalla più grande. */
 @Composable

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" style="@style/Widget.Casadoc">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp" android:paddingHorizontal="16dp">
+        <ImageView style="@style/Widget.Casadoc.Icon" android:contentDescription="@null" android:src="@drawable/ic_widget_todo" />
+        <TextView style="@style/Widget.Casadoc.Text.Title" android:layout_width="0dp" android:layout_weight="1" android:layout_marginHorizontal="10dp" android:text="@string/widget_sample_list" />
+        <TextView style="@style/Widget.Casadoc.Text.Detail" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp" android:paddingHorizontal="16dp">
+        <ImageView style="@style/Widget.Casadoc.Icon" android:contentDescription="@null" android:src="@drawable/ic_widget_box" />
+        <TextView style="@style/Widget.Casadoc.Text" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="12dp" android:text="@string/widget_sample_bread" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp" android:paddingHorizontal="16dp">
+        <ImageView style="@style/Widget.Casadoc.Icon" android:alpha="0.7" android:contentDescription="@null" android:src="@drawable/ic_widget_box_done" />
+        <TextView style="@style/Widget.Casadoc.Text" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="12dp" android:textColor="@color/widget_muted" android:text="@string/widget_sample_milk" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp" android:paddingHorizontal="16dp">
+        <ImageView style="@style/Widget.Casadoc.Icon" android:contentDescription="@null" android:src="@drawable/ic_widget_box" />
+        <TextView style="@style/Widget.Casadoc.Text" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="12dp" android:text="@string/widget_sample_apples" />
+    </LinearLayout>
+</LinearLayout>

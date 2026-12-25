@@ -18,7 +18,7 @@
     <string name="settings_show_hidden">Mostrar arquivos ocultos</string>
     <string name="settings_show_hidden_detail">Aqueles cujo nome começa com um ponto</string>
     <string name="settings_grid">Mostrar em grade</string>
-    <string name="settings_trash_days">Dias na lixeira do Casadoc</string>
+    <string name="settings_trash_days">Dias na lixeira do CasaDoc</string>
     <string name="settings_quick_archive">Formato do arquivo compactado com um toque</string>
     <string name="settings_unused_days">Dias sem abrir para o app contar como não usado</string>
     <string name="settings_pdf_scroll">As páginas rolam</string>
@@ -36,4 +36,6 @@
     </plurals>
     <string name="settings_coffee">Me pague um café</string>
     <string name="settings_coffee_detail">Se quiser me agradecer, fique à vontade para me pagar um café.</string>
+    <string name="settings_privacy">Política de privacidade</string>
+    <string name="settings_version">Versão %1$s</string>
 </resources>

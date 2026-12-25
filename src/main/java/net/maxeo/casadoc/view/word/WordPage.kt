@@ -35,6 +35,8 @@ class WordPage(
     warnings: List<String> = emptyList(),
     private val resources: (String) -> PageResource? = { null },
     private val file: Closeable? = null,
+    /** Scrive in `data-p` quale paragrafo del file è ognuno, per chi li corregge. */
+    private val marked: Boolean = false,
 ) : PageSource() {
     override val info = PageInfo(Layout.PAPER, "word", width = document.width, warnings = warnings, script = true)
 
@@ -81,7 +83,7 @@ class WordPage(
 
         private fun page(p: DocumentPage, endnotes: List<Note>) {
             number = p.number
-            open("div", "sky-docx-page", "width:${Css.px(p.width)};min-height:${Css.px(p.height)};padding:${Css.px(p.headerDistance)} ${Css.px(p.marginRight)} ${Css.px(p.footerDistance)} ${Css.px(p.marginLeft)};" + p.background?.let { "background-color:$it;" }.orEmpty())
+            open("div", "sky-docx-page", "width:${Css.px(p.width)};min-height:${Css.px(p.height)};padding:${Css.px(p.headerDistance)} ${Css.px(p.marginRight)} ${Css.px(p.footerDistance)} ${Css.px(p.marginLeft)};--head:${Css.px(p.headerDistance)};--foot:${Css.px(p.footerDistance)};" + p.background?.let { "background-color:$it;" }.orEmpty())
             edge("sky-docx-header", p.marginTop - p.headerDistance, p.header)
             open("div", "sky-docx-body")
             p.sections.forEach(::section)
@@ -94,8 +96,11 @@ class WordPage(
 
         private fun edge(type: String, height: Double, blocks: List<Block>) {
             ids = false
-            open("div", type, "min-height:${Css.px(max(0.0, height))}")
+            // l'altezza sta dentro: in stampa quello di fuori è la testata di una tabella, che le altezze minime non le guarda
+            open("div", type)
+            open("div", "", "min-height:${Css.px(max(0.0, height))}")
             blocks.forEach(::block)
+            close("div")
             close("div")
             ids = true
         }
@@ -120,6 +125,7 @@ class WordPage(
 
         private fun paragraph(p: Paragraph) {
             val more = buildString {
+                if (marked) append(" data-p=\"").append(p.source).append('"')
                 if (p.level > 0) {
                     if (ids) append(" id=\"t").append(++headings).append('"')
                     append(" role=\"heading\" aria-level=\"").append(p.level).append('"')

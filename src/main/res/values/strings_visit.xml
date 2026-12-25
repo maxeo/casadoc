@@ -10,17 +10,9 @@
         <item quantity="other">%1$s to-dos</item>
     </plurals>
     <string name="visit_todos_done">%1$s (%2$s already done)</string>
-    <plurals name="visit_medicines_count">
-        <item quantity="one">%1$s medicine</item>
-        <item quantity="other">%1$s medicines</item>
-    </plurals>
-    <plurals name="visit_vaccinations_count">
-        <item quantity="one">%1$s vaccination</item>
-        <item quantity="other">%1$s vaccinations</item>
-    </plurals>
-    <plurals name="visit_works_count">
-        <item quantity="one">%1$s job</item>
-        <item quantity="other">%1$s jobs</item>
+    <plurals name="visit_sections_count">
+        <item quantity="one">%1$s section</item>
+        <item quantity="other">%1$s sections</item>
     </plurals>
     <string name="visit_from_visit">From the visit</string>
     <string name="visit_transcript">Transcribed dialogue</string>
@@ -41,20 +33,8 @@
     <string name="visit_summary">Summary</string>
     <string name="visit_notes">Notes</string>
     <string name="visit_todos">To do</string>
-    <string name="visit_medicines">Medicines</string>
-    <string name="visit_vaccinations">Vaccinations</string>
-    <string name="visit_works">Work done</string>
-    <string name="visit_booster">booster %1$s</string>
-    <string name="visit_batch">batch %1$s</string>
-    <string name="visit_next">next %1$s</string>
-    <string name="visit_km">%1$s km</string>
     <string name="visit_date">Visit on %1$s</string>
-    <string name="visit_work_service">Service</string>
-    <string name="visit_work_inspection">Inspection</string>
-    <string name="visit_work_repair">Repair</string>
-    <string name="visit_work_tires">Tires</string>
-    <string name="visit_work_visit">Visit</string>
-    <string name="visit_work_vaccine">Vaccine</string>
-    <string name="visit_work_treatment">Treatment</string>
-    <string name="visit_work_other">Other</string>
+    <string name="visit_detail">%1$s: %2$s</string>
+    <string name="format_section_symbol">%1$s: a single emoji</string>
+    <string name="format_section_key">%1$s: not valid or repeated</string>
 </resources>

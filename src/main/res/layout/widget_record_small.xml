@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" style="@style/Widget.Casadoc" android:gravity="center">
+    <ImageView android:id="@+id/widget_main" style="@style/Widget.Casadoc.Button.Round" android:src="@drawable/ic_mic" />
+    <ImageView android:id="@+id/widget_stop" style="@style/Widget.Casadoc.Button.Stop" android:src="@drawable/ic_widget_stop" />
+    <TextView android:id="@+id/widget_title" style="@style/Widget.Casadoc.Text.Detail" android:layout_marginTop="4dp" />
+    <Chronometer android:id="@+id/widget_time" style="@style/Widget.Casadoc.Text" android:layout_marginTop="2dp" android:fontFeatureSettings="tnum" />
+</LinearLayout>

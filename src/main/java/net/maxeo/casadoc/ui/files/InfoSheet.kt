@@ -69,7 +69,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-fun copyText(context: Context, text: String) = context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Casadoc", text))
+fun copyText(context: Context, text: String) = context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("CasaDoc", text))
 
 /** Le informazioni di un file, di una cartella o di più cose insieme; ogni riga si tocca per copiarla. */
 @OptIn(ExperimentalMaterial3Api::class)

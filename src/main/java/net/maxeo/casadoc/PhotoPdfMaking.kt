@@ -227,7 +227,7 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
     }
 
     /** Fa il PDF, in fondo a [base] se c'è, e lo dà a [keep], che lo mette al suo posto. Bloccante. */
-    fun <T> make(photos: List<PhotoPage>, progress: Progress, base: File? = null, keep: (File) -> T): T = working { work ->
+    fun <T> make(photos: List<PhotoPage>, progress: Progress, base: File? = null, password: String = "", keep: (File) -> T): T = working { work ->
         val pdf = File(work, "photos.pdf")
         val step = { i: Int -> progress.step(i.toLong(), photos.size.toLong(), "") }
         if (scan) OcrEngine(app).use { ocr ->
@@ -235,7 +235,7 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
                 var lines = emptyList<OcrLine>()
                 val jpeg = PhotoPdf.jpeg(page, PhotoPdf.SCAN_SIDE, PhotoPdf.SCAN_QUALITY) { lines = OcrLayout.ordered(ocr.lines(it)) }
                 PhotoPdf.Sheet(jpeg, lines)
-            }, PhotoPlace::scan, base, step)
+            }, PhotoPlace::scan, base, password, step)
         } else PhotoPdf.write(photos, pdf, work, step = step)
         keep(pdf)
     }

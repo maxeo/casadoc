@@ -92,6 +92,27 @@ class DocumentSession(val id: String, private val app: CasadocApp, private val s
         if (!app.library.setCheckbox(id, index, text, done)) throw CasadocException(UiText(R.string.library_text_changed))
     }
 
+    /**
+     * Fa [change], che cambia il documento da fuori della sua schermata (un widget). Se si sta scrivendo prima si salva, e poi l'editor
+     * riparte dal testo nuovo: con quello vecchio, la prossima lettera cancellerebbe la modifica.
+     */
+    suspend fun outside(change: () -> Boolean): Boolean = saveLock.withLock {
+        val live = editor
+        if (live != null) {
+            store(live.latest())
+            if (saving == Saving.FAILED) throw StorageException(UiText(R.string.library_text_not_saved))
+        }
+        val (done, text) = withContext(Dispatchers.IO) { change() to app.library.open(id).text.orEmpty() }
+        if (live != null && editor === live && text != base) {
+            pending?.cancel()
+            live.close()
+            base = text
+            saved = LineEndings.plain(text)
+            editor = LiveText(saved, live.name, live.markdown, live.mode, live.selection.second.coerceAtMost(saved.length), live.images, ::typed)
+        }
+        done
+    }
+
     fun setTodo(todo: String, done: Boolean) = change { app.library.setTodo(id, todo, done) }
 
     // ---------------------------------------------------------------- scrittura
@@ -109,6 +130,7 @@ class DocumentSession(val id: String, private val app: CasadocApp, private val s
         editor = LiveText(saved, "$id.md", true, if (saved.length > LiveText.MAX_LIVE) TextMode.CODE else TextMode.LIVE, saved.length,
             d.images.filterTo(HashSet(), CasadocFormat::validImageName), ::typed)
         saving = Saving.SAVED
+        app.writing = this
         editingChanged(true)
     }
 
@@ -121,10 +143,12 @@ class DocumentSession(val id: String, private val app: CasadocApp, private val s
         }
     }
 
-    private suspend fun save(text: String) = saveLock.withLock {
+    private suspend fun save(text: String) = saveLock.withLock { store(text) }
+
+    private suspend fun store(text: String) {
         if (text == saved) {
             saving = Saving.SAVED
-            return@withLock
+            return
         }
         try {
             val raw = LineEndings.restore(base, text)
@@ -160,6 +184,7 @@ class DocumentSession(val id: String, private val app: CasadocApp, private val s
             pending?.cancel()
             live.close()
             editor = null
+            if (app.writing === this@DocumentSession) app.writing = null
             editingChanged(false)
             app.changed()
         }
@@ -170,6 +195,7 @@ class DocumentSession(val id: String, private val app: CasadocApp, private val s
         app.scope.launch {
             settle()
             live?.close()
+            if (app.writing === this@DocumentSession) app.writing = null
         }
         app.player.stop()
         scope.cancel()

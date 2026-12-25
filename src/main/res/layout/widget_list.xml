@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" style="@style/Widget.Casadoc">
+    <LinearLayout android:id="@+id/widget_header" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp" android:paddingHorizontal="16dp">
+        <ImageView android:id="@+id/widget_icon" style="@style/Widget.Casadoc.Icon" android:contentDescription="@null" android:src="@drawable/ic_widget_document" />
+        <TextView android:id="@+id/widget_title" style="@style/Widget.Casadoc.Text.Title" android:layout_width="0dp" android:layout_weight="1" android:layout_marginHorizontal="10dp" />
+        <TextView android:id="@+id/widget_count" style="@style/Widget.Casadoc.Text.Detail" />
+    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <ListView android:id="@+id/widget_rows" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:divider="@null" android:paddingBottom="8dp" android:scrollbars="none" />
+        <TextView android:id="@+id/widget_empty" style="@style/Widget.Casadoc.Text" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:maxLines="4" android:padding="12dp" android:textColor="@color/widget_muted" />
+    </FrameLayout>
+</LinearLayout>

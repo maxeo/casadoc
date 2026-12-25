@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui
 
+import android.app.Activity
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -39,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.stringResource
 import net.maxeo.casadoc.CasadocApp
@@ -79,6 +81,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.PdfLocks
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.format.ManifestItem
 import net.maxeo.casadoc.l10n.Formats
@@ -89,6 +92,7 @@ import net.maxeo.casadoc.pdf.FormField
 import net.maxeo.casadoc.pdf.PdfForm
 import net.maxeo.casadoc.pdf.PdfPages
 import net.maxeo.casadoc.pdf.PdfText
+import net.maxeo.casadoc.ui.pdf.PasswordDialog
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -102,22 +106,32 @@ private enum class PdfPanel { NONE, PAGES, SEARCH, TEXT, INFO }
 private class Hit(val page: Int, val areas: List<Area>)
 
 /** Un PDF a schermo intero, una pagina alla volta. Le modifiche ([edit]) si aprono dal menu; i campi di un modulo ([fill])
- *  si compilano subito, toccandoli. Le une e gli altri solo se [canEdit]. */
+ *  si compilano subito, toccandoli. Le une e gli altri solo se [canEdit]. Con [search] si apre già cercandolo.
+ *  Se è protetto si chiede la password, e da lì in poi si guarda la copia in chiaro che ne tiene [locks]: fuori di qui va sempre [file]. */
 @Composable
-fun PdfViewer(item: ManifestItem, file: File, actions: List<MenuAction>, onShare: () -> Unit, say: (UiText) -> Unit, canEdit: Boolean,
+fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<MenuAction>, onShare: () -> Unit, say: (UiText) -> Unit, canEdit: Boolean,
               edit: PdfEdit?, onEdit: (PdfEdit?) -> Unit, onSave: (PdfEdit) -> Unit,
-              fill: PdfFill?, onFill: (PdfFill?) -> Unit, onSaveFill: (PdfFill) -> Unit, onClose: () -> Unit, copied: MutableState<CopiedSignature?> = remember { mutableStateOf(null) }) {
+              fill: PdfFill?, onFill: (PdfFill?) -> Unit, onSaveFill: (PdfFill) -> Unit, onClose: () -> Unit, copied: MutableState<CopiedSignature?> = remember { mutableStateOf(null) }, search: String? = null) {
     val context = LocalContext.current
+    val lock = locks.of(file)
+    val open = lock?.open
+    val readable = open?.copy ?: file
+    // gli appoggi di un PDF protetto dicono quello che c'è scritto: si buttano con la copia
+    val temporary = lock?.folder ?: context.cacheDir
+    DisposableEffect(file) {
+        locks.show(file)
+        onDispose { locks.hide(file, (context as? Activity)?.isChangingConfigurations == true) }
+    }
     // il modulo si cerca a pagina già aperta: per un PDF grande ci vuole un po'
-    val form by produceState<PdfForm?>(null, file, canEdit) {
+    val form by produceState<PdfForm?>(null, readable, canEdit) {
         if (!canEdit) return@produceState
-        val folder = File(context.cacheDir, "pdf-form/${UUID.randomUUID()}")
+        val folder = File(temporary, "pdf-form/${UUID.randomUUID()}")
         try {
             value = withContext(Dispatchers.IO) {
                 PDFBoxResourceLoader.init(context.applicationContext)
                 folder.mkdirs()
                 try {
-                    PdfForm.read(file, folder)
+                    PdfForm.read(readable, folder)
                 } catch (e: Exception) {
                     null
                 } catch (e: OutOfMemoryError) {
@@ -129,13 +143,14 @@ fun PdfViewer(item: ManifestItem, file: File, actions: List<MenuAction>, onShare
             withContext(Dispatchers.IO + NonCancellable) { folder.deleteRecursively() }
         }
     }
-    val source = form?.shown ?: file
+    val source = form?.shown ?: readable
     val opened by produceState<OpenedPdf?>(null, source) {
         value = withContext(Dispatchers.IO) {
             try {
                 PdfPages(source).let { if (it.count > 0) OpenedPdf(it, null) else OpenedPdf(null, UiText(R.string.pdf_no_pages)) }
             } catch (e: SecurityException) {
-                OpenedPdf(null, UiText(R.string.pdf_password))
+                withContext(Dispatchers.Main) { locks.ask(file) }
+                OpenedPdf(null, null)
             } catch (e: Exception) {
                 OpenedPdf(null, UiText(R.string.pdf_damaged))
             }
@@ -149,8 +164,8 @@ fun PdfViewer(item: ManifestItem, file: File, actions: List<MenuAction>, onShare
     }
 
     var bars by rememberSaveable { mutableStateOf(true) }
-    var panel by rememberSaveable { mutableStateOf(PdfPanel.NONE) }
-    var query by rememberSaveable { mutableStateOf("") }
+    var panel by rememberSaveable { mutableStateOf(if (search == null) PdfPanel.NONE else PdfPanel.SEARCH) }
+    var query by rememberSaveable { mutableStateOf(search.orEmpty()) }
     var at by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val settings = (context.applicationContext as CasadocApp).settings
@@ -160,6 +175,7 @@ fun PdfViewer(item: ManifestItem, file: File, actions: List<MenuAction>, onShare
     val page = if (settings.pdfDown) scroll.page else pager.currentPage
     suspend fun goTo(index: Int) = if (settings.pdfDown) list.scrollToItem(index) else pager.scrollToPage(index)
     var boxes by rememberSaveable { mutableStateOf(true) }
+    fun refused(allowed: Boolean?) = (allowed == false).also { if (it) say(UiText(R.string.pdftools_owner_needed)) }
     var asking by remember { mutableStateOf<FormField?>(null) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     val filling = fill?.changed == true
@@ -180,6 +196,7 @@ fun PdfViewer(item: ManifestItem, file: File, actions: List<MenuAction>, onShare
     var held by remember { mutableStateOf<FormField?>(null) }
     fun touch(page: Int, at: Offset): Boolean {
         val box = boxAt(page, at) ?: return false
+        if (refused(open?.access?.fill)) return true
         val field = box.field
         val state = fill ?: PdfFill(item.id).also(onFill)
         when (field.kind) {
@@ -200,20 +217,20 @@ fun PdfViewer(item: ManifestItem, file: File, actions: List<MenuAction>, onShare
         delay(500)
         wantsText = true
     }
-    val plain by produceState<ReadText?>(null, file, wantsText) {
+    val plain by key(readable) { produceState<ReadText?>(null, wantsText) {
         if (wantsText && value == null) value = withContext(Dispatchers.IO) {
             PDFBoxResourceLoader.init(context.applicationContext)
             ReadText(try {
-                PdfText.read(file, context.cacheDir)
+                PdfText.read(readable, temporary)
             } catch (e: Exception) {
                 null
             } catch (e: OutOfMemoryError) {
                 null
             })
         }
-    }
+    } }
     // le pagine che sono immagini prendono il testo dal riconoscimento; da qui in poi non si sa da dove viene
-    val ocr = rememberPdfOcr(file, plain?.text)
+    val ocr = rememberPdfOcr(readable, plain?.text, lock?.recognized)
     val read = if (ocr == null) plain else remember(ocr.ready, ocr.text) { if (ocr.ready) ReadText(ocr.text) else null }
     // le scansioni si riconoscono da sole, a meno che non lo si sia fermato
     var stopped by rememberSaveable { mutableStateOf(false) }
@@ -247,6 +264,7 @@ fun PdfViewer(item: ManifestItem, file: File, actions: List<MenuAction>, onShare
         }
         fun hold(i: Int, at: Offset) {
             val field = boxAt(i, at)?.field?.takeIf { boxes && it.kind == FieldKind.SIGNATURE } ?: return
+            if (open?.access?.fill == false) return
             if (signatureIn(field) != null || copied.value != null) held = field
         }
         if (pages != null && settings.pdfDown) {
@@ -262,7 +280,7 @@ fun PdfViewer(item: ManifestItem, file: File, actions: List<MenuAction>, onShare
                 withSize(size) { above(i) }
             }, { point -> if (point != null) hold(i, point) }) { point -> if (!boxes || point == null || !touch(i, point)) bars = !bars }
         } else Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) {
-            val problem = opened?.problem
+            val problem = lock?.failed ?: opened?.problem
             if (problem == null) CircularProgressIndicator(color = Color.White)
             else Text(problem.toString(), color = Color.White, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         }
@@ -270,7 +288,8 @@ fun PdfViewer(item: ManifestItem, file: File, actions: List<MenuAction>, onShare
         CompositionLocalProvider(LocalContentColor provides Color.White) {
             if (panel == PdfPanel.SEARCH) {
                 val focus = remember { FocusRequester() }
-                LaunchedEffect(Unit) { focus.requestFocus() }
+                // arrivando con la parola già scritta la tastiera coprirebbe il risultato
+                LaunchedEffect(Unit) { if (query.isEmpty() || query != search) focus.requestFocus() }
                 Row(bar.windowInsetsPadding(topInsets()).padding(4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                     IconAction(Icons.Back, stringResource(R.string.common_close_search)) { panel = PdfPanel.NONE }
                     SearchField(query, { query = it }, stringResource(R.string.pdf_search), Modifier.weight(1f).padding(end = 8.dp).focusRequester(focus))
@@ -309,7 +328,7 @@ fun PdfViewer(item: ManifestItem, file: File, actions: List<MenuAction>, onShare
                     OverflowMenu(stringResource(R.string.common_more), buildList {
                         if (pages != null) {
                             if (canEdit) {
-                                fun enter(sign: Boolean) = if (filling) say(UiText(R.string.pdf_save_first))
+                                fun enter(sign: Boolean) = if (refused(open?.access?.edit)) Unit else if (filling) say(UiText(R.string.pdf_save_first))
                                 else onEdit(PdfEdit(item.id, pages.count, page).apply { signFirst = sign })
                                 add(MenuAction(Icons.Edit, stringResource(R.string.common_edit)) { enter(false) })
                                 // se il modulo ha già il posto della firma, si tocca quello
@@ -321,7 +340,7 @@ fun PdfViewer(item: ManifestItem, file: File, actions: List<MenuAction>, onShare
                                 settings.pdfDown(!settings.pdfDown)
                                 scope.launch { goTo(here) }
                             })
-                            add(MenuAction(Icons.Print, stringResource(R.string.common_print)) { if (!printPdf(context, file, item.title, pages.count)) say(UiText(R.string.common_cannot_print)) })
+                            add(MenuAction(Icons.Print, stringResource(R.string.common_print)) { if (!printPdf(context, readable, item.title, pages.count)) say(UiText(R.string.common_cannot_print)) })
                             add(MenuAction(Icons.Info, stringResource(R.string.pdf_info)) { panel = PdfPanel.INFO })
                         }
                         addAll(actions)
@@ -339,6 +358,8 @@ fun PdfViewer(item: ManifestItem, file: File, actions: List<MenuAction>, onShare
             }
         }
     }
+    if (lock != null && open == null && !lock.known && lock.failed == null)
+        PasswordDialog(item.title, lock.password, { lock.password = it }, lock.problem, lock.fraction != null, ::close, lock.fraction) { locks.open(file) }
     held?.let { field ->
         val ink = signatureIn(field)
         SignatureSheet(if (ink == null) null else { { copied.value = CopiedSignature(ink, null) } },
@@ -366,7 +387,7 @@ fun PdfViewer(item: ManifestItem, file: File, actions: List<MenuAction>, onShare
             panel = PdfPanel.NONE
             scope.launch { goTo(it) }
         }
-        PdfPanel.TEXT -> TextPanel(item.title, read, ocr, page, say) { panel = PdfPanel.NONE }
+        PdfPanel.TEXT -> TextPanel(item.title, file, lock != null, read, ocr, page, say) { panel = PdfPanel.NONE }
         PdfPanel.INFO -> InfoDialog(item, file, pages?.count, read) { panel = PdfPanel.NONE }
         else -> Unit
     }

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_problem_not_backup">Este archivo no es una copia de CasaDoc</string>
+    <string name="backup_problem_newer">Esta copia es de una versión más nueva: actualiza CasaDoc</string>
+    <string name="backup_problem_password_needed">Esta copia necesita su contraseña</string>
+    <string name="backup_problem_wrong_password">La contraseña no es correcta</string>
+    <string name="backup_problem_cut">La copia está incompleta: falta el final del archivo</string>
+    <string name="backup_problem_damaged">La copia está dañada o incompleta, y no es fiable</string>
+    <string name="backup_problem_memory">Falta memoria para abrir la copia: cierra otras apps y prueba otra vez</string>
+    <string name="backup_problem_changed">Los documentos o la copia han cambiado mientras tanto. No se ha añadido nada: prueba otra vez</string>
+    <string name="backup_title">Copia de seguridad</string>
+    <string name="backup_row_detail">Todos los documentos en un solo archivo, o recupéralos</string>
+    <string name="backup_have_one">¿Ya tienes una copia?</string>
+    <string name="backup_have_one_detail">Recupera los documentos de otro teléfono o de antes</string>
+    <string name="backup_about">CasaDoc guarda los documentos solo en este teléfono: si la desinstalas o pierdes el teléfono, desaparecen. Una copia los pone todos en un solo archivo, para guardarlo en otro sitio.</string>
+    <string name="backup_new_section">Nueva copia</string>
+    <string name="backup_never">Aún no hay ninguna copia</string>
+    <string name="backup_last">Última copia: %1$s</string>
+    <string name="backup_with_trash">Incluir la papelera</string>
+    <string name="backup_protect">Proteger con una contraseña</string>
+    <string name="backup_protect_detail">Solo quien la conozca puede leer la copia</string>
+    <string name="backup_password_again">Repite la contraseña</string>
+    <string name="backup_password_short">Al menos %1$d caracteres</string>
+    <string name="backup_password_differs">Las contraseñas no coinciden</string>
+    <string name="backup_password_show">Mostrar u ocultar la contraseña</string>
+    <string name="backup_password_warning">Anótala en un lugar seguro. Si la olvidas, la copia no se podrá abrir: ni siquiera nosotros podemos recuperarla.</string>
+    <string name="backup_open_warning">Sin contraseña, cualquiera que tenga el archivo puede leer todos tus documentos.</string>
+    <string name="backup_open_warning_lock">Sin contraseña, cualquiera que tenga el archivo puede leer todos tus documentos, también los bloqueados.</string>
+    <string name="backup_renounce_title">¿Copia sin contraseña?</string>
+    <string name="backup_renounce">Sin contraseña</string>
+    <string name="backup_type_again">Vuelve a escribir la contraseña: CasaDoc nunca la guarda. El archivo elegido sigue vacío.</string>
+    <string name="backup_size">El archivo ocupará unos %1$s</string>
+    <string name="backup_create">Crear una copia</string>
+    <string name="backup_create_here">Guardar en %1$s</string>
+    <string name="backup_elsewhere">Si el archivo se queda solo en este teléfono, se pierde con él: cópialo también en un ordenador, una memoria USB o una carpeta en la nube.</string>
+    <string name="backup_remind">Recuérdamelo</string>
+    <string name="backup_remind_detail">Un aviso en Documentos cuando pasen 30 días desde la última copia, sin notificaciones</string>
+    <string name="backup_due">Es hora de hacer otra copia. La última: %1$s</string>
+    <string name="backup_due_never">Aún no tienes una copia de tus documentos</string>
+    <string name="backup_later">En una semana</string>
+    <string name="backup_restore_section">Restaurar</string>
+    <string name="backup_restore_about">Devuelve a CasaDoc los documentos de una copia. Los que tienes ahora se quedan: no se borra ni se sustituye nada.</string>
+    <string name="backup_choose">Elegir la copia</string>
+    <string name="backup_password_title">Copia protegida</string>
+    <string name="backup_password_text">Escribe la contraseña elegida al hacer la copia.</string>
+    <string name="backup_ready_title">La copia está bien</string>
+    <string name="backup_ready_made">Hecha el %1$s</string>
+    <plurals name="backup_ready_new">
+        <item quantity="one">%1$d documento por añadir (%2$s)</item>
+        <item quantity="many">%1$d documentos por añadir (%2$s)</item>
+        <item quantity="other">%1$d documentos por añadir (%2$s)</item>
+    </plurals>
+    <plurals name="backup_ready_trash">
+        <item quantity="one">%1$d elemento para la papelera</item>
+        <item quantity="many">%1$d elementos para la papelera</item>
+        <item quantity="other">%1$d elementos para la papelera</item>
+    </plurals>
+    <plurals name="backup_ready_same">
+        <item quantity="one">%1$d ya lo tienes, idéntico</item>
+        <item quantity="many">%1$d ya los tienes, idénticos</item>
+        <item quantity="other">%1$d ya los tienes, idénticos</item>
+    </plurals>
+    <string name="backup_ready_safe">Tus documentos se quedan. Si uno es distinto del de la copia, conservas los dos.</string>
+    <string name="backup_ready_settings">Restaurar también los ajustes</string>
+    <string name="backup_nothing_new">Ya tienes todo lo que hay en esta copia</string>
+    <string name="backup_from_settings">Las copias se restauran en Ajustes, en «Copia de seguridad»</string>
+    <string name="backup_file_exists">Ya existe un archivo con ese nombre: prueba otra vez</string>
+    <string name="backup_no_space">No hay espacio suficiente: hacen falta %1$s</string>
+    <string name="backup_file_name">Copia CasaDoc %1$s</string>
+    <string name="backup_making">Creando la copia</string>
+    <string name="backup_made">Copia hecha y comprobada: %1$s</string>
+    <string name="backup_checking">Comprobando la copia</string>
+    <string name="backup_restoring">Restaurando la copia</string>
+    <plurals name="backup_restored">
+        <item quantity="one">%1$d documento restaurado.</item>
+        <item quantity="many">%1$d documentos restaurados.</item>
+        <item quantity="other">%1$d documentos restaurados.</item>
+    </plurals>
+    <string name="backup_settings_later">Algunos ajustes se aplican la próxima vez que abras la aplicación.</string>
+</resources>

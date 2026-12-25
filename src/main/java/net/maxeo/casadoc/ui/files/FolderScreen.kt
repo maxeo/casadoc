@@ -1,5 +1,8 @@
 package net.maxeo.casadoc.ui.files
 
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import net.maxeo.casadoc.CasadocApp
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -165,6 +168,7 @@ fun SearchScreen(files: FilesViewModel, root: File, selecting: Boolean, categori
         if (categories.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
             for (c in categories) FilterChip(files.filter == c, { files.search(files.query, if (files.filter == c) null else c) }, { Text(stringResource(c.label)) }, leadingIcon = { Icon(iconOf(c), null, Modifier.size(18.dp)) })
         }
+        files.inside?.let { InsideSwitch(it.indexer, files::insideChanged) }
         Looking(files)
         val entries = files.entries
         if (entries == null) Note(stringResource(R.string.files_search_hint))
@@ -238,6 +242,11 @@ fun TrashScreen(files: FilesViewModel, selecting: Boolean, onAccess: (() -> Unit
         Text(stringResource(R.string.files_trash_access), Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         TextButton(onAccess) { Text(stringResource(R.string.common_give_access)) }
     }
+    if (files.trashLocked) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        val app = LocalContext.current.applicationContext as CasadocApp
+        Text(stringResource(R.string.lock_trash_hidden), Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        TextButton({ app.scope.launch { app.lock.ask() } }) { Text(stringResource(R.string.lock_open)) }
+    }
     val note = trashNote(files.trashDays, onAccess == null)
     when {
         all == null -> Loading()
@@ -249,7 +258,7 @@ fun TrashScreen(files: FilesViewModel, selecting: Boolean, onAccess: (() -> Unit
                 val e = t.entry
                 val from = if (t.document != null) t.origin.parent.orEmpty() else files.pathText(FileEntry(t.origin, e.folder, 0, 0))
                 FileRow(e, if (selecting) t.id in files.selected else null, stringResource(R.string.files_deleted_when, relativeDay(t.deleted), from), Modifier, { files.toggle(t.id) }, t.origin.name, t.documents,
-                    if (TrashPart.ANDROID.holds(t)) "Android" else "Casadoc") { files.toggle(t.id) }
+                    if (TrashPart.ANDROID.holds(t)) "Android" else "CasaDoc") { files.toggle(t.id) }
             }
         }
     }

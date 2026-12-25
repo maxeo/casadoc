@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="similar_title">Fotos parecidas</string>
+    <string name="similar_detail">Tomas casi iguales, copias reducidas y fotos borrosas</string>
+    <string name="similar_shots">Tomas parecidas</string>
+    <string name="similar_copies">Copias</string>
+    <string name="similar_blurred">Borrosas</string>
+    <string name="similar_keep">Conviene conservarla</string>
+    <string name="similar_others">Elegir las otras</string>
+    <string name="similar_none_shots">No hay tomas parecidas.</string>
+    <string name="similar_none_copies">No hay copias reducidas o comprimidas.</string>
+    <string name="similar_none_blurred">No hay fotos borrosas.</string>
+    <string name="similar_hint">Toca una foto para compararla a pantalla completa, mantenla pulsada para elegirla.</string>
+    <string name="similar_total">Si conservas una foto por grupo se liberan %1$s.</string>
+    <string name="similar_blurred_total">En total ocupan %1$s. Míralas una por una: el desenfoque puede ser intencionado.</string>
+    <string name="similar_pixels">%1$d × %2$d</string>
+    <plurals name="similar_photos_count">
+        <item quantity="one">%1$d foto</item>
+        <item quantity="many">%1$d fotos</item>
+        <item quantity="other">%1$d fotos</item>
+    </plurals>
+    <plurals name="similar_whole_groups">
+        <item quantity="one">De %1$d grupo no quedaría ninguna foto: las has elegido todas.</item>
+        <item quantity="many">De %1$d grupos no quedaría ninguna foto: las has elegido todas.</item>
+        <item quantity="other">De %1$d grupos no quedaría ninguna foto: las has elegido todas.</item>
+    </plurals>
+</resources>

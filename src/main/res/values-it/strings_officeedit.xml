@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="officeedit_unusual">Questo file è scritto in un modo insolito: modificarlo qui potrebbe rovinarlo. Resta in sola lettura.</string>
+    <string name="officeedit_check_failed">Il file nuovo non ha superato il controllo e non è stato salvato. L\'originale è rimasto com\'era.</string>
+    <string name="officeedit_copy_failed">La copia non è stata scritta bene: eliminala e riprova da un\'altra parte.</string>
+    <string name="officeedit_pending">Questo risultato qui non si può calcolare: comparirà aprendo il file in un programma di fogli di calcolo.</string>
+    <string name="officeedit_recalculated">Le formule che usano questo valore sono state ricalcolate. «=» segna quelle per cui serve un programma di fogli di calcolo.</string>
+    <string name="officeedit_macros">I file con macro non si possono modificare qui.</string>
+    <string name="officeedit_signed">Questo file è firmato digitalmente: modificandolo la firma non varrebbe più.</string>
+    <string name="officeedit_protected">Chi ha scritto questo documento lo ha protetto dalle modifiche.</string>
+    <string name="officeedit_too_large">Il file è troppo grande per modificarlo sul telefono.</string>
+    <string name="officeedit_tracking">Questo documento tiene traccia delle revisioni, ma le modifiche fatte qui non saranno segnate.</string>
+    <string name="officeedit_field">Questo testo fa parte di un campo che compila Word, come un sommario: qui non si può modificare.</string>
+    <string name="officeedit_elsewhere">Intestazioni, piè di pagina, note e caselle di testo qui non si possono modificare.</string>
+    <string name="officeedit_control">Questo testo è in un controllo da compilare: qui non si può modificare.</string>
+    <string name="officeedit_revisions">Questo paragrafo ha revisioni in corso: prima vanno accettate o rifiutate in Word.</string>
+    <string name="officeedit_formula">Le formule qui non si possono ancora modificare.</string>
+    <string name="officeedit_no_formulas">Qui non si possono ancora scrivere formule. Per un testo che comincia con «=», metti prima un apostrofo.</string>
+    <string name="officeedit_sheet_protected">Questa cella è bloccata: il foglio è protetto.</string>
+    <string name="officeedit_special_cell">Questa cella ha un contenuto speciale, come un\'immagine o dati collegati: qui non si può modificare.</string>
+    <string name="officeedit_table_header">Questo è il nome di una colonna di una tabella: qui non si può cambiare.</string>
+    <string name="officeedit_pivot">Questa cella è di una tabella pivot, che la compila da sola.</string>
+    <string name="officeedit_cell_too_long">Una cella può contenere al massimo 32.767 caratteri.</string>
+    <string name="officeedit_fixed_piece">«￼» sta al posto di qualcosa che non è testo, come un\'immagine, una nota o un campo: deve restare.</string>
+    <string name="officeedit_fixed_note">«￼» è un\'immagine, una nota o un campo: scrivi intorno.</string>
+    <string name="officeedit_tap_paragraph">Tocca il testo da correggere</string>
+    <string name="officeedit_tap_cell">Tocca la cella da cambiare</string>
+    <string name="officeedit_paragraph">Paragrafo</string>
+    <string name="officeedit_add_after">Aggiungi un paragrafo sotto</string>
+    <string name="officeedit_delete">Elimina il paragrafo</string>
+    <string name="officeedit_close">Chiudi il paragrafo</string>
+    <string name="officeedit_restore">Rimetti com\'era</string>
+    <string name="officeedit_save_copy">Salva una copia</string>
+    <string name="officeedit_kind_empty">vuota</string>
+    <string name="officeedit_kind_text">testo</string>
+    <string name="officeedit_kind_number">numero</string>
+    <string name="officeedit_kind_percent">percentuale</string>
+    <string name="officeedit_kind_date">data</string>
+    <string name="officeedit_kind_time">ora</string>
+    <string name="officeedit_kind_moment">data e ora</string>
+    <string name="officeedit_kind_boolean">vero o falso</string>
+    <string name="officeedit_kind_formula">formula</string>
+</resources>

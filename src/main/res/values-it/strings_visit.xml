@@ -12,20 +12,10 @@
         <item quantity="other">%1$s cose da fare</item>
     </plurals>
     <string name="visit_todos_done">%1$s (%2$s già fatte)</string>
-    <plurals name="visit_medicines_count">
-        <item quantity="one">%1$s farmaco</item>
-        <item quantity="many">%1$s farmaci</item>
-        <item quantity="other">%1$s farmaci</item>
-    </plurals>
-    <plurals name="visit_vaccinations_count">
-        <item quantity="one">%1$s vaccinazione</item>
-        <item quantity="many">%1$s vaccinazioni</item>
-        <item quantity="other">%1$s vaccinazioni</item>
-    </plurals>
-    <plurals name="visit_works_count">
-        <item quantity="one">%1$s intervento</item>
-        <item quantity="many">%1$s interventi</item>
-        <item quantity="other">%1$s interventi</item>
+    <plurals name="visit_sections_count">
+        <item quantity="one">%1$s sezione</item>
+        <item quantity="many">%1$s sezioni</item>
+        <item quantity="other">%1$s sezioni</item>
     </plurals>
     <string name="visit_from_visit">Dalla visita</string>
     <string name="visit_transcript">Dialogo trascritto</string>
@@ -47,20 +37,8 @@
     <string name="visit_summary">Riassunto</string>
     <string name="visit_notes">Appunti</string>
     <string name="visit_todos">Da fare</string>
-    <string name="visit_medicines">Farmaci</string>
-    <string name="visit_vaccinations">Vaccinazioni</string>
-    <string name="visit_works">Interventi</string>
-    <string name="visit_booster">richiamo %1$s</string>
-    <string name="visit_batch">lotto %1$s</string>
-    <string name="visit_next">prossimo %1$s</string>
-    <string name="visit_km">%1$s km</string>
     <string name="visit_date">Visita del %1$s</string>
-    <string name="visit_work_service">Tagliando</string>
-    <string name="visit_work_inspection">Revisione</string>
-    <string name="visit_work_repair">Riparazione</string>
-    <string name="visit_work_tires">Gomme</string>
-    <string name="visit_work_visit">Visita</string>
-    <string name="visit_work_vaccine">Vaccino</string>
-    <string name="visit_work_treatment">Trattamento</string>
-    <string name="visit_work_other">Altro</string>
+    <string name="visit_detail">%1$s: %2$s</string>
+    <string name="format_section_symbol">%1$s: una sola emoji</string>
+    <string name="format_section_key">%1$s: non valido o ripetuto</string>
 </resources>

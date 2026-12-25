@@ -96,6 +96,9 @@ object Formats {
     /** «1.234,50», coi decimali che il numero ha. */
     fun number(n: BigDecimal): String = String.format(locale, "%,.${maxOf(n.scale(), 0)}f", n)
 
+    /** «1.234,5», coi soli decimali che servono. */
+    fun decimal(n: Double): String = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 10 }.format(n)
+
     /** Una misura, con più decimali se è piccola; le migliaia si separano da 10.000 in su. */
     fun measure(n: Double): String = measure(n, if (n >= 1000) 0 else if (n >= 10 || n == 0.0) 1 else 2)
 

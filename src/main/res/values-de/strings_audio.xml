@@ -80,7 +80,7 @@
     <string name="audio_reading_aloud">Vorlesen</string>
     <string name="audio_no_voice">Auf dem Smartphone gibt es keine Stimme zum Vorlesen.</string>
     <string name="audio_no_voice_for">Auf dem Smartphone fehlt die Stimme für diese Sprache: %1$s.</string>
-    <string name="audio_session">Casadoc, Vorlesen</string>
+    <string name="audio_session">CasaDoc, Vorlesen</string>
     <string name="audio_text_unreadable">Der Text dieser Datei lässt sich nicht lesen.</string>
     <string name="audio_sleep_timer">Einschlaftimer</string>
     <string name="audio_choose_voice">Stimme auswählen</string>

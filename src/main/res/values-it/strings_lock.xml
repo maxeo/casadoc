@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Blocco</string>
+    <string name="lock_what">Chiedi l\'impronta</string>
+    <string name="lock_scope_off">Mai</string>
+    <string name="lock_scope_app">Per tutta l\'app</string>
+    <string name="lock_scope_folders">Solo per alcune cartelle</string>
+    <string name="lock_about">Impronta, volto o il PIN del telefono. Protegge da chi prende in mano il telefono già sbloccato, non da un attacco: CasaDoc non cifra da sé i documenti. I file fuori da Documenti non sono bloccati.</string>
+    <plurals name="lock_folders_count">
+        <item quantity="one">%1$d cartella scelta, con tutto quello che contiene</item>
+        <item quantity="many">%1$d cartelle scelte, con tutto quello che contengono</item>
+        <item quantity="other">%1$d cartelle scelte, con tutto quello che contengono</item>
+    </plurals>
+    <string name="lock_no_folders">In Documenti non ci sono ancora cartelle</string>
+    <string name="lock_choose_folders">Cartelle da bloccare</string>
+    <string name="lock_choose">Blocca</string>
+    <string name="lock_wait">Richiudi quando esci dall\'app</string>
+    <string name="lock_wait_now">Subito</string>
+    <plurals name="lock_wait_minutes">
+        <item quantity="one">Dopo %1$d minuto</item>
+        <item quantity="many">Dopo %1$d minuti</item>
+        <item quantity="other">Dopo %1$d minuti</item>
+    </plurals>
+    <string name="lock_wait_detail">Quando si spegne lo schermo si richiude sempre subito</string>
+    <string name="lock_missing_title">Il telefono non ha un blocco schermo</string>
+    <string name="lock_missing_text">CasaDoc usa l\'impronta, il volto o il PIN del telefono. Metti un blocco schermo nelle impostazioni del telefono, poi torna qui.</string>
+    <string name="lock_gone_title">Il blocco schermo del telefono non c\'è più</string>
+    <string name="lock_gone_text">CasaDoc si apre con l\'impronta, il volto o il PIN del telefono, e adesso non ce n\'è uno: perciò resta chiusa. I documenti ci sono ancora tutti. Rimetti un blocco schermo nelle impostazioni del telefono e potrai riaprirli.</string>
+    <string name="lock_prompt">Sblocca CasaDoc</string>
+    <string name="lock_title">Bloccato</string>
+    <string name="lock_text">Per andare avanti usa l\'impronta, il volto o il PIN del telefono.</string>
+    <string name="lock_open">Sblocca</string>
+    <string name="lock_closed">Bloccata</string>
+    <string name="lock_leave">Torna indietro</string>
+    <string name="lock_trash_hidden">Qui c\'è anche qualcosa di bloccato</string>
+    <string name="lock_working">Lavoro sui tuoi file</string>
+    <string name="lock_stop_recording">Ferma la registrazione</string>
+    <string name="lock_stop_recording_detail">Quello che è già registrato resta</string>
+    <string name="lock_pause">Metti in pausa l\'ascolto</string>
+</resources>

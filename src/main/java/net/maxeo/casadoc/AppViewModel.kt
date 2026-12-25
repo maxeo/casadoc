@@ -7,6 +7,7 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,10 +27,13 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.archive.DamagedException
 import net.maxeo.casadoc.archive.PasswordException
+import net.maxeo.casadoc.backup.BackupHeader
+import net.maxeo.casadoc.backup.Backups
 import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
@@ -59,13 +63,16 @@ import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.library.LibraryFolder
 import net.maxeo.casadoc.library.PendingImport
 import net.maxeo.casadoc.library.Search
+import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.pdf.Content
 import net.maxeo.casadoc.pdf.PdfEditing
 import net.maxeo.casadoc.pdf.PdfForm
+import net.maxeo.casadoc.pdf.tools.PdfTools
 import net.maxeo.casadoc.ui.CopiedSignature
 import net.maxeo.casadoc.ui.PdfEdit
 import net.maxeo.casadoc.ui.PdfFill
 import net.maxeo.casadoc.ui.intro.IntroMode
+import net.maxeo.casadoc.widget.WidgetRequests
 import java.io.File
 import java.io.FilterInputStream
 import java.io.InputStream
@@ -87,6 +94,9 @@ class InnerFile(
     val shared: EditTarget? = null,
 ) {
     val file: File get() = option.source!!
+
+    /** La parola che lo ha fatto trovare cercando dentro i file: il visore la cerca subito. */
+    var search: String? = null
 }
 
 /** Un file che non si è potuto aprire, e perché. */
@@ -96,9 +106,19 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val app = application as CasadocApp
     private val library = app.library
 
-    /** null finché non si è letta la prima volta. */
-    var documents by mutableStateOf<List<DocumentSummary>?>(null)
-        private set
+    private val lock = app.lock
+
+    // tutti, anche quelli bloccati, e quali lo sono: chi mostra qualcosa passa da [documents] e [folders]
+    private var all by mutableStateOf<List<DocumentSummary>?>(null)
+    private var covered by mutableStateOf(emptySet<String>())
+    // le cartelle bloccate per cui [covered] è stato calcolato: finché non è rifatto dopo un cambio, è chiuso tutto
+    private var coveredBy by mutableStateOf<Set<String>?>(null)
+    private var tree by mutableStateOf(FolderTree())
+
+    /** null finché non si è letta la prima volta; col blocco chiuso, senza quelli protetti. */
+    val documents: List<DocumentSummary>? by derivedStateOf {
+        if (!lock.engaged) all else all?.filter { lock.scope == LockScope.FOLDERS && coveredBy == lock.folders && it.id !in covered }
+    }
     /** Si vede la pagina delle impostazioni. */
     var settingsOpen by mutableStateOf(false)
 
@@ -123,11 +143,44 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** L'app è stata aperta senza un file: se la presentazione è ancora da vedere, e non si stava facendo altro, tocca a lei. */
     fun offerIntro() {
-        if (app.settings.introPending && intro == null && !settingsOpen && session == null && inner.isEmpty() && editing.session == null && photoPdf.name == null && templates.place == null) showIntro(IntroMode.FIRST)
+        if (app.settings.introPending && intro == null && !settingsOpen && session == null && inner.isEmpty() && editing.session == null && office.session == null && photoPdf.name == null && templates.place == null && converting.files == null) showIntro(IntroMode.FIRST)
     }
 
-    var folders by mutableStateOf(FolderTree())
-        private set
+    /** Le cartelle; di una bloccata si vede che c'è, non che cosa contiene. */
+    val folders: FolderTree by derivedStateOf {
+        if (!lock.engaged) tree else if (lock.scope != LockScope.FOLDERS) FolderTree() else FolderTree(tree.all.filter { f -> tree.way(f.parent).none { it.id in lock.folders } })
+    }
+
+    /** La cartella [id] adesso non si può aprire. */
+    fun closed(id: String?) = lock.engaged && (lock.scope != LockScope.FOLDERS || tree.way(id).any { it.id in lock.folders })
+
+    /** Nella cartella [id], o sotto, c'è qualcosa che adesso è chiuso: quello che la tocca intera (comprimere, spostare, eliminare) aspetta lo sblocco. */
+    fun holdsClosed(id: String) = closed(id) || lock.engaged && tree.under(id).any { it.id in lock.folders }
+
+    /** Le voci di Documenti sullo schermo, in qualunque modo ci siano arrivate. */
+    fun shown(): List<String> = listOfNotNull(session?.id, when (val t = editing.session?.target ?: office.session?.target) {
+        is EditTarget.Attachment -> t.document
+        is EditTarget.LibraryFile -> t.id
+        else -> null
+    }, if (photoPdf.name == null) null else when (val g = photoPdf.goal) {
+        is PagesGoal.New -> null
+        is PagesGoal.Attach -> g.document
+        is PagesGoal.Append -> g.document ?: library.idOf(File(g.item))
+    }) + inner.flatMap { x -> (listOf(x.file) + x.siblings).mapNotNull(library::idOf) } + converting.files.orEmpty().mapNotNull(library::idOf)
+
+    /** Sullo schermo c'è altro di Documenti: foto da mettere in una sua cartella, una copia di sicurezza, la domanda su un documento che c'è già. */
+    val showsMore get() = conflict != null || backups.open || photoPdf.name != null && ((photoPdf.goal as? PagesGoal.New)?.place as? NewPlace.Documents)?.let { closed(it.folder) } == true
+
+    /** Lascia quello che è chiuso e torna al resto dell'app; falso se si perderebbe qualcosa di non salvato. */
+    val canLeave get() = editing.session == null && office.session == null && pdfEdit == null && pdfFill == null && photoPdf.name == null && conflict == null
+
+    fun leave() {
+        lock.giveUp()
+        backups.open = false
+        converting.close()
+        inner.clear()
+        if (session != null) closeDocument()
+    }
 
     /** La cartella della libreria che si guarda, null in cima. */
     var folder by mutableStateOf(saved.get<String>(FOLDER))
@@ -171,26 +224,41 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** I file aperti nei visori: di Documenti, del telefono, o da dentro un archivio o un'email, uno sopra l'altro. */
     val inner = mutableStateListOf<InnerFile>()
 
+    private val restoring = ArrayList<Job>()
+
+    /** Aspetta che si sia ritrovato quello che era aperto quando Android ha chiuso l'app: se no comparirebbe sopra quello che si apre adesso. */
+    suspend fun restored() = restoring.toList().joinAll()
+
     init {
         val left = saved.get<String>(OPEN_FILE)
-        viewModelScope.launch {
+        restoring += viewModelScope.launch {
             // un file di Documenti lasciato aperto si ritrova, se Android intanto chiude l'app
             if (left != null && saved.get<String>(OPEN) == null) withContext(Dispatchers.IO) { library.file(left) }?.let { openFile(it).join() }
+        }
+        viewModelScope.launch {
+            restored()
             snapshotFlow { inner.firstOrNull()?.let { library.idOf(it.file) } }.collect { saved[OPEN_FILE] = it }
         }
         viewModelScope.launch {
             app.revision.collectLatest {
-                val (list, tree) = withContext(Dispatchers.IO) { library.list() to library.folders() }
-                folders = tree
-                if (tree[folder] == null) enter(null)
-                documents = list
+                val (list, now) = withContext(Dispatchers.IO) { library.list() to library.folders() }
+                // prima quali sono protetti, poi l'elenco: mai il contrario
+                val chosen = lock.folders
+                val some = if (lock.scope == LockScope.FOLDERS) withContext(Dispatchers.IO) { list.map { it.id }.filterTo(HashSet(), lock::isLocked) } else emptySet()
+                covered = covered + some
+                tree = now
+                if (now[folder] == null) enter(null)
+                all = list
+                covered = some
+                coveredBy = chosen
                 if (query.isNotBlank()) search(query)
             }
         }
         viewModelScope.launch { app.recordings.messages.collect { say(it) } }
+        viewModelScope.launch { snapshotFlow { inner.map { it.file }.toSet() }.collect { app.shown = it } }
         // l'app è stata chiusa da Android con un documento aperto: si torna lì
         saved.get<String>(OPEN)?.let { id ->
-            viewModelScope.launch {
+            restoring += viewModelScope.launch {
                 if (!withContext(Dispatchers.IO) { library.exists(id) }) return@launch
                 val s = show(id, saved[EDITING] ?: false)
                 if (saved.get<Boolean>(EDITING) == true) {
@@ -245,6 +313,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     override fun onCleared() {
         session?.close()
+        locks.closeAll()
     }
 
     fun search(text: String) {
@@ -309,10 +378,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** Apre una cartella della libreria, null per la cima. */
     fun enter(id: String?) {
-        if (folders.way(folder).none { it.id == id } && id != null) grids.remove(id)
+        if (tree.way(folder).none { it.id == id } && id != null) grids.remove(id)
         folder = id
         saved[FOLDER] = id
     }
+
+    /** Esce dalla cartella bloccata più in alto fra quelle in cui si è. */
+    fun leaveFolder() = enter(tree.way(folder).firstOrNull { it.id in lock.folders }?.parent)
 
     /** Un altro tocco sullo stesso ordine lo inverte. */
     fun sort(x: DocumentSort) = arrange(x, if (x == sort) !descending else x.descending)
@@ -331,7 +403,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun documentsIn(chosen: Set<String>): Set<String> = documents.orEmpty().filter { d -> folders.way(d.folder).any { it.id in chosen } }.map { it.id }.toSet()
 
     fun moveTo(target: String?, documents: List<String>, moved: List<String> = emptyList()) =
-        task(UiText(R.string.library_moved_to, (folders[target]?.name ?: "Casadoc").take(55))) { withContext(Dispatchers.IO) { library.moveTo(target, documents, moved) } }
+        task(UiText(R.string.library_moved_to, (folders[target]?.name ?: "CasaDoc").take(55))) { withContext(Dispatchers.IO) { library.moveTo(target, documents, moved) } }
 
     fun create(title: String) = task {
         val id = withContext(Dispatchers.IO) { library.create(title, folder) }
@@ -342,11 +414,21 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** I file di testo e le tabelle che si modificano. */
     val editing = FileEditing(app, saved, viewModelScope, ::say)
+    val office = OfficeEditing(app, saved, viewModelScope, ::say, editing)
     val photoPdf = PhotoPdfMaking(app, saved, viewModelScope, ::say)
+    val converting = ConvertMaking(app, saved)
     val camera = CameraMaking(this, saved)
     val templates = TemplateMaking(this, saved)
     val bundles = Bundling(this)
+    val pdfTools = PdfTooling(this, viewModelScope)
+    val locks = PdfLocks(app, viewModelScope)
     val pages = PagesSaving(this)
+    val retouching = Retouching(this)
+    val widgets = WidgetRequests(this)
+    val backups = Backups(this)
+
+    /** Si sta modificando o preparando qualcosa che andando altrove si perderebbe. */
+    val busy get() = pdfEdit != null || pdfFill != null || editing.session != null || office.session != null || photoPdf.name != null || templates.place != null || converting.files != null
 
     /** Una cosa nuova di tipo [kind], da scrivere, fotografare o preparare, nella cartella di Documenti che si guarda o in una del telefono. */
     fun create(kind: NewFile, name: String, place: NewPlace = NewPlace.Documents(folder)) {
@@ -364,6 +446,23 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         }
     }
 
+    /** «Converti» coi file scelti: quelli del telefono dove stanno, quelli di altre app in una copia. */
+    fun convert(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        fun own(uri: Uri) = uri.takeIf { it.authority == "${app.packageName}.files" }?.path?.takeIf { it.startsWith("/storage/") }?.let(::File)
+        if (uris.all { own(it) != null }) return converting.start(uris.map { own(it)!! })
+        runWork(UiText.plural(R.plurals.library_opening_files, uris.size, uris.size)) { progress ->
+            val files = uris.mapIndexed { i, uri ->
+                progress.step(i.toLong(), uris.size.toLong(), "")
+                own(uri) ?: File(File(app.shareFolder(), UUID.randomUUID().toString()).also { it.mkdirs() }, Library.fileName(describe(uri).first, "")).also { copy ->
+                    (app.contentResolver.openInputStream(uri) ?: throw CasadocException(UiText(R.string.common_file_gone))).use { input -> copy.outputStream().use { input.copyTo(it, 64 * 1024) } }
+                }
+            }
+            withContext(Dispatchers.Main) { converting.start(files) }
+            null
+        }
+    }
+
     fun rename(id: String, title: String) = task {
         val before = withContext(Dispatchers.IO) { library.file(id).also { library.rename(id, title) } } ?: return@task
         // se è aperto, adesso si chiama in un altro modo
@@ -371,6 +470,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (at < 0) return@task
         val now = withContext(Dispatchers.IO) { library.file(id)!! }
         val around = inner[at].siblings.map { if (it == before) now else it }
+        locks.moved(before, now)
         inner[at] = withContext(Dispatchers.IO) { innerOf(now, around) }
     }
 
@@ -429,6 +529,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         val previous = importing
         importing = viewModelScope.launch {
             previous?.join()
+            // la risposta potrebbe essere un documento che c'è già
+            if (!lock.ask()) return@launch
             val opened = ArrayList<String>()
             val refused = ArrayList<Refusal>()
             for ((i, uri) in uris.withIndex()) {
@@ -463,28 +565,40 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     @Volatile private var cancelled = false
+    private var working: Progress? = null
 
     fun cancelWork() {
         cancelled = true
+        working?.cancel()
     }
 
-    /** Un lavoro lungo su dei file, che si può annullare; quello che dà [block], se dà qualcosa, si dice alla fine. */
-    fun runWork(label: UiText, block: suspend (Progress) -> UiText?) = task {
+    /** Un lavoro lungo su dei file, che si può annullare; quello che dà [block], se dà qualcosa, si dice alla fine. Con [patient] si mostra solo se dura. */
+    fun runWork(label: UiText, patient: Boolean = false, block: suspend (Progress) -> UiText?) = task {
         cancelled = false
-        work = Work(label, null, true)
+        var visible = !patient
+        if (visible) work = Work(label, null, true)
+        val wait = viewModelScope.launch {
+            if (visible) return@launch
+            delay(350)
+            visible = true
+            work = Work(label, null, true)
+        }
         lateinit var progress: Progress
         var shown = 0f
         progress = Progress { done, total, _ ->
             if (cancelled) progress.cancel()
             val fraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
-            if (kotlin.math.abs(fraction - shown) >= 0.01f) {
+            if (visible && kotlin.math.abs(fraction - shown) >= 0.01f) {
                 shown = fraction
                 work = Work(label, fraction, true)
             }
         }
+        working = progress
         val done = try {
             withContext(Dispatchers.IO) { block(progress) }
         } finally {
+            wait.cancel()
+            working = null
             work = null
         }
         done?.let(::say)
@@ -517,6 +631,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                         if (n < 0) break
                         got += n
                     }
+                    if (BackupHeader.isBackup(head)) throw CasadocException(UiText(R.string.backup_from_settings))
                     val whole = SequenceInputStream(head.inputStream(0, got), counted)
                     val plain = name
                     val type = getApplication<Application>().contentResolver.getType(uri)
@@ -581,7 +696,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         conflictAnswer.trySend(replace)
     }
 
-    private fun describe(uri: Uri): Pair<String, Long> {
+    internal fun describe(uri: Uri): Pair<String, Long> {
         var name: String? = null
         var size = 0L
         runCatching {
@@ -689,6 +804,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** Mostra i file arrivati con «Apri» senza metterli nella libreria; di più foto e video insieme si passa dall'uno all'altro. */
     fun view(uris: List<Uri>) {
+        // un indirizzo dell'app porta a un documento di qui, magari dato a qualcuno prima del blocco
+        if (lock.engaged && uris.any { it.authority == "${app.packageName}.files" }) {
+            viewModelScope.launch { if (lock.ask()) view(uris) }
+            return
+        }
         val resolver = app.contentResolver
         fun copy(uri: Uri, target: File) {
             if (uri.scheme != "content") throw CasadocException(UiText(R.string.library_not_a_file))
@@ -699,6 +819,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         settingsOpen = false
         if (uris.size == 1) task {
             val name = withContext(Dispatchers.IO) { describe(uris[0]).first }
+            if (name.endsWith(Backups.EXTENSION)) return@task backups.receive(uris[0])
             openInner(name, uris[0]) { copy(uris[0], it) }
         } else runWork(UiText.plural(R.plurals.library_opening_files, uris.size, uris.size)) { progress ->
             val files = uris.mapIndexed { i, uri ->
@@ -714,15 +835,17 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     // ---------------------------------------------------------------- file del telefono
 
-    /** Mostra un file del telefono dov'è, senza copiarlo; un casadoc invece entra nella libreria. */
-    fun openFile(file: File, siblings: List<File> = emptyList()) = task {
+    /** Mostra un file del telefono dov'è, senza copiarlo; un casadoc invece entra nella libreria. [search] è la parola da cui partire, [shared] è come modificarlo dove sta davvero, se qui è una copia. */
+    fun openFile(file: File, siblings: List<File> = emptyList(), search: String? = null, shared: (FileKind) -> EditTarget? = { null }) = task {
+        if (file.name.endsWith(Backups.EXTENSION) && library.idOf(file) == null) return@task backups.receive(ShareOptions.uri(app, file, file.name))
         val found = withContext(Dispatchers.IO) {
             if (!file.isFile) throw CasadocException(UiText(R.string.common_named_file_gone, file.name))
             val casadoc = FileTypes.extensionOf(file.name) == "casadoc" || file.inputStream().use { s -> CasadocFormat.isCasadoc(ByteArray(8).also { s.read(it) }) }
-            if (casadoc) null else innerOf(file, siblings)
+            if (casadoc) null else innerOf(file, siblings).let { InnerFile(it.option, it.item, it.kind, siblings, shared(it.kind)) }
         }
         if (found == null) addFiles(listOf(file)) else {
             inner.removeAll { it.file == file }
+            found.search = search
             inner += found
         }
     }
@@ -759,19 +882,20 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun saveEdit(document: Document?, item: ManifestItem, file: File, edit: PdfEdit) {
         val marks = edit.finished()
         val leaves = edit.leaves.toList()
-        saveCopy(document, item, file, if (marks.any { it.content is Content.Ink }) tr(R.string.library_suffix_signed) else tr(R.string.library_suffix_edited)) { target, folder -> PdfEditing.edit(file, target, leaves, marks, folder) }
+        saveCopy(document, item, file, if (marks.any { it.content is Content.Ink }) tr(R.string.library_suffix_signed) else tr(R.string.library_suffix_edited)) { target, folder -> PdfEditing.edit(file, target, leaves, marks, folder, locks.of(file)?.open?.password.orEmpty()) }
     }
 
     /** Una copia compilata del modulo [file]. */
     fun saveFill(document: Document?, item: ManifestItem, file: File, fill: PdfFill) {
         val values = fill.values.toMap()
         val signatures = fill.signatures.toMap()
-        saveCopy(document, item, file, if (signatures.isEmpty()) tr(R.string.library_suffix_filled) else tr(R.string.library_suffix_signed)) { target, folder -> PdfForm.fill(file, target, values, signatures, folder) }
+        saveCopy(document, item, file, if (signatures.isEmpty()) tr(R.string.library_suffix_filled) else tr(R.string.library_suffix_signed)) { target, folder -> PdfForm.fill(file, target, values, signatures, folder, locks.of(file)?.open?.password.orEmpty()) }
     }
 
     internal fun saveCopy(d: Document?, item: ManifestItem, file: File, done: String, onSaved: () -> Unit = {}, write: (File, File) -> Unit) = task(UiText(R.string.library_copy_saved_original_kept)) {
         work = Work(UiText(R.string.library_saving_pdf), null, false)
-        val folder = File(app.cacheDir, "pdf-edit/${UUID.randomUUID()}")
+        val lock = locks.of(file)
+        val folder = File(lock?.folder ?: app.cacheDir, "pdf-edit/${UUID.randomUUID()}")
         try {
             val word = CopyName.word(item.title, done)
             val base = CopyName.base(item.title).take(CasadocFormat.MAX_TITLE - 25)
@@ -781,6 +905,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 val target = File(folder, "copy.pdf")
                 PDFBoxResourceLoader.init(app)
                 write(target, folder)
+                // la copia di un PDF protetto non deve mai restare senza protezione
+                lock?.open?.let { PdfTools.check(target, it.password, folder) }
                 val taken = d?.manifest?.attachments?.map { it.title }?.toSet() ?: original!!.let { id ->
                     val here = library.folderOf(id)
                     library.list().filter { it.folder == here }.mapNotNull { it.file?.nameWithoutExtension }.toSet()
@@ -789,6 +915,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 if (d == null) library.createFile(target, "$title.pdf", library.folderOf(original!!))
                 else target.inputStream().use { library.addAttachment(d.id, it, "$title.pdf", "application/pdf", item.folder) }
             }
+            withContext(Dispatchers.IO) { if (d == null) library.file(made) else library.open(d.id).run { manifest.attachments.firstOrNull { it.id == made }?.let { file(it.file) } } }?.let { locks.follow(file, it) }
             onSaved()
             pdfEdit = null
             pdfFill = null

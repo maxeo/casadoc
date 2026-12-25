@@ -4,11 +4,12 @@ import android.content.Context
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.tr
 
 /** I comandi di sistema della lettura ad alta voce: notifica, cuffie, schermata di blocco. */
-class SpeechSession(context: Context, private val reader: SpeechReader) {
+class SpeechSession(private val context: Context, private val reader: SpeechReader) {
     private var used = false
 
     val session: MediaSession by lazy {
@@ -31,8 +32,9 @@ class SpeechSession(context: Context, private val reader: SpeechReader) {
         val s = reader.state.value
         if (!used && !s.playing) return
         used = true
-        session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, s.title)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, s.subtitle)
+        val quiet = (context.applicationContext as CasadocApp).lock.on
+        session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, if (quiet) tr(R.string.app_name) else s.title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, if (quiet) "" else s.subtitle)
             .putLong(MediaMetadata.METADATA_KEY_DURATION, (s.duration * 1000).toLong()).build())
         session.setPlaybackState(PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO or

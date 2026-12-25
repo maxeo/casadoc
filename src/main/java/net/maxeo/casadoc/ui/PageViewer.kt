@@ -68,9 +68,9 @@ private val BACKDROP = Color(0xFF202124)
 
 private enum class PagePanel { NONE, SEARCH, INDEX, TEXT_SIZE, CELL, PDF, SPEECH }
 
-/** Un file da leggere come pagina: lo legge il suo lettore (view/Readers.kt) e lo mostra una WebView senza rete ([ViewerPage]). */
+/** Un file da leggere come pagina: lo legge il suo lettore (view/Readers.kt) e lo mostra una WebView senza rete ([ViewerPage]). Con [search] si apre già cercandolo. */
 @Composable
-fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: List<MenuAction>, onShare: () -> Unit, onClose: () -> Unit) {
+fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: List<MenuAction>, onShare: () -> Unit, onClose: () -> Unit, search: String? = null) {
     val context = LocalContext.current
     var place by rememberSaveable { mutableStateOf(ReadingPlaces[file]) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -79,8 +79,8 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: Lis
     val page = remember(file, attempt, version) { ViewerPage(context, file, item.type, model, place) }
     DisposableEffect(page) { onDispose { page.close() } }
     var bars by rememberSaveable { mutableStateOf(true) }
-    var panel by rememberSaveable { mutableStateOf(PagePanel.NONE) }
-    var query by rememberSaveable { mutableStateOf("") }
+    var panel by rememberSaveable { mutableStateOf(if (search == null) PagePanel.NONE else PagePanel.SEARCH) }
+    var query by rememberSaveable { mutableStateOf(search.orEmpty()) }
     var mode by rememberSaveable { mutableStateOf(ViewerMode.SCROLL) }
     val problem = page.problem ?: page.opened?.error
     val opened = page.opened?.takeIf { problem == null }
@@ -126,7 +126,7 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: Lis
                 presenting -> Unit
                 searching -> Row(Modifier.fillMaxWidth().padding(4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                     val focus = remember { FocusRequester() }
-                    LaunchedEffect(Unit) { focus.requestFocus() }
+                    LaunchedEffect(Unit) { if (query.isEmpty() || query != search) focus.requestFocus() }
                     IconAction(Icons.Back, stringResource(R.string.common_close_search), onClick = close)
                     SearchField(query, { query = it }, if (layout == "sheet") stringResource(R.string.viewer_search_sheet) else stringResource(R.string.viewer_search_file), Modifier.weight(1f).padding(end = 8.dp).focusRequester(focus))
                 }

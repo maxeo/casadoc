@@ -9,9 +9,10 @@ import net.maxeo.casadoc.view.book.Tag
  * Da una parte di pagina, l'HTML scritto dai lettori (view/), ai paragrafi da ascoltare. Quello che non si dice in mezzo al discorso
  * (note, testo citato di un'email) va in fondo, muto; quello che non si vede, i pulsanti e gli avvisi dell'app si saltano.
  *
- * [frame] dà il contenuto di una cornice, come il corpo di un'email; [foreign] se questo è già il contenuto di una.
+ * [frame] dà il contenuto di una cornice, come il corpo di un'email; [foreign] se questo è già il contenuto di una. Con [whole] il testo
+ * serve a cercarci: restano anche indirizzi e destinatari delle email, e le intestazioni delle pagine.
  */
-class PageSpeech private constructor(html: String, private val page: Int, private val foreign: Boolean, private val frame: (String) -> String?) : Markup.Handler {
+class PageSpeech private constructor(html: String, private val page: Int, private val foreign: Boolean, private val whole: Boolean, private val frame: (String) -> String?) : Markup.Handler {
     private class Open(val name: String) {
         var skip = false
         var aside = false
@@ -82,7 +83,7 @@ class PageSpeech private constructor(html: String, private val page: Int, privat
         if (tag.empty || name in VOID || stack.size >= MAX_DEPTH) return
         val above = stack.last()
         val e = Open(name)
-        e.skip = above.skip && !(name == "b" && above.name == "summary" && !foreign) || name in SKIPPED || hidden(tag) || (if (foreign) "casadoc-note" in classes else classes.any(OWN::contains))
+        e.skip = above.skip && !(name == "b" && above.name == "summary" && !foreign) || name in SKIPPED || hidden(tag) || (if (foreign) "casadoc-note" in classes else classes.any { it in OWN && !(whole && it in EDGES) })
         e.silent = above.silent || !foreign && "box" in classes
         e.lines = above.lines || name == "pre" || foreign && "text" in classes
         e.linked = above.linked || name == "a"
@@ -206,7 +207,7 @@ class PageSpeech private constructor(html: String, private val page: Int, privat
 
     private fun add(s: String, e: Open) {
         var said = s
-        if (stack.any { it.sender }) {
+        if (!whole && stack.any { it.sender }) {
             val from = FROM
             if (!said.startsWith(from)) return
             said = tr(R.string.audio_spoken_from, said.removePrefix(from).substringBefore('<').trim().ifEmpty { said.removePrefix(from).trim(' ', '<', '>') })
@@ -231,7 +232,7 @@ class PageSpeech private constructor(html: String, private val page: Int, privat
     private fun framed(tag: Tag) {
         flush()
         if (foreign || stack.last().skip) return
-        val inside = PageSpeech(frame(tag["src"].orEmpty()) ?: return, page, true, frame)
+        val inside = PageSpeech(frame(tag["src"].orEmpty()) ?: return, page, true, whole, frame)
         // un'email inoltrata può essere tutta testo citato
         if (inside.out.all { it.silent }) out += inside.asides.map { Paragraph(page, it.text, it.text.none(Char::isLetterOrDigit)) } else {
             out += inside.out
@@ -267,6 +268,8 @@ class PageSpeech private constructor(html: String, private val page: Int, privat
         /** Quello che le pagine dell'app aggiungono al testo, e che al file non appartiene o si ripete a ogni pagina. */
         private val OWN = words("note warning hidden missing media notes noteref sky-pptx-missing sky-pptx-chart sky-docx-header sky-docx-footer sky-docx-placeholder")
 
+        private val EDGES = words("sky-docx-header sky-docx-footer")
+
         // come i programmi di posta segnano il testo a cui si risponde
         private val QUOTES = words("gmail_quote gmail_quote_container gmail_attr moz-cite-prefix yahoo_quoted")
         private val REPLIES = words("divRplyFwdMsg appendonsend")
@@ -283,7 +286,7 @@ class PageSpeech private constructor(html: String, private val page: Int, privat
         // riempitivi che alcune email mettono dopo l'oggetto, e trattini che si vedono solo a fine riga
         private const val INVISIBLE = "\u00ad\u034f\u200b\u200c\u200e\u200f\u2060\ufeff"
 
-        fun read(html: String, page: Int = 0, frame: (String) -> String? = { null }): Spoken =
-            PageSpeech(html, page, false, frame).let { Spoken(it.out + it.asides, it.language) }
+        fun read(html: String, page: Int = 0, whole: Boolean = false, frame: (String) -> String? = { null }): Spoken =
+            PageSpeech(html, page, false, whole, frame).let { Spoken(it.out + it.asides, it.language) }
     }
 }

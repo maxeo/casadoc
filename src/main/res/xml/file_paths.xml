@@ -5,6 +5,8 @@
     <cache-path name="camera" path="camera/" />
     <!-- la foto o il video di «Nuovo documento», che la fotocamera scrive dove poi resta -->
     <files-path name="shots" path="shots/" />
+    <!-- i file scaricati da un collegamento, da condividere o aprire con altre app -->
+    <cache-path name="remote" path="remote/" />
     <!-- registrazioni e allegati dei documenti -->
     <files-path name="documents" path="library/documents/" />
     <!-- i file del telefono, delle schede SD e delle chiavette (tutte sotto /storage) -->

@@ -4,11 +4,12 @@
 //
 //   node casadoc.mjs crea <testo.md> --titolo "…" [--data aaaa-mm-gg] [--tipologia appunti] [--immagini <cartella>]
 //                         [--allegati <cartella>] -o <file.casadoc>
+//   node casadoc.mjs crea <visit.json> --tipologia visita --titolo "…" [--data aaaa-mm-gg] [--testo <testo.md>] -o <file.casadoc>
 //   node casadoc.mjs verifica <file.casadoc>
 //
 // verifica applica le regole della specifica (firma, contenitore, voci ammesse, manifesto, versione) e in più avvisa delle
 // cose che si vedranno come testo semplice (HTML, collegamenti non ammessi, immagini che mancano). Di una visita
-// controlla anche visit.json; crea fa solo i testi.
+// controlla anche visit.json. crea fa i testi e, con --tipologia visita, una visita senza audio da un visit.json versione 2.
 import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
@@ -30,6 +31,12 @@ const FEATURE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const ITEM_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const DATA = /^(\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]))(T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,7})?)?)?$/;
 const WORK_KINDS = ["tagliando", "revisione", "riparazione", "gomme", "visita", "vaccino", "trattamento", "altro"];
+const SECTION_TYPES = ["text", "list", "entries"], DETAIL_TYPES = ["text", "date", "number", "money"];
+// un'emoji sola: una bandiera, un tasto, o segni (col tono della pelle o la variante) uniti da U+200D; intervalli della specifica
+const SIGN = "[\\u00A9\\u00AE\\u203C\\u2049\\u2122\\u2139\\u2194-\\u21AA\\u231A-\\u23FF\\u24C2\\u25AA-\\u25FE\\u2600-\\u27BF\\u2934\\u2935"
+  + "\\u2B05-\\u2B55\\u3030\\u303D\\u3297\\u3299\\u{1F000}-\\u{1F1E5}\\u{1F200}-\\u{1FAFF}]";
+const PART = `${SIGN}(?:\\uFE0F|[\\u{1F3FB}-\\u{1F3FF}])?(?:[\\u{E0020}-\\u{E007E}]{1,10}\\u{E007F})?`;
+const EMOJI = new RegExp(`^(?:[\\u{1F1E6}-\\u{1F1FF}]{2}|[0-9#*]\\uFE0F?\\u20E3|${PART}(?:\\u200D${PART}){0,7})$`, "u");
 const MIME = { ".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".mp4": "video/mp4",
   ".webm": "video/webm", ".txt": "text/plain", ".csv": "text/csv", ".json": "application/json", ".zip": "application/zip" };
 
@@ -196,7 +203,7 @@ function checkVisit(m, others, images, attachments) {
   const v = JSON.parse(utf8(others.get("visit.json"), "visit.json"));
   const isObject = (x) => !!x && typeof x === "object" && !Array.isArray(x);
   if (!isObject(v)) fail("un oggetto JSON");
-  if (v.version !== 1) fail(`version ${JSON.stringify(v.version)}: si legge la versione 1`);
+  if (v.version !== 1 && v.version !== 2) fail(`version ${JSON.stringify(v.version)}: si leggono le versioni 1 e 2`);
   const text = (x, where, max, required = false) => {
     if (x == null && !required) return;
     if (typeof x !== "string" || x.length > max || (required && !x.trim())) fail(`${where}: un testo${required ? " non vuoto" : ""} di al più ${max} caratteri`);
@@ -209,12 +216,20 @@ function checkVisit(m, others, images, attachments) {
   const number = (x, where, required = false) => { if ((x == null && !required) || (typeof x === "number" && x >= 0 && Number.isFinite(x))) return; fail(`${where}: un numero, da 0`); };
   const day = (x, where, from = null) => { if (!validDate(x) || x.length !== 10 || (from && x < from)) fail(`${where}: aaaa-mm-gg${from ? `, non prima del ${from}` : ""}`); };
   const sources = (x, where) => { if (x != null && !(Array.isArray(x) && x.every((id) => typeof id === "string"))) fail(`${where}: un elenco di id di turns`); };
-  const list = (field, check, ids = false) => {
-    if (v[field] == null) return;
-    if (!Array.isArray(v[field])) fail(`${field}: un elenco`);
+  const atMost = (x, where, max) => { if (Array.isArray(x) && x.length > max) fail(`${where}: al più ${max} voci`); };
+  const oneOf = (x, where, all) => { if (!all.includes(x)) fail(`${where}: uno fra ${all.join(", ")}`); };
+  // la chiave facoltativa di una sezione o di un dettaglio
+  const key = (x, where, seen) => {
+    if (x == null) return;
+    if (typeof x !== "string" || !ITEM_ID.test(x) || seen.has(x)) fail(`${where}: non valido o ripetuto`);
+    seen.add(x);
+  };
+  const list = (field, check, ids = false, owner = v, at = field) => {
+    if (owner[field] == null) return;
+    if (!Array.isArray(owner[field])) fail(`${at}: un elenco`);
     const seen = new Set();
-    v[field].forEach((x, i) => {
-      const where = `${field}.${i + 1}`;
+    owner[field].forEach((x, i) => {
+      const where = `${at}.${i + 1}`;
       if (field !== "notes" && field !== "noteSources" && !isObject(x)) fail(`${where}: un oggetto`);
       if (ids && (typeof x.id !== "string" || !ITEM_ID.test(x.id) || seen.has(x.id))) fail(`${where}: id mancante, non valido o ripetuto`);
       if (ids) seen.add(x.id);
@@ -231,7 +246,6 @@ function checkVisit(m, others, images, attachments) {
     if (x.done !== undefined && typeof x.done !== "boolean") fail(`${w}.done: true o false`);
     sources(x.sources, `${w}.sources`);
   }, true);
-  list("medicines", (x, w) => { text(x.name, `${w}.name`, 200, true); text(x.decision, `${w}.decision`, 20000); sources(x.sources, `${w}.sources`); });
   list("people", (x, w) => {
     text(x.name, `${w}.name`, 200, true);
     text(x.role, `${w}.role`, 200);
@@ -253,23 +267,55 @@ function checkVisit(m, others, images, attachments) {
     text(x.clean, `${w}.clean`, 20000);
     text(x.verbatim, `${w}.verbatim`, 20000);
   }, true);
-  for (const field of ["vaccinations", "works"]) if (v[field]?.length > 50) fail(`${field}: al più 50 voci`);
-  list("vaccinations", (x, w) => {
-    day(x.date, `${w}.date`);
-    line(x.vaccine, `${w}.vaccine`, 80, true);
-    line(x.dose, `${w}.dose`, 40);
-    line(x.batch, `${w}.batch`, 40);
-    if (x.booster != null) day(x.booster, `${w}.booster`, x.date);
-  });
-  list("works", (x, w) => {
-    day(x.date, `${w}.date`);
-    if (!WORK_KINDS.includes(x.kind)) fail(`${w}.kind: uno fra ${WORK_KINDS.join(", ")}`);
-    line(x.description, `${w}.description`, 120, true);
-    line(x.where, `${w}.where`, 60);
-    if (x.km != null && !(Number.isInteger(x.km) && x.km >= 0 && x.km <= 10_000_000)) fail(`${w}.km: un numero intero, da 0`);
-    number(x.cost, `${w}.cost`);
-    if (x.next != null) day(x.next, `${w}.next`, x.date);
-  });
+  if (v.version === 1) {   // i tre elenchi fissi di prima delle sezioni
+    for (const field of ["vaccinations", "works"]) atMost(v[field], field, 50);
+    list("medicines", (x, w) => { text(x.name, `${w}.name`, 200, true); text(x.decision, `${w}.decision`, 20000); sources(x.sources, `${w}.sources`); });
+    list("vaccinations", (x, w) => {
+      day(x.date, `${w}.date`);
+      line(x.vaccine, `${w}.vaccine`, 80, true);
+      line(x.dose, `${w}.dose`, 40);
+      line(x.batch, `${w}.batch`, 40);
+      if (x.booster != null) day(x.booster, `${w}.booster`, x.date);
+    });
+    list("works", (x, w) => {
+      day(x.date, `${w}.date`);
+      oneOf(x.kind, `${w}.kind`, WORK_KINDS);
+      line(x.description, `${w}.description`, 120, true);
+      line(x.where, `${w}.where`, 60);
+      if (x.km != null && !(Number.isInteger(x.km) && x.km >= 0 && x.km <= 10_000_000)) fail(`${w}.km: un numero intero, da 0`);
+      number(x.cost, `${w}.cost`);
+      if (x.next != null) day(x.next, `${w}.next`, x.date);
+    });
+  } else {
+    atMost(v.sections, "sections", 30);
+    const keys = new Set();
+    list("sections", (x, w) => {
+      line(x.title, `${w}.title`, 80, true);
+      if (x.symbol != null && !(typeof x.symbol === "string" && EMOJI.test(x.symbol))) fail(`${w}.symbol: una sola emoji`);
+      key(x.key, `${w}.key`, keys);
+      oneOf(x.type, `${w}.type`, SECTION_TYPES);
+      if (x.type === "text") return text(x.text, `${w}.text`, 20000, true);
+      if (x.items == null) fail(`${w}.items: un elenco`);
+      atMost(x.items, `${w}.items`, 200);
+      list("items", (item, at) => {
+        sources(item.sources, `${at}.sources`);
+        if (x.type === "list") return text(item.text, `${at}.text`, 20000, true);
+        text(item.title, `${at}.title`, 200, true);
+        text(item.text, `${at}.text`, 20000);
+        if (item.date != null) day(item.date, `${at}.date`);
+        atMost(item.details, `${at}.details`, 12);
+        const own = new Set();
+        list("details", (d, one) => {
+          key(d.key, `${one}.key`, own);
+          line(d.label, `${one}.label`, 40);
+          if (d.type != null) oneOf(d.type, `${one}.type`, DETAIL_TYPES);
+          if (d.type === "date") day(d.value, `${one}.value`);
+          else if (d.type === "number" || d.type === "money") { if (!Number.isFinite(d.value)) fail(`${one}.value: un numero`); }
+          else line(d.value, `${one}.value`, 120, true);
+        }, false, item, `${at}.details`);
+      }, false, x, `${w}.items`);
+    });
+  }
   if (v.listening == null) return v;
   if (!isObject(v.listening)) fail("listening: un oggetto, id dell'audio → file");
   const files = new Set(recordings.map((x) => x.file.toLowerCase()));
@@ -293,7 +339,10 @@ export function sourceWarnings(visit, recordings) {
   if (visit.noteSources?.length && visit.noteSources.length !== (visit.notes?.length ?? 0))
     out.push(`noteSources: ${visit.noteSources.length} elenchi per ${visit.notes?.length ?? 0} appunti, si ignorano tutti`);
   else visit.noteSources?.forEach((ids, i) => check(ids, `noteSources.${i + 1}`));
-  for (const field of ["todos", "medicines"]) visit[field]?.forEach((x, i) => check(x.sources, `${field}.${i + 1}.sources`));
+  const items = (list, where) => list?.forEach((x, i) => check(x.sources, `${where}.${i + 1}.sources`));
+  items(visit.todos, "todos");
+  if (visit.version === 1) items(visit.medicines, "medicines");
+  else visit.sections?.forEach((s, i) => { if (s.type !== "text") items(s.items, `sections.${i + 1}.items`); });
   return out;
 }
 
@@ -363,8 +412,14 @@ export function avvisi(testo, immagini) {
 
 // ---------------------------------------------------------------- crea
 
-export function crea({ testo, titolo, data = null, tipologia = null, immagini = new Map(), allegati = new Map(), adesso = new Date() }) {
-  if (tipologia === "visita") throw new Error("--tipologia visita: qui si creano solo i testi");
+export function crea({ testo = null, visita = null, titolo, data = null, tipologia = null, immagini = new Map(), allegati = new Map(), adesso = new Date() }) {
+  if ((tipologia === "visita") !== (visita != null)) throw new Error("--tipologia visita: serve un visit.json, e solo lì");
+  if (visita != null) {
+    visita = visita.replace(/^\uFEFF/, "");
+    let version;
+    try { version = JSON.parse(visita)?.version; } catch { throw new Error("visit.json: JSON non valido"); }
+    if (version !== 2) throw new Error("visit.json: version 2, le visite nuove si scrivono così");
+  }
   if (data != null && !validDate(data)) throw new Error("--data: aaaa-mm-gg, come 2026-11-16");
   for (const nome of immagini.keys()) if (!NOME_IMMAGINE.test(nome) || nome.includes("..")) throw new Error(`immagine «${nome}»: nome non ammesso (lettere, cifre, . _ -; .jpg, .png, .webp)`);
   const iso = adesso.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -377,7 +432,8 @@ export function crea({ testo, titolo, data = null, tipologia = null, immagini = 
     creato: iso, modificato: iso, ...(elenco.length ? { allegati: elenco.map((x) => x.voce) } : {}) };
   const tar = writeTar([
     { name: "casadoc.json", data: Buffer.from(JSON.stringify(manifesto, null, 2) + "\n", "utf8") },
-    { name: "testo.md", data: Buffer.from(testo.replace(/^\uFEFF/, ""), "utf8") },
+    ...(visita == null ? [] : [{ name: "visit.json", data: Buffer.from(visita, "utf8") }]),
+    ...(testo == null ? [] : [{ name: "testo.md", data: Buffer.from(testo.replace(/^\uFEFF/, ""), "utf8") }]),
     ...[...immagini].sort(([a], [b]) => a.localeCompare(b)).map(([nome, dati]) => ({ name: `images/${nome}`, data: dati })),
     ...elenco.map((x) => ({ name: x.voce.file, data: x.dati })),
   ], adesso);
@@ -403,6 +459,7 @@ function argomenti(lista) {
 
 const USO = `Uso:
   node casadoc.mjs crea <testo.md> --titolo "…" [--data aaaa-mm-gg] [--tipologia appunti] [--immagini <cartella>] [--allegati <cartella>] -o <file.casadoc>
+  node casadoc.mjs crea <visit.json> --tipologia visita --titolo "…" [--data aaaa-mm-gg] [--testo <testo.md>] -o <file.casadoc>
   node casadoc.mjs verifica <file.casadoc>`;
 
 // i file di una cartella (senza sottocartelle), nome → contenuto
@@ -414,13 +471,13 @@ function principale(lista) {
   if (comando === "crea") {
     const [sorgente] = o.posizionali;
     if (!sorgente || !o.titolo || !o.uscita) throw new Error(USO);
-    let testo;
-    try { testo = utf8(readFileSync(sorgente), sorgente); } catch (e) { throw e.code === "ENOENT" ? new Error(`${sorgente}: non c'è`) : e; }
+    const leggi = (nome) => { try { return utf8(readFileSync(nome), nome); } catch (e) { throw e.code === "ENOENT" ? new Error(`${nome}: non c'è`) : e; } };
+    const visita = o.tipologia === "visita" ? leggi(sorgente) : null, testo = visita == null ? leggi(sorgente) : o.testo ? leggi(o.testo) : null;
     const immagini = o.immagini ? fileDi(o.immagini) : new Map(), allegati = o.allegati ? fileDi(o.allegati) : new Map();
     for (const nome of immagini.keys()) if (!/\.(jpg|png|webp)$/i.test(nome)) { console.warn(`salto ${nome}: solo .jpg, .png, .webp`); immagini.delete(nome); }
-    const file = crea({ testo, titolo: o.titolo, data: o.data ?? null, tipologia: o.tipologia ?? null, immagini, allegati });
+    const file = crea({ testo, visita, titolo: o.titolo, data: o.data ?? null, tipologia: o.tipologia ?? null, immagini, allegati });
     writeFileSync(o.uscita, file);
-    for (const a of avvisi(testo, immagini)) console.warn(`avviso: ${a}`);
+    for (const a of avvisi(testo ?? "", immagini)) console.warn(`avviso: ${a}`);
     console.log(`${o.uscita}: casadoc «${o.titolo.trim()}», ${immagini.size} immagini, ${allegati.size} allegati, ${(file.length / 1024).toFixed(1)} kB`);
     return 0;
   }
@@ -436,7 +493,8 @@ function principale(lista) {
     if (c.visita) {
       for (const a of sourceWarnings(c.visita, m.audio?.length ?? 0)) console.warn(`avviso: visit.json: ${a}`);
       const n = (k) => c.visita[k]?.length ?? 0;
-      console.log(`visita: ${n("turns")} interventi di ${n("people")} persone, ${n("notes")} appunti, ${n("todos")} cose da fare, ${n("medicines")} farmaci, `
+      const sections = c.visita.version === 1 ? ["medicines", "vaccinations", "works"].filter(n).length : n("sections");
+      console.log(`visita, versione ${c.visita.version}: ${n("turns")} interventi di ${n("people")} persone, ${n("notes")} appunti, ${n("todos")} cose da fare, ${sections} sezioni, `
         + `${Object.keys(c.visita.listening ?? {}).length} copie per l'ascolto`);
     }
     return 0;

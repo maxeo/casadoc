@@ -108,7 +108,7 @@ internal class Parser private constructor(private val tokens: List<Token>) {
     }
 
     private fun reference(token: Token): Expression {
-        val corners = token.text.split(':').map { Corner(CORNER.matchEntire(it) ?: return { throw FormulaException(FormulaError.NAME) }) }
+        val corners = token.text.split(':').map { Corner(CORNER.matchEntire(it) ?: return { throw Unsupported }) }
         val a = corners[0]
         val b = corners.getOrNull(1)
         return { c ->
@@ -133,7 +133,7 @@ internal class Parser private constructor(private val tokens: List<Token>) {
 
     private fun sheetIndex(c: Context, name: String?): Int {
         if (name == null) return c.sheet
-        return c.calculator.workbook.names.indexOfFirst { it.equals(name, ignoreCase = true) }.also { if (it < 0) throw FormulaException(FormulaError.REF) }
+        return c.calculator.workbook.names.indexOfFirst { it.equals(name, ignoreCase = true) }.also { if (it < 0) throw Unsupported }
     }
 
     companion object {
@@ -141,8 +141,16 @@ internal class Parser private constructor(private val tokens: List<Token>) {
         private const val OUT = 100_000_000
         private val CORNER = Regex("""(\$?)([A-Za-z]*)(\$?)([0-9]*)(?<=[A-Za-z0-9])""")
 
-        /** [FormulaException] se non si capisce. */
+        /** [Unsupported] se non si capisce, [FormulaException] se un testo non si chiude. */
         fun compile(formula: String): Expression = Parser(Tokenizer(formula.trimStart().removePrefix("=")).tokens()).whole()
+
+        fun compileOrNull(formula: String): Expression? = try {
+            compile(formula)
+        } catch (_: FormulaException) {
+            null
+        } catch (_: Unsupported) {
+            null
+        }
 
         fun compare(operator: String, a: Any?, b: Any?): Boolean {
             val order = Values.compare(a, b)
@@ -161,6 +169,6 @@ internal class Parser private constructor(private val tokens: List<Token>) {
 
         fun finite(n: Double): Double = if (n.isNaN() || n.isInfinite()) throw FormulaException(FormulaError.NUM) else n
 
-        private fun fail(): Nothing = throw FormulaException(FormulaError.NAME)
+        private fun fail(): Nothing = throw Unsupported
     }
 }

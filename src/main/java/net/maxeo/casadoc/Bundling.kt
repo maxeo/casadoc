@@ -32,7 +32,7 @@ class Bundling(private val model: AppViewModel) {
 
     fun putInCasadoc(documents: List<String>, folders: List<String>, title: String) {
         val into = model.folder
-        app.files.start(UiText(R.string.library_making_casadoc, title.take(40))) { progress ->
+        app.files.start(UiText(R.string.library_making_casadoc, title.take(40)), app.lock.on) { progress ->
             val id = library.putInCasadoc(documents, folders, title, into, progress)
             app.changed()
             // intanto si può essere passati ad altro
@@ -43,11 +43,11 @@ class Bundling(private val model: AppViewModel) {
         }
     }
 
-    private val free get() = model.session == null && model.inner.isEmpty() && model.editing.session == null
+    private val free get() = model.session == null && model.inner.isEmpty() && model.editing.session == null && model.office.session == null
 
     fun compress(documents: List<String>, folders: List<String>, name: String, format: ArchiveFormat, level: CompressionLevel = CompressionLevel.NORMAL, password: String? = null) {
         val into = model.folder
-        app.files.start(UiText(R.string.files_creating, "${name.take(50)}.${format.extension}")) { progress ->
+        app.files.start(UiText(R.string.files_creating, "${name.take(50)}.${format.extension}"), app.lock.on) { progress ->
             val id = library.compress(documents, folders, name, into, format, level, password, progress)
             app.changed()
             Notice(UiText(R.string.files_created, library.file(id)?.name.orEmpty().take(50)))
@@ -59,7 +59,7 @@ class Bundling(private val model: AppViewModel) {
         if (app.files.state.value != null) return model.say(UiText(R.string.files_busy))
         // l'avanzamento si vede nell'elenco
         if (model.session?.id == document) model.closeDocument()
-        app.files.start(UiText(R.string.library_unpacking)) { progress ->
+        app.files.start(UiText(R.string.library_unpacking), app.lock.on) { progress ->
             val folder = library.unpackCasadoc(document, progress)
             app.changed()
             Notice(UiText(R.string.files_extracted, library.folders().path(folder)))

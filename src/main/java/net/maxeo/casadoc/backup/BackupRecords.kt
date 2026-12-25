@@ -1,0 +1,192 @@
+package net.maxeo.casadoc.backup
+
+import net.maxeo.casadoc.format.Json
+import net.maxeo.casadoc.format.JsonBool
+import net.maxeo.casadoc.format.JsonException
+import net.maxeo.casadoc.format.JsonNumber
+import net.maxeo.casadoc.format.JsonObject
+import net.maxeo.casadoc.format.JsonText
+import net.maxeo.casadoc.format.text
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.EOFException
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.security.MessageDigest
+
+// Quello che c'è dentro i blocchi: una fila di voci (docs/backup-format.md). Niente è compresso: quello che si estrae pesa quanto si è letto.
+
+internal enum class Record { ABOUT, ITEM, FILE, ITEM_END, FOLDERS, EXTRAS, END }
+
+/** Un file di un documento: [path] parte dalla cartella del documento. */
+internal data class BackupFile(val path: String, val size: Long, val sha: String)
+
+internal fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
+
+internal class RecordWriter(out: OutputStream) {
+    private val out = DataOutputStream(out)
+    private val buffer = ByteArray(64 * 1024)
+    private var items = 0L
+    private var files = 0L
+
+    fun json(type: Record, o: JsonObject) {
+        val b = Json.compact(o).toByteArray()
+        out.writeByte(type.ordinal)
+        out.writeInt(b.size)
+        out.write(b)
+    }
+
+    fun item(id: String, trashed: Boolean) {
+        items++
+        json(Record.ITEM, JsonObject("id" to JsonText(id), "trash" to JsonBool(trashed)))
+    }
+
+    /** [size] byte di [input], né più né meno: la misura è già scritta davanti. */
+    fun file(path: String, size: Long, input: InputStream, step: (Int) -> Unit) {
+        files++
+        val name = path.toByteArray()
+        out.writeByte(Record.FILE.ordinal)
+        out.writeShort(name.size)
+        out.write(name)
+        out.writeLong(size)
+        val sha = MessageDigest.getInstance("SHA-256")
+        var left = size
+        while (left > 0) {
+            val n = input.read(buffer, 0, minOf(left, buffer.size.toLong()).toInt())
+            if (n < 0) throw IOException("un file si è accorciato mentre si copiava")
+            out.write(buffer, 0, n)
+            sha.update(buffer, 0, n)
+            left -= n
+            step(n)
+        }
+        out.write(sha.digest())
+    }
+
+    fun itemEnd() = out.writeByte(Record.ITEM_END.ordinal)
+
+    fun end() = json(Record.END, JsonObject("items" to JsonNumber(items), "files" to JsonNumber(files)))
+}
+
+/** Chi guarda una copia mentre si legge. Quello che riceve è già autenticato, ma non per questo è ben fatto. */
+internal interface BackupVisitor {
+    fun about(o: JsonObject) {}
+    fun item(id: String, trashed: Boolean) {}
+
+    /** Il contenuto di un file; quello che non si legge si controlla lo stesso. */
+    fun file(path: String, size: Long, input: InputStream) {}
+    fun itemEnd(files: List<BackupFile>) {}
+    fun folders(o: JsonObject) {}
+    fun extras(o: JsonObject) {}
+}
+
+/** Legge tutta la copia [source], fino in fondo, dicendola a [visitor]; lancia [BackupException] al primo byte che non torna. */
+internal fun readBackup(source: InputStream, password: String?, visitor: BackupVisitor) {
+    val header = BackupHeader.read(source)
+    val input = DataInputStream(ChunkInput(source, header, header.key(password)))
+    try {
+        RecordReader(input, visitor).read()
+    } catch (e: EOFException) {
+        throw BackupException(BackupProblem.DAMAGED)
+    } catch (e: JsonException) {
+        throw BackupException(BackupProblem.DAMAGED)
+    }
+}
+
+private class RecordReader(private val input: DataInputStream, private val visitor: BackupVisitor) {
+    private val buffer = ByteArray(64 * 1024)
+    private var items = 0L
+    private var files = 0L
+    private var inside: ArrayList<BackupFile>? = null
+    private val seen = HashSet<String>()
+
+    private fun bad(): Nothing = throw BackupException(BackupProblem.DAMAGED)
+
+    private fun json(): JsonObject {
+        val size = input.readInt()
+        if (size !in 0..MAX_JSON) bad()
+        // non si prenota la memoria sulla parola del file
+        val data = java.io.ByteArrayOutputStream(minOf(size, buffer.size))
+        var left = size
+        while (left > 0) {
+            val n = input.read(buffer, 0, minOf(left, buffer.size))
+            if (n < 0) throw EOFException()
+            data.write(buffer, 0, n)
+            left -= n
+        }
+        return Json.parse(data.toByteArray().decodeToString()) as? JsonObject ?: bad()
+    }
+
+    fun read() {
+        if (input.readUnsignedByte() != Record.ABOUT.ordinal) bad()
+        visitor.about(json())
+        while (true) {
+            val type = Record.entries.getOrNull(input.readUnsignedByte()) ?: bad()
+            if ((inside != null) != (type == Record.FILE || type == Record.ITEM_END)) bad()
+            when (type) {
+                Record.ABOUT -> bad()
+                Record.ITEM -> {
+                    val o = json()
+                    val id = o["id"].text ?: bad()
+                    if (!ID.matches(id)) bad()
+                    items++
+                    inside = ArrayList()
+                    seen.clear()
+                    visitor.item(id, (o["trash"] as? JsonBool)?.value ?: bad())
+                }
+                Record.FILE -> file(inside!!)
+                Record.ITEM_END -> {
+                    visitor.itemEnd(inside!!)
+                    inside = null
+                }
+                Record.FOLDERS -> visitor.folders(json())
+                Record.EXTRAS -> visitor.extras(json())
+                Record.END -> {
+                    val o = json()
+                    if ((o["items"] as? JsonNumber)?.raw != "$items" || (o["files"] as? JsonNumber)?.raw != "$files" || input.read() >= 0) bad()
+                    return
+                }
+            }
+        }
+    }
+
+    private fun file(all: ArrayList<BackupFile>) {
+        val path = ByteArray(input.readUnsignedShort()).also(input::readFully).decodeToString()
+        val size = input.readLong()
+        if (size < 0 || !safe(path) || !seen.add(path) || all.size >= MAX_FILES) bad()
+        files++
+        val content = Content(size)
+        visitor.file(path, size, content)
+        while (content.read(buffer) >= 0) Unit
+        val sha = content.sha.digest()
+        if (!sha.contentEquals(ByteArray(32).also(input::readFully))) bad()
+        all += BackupFile(path, size, hex(sha))
+    }
+
+    private inner class Content(private var left: Long) : InputStream() {
+        val sha: MessageDigest = MessageDigest.getInstance("SHA-256")
+
+        override fun read(): Int = ByteArray(1).let { if (read(it, 0, 1) < 0) -1 else it[0].toInt() and 0xff }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (left == 0L) return -1
+            val n = input.read(b, off, minOf(left, len.toLong()).toInt())
+            if (n < 0) throw EOFException()
+            sha.update(b, off, n)
+            left -= n
+            return n
+        }
+    }
+
+    private companion object {
+        const val MAX_JSON = 64 * 1024 * 1024
+
+        /** Un casadoc ne ha al più 50.000, ma una cartella nel cestino ha tutti i suoi documenti. */
+        const val MAX_FILES = 2_000_000
+        val ID = Regex("[A-Za-z0-9-]{1,64}")
+
+        /** Un percorso che resta nella cartella in cui lo si estrae, su qualunque disco. */
+        fun safe(path: String): Boolean = path.length <= 4096 && '\\' !in path && path.none { it.isISOControl() } &&
+            path.split('/').let { parts -> parts.size <= 40 && parts.all { it.isNotBlank() && it != "." && it != ".." && it.toByteArray().size <= 255 } }
+    }
+}

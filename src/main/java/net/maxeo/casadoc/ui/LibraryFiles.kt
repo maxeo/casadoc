@@ -9,7 +9,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.InnerFile
+import net.maxeo.casadoc.PdfPlace
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.ShareOptions
 import net.maxeo.casadoc.files.Category
 import net.maxeo.casadoc.files.FileNames
@@ -19,7 +21,10 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.DocumentSummary
 import net.maxeo.casadoc.ui.edit.addPagesAction
 import net.maxeo.casadoc.ui.edit.editActions
+import net.maxeo.casadoc.ui.files.convertActions
 import net.maxeo.casadoc.ui.files.kindLabel
+import net.maxeo.casadoc.ui.pdf.pdfToolActions
+import net.maxeo.casadoc.ui.retouch.retouchActions
 import java.io.File
 
 /** Che cos'è un documento, per l'elenco e l'ordinamento: «Appunti», «Foto», «File». */
@@ -43,9 +48,12 @@ fun LibraryViewer(model: AppViewModel, x: InnerFile, onCopy: (File) -> Unit, onC
         val id = model.app.library.idOf(file) ?: return emptyList()
         return buildList {
             addAll(editActions(model, model.editing.targetOf(id, file, kind), file.name))
-            if (kind == FileKind.PDF) add(addPagesAction(model, null, file.path))
+            addAll(pdfToolActions(model, file, PdfPlace.Folder(NewPlace.Documents(model.app.library.folderOf(id)))))
+            if (kind == FileKind.PDF) add(addPagesAction(model, file, null, file.path))
+            addAll(retouchActions(model, file, model.itemOf(file), kind))
             if (ShareOptions.canOpen(model.itemOf(file))) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { model.openWithOtherApp(ShareOptions.inner(file)) })
             add(MenuAction(Icons.Save, tr(R.string.common_copy_to_phone)) { onCopy(file) })
+            addAll(convertActions(model, listOf(file)))
             add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { renaming = id })
             addAll(bundleActions(model, listOf(id), emptyList()) { bundling = it })
             add(MenuAction(Icons.Info, tr(R.string.common_info)) { informing = id })
@@ -63,10 +71,10 @@ fun LibraryViewer(model: AppViewModel, x: InnerFile, onCopy: (File) -> Unit, onC
             val file = byId.getValue(item.id)
             listOf(MenuAction(Icons.Share, tr(R.string.common_share)) { model.shareFiles(listOf(file)) }) + actions(file, kinds.getValue(item.id))
         }, onClose)
-    } else if (x.kind == FileKind.PDF) PdfViewer(x.item, x.file, actions(x.file, x.kind), share, model::say, true,
+    } else if (x.kind == FileKind.PDF) PdfViewer(model.locks, x.item, x.file, actions(x.file, x.kind), share, model::say, true,
         model.pdfEdit?.takeIf { it.item == x.item.id }, { model.pdfEdit = it }, { model.saveEdit(null, x.item, x.file, it) },
         model.pdfFill?.takeIf { it.item == x.item.id }, { model.pdfFill = it }, { model.saveFill(null, x.item, x.file, it) }, onClose, model.copiedSignature)
-    else FileViewer(model, x.item, x.file, x.kind, actions(x.file, x.kind), share, x.siblings.ifEmpty { listOf(x.file) }, onClose)
+    else FileViewer(model, x.item, x.file, x.kind, actions(x.file, x.kind), share, x.siblings.ifEmpty { listOf(x.file) }, onClose = onClose)
 
     fun of(id: String?) = model.documents.orEmpty().firstOrNull { it.id == id }
     of(renaming)?.let { RenameDocumentDialog(model, it) { renaming = null } }

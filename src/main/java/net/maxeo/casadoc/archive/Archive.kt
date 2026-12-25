@@ -21,7 +21,7 @@ class PasswordException(val wrong: Boolean) : Exception(), ShownProblem {
 }
 
 /** Dei file estratti qualcuno, [names], era rovinato e manca: gli altri sono al loro posto. */
-class DamagedException(val names: List<String>, all: Boolean) : IOException(), ShownProblem {
+class DamagedException(val names: List<String>, val all: Boolean) : IOException(), ShownProblem {
     override val text = when {
         all -> UiText(R.string.archive_all_damaged)
         names.size == 1 -> UiText(R.string.archive_one_damaged, names[0].take(60))
@@ -43,6 +43,9 @@ interface Archive : Closeable {
 
     /** Vero se dentro ci sono più file di quanti se ne mostrano. */
     val truncated: Boolean get() = false
+
+    /** L'archivio finisce a metà: dopo le voci che ci sono ce n'erano forse altre. */
+    val cut: Boolean get() = false
 
     /** Vero se ogni file si legge da solo; se no bisogna ripartire ogni volta dall'inizio. */
     val direct: Boolean get() = false

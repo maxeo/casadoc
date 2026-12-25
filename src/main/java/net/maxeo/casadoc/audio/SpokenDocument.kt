@@ -37,6 +37,9 @@ abstract class SpokenDocument : Closeable {
     abstract val titles: List<String>
     abstract val sections: Int
 
+    /** Da dove viene, se è un file. */
+    open val file: File? get() = null
+
     /** La lingua che il testo dichiara, se lo fa; si sa dopo la prima lettura. */
     open val language: String? get() = null
 
@@ -51,10 +54,10 @@ abstract class SpokenDocument : Closeable {
     fun name(page: Int) = titles.getOrNull(page)?.trim()?.ifEmpty { null } ?: tr(unit.number, page + 1)
 }
 
-/** Il testo delle pagine di un PDF. */
-class SpokenPages(pages: List<String>) : SpokenDocument() {
+/** Il testo delle pagine di un PDF. Il punto a cui si è arrivati si conserva sotto [mark], preso dal testo; di un PDF protetto se ne dà uno che non lo riveli. */
+class SpokenPages(pages: List<String>, override val file: File? = null, mark: String? = null) : SpokenDocument() {
     private val paragraphs = SpokenText.of(pages)
-    override val key = Bookmarks.key(paragraphs)
+    override val key = mark ?: Bookmarks.key(paragraphs)
     override val unit get() = SpokenUnit.PAGE
     override val titles = pages.map { "" }
     override val sections get() = 1
@@ -63,7 +66,7 @@ class SpokenPages(pages: List<String>) : SpokenDocument() {
 }
 
 /** Il testo di un file del visore a pagine, preso dal suo lettore. Il file si apre qui: può volerci qualche secondo. */
-class SpokenFile(private val file: File, private val type: String) : SpokenDocument() {
+class SpokenFile(override val file: File, private val type: String) : SpokenDocument() {
     private var source: PageSource? = null
     override val key = OcrStore.key(file)
     override val unit: SpokenUnit

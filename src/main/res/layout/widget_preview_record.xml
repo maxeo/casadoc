@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" style="@style/Widget.Casadoc" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="14dp">
+    <ImageView style="@style/Widget.Casadoc.Button.Round" android:importantForAccessibility="no" android:src="@drawable/ic_mic" />
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="14dp" android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView style="@style/Widget.Casadoc.Text.Title" android:text="@string/widget_record" />
+        <TextView style="@style/Widget.Casadoc.Text.Detail" android:text="@string/widget_record_hint" />
+    </LinearLayout>
+</LinearLayout>

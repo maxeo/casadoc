@@ -71,6 +71,10 @@ mark { color: inherit; }
 #cell { flex: none; padding: 10px 16px; max-height: 30vh; overflow: auto; background: #303134; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 #cell b { color: #a8c7fa; margin-right: 10px; }
 
+/* mentre si corregge */
+.editing .chosen { outline: 2px solid #1558b0; outline-offset: 2px; background: #1558b01a; }
+.editing .sky-docx-p { min-height: 1em; }
+
 /* quando si misura tutta la pagina: page.js, measureAll */
 .whole :is(.part, .code, .log, .contact) { content-visibility: visible; }
 

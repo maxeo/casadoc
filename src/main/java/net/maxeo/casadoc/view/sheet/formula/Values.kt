@@ -12,15 +12,20 @@ data class FormulaError(val code: String) {
         val DIV0 get() = FormulaError(tr(R.string.office_error_division))
         val VALUE get() = FormulaError(tr(R.string.office_error_value))
         val REF get() = FormulaError(tr(R.string.office_error_reference))
-
-        /** Anche per le funzioni che qui non si sanno calcolare. */
-        val NAME get() = FormulaError(tr(R.string.office_error_name))
         val NUM get() = FormulaError(tr(R.string.office_error_number))
     }
 }
 
 /** Porta un errore fuori dal calcolo, fino alla cella o al SE.ERRORE che lo raccoglie. */
 internal class FormulaException(val error: FormulaError) : RuntimeException(error.code, null, false, false)
+
+/**
+ * Una formula che qui non si sa calcolare: una funzione, un nome o un foglio che non si conoscono. Non è un errore del file, e SE.ERRORE non la
+ * raccoglie: neanche chi la usa ha un risultato.
+ */
+internal object Unsupported : RuntimeException(null, null, false, false) {
+    private fun readResolve(): Any = Unsupported
+}
 
 /** Un intervallo di celle del foglio [sheet], come argomento di una funzione. */
 internal class SheetRange(val sheet: Int, val cells: CellRange)

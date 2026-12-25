@@ -1,53 +1,74 @@
-# Informativa sulla privacy di Casadoc
+# Informativa sulla privacy di CasaDoc
 
 In vigore dal 25 dicembre 2026
 
-Questa informativa riguarda l'app Android **Casadoc**, pubblicata su Google Play da **Maxeo**.
+Questa informativa riguarda l'app Android **CasaDoc**, pubblicata da **Maxeo**.
 
 ## In breve
 
-Casadoc non raccoglie dati e non li invia a nessuno. Quello che apri, scrivi o registri viene elaborato sul tuo telefono. Non ci sono account, pubblicità, statistiche d'uso o strumenti di tracciamento.
+CasaDoc non manda a noi nessun dato. Quello che apri, scrivi o registri resta sul tuo telefono, a meno che tu non decida di spostarlo altrove. L'app si collega solo ai server e ai servizi cloud che aggiungi tu, e lo fa direttamente, senza passare da noi. Non ci sono account CasaDoc, pubblicità, statistiche d'uso o strumenti di tracciamento.
 
 ## A che cosa accede l'app, e perché
 
-L'app usa questi dati solo sul telefono, per le funzioni che scegli di usare.
+L'app usa questi dati sul telefono, per le funzioni che scegli di usare.
 
 | Che cosa | A che serve | Quando |
 |---|---|---|
-| File e cartelle del telefono | Sfogliarli, aprirli, copiarli, spostarli, eliminarli, comprimerli, vedere quanto spazio occupano | Dopo che hai dato l'accesso a tutti i file |
-| File che apri o condividi da altre app | Mostrarli o aggiungerli ai tuoi documenti | Quando li apri con Casadoc |
+| File e cartelle del telefono | Sfogliarli, aprirli, modificarli, copiarli, spostarli, eliminarli, comprimerli, vedere quanto spazio occupano | Dopo che hai dato l'accesso a tutti i file |
+| File che apri o condividi da altre app | Mostrarli o aggiungerli ai tuoi documenti | Quando li apri con CasaDoc |
 | Elenco delle app installate, con permessi e dimensioni | La schermata Applicazioni: vedere, disinstallare, estrarre l'APK | Quando apri Applicazioni, Pulizia o un APK |
 | Dati di utilizzo delle app | Mostrare l'ultimo uso e lo spazio occupato | Solo se dai l'accesso nelle impostazioni di Android |
 | Microfono | Le registrazioni nei tuoi documenti | Solo mentre registri |
+| Rete | I collegamenti a server e servizi cloud | Solo per i collegamenti che aggiungi tu |
 
-Le foto scattate per un documento vengono fatte dall'app fotocamera del telefono.
+Le foto scattate per un documento vengono fatte dall'app fotocamera del telefono. L'impronta o il volto, se attivi il blocco dell'app, li controlla Android: CasaDoc sa solo se lo sblocco è riuscito.
+
+I tuoi documenti possono contenere informazioni delicate, anche sulla salute, se ce le metti tu. L'app le mostra come ogni altro testo: non le analizza, non ne ricava nulla e non ce le manda.
+
+## Server e servizi cloud
+
+Se vuoi, puoi aggiungere collegamenti ai tuoi server (WebDAV, SFTP, cartelle condivise in rete, archivi compatibili con S3) e a Google Drive, Dropbox e OneDrive.
+
+- **Che cosa viaggia.** I dati di accesso, gli elenchi di file e cartelle e i file che apri, carichi, modifichi, sposti o elimini. Vanno dal telefono al server o al servizio che hai scelto, e viceversa.
+- **Dati di accesso.** Password, chiavi e autorizzazioni sono salvate solo sul telefono, cifrate con una chiave custodita da Android. A Google Drive, Dropbox e OneDrive accedi nel browser, sulla loro pagina: CasaDoc non vede la tua password, riceve solo un'autorizzazione.
+- **Protezione.** I collegamenti a Google Drive, Dropbox e OneDrive sono sempre cifrati. Con un tuo server la cifratura dipende da come è fatto: se l'indirizzo comincia con `http://` l'app ti avvisa che i dati viaggiano senza protezione.
+- **Copie.** Per aprire un file remoto l'app può tenerne una copia temporanea sul telefono.
+- **Come si toglie.** Togliendo un collegamento si cancellano dal telefono i suoi dati di accesso. I file sul server restano. Puoi revocare l'autorizzazione anche dalle impostazioni del tuo account Google, Dropbox o Microsoft.
+
+Il server o il servizio che hai scelto tratta i dati secondo la propria informativa.
+
+**Google Drive.** CasaDoc usa i dati ricevuti da Google Drive solo per mostrarti e gestire i tuoi file, quando lo chiedi tu. Non li trasferisce ad altri se non su tua richiesta, non li usa per la pubblicità né per addestrare modelli di intelligenza artificiale, e nessuna persona li legge. L'uso delle informazioni ricevute dalle API di Google rispetta le [Norme sui dati utente dei servizi API di Google](https://developers.google.com/terms/api-services-user-data-policy), compresi i requisiti di uso limitato.
 
 ## Scanner di documenti
 
-Lo scanner è un componente di Google che fa parte di Google Play Services, non di Casadoc: è lui a usare la fotocamera, e consegna a Casadoc le pagine già pronte. Le pagine vengono elaborate sul telefono. Google Play Services lo scarica al primo uso e può raccogliere dati tecnici sul suo funzionamento, secondo l'informativa di Google. Se preferisci non usarlo, puoi fare un PDF da foto.
+Lo scanner è un componente di Google che fa parte di Google Play Services, non di CasaDoc: è lui a usare la fotocamera, e consegna a CasaDoc le pagine già pronte. Le pagine vengono elaborate sul telefono. Google Play Services lo scarica al primo uso e può raccogliere dati tecnici sul suo funzionamento, secondo l'informativa di Google. Se preferisci non usarlo, puoi fare un PDF da foto.
 
 ## Riconoscimento del testo e lettura ad alta voce
 
 Il testo nelle scansioni e nelle immagini si riconosce sul telefono, con un modello incluso nell'app (Google ML Kit). Le parti di quella libreria che servono a inviare dati sono state tolte.
 
-La lettura ad alta voce passa il testo da leggere al sintetizzatore vocale installato sul telefono. Casadoc propone solo voci che funzionano senza rete. Il sintetizzatore è un'app separata, con una propria informativa.
+Se accendi la ricerca dentro i file, l'app legge i testi dei file del telefono e ne tiene un indice nel suo spazio privato, per trovarli in fretta. L'indice non lascia il telefono e si cancella quando la spegni.
+
+La lettura ad alta voce passa il testo da leggere al sintetizzatore vocale installato sul telefono. CasaDoc propone solo voci che funzionano senza rete. Il sintetizzatore è un'app separata, con una propria informativa.
 
 ## Con chi vengono condivisi i dati
 
-Con nessuno, da parte nostra. Un file lascia l'app solo se lo decidi tu: quando lo condividi, lo apri con un'altra app, lo stampi o lo salvi in una cartella accessibile ad altre app. Se tocchi un collegamento o un indirizzo, si apre nel browser o nell'app che hai scelto, che segue le proprie regole.
+Con nessuno, da parte nostra. Un file lascia l'app solo se lo decidi tu: quando lo condividi, lo apri con un'altra app, lo stampi, lo salvi in una cartella accessibile ad altre app o lo metti su un server o un servizio cloud. Se tocchi un collegamento o un indirizzo, si apre nel browser o nell'app che hai scelto, che segue le proprie regole.
 
 ## Dove stanno i dati, e per quanto
 
 - I documenti della libreria, gli appunti e le registrazioni stanno nello spazio privato dell'app, protetto da Android. Non vengono inclusi nei backup di Android.
+- Se fai una copia di sicurezza dall'app, il file va dove scegli tu. Puoi proteggerlo con una password, che non conosciamo e non possiamo recuperare.
+- I widget mostrano titoli e testi nella schermata iniziale, solo se li aggiungi.
 - L'app conserva sul telefono le impostazioni, il punto a cui eri arrivato nei file e copie temporanee, come le miniature.
-- Quello che elimini va nel cestino e viene cancellato dopo il tempo indicato nelle impostazioni (30 giorni, se non lo cambi). Puoi svuotarlo quando vuoi.
-- Disinstallando l'app si cancella tutto quello che sta nel suo spazio privato. I file del telefono restano dove sono, compresi quelli nel cestino dei file.
+- Quello che elimini dal telefono va nel cestino e viene cancellato dopo il tempo indicato nelle impostazioni (30 giorni, se non lo cambi). Puoi svuotarlo quando vuoi. Quello che elimini da un server segue le regole di quel server, e l'app ti dice prima se si può recuperare.
+- Disinstallando l'app si cancella tutto quello che sta nel suo spazio privato, compresi i dati di accesso. I file del telefono restano dove sono, compresi quelli nel cestino dei file.
 
 Noi non abbiamo copie dei tuoi dati, quindi non possiamo consultarli, recuperarli o cancellarli.
 
 ## Google Play
 
-Google può raccogliere per conto proprio dati su installazioni e blocchi delle app distribuite da Google Play, secondo le tue impostazioni e la sua informativa. A noi arrivano solo in forma aggregata o come segnalazioni tecniche di errore, senza il contenuto dei tuoi file.
+Se installi l'app da Google Play, Google può raccogliere per conto proprio dati su installazioni e blocchi, secondo le tue impostazioni e la sua informativa. A noi arrivano solo in forma aggregata o come segnalazioni tecniche di errore, senza il contenuto dei tuoi file.
 
 ## Bambini
 
@@ -60,3 +81,4 @@ Se l'informativa cambia, la nuova versione sarà pubblicata a questo indirizzo c
 ## Contatti
 
 Per domande sulla privacy: https://github.com/maxeo/casadoc/issues
+Le segnalazioni sono pubbliche: non scriverci dati personali.

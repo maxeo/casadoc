@@ -18,7 +18,7 @@
     <string name="settings_show_hidden">Versteckte Dateien anzeigen</string>
     <string name="settings_show_hidden_detail">Dateien, deren Name mit einem Punkt beginnt</string>
     <string name="settings_grid">Als Raster anzeigen</string>
-    <string name="settings_trash_days">Tage im Casadoc-Papierkorb</string>
+    <string name="settings_trash_days">Tage im CasaDoc-Papierkorb</string>
     <string name="settings_quick_archive">Archivformat bei einmaligem Tippen</string>
     <string name="settings_unused_days">Tage ohne Öffnen, bis eine App als ungenutzt gilt</string>
     <string name="settings_pdf_scroll">Seiten blättern</string>
@@ -35,4 +35,6 @@
     </plurals>
     <string name="settings_coffee">Spendier mir einen Kaffee</string>
     <string name="settings_coffee_detail">Wenn du dich bedanken möchtest, spendier mir gern einen Kaffee.</string>
+    <string name="settings_privacy">Datenschutzerklärung</string>
+    <string name="settings_version">Version %1$s</string>
 </resources>

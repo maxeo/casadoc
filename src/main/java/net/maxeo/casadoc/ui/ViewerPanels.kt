@@ -107,17 +107,17 @@ fun IndexSheet(title: String, entries: List<String>, current: Int, onDismiss: ()
 
 /** Le schede dei fogli, con quella corrente sempre in vista; se sono tante anche l'elenco. */
 @Composable
-fun SheetTabs(sheets: List<String>, current: Int, onList: () -> Unit, onPick: (Int) -> Unit) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+fun SheetTabs(sheets: List<String>, current: Int, onList: (() -> Unit)?, tint: Color = Color.White, onPick: (Int) -> Unit) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     val list = rememberLazyListState(current)
     LaunchedEffect(current) {
         val shown = list.layoutInfo
         val tab = shown.visibleItemsInfo.firstOrNull { it.index == current }
         if (tab == null || tab.offset < 0 || tab.offset + tab.size > shown.viewportEndOffset) list.animateScrollToItem(current)
     }
-    if (sheets.size > 8) IconAction(Icons.List, stringResource(R.string.viewer_sheet_list), onClick = onList)
+    if (onList != null && sheets.size > 8) IconAction(Icons.List, stringResource(R.string.viewer_sheet_list), onClick = onList)
     LazyRow(Modifier.weight(1f), list, PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(sheets) { i, name ->
-            FilterChip(i == current, { onPick(i) }, { Text(name) }, colors = FilterChipDefaults.filterChipColors(labelColor = Color.White))
+            FilterChip(i == current, { onPick(i) }, { Text(name) }, colors = FilterChipDefaults.filterChipColors(labelColor = tint))
         }
     }
 }

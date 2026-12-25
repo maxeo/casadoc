@@ -13,6 +13,8 @@ import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.archive.PasswordException
+import net.maxeo.casadoc.cloud.RemoteException
+import net.maxeo.casadoc.cloud.RemoteTexts
 import net.maxeo.casadoc.files.Answer
 import net.maxeo.casadoc.files.Conflict
 import net.maxeo.casadoc.files.FileProblem
@@ -30,8 +32,8 @@ import net.maxeo.casadoc.view.UnreadableException
 import java.io.IOException
 import java.util.concurrent.CancellationException
 
-/** L'operazione in corso; [total] è 0 finché non si sa quanto manca. */
-data class FileJob(val label: UiText, val name: String = "", val done: Long = 0, val total: Long = 0) {
+/** L'operazione in corso; [total] è 0 finché non si sa quanto manca. Con [secret] parla di documenti protetti: a blocco chiuso non si dice di chi. */
+data class FileJob(val label: UiText, val name: String = "", val done: Long = 0, val total: Long = 0, val secret: Boolean = false) {
     val fraction: Float? get() = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else null
 }
 
@@ -72,18 +74,18 @@ class FileJobs(private val app: CasadocApp) {
     }
 
     /** Fa [block] su un altro thread; quello che dà è l'avviso finale. Dice di no se ce n'è già una in corso. */
-    fun start(label: UiText, block: (Progress) -> Notice?) {
+    fun start(label: UiText, secret: Boolean = false, block: (Progress) -> Notice?) {
         if (state.value != null) return say(UiText(R.string.files_busy))
         var shown = 0L
         val own = Progress { done, total, name ->
             val now = System.nanoTime()
             if (now - shown > 100_000_000) {
                 shown = now
-                state.value = FileJob(label, name, done, total)
+                state.value = FileJob(label, name, done, total, secret)
             }
         }
         progress = own
-        state.value = FileJob(label)
+        state.value = FileJob(label, secret = secret)
         app.scope.launch {
             // un'operazione che finisce subito non merita una notifica
             val service = launch {
@@ -91,11 +93,11 @@ class FileJobs(private val app: CasadocApp) {
                 FileService.start(app)
             }
             try {
-                withContext(Dispatchers.IO) { block(own) }?.let(::say)
+                withContext(Dispatchers.IO) { block(own) }?.let { say(if (secret && app.lock.engaged) Notice(UiText(R.string.common_done)) else it) }
             } catch (e: CancellationException) {
                 say(UiText(R.string.common_cancelled))
             } catch (e: Exception) {
-                say(explain(e))
+                say(if (secret && app.lock.engaged) UiText(R.string.files_failed) else explain(e))
             } finally {
                 service.cancel()
                 question.value = null
@@ -118,6 +120,7 @@ class FileJobs(private val app: CasadocApp) {
 
             is ShownProblem -> e.text
             is UnreadableException -> UiText.plain(e.message!!)
+            is RemoteException -> RemoteTexts.of(e)
             is IOException -> UiText(R.string.files_failed_io)
             else -> UiText(R.string.files_failed)
         }

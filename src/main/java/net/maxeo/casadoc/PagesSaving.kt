@@ -88,7 +88,7 @@ class PagesSaving(private val model: AppViewModel) {
         if (item == null || file?.isFile != true) throw CasadocException(UiText(R.string.common_file_gone))
         val whole = File(app.cacheDir, "photo-pdf/whole-${System.nanoTime()}.pdf")
         try {
-            making.make(making.photos.toList(), progress, file) { it.copyTo(whole) }
+            making.make(making.photos.toList(), progress, file, model.locks.of(file)?.open?.password.orEmpty()) { it.copyTo(whole) }
             withContext(Dispatchers.Main) { model.saveCopy(document, item, file, tr(R.string.library_suffix_edited), making::close) { target, _ -> whole.copyTo(target, true) }.join() }
         } finally {
             whole.delete()

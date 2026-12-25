@@ -2,6 +2,7 @@ package net.maxeo.casadoc.ui.files
 
 import androidx.annotation.StringRes
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.cloud.RemoteEntry
 import net.maxeo.casadoc.files.Category
 import net.maxeo.casadoc.files.FileEntry
 import java.io.File
@@ -15,10 +16,20 @@ sealed interface Place {
     data object Recent : Place
     data object Largest : Place
     data object Same : Place
+    data object Similar : Place
     data object Bin : Place
     data object Cleanup : Place
     data class Old(val kind: OldFiles) : Place
+
+    /** Una cartella di un collegamento, con quelle che ci portano: la prima è la sua cima. */
+    data class Remote(val account: String, val steps: List<Step>) : Place
+
+    /** Il modulo di un collegamento, nuovo o ([id]) da modificare. */
+    data class Connect(val id: String?) : Place
 }
+
+/** Una cartella di un collegamento: il nome da mostrare non basta a ritrovarla. */
+data class Step(val id: String, val name: String)
 
 /** File che di solito non servono più. */
 enum class OldFiles(@StringRes val label: Int, @StringRes val detail: Int, val days: Int) {
@@ -41,8 +52,11 @@ class PhoneHome(val volumes: List<Volume>, val shortcuts: List<Shortcut>, val fa
 
 enum class PasteMode { COPY, MOVE, EXTRACT }
 
-/** File scelti che aspettano la cartella d'arrivo. */
-class Clipboard(val files: List<File>, val mode: PasteMode)
+/** File scelti che aspettano la cartella d'arrivo. Quelli di un collegamento sono in [from], e di [files] contano solo i nomi. */
+class Clipboard(val files: List<File>, val mode: PasteMode, val from: RemotePick? = null)
+
+/** Voci scelte in un collegamento. */
+class RemotePick(val account: String, val entries: List<RemoteEntry>)
 
 /** Un archivio che chiede la password per estrarsi in [folder]. */
 class Locked(val archive: File, val folder: File, val wrong: Boolean)

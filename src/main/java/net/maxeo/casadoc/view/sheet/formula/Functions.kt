@@ -4,7 +4,7 @@ import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
 
-/** Le funzioni che si sanno calcolare; le altre danno [FormulaError.NAME]. Gli argomenti arrivano da calcolare: SE e SE.ERRORE usano solo quelli che servono. */
+/** Le funzioni che si sanno calcolare; per le altre c'è [Unsupported]. Gli argomenti arrivano da calcolare: SE e SE.ERRORE usano solo quelli che servono. */
 internal object Functions {
     fun call(name: String, args: List<Expression>, c: Context): Any? {
         c.calculator.tick()
@@ -47,7 +47,7 @@ internal object Functions {
             }
             "SUMIF" -> matching(args, c, sum = true)
             "COUNTIF" -> matching(args, c, sum = false)
-            else -> throw FormulaException(FormulaError.NAME)
+            else -> throw Unsupported
         }
     }
 

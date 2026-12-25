@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Verrouillage</string>
+    <string name="lock_what">Demander l\'empreinte</string>
+    <string name="lock_scope_off">Jamais</string>
+    <string name="lock_scope_app">Pour toute l\'appli</string>
+    <string name="lock_scope_folders">Seulement pour certains dossiers</string>
+    <string name="lock_about">Empreinte, visage ou code du téléphone. Protège de quiconque prend votre téléphone déverrouillé, pas d\'une attaque : CasaDoc ne chiffre pas lui-même les documents. Les fichiers hors de Documents ne sont pas verrouillés.</string>
+    <plurals name="lock_folders_count">
+        <item quantity="one">%1$d dossier choisi, avec tout son contenu</item>
+        <item quantity="many">%1$d dossiers choisis, avec tout leur contenu</item>
+        <item quantity="other">%1$d dossiers choisis, avec tout leur contenu</item>
+    </plurals>
+    <string name="lock_no_folders">Il n\'y a pas encore de dossiers dans Documents</string>
+    <string name="lock_choose_folders">Dossiers à verrouiller</string>
+    <string name="lock_choose">Verrouiller</string>
+    <string name="lock_wait">Reverrouiller en quittant l\'appli</string>
+    <string name="lock_wait_now">Tout de suite</string>
+    <plurals name="lock_wait_minutes">
+        <item quantity="one">Après %1$d minute</item>
+        <item quantity="many">Après %1$d minutes</item>
+        <item quantity="other">Après %1$d minutes</item>
+    </plurals>
+    <string name="lock_wait_detail">Quand l\'écran s\'éteint, le verrouillage est toujours immédiat</string>
+    <string name="lock_missing_title">Votre téléphone n\'a pas de verrouillage d\'écran</string>
+    <string name="lock_missing_text">CasaDoc utilise l\'empreinte, le visage ou le code du téléphone. Activez un verrouillage d\'écran dans les réglages du téléphone, puis revenez ici.</string>
+    <string name="lock_gone_title">Le verrouillage d\'écran du téléphone n\'est plus là</string>
+    <string name="lock_gone_text">CasaDoc s\'ouvre avec l\'empreinte, le visage ou le code du téléphone, et il n\'y en a plus : l\'appli reste donc verrouillée. Vos documents sont toujours tous là. Réactivez un verrouillage d\'écran dans les réglages du téléphone pour les rouvrir.</string>
+    <string name="lock_prompt">Déverrouiller CasaDoc</string>
+    <string name="lock_title">Verrouillé</string>
+    <string name="lock_text">Utilisez l\'empreinte, le visage ou le code du téléphone pour continuer.</string>
+    <string name="lock_open">Déverrouiller</string>
+    <string name="lock_closed">Verrouillé</string>
+    <string name="lock_leave">Retour</string>
+    <string name="lock_trash_hidden">Il y a aussi quelque chose de verrouillé ici</string>
+    <string name="lock_working">Traitement de vos fichiers</string>
+    <string name="lock_stop_recording">Arrêter l\'enregistrement</string>
+    <string name="lock_stop_recording_detail">Ce qui est déjà enregistré est conservé</string>
+    <string name="lock_pause">Mettre la lecture en pause</string>
+</resources>

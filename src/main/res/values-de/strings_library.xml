@@ -73,7 +73,7 @@
     <string name="library_folder_gone">Der Ordner ist nicht mehr da.</string>
     <string name="library_folder_inside_itself">Ein Ordner kann nicht in sich selbst liegen.</string>
     <string name="library_folder_exists">Es gibt schon einen Ordner „%1$s“.</string>
-    <string name="library_text_over_limit">Der Text ist größer als 1 MB und damit zu lang für ein Casadoc.</string>
+    <string name="library_text_over_limit">Der Text ist größer als 1 MB und damit zu lang für ein CasaDoc.</string>
     <string name="library_recording_not_audio">Die Aufnahme ist keine bekannte Audiodatei.</string>
     <string name="library_named_unreadable">„%1$s“ kann nicht gelesen werden.</string>
     <string name="library_too_many_entries">Das Dokument hat zu viele Einträge.</string>
@@ -94,8 +94,7 @@
     <string name="library_new_document">Neues Dokument</string>
     <string name="library_new_document_title">Notizen vom %1$s</string>
     <string name="library_welcome">Deine Dokumente, hier</string>
-    <string name="library_welcome_text">Öffne ein Casadoc, ein PDF, ein Word-, Excel- oder PowerPoint-Dokument, ein Foto oder eine beliebige andere Datei, oder erstelle etwas Neues. Ein Casadoc hält Notizen, Aufgaben, Aufnahmen und Fotos zusammen.</string>
-    <string name="library_welcome_offline">Deine Dokumente bleiben auf dem Smartphone.</string>
+    <string name="library_welcome_text">Öffne ein CasaDoc, ein PDF, ein Word-, Excel- oder PowerPoint-Dokument, ein Foto oder eine beliebige andere Datei, oder erstelle etwas Neues. Ein CasaDoc hält Notizen, Aufgaben, Aufnahmen und Fotos zusammen.</string>
     <string name="library_move_to_folder">In einen Ordner verschieben</string>
     <string name="library_search">In Titeln und Texten suchen</string>
     <string name="library_no_documents">Keine Dokumente.</string>
@@ -152,14 +151,14 @@
     </plurals>
     <string name="library_from_documents">Aus „Dokumente“</string>
     <string name="library_bundle_title">Sammlung vom %1$s</string>
-    <string name="library_put_in_casadoc">In ein Casadoc packen</string>
-    <string name="library_making_casadoc">Casadoc „%1$s“ wird erstellt</string>
-    <string name="library_made_casadoc">Casadoc „%1$s“ erstellt</string>
+    <string name="library_put_in_casadoc">In ein CasaDoc packen</string>
+    <string name="library_making_casadoc">CasaDoc „%1$s“ wird erstellt</string>
+    <string name="library_made_casadoc">CasaDoc „%1$s“ erstellt</string>
     <string name="library_unpack">In „Dokumente“ entpacken</string>
     <string name="library_unpacking">Wird in „Dokumente“ entpackt</string>
     <string name="library_copy_out">In „Dokumente“ kopieren</string>
     <string name="library_copying_out">Wird in „Dokumente“ kopiert</string>
-    <string name="library_copied_out">In „Dokumente“ kopiert, neben das Casadoc</string>
+    <string name="library_copied_out">In „Dokumente“ kopiert, neben das CasaDoc</string>
     <plurals name="library_attaching_files">
         <item quantity="one">Datei wird hinzugefügt</item>
         <item quantity="other">%1$d Dateien werden hinzugefügt</item>
@@ -173,10 +172,10 @@
     <string name="library_file_unreadable">Datei nicht lesbar</string>
     <string name="library_name_empty">Der Name darf nicht leer sein.</string>
     <string name="library_bundle_damaged">Eines der Dokumente ist beschädigt und kann nicht mit den anderen zusammengelegt werden: Nimm es aus der Auswahl oder lösche es.</string>
-    <string name="library_bundle_empty">Darin ist keine Datei, die ins Casadoc gepackt werden kann.</string>
-    <string name="library_bundle_too_deep">Die Ordner sind zu tief verschachtelt oder ihre Namen zu lang für ein Casadoc.</string>
-    <string name="library_bundle_too_many">Zu viele Dateien für ein einzelnes Casadoc (%1$d): Verteile sie auf mehrere Casadocs oder komprimiere sie.</string>
+    <string name="library_bundle_empty">Darin ist keine Datei, die ins CasaDoc gepackt werden kann.</string>
+    <string name="library_bundle_too_deep">Die Ordner sind zu tief verschachtelt oder ihre Namen zu lang für ein CasaDoc.</string>
+    <string name="library_bundle_too_many">Zu viele Dateien für ein einzelnes CasaDoc (%1$d): Verteile sie auf mehrere Casadocs oder komprimiere sie.</string>
     <string name="library_nothing_to_compress">Es gibt nichts mehr zu komprimieren.</string>
-    <string name="library_no_attachments">Das Casadoc hat keine Anhänge.</string>
+    <string name="library_no_attachments">Das CasaDoc hat keine Anhänge.</string>
     <string name="library_open_templates">Vorlagenordner öffnen</string>
 </resources>

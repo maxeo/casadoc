@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="intro_show">Comment fonctionne Casadoc</string>
+    <string name="intro_show">Comment fonctionne CasaDoc</string>
     <string name="intro_show_detail">Revoir la présentation et les autorisations.</string>
     <string name="intro_skip">Passer</string>
     <string name="intro_next">Suivant</string>
     <string name="intro_start">Commencer</string>
     <string name="intro_page">Page %1$d sur %2$d\u00A0: %3$s</string>
-    <string name="intro_about_title">Voici Casadoc</string>
+    <string name="intro_about_title">Voici CasaDoc</string>
     <string name="intro_about_text">Un gestionnaire de fichiers, une visionneuse pour presque tous les fichiers et un espace pour vos documents, dans une seule application.</string>
     <string name="intro_sections_title">Trois parties</string>
     <string name="intro_sections_text">Vous les trouvez dans la barre de l\'application.</string>
@@ -33,7 +33,7 @@
     <string name="intro_files_detail">«\u00A0Téléphone\u00A0» en a besoin pour afficher et organiser vos fichiers. Sans lui, cette partie ne fonctionne pas.</string>
     <string name="intro_usage">Accès aux données d\'utilisation</string>
     <string name="intro_usage_detail">Indique la place que prennent les applications et celles que vous n\'utilisez pas.</string>
-    <string name="intro_usage_restricted">Si Android le bloque, ouvrez Paramètres, Applications, Casadoc, puis les trois points et «\u00A0Autoriser les paramètres restreints\u00A0». Réessayez ensuite.</string>
+    <string name="intro_usage_restricted">Si Android le bloque, ouvrez Paramètres, Applications, CasaDoc, puis les trois points et «\u00A0Autoriser les paramètres restreints\u00A0». Réessayez ensuite.</string>
     <string name="intro_notifications">Notifications</string>
     <string name="intro_notifications_detail">Elles montrent l\'avancement des copies et des enregistrements.</string>
     <string name="intro_microphone">Micro</string>

@@ -1,11 +1,11 @@
 package net.maxeo.casadoc.view.sheet
 
 /** Il pezzo di foglio da disegnare: righe e colonne che si vedono, e le celle unite tagliate ai suoi bordi. */
-class GridWindow(sheet: Sheet, geometry: SheetGeometry, area: CellRange, maxCells: Int) {
+class GridWindow(sheet: Sheet, geometry: SheetGeometry, area: CellRange, maxCells: Int, maxColumns: Int = MAX_COLUMNS) {
     /** Una cella unita, disegnata dalla sua prima cella che sta nel pezzo; il contenuto è quello di [row] e [column]. */
     class Span(val rows: Int, val columns: Int, val row: Int, val column: Int)
 
-    val columns: List<Int> = (area.firstColumn..area.lastColumn).asSequence().filter { geometry.columnWidth(it) > 0 }.take(MAX_COLUMNS).toList().ifEmpty { listOf(area.firstColumn) }
+    val columns: List<Int> = (area.firstColumn..area.lastColumn).asSequence().filter { geometry.columnWidth(it) > 0 }.take(maxColumns).toList().ifEmpty { listOf(area.firstColumn) }
     val rows: List<Int> = (area.firstRow..area.lastRow).asSequence().filter { geometry.rowHeight(it) > 0 }.take((maxCells / columns.size).coerceIn(1, MAX_ROWS)).toList().ifEmpty { listOf(area.firstRow) }
 
     /** Con la chiave di [CellName.key]. */

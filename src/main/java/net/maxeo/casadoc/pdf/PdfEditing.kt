@@ -44,18 +44,19 @@ object PdfEditing {
     val INK = intArrayOf(15, 35, 120)
     val HIGHLIGHT = intArrayOf(255, 232, 80)
 
-    /** Un PDF da cambiare; non si toccano quelli protetti e quelli firmati, che perderebbero la firma. */
-    internal fun open(source: File, temporaries: File): PDDocument {
-        val pdf = PDDocument.load(source, MemoryUsageSetting.setupTempFileOnly().setTempDir(temporaries))
-        val problem = if (pdf.isEncrypted) R.string.pdf_protected else if (pdf.signatureDictionaries.isNotEmpty()) R.string.pdf_signed else return pdf
+    /** Un PDF da cambiare, che resta protetto com'era; non si toccano quelli che non lo permettono e quelli firmati, che perderebbero la firma. */
+    internal fun open(source: File, temporaries: File, password: String): PDDocument {
+        val pdf = PDDocument.load(source, password, MemoryUsageSetting.setupTempFileOnly().setTempDir(temporaries))
+        val problem = if (!pdf.currentAccessPermission.canModify()) R.string.pdftools_owner_needed else if (pdf.signatureDictionaries.isNotEmpty()) R.string.pdf_signed
+        else return pdf.also(PdfProtection::keep)
         pdf.close()
         throw CasadocException(UiText(problem))
     }
 
-    /** Scrive in [target] una copia di [source] con le pagine di [leaves], in quell'ordine, e sopra [marks]. */
-    fun edit(source: File, target: File, leaves: List<Leaf>, marks: List<Mark>, temporaries: File) {
+    /** Scrive in [target] una copia di [source] con le pagine di [leaves], in quell'ordine, e sopra [marks]; se si apre con [password], anche la copia. */
+    fun edit(source: File, target: File, leaves: List<Leaf>, marks: List<Mark>, temporaries: File, password: String = "") {
         try {
-            open(source, temporaries).use { pdf ->
+            open(source, temporaries, password).use { pdf ->
                 val pages = pdf.pages.toList()
                 for (leaf in leaves) if (leaf.turn != 0) pages[leaf.index].let { it.rotation = (it.rotation + leaf.turn) % 360 }
                 for (mark in marks) draw(pdf, mark)

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Bloqueo</string>
+    <string name="lock_what">Pedir la huella</string>
+    <string name="lock_scope_off">Nunca</string>
+    <string name="lock_scope_app">Para toda la aplicación</string>
+    <string name="lock_scope_folders">Solo para algunas carpetas</string>
+    <string name="lock_about">Huella, rostro o el PIN del teléfono. Protege de quien coja tu teléfono desbloqueado, no de un ataque: CasaDoc no cifra los documentos por su cuenta. Los archivos fuera de Documentos no se bloquean.</string>
+    <plurals name="lock_folders_count">
+        <item quantity="one">%1$d carpeta elegida, con todo lo que contiene</item>
+        <item quantity="many">%1$d carpetas elegidas, con todo lo que contienen</item>
+        <item quantity="other">%1$d carpetas elegidas, con todo lo que contienen</item>
+    </plurals>
+    <string name="lock_no_folders">Aún no hay carpetas en Documentos</string>
+    <string name="lock_choose_folders">Carpetas que bloquear</string>
+    <string name="lock_choose">Bloquear</string>
+    <string name="lock_wait">Volver a bloquear al salir de la aplicación</string>
+    <string name="lock_wait_now">Enseguida</string>
+    <plurals name="lock_wait_minutes">
+        <item quantity="one">Después de %1$d minuto</item>
+        <item quantity="many">Después de %1$d minutos</item>
+        <item quantity="other">Después de %1$d minutos</item>
+    </plurals>
+    <string name="lock_wait_detail">Cuando se apaga la pantalla se bloquea siempre enseguida</string>
+    <string name="lock_missing_title">Tu teléfono no tiene bloqueo de pantalla</string>
+    <string name="lock_missing_text">CasaDoc usa la huella, el rostro o el PIN del teléfono. Pon un bloqueo de pantalla en los ajustes del teléfono y vuelve aquí.</string>
+    <string name="lock_gone_title">El teléfono ya no tiene bloqueo de pantalla</string>
+    <string name="lock_gone_text">CasaDoc se abre con la huella, el rostro o el PIN del teléfono, y ahora no hay ninguno: por eso sigue bloqueada. Tus documentos siguen todos aquí. Vuelve a poner un bloqueo de pantalla en los ajustes del teléfono y podrás abrirlos.</string>
+    <string name="lock_prompt">Desbloquear CasaDoc</string>
+    <string name="lock_title">Bloqueado</string>
+    <string name="lock_text">Usa la huella, el rostro o el PIN del teléfono para continuar.</string>
+    <string name="lock_open">Desbloquear</string>
+    <string name="lock_closed">Bloqueada</string>
+    <string name="lock_leave">Volver</string>
+    <string name="lock_trash_hidden">Aquí también hay algo bloqueado</string>
+    <string name="lock_working">Trabajando con tus archivos</string>
+    <string name="lock_stop_recording">Detener la grabación</string>
+    <string name="lock_stop_recording_detail">Lo que ya se ha grabado se conserva</string>
+    <string name="lock_pause">Pausar lo que suena</string>
+</resources>

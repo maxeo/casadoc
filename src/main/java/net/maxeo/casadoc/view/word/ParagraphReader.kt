@@ -46,6 +46,7 @@ internal class ParagraphReader(private val context: WordContext) {
             tabs = if (content.tabs.isEmpty()) tabs else (tabs + content.tabs).sortedBy { it.position },
             bookmarks = content.bookmarks,
             inlines = content.inlines,
+            source = if (context.part == context.main) node.order else -1,
         )
     }
 

@@ -1,53 +1,74 @@
-# Casadoc Privacy Policy
+# CasaDoc Privacy Policy
 
 Effective from 25 December 2026
 
-This policy covers the Android app **Casadoc**, published on Google Play by **Maxeo**.
+This policy covers the Android app **CasaDoc**, published by **Maxeo**.
 
 ## In short
 
-Casadoc does not collect data and does not send it to anyone. What you open, write or record is processed on your phone. There are no accounts, ads, usage statistics or tracking tools.
+CasaDoc does not send us any data. What you open, write or record stays on your phone unless you decide to move it elsewhere. The app connects only to the servers and cloud services you add, and it does so directly, without going through us. There are no CasaDoc accounts, ads, usage statistics or tracking tools.
 
 ## What the app accesses, and why
 
-The app uses this data only on your phone, for the features you choose to use.
+The app uses this data on your phone, for the features you choose to use.
 
 | What | Purpose | When |
 |---|---|---|
-| Files and folders on your phone | Browsing, opening, copying, moving, deleting and compressing them, and showing how much space they take | After you grant all files access |
-| Files you open or share from other apps | Showing them or adding them to your documents | When you open them with Casadoc |
+| Files and folders on your phone | Browsing, opening, editing, copying, moving, deleting and compressing them, and showing how much space they take | After you grant all files access |
+| Files you open or share from other apps | Showing them or adding them to your documents | When you open them with CasaDoc |
 | List of installed apps, with permissions and sizes | The Apps screen: viewing, uninstalling, extracting the APK | When you open Apps, Cleanup or an APK |
 | App usage data | Showing last use and space taken | Only if you grant access in Android settings |
 | Microphone | Recordings in your documents | Only while you are recording |
+| Network | Connections to servers and cloud services | Only for the connections you add |
 
-Photos taken for a document are taken by your phone's camera app.
+Photos taken for a document are taken by your phone's camera app. If you turn on the app lock, Android checks your fingerprint or face: CasaDoc only learns whether unlocking succeeded.
+
+Your documents may contain sensitive information, including about health, if you put it there. The app shows it like any other text: it does not analyze it, derive anything from it or send it to us.
+
+## Servers and cloud services
+
+If you wish, you can add connections to your own servers (WebDAV, SFTP, shared network folders, S3-compatible storage) and to Google Drive, Dropbox and OneDrive.
+
+- **What is transferred.** Sign-in details, lists of files and folders, and the files you open, upload, edit, move or delete. They travel between your phone and the server or service you chose.
+- **Sign-in details.** Passwords, keys and authorizations are stored only on your phone, encrypted with a key kept by Android. You sign in to Google Drive, Dropbox and OneDrive in your browser, on their own page: CasaDoc never sees your password and only receives an authorization.
+- **Protection.** Connections to Google Drive, Dropbox and OneDrive are always encrypted. With your own server, encryption depends on how it is set up: if the address starts with `http://`, the app warns you that data travels unprotected.
+- **Copies.** To open a remote file, the app may keep a temporary copy on your phone.
+- **Removing a connection.** Removing a connection erases its sign-in details from your phone. The files on the server stay there. You can also revoke the authorization in your Google, Dropbox or Microsoft account settings.
+
+The server or service you chose handles data under its own privacy policy.
+
+**Google Drive.** CasaDoc uses data received from Google Drive only to show and manage your files, when you ask it to. It does not transfer that data to others except at your request, does not use it for advertising or to train artificial intelligence models, and no person reads it. CasaDoc's use of information received from Google APIs will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
 
 ## Document scanner
 
-The scanner is a Google component that belongs to Google Play services, not to Casadoc: it uses the camera itself and hands the finished pages to Casadoc. Pages are processed on the phone. Google Play services downloads it on first use and may collect technical data about how it works, under Google's own policy. If you prefer not to use it, you can make a PDF from photos.
+The scanner is a Google component that belongs to Google Play services, not to CasaDoc: it uses the camera itself and hands the finished pages to CasaDoc. Pages are processed on the phone. Google Play services downloads it on first use and may collect technical data about how it works, under Google's own policy. If you prefer not to use it, you can make a PDF from photos.
 
 ## Text recognition and read aloud
 
 Text in scans and images is recognized on your phone, with a model included in the app (Google ML Kit). The parts of that library that send data have been removed.
 
-Read aloud passes the text to the speech engine installed on your phone. Casadoc only offers voices that work without a network. The speech engine is a separate app with its own privacy policy.
+If you turn on search inside files, the app reads the text of the files on your phone and keeps an index of it in its private storage, to find them quickly. The index never leaves your phone and is deleted when you turn the search off.
+
+Read aloud passes the text to the speech engine installed on your phone. CasaDoc only offers voices that work without a network. The speech engine is a separate app with its own privacy policy.
 
 ## Who data is shared with
 
-Nobody, on our part. A file leaves the app only when you decide so: when you share it, open it with another app, print it, or save it to a folder other apps can access. If you tap a link or an address, it opens in the browser or app you have chosen, which follows its own rules.
+Nobody, on our part. A file leaves the app only when you decide so: when you share it, open it with another app, print it, save it to a folder other apps can access, or put it on a server or cloud service. If you tap a link or an address, it opens in the browser or app you have chosen, which follows its own rules.
 
 ## Where data is kept, and for how long
 
 - Library documents, notes and recordings are kept in the app's private storage, protected by Android. They are not included in Android backups.
+- If you make a backup from the app, the file goes where you choose. You can protect it with a password, which we do not know and cannot recover.
+- Widgets show titles and text on your home screen, only if you add them.
 - The app keeps its settings, your place in files and temporary copies, such as thumbnails, on your phone.
-- What you delete goes to the trash and is erased after the time set in the settings (30 days unless you change it). You can empty it whenever you like.
-- Uninstalling the app erases everything in its private storage. The files on your phone stay where they are, including those in the file trash.
+- What you delete from your phone goes to the trash and is erased after the time set in the settings (30 days unless you change it). You can empty it whenever you like. What you delete from a server follows that server's rules, and the app tells you beforehand whether it can be recovered.
+- Uninstalling the app erases everything in its private storage, including sign-in details. The files on your phone stay where they are, including those in the file trash.
 
 We hold no copies of your data, so we cannot view, recover or delete it.
 
 ## Google Play
 
-Google may collect its own data about installs and crashes of apps distributed through Google Play, according to your settings and its privacy policy. We receive it only in aggregate form or as technical error reports, without the content of your files.
+If you install the app from Google Play, Google may collect its own data about installs and crashes, according to your settings and its privacy policy. We receive it only in aggregate form or as technical error reports, without the content of your files.
 
 ## Children
 
@@ -60,3 +81,4 @@ If this policy changes, the new version will be published at this address with a
 ## Contact
 
 For privacy questions: https://github.com/maxeo/casadoc/issues
+Reports there are public: please do not include personal data.

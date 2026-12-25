@@ -42,22 +42,31 @@ class PdfText(val pages: List<PageText>, val title: String?, val author: String?
     val isBlank get() = pages.all { it.text.isBlank() }
 
     companion object {
-        fun read(file: File, temporaries: File): PdfText = PDDocument.load(file, MemoryUsageSetting.setupTempFileOnly().setTempDir(temporaries)).use { pdf ->
+        /** Prima di ogni pagina chiede a [more], coi caratteri letti fin lì, se andare avanti: dopo un no le altre pagine mancano. */
+        fun read(file: File, temporaries: File, more: (Int) -> Boolean = { true }): PdfText = PDDocument.load(file, MemoryUsageSetting.setupTempFileOnly().setTempDir(temporaries)).use { pdf ->
             val pages = mutableListOf<PageText>()
-            Collector(pages).getText(pdf)
+            Collector(pages, more).getText(pdf)
             val info = pdf.documentInformation
             fun clean(s: String?) = s?.trim()?.ifEmpty { null }
             PdfText(pages, clean(info.title), clean(info.author), clean(info.creator) ?: clean(info.producer), runCatching { info.creationDate?.timeInMillis }.getOrNull())
         }
     }
 
-    private class Collector(private val pages: MutableList<PageText>) : PDFTextStripper() {
+    private class Collector(private val pages: MutableList<PageText>, private val more: (Int) -> Boolean) : PDFTextStripper() {
         private val text = StringBuilder()
         private var boxes = FloatArray(4096)
         private var frame = PageFrame(0f, 0f, 1f, 1f, 0)
 
         init {
             sortByPosition = true
+        }
+
+        private var read = 0
+        private var going = true
+
+        override fun processPage(page: PDPage) {
+            if (going) going = more(read)
+            if (going) super.processPage(page)
         }
 
         override fun startPage(page: PDPage) {
@@ -68,6 +77,7 @@ class PdfText(val pages: List<PageText>, val title: String?, val author: String?
 
         override fun endPage(page: PDPage) {
             pages += PageText(text.toString(), boxes.copyOf(text.length * 4))
+            read += text.length
         }
 
         override fun writeString(text: String, positions: List<TextPosition>) {

@@ -4,7 +4,7 @@ Specifica del **casadoc** (`.casadoc`), un formato per i documenti vivi: appunti
 registrazioni audio e file allegati. Un casadoc è un archivio TAR compresso con Brotli dietro una firma di pochi byte: un
 testo in Markdown (un sottoinsieme chiuso), un manifesto in JSON e, se servono, immagini, audio e allegati.
 
-Lo leggono e lo scrivono l'app Casadoc (`src/main/java/net/maxeo/casadoc/format/`) e lo strumento per il computer
+Lo leggono e lo scrivono l'app CasaDoc (`src/main/java/net/maxeo/casadoc/format/`) e lo strumento per il computer
 `tools/casadoc.mjs` (crea e verifica). Le parole «deve», «non deve», «può» hanno il senso delle specifiche. I nomi dei campi
 del manifesto sono in italiano e fanno parte del formato: non si traducono.
 
@@ -57,7 +57,7 @@ Un oggetto JSON in UTF-8:
   "formato": "casadoc",
   "versione": 1,
   "tipologia": "appunti",
-  "titolo": "Domande per la visita di controllo",
+  "titolo": "Domande per il sopralluogo",
   "data": "2026-12-18",
   "lingua": "it",
   "creato": "2026-12-18T10:00:00Z",
@@ -66,7 +66,7 @@ Un oggetto JSON in UTF-8:
     { "id": "3f0c…", "file": "audio/3f0c….webm", "titolo": "Registrazione 1", "inizio": "2026-12-18T10:05:00+01:00", "durata_s": 754.2 }
   ],
   "allegati": [
-    { "id": "b71e…", "file": "attachments/b71e….pdf", "titolo": "Esame di prova", "tipo": "application/pdf", "dimensione": 48213, "aggiunto": "2026-12-18T10:06:00+01:00" }
+    { "id": "b71e…", "file": "attachments/b71e….pdf", "titolo": "Planimetria di prova", "tipo": "application/pdf", "dimensione": 48213, "aggiunto": "2026-12-18T10:06:00+01:00" }
   ]
 }
 ```
@@ -118,20 +118,20 @@ Una riga vuota separa i blocchi.
 Una riga non vuota che non comincia un altro blocco continua la voce di elenco precedente. Le voci non si annidano.
 
 ```markdown
-# Domande per la visita
+# Domande per il sopralluogo
 
-Appunti presi **prima** del controllo.
+Appunti presi **prima** dell'incontro.
 
 ## Da chiedere
 
-- [ ] Quando si ripete l'esame?
-- [x] Serve la prescrizione?
+- [ ] Quanto dura il lavoro?
+- [x] Serve un permesso?
 
-1. Portare la tessera
-2. Portare gli esami di prima
+1. Portare il metro
+2. Portare la planimetria
 
 > Arrivare dieci minuti prima,
-> con la tessera.
+> con le chiavi.
 
 ---
 ```
@@ -200,14 +200,14 @@ radice dell'archivio.
 | Tipologia | Stato | Contenuto |
 |---|---|---|
 | `appunti` | in uso, è quella predefinita | `testo.md` con caselle, registrazioni e allegati |
-| `visita` | in uso, per lo scambio | una visita registrata: dialogo trascritto con interlocutori e tempi, riassunto, appunti, cose da fare, farmaci, audio facoltativo |
+| `visita` | in uso, per lo scambio | una visita registrata: dialogo trascritto con interlocutori e tempi, riassunto, appunti, cose da fare, sezioni libere, audio facoltativo |
 
 Una tipologia che il lettore non conosce si mostra come gli appunti, senza modificarla, se c'è `testo.md`; altrimenti
 come l'elenco dei suoi file.
 
 ### Visita
 
-Una visita registrata, per scambiarla o conservarla. L'archivio ha **solo** queste voci: `casadoc.json`,
+Un incontro registrato (una riunione, un sopralluogo, un colloquio), per scambiarlo o conservarlo. L'archivio ha **solo** queste voci: `casadoc.json`,
 `visit.json` (obbligatorio), `testo.md` e `audio/`. Chi la
 importa può non avere dove tenere altro: un archivio con immagini, allegati, `extensions/`, altri JSON o una funzione sconosciuta in `richiede` si rifiuta,
 invece di perderne un pezzo in silenzio. I campi sconosciuti del manifesto e di `visit.json` si ignorano, e qui **non** si
@@ -217,34 +217,46 @@ conservano.
   mostrano (`durata_s` 0 se non si sa). Senza registrazioni `audio` non c'è.
 - `audio/`: gli originali e, se c'è, la **copia per l'ascolto** di ognuno (più leggera). Le copie non sono
   nell'elenco `audio`: le dice `listening` in `visit.json`. Senza copia si ascolta l'originale.
-- `testo.md`: la visita da leggere (riassunto, appunti, cose da fare, farmaci, dialogo), per chi non conosce la tipologia.
+- `testo.md`: la visita da leggere (riassunto, appunti, cose da fare, sezioni, dialogo), per chi non conosce la tipologia.
   La fonte vera è `visit.json`: al caricamento il testo non si guarda.
 - `visit.json`: tutto il resto, con i nomi dei campi in inglese.
 
 ```json
 {
-  "version": 1,
-  "meetingType": "Fisioterapia",
-  "summary": "La caviglia va meglio. Si prenota un'altra seduta.",
-  "notes": ["Un po' rigida la mattina", "Portare le scarpe da corsa"],
+  "version": 2,
+  "meetingType": "Sopralluogo",
+  "summary": "La sala si ritinteggia, il pavimento resta. Si sceglie il colore entro la settimana.",
+  "notes": ["La parete nord ha una crepa", "Il garage è libero dal lunedì"],
   "noteSources": [["t2"], []],
   "todos": [
-    { "id": "d1", "text": "Prenotare la seduta", "when": "2026-12-23T10:30", "done": false },
-    { "id": "d2", "text": "Comprare la fascia elastica", "done": true }
+    { "id": "d1", "text": "Scegliere il colore", "when": "2026-12-23T10:30", "done": false },
+    { "id": "d2", "text": "Misurare la sala", "done": true }
   ],
-  "medicines": [{ "name": "Pomata di prova", "decision": "Continuare una volta al giorno", "sources": ["t3"] }],
-  "vaccinations": [{ "date": "2026-11-14", "vaccine": "Antinfluenzale", "dose": "1ª dose", "booster": "2027-11-14", "batch": "PROVA1" }],
-  "works": [{ "date": "2026-11-14", "kind": "visita", "description": "Controllo", "cost": 35.5, "where": "Ambulatorio Prova", "next": "2027-05-14" }],
+  "sections": [
+    { "title": "Decisioni", "symbol": "✅", "key": "decisions", "type": "list",
+      "items": [{ "text": "Ritinteggiare la sala", "sources": ["t3"] }, { "text": "Tenere il pavimento" }] },
+    { "title": "Accesso", "type": "text", "text": "Si entra dal cortile, dalle 8 alle 17." },
+    { "title": "Preventivi", "symbol": "🧾", "type": "entries",
+      "items": [
+        { "title": "Vernice lavabile", "text": "Due mani, colore da scegliere", "date": "2026-12-18", "sources": ["t3"],
+          "details": [
+            { "key": "cost", "label": "Costo", "type": "money", "value": 1240.5 },
+            { "label": "Litri", "type": "number", "value": 12.5 },
+            { "label": "Consegna", "type": "date", "value": "2027-01-08" },
+            { "value": "Colorificio Prova" }
+          ] }
+      ] }
+  ],
   "people": [
-    { "id": "terapista", "name": "Bruna Neri", "role": "fisioterapista", "color": "#138275",
+    { "id": "tecnica", "name": "Bruna Neri", "role": "geometra", "color": "#138275",
       "voice": { "preferences": ["Isabella"], "gender": "f", "pitch": 1.1 } },
     { "id": "ada", "name": "Ada" }
   ],
   "turns": [
-    { "id": "t1", "person": "terapista", "audio": "recording-1", "start": 0, "end": 4.5,
-      "clean": "Come va questa settimana?", "verbatim": "Allora, ehm, come va questa settimana?" },
-    { "id": "t2", "person": "ada", "audio": "recording-2", "start": 0, "end": 3, "clean": "Bene, un po' rigida la mattina." },
-    { "id": "t3", "person": "terapista", "audio": "recording-1", "start": 5, "end": 9, "clean": "Continuiamo con la pomata." }
+    { "id": "t1", "person": "tecnica", "audio": "recording-1", "start": 0, "end": 4.5,
+      "clean": "Cominciamo dalla sala?", "verbatim": "Allora, ehm, cominciamo dalla sala?" },
+    { "id": "t2", "person": "ada", "audio": "recording-2", "start": 0, "end": 3, "clean": "Sì, la parete nord ha una crepa." },
+    { "id": "t3", "person": "tecnica", "audio": "recording-1", "start": 5, "end": 9, "clean": "Allora la ritinteggiamo con la vernice lavabile." }
   ],
   "listening": { "recording-1": "audio/listening-1.ogg" }
 }
@@ -252,15 +264,13 @@ conservano.
 
 | Campo | Regola |
 |---|---|
-| `version` | obbligatorio: `1`, la versione di `visit.json` |
+| `version` | obbligatorio: `2`, la versione di `visit.json`; un lettore apre anche la [1](#versione-1) e rifiuta le altre |
 | `meetingType` | il tipo d'incontro, al più 300 caratteri |
 | `summary` | il riassunto, al più 20.000 caratteri |
 | `notes` | elenco di testi non vuoti, al più 20.000 caratteri l'uno |
 | `noteSources` | per ogni voce di `notes`, nello stesso ordine, gli id dei `turns` in cui se ne parla; `[]` se non si sa |
 | `todos` | `{id, text, when?, done?, sources?}`: `when` è un giorno o un giorno con l'ora, ora locale senza fuso; senza `done` è da fare; `sources` sono gli id dei `turns` in cui se ne parla |
-| `medicines` | `{name, decision?, sources?}`: nome al più 200 caratteri; `sources` come nelle cose da fare |
-| `vaccinations` | al più 50 `{date, vaccine, dose?, booster?, batch?}`: giorni `aaaa-mm-gg`, il richiamo (`booster`) non prima di `date`; testi su una riga, al più 80, 40 e 40 caratteri |
-| `works` | gli interventi su un veicolo o un animale, al più 50 `{date, kind, description, km?, cost?, where?, next?}`: `kind` uno fra `tagliando`, `revisione`, `riparazione`, `gomme`, `visita`, `vaccino`, `trattamento`, `altro`; descrizione al più 120 caratteri, luogo 60; `next` non prima di `date` |
+| `sections` | al più 30 sezioni, nell'ordine in cui si mostrano: vedi [Sezioni](#sezioni) |
 | `people` | chi parla: `{id, name, role?, color?, voice?}`; `color` è `#rrggbb`; `voice` `{preferences?, gender?, pitch?}` serve alla voce sintetica |
 | `turns` | il dialogo: `{id, person, audio?, start, end, clean?, verbatim?}`; `person` è un `id` di `people`; tempi in secondi dall'inizio della sua registrazione, `end` ≥ `start`, uguali se la fine non si sa; `clean` è il testo ripulito, `verbatim` quello fedele, al più 20.000 caratteri |
 | `listening` | da `id` di un audio del manifesto a file in `audio/`: la copia per l'ascolto |
@@ -268,11 +278,55 @@ conservano.
 Tutto è facoltativo tranne `version`; un elenco vuoto vale come assente. Gli `id` sono `[A-Za-z0-9][A-Za-z0-9_-]*`, al più
 64 caratteri, unici nel loro elenco.
 
+#### Sezioni
+
+Quello che non è riassunto, appunti o cose da fare sta in sezioni, coi titoli scritti nel documento. Il lettore sa com'è fatta una
+sezione, non di che cosa parla. Una sezione è `{title, symbol?, key?, type, …}`:
+
+| Campo | Regola |
+|---|---|
+| `title` | obbligatorio, su una riga, al più 80 caratteri |
+| `symbol` | una sola emoji, mostrata accanto al titolo; senza, un'icona neutra |
+| `key` | `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`, unico fra le sezioni: serve a chi ha scritto il file per ritrovare la sua sezione, gli altri non lo interpretano |
+| `type` | obbligatorio: `text`, `list` o `entries`; un altro tipo è un errore |
+
+- `text`: il campo `text`, non vuoto, al più 20.000 caratteri.
+- `list`: `items`, al più 200 `{text, sources?}`; `text` non vuoto, al più 20.000 caratteri.
+- `entries`: `items`, al più 200 `{title, text?, date?, details?, sources?}`; `title` non vuoto, al più 200 caratteri, `text` al più
+  20.000, `date` un giorno `aaaa-mm-gg`.
+- `details`: al più 12 `{key?, label?, type?, value}`. `label`, su una riga e al più 40 caratteri, sta prima del valore; `key` come
+  quello delle sezioni, unico nella voce. `value` dipende da `type`: `text` (predefinito) una riga di al più 120 caratteri, `date` un
+  giorno `aaaa-mm-gg`, `number` un numero, `money` un numero in euro. Date, numeri e importi li scrive il lettore nella lingua di chi
+  legge: un anno o un codice sono testi, non numeri.
+- `sources` come nelle cose da fare. Una sezione con `items` vuoto vale come assente.
+
+Un'emoji è una di queste sequenze, così ogni lettore accetta le stesse: due indicatori regionali (`U+1F1E6`–`U+1F1FF`, una bandiera);
+una cifra, `#` o `*`, con o senza `U+FE0F`, e `U+20E3`; da uno a otto segni uniti da `U+200D`. Un segno è un carattere fra
+`U+00A9`, `U+00AE`, `U+203C`, `U+2049`, `U+2122`, `U+2139`, `U+2194`–`21AA`, `U+231A`–`23FF`, `U+24C2`, `U+25AA`–`25FE`,
+`U+2600`–`27BF`, `U+2934`, `U+2935`, `U+2B05`–`2B55`, `U+3030`, `U+303D`, `U+3297`, `U+3299`, `U+1F000`–`1F1E5` e
+`U+1F200`–`1FAFF`; può seguirlo `U+FE0F` o un tono della pelle (`U+1F3FB`–`1F3FF`), poi da 1 a 10 caratteri fra `U+E0020` e
+`U+E007E` chiusi da `U+E007F`.
+
+#### Versione 1
+
+I file con `"version": 1` si leggono ancora, ma non si scrivono più. Sono uguali, senza `sections` e con tre elenchi fissi, che si
+mostrano come sezioni; aprirli o spuntare una cosa da fare non li porta alla versione 2.
+
+| Campo | Regola |
+|---|---|
+| `medicines` | `{name, decision?, sources?}`: nome al più 200 caratteri, decisione al più 20.000 |
+| `vaccinations` | al più 50 `{date, vaccine, dose?, booster?, batch?}`: giorni `aaaa-mm-gg`, `booster` non prima di `date`; testi su una riga, al più 80, 40 e 40 caratteri |
+| `works` | al più 50 `{date, kind, description, km?, cost?, where?, next?}`: `kind` uno fra `tagliando`, `revisione`, `riparazione`, `gomme`, `visita`, `vaccino`, `trattamento`, `altro`; descrizione al più 120 caratteri, luogo 60; `km` intero, al più 10.000.000; `next` non prima di `date` |
+
+In una versione i campi dell'altra sono campi sconosciuti: si ignorano.
+
+#### Audio e dialogo
+
 **Più audio.** Una visita può avere più registrazioni. `turns[].audio` è l'`id` dell'audio nel manifesto: obbligatorio se
 sono più d'una, facoltativo con una sola. La vista mostra il selettore **Flusso audio**, che cambia lettore e interventi;
 con una registrazione o nessuna il selettore non c'è.
 
-**Collegamenti all'audio.** `noteSources` e i `sources` di cose da fare e farmaci portano una voce al punto della registrazione in
+**Collegamenti all'audio.** `noteSources` e i `sources` di cose da fare e voci delle sezioni portano una voce al punto della registrazione in
 cui se ne parla.
 
 - **Chi scrive** mette solo id di `turns`, per ogni voce di una registrazione sola, e in `noteSources` tanti elenchi quanti
@@ -302,11 +356,11 @@ Il passaggio da ascoltare si ricava così, uguale per tutti; la funzione è `vis
 {
   "formato": "casa-dialogo",
   "versione": 1,
-  "titolo": "Visita di controllo",
+  "titolo": "Sopralluogo in sala",
   "data": "2026-11-14T09:08",
   "dialogo": "fedele",
-  "persone": [{ "id": "terapista", "nome": "Bruna Neri" }],
-  "interventi": [{ "inizio_s": 0, "fine_s": 5, "persona": "terapista", "nome": "Bruna Neri", "testo": "Buongiorno." }]
+  "persone": [{ "id": "tecnica", "nome": "Bruna Neri" }],
+  "interventi": [{ "inizio_s": 0, "fine_s": 5, "persona": "tecnica", "nome": "Bruna Neri", "testo": "Buongiorno." }]
 }
 ```
 
@@ -328,14 +382,16 @@ poi una riga `[mm:ss] Nome: testo` per intervento; con più registrazioni un pez
 Con lo strumento del PC (Node, senza dipendenze):
 
 ```bash
-node tools/casadoc.mjs crea domande.md --titolo "Domande per la visita" --data 2026-12-18 --immagini immagini --allegati allegati -o domande.casadoc
+node tools/casadoc.mjs crea domande.md --titolo "Domande per il sopralluogo" --data 2026-12-18 --immagini immagini --allegati allegati -o domande.casadoc
+node tools/casadoc.mjs crea visit.json --tipologia visita --titolo "Sopralluogo in sala" --data 2026-12-18 --testo testo.md -o sopralluogo.casadoc
 node tools/casadoc.mjs verifica domande.casadoc
 ```
 
 - `crea` legge il testo (UTF-8), mette in `images/` i file `.jpg`, `.png`, `.webp` di `--immagini` e in `attachments/`
   quelli di `--allegati` (il nome del file diventa il titolo), scrive il manifesto e controlla il risultato con le stesse
-  regole dell'apertura prima di scriverlo. `--tipologia` per una tipologia diversa da `appunti`; non per `visita`.
+  regole dell'apertura prima di scriverlo. `--tipologia` per una tipologia diversa da `appunti`.
+- Con `--tipologia visita` legge un `visit.json` in versione 2 e, con `--testo`, il suo `testo.md`: una visita senza registrazioni.
 - `verifica` applica le regole del §6 e avvisa di quello che si vedrà come testo semplice: righe con HTML,
   collegamenti non ammessi, immagini citate ma non nell'archivio. Di una visita controlla anche `visit.json` (§8), con le
-  stesse regole, e dice quanti interventi, appunti, cose da fare e farmaci contiene.
+  stesse regole, e dice quanti interventi, appunti, cose da fare e sezioni contiene.
 - Le registrazioni si aggiungono dall'app.

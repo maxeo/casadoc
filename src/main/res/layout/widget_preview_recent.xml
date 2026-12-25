@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" style="@style/Widget.Casadoc">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp" android:paddingHorizontal="16dp">
+        <ImageView style="@style/Widget.Casadoc.Icon" android:contentDescription="@null" android:src="@drawable/ic_widget_recent" />
+        <TextView style="@style/Widget.Casadoc.Text.Title" android:layout_width="0dp" android:layout_weight="1" android:layout_marginHorizontal="10dp" android:text="@string/widget_recent" />
+        <TextView style="@style/Widget.Casadoc.Text.Detail" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp" android:paddingHorizontal="16dp">
+        <ImageView style="@style/Widget.Casadoc.Icon" android:contentDescription="@null" android:src="@drawable/ic_widget_document" />
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="12dp" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/Widget.Casadoc.Text" android:text="@string/widget_sample_list" />
+            <TextView style="@style/Widget.Casadoc.Text.Detail" android:text="@string/library_kind_notes" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp" android:paddingHorizontal="16dp">
+        <ImageView style="@style/Widget.Casadoc.Icon" android:contentDescription="@null" android:src="@drawable/ic_widget_gallery" />
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="12dp" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/Widget.Casadoc.Text" android:text="@string/widget_sample_photo" />
+            <TextView style="@style/Widget.Casadoc.Text.Detail" android:text="@string/common_photo" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp" android:paddingHorizontal="16dp">
+        <ImageView style="@style/Widget.Casadoc.Icon" android:contentDescription="@null" android:src="@drawable/ic_widget_document" />
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="12dp" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/Widget.Casadoc.Text" android:text="@string/widget_sample_meeting" />
+            <TextView style="@style/Widget.Casadoc.Text.Detail" android:text="@string/library_kind_notes" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

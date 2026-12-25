@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Lock</string>
+    <string name="lock_what">Ask for a fingerprint</string>
+    <string name="lock_scope_off">Never</string>
+    <string name="lock_scope_app">For the whole app</string>
+    <string name="lock_scope_folders">Only for some folders</string>
+    <string name="lock_about">Fingerprint, face or the phone\'s own PIN. It protects from anyone who picks up your unlocked phone, not from an attack: CasaDoc doesn\'t encrypt the documents itself. Files outside Documents aren\'t locked.</string>
+    <plurals name="lock_folders_count">
+        <item quantity="one">%1$d folder chosen, with everything inside it</item>
+        <item quantity="other">%1$d folders chosen, with everything inside them</item>
+    </plurals>
+    <string name="lock_no_folders">There are no folders in Documents yet</string>
+    <string name="lock_choose_folders">Folders to lock</string>
+    <string name="lock_choose">Lock</string>
+    <string name="lock_wait">Lock again after leaving the app</string>
+    <string name="lock_wait_now">Right away</string>
+    <plurals name="lock_wait_minutes">
+        <item quantity="one">After %1$d minute</item>
+        <item quantity="other">After %1$d minutes</item>
+    </plurals>
+    <string name="lock_wait_detail">When the screen turns off it always locks right away</string>
+    <string name="lock_missing_title">Your phone has no screen lock</string>
+    <string name="lock_missing_text">CasaDoc uses the phone\'s fingerprint, face or PIN. Set a screen lock in the phone\'s settings, then come back here.</string>
+    <string name="lock_gone_title">The phone\'s screen lock is gone</string>
+    <string name="lock_gone_text">CasaDoc opens with the phone\'s fingerprint, face or PIN, and now there isn\'t one: so it stays locked. Your documents are all still here. Set a screen lock in the phone\'s settings again, and you can open them.</string>
+    <string name="lock_prompt">Unlock CasaDoc</string>
+    <string name="lock_title">Locked</string>
+    <string name="lock_text">Use your fingerprint, face or the phone\'s PIN to go on.</string>
+    <string name="lock_open">Unlock</string>
+    <string name="lock_closed">Locked</string>
+    <string name="lock_leave">Go back</string>
+    <string name="lock_trash_hidden">Something here comes from locked documents</string>
+    <string name="lock_working">Working on your files</string>
+    <string name="lock_stop_recording">Stop recording</string>
+    <string name="lock_stop_recording_detail">What has been recorded is kept</string>
+    <string name="lock_pause">Pause what\'s playing</string>
+</resources>

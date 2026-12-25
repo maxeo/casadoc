@@ -10,11 +10,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.InnerFile
+import net.maxeo.casadoc.PdfPlace
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.ShareOptions
+import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.cloud.Remotes
+import net.maxeo.casadoc.ui.AudioFileScreen
 import net.maxeo.casadoc.ui.FileViewer
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.LibraryViewer
@@ -22,6 +26,8 @@ import net.maxeo.casadoc.ui.MediaViewer
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.SaveCopy
 import net.maxeo.casadoc.ui.edit.editActions
+import net.maxeo.casadoc.ui.pdf.pdfToolActions
+import net.maxeo.casadoc.ui.retouch.retouchActions
 import java.io.File
 
 /** I file di Documenti e del telefono aperti nei visori dell'app, e quelli aperti da dentro un archivio o un'email, uno sopra l'altro. */
@@ -40,12 +46,17 @@ fun PhoneViewers(model: AppViewModel, files: FilesViewModel) {
     }
     for (x in model.inner) key(x.option.id) {
         val close: () -> Unit = { model.inner.remove(x) }
-        if (model.app.library.idOf(x.file) != null) LibraryViewer(model, x, copy) {
+        // un file che si legge da un collegamento non è sul telefono: non c'è niente da condividere o copiare
+        if (Remotes.streamOf(x.file) != null) {
+            if (x.kind == FileKind.VIDEO) MediaViewer(listOf(x.item), mapOf(x.item.id to x.kind), x.item.id, { x.file }, { emptyList() }, close)
+            else AudioFileScreen(model, x.item, x.file, listOf(x.file), emptyList(), close)
+        }
+        else if (model.app.library.idOf(x.file) != null) LibraryViewer(model, x, copy) {
             model.copiedSignature.value = null
             close()
         }
         else if (x.siblings.size > 1 && x.kind.media) MediaPages(model, files, x, { info = it }, copy, close)
-        else FileViewer(model, x.item, x.file, x.kind, editActions(model, x.shared ?: x.file.takeIf { !it.startsWith(model.app.cacheDir) }?.let { model.editing.targetOf(it, x.kind) }, x.file.name) + actions(model, files, x.file, { info = it }, copy, close, close), { model.share(x.option) }, x.siblings.ifEmpty { listOf(x.file) }, close)
+        else FileViewer(model, x.item, x.file, x.kind, editActions(model, x.shared ?: x.file.takeIf { !it.startsWith(model.app.cacheDir) }?.let { model.editing.targetOf(it, x.kind) }, x.file.name) + actions(model, files, x.file, x.kind, { info = it }, copy, close, close), { model.share(x.option) }, x.siblings.ifEmpty { listOf(x.file) }, x.search, close)
     }
     info?.let { InfoSheet(listOf(it), model::say) { info = null } }
 }
@@ -60,20 +71,23 @@ private fun MediaPages(model: AppViewModel, files: FilesViewModel, x: InnerFile,
     MediaViewer(shown, kinds, x.item.id, { byId.getValue(it.id) }, { item ->
         val file = byId.getValue(item.id)
         listOf(MenuAction(Icons.Share, tr(R.string.common_share)) { model.shareFiles(listOf(file)) }) +
-            actions(model, files, file, onInfo, onCopy, close) { if (shown.size == 1) close() else gone = gone + item.id }
+            actions(model, files, file, kinds.getValue(item.id), onInfo, onCopy, close) { if (shown.size == 1) close() else gone = gone + item.id }
     }, close)
 }
 
-private fun actions(model: AppViewModel, files: FilesViewModel, file: File, onInfo: (File) -> Unit, onCopy: (File) -> Unit, close: () -> Unit, onGone: () -> Unit) = buildList {
+private fun actions(model: AppViewModel, files: FilesViewModel, file: File, kind: FileKind, onInfo: (File) -> Unit, onCopy: (File) -> Unit, close: () -> Unit, onGone: () -> Unit) = buildList {
     // un file tirato fuori da un archivio è una copia nella cache: non ha una sua cartella, e non c'è niente da eliminare
     val own = !file.startsWith(model.app.cacheDir)
     if (own && files.place !is Place.Folder) add(MenuAction(Icons.Folder, tr(R.string.files_go_to_folder)) {
         close()
         files.reveal(file)
     })
+    addAll(pdfToolActions(model, file, PdfPlace.Folder(if (own) NewPlace.Phone(file.parentFile!!, files.volumeOf(file)) else NewPlace.Documents(null))))
+    if (own) addAll(retouchActions(model, file, model.itemOf(file), kind, volume = files.volumeOf(file)))
     if (ShareOptions.canOpen(model.itemOf(file))) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { model.openWithOtherApp(ShareOptions.inner(file)) })
     add(MenuAction(Icons.Document, tr(R.string.files_add_to_documents)) { model.addFiles(listOf(file)) })
     add(MenuAction(Icons.Save, tr(R.string.common_copy_to_phone)) { onCopy(file) })
+    addAll(convertActions(model, listOf(file)))
     add(MenuAction(Icons.Info, tr(R.string.common_info)) { onInfo(file) })
     if (own) add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { files.remove(listOf(file), onGone) })
 }

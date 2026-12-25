@@ -16,7 +16,7 @@ import me.zhanghai.android.libarchive.ArchiveEntry as LibEntry
  * Un archivio letto con libarchive, che va solo in avanti: l'elenco si fa una volta all'apertura, poi ogni lettura riparte
  * dall'inizio. Fra una lettura e l'altra non resta aperto niente.
  */
-internal class NativeArchive private constructor(private val file: File, private val password: String?, tree: EntryTree, truncated: Boolean) : TreeArchive(tree, truncated) {
+internal class NativeArchive private constructor(private val file: File, private val password: String?, tree: EntryTree, truncated: Boolean, override val cut: Boolean) : TreeArchive(tree, truncated) {
     override fun each(items: List<Item>, use: (Item, () -> InputStream) -> Unit) {
         if (items.isEmpty()) return
         val wanted = items.associateByTo(HashMap()) { it.index }
@@ -35,6 +35,7 @@ internal class NativeArchive private constructor(private val file: File, private
             Pass(file, password).use { pass ->
                 val items = ArrayList<Item>()
                 var truncated = false
+                var cut = false
                 try {
                     while (pass.next()) {
                         if (pass.index >= MAX_ENTRIES) {
@@ -49,10 +50,12 @@ internal class NativeArchive private constructor(private val file: File, private
                 } catch (e: IOException) {
                     // un archivio tagliato a metà mostra quello che si legge
                     if (items.isEmpty()) throw e
+                    cut = true
                 } catch (e: CasadocException) {
                     if (items.isEmpty()) throw e
+                    cut = true
                 }
-                NativeArchive(file, password, EntryTree(items), truncated)
+                NativeArchive(file, password, EntryTree(items), truncated, cut)
             }
         } catch (e: IOException) {
             throw CasadocException(BROKEN)
@@ -133,6 +136,9 @@ private class Pass(private val file: File, private val password: String?) : Auto
     }
 
     fun content() = object : InputStream() {
+        private val size = if (LibEntry.sizeIsSet(entry)) LibEntry.size(entry) else 0L
+        private var read = 0L
+
         override fun read(): Int = ByteArray(1).let { if (read(it, 0, 1) < 0) -1 else it[0].toInt() and 255 }
 
         override fun read(b: ByteArray, off: Int, len: Int): Int {
@@ -143,7 +149,11 @@ private class Pass(private val file: File, private val password: String?) : Auto
             } catch (e: ArchiveException) {
                 throw if (LibEntry.isEncrypted(entry) || says(e, "passphrase", "encrypt")) locked() else failure(e)
             }
-            return (buffer.position() - off).takeIf { it > 0 } ?: -1
+            val n = buffer.position() - off
+            read += n
+            // di un rar tagliato la libreria non si lamenta: dà meno byte e basta
+            if (n == 0 && read < size) throw IOException("truncated")
+            return if (n > 0) n else -1
         }
     }
 

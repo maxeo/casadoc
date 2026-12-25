@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_row_title" style="@style/Widget.Casadoc.Text"
+    android:layout_width="match_parent" android:background="?android:attr/selectableItemBackground" android:lineSpacingMultiplier="1.15" android:maxLines="30" android:paddingHorizontal="16dp" android:paddingVertical="4dp" />

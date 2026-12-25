@@ -32,7 +32,7 @@ class FolderTree(all: List<LibraryFolder> = emptyList()) {
     fun under(id: String): List<LibraryFolder> = all.filter { f -> way(f.id).any { it.id == id } }
 
     /** Il percorso di una cartella, o della libreria se [id] è null, come si legge e si copia. */
-    fun path(id: String?): String = (listOf("Casadoc") + way(id).map { it.name }).joinToString("/")
+    fun path(id: String?): String = (listOf("CasaDoc") + way(id).map { it.name }).joinToString("/")
 
     /** Se [folder] può finire dentro [target]: non in sé stessa né in una delle sue. */
     fun canMove(folder: String, target: String?): Boolean = way(target).none { it.id == folder }
@@ -42,8 +42,11 @@ class FolderTree(all: List<LibraryFolder> = emptyList()) {
     }))).toByteArray()
 
     companion object {
-        fun parse(text: String) = FolderTree(((Json.parse(text) as JsonObject)["folders"] as JsonArray).items.mapNotNull { x ->
+        fun parse(text: String) = FolderTree(list(text))
+
+        /** Le cartelle com'è scritto, anche quelle dentro una che lì non c'è. */
+        fun list(text: String): List<LibraryFolder> = ((Json.parse(text) as JsonObject)["folders"] as JsonArray).items.mapNotNull { x ->
             (x as? JsonObject)?.let { LibraryFolder(it["id"].text ?: return@mapNotNull null, it["name"].text ?: return@mapNotNull null, it["parent"].text) }
-        })
+        }
     }
 }

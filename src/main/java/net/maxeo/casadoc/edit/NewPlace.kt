@@ -23,7 +23,7 @@ sealed interface NewPlace {
             if (!folder.isDirectory && !folder.mkdirs()) throw FileProblem(UiText(R.string.files_target_gone))
             return FileOperations({ volume }).run {
                 requireSpace(folder, size)
-                create(folder, name, isFolder = false, write)
+                create(folder, name, isFolder = false, write = write)
             }
         }
 

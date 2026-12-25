@@ -114,7 +114,7 @@ class PendingImport internal constructor(
  * le cartelle sono in `folders.json`, i documenti eliminati in `trash/<id>/`. Una cartella eliminata è una voce sola del
  * cestino: `trash/<id nuovo>/` con `folder.json` (lei e le sue sottocartelle) e i suoi documenti in `documents/<id>/`. Si scrive sempre
  * in un temporaneo dello stesso disco e poi si rinomina: se l'app muore resta la versione di prima o quella nuova, mai una a
- * metà. Tutto bloccante: si chiama fuori dal thread dell'interfaccia. Senza dipendenze da Android, per i test.
+ * metà. Un ripristino da una copia (Restored.kt) aspetta intero in `restored/`: se c'è, si finisce di metterlo a posto. Tutto bloccante: si chiama fuori dal thread dell'interfaccia. Senza dipendenze da Android, per i test.
  */
 class Library(
     private val root: File,
@@ -126,7 +126,7 @@ class Library(
     private val lock = Any()
     private var ready = false
 
-    private val documents get() = File(root, "documents")
+    internal val documents get() = File(root, "documents")
     private val temporaries get() = File(root, ".temp")
 
     /** Alla prima operazione: via gli avanzi di un'esecuzione di prima e a posto una sostituzione rimasta a metà. */
@@ -140,6 +140,8 @@ class Library(
         }
         temporaries.listFiles().orEmpty().forEach(dispose)
         ready = true
+        // se non si riesce la libreria si apre lo stesso, e si riprova la prossima volta
+        runCatching { finishRestore() }
     }
 
     private inline fun <T> locked(block: () -> T): T = synchronized(lock) {
@@ -157,11 +159,11 @@ class Library(
     internal fun temporary() = File(temporaries, UUID.randomUUID().toString())
 
     // un casadoc o un file: anche rovinato si deve vedere, per poterlo eliminare
-    private fun present(id: String) = content(id).isDirectory || File(home(id), FILE).isDirectory
-    private fun plain(home: File): File? = File(home, FILE).listFiles()?.firstOrNull { it.isFile }
+    internal fun present(id: String) = content(id).isDirectory || File(home(id), FILE).isDirectory
+    internal fun plain(home: File): File? = File(home, FILE).listFiles()?.firstOrNull { it.isFile }
 
     /** Toglie [gone] dal suo posto in un colpo solo, e poi lo butta. */
-    private fun remove(gone: File) {
+    internal fun remove(gone: File) {
         val temp = temporary()
         dispose(if (gone.renameTo(temp)) temp else gone)
     }
@@ -211,6 +213,9 @@ class Library(
     /** Se [id] è un casadoc che c'è. */
     fun exists(id: String): Boolean = locked { content(id).isDirectory }
 
+    /** Se [id] è una voce che c'è, casadoc o file. */
+    fun has(id: String): Boolean = locked { present(id) }
+
     fun open(id: String): Document = locked {
         val folder = content(id)
         if (!folder.isDirectory) throw CasadocException(UiText(R.string.library_document_gone))
@@ -226,6 +231,12 @@ class Library(
     /** Di quale voce è [file], se è uno di quelli della libreria che non stanno in un casadoc. */
     fun idOf(file: File): String? = file.parentFile?.takeIf { it.name == FILE }?.parentFile?.takeIf { it.parentFile == documents }?.name
 
+    /** Di quale voce fa parte [file], anche se è un allegato o una registrazione di un casadoc. */
+    fun ownerOf(file: File): String? = generateSequence(file) { it.parentFile }.firstOrNull { it.parentFile == documents }?.name
+
+    /** Il file [path] dentro un casadoc, com'è scritto nel suo manifesto. */
+    fun fileIn(id: String, path: String) = File(content(id), path)
+
     /** Il testo in cui cercare: titolo e testo.md; di una visita i suoi dati, che sono la fonte vera; di un file il nome e, se è un testo, l'inizio. */
     fun searchable(id: String): String = locked {
         val folder = content(id)
@@ -233,8 +244,8 @@ class Library(
         val m = manifest(id)
         if (m.kind == CasadocFormat.KIND_VISIT) {
             val v = Visit.parse(File(folder, CasadocFormat.VISIT).readBytes(), m)
-            return@locked (listOf(m.title, v.meetingType, v.summary) + v.notes + v.todos.map { it.text } + v.medicines.flatMap { listOf(it.name, it.decision) } +
-                v.vaccinations.map { it.vaccine } + v.works.flatMap { listOf(it.description, it.place) } + v.people.map { it.name } +
+            return@locked (listOf(m.title, v.meetingType, v.summary) + v.notes + v.todos.map { it.text } +
+                v.sections.flatMap { it.words() } + v.people.map { it.name } +
                 v.turns.flatMap { listOf(it.clean, it.verbatim) }).filterNotNull().joinToString("\n")
         }
         val text = File(folder, CasadocFormat.TEXT)
@@ -308,6 +319,22 @@ class Library(
     /** La cartella in cui sta un documento, null in cima. */
     fun folderOf(id: String): String? = locked { readFolders()[info(id).folder]?.id }
 
+    /**
+     * Le cartelle in cui sta un documento o una voce del cestino, dalla cima, comprese quelle che un'eliminazione ha portato via con lei; vuoto
+     * se è in cima, null se non si può dire: chi protegge le cartelle allora deve pensare al peggio.
+     */
+    fun placeOf(id: String): List<String>? = locked {
+        val tree = readFolders()
+        fun above(folder: String?) = if (folder == null) emptyList() else tree.way(folder).map { it.id }.ifEmpty { null }
+        val home = if (present(id)) home(id) else File(trash, id)
+        if (!home.isDirectory) return@locked null
+        if (isFolder(home)) {
+            val (gone, parent) = trashedFolders(home)
+            return@locked if (gone.all.isEmpty()) null else above(parent)?.plus(gone.all.map { it.id })
+        }
+        above((readInfo(File(home, INFO)) ?: return@locked null).folder)
+    }
+
     /** I nomi dei file già presi in ogni cartella, senza contare quelli di [except]: due file uguali di nome nella stessa non ci stanno. */
     internal inner class TakenNames(except: kotlin.collections.Collection<String> = emptyList()) {
         private val all = HashMap<String?, HashSet<String>>()
@@ -329,7 +356,7 @@ class Library(
         for (id in ids) plain(home(id))?.let { called(it, names.take(it.name, tree[info(id).folder]?.id)) }
     }
 
-    private fun called(file: File, name: String) {
+    internal fun called(file: File, name: String) {
         if (file.name != name) move(file, File(file.parentFile, name))
     }
 
@@ -436,7 +463,8 @@ class Library(
 
     // ---------------------------------------------------------------- cestino
 
-    private val trash get() = File(root, "trash")
+    internal val trash get() = File(root, "trash")
+    internal val restored get() = File(root, "restored")
 
     /** Toglie il documento dalla libreria senza buttarlo: resta com'è, con la cartella in cui stava, finché non lo si ripristina o elimina. */
     fun trash(id: String) = locked {
@@ -469,10 +497,10 @@ class Library(
 
     private fun deleted(home: File) = runCatching { File(home, DELETED).readText().toLong() }.getOrDefault(home.lastModified())
 
-    private fun isFolder(home: File) = File(home, DOCUMENTS).isDirectory
+    internal fun isFolder(home: File) = File(home, DOCUMENTS).isDirectory
 
     /** Le cartelle di una voce del cestino, con in cima quella eliminata, e la cartella in cui stava; se non si leggono restano i documenti. */
-    private fun trashedFolders(home: File): Pair<FolderTree, String?> = runCatching {
+    internal fun trashedFolders(home: File): Pair<FolderTree, String?> = runCatching {
         val text = File(home, FOLDER).readText()
         FolderTree.parse(text) to (Json.parse(text) as JsonObject)["parent"].text
     }.getOrDefault(FolderTree() to null)
@@ -870,7 +898,7 @@ class Library(
         return if (data.size <= CasadocFormat.MAX_JSON_BYTES) data else Json.compact(v).toByteArray()
     }
 
-    private fun write(target: File, data: ByteArray) {
+    internal fun write(target: File, data: ByteArray) {
         val temp = temporary()
         try {
             FileOutputStream(temp).use {
@@ -902,6 +930,15 @@ class Library(
             "edited" to JsonBool(edited), "touched" to JsonBool(touched), "folder" to folder?.let(::JsonText))).toByteArray()
     }
 
+    /** La cartella scritta in `info.json` di [home], anche se non c'è più; null se è in cima, o se il file non si legge e allora [broken]. */
+    internal fun folderIn(home: File, broken: String? = null): String? = readInfo(File(home, INFO)).let { if (it == null) broken else it.folder }
+
+    /** Cambia la cartella scritta in [home], un documento che non è ancora al suo posto; se `info.json` non si legge si rifà. */
+    internal fun refile(home: File, folder: String?) = write(File(home, INFO),
+        (readInfo(File(home, INFO)) ?: Info(now().toInstant().toEpochMilli(), emptyList(), edited = true, touched = true)).let { it.copy(folder = folder, digests = it.digests.filter { d -> d.length <= 100 }.takeLast(MAX_DIGESTS)) }.bytes())
+
+    internal fun moment() = now().toInstant().toEpochMilli().toString().toByteArray()
+
     private fun info(id: String): Info = readInfo(File(home(id), INFO)) ?: Info(home(id).lastModified(), emptyList(), edited = true, touched = true)
 
     private fun readInfo(file: File): Info? = try {
@@ -914,10 +951,10 @@ class Library(
     companion object {
         internal const val CONTENT = "content"
         internal const val FILE = "file"
-        private const val INFO = "info.json"
-        private const val DELETED = "deleted"
-        private const val FOLDER = "folder.json"
-        private const val DOCUMENTS = "documents"
+        internal const val INFO = "info.json"
+        internal const val DELETED = "deleted"
+        internal const val FOLDER = "folder.json"
+        internal const val DOCUMENTS = "documents"
         private const val FOLDERS = "folders.json"
         private const val REPLACED = ".replaced"
         private const val MAX_DIGESTS = 50

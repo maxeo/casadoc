@@ -76,7 +76,7 @@ class SpeechReader(private val context: Context) : Listening {
 
     private val main = Handler(Looper.getMainLooper())
     private val preferences = context.getSharedPreferences("speech", Context.MODE_PRIVATE)
-    private val bookmarks = Bookmarks(File(context.filesDir, "spoken.txt"))
+    internal val bookmarks = Bookmarks(File(context.filesDir, "spoken.txt"))
     private var reading: Reading? = null
     private var section = 0
 

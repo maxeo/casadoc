@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" style="@style/Widget.Casadoc" android:gravity="center" android:padding="12dp">
+    <ImageView android:id="@+id/widget_icon" style="@style/Widget.Casadoc.Icon" android:layout_width="28dp" android:layout_height="28dp" android:layout_marginBottom="6dp" android:contentDescription="@null" android:src="@drawable/ic_widget_document" />
+    <TextView android:id="@+id/widget_title" style="@style/Widget.Casadoc.Text" android:gravity="center" android:maxLines="4" />
+    <TextView android:id="@+id/widget_action" style="@style/Widget.Casadoc.Text.Action" android:layout_marginTop="8dp" />
+</LinearLayout>

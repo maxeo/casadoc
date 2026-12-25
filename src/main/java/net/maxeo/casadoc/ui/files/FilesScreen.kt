@@ -2,6 +2,7 @@ package net.maxeo.casadoc.ui.files
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -53,7 +54,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import net.maxeo.casadoc.AppViewModel
+import net.maxeo.casadoc.PdfPlace
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.Category
 import net.maxeo.casadoc.files.FileEntry
 import net.maxeo.casadoc.files.Trash
@@ -72,6 +75,11 @@ import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.NameDialog
 import net.maxeo.casadoc.ui.OverflowMenu
 import net.maxeo.casadoc.ui.SelectionBar
+import net.maxeo.casadoc.ui.cloud.RemoteFormScreen
+import net.maxeo.casadoc.ui.cloud.RemoteScreen
+import net.maxeo.casadoc.ui.cloud.RemoteSelectionBar
+import net.maxeo.casadoc.ui.cloud.RemoteSelectionMenu
+import net.maxeo.casadoc.ui.pdf.pdfMergeActions
 import java.io.File
 
 /** Le finestre aperte dalle azioni sui file scelti. */
@@ -112,7 +120,8 @@ fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel,
                 if (selecting) {
                     val bin = files.trashShown
                     if (bin != null) SelectionBar(files.selected.size, bin.size, files::back, { files.select(bin.map { it.id }) }) { }
-                    else SelectionBar(files.selected.size, if (files.partial) 0 else here.size, files::back, { files.select(here.map { it.path }) }) {
+                    else if (files.place is Place.Remote) SelectionBar(files.selected.size, if (files.partial) 0 else here.size, files::back, { files.select(here.map { it.path }) }) { RemoteSelectionMenu(files) }
+                    else SelectionBar(files.selected.size, if (files.partial || files.place == Place.Similar) 0 else here.size, files::back, { files.select(here.map { it.path }) }) {
                         val chosen = here.filter { it.path in files.selected }
                         OverflowMenu(stringResource(R.string.common_more), moreActions(model, files, chosen) { ask = it })
                     }
@@ -124,7 +133,10 @@ fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel,
                         is Place.Search -> SearchScreen(files, p.root, selecting) { open(model, files, it, files.entries.orEmpty()) }
                         Place.Bin -> TrashScreen(files, selecting, if (files.granted) null else rememberAccessRequest(model::say)) { ask = Ask.Empty }
                         Place.Cleanup -> CleanupScreen(files, apps, onUnused, onApps)
+                        Place.Similar -> SimilarScreen(model, files, selecting)
                         Place.Same -> DuplicatesScreen(model, files, selecting)
+                        is Place.Remote -> RemoteScreen(model, files, p, selecting)
+                        is Place.Connect -> files.remote.form?.let { RemoteFormScreen(files, it) }
                         else -> ListScreen(model, files, p, selecting)
                     }
                 }
@@ -137,7 +149,8 @@ fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel,
                     val chosen = bin.filter { it.id in files.selected }
                     BarButton(Icons.Restore, stringResource(R.string.files_restore)) { files.restore(chosen) }
                     BarButton(Icons.Trash, stringResource(R.string.files_delete_forever), color = MaterialTheme.colorScheme.error) { ask = Ask.Forever(chosen) }
-                } else {
+                } else if (files.place is Place.Remote) RemoteSelectionBar(files)
+                else {
                     val chosen = files.chosen()
                     BarButton(Icons.Copy, stringResource(R.string.common_copy)) { files.pick(chosen.map { it.file }, PasteMode.COPY) }
                     BarButton(Icons.Move, stringResource(R.string.files_move)) { files.pick(chosen.map { it.file }, PasteMode.MOVE) }
@@ -173,8 +186,10 @@ private fun moreActions(model: AppViewModel, files: FilesViewModel, chosen: List
         add(MenuAction(Icons.Move, tr(R.string.files_move)) { files.pick(all, PasteMode.MOVE) })
         if (chosen.none { it.folder }) add(MenuAction(Icons.Share, tr(R.string.common_share)) { model.shareFiles(all) })
         add(MenuAction(Icons.Archive, tr(R.string.files_compress_to, model.app.settings.quickFormat.extension)) { files.compress(all, model.app.settings.quickFormat) })
+        addAll(pdfMergeActions(model, chosen.map { it.file.takeUnless { _ -> it.folder } }, PdfPlace.Folder(all.first().let { NewPlace.Phone(it.parentFile!!, files.volumeOf(it)) })) { files.select(emptyList()) })
         if (one != null) add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { ask(Ask.Rename(one.file)) })
         add(MenuAction(Icons.Archive, tr(R.string.files_create_archive_menu)) { ask(Ask.Compress(all)) })
+        addAll(convertActions(model, all) { files.select(emptyList()) })
         if (one?.category == Category.ARCHIVES) {
             add(MenuAction(Icons.Open, tr(R.string.files_extract_here)) { files.extract(one.file, one.file.parentFile!!) })
             add(MenuAction(Icons.Open, tr(R.string.files_extract_elsewhere)) { files.pick(all, PasteMode.EXTRACT) })
@@ -198,7 +213,7 @@ private fun moreActions(model: AppViewModel, files: FilesViewModel, chosen: List
 private fun PasteBar(files: FilesViewModel, c: Clipboard, modifier: Modifier) {
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { files.paste() }
     val context = LocalContext.current
-    val here = files.place is Place.Folder
+    val here = files.canPaste
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Row(modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 18.dp, end = 10.dp, top = 6.dp, bottom = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -212,12 +227,14 @@ private fun PasteBar(files: FilesViewModel, c: Clipboard, modifier: Modifier) {
             TextButton(files::forgetClipboard) { Text(stringResource(R.string.common_cancel)) }
             Button({
                 // la notifica con l'avanzamento serve qui: è il momento di chiederla, e senza si copia lo stesso
-                val wanted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
-                if (wanted) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else files.paste()
+                if (askNotifications(context)) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else files.paste()
             }, enabled = here) { Text(if (c.mode == PasteMode.EXTRACT) stringResource(R.string.files_extract_here) else stringResource(R.string.files_paste_here)) }
         }
     }
 }
+
+/** Vero se per le notifiche serve ancora il permesso. */
+internal fun askNotifications(context: Context) = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
 
 /** Quello che fa «Dai l'accesso»: apre la richiesta dell'accesso a tutti i file. */
 @Composable

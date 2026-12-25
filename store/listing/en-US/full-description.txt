@@ -1,4 +1,4 @@
-Casadoc is a file manager with the viewers built in. Browse the folders on your phone, tap a file and it opens right there, with no need to look for another app. No account and no ads.
+CasaDoc is a file manager with the viewers built in. Browse the folders on your phone, tap a file and it opens right there, with no need to look for another app. No account and no ads.
 
 FILE MANAGER
 • Internal storage and SD cards, favorites, recent files, categories and search
@@ -42,6 +42,9 @@ YOUR DOCUMENTS
 • A private library organized in folders, separate from the rest of your phone
 • Notes with checkboxes, photos, attachments and audio recordings
 
+YOUR SERVERS
+• Windows and NAS network folders (SMB), SFTP, WebDAV, Nextcloud and S3 storage, browsed like the folders on your phone
+
 PERMISSIONS, ASKED ONLY WHEN NEEDED
 • All files access: for the file manager. Without it you can still open files from other apps and use your library
 • List of installed apps and usage data: for the Apps screen and to work out the space taken
@@ -49,4 +52,4 @@ PERMISSIONS, ASKED ONLY WHEN NEEDED
 • Microphone: only for recordings that you start
 • Notifications: for audio controls and the progress of operations
 
-Nothing you open, write or record is sent to us or to anyone else. Files leave your phone only when you share them.
+Nothing you open, write or record reaches us. Files leave your phone only when you share them or copy them to a server you have connected.

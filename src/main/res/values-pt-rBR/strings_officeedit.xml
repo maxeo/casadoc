@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="officeedit_unusual">Este arquivo está escrito de um jeito incomum: editá-lo aqui poderia danificá-lo. Ele continua somente leitura.</string>
+    <string name="officeedit_check_failed">O arquivo novo não passou na verificação e não foi salvo. O original continua como estava.</string>
+    <string name="officeedit_copy_failed">A cópia não foi gravada direito: exclua-a e tente em outro lugar.</string>
+    <string name="officeedit_pending">Este resultado não pode ser calculado aqui: ele aparecerá ao abrir o arquivo em um programa de planilhas.</string>
+    <string name="officeedit_recalculated">As fórmulas que usam este valor foram recalculadas. “=” marca as que precisam de um programa de planilhas.</string>
+    <string name="officeedit_macros">Arquivos com macros não podem ser editados aqui.</string>
+    <string name="officeedit_signed">Este arquivo tem assinatura digital: editá-lo invalidaria a assinatura.</string>
+    <string name="officeedit_protected">O autor protegeu este documento contra alterações.</string>
+    <string name="officeedit_too_large">O arquivo é grande demais para editar no celular.</string>
+    <string name="officeedit_tracking">Este documento controla alterações, mas as feitas aqui não serão marcadas.</string>
+    <string name="officeedit_field">Este texto faz parte de um campo que o Word preenche, como um sumário: não pode ser editado aqui.</string>
+    <string name="officeedit_elsewhere">Cabeçalhos, rodapés, notas e caixas de texto não podem ser editados aqui.</string>
+    <string name="officeedit_control">Este texto está em um controle de formulário: não pode ser editado aqui.</string>
+    <string name="officeedit_revisions">Este parágrafo tem alterações controladas: aceite-as ou rejeite-as no Word primeiro.</string>
+    <string name="officeedit_formula">As fórmulas ainda não podem ser editadas aqui.</string>
+    <string name="officeedit_no_formulas">Ainda não dá para escrever fórmulas aqui. Para um texto que começa com “=”, coloque um apóstrofo antes.</string>
+    <string name="officeedit_sheet_protected">Esta célula está bloqueada: a planilha está protegida.</string>
+    <string name="officeedit_special_cell">Esta célula tem um conteúdo especial, como uma imagem ou dados vinculados: não pode ser editada aqui.</string>
+    <string name="officeedit_table_header">Este é o nome de uma coluna de tabela: não pode ser alterado aqui.</string>
+    <string name="officeedit_pivot">Esta célula é de uma tabela dinâmica, que a preenche sozinha.</string>
+    <string name="officeedit_cell_too_long">Uma célula comporta no máximo 32.767 caracteres.</string>
+    <string name="officeedit_fixed_piece">“￼” representa algo que não é texto, como uma imagem, uma nota ou um campo: precisa ficar.</string>
+    <string name="officeedit_fixed_note">“￼” é uma imagem, uma nota ou um campo: escreva em volta.</string>
+    <string name="officeedit_tap_paragraph">Toque no texto a corrigir</string>
+    <string name="officeedit_tap_cell">Toque na célula a alterar</string>
+    <string name="officeedit_paragraph">Parágrafo</string>
+    <string name="officeedit_add_after">Adicionar um parágrafo abaixo</string>
+    <string name="officeedit_delete">Excluir o parágrafo</string>
+    <string name="officeedit_close">Fechar o parágrafo</string>
+    <string name="officeedit_restore">Voltar ao que estava</string>
+    <string name="officeedit_save_copy">Salvar uma cópia</string>
+    <string name="officeedit_kind_empty">vazia</string>
+    <string name="officeedit_kind_text">texto</string>
+    <string name="officeedit_kind_number">número</string>
+    <string name="officeedit_kind_percent">porcentagem</string>
+    <string name="officeedit_kind_date">data</string>
+    <string name="officeedit_kind_time">hora</string>
+    <string name="officeedit_kind_moment">data e hora</string>
+    <string name="officeedit_kind_boolean">verdadeiro ou falso</string>
+    <string name="officeedit_kind_formula">fórmula</string>
+</resources>

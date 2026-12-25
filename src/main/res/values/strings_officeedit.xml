@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="officeedit_unusual">This file is written in an unusual way: editing it here could damage it. It stays read-only.</string>
+    <string name="officeedit_check_failed">The new file didn\'t pass the check, so it wasn\'t saved. The original is unchanged.</string>
+    <string name="officeedit_copy_failed">The copy wasn\'t written properly: delete it and try again somewhere else.</string>
+    <string name="officeedit_pending">This result can\'t be calculated here: it will appear when you open the file in a spreadsheet program.</string>
+    <string name="officeedit_recalculated">The formulas that use this value have been recalculated. “=” marks the ones that need a spreadsheet program.</string>
+    <string name="officeedit_macros">Files with macros can\'t be edited here.</string>
+    <string name="officeedit_signed">This file is digitally signed: editing it would make the signature invalid.</string>
+    <string name="officeedit_protected">The author has protected this document from changes.</string>
+    <string name="officeedit_too_large">The file is too large to edit on the phone.</string>
+    <string name="officeedit_tracking">This document tracks changes, but the ones made here won\'t be marked.</string>
+    <string name="officeedit_field">This text is part of a field that Word fills in, such as a table of contents: it can\'t be edited here.</string>
+    <string name="officeedit_elsewhere">Headers, footers, notes and text boxes can\'t be edited here.</string>
+    <string name="officeedit_control">This text is in a form control: it can\'t be edited here.</string>
+    <string name="officeedit_revisions">This paragraph has tracked changes: accept or reject them in Word first.</string>
+    <string name="officeedit_formula">Formulas can\'t be edited here yet.</string>
+    <string name="officeedit_no_formulas">You can\'t write formulas here yet. To write text that starts with “=”, put an apostrophe before it.</string>
+    <string name="officeedit_sheet_protected">This cell is locked: the sheet is protected.</string>
+    <string name="officeedit_special_cell">This cell has special content, such as a picture or linked data: it can\'t be edited here.</string>
+    <string name="officeedit_table_header">This is a column name of a table: it can\'t be changed here.</string>
+    <string name="officeedit_pivot">This cell belongs to a pivot table, which fills it in by itself.</string>
+    <string name="officeedit_cell_too_long">A cell can hold up to 32,767 characters.</string>
+    <string name="officeedit_fixed_piece">“￼” stands for something that isn\'t text, such as a picture, a note or a field: it has to stay.</string>
+    <string name="officeedit_fixed_note">“￼” is a picture, a note or a field: write around it.</string>
+    <string name="officeedit_tap_paragraph">Tap the text to correct</string>
+    <string name="officeedit_tap_cell">Tap the cell to change</string>
+    <string name="officeedit_paragraph">Paragraph</string>
+    <string name="officeedit_add_after">Add a paragraph below</string>
+    <string name="officeedit_delete">Delete the paragraph</string>
+    <string name="officeedit_close">Close the paragraph</string>
+    <string name="officeedit_restore">Put back what was there</string>
+    <string name="officeedit_save_copy">Save a copy</string>
+    <string name="officeedit_kind_empty">empty</string>
+    <string name="officeedit_kind_text">text</string>
+    <string name="officeedit_kind_number">number</string>
+    <string name="officeedit_kind_percent">percentage</string>
+    <string name="officeedit_kind_date">date</string>
+    <string name="officeedit_kind_time">time</string>
+    <string name="officeedit_kind_moment">date and time</string>
+    <string name="officeedit_kind_boolean">true or false</string>
+    <string name="officeedit_kind_formula">formula</string>
+</resources>

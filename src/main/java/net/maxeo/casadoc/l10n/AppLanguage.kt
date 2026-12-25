@@ -71,6 +71,14 @@ object AppLanguage {
     /** Quella di [all] che corrisponde a [wanted], o null se non c'è. */
     fun among(wanted: Locale): Locale? = all.firstOrNull { it == wanted } ?: all.firstOrNull { it.language == wanted.language }
 
+    /** Quella in cui si vede l'app seguendo il telefono: la prima delle sue che c'è, se no l'inglese. */
+    fun system(context: Context): Locale {
+        val phone = if (bySystem) context.getSystemService(LocaleManager::class.java).systemLocales else Resources.getSystem().configuration.locales
+        return followed((0 until phone.size()).map { phone[it] })
+    }
+
+    fun followed(phone: List<Locale>): Locale = phone.firstNotNullOfOrNull(::among) ?: Locale.ENGLISH
+
     /** Le lingue da provare: prima la scelta, poi quelle del telefono, come fa Android 13. */
     fun order(chosen: Locale, phone: List<Locale>): List<Locale> = (listOf(chosen) + phone).distinct()
 

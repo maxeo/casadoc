@@ -111,31 +111,37 @@ fun FileEditorScreen(model: AppViewModel, session: FileEditSession) {
         }
     }
 
-    if (leaving) AlertDialog(
-        onDismissRequest = { leaving = false },
-        title = { Text(stringResource(R.string.edit_save_title), style = MaterialTheme.typography.headlineSmall) },
-        text = { Text(stringResource(R.string.edit_save_text, session.name), style = MaterialTheme.typography.bodyLarge) },
-        confirmButton = {
-            TextButton({
-                leaving = false
-                editing.save(close = true)
-            }) { Text(stringResource(R.string.common_save)) }
-        },
-        dismissButton = {
-            TextButton({ leaving = false }) { Text(stringResource(R.string.edit_continue)) }
-            TextButton({
-                leaving = false
-                editing.close()
-            }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.edit_discard)) }
-        },
-    )
-    session.clash?.let { clash ->
-        AlertDialog(
-            onDismissRequest = { session.clash = null },
-            title = { Text(stringResource(R.string.edit_clash_title), style = MaterialTheme.typography.headlineSmall) },
-            text = { Text(stringResource(R.string.edit_clash_text, session.name), style = MaterialTheme.typography.bodyLarge) },
-            confirmButton = { TextButton({ editing.save(force = true, close = clash.close) }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.edit_save_anyway)) } },
-            dismissButton = { TextButton({ session.clash = null }) { Text(stringResource(R.string.common_cancel)) } },
-        )
-    }
+    if (leaving) LeaveDialog(session.name, { leaving = false }, { editing.save(close = true) }, editing::close)
+    session.clash?.let { clash -> ClashDialog(session.name, { session.clash = null }) { editing.save(force = true, close = clash.close) } }
 }
+
+/** Si esce con modifiche non salvate. */
+@Composable
+internal fun LeaveDialog(name: String, onStay: () -> Unit, onSave: () -> Unit, onDiscard: () -> Unit) = AlertDialog(
+    onDismissRequest = onStay,
+    title = { Text(stringResource(R.string.edit_save_title), style = MaterialTheme.typography.headlineSmall) },
+    text = { Text(stringResource(R.string.edit_save_text, name), style = MaterialTheme.typography.bodyLarge) },
+    confirmButton = {
+        TextButton({
+            onStay()
+            onSave()
+        }) { Text(stringResource(R.string.common_save)) }
+    },
+    dismissButton = {
+        TextButton(onStay) { Text(stringResource(R.string.edit_continue)) }
+        TextButton({
+            onStay()
+            onDiscard()
+        }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.edit_discard)) }
+    },
+)
+
+/** Il file è cambiato mentre lo si modificava. */
+@Composable
+internal fun ClashDialog(name: String, onCancel: () -> Unit, onForce: () -> Unit) = AlertDialog(
+    onDismissRequest = onCancel,
+    title = { Text(stringResource(R.string.edit_clash_title), style = MaterialTheme.typography.headlineSmall) },
+    text = { Text(stringResource(R.string.edit_clash_text, name), style = MaterialTheme.typography.bodyLarge) },
+    confirmButton = { TextButton(onForce, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.edit_save_anyway)) } },
+    dismissButton = { TextButton(onCancel) { Text(stringResource(R.string.common_cancel)) } },
+)

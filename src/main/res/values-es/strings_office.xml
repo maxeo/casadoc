@@ -25,7 +25,6 @@
     <string name="office_off">Desactivado</string>
     <string name="office_error_value">#¡VALOR!</string>
     <string name="office_error_reference">#¡REF!</string>
-    <string name="office_error_name">#¿NOMBRE?</string>
     <string name="office_error_number">#¡NUM!</string>
     <string name="office_error_division">#¡DIV/0!</string>
     <string name="office_excel_too_old">El archivo es de una versión de Excel demasiado antigua para leerlo aquí.</string>

@@ -2,6 +2,8 @@ package net.maxeo.casadoc
 
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
+import android.os.LocaleList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -13,14 +15,18 @@ import net.maxeo.casadoc.audio.FileAudioPlayer
 import net.maxeo.casadoc.audio.Recordings
 import net.maxeo.casadoc.audio.SpeechExport
 import net.maxeo.casadoc.audio.SpeechReader
+import net.maxeo.casadoc.files.index.Indexer
 import net.maxeo.casadoc.l10n.AndroidTexts
 import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.l10n.Texts
+import net.maxeo.casadoc.cloud.Remotes
 import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.lock.AppLock
 import net.maxeo.casadoc.media.Positions
 import net.maxeo.casadoc.ocr.OcrEngine
 import net.maxeo.casadoc.ocr.OcrStore
 import net.maxeo.casadoc.ui.files.FileJobs
+import net.maxeo.casadoc.widget.Widgets
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -39,23 +45,46 @@ class CasadocApp : Application() {
     lateinit var settings: AppSettings
         private set
 
+    /** Che cosa si apre solo con l'impronta o il blocco schermo. */
+    lateinit var lock: AppLock
+        private set
+
     /** A che punto si era rimasti nei video e negli audio lunghi. */
     val positions by lazy { Positions(File(filesDir, "positions.txt")) }
 
     /** Il lettore dei file audio ([player] è per le registrazioni dei documenti). */
-    val fileAudio by lazy { FileAudioPlayer(this, scope, positions) }
+    val fileAudio by lazy { FileAudioPlayer(this, scope, positions).also(widgets::follow) }
 
     /** Il testo riconosciuto nelle immagini. */
     val ocr by lazy { OcrStore(File(cacheDir, "ocr")) }
 
     /** La voce che legge i testi. */
-    val speech by lazy { SpeechReader(this) }
+    val speech by lazy { SpeechReader(this).also(widgets::follow) }
 
     /** Le operazioni lunghe sui file del telefono. */
-    val files by lazy { FileJobs(this) }
+    val files by lazy { FileJobs(this).also { widgets.follow(it.revision) } }
+
+    /** L'indice del testo dei file del telefono. */
+    val indexer by lazy { Indexer(this) }
 
     /** Chi salva quella lettura in un file audio. */
     val speechExport by lazy { SpeechExport(this, scope) }
+
+    /** I collegamenti ai posti in rete. */
+    val remotes by lazy { Remotes(this, scope, ::dispose) { shown } }
+
+    /** Dove passano i file da un collegamento a un altro. */
+    fun remoteWork() = File(cacheDir, "remote-work")
+
+    /** I file aperti adesso nei visori: la loro copia non si butta. */
+    @Volatile var shown: Set<File> = emptySet()
+
+    /** I widget della schermata iniziale. */
+    lateinit var widgets: Widgets
+        private set
+
+    /** Il documento che si sta scrivendo: chi lo cambia da fuori passa da lì ([DocumentSession.outside]). */
+    var writing: DocumentSession? = null
 
     /** Cresce a ogni modifica della libreria: chi mostra qualcosa rilegge. */
     val revision = MutableStateFlow(0)
@@ -70,13 +99,22 @@ class CasadocApp : Application() {
         // subito: nate mentre la schermata si compone, un'altra parte dell'app non le potrebbe ancora leggere
         settings = AppSettings(this)
         library = Library(File(filesDir, "library"), dispose = ::dispose)
+        lock = AppLock(this)
         player = AudioPlayer(this, scope)
         recordings = Recordings(this)
+        widgets = Widgets(this).also { it.start() }
+        indexer.attach()
+        lock.start()
         scope.launch {
             withContext(Dispatchers.IO) {
                 shareFolder().deleteRecursively()
+                // il passaggio fra due collegamenti interrotto dalla chiusura dell'app
+                remoteWork().deleteRecursively()
                 // i pezzi di un audio che si stava salvando quando l'app è caduta
                 SpeechExport.folder(this@CasadocApp).deleteRecursively()
+                PdfTooling.folder(this@CasadocApp).deleteRecursively()
+                PdfLocks.folder(this@CasadocApp).deleteRecursively()
+                Retouching.folder(this@CasadocApp).deleteRecursively()
                 library.tidyTrash(settings.keepTrash)
             }
             recordings.recover()
@@ -90,6 +128,21 @@ class CasadocApp : Application() {
     private fun dispose(gone: File) = disposal.execute {
         ocr.forget(gone)
         gone.deleteRecursively()
+    }
+
+    // cambiata la lingua o la grandezza del testo: i widget hanno ancora i testi di prima
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val now = newConfig.locales to newConfig.fontScale
+        if (now != textLook) widgets.refresh()
+        textLook = now
+    }
+
+    private var textLook: Pair<LocaleList, Float>? = null
+
+    /** Le impostazioni sono state riscritte da un ripristino. */
+    fun reloadSettings() {
+        settings = AppSettings(this)
     }
 
     fun changed() {

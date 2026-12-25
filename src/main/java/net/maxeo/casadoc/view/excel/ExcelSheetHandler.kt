@@ -10,6 +10,7 @@ import net.maxeo.casadoc.view.sheet.Condition
 import net.maxeo.casadoc.view.sheet.ScalePoint
 import net.maxeo.casadoc.view.sheet.ScaleRule
 import net.maxeo.casadoc.view.sheet.SheetBuilder
+import net.maxeo.casadoc.view.sheet.formula.FormulaText
 import org.xml.sax.Attributes
 import org.xml.sax.helpers.DefaultHandler
 import java.io.InputStream
@@ -45,6 +46,11 @@ internal class ExcelSheetHandler(
     private val formula = StringBuilder()
     private var hasValue = false
     private var hasFormula = false
+    private var formulaType: String? = null
+    private var group: String? = null
+
+    /** Le formule scritte una volta per tante celle: la prima cella e il suo testo. */
+    private val groups = HashMap<String, Triple<Int, Int, String>>()
 
     /** Dove va il testo che si sta leggendo. */
     private var target: StringBuilder? = null
@@ -71,6 +77,8 @@ internal class ExcelSheetHandler(
             "f" -> {
                 hasFormula = true
                 target = formula
+                formulaType = a.getValue("t")
+                group = a.getValue("si")
             }
             "t" -> target = value
             "row" -> startRow(a)
@@ -136,13 +144,25 @@ internal class ExcelSheetHandler(
         formula.setLength(0)
         hasValue = false
         hasFormula = false
+        formulaType = null
+    }
+
+    // quello che non si sa calcolare qui resta vuoto: le formule di matrice, e le condivise di cui manca la prima
+    private fun formulaText(): String {
+        val text = formula.toString()
+        val shared = group?.takeIf { formulaType == "shared" } ?: return if (formulaType == "array" || formulaType == "dataTable") "" else text
+        if (text.isNotEmpty()) groups[shared] = Triple(row, column, text)
+        val (firstRow, firstColumn, first) = groups[shared] ?: return ""
+        return FormulaText.shift(first, row - firstRow, column - firstColumn)
     }
 
     private fun endCell() {
         val text = value.toString()
+        if (hasFormula && hasValue && formulaType == "shared" && formula.isNotEmpty()) formulaText()
         when {
             type == "inlineStr" -> sheet.text(row, column, unescape(text), style)
-            !hasValue -> if (hasFormula) sheet.formula(row, column, formula.toString(), style) else sheet.blank(row, column, style)
+            // certi programmi scrivono la formula con un valore vuoto: il risultato non c'è, e si calcola
+            !hasValue || hasFormula && text.isEmpty() && type != "str" -> if (hasFormula) sheet.formula(row, column, formulaText(), style) else sheet.blank(row, column, style)
             type == "s" -> sheet.text(row, column, text.trim().toIntOrNull()?.let(strings::getOrNull).orEmpty(), style)
             type == "str" -> sheet.text(row, column, unescape(text), style)
             type == "b" -> sheet.boolean(row, column, text == "1" || text.equals("true", true), style)

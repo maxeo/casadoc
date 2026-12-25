@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.ui
 
+import androidx.compose.ui.platform.LocalContext
+import net.maxeo.casadoc.CasadocApp
 import android.graphics.BitmapFactory
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
@@ -89,12 +91,13 @@ fun AudioFileScreen(model: AppViewModel, item: ManifestItem, file: File, queue: 
     else SoundScreen(model.app.fileAudio, item, file, queue, actions, onClose)
 }
 
-/** Vero se la schermata sparisce perché la si è chiusa, non perché Android la ricrea o se la riprende mentre si ascolta. */
+/** Vero se la schermata sparisce perché la si è chiusa, non perché Android la ricrea o se la riprende mentre si ascolta, né perché si è chiuso il blocco. */
 @Composable
 private fun rememberLeaving(): () -> Boolean {
     val activity = LocalActivity.current
     val owner = LocalLifecycleOwner.current
-    return { activity == null || activity.isFinishing || !activity.isChangingConfigurations && owner.lifecycle.currentState != Lifecycle.State.DESTROYED }
+    val lock = (LocalContext.current.applicationContext as CasadocApp).lock
+    return { !lock.covering && (activity == null || activity.isFinishing || !activity.isChangingConfigurations && owner.lifecycle.currentState != Lifecycle.State.DESTROYED) }
 }
 
 @Composable
@@ -103,7 +106,7 @@ private fun ScoreScreen(model: AppViewModel, item: ManifestItem, file: File, act
     val state by player.state.collectAsState()
     val leaving = rememberLeaving()
     DisposableEffect(file) {
-        player.load(file.path, file, item.title, "Casadoc", 0.0)
+        player.load(file.path, file, item.title, "CasaDoc", 0.0)
         onDispose { if (player.state.value.key == file.path && leaving()) player.stop() }
     }
     PanelScreen(item.title, onClose, stringResource(R.string.common_back), { OverflowMenu(stringResource(R.string.common_more), actions) }) {

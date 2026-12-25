@@ -1,0 +1,242 @@
+package net.maxeo.casadoc.ui.retouch
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.AppViewModel
+import net.maxeo.casadoc.PhotoEditing
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.l10n.Formats
+import net.maxeo.casadoc.retouch.CropShape
+import net.maxeo.casadoc.retouch.Geometry
+import net.maxeo.casadoc.retouch.Look
+import net.maxeo.casadoc.retouch.flipped
+import net.maxeo.casadoc.retouch.shaped
+import net.maxeo.casadoc.retouch.turned
+import net.maxeo.casadoc.ui.CasadocTheme
+import net.maxeo.casadoc.ui.IconAction
+import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.LightSystemIcons
+import net.maxeo.casadoc.ui.edit.TopBackHandler
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** Il ritocco di una foto: ritaglio e colori. Come nel visore, sul nero e coi colori del tema scuro. */
+@Composable
+internal fun PhotoRetouchScreen(model: AppViewModel, editing: PhotoEditing) = CasadocTheme(dark = true) {
+    val photo = editing.photo
+    val now = editing.now
+    val g = Geometry(photo.width, photo.height, now)
+    var cropping by rememberSaveable { mutableStateOf(true) }
+    var original by remember { mutableStateOf(false) }
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val saving = model.retouching.saving
+    val leave = { if (g.untouched) model.retouching.close() else leaving = true }
+    LightSystemIcons()
+    TopBackHandler(model) { if (!saving) leave() }
+
+    var colored by remember(editing) { mutableStateOf(photo.preview) }
+    LaunchedEffect(editing) {
+        // mentre si trascina si rifà solo per l'ultimo valore
+        snapshotFlow { editing.now.look }.conflate().collect { look -> colored = withContext(Dispatchers.Default) { editing.colors.make(look) } }
+    }
+
+    Surface(Modifier.fillMaxSize(), color = Color.Black) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            RetouchTop(stringResource(R.string.retouch_photo), !g.untouched && !saving, leave, { asking = true }) {
+                IconAction(Icons.Undo, stringResource(R.string.document_undo), enabled = editing.steps.canUndo, onClick = editing::undo)
+                IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = editing.steps.canRedo, onClick = editing::redo)
+            }
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val panel: @Composable (Modifier) -> Unit = { m -> Panel(editing, g, cropping, { cropping = it }, m) }
+                val view: @Composable (Modifier) -> Unit = { m ->
+                    Box(m) {
+                        CropView(editing, if (original) photo.preview else colored, cropping, original, stringResource(R.string.retouch_size, g.outWidth, g.outHeight), Modifier.fillMaxSize())
+                        BeforeButton(original, Modifier.align(Alignment.BottomEnd).padding(8.dp)) { original = it }
+                    }
+                }
+                // di traverso i comandi stanno di fianco, se no alla foto non resterebbe niente
+                if (maxWidth > maxHeight * 1.1f) Row(Modifier.fillMaxSize()) {
+                    view(Modifier.weight(1f).fillMaxHeight())
+                    panel(Modifier.width(360.dp.coerceAtMost(this@BoxWithConstraints.maxWidth / 2)).fillMaxHeight())
+                } else Column(Modifier.fillMaxSize()) {
+                    view(Modifier.weight(1f).fillMaxWidth())
+                    panel(Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight * 0.55f))
+                }
+            }
+        }
+    }
+    if (asking) SaveDialog(editing, g, { asking = false }) { place ->
+        asking = false
+        model.retouching.savePhoto(place)
+    }
+    if (saving) SavingDialog(stringResource(R.string.retouch_saving_photo), null)
+    if (leaving) LeaveDialog({ leaving = false }) { model.retouching.close() }
+}
+
+/** Finché lo si tiene premuto si vede la foto di prima; col lettore dello schermo un tocco la mostra e un altro la toglie. */
+@Composable
+private fun BeforeButton(on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
+    val label = stringResource(R.string.retouch_before)
+    Row(
+        modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).heightIn(min = 48.dp)
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                onClick(label) { onChange(!on); true }
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown().consume()
+                    onChange(true)
+                    try {
+                        waitForUpOrCancellation()
+                    } finally {
+                        onChange(false)
+                    }
+                }
+            }.padding(horizontal = 14.dp),
+        Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Eye, null)
+        Text(label, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun Panel(editing: PhotoEditing, g: Geometry, cropping: Boolean, onCropping: (Boolean) -> Unit, modifier: Modifier) = Surface(modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
+            FilterChip(cropping, { onCropping(true) }, { Text(stringResource(R.string.retouch_crop)) }, Modifier.heightIn(min = 48.dp), leadingIcon = { Icon(CropIcon, null) })
+            FilterChip(!cropping, { onCropping(false) }, { Text(stringResource(R.string.retouch_colors)) }, Modifier.heightIn(min = 48.dp), leadingIcon = { Icon(ColorsIcon, null) })
+        }
+        if (cropping) CropPanel(editing, g) else ColorPanel(editing)
+    }
+}
+
+@Composable
+private fun CropPanel(editing: PhotoEditing, g: Geometry) {
+    val now = editing.now
+    val (w, h) = editing.photo.width to editing.photo.height
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 16.dp, top = 8.dp, end = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        for (s in CropShape.entries) {
+            val name = when (s) {
+                CropShape.FREE -> stringResource(R.string.retouch_shape_free)
+                CropShape.ORIGINAL -> stringResource(R.string.retouch_shape_original)
+                CropShape.SQUARE -> "1:1"
+                CropShape.FOUR_THREE -> if (now.tall) "3:4" else "4:3"
+                CropShape.SIXTEEN_NINE -> if (now.tall) "9:16" else "16:9"
+            }
+            FilterChip(now.shape == s, { editing.step(now.shaped(w, h, s)) }, { Text(name) }, Modifier.heightIn(min = 48.dp))
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        IconAction(Icons.Rotate, stringResource(R.string.retouch_turn)) { editing.step(now.turned(w, h)) }
+        IconAction(MirrorIcon, stringResource(R.string.retouch_mirror)) { editing.step(now.flipped(w, h)) }
+        IconAction(FlipShapeIcon, stringResource(R.string.retouch_swap_shape), enabled = now.shape == CropShape.FOUR_THREE || now.shape == CropShape.SIXTEEN_NINE) { editing.step(now.shaped(w, h, now.shape, !now.tall)) }
+        Text(stringResource(R.string.retouch_size, g.outWidth, g.outHeight), Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    val label = stringResource(R.string.retouch_straighten)
+    val value = stringResource(R.string.retouch_degrees, Formats.number(now.angle, 1))
+    fun to(angle: Double) = now.copy(angle = ((angle * 10).roundToInt() / 10.0).coerceIn(-45.0, 45.0).let { if (it == 0.0) 0.0 else it })
+    ValueLine(label, value)
+    Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconAction(Icons.Minus, stringResource(R.string.retouch_straighten_less), enabled = now.angle > -45) { editing.step(to(now.angle - 0.1)) }
+        Slider(now.angle.toFloat(), { editing.live(to(if (abs(it) < 0.6f) 0.0 else it.toDouble())) }, Modifier.weight(1f).semantics {
+            contentDescription = label
+            stateDescription = value
+        }, valueRange = -45f..45f, onValueChangeFinished = editing::settle)
+        IconAction(Icons.Add, stringResource(R.string.retouch_straighten_more), enabled = now.angle < 45) { editing.step(to(now.angle + 0.1)) }
+    }
+}
+
+@Composable
+private fun ValueLine(label: String, value: String) = Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), Arrangement.spacedBy(12.dp)) {
+    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+    Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun ColorPanel(editing: PhotoEditing) {
+    val look = editing.now.look
+    @Composable
+    fun line(label: String, value: Float, set: Look.(Float) -> Look) {
+        val shown = Formats.number((value * 100).roundToInt().toLong())
+        ValueLine(label, shown)
+        Slider(value, { editing.live(editing.now.copy(look = editing.now.look.set(if (abs(it) < 0.03f) 0f else (it * 100).roundToInt() / 100f))) }, Modifier.padding(horizontal = 20.dp).semantics {
+            contentDescription = label
+            stateDescription = shown
+        }, valueRange = -1f..1f, onValueChangeFinished = editing::settle)
+    }
+    line(stringResource(R.string.retouch_light), look.light) { copy(light = it) }
+    line(stringResource(R.string.retouch_contrast), look.contrast) { copy(contrast = it) }
+    line(stringResource(R.string.retouch_saturation), look.saturation) { copy(saturation = it) }
+    line(stringResource(R.string.retouch_warmth), look.warmth) { copy(warmth = it) }
+}
+
+@Composable
+private fun SaveDialog(editing: PhotoEditing, g: Geometry, onDismiss: () -> Unit, onSave: (Boolean) -> Unit) {
+    val photo = editing.photo
+    var place by rememberSaveable { mutableStateOf(true) }
+    val lossless = photo.lossless(editing.now, place)
+    val lost = listOfNotNull(
+        if (photo.data.bright && !lossless) stringResource(R.string.retouch_hdr_lost) else null,
+        if (photo.moving && !lossless) stringResource(R.string.retouch_motion_lost) else null,
+    )
+    AlertDialog(onDismiss, title = { Text(stringResource(R.string.retouch_save_title), style = MaterialTheme.typography.headlineSmall) }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.retouch_save_text, if (photo.jpeg) "JPEG" else "PNG", g.outWidth, g.outHeight), style = MaterialTheme.typography.bodyLarge)
+            for (l in lost) Text(l, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (photo.data.exif?.hasPlace == true) SwitchRow(stringResource(R.string.retouch_keep_place), stringResource(R.string.retouch_keep_place_detail), place) { place = it }
+        }
+    }, confirmButton = { TextButton({ onSave(place) }) { Text(stringResource(R.string.common_save)) } }, dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.common_cancel)) } })
+}

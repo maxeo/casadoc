@@ -3,6 +3,7 @@ package net.maxeo.casadoc.photo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
+import android.graphics.ColorSpace
 import android.graphics.Rect
 import android.os.Build
 import net.maxeo.casadoc.photo.decode.Input
@@ -13,10 +14,13 @@ import kotlin.concurrent.thread
 
 /** Le zone di una foto grande a piena risoluzione, senza mai averla tutta in memoria. Le coordinate sono quelle della foto raddrizzata. */
 class PhotoRegion private constructor(private val decoder: BitmapRegionDecoder, private val orientation: Int, val width: Int, val height: Int) : Closeable {
-    /** Il rettangolo [area], un punto ogni [sample] (una potenza di due); null se non si legge. */
-    @Synchronized fun read(area: Rect, sample: Int): Bitmap? {
+    /** Il rettangolo [area], un punto ogni [sample] (una potenza di due), nei colori di [space] o in quelli del file; null se non si legge. */
+    @Synchronized fun read(area: Rect, sample: Int, space: ColorSpace? = null): Bitmap? {
         if (decoder.isRecycled) return null
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredColorSpace = space
+        }
         return try {
             decoder.decodeRegion(written(area), options)?.let { Photos.turned(it, orientation) }
         } catch (e: IllegalArgumentException) {

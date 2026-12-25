@@ -14,7 +14,7 @@
     <string name="document_photos_videos_detail">Da galeria</string>
     <string name="document_file_detail">De qualquer tipo</string>
     <string name="document_microphone_needed">É preciso o microfone</string>
-    <string name="document_microphone_text">Para gravar, o Casadoc precisa da permissão do microfone. Ela é dada nas configurações do app, em Permissões.</string>
+    <string name="document_microphone_text">Para gravar, o CasaDoc precisa da permissão do microfone. Ela é dada nas configurações do app, em Permissões.</string>
     <string name="document_modified_when">editado: %1$s</string>
     <string name="document_unknown_features">Este documento usa recursos que este app não conhece (%1$s): só pode ser lido.</string>
     <string name="document_unknown_kind_text">Documento do tipo “%1$s”, que este app não conhece: aparece como notas, sem edição.</string>
@@ -68,5 +68,5 @@
     <string name="document_signature_box">Quadro da assinatura</string>
     <string name="document_folder_not_writable">Não é possível gravar nessa pasta.</string>
     <string name="document_image_unreadable">Imagem ilegível</string>
-    <string name="document_from_documents_detail">Uma cópia dos arquivos que você tem no Casadoc</string>
+    <string name="document_from_documents_detail">Uma cópia dos arquivos que você tem no CasaDoc</string>
 </resources>

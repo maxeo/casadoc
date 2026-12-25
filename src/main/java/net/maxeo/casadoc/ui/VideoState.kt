@@ -2,6 +2,7 @@
 
 package net.maxeo.casadoc.ui
 
+import net.maxeo.casadoc.media.QuietPlayer
 import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -37,6 +38,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import net.maxeo.casadoc.cloud.RemoteTexts
+import net.maxeo.casadoc.media.remoteProblem
 import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.Formats
@@ -64,7 +67,7 @@ class VideoTrack(val group: TrackGroup, val label: String, val detail: String?, 
 /** Un video aperto: il lettore e quello che la schermata mostra. Vive quanto la pagina; [close] libera sempre tutto. */
 class VideoState(private val context: Context, private val file: File, private val title: String, private val positions: Positions, private val scope: CoroutineScope, private val resume: Boolean) : Player.Listener {
     val player = LocalPlayer.create(context, video = true)
-    private val session = MediaSession.Builder(context, player).setId("video-${UUID.randomUUID()}").setSessionActivity(MainActivity.pending(context)).build()
+    private val session = MediaSession.Builder(context, QuietPlayer(context, player)).setId("video-${UUID.randomUUID()}").setSessionActivity(MainActivity.pending(context)).build()
 
     var playing by mutableStateOf(false)
         private set
@@ -349,9 +352,10 @@ class VideoState(private val context: Context, private val file: File, private v
         val format = (error as? ExoPlaybackException)?.takeIf { it.type == ExoPlaybackException.TYPE_RENDERER }?.rendererFormat
         val type = format?.sampleMimeType?.let { if (it.startsWith("video/")) C.TRACK_TYPE_VIDEO else if (it.startsWith("audio/")) C.TRACK_TYPE_AUDIO else null }
         val now = SystemClock.elapsedRealtime()
+        remoteProblem(error)?.let { return fail(RemoteTexts.of(it)) }
         when {
             // se fino a un attimo fa andava, il formato non c'entra: Android si è ripreso il decodificatore, o la finestra è cambiata
-            type != null && type !in disabled && shown && (retried == 0L || now - retried > 5_000) -> {
+            (error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT || type != null && type !in disabled && shown) && (retried == 0L || now - retried > 5_000) -> {
                 retried = now
                 scope.launch {
                     delay(300)

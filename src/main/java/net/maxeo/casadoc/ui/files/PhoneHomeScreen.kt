@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.Category
+import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.IconTile
@@ -53,6 +54,7 @@ import net.maxeo.casadoc.ui.Panel
 import net.maxeo.casadoc.ui.Refreshable
 import net.maxeo.casadoc.ui.SectionTitle
 import net.maxeo.casadoc.ui.SettingsButton
+import net.maxeo.casadoc.ui.cloud.remoteCards
 import net.maxeo.casadoc.ui.settingsAction
 import net.maxeo.casadoc.ui.sizeText
 
@@ -64,7 +66,8 @@ fun PhoneHomeScreen(model: AppViewModel, files: FilesViewModel) {
 }
 
 @Composable
-private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome) =
+private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome) {
+    val choose = rememberFilePicker(PickKind.FILES, onPicked = model::convert)
     LazyVerticalGrid(GridCells.Adaptive(100.dp), Modifier.fillMaxSize(), rememberPlaceState(files, Place.Home), PaddingValues(16.dp, 0.dp, 16.dp, 24.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         wide {
@@ -76,6 +79,7 @@ private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome
             }
         }
         items(home.volumes, { "volume ${it.root}" }, { GridItemSpan(maxLineSpan) }) { v -> VolumeCard(v) { files.go(Place.Folder(v.root)) } }
+        remoteCards(files)
         if (home.shortcuts.isNotEmpty()) {
             title(tr(R.string.files_folders))
             items(home.shortcuts, { "folder ${it.folder}" }) { s -> Tile(s.icon, stringResource(s.label), colorsOf(null, true)) { files.go(Place.Folder(s.folder)) } }
@@ -101,12 +105,14 @@ private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome
         }
         title(tr(R.string.files_categories))
         items(Category.entries, { "category $it" }) { c -> Tile(iconOf(c), stringResource(c.label), colorsOf(c)) { files.go(Place.Kind(c)) } }
+        wide { Line(Icons.Convert, stringResource(R.string.convert_action), stringResource(R.string.convert_home_detail), choose) }
         title(tr(R.string.files_space))
         wide { Line(Icons.Weight, stringResource(R.string.files_cleanup), stringResource(R.string.files_cleanup_detail)) { files.go(Place.Cleanup) } }
         wide {
             Line(Icons.Trash, stringResource(R.string.common_trash), if (home.trashed == 0) stringResource(R.string.files_trash_empty_short) else elements(home.trashed)) { files.go(Place.Bin) }
         }
     }
+}
 
 /** Dove si era arrivati a scorrere in [place]: tornandoci ci si ritrova lì. */
 @Composable
@@ -116,9 +122,9 @@ internal fun rememberPlaceState(files: FilesViewModel, place: Place): LazyGridSt
     return state
 }
 
-private fun LazyGridScope.wide(content: @Composable () -> Unit) = item(span = { GridItemSpan(maxLineSpan) }) { content() }
+internal fun LazyGridScope.wide(content: @Composable () -> Unit) = item(span = { GridItemSpan(maxLineSpan) }) { content() }
 
-private fun LazyGridScope.title(text: String) = wide { SectionTitle(text, Modifier.padding(start = 4.dp, top = 18.dp, bottom = 4.dp)) }
+internal fun LazyGridScope.title(text: String) = wide { SectionTitle(text, Modifier.padding(start = 4.dp, top = 18.dp, bottom = 4.dp)) }
 
 @Composable
 private fun VolumeCard(v: Volume, onClick: () -> Unit) = Panel(Modifier.fillMaxWidth(), onClick) {

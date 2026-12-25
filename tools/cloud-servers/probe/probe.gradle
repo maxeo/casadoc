@@ -1,0 +1,14 @@
+// La build di rilascio, con R8, più una schermata che prova ogni protocollo contro servers.sh: R8 e le parti ridotte di Android rompono cose
+// che sul PC vanno. Non tocca l'app vera: è uno script d'avvio di Gradle, che si nomina a mano (docs/development.md).
+def here = buildscript.sourceFile.parentFile
+allprojects { p ->
+    p.plugins.withId("com.android.application") {
+        def android = p.extensions.getByName("android")
+        android.defaultConfig.applicationIdSuffix = ".probe"
+        def release = android.buildTypes.getByName("release")
+        release.signingConfig = android.signingConfigs.getByName("debug")
+        release.ndk.abiFilters.add("x86_64")
+        android.sourceSets.getByName("release").java.srcDir(new File(here, "java"))
+        android.sourceSets.getByName("release").manifest.srcFile(new File(here, "AndroidManifest.xml"))
+    }
+}

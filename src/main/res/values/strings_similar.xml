@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="similar_title">Similar photos</string>
+    <string name="similar_detail">Near-identical shots, smaller copies and blurry photos</string>
+    <string name="similar_shots">Similar shots</string>
+    <string name="similar_copies">Copies</string>
+    <string name="similar_blurred">Blurry</string>
+    <string name="similar_keep">Suggested to keep</string>
+    <string name="similar_others">Select the others</string>
+    <string name="similar_none_shots">No similar shots found.</string>
+    <string name="similar_none_copies">No smaller or compressed copies found.</string>
+    <string name="similar_none_blurred">No blurry photos found.</string>
+    <string name="similar_hint">Tap a photo to compare it full screen, touch and hold to select it.</string>
+    <string name="similar_total">Keeping one photo per group frees up %1$s.</string>
+    <string name="similar_blurred_total">Together they take up %1$s. Check them one by one: blur can be intended.</string>
+    <string name="similar_pixels">%1$d × %2$d</string>
+    <plurals name="similar_photos_count">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="similar_whole_groups">
+        <item quantity="one">No photo would be left of %1$d group: you have selected them all.</item>
+        <item quantity="other">No photo would be left of %1$d groups: you have selected them all.</item>
+    </plurals>
+</resources>

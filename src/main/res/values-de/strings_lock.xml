@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Sperre</string>
+    <string name="lock_what">Fingerabdruck verlangen</string>
+    <string name="lock_scope_off">Nie</string>
+    <string name="lock_scope_app">Für die ganze App</string>
+    <string name="lock_scope_folders">Nur für einige Ordner</string>
+    <string name="lock_about">Fingerabdruck, Gesicht oder die PIN des Handys. Schützt vor Personen, die dein entsperrtes Handy in die Hand nehmen, nicht vor einem Angriff: CasaDoc verschlüsselt die Dokumente nicht selbst. Dateien außerhalb von Dokumente sind nicht gesperrt.</string>
+    <plurals name="lock_folders_count">
+        <item quantity="one">%1$d Ordner gewählt, mit allem darin</item>
+        <item quantity="other">%1$d Ordner gewählt, mit allem darin</item>
+    </plurals>
+    <string name="lock_no_folders">In Dokumente gibt es noch keine Ordner</string>
+    <string name="lock_choose_folders">Zu sperrende Ordner</string>
+    <string name="lock_choose">Sperren</string>
+    <string name="lock_wait">Nach dem Verlassen der App wieder sperren</string>
+    <string name="lock_wait_now">Sofort</string>
+    <plurals name="lock_wait_minutes">
+        <item quantity="one">Nach %1$d Minute</item>
+        <item quantity="other">Nach %1$d Minuten</item>
+    </plurals>
+    <string name="lock_wait_detail">Wenn der Bildschirm ausgeht, wird immer sofort gesperrt</string>
+    <string name="lock_missing_title">Dein Handy hat keine Displaysperre</string>
+    <string name="lock_missing_text">CasaDoc nutzt Fingerabdruck, Gesicht oder PIN des Handys. Richte in den Handyeinstellungen eine Displaysperre ein und komm dann zurück.</string>
+    <string name="lock_gone_title">Die Displaysperre des Handys fehlt</string>
+    <string name="lock_gone_text">CasaDoc öffnet sich mit Fingerabdruck, Gesicht oder PIN des Handys, und davon ist gerade nichts eingerichtet: Deshalb bleibt die App gesperrt. Deine Dokumente sind alle noch da. Richte wieder eine Displaysperre ein, dann kannst du sie öffnen.</string>
+    <string name="lock_prompt">CasaDoc entsperren</string>
+    <string name="lock_title">Gesperrt</string>
+    <string name="lock_text">Nutze Fingerabdruck, Gesicht oder die PIN des Handys, um fortzufahren.</string>
+    <string name="lock_open">Entsperren</string>
+    <string name="lock_closed">Gesperrt</string>
+    <string name="lock_leave">Zurück</string>
+    <string name="lock_trash_hidden">Hier ist auch etwas Gesperrtes</string>
+    <string name="lock_working">Deine Dateien werden bearbeitet</string>
+    <string name="lock_stop_recording">Aufnahme beenden</string>
+    <string name="lock_stop_recording_detail">Das bisher Aufgenommene bleibt erhalten</string>
+    <string name="lock_pause">Wiedergabe pausieren</string>
+</resources>

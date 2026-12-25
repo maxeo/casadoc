@@ -21,7 +21,7 @@ class Calculator(internal val workbook: Workbook, private val maxTime: Long = 6_
         private fun readResolve(): Any = TimeUp
     }
 
-    /** Il risultato della formula in una cella: Double, String, Boolean, [FormulaError] o null se è vuoto. [PENDING] se non si è fatto in tempo. */
+    /** Il risultato della formula in una cella: Double, String, Boolean, [FormulaError] o null se è vuoto. [PENDING] se non la si sa calcolare o non si è fatto in tempo. */
     fun result(sheet: Int, row: Int, column: Int): Any? {
         prepare(sheet)
         return results.getOrDefault(key(sheet, row, column), PENDING)
@@ -35,7 +35,7 @@ class Calculator(internal val workbook: Workbook, private val maxTime: Long = 6_
         limited {
             val work = Thread(null, {
                 try {
-                    sheet.forEach { row, column, i -> if (sheet.kind(i) == CellKind.FORMULA) valueAt(index, row, column) }
+                    sheet.forEach { row, column, i -> if (sheet.kind(i) == CellKind.FORMULA) compute(index, row, column, sheet.cell(i).text) }
                 } catch (_: TimeUp) {
                 } catch (_: StackOverflowError) {
                 } catch (_: OutOfMemoryError) {
@@ -48,12 +48,14 @@ class Calculator(internal val workbook: Workbook, private val maxTime: Long = 6_
         depth = 0
     }
 
-    /** Calcola [expression], scritta in una regola del foglio e non in una cella; null anche se non si riesce. */
+    /** Calcola [expression], scritta in una regola del foglio e non in una cella; [PENDING] se non la si sa calcolare, null anche se non si fa in tempo. */
     internal fun evaluate(expression: Expression, context: Context): Any? = limited {
         try {
             Parser.scalar(expression(context))
         } catch (e: FormulaException) {
             e.error
+        } catch (_: Unsupported) {
+            PENDING
         } catch (_: TimeUp) {
             null
         } catch (_: StackOverflowError) {
@@ -85,7 +87,7 @@ class Calculator(internal val workbook: Workbook, private val maxTime: Long = 6_
             CellKind.BOOLEAN -> cell.number != 0.0
             CellKind.TEXT -> cell.text
             CellKind.ERROR -> FormulaError(cell.text)
-            CellKind.FORMULA -> compute(sheet, row, column, cell.text)
+            CellKind.FORMULA -> compute(sheet, row, column, cell.text).also { if (it === PENDING) throw Unsupported }
             CellKind.EMPTY -> null
         }
     }
@@ -104,6 +106,8 @@ class Calculator(internal val workbook: Workbook, private val maxTime: Long = 6_
             if (++depth > MAX_DEPTH) FormulaError.REF else Parser.compile(formula)(Context(this, sheet)).let { if (it is SheetRange) FormulaError.VALUE else it }
         } catch (e: FormulaException) {
             e.error
+        } catch (_: Unsupported) {
+            PENDING
         } finally {
             depth--
             running -= key

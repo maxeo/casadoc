@@ -1,6 +1,6 @@
 # Scanner di documenti
 
-La ripresa la fa lo scanner di Google (ML Kit Document Scanner), che sta nei servizi di Google del telefono: Casadoc non chiede la
+La ripresa la fa lo scanner di Google (ML Kit Document Scanner), che sta nei servizi di Google del telefono: CasaDoc non chiede la
 fotocamera. Dalle pagine in poi è tutto nostro: `PhotoPdfMaking` le tiene, `PagesSaving` le mette al loro posto, `pdf/PhotoPdf.kt` fa il PDF
 e `pdf/HiddenText.kt` ci mette sotto il testo riconosciuto.
 

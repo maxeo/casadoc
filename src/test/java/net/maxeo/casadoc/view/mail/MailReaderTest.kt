@@ -158,7 +158,8 @@ class MailReaderTest {
         for ((good, name) in samples) repeat(150) {
             val bad = if (it % 3 == 0) good.copyOf(random.nextInt(good.size)) else good.clone()
             if (bad.isNotEmpty()) repeat(1 + random.nextInt(12)) { bad[random.nextInt(bad.size)] = random.nextInt(256).toByte() }
-            val file = File(folder.root, name).apply { writeBytes(bad) }
+            // ogni volta un file nuovo: quello di prima Windows può averlo ancora in mano, per l'antivirus
+            val file = File(folder.newFolder(), name).apply { writeBytes(bad) }
             // come lo chiede la pagina: gli errori diventano un messaggio, qui non deve uscire altro
             var source: PageSource? = null
             PageServer({ Readers.open(file, name).also { s -> source = s } }) { null }.use { server ->

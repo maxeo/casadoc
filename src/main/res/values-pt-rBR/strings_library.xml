@@ -100,7 +100,6 @@
     <string name="library_new_document_title">Notas de %1$s</string>
     <string name="library_welcome">Seus documentos, aqui</string>
     <string name="library_welcome_text">Abra um casadoc, um PDF, um documento do Word, Excel ou PowerPoint, uma foto ou qualquer outro arquivo, ou crie um novo. Um casadoc reúne notas, tarefas, gravações e fotos.</string>
-    <string name="library_welcome_offline">Seus documentos ficam no celular.</string>
     <string name="library_move_to_folder">Mover para uma pasta</string>
     <string name="library_search">Buscar em títulos e textos</string>
     <string name="library_no_documents">Nenhum documento.</string>
@@ -168,7 +167,7 @@
     <string name="library_bundle_title">Coleção de %1$s</string>
     <string name="library_put_in_casadoc">Colocar em um casadoc</string>
     <string name="library_making_casadoc">Criando o casadoc “%1$s”</string>
-    <string name="library_made_casadoc">Casadoc “%1$s” criado</string>
+    <string name="library_made_casadoc">CasaDoc “%1$s” criado</string>
     <string name="library_unpack">Extrair para Documentos</string>
     <string name="library_unpacking">Extraindo para Documentos</string>
     <string name="library_copy_out">Copiar para Documentos</string>

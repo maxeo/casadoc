@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_problem_not_backup">This file isn\'t a CasaDoc backup</string>
+    <string name="backup_problem_newer">This backup was made by a newer version: update CasaDoc</string>
+    <string name="backup_problem_password_needed">This backup needs its password</string>
+    <string name="backup_problem_wrong_password">Wrong password</string>
+    <string name="backup_problem_cut">The backup is incomplete: the end of the file is missing</string>
+    <string name="backup_problem_damaged">The backup is damaged or incomplete, and can\'t be trusted</string>
+    <string name="backup_problem_memory">Not enough memory to open the backup: close other apps and try again</string>
+    <string name="backup_problem_changed">Your documents or the backup changed in the meantime. Nothing was added: try again</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_row_detail">Put all your documents in one file, or restore them</string>
+    <string name="backup_have_one">Already have a backup?</string>
+    <string name="backup_have_one_detail">Get your documents back from another phone or a previous installation</string>
+    <string name="backup_about">CasaDoc keeps documents only on this phone: uninstall it, or lose the phone, and they\'re gone. A backup puts them all in one file, to keep somewhere else.</string>
+    <string name="backup_new_section">New backup</string>
+    <string name="backup_never">No backup yet</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_with_trash">Include the trash</string>
+    <string name="backup_protect">Protect with a password</string>
+    <string name="backup_protect_detail">Only someone who knows it can read the backup</string>
+    <string name="backup_password_again">Repeat the password</string>
+    <string name="backup_password_short">At least %1$d characters</string>
+    <string name="backup_password_differs">The passwords don\'t match</string>
+    <string name="backup_password_show">Show or hide the password</string>
+    <string name="backup_password_warning">Write it down somewhere safe. If you forget it the backup can\'t be opened: not even we can recover it.</string>
+    <string name="backup_open_warning">Without a password, anyone who gets the file can read all your documents.</string>
+    <string name="backup_open_warning_lock">Without a password, anyone who gets the file can read all your documents, including the locked ones.</string>
+    <string name="backup_renounce_title">Backup without a password?</string>
+    <string name="backup_renounce">No password</string>
+    <string name="backup_type_again">Type the password again: CasaDoc never saves it. The file you chose is still empty.</string>
+    <string name="backup_size">The file will take up about %1$s</string>
+    <string name="backup_create">Create a backup</string>
+    <string name="backup_create_here">Save in %1$s</string>
+    <string name="backup_elsewhere">If the file stays only on this phone, it\'s lost along with the phone: copy it to a computer, a USB drive or a cloud folder too.</string>
+    <string name="backup_remind">Remind me</string>
+    <string name="backup_remind_detail">A note in Documents when 30 days have passed since the last backup, without notifications</string>
+    <string name="backup_due">It\'s time for a new backup. Last one: %1$s</string>
+    <string name="backup_due_never">You don\'t have a backup of your documents yet</string>
+    <string name="backup_later">In a week</string>
+    <string name="backup_restore_section">Restore</string>
+    <string name="backup_restore_about">Puts the documents of a backup back in CasaDoc. The ones you have now stay: nothing is deleted or replaced.</string>
+    <string name="backup_choose">Choose the backup</string>
+    <string name="backup_password_title">Protected backup</string>
+    <string name="backup_password_text">Enter the password chosen when this backup was made.</string>
+    <string name="backup_ready_title">The backup is good</string>
+    <string name="backup_ready_made">Made on %1$s</string>
+    <plurals name="backup_ready_new">
+        <item quantity="one">%1$d document to add (%2$s)</item>
+        <item quantity="other">%1$d documents to add (%2$s)</item>
+    </plurals>
+    <plurals name="backup_ready_trash">
+        <item quantity="one">%1$d item for the trash</item>
+        <item quantity="other">%1$d items for the trash</item>
+    </plurals>
+    <plurals name="backup_ready_same">
+        <item quantity="one">%1$d you already have, identical</item>
+        <item quantity="other">%1$d you already have, identical</item>
+    </plurals>
+    <string name="backup_ready_safe">Your documents stay. If one is different from the backup, you keep both.</string>
+    <string name="backup_ready_settings">Restore the settings too</string>
+    <string name="backup_nothing_new">You already have everything in this backup</string>
+    <string name="backup_from_settings">Backups are restored from Settings, under Backup</string>
+    <string name="backup_file_exists">A file with this name already exists: try again</string>
+    <string name="backup_no_space">Not enough space: %1$s needed</string>
+    <string name="backup_file_name">CasaDoc backup %1$s</string>
+    <string name="backup_making">Creating the backup</string>
+    <string name="backup_made">Backup created and checked: %1$s</string>
+    <string name="backup_checking">Checking the backup</string>
+    <string name="backup_restoring">Restoring the backup</string>
+    <plurals name="backup_restored">
+        <item quantity="one">%1$d document restored.</item>
+        <item quantity="other">%1$d documents restored.</item>
+    </plurals>
+    <string name="backup_settings_later">Some settings take effect the next time you open the app.</string>
+</resources>

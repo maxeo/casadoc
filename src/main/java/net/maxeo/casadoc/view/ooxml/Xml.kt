@@ -12,7 +12,7 @@ import java.io.StringReader
 import javax.xml.parsers.SAXParserFactory
 
 /** Un elemento XML. I nomi sono quelli locali, senza prefisso: nei formati che leggiamo non si confondono mai. */
-class XmlNode(val name: String, private val attributes: Array<String>) {
+class XmlNode(val name: String, private val attributes: Array<String>, /** Quale elemento è nel file, contando da zero quelli che si aprono. */ val order: Int = -1) {
     /** Gli elementi dentro, in ordine. */
     var children: List<XmlNode> = emptyList()
         internal set
@@ -108,13 +108,14 @@ object Xml {
 
         private val stack = ArrayList<Open>()
         private var root: XmlNode? = null
+        private var count = 0
 
         fun root() = root ?: throw UnreadableException(tr(R.string.common_file_damaged))
 
         override fun startElement(uri: String, localName: String, qName: String, a: Attributes) {
             if (stack.size > MAX_DEPTH) throw SAXException(UnreadableException(tr(R.string.common_unreadable_way)))
             stack.lastOrNull()?.let(::settle)
-            stack += Open(XmlNode(localName.ifEmpty { qName.substringAfter(':') }, Array(a.length * 2) { if (it % 2 == 0) attributeName(a, it / 2) else a.getValue(it / 2) }))
+            stack += Open(XmlNode(localName.ifEmpty { qName.substringAfter(':') }, Array(a.length * 2) { if (it % 2 == 0) attributeName(a, it / 2) else a.getValue(it / 2) }, count++))
         }
 
         override fun characters(ch: CharArray, start: Int, length: Int) {

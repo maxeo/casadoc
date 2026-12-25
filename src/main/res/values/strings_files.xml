@@ -96,7 +96,7 @@
     <string name="files_count_and_size">%1$s, %2$s</string>
     <string name="files_arrived_when">added %1$s</string>
     <string name="files_channel">File operations</string>
-    <string name="files_waiting_choice">A name is already taken: open Casadoc to choose</string>
+    <string name="files_waiting_choice">A name is already taken: open CasaDoc to choose</string>
     <string name="files_restore">Restore</string>
     <string name="files_delete_forever">Delete forever</string>
     <string name="files_move">Move</string>
@@ -130,15 +130,15 @@
     <string name="files_open_destination">Open the destination folder</string>
     <string name="files_paste_here">Paste here</string>
     <string name="files_access_title">Files on your phone</string>
-    <string name="files_access_text">To show and organize your phone\'s folders, “All files access” is needed. Your files stay on your phone.</string>
+    <string name="files_access_text">To show and organize your phone\'s folders, “All files access” is needed.</string>
     <string name="files_access_missing">This phone doesn\'t have the setting to allow it.</string>
     <plurals name="files_trash_note_same">
         <item quantity="one">What you delete stays here for %1$d day, then disappears by itself.</item>
         <item quantity="other">What you delete stays here for %1$d days, then disappears by itself.</item>
     </plurals>
     <plurals name="files_trash_note_own">
-        <item quantity="one">What you delete stays in the Android trash for %2$d days and in the Casadoc trash for %1$d day, then disappears by itself.</item>
-        <item quantity="other">What you delete stays in the Android trash for %2$d days and in the Casadoc trash for %1$d days, then disappears by itself.</item>
+        <item quantity="one">What you delete stays in the Android trash for %2$d days and in the CasaDoc trash for %1$d day, then disappears by itself.</item>
+        <item quantity="other">What you delete stays in the Android trash for %2$d days and in the CasaDoc trash for %1$d days, then disappears by itself.</item>
     </plurals>
     <string name="files_folder_unreadable">This folder can\'t be read.</string>
     <string name="files_folder_gone">This folder no longer exists.</string>
@@ -290,7 +290,7 @@
     <string name="files_cache_none_freed">Nothing was freed</string>
     <string name="files_cache_left">Android left %1$s: some app is using them or has already created them again.</string>
     <string name="files_trash_android">Android trash</string>
-    <string name="files_trash_casadoc">Casadoc trash</string>
+    <string name="files_trash_casadoc">CasaDoc trash</string>
     <string name="files_trash_phone_files">Phone files</string>
     <plurals name="files_trash_whole_count">
         <item quantity="one">%1$d item in all</item>
@@ -324,6 +324,6 @@
     <string name="files_pick_other_apps">Other apps…</string>
     <string name="files_pick_limit">You can choose up to %1$d.</string>
     <string name="files_pick_access_title">Your files, right here</string>
-    <string name="files_pick_access_text">With “All files access” you choose from recent files, photos and folders without leaving Casadoc. Without it, you use Android\'s own file picker. Your files stay on your phone.</string>
+    <string name="files_pick_access_text">With “All files access” you choose from recent files, photos and folders without leaving CasaDoc. Without it, you use Android\'s own file picker.</string>
     <string name="files_pick_later">Not now</string>
 </resources>

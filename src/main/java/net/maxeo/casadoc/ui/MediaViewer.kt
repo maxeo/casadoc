@@ -37,6 +37,7 @@ import androidx.core.view.WindowCompat
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.ManifestItem
+import net.maxeo.casadoc.ui.retouch.LocalCovered
 import java.io.File
 
 /** Foto e video a schermo intero, da scorrere; in alto titolo e azioni della voce che si guarda. */
@@ -53,7 +54,7 @@ fun MediaViewer(items: List<ManifestItem>, kinds: Map<String, FileKind>, first: 
     Box(Modifier.fillMaxSize().background(Color.Black).clickable(remember { MutableInteractionSource() }, null) { }) {
         HorizontalPager(pager, Modifier.fillMaxSize(), key = { items.getOrNull(it)?.id ?: it }, userScrollEnabled = !zoomed) { i ->
             val item = items.getOrNull(i) ?: return@HorizontalPager
-            if (kinds[item.id] == FileKind.VIDEO) VideoPlayer(file(item), item.title, pager.settledPage == i, bars, { bars = it }, { zoomed = it }, actions(item).firstOrNull { it.icon == Icons.Open })
+            if (kinds[item.id] == FileKind.VIDEO) VideoPlayer(file(item), item.title, pager.settledPage == i && !LocalCovered.current, bars, { bars = it }, { zoomed = it }, actions(item).firstOrNull { it.icon == Icons.Open })
             else PhotoPage(file(item), item.title, pager.settledPage == i, bars, { zoomed = it }) { bars = !bars }
         }
         val item = items.getOrNull(pager.currentPage)

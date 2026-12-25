@@ -43,6 +43,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -52,16 +53,23 @@ import net.maxeo.casadoc.ShareOption
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.ui.apps.AppsViewModel
+import net.maxeo.casadoc.ui.backup.BackupScreen
 import net.maxeo.casadoc.ui.edit.FileEditorScreen
+import net.maxeo.casadoc.ui.edit.OfficeEditorScreen
 import net.maxeo.casadoc.ui.edit.CameraLauncher
 import net.maxeo.casadoc.ui.edit.LeftPagesDialog
 import net.maxeo.casadoc.ui.edit.PhotoPdfScreen
 import net.maxeo.casadoc.ui.edit.TemplatesScreen
+import net.maxeo.casadoc.ui.files.ConvertScreen
 import net.maxeo.casadoc.ui.files.FileDialogs
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.files.Place
 import net.maxeo.casadoc.ui.intro.IntroMode
 import net.maxeo.casadoc.ui.intro.IntroScreen
+import net.maxeo.casadoc.ui.pdf.PdfToolsHost
+import net.maxeo.casadoc.ui.retouch.LocalCovered
+import net.maxeo.casadoc.ui.retouch.RetouchScreens
+import net.maxeo.casadoc.widget.WidgetCreation
 
 /** Apre la scelta di dove salvare una copia: documento e voce. */
 val LocalSave = compositionLocalOf<(String, ShareOption) -> Unit> { { _, _ -> } }
@@ -78,7 +86,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     LaunchedEffect(Unit) {
         merge(model.messages.map { Notice(it) }, files.jobs.messages).collectLatest { n ->
             // andandoci si perderebbero le modifiche non ancora salvate
-            val file = n.file?.takeIf { files.canVisit(it) && model.pdfEdit == null && model.pdfFill == null && model.editing.session == null && model.photoPdf.name == null && model.templates.place == null }
+            val file = n.file?.takeIf { files.canVisit(it) && !model.busy }
             val text = n.text.toString()
             val answer = snackbar.showSnackbar(text, if (file != null) tr(R.string.files_go_to_folder) else null, duration = if (file != null || text.length > 50) SnackbarDuration.Long else SnackbarDuration.Short)
             if (file != null && answer == SnackbarResult.ActionPerformed) {
@@ -100,6 +108,10 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     }
     val save = rememberLauncherForActivityResult(SaveCopy()) { model.saveTo(it) }
     CameraLauncher(model)
+    LaunchedEffect(Unit) {
+        delay(5000)
+        model.locks.tidy()
+    }
 
     androidx.compose.runtime.CompositionLocalProvider(
         LocalSave provides { document, option ->
@@ -111,6 +123,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             }
         },
         LocalRaised provides raised,
+        LocalCovered provides (model.retouching.video != null),
     ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             // al primo avvio sotto non c'è niente: indietro deve uscire dall'app
@@ -133,6 +146,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             if (model.settingsOpen && model.session == null) SettingsScreen(model, files, apps)
             if (model.intro == IntroMode.AGAIN) IntroScreen(model, apps, IntroMode.AGAIN)
             if (model.photoPdf.name != null) PhotoPdfScreen(model)
+            if (model.converting.files != null) ConvertScreen(model)
             LeftPagesDialog(model)
             if (model.templates.place != null) TemplatesScreen(model) {
                 // la cartella dei modelli, in «Telefono»
@@ -142,12 +156,17 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
                 files.arriving = true
             }
             model.editing.session?.let { FileEditorScreen(model, it) }
+            PdfToolsHost(model)
+            RetouchScreens(model)
+            model.office.session?.let { OfficeEditorScreen(model, it) }
+            if (model.backups.open) BackupScreen(model)
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = raised.value + if (model.session == null) barSpace.value else 0.dp)) {
                 Snackbar(it, shape = MaterialTheme.shapes.medium)
             }
         }
         Dialogs(model)
         FileDialogs(files)
+        WidgetCreation(model)
     }
 }
 
@@ -170,7 +189,8 @@ private fun Dialogs(model: AppViewModel) {
             properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Text(w.label.toString(), style = MaterialTheme.typography.titleMedium)
+                    // richiuso il blocco non si dice su che documento
+                    Text(if (model.app.lock.engaged) stringResource(R.string.lock_working) else w.label.toString(), style = MaterialTheme.typography.titleMedium)
                     if (w.fraction == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ w.fraction }, Modifier.fillMaxWidth())
                 }
             },

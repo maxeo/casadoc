@@ -96,13 +96,27 @@ class Bookmarks(private val file: File) {
         } catch (e: IOException) {
             emptyList()
         }
-        for (line in lines) {
-            // la sezione c'è solo se non è la prima
-            val parts = line.split(' ').takeIf { it.size in 3..4 } ?: continue
-            val (paragraph, offset, section) = (parts.drop(1) + "0").map { it.toIntOrNull() ?: -1 }
-            if (paragraph >= 0 && offset >= 0 && section >= 0) saved[parts[0]] = Mark(Place(paragraph, offset), section)
-        }
+        for (line in lines) parse(line)?.let { (key, mark) -> saved[key] = mark }
         saved
+    }
+
+    private fun parse(line: String): Pair<String, Mark>? {
+        // la sezione c'è solo se non è la prima
+        val parts = line.split(' ').takeIf { it.size in 3..4 } ?: return null
+        val (paragraph, offset, section) = (parts.drop(1) + "0").map { it.toIntOrNull() ?: -1 }
+        return if (paragraph >= 0 && offset >= 0 && section >= 0) parts[0] to Mark(Place(paragraph, offset), section) else null
+    }
+
+    private fun line(key: String, m: Mark) = "$key ${m.place.paragraph} ${m.place.offset}${if (m.section > 0) " ${m.section}" else ""}"
+
+    /** Le righe del file, per la copia di sicurezza. */
+    fun lines(): List<String> = places.entries.map { (k, m) -> line(k, m) }
+
+    /** Aggiunge quelle di una copia; dove qui ce n'è già una vale la nostra. */
+    fun add(lines: List<String>) {
+        val new = lines.mapNotNull(::parse).filter { (key, _) -> KEY.matches(key) && key !in places }.takeLast(maxOf(0, MAX - places.size))
+        for ((key, mark) in new) places[key] = mark
+        save()
     }
 
     operator fun get(key: String): Mark? = places[key]
@@ -110,9 +124,13 @@ class Bookmarks(private val file: File) {
     /** Con null si ricomincerà da capo. */
     operator fun set(key: String, mark: Mark?) {
         if (mark == null) places.remove(key) else places[key] = mark
+        save()
+    }
+
+    private fun save() {
         val next = File(file.path + ".new")
         try {
-            next.writeText(places.entries.joinToString("") { (k, m) -> "$k ${m.place.paragraph} ${m.place.offset}${if (m.section > 0) " ${m.section}" else ""}\n" })
+            next.writeText(lines().joinToString("") { "$it\n" })
             next.renameTo(file)
         } catch (e: IOException) {
             // memoria piena: la prossima volta si riparte da un punto più vecchio
@@ -121,6 +139,7 @@ class Bookmarks(private val file: File) {
 
     companion object {
         private const val MAX = 300
+        private val KEY = Regex("[0-9a-f]{32}")
 
         fun key(paragraphs: List<Paragraph>): String {
             val digest = MessageDigest.getInstance("SHA-256")

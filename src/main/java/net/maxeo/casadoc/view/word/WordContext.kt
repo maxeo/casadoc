@@ -12,7 +12,7 @@ import net.maxeo.casadoc.view.word.model.DocumentPage
 import net.maxeo.casadoc.view.word.model.RunFormat
 
 /** Quello che i pezzi del lettore hanno in comune mentre leggono un documento: parti, stili, elenchi, campi aperti, limiti e avvisi. */
-internal class WordContext(private val pack: OfficePackage, main: String, private val images: PackageImages, private val maxBlocks: Int) {
+internal class WordContext(private val pack: OfficePackage, val main: String, private val images: PackageImages, private val maxBlocks: Int) {
     val settings = related(main, "settings")
     val theme = WordTheme(related(main, "theme"))
     val styles = WordStyles(related(main, "styles"))

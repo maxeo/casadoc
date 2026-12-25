@@ -6,7 +6,7 @@
     <string name="format_must_be_text">%1$s muss ein Text sein</string>
     <string name="format_must_be_casadoc">formato muss „casadoc“ sein</string>
     <string name="format_version_whole">versione muss eine ganze Zahl ab 1 sein</string>
-    <string name="format_newer_version">Das ist ein Casadoc der Version %1$s. Diese App liest bis Version %2$d und muss aktualisiert werden.</string>
+    <string name="format_newer_version">Das ist ein CasaDoc der Version %1$s. Diese App liest bis Version %2$d und muss aktualisiert werden.</string>
     <string name="format_date_like">data muss wie 2026-11-16 oder 2026-11-16T09:08 aussehen</string>
     <string name="format_kind_lowercase">tipologia in Kleinbuchstaben, wie „appunti“</string>
     <string name="format_audio_file">audio %1$s: file wie „audio/&lt;Name>.webm“ (.ogg, .m4a, .mp3, .wav)</string>
@@ -23,15 +23,15 @@
     <string name="format_id_invalid">%1$s: id fehlt, ist ungültig oder doppelt</string>
     <string name="format_item_file">%1$s %2$s: file wie „%3$s/&lt;Name>“, eine pro Eintrag</string>
     <string name="format_visit_needs">Dieser Termin erfordert %1$s. Diese App kann damit nicht umgehen.</string>
-    <string name="format_visit_version_missing">version muss 1 sein</string>
-    <string name="format_visit_version">version %1$s: Diese App liest Version 1</string>
+    <string name="format_visit_version_missing">version muss 1 oder 2 sein</string>
+    <string name="format_visit_version">version %1$s: Diese App liest die Versionen 1 und 2</string>
     <string name="format_when_like">%1$s: wie 2026-11-16 oder 2026-11-16T09:08</string>
     <string name="format_true_or_false">%1$s: true oder false</string>
     <string name="format_unknown_person">%1$s: gehört nicht zu den Personen</string>
     <string name="format_audio_id">%1$s: die id einer Audiodatei im Manifest</string>
     <string name="format_audio_id_required">%1$s: die id einer Audiodatei im Manifest, bei mehreren erforderlich</string>
     <string name="format_end_before_start">%1$s: end nicht vor start</string>
-    <string name="format_at_most_entries">%1$s: höchstens 50 Einträge</string>
+    <string name="format_at_most_entries">%1$s: höchstens %2$d Einträge</string>
     <string name="format_one_of">%1$s: eines von %2$s</string>
     <string name="format_whole_number">%1$s: eine ganze Zahl ab 0</string>
     <string name="format_listening_object">listening: ein Objekt, id der Audiodatei → Datei</string>
@@ -47,7 +47,7 @@
     <string name="format_day">%1$s: jjjj-mm-tt</string>
     <string name="format_day_after">%1$s: jjjj-mm-tt, nicht vor dem %2$s</string>
     <string name="format_not_utf8">%1$s ist nicht UTF-8</string>
-    <string name="format_not_casadoc">Das ist kein Casadoc: Die ersten Bytes „CASADOC“ fehlen.</string>
+    <string name="format_not_casadoc">Das ist kein CasaDoc: Die ersten Bytes „CASADOC“ fehlen.</string>
     <string name="format_container_version">Containerversion %1$d: Diese App liest nur Version %2$d und muss aktualisiert werden.</string>
     <string name="format_unreadable_to_end">Die Datei lässt sich nicht bis zum Ende lesen. Versuche es noch einmal oder kopiere sie zuerst auf das Smartphone.</string>
     <string name="format_path_forbidden">Unzulässiger Pfad im Archiv: „%1$s“.</string>

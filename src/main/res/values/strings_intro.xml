@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="intro_show">How Casadoc works</string>
+    <string name="intro_show">How CasaDoc works</string>
     <string name="intro_show_detail">See the introduction and permissions again.</string>
     <string name="intro_skip">Skip</string>
     <string name="intro_next">Next</string>
     <string name="intro_start">Get started</string>
     <string name="intro_page">Page %1$d of %2$d: %3$s</string>
-    <string name="intro_about_title">This is Casadoc</string>
+    <string name="intro_about_title">This is CasaDoc</string>
     <string name="intro_about_text">A file manager, a viewer for almost any file and a home for your documents, all in one app.</string>
     <string name="intro_sections_title">Three sections</string>
     <string name="intro_sections_text">You\'ll find them in the app\'s bar.</string>
@@ -33,7 +33,7 @@
     <string name="intro_files_detail">“Phone” needs it to show and organize your files. Without it, that section doesn\'t work.</string>
     <string name="intro_usage">Usage access</string>
     <string name="intro_usage_detail">Shows how much space apps take and which ones you don\'t use.</string>
-    <string name="intro_usage_restricted">If Android blocks it, open Settings, Apps, Casadoc, then the three dots and “Allow restricted settings”. Then try again.</string>
+    <string name="intro_usage_restricted">If Android blocks it, open Settings, Apps, CasaDoc, then the three dots and “Allow restricted settings”. Then try again.</string>
     <string name="intro_notifications">Notifications</string>
     <string name="intro_notifications_detail">Show the progress of copies and recordings.</string>
     <string name="intro_microphone">Microphone</string>

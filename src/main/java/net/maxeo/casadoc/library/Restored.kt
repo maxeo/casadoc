@@ -1,0 +1,52 @@
+package net.maxeo.casadoc.library
+
+import java.io.File
+import java.io.IOException
+import java.util.UUID
+
+// L'ultimo passo di un ripristino. Quello che si aggiunge si prepara a parte (backup/Restore.kt) con la stessa forma della libreria, e diventa
+// `restored/` in un colpo solo: fino ad allora la libreria non è cambiata, da lì in poi si arriva in fondo anche se l'app muore, perché ogni
+// passo rifatto dà lo stesso risultato.
+
+/** Rende definitivo quello che c'è in [prepared] e lo mette al suo posto; [check] può ancora rinunciare, lanciando. */
+internal fun Library.adoptRestored(prepared: File, check: () -> Unit, step: () -> Unit = {}) = atomically {
+    // quello di prima, se non era riuscito
+    finishRestore()
+    check()
+    move(prepared, restored)
+    try {
+        finishRestore(step)
+    } catch (e: IOException) {
+        // un secondo tentativo riprende da dove si era; se non va, si riprova al prossimo avvio
+        finishRestore()
+    }
+}
+
+/** Porta nella libreria quello che aspetta in `restored/`. Niente di quello che c'è si tocca: un nome o un id presi ne prendono un altro. */
+internal fun Library.finishRestore(step: () -> Unit = {}) {
+    val from = restored
+    if (!from.isDirectory) return
+    val new = File(from, FOLDERS_TO_ADD).takeIf { it.isFile }?.let { FolderTree.list(it.readText()) }.orEmpty()
+    var tree = readFolders()
+    // chi contiene viene prima di chi è contenuto
+    for (f in new) if (tree[f.id] == null) tree = FolderTree(tree.all + f.copy(name = Library.freeFolder(tree, f.name, tree[f.parent]?.id), parent = tree[f.parent]?.id))
+    step()
+    if (new.isNotEmpty()) writeFolders(tree.all)
+    val names = TakenNames()
+    fun free(id: String) = if (home(id).exists() || File(trash, id).exists()) UUID.randomUUID().toString() else id
+    for (d in File(from, Library.DOCUMENTS).listFiles().orEmpty()) {
+        step()
+        plain(d)?.let { called(it, names.take(it.name, tree[folderIn(d)]?.id)) }
+        step()
+        move(d, home(free(d.name)))
+    }
+    trash.mkdirs()
+    for (d in File(from, "trash").listFiles().orEmpty()) {
+        step()
+        move(d, File(trash, free(d.name)))
+    }
+    step()
+    remove(from)
+}
+
+internal const val FOLDERS_TO_ADD = "folders.json"

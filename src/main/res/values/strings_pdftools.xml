@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pdftools_title">PDF tools</string>
+    <string name="pdftools_original">The original stays as it is.</string>
+    <string name="pdftools_split">Split</string>
+    <string name="pdftools_split_detail">Into several files, or just the pages you need</string>
+    <string name="pdftools_compress">Compress</string>
+    <string name="pdftools_compress_detail">Makes the images lighter; text stays sharp</string>
+    <string name="pdftools_lock">Add a password</string>
+    <string name="pdftools_lock_detail">The copy opens only with the password</string>
+    <string name="pdftools_unlock">Remove the password</string>
+    <string name="pdftools_unlock_detail">Creates a copy that opens without it</string>
+    <string name="pdftools_merge">Merge into one PDF</string>
+    <string name="pdftools_merge_action">Merge</string>
+    <string name="pdftools_signed">This PDF has a digital signature: it won\'t be valid in the copy.</string>
+    <string name="pdftools_signed_some">One of these PDFs has a digital signature: it won\'t be valid in the new PDF.</string>
+    <string name="pdftools_damaged">The PDF is damaged or made in a way that can\'t be handled.</string>
+    <string name="pdftools_too_large">The PDF is too large for the phone\'s memory.</string>
+    <string name="pdftools_password_title">Password needed</string>
+    <string name="pdftools_password_for">“%1$s” is protected by a password.</string>
+    <string name="pdftools_password_needed">The PDF is protected by a password.</string>
+    <string name="pdftools_password_wrong">Wrong password. Try again.</string>
+    <string name="pdftools_owner_needed">Whoever made this PDF limited what can be done with it: you need the password for permissions.</string>
+    <string name="pdftools_password_characters">The password contains a character that can\'t be used.</string>
+    <string name="pdftools_password">Password</string>
+    <string name="pdftools_password_repeat">Repeat the password</string>
+    <string name="pdftools_password_different">The two passwords are different.</string>
+    <string name="pdftools_password_too_long">The password is too long.</string>
+    <string name="pdftools_password_forget">If you forget it, the file can\'t be opened again: nobody can recover the password.</string>
+    <string name="pdftools_password_show">Show the password</string>
+    <string name="pdftools_password_hide">Hide the password</string>
+    <string name="pdftools_same_password">The new files will have the same password.</string>
+    <string name="pdftools_continue">Continue</string>
+    <string name="pdftools_light">Light</string>
+    <string name="pdftools_light_detail">Images look the same, also in print</string>
+    <string name="pdftools_medium">Medium</string>
+    <string name="pdftools_medium_detail">Good on a screen, fine for everyday printing</string>
+    <string name="pdftools_strong">Strong</string>
+    <string name="pdftools_strong_detail">Smallest file; images lose detail</string>
+    <string name="pdftools_mode_chosen">Chosen pages</string>
+    <string name="pdftools_mode_every">Every few pages</string>
+    <string name="pdftools_mode_single">One per file</string>
+    <string name="pdftools_pages_field">Pages, for example 1-3, 7</string>
+    <string name="pdftools_pages_bad">Write pages from 1 to %1$d, for example 1-3, 7</string>
+    <string name="pdftools_every_field">Pages per file</string>
+    <string name="pdftools_every_bad">Write a number from 1 to %1$d</string>
+    <string name="pdftools_pick_pages">Touch the pages you want, or write them above.</string>
+    <string name="pdftools_merge_name">Name of the new PDF</string>
+    <string name="pdftools_merge_two">You need at least two PDFs.</string>
+    <string name="pdftools_merge_open">The new PDF won\'t have a password.</string>
+    <string name="pdftools_reading">Reading it…</string>
+    <string name="pdftools_drag">Drag to move “%1$s”</string>
+    <string name="pdftools_move_up">Move up</string>
+    <string name="pdftools_move_down">Move down</string>
+    <string name="pdftools_take_out">Take “%1$s” off the list</string>
+    <string name="pdftools_merging">Merging the PDFs</string>
+    <string name="pdftools_splitting">Splitting “%1$s”</string>
+    <string name="pdftools_compressing">Compressing “%1$s”</string>
+    <string name="pdftools_locking">Protecting “%1$s”</string>
+    <string name="pdftools_unlocking">Removing the password from “%1$s”</string>
+    <string name="pdftools_background">Keep going in the background</string>
+    <string name="pdftools_created_in_documents">Created “%1$s” in Documents</string>
+    <string name="pdftools_compressed">Created “%1$s”: from %2$s to %3$s, %4$d%% less</string>
+    <string name="pdftools_not_smaller">This PDF can\'t be made any smaller this way: no copy was created.</string>
+    <string name="pdftools_suffix_merged">merged</string>
+    <string name="pdftools_suffix_compressed">compressed</string>
+    <string name="pdftools_suffix_locked">protected</string>
+    <string name="pdftools_suffix_unlocked">no password</string>
+    <plurals name="pdftools_files">
+        <item quantity="one">%1$d file will be created</item>
+        <item quantity="other">%1$d files will be created</item>
+    </plurals>
+    <plurals name="pdftools_pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <plurals name="pdftools_total">
+        <item quantity="one">%1$d page in all</item>
+        <item quantity="other">%1$d pages in all</item>
+    </plurals>
+    <plurals name="pdftools_created">
+        <item quantity="one">%1$d PDF created</item>
+        <item quantity="other">%1$d PDFs created</item>
+    </plurals>
+</resources>

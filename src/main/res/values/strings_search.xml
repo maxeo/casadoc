@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_inside">Also inside files</string>
+    <string name="search_explain">CasaDoc reads the text of your phone\'s files, so you can search in it. The text stays on this phone.\n\nIt happens while you use the app: with thousands of files the first time can take an hour or more, but you can already search what has been read.</string>
+    <string name="search_turn_on">Turn on</string>
+    <string name="search_progress">%1$s of %2$s files read.</string>
+    <string name="search_paused_battery">Paused: the battery is low or in power saving mode.</string>
+    <string name="search_paused_heat">Paused: the phone is hot.</string>
+    <string name="search_paused_space">Paused: the phone is almost full.</string>
+    <string name="search_preparing">Looking at which files to read…</string>
+    <string name="search_found_inside">Inside files</string>
+    <string name="search_settings">Search in Phone</string>
+    <string name="search_inside_setting">Search inside files</string>
+    <string name="search_inside_detail">Finds files by the text they contain. Turning it off deletes the index.</string>
+    <string name="search_ready">All files have been read. Turning it off deletes the index.</string>
+    <string name="search_photos">Also the text in photos</string>
+    <string name="search_photos_detail">And in scanned PDFs. Most of them are read while the phone is charging.</string>
+    <string name="search_erase">Delete the index</string>
+    <string name="search_size">It takes up %1$s</string>
+    <string name="search_erase_text">The text read so far is deleted, your files are not touched. If the search stays on, everything is read again the next time you open the app.</string>
+    <plurals name="search_photos_left">
+        <item quantity="one">%1$d image will be read while the phone is charging.</item>
+        <item quantity="other">%1$d images will be read while the phone is charging.</item>
+    </plurals>
+</resources>

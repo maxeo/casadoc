@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.edit
 
+import net.maxeo.casadoc.cloud.RemoteEntry
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.format.FileKind
 import org.junit.Assert.assertEquals
@@ -74,7 +75,8 @@ class NewFileTest {
     @Test fun draftsComeBack() {
         val file = File(temp.root, "draft/draft.txt")
         assertNull(Draft.read(file))
-        val targets = listOf(EditTarget.Phone("/storage/a \"b\".csv"), EditTarget.Attachment("d", "i"), EditTarget.LibraryFile("l"), EditTarget.Shared("content://x/1", "/cache/a.txt"))
+        val targets = listOf(EditTarget.Phone("/storage/a \"b\".csv"), EditTarget.Attachment("d", "i"), EditTarget.LibraryFile("l"), EditTarget.Shared("content://x/1", "/cache/a.txt"),
+            EditTarget.Remote("c", "/f", RemoteEntry("/f/a.csv", "a.csv", false, 12, 34, "v1"), "/cache/a.csv"))
         for (t in targets) {
             val text = "riga\r\nàè😀\n\n"
             Draft(t, "a.csv", "text/csv", "123", TextEncoding(Charsets.UTF_16LE, true), ';', true, text).write(file)

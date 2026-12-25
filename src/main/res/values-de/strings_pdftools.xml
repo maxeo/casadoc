@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pdftools_title">PDF-Werkzeuge</string>
+    <string name="pdftools_original">Das Original bleibt, wie es ist.</string>
+    <string name="pdftools_split">Teilen</string>
+    <string name="pdftools_split_detail">In mehrere Dateien oder nur die Seiten, die du brauchst</string>
+    <string name="pdftools_compress">Verkleinern</string>
+    <string name="pdftools_compress_detail">Macht die Bilder kleiner; der Text bleibt scharf</string>
+    <string name="pdftools_lock">Passwort hinzufügen</string>
+    <string name="pdftools_lock_detail">Die Kopie lässt sich nur mit dem Passwort öffnen</string>
+    <string name="pdftools_unlock">Passwort entfernen</string>
+    <string name="pdftools_unlock_detail">Erstellt eine Kopie, die sich ohne öffnen lässt</string>
+    <string name="pdftools_merge">Zu einem PDF verbinden</string>
+    <string name="pdftools_merge_action">Verbinden</string>
+    <string name="pdftools_signed">Dieses PDF hat eine digitale Signatur: In der Kopie ist sie nicht mehr gültig.</string>
+    <string name="pdftools_signed_some">Eines dieser PDFs hat eine digitale Signatur: Im neuen PDF ist sie nicht mehr gültig.</string>
+    <string name="pdftools_damaged">Das PDF ist beschädigt oder so gemacht, dass es sich nicht bearbeiten lässt.</string>
+    <string name="pdftools_too_large">Das PDF ist zu groß für den Speicher des Telefons.</string>
+    <string name="pdftools_password_title">Passwort erforderlich</string>
+    <string name="pdftools_password_for">„%1$s“ ist mit einem Passwort geschützt.</string>
+    <string name="pdftools_password_needed">Das PDF ist mit einem Passwort geschützt.</string>
+    <string name="pdftools_password_wrong">Falsches Passwort. Versuch es noch einmal.</string>
+    <string name="pdftools_owner_needed">Wer dieses PDF erstellt hat, hat seine Verwendung eingeschränkt: Du brauchst das Berechtigungspasswort.</string>
+    <string name="pdftools_password_characters">Das Passwort enthält ein Zeichen, das nicht erlaubt ist.</string>
+    <string name="pdftools_password">Passwort</string>
+    <string name="pdftools_password_repeat">Passwort wiederholen</string>
+    <string name="pdftools_password_different">Die beiden Passwörter sind verschieden.</string>
+    <string name="pdftools_password_too_long">Das Passwort ist zu lang.</string>
+    <string name="pdftools_password_forget">Wenn du es vergisst, lässt sich die Datei nicht mehr öffnen: Niemand kann das Passwort wiederherstellen.</string>
+    <string name="pdftools_password_show">Passwort anzeigen</string>
+    <string name="pdftools_password_hide">Passwort verbergen</string>
+    <string name="pdftools_same_password">Die neuen Dateien bekommen dasselbe Passwort.</string>
+    <string name="pdftools_continue">Weiter</string>
+    <string name="pdftools_light">Leicht</string>
+    <string name="pdftools_light_detail">Bilder sehen aus wie vorher, auch gedruckt</string>
+    <string name="pdftools_medium">Mittel</string>
+    <string name="pdftools_medium_detail">Gut am Bildschirm und für alltägliche Ausdrucke</string>
+    <string name="pdftools_strong">Stark</string>
+    <string name="pdftools_strong_detail">Kleinste Datei; Bilder verlieren Details</string>
+    <string name="pdftools_mode_chosen">Ausgewählte Seiten</string>
+    <string name="pdftools_mode_every">Alle paar Seiten</string>
+    <string name="pdftools_mode_single">Eine pro Datei</string>
+    <string name="pdftools_pages_field">Seiten, zum Beispiel 1-3, 7</string>
+    <string name="pdftools_pages_bad">Gib Seiten von 1 bis %1$d ein, zum Beispiel 1-3, 7</string>
+    <string name="pdftools_every_field">Seiten pro Datei</string>
+    <string name="pdftools_every_bad">Gib eine Zahl von 1 bis %1$d ein</string>
+    <string name="pdftools_pick_pages">Tippe die gewünschten Seiten an oder schreib sie oben hin.</string>
+    <string name="pdftools_merge_name">Name des neuen PDFs</string>
+    <string name="pdftools_merge_two">Du brauchst mindestens zwei PDFs.</string>
+    <string name="pdftools_merge_open">Das neue PDF hat kein Passwort.</string>
+    <string name="pdftools_reading">Wird gelesen…</string>
+    <string name="pdftools_drag">Ziehen, um „%1$s“ zu verschieben</string>
+    <string name="pdftools_move_up">Nach oben</string>
+    <string name="pdftools_move_down">Nach unten</string>
+    <string name="pdftools_take_out">„%1$s“ aus der Liste nehmen</string>
+    <string name="pdftools_merging">PDFs werden verbunden</string>
+    <string name="pdftools_splitting">„%1$s“ wird geteilt</string>
+    <string name="pdftools_compressing">„%1$s“ wird verkleinert</string>
+    <string name="pdftools_locking">„%1$s“ wird geschützt</string>
+    <string name="pdftools_unlocking">Passwort wird aus „%1$s“ entfernt</string>
+    <string name="pdftools_background">Im Hintergrund weiter</string>
+    <string name="pdftools_created_in_documents">„%1$s“ in Dokumente erstellt</string>
+    <string name="pdftools_compressed">„%1$s“ erstellt: von %2$s auf %3$s, %4$d%% weniger</string>
+    <string name="pdftools_not_smaller">So wird dieses PDF nicht kleiner: Es wurde keine Kopie erstellt.</string>
+    <string name="pdftools_suffix_merged">verbunden</string>
+    <string name="pdftools_suffix_compressed">verkleinert</string>
+    <string name="pdftools_suffix_locked">geschützt</string>
+    <string name="pdftools_suffix_unlocked">ohne Passwort</string>
+    <plurals name="pdftools_files">
+        <item quantity="one">Es wird %1$d Datei erstellt</item>
+        <item quantity="other">Es werden %1$d Dateien erstellt</item>
+    </plurals>
+    <plurals name="pdftools_pages">
+        <item quantity="one">%1$d Seite</item>
+        <item quantity="other">%1$d Seiten</item>
+    </plurals>
+    <plurals name="pdftools_total">
+        <item quantity="one">%1$d Seite insgesamt</item>
+        <item quantity="other">%1$d Seiten insgesamt</item>
+    </plurals>
+    <plurals name="pdftools_created">
+        <item quantity="one">%1$d PDF erstellt</item>
+        <item quantity="other">%1$d PDFs erstellt</item>
+    </plurals>
+</resources>

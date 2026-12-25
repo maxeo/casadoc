@@ -18,6 +18,8 @@ import java.util.UUID
 class TrashItem(
     internal val home: File, val file: File, val origin: File, val deleted: Long, val uri: String? = null, val document: String? = null,
     val entry: FileEntry = FileEntry.of(file), val documents: Int? = null,
+    /** Fra i documenti protetti dal blocco (lock/AppLock.kt). */
+    val locked: Boolean = false,
 ) {
     val id: String get() = home.path
 }

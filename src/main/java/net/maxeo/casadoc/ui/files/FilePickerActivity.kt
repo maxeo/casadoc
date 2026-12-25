@@ -17,11 +17,13 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.ShareOptions
 import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ui.CasadocTheme
+import net.maxeo.casadoc.ui.lock.WindowGate
 import java.io.File
 
 /**
@@ -61,7 +63,7 @@ class FilePickerActivity : ComponentActivity() {
                     choice.notice?.let(::say)
                     choice.notice = null
                 }
-                if (files.granted) PickerScreen(files, choice, ::finish, { attempt { others.launch(PickFiles.documents(this, request)) } }, ::choose)
+                WindowGate(application as CasadocApp) { if (files.granted) PickerScreen(files, choice, ::finish, { attempt { others.launch(PickFiles.documents(this, request)) } }, ::choose)
                 else {
                     LaunchedEffect(Unit) { PickFiles.offer(this@FilePickerActivity) }
                     PickerAccess(::say) {
@@ -70,7 +72,7 @@ class FilePickerActivity : ComponentActivity() {
                             finish()
                         }
                     }
-                }
+                } }
             }
         }
     }

@@ -37,12 +37,18 @@ class RecordingService : Service() {
     private var files: Recordings.Files? = null
     private var wake: PowerManager.WakeLock? = null
     private val main = Handler(Looper.getMainLooper())
+    private val quiet get() = (application as CasadocApp).lock.on
+    private var told = false
     private val watch = object : Runnable {
         override fun run() {
             if (filesDir.usableSpace < CasadocReader.RESERVE) {
                 recordings.say(UiText(R.string.audio_recording_space))
                 finish()
-            } else main.postDelayed(this, 5_000)
+            } else {
+                // il blocco si può mettere o togliere mentre si registra
+                recordings.state.value?.takeIf { quiet != told }?.let { getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(it)) }
+                main.postDelayed(this, 5_000)
+            }
         }
     }
 
@@ -157,12 +163,13 @@ class RecordingService : Service() {
         NotificationChannel(CHANNEL, tr(R.string.common_recording), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
 
     private fun notification(s: RecordingState): Notification {
+        told = quiet
         fun action(title: String, action: String) = NotificationCompat.Action(0, title,
             PendingIntent.getService(this, action.hashCode(), Intent(this, RecordingService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE))
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_mic)
             .setContentTitle(if (s.paused) tr(R.string.audio_recording_paused) else tr(R.string.audio_recording_running))
-            .setContentText(s.title)
+            .setContentText(if (quiet) "" else s.title)
             .setContentIntent(MainActivity.pending(this))
             .setOngoing(true)
             .setOnlyAlertOnce(true)

@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.media
 
+import net.maxeo.casadoc.cloud.Remotes
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -13,14 +14,32 @@ class Positions(private val store: File) {
 
     private fun load() = known ?: LinkedHashMap<String, Double>().also { map ->
         try {
-            if (store.isFile) store.forEachLine { row ->
-                val (key, at) = row.split(' ', limit = 2).takeIf { it.size == 2 } ?: return@forEachLine
-                at.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }?.let { map[key] = it }
-            }
+            if (store.isFile) store.forEachLine { row -> parse(row)?.let { (key, at) -> map[key] = at } }
         } catch (e: IOException) {
             // si ricomincia dall'inizio: niente di grave
         }
         known = map
+    }
+
+    private fun parse(row: String): Pair<String, Double>? {
+        val (key, at) = row.split(' ', limit = 2).takeIf { it.size == 2 } ?: return null
+        return at.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }?.let { key to it }
+    }
+
+    /** Le righe del file, per la copia di sicurezza. */
+    @Synchronized
+    fun lines(): List<String> = load().map { "${it.key} ${it.value}" }
+
+    /** Aggiunge quelle di una copia; dove qui ce n'è già una vale la nostra. */
+    @Synchronized
+    fun add(lines: List<String>) {
+        val map = load()
+        // vanno prima: sono le più vecchie, e le prime a uscire
+        val own = LinkedHashMap(map)
+        map.clear()
+        for (row in lines) parse(row)?.takeIf { (key, _) -> KEY.matches(key) && key !in own }?.let { (key, at) -> map[key] = at }
+        map.putAll(own)
+        save(map)
     }
 
     /** Il secondo da cui riprendere, 0 se dall'inizio. */
@@ -35,6 +54,10 @@ class Positions(private val store: File) {
         val before = map.remove(key)
         val worth = seconds >= 3 && (duration <= 0 || duration - seconds > maxOf(1.5, minOf(30.0, duration * 0.02)))
         if (worth) map[key] = seconds else if (before == null) return
+        save(map)
+    }
+
+    private fun save(map: LinkedHashMap<String, Double>) {
         while (map.size > MAX) map.remove(map.keys.first())
         try {
             store.parentFile?.mkdirs()
@@ -46,10 +69,11 @@ class Positions(private val store: File) {
         }
     }
 
-    private fun keyOf(file: File) = MessageDigest.getInstance("SHA-256").digest("${file.name}|${file.length()}".toByteArray())
+    private fun keyOf(file: File) = MessageDigest.getInstance("SHA-256").digest("${file.name}|${Remotes.streamOf(file)?.entry?.size ?: file.length()}".toByteArray())
         .take(12).joinToString("") { "%02x".format(it) }
 
     companion object {
         const val MAX = 500
+        private val KEY = Regex("[0-9a-f]{24}")
     }
 }

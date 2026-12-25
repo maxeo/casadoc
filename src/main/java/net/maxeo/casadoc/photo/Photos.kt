@@ -70,6 +70,55 @@ object Photos {
         still(ImageDecoder.createSource(file), side)
     }
 
+    /** Una foto da convertire: ferma, raddrizzata, in sRGB. [reduced] se non ci stava in memoria tutta, [moving] se era un'animazione. */
+    class Whole(val bitmap: Bitmap, val pages: Int, val reduced: Boolean, val moving: Boolean, val note: UiText?)
+
+    /** La pagina [page] di [file] a piena risoluzione, o col lato più lungo di [longest] punti se non è 0; mai più di [points] punti in tutto. */
+    fun whole(file: File, page: Int, longest: Int, points: Long): Whole = guarded {
+        fun fit(b: Bitmap) = if (longest > 0) shrink(b, longest).also { if (it !== b) b.recycle() } else b
+        Input(file).use { f ->
+            if (isRaw(f, file)) {
+                val p = RawPreview.find(f) ?: throw PhotoException(UiText(R.string.photo_raw_no_preview))
+                val (b, reduced) = whole(ImageDecoder.createSource(ByteBuffer.wrap(p.bytes(f))), longest, points)
+                return@guarded Whole(turned(b, if (p.written) 1 else p.orientation), 1, reduced, false, RAW_NOTE)
+            }
+            own(f, file, page, Job.MAX_PIXELS)?.let { (p, pages) ->
+                val b = bitmap(p)
+                val wanted = if (longest > 0) minOf(longest, maxOf(p.sourceWidth, p.sourceHeight)) else maxOf(p.sourceWidth, p.sourceHeight)
+                return@guarded Whole(fit(b), pages, maxOf(p.width, p.height) < wanted, false, if (p.partial) PARTIAL_NOTE else null)
+            }
+        }
+        checkKnown(file)
+        val moving = Input(file).use { f -> Apng.open(f, embedded) } != null
+        var partial = false
+        var animated = false
+        val (b, reduced) = whole(ImageDecoder.createSource(file), longest, points) { info, cut ->
+            animated = animated || info
+            partial = partial || cut
+        }
+        Whole(b, 1, reduced, moving || animated, if (partial) PARTIAL_NOTE else null)
+    }
+
+    private fun whole(source: ImageDecoder.Source, longest: Int, points: Long, seen: (animated: Boolean, partial: Boolean) -> Unit = { _, _ -> }): Pair<Bitmap, Boolean> {
+        var reduced = false
+        val b = ImageDecoder.decodeBitmap(source) { d, info, _ ->
+            val (w, h) = info.size.width to info.size.height
+            checkSize(w, h)
+            val wanted = if (longest > 0) minOf(1.0, longest.toDouble() / maxOf(w, h)) else 1.0
+            val scale = minOf(wanted, kotlin.math.sqrt(points.toDouble() / (w.toDouble() * h)))
+            reduced = scale < wanted
+            if (scale < 1) d.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
+            d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            d.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
+            seen(info.isAnimated, false)
+            d.setOnPartialImageListener {
+                seen(false, true)
+                true
+            }
+        }
+        return b to reduced
+    }
+
     private inline fun <T> guarded(block: () -> T): T = try {
         block()
     } catch (e: PhotoException) {

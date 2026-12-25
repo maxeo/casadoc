@@ -14,7 +14,7 @@
     <string name="document_photos_videos_detail">Aus der Galerie</string>
     <string name="document_file_detail">Beliebiger Typ</string>
     <string name="document_microphone_needed">Mikrofon erforderlich</string>
-    <string name="document_microphone_text">Zum Aufnehmen braucht Casadoc die Mikrofonberechtigung. Du kannst sie in den App-Einstellungen unter „Berechtigungen“ erteilen.</string>
+    <string name="document_microphone_text">Zum Aufnehmen braucht CasaDoc die Mikrofonberechtigung. Du kannst sie in den App-Einstellungen unter „Berechtigungen“ erteilen.</string>
     <string name="document_modified_when">geändert: %1$s</string>
     <string name="document_unknown_features">Dieses Dokument verwendet Funktionen, die diese App nicht kennt (%1$s): Es kann nur gelesen werden.</string>
     <string name="document_unknown_kind_text">Dokument vom Typ „%1$s“, den diese App nicht kennt: Es wird wie Notizen angezeigt und lässt sich nicht bearbeiten.</string>
@@ -66,5 +66,5 @@
     <string name="document_signature_box">Unterschriftenfeld</string>
     <string name="document_folder_not_writable">In diesen Ordner kann nicht geschrieben werden.</string>
     <string name="document_image_unreadable">Bild nicht lesbar</string>
-    <string name="document_from_documents_detail">Kopien von Dateien, die du in Casadoc hast</string>
+    <string name="document_from_documents_detail">Kopien von Dateien, die du in CasaDoc hast</string>
 </resources>

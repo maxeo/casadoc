@@ -84,14 +84,27 @@ Appunti inventati per la prova.
         entry("extensions/evidenziatore/segni.json", """{"segni":[]}"""), Entry("extensions/evidenziatore/sotto/dati.bin", noise(70_000, 13)),
     )
 
-    const val VISIT = """{"version":1,"campoNuovo":"resta","meetingType":"Medico di base","summary":"Tutto bene.",
+    const val VISIT = """{"version":2,"campoNuovo":"resta","meetingType":"Sopralluogo","summary":"Tutto bene.",
         "notes":["Un po' di stanchezza"],
         "todos":[{"id":"d1","text":"Prenotare il controllo","when":"2026-12-23T10:30","done":false},{"id":"d2","text":"Comprare l'acqua","done":true,"extra":7}],
-        "medicines":[{"name":"Farmaco inventato","decision":"Una volta al giorno"}],
+        "sections":[
+          {"title":"Decisioni","symbol":"✅","key":"decisions","type":"list","items":[{"text":"Ritinteggiare la sala","sources":["t1"]},{"text":"Tenere il pavimento"}]},
+          {"title":"Misure","type":"text","text":"Parete nord: quattro metri.\nParete sud: tre."},
+          {"title":"Preventivi","symbol":"🧾","type":"entries","campoNuovo":"resta","items":[
+            {"title":"Vernice lavabile","text":"Due mani","date":"2026-12-28","sources":["t2"],"details":[
+              {"key":"cost","label":"Costo","type":"money","value":1240.5},{"label":"Litri","type":"number","value":12.5},
+              {"label":"Consegna","type":"date","value":"2027-01-08"},{"value":"Ditta inventata"}]},
+            {"title":"Battiscopa"}]}],
         "people":[{"id":"a","name":"Persona A","color":"#112233"},{"id":"b","name":"Persona B"}],
         "turns":[{"id":"t1","person":"a","audio":"prima","start":0,"end":5,"clean":"Nella prima parte.","verbatim":"Ehm, nella prima parte."},
                  {"id":"t2","person":"b","audio":"seconda","start":1.5,"end":5,"clean":"Nella seconda\n parte."}],
         "listening":{"prima":"audio/uno-ascolto.ogg"}}"""
+
+    /** La stessa visita com'era nella versione 1, coi tre elenchi fissi. */
+    val VISIT_V1 = VISIT.replace("\"version\":2", "\"version\":1").replace(Regex("\"sections\":.*?\\}]}],", RegexOption.DOT_MATCHES_ALL),
+        """"medicines":[{"name":"Vitamina inventata","decision":"Una al giorno"}],
+        "vaccinations":[{"date":"2026-11-14","vaccine":"Vaccino inventato","dose":"1ª dose","booster":"2027-11-14","batch":"PROVA1"}],
+        "works":[{"date":"2026-11-15","kind":"tagliando","description":"Olio e filtri","km":45200,"cost":35.5,"where":"Officina Prova","next":"2027-11-15"}],""")
 
     const val VISIT_AUDIO = ""","audio":[
         {"id":"prima","file":"audio/uno.mp3","titolo":"Prima parte","inizio":"2026-11-20T09:00:00+01:00","durata_s":60},

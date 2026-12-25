@@ -44,6 +44,15 @@ object ExcelReader {
     }
 }
 
+/** Un foglio della cartella; [part] è null se non è un foglio di celle. */
+internal class Worksheet(val name: String, val part: String?, val hidden: Boolean)
+
+/** I fogli nell'ordine della cartella [root], che è la parte [main]. */
+internal fun worksheets(pack: OfficePackage, main: String, root: XmlNode): List<Worksheet> = root.child("sheets")?.children("sheet").orEmpty().map { s ->
+    val part = pack.relationship(main, s["r:id"])
+    Worksheet(s["name"] ?: tr(R.string.office_sheet), part?.target?.takeIf { part.type == "worksheet" && pack.has(it) }, (s["state"] ?: "visible") != "visible")
+}
+
 /** Il pacchetto di un xlsx: all'apertura si leggono solo elenco dei fogli e stili, il resto quando si guarda un foglio. */
 private class ExcelPackage(private val pack: OfficePackage, private val maxCells: Int) {
     private val main = pack.related("", "officeDocument") ?: "xl/workbook.xml"
@@ -58,25 +67,22 @@ private class ExcelPackage(private val pack: OfficePackage, private val maxCells
 
     fun workbook(): Workbook {
         val root = tree(main)?.takeIf { it.name == "workbook" } ?: throw UnreadableException(tr(R.string.office_not_workbook))
-        val sheets = root.child("sheets")?.children("sheet").orEmpty()
+        val sheets = worksheets(pack, main, root)
         if (sheets.isEmpty()) throw UnreadableException(tr(R.string.office_no_sheets))
         val names = ArrayList<String>()
         val parts = ArrayList<String>()
         val warnings = ArrayList<String>()
-        var hidden = 0
         for (s in sheets) {
-            val name = s["name"] ?: tr(R.string.office_sheet)
-            val part = pack.relationship(main, s["r:id"])
-            when {
-                (s["state"] ?: "visible") != "visible" -> hidden++
-                part == null || part.type != "worksheet" || !pack.has(part.target) -> warnings += tr(R.string.office_not_a_worksheet, name)
-                else -> {
-                    names += name
-                    parts += part.target
-                    if (isTooLong(part.target)) warnings += tr(R.string.office_sheet_too_large, name, Formats.number(maxCells.toLong()))
-                }
+            if (s.hidden) continue
+            if (s.part == null) {
+                warnings += tr(R.string.office_not_a_worksheet, s.name)
+                continue
             }
+            names += s.name
+            parts += s.part
+            if (isTooLong(s.part)) warnings += tr(R.string.office_sheet_too_large, s.name, Formats.number(maxCells.toLong()))
         }
+        val hidden = sheets.count { it.hidden }
         if (names.isEmpty()) throw UnreadableException(tr(R.string.office_only_hidden_or_unsupported))
         if (hidden > 0) warnings += trCount(R.plurals.office_hidden_sheets, hidden, hidden)
         if (parts.any(::hasPictures)) warnings += tr(R.string.office_pictures_not_shown)
@@ -173,6 +179,11 @@ private val ESCAPED = Regex("_x([0-9A-Fa-f]{4})_")
 
 /** I caratteri che l'XML non può contenere Excel li scrive così: `_x000D_`. */
 internal fun unescape(text: String): String = if ("_x" !in text) text else ESCAPED.replace(text) { it.groupValues[1].toInt(16).toChar().toString() }
+
+private val TO_ESCAPE = Regex("_(?=x[0-9A-Fa-f]{4}_)|[\u0000-\u0008\u000B-\u001F]")
+
+/** Il contrario di [unescape]. */
+internal fun escape(text: String): String = TO_ESCAPE.replace(text) { "_x%04X_".format(java.util.Locale.ROOT, it.value[0].code) }
 
 /** Quante celle ci sono in un foglio, contando gli elementi `c` senza leggere l'XML; si ferma appena passa [limit]. */
 internal fun countCells(input: InputStream, limit: Int): Int {

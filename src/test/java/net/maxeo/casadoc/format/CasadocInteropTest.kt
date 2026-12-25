@@ -55,6 +55,16 @@ class CasadocInteropTest {
         assertArrayEquals(Samples.JPEG, File(folder, "images/pianta.jpg").readBytes())
     }
 
+    @Test fun readsTheVisitsTheToolWrites() {
+        val source = temp.newFile("visit.json").apply { writeText(Samples.VISIT.replace(Regex(",\\s*\"listening\".*", RegexOption.DOT_MATCHES_ALL), "}").replace(Regex("\"audio\":\"\\w+\","), "")) }
+        val out = File(temp.root, "visita.casadoc")
+        val (code, log) = node(tool.path, "crea", source.path, "--tipologia", "visita", "--titolo", "Sopralluogo", "-o", out.path)
+        assertEquals(log, 0, code)
+        val sections = CasadocReader().read(out.inputStream()).visit!!.sections
+        assertEquals(listOf("Decisioni", "Misure", "Preventivi"), sections.map { it.title })
+        assertEquals(4, sections.last().items.first().details.size)
+    }
+
     @Test fun readsEveryQuality() {
         val content = CasadocReader().read(Samples.full().inputStream()).digest
         val tar = org.brotli.dec.BrotliInputStream(Samples.full().inputStream().also { it.skip(9) }).readBytes()
@@ -95,7 +105,11 @@ class CasadocInteropTest {
         verify(full, "«Rinominato»")
         val visit = (library.import(Samples.visit().inputStream()) as ImportResult.Added).id
         library.setTodo(visit, "d1", true)
-        verify(visit, "2 interventi di 2 persone, 1 appunti, 2 cose da fare, 1 farmaci, 1 copie per l'ascolto")
+        verify(visit, "versione 2: 2 interventi di 2 persone, 1 appunti, 2 cose da fare, 3 sezioni, 1 copie per l'ascolto")
+        library.delete(visit)
+        val old = (library.import(Samples.visit(Samples.VISIT_V1).inputStream()) as ImportResult.Added).id
+        library.setTodo(old, "d1", true)
+        verify(old, "versione 1: 2 interventi di 2 persone, 1 appunti, 2 cose da fare, 3 sezioni, 1 copie per l'ascolto")
         verify((library.import(Samples.full(kind = "raccolta").inputStream()) as ImportResult.Added).id, "tipologia raccolta")
     }
 }

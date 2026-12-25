@@ -56,7 +56,7 @@ class Book(
 }
 
 /** Un libro nella pagina del visore: una parte per capitolo; indice e lunghezze vanno a book.js con `res/book.json`. */
-class BookPage(private val book: Book) : PageSource() {
+class BookPage(internal val book: Book) : PageSource() {
     override val info = PageInfo(Layout.FLOW, "book", book.chapters.map { it.title }, warnings = book.warnings, script = true, ownReading = true)
 
     override fun html(part: Int): String {

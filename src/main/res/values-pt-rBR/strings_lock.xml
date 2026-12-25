@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">Bloqueio</string>
+    <string name="lock_what">Pedir a digital</string>
+    <string name="lock_scope_off">Nunca</string>
+    <string name="lock_scope_app">Para o app inteiro</string>
+    <string name="lock_scope_folders">Só para algumas pastas</string>
+    <string name="lock_about">Digital, rosto ou o PIN do celular. Protege de quem pega seu celular desbloqueado, não de um ataque: o CasaDoc não criptografa os documentos por conta própria. Os arquivos fora de Documentos não são bloqueados.</string>
+    <plurals name="lock_folders_count">
+        <item quantity="one">%1$d pasta escolhida, com tudo o que há nela</item>
+        <item quantity="many">%1$d pastas escolhidas, com tudo o que há nelas</item>
+        <item quantity="other">%1$d pastas escolhidas, com tudo o que há nelas</item>
+    </plurals>
+    <string name="lock_no_folders">Ainda não há pastas em Documentos</string>
+    <string name="lock_choose_folders">Pastas para bloquear</string>
+    <string name="lock_choose">Bloquear</string>
+    <string name="lock_wait">Bloquear de novo ao sair do app</string>
+    <string name="lock_wait_now">Na hora</string>
+    <plurals name="lock_wait_minutes">
+        <item quantity="one">Depois de %1$d minuto</item>
+        <item quantity="many">Depois de %1$d minutos</item>
+        <item quantity="other">Depois de %1$d minutos</item>
+    </plurals>
+    <string name="lock_wait_detail">Quando a tela apaga, bloqueia sempre na hora</string>
+    <string name="lock_missing_title">Seu celular não tem bloqueio de tela</string>
+    <string name="lock_missing_text">O CasaDoc usa a digital, o rosto ou o PIN do celular. Ative um bloqueio de tela nas configurações do celular e volte aqui.</string>
+    <string name="lock_gone_title">O celular não tem mais bloqueio de tela</string>
+    <string name="lock_gone_text">O CasaDoc abre com a digital, o rosto ou o PIN do celular, e agora não há nenhum: por isso continua bloqueado. Seus documentos ainda estão todos aqui. Ative de novo um bloqueio de tela nas configurações do celular para abri-los.</string>
+    <string name="lock_prompt">Desbloquear o CasaDoc</string>
+    <string name="lock_title">Bloqueado</string>
+    <string name="lock_text">Use a digital, o rosto ou o PIN do celular para continuar.</string>
+    <string name="lock_open">Desbloquear</string>
+    <string name="lock_closed">Bloqueada</string>
+    <string name="lock_leave">Voltar</string>
+    <string name="lock_trash_hidden">Aqui também há algo bloqueado</string>
+    <string name="lock_working">Trabalhando nos seus arquivos</string>
+    <string name="lock_stop_recording">Parar a gravação</string>
+    <string name="lock_stop_recording_detail">O que já foi gravado fica salvo</string>
+    <string name="lock_pause">Pausar o que está tocando</string>
+</resources>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pdf_protected">The PDF is protected and can\'t be edited.</string>
     <string name="pdf_signed">The PDF has a digital signature: changing it would make the signature invalid.</string>
     <string name="pdf_password_edit">The PDF is password-protected and can\'t be edited.</string>
     <string name="pdf_damaged_edit">The PDF is damaged or made in a way that can\'t be edited.</string>
@@ -13,7 +12,6 @@
     <string name="pdf_page_named">Page %1$d of “%2$s”</string>
     <string name="pdf_page_unreadable">The page can\'t be shown</string>
     <string name="pdf_no_pages">The PDF has no pages.</string>
-    <string name="pdf_password">The PDF is password-protected: open it with another app from the menu at the top.</string>
     <string name="pdf_damaged">The PDF is damaged and can\'t be opened.</string>
     <string name="pdf_search">Search the PDF</string>
     <string name="pdf_reading_text">Reading the text…</string>

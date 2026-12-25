@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="similar_title">Ähnliche Fotos</string>
+    <string name="similar_detail">Fast gleiche Aufnahmen, verkleinerte Kopien und unscharfe Fotos</string>
+    <string name="similar_shots">Ähnliche Aufnahmen</string>
+    <string name="similar_copies">Kopien</string>
+    <string name="similar_blurred">Unscharf</string>
+    <string name="similar_keep">Am besten behalten</string>
+    <string name="similar_others">Die anderen auswählen</string>
+    <string name="similar_none_shots">Keine ähnlichen Aufnahmen gefunden.</string>
+    <string name="similar_none_copies">Keine verkleinerten oder komprimierten Kopien gefunden.</string>
+    <string name="similar_none_blurred">Keine unscharfen Fotos gefunden.</string>
+    <string name="similar_hint">Tippe auf ein Foto, um es im Vollbild zu vergleichen, halte es gedrückt, um es auszuwählen.</string>
+    <string name="similar_total">Wenn du pro Gruppe ein Foto behältst, werden %1$s frei.</string>
+    <string name="similar_blurred_total">Zusammen belegen sie %1$s. Sieh sie dir einzeln an: Unschärfe kann gewollt sein.</string>
+    <string name="similar_pixels">%1$d × %2$d</string>
+    <plurals name="similar_photos_count">
+        <item quantity="one">%1$d Foto</item>
+        <item quantity="other">%1$d Fotos</item>
+    </plurals>
+    <plurals name="similar_whole_groups">
+        <item quantity="one">Von %1$d Gruppe bliebe kein Foto übrig: Du hast alle ausgewählt.</item>
+        <item quantity="other">Von %1$d Gruppen bliebe kein Foto übrig: Du hast alle ausgewählt.</item>
+    </plurals>
+</resources>

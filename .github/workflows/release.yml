@@ -49,6 +49,11 @@ jobs:
           CASADOC_STORE_PASSWORD: ${{ secrets.CASADOC_STORE_PASSWORD }}
           CASADOC_KEY_ALIAS: ${{ secrets.CASADOC_KEY_ALIAS }}
           CASADOC_KEY_PASSWORD: ${{ secrets.CASADOC_KEY_PASSWORD }}
+          # public identifiers, not secrets: a service without its own is left out of the app
+          CLOUD_GOOGLE_CLIENT_ID: ${{ vars.CLOUD_GOOGLE_CLIENT_ID }}
+          CLOUD_GOOGLE_SCOPE: ${{ vars.CLOUD_GOOGLE_SCOPE }}
+          CLOUD_DROPBOX_APP_KEY: ${{ vars.CLOUD_DROPBOX_APP_KEY }}
+          CLOUD_ONEDRIVE_CLIENT_ID: ${{ vars.CLOUD_ONEDRIVE_CLIENT_ID }}
         run: |
           set -euo pipefail
           for name in KEYSTORE CASADOC_STORE_PASSWORD CASADOC_KEY_ALIAS CASADOC_KEY_PASSWORD; do
@@ -69,7 +74,8 @@ jobs:
           "${tools}aapt2" dump badging "$apk" > badging.txt
           head -n 1 badging.txt
           grep -q "^package: name='net.maxeo.casadoc' .*versionName='$VERSION'" badging.txt
-          if grep -E 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)' badging.txt; then echo "::error::The APK asks for the network"; exit 1; fi
+          "${tools}aapt2" dump permissions "$apk" | sed -n "s/^\(uses-\)\{0,1\}permission: \(name='\)\{0,1\}\([^' ]*\).*/\3/p" | LC_ALL=C sort -u > permissions.txt
+          diff .github/permissions.txt permissions.txt || { echo "::error::The APK's permissions are not the known ones"; exit 1; }
           cd dist
           sha256sum "casadoc-$VERSION.apk" | tee "casadoc-$VERSION.apk.sha256"
           printf '\nSHA-256 of `casadoc-%s.apk`:\n\n```\n%s\n```\n' "$VERSION" "$(cut -d ' ' -f 1 "casadoc-$VERSION.apk.sha256")" >> notes.md
@@ -100,4 +106,4 @@ jobs:
         run: |
           set -euo pipefail
           (cd dist && sha256sum -c ./*.sha256)
-          gh release create "$GITHUB_REF_NAME" dist/*.apk dist/*.sha256 --verify-tag --title "Casadoc ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md
+          gh release create "$GITHUB_REF_NAME" dist/*.apk dist/*.sha256 --verify-tag --title "CasaDoc ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md

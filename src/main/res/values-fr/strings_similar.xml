@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="similar_title">Photos similaires</string>
+    <string name="similar_detail">Prises presque identiques, copies réduites et photos floues</string>
+    <string name="similar_shots">Prises similaires</string>
+    <string name="similar_copies">Copies</string>
+    <string name="similar_blurred">Floues</string>
+    <string name="similar_keep">À garder de préférence</string>
+    <string name="similar_others">Choisir les autres</string>
+    <string name="similar_none_shots">Aucune prise similaire.</string>
+    <string name="similar_none_copies">Aucune copie réduite ou compressée.</string>
+    <string name="similar_none_blurred">Aucune photo floue.</string>
+    <string name="similar_hint">Touchez une photo pour la comparer en plein écran, maintenez-la pour la choisir.</string>
+    <string name="similar_total">En gardant une photo par groupe, vous libérez %1$s.</string>
+    <string name="similar_blurred_total">Elles occupent %1$s en tout. Regardez-les une par une\u00A0: le flou peut être voulu.</string>
+    <string name="similar_pixels">%1$d × %2$d</string>
+    <plurals name="similar_photos_count">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="many">%1$d photos</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="similar_whole_groups">
+        <item quantity="one">Il ne resterait aucune photo de %1$d groupe\u00A0: vous les avez toutes choisies.</item>
+        <item quantity="many">Il ne resterait aucune photo de %1$d groupes\u00A0: vous les avez toutes choisies.</item>
+        <item quantity="other">Il ne resterait aucune photo de %1$d groupes\u00A0: vous les avez toutes choisies.</item>
+    </plurals>
+</resources>

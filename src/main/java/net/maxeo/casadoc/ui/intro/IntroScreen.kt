@@ -52,7 +52,10 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
 import net.maxeo.casadoc.ui.IconTile
 import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.LanguageButton
 import net.maxeo.casadoc.ui.LightSystemIcons
+import net.maxeo.casadoc.ui.Panel
+import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.icon
 
@@ -79,7 +82,11 @@ fun IntroScreen(model: AppViewModel, apps: AppsViewModel, mode: IntroMode) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), Arrangement.Center, Alignment.CenterHorizontally) {
                     Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), Arrangement.spacedBy(if (pages[i] == IntroPage.PERMISSIONS) 10.dp else 16.dp), Alignment.CenterHorizontally) {
                         when (pages[i]) {
-                            IntroPage.ABOUT -> About()
+                            IntroPage.ABOUT -> {
+                                LanguageButton()
+                                About()
+                                Panel(Modifier.fillMaxWidth()) { SheetRow(Icons.Restore, stringResource(R.string.backup_have_one), stringResource(R.string.backup_have_one_detail)) { model.backups.show() } }
+                            }
                             IntroPage.SECTIONS -> Sections()
                             IntroPage.CASADOC -> Casadoc()
                             IntroPage.PERMISSIONS -> {

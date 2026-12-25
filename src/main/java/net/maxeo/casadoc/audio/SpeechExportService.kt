@@ -77,7 +77,7 @@ class SpeechExportService : Service() {
     private fun notification(s: ExportState): Notification = NotificationCompat.Builder(this, CHANNEL)
         .setSmallIcon(R.drawable.ic_notification)
         .setContentTitle(tr(R.string.audio_saving))
-        .setContentText(listOf(s.title, s.detail).filter { it.isNotEmpty() }.joinToString(" · "))
+        .setContentText(if ((application as CasadocApp).lock.on) "" else listOf(s.title, s.detail).filter { it.isNotEmpty() }.joinToString(" · "))
         .setProgress(100, (s.fraction * 100).toInt(), false)
         .setContentIntent(MainActivity.pending(this))
         .setOngoing(true)

@@ -1,8 +1,8 @@
-# Casadoc
+# CasaDoc
 
 *[Leggi in italiano](README.it.md)*
 
-Casadoc is an Android file manager with the viewers built in, and a private library for notes, recordings and documents. Tap a file and it
+CasaDoc is an Android file manager with the viewers built in, and a private library for notes, recordings and documents. Tap a file and it
 opens right there. No account, no ads and no analytics.
 
 ## What it does
@@ -18,13 +18,14 @@ opens right there. No account, no ads and no analytics.
 - **Text recognition and read aloud**. The reading can be saved as an audio file.
 - **Library**: files, notes with checkboxes, photos and recordings, in folders. Notes can be packed in a single `.casadoc` file, an
   [open format](docs/casadoc-format.md) (specification in Italian).
+- **Servers and cloud**: add your own connections, then browse, open, edit and copy their files like the ones on the phone.
 - **Installed apps**: size, permissions and last use; extract an APK or uninstall.
 
 The app speaks English, French, German, Italian, Portuguese (Brazil) and Spanish.
 
 ## Privacy
 
-Casadoc does not collect your data. Permissions for files, microphone, usage data and
+CasaDoc does not collect your data, and uses the network only for the connections you add. Permissions for files, microphone, usage data and
 notifications are all optional: the app explains them at the first start and asks only when you tap. See the
 [privacy policy](store/privacy/en.md).
 
@@ -46,11 +47,11 @@ JDK 17 and the Android SDK (platform 35). No key and no other setup:
 
 ## Support me
 
-Casadoc is free and complete. If you like it you can [buy me a coffee on Ko-fi](https://ko-fi.com/maxeo): it is optional and unlocks nothing.
+CasaDoc is free and complete. If you like it you can [buy me a coffee on Ko-fi](https://ko-fi.com/maxeo): it is optional and unlocks nothing.
 
 ## License
 
 [MIT](LICENSE). Third-party libraries keep their own licenses and notices: see
 [THIRD-PARTY-NOTICES.txt](src/main/assets/THIRD-PARTY-NOTICES.txt). One of them, Google ML Kit (text recognition and document scanner), is not open source: the
-source code of Casadoc is MIT, but an APK that includes ML Kit is also subject to
+source code of CasaDoc is MIT, but an APK that includes ML Kit is also subject to
 [Google's terms](https://developers.google.com/ml-kit/terms).

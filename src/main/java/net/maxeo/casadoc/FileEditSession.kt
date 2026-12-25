@@ -18,13 +18,16 @@ import net.maxeo.casadoc.edit.TextFiles
 
 /** Un file aperto in modifica: il testo, o la tabella, e che cosa ne è cambiato. Vive col modello, non con la schermata. */
 class FileEditSession(
-    val target: EditTarget, val name: String, private val type: String, encoding: TextEncoding, digest: String,
+    target: EditTarget, val name: String, private val type: String, encoding: TextEncoding, digest: String,
     /** Quello che c'è nel file; null se non si sa più. */
     private var original: String?,
     /** Il testo da cui si parte, con i suoi a capo. */
     private var base: String,
     table: CsvTable?, private val markdownCode: Boolean, private val scope: CoroutineScope, private val keep: () -> Unit,
 ) {
+    /** Dove sta il file; salvando su un collegamento cambia la versione che si ha davanti. */
+    var target = target
+        private set
     var encoding = encoding
         private set
     var digest = digest
@@ -80,7 +83,8 @@ class FileEditSession(
 
     fun draft() = Draft(target, name, type, digest, encoding, table?.separator, dirty, raw())
 
-    fun saved(text: String, encoding: TextEncoding, digest: String) {
+    fun saved(text: String, encoding: TextEncoding, digest: String, target: EditTarget = this.target) {
+        this.target = target
         original = text
         // gli a capo di riferimento sono quelli appena scritti
         if (live != null) base = text

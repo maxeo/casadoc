@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- gli stessi di ui/Theme.kt; da Android 12 quelli del sistema (values-v31) -->
+    <color name="widget_background">#fbfdfe</color>
+    <color name="widget_text">#10242e</color>
+    <color name="widget_muted">#4a606b</color>
+    <color name="widget_accent">#0b6b88</color>
+    <color name="widget_on_accent">#ffffff</color>
+    <color name="widget_soft">#d0edf7</color>
+    <color name="widget_on_soft">#053445</color>
+    <color name="widget_track">#dfe9ed</color>
+    <color name="widget_error">#b3261e</color>
+    <color name="widget_on_error">#ffffff</color>
+</resources>

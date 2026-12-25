@@ -18,7 +18,7 @@
     <string name="settings_show_hidden">Show hidden files</string>
     <string name="settings_show_hidden_detail">Those whose name starts with a period</string>
     <string name="settings_grid">Show as grid</string>
-    <string name="settings_trash_days">Days in the Casadoc trash</string>
+    <string name="settings_trash_days">Days in the CasaDoc trash</string>
     <string name="settings_quick_archive">One-tap archive format</string>
     <string name="settings_unused_days">Days without opening before an app counts as unused</string>
     <string name="settings_pdf_scroll">Pages scroll</string>
@@ -35,4 +35,6 @@
     </plurals>
     <string name="settings_coffee">Buy me a coffee</string>
     <string name="settings_coffee_detail">If you\'d like to say thanks, feel free to buy me a coffee.</string>
+    <string name="settings_privacy">Privacy policy</string>
+    <string name="settings_version">Version %1$s</string>
 </resources>

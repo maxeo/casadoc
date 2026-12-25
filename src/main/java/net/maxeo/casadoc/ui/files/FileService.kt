@@ -80,11 +80,12 @@ class FileService : Service() {
     }
 
     private fun notification(job: FileJob?, waiting: Boolean): Notification {
+        val quiet = (application as CasadocApp).lock.on
         val cancel = PendingIntent.getForegroundService(this, 0, Intent(this, FileService::class.java).setAction(CANCEL), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(job?.label?.toString() ?: tr(R.string.common_files))
-            .setContentText(if (waiting) tr(R.string.files_waiting_choice) else job?.name.orEmpty())
+            .setContentTitle(job?.label?.takeIf { !quiet }?.toString() ?: tr(if (quiet) R.string.lock_working else R.string.common_files))
+            .setContentText(if (waiting) tr(R.string.files_waiting_choice) else if (quiet) "" else job?.name.orEmpty())
             .setProgress(1000, ((job?.fraction ?: 0f) * 1000).toInt(), job?.fraction == null)
             .setContentIntent(MainActivity.pending(this))
             .setOngoing(true)

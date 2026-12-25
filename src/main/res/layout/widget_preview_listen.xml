@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" style="@style/Widget.Casadoc" android:gravity="center" android:paddingHorizontal="16dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <ImageView style="@style/Widget.Casadoc.Icon" android:contentDescription="@null" android:src="@drawable/ic_widget_listen" />
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="12dp" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/Widget.Casadoc.Text.Title" android:text="@string/widget_sample_recording" />
+            <TextView style="@style/Widget.Casadoc.Text.Detail" android:text="@string/widget_sample_meeting" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp">
+        <ImageView style="@style/Widget.Casadoc.Button" android:src="@drawable/ic_back" />
+        <ImageView style="@style/Widget.Casadoc.Button.Round" android:layout_marginHorizontal="16dp" android:src="@drawable/ic_play" />
+        <ImageView style="@style/Widget.Casadoc.Button" android:src="@drawable/ic_forward" />
+    </LinearLayout>
+</LinearLayout>

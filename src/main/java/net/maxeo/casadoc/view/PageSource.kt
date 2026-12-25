@@ -98,6 +98,9 @@ abstract class SheetSource : PageSource() {
     /** Rende corrente un risultato della ricerca e dice dov'è la sua cella. */
     abstract fun goTo(hit: Int): Box
 
+    /** Dà a [cell], riga per riga, il testo delle celle del foglio corrente che si vedono, finché risponde vero. */
+    open fun texts(cell: (String) -> Boolean) {}
+
     /** Dov'è nel foglio corrente la cella [reference], come la scrive una persona; null se non c'è, con misura zero se è nascosta. Vedi [PageInfo.locate]. */
     open fun locate(reference: String): CellPlace? = null
 
