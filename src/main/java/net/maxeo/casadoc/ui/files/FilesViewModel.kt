@@ -420,7 +420,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     private val readable get() = granted || place == Place.Bin
 
     // nel selettore solo i file adatti
-    private fun fitting(all: List<FileEntry>) = if (choice == null) all else all.filter(choice.request.kind::shows)
+    private fun fitting(all: List<FileEntry>) = if (choice == null) all else all.filter { it.folder || choice.accepts(it.name) }
 
     private fun load() {
         if (!readable) return
@@ -481,8 +481,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
                             seen.put(key, weighed)
                         }
                     }
-                    is Place.Kind -> entries = withContext(Dispatchers.IO) { storage.of(p.category).let { if (choice == null) it else FileList.sort(it, order) } }
-                    Place.Recent -> entries = withContext(Dispatchers.IO) { if (choice == null) storage.recent() else storage.recent(100, choice.request.kind::accepts) }
+                    is Place.Kind -> entries = withContext(Dispatchers.IO) { storage.of(p.category).let { if (choice == null) it else fitting(FileList.sort(it, order)) } }
+                    Place.Recent -> entries = withContext(Dispatchers.IO) { if (choice == null) storage.recent() else storage.recent(100, choice::accepts) }
                     Place.Bin -> {
                         val all = withContext(Dispatchers.IO) { bin().sortedByDescending { it.deleted } }
                         // le cartelle grandi si misurano con calma: intanto l'elenco c'è già
@@ -638,7 +638,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         try {
             long { progress ->
                 FileSearch.find(root, query, filter, hidden, progress) {
-                    if (choice == null || choice.request.kind.shows(it)) found += it
+                    if (choice == null || it.folder || choice.accepts(it.name)) found += it
                     val now = System.nanoTime()
                     if (now - shown > 300_000_000) {
                         shown = now

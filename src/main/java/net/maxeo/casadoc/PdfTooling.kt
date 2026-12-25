@@ -125,14 +125,16 @@ class PdfTooling(private val model: AppViewModel, private val scope: CoroutineSc
     }
 
     /** Apre l'elenco degli strumenti per [file], che chi guarda conosce come [name]. */
-    fun start(file: File, place: PdfPlace, name: String) {
+    fun start(file: File, place: PdfPlace, name: String, initial: PdfTool? = null) {
         val u = PdfToolUse(file, place, name)
+        u.tool = initial
         use = u
         scope.launch {
             val traits = withContext(Dispatchers.IO) { runCatching { PdfTools.traits(file) }.getOrNull() }
             u.signed = traits?.signed == true
             u.locked = traits?.locked == true
-            u.tool?.let { choose(u, it) }
+            if (initial == PdfTool.LOCK && u.locked == true) u.tool = PdfTool.UNLOCK
+            if (use === u) u.tool?.let { choose(u, it) }
         }
     }
 

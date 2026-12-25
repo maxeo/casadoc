@@ -1,0 +1,12 @@
+<resources>
+    <string name="tools_title">工具</string>
+    <string name="tools_intro">创建、转换和编辑文件</string>
+    <string name="tools_recent">最近使用</string>
+    <string name="tools_scan">扫描文档</string>
+    <string name="tools_detail">将纸质文档变为可搜索的 PDF</string>
+    <string name="tools_fill">填写和签名</string>
+    <string name="tools_retouch">修饰照片</string>
+    <string name="tools_trim">裁剪视频</string>
+    <string name="tools_ocr">提取图片文字</string>
+    <string name="tools_export">将朗读保存为音频</string>
+</resources>

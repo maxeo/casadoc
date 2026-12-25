@@ -77,7 +77,7 @@ private class OpenedText(val document: SpokenFile?, val problem: String?)
 
 /** Il testo di un file del visore a pagine, da leggere e ascoltare a partire da quello che si guardava: la parte [part], al punto [at]. */
 @Composable
-fun SpokenFilePanel(file: File, item: ManifestItem, part: Int, at: Double, say: (UiText) -> Unit, onClose: () -> Unit) {
+fun SpokenFilePanel(file: File, item: ManifestItem, part: Int, at: Double, say: (UiText) -> Unit, export: Boolean = false, onClose: () -> Unit) {
     val opened by produceState<OpenedText?>(null, file) {
         value = withContext(Dispatchers.IO) {
             try {
@@ -94,7 +94,7 @@ fun SpokenFilePanel(file: File, item: ManifestItem, part: Int, at: Double, say: 
         }
     }
     val problem = opened?.problem
-    ReadingPanel(item.title, opened?.document, part, at, say, onClose, instead = if (problem != null) ({ Note(problem) }) else null)
+    ReadingPanel(item.title, opened?.document, part, at, say, onClose, export = export, instead = if (problem != null) ({ Note(problem) }) else null)
 }
 
 /** A che punto del testo della parte [part] si era, da 0 a 1, nella nota di page.js. */
@@ -109,7 +109,7 @@ fun partAt(place: String, part: Int): Double {
  */
 @Composable
 fun ReadingPanel(title: String, document: SpokenDocument?, page: Int, at: Double, say: (UiText) -> Unit, onClose: () -> Unit, copy: (() -> String)? = null, instead: (@Composable () -> Unit)? = null,
-                 above: @Composable () -> Unit = {}, abovePage: @Composable (Int) -> Unit = {}) {
+                 export: Boolean = false, above: @Composable () -> Unit = {}, abovePage: @Composable (Int) -> Unit = {}) {
     val context = LocalContext.current
     val app = context.applicationContext as CasadocApp
     val speech = app.speech
@@ -147,12 +147,16 @@ fun ReadingPanel(title: String, document: SpokenDocument?, page: Int, at: Double
             instead != null -> instead()
             document == null || paragraphs == null -> Loading()
             else -> Column {
+                if (export) speech.missing?.let { VoiceProblem(it.toString()) }
                 above()
                 ReadableText(document, paragraphs, page, speech, abovePage) { choice = Choice.PAGES }
             }
         }
     }
-    val close = { choice = Choice.NONE }
+    if (export && document != null && speech.voice != null && speech.paragraph >= 0) {
+        androidx.compose.runtime.LaunchedEffect(document) { choice = Choice.AUDIO }
+    }
+    val close = { if (export && choice == Choice.AUDIO) onClose() else choice = Choice.NONE }
     if (document != null) when (choice) {
         Choice.TIMER -> ChoiceDialog(stringResource(R.string.audio_stop_reading), Sleep.entries.filter { it != Sleep.PAGE || document.titles.size > 1 }.map { it.name to stringResource(if (it == Sleep.PAGE) document.unit.end else it.label) }, speech.sleeping.name, close) {
             speech.setTimer(Sleep.valueOf(it))

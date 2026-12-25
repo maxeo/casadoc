@@ -1,0 +1,12 @@
+<resources>
+    <string name="tools_title">Werkzeuge</string>
+    <string name="tools_intro">Dateien erstellen, umwandeln und bearbeiten</string>
+    <string name="tools_recent">Zuletzt verwendet</string>
+    <string name="tools_scan">Dokument scannen</string>
+    <string name="tools_detail">Vom Papier zum durchsuchbaren PDF</string>
+    <string name="tools_fill">Ausfüllen und unterschreiben</string>
+    <string name="tools_retouch">Foto bearbeiten</string>
+    <string name="tools_trim">Video kürzen</string>
+    <string name="tools_ocr">Text aus einem Bild</string>
+    <string name="tools_export">Vorlesen als Audio speichern</string>
+</resources>

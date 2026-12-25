@@ -4,6 +4,8 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.9
 
+- Added a Tools tab with file filters and shortcuts to the five most recently used tools.
+
 - Three more languages: Japanese, Korean and Simplified Chinese
 - Text recognition also in Chinese, Japanese and Korean: on by itself for the languages in use, the others in the settings
 - Text added to a PDF and values in forms can be Chinese, Japanese, Korean, Greek or Cyrillic, drawn with the phone's own fonts and still searchable
