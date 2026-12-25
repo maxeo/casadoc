@@ -1,6 +1,9 @@
 package net.maxeo.casadoc
 
 import android.content.Context
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.sync.Mutex
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -72,6 +75,8 @@ class PhotoEditing(val target: RetouchTarget, val photo: RetouchPhoto) {
 
 /** Il video aperto nel taglio. */
 class VideoEditing(val target: RetouchTarget, val source: VideoSource) {
+    val thumbnails = mutableStateMapOf<Int, ImageBitmap>()
+    val thumbnailLock = Mutex()
     var range by mutableStateOf(TrimRange(0, source.length, source.length))
     var mute by mutableStateOf(false)
     val untouched get() = range.whole && !(mute && source.audio.isNotEmpty())

@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.ui.files
 
+import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
@@ -14,6 +16,7 @@ import net.maxeo.casadoc.PdfPlace
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.ShareOptions
 import net.maxeo.casadoc.edit.NewPlace
+import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.tr
@@ -24,7 +27,6 @@ import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.LibraryViewer
 import net.maxeo.casadoc.ui.MediaViewer
 import net.maxeo.casadoc.ui.MenuAction
-import net.maxeo.casadoc.ui.SaveCopy
 import net.maxeo.casadoc.ui.edit.editActions
 import net.maxeo.casadoc.ui.pdf.pdfToolActions
 import net.maxeo.casadoc.ui.retouch.retouchActions
@@ -36,13 +38,23 @@ fun PhoneViewers(model: AppViewModel, files: FilesViewModel) {
     var info by remember { mutableStateOf<File?>(null) }
     // Android può ricreare la schermata mentre si sceglie dove
     var copying by rememberSaveable { mutableStateOf<String?>(null) }
-    val pick = rememberLauncherForActivityResult(SaveCopy()) { target ->
-        copying?.let { path -> if (target != null) model.copyTo(File(path), target) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val source = copying?.let(::File)
+        val data = result.data
+        if (source != null && result.resultCode == Activity.RESULT_OK && data != null) {
+            val uri = data.data
+            if (uri != null) model.copyTo(source, uri)
+            else data.getStringExtra("folder")?.let {
+                val folder = File(it)
+                model.copyTo(source, NewPlace.Phone(folder, files.volumeOf(folder)))
+            }
+        }
         copying = null
     }
     val copy = { file: File ->
         copying = file.path
-        pick.launch(file.name to ShareOptions.inner(file).mime)
+        val request = PickRequest(PickKind.FILES, false, copy = file.name to ShareOptions.inner(file).mime)
+        pick.launch(PickFiles(request).createIntent(model.app, Unit))
     }
     for (x in model.inner) key(x.option.id) {
         val close: () -> Unit = { model.inner.remove(x) }

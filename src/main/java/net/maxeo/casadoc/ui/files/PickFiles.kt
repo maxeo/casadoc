@@ -35,6 +35,7 @@ class PickFiles(private val request: PickRequest) : ActivityResultContract<Unit,
 
         /** La scelta di Android per [request]: per le foto quella delle foto. */
         fun system(context: Context, request: PickRequest): Intent {
+            request.copy?.let { return net.maxeo.casadoc.ui.SaveCopy().createIntent(context, it) }
             if (!request.kind.media) return documents(context, request)
             val type = if (request.kind == PickKind.PHOTOS) ActivityResultContracts.PickVisualMedia.ImageOnly else ActivityResultContracts.PickVisualMedia.ImageAndVideo
             return ActivityResultContracts.PickMultipleVisualMedia(request.limit).createIntent(context, PickVisualMediaRequest(type))
