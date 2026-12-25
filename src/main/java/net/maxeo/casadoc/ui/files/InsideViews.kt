@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.ui.files
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,8 +41,11 @@ import net.maxeo.casadoc.files.index.Snippet
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.ui.ConfirmDialog
 import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.SettingMark
+import net.maxeo.casadoc.ui.SettingsDivider
 import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.ui.Toggle
+import net.maxeo.casadoc.ui.settings.Setting
 import net.maxeo.casadoc.ui.sizeText
 
 /** «Anche dentro i file», sotto la ricerca; la prima volta spiega che cosa fa e accende la funzione. */
@@ -109,7 +113,7 @@ fun SnippetText(snippet: Snippet) {
 
 /** Le voci delle Impostazioni. */
 @Composable
-fun InsideSettings(indexer: Indexer) {
+fun InsideSettings(indexer: Indexer, mark: SettingMark = { Modifier }) {
     var asking by rememberSaveable { mutableStateOf(false) }
     var erasing by rememberSaveable { mutableStateOf(false) }
     val state by indexer.state.collectAsState()
@@ -118,10 +122,12 @@ fun InsideSettings(indexer: Indexer) {
     LaunchedEffect(revision, indexer.on) { size = withContext(Dispatchers.IO) { indexer.size() } }
     // appena cancellato l'indice non c'è niente di letto: si torna a dire che cosa fa
     val detail = (if (indexer.on) stateText(state) else null) ?: stringResource(if (indexer.on && state.total > 0) R.string.search_ready else R.string.search_inside_detail)
-    Toggle(stringResource(R.string.search_inside_setting), detail, indexer.on) { if (it) asking = true else indexer.turn(false) }
+    Toggle(stringResource(R.string.search_inside_setting), detail, indexer.on, mark(Setting.SEARCH_INSIDE)) { if (it) asking = true else indexer.turn(false) }
     if (indexer.on) {
-        Toggle(stringResource(R.string.search_photos), stringResource(R.string.search_photos_detail), indexer.photos, indexer::readPhotos)
-        SheetRow(Icons.Trash, stringResource(R.string.search_erase), stringResource(R.string.search_size, sizeText(size))) { erasing = true }
+        SettingsDivider()
+        Toggle(stringResource(R.string.search_photos), stringResource(R.string.search_photos_detail), indexer.photos, mark(Setting.SEARCH_PHOTOS), indexer::readPhotos)
+        SettingsDivider()
+        Box(mark(Setting.SEARCH_ERASE)) { SheetRow(Icons.Trash, stringResource(R.string.search_erase), stringResource(R.string.search_size, sizeText(size))) { erasing = true } }
     }
     if (asking) TurnOn(indexer, { asking = false })
     if (erasing) ConfirmDialog(stringResource(R.string.search_erase), stringResource(R.string.search_erase_text), stringResource(R.string.common_delete), true, { erasing = false }) { indexer.erase() }

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_group_app">App</string>
+    <string name="settings_group_content">Conteúdo</string>
+    <string name="settings_group_viewers">Visualizadores</string>
+    <string name="settings_group_data">Dados</string>
+    <string name="settings_group_info">Informações</string>
+    <string name="settings_page_search">Pesquisa</string>
+    <string name="settings_page_pdf">PDF</string>
+    <string name="settings_search">Pesquisar nas configurações</string>
+    <string name="settings_search_clear">Limpar a pesquisa</string>
+    <string name="settings_results">Resultados</string>
+    <string name="settings_no_results">Nenhuma configuração encontrada</string>
+    <string name="settings_no_results_hint">Tente palavras como tema, lixeira, ordem ou digital.</string>
+    <string name="settings_summary_look">Tema: %1$s · abre em %2$s</string>
+    <string name="settings_summary_start">Abre em %1$s</string>
+    <string name="settings_summary_lock_off">Desativado</string>
+    <string name="settings_summary_lock">Digital: %1$s</string>
+    <string name="settings_summary_order">%1$s, %2$s</string>
+    <plurals name="settings_summary_trash">
+        <item quantity="one">lixeira %1$d dia</item>
+        <item quantity="many">lixeira %1$d dias</item>
+        <item quantity="other">lixeira %1$d dias</item>
+    </plurals>
+    <string name="settings_summary_inside_on">Também dentro dos arquivos</string>
+    <string name="settings_summary_inside_off">Só pelo nome</string>
+    <plurals name="settings_summary_unused">
+        <item quantity="one">não usados após %1$d dia</item>
+        <item quantity="many">não usados após %1$d dias</item>
+        <item quantity="other">não usados após %1$d dias</item>
+    </plurals>
+    <plurals name="settings_summary_jump">
+        <item quantity="one">Saltos de %1$d segundo</item>
+        <item quantity="many">Saltos de %1$d segundos</item>
+        <item quantity="other">Saltos de %1$d segundos</item>
+    </plurals>
+    <string name="settings_privacy_detail">Leia aqui, sem internet</string>
+    <!-- Parole per la ricerca nelle impostazioni: sinonimi e parole che chi cerca potrebbe usare, separate da spazi. Non si mostrano. -->
+    <string name="settings_keys_look">aparência visual cores estilo tela</string>
+    <string name="settings_keys_lock">segurança proteção privacidade digital impressão rosto pin biometria</string>
+    <string name="settings_keys_widget">tela inicial atalho</string>
+    <string name="settings_keys_documents">biblioteca notas arquivos</string>
+    <string name="settings_keys_phone">arquivos pastas armazenamento gerenciador</string>
+    <string name="settings_keys_search">encontrar buscar índice conteúdo texto</string>
+    <string name="settings_keys_apps">aplicativos instalados programas</string>
+    <string name="settings_keys_pdf">pdf visualizador leitor páginas</string>
+    <string name="settings_keys_video">filme player clipe</string>
+    <string name="settings_keys_backup">backup cópia de segurança exportar importar restaurar salvar arquivo</string>
+    <string name="settings_keys_intro">ajuda guia apresentação introdução tutorial permissões boas-vindas</string>
+    <string name="settings_keys_privacy">privacidade dados lgpd pessoais política</string>
+    <string name="settings_keys_coffee">doação doar apoiar gorjeta obrigado ko-fi</string>
+    <string name="settings_keys_language">idioma língua tradução language</string>
+    <string name="settings_keys_theme">escuro claro noite modo cores dark</string>
+    <string name="settings_keys_start">início abertura primeira tela aba</string>
+    <string name="settings_keys_lock_scope">digital impressão rosto pin senha segurança biometria proteger</string>
+    <string name="settings_keys_lock_wait">minutos tempo bloquear de novo sair</string>
+    <string name="settings_keys_doc_order">ordenar ordem data nome</string>
+    <string name="settings_keys_doc_reverse">inverso decrescente crescente ordem ordenar</string>
+    <string name="settings_keys_keep_opened">abrir com importar compartilhar manter salvar</string>
+    <string name="settings_keys_file_order">ordenar ordem data nome tamanho tipo</string>
+    <string name="settings_keys_file_reverse">inverso decrescente crescente ordem ordenar</string>
+    <string name="settings_keys_folders_first">pastas diretórios primeiro topo</string>
+    <string name="settings_keys_grid">grade miniaturas prévias blocos lista visualização</string>
+    <string name="settings_keys_hidden">ocultos escondidos ponto invisíveis</string>
+    <string name="settings_keys_confirm_delete">excluir apagar remover confirmar lixeira</string>
+    <string name="settings_keys_trash_days">lixeira excluídos recuperar restaurar dias manter</string>
+    <string name="settings_keys_quick_archive">arquivo compactar comprimir zip 7z tar</string>
+    <string name="settings_keys_search_inside">índice conteúdo texto dentro encontrar</string>
+    <string name="settings_keys_search_photos">ocr imagens fotos digitalizações reconhecimento texto</string>
+    <string name="settings_keys_search_erase">índice apagar excluir limpar espaço</string>
+    <string name="settings_keys_app_order">ordenar ordem tamanho uso instalação</string>
+    <string name="settings_keys_app_reverse">inverso decrescente crescente ordem ordenar</string>
+    <string name="settings_keys_unused_days">não usados desinstalar dias antigos</string>
+    <string name="settings_keys_pdf_scroll">rolagem direção páginas folhear vertical horizontal</string>
+    <string name="settings_keys_read_scans">ocr reconhecer digitalizações texto ler</string>
+    <string name="settings_keys_scripts">ocr alfabeto escrita chinês japonês coreano latino</string>
+    <string name="settings_keys_resume_video">retomar continuar posição ponto</string>
+    <string name="settings_keys_video_jump">pular salto segundos avançar voltar</string>
+    <string name="settings_keys_hold_speed">velocidade rápido acelerar manter pressionado</string>
+</resources>

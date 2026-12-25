@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
@@ -52,16 +53,22 @@ internal fun <T> ChoiceSheet(title: String, all: List<T>, chosen: T, onDismiss: 
 
 /** Una scelta con tante voci: la riga dice quella di adesso, e toccandola si apre l'elenco. */
 @Composable
-internal fun <T> LongChoice(title: String, all: List<T>, chosen: T, label: @Composable (T) -> String, detail: String?, onChoose: (T) -> Unit) {
+internal fun <T> LongChoice(title: String, all: List<T>, chosen: T, label: @Composable (T) -> String, detail: String?, modifier: Modifier = Modifier, onChoose: (T) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { open = true }.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+    PickRow(title, detail, label(chosen), modifier) { open = true }
+    if (open) ChoiceSheet(title, all, chosen, { open = false }, onChoose) { Text(label(it), style = MaterialTheme.typography.bodyLarge) }
+}
+
+/** La riga di una scelta che si fa altrove: titolo, spiegazione, la scelta di adesso; [icon] se serve a riconoscerla. */
+@Composable
+internal fun PickRow(title: String, detail: String?, value: String, modifier: Modifier = Modifier, icon: ImageVector? = null, onClick: () -> Unit) =
+    Row(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        if (icon != null) Icon(icon, null, Modifier.size(24.dp), MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(label(chosen), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         }
         Icon(Icons.Down, null, Modifier.size(24.dp), MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (open) ChoiceSheet(title, all, chosen, { open = false }, onChoose) { Text(label(it), style = MaterialTheme.typography.bodyLarge) }
-}

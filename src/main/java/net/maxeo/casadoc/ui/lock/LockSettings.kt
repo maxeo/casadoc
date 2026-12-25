@@ -34,10 +34,13 @@ import net.maxeo.casadoc.lock.DeviceAuth
 import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.ui.Choice
 import net.maxeo.casadoc.ui.ConfirmDialog
+import net.maxeo.casadoc.ui.SettingMark
+import net.maxeo.casadoc.ui.SettingsDivider
+import net.maxeo.casadoc.ui.settings.Setting
 
-/** Il gruppo «Blocco» delle impostazioni. Ogni cambiamento vuole che ci si faccia riconoscere: se no lo toglierebbe chi trova l'app aperta. */
+/** La pagina «Blocco» delle impostazioni. Ogni cambiamento vuole che ci si faccia riconoscere: se no lo toglierebbe chi trova l'app aperta. */
 @Composable
-fun LockSettings(model: AppViewModel) {
+fun LockSettings(model: AppViewModel, mark: SettingMark = { Modifier }) {
     val lock = model.app.lock
     val activity = LocalActivity.current ?: return
     var missing by remember { mutableStateOf(false) }
@@ -54,7 +57,7 @@ fun LockSettings(model: AppViewModel) {
             LockScope.DOCUMENTS -> R.string.common_documents
             LockScope.FOLDERS -> R.string.lock_scope_folders
         })
-    }, stringResource(R.string.lock_about)) { x ->
+    }, stringResource(R.string.lock_about), sheet = true, modifier = mark(Setting.LOCK_SCOPE)) { x ->
         when {
             x == LockScope.FOLDERS && lock.engaged -> sure {
                 lock.unlock()
@@ -64,9 +67,13 @@ fun LockSettings(model: AppViewModel) {
             x != lock.scope -> sure { lock.choose(x) }
         }
     }
-    if (lock.scope == LockScope.FOLDERS) Text(pluralStringResource(R.plurals.lock_folders_count, lock.folders.size, lock.folders.size), Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-    if (lock.on) Choice(stringResource(R.string.lock_wait), AppLock.WAITS, lock.minutes, { if (it == 0) stringResource(R.string.lock_wait_now) else pluralStringResource(R.plurals.lock_wait_minutes, it, it) }, stringResource(R.string.lock_wait_detail)) { x ->
-        if (x != lock.minutes) sure { lock.wait(x) }
+    if (lock.scope == LockScope.FOLDERS) Text(pluralStringResource(R.plurals.lock_folders_count, lock.folders.size, lock.folders.size), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    if (lock.on) {
+        SettingsDivider()
+        Choice(stringResource(R.string.lock_wait), AppLock.WAITS, lock.minutes, { if (it == 0) stringResource(R.string.lock_wait_now) else pluralStringResource(R.plurals.lock_wait_minutes, it, it) },
+            stringResource(R.string.lock_wait_detail), modifier = mark(Setting.LOCK_WAIT)) { x ->
+            if (x != lock.minutes) sure { lock.wait(x) }
+        }
     }
 
     if (choosing) FolderChoice(model, { choosing = false }) { chosen -> sure { lock.choose(LockScope.FOLDERS, chosen) } }

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_group_app">App</string>
+    <string name="settings_group_content">Contents</string>
+    <string name="settings_group_viewers">Viewers</string>
+    <string name="settings_group_data">Data</string>
+    <string name="settings_group_info">About</string>
+    <string name="settings_page_search">Search</string>
+    <string name="settings_page_pdf">PDF</string>
+    <string name="settings_search">Search settings</string>
+    <string name="settings_search_clear">Clear the search</string>
+    <string name="settings_results">Results</string>
+    <string name="settings_no_results">No settings found</string>
+    <string name="settings_no_results_hint">Try words like theme, trash, order or fingerprint.</string>
+    <string name="settings_summary_look">Theme: %1$s · opens on %2$s</string>
+    <string name="settings_summary_start">Opens on %1$s</string>
+    <string name="settings_summary_lock_off">Off</string>
+    <string name="settings_summary_lock">Fingerprint: %1$s</string>
+    <string name="settings_summary_order">%1$s, %2$s</string>
+    <plurals name="settings_summary_trash">
+        <item quantity="one">trash %1$d day</item>
+        <item quantity="other">trash %1$d days</item>
+    </plurals>
+    <string name="settings_summary_inside_on">Also inside files</string>
+    <string name="settings_summary_inside_off">By name only</string>
+    <plurals name="settings_summary_unused">
+        <item quantity="one">unused after %1$d day</item>
+        <item quantity="other">unused after %1$d days</item>
+    </plurals>
+    <plurals name="settings_summary_jump">
+        <item quantity="one">Skips of %1$d second</item>
+        <item quantity="other">Skips of %1$d seconds</item>
+    </plurals>
+    <string name="settings_privacy_detail">Read it here, without network</string>
+    <!-- Parole per la ricerca nelle impostazioni: sinonimi e parole che chi cerca potrebbe usare, separate da spazi. Non si mostrano. -->
+    <string name="settings_keys_look">appearance look display colors style</string>
+    <string name="settings_keys_lock">security protection privacy fingerprint face pin biometric</string>
+    <string name="settings_keys_widget">home screen launcher shortcut</string>
+    <string name="settings_keys_documents">library notes files</string>
+    <string name="settings_keys_phone">files folders storage file manager</string>
+    <string name="settings_keys_search">find index content text</string>
+    <string name="settings_keys_apps">applications installed programs</string>
+    <string name="settings_keys_pdf">pdf viewer reader pages</string>
+    <string name="settings_keys_video">movie film player clip</string>
+    <string name="settings_keys_backup">backup export import restore save copy archive</string>
+    <string name="settings_keys_intro">help tutorial introduction guide permissions welcome</string>
+    <string name="settings_keys_privacy">privacy policy data gdpr personal</string>
+    <string name="settings_keys_coffee">donate donation support tip thanks ko-fi</string>
+    <string name="settings_keys_language">language translation locale idiom</string>
+    <string name="settings_keys_theme">dark light night mode colors appearance</string>
+    <string name="settings_keys_start">start startup launch first screen home tab</string>
+    <string name="settings_keys_lock_scope">fingerprint face pin password security biometric protect</string>
+    <string name="settings_keys_lock_wait">timeout minutes relock lock again leave</string>
+    <string name="settings_keys_doc_order">sort sorting order date name</string>
+    <string name="settings_keys_doc_reverse">reverse descending ascending order sort</string>
+    <string name="settings_keys_keep_opened">open with import share keep save</string>
+    <string name="settings_keys_file_order">sort sorting order date name size type</string>
+    <string name="settings_keys_file_reverse">reverse descending ascending order sort</string>
+    <string name="settings_keys_folders_first">folders directories first top</string>
+    <string name="settings_keys_grid">grid thumbnails previews tiles list view</string>
+    <string name="settings_keys_hidden">hidden dot files invisible</string>
+    <string name="settings_keys_confirm_delete">delete remove erase confirm trash</string>
+    <string name="settings_keys_trash_days">trash bin deleted recycle restore days keep</string>
+    <string name="settings_keys_quick_archive">archive compress zip 7z tar</string>
+    <string name="settings_keys_search_inside">index content text inside find</string>
+    <string name="settings_keys_search_photos">ocr images photos scans text recognition</string>
+    <string name="settings_keys_search_erase">index delete erase clear space</string>
+    <string name="settings_keys_app_order">sort sorting order size usage install</string>
+    <string name="settings_keys_app_reverse">reverse descending ascending order sort</string>
+    <string name="settings_keys_unused_days">unused uninstall days old</string>
+    <string name="settings_keys_pdf_scroll">scroll direction pages swipe vertical horizontal</string>
+    <string name="settings_keys_read_scans">ocr recognize scans text read</string>
+    <string name="settings_keys_scripts">ocr alphabet writing chinese japanese korean latin</string>
+    <string name="settings_keys_resume_video">resume continue position where left</string>
+    <string name="settings_keys_video_jump">skip jump seconds forward back rewind</string>
+    <string name="settings_keys_hold_speed">speed fast forward hold press</string>
+</resources>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_group_app">アプリ</string>
+    <string name="settings_group_content">コンテンツ</string>
+    <string name="settings_group_viewers">ビューア</string>
+    <string name="settings_group_data">データ</string>
+    <string name="settings_group_info">情報</string>
+    <string name="settings_page_search">検索</string>
+    <string name="settings_page_pdf">PDF</string>
+    <string name="settings_search">設定を検索</string>
+    <string name="settings_search_clear">検索をクリア</string>
+    <string name="settings_results">検索結果</string>
+    <string name="settings_no_results">設定が見つかりません</string>
+    <string name="settings_no_results_hint">テーマ、ゴミ箱、並べ替え、指紋などの言葉で試してください。</string>
+    <string name="settings_summary_look">テーマ：%1$s · 起動時は%2$s</string>
+    <string name="settings_summary_start">起動時は%1$s</string>
+    <string name="settings_summary_lock_off">オフ</string>
+    <string name="settings_summary_lock">指紋：%1$s</string>
+    <string name="settings_summary_order">%1$s、%2$s</string>
+    <plurals name="settings_summary_trash">
+        <item quantity="other">ゴミ箱 %1$d日間</item>
+    </plurals>
+    <string name="settings_summary_inside_on">ファイルの中も検索</string>
+    <string name="settings_summary_inside_off">名前だけで検索</string>
+    <plurals name="settings_summary_unused">
+        <item quantity="other">%1$d日で未使用</item>
+    </plurals>
+    <plurals name="settings_summary_jump">
+        <item quantity="other">%1$d秒ずつスキップ</item>
+    </plurals>
+    <string name="settings_privacy_detail">ネットワークなしでここで読めます</string>
+    <!-- Parole per la ricerca nelle impostazioni: sinonimi e parole che chi cerca potrebbe usare, separate da spazi. Non si mostrano. -->
+    <string name="settings_keys_look">外観 見た目 表示 色 スタイル がいかん</string>
+    <string name="settings_keys_lock">セキュリティ 保護 プライバシー 指紋 顔 PIN 生体認証 ロック</string>
+    <string name="settings_keys_widget">ホーム画面 ウィジェット ショートカット</string>
+    <string name="settings_keys_documents">ドキュメント ライブラリ メモ ファイル 文書</string>
+    <string name="settings_keys_phone">ファイル フォルダ ストレージ 保存 ファイルマネージャー 電話</string>
+    <string name="settings_keys_search">検索 探す インデックス 内容 テキスト</string>
+    <string name="settings_keys_apps">アプリ アプリケーション インストール済み プログラム</string>
+    <string name="settings_keys_pdf">pdf ビューア リーダー ページ</string>
+    <string name="settings_keys_video">動画 ビデオ 映画 プレーヤー クリップ</string>
+    <string name="settings_keys_backup">バックアップ エクスポート インポート 復元 保存 コピー アーカイブ</string>
+    <string name="settings_keys_intro">ヘルプ ガイド 紹介 チュートリアル 権限 使い方 ようこそ</string>
+    <string name="settings_keys_privacy">プライバシー 個人情報 データ ポリシー gdpr</string>
+    <string name="settings_keys_coffee">寄付 支援 応援 チップ ありがとう コーヒー ko-fi</string>
+    <string name="settings_keys_language">言語 翻訳 日本語 language げんご</string>
+    <string name="settings_keys_theme">ダーク ライト 夜 モード 色 テーマ dark</string>
+    <string name="settings_keys_start">起動 開く 最初の画面 スタート タブ</string>
+    <string name="settings_keys_lock_scope">指紋 顔 PIN パスワード セキュリティ 生体認証 保護</string>
+    <string name="settings_keys_lock_wait">分 時間 再ロック 離れる</string>
+    <string name="settings_keys_doc_order">並べ替え 順序 ソート 日付 名前</string>
+    <string name="settings_keys_doc_reverse">逆順 降順 昇順 並べ替え ソート</string>
+    <string name="settings_keys_keep_opened">アプリで開く インポート 共有 保存 残す</string>
+    <string name="settings_keys_file_order">並べ替え 順序 ソート 日付 名前 サイズ 種類</string>
+    <string name="settings_keys_file_reverse">逆順 降順 昇順 並べ替え ソート</string>
+    <string name="settings_keys_folders_first">フォルダ ディレクトリ 先 上</string>
+    <string name="settings_keys_grid">グリッド サムネイル プレビュー タイル 一覧 表示</string>
+    <string name="settings_keys_hidden">隠しファイル 非表示 ドット 見えない</string>
+    <string name="settings_keys_confirm_delete">削除 消去 取り除く 確認 ゴミ箱</string>
+    <string name="settings_keys_trash_days">ゴミ箱 削除済み 復元 日数 保管</string>
+    <string name="settings_keys_quick_archive">アーカイブ 圧縮 zip 7z tar</string>
+    <string name="settings_keys_search_inside">インデックス 内容 テキスト 中身 検索</string>
+    <string name="settings_keys_search_photos">ocr 画像 写真 スキャン 文字認識 テキスト</string>
+    <string name="settings_keys_search_erase">インデックス 削除 消去 クリア 容量</string>
+    <string name="settings_keys_app_order">並べ替え 順序 ソート サイズ 使用 インストール</string>
+    <string name="settings_keys_app_reverse">逆順 降順 昇順 並べ替え ソート</string>
+    <string name="settings_keys_unused_days">未使用 使っていない アンインストール 日数 古い</string>
+    <string name="settings_keys_pdf_scroll">スクロール 方向 ページ めくる 縦 横</string>
+    <string name="settings_keys_read_scans">ocr 認識 スキャン テキスト 文字 読む</string>
+    <string name="settings_keys_scripts">ocr 文字 アルファベット 中国語 日本語 韓国語 ラテン</string>
+    <string name="settings_keys_resume_video">再開 続き 位置 続きから</string>
+    <string name="settings_keys_video_jump">スキップ 秒 早送り 巻き戻し 進む 戻る</string>
+    <string name="settings_keys_hold_speed">速度 早送り 速く 長押し</string>
+</resources>
