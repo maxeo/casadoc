@@ -420,7 +420,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     private val readable get() = granted || place == Place.Bin
 
     // nel selettore solo i file adatti
-    private fun fitting(all: List<FileEntry>) = if (choice == null) all else all.filter(choice.request.kind::shows)
+    private fun fitting(all: List<FileEntry>) = if (choice == null) all else all.filter(choice.request::shows)
 
     private fun load() {
         if (!readable) return
@@ -638,7 +638,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         try {
             long { progress ->
                 FileSearch.find(root, query, filter, hidden, progress) {
-                    if (choice == null || choice.request.kind.shows(it)) found += it
+                    if (choice == null || choice.request.shows(it)) found += it
                     val now = System.nanoTime()
                     if (now - shown > 300_000_000) {
                         shown = now

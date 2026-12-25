@@ -42,6 +42,8 @@
     <string name="retouch_end">Ende %1$s</string>
     <string name="retouch_kept">%1$s von %2$s bleiben</string>
     <string name="retouch_play_kept">Den behaltenen Teil abspielen</string>
+    <string name="retouch_shift_back">Auswahl um 0,1 Sekunden zurück verschieben</string>
+    <string name="retouch_shift_forward">Auswahl um 0,1 Sekunden nach vorne verschieben</string>
     <string name="retouch_tenth_back">0,1 Sekunden zurück</string>
     <string name="retouch_tenth_forward">0,1 Sekunden vor</string>
     <string name="retouch_frame_back">Ein Bild zurück</string>

@@ -4,6 +4,8 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.9
 
+- Video trimming fills the timeline progressively and lets you drag the selection without changing its duration. Viewers now use the CasaDoc folder picker to copy files to the phone.
+
 - Three more languages: Japanese, Korean and Simplified Chinese
 - Text recognition also in Chinese, Japanese and Korean: on by itself for the languages in use, the others in the settings
 - Text added to a PDF and values in forms can be Chinese, Japanese, Korean, Greek or Cyrillic, drawn with the phone's own fonts and still searchable

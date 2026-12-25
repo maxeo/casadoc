@@ -1013,6 +1013,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     /** Copia un file aperto dove si è scelto. */
+    fun copyTo(file: File, target: NewPlace.Phone) = task(UiText(R.string.common_copy_saved)) {
+        waiting(UiText(R.string.library_saving_named, file.name)) {
+            target.create(file.name, file.length()) { file.copyTo(it) }
+        }
+    }
+
     fun copyTo(file: File, target: Uri) = task(UiText(R.string.common_copy_saved)) { write(file, file.name, target) }
 
     fun openWithOtherApp(o: ShareOption) = task {

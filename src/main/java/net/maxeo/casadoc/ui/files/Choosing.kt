@@ -10,14 +10,18 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.SavedStateHandle
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.Category
+import net.maxeo.casadoc.files.FileEntry
 import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ui.Icons
 import java.io.File
 
 /** Che cosa ha chiesto chi apre il selettore: che file, se più d'uno e al massimo quanti. */
-class PickRequest(val kind: PickKind, val multiple: Boolean, val limit: Int = MAX_FILES) {
+class PickRequest(val kind: PickKind, val multiple: Boolean, val limit: Int = MAX_FILES, val copy: Pair<String, String>? = null) {
+    fun shows(entry: FileEntry) = if (copy != null) entry.folder else kind.shows(entry)
+
     fun into(intent: Intent): Intent = intent.putExtra(KIND, kind.name).putExtra(MULTIPLE, multiple).putExtra(LIMIT, limit)
+        .putExtra(Intent.EXTRA_TITLE, copy?.first).setType(copy?.second)
 
     companion object {
         /** Quanti ne passano fra due schermate senza superare quello che Android accetta. */
@@ -27,7 +31,8 @@ class PickRequest(val kind: PickKind, val multiple: Boolean, val limit: Int = MA
         private const val LIMIT = "limit"
 
         fun of(intent: Intent) = PickRequest(PickKind.entries.firstOrNull { it.name == intent.getStringExtra(KIND) } ?: PickKind.FILES,
-            intent.getBooleanExtra(MULTIPLE, false), intent.getIntExtra(LIMIT, MAX_FILES))
+            intent.getBooleanExtra(MULTIPLE, false), intent.getIntExtra(LIMIT, MAX_FILES),
+            intent.getStringExtra(Intent.EXTRA_TITLE)?.let { it to (intent.type ?: "*/*") })
     }
 }
 
@@ -38,10 +43,10 @@ class QuickPlace(val place: Place, val label: UiText, val icon: ImageVector)
 class Choosing(context: Context, private val saved: SavedStateHandle, val request: PickRequest) {
     private val kind = request.kind
     val settings = context.getSharedPreferences(if (kind.media) "pick-media" else "pick", Context.MODE_PRIVATE)
-    private val last = "last-$kind"
+    private val last = if (request.copy != null) "last-folder" else "last-$kind"
 
     /** Il posto in cui si era prima che Android chiudesse l'app, o quello da cui si è scelto l'ultima volta. */
-    val start: Place = PickTrail.decode(saved[PLACE], kind) ?: PickTrail.decode(settings.getString(last, null), kind) ?: Place.Recent
+    val start: Place = PickTrail.decode(saved[PLACE], kind) ?: PickTrail.decode(settings.getString(last, null), kind) ?: if (request.copy != null) Place.Folder(Environment.getExternalStorageDirectory()) else Place.Recent
     val trail = PickTrail(saved.get<String>(BASE)?.let(::File) ?: (start as? Place.Folder)?.file)
     val picked: Set<String> = saved.get<ArrayList<String>>(PICKED).orEmpty().toSet()
 
@@ -69,7 +74,7 @@ class Choosing(context: Context, private val saved: SavedStateHandle, val reques
             kind.categories.map { QuickPlace(Place.Kind(it), UiText(if (it == Category.PHOTOS) R.string.files_pictures else it.label), iconOf(it)) } +
             listOfNotNull(if (downloads.isDirectory) QuickPlace(Place.Folder(downloads), UiText(R.string.files_downloads), Icons.Save) else null) +
             volumes.map { QuickPlace(Place.Folder(it.root), it.name, if (it.removable) Icons.Card else Icons.Phone) } +
-            favorites.map(::File).filter { it.isDirectory }.map { QuickPlace(Place.Folder(it), UiText.plain(it.name), Icons.Star) }).distinctBy { it.place }
+            favorites.map(::File).filter { it.isDirectory }.map { QuickPlace(Place.Folder(it), UiText.plain(it.name), Icons.Star) }).filter { request.copy == null || it.place is Place.Folder }.distinctBy { it.place }
     }
 
     private companion object {

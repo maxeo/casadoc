@@ -10,6 +10,11 @@ data class TrimRange(val start: Long, val end: Long, val length: Long) {
     fun withStart(at: Long) = copy(start = at.coerceIn(0, maxOf(0, end - LEAST)))
     fun withEnd(at: Long) = copy(end = at.coerceIn(minOf(length, start + LEAST), length))
 
+    fun shiftedBy(delta: Long): TrimRange {
+        val shift = delta.coerceIn(-start, length - end)
+        return copy(start = start + shift, end = end + shift)
+    }
+
     companion object {
         /** Meno di così non è un video. */
         const val LEAST = 200_000L

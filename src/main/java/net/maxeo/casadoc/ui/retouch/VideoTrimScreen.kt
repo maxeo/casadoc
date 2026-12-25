@@ -36,6 +36,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -134,6 +137,10 @@ internal fun VideoTrimScreen(model: AppViewModel, editing: VideoEditing) = Casad
         editing.range = if (end) editing.range.withEnd(to) else editing.range.withStart(to)
         look(end)
     }
+    fun shift(start: Long) {
+        editing.range = editing.range.shiftedBy(start - editing.range.start)
+        look(atEnd)
+    }
     var stepping by remember { mutableStateOf<Job?>(null) }
     fun step(forward: Boolean) {
         if (stepping?.isActive == true) return
@@ -159,7 +166,7 @@ internal fun VideoTrimScreen(model: AppViewModel, editing: VideoEditing) = Casad
                         }
                     }
                 }
-                val panel: @Composable (Modifier) -> Unit = { m -> TrimPanel(editing, position, atEnd, { atEnd = it; look(it) }, ::move, ::step, m) }
+                val panel: @Composable (Modifier) -> Unit = { m -> TrimPanel(editing, position, atEnd, { atEnd = it; look(it) }, ::move, ::shift, ::step, m) }
                 if (wide) Row(Modifier.fillMaxSize()) {
                     view(Modifier.weight(1f).fillMaxHeight())
                     panel(Modifier.width(400.dp.coerceAtMost(this@BoxWithConstraints.maxWidth / 2)).fillMaxHeight())
@@ -176,12 +183,19 @@ internal fun VideoTrimScreen(model: AppViewModel, editing: VideoEditing) = Casad
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TrimPanel(editing: VideoEditing, position: Long, atEnd: Boolean, onSide: (Boolean) -> Unit, onMove: (Boolean, Long) -> Unit, onStep: (Boolean) -> Unit, modifier: Modifier) = Surface(modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
+private fun TrimPanel(editing: VideoEditing, position: Long, atEnd: Boolean, onSide: (Boolean) -> Unit, onMove: (Boolean, Long) -> Unit, onShift: (Long) -> Unit, onStep: (Boolean) -> Unit, modifier: Modifier) = Surface(modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
     val range = editing.range
     fun clock(us: Long) = TrimRange.clock(us, Formats.locale)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(10.dp)) {
-        FrameStrip(editing, position, onMove)
-        Text(stringResource(R.string.retouch_kept, clock(range.kept), clock(range.length)), style = MaterialTheme.typography.bodyLarge)
+        FrameStrip(editing, position, onMove, onShift)
+        val back = stringResource(R.string.retouch_shift_back)
+        val forward = stringResource(R.string.retouch_shift_forward)
+        Text(stringResource(R.string.retouch_kept, clock(range.kept), clock(range.length)), Modifier.semantics {
+            customActions = buildList {
+                if (range.start > 0) add(CustomAccessibilityAction(back) { onShift(range.start - 100_000); true })
+                if (range.end < range.length) add(CustomAccessibilityAction(forward) { onShift(range.start + 100_000); true })
+            }
+        }, style = MaterialTheme.typography.bodyLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(!atEnd, { onSide(false) }, { Text(stringResource(R.string.retouch_start, clock(range.start))) }, Modifier.heightIn(min = 48.dp))
             FilterChip(atEnd, { onSide(true) }, { Text(stringResource(R.string.retouch_end, clock(range.end))) }, Modifier.heightIn(min = 48.dp))

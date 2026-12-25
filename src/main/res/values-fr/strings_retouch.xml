@@ -42,6 +42,8 @@
     <string name="retouch_end">Fin %1$s</string>
     <string name="retouch_kept">%1$s gardées sur %2$s</string>
     <string name="retouch_play_kept">Lire la partie gardée</string>
+    <string name="retouch_shift_back">Reculer la sélection de 0,1 seconde</string>
+    <string name="retouch_shift_forward">Avancer la sélection de 0,1 seconde</string>
     <string name="retouch_tenth_back">Reculer de 0,1 seconde</string>
     <string name="retouch_tenth_forward">Avancer de 0,1 seconde</string>
     <string name="retouch_frame_back">Reculer d\'une image</string>
