@@ -64,6 +64,13 @@ class RemoteCache(private val folder: File, private val limit: Long = LIMIT, pri
         return Fetched(file, now)
     }
 
+    /** La copia già scaricata di [entry] così com'è nell'elenco, se c'è e non è stata modificata qui; non chiede niente al servizio. */
+    fun copyOf(account: String, entry: RemoteEntry): File? {
+        if (entry.version == null && (entry.modified == null || entry.size == null)) return null
+        val home = place(account, entry)
+        return File(home, FileNames.clean(entry.name)).takeIf { it.isFile && !File(home, EDITED).exists() }
+    }
+
     /** [file] è stato modificato qui: non è più la versione da cui viene, e la prossima volta si riscarica. */
     fun edited(file: File) {
         runCatching { File(file.parentFile, EDITED).createNewFile() }

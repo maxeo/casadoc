@@ -19,6 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import net.maxeo.casadoc.cloud.RemoteEntry
 import org.junit.Rule
 import org.junit.Test
 
@@ -32,6 +33,53 @@ class DriveStoreTest : RemoteStoreContract() {
     override fun wrongCredentials(): RemoteStore = DriveStore(drive.tokens.session(drive.http.url, token = "sbagliato"), drive.http.url)
     override fun unreachable(): RemoteStore = DriveStore(drive.tokens.session("http://127.0.0.1:9"), "http://127.0.0.1:9")
     override fun almostFull(): RemoteStore = FakeDrive(quota = 1000).store()
+
+    private fun thumb(e: RemoteEntry, side: Int = 320) = store.thumbnail(e, side)?.use { String(it.readBytes()) }
+
+    @Test fun thumbnails() {
+        val photo = write("foto.jpg", "x")
+        drive.items.getValue(photo.id).thumb = "anteprima".toByteArray()
+        // la misura in coda al link è quella chiesta
+        assertEquals("anteprimas320", thumb(photo))
+        assertEquals("anteprimas96", thumb(photo, 96))
+        assertNull("senza anteprima", thumb(write("b.txt", "y")))
+        assertNull(thumb(folder))
+        // una scorciatoia mostra la destinazione, un documento Google quella di Google
+        drive.add("collegamento", folder.id, target = photo.id)
+        assertEquals("anteprimas320", thumb(list().first { it.name == "collegamento" }))
+        drive.add("Relazione", folder.id, mime = "application/vnd.google-apps.document").thumb = "pagina".toByteArray()
+        assertEquals("paginas320", thumb(list().first { it.name == "Relazione.docx" }))
+    }
+
+    @Test fun thumbnailTokenOnlyToGoogle() {
+        val photo = write("foto.jpg", "x")
+        drive.items.getValue(photo.id).thumb = "anteprima".toByteArray()
+        val foreign = FakeHttp { Answer(200, "presa") }
+        drive.thumbHost = foreign.url
+        assertNull(thumb(photo))
+        assertTrue(foreign.seen.isEmpty())
+        // nomi che somigliano a Google: non si va nemmeno a cercarli
+        for (fake in listOf("https://googleusercontent.com.example.org", "https://lh3.googleusercontent.com@example.org", "http://lh3.googleusercontent.com", "https://examplegoogle.com")) {
+            drive.thumbHost = fake
+            assertNull(fake, thumb(photo))
+        }
+    }
+
+    private fun driveError(code: Int, reason: String) = Answer(code, """{"error": {"errors": [{"domain": "global", "reason": "$reason", "message": "…"}], "code": $code, "message": "…"}}""")
+
+    @Test fun thumbnailProblems() {
+        val photo = write("foto.jpg", "x")
+        drive.items.getValue(photo.id).thumb = "anteprima".toByteArray()
+        drive.http.before = { if (it.path.startsWith("/thumb/")) driveError(404, "notFound") else null }
+        assertNull(thumb(photo))
+        drive.http.before = { if (it.path.startsWith("/thumb/")) driveError(403, "forbidden") else null }
+        assertEquals(RemoteProblem.FORBIDDEN, problem { thumb(photo) })
+        drive.http.before = { if (it.path.startsWith("/thumb/")) Answer(429, "") else null }
+        assertEquals(RemoteProblem.BUSY, problem { thumb(photo) })
+        drive.http.before = { null }
+        drive.items.getValue(photo.id).trashed = true
+        assertEquals(RemoteProblem.NOT_FOUND, problem { thumb(photo) })
+    }
 
     @Test fun twinsAreBothThere() {
         drive.add("a.txt", folder.id, "uno")
@@ -179,6 +227,8 @@ class FakeDrive(private val quota: Long = 15L shl 30, scope: String = DriveAcces
         var data = ByteArray(0)
         var revision = 0
         var trashed = false
+        /** L'anteprima che Google ne fa, se c'è. */
+        var thumb: ByteArray? = null
     }
 
     private class Upload(val item: Item, val new: Boolean, val size: Int) {
@@ -195,6 +245,8 @@ class FakeDrive(private val quota: Long = 15L shl 30, scope: String = DriveAcces
     var asked = 0
         private set
     val http = FakeHttp { c -> synchronized(this) { answer(c) } }
+    /** Dove stanno le anteprime: lo stesso servizio, se non si dice altro. */
+    var thumbHost: String? = null
 
     fun store() = DriveStore(tokens.session(http.url), http.url)
 
@@ -217,6 +269,7 @@ class FakeDrive(private val quota: Long = 15L shl 30, scope: String = DriveAcces
             "parents" to (if (narrow && !i.mine) null else JsonArray(listOf(JsonText(i.parent)))), "driveId" to i.drive?.let(::JsonText),
             "size" to (if (folder || i.target != null) null else JsonText("${i.data.size}")), "headRevisionId" to (if (google) null else JsonText("r${i.revision}-${i.id}")),
             "shortcutDetails" to i.target?.let { JsonObject("targetId" to JsonText(it), "targetMimeType" to JsonText(items.getValue(it).mime)) },
+            "thumbnailLink" to i.thumb?.let { JsonText("${thumbHost ?: http.url}/thumb/${i.id}=s220") },
         )
     }
 
@@ -231,6 +284,7 @@ class FakeDrive(private val quota: Long = 15L shl 30, scope: String = DriveAcces
         // l'indirizzo di un caricamento vale da solo
         if (c.method == "PUT") return upload(c)
         if (!tokens.allows(c)) return error(401, "authError")
+        if (c.path.startsWith("/thumb/")) return items[c.path.substringAfterLast('/').substringBefore('=')]?.thumb?.let { Answer(200, it + c.path.substringAfterLast('=').toByteArray()) } ?: error(404, "notFound")
         val id = c.path.substringAfterLast("/files", "").removePrefix("/").substringBefore('/')
         if (c.path.startsWith("/drive/v3/drives")) {
             if (narrow) return error(403, "insufficientPermissions")
