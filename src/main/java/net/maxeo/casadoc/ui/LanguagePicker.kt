@@ -2,7 +2,6 @@ package net.maxeo.casadoc.ui
 
 import android.app.Activity
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,10 +26,9 @@ import java.util.Locale
 
 /** La riga delle impostazioni che apre la scelta della lingua: il simbolo la fa trovare anche a chi non capisce quella di adesso. */
 @Composable
-fun LanguageRow() = Picker { chosen, system, open ->
-    Panel(Modifier.fillMaxWidth()) {
-        SheetRow(Icons.Language, stringResource(R.string.settings_language), if (chosen == null) "${stringResource(R.string.settings_language_system)} · ${AppLanguage.name(system)}" else AppLanguage.name(chosen), open)
-    }
+fun LanguageRow(modifier: Modifier = Modifier) = Picker { chosen, system, open ->
+    PickRow(stringResource(R.string.settings_language), null, if (chosen == null) "${stringResource(R.string.settings_language_system)} · ${AppLanguage.name(system)}" else AppLanguage.name(chosen),
+        modifier, Icons.Language, open)
 }
 
 /** La stessa scelta nella presentazione, col nome della lingua di adesso. */

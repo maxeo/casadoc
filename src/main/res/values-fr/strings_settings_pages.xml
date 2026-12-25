@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_group_app">Application</string>
+    <string name="settings_group_content">Contenus</string>
+    <string name="settings_group_viewers">Lecteurs</string>
+    <string name="settings_group_data">Données</string>
+    <string name="settings_group_info">Informations</string>
+    <string name="settings_page_search">Recherche</string>
+    <string name="settings_page_pdf">PDF</string>
+    <string name="settings_search">Rechercher dans les paramètres</string>
+    <string name="settings_search_clear">Effacer la recherche</string>
+    <string name="settings_results">Résultats</string>
+    <string name="settings_no_results">Aucun paramètre trouvé</string>
+    <string name="settings_no_results_hint">Essayez des mots comme thème, corbeille, ordre ou empreinte.</string>
+    <string name="settings_summary_look">Thème : %1$s · s\'ouvre sur %2$s</string>
+    <string name="settings_summary_start">S\'ouvre sur %1$s</string>
+    <string name="settings_summary_lock_off">Désactivé</string>
+    <string name="settings_summary_lock">Empreinte : %1$s</string>
+    <string name="settings_summary_order">%1$s, %2$s</string>
+    <plurals name="settings_summary_trash">
+        <item quantity="one">corbeille %1$d jour</item>
+        <item quantity="many">corbeille %1$d jours</item>
+        <item quantity="other">corbeille %1$d jours</item>
+    </plurals>
+    <string name="settings_summary_inside_on">Aussi dans les fichiers</string>
+    <string name="settings_summary_inside_off">Seulement par nom</string>
+    <plurals name="settings_summary_unused">
+        <item quantity="one">inutilisées après %1$d jour</item>
+        <item quantity="many">inutilisées après %1$d jours</item>
+        <item quantity="other">inutilisées après %1$d jours</item>
+    </plurals>
+    <plurals name="settings_summary_jump">
+        <item quantity="one">Sauts de %1$d seconde</item>
+        <item quantity="many">Sauts de %1$d secondes</item>
+        <item quantity="other">Sauts de %1$d secondes</item>
+    </plurals>
+    <string name="settings_privacy_detail">À lire ici, sans réseau</string>
+    <!-- Parole per la ricerca nelle impostazioni: sinonimi e parole che chi cerca potrebbe usare, separate da spazi. Non si mostrano. -->
+    <string name="settings_keys_look">apparence aspect affichage couleurs style</string>
+    <string name="settings_keys_lock">sécurité protection confidentialité empreinte visage pin biométrie</string>
+    <string name="settings_keys_widget">écran d\'accueil bureau raccourci</string>
+    <string name="settings_keys_documents">bibliothèque notes fichiers</string>
+    <string name="settings_keys_phone">fichiers dossiers stockage gestionnaire</string>
+    <string name="settings_keys_search">trouver chercher index contenu texte</string>
+    <string name="settings_keys_apps">applications installées programmes</string>
+    <string name="settings_keys_pdf">pdf lecteur visionneuse pages</string>
+    <string name="settings_keys_video">film lecteur clip</string>
+    <string name="settings_keys_backup">sauvegarde backup exporter importer restaurer copie archive</string>
+    <string name="settings_keys_intro">aide guide présentation introduction tutoriel autorisations bienvenue</string>
+    <string name="settings_keys_privacy">confidentialité vie privée données rgpd personnelles politique</string>
+    <string name="settings_keys_coffee">don donner soutenir pourboire merci ko-fi</string>
+    <string name="settings_keys_developer">développeur debug log journal erreurs plantage diagnostic</string>
+    <string name="settings_keys_language">langue traduction language</string>
+    <string name="settings_keys_theme">sombre clair nuit mode couleurs dark</string>
+    <string name="settings_keys_start">démarrage ouverture premier écran accueil onglet</string>
+    <string name="settings_keys_lock_scope">empreinte visage pin mot de passe sécurité biométrie protéger</string>
+    <string name="settings_keys_lock_wait">minutes délai reverrouiller quitter</string>
+    <string name="settings_keys_doc_order">trier tri ordre date nom</string>
+    <string name="settings_keys_doc_reverse">inverse décroissant croissant ordre tri</string>
+    <string name="settings_keys_keep_opened">ouvrir avec importer partager garder enregistrer</string>
+    <string name="settings_keys_file_order">trier tri ordre date nom taille type</string>
+    <string name="settings_keys_file_reverse">inverse décroissant croissant ordre tri</string>
+    <string name="settings_keys_folders_first">dossiers répertoires d\'abord en haut</string>
+    <string name="settings_keys_grid">grille miniatures aperçus vignettes liste vue</string>
+    <string name="settings_keys_hidden">cachés masqués point invisibles</string>
+    <string name="settings_keys_confirm_delete">supprimer effacer retirer confirmer corbeille</string>
+    <string name="settings_keys_trash_days">corbeille supprimés récupérer restaurer jours conserver</string>
+    <string name="settings_keys_quick_archive">archive compresser zip 7z tar</string>
+    <string name="settings_keys_search_inside">index contenu texte dedans trouver</string>
+    <string name="settings_keys_search_photos">ocr images photos numérisations reconnaissance texte</string>
+    <string name="settings_keys_search_erase">index effacer supprimer vider espace</string>
+    <string name="settings_keys_app_order">trier tri ordre taille utilisation installation</string>
+    <string name="settings_keys_app_reverse">inverse décroissant croissant ordre tri</string>
+    <string name="settings_keys_unused_days">inutilisées désinstaller jours anciennes</string>
+    <string name="settings_keys_pdf_scroll">défilement direction pages feuilleter vertical horizontal</string>
+    <string name="settings_keys_read_scans">ocr reconnaître numérisations texte lire</string>
+    <string name="settings_keys_scripts">ocr alphabet écriture chinois japonais coréen latin</string>
+    <string name="settings_keys_resume_video">reprendre continuer position endroit</string>
+    <string name="settings_keys_video_jump">sauter saut secondes avancer reculer</string>
+    <string name="settings_keys_hold_speed">vitesse rapide accélérer maintenir appuyer</string>
+</resources>

@@ -157,7 +157,7 @@ private fun NewBackup(model: AppViewModel, idle: Boolean) {
                 }
                 Text(stringResource(R.string.backup_elsewhere), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
-            Toggle(stringResource(R.string.backup_remind), stringResource(R.string.backup_remind_detail), backups.reminding > 0, backups::remind)
+            Toggle(stringResource(R.string.backup_remind), stringResource(R.string.backup_remind_detail), backups.reminding > 0, onChange = backups::remind)
         }
     }
     if (renouncing) ConfirmDialog(stringResource(R.string.backup_renounce_title), stringResource(R.string.backup_open_warning), stringResource(R.string.backup_renounce), danger = true, { renouncing = false }) { protect = false }

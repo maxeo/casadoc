@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_group_app">앱</string>
+    <string name="settings_group_content">콘텐츠</string>
+    <string name="settings_group_viewers">뷰어</string>
+    <string name="settings_group_data">데이터</string>
+    <string name="settings_group_info">정보</string>
+    <string name="settings_page_search">검색</string>
+    <string name="settings_page_pdf">PDF</string>
+    <string name="settings_search">설정 검색</string>
+    <string name="settings_search_clear">검색어 지우기</string>
+    <string name="settings_results">검색 결과</string>
+    <string name="settings_no_results">찾은 설정이 없습니다</string>
+    <string name="settings_no_results_hint">테마, 휴지통, 정렬, 지문 같은 단어로 찾아 보세요.</string>
+    <string name="settings_summary_look">테마: %1$s · 시작 화면 %2$s</string>
+    <string name="settings_summary_start">시작 화면 %1$s</string>
+    <string name="settings_summary_lock_off">꺼짐</string>
+    <string name="settings_summary_lock">지문: %1$s</string>
+    <string name="settings_summary_order">%1$s, %2$s</string>
+    <plurals name="settings_summary_trash">
+        <item quantity="other">휴지통 %1$d일</item>
+    </plurals>
+    <string name="settings_summary_inside_on">파일 내용까지 검색</string>
+    <string name="settings_summary_inside_off">이름으로만 검색</string>
+    <plurals name="settings_summary_unused">
+        <item quantity="other">%1$d일 지나면 미사용</item>
+    </plurals>
+    <plurals name="settings_summary_jump">
+        <item quantity="other">%1$d초씩 건너뛰기</item>
+    </plurals>
+    <string name="settings_privacy_detail">인터넷 없이 여기서 읽기</string>
+    <!-- Parole per la ricerca nelle impostazioni: sinonimi e parole che chi cerca potrebbe usare, separate da spazi. Non si mostrano. -->
+    <string name="settings_keys_look">화면 외관 모양 표시 색상 스타일</string>
+    <string name="settings_keys_lock">보안 보호 개인정보 지문 얼굴 PIN 생체 인증 잠금</string>
+    <string name="settings_keys_widget">홈 화면 위젯 바로가기</string>
+    <string name="settings_keys_documents">문서 라이브러리 메모 파일</string>
+    <string name="settings_keys_phone">파일 폴더 저장공간 저장소 파일 관리자 휴대전화</string>
+    <string name="settings_keys_search">검색 찾기 색인 인덱스 내용 텍스트</string>
+    <string name="settings_keys_apps">앱 애플리케이션 설치된 프로그램</string>
+    <string name="settings_keys_pdf">pdf 뷰어 리더 페이지</string>
+    <string name="settings_keys_video">동영상 비디오 영화 플레이어 클립</string>
+    <string name="settings_keys_backup">백업 내보내기 가져오기 복원 저장 복사 보관</string>
+    <string name="settings_keys_intro">도움말 가이드 소개 튜토리얼 권한 사용법 환영</string>
+    <string name="settings_keys_privacy">개인정보 프라이버시 데이터 방침 gdpr</string>
+    <string name="settings_keys_coffee">기부 후원 지원 팁 감사 커피 ko-fi</string>
+    <string name="settings_keys_developer">개발자 디버그 로그 기록 오류 충돌 진단</string>
+    <string name="settings_keys_language">언어 번역 한국어 language</string>
+    <string name="settings_keys_theme">다크 라이트 어두운 밝은 밤 모드 색상 테마 dark</string>
+    <string name="settings_keys_start">시작 열기 첫 화면 탭</string>
+    <string name="settings_keys_lock_scope">지문 얼굴 PIN 비밀번호 보안 생체 인증 보호</string>
+    <string name="settings_keys_lock_wait">분 시간 다시 잠금 나가기</string>
+    <string name="settings_keys_doc_order">정렬 순서 날짜 이름</string>
+    <string name="settings_keys_doc_reverse">역순 내림차순 오름차순 정렬 순서</string>
+    <string name="settings_keys_keep_opened">다른 앱으로 열기 가져오기 공유 보관 저장</string>
+    <string name="settings_keys_file_order">정렬 순서 날짜 이름 크기 유형</string>
+    <string name="settings_keys_file_reverse">역순 내림차순 오름차순 정렬 순서</string>
+    <string name="settings_keys_folders_first">폴더 디렉터리 먼저 위</string>
+    <string name="settings_keys_grid">격자 그리드 썸네일 미리보기 타일 목록 보기</string>
+    <string name="settings_keys_hidden">숨김 파일 점 보이지 않는</string>
+    <string name="settings_keys_confirm_delete">삭제 지우기 제거 확인 휴지통</string>
+    <string name="settings_keys_trash_days">휴지통 삭제된 복구 복원 일수 보관</string>
+    <string name="settings_keys_quick_archive">압축 아카이브 zip 7z tar</string>
+    <string name="settings_keys_search_inside">색인 인덱스 내용 텍스트 안 찾기</string>
+    <string name="settings_keys_search_photos">ocr 이미지 사진 스캔 문자 인식 텍스트</string>
+    <string name="settings_keys_search_erase">색인 인덱스 삭제 지우기 비우기 공간</string>
+    <string name="settings_keys_app_order">정렬 순서 크기 사용 설치</string>
+    <string name="settings_keys_app_reverse">역순 내림차순 오름차순 정렬 순서</string>
+    <string name="settings_keys_unused_days">미사용 사용 안 함 제거 삭제 일수 오래된</string>
+    <string name="settings_keys_pdf_scroll">스크롤 방향 페이지 넘기기 세로 가로</string>
+    <string name="settings_keys_read_scans">ocr 인식 스캔 텍스트 문자 읽기</string>
+    <string name="settings_keys_scripts">ocr 문자 알파벳 중국어 일본어 한국어 라틴</string>
+    <string name="settings_keys_resume_video">이어보기 계속 위치 재개</string>
+    <string name="settings_keys_video_jump">건너뛰기 초 앞으로 뒤로 빨리 감기</string>
+    <string name="settings_keys_hold_speed">속도 빠르게 빨리 감기 길게 누르기</string>
+</resources>

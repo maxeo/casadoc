@@ -49,28 +49,26 @@ internal class Taps {
     }
 }
 
+/** Quello che succede toccando la versione in fondo alle impostazioni: al settimo tocco si sbloccano le opzioni sviluppatore. */
 @Composable
-internal fun Version(settings: AppSettings) {
+internal fun developerTaps(settings: AppSettings): () -> Unit {
     val context = LocalContext.current
     val taps = remember { Taps() }
     var toast by remember { mutableStateOf<Toast?>(null) }
-    Column(Modifier.fillMaxWidth().clickable(role = Role.Button) {
-        val message = if (settings.developer) context.getString(R.string.dev_already)
+    fun tell(message: String) {
+        toast?.cancel()
+        toast = Toast.makeText(context, message, Toast.LENGTH_SHORT).also { it.show() }
+    }
+    return {
+        if (settings.developer) tell(context.getString(R.string.dev_already))
         else when (val left = taps.remaining(SystemClock.elapsedRealtime())) {
             0 -> {
                 settings.showDeveloper(true)
-                context.getString(R.string.dev_active)
+                tell(context.getString(R.string.dev_active))
             }
-            1 -> context.getString(R.string.dev_one)
-            2, 3 -> context.getString(R.string.dev_remaining, left)
-            else -> return@clickable
+            1 -> tell(context.getString(R.string.dev_one))
+            2, 3 -> tell(context.getString(R.string.dev_remaining, left))
         }
-        toast?.cancel()
-        toast = Toast.makeText(context, message, Toast.LENGTH_SHORT).also { it.show() }
-    }.padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleSmall)
-        Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

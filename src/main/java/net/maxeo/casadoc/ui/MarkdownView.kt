@@ -85,8 +85,8 @@ private fun chunks(text: String): List<String> {
     return out
 }
 
-/** Le righe della lista con il testo impaginato; [onCheck] null se le caselle si guardano soltanto. */
-fun LazyListScope.markdown(document: Document, blocks: List<Block>, modifier: Modifier, onCheck: ((Block.Checkbox, Boolean) -> Unit)?) {
+/** Le righe della lista con il testo impaginato; [document] null per un testo senza immagini, [onCheck] null se le caselle si guardano soltanto. */
+fun LazyListScope.markdown(document: Document?, blocks: List<Block>, modifier: Modifier, onCheck: ((Block.Checkbox, Boolean) -> Unit)?) {
     itemsIndexed(blocks, contentType = { _, b -> b::class }) { i, b ->
         val gap = if (i == 0) 0.dp else gap(blocks[i - 1], b)
         // la barra della citazione comincia col suo testo, e resta continua fra i blocchi della stessa citazione
@@ -114,7 +114,7 @@ private fun Modifier.quoted(depth: Int, color: Color) = if (depth == 0) this els
 }.padding(start = 16.dp * depth)
 
 @Composable
-private fun BlockView(d: Document, b: Block, onCheck: ((Block.Checkbox, Boolean) -> Unit)?) {
+private fun BlockView(d: Document?, b: Block, onCheck: ((Block.Checkbox, Boolean) -> Unit)?) {
     val type = MaterialTheme.typography
     when (b) {
         is Block.Heading -> RichText(d, b.text, when (b.level) { 1 -> type.headlineSmall; 2 -> type.titleLarge; else -> type.titleMedium }, Modifier.semantics { heading() })
@@ -152,14 +152,14 @@ fun CheckMark(done: Boolean) {
 
 /** Il testo di un blocco con grassetto, corsivo, collegamenti e immagini. */
 @Composable
-private fun RichText(d: Document, text: String, style: TextStyle, modifier: Modifier = Modifier) {
+private fun RichText(d: Document?, text: String, style: TextStyle, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val linkColor = MaterialTheme.colorScheme.primary
-    val parts = remember(text, d.images, linkColor) {
+    val parts = remember(text, d?.images, linkColor) {
         val out = ArrayList<Any>()   // AnnotatedString o Inline.Image
         for (piece in if (text.length > CHUNK) chunks(text) else listOf(text)) {
             var run = ArrayList<Inline.Text>()
-            for (x in Markdown.inline(piece, d.images)) {
+            for (x in Markdown.inline(piece, d?.images.orEmpty())) {
                 if (x is Inline.Text) {
                     run += x
                     continue
@@ -173,7 +173,7 @@ private fun RichText(d: Document, text: String, style: TextStyle, modifier: Modi
         out
     }
     Column(modifier, Arrangement.spacedBy(10.dp)) {
-        for (p in parts) if (p is AnnotatedString) Text(p, style = style) else if (p is Inline.Image) TextImage(d.file("images/${p.name}"), p.alt)
+        for (p in parts) if (p is AnnotatedString) Text(p, style = style) else if (p is Inline.Image && d != null) TextImage(d.file("images/${p.name}"), p.alt)
     }
 }
 

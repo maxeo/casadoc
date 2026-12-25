@@ -105,6 +105,31 @@ android {
     }
 }
 
+// L'informativa sulla privacy si legge anche dentro l'app, senza rete. Il testo è uno solo, quello di store/privacy: si copia nelle risorse a
+// ogni compilazione, «en.md» come testo di riserva e le altre lingue nella loro cartella (it.md in raw-it).
+abstract class PrivacyText : DefaultTask() {
+    @get:InputDirectory abstract val source: DirectoryProperty
+    @get:OutputDirectory abstract val output: DirectoryProperty
+
+    @TaskAction fun copy() {
+        val out = output.get().asFile
+        out.deleteRecursively()
+        for (f in source.get().asFile.listFiles().orEmpty().filter { it.extension == "md" }) {
+            val folder = if (f.nameWithoutExtension == "en") "raw" else "raw-" + f.nameWithoutExtension.replace("-", "-r")
+            f.copyTo(out.resolve("$folder/privacy.md"), overwrite = true)
+        }
+    }
+}
+
+val privacyText = tasks.register<PrivacyText>("privacyText") {
+    source.set(layout.projectDirectory.dir("store/privacy"))
+    output.set(layout.buildDirectory.dir("generated/privacy"))
+}
+
+androidComponents {
+    onVariants { it.sources.res?.addGeneratedSourceDirectory(privacyText, PrivacyText::output) }
+}
+
 // Senza chiave la release esce lo stesso, e si dice. Una chiave data a metà è invece uno sbaglio: ci si ferma.
 tasks.configureEach {
     if (name == "preReleaseBuild") {

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_group_app">App</string>
+    <string name="settings_group_content">Inhalte</string>
+    <string name="settings_group_viewers">Anzeige</string>
+    <string name="settings_group_data">Daten</string>
+    <string name="settings_group_info">Info</string>
+    <string name="settings_page_search">Suche</string>
+    <string name="settings_page_pdf">PDF</string>
+    <string name="settings_search">Einstellungen durchsuchen</string>
+    <string name="settings_search_clear">Suche löschen</string>
+    <string name="settings_results">Ergebnisse</string>
+    <string name="settings_no_results">Keine Einstellung gefunden</string>
+    <string name="settings_no_results_hint">Versuch es mit Wörtern wie Design, Papierkorb, Reihenfolge oder Fingerabdruck.</string>
+    <string name="settings_summary_look">Design: %1$s · öffnet mit %2$s</string>
+    <string name="settings_summary_start">Öffnet mit %1$s</string>
+    <string name="settings_summary_lock_off">Aus</string>
+    <string name="settings_summary_lock">Fingerabdruck: %1$s</string>
+    <string name="settings_summary_order">%1$s, %2$s</string>
+    <plurals name="settings_summary_trash">
+        <item quantity="one">Papierkorb %1$d Tag</item>
+        <item quantity="other">Papierkorb %1$d Tage</item>
+    </plurals>
+    <string name="settings_summary_inside_on">Auch in den Dateien</string>
+    <string name="settings_summary_inside_off">Nur nach Namen</string>
+    <plurals name="settings_summary_unused">
+        <item quantity="one">ungenutzt nach %1$d Tag</item>
+        <item quantity="other">ungenutzt nach %1$d Tagen</item>
+    </plurals>
+    <plurals name="settings_summary_jump">
+        <item quantity="one">Sprünge von %1$d Sekunde</item>
+        <item quantity="other">Sprünge von %1$d Sekunden</item>
+    </plurals>
+    <string name="settings_privacy_detail">Hier lesen, ohne Netz</string>
+    <!-- Parole per la ricerca nelle impostazioni: sinonimi e parole che chi cerca potrebbe usare, separate da spazi. Non si mostrano. -->
+    <string name="settings_keys_look">darstellung aussehen anzeige farben stil</string>
+    <string name="settings_keys_lock">sicherheit schutz privatsphäre fingerabdruck gesicht pin biometrie</string>
+    <string name="settings_keys_widget">startbildschirm homescreen verknüpfung</string>
+    <string name="settings_keys_documents">bibliothek notizen dateien</string>
+    <string name="settings_keys_phone">dateien ordner speicher dateimanager</string>
+    <string name="settings_keys_search">finden index inhalt text</string>
+    <string name="settings_keys_apps">anwendungen installiert programme</string>
+    <string name="settings_keys_pdf">pdf betrachter reader seiten</string>
+    <string name="settings_keys_video">film clip player</string>
+    <string name="settings_keys_backup">backup sicherung export import wiederherstellen kopie archiv</string>
+    <string name="settings_keys_intro">hilfe anleitung einführung tutorial berechtigungen willkommen</string>
+    <string name="settings_keys_privacy">datenschutz privatsphäre daten dsgvo persönlich</string>
+    <string name="settings_keys_coffee">spende spenden unterstützen trinkgeld danke ko-fi</string>
+    <string name="settings_keys_developer">entwickler debug log protokoll fehler absturz diagnose</string>
+    <string name="settings_keys_language">sprache übersetzung language</string>
+    <string name="settings_keys_theme">dunkel hell nacht modus farben thema dark</string>
+    <string name="settings_keys_start">start öffnen erster bildschirm anfang tab</string>
+    <string name="settings_keys_lock_scope">fingerabdruck gesicht pin passwort sicherheit biometrie schützen</string>
+    <string name="settings_keys_lock_wait">minuten zeit wieder sperren verlassen</string>
+    <string name="settings_keys_doc_order">sortieren sortierung reihenfolge datum name</string>
+    <string name="settings_keys_doc_reverse">umgekehrt absteigend aufsteigend reihenfolge sortieren</string>
+    <string name="settings_keys_keep_opened">öffnen mit importieren teilen behalten speichern</string>
+    <string name="settings_keys_file_order">sortieren sortierung reihenfolge datum name größe typ</string>
+    <string name="settings_keys_file_reverse">umgekehrt absteigend aufsteigend reihenfolge sortieren</string>
+    <string name="settings_keys_folders_first">ordner verzeichnisse zuerst oben</string>
+    <string name="settings_keys_grid">raster gitter miniaturen vorschau kacheln liste ansicht</string>
+    <string name="settings_keys_hidden">versteckt punkt unsichtbar</string>
+    <string name="settings_keys_confirm_delete">löschen entfernen bestätigen papierkorb</string>
+    <string name="settings_keys_trash_days">papierkorb gelöscht wiederherstellen tage aufbewahren</string>
+    <string name="settings_keys_quick_archive">archiv komprimieren zip 7z tar</string>
+    <string name="settings_keys_search_inside">index inhalt text innen finden</string>
+    <string name="settings_keys_search_photos">ocr bilder fotos scans texterkennung</string>
+    <string name="settings_keys_search_erase">index löschen leeren speicherplatz</string>
+    <string name="settings_keys_app_order">sortieren sortierung reihenfolge größe nutzung installation</string>
+    <string name="settings_keys_app_reverse">umgekehrt absteigend aufsteigend reihenfolge sortieren</string>
+    <string name="settings_keys_unused_days">ungenutzt deinstallieren tage alt</string>
+    <string name="settings_keys_pdf_scroll">scrollen richtung seiten blättern vertikal horizontal</string>
+    <string name="settings_keys_read_scans">ocr erkennen scans text lesen</string>
+    <string name="settings_keys_scripts">ocr alphabet schrift chinesisch japanisch koreanisch lateinisch</string>
+    <string name="settings_keys_resume_video">fortsetzen weiter position stelle</string>
+    <string name="settings_keys_video_jump">springen überspringen sekunden vor zurück</string>
+    <string name="settings_keys_hold_speed">geschwindigkeit schnell vorspulen halten drücken</string>
+</resources>
