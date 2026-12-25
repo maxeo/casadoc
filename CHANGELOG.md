@@ -5,6 +5,7 @@ The section of a version becomes the notes of its GitHub release.
 ## 0.4.9
 
 - Google Drive among the connections: browse, open, edit, copy and move its files, shared drives included. Google shows a notice because the app is not verified yet
+- Each kind of connection has its own icon
 - Added a Tools tab with file filters and shortcuts to the five most recently used tools.
 - Video trimming fills the timeline progressively and lets you drag the selection without changing its duration. Viewers now use the CasaDoc folder picker to copy files to the phone.
 - Tap the app version seven times in Settings to unlock developer options and view, search, share or clear the local error log
