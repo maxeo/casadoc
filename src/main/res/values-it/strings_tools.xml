@@ -1,0 +1,12 @@
+<resources>
+    <string name="tools_title">Strumenti</string>
+    <string name="tools_intro">Crea, converti e modifica file</string>
+    <string name="tools_recent">Ultimi usati</string>
+    <string name="tools_scan">Scansiona un documento</string>
+    <string name="tools_detail">Dalla carta a un PDF che si cerca</string>
+    <string name="tools_fill">Compila e firma</string>
+    <string name="tools_retouch">Ritocca una foto</string>
+    <string name="tools_trim">Taglia un video</string>
+    <string name="tools_ocr">Testo da un’immagine</string>
+    <string name="tools_export">Salva la lettura come audio</string>
+</resources>

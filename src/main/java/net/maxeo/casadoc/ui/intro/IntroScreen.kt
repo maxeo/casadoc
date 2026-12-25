@@ -141,6 +141,7 @@ private fun Sections() {
         Section.DOCUMENTS -> R.string.intro_documents_detail
         Section.PHONE -> R.string.intro_phone_detail
         Section.APPS -> R.string.intro_apps_detail
+        Section.TOOLS -> R.string.tools_intro
     }))
 }
 

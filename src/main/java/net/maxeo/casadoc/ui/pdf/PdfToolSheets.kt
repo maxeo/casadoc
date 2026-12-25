@@ -98,6 +98,7 @@ fun PdfToolsHost(model: AppViewModel) {
     tools.use?.let { u ->
         when {
             u.tool == null -> ToolSheet(u, tools::close) { tools.choose(u, it) }
+            u.locked == null -> ReadingDialog(tools::close)
             u.tool == PdfTool.LOCK -> LockDialog(u, tools::close) { tools.run(u) }
             // prima di tutto si apre: la password si chiede una volta, e si vede subito se è giusta
             u.checking && u.password.isEmpty() -> ReadingDialog(tools::close)

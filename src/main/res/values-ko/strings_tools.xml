@@ -1,0 +1,12 @@
+<resources>
+    <string name="tools_title">도구</string>
+    <string name="tools_intro">파일 만들기, 변환 및 편집</string>
+    <string name="tools_recent">최근 사용한 도구</string>
+    <string name="tools_scan">문서 스캔</string>
+    <string name="tools_detail">종이 문서를 검색 가능한 PDF로 변환</string>
+    <string name="tools_fill">작성 및 서명</string>
+    <string name="tools_retouch">사진 보정</string>
+    <string name="tools_trim">동영상 자르기</string>
+    <string name="tools_ocr">이미지에서 텍스트 추출</string>
+    <string name="tools_export">낭독을 오디오로 저장</string>
+</resources>
