@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_target">添加到“文档”</string>
+    <string name="open_target">打开</string>
+    <string name="library_document_date">文档日期</string>
+    <string name="library_recordings_length">录音时长</string>
+    <string name="library_sort_shortest">从短到长</string>
+    <string name="library_sort_longest">从长到短</string>
+    <string name="library_access_lost">Android 不再允许读取该文件：请从原位置重新打开。</string>
+    <string name="library_read_write_failed">操作失败：无法读取或写入文件。</string>
+    <string name="library_folder_created">文件夹已创建</string>
+    <string name="library_moved_to">已移动到“%1$s”</string>
+    <string name="library_stop_recording_first">请先停止当前录音。</string>
+    <string name="library_named_in_trash">“%1$s”已移至回收站</string>
+    <plurals name="library_documents_in_trash">
+        <item quantity="other">%1$d 个文档已移至回收站</item>
+    </plurals>
+    <string name="library_opening_one_of">正在打开%1$s（第 %2$d 个，共 %3$d 个）</string>
+    <plurals name="library_documents_added">
+        <item quantity="other">已将 %1$d 个文档添加到文档库</item>
+    </plurals>
+    <string name="library_not_a_file">此地址不是可打开的文件。</string>
+    <string name="library_already_there_edited">文档库中已有：已打开包含更改的副本</string>
+    <string name="library_already_there">文档库中已有此文档</string>
+    <string name="library_quoted">“%1$s”</string>
+    <string name="library_adding_file">正在添加文件</string>
+    <string name="library_adding_one_of">正在添加第 %1$d 个，共 %2$d 个</string>
+    <plurals name="library_files_attached">
+        <item quantity="other">已将 %1$d 个文件添加到附件</item>
+    </plurals>
+    <string name="library_attached">已添加到附件</string>
+    <string name="library_photo_attached">照片已添加到附件</string>
+    <string name="library_no_photo">相机未返回照片。</string>
+    <string name="library_photo_file_name">照片 %1$s.jpg</string>
+    <string name="library_photo_moment_pattern">M月d日 HH.mm</string>
+    <string name="library_opening_named">正在打开“%1$s”</string>
+    <plurals name="library_opening_files">
+        <item quantity="other">正在打开 %1$d 个文件</item>
+    </plurals>
+    <string name="library_suffix_signed">已签名</string>
+    <string name="library_suffix_edited">已编辑</string>
+    <string name="library_suffix_filled">已填写</string>
+    <string name="library_copy_saved_original_kept">副本已保存：原文件保持不变</string>
+    <string name="library_saving_pdf">正在保存 PDF</string>
+    <string name="library_preparing_named">正在准备“%1$s”</string>
+    <string name="library_file_to_save_gone">要保存的文件已不存在。</string>
+    <string name="library_saving_named">正在保存“%1$s”</string>
+    <string name="library_recording_number">录音 %1$s</string>
+    <string name="library_cannot_open">无法打开文档。</string>
+    <string name="library_text_changed">文本已发生变化：请重试。</string>
+    <string name="library_text_too_long_to_edit">文本太长，无法在手机上编辑。</string>
+    <string name="library_text_not_saved">无法保存文本。</string>
+    <string name="library_no_file_received">未收到文件。</string>
+    <string name="library_share_whole">整个文档</string>
+    <string name="library_share_whole_recordings">整个文档，包含录音</string>
+    <string name="library_share_whole_attachments">整个文档，包含附件</string>
+    <string name="library_share_whole_both">整个文档，包含录音和附件</string>
+    <string name="library_share_text_only">仅文本，Markdown 格式 (.md)</string>
+    <string name="library_share_summary">可供阅读的摘要和对话 (.md)</string>
+    <string name="library_share_dialogue_text">%1$s · 文本</string>
+    <string name="library_share_dialogue_text_detail">包含说话人和时间 (.txt)</string>
+    <string name="library_share_dialogue_json">%1$s · JSON</string>
+    <string name="library_share_dialogue_json_detail">供程序使用，时间以秒为单位 (.json)</string>
+    <string name="library_recording_length">录音 · %1$s</string>
+    <string name="library_dialogue_clean">整理后的对话</string>
+    <string name="library_dialogue_verbatim">逐字对话</string>
+    <string name="library_document_unreadable">无法读取的文档</string>
+    <string name="library_document_gone">文档已不存在。</string>
+    <string name="library_folder_gone">文件夹已不存在。</string>
+    <string name="library_folder_inside_itself">文件夹不能放在其自身内部。</string>
+    <string name="library_folder_exists">已有名为“%1$s”的文件夹。</string>
+    <string name="library_text_over_limit">文本超过 1 MB：对 casadoc 来说太长。</string>
+    <string name="library_recording_not_audio">录音不是可识别的音频文件。</string>
+    <string name="library_named_unreadable">无法读取“%1$s”。</string>
+    <string name="library_too_many_entries">文档中的条目太多。</string>
+    <string name="library_changes_not_saved">无法将更改保存到手机。</string>
+    <string name="library_read_only">此文档为只读。</string>
+    <string name="library_title_empty">标题不能为空。</string>
+    <string name="library_default_file_name">文档</string>
+    <string name="library_kind_damaged">已损坏</string>
+    <string name="library_kind_notes">笔记</string>
+    <string name="library_kind_visit">到访记录</string>
+    <string name="library_conflict_title">已存在，但内容不同</string>
+    <string name="library_conflict">文档库中已有“%1$s”，但内容与此文件不同。</string>
+    <string name="library_conflict_edited">其中有在此处所做的更改：替换后这些更改会丢失。</string>
+    <plurals name="library_cannot_open_files">
+        <item quantity="other">无法打开 %1$d 个文件</item>
+    </plurals>
+    <string name="library_new_document">新建文档</string>
+    <string name="library_new_document_title">笔记 %1$s</string>
+    <string name="library_welcome">文档都在这里</string>
+    <string name="library_welcome_text">打开 casadoc、PDF、Word、Excel 或 PowerPoint 文档、照片或任何其他文件，也可以新建文档。casadoc 可将笔记、待办事项、录音和照片放在一起。</string>
+    <string name="library_move_to_folder">移动到文件夹</string>
+    <string name="library_search">搜索标题和文本</string>
+    <string name="library_no_documents">没有文档。</string>
+    <string name="library_no_results">没有包含“%1$s”的文档</string>
+    <string name="library_new">新建</string>
+    <plurals name="library_delete_title">
+        <item quantity="other">删除 %1$d 个文档？</item>
+    </plurals>
+    <plurals name="library_delete_one">
+        <item quantity="other">“%2$s”会移至回收站，%1$d 天内可以恢复。</item>
+    </plurals>
+    <plurals name="library_delete_many">
+        <item quantity="other">这些内容会移至回收站，%1$d 天内可以恢复。</item>
+    </plurals>
+    <string name="library_edited_when">编辑时间：%1$s</string>
+    <string name="library_added_when">添加时间：%1$s</string>
+    <string name="library_rename_folder">重命名文件夹</string>
+    <string name="library_move_folder">移动文件夹</string>
+    <string name="library_delete_folder">删除文件夹</string>
+    <string name="library_delete_folder_title">删除文件夹？</string>
+    <string name="library_outside_folders">不在文件夹中</string>
+    <string name="library_no_other_folders">没有其他文件夹：可用顶部的按钮新建。</string>
+    <plurals name="library_folders_count">
+        <item quantity="other">%1$d 个文件夹</item>
+    </plurals>
+    <plurals name="library_documents_count">
+        <item quantity="other">%1$d 个文档</item>
+    </plurals>
+    <string name="library_not_in_trash">已不在回收站中。</string>
+    <string name="library_folder_unreadable">无法读取的文件夹</string>
+    <string name="library_attachment_gone">附件已不存在。</string>
+    <string name="library_preparing_pdf">正在准备 PDF</string>
+    <plurals name="library_folders_in_trash">
+        <item quantity="other">%1$d 个文件夹已移至回收站</item>
+    </plurals>
+    <string name="library_no_documents_inside">没有文档</string>
+    <plurals name="library_delete_folders_title">
+        <item quantity="other">删除 %1$d 个文件夹？</item>
+    </plurals>
+    <plurals name="library_trash_folder_text">
+        <item quantity="other">“%2$s”及其中的所有内容（%3$s）会移至回收站，%1$d 天内可以恢复。</item>
+    </plurals>
+    <plurals name="library_trash_folders_text">
+        <item quantity="other">所选项目会移至回收站，包括文件夹中的所有内容：共 %2$s。%1$d 天内可以恢复。</item>
+    </plurals>
+    <string name="library_from_documents">来自“文档”</string>
+    <string name="library_bundle_title">合集 %1$s</string>
+    <string name="library_put_in_casadoc">放入 casadoc</string>
+    <string name="library_making_casadoc">正在创建 casadoc“%1$s”</string>
+    <string name="library_made_casadoc">casadoc“%1$s”已创建</string>
+    <string name="library_unpack">提取到“文档”</string>
+    <string name="library_unpacking">正在提取到“文档”</string>
+    <string name="library_copy_out">复制到“文档”</string>
+    <string name="library_copying_out">正在复制到“文档”</string>
+    <string name="library_copied_out">已复制到“文档”，与 casadoc 在同一位置</string>
+    <plurals name="library_attaching_files">
+        <item quantity="other">正在添加 %1$d 个文件</item>
+    </plurals>
+    <string name="library_add_count">添加 %1$d 项</string>
+    <string name="library_added_to_documents">已添加到“文档”</string>
+    <string name="library_only_casadocs">“文档”中没有可添加的文件：只有 casadoc。</string>
+    <string name="library_folder_above">上级文件夹</string>
+    <string name="library_camera_empty">相机未返回任何内容。</string>
+    <string name="library_saved_as">已保存：“%1$s”</string>
+    <string name="library_file_unreadable">无法读取的文件</string>
+    <string name="library_name_empty">名称不能为空。</string>
+    <string name="library_bundle_damaged">其中一个文档已损坏，无法与其他文档放在一起：请取消选择或将其删除。</string>
+    <string name="library_bundle_empty">其中没有可放入 casadoc 的文件。</string>
+    <string name="library_bundle_too_deep">文件夹嵌套太深，或名称太长，无法放入 casadoc。</string>
+    <string name="library_bundle_too_many">文件太多，无法放入一个 casadoc（%1$d 个）：请分成多个 casadoc，或改为压缩。</string>
+    <string name="library_nothing_to_compress">已没有可压缩的内容。</string>
+    <string name="library_no_attachments">此 casadoc 没有附件。</string>
+    <string name="library_open_templates">打开模板文件夹</string>
+</resources>

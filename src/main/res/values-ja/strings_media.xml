@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_unsupported_video">この端末では動画「%1$s」を再生できません（形式：%2$s）。</string>
+    <string name="media_unsupported_audio">この端末では音声「%1$s」を再生できません（形式：%2$s）。</string>
+    <string name="media_damaged_video">動画「%1$s」は破損しているか不完全なため、再生できません。</string>
+    <string name="media_damaged_audio">音声「%1$s」は破損しているか不完全なため、再生できません。</string>
+    <string name="media_only_sound">このファイルには音声だけが含まれています。</string>
+    <string name="media_only_sound_format">音声のみ再生します。この端末では映像を表示できません（形式：%1$s）。</string>
+    <string name="media_only_pictures">動画を音声なしで再生します。この端末では音声を再生できません（形式：%1$s）。</string>
+    <string name="media_chapter">チャプター%1$d</string>
+    <string name="media_format_unknown">不明</string>
+    <string name="media_format_aiff">圧縮AIFF</string>
+    <string name="media_format_flash">Flash（コーデック%1$d）</string>
+    <string name="media_format_animation">QuickTimeアニメーション</string>
+    <string name="media_format_protected">コピー防止</string>
+    <string name="media_format_code">「%1$s」</string>
+    <string name="media_subtitles">字幕</string>
+    <string name="media_track_number">トラック%1$d</string>
+    <string name="media_subtitles_number">字幕%1$d</string>
+    <string name="media_mono">モノラル</string>
+    <string name="media_stereo">ステレオ</string>
+</resources>

@@ -101,6 +101,7 @@ import net.maxeo.casadoc.pdf.Leaf
 import net.maxeo.casadoc.pdf.Mark
 import net.maxeo.casadoc.pdf.PdfEditing
 import net.maxeo.casadoc.pdf.PdfPages
+import net.maxeo.casadoc.pdf.PhoneLetters
 import net.maxeo.casadoc.pdf.TextShape
 import java.time.LocalDate
 
@@ -455,7 +456,7 @@ private fun PageMenu(edit: PdfEdit, open: Boolean, say: (UiText) -> Unit, onDrop
         entry(Icons.Trash, stringResource(R.string.pdf_delete_page), edit.leaves.size > 1, onDrop)
     }
 
-/** Chiede un testo da scrivere nel PDF; un carattere che il PDF non può avere si rifiuta con un avviso. */
+/** Chiede un testo da scrivere nel PDF; un segno che nemmeno il telefono sa disegnare si rifiuta con un avviso. */
 @Composable
 fun TextDialog(title: String, initial: String, onDismiss: () -> Unit, multiline: Boolean = true, maxLength: Int? = null, blank: Boolean = false, onConfirm: (String) -> Unit) {
     val context = LocalContext.current
@@ -506,6 +507,7 @@ fun DrawScope.drawMark(m: Mark, size: Size) {
                 // il carattere del telefono si stringe quanto serve per occupare lo stesso posto che avrà nel PDF
                 paint.textSize = em
                 paint.textScaleX = 1f
+                paint.textLocales = PhoneLetters.locales(TextShape.language(line))
                 val real = paint.measureText(line)
                 if (real > 0) paint.textScaleX = TextShape.width(line) * em / real
                 drawContext.canvas.nativeCanvas.drawText(line, at.x, at.y + (i * TextShape.LINE + TextShape.BASELINE) * em, paint)

@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_target">문서에 추가</string>
+    <string name="open_target">열기</string>
+    <string name="library_document_date">문서 날짜</string>
+    <string name="library_recordings_length">녹음 길이</string>
+    <string name="library_sort_shortest">짧은 순</string>
+    <string name="library_sort_longest">긴 순</string>
+    <string name="library_access_lost">Android에서 이 파일을 읽는 것을 더 이상 허용하지 않습니다. 원래 위치에서 다시 여세요.</string>
+    <string name="library_read_write_failed">실패했습니다. 파일을 읽거나 쓸 수 없습니다.</string>
+    <string name="library_folder_created">폴더 생성됨</string>
+    <string name="library_moved_to">“%1$s” 폴더로 이동됨</string>
+    <string name="library_stop_recording_first">먼저 진행 중인 녹음을 중지하세요.</string>
+    <string name="library_named_in_trash">“%1$s” 항목을 휴지통으로 이동함</string>
+    <plurals name="library_documents_in_trash">
+        <item quantity="other">문서 %1$d개를 휴지통으로 이동함</item>
+    </plurals>
+    <string name="library_opening_one_of">%1$s 여는 중(%2$d/%3$d)</string>
+    <plurals name="library_documents_added">
+        <item quantity="other">문서 %1$d개가 라이브러리에 추가됨</item>
+    </plurals>
+    <string name="library_not_a_file">열 수 있는 파일의 주소가 아닙니다.</string>
+    <string name="library_already_there_edited">이미 있는 문서입니다. 수정한 사본을 열었습니다</string>
+    <string name="library_already_there">이미 라이브러리에 있는 문서입니다</string>
+    <string name="library_quoted">“%1$s”</string>
+    <string name="library_adding_file">파일 추가 중</string>
+    <string name="library_adding_one_of">추가 중(%1$d/%2$d)</string>
+    <plurals name="library_files_attached">
+        <item quantity="other">파일 %1$d개가 첨부파일에 추가됨</item>
+    </plurals>
+    <string name="library_attached">첨부파일에 추가됨</string>
+    <string name="library_photo_attached">사진이 첨부파일에 추가됨</string>
+    <string name="library_no_photo">카메라에서 사진을 받지 못했습니다.</string>
+    <string name="library_photo_file_name">사진 %1$s.jpg</string>
+    <string name="library_photo_moment_pattern">M월 d일 HH.mm</string>
+    <string name="library_opening_named">“%1$s” 여는 중</string>
+    <plurals name="library_opening_files">
+        <item quantity="other">파일 %1$d개 여는 중</item>
+    </plurals>
+    <string name="library_suffix_signed">서명됨</string>
+    <string name="library_suffix_edited">수정됨</string>
+    <string name="library_suffix_filled">작성됨</string>
+    <string name="library_copy_saved_original_kept">사본 저장됨: 원본은 변경되지 않았습니다</string>
+    <string name="library_saving_pdf">PDF 저장 중</string>
+    <string name="library_preparing_named">“%1$s” 준비 중</string>
+    <string name="library_file_to_save_gone">저장할 파일이 더 이상 없습니다.</string>
+    <string name="library_saving_named">“%1$s” 저장 중</string>
+    <string name="library_recording_number">녹음 %1$s</string>
+    <string name="library_cannot_open">문서를 열 수 없습니다.</string>
+    <string name="library_text_changed">텍스트가 변경되었습니다. 다시 시도하세요.</string>
+    <string name="library_text_too_long_to_edit">텍스트가 너무 길어 휴대전화에서 수정할 수 없습니다.</string>
+    <string name="library_text_not_saved">텍스트를 저장할 수 없습니다.</string>
+    <string name="library_no_file_received">받은 파일이 없습니다.</string>
+    <string name="library_share_whole">문서 전체</string>
+    <string name="library_share_whole_recordings">녹음을 포함한 문서 전체</string>
+    <string name="library_share_whole_attachments">첨부파일을 포함한 문서 전체</string>
+    <string name="library_share_whole_both">녹음과 첨부파일을 포함한 문서 전체</string>
+    <string name="library_share_text_only">텍스트만, Markdown 형식(.md)</string>
+    <string name="library_share_summary">읽기용 요약 및 대화(.md)</string>
+    <string name="library_share_dialogue_text">%1$s · 텍스트</string>
+    <string name="library_share_dialogue_text_detail">말한 사람과 시간 포함(.txt)</string>
+    <string name="library_share_dialogue_json">%1$s · JSON</string>
+    <string name="library_share_dialogue_json_detail">프로그램용, 시간은 초 단위(.json)</string>
+    <string name="library_recording_length">녹음 · %1$s</string>
+    <string name="library_dialogue_clean">정리된 대화</string>
+    <string name="library_dialogue_verbatim">말한 그대로의 대화</string>
+    <string name="library_document_unreadable">읽을 수 없는 문서</string>
+    <string name="library_document_gone">문서가 더 이상 없습니다.</string>
+    <string name="library_folder_gone">폴더가 더 이상 없습니다.</string>
+    <string name="library_folder_inside_itself">폴더를 자기 자신 안에 넣을 수 없습니다.</string>
+    <string name="library_folder_exists">“%1$s” 폴더가 이미 있습니다.</string>
+    <string name="library_text_over_limit">텍스트가 1 MB를 초과하여 casadoc에 넣기에는 너무 깁니다.</string>
+    <string name="library_recording_not_audio">녹음이 인식할 수 있는 오디오 파일이 아닙니다.</string>
+    <string name="library_named_unreadable">“%1$s” 파일을 읽을 수 없습니다.</string>
+    <string name="library_too_many_entries">문서에 항목이 너무 많습니다.</string>
+    <string name="library_changes_not_saved">변경사항을 휴대전화에 저장할 수 없습니다.</string>
+    <string name="library_read_only">읽기 전용 문서입니다.</string>
+    <string name="library_title_empty">제목을 비워 둘 수 없습니다.</string>
+    <string name="library_default_file_name">문서</string>
+    <string name="library_kind_damaged">손상됨</string>
+    <string name="library_kind_notes">메모</string>
+    <string name="library_kind_visit">방문</string>
+    <string name="library_conflict_title">이미 있지만 내용이 다름</string>
+    <string name="library_conflict">“%1$s” 문서가 이미 라이브러리에 있으며, 내용이 이 파일과 다릅니다.</string>
+    <string name="library_conflict_edited">여기에서 수정한 내용이 있습니다. 바꾸면 수정한 내용이 삭제됩니다.</string>
+    <plurals name="library_cannot_open_files">
+        <item quantity="other">파일 %1$d개를 열 수 없습니다</item>
+    </plurals>
+    <string name="library_new_document">새 문서</string>
+    <string name="library_new_document_title">메모, %1$s</string>
+    <string name="library_welcome">내 문서를 여기에</string>
+    <string name="library_welcome_text">casadoc, PDF, Word, Excel, PowerPoint 문서, 사진 등 원하는 파일을 열거나 새로 만드세요. casadoc 하나에 메모, 할 일, 녹음, 사진을 함께 보관할 수 있습니다.</string>
+    <string name="library_move_to_folder">폴더로 이동</string>
+    <string name="library_search">제목 및 텍스트 검색</string>
+    <string name="library_no_documents">문서가 없습니다.</string>
+    <string name="library_no_results">“%1$s” 검색 결과가 없습니다</string>
+    <string name="library_new">새로 만들기</string>
+    <plurals name="library_delete_title">
+        <item quantity="other">문서 %1$d개를 삭제하시겠습니까?</item>
+    </plurals>
+    <plurals name="library_delete_one">
+        <item quantity="other">“%2$s” 문서가 휴지통으로 이동하며, %1$d일 동안 복원할 수 있습니다.</item>
+    </plurals>
+    <plurals name="library_delete_many">
+        <item quantity="other">휴지통으로 이동하며, %1$d일 동안 복원할 수 있습니다.</item>
+    </plurals>
+    <string name="library_edited_when">%1$s 수정됨</string>
+    <string name="library_added_when">%1$s 추가됨</string>
+    <string name="library_rename_folder">폴더 이름 변경</string>
+    <string name="library_move_folder">폴더 이동</string>
+    <string name="library_delete_folder">폴더 삭제</string>
+    <string name="library_delete_folder_title">폴더를 삭제하시겠습니까?</string>
+    <string name="library_outside_folders">폴더 밖</string>
+    <string name="library_no_other_folders">다른 폴더가 없습니다. 상단의 버튼으로 폴더를 만드세요.</string>
+    <plurals name="library_folders_count">
+        <item quantity="other">폴더 %1$d개</item>
+    </plurals>
+    <plurals name="library_documents_count">
+        <item quantity="other">문서 %1$d개</item>
+    </plurals>
+    <string name="library_not_in_trash">휴지통에 더 이상 없습니다.</string>
+    <string name="library_folder_unreadable">읽을 수 없는 폴더</string>
+    <string name="library_attachment_gone">첨부파일이 더 이상 없습니다.</string>
+    <string name="library_preparing_pdf">PDF 준비 중</string>
+    <plurals name="library_folders_in_trash">
+        <item quantity="other">폴더 %1$d개를 휴지통으로 이동함</item>
+    </plurals>
+    <string name="library_no_documents_inside">문서 없음</string>
+    <plurals name="library_delete_folders_title">
+        <item quantity="other">폴더 %1$d개를 삭제하시겠습니까?</item>
+    </plurals>
+    <plurals name="library_trash_folder_text">
+        <item quantity="other">“%2$s” 폴더와 그 안의 모든 항목(%3$s)이 휴지통으로 이동하며, %1$d일 동안 복원할 수 있습니다.</item>
+    </plurals>
+    <plurals name="library_trash_folders_text">
+        <item quantity="other">폴더 안의 모든 항목을 포함하여 휴지통으로 이동하며(총 %2$s), %1$d일 동안 복원할 수 있습니다.</item>
+    </plurals>
+    <string name="library_from_documents">문서에서</string>
+    <string name="library_bundle_title">모음, %1$s</string>
+    <string name="library_put_in_casadoc">casadoc에 넣기</string>
+    <string name="library_making_casadoc">casadoc “%1$s” 만드는 중</string>
+    <string name="library_made_casadoc">casadoc “%1$s” 생성됨</string>
+    <string name="library_unpack">문서로 꺼내기</string>
+    <string name="library_unpacking">문서로 꺼내는 중</string>
+    <string name="library_copy_out">문서에 복사</string>
+    <string name="library_copying_out">문서에 복사 중</string>
+    <string name="library_copied_out">문서의 casadoc 옆에 복사됨</string>
+    <plurals name="library_attaching_files">
+        <item quantity="other">파일 %1$d개 추가 중</item>
+    </plurals>
+    <string name="library_add_count">%1$d개 추가</string>
+    <string name="library_added_to_documents">문서에 추가됨</string>
+    <string name="library_only_casadocs">문서에 추가할 수 있는 파일이 없습니다. casadoc만 있습니다.</string>
+    <string name="library_folder_above">상위 폴더</string>
+    <string name="library_camera_empty">카메라에서 아무것도 받지 못했습니다.</string>
+    <string name="library_saved_as">저장됨: “%1$s”</string>
+    <string name="library_file_unreadable">읽을 수 없는 파일</string>
+    <string name="library_name_empty">이름을 비워 둘 수 없습니다.</string>
+    <string name="library_bundle_damaged">문서 중 하나가 손상되어 다른 문서와 함께 넣을 수 없습니다. 선택 해제하거나 삭제하세요.</string>
+    <string name="library_bundle_empty">casadoc에 넣을 파일이 없습니다.</string>
+    <string name="library_bundle_too_deep">폴더가 너무 깊게 중첩되었거나 이름이 너무 길어 casadoc에 넣을 수 없습니다.</string>
+    <string name="library_bundle_too_many">casadoc 하나에 넣기에는 파일이 너무 많습니다(%1$d개). 여러 casadoc으로 나누거나 압축 파일로 만드세요.</string>
+    <string name="library_nothing_to_compress">압축할 항목이 남아 있지 않습니다.</string>
+    <string name="library_no_attachments">casadoc에 첨부파일이 없습니다.</string>
+    <string name="library_open_templates">템플릿 폴더 열기</string>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mail_no_subject">（件名なし）</string>
+    <string name="mail_from">差出人：</string>
+    <string name="mail_to">宛先：</string>
+    <string name="mail_cc">Cc：</string>
+    <string name="mail_bcc">Bcc：</string>
+    <plurals name="mail_more_people">
+        <item quantity="other">%1$s、ほか%2$d人</item>
+    </plurals>
+    <string name="mail_impostor">ご注意ください。差出人の名前にはアドレス%1$sが表示されていますが、メールは%2$sから送信されています。</string>
+    <string name="mail_empty">このメールは空です。</string>
+    <string name="mail_only_attachments">このメールには本文がなく、添付ファイルだけがあります。</string>
+    <string name="mail_body">メールの本文</string>
+    <string name="mail_too_long">メールが非常に長いため、最初の部分だけを表示しています。</string>
+    <string name="mail_remote_images">インターネット上の画像は表示されません</string>
+    <string name="mail_part_damaged">本文の一部が破損しているため、読み込めません。</string>
+    <string name="mail_attachment_failed">添付ファイルを開けません。メールが破損しているか、端末の空き容量が足りません。</string>
+    <string name="mail_archive_large">メールボックスが非常に大きいため、最初の%1$d件だけを表示しています。</string>
+    <string name="mail_unreadable">読み込めるメールファイルではありません。</string>
+    <string name="mail_quoted">引用文</string>
+    <string name="mail_office_objects">本文に、ここでは表示できないOfficeオブジェクトが含まれています。</string>
+    <string name="mail_partly_damaged">ファイルが破損しており、一部が欠けている可能性があります。</string>
+    <string name="mail_file_email">メール</string>
+    <string name="mail_file_attachment">添付ファイル</string>
+    <string name="mail_file_invitation">招待</string>
+    <string name="mail_file_delivery">配信状況</string>
+    <string name="mail_file_headers">ヘッダー</string>
+</resources>

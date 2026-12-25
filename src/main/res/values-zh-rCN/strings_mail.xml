@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mail_no_subject">（无主题）</string>
+    <string name="mail_from">发件人：</string>
+    <string name="mail_to">收件人：</string>
+    <string name="mail_cc">抄送：</string>
+    <string name="mail_bcc">密送：</string>
+    <plurals name="mail_more_people">
+        <item quantity="other">%1$s 及另外 %2$d 人</item>
+    </plurals>
+    <string name="mail_impostor">请注意：发件人名称中显示的地址是 %1$s，但邮件实际由 %2$s 发送。</string>
+    <string name="mail_empty">此邮件是空的。</string>
+    <string name="mail_only_attachments">此邮件没有正文，只有附件。</string>
+    <string name="mail_body">邮件正文</string>
+    <string name="mail_too_long">邮件很长：只显示开头部分。</string>
+    <string name="mail_remote_images">不显示来自互联网的图片</string>
+    <string name="mail_part_damaged">部分文本已损坏，无法读取。</string>
+    <string name="mail_attachment_failed">无法打开附件：邮件已损坏，或手机空间不足。</string>
+    <string name="mail_archive_large">邮件归档非常大：只显示前 %1$d 封邮件。</string>
+    <string name="mail_unreadable">文件不是可读取的邮件。</string>
+    <string name="mail_quoted">引用的文字</string>
+    <string name="mail_office_objects">文本中有 Office 对象，此处不显示。</string>
+    <string name="mail_partly_damaged">文件已损坏：可能缺少部分内容。</string>
+    <string name="mail_file_email">邮件</string>
+    <string name="mail_file_attachment">附件</string>
+    <string name="mail_file_invitation">邀请</string>
+    <string name="mail_file_delivery">投递状态</string>
+    <string name="mail_file_headers">邮件头</string>
+</resources>

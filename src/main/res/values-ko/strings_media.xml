@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_unsupported_video">이 휴대전화에서는 “%1$s” 동영상을 재생할 수 없습니다. 형식: %2$s.</string>
+    <string name="media_unsupported_audio">이 휴대전화에서는 “%1$s” 오디오를 재생할 수 없습니다. 형식: %2$s.</string>
+    <string name="media_damaged_video">“%1$s” 동영상이 손상되었거나 완전하지 않아 재생할 수 없습니다.</string>
+    <string name="media_damaged_audio">“%1$s” 오디오가 손상되었거나 완전하지 않아 재생할 수 없습니다.</string>
+    <string name="media_only_sound">오디오만 있는 파일입니다.</string>
+    <string name="media_only_sound_format">오디오만 재생됩니다. 이 휴대전화에서는 %1$s 형식의 영상을 표시할 수 없습니다.</string>
+    <string name="media_only_pictures">동영상이 소리 없이 재생됩니다. 이 휴대전화에서는 %1$s 형식의 오디오를 읽을 수 없습니다.</string>
+    <string name="media_chapter">챕터 %1$d</string>
+    <string name="media_format_unknown">알 수 없음</string>
+    <string name="media_format_aiff">압축된 AIFF</string>
+    <string name="media_format_flash">Flash %1$d번</string>
+    <string name="media_format_animation">QuickTime 애니메이션</string>
+    <string name="media_format_protected">복사 방지</string>
+    <string name="media_format_code">“%1$s”</string>
+    <string name="media_subtitles">자막</string>
+    <string name="media_track_number">트랙 %1$d</string>
+    <string name="media_subtitles_number">자막 %1$d</string>
+    <string name="media_mono">모노</string>
+    <string name="media_stereo">스테레오</string>
+</resources>

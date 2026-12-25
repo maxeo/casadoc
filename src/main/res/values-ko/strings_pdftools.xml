@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pdftools_title">PDF 도구</string>
+    <string name="pdftools_original">원본은 그대로 유지됩니다.</string>
+    <string name="pdftools_split">분할</string>
+    <string name="pdftools_split_detail">여러 파일로 나누거나 필요한 페이지만 추출</string>
+    <string name="pdftools_compress">압축</string>
+    <string name="pdftools_compress_detail">이미지 용량을 줄입니다. 텍스트는 선명하게 유지됩니다</string>
+    <string name="pdftools_lock">비밀번호 추가</string>
+    <string name="pdftools_lock_detail">사본은 비밀번호가 있어야 열립니다</string>
+    <string name="pdftools_unlock">비밀번호 제거</string>
+    <string name="pdftools_unlock_detail">비밀번호 없이 열리는 사본을 만듭니다</string>
+    <string name="pdftools_merge">PDF 하나로 병합</string>
+    <string name="pdftools_merge_action">병합</string>
+    <string name="pdftools_signed">디지털 서명이 있는 PDF입니다. 사본에서는 서명이 유효하지 않습니다.</string>
+    <string name="pdftools_signed_some">디지털 서명이 있는 PDF가 포함되어 있습니다. 새 PDF에서는 서명이 유효하지 않습니다.</string>
+    <string name="pdftools_damaged">PDF가 손상되었거나 처리할 수 없는 방식으로 만들어졌습니다.</string>
+    <string name="pdftools_too_large">PDF가 너무 커서 휴대전화의 메모리로 처리할 수 없습니다.</string>
+    <string name="pdftools_password_title">비밀번호 필요</string>
+    <string name="pdftools_password_for">“%1$s” 파일은 비밀번호로 보호되어 있습니다.</string>
+    <string name="pdftools_password_needed">비밀번호로 보호된 PDF입니다.</string>
+    <string name="pdftools_password_wrong">비밀번호가 틀렸습니다. 다시 시도하세요.</string>
+    <string name="pdftools_owner_needed">PDF를 만든 사람이 할 수 있는 작업을 제한했습니다. 권한 비밀번호가 필요합니다.</string>
+    <string name="pdftools_password_characters">비밀번호에 사용할 수 없는 문자가 있습니다.</string>
+    <string name="pdftools_password">비밀번호</string>
+    <string name="pdftools_password_repeat">비밀번호 다시 입력</string>
+    <string name="pdftools_password_different">비밀번호가 일치하지 않습니다.</string>
+    <string name="pdftools_password_too_long">비밀번호가 너무 깁니다.</string>
+    <string name="pdftools_password_forget">잊어버리면 파일을 다시 열 수 없습니다. 비밀번호는 누구도 복구할 수 없습니다.</string>
+    <string name="pdftools_password_show">비밀번호 표시</string>
+    <string name="pdftools_password_hide">비밀번호 숨기기</string>
+    <string name="pdftools_same_password">새 파일에도 같은 비밀번호가 적용됩니다.</string>
+    <string name="pdftools_continue">계속</string>
+    <string name="pdftools_light">약하게</string>
+    <string name="pdftools_light_detail">이미지가 인쇄해도 똑같아 보입니다</string>
+    <string name="pdftools_medium">보통</string>
+    <string name="pdftools_medium_detail">화면에서 보기 좋고 일상적인 인쇄에도 충분합니다</string>
+    <string name="pdftools_strong">강하게</string>
+    <string name="pdftools_strong_detail">파일이 가장 작아지지만 이미지의 세부가 손실됩니다</string>
+    <string name="pdftools_mode_chosen">선택한 페이지</string>
+    <string name="pdftools_mode_every">몇 페이지마다</string>
+    <string name="pdftools_mode_single">한 페이지씩</string>
+    <string name="pdftools_pages_field">페이지, 예: 1-3, 7</string>
+    <string name="pdftools_pages_bad">1에서 %1$d 사이의 페이지를 입력하세요. 예: 1-3, 7</string>
+    <string name="pdftools_every_field">파일당 페이지 수</string>
+    <string name="pdftools_every_bad">1에서 %1$d 사이의 숫자를 입력하세요</string>
+    <string name="pdftools_pick_pages">원하는 페이지를 탭하거나 위에 입력하세요.</string>
+    <string name="pdftools_merge_name">새 PDF의 이름</string>
+    <string name="pdftools_merge_two">PDF가 두 개 이상 필요합니다.</string>
+    <string name="pdftools_merge_open">새 PDF에는 비밀번호가 없습니다.</string>
+    <string name="pdftools_reading">읽는 중…</string>
+    <string name="pdftools_drag">드래그하여 “%1$s” 이동</string>
+    <string name="pdftools_move_up">위로 이동</string>
+    <string name="pdftools_move_down">아래로 이동</string>
+    <string name="pdftools_take_out">목록에서 “%1$s” 빼기</string>
+    <string name="pdftools_merging">PDF 병합 중</string>
+    <string name="pdftools_splitting">“%1$s” 분할 중</string>
+    <string name="pdftools_compressing">“%1$s” 압축 중</string>
+    <string name="pdftools_locking">“%1$s” 보호 중</string>
+    <string name="pdftools_unlocking">“%1$s”의 비밀번호 제거 중</string>
+    <string name="pdftools_background">백그라운드에서 계속</string>
+    <string name="pdftools_created_in_documents">문서에 “%1$s” 파일을 만들었습니다</string>
+    <string name="pdftools_compressed">“%1$s” 파일을 만들었습니다: %2$s에서 %3$s로 %4$d%% 감소</string>
+    <string name="pdftools_not_smaller">이 방법으로는 PDF를 더 줄일 수 없어 사본을 만들지 않았습니다.</string>
+    <string name="pdftools_suffix_merged">병합</string>
+    <string name="pdftools_suffix_compressed">압축</string>
+    <string name="pdftools_suffix_locked">보호됨</string>
+    <string name="pdftools_suffix_unlocked">비밀번호 없음</string>
+    <plurals name="pdftools_files">
+        <item quantity="other">파일 %1$d개가 만들어집니다</item>
+    </plurals>
+    <plurals name="pdftools_pages">
+        <item quantity="other">%1$d페이지</item>
+    </plurals>
+    <plurals name="pdftools_total">
+        <item quantity="other">총 %1$d페이지</item>
+    </plurals>
+    <plurals name="pdftools_created">
+        <item quantity="other">PDF %1$d개를 만들었습니다</item>
+    </plurals>
+</resources>

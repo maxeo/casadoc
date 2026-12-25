@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">잠금</string>
+    <string name="lock_what">지문 인증 요청</string>
+    <string name="lock_scope_off">안함</string>
+    <string name="lock_scope_app">앱 전체</string>
+    <string name="lock_scope_folders">일부 폴더만</string>
+    <string name="lock_about">지문, 얼굴 또는 휴대전화의 PIN을 사용합니다. 잠금 해제된 휴대전화를 집어 든 사람으로부터 보호하지만 공격을 막지는 못합니다. CasaDoc 자체는 문서를 암호화하지 않습니다. 문서 밖의 파일은 잠기지 않습니다.</string>
+    <plurals name="lock_folders_count">
+        <item quantity="other">폴더 %1$d개 선택됨(안에 있는 모든 항목 포함)</item>
+    </plurals>
+    <string name="lock_no_folders">문서에 아직 폴더가 없음</string>
+    <string name="lock_choose_folders">잠글 폴더</string>
+    <string name="lock_choose">잠그기</string>
+    <string name="lock_wait">앱을 나간 후 다시 잠그기</string>
+    <string name="lock_wait_now">즉시</string>
+    <plurals name="lock_wait_minutes">
+        <item quantity="other">%1$d분 후</item>
+    </plurals>
+    <string name="lock_wait_detail">화면이 꺼지면 항상 즉시 잠깁니다</string>
+    <string name="lock_missing_title">휴대전화에 화면 잠금이 없음</string>
+    <string name="lock_missing_text">CasaDoc은 휴대전화의 지문, 얼굴 또는 PIN을 사용합니다. 휴대전화 설정에서 화면 잠금을 설정한 다음 여기로 돌아오세요.</string>
+    <string name="lock_gone_title">휴대전화의 화면 잠금이 해제됨</string>
+    <string name="lock_gone_text">CasaDoc은 휴대전화의 지문, 얼굴 또는 PIN으로 여는데 지금은 설정되어 있지 않아 잠긴 상태입니다. 문서는 모두 그대로 있습니다. 휴대전화 설정에서 화면 잠금을 다시 설정하면 열 수 있습니다.</string>
+    <string name="lock_prompt">CasaDoc 잠금 해제</string>
+    <string name="lock_title">잠김</string>
+    <string name="lock_text">계속하려면 지문, 얼굴 또는 휴대전화의 PIN을 사용하세요.</string>
+    <string name="lock_open">잠금 해제</string>
+    <string name="lock_closed">잠김</string>
+    <string name="lock_leave">뒤로 가기</string>
+    <string name="lock_trash_hidden">잠긴 문서의 항목이 포함되어 있습니다</string>
+    <string name="lock_working">파일 작업 중</string>
+    <string name="lock_stop_recording">녹음 중지</string>
+    <string name="lock_stop_recording_detail">이미 녹음된 내용은 유지됩니다</string>
+    <string name="lock_pause">재생 일시중지</string>
+</resources>

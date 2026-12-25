@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visit_people">人员</string>
+    <plurals name="visit_notes_count">
+        <item quantity="other">%1$s 条笔记</item>
+    </plurals>
+    <plurals name="visit_todos_count">
+        <item quantity="other">%1$s 个待办事项</item>
+    </plurals>
+    <string name="visit_todos_done">%1$s（已完成 %2$s 个）</string>
+    <plurals name="visit_sections_count">
+        <item quantity="other">%1$s 个部分</item>
+    </plurals>
+    <string name="visit_from_visit">到访内容</string>
+    <string name="visit_transcript">对话转写</string>
+    <plurals name="visit_turns_count">
+        <item quantity="other">%1$s 段发言</item>
+    </plurals>
+    <string name="visit_search">在对话中搜索</string>
+    <string name="visit_dialogue">对话</string>
+    <string name="visit_overview">概览</string>
+    <string name="common_result_previous">上一个结果</string>
+    <string name="common_result_next">下一个结果</string>
+    <string name="common_close_search">关闭搜索</string>
+    <string name="visit_audio_stream">音频流</string>
+    <string name="visit_clean">整理版</string>
+    <string name="visit_verbatim">逐字版</string>
+    <string name="visit_no_transcript">此音频没有转写文本。</string>
+    <string name="visit_summary">摘要</string>
+    <string name="visit_notes">笔记</string>
+    <string name="visit_todos">待办</string>
+    <string name="visit_date">到访日期：%1$s</string>
+    <string name="visit_detail">%1$s：%2$s</string>
+    <string name="format_section_symbol">%1$s：只能是一个表情符号</string>
+    <string name="format_section_key">%1$s：无效或重复</string>
+</resources>

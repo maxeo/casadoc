@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="similar_title">似ている写真</string>
+    <string name="similar_detail">ほぼ同じ写真、縮小されたコピー、ぼやけた写真</string>
+    <string name="similar_shots">似ている写真</string>
+    <string name="similar_copies">コピー</string>
+    <string name="similar_blurred">ぼやけた写真</string>
+    <string name="similar_keep">残すことをおすすめ</string>
+    <string name="similar_others">他を選択</string>
+    <string name="similar_none_shots">似ている写真は見つかりませんでした。</string>
+    <string name="similar_none_copies">縮小または圧縮されたコピーは見つかりませんでした。</string>
+    <string name="similar_none_blurred">ぼやけた写真は見つかりませんでした。</string>
+    <string name="similar_hint">写真をタップすると全画面で比較、長押しすると選択できます。</string>
+    <string name="similar_total">グループごとに1枚残すと、%1$sの空き容量を増やせます。</string>
+    <string name="similar_blurred_total">合計%1$sを使用しています。意図的なぼかしの場合もあるため、1枚ずつ確認してください。</string>
+    <string name="similar_pixels">%1$d × %2$d</string>
+    <plurals name="similar_photos_count">
+        <item quantity="other">%1$d枚の写真</item>
+    </plurals>
+    <plurals name="similar_whole_groups">
+        <item quantity="other">%1$d個のグループですべての写真が選択されているため、1枚も残りません。</item>
+    </plurals>
+</resources>

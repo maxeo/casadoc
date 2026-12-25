@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.view.card
 
+import net.maxeo.casadoc.R
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
 import net.maxeo.casadoc.format.JsonNumber
@@ -8,6 +9,7 @@ import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.JsonValue
 import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.l10n.Formats
+import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.ooxml.OfficePackage
 import java.time.DateTimeException
 import java.time.LocalDateTime
@@ -62,7 +64,7 @@ internal class PassFields(private val strings: PassStrings, private val home: Zo
         if (dateStyle != null || timeStyle != null) moment(s, (f["ignoresTimeZone"] as? JsonBool)?.value == true)?.let { t ->
             val date = if (dateStyle == NONE || dateStyle == null && timeStyle != null) null else if (dateStyle == "PKDateStyleFull") Formats.fullDate(t.toLocalDate()) else Formats.writtenDate(t.toLocalDate())
             val time = if (timeStyle == NONE || timeStyle == null) null else Formats.time(t.toLocalTime())
-            return listOfNotNull(date, time).joinToString(", ").ifEmpty { s }
+            return if (date != null && time != null) tr(R.string.common_moment, date, time) else date ?: time ?: s
         }
         return strings[s]
     }

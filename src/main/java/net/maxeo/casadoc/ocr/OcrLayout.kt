@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.ocr
 
+import net.maxeo.casadoc.format.isUnspaced
+import net.maxeo.casadoc.format.isWide
 import net.maxeo.casadoc.pdf.PageText
 import net.maxeo.casadoc.pdf.Spot
 import kotlin.math.abs
@@ -49,7 +51,7 @@ object OcrLayout {
     private class Piece(val words: List<OcrWord>, val left: Float, val top: Float, val right: Float, val bottom: Float) {
         val height get() = bottom - top
         val middle get() = (top + bottom) / 2
-        val length = words.sumOf { it.text.length + 1 } - 1
+        val length = words.sumOf { w -> w.text.length + w.text.count(Char::isWide) + 1 } - 1
     }
 
     private fun pieces(lines: List<OcrLine>): List<Piece> {
@@ -173,7 +175,7 @@ object OcrLayout {
         fun row(words: List<OcrWord>) {
             if (text.isNotEmpty()) blank('\n')
             words.forEachIndexed { i, w ->
-                if (i > 0) blank(' ')
+                if (i > 0 && !(text.last().isUnspaced && w.text.firstOrNull()?.isUnspaced == true)) blank(' ')
                 word(w)
             }
         }

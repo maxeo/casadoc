@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ocr_mistakes">画像から認識したテキストです。誤りが含まれる可能性があります。</string>
+    <string name="ocr_failed">文字を認識できません</string>
+    <string name="ocr_nothing">認識できる文字が見つかりません</string>
+    <plurals name="ocr_done_except">
+        <item quantity="other">%1$dページを除いて文字を認識しました</item>
+    </plurals>
+    <string name="ocr_done">文字を認識しました。検索や読み上げができます</string>
+    <string name="ocr_running">文字を認識中…</string>
+    <string name="ocr_stop">文字を認識しない</string>
+    <string name="ocr_source_pdf">PDFのテキスト</string>
+    <string name="ocr_source_pages">ページから認識</string>
+    <plurals name="ocr_pages_are_images">
+        <item quantity="other">%1$dページが画像です。</item>
+    </plurals>
+    <string name="ocr_page_failed">このページは画像で、文字を認識できませんでした。</string>
+    <string name="ocr_page_is_image">このページは画像です。</string>
+    <string name="ocr_page_empty">このページに文字は見つかりませんでした。</string>
+    <string name="ocr_photo_text">写真内の文字</string>
+    <string name="ocr_photo_unreadable">写真を読み込めません。</string>
+    <string name="ocr_photo_empty">この写真に文字は見つかりませんでした。</string>
+</resources>

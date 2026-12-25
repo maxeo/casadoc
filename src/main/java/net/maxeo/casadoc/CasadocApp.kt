@@ -56,7 +56,7 @@ class CasadocApp : Application() {
     val fileAudio by lazy { FileAudioPlayer(this, scope, positions).also(widgets::follow) }
 
     /** Il testo riconosciuto nelle immagini. */
-    val ocr by lazy { OcrStore(File(cacheDir, "ocr")) }
+    val ocr by lazy { OcrStore(File(cacheDir, "ocr")) { settings.ocrScripts } }
 
     /** La voce che legge i testi. */
     val speech by lazy { SpeechReader(this).also(widgets::follow) }

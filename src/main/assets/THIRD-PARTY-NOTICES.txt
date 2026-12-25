@@ -27,8 +27,8 @@ Other open source licenses
   Liberation Sans                          SIL Open Font License 1.1 (in PdfBox-Android)
 
 Not open source
-  ML Kit Text Recognition                  Google LLC. Used under the ML Kit Terms of Service,
-                                           https://developers.google.com/ml-kit/terms
+  ML Kit Text Recognition (Latin,          Google LLC. Used under the ML Kit Terms of Service,
+  Chinese, Japanese and Korean)            https://developers.google.com/ml-kit/terms
                                            Its own notices are published by Google with the library.
   ML Kit Document Scanner                  Google LLC. Same terms. The app only contains the code that opens it: the scanner is
                                            part of Google Play services, on the phone.

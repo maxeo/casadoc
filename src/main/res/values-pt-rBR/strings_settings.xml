@@ -26,6 +26,9 @@
     <string name="settings_pdf_side">De lado</string>
     <string name="settings_read_scans">Reconhecer o texto das digitalizações</string>
     <string name="settings_read_scans_detail">Assim que se abre um PDF feito de imagens, para poder buscar nele e ouvi-lo. Senão, só quando você pedir, em “Só texto”.</string>
+    <string name="settings_scripts">Escritas a reconhecer</string>
+    <string name="settings_scripts_detail">As dos idiomas que você usa ficam sempre ativas. Cada uma a mais deixa o reconhecimento mais demorado.</string>
+    <string name="settings_script_latin">Alfabeto latino</string>
     <string name="settings_resume_video">Continuar de onde parou</string>
     <string name="settings_video_jump">Segundos para pular</string>
     <string name="settings_hold_speed">Velocidade ao manter pressionado</string>

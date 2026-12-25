@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_show">CasaDoc 使用介绍</string>
+    <string name="intro_show_detail">重新查看介绍和权限。</string>
+    <string name="intro_skip">跳过</string>
+    <string name="intro_next">下一步</string>
+    <string name="intro_start">开始使用</string>
+    <string name="intro_page">第 %1$d 页，共 %2$d 页：%3$s</string>
+    <string name="intro_about_title">这就是 CasaDoc</string>
+    <string name="intro_about_text">管理文件、查看几乎所有类型的文件、存放自己的文档，一个应用全部搞定。</string>
+    <string name="intro_sections_title">三个部分</string>
+    <string name="intro_sections_text">都在应用的导航栏中。</string>
+    <string name="intro_documents_detail">用文件夹整理文档，打开、编辑或新建文档。</string>
+    <string name="intro_phone_detail">浏览手机上的文件：打开、移动或压缩，还能释放空间。</string>
+    <string name="intro_apps_detail">查看已安装的应用、占用的空间，以及哪些已不再使用。</string>
+    <string name="intro_casadoc_title">casadoc 把一切放在一起</string>
+    <string name="intro_casadoc_text">它是一个单独的文件，便于查找和分享。其中可以放入：</string>
+    <string name="intro_notes_detail">使用标题、列表和粗体来书写。</string>
+    <string name="intro_todos">待办事项</string>
+    <string name="intro_todos_detail">点按即可勾选的复选框。</string>
+    <string name="intro_photos">照片和其他文件</string>
+    <string name="intro_photos_detail">来自相机、图库或手机上的文件夹。</string>
+    <string name="intro_recordings_detail">录下声音，屏幕关闭时也能继续。</string>
+    <string name="intro_listening">朗读</string>
+    <string name="intro_listening_detail">手机可以朗读附件中的 PDF、图书和文本。</string>
+    <string name="intro_permissions_title">权限</string>
+    <string name="intro_permissions_text">所有权限都是可选的：可以先不授予，等需要时再允许。</string>
+    <string name="intro_allow">允许</string>
+    <string name="intro_state_given">已允许</string>
+    <string name="intro_state_missing">未允许</string>
+    <string name="intro_state_blocked">已拒绝</string>
+    <string name="intro_files">所有文件访问权限</string>
+    <string name="intro_files_detail">“手机”需要此权限来显示和整理文件。没有此权限，该部分无法使用。</string>
+    <string name="intro_usage">使用情况访问权限</string>
+    <string name="intro_usage_detail">显示应用占用的空间，以及哪些应用不常用。</string>
+    <string name="intro_usage_restricted">如果被 Android 阻止，请依次打开“设置”、“应用”、“CasaDoc”，再点按三点图标并选择“允许受限制的设置”。然后重试。</string>
+    <string name="intro_notifications">通知</string>
+    <string name="intro_notifications_detail">显示复制和录音的进度。</string>
+    <string name="intro_microphone">麦克风</string>
+    <string name="intro_microphone_detail">仅用于录音。</string>
+</resources>

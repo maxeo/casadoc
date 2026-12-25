@@ -29,6 +29,21 @@ class IndexQueryTest {
             IndexQuery.match(q)!!.let { assertTrue(it, good.matches(it) && it.length < 700) }
     }
 
+    /** Cinese, giapponese e coreano: segno per segno, così si trova anche quello che sta in mezzo. */
+    @Test fun wideLettersOneByOne() {
+        assertEquals("\"会 議\"", IndexQuery.match("会議"))
+        assertEquals("\"회 의\" \"PDF 資 料\"", IndexQuery.match("회의 PDF資料"))
+        assertEquals("\"山\"", IndexQuery.match("山"))
+        assertEquals("\"第 10 回\"", IndexQuery.match("第10回"))
+        val text = "来週の会議はPDF資料と 회의록、plain text"
+        val raw = IndexQuery.apart(text)
+        assertEquals("plain text", IndexQuery.apart("plain text"))
+        assertEquals(text, IndexQuery.snippet(raw).text)
+        val s = IndexQuery.snippet("の\u200b\u0001会\u0002\u200b\u0001議\u0002\u200bは")
+        assertEquals("の会議は", s.text)
+        assertEquals(listOf("会議"), s.marks.map { s.text.substring(it) })
+    }
+
     @Test fun snippetsAndWhatTheViewerLooksFor() {
         val s = IndexQuery.snippet("…il signor \u0001Mario\u0002 \u0001Rossi\u0002 abita…")
         assertEquals("…il signor Mario Rossi abita…", s.text)

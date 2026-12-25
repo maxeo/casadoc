@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="viewer_search_sheet">シート内を検索</string>
+    <string name="viewer_search_file">ファイル内を検索</string>
+    <string name="viewer_back_to_slides">スライドに戻る</string>
+    <string name="viewer_as_pages">ページ表示</string>
+    <string name="viewer_fluid">テキストを画面幅に合わせる</string>
+    <string name="viewer_go_to_cell">セルへ移動</string>
+    <string name="viewer_read_aloud">読み上げ</string>
+    <string name="viewer_text_size">文字サイズ</string>
+    <string name="viewer_save_pdf">PDFとして保存</string>
+    <string name="viewer_sheets">シート</string>
+    <string name="viewer_cell_hint">セル（例：B120）</string>
+    <string name="viewer_go">移動</string>
+    <string name="viewer_cell_invalid">「%1$s」はセル名ではありません。B120のように入力してください</string>
+    <string name="viewer_thumbnails">サムネイル</string>
+    <string name="viewer_present">スライドショー</string>
+    <string name="viewer_text_small">小</string>
+    <string name="viewer_text_normal">標準</string>
+    <string name="viewer_text_large">大</string>
+    <string name="viewer_text_larger">特大</string>
+    <string name="viewer_text_largest">最大</string>
+    <string name="viewer_opening">「%1$s」を開いています</string>
+    <string name="viewer_sheet_list">シートの一覧</string>
+    <string name="viewer_in_document">「%1$s」内</string>
+    <string name="viewer_save_in_folder">フォルダに保存</string>
+    <string name="viewer_choose_where">保存先を選択</string>
+    <string name="viewer_pdf_not_written">PDFを書き込めません。端末の空き容量が足りない可能性があります。</string>
+    <string name="viewer_preparing_pdf">PDFを準備中</string>
+    <string name="viewer_pdf_saved">PDFを保存しました</string>
+    <string name="viewer_document">ドキュメント</string>
+    <string name="viewer_cell_hidden">セルは非表示の行または列にあります</string>
+    <string name="viewer_cell_missing">このシートにそのセルはありません</string>
+    <string name="viewer_crashed">ファイルの表示中にエラーが発生したため、ページを閉じました。</string>
+    <string name="viewer_no_memory">このファイルを開くための空きメモリが足りません。他のアプリを閉じてもう一度試すか、上のメニューから別のアプリで開いてください。</string>
+</resources>

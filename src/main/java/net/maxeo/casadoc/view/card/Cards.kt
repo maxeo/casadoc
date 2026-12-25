@@ -90,7 +90,7 @@ internal object Cards {
     fun heading(text: String) = "<h1>${Html.text(text)}</h1>"
 
     /** «martedì 3 marzo 2026, 10:30». */
-    fun moment(t: LocalDateTime) = "${Formats.fullDate(t.toLocalDate())}, ${Formats.time(t.toLocalTime())}"
+    fun moment(t: LocalDateTime) = Formats.moment(Formats.fullDate(t.toLocalDate()), t)
 
     /** «3 marzo»; un giorno che in quel mese non c'è resta com'è scritto nel file. */
     fun day(day: Int, month: Int) = if (day <= Month.of(month).maxLength()) Formats.writtenDay(day, month) else "$day ${Formats.monthName(month)}"

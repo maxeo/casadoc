@@ -43,7 +43,7 @@ class XmlTexts(folder: String, override val locale: Locale) : Texts {
 
     override fun string(id: Int, args: Array<Any>): String = fill(texts.getValue(id).forms.getValue(""), args)
 
-    override fun plural(id: Int, n: Int, args: Array<Any>): String = fill(texts.getValue(id).forms.getValue(if (n == 1) "one" else "other"), args)
+    override fun plural(id: Int, n: Int, args: Array<Any>): String = texts.getValue(id).forms.let { fill(it.getValue(if (n == 1 && "one" in it) "one" else "other"), args) }
 
     // come Android: senza argomenti il testo non passa dai segnaposto
     private fun fill(raw: String, args: Array<Any>) = plain(raw).let { if (args.isEmpty()) it else String.format(locale, it, *args) }

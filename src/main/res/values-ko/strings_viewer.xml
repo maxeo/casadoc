@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="viewer_search_sheet">시트에서 검색</string>
+    <string name="viewer_search_file">파일에서 검색</string>
+    <string name="viewer_back_to_slides">슬라이드로 돌아가기</string>
+    <string name="viewer_as_pages">페이지로 보기</string>
+    <string name="viewer_fluid">화면에 맞춘 텍스트</string>
+    <string name="viewer_go_to_cell">셀로 이동</string>
+    <string name="viewer_read_aloud">소리 내어 읽기</string>
+    <string name="viewer_text_size">텍스트 크기</string>
+    <string name="viewer_save_pdf">PDF로 저장</string>
+    <string name="viewer_sheets">시트</string>
+    <string name="viewer_cell_hint">셀(예: B120)</string>
+    <string name="viewer_go">이동</string>
+    <string name="viewer_cell_invalid">“%1$s”: 셀 이름이 아닙니다. B120과 같이 입력하세요</string>
+    <string name="viewer_thumbnails">썸네일</string>
+    <string name="viewer_present">프레젠테이션</string>
+    <string name="viewer_text_small">작게</string>
+    <string name="viewer_text_normal">보통</string>
+    <string name="viewer_text_large">크게</string>
+    <string name="viewer_text_larger">매우 크게</string>
+    <string name="viewer_text_largest">가장 크게</string>
+    <string name="viewer_opening">“%1$s” 여는 중</string>
+    <string name="viewer_sheet_list">시트 목록</string>
+    <string name="viewer_in_document">“%1$s”에</string>
+    <string name="viewer_save_in_folder">폴더에 저장</string>
+    <string name="viewer_choose_where">위치 선택</string>
+    <string name="viewer_pdf_not_written">PDF를 저장할 수 없습니다. 휴대전화의 공간이 부족할 수 있습니다.</string>
+    <string name="viewer_preparing_pdf">PDF 준비 중</string>
+    <string name="viewer_pdf_saved">PDF 저장됨</string>
+    <string name="viewer_document">문서</string>
+    <string name="viewer_cell_hidden">숨겨진 행이나 열에 있는 셀입니다</string>
+    <string name="viewer_cell_missing">이 시트에 없는 셀입니다</string>
+    <string name="viewer_crashed">파일을 표시하는 중 오류가 발생하여 페이지가 종료되었습니다.</string>
+    <string name="viewer_no_memory">이 파일을 열기에는 여유 메모리가 부족합니다. 일부 앱을 닫고 다시 시도하거나 상단 메뉴에서 다른 앱으로 여세요.</string>
+</resources>

@@ -125,9 +125,17 @@
         <item quantity="many">cada %1$d años</item>
         <item quantity="other">cada %1$d años</item>
     </plurals>
+    <string name="card_every_second_one">cada segundo</string>
+    <string name="card_every_minute_one">cada minuto</string>
+    <string name="card_every_hour_one">cada hora</string>
+    <string name="card_every_day_one">cada día</string>
+    <string name="card_every_week_one">cada semana</string>
+    <string name="card_every_month_one">cada mes</string>
+    <string name="card_every_year_one">cada año</string>
     <string name="card_working_days">de lunes a viernes</string>
     <string name="card_on_days">(%1$s)</string>
     <string name="card_in_months">de %1$s</string>
+    <string name="card_day_in_months">%1$s de %2$s</string>
     <string name="card_on_date">el %1$s</string>
     <string name="card_on_date_elided">el %1$s</string>
     <string name="card_until">hasta el %1$s</string>

@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.convert.pdf
 
+import net.maxeo.casadoc.format.isUnspaced
+
 /**
  * Le righe di un PDF rimesse insieme: capoversi, titoli (più grandi del testo, o in grassetto da soli) ed elenchi. Un PDF dice solo dove sta
  * ogni lettera: dove non si capisce restano capoversi.
@@ -64,7 +66,7 @@ internal object Markdown {
                 val first = l.runs.first().text.trimStart()
                 // una parola divisa a fine riga torna intera
                 if (last != null && last.text.trimEnd().let { it.length > 1 && it.endsWith('-') && it[it.length - 2].isLetter() } && first.firstOrNull()?.isLowerCase() == true) runs[runs.size - 1] = Run(last.text.trimEnd().dropLast(1), last.bold, last.italic)
-                else if (last != null) runs[runs.size - 1] = Run(last.text.trimEnd() + " ", last.bold, last.italic)
+                else if (last != null) runs[runs.size - 1] = Run(last.text.trimEnd() + if (last.text.trimEnd().lastOrNull()?.isUnspaced == true && first.firstOrNull()?.isUnspaced == true) "" else " ", last.bold, last.italic)
                 runs += Run(first, l.runs[0].bold, l.runs[0].italic)
                 runs += l.runs.drop(1)
             }

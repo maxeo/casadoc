@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="archive_password_wrong">密码错误。</string>
+    <string name="archive_password_needed">压缩包受密码保护。</string>
+    <string name="archive_all_damaged">压缩包已损坏：无法读取任何内容。</string>
+    <string name="archive_one_damaged">“%1$s”已损坏，未能解压：其余文件正常。</string>
+    <plurals name="archive_some_damaged">
+        <item quantity="other">%1$d 个文件已损坏，未能解压：其余文件正常。</item>
+    </plurals>
+    <string name="archive_zip_detail">在各种设备上都能打开，还可以设置密码。</string>
+    <string name="archive_7z_detail">占用空间更小，但速度较慢，且需要支持它的应用才能打开。</string>
+    <string name="archive_tar_gz_detail">Linux 上的常用格式。</string>
+    <string name="archive_tar_xz_detail">与 tar.gz 类似，但更小、更慢。</string>
+    <string name="archive_tar_detail">只把文件合在一起，不压缩。</string>
+    <string name="archive_level_store">不压缩</string>
+    <string name="archive_level_fast">快速</string>
+    <string name="archive_level_normal">标准</string>
+    <string name="archive_level_best">最大</string>
+    <string name="archive_password_zip_only">只有 zip 文件可以设置密码。</string>
+    <string name="archive_changed_while_reading">“%1$s”在读取过程中发生了变化。</string>
+    <string name="archive_exists_here">此处已有“%1$s”。</string>
+    <string name="archive_cannot_create_type">无法在此创建这种类型的压缩包。</string>
+    <string name="archive_folder_unreadable">无法读取文件夹“%1$s”：压缩包会不完整。</string>
+    <string name="archive_too_many_folders">压缩包中的文件夹太多。</string>
+    <string name="archive_cannot_open">无法在此打开这个压缩包。</string>
+    <string name="archive_broken">压缩包已损坏，无法打开。</string>
+    <string name="archive_file_number">文件 %1$d</string>
+    <string name="archive_locked_type">压缩包受密码保护，而此处只能打开没有密码的这类压缩包。</string>
+    <string name="archive_compression_unknown">此处无法读取它所用的压缩方式。</string>
+    <string name="archive_entry_too_big">“%1$s”太大。</string>
+    <string name="archive_entry_damaged">无法读取“%1$s”：文件已损坏。</string>
+    <string name="archive_password_title">需要密码</string>
+    <string name="archive_extracting_all">正在解压压缩包</string>
+    <string name="archive_extracting_files">正在解压文件</string>
+    <string name="archive_extracted_in">已解压到“%1$s”</string>
+    <string name="archive_preparing_files">正在准备文件</string>
+    <string name="archive_too_many_to_share">文件太多，无法一次分享：最多 %1$d 个。</string>
+    <string name="archive_nothing_inside">这里面没有文件。</string>
+    <string name="archive_nothing_here">此处没有文件。</string>
+    <string name="archive_extract">解压</string>
+    <string name="archive_extract_all">全部解压</string>
+    <string name="archive_truncated">文件非常多：只显示和解压前 50,000 个。</string>
+    <string name="archive_where_all">全部解压到哪里？</string>
+    <string name="archive_where">解压到哪里？</string>
+    <string name="archive_where_text">文件会放入名为“%1$s”的文件夹。其中已有的文件不受影响。</string>
+    <string name="archive_in_downloads">保存到“下载”</string>
+    <string name="archive_choose_folder">选择文件夹</string>
+    <string name="archive_default_name">压缩包</string>
+    <string name="archive_password">压缩包密码</string>
+    <string name="archive_password_was_wrong">刚才输入的密码有误。</string>
+    <string name="archive_in_documents">保存到“文档”</string>
+    <string name="archive_too_many_for_documents">文件太多，无法放入“文档”（一次最多 %1$d 个）：请解压到手机上的文件夹。</string>
+</resources>

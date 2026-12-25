@@ -6,7 +6,6 @@ import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
-import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.graphics.blend.BlendMode
 import com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
 import com.tom_roush.pdfbox.util.Matrix
@@ -15,29 +14,6 @@ import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.l10n.UiText
 import java.io.File
 import java.io.IOException
-
-/** Il testo che si aggiunge: Helvetica, che ogni lettore di PDF ha già. */
-object TextShape {
-    const val LINE = 1.2f
-    const val BASELINE = 0.95f
-    private val font get() = PDType1Font.HELVETICA
-
-    /** Quanto è larga una riga, in altezze del carattere. */
-    fun width(line: String) = font.getStringWidth(line) / 1000
-
-    fun measure(text: String) = text.lines().let { l -> Spot(maxOf(0.3f, l.maxOf(::width)), l.size * LINE) }
-
-    /** Il primo carattere che non si riesce a scrivere (emoji, alfabeti non latini). */
-    fun unwritable(text: String): String? {
-        var i = 0
-        while (i < text.length) {
-            val s = String(Character.toChars(text.codePointAt(i)))
-            i += s.length
-            if (s != "\n" && runCatching { font.getStringWidth(s) }.isFailure) return s
-        }
-        return null
-    }
-}
 
 object PdfEditing {
     /** Blu da penna, per firma e spunte. */
@@ -59,7 +35,9 @@ object PdfEditing {
             open(source, temporaries, password).use { pdf ->
                 val pages = pdf.pages.toList()
                 for (leaf in leaves) if (leaf.turn != 0) pages[leaf.index].let { it.rotation = (it.rotation + leaf.turn) % 360 }
-                for (mark in marks) draw(pdf, mark)
+                val letters = Lettering(pdf)
+                for (mark in marks) draw(pdf, mark, letters)
+                letters.finish()
                 if (leaves.map { it.index } != pages.indices.toList()) {
                     for (p in pages) {
                         // quello che la pagina prende dal gruppo in cui sta va scritto su di lei prima di spostarla
@@ -85,7 +63,7 @@ object PdfEditing {
         }
     }
 
-    internal fun draw(pdf: PDDocument, mark: Mark) {
+    internal fun draw(pdf: PDDocument, mark: Mark, letters: Lettering) {
         val page = pdf.getPage(mark.page)
         val box = page.cropBox
         val frame = PageFrame(box.lowerLeftX, box.lowerLeftY, box.width, box.height, page.rotation)
@@ -114,9 +92,8 @@ object PdfEditing {
                     c.text.lines().forEachIndexed { i, line ->
                         val p = at(Spot(0f, (i * TextShape.LINE + TextShape.BASELINE) / c.em.y))
                         out.beginText()
-                        out.setFont(PDType1Font.HELVETICA, size)
                         out.setTextMatrix(Matrix(AffineTransform(dx.toDouble(), dy.toDouble(), -dy.toDouble(), dx.toDouble(), p.x.toDouble(), p.y.toDouble())))
-                        out.showText(line)
+                        letters.show(out, line, size)
                         out.endText()
                     }
                 }

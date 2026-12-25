@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_target">ドキュメントに追加</string>
+    <string name="open_target">開く</string>
+    <string name="library_document_date">ドキュメントの日付</string>
+    <string name="library_recordings_length">録音の長さ</string>
+    <string name="library_sort_shortest">短い順</string>
+    <string name="library_sort_longest">長い順</string>
+    <string name="library_access_lost">Androidがこのファイルの読み取りを許可しなくなりました。元の場所から開き直してください。</string>
+    <string name="library_read_write_failed">失敗しました：ファイルの読み取りまたは書き込みができません。</string>
+    <string name="library_folder_created">フォルダを作成しました</string>
+    <string name="library_moved_to">「%1$s」に移動しました</string>
+    <string name="library_stop_recording_first">先に現在の録音を停止してください。</string>
+    <string name="library_named_in_trash">「%1$s」をゴミ箱に移動しました</string>
+    <plurals name="library_documents_in_trash">
+        <item quantity="other">ドキュメント%1$d件をゴミ箱に移動しました</item>
+    </plurals>
+    <string name="library_opening_one_of">%1$sを開いています（%2$d / %3$d）</string>
+    <plurals name="library_documents_added">
+        <item quantity="other">ドキュメント%1$d件をライブラリに追加しました</item>
+    </plurals>
+    <string name="library_not_a_file">このアドレスは開けるファイルではありません。</string>
+    <string name="library_already_there_edited">すでにあるため、変更済みのコピーを開きました</string>
+    <string name="library_already_there">すでにライブラリにあります</string>
+    <string name="library_quoted">「%1$s」</string>
+    <string name="library_adding_file">ファイルを追加中</string>
+    <string name="library_adding_one_of">追加中（%1$d / %2$d）</string>
+    <plurals name="library_files_attached">
+        <item quantity="other">%1$d個のファイルを添付ファイルに追加しました</item>
+    </plurals>
+    <string name="library_attached">添付ファイルに追加しました</string>
+    <string name="library_photo_attached">写真を添付ファイルに追加しました</string>
+    <string name="library_no_photo">カメラから写真を受け取れませんでした。</string>
+    <string name="library_photo_file_name">写真 %1$s.jpg</string>
+    <string name="library_photo_moment_pattern">M月d日 HH時mm分</string>
+    <string name="library_opening_named">「%1$s」を開いています</string>
+    <plurals name="library_opening_files">
+        <item quantity="other">%1$d個のファイルを開いています</item>
+    </plurals>
+    <string name="library_suffix_signed">署名済み</string>
+    <string name="library_suffix_edited">編集済み</string>
+    <string name="library_suffix_filled">記入済み</string>
+    <string name="library_copy_saved_original_kept">コピーを保存しました。元のファイルは変わりません</string>
+    <string name="library_saving_pdf">PDFを保存中</string>
+    <string name="library_preparing_named">「%1$s」を準備中</string>
+    <string name="library_file_to_save_gone">保存するファイルが見つかりません。</string>
+    <string name="library_saving_named">「%1$s」を保存中</string>
+    <string name="library_recording_number">録音%1$s</string>
+    <string name="library_cannot_open">ドキュメントを開けません。</string>
+    <string name="library_text_changed">テキストが変更されました。もう一度お試しください。</string>
+    <string name="library_text_too_long_to_edit">テキストが長すぎるため、端末では編集できません。</string>
+    <string name="library_text_not_saved">テキストを保存できません。</string>
+    <string name="library_no_file_received">ファイルを受け取れませんでした。</string>
+    <string name="library_share_whole">ドキュメント全体</string>
+    <string name="library_share_whole_recordings">ドキュメント全体（録音を含む）</string>
+    <string name="library_share_whole_attachments">ドキュメント全体（添付ファイルを含む）</string>
+    <string name="library_share_whole_both">ドキュメント全体（録音と添付ファイルを含む）</string>
+    <string name="library_share_text_only">テキストのみ、Markdown（.md）</string>
+    <string name="library_share_summary">閲覧用の要約と会話（.md）</string>
+    <string name="library_share_dialogue_text">%1$s · テキスト</string>
+    <string name="library_share_dialogue_text_detail">話者と時刻付き（.txt）</string>
+    <string name="library_share_dialogue_json">%1$s · JSON</string>
+    <string name="library_share_dialogue_json_detail">プログラム用、時刻は秒単位（.json）</string>
+    <string name="library_recording_length">録音 · %1$s</string>
+    <string name="library_dialogue_clean">整えた会話</string>
+    <string name="library_dialogue_verbatim">発言どおりの会話</string>
+    <string name="library_document_unreadable">読み込めないドキュメント</string>
+    <string name="library_document_gone">ドキュメントが見つかりません。</string>
+    <string name="library_folder_gone">フォルダが見つかりません。</string>
+    <string name="library_folder_inside_itself">フォルダをその中に入れることはできません。</string>
+    <string name="library_folder_exists">「%1$s」という名前のフォルダがすでにあります。</string>
+    <string name="library_text_over_limit">テキストが1 MBを超えています。casadocには長すぎます。</string>
+    <string name="library_recording_not_audio">録音が対応している音声ファイルではありません。</string>
+    <string name="library_named_unreadable">「%1$s」を読み取れません。</string>
+    <string name="library_too_many_entries">ドキュメントの項目が多すぎます。</string>
+    <string name="library_changes_not_saved">変更を端末に保存できません。</string>
+    <string name="library_read_only">このドキュメントは閲覧のみできます。</string>
+    <string name="library_title_empty">タイトルを入力してください。</string>
+    <string name="library_default_file_name">ドキュメント</string>
+    <string name="library_kind_damaged">破損</string>
+    <string name="library_kind_notes">メモ</string>
+    <string name="library_kind_visit">訪問</string>
+    <string name="library_conflict_title">内容の異なるものがあります</string>
+    <string name="library_conflict">「%1$s」はすでにライブラリにありますが、内容がこのファイルと異なります。</string>
+    <string name="library_conflict_edited">ここで加えた変更があります。置き換えると失われます。</string>
+    <plurals name="library_cannot_open_files">
+        <item quantity="other">%1$d個のファイルを開けません</item>
+    </plurals>
+    <string name="library_new_document">新しいドキュメント</string>
+    <string name="library_new_document_title">メモ %1$s</string>
+    <string name="library_welcome">ドキュメントをここに</string>
+    <string name="library_welcome_text">casadoc、PDF、Word、Excel、PowerPoint、写真などのファイルを開くか、新しく作成してください。casadocには、メモ、やること、録音、写真をまとめられます。</string>
+    <string name="library_move_to_folder">フォルダに移動</string>
+    <string name="library_search">タイトルと本文を検索</string>
+    <string name="library_no_documents">ドキュメントはありません。</string>
+    <string name="library_no_results">「%1$s」を含むドキュメントはありません</string>
+    <string name="library_new">新規</string>
+    <plurals name="library_delete_title">
+        <item quantity="other">ドキュメント%1$d件を削除しますか？</item>
+    </plurals>
+    <plurals name="library_delete_one">
+        <item quantity="other">「%2$s」をゴミ箱に移動します。%1$d日間は復元できます。</item>
+    </plurals>
+    <plurals name="library_delete_many">
+        <item quantity="other">ゴミ箱に移動します。%1$d日間は復元できます。</item>
+    </plurals>
+    <string name="library_edited_when">編集：%1$s</string>
+    <string name="library_added_when">追加：%1$s</string>
+    <string name="library_rename_folder">フォルダの名前を変更</string>
+    <string name="library_move_folder">フォルダを移動</string>
+    <string name="library_delete_folder">フォルダを削除</string>
+    <string name="library_delete_folder_title">フォルダを削除しますか？</string>
+    <string name="library_outside_folders">フォルダの外</string>
+    <string name="library_no_other_folders">他のフォルダはありません。上のボタンで作成できます。</string>
+    <plurals name="library_folders_count">
+        <item quantity="other">フォルダ%1$d個</item>
+    </plurals>
+    <plurals name="library_documents_count">
+        <item quantity="other">ドキュメント%1$d件</item>
+    </plurals>
+    <string name="library_not_in_trash">もうゴミ箱にありません。</string>
+    <string name="library_folder_unreadable">読み込めないフォルダ</string>
+    <string name="library_attachment_gone">添付ファイルが見つかりません。</string>
+    <string name="library_preparing_pdf">PDFを準備中</string>
+    <plurals name="library_folders_in_trash">
+        <item quantity="other">フォルダ%1$d個をゴミ箱に移動しました</item>
+    </plurals>
+    <string name="library_no_documents_inside">ドキュメントなし</string>
+    <plurals name="library_delete_folders_title">
+        <item quantity="other">フォルダ%1$d個を削除しますか？</item>
+    </plurals>
+    <plurals name="library_trash_folder_text">
+        <item quantity="other">「%2$s」とその中身（%3$s）をすべてゴミ箱に移動します。%1$d日間は復元できます。</item>
+    </plurals>
+    <plurals name="library_trash_folders_text">
+        <item quantity="other">フォルダは中身ごとゴミ箱に移動します（合計：%2$s）。%1$d日間は復元できます。</item>
+    </plurals>
+    <string name="library_from_documents">ドキュメントから</string>
+    <string name="library_bundle_title">コレクション %1$s</string>
+    <string name="library_put_in_casadoc">casadocに入れる</string>
+    <string name="library_making_casadoc">casadoc「%1$s」を作成中</string>
+    <string name="library_made_casadoc">casadoc「%1$s」を作成しました</string>
+    <string name="library_unpack">ドキュメントに取り出す</string>
+    <string name="library_unpacking">ドキュメントに取り出し中</string>
+    <string name="library_copy_out">ドキュメントにコピー</string>
+    <string name="library_copying_out">ドキュメントにコピー中</string>
+    <string name="library_copied_out">ドキュメント内の、casadocと同じ場所にコピーしました</string>
+    <plurals name="library_attaching_files">
+        <item quantity="other">%1$d個のファイルを追加中</item>
+    </plurals>
+    <string name="library_add_count">%1$d件を追加</string>
+    <string name="library_added_to_documents">ドキュメントに追加しました</string>
+    <string name="library_only_casadocs">ドキュメントに追加できるファイルはありません。casadocだけがあります。</string>
+    <string name="library_folder_above">親フォルダ</string>
+    <string name="library_camera_empty">カメラから何も受け取れませんでした。</string>
+    <string name="library_saved_as">保存しました：「%1$s」</string>
+    <string name="library_file_unreadable">読み込めないファイル</string>
+    <string name="library_name_empty">名前を入力してください。</string>
+    <string name="library_bundle_damaged">ドキュメントの1つが破損しており、一緒に入れられません。選択を外すか、削除してください。</string>
+    <string name="library_bundle_empty">casadocに入れるファイルがありません。</string>
+    <string name="library_bundle_too_deep">フォルダの階層が深すぎるか、名前が長すぎるため、casadocに入れられません。</string>
+    <string name="library_bundle_too_many">1つのcasadocに入れるにはファイルが多すぎます（%1$d個）。複数のcasadocに分けるか、圧縮してください。</string>
+    <string name="library_nothing_to_compress">圧縮する項目がもうありません。</string>
+    <string name="library_no_attachments">casadocに添付ファイルがありません。</string>
+    <string name="library_open_templates">テンプレートのフォルダを開く</string>
+</resources>

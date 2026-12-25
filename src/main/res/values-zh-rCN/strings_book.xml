@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="book_protected">此书受版权保护，只能在购买时所用的应用中打开。</string>
+    <string name="book_chapter_damaged">此章节已损坏，无法读取。</string>
+    <string name="book_cover">封面</string>
+    <string name="book_comic_empty">此漫画没有页面。</string>
+    <string name="book_comic_locked">漫画受密码保护。</string>
+    <string name="book_not_a_book">文件不是图书，或已损坏。</string>
+    <string name="book_nothing_to_read">此书没有可阅读的内容，或文件已损坏。</string>
+    <string name="book_chapters_missing">缺少部分章节：文件不完整或太大。</string>
+    <string name="book_chapters_cut">部分章节太大，只显示了一部分。</string>
+    <string name="book_none_in_file">此文件中没有图书。</string>
+    <string name="book_not_fictionbook">文件不是 FictionBook，或已损坏。</string>
+    <string name="book_end_missing">文件不完整：缺少结尾。</string>
+    <string name="book_unknown_compression">无法读取此书文本所用的压缩方式。</string>
+    <string name="book_kfx">此书采用 Kindle 的最新格式 (KFX)，只能在 Kindle 应用中打开。</string>
+    <string name="book_topaz">此书采用旧的 Topaz 格式，只能在 Kindle 应用中打开。</string>
+    <string name="book_palm_not_a_book">此 Palm 文件中没有可读取的图书。</string>
+    <string name="book_incomplete">文件不完整或已损坏，无法读取。</string>
+    <string name="book_look_theme">颜色</string>
+    <string name="book_look_font">字体</string>
+    <string name="book_look_serif">衬线</string>
+    <string name="book_look_sans">无衬线</string>
+</resources>

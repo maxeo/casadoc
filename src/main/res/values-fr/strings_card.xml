@@ -125,9 +125,17 @@
         <item quantity="many">tous les %1$d ans</item>
         <item quantity="other">tous les %1$d ans</item>
     </plurals>
+    <string name="card_every_second_one">chaque seconde</string>
+    <string name="card_every_minute_one">chaque minute</string>
+    <string name="card_every_hour_one">chaque heure</string>
+    <string name="card_every_day_one">chaque jour</string>
+    <string name="card_every_week_one">chaque semaine</string>
+    <string name="card_every_month_one">chaque mois</string>
+    <string name="card_every_year_one">chaque année</string>
     <string name="card_working_days">du lundi au vendredi</string>
     <string name="card_on_days">le %1$s</string>
     <string name="card_in_months">en %1$s</string>
+    <string name="card_day_in_months">%1$s en %2$s</string>
     <string name="card_on_date">le %1$s</string>
     <string name="card_on_date_elided">le %1$s</string>
     <string name="card_until">jusqu\'au %1$s</string>

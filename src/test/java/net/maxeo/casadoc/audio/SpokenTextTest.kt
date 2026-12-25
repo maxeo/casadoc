@@ -14,6 +14,14 @@ class SpokenTextTest {
         assertEquals(listOf("Arriva alle 10 da Milano-Roma con il treno veloce"), spoken("Arriva alle 10 da Milano-\nRoma con il treno veloce"))
     }
 
+    @Test fun `cinese e giapponese si uniscono senza spazi e si dividono al loro punto`() {
+        val text = spoken("今日はとても良い天気でしたので、公園まで\n歩いて行きました。桜がきれいでした。")
+        assertEquals(listOf("今日はとても良い天気でしたので、公園まで歩いて行きました。桜がきれいでした。"), text)
+        assertEquals(listOf(0, text[0].indexOf("桜")), SpokenText.sentences(text[0]))
+        assertEquals(listOf(0, 5), SpokenText.sentences("他说：好。「走吧！！」"))
+        assertEquals(listOf("오늘은 날씨가 좋아서 공원까지 걸어갔습니다."), spoken("오늘은 날씨가 좋아서 공원까지\n걸어갔습니다."))
+    }
+
     @Test fun `titoli, elenchi e righe vuote cominciano un paragrafo`() {
         assertEquals(listOf("Condizioni di vendita", "Il prezzo comprende la consegna al piano e il montaggio.", "• ritiro dell'usato", "• garanzia di due anni", "Firma"),
             spoken("Condizioni di vendita\nIl prezzo comprende la consegna al piano\ne il montaggio.\n• ritiro dell'usato\n• garanzia di due anni\n\nFirma"))

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ocr_mistakes">이미지에서 인식한 텍스트이므로 오류가 있을 수 있습니다.</string>
+    <string name="ocr_failed">텍스트를 인식할 수 없습니다</string>
+    <string name="ocr_nothing">인식할 텍스트가 없습니다</string>
+    <plurals name="ocr_done_except">
+        <item quantity="other">%1$d개 페이지를 제외하고 텍스트를 인식함</item>
+    </plurals>
+    <string name="ocr_done">텍스트 인식 완료: 검색하고 들을 수 있습니다</string>
+    <string name="ocr_running">텍스트 인식 중…</string>
+    <string name="ocr_stop">텍스트 인식 안 함</string>
+    <string name="ocr_source_pdf">PDF의 텍스트</string>
+    <string name="ocr_source_pages">페이지에서 인식한 텍스트</string>
+    <plurals name="ocr_pages_are_images">
+        <item quantity="other">이미지로 된 페이지가 %1$d개 있습니다.</item>
+    </plurals>
+    <string name="ocr_page_failed">이미지로 된 페이지이며 텍스트를 읽지 못했습니다.</string>
+    <string name="ocr_page_is_image">이미지로 된 페이지입니다.</string>
+    <string name="ocr_page_empty">이 페이지에서 텍스트를 찾을 수 없습니다.</string>
+    <string name="ocr_photo_text">사진 속 텍스트</string>
+    <string name="ocr_photo_unreadable">사진을 읽을 수 없습니다.</string>
+    <string name="ocr_photo_empty">이 사진에서 텍스트를 찾을 수 없습니다.</string>
+</resources>

@@ -111,9 +111,17 @@
         <item quantity="one">jedes Jahr</item>
         <item quantity="other">alle %1$d Jahre</item>
     </plurals>
+    <string name="card_every_second_one">jede Sekunde</string>
+    <string name="card_every_minute_one">jede Minute</string>
+    <string name="card_every_hour_one">jede Stunde</string>
+    <string name="card_every_day_one">jeden Tag</string>
+    <string name="card_every_week_one">jede Woche</string>
+    <string name="card_every_month_one">jeden Monat</string>
+    <string name="card_every_year_one">jedes Jahr</string>
     <string name="card_working_days">von Montag bis Freitag</string>
     <string name="card_on_days">am %1$s</string>
     <string name="card_in_months">im %1$s</string>
+    <string name="card_day_in_months">%1$s im %2$s</string>
     <string name="card_on_date">am %1$s</string>
     <string name="card_on_date_elided">am %1$s</string>
     <string name="card_until">bis %1$s</string>

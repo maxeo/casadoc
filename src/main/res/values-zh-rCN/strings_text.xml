@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_secret_key">私钥</string>
+    <string name="text_secret_key_warning">持有此密钥的人可以冒充你：不要将它发送给任何人。</string>
+    <string name="text_show_key">显示密钥</string>
+    <string name="text_certificate_unreadable">无法读取的证书</string>
+    <string name="text_certificate_expired">已过期</string>
+    <string name="text_certificate_not_yet_valid">尚未生效</string>
+    <string name="text_certificate_valid">在有效期内</string>
+    <string name="text_certificate">证书</string>
+    <string name="text_certificate_subject">使用者</string>
+    <string name="text_certificate_issuer">颁发者</string>
+    <string name="text_certificate_self_signed">自身（自签名）</string>
+    <string name="text_certificate_from">生效时间</string>
+    <string name="text_certificate_until">有效期至</string>
+    <string name="text_certificate_names">名称</string>
+    <string name="text_certificate_key">密钥</string>
+    <string name="text_certificate_key_bits">%1$s，%2$d 位</string>
+    <string name="text_certificate_signature">签名</string>
+    <string name="text_certificate_fingerprint">%1$s 指纹</string>
+    <string name="text_public_key">公钥</string>
+    <string name="text_pgp_public_key">PGP 公钥</string>
+    <string name="text_certificate_request">证书请求</string>
+    <string name="text_certificates_revoked">已吊销的证书</string>
+    <string name="text_pgp_message">PGP 加密消息</string>
+    <string name="text_pgp_signature">PGP 签名</string>
+    <string name="text_pkcs7_container">PKCS #7 容器</string>
+    <string name="text_dh_parameters">Diffie-Hellman 参数</string>
+    <string name="text_too_large_for_tree">文件非常大：只显示文本，不显示树状结构。</string>
+    <string name="text_json_loose">这不是严格的 JSON：%1$s。</string>
+    <string name="text_json_invalid">JSON 无效：%1$s。文本按原样显示。</string>
+    <string name="text_json_bad_line">第 %1$d 行无效：%2$s</string>
+    <string name="text_json_problem_at_line">%1$s（第 %2$d 行）</string>
+    <string name="text_json_loose_at_line">%1$s（第 %2$d 行）</string>
+    <string name="text_json_after_end">结尾之后还有内容</string>
+    <string name="text_json_comment">包含注释</string>
+    <string name="text_json_comment_open">有注释未结束</string>
+    <string name="text_json_too_deep">嵌套层级太多</string>
+    <string name="text_json_ends_early">文件过早结束</string>
+    <string name="text_json_bare_key">键没有加引号</string>
+    <string name="text_json_colon_missing">“%1$s”后缺少冒号</string>
+    <string name="text_json_unexpected_sign">有意外的字符“%1$s”</string>
+    <string name="text_json_odd_number">数字采用了其他写法</string>
+    <string name="text_json_not_a_value">“%1$s”不是有效的值</string>
+    <string name="text_json_sign_missing">缺少“%1$s”</string>
+    <string name="text_json_extra_comma">有多余的逗号</string>
+    <string name="text_json_comma_missing">缺少逗号或“%1$s”</string>
+    <string name="text_json_single_quotes">文本使用了单引号</string>
+    <string name="text_json_text_open">有文本未结束</string>
+    <string name="text_json_text_many_lines">文本跨越多行</string>
+    <string name="text_json_bad_character">有字符书写错误</string>
+    <string name="text_log_all">全部</string>
+    <string name="text_log_errors">错误</string>
+    <string name="text_log_warnings">警告</string>
+    <string name="text_log_info">信息</string>
+    <string name="text_log_debug">调试</string>
+    <string name="text_log_none">日志中没有此类内容。</string>
+    <plurals name="text_log_many">
+        <item quantity="other">数量很多：显示前 %1$d 条。</item>
+    </plurals>
+    <string name="text_line_cut">此行已截断</string>
+    <plurals name="text_log_more_lines">
+        <item quantity="other">还有 %1$d 行</item>
+    </plurals>
+    <string name="text_playlist_long">播放列表非常长：显示前 %1$d 项。</string>
+    <string name="text_wrap">自动换行</string>
+    <plurals name="text_tree_cut">
+        <item quantity="other">…（%1$s 个字符：完整内容见“%2$s”视图）</item>
+    </plurals>
+    <plurals name="text_tree_items">
+        <item quantity="other">%1$s 项</item>
+    </plurals>
+    <plurals name="text_tree_fields">
+        <item quantity="other">%1$s 个字段</item>
+    </plurals>
+    <string name="text_view_tree">树状</string>
+    <string name="text_view_page">页面</string>
+    <string name="text_view_source">源代码</string>
+    <string name="text_web_built_by_script">此页面由脚本生成，而脚本不在此运行：页面可能是空白的。其内容在“%1$s”中。</string>
+    <string name="text_web_no_network">页面从别处加载的图片和样式不会显示。</string>
+    <string name="text_web_too_large">页面太大，无法排版：显示其源代码。</string>
+    <string name="text_xml_bad_line">此 XML 有错误（第 %1$d 行）。文本按原样显示。</string>
+    <string name="text_xml_bad">此 XML 有错误。文本按原样显示。</string>
+    <string name="text_xml_too_complex">此 XML 太复杂，无法以树状显示。文本按原样显示。</string>
+    <string name="text_image">图片</string>
+    <string name="text_markdown_long">文件非常长：只显示开头部分。</string>
+    <string name="text_web_archive_empty">此网页归档中没有页面。</string>
+    <string name="text_web_page_too_large">此页面太大，手机内存不足。</string>
+</resources>

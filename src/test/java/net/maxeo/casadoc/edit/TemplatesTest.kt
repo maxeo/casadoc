@@ -203,7 +203,7 @@ class TemplatesTest {
             assertEquals(language, 5, files.size)
             for (f in files) assertNull(f.name, FileNames.problem(f.name))
             val table = files.single { it.extension == "csv" }.readText()
-            assertEquals(language, 5, CsvTable.parse(table, if (language == "en") ',' else ';')!!.columnCount)
+            assertEquals(language, 5, CsvTable.parse(table, if (language in setOf("en", "ja", "zh", "ko")) ',' else ';')!!.columnCount)
             // stessa struttura dell'italiano: titoli, caselle ed elenchi
             assertEquals(language, shapes("it"), shapes(language))
         }

@@ -2,6 +2,12 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.9
+
+- Three more languages: Japanese, Korean and Simplified Chinese
+- Text recognition also in Chinese, Japanese and Korean: on by itself for the languages in use, the others in the settings
+- Text added to a PDF and values in forms can be Chinese, Japanese, Korean, Greek or Cyrillic, drawn with the phone's own fonts and still searchable
+
 ## 0.4.8.1
 
 - Targets Android 16, as Google Play requires. Nothing else changes from 0.4.8

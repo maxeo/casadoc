@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_damaged">이미지가 손상되어 읽을 수 없습니다.</string>
+    <string name="photo_raw_note">RAW 사진 미리보기</string>
+    <string name="photo_partial_note">파일이 완전하지 않아 남아 있는 부분만 표시됩니다</string>
+    <string name="photo_too_large_memory">이미지가 너무 커서 휴대전화 메모리로 처리할 수 없습니다.</string>
+    <string name="photo_raw_no_preview">이 RAW 사진에는 표시할 미리보기가 없습니다.</string>
+    <string name="photo_avif_version">AVIF 이미지는 Android 12 이상에서 볼 수 있습니다.</string>
+    <string name="photo_too_large">이미지가 너무 커서 휴대전화에서 처리할 수 없습니다: %1$d × %2$d픽셀.</string>
+    <string name="photo_texture_compression">이 텍스처는 읽을 수 없는 방식으로 압축되었습니다.</string>
+    <string name="photo_eps_no_preview">이 EPS 그림에는 미리보기가 없으며, 그림을 표시하려면 그래픽 프로그램이 필요합니다.</string>
+    <string name="photo_exr_deep">“Deep” EXR 이미지는 읽을 수 없습니다.</string>
+    <string name="photo_exr_compression">이 EXR 이미지는 읽을 수 없는 방식으로 압축되었습니다.</string>
+    <string name="photo_jp2_new">이 JPEG 2000 이미지는 읽을 수 없는 최신 유형입니다.</string>
+    <string name="photo_jp2_unsupported">이 JPEG 2000 이미지는 읽을 수 없는 방식으로 작성되었습니다.</string>
+    <string name="photo_too_large_claimed">이미지에 표시된 크기가 휴대전화에서 처리하기에 너무 큽니다: %1$d × %2$d픽셀.</string>
+    <string name="photo_photoshop_colors">이 Photoshop 파일의 색상은 읽을 수 없습니다.</string>
+    <string name="photo_tiff_compression">이 TIFF는 읽을 수 없는 방식(%1$d)으로 압축되었습니다.</string>
+    <string name="photo_tiff_colors">이 TIFF의 색상은 읽을 수 없습니다.</string>
+    <string name="photo_tiff_old_jpeg">이 TIFF는 읽을 수 없는 오래된 JPEG 방식으로 압축되었습니다.</string>
+    <string name="photo_motion_unreadable">이 사진에 포함된 동영상을 읽을 수 없습니다</string>
+    <string name="photo_rotate">회전</string>
+</resources>

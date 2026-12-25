@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_position">동영상 재생 위치</string>
+    <string name="video_length">/ %1$s</string>
+    <string name="video_lock">컨트롤 잠금</string>
+    <string name="video_unlock">컨트롤 잠금 해제</string>
+    <string name="video_tracks">오디오 및 자막</string>
+    <string name="video_fit">화면에 맞추기</string>
+    <string name="video_fill">화면 채우기</string>
+    <string name="video_more">동영상 옵션 더보기</string>
+    <string name="video_leave_full_screen">전체 화면 종료</string>
+    <string name="video_full_screen">전체 화면</string>
+    <string name="video_other_app">다른 앱</string>
+    <string name="video_brightness">밝기</string>
+    <string name="video_volume">볼륨</string>
+    <string name="video_track_unsupported">이 휴대전화에서 재생할 수 없음</string>
+    <string name="video_no_subtitles">없음</string>
+    <string name="video_choose_subtitles">자막 파일 선택</string>
+    <string name="video_loop">반복</string>
+    <string name="video_loop_stop">반복 중지</string>
+    <string name="video_loop_on_detail">지금은 끝나면 자동으로 다시 시작합니다</string>
+    <string name="video_loop_off_detail">끝나면 처음부터 다시 시작합니다</string>
+    <string name="video_small_window">작은 창</string>
+    <string name="video_small_window_detail">동영상이 다른 앱 위에 계속 표시됩니다</string>
+    <string name="video_save_frame">이 프레임 저장</string>
+    <string name="video_save_frame_detail">갤러리의 Casadoc 폴더에 사진으로 저장</string>
+    <string name="video_hide_controls">컨트롤 숨기기</string>
+    <string name="video_show_controls">컨트롤 표시</string>
+    <string name="video_subtitles_added">자막 추가됨</string>
+    <string name="video_subtitles_none">해당 파일에 텍스트 자막이 없습니다</string>
+    <string name="video_no_small_window">이 휴대전화에서는 작은 창을 사용할 수 없습니다</string>
+    <string name="video_frame_saved">프레임이 갤러리에 저장됨</string>
+    <string name="video_frame_not_saved">프레임을 저장하지 못했습니다</string>
+</resources>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="archive_password_wrong">비밀번호가 잘못되었습니다.</string>
+    <string name="archive_password_needed">비밀번호로 보호된 압축 파일입니다.</string>
+    <string name="archive_all_damaged">압축 파일이 손상되어 아무것도 읽을 수 없습니다.</string>
+    <string name="archive_one_damaged">“%1$s” 파일이 손상되어 제외되었습니다. 나머지는 정상입니다.</string>
+    <plurals name="archive_some_damaged">
+        <item quantity="other">파일 %1$d개가 손상되어 제외되었습니다. 나머지는 정상입니다.</item>
+    </plurals>
+    <string name="archive_zip_detail">어디서나 열 수 있고 비밀번호를 설정할 수 있습니다.</string>
+    <string name="archive_7z_detail">용량이 더 작지만 느리고, 열 수 있는 앱이 필요합니다.</string>
+    <string name="archive_tar_gz_detail">Linux에서 흔히 쓰는 형식입니다.</string>
+    <string name="archive_tar_xz_detail">tar.gz와 비슷하지만 더 작고 느립니다.</string>
+    <string name="archive_tar_detail">압축하지 않고 파일을 하나로 묶기만 합니다.</string>
+    <string name="archive_level_store">없음</string>
+    <string name="archive_level_fast">빠르게</string>
+    <string name="archive_level_normal">보통</string>
+    <string name="archive_level_best">최대</string>
+    <string name="archive_password_zip_only">zip 파일에만 비밀번호를 설정할 수 있습니다.</string>
+    <string name="archive_changed_while_reading">읽는 도중 “%1$s” 파일이 변경되었습니다.</string>
+    <string name="archive_exists_here">“%1$s” 항목이 이미 여기에 있습니다.</string>
+    <string name="archive_cannot_create_type">이 유형의 압축 파일은 여기에서 만들 수 없습니다.</string>
+    <string name="archive_folder_unreadable">“%1$s” 폴더를 읽을 수 없어 압축 파일이 완전하지 않게 됩니다.</string>
+    <string name="archive_too_many_folders">압축 파일에 폴더가 너무 많습니다.</string>
+    <string name="archive_cannot_open">이 압축 파일은 여기에서 열 수 없습니다.</string>
+    <string name="archive_broken">압축 파일이 손상되어 열 수 없습니다.</string>
+    <string name="archive_file_number">파일 %1$d</string>
+    <string name="archive_locked_type">비밀번호로 보호되어 있습니다. 이 유형의 압축 파일은 비밀번호가 없을 때만 여기에서 열 수 있습니다.</string>
+    <string name="archive_compression_unknown">여기에서 읽을 수 없는 방식으로 압축되었습니다.</string>
+    <string name="archive_entry_too_big">“%1$s” 파일이 너무 큽니다.</string>
+    <string name="archive_entry_damaged">“%1$s” 파일이 손상되어 읽을 수 없습니다.</string>
+    <string name="archive_password_title">비밀번호 필요</string>
+    <string name="archive_extracting_all">압축 푸는 중</string>
+    <string name="archive_extracting_files">파일 압축 푸는 중</string>
+    <string name="archive_extracted_in">“%1$s” 폴더에 압축을 풀었습니다</string>
+    <string name="archive_preparing_files">파일 준비 중</string>
+    <string name="archive_too_many_to_share">한 번에 공유하기에는 파일이 너무 많습니다. 최대 %1$d개까지 공유할 수 있습니다.</string>
+    <string name="archive_nothing_inside">이 안에 파일이 없습니다.</string>
+    <string name="archive_nothing_here">여기에 파일이 없습니다.</string>
+    <string name="archive_extract">압축 풀기</string>
+    <string name="archive_extract_all">모두 압축 풀기</string>
+    <string name="archive_truncated">파일이 매우 많아 처음 50,000개만 표시되고 압축이 풀립니다.</string>
+    <string name="archive_where_all">어디에 압축을 푸시겠습니까?</string>
+    <string name="archive_where">선택한 파일을 어디에 푸시겠습니까?</string>
+    <string name="archive_where_text">파일은 “%1$s” 폴더에 저장됩니다. 이미 있는 파일은 변경되지 않습니다.</string>
+    <string name="archive_in_downloads">다운로드 폴더</string>
+    <string name="archive_choose_folder">폴더 선택</string>
+    <string name="archive_default_name">압축 파일</string>
+    <string name="archive_password">압축 파일 비밀번호</string>
+    <string name="archive_password_was_wrong">이전 비밀번호가 잘못되었습니다.</string>
+    <string name="archive_in_documents">문서</string>
+    <string name="archive_too_many_for_documents">문서에 넣기에는 파일이 너무 많습니다(한 번에 최대 %1$d개). 휴대전화의 폴더에 압축을 푸세요.</string>
+</resources>

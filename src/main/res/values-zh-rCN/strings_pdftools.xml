@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pdftools_title">PDF 工具</string>
+    <string name="pdftools_original">原文件保持不变。</string>
+    <string name="pdftools_split">拆分</string>
+    <string name="pdftools_split_detail">拆成多个文件，或只提取需要的页面</string>
+    <string name="pdftools_compress">压缩</string>
+    <string name="pdftools_compress_detail">减小图片大小；文字保持清晰</string>
+    <string name="pdftools_lock">添加密码</string>
+    <string name="pdftools_lock_detail">副本只能用密码打开</string>
+    <string name="pdftools_unlock">移除密码</string>
+    <string name="pdftools_unlock_detail">创建无需密码即可打开的副本</string>
+    <string name="pdftools_merge">合并为一个 PDF</string>
+    <string name="pdftools_merge_action">合并</string>
+    <string name="pdftools_signed">此 PDF 带有数字签名：签名在副本中将失效。</string>
+    <string name="pdftools_signed_some">其中有 PDF 带有数字签名：签名在新 PDF 中将失效。</string>
+    <string name="pdftools_damaged">PDF 已损坏，或其生成方式无法处理。</string>
+    <string name="pdftools_too_large">PDF 太大，超出手机内存。</string>
+    <string name="pdftools_password_title">需要密码</string>
+    <string name="pdftools_password_for">“%1$s”受密码保护。</string>
+    <string name="pdftools_password_needed">PDF 受密码保护。</string>
+    <string name="pdftools_password_wrong">密码错误，请重试。</string>
+    <string name="pdftools_owner_needed">此 PDF 的创建者限制了可执行的操作：需要权限密码。</string>
+    <string name="pdftools_password_characters">密码包含无法使用的字符。</string>
+    <string name="pdftools_password">密码</string>
+    <string name="pdftools_password_repeat">再次输入密码</string>
+    <string name="pdftools_password_different">两次输入的密码不一致。</string>
+    <string name="pdftools_password_too_long">密码太长。</string>
+    <string name="pdftools_password_forget">如果忘记密码，文件将无法再打开：任何人都无法找回密码。</string>
+    <string name="pdftools_password_show">显示密码</string>
+    <string name="pdftools_password_hide">隐藏密码</string>
+    <string name="pdftools_same_password">新文件会使用相同的密码。</string>
+    <string name="pdftools_continue">继续</string>
+    <string name="pdftools_light">轻度</string>
+    <string name="pdftools_light_detail">图片看起来没有变化，打印时也一样</string>
+    <string name="pdftools_medium">中度</string>
+    <string name="pdftools_medium_detail">屏幕上效果良好，也能满足日常打印</string>
+    <string name="pdftools_strong">强力</string>
+    <string name="pdftools_strong_detail">文件最小；图片会损失细节</string>
+    <string name="pdftools_mode_chosen">所选页面</string>
+    <string name="pdftools_mode_every">按页数拆分</string>
+    <string name="pdftools_mode_single">每页一个文件</string>
+    <string name="pdftools_pages_field">页面，例如 1-3, 7</string>
+    <string name="pdftools_pages_bad">请输入 1 到 %1$d 之间的页码，例如 1-3, 7</string>
+    <string name="pdftools_every_field">每个文件的页数</string>
+    <string name="pdftools_every_bad">请输入 1 到 %1$d 之间的数字</string>
+    <string name="pdftools_pick_pages">点按需要的页面，或在上方输入页码。</string>
+    <string name="pdftools_merge_name">新 PDF 的名称</string>
+    <string name="pdftools_merge_two">至少需要两个 PDF。</string>
+    <string name="pdftools_merge_open">新 PDF 不会有密码。</string>
+    <string name="pdftools_reading">正在读取…</string>
+    <string name="pdftools_drag">拖动以移动“%1$s”</string>
+    <string name="pdftools_move_up">上移</string>
+    <string name="pdftools_move_down">下移</string>
+    <string name="pdftools_take_out">将“%1$s”移出列表</string>
+    <string name="pdftools_merging">正在合并 PDF</string>
+    <string name="pdftools_splitting">正在拆分“%1$s”</string>
+    <string name="pdftools_compressing">正在压缩“%1$s”</string>
+    <string name="pdftools_locking">正在保护“%1$s”</string>
+    <string name="pdftools_unlocking">正在移除“%1$s”的密码</string>
+    <string name="pdftools_background">在后台继续</string>
+    <string name="pdftools_created_in_documents">已在“文档”中创建“%1$s”</string>
+    <string name="pdftools_compressed">已创建“%1$s”：从 %2$s 减至 %3$s，减少 %4$d%%</string>
+    <string name="pdftools_not_smaller">此 PDF 无法用这种方式进一步缩小：未创建副本。</string>
+    <string name="pdftools_suffix_merged">已合并</string>
+    <string name="pdftools_suffix_compressed">已压缩</string>
+    <string name="pdftools_suffix_locked">受保护</string>
+    <string name="pdftools_suffix_unlocked">无密码</string>
+    <plurals name="pdftools_files">
+        <item quantity="other">将创建 %1$d 个文件</item>
+    </plurals>
+    <plurals name="pdftools_pages">
+        <item quantity="other">%1$d 页</item>
+    </plurals>
+    <plurals name="pdftools_total">
+        <item quantity="other">共 %1$d 页</item>
+    </plurals>
+    <plurals name="pdftools_created">
+        <item quantity="other">已创建 %1$d 个 PDF</item>
+    </plurals>
+</resources>

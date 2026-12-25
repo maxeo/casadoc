@@ -55,6 +55,12 @@ object AppLanguage {
         return base.createConfigurationContext(Configuration().apply { setLocales(list) })
     }
 
+    /** La lingua dell'app e poi quelle del telefono. */
+    fun used(context: Context): List<Locale> = (listOf(Texts.current.locale) + phone(context)).distinct()
+
+    private fun phone(context: Context): List<Locale> =
+        (if (bySystem) context.getSystemService(LocaleManager::class.java).systemLocales else Resources.getSystem().configuration.locales).let { all -> (0 until all.size()).map { all[it] } }
+
     /** Aggiornato il telefono ad Android 13, la scelta fatta prima passa a lui, una volta sola. */
     fun handOver(context: Context) {
         if (!bySystem) return
@@ -66,16 +72,17 @@ object AppLanguage {
     }
 
     /** Il nome della lingua come lo scrive chi la parla: «Italiano», «Português (Brasil)». */
-    fun name(l: Locale): String = l.getDisplayName(l).replaceFirstChar { it.titlecase(l) }
+    // il cinese si distingue per scrittura e non per paese: «中文 (中国)» non lo scrive nessuno
+    fun name(l: Locale): String = if (l.language == "zh") "简体中文" else l.getDisplayName(l).replaceFirstChar { it.titlecase(l) }
 
     /** Quella di [all] che corrisponde a [wanted], o null se non c'è. */
-    fun among(wanted: Locale): Locale? = all.firstOrNull { it == wanted } ?: all.firstOrNull { it.language == wanted.language }
+    fun among(wanted: Locale): Locale? = all.firstOrNull { it == wanted } ?: all.firstOrNull { it.language == wanted.language && !isTraditional(wanted) }
+
+    // il cinese tradizionale è un'altra scrittura: a chi legge quello Android non dà i testi in cinese semplificato
+    private fun isTraditional(l: Locale) = l.language == "zh" && (l.script == "Hant" || l.script.isEmpty() && l.country in setOf("TW", "HK", "MO"))
 
     /** Quella in cui si vede l'app seguendo il telefono: la prima delle sue che c'è, se no l'inglese. */
-    fun system(context: Context): Locale {
-        val phone = if (bySystem) context.getSystemService(LocaleManager::class.java).systemLocales else Resources.getSystem().configuration.locales
-        return followed((0 until phone.size()).map { phone[it] })
-    }
+    fun system(context: Context): Locale = followed(phone(context))
 
     fun followed(phone: List<Locale>): Locale = phone.firstNotNullOfOrNull(::among) ?: Locale.ENGLISH
 

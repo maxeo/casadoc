@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visit_people">人物</string>
+    <plurals name="visit_notes_count">
+        <item quantity="other">メモ%1$s件</item>
+    </plurals>
+    <plurals name="visit_todos_count">
+        <item quantity="other">やること%1$s件</item>
+    </plurals>
+    <string name="visit_todos_done">%1$s（うち%2$s件完了）</string>
+    <plurals name="visit_sections_count">
+        <item quantity="other">セクション%1$s件</item>
+    </plurals>
+    <string name="visit_from_visit">訪問の内容</string>
+    <string name="visit_transcript">会話の文字起こし</string>
+    <plurals name="visit_turns_count">
+        <item quantity="other">発言%1$s件</item>
+    </plurals>
+    <string name="visit_search">会話内を検索</string>
+    <string name="visit_dialogue">会話</string>
+    <string name="visit_overview">概要</string>
+    <string name="common_result_previous">前の結果</string>
+    <string name="common_result_next">次の結果</string>
+    <string name="common_close_search">検索を閉じる</string>
+    <string name="visit_audio_stream">音声ストリーム</string>
+    <string name="visit_clean">整えた版</string>
+    <string name="visit_verbatim">発言どおり</string>
+    <string name="visit_no_transcript">この音声の文字起こしはありません。</string>
+    <string name="visit_summary">要約</string>
+    <string name="visit_notes">メモ</string>
+    <string name="visit_todos">やること</string>
+    <string name="visit_date">%1$sの訪問</string>
+    <string name="visit_detail">%1$s：%2$s</string>
+    <string name="format_section_symbol">%1$s：絵文字1つにしてください</string>
+    <string name="format_section_key">%1$s：無効または重複しています</string>
+</resources>

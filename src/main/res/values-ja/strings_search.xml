@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_inside">ファイルの中も検索</string>
+    <string name="search_explain">CasaDocが端末のファイルのテキストを読み取り、検索できるようにします。テキストはこの端末にだけ保存されます。\n\n読み取りはアプリの使用中に行われます。ファイルが数千個ある場合、初回は1時間以上かかることがありますが、読み取り済みの分はすぐに検索できます。</string>
+    <string name="search_turn_on">オンにする</string>
+    <string name="search_progress">%2$s個中%1$s個のファイルを読み取りました。</string>
+    <string name="search_paused_battery">一時停止中：電池残量が少ないか、バッテリーセーバーがオンです。</string>
+    <string name="search_paused_heat">一時停止中：端末が熱くなっています。</string>
+    <string name="search_paused_space">一時停止中：端末の空き容量がほとんどありません。</string>
+    <string name="search_preparing">読み取るファイルを確認中…</string>
+    <string name="search_found_inside">ファイルの中</string>
+    <string name="search_settings">「端末」での検索</string>
+    <string name="search_inside_setting">ファイルの中を検索</string>
+    <string name="search_inside_detail">ファイルに含まれるテキストで検索します。オフにするとインデックスは削除されます。</string>
+    <string name="search_ready">すべてのファイルを読み取りました。オフにするとインデックスは削除されます。</string>
+    <string name="search_photos">写真の中の文字も検索</string>
+    <string name="search_photos_detail">スキャンしたPDFも対象です。ほとんどは端末の充電中に読み取ります。</string>
+    <string name="search_erase">インデックスを削除</string>
+    <string name="search_size">使用容量：%1$s</string>
+    <string name="search_erase_text">これまでに読み取ったテキストを削除します。ファイルには影響しません。検索がオンのままの場合、次にアプリを開いたときにすべて読み取り直します。</string>
+    <plurals name="search_photos_left">
+        <item quantity="other">%1$d枚の画像を端末の充電中に読み取ります。</item>
+    </plurals>
+</resources>

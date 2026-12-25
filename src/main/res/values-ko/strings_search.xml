@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_inside">파일 내용도 검색</string>
+    <string name="search_explain">CasaDoc이 휴대전화에 있는 파일의 텍스트를 읽어 검색할 수 있게 합니다. 텍스트는 이 휴대전화에만 저장됩니다.\n\n앱을 사용하는 동안 진행됩니다. 파일이 수천 개라면 처음에는 한 시간 이상 걸릴 수 있지만, 이미 읽은 내용은 바로 검색할 수 있습니다.</string>
+    <string name="search_turn_on">켜기</string>
+    <string name="search_progress">파일 %2$s개 중 %1$s개를 읽었습니다.</string>
+    <string name="search_paused_battery">일시중지됨: 배터리가 부족하거나 절전 모드입니다.</string>
+    <string name="search_paused_heat">일시중지됨: 휴대전화가 뜨겁습니다.</string>
+    <string name="search_paused_space">일시중지됨: 휴대전화의 저장공간이 거의 찼습니다.</string>
+    <string name="search_preparing">읽을 파일 확인 중…</string>
+    <string name="search_found_inside">파일 내용</string>
+    <string name="search_settings">휴대전화에서 검색</string>
+    <string name="search_inside_setting">파일 내용 검색</string>
+    <string name="search_inside_detail">파일에 들어 있는 텍스트로 파일을 찾습니다. 끄면 색인이 삭제됩니다.</string>
+    <string name="search_ready">모든 파일을 읽었습니다. 끄면 색인이 삭제됩니다.</string>
+    <string name="search_photos">사진 속 텍스트도 검색</string>
+    <string name="search_photos_detail">스캔한 PDF도 포함됩니다. 대부분은 휴대전화를 충전하는 동안 읽습니다.</string>
+    <string name="search_erase">색인 삭제</string>
+    <string name="search_size">%1$s 차지</string>
+    <string name="search_erase_text">지금까지 읽은 텍스트가 삭제되며 파일에는 영향이 없습니다. 검색이 계속 켜져 있으면 다음에 앱을 열 때 모두 다시 읽습니다.</string>
+    <plurals name="search_photos_left">
+        <item quantity="other">휴대전화를 충전하는 동안 이미지 %1$d개를 읽습니다.</item>
+    </plurals>
+</resources>

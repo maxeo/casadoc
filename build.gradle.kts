@@ -157,8 +157,11 @@ dependencies {
     implementation("androidx.heifwriter:heifwriter:1.1.0")
     // il taglio rimonta da sé i video con più tracce audio
     implementation("androidx.media3:media3-muxer:$media3")
-    // per riconoscere il testo nelle immagini: il modello è dentro l'app, senza rete (i permessi che porta li toglie il manifesto)
+    // per riconoscere il testo nelle immagini: i modelli sono dentro l'app, senza rete (i permessi che porta li toglie il manifesto)
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
+    implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
+    implementation("com.google.mlkit:text-recognition-korean:16.0.1")
     // lo scanner di documenti di Google: qui c'è solo chi lo apre, il resto sta nei servizi di Google del telefono
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
     // libarchive: rar, 7z, tar e gli altri archivi che Java non sa leggere, e gli zip con password

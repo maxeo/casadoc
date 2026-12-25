@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">ロック</string>
+    <string name="lock_what">指紋認証を求める</string>
+    <string name="lock_scope_off">しない</string>
+    <string name="lock_scope_app">アプリ全体</string>
+    <string name="lock_scope_folders">一部のフォルダのみ</string>
+    <string name="lock_about">指紋、顔、または端末のPINを使います。ロック解除済みの端末を手に取った人から守りますが、攻撃を防ぐものではありません。CasaDoc自体はドキュメントを暗号化しません。「ドキュメント」以外のファイルはロックされません。</string>
+    <plurals name="lock_folders_count">
+        <item quantity="other">%1$d個のフォルダを選択（中身もすべて含む）</item>
+    </plurals>
+    <string name="lock_no_folders">「ドキュメント」にはまだフォルダがありません</string>
+    <string name="lock_choose_folders">ロックするフォルダ</string>
+    <string name="lock_choose">ロック</string>
+    <string name="lock_wait">アプリを離れた後に再びロック</string>
+    <string name="lock_wait_now">すぐ</string>
+    <plurals name="lock_wait_minutes">
+        <item quantity="other">%1$d分後</item>
+    </plurals>
+    <string name="lock_wait_detail">画面がオフになると、常にすぐロックします</string>
+    <string name="lock_missing_title">端末に画面ロックが設定されていません</string>
+    <string name="lock_missing_text">CasaDocは端末の指紋、顔、またはPINを使います。端末の設定で画面ロックを設定してから、ここに戻ってください。</string>
+    <string name="lock_gone_title">端末の画面ロックがなくなっています</string>
+    <string name="lock_gone_text">CasaDocは端末の指紋、顔、またはPINで開きますが、今は設定されていないためロックされたままです。ドキュメントはすべて残っています。端末の設定で画面ロックをもう一度設定すると開けます。</string>
+    <string name="lock_prompt">CasaDocのロックを解除</string>
+    <string name="lock_title">ロック中</string>
+    <string name="lock_text">続けるには、指紋、顔、または端末のPINを使ってください。</string>
+    <string name="lock_open">ロックを解除</string>
+    <string name="lock_closed">ロック中</string>
+    <string name="lock_leave">戻る</string>
+    <string name="lock_trash_hidden">ロックされたドキュメントの項目が含まれています</string>
+    <string name="lock_working">ファイルを処理中</string>
+    <string name="lock_stop_recording">録音を停止</string>
+    <string name="lock_stop_recording_detail">録音済みの部分は保存されます</string>
+    <string name="lock_pause">再生を一時停止</string>
+</resources>

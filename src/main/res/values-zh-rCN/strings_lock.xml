@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_section">锁定</string>
+    <string name="lock_what">要求验证指纹</string>
+    <string name="lock_scope_off">从不</string>
+    <string name="lock_scope_app">整个应用</string>
+    <string name="lock_scope_folders">仅部分文件夹</string>
+    <string name="lock_about">使用指纹、面孔或手机自身的 PIN 码。它可以防范拿到已解锁手机的人，但不能抵御攻击：CasaDoc 本身不会加密文档。“文档”以外的文件不会锁定。</string>
+    <plurals name="lock_folders_count">
+        <item quantity="other">已选择 %1$d 个文件夹（含其中所有内容）</item>
+    </plurals>
+    <string name="lock_no_folders">“文档”中还没有文件夹</string>
+    <string name="lock_choose_folders">要锁定的文件夹</string>
+    <string name="lock_choose">锁定</string>
+    <string name="lock_wait">离开应用后重新锁定</string>
+    <string name="lock_wait_now">立即</string>
+    <plurals name="lock_wait_minutes">
+        <item quantity="other">%1$d 分钟后</item>
+    </plurals>
+    <string name="lock_wait_detail">屏幕关闭时始终会立即锁定</string>
+    <string name="lock_missing_title">手机未设置屏幕锁定</string>
+    <string name="lock_missing_text">CasaDoc 使用手机的指纹、面孔或 PIN 码。请在手机设置中设置屏幕锁定，然后返回此处。</string>
+    <string name="lock_gone_title">手机的屏幕锁定已取消</string>
+    <string name="lock_gone_text">CasaDoc 需用手机的指纹、面孔或 PIN 码打开，而现在均未设置，因此保持锁定。文档都还在。在手机设置中重新设置屏幕锁定后，即可打开。</string>
+    <string name="lock_prompt">解锁 CasaDoc</string>
+    <string name="lock_title">已锁定</string>
+    <string name="lock_text">请使用指纹、面孔或手机的 PIN 码继续。</string>
+    <string name="lock_open">解锁</string>
+    <string name="lock_closed">已锁定</string>
+    <string name="lock_leave">返回</string>
+    <string name="lock_trash_hidden">此处有来自已锁定文档的内容</string>
+    <string name="lock_working">正在处理文件</string>
+    <string name="lock_stop_recording">停止录音</string>
+    <string name="lock_stop_recording_detail">已录制的内容会保留</string>
+    <string name="lock_pause">暂停播放</string>
+</resources>

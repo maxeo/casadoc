@@ -125,6 +125,12 @@
     <string name="common_serial_number">Seriennummer</string>
     <string name="common_program">Programm</string>
     <string name="common_attachment_unavailable">Dieser Anhang lässt sich nicht öffnen.</string>
+    <string name="common_moment">%1$s, %2$s</string>
+    <string name="common_list_next">%1$s, %2$s</string>
+    <string name="common_join">%1$s %2$s</string>
+    <string name="common_hours_short">%1$s h</string>
+    <string name="common_minutes_short">%1$s min</string>
+    <string name="common_seconds_short">%1$s s</string>
     <string name="common_list_last">%1$s und %2$s</string>
     <string name="common_full_day_month_pattern">d. MMMM</string>
     <string name="common_first_of_month">1</string>

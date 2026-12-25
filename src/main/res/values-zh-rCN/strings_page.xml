@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_slide_failed">无法显示此幻灯片。</string>
+    <string name="page_part_failed">无法显示此部分。</string>
+    <string name="page_file_failed">无法显示文件。</string>
+    <string name="page_long_file">文件非常长：只能搜索和打印开头部分。</string>
+    <plurals name="page_slides">
+        <item quantity="other">%1$d 张幻灯片</item>
+    </plurals>
+    <string name="page_book_leading">行距</string>
+    <string name="page_book_leading_narrow">紧凑</string>
+    <string name="page_book_leading_medium">适中</string>
+    <string name="page_book_leading_wide">宽松</string>
+    <string name="page_book_margins">页边距</string>
+    <string name="page_book_margins_narrow">窄</string>
+    <string name="page_book_margins_medium">适中</string>
+    <string name="page_book_margins_wide">宽</string>
+    <string name="page_book_sepia">护眼</string>
+    <string name="page_book_back">↩ 返回</string>
+    <string name="page_book_back_label">返回之前的位置</string>
+    <string name="page_book_look">文字外观</string>
+    <string name="page_book_close_contents">关闭目录</string>
+    <string name="page_book_size">字号</string>
+    <string name="page_book_smaller">缩小文字</string>
+    <string name="page_book_larger">放大文字</string>
+    <string name="page_model_first_point">点按第一个点。</string>
+    <string name="page_model_second_point">点按第二个点。</string>
+    <string name="page_model_no_point">此处没有内容：请点按模型上的一点。</string>
+    <string name="page_model_no_3d">此手机无法绘制 3D 图形。</string>
+    <string name="page_model_too_large">模型太大，此手机的图形处理器无法显示。</string>
+    <string name="page_model_layer">第 %1$s 层，共 %2$s 层 · %3$s mm</string>
+    <string name="page_model_distance">%1$s mm\n宽 %2$s · 深 %3$s · 高 %4$s</string>
+    <string name="page_drawing_distance">%1$s %2$s\n水平 %3$s · 垂直 %4$s</string>
+</resources>

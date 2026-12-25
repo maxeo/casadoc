@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="viewer_search_sheet">在工作表中搜索</string>
+    <string name="viewer_search_file">在文件中搜索</string>
+    <string name="viewer_back_to_slides">返回幻灯片</string>
+    <string name="viewer_as_pages">按页面查看</string>
+    <string name="viewer_fluid">文字适应屏幕</string>
+    <string name="viewer_go_to_cell">转到单元格</string>
+    <string name="viewer_read_aloud">朗读</string>
+    <string name="viewer_text_size">文字大小</string>
+    <string name="viewer_save_pdf">另存为 PDF</string>
+    <string name="viewer_sheets">工作表</string>
+    <string name="viewer_cell_hint">单元格，例如 B120</string>
+    <string name="viewer_go">转到</string>
+    <string name="viewer_cell_invalid">“%1$s”不是单元格名称：请输入类似 B120 的名称</string>
+    <string name="viewer_thumbnails">缩略图</string>
+    <string name="viewer_present">放映</string>
+    <string name="viewer_text_small">小</string>
+    <string name="viewer_text_normal">标准</string>
+    <string name="viewer_text_large">大</string>
+    <string name="viewer_text_larger">很大</string>
+    <string name="viewer_text_largest">特大</string>
+    <string name="viewer_opening">正在打开“%1$s”</string>
+    <string name="viewer_sheet_list">工作表列表</string>
+    <string name="viewer_in_document">在“%1$s”中</string>
+    <string name="viewer_save_in_folder">保存到文件夹</string>
+    <string name="viewer_choose_where">选择位置</string>
+    <string name="viewer_pdf_not_written">无法写入 PDF：可能是手机空间不足。</string>
+    <string name="viewer_preparing_pdf">正在准备 PDF</string>
+    <string name="viewer_pdf_saved">PDF 已保存</string>
+    <string name="viewer_document">文档</string>
+    <string name="viewer_cell_hidden">该单元格位于隐藏的行或列中</string>
+    <string name="viewer_cell_missing">此工作表中没有该单元格</string>
+    <string name="viewer_crashed">显示文件时出错，页面已关闭。</string>
+    <string name="viewer_no_memory">可用内存不足，无法显示此文件。请关闭一些应用后重试，或从顶部菜单中选择用其他应用打开。</string>
+</resources>

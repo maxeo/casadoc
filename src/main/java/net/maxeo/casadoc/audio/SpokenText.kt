@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.audio
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.format.isUnspaced
 import net.maxeo.casadoc.l10n.tr
 
 /** Un paragrafo della pagina [page], da 0. [silent]: si mostra ma non si legge (intestazioni, numeri di pagina). [sentences]: dove cominciano le frasi. */
@@ -33,8 +34,9 @@ object SpokenText {
     private val SPACES = Regex("\\s+")
     private val HYPHENATED = Regex(".*\\p{L}[-\u2010\u00ad]")
     private val LIST_ITEM = Regex("([•▪◦·*–—-]|\\d{1,2}[.)]|[a-zA-Z]\\))\\s+.*")
-    private val CLOSED = Regex(".*[.!?…:;][\"'»”)]*")
-    private val SENTENCE_END = Regex("(\\S*?)[.!?…]+[\"'»”)]*\\s+(?=[\"'«“(]*[\\p{Lu}\\d])")
+    private val CLOSED = Regex(".*[.!?…:;。！？：；][\"'»”)」』）]*")
+    // in cinese e giapponese dopo il punto non c'è lo spazio, e non ci sono maiuscole
+    private val SENTENCE_END = Regex("(\\S*?)[.!?…]+[\"'»”)]*\\s+(?=[\"'«“(]*[\\p{Lu}\\d])|[。！？]+[」』”’）]*\\s*(?=[^\\s。！？」』”’）])")
     private val SHORTENED = setOf("art", "artt", "sig", "sigg", "dott", "prof", "avv", "ing", "geom", "arch", "rag", "pag", "pagg", "nr", "tel", "cfr", "es", "vol", "cap", "fig", "tab", "all", "lett", "ss", "mr", "mrs", "dr", "vs", "no")
     private val LINK = Regex("(?<![\\w@.])((https?://|www\\.)[^\\s<>\"]+|[a-z0-9-]+(\\.[a-z0-9-]+)*\\.(it|com|org|net|eu|gov|edu|info)(/[^\\s<>\"]*)?(?![\\w@-]))", RegexOption.IGNORE_CASE)
 
@@ -100,6 +102,7 @@ object SpokenText {
             if (line.isEmpty()) continue
             if (text.isNotEmpty()) {
                 when {
+                    last.last().isUnspaced && line.firstOrNull()?.isUnspaced == true -> Unit
                     !HYPHENATED.matches(last) -> text.append(' ')
                     // «Milano-Roma»: la lineetta è della parola
                     line[0].isLowerCase() -> text.setLength(text.length - 1)

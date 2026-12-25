@@ -10,8 +10,12 @@ import java.io.IOException
 import java.security.MessageDigest
 
 /** Il testo riconosciuto, conservato su disco in [folder] (nella cache privata dell'app): una cartella per file, col nome preso dal
- *  suo contenuto, e dentro una voce per pagina. Oltre [limit] byte se ne vanno i file usati meno di recente. Tutto bloccante. */
-class OcrStore(private val folder: File, private val limit: Long = 40_000_000) {
+ *  suo contenuto, e dentro una voce per pagina. Oltre [limit] byte se ne vanno i file usati meno di recente. [scripts] sono le
+ *  scritture che si riconoscono adesso: quello che si era letto con altre si rifà. Tutto bloccante. */
+class OcrStore(private val folder: File, private val limit: Long = 40_000_000, private val scripts: () -> Collection<OcrScript> = { listOf(OcrScript.LATIN) }) {
+    // col solo latino resta il numero di sempre: il testo già conservato vale ancora
+    private val version get() = VERSION + 256 * (scripts().sumOf { 1 shl it.ordinal } - 1)
+
     /** Le pagine già riconosciute del file [key]. Una voce rovinata è come se non ci fosse. */
     fun read(key: String): Map<Int, PageText> {
         val own = File(folder, key)
@@ -27,7 +31,7 @@ class OcrStore(private val folder: File, private val limit: Long = 40_000_000) {
         try {
             own.mkdirs()
             DataOutputStream(half.outputStream().buffered()).use { out ->
-                out.writeInt(VERSION)
+                out.writeInt(version)
                 out.writeInt(page.text.length)
                 out.writeChars(page.text)
                 for (b in page.boxes) out.writeShort((b.coerceIn(0f, 1f) * 65535f + 0.5f).toInt())
@@ -59,9 +63,9 @@ class OcrStore(private val folder: File, private val limit: Long = 40_000_000) {
 
     private fun page(file: File): PageText? = try {
         DataInputStream(file.inputStream().buffered()).use { input ->
-            val version = input.readInt()
+            val made = input.readInt()
             val length = input.readInt()
-            if (version != VERSION || length < 0 || file.length() != 8 + length * 10L) null
+            if (made != version || length < 0 || file.length() != 8 + length * 10L) null
             else PageText(String(CharArray(length) { input.readChar() }), FloatArray(length * 4) { input.readUnsignedShort() / 65535f })
         }
     } catch (e: IOException) {

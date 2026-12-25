@@ -22,6 +22,7 @@ import net.maxeo.casadoc.files.Outcome
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.format.StorageException
+import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.inSentence
@@ -139,7 +140,7 @@ class FileJobs(private val app: CasadocApp) {
                     if (others > 0) trCount(R.plurals.files_item_failed_and_others, others, others, name, reason) else tr(R.string.files_item_failed, name, reason)
                 },
             )
-            return if (parts.isEmpty()) UiText(R.string.common_done) else UiText.plain(parts.joinToString(", ").replaceFirstChar(Char::uppercase))
+            return if (parts.isEmpty()) UiText(R.string.common_done) else UiText.plain(Formats.commas(parts).replaceFirstChar(Char::uppercase))
         }
     }
 }

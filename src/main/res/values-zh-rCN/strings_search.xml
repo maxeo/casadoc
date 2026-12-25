@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_inside">同时搜索文件内容</string>
+    <string name="search_explain">CasaDoc 会读取手机文件中的文本，以便进行搜索。文本只保留在此手机上。\n\n读取在使用应用时进行：如果有数千个文件，首次可能需要一小时或更久，但已读取的内容可以立即搜索。</string>
+    <string name="search_turn_on">开启</string>
+    <string name="search_progress">已读取 %1$s 个文件，共 %2$s 个。</string>
+    <string name="search_paused_battery">已暂停：电量不足或处于省电模式。</string>
+    <string name="search_paused_heat">已暂停：手机过热。</string>
+    <string name="search_paused_space">已暂停：手机空间即将用尽。</string>
+    <string name="search_preparing">正在查看要读取哪些文件…</string>
+    <string name="search_found_inside">文件内容</string>
+    <string name="search_settings">在“手机”中搜索</string>
+    <string name="search_inside_setting">搜索文件内容</string>
+    <string name="search_inside_detail">按文件包含的文本查找文件。关闭后会删除索引。</string>
+    <string name="search_ready">所有文件均已读取。关闭后会删除索引。</string>
+    <string name="search_photos">同时搜索照片中的文字</string>
+    <string name="search_photos_detail">以及扫描版 PDF 中的文字。大部分会在手机充电时读取。</string>
+    <string name="search_erase">删除索引</string>
+    <string name="search_size">占用 %1$s</string>
+    <string name="search_erase_text">目前已读取的文本会被删除，文件不受影响。如果搜索仍处于开启状态，下次打开应用时会重新读取所有内容。</string>
+    <plurals name="search_photos_left">
+        <item quantity="other">手机充电时会读取 %1$d 张图片。</item>
+    </plurals>
+</resources>

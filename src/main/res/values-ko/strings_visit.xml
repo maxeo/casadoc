@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visit_people">사람</string>
+    <plurals name="visit_notes_count">
+        <item quantity="other">메모 %1$s개</item>
+    </plurals>
+    <plurals name="visit_todos_count">
+        <item quantity="other">할 일 %1$s개</item>
+    </plurals>
+    <string name="visit_todos_done">%1$s(%2$s개 완료됨)</string>
+    <plurals name="visit_sections_count">
+        <item quantity="other">섹션 %1$s개</item>
+    </plurals>
+    <string name="visit_from_visit">방문 내용</string>
+    <string name="visit_transcript">텍스트로 변환된 대화</string>
+    <plurals name="visit_turns_count">
+        <item quantity="other">발언 %1$s개</item>
+    </plurals>
+    <string name="visit_search">대화에서 검색</string>
+    <string name="visit_dialogue">대화</string>
+    <string name="visit_overview">개요</string>
+    <string name="common_result_previous">이전 결과</string>
+    <string name="common_result_next">다음 결과</string>
+    <string name="common_close_search">검색 닫기</string>
+    <string name="visit_audio_stream">오디오 트랙</string>
+    <string name="visit_clean">정리본</string>
+    <string name="visit_verbatim">원문</string>
+    <string name="visit_no_transcript">이 오디오에는 변환된 텍스트가 없습니다.</string>
+    <string name="visit_summary">요약</string>
+    <string name="visit_notes">메모</string>
+    <string name="visit_todos">할 일</string>
+    <string name="visit_date">%1$s 방문</string>
+    <string name="visit_detail">%1$s: %2$s</string>
+    <string name="format_section_symbol">%1$s: 이모지 하나여야 합니다</string>
+    <string name="format_section_key">%1$s: 유효하지 않거나 중복되었습니다</string>
+</resources>

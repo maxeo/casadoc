@@ -4,9 +4,7 @@ import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
-import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
-import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDButton
@@ -15,8 +13,10 @@ import com.tom_roush.pdfbox.pdmodel.interactive.form.PDField
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDSignatureField
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTerminalField
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDVariableText
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.format.CasadocException
+import net.maxeo.casadoc.format.isWide
 import net.maxeo.casadoc.l10n.UiText
 import java.io.File
 import java.io.IOException
@@ -43,7 +43,9 @@ class PdfForm(val boxes: List<FormBox>, val shown: File?) {
             if (boxes.isEmpty()) return null
             val shown = File(folder, "shown.pdf")
             val flat = runCatching {
-                refresh(form)
+                val letters = Lettering(pdf)
+                refresh(form, FieldLook(pdf, form, letters))
+                letters.finish()
                 form.flatten()
                 pdf.save(shown)
             }.isSuccess
@@ -61,9 +63,12 @@ class PdfForm(val boxes: List<FormBox>, val shown: File?) {
                     val fields = terminals(form).associateBy { it.fullyQualifiedName }
                     // la copia XFA dei valori resterebbe quella vecchia, e chi la legge mostrerebbe quella
                     if (form.hasXFA()) form.xfa = null
-                    refresh(form)
-                    for ((name, value) in values) set(form, fields[name] ?: continue, value)
-                    for ((name, ink) in signatures) sign(pdf, fields[name] ?: continue, ink)
+                    val letters = Lettering(pdf)
+                    val look = FieldLook(pdf, form, letters)
+                    refresh(form, look)
+                    for ((name, value) in values) set(look, fields[name] ?: continue, value)
+                    for ((name, ink) in signatures) sign(pdf, fields[name] ?: continue, ink, letters)
+                    letters.finish()
                     pdf.save(target)
                 }
             } catch (e: InvalidPasswordException) {
@@ -126,43 +131,41 @@ class PdfForm(val boxes: List<FormBox>, val shown: File?) {
 
         private fun frameOf(pdf: PDDocument, page: Int) = pdf.getPage(page).let { p -> p.cropBox.let { PageFrame(it.lowerLeftX, it.lowerLeftY, it.width, it.height, p.rotation) } }
 
-        // il modulo chiede a chi lo apre di disegnare i valori: lo si fa una volta per tutte
-        private fun refresh(form: PDAcroForm) {
-            if (!form.needAppearances) return
-            for (field in terminals(form)) runCatching {
-                if (field is PDChoice) field.value.firstOrNull()?.let { choose(field, it) } else form.refreshAppearances(listOf(field))
+        // il modulo chiede a chi lo apre di disegnare i valori, o qualcuno non ce l'ha proprio: lo si fa una volta per tutte
+        private fun refresh(form: PDAcroForm, look: FieldLook) {
+            var whole = true
+            for (field in terminals(form)) {
+                val value = when (field) {
+                    is PDChoice -> field.value.firstOrNull().orEmpty()
+                    is PDTextField -> field.value.orEmpty()
+                    else -> ""
+                }
+                if (!form.needAppearances && (value.isEmpty() || field.widgets.all { it.normalAppearanceStream != null })) continue
+                whole = runCatching {
+                    if (field is PDVariableText && value.isNotEmpty()) set(look, field, value) else true.also { form.refreshAppearances(listOf(field)) }
+                }.getOrDefault(false) && whole
             }
-            form.setNeedAppearances(false)
+            // un segno che manca anche nel telefono resta da disegnare a chi ce l'ha: senza la richiesta non lo farebbe
+            if (whole) form.setNeedAppearances(false)
         }
 
-        // sulla pagina va quello che si legge («Francia»), nel campo il suo valore («FR»)
-        private fun choose(field: PDChoice, value: String) {
-            val label = field.optionsExportValues.indexOf(value).let { field.optionsDisplayValues.getOrNull(it) } ?: value
-            field.setValue(label)
+        /** Falso se nel riquadro manca qualche segno: il valore del campo c'è comunque tutto. */
+        private fun set(look: FieldLook, field: PDField, value: String): Boolean {
+            if (field !is PDVariableText) return true.also { field.setValue(value) }
+            // sulla pagina va quello che si legge («Francia»), nel campo il suo valore («FR»)
+            val shown = if (field is PDChoice) field.optionsExportValues.indexOf(value).let { field.optionsDisplayValues.getOrNull(it) } ?: value else value
+            // il carattere del modulo manca o non ha quelle lettere. Cinese, giapponese e coreano spesso li nomina soltanto, e non tutti i lettori li hanno
+            val whole = if (shown.none(Char::isWide) && runCatching { field.setValue(shown) }.isSuccess) true else look.draw(field, shown)
             field.cosObject.setString(COSName.V, value)
+            return whole
         }
 
-        private fun set(form: PDAcroForm, field: PDField, value: String) {
-            if (field is PDChoice) return choose(field, value)
-            if (field !is PDTextField) return field.setValue(value)
-            try {
-                field.value = value
-            } catch (e: Exception) {
-                // il carattere del modulo manca o non ha quelle lettere: si scrive in Helvetica
-                val resources = form.defaultResources ?: PDResources().also { form.defaultResources = it }
-                resources.put(COSName.getPDFName("CasadocHelv"), PDType1Font.HELVETICA)
-                for (w in field.widgets) if (w.cosObject !== field.cosObject) w.cosObject.removeItem(COSName.DA)
-                field.defaultAppearance = "/CasadocHelv 0 Tf 0 g"
-                field.value = value
-            }
-        }
-
-        private fun sign(pdf: PDDocument, field: PDTerminalField, ink: Content.Ink) {
+        private fun sign(pdf: PDDocument, field: PDTerminalField, ink: Content.Ink, letters: Lettering) {
             val signature = ink.signature ?: return
             for (box in boxesOf(pdf, field)) {
                 val frame = frameOf(pdf, box.page)
                 val a = box.area.fit(signature.aspect, frame.shownWidth / frame.shownHeight)
-                PdfEditing.draw(pdf, Mark(0, box.page, a.left, a.top, a.right - a.left, a.bottom - a.top, ink))
+                PdfEditing.draw(pdf, Mark(0, box.page, a.left, a.top, a.right - a.left, a.bottom - a.top, ink), letters)
                 // firmato: il riquadro vuoto non serve più, e qualche programma lo mostrerebbe sopra la firma
                 val page = pdf.getPage(box.page)
                 val mine = field.widgets.map { it.cosObject }

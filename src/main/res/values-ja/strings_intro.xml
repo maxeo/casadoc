@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_show">CasaDocの使い方</string>
+    <string name="intro_show_detail">紹介と権限の画面をもう一度表示します。</string>
+    <string name="intro_skip">スキップ</string>
+    <string name="intro_next">次へ</string>
+    <string name="intro_start">はじめる</string>
+    <string name="intro_page">%1$d / %2$dページ：%3$s</string>
+    <string name="intro_about_title">CasaDocへようこそ</string>
+    <string name="intro_about_text">ファイルマネージャー、ほぼすべてのファイルに対応するビューア、ドキュメントの保管場所が1つになったアプリです。</string>
+    <string name="intro_sections_title">3つのセクション</string>
+    <string name="intro_sections_text">アプリのバーから切り替えられます。</string>
+    <string name="intro_documents_detail">ドキュメントをフォルダで管理し、開いて編集したり、新しく作成したりできます。</string>
+    <string name="intro_phone_detail">端末のファイルを表示し、開く、移動する、圧縮する、空き容量を増やすことができます。</string>
+    <string name="intro_apps_detail">インストール済みのアプリと、その容量、使わなくなったアプリを確認できます。</string>
+    <string name="intro_casadoc_title">casadocに、すべてをまとめて</string>
+    <string name="intro_casadoc_text">見つけやすく、共有しやすい1つのファイルです。次のものを入れられます。</string>
+    <string name="intro_notes_detail">見出し、リスト、太字を使って書けます。</string>
+    <string name="intro_todos">やること</string>
+    <string name="intro_todos_detail">タップでチェックできるチェックボックスです。</string>
+    <string name="intro_photos">写真とその他のファイル</string>
+    <string name="intro_photos_detail">カメラ、ギャラリー、端末のフォルダから追加できます。</string>
+    <string name="intro_recordings_detail">画面を消したままでも声を録音できます。</string>
+    <string name="intro_listening">読み上げ</string>
+    <string name="intro_listening_detail">添付したPDF、本、テキストを端末が読み上げます。</string>
+    <string name="intro_permissions_title">権限</string>
+    <string name="intro_permissions_text">すべて任意です。許可せずに始めて、後で必要になったときに許可できます。</string>
+    <string name="intro_allow">許可</string>
+    <string name="intro_state_given">許可済み</string>
+    <string name="intro_state_missing">未許可</string>
+    <string name="intro_state_blocked">拒否</string>
+    <string name="intro_files">全ファイルへのアクセス</string>
+    <string name="intro_files_detail">「端末」でファイルを表示して整理するために必要です。許可しないと、このセクションは使えません。</string>
+    <string name="intro_usage">使用状況へのアクセス</string>
+    <string name="intro_usage_detail">アプリの容量と、使っていないアプリを表示します。</string>
+    <string name="intro_usage_restricted">Androidにブロックされた場合は、設定、アプリ、CasaDocの順に開き、︙から「制限付き設定を許可」を選んでください。その後、もう一度お試しください。</string>
+    <string name="intro_notifications">通知</string>
+    <string name="intro_notifications_detail">コピーや録音の進行状況を表示します。</string>
+    <string name="intro_microphone">マイク</string>
+    <string name="intro_microphone_detail">録音にのみ使用します。</string>
+</resources>

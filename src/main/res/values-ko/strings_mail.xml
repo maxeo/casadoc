@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mail_no_subject">(제목 없음)</string>
+    <string name="mail_from">보낸 사람:</string>
+    <string name="mail_to">받는 사람:</string>
+    <string name="mail_cc">참조:</string>
+    <string name="mail_bcc">숨은 참조:</string>
+    <plurals name="mail_more_people">
+        <item quantity="other">%1$s 외 %2$d명</item>
+    </plurals>
+    <string name="mail_impostor">주의: 보낸 사람 이름에는 %1$s 주소가 표시되지만, 실제로는 %2$s 주소에서 보낸 이메일입니다.</string>
+    <string name="mail_empty">내용이 없는 이메일입니다.</string>
+    <string name="mail_only_attachments">텍스트 없이 첨부파일만 있는 이메일입니다.</string>
+    <string name="mail_body">이메일 텍스트</string>
+    <string name="mail_too_long">이메일이 매우 길어 앞부분만 표시됩니다.</string>
+    <string name="mail_remote_images">인터넷에 있는 이미지는 표시되지 않습니다</string>
+    <string name="mail_part_damaged">텍스트 일부가 손상되어 읽을 수 없습니다.</string>
+    <string name="mail_attachment_failed">첨부파일을 열 수 없습니다. 이메일이 손상되었거나 휴대전화의 공간이 부족합니다.</string>
+    <string name="mail_archive_large">보관 파일이 매우 커서 처음 %1$d개의 이메일만 표시됩니다.</string>
+    <string name="mail_unreadable">읽을 수 있는 이메일 파일이 아닙니다.</string>
+    <string name="mail_quoted">인용된 텍스트</string>
+    <string name="mail_office_objects">텍스트에 포함된 Office 개체는 여기에 표시되지 않습니다.</string>
+    <string name="mail_partly_damaged">파일이 손상되어 일부 내용이 빠졌을 수 있습니다.</string>
+    <string name="mail_file_email">이메일</string>
+    <string name="mail_file_attachment">첨부파일</string>
+    <string name="mail_file_invitation">초대</string>
+    <string name="mail_file_delivery">전송</string>
+    <string name="mail_file_headers">헤더</string>
+</resources>

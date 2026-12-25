@@ -10,7 +10,12 @@ import com.google.mlkit.common.MlKit
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
+import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.pdf.PageText
 import net.maxeo.casadoc.pdf.PdfPages
 import net.maxeo.casadoc.pdf.Spot
@@ -18,11 +23,27 @@ import java.io.Closeable
 import java.io.File
 import java.util.concurrent.ExecutionException
 
-/** Il riconoscitore di ML Kit col modello dentro l'app: niente rete. Tiene in memoria il modello finché non si chiude. Tutto bloccante. */
-class OcrEngine(context: Context) : Closeable {
-    private val client = run {
+/** I riconoscitori di ML Kit coi modelli dentro l'app: niente rete. Uno per scrittura, aperto alla prima immagine e tenuto finché non si
+ *  chiude; con più d'uno ogni immagine si legge più volte, e resta la lettura più sicura. Tutto bloccante. */
+class OcrEngine(context: Context, private val scripts: List<OcrScript> = (context.applicationContext as CasadocApp).settings.ocrScripts) : Closeable {
+    private val clients = HashMap<OcrScript, TextRecognizer>()
+
+    init {
         initialize(context.applicationContext)
-        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    }
+
+    private fun client(script: OcrScript) = clients.getOrPut(script) {
+        TextRecognition.getClient(when (script) {
+            OcrScript.LATIN -> TextRecognizerOptions.DEFAULT_OPTIONS
+            OcrScript.CHINESE -> ChineseTextRecognizerOptions.Builder().build()
+            OcrScript.JAPANESE -> JapaneseTextRecognizerOptions.Builder().build()
+            OcrScript.KOREAN -> KoreanTextRecognizerOptions.Builder().build()
+        })
+    }
+
+    private fun read(bitmap: Bitmap): List<OcrLine> {
+        val image = InputImage.fromBitmap(bitmap, 0)
+        return OcrScript.best(scripts.map { lines(Tasks.await(client(it).process(image))) })
     }
 
     /** Il testo della pagina [index]; null se non si riesce a leggere. */
@@ -42,7 +63,7 @@ class OcrEngine(context: Context) : Closeable {
 
     /** Le righe di un'immagine già aperta, che resta aperta; vuoto se non si riesce a leggere. */
     fun lines(bitmap: Bitmap): List<OcrLine> = try {
-        if (minOf(bitmap.width, bitmap.height) < OcrPlan.MIN_SIDE) emptyList() else lines(Tasks.await(client.process(InputImage.fromBitmap(bitmap, 0))))
+        if (minOf(bitmap.width, bitmap.height) < OcrPlan.MIN_SIDE) emptyList() else read(bitmap)
     } catch (e: ExecutionException) {
         emptyList()
     }
@@ -52,7 +73,7 @@ class OcrEngine(context: Context) : Closeable {
         return try {
             bitmap = draw() ?: return null
             if (minOf(bitmap.width, bitmap.height) < OcrPlan.MIN_SIDE) PageText("", FloatArray(0))
-            else OcrLayout.pageText(lines(Tasks.await(client.process(InputImage.fromBitmap(bitmap, 0)))), bitmap.width, bitmap.height)
+            else OcrLayout.pageText(read(bitmap), bitmap.width, bitmap.height)
         } catch (e: Exception) {
             null
         } catch (e: OutOfMemoryError) {
@@ -70,7 +91,7 @@ class OcrEngine(context: Context) : Closeable {
 
     private fun corners(points: Array<Point>?) = points?.takeIf { it.size == 4 }?.map { Spot(it.x.toFloat(), it.y.toFloat()) }
 
-    override fun close() = client.close()
+    override fun close() = clients.values.forEach { it.close() }
 
     companion object {
         private var initialized = false

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="book_protected">この本は保護されており、購入元のアプリでしか開けません。</string>
+    <string name="book_chapter_damaged">この章は破損しているため、読み込めません。</string>
+    <string name="book_cover">表紙</string>
+    <string name="book_comic_empty">このコミックにはページがありません。</string>
+    <string name="book_comic_locked">コミックはパスワードで保護されています。</string>
+    <string name="book_not_a_book">ファイルが本ではないか、破損しています。</string>
+    <string name="book_nothing_to_read">この本には読める内容がないか、ファイルが破損しています。</string>
+    <string name="book_chapters_missing">一部の章がありません。ファイルが不完全か、大きすぎます。</string>
+    <string name="book_chapters_cut">一部の章は大きすぎるため、途中までしか表示されません。</string>
+    <string name="book_none_in_file">このファイルに本はありません。</string>
+    <string name="book_not_fictionbook">ファイルがFictionBookではないか、破損しています。</string>
+    <string name="book_end_missing">ファイルが不完全で、最後の部分がありません。</string>
+    <string name="book_unknown_compression">この本のテキストは、対応していない方式で圧縮されています。</string>
+    <string name="book_kfx">この本はKindleの最新形式（KFX）のため、Kindleアプリでしか開けません。</string>
+    <string name="book_topaz">この本は古いTopaz形式のため、Kindleアプリでしか開けません。</string>
+    <string name="book_palm_not_a_book">このPalmファイルには読める本が含まれていません。</string>
+    <string name="book_incomplete">ファイルが不完全か破損しているため、読み込めません。</string>
+    <string name="book_look_theme">配色</string>
+    <string name="book_look_font">フォント</string>
+    <string name="book_look_serif">明朝体</string>
+    <string name="book_look_sans">ゴシック体</string>
+</resources>

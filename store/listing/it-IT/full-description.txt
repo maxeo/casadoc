@@ -21,7 +21,7 @@ PDF
 • Aggiunge testo, spunte ed evidenziature; ruota, sposta ed elimina le pagine
 • Unisce, divide, comprime, mette o toglie la password
 • Salva sempre una copia: l'originale non si tocca
-• Riconosce il testo delle scansioni direttamente sul telefono
+• Riconosce il testo delle scansioni direttamente sul telefono: alfabeto latino, cinese, giapponese e coreano
 
 DOCUMENTI E LIBRI
 • DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP

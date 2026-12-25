@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_sort_added">휴대전화에 추가된 날짜</string>
+    <string name="files_name_empty">이름을 입력하세요.</string>
+    <string name="files_name_forbidden">이름에는 / \\ : * ? \" &lt; > | 문자를 사용할 수 없습니다.</string>
+    <string name="files_name_bad_end">이름은 공백이나 마침표로 끝날 수 없습니다.</string>
+    <string name="files_name_too_long">이름이 너무 깁니다.</string>
+    <string name="files_target_gone">대상 폴더가 더 이상 없습니다.</string>
+    <string name="files_cannot_move_inside_itself">“%1$s” 폴더를 그 폴더 안으로 이동할 수 없습니다.</string>
+    <string name="files_cannot_copy_inside_itself">“%1$s” 폴더를 그 폴더 안으로 복사할 수 없습니다.</string>
+    <string name="files_already_here">파일이 이미 이 폴더에 있습니다.</string>
+    <string name="files_gone">더 이상 없습니다.</string>
+    <string name="files_folder_with_same_name">같은 이름의 폴더가 이미 있습니다.</string>
+    <string name="files_copied_original_left">복사되었지만 원본 중 일부를 삭제할 수 없거나 그사이에 원본이 변경되었습니다.</string>
+    <string name="files_names_differ_by_case">대소문자만 다른 이름이 두 개 있는데, 이 저장소는 대소문자를 구분하지 못합니다.</string>
+    <string name="files_read_write_failed">읽거나 쓸 수 없습니다.</string>
+    <string name="files_read_failed">읽을 수 없습니다.</string>
+    <string name="files_not_copyable">“%1$s” 항목은 복사할 수 있는 파일이 아닙니다.</string>
+    <string name="files_named_changed_while_copying">복사하는 도중 “%1$s” 파일이 변경되었습니다.</string>
+    <string name="files_changed_while_copying">복사하는 도중 변경되었습니다.</string>
+    <string name="files_cannot_write_here">여기에 저장할 수 없습니다.</string>
+    <string name="files_name_taken">“%1$s” 항목이 이미 있습니다.</string>
+    <string name="files_cannot_create_folder_here">여기에 폴더를 만들 수 없습니다.</string>
+    <string name="files_cannot_rename">“%1$s” 항목의 이름을 변경할 수 없습니다.</string>
+    <string name="files_no_space">공간이 부족합니다.</string>
+    <string name="files_cannot_be_deleted">“%1$s” 항목을 삭제할 수 없습니다.</string>
+    <string name="files_trash_not_ready">휴지통을 준비할 수 없어 “%1$s” 항목이 원래 위치에 그대로 있습니다.</string>
+    <string name="files_delete_failed">“%1$s” 항목을 삭제하지 못했습니다.</string>
+    <string name="files_folder_not_recreated">“%1$s” 폴더를 다시 만들 수 없습니다.</string>
+    <string name="files_restore_failed">“%1$s” 항목을 복원할 수 없습니다.</string>
+    <string name="files_cleanup">정리</string>
+    <string name="files_cleanup_section">삭제할 항목</string>
+    <string name="files_cleanup_hint">살펴볼 항목을 선택하세요. 직접 결정하기 전에는 아무것도 삭제되지 않습니다.</string>
+    <string name="files_cleanup_needs_access">확인하려면 액세스 권한이 필요합니다. 탭하여 허용하세요</string>
+    <string name="files_checking">확인 중…</string>
+    <string name="files_cleanup_no_apps">없음</string>
+    <string name="files_trash_empty_short">비어 있음</string>
+    <string name="files_largest">가장 큰 파일</string>
+    <string name="files_largest_detail">공간을 가장 많이 차지하는 100개</string>
+    <string name="files_duplicates">중복 파일</string>
+    <string name="files_duplicates_detail">서로 다른 폴더에 있는 동일한 파일</string>
+    <string name="files_heaviest_folders">가장 큰 폴더</string>
+    <plurals name="files_items">
+        <item quantity="other">항목 %1$d개</item>
+    </plurals>
+    <plurals name="files_delete_many_title">
+        <item quantity="other">항목 %1$d개를 삭제하시겠습니까?</item>
+    </plurals>
+    <string name="files_delete_one_title">파일을 삭제하시겠습니까?</string>
+    <string name="files_delete_many_text">휴지통으로 이동하며, 휴지통에서 복원할 수 있습니다.</string>
+    <string name="files_delete_folder_text">“%1$s” 폴더와 그 안의 모든 항목이 휴지통으로 이동하며, 휴지통에서 복원할 수 있습니다.</string>
+    <string name="files_delete_one_text">“%1$s” 파일이 휴지통으로 이동하며, 휴지통에서 복원할 수 있습니다.</string>
+    <string name="files_conflict_folder_title">폴더가 이미 있음</string>
+    <string name="files_conflict_title">이미 있음</string>
+    <string name="files_conflict_text">“%1$s” 폴더에 “%2$s” 항목이 이미 있습니다.</string>
+    <string name="files_conflict_merge_text">“%1$s” 폴더에 “%2$s” 폴더가 이미 있습니다. 병합하면 모든 파일이 유지되며, 이름이 같은 파일은 어떻게 할지 묻습니다.</string>
+    <string name="files_conflict_kinds_text">“%1$s” 폴더에 “%2$s” 항목이 이미 있습니다. 하나는 폴더이고 다른 하나는 파일입니다.</string>
+    <string name="files_conflict_compare">새 항목: %1$s, %2$s\n기존 항목: %3$s, %4$s</string>
+    <string name="files_same_for_all">나머지에도 똑같이 적용</string>
+    <string name="files_keep_both_folders">둘 다 유지</string>
+    <string name="files_merge">병합</string>
+    <string name="files_skip">건너뛰기</string>
+    <string name="files_cancel_all">모두 취소</string>
+    <string name="files_archive_locked">“%1$s” 파일은 보호되어 있습니다.</string>
+    <string name="files_password">비밀번호</string>
+    <string name="files_create_archive">압축 파일 만들기</string>
+    <string name="files_compression">압축</string>
+    <string name="files_password_optional">비밀번호(선택사항)</string>
+    <string name="files_busy">현재 작업이 끝날 때까지 기다려 주세요.</string>
+    <string name="files_failed_io">실패했습니다. 읽거나 쓸 수 없습니다.</string>
+    <string name="files_failed">작업을 완료하지 못했습니다.</string>
+    <plurals name="files_items_copied">
+        <item quantity="other">항목 %1$d개 복사됨</item>
+    </plurals>
+    <plurals name="files_items_moved">
+        <item quantity="other">항목 %1$d개 이동됨</item>
+    </plurals>
+    <plurals name="files_items_skipped">
+        <item quantity="other">%1$d개 건너뜀</item>
+    </plurals>
+    <string name="files_item_failed">“%1$s” 실패: %2$s</string>
+    <plurals name="files_item_failed_and_others">
+        <item quantity="other">“%2$s” 실패: %3$s (외 %1$d개)</item>
+    </plurals>
+    <string name="files_more_coming">다른 파일 로드 중…</string>
+    <plurals name="files_plain_count">
+        <item quantity="other">파일 %1$d개</item>
+    </plurals>
+    <string name="files_count_and_size">%1$s, %2$s</string>
+    <string name="files_arrived_when">%1$s 추가됨</string>
+    <string name="files_channel">파일 작업</string>
+    <string name="files_waiting_choice">같은 이름이 이미 있습니다. CasaDoc을 열어 선택하세요</string>
+    <string name="files_restore">복원</string>
+    <string name="files_delete_forever">영구 삭제</string>
+    <string name="files_move">이동</string>
+    <string name="files_forever_one_title">영구 삭제하시겠습니까?</string>
+    <plurals name="files_forever_many_title">
+        <item quantity="other">항목 %1$d개를 영구 삭제하시겠습니까?</item>
+    </plurals>
+    <string name="files_forever_one_text">“%1$s” 항목을 복구할 수 없게 됩니다.</string>
+    <string name="files_forever_many_text">항목을 복구할 수 없게 됩니다.</string>
+    <string name="files_go_to_folder">폴더로 이동</string>
+    <string name="files_compress_to">%1$s 파일로 압축</string>
+    <string name="files_create_archive_menu">압축 파일 만들기…</string>
+    <string name="files_extract_here">여기에 압축 풀기</string>
+    <string name="files_extract_elsewhere">다른 폴더에 압축 풀기</string>
+    <string name="files_add_to_documents">문서에 추가</string>
+    <string name="files_favorite_remove">즐겨찾기에서 삭제</string>
+    <string name="files_favorite_add">즐겨찾기에 추가</string>
+    <string name="files_copy_paths">경로 복사</string>
+    <string name="files_copying_named">“%1$s” 복사</string>
+    <string name="files_moving_named">“%1$s” 이동</string>
+    <string name="files_extracting_named">“%1$s” 압축 풀기</string>
+    <plurals name="files_copying_many">
+        <item quantity="other">항목 %1$d개 복사</item>
+    </plurals>
+    <plurals name="files_moving_many">
+        <item quantity="other">항목 %1$d개 이동</item>
+    </plurals>
+    <string name="files_open_destination">대상 폴더 열기</string>
+    <string name="files_paste_here">여기에 붙여넣기</string>
+    <string name="files_access_title">휴대전화의 파일</string>
+    <string name="files_access_text">휴대전화의 폴더를 표시하고 정리하려면 “모든 파일 액세스” 권한이 필요합니다.</string>
+    <string name="files_access_missing">이 휴대전화에는 이를 허용하는 설정이 없습니다.</string>
+    <plurals name="files_trash_note_same">
+        <item quantity="other">삭제한 항목은 %1$d일 동안 여기에 보관된 후 자동으로 삭제됩니다.</item>
+    </plurals>
+    <plurals name="files_trash_note_own">
+        <item quantity="other">삭제한 항목은 Android 휴지통에 %2$d일, CasaDoc 휴지통에 %1$d일 동안 보관된 후 자동으로 삭제됩니다.</item>
+    </plurals>
+    <string name="files_folder_unreadable">이 폴더를 읽을 수 없습니다.</string>
+    <string name="files_folder_gone">이 폴더는 더 이상 존재하지 않습니다.</string>
+    <string name="files_favorite_added">즐겨찾기에 추가됨</string>
+    <string name="files_favorite_removed">즐겨찾기에서 삭제됨</string>
+    <string name="files_job_moving_named">“%1$s” 이동 중</string>
+    <string name="files_job_copying_named">“%1$s” 복사 중</string>
+    <plurals name="files_job_moving_many">
+        <item quantity="other">항목 %1$d개 이동 중</item>
+    </plurals>
+    <plurals name="files_job_copying_many">
+        <item quantity="other">항목 %1$d개 복사 중</item>
+    </plurals>
+    <string name="files_other_trashed">다른 하나는 휴지통에 있습니다.</string>
+    <plurals name="files_others_trashed">
+        <item quantity="other">나머지 %1$d개는 휴지통에 있습니다.</item>
+    </plurals>
+    <string name="files_trashed_one">“%1$s” 항목을 휴지통으로 이동함</string>
+    <plurals name="files_trashed_many">
+        <item quantity="other">항목 %1$d개를 휴지통으로 이동함</item>
+    </plurals>
+    <plurals name="files_documents_restored">
+        <item quantity="other">문서 %1$d개 복원됨</item>
+    </plurals>
+    <string name="files_restored_in">“%1$s” 폴더에 복원됨</string>
+    <plurals name="files_restored_many">
+        <item quantity="other">항목 %1$d개 복원됨</item>
+    </plurals>
+    <string name="files_job_deleting_named">“%1$s” 삭제 중</string>
+    <plurals name="files_job_deleting_many">
+        <item quantity="other">항목 %1$d개 삭제 중</item>
+    </plurals>
+    <plurals name="files_deleted_forever">
+        <item quantity="other">항목 %1$d개 영구 삭제됨</item>
+    </plurals>
+    <string name="files_creating">“%1$s” 만드는 중</string>
+    <string name="files_created">“%1$s” 생성됨</string>
+    <string name="files_extracting">“%1$s” 압축 푸는 중</string>
+    <string name="files_extracted">“%1$s” 폴더에 압축을 풀었습니다</string>
+    <string name="files_extracted_partly">“%1$s” 폴더에 압축을 풀었지만, 파일이 너무 많아 처음 50,000개만 풀었습니다</string>
+    <string name="files_reserved">다른 앱의 비공개 데이터가 있는 폴더이므로 Android에서 읽기를 허용하지 않습니다.</string>
+    <string name="files_search_here">이 폴더에서 검색</string>
+    <string name="files_select_all">모두 선택</string>
+    <string name="files_show_list">목록으로 보기</string>
+    <string name="files_hide_hidden">숨김 파일 숨기기</string>
+    <plurals name="files_only_hidden">
+        <item quantity="other">여기에는 숨겨진 항목 %1$d개만 있습니다.</item>
+    </plurals>
+    <plurals name="files_reveal_hidden">
+        <item quantity="other">표시</item>
+    </plurals>
+    <string name="files_folders_first">폴더 먼저</string>
+    <string name="files_hidden">숨김 파일</string>
+    <string name="files_search_in">%1$s에서 검색</string>
+    <string name="files_search_name">파일 이름</string>
+    <string name="files_search_hint">이름의 일부를 입력하거나 유형을 선택하세요.</string>
+    <string name="files_search_none">파일을 찾을 수 없습니다.</string>
+    <string name="files_comparing">%1$s 비교 중</string>
+    <plurals name="files_looked_at">
+        <item quantity="other">파일 %1$s개 확인함</item>
+    </plurals>
+    <string name="files_looking">파일 확인 중…</string>
+    <string name="files_recent">최근</string>
+    <string name="files_none_here">항목이 없습니다.</string>
+    <string name="files_choose_copies">사본 선택</string>
+    <string name="files_no_duplicates">동일한 파일이 없습니다.</string>
+    <string name="files_duplicates_total">총 %1$s의 공간을 확보할 수 있습니다.</string>
+    <string name="files_empty_trash">비우기</string>
+    <string name="files_trash_empty">휴지통이 비어 있습니다. %1$s</string>
+    <string name="files_deleted_when">%1$s 삭제됨, 원래 위치: %2$s</string>
+    <string name="files_content">내용</string>
+    <string name="files_compute_hashes">MD5 및 SHA-256 계산</string>
+    <string name="files_computing_hashes">체크섬 계산 중…</string>
+    <string name="files_file_unreadable">파일을 읽을 수 없습니다.</string>
+    <string name="files_modified">수정한 날짜</string>
+    <string name="files_resolution">해상도</string>
+    <string name="files_megapixels">%1$s(%2$s메가픽셀)</string>
+    <string name="files_taken_on">촬영한 날짜</string>
+    <string name="files_camera">카메라</string>
+    <string name="files_exposure">노출</string>
+    <string name="files_place">위치</string>
+    <string name="files_duration">길이</string>
+    <string name="files_artist">아티스트</string>
+    <string name="files_album">앨범</string>
+    <string name="files_bitrate">비트 전송률</string>
+    <string name="files_search_internal">내부 저장소 검색</string>
+    <string name="files_folders">폴더</string>
+    <string name="files_favorites">즐겨찾기</string>
+    <string name="files_see_all">모두 보기</string>
+    <string name="files_categories">카테고리</string>
+    <string name="files_space">저장공간</string>
+    <string name="files_cleanup_detail">공간을 차지하는 항목과 삭제할 수 있는 항목</string>
+    <string name="files_space_used">%2$s 중 %1$s 사용</string>
+    <string name="files_internal_storage">내부 저장소</string>
+    <string name="files_sd_card">SD 카드</string>
+    <string name="files_downloads">다운로드</string>
+    <string name="files_pictures">이미지</string>
+    <string name="files_music">음악</string>
+    <string name="files_old_downloads">오래된 다운로드</string>
+    <string name="files_old_downloads_detail">90일 넘게 다운로드에 있는 파일</string>
+    <string name="files_old_screenshots">오래된 스크린샷</string>
+    <string name="files_old_screenshots_detail">30일보다 오래된 스크린샷</string>
+    <string name="files_installers">설치 파일</string>
+    <string name="files_installers_detail">다운로드한 APK(이미 설치된 앱은 제외)</string>
+    <string name="files_space_title">공간을 차지하는 항목</string>
+    <string name="files_counting">파일 집계 중…</string>
+    <string name="files_space_archives">압축 파일 및 설치 파일</string>
+    <string name="files_space_other">기타 파일</string>
+    <string name="files_space_apps">앱 및 앱 데이터</string>
+    <string name="files_space_apps_only">앱(데이터 제외)</string>
+    <string name="files_space_system">시스템 및 기타</string>
+    <string name="files_grid">그리드로 보기</string>
+    <plurals name="files_same_count">
+        <item quantity="other">동일한 파일 %1$d개</item>
+    </plurals>
+    <string name="files_size_each">각 %1$s</string>
+    <string name="files_old_none">없음</string>
+    <string name="files_old_detail">%1$s: %2$s</string>
+    <string name="files_whatsapp">WhatsApp</string>
+    <string name="files_space_used_only">%1$s 사용</string>
+    <string name="files_space_reserved">Android 예약 공간</string>
+    <string name="files_space_service">서비스 파일</string>
+    <string name="files_space_service_note">서비스 파일은 다른 항목을 제외하고 남은 부분입니다. Android에서는 그 구성을 알려 주지 않습니다.</string>
+    <string name="files_space_outside_note">휴대전화의 표기 용량 중 약 %1$s는 Android 파티션이 차지하며 여기에 포함되지 않습니다.</string>
+    <string name="files_space_hide_parts">세부정보 숨기기: %1$s</string>
+    <string name="files_space_show_parts">세부정보 표시: %1$s</string>
+    <string name="files_cache_title">앱 캐시</string>
+    <string name="files_cache_text">임시 파일입니다. 필요하면 앱에서 다시 만듭니다.</string>
+    <string name="files_cache_counting">캐시 측정 중…</string>
+    <string name="files_cache_give_access">크기를 보려면 액세스 허용</string>
+    <string name="files_cache_all_at_once">한 번에 삭제 가능</string>
+    <string name="files_cache_one_by_one">앱별로만 삭제 가능</string>
+    <string name="files_cache_nothing">지금은 Android에서 한 번에 삭제할 수 있는 캐시가 없습니다.</string>
+    <string name="files_cache_clear">캐시 삭제</string>
+    <string name="files_cache_checking">확보된 공간 확인 중…</string>
+    <string name="files_cache_freed">%1$s 확보됨</string>
+    <string name="files_cache_none_freed">확보된 공간 없음</string>
+    <string name="files_cache_left">Android에서 %1$s를 남겨 두었습니다. 앱에서 사용 중이거나 이미 다시 만든 파일입니다.</string>
+    <string name="files_trash_android">Android 휴지통</string>
+    <string name="files_trash_casadoc">CasaDoc 휴지통</string>
+    <string name="files_trash_phone_files">휴대전화 파일</string>
+    <plurals name="files_trash_whole_count">
+        <item quantity="other">총 항목 %1$d개</item>
+    </plurals>
+    <string name="files_trash_show_all">모두 표시</string>
+    <string name="files_trash_empty_title">휴지통을 비우시겠습니까?</string>
+    <string name="files_trash_everything">전체</string>
+    <string name="files_trash_empty_warning">여기에서 삭제한 항목은 복구할 수 없습니다.</string>
+    <plurals name="files_job_trashing">
+        <item quantity="other">항목 %1$d개 삭제 중</item>
+    </plurals>
+    <plurals name="files_job_restoring">
+        <item quantity="other">항목 %1$d개 복원 중</item>
+    </plurals>
+    <plurals name="files_trash_stopped">
+        <item quantity="other">취소됨: 항목 %1$d개는 이미 휴지통에 있습니다</item>
+    </plurals>
+    <plurals name="files_restore_stopped">
+        <item quantity="other">취소됨: 항목 %1$d개는 이미 복원되었습니다</item>
+    </plurals>
+    <string name="files_open_folder">폴더 열기</string>
+    <string name="files_trash_access">휴대전화의 파일을 보려면 “모든 파일 액세스” 권한이 필요합니다.</string>
+    <string name="files_pick_many">파일 선택</string>
+    <string name="files_pick_media">사진 및 동영상</string>
+    <string name="files_pick_photos">사진 선택</string>
+    <string name="files_pick_other_apps">다른 앱…</string>
+    <string name="files_pick_limit">최대 %1$d개까지 선택할 수 있습니다.</string>
+    <string name="files_pick_access_title">내 파일을 바로 여기에서</string>
+    <string name="files_pick_access_text">“모든 파일 액세스” 권한을 허용하면 CasaDoc을 벗어나지 않고 최근 파일, 사진, 폴더에서 선택할 수 있습니다. 허용하지 않으면 Android의 파일 선택 도구를 사용합니다.</string>
+    <string name="files_pick_later">나중에</string>
+</resources>
