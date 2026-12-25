@@ -1,11 +1,13 @@
 CasaDoc is a file manager with the viewers built in. Browse the folders on your phone, tap a file and it opens right there, with no need to look for another app. No account and no ads.
 
 FILE MANAGER
-• Internal storage and SD cards, favorites, recent files, categories and search
+• Internal storage and SD cards, favorites, recent files, categories
+• Search by name and, if you turn it on, inside files
 • Copy, move, rename, share; long operations carry on with the screen off
 • Trash: what you delete can be recovered for 30 days, or for as long as you choose
 • Creates and extracts archives: zip, 7z, tar; also opens rar, iso and cab
-• Cleanup: what is taking up space, largest files, duplicates
+• Cleanup: what is taking up space, largest files, duplicates, similar photos
+• Converts documents, photos, books, tables, video, audio and archives to other formats
 
 INSTALLED APPS
 • List of your apps with permissions, last use and space taken
@@ -17,17 +19,20 @@ PDF
 • Continuous scrolling, search, printing, text-only reading
 • Fill in forms and sign with your finger
 • Add text, check marks and highlights; rotate, move and delete pages
+• Merge, split, compress, add or remove a password
 • Always saves a copy: the original is left untouched
 • Recognizes the text in scans directly on your phone
 
 DOCUMENTS AND BOOKS
-• DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP, read-only
+• DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP
+• Correct the paragraphs of DOCX files and the cells of XLSX files
 • EPUB, FB2, MOBI, AZW3, CBZ and CBR, reopened where you left off
 • Saved EML, MSG and MBOX emails with their attachments
 • Code, logs, JSON, XML, Markdown, SQLite databases, contacts, calendars, GPS tracks
 
 PHOTOS, VIDEO AND AUDIO
 • Photos including RAW, PSD, TIFF, HEIC, AVIF and SVG, with shooting data
+• Retouch a photo and trim a video, always in a copy
 • Video with adjustable speed, subtitles, audio tracks and picture-in-picture
 • Audio with cover art, chapters, lyrics and sleep timer, also with the screen off
 
@@ -41,6 +46,9 @@ READ ALOUD
 YOUR DOCUMENTS
 • A private library organized in folders, separate from the rest of your phone
 • Notes with checkboxes, photos, attachments and audio recordings
+• Scanner: from paper to a PDF you can search
+• Fingerprint lock and password-protected backup
+• Home screen widgets
 
 YOUR SERVERS
 • Windows and NAS network folders (SMB), SFTP, WebDAV, Nextcloud and S3 storage, browsed like the folders on your phone

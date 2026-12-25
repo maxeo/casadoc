@@ -1,11 +1,13 @@
 CasaDoc è un gestore di file con i visori già dentro. Sfogli le cartelle del telefono, tocchi un file e lo apri lì, senza cercare un'altra app. Non chiede un account e non mostra pubblicità.
 
 GESTORE DI FILE
-• Memoria interna e schede SD, preferiti, file recenti, categorie e ricerca
+• Memoria interna e schede SD, preferiti, file recenti, categorie
+• Ricerca per nome e, se la accendi, dentro i file
 • Copia, sposta, rinomina, condividi; le operazioni lunghe proseguono a schermo spento
 • Cestino: quello che elimini resta recuperabile per 30 giorni, o per quanto decidi tu
 • Crea ed estrae archivi: zip, 7z, tar; apre anche rar, iso, cab
-• Pulizia: che cosa occupa spazio, file più grandi, doppioni
+• Pulizia: che cosa occupa spazio, file più grandi, doppioni, foto simili
+• Converte documenti, foto, libri, tabelle, video, audio e archivi in altri formati
 
 APPLICAZIONI INSTALLATE
 • Elenco delle app con permessi, ultimo uso e spazio occupato
@@ -17,17 +19,20 @@ PDF
 • Scorrimento continuo, ricerca, stampa, lettura come solo testo
 • Compila i moduli e firma col dito
 • Aggiunge testo, spunte ed evidenziature; ruota, sposta ed elimina le pagine
+• Unisce, divide, comprime, mette o toglie la password
 • Salva sempre una copia: l'originale non si tocca
 • Riconosce il testo delle scansioni direttamente sul telefono
 
 DOCUMENTI E LIBRI
-• DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP in sola lettura
+• DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP
+• Corregge i paragrafi dei DOCX e le celle degli XLSX
 • EPUB, FB2, MOBI, AZW3, CBZ e CBR, che si riaprono dove eri rimasto
 • Email salvate EML, MSG e MBOX con i loro allegati
 • Codice, log, JSON, XML, Markdown, database SQLite, contatti, calendari, percorsi GPS
 
 FOTO, VIDEO E AUDIO
 • Foto anche RAW, PSD, TIFF, HEIC, AVIF e SVG, con i dati di scatto
+• Ritocca una foto e taglia un video, sempre in una copia
 • Video con velocità regolabile, sottotitoli, tracce audio e finestra piccola
 • Audio con copertina, capitoli, testi e timer di spegnimento, anche a schermo spento
 
@@ -41,6 +46,9 @@ LETTURA AD ALTA VOCE
 I TUOI DOCUMENTI
 • Una libreria privata in cartelle, separata dal resto del telefono
 • Appunti con caselle da spuntare, foto, allegati e registrazioni audio
+• Scanner: dalla carta a un PDF in cui si può cercare
+• Blocco con l'impronta e copia di sicurezza con password
+• Widget per la schermata iniziale
 
 I TUOI SERVER
 • Cartelle di rete Windows e NAS (SMB), SFTP, WebDAV, Nextcloud e archivi S3, da sfogliare come le cartelle del telefono
