@@ -46,6 +46,7 @@
     <string name="settings_keys_intro">help tutorial introduction guide permissions welcome</string>
     <string name="settings_keys_privacy">privacy policy data gdpr personal</string>
     <string name="settings_keys_coffee">donate donation support tip thanks ko-fi</string>
+    <string name="settings_keys_developer">developer debug log error crash report diagnostics</string>
     <string name="settings_keys_language">language translation locale idiom</string>
     <string name="settings_keys_theme">dark light night mode colors appearance</string>
     <string name="settings_keys_start">start startup launch first screen home tab</string>

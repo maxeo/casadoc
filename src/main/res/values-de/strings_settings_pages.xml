@@ -46,6 +46,7 @@
     <string name="settings_keys_intro">hilfe anleitung einführung tutorial berechtigungen willkommen</string>
     <string name="settings_keys_privacy">datenschutz privatsphäre daten dsgvo persönlich</string>
     <string name="settings_keys_coffee">spende spenden unterstützen trinkgeld danke ko-fi</string>
+    <string name="settings_keys_developer">entwickler debug log protokoll fehler absturz diagnose</string>
     <string name="settings_keys_language">sprache übersetzung language</string>
     <string name="settings_keys_theme">dunkel hell nacht modus farben thema dark</string>
     <string name="settings_keys_start">start öffnen erster bildschirm anfang tab</string>

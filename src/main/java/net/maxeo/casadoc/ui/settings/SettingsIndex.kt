@@ -83,16 +83,21 @@ enum class HomeItem(@StringRes val title: Int, @StringRes val keys: Int, val pag
     INTRO(R.string.intro_show, R.string.settings_keys_intro, detail = R.string.intro_show_detail),
     PRIVACY(R.string.settings_privacy, R.string.settings_keys_privacy, detail = R.string.settings_privacy_detail),
     COFFEE(R.string.settings_coffee, R.string.settings_keys_coffee, detail = R.string.settings_coffee_detail),
+    DEVELOPER(R.string.dev_options, R.string.settings_keys_developer, detail = R.string.dev_log),
 }
 
 /** Un riquadro della prima pagina, col suo titolo. */
 class HomeGroup(@StringRes val title: Int, val items: List<HomeItem>)
 
-/** La prima pagina; un gruppo nuovo (come «Sviluppatore») si aggiunge a questo elenco. */
+/** La prima pagina, tutta. */
 val SETTINGS_HOME = listOf(
     HomeGroup(R.string.settings_group_app, listOf(HomeItem.LOOK, HomeItem.LOCK, HomeItem.WIDGET)),
     HomeGroup(R.string.settings_group_content, listOf(HomeItem.DOCUMENTS, HomeItem.PHONE, HomeItem.SEARCH, HomeItem.APPS)),
     HomeGroup(R.string.settings_group_viewers, listOf(HomeItem.PDF, HomeItem.VIDEO)),
     HomeGroup(R.string.settings_group_data, listOf(HomeItem.BACKUP)),
     HomeGroup(R.string.settings_group_info, listOf(HomeItem.INTRO, HomeItem.PRIVACY, HomeItem.COFFEE)),
+    HomeGroup(R.string.dev_group, listOf(HomeItem.DEVELOPER)),
 )
+
+/** I riquadri che si vedono e si cercano adesso: «Sviluppatore» solo dopo averlo sbloccato toccando la versione. */
+fun homeGroups(developer: Boolean) = if (developer) SETTINGS_HOME else SETTINGS_HOME.filter { HomeItem.DEVELOPER !in it.items }

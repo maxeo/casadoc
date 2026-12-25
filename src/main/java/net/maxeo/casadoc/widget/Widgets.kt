@@ -4,7 +4,6 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.os.Build
-import android.util.Log
 import android.widget.Toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -27,6 +26,8 @@ import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.lock.LockScope
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.ui.files.PhoneStorage
 import java.io.File
 
@@ -93,7 +94,7 @@ class Widgets(private val app: CasadocApp) {
                     if (!WidgetDrawing.BUNDLED && kind in WidgetKind.OF_DOCUMENTS) @Suppress("DEPRECATION") manager.notifyAppWidgetViewDataChanged(id, R.id.widget_rows)
                 } catch (e: RuntimeException) {
                     // tolto proprio adesso, o troppo grande da passare: resta com'era. Niente contenuti nel registro
-                    Log.w(TAG, "Widget $kind non disegnato: ${e.javaClass.simpleName}")
+                    AppLog.warning(TAG, LogEvent.WIDGET, e)
                 }
                 if (kind == WidgetKind.FOLDER) FolderWatch.set(app, watching())
             }

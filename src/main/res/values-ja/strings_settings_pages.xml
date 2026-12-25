@@ -43,6 +43,7 @@
     <string name="settings_keys_intro">ヘルプ ガイド 紹介 チュートリアル 権限 使い方 ようこそ</string>
     <string name="settings_keys_privacy">プライバシー 個人情報 データ ポリシー gdpr</string>
     <string name="settings_keys_coffee">寄付 支援 応援 チップ ありがとう コーヒー ko-fi</string>
+    <string name="settings_keys_developer">開発者 デバッグ ログ 記録 エラー クラッシュ 診断</string>
     <string name="settings_keys_language">言語 翻訳 日本語 language げんご</string>
     <string name="settings_keys_theme">ダーク ライト 夜 モード 色 テーマ dark</string>
     <string name="settings_keys_start">起動 開く 最初の画面 スタート タブ</string>

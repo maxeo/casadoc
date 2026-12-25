@@ -42,6 +42,8 @@
     <string name="retouch_end">End %1$s</string>
     <string name="retouch_kept">Keeping %1$s of %2$s</string>
     <string name="retouch_play_kept">Play the part you keep</string>
+    <string name="retouch_shift_back">Move selection back 0.1 seconds</string>
+    <string name="retouch_shift_forward">Move selection forward 0.1 seconds</string>
     <string name="retouch_tenth_back">Back 0.1 seconds</string>
     <string name="retouch_tenth_forward">Forward 0.1 seconds</string>
     <string name="retouch_frame_back">Back one frame</string>

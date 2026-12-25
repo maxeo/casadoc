@@ -7,7 +7,6 @@ import android.content.MutableContextWrapper
 import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
@@ -50,6 +49,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.ui.SealedWeb
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.edit.EditorState
@@ -100,7 +101,7 @@ class TextPage(context: Context, private val live: LiveText, wrap: Boolean, priv
         webViewClient = Client()
         webChromeClient = object : WebChromeClient() {
             override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-                Log.i("CasadocEditor", "${message.message()} (${message.lineNumber()})")
+                if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) AppLog.warning("CasadocEditor", LogEvent.JAVASCRIPT)
                 return true
             }
         }

@@ -13,15 +13,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
+import kotlinx.coroutines.sync.withLock
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
@@ -41,26 +39,33 @@ private const val FRAMES = 10
 
 /** I fotogrammi del video in fila, coi due bordi da trascinare. Per TalkBack ci sono i pulsanti sotto, che dicono gli stessi tempi. */
 @Composable
-internal fun FrameStrip(editing: VideoEditing, position: Long, onMove: (end: Boolean, to: Long) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val frames = remember(editing) { mutableStateListOf<ImageBitmap?>() }
+internal fun FrameStrip(editing: VideoEditing, position: Long, onMove: (end: Boolean, to: Long) -> Unit, onShift: (Long) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val frames = editing.thumbnails
     LaunchedEffect(editing) {
         withContext(Dispatchers.IO) {
-            val r = MediaMetadataRetriever()
-            try {
-                r.setDataSource(editing.target.file.path)
-                for (i in 0 until FRAMES) {
+            editing.thumbnailLock.withLock {
+                if (frames.size == FRAMES) return@withLock
+                try {
+                    MediaMetadataRetriever().use { reader ->
+                        reader.setDataSource(editing.target.file.path)
+                        // Prima le due metà, poi gli estremi e gli spazi rimasti.
+                        for (i in listOf(2, 7, 0, 9, 4, 6, 1, 3, 5, 8)) {
+                            ensureActive()
+                            if (i in frames) continue
+                            val time = editing.source.length * (2 * i + 1) / (2 * FRAMES)
+                            val image = reader.getScaledFrameAtTime(time, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 160, 160)
+                            ensureActive()
+                            if (image != null) frames[i] = image.asImageBitmap()
+                        }
+                    }
+                } catch (e: Exception) {
                     ensureActive()
-                    // il fotogramma chiave più vicino basta, ed è subito pronto
-                    val b = r.getScaledFrameAtTime(editing.source.length * (2 * i + 1) / (2 * FRAMES), MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 240, 240)
-                    frames += b?.asImageBitmap()
+                    // Senza fotogrammi restano i bordi e i tempi.
                 }
-            } catch (e: RuntimeException) {
-                // senza fotogrammi restano i bordi e i tempi
-            } finally {
-                r.release()
             }
         }
     }
+    val shift by rememberUpdatedState(onShift)
     val move by rememberUpdatedState(onMove)
     val color = MaterialTheme.colorScheme.primary
     val length = editing.source.length
@@ -72,14 +77,29 @@ internal fun FrameStrip(editing: VideoEditing, position: Long, onMove: (end: Boo
             val down = awaitFirstDown()
             val r = editing.range
             val (a, b) = abs(down.position.x - at(r.start) + edge / 2) to abs(down.position.x - at(r.end) - edge / 2)
-            if (minOf(a, b) > 36.dp.toPx()) return@awaitEachGesture
+            val middle = (at(r.start) + at(r.end)) / 2
+            val radius = 24.dp.toPx()
+            fun hit(x: Float) = abs(down.position.x - x.coerceIn(radius, size.width - radius)) <= radius
+            val handle = hit(at(r.start) - edge / 2) || hit(at(r.end) + edge / 2)
+            val inside = down.position.x in at(r.start)..at(r.end)
+            if (!handle && !inside) return@awaitEachGesture
             down.consume()
             val end = b < a
             // il dito tiene il bordo dove l'ha preso, senza farlo saltare
             val gap = at(if (end) r.end else r.start) - down.position.x
+            // Se i bersagli si sovrappongono una pressione lunga prende il centro.
+            var sliding = !handle
+            var started = false
             horizontalDrag(down.id) {
+                if (!started) {
+                    if (abs(it.position.x - down.position.x) < viewConfiguration.touchSlop) return@horizontalDrag
+                    started = true
+                    if (abs(down.position.x - middle) <= radius &&
+                        it.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis) sliding = true
+                }
                 it.consume()
-                move(end, ((it.position.x + gap - edge) / track * length).toLong())
+                if (sliding) shift(r.start + ((it.position.x - down.position.x) / track * length).toLong())
+                else move(end, ((it.position.x + gap - edge) / track * length).toLong())
             }
         }
     }) {
@@ -87,8 +107,9 @@ internal fun FrameStrip(editing: VideoEditing, position: Long, onMove: (end: Boo
         val track = size.width - 2 * edge
         val cell = track / FRAMES
         fun at(time: Long) = edge + track * time / length
-        frames.forEachIndexed { i, f ->
-            if (f == null) return@forEachIndexed
+        // Fino alla decodifica della cella si vede il fotogramma più vicino.
+        for (i in 0 until FRAMES) {
+            val f = frames[i] ?: frames.keys.minByOrNull { abs(it - i) }?.let(frames::get) ?: continue
             val left = edge + cell * i
             val zoom = max(cell / f.width, size.height / f.height)
             clipRect(left, 0f, left + cell, size.height) {

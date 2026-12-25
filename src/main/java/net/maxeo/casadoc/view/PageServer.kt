@@ -9,6 +9,8 @@ import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.JsonBool
 import net.maxeo.casadoc.format.JsonValue
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
@@ -98,7 +100,7 @@ class PageServer(private val open: () -> PageSource, private val asset: (String)
     private fun missing() = Answer(404, "text/plain", ByteArray(0))
 
     private fun failed(e: Throwable): Answer {
-        if (e !is UnreadableException) e.printStackTrace()
+        AppLog.error("CasadocViewer", LogEvent.PAGE, e)
         return json(JsonObject("error" to JsonText(when {
             e is UnreadableException -> e.message!!
             e is ZipException || e is IOException -> tr(R.string.common_file_damaged)

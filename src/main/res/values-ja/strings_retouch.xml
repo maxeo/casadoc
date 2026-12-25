@@ -42,6 +42,8 @@
     <string name="retouch_end">終了 %1$s</string>
     <string name="retouch_kept">%2$sのうち%1$sを残します</string>
     <string name="retouch_play_kept">残す部分を再生</string>
+    <string name="retouch_shift_back">選択範囲を0.1秒前に移動</string>
+    <string name="retouch_shift_forward">選択範囲を0.1秒後に移動</string>
     <string name="retouch_tenth_back">0.1秒戻る</string>
     <string name="retouch_tenth_forward">0.1秒進む</string>
     <string name="retouch_frame_back">1フレーム戻る</string>

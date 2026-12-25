@@ -49,6 +49,7 @@
     <string name="settings_keys_intro">aiuto guida presentazione introduzione permessi benvenuto</string>
     <string name="settings_keys_privacy">privacy riservatezza dati gdpr personali informativa</string>
     <string name="settings_keys_coffee">donazione dona sostieni supporto mancia grazie ko-fi</string>
+    <string name="settings_keys_developer">sviluppatore debug log registro errori chiusure diagnostica</string>
     <string name="settings_keys_language">lingua idioma traduzione language</string>
     <string name="settings_keys_theme">scuro chiaro notte modalità colori dark</string>
     <string name="settings_keys_start">avvio apertura prima schermata inizio scheda</string>

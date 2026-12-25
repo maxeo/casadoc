@@ -60,7 +60,7 @@ class SpeechReader(private val context: Context) : Listening {
         private set
 
     /** Come [problem], ma anche se non si è ancora chiesto di ascoltare. */
-    var missing: UiText? = null
+    var missing by mutableStateOf<UiText?>(null)
         private set
 
     /** Le voci installate per la lingua del testo, dopo che si è preparato tutto. */
@@ -315,6 +315,7 @@ class SpeechReader(private val context: Context) : Listening {
         paragraph = -1
         word = null
         problem = null
+        missing = null
         voices = emptyList()
         voice = null
         _state.value = PlayerState(speed = _state.value.speed)

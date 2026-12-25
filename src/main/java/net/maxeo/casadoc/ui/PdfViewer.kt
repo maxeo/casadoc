@@ -111,7 +111,7 @@ private class Hit(val page: Int, val areas: List<Area>)
 @Composable
 fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<MenuAction>, onShare: () -> Unit, say: (UiText) -> Unit, canEdit: Boolean,
               edit: PdfEdit?, onEdit: (PdfEdit?) -> Unit, onSave: (PdfEdit) -> Unit,
-              fill: PdfFill?, onFill: (PdfFill?) -> Unit, onSaveFill: (PdfFill) -> Unit, onClose: () -> Unit, copied: MutableState<CopiedSignature?> = remember { mutableStateOf(null) }, search: String? = null) {
+              fill: PdfFill?, onFill: (PdfFill?) -> Unit, onSaveFill: (PdfFill) -> Unit, onClose: () -> Unit, copied: MutableState<CopiedSignature?> = remember { mutableStateOf(null) }, search: String? = null, reading: Boolean? = null) {
     val context = LocalContext.current
     val lock = locks.of(file)
     val open = lock?.open
@@ -164,7 +164,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
     }
 
     var bars by rememberSaveable { mutableStateOf(true) }
-    var panel by rememberSaveable { mutableStateOf(if (search == null) PdfPanel.NONE else PdfPanel.SEARCH) }
+    var panel by rememberSaveable { mutableStateOf(if (reading != null) PdfPanel.TEXT else if (search == null) PdfPanel.NONE else PdfPanel.SEARCH) }
     var query by rememberSaveable { mutableStateOf(search.orEmpty()) }
     var at by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -180,7 +180,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
     var leaving by rememberSaveable { mutableStateOf(false) }
     val filling = fill?.changed == true
     fun close() = if (filling) leaving = true else onClose()
-    BackHandler { if (panel == PdfPanel.NONE) close() else panel = PdfPanel.NONE }
+    BackHandler { if (panel == PdfPanel.NONE || reading != null) close() else panel = PdfPanel.NONE }
 
     val signing = asking?.takeIf { it.kind == FieldKind.SIGNATURE }
     if (signing != null) {
@@ -387,7 +387,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
             panel = PdfPanel.NONE
             scope.launch { goTo(it) }
         }
-        PdfPanel.TEXT -> TextPanel(item.title, file, lock != null, read, ocr, page, say) { panel = PdfPanel.NONE }
+        PdfPanel.TEXT -> TextPanel(item.title, file, lock != null, read, ocr, page, say, reading == true) { if (reading != null) close() else panel = PdfPanel.NONE }
         PdfPanel.INFO -> InfoDialog(item, file, pages?.count, read) { panel = PdfPanel.NONE }
         else -> Unit
     }
