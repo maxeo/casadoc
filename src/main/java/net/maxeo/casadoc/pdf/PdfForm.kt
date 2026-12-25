@@ -1,0 +1,173 @@
+package net.maxeo.casadoc.pdf
+
+import com.tom_roush.pdfbox.cos.COSDictionary
+import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDResources
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDButton
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDChoice
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDField
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDSignatureField
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTerminalField
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.format.CasadocException
+import net.maxeo.casadoc.l10n.UiText
+import java.io.File
+import java.io.IOException
+
+enum class FieldKind { TEXT, CHECK, RADIO, CHOICE, SIGNATURE }
+
+/** Un riquadro da compilare: il suo campo, la pagina (da 0), dove sta e, per caselle e scelte, il valore che dà. */
+class FormBox(val field: FormField, val page: Int, val area: Area, val option: String)
+
+/** Un campo di un modulo; [options] sono i valori possibili di un elenco, con quello che si legge. */
+class FormField(val name: String, val label: String, val kind: FieldKind, val value: String, val multiline: Boolean = false,
+                val maxLength: Int? = null, val options: List<Pair<String, String>> = emptyList())
+
+/** I riquadri da compilare di un PDF, e una copia ([shown]) coi valori stampati sulla pagina: Android da solo non li disegna. */
+class PdfForm(val boxes: List<FormBox>, val shown: File?) {
+    companion object {
+        const val OFF = "Off"
+
+        /** null se il PDF non ha niente da compilare, o se non si può cambiare. */
+        fun read(source: File, folder: File): PdfForm? = load(source, folder).use { pdf ->
+            val form = pdf.documentCatalog.acroForm ?: return null
+            if (pdf.isEncrypted || pdf.signatureDictionaries.isNotEmpty()) return null
+            val boxes = terminals(form).filter { !it.isReadOnly }.flatMap { boxesOf(pdf, it) }
+            if (boxes.isEmpty()) return null
+            val shown = File(folder, "shown.pdf")
+            val flat = runCatching {
+                refresh(form)
+                form.flatten()
+                pdf.save(shown)
+            }.isSuccess
+            PdfForm(boxes, shown.takeIf { flat })
+        }
+
+        /** Scrive in [target] una copia di [source] compilata: resta un modulo, ancora da cambiare; le firme si disegnano nel loro riquadro. */
+        fun fill(source: File, target: File, values: Map<String, String>, signatures: Map<String, Content.Ink>, folder: File) {
+            try {
+                load(source, folder).use { pdf ->
+                    val form = pdf.documentCatalog.acroForm ?: throw IOException("modulo sparito")
+                    val fields = terminals(form).associateBy { it.fullyQualifiedName }
+                    // la copia XFA dei valori resterebbe quella vecchia, e chi la legge mostrerebbe quella
+                    if (form.hasXFA()) form.xfa = null
+                    refresh(form)
+                    for ((name, value) in values) set(form, fields[name] ?: continue, value)
+                    for ((name, ink) in signatures) sign(pdf, fields[name] ?: continue, ink)
+                    pdf.save(target)
+                }
+            } catch (e: InvalidPasswordException) {
+                throw CasadocException(UiText(R.string.pdf_password_fill))
+            } catch (e: IOException) {
+                throw CasadocException(UiText(R.string.pdf_form_unsupported))
+            } catch (e: IllegalArgumentException) {
+                throw CasadocException(UiText(R.string.pdf_form_value))
+            }
+        }
+
+        private fun load(source: File, folder: File) = PDDocument.load(source, MemoryUsageSetting.setupTempFileOnly().setTempDir(folder))
+
+        private fun terminals(form: PDAcroForm) = form.fieldTree.filterIsInstance<PDTerminalField>()
+
+        private fun boxesOf(pdf: PDDocument, field: PDTerminalField): List<FormBox> {
+            val widgets = field.widgets
+            val kind = when {
+                field is PDTextField -> FieldKind.TEXT
+                field is PDChoice -> FieldKind.CHOICE
+                field is PDSignatureField -> FieldKind.SIGNATURE
+                field is PDButton && field.isPushButton -> return emptyList()
+                field is PDButton && field.isRadioButton -> FieldKind.RADIO
+                else -> FieldKind.CHECK
+            }
+            val options = widgets.mapIndexed { i, w -> if (field is PDButton) optionOf(field, w, i) else "" }
+            val value = when (field) {
+                is PDButton -> options.filterIndexed { i, _ -> widgets[i].appearanceState?.name?.let { it != OFF } ?: false }.firstOrNull() ?: OFF
+                is PDChoice -> field.value.firstOrNull().orEmpty()
+                is PDTextField -> field.value.orEmpty()
+                else -> ""
+            }
+            val choices = if (field is PDChoice) field.optionsExportValues.zip(field.optionsDisplayValues) else emptyList()
+            val shared = FormField(field.fullyQualifiedName, field.alternateFieldName?.trim()?.ifEmpty { null } ?: field.partialName.orEmpty(), kind, value,
+                field is PDTextField && field.isMultiline, (field as? PDTextField)?.maxLen?.takeIf { it > 0 }, choices)
+            return widgets.mapIndexedNotNull { i, w ->
+                if (w.isHidden || w.isNoView || (field is PDButton && options[i].isEmpty())) return@mapIndexedNotNull null
+                val page = pageOf(pdf, w)
+                val r = w.rectangle
+                if (page < 0 || r == null) return@mapIndexedNotNull null
+                val frame = frameOf(pdf, page)
+                val a = frame.unmap(r.lowerLeftX, r.lowerLeftY)
+                val b = frame.unmap(r.upperRightX, r.upperRightY)
+                FormBox(shared, page, Area(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y)), options[i])
+            }
+        }
+
+        // il valore che una casella dà al campo quando è accesa
+        private fun optionOf(field: PDButton, widget: PDAnnotationWidget, index: Int): String {
+            field.exportValues.getOrNull(index)?.let { return it }
+            val states = widget.cosObject.getDictionaryObject(COSName.AP) as? COSDictionary
+            return (states?.getDictionaryObject(COSName.N) as? COSDictionary)?.keySet()?.map { it.name }?.firstOrNull { it != OFF }.orEmpty()
+        }
+
+        private fun pageOf(pdf: PDDocument, widget: PDAnnotationWidget): Int {
+            val page = widget.page
+            if (page != null) pdf.pages.indexOf(page).let { if (it >= 0) return it }
+            return pdf.pages.indexOfFirst { p -> p.annotations.any { it.cosObject === widget.cosObject } }
+        }
+
+        private fun frameOf(pdf: PDDocument, page: Int) = pdf.getPage(page).let { p -> p.cropBox.let { PageFrame(it.lowerLeftX, it.lowerLeftY, it.width, it.height, p.rotation) } }
+
+        // il modulo chiede a chi lo apre di disegnare i valori: lo si fa una volta per tutte
+        private fun refresh(form: PDAcroForm) {
+            if (!form.needAppearances) return
+            for (field in terminals(form)) runCatching {
+                if (field is PDChoice) field.value.firstOrNull()?.let { choose(field, it) } else form.refreshAppearances(listOf(field))
+            }
+            form.setNeedAppearances(false)
+        }
+
+        // sulla pagina va quello che si legge («Francia»), nel campo il suo valore («FR»)
+        private fun choose(field: PDChoice, value: String) {
+            val label = field.optionsExportValues.indexOf(value).let { field.optionsDisplayValues.getOrNull(it) } ?: value
+            field.setValue(label)
+            field.cosObject.setString(COSName.V, value)
+        }
+
+        private fun set(form: PDAcroForm, field: PDField, value: String) {
+            if (field is PDChoice) return choose(field, value)
+            if (field !is PDTextField) return field.setValue(value)
+            try {
+                field.value = value
+            } catch (e: Exception) {
+                // il carattere del modulo manca o non ha quelle lettere: si scrive in Helvetica
+                val resources = form.defaultResources ?: PDResources().also { form.defaultResources = it }
+                resources.put(COSName.getPDFName("CasadocHelv"), PDType1Font.HELVETICA)
+                for (w in field.widgets) if (w.cosObject !== field.cosObject) w.cosObject.removeItem(COSName.DA)
+                field.defaultAppearance = "/CasadocHelv 0 Tf 0 g"
+                field.value = value
+            }
+        }
+
+        private fun sign(pdf: PDDocument, field: PDTerminalField, ink: Content.Ink) {
+            val signature = ink.signature ?: return
+            for (box in boxesOf(pdf, field)) {
+                val frame = frameOf(pdf, box.page)
+                val a = box.area.fit(signature.aspect, frame.shownWidth / frame.shownHeight)
+                PdfEditing.draw(pdf, Mark(0, box.page, a.left, a.top, a.right - a.left, a.bottom - a.top, ink))
+                // firmato: il riquadro vuoto non serve più, e qualche programma lo mostrerebbe sopra la firma
+                val page = pdf.getPage(box.page)
+                val mine = field.widgets.map { it.cosObject }
+                page.annotations = page.annotations.filter { note -> mine.none { it === note.cosObject } }
+            }
+            val parent = field.parent
+            if (parent == null) field.acroForm.fields = field.acroForm.fields.filter { it.cosObject !== field.cosObject }
+            else parent.children = parent.children.filter { it.cosObject !== field.cosObject }
+        }
+    }
+}

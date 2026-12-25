@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="archive_password_wrong">The password is wrong.</string>
+    <string name="archive_password_needed">The archive is password-protected.</string>
+    <string name="archive_all_damaged">The archive is damaged: nothing can be read.</string>
+    <string name="archive_one_damaged">“%1$s” is damaged and missing: the rest is fine.</string>
+    <plurals name="archive_some_damaged">
+        <item quantity="one">%1$d file is damaged and missing: the rest is fine.</item>
+        <item quantity="other">%1$d files are damaged and missing: the rest is fine.</item>
+    </plurals>
+    <string name="archive_zip_detail">Opens anywhere, and can be locked with a password.</string>
+    <string name="archive_7z_detail">Takes less space, but is slower and needs an app that can open it.</string>
+    <string name="archive_tar_gz_detail">The usual one on Linux.</string>
+    <string name="archive_tar_xz_detail">Like tar.gz, but smaller and slower.</string>
+    <string name="archive_tar_detail">Just puts the files together, without compressing them.</string>
+    <string name="archive_level_store">None</string>
+    <string name="archive_level_fast">Fast</string>
+    <string name="archive_level_normal">Normal</string>
+    <string name="archive_level_best">Maximum</string>
+    <string name="archive_password_zip_only">Only zip files can have a password.</string>
+    <string name="archive_changed_while_reading">“%1$s” changed while it was being read.</string>
+    <string name="archive_exists_here">“%1$s” is already here.</string>
+    <string name="archive_cannot_create_type">This type of archive can\'t be created here.</string>
+    <string name="archive_folder_unreadable">The folder “%1$s” can\'t be read: the archive would be incomplete.</string>
+    <string name="archive_too_many_folders">The archive contains too many folders.</string>
+    <string name="archive_cannot_open">This archive can\'t be opened here.</string>
+    <string name="archive_broken">The archive is damaged and can\'t be opened.</string>
+    <string name="archive_file_number">File %1$d</string>
+    <string name="archive_locked_type">It\'s password-protected, and archives of this type can only be opened here without one.</string>
+    <string name="archive_compression_unknown">It\'s compressed in a way that can\'t be read here.</string>
+    <string name="archive_entry_too_big">“%1$s” is too big.</string>
+    <string name="archive_entry_damaged">“%1$s” can\'t be read: it\'s damaged.</string>
+    <string name="archive_password_title">Password needed</string>
+    <string name="archive_extracting_all">Extracting the archive</string>
+    <string name="archive_extracting_files">Extracting the files</string>
+    <string name="archive_extracted_in">Extracted to “%1$s”</string>
+    <string name="archive_preparing_files">Preparing the files</string>
+    <string name="archive_too_many_to_share">Too many files to share at once: %1$d at most.</string>
+    <string name="archive_nothing_inside">There are no files in here.</string>
+    <string name="archive_nothing_here">There are no files here.</string>
+    <string name="archive_extract">Extract</string>
+    <string name="archive_extract_all">Extract all</string>
+    <string name="archive_truncated">There are a great many files: only the first 50,000 are shown and extracted.</string>
+    <string name="archive_where_all">Where should everything be extracted?</string>
+    <string name="archive_where">Where should they be extracted?</string>
+    <string name="archive_where_text">The files go in a folder named “%1$s”. Files already there aren\'t touched.</string>
+    <string name="archive_in_downloads">In Downloads</string>
+    <string name="archive_choose_folder">Choose folder</string>
+    <string name="archive_default_name">Archive</string>
+    <string name="archive_password">Archive password</string>
+    <string name="archive_password_was_wrong">The previous one was wrong.</string>
+    <string name="archive_in_documents">In Documents</string>
+    <string name="archive_too_many_for_documents">Too many files for Documents (up to %1$d at a time): extract them to a folder on the phone.</string>
+</resources>

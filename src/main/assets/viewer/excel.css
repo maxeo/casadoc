@@ -1,0 +1,363 @@
+﻿.sky-xlsx {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 70vh;
+  min-height: 320px;
+  overflow: hidden;
+  background: var(--bs-body-bg, #fff);
+  color: var(--bs-body-color, #212529);
+  font-size: 0.8125rem;
+}
+
+.sky-xlsx-loading {
+  padding: 1rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.sky-xlsx-warnings {
+  padding: 0.35rem 0.75rem;
+  background: var(--bs-warning-bg-subtle, #fff3cd);
+  color: var(--bs-warning-text-emphasis, #664d03);
+  border-bottom: 1px solid var(--bs-warning-border-subtle, #ffe69c);
+}
+
+.sky-xlsx-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.35rem 0.75rem;
+  border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.sky-xlsx-range {
+  color: var(--bs-secondary-color, #6c757d);
+  white-space: nowrap;
+}
+
+/* Ricerca: stessa impronta di quella della cronologia (icona a sinistra, contatore, frecce e azzeramento dentro il campo). */
+.sky-xlsx-search {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 10rem;
+  height: 26px;
+}
+
+.sky-xlsx-search .form-control {
+  height: 100%;
+  padding: 0 54px 0 28px;
+  text-overflow: ellipsis;
+}
+
+.sky-xlsx-search-icon {
+  position: absolute;
+  top: 50%;
+  left: 9px;
+  transform: translateY(-50%);
+  font-size: 0.85rem;
+  color: var(--bs-secondary-color, #6c757d);
+  pointer-events: none;
+}
+
+.sky-xlsx-search-tools {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+/* Lo spazio per contatore e frecce c'e solo quando ci sono. */
+.sky-xlsx-search .form-control.sky-xlsx-search-with-tools {
+  padding-right: 190px;
+}
+
+.sky-xlsx-search-count {
+  min-width: 92px;
+  margin-right: 3px;
+  font-size: 0.75rem;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.sky-xlsx-search-mode,
+.sky-xlsx-search-clear,
+.sky-xlsx-search-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 0.7rem;
+  line-height: 1;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+.sky-xlsx-search-mode:hover,
+.sky-xlsx-search-clear:hover,
+.sky-xlsx-search-nav:hover:not(:disabled) {
+  background-color: var(--bs-border-color, #dee2e6);
+  color: var(--bs-body-color, #212529);
+}
+
+/* Il tipo di ricerca si nota solo quando non e quello predefinito. */
+.sky-xlsx-search-mode.active {
+  color: var(--bs-primary, #0d6efd);
+}
+
+.sky-xlsx-search-invalid {
+  color: var(--bs-danger, #dc3545);
+}
+
+.sky-xlsx-search-nav:disabled {
+  opacity: 0.4;
+}
+
+/* Il contenitore scorre e dentro ha la misura di tutto il foglio (scroll virtuale): lo script non corregge mai la posizione. */
+.sky-xlsx-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overflow-anchor: none;
+  background: #fff;
+  /* Le intestazioni sono sticky: scrollIntoView (frecce) non deve lasciare la cella sotto di loro. */
+  scroll-padding: 22px 0 0 46px;
+}
+
+.sky-xlsx-sizer {
+  position: relative;
+}
+
+/* Il foglio si disegna "su carta" come in Excel: sfondo bianco e testo nero in ogni tema, perché i colori delle celle sono scelti per quello. */
+.sky-xlsx-grid {
+  position: absolute;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #fff;
+  color: #000;
+}
+
+.sky-xlsx-cell {
+  padding: 0 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  border-right: 1px solid #e1e1e1;
+  border-bottom: 1px solid #e1e1e1;
+  background: #fff;
+  color: #000;
+  vertical-align: bottom;
+}
+
+/* Cella a capo: il testo non deve allungare la riga, altrimenti le posizioni dello scroll virtuale slittano. */
+.sky-xlsx-clip {
+  overflow: hidden;
+  line-height: 1.25;
+}
+
+.sky-xlsx-error {
+  color: #c00000;
+}
+
+/* Una cella con una nota: l'angolo rosso, come in Excel. */
+.sky-xlsx-cell[title] {
+  background-image: linear-gradient(225deg, #d13438 5px, transparent 5px);
+}
+
+/* Il colore di un collegamento lo decide lo stile della cella. */
+.sky-xlsx-cell a {
+  color: inherit;
+}
+
+.sky-xlsx-formula {
+  color: #8a6d00;
+  font-style: italic;
+  cursor: pointer;
+}
+
+.sky-xlsx-formula:hover {
+  text-decoration: underline;
+}
+
+.sky-xlsx-corner,
+.sky-xlsx-colhead,
+.sky-xlsx-rowhead {
+  position: sticky;
+  background: #f0f0f0;
+  color: #444;
+  font-weight: 400;
+  text-align: center;
+  border-right: 1px solid #c8c8c8;
+  border-bottom: 1px solid #c8c8c8;
+  user-select: none;
+}
+
+.sky-xlsx-corner {
+  top: 0;
+  left: 0;
+  z-index: 3;
+}
+
+.sky-xlsx-colhead {
+  top: 0;
+  z-index: 2;
+  height: 22px;
+}
+
+.sky-xlsx-rowhead {
+  left: 0;
+  z-index: 1;
+}
+
+.sky-xlsx-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 2px;
+  padding: 0.25rem 0.5rem 0;
+  overflow-x: auto;
+  border-top: 1px solid var(--bs-border-color, #dee2e6);
+  background: var(--bs-tertiary-bg, #f8f9fa);
+}
+
+.sky-xlsx-tab {
+  padding: 0.25rem 0.9rem;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-top: 0;
+  border-radius: 0 0 0.375rem 0.375rem;
+  background: transparent;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.sky-xlsx-tab.active {
+  background: var(--bs-body-bg, #fff);
+  font-weight: 600;
+  border-bottom-color: var(--bs-primary, #0d6efd);
+}
+
+/* Occorrenze trovate: le evidenzia anche a meta di una parola; la corrente e quella della navigazione con invio e frecce. */
+.sky-xlsx-grid mark.sky-xlsx-hit {
+  padding: 0;
+  background-color: #ffe066;
+  color: inherit;
+  border-radius: 2px;
+}
+
+.sky-xlsx-grid mark.sky-xlsx-hit.sky-xlsx-hit-active {
+  background-color: #f97316;
+  color: #fff;
+}
+
+/* Selezione: il colore e' una sovrapposizione (inset box-shadow) cosi non cancella lo sfondo scelto dal file per la cella. */
+.sky-xlsx-scroll:not([data-select="text"]) .sky-xlsx-grid {
+  user-select: none;
+}
+
+.sky-xlsx-scroll:not([data-select="text"]) .sky-xlsx-cell {
+  cursor: cell;
+}
+
+.sky-xlsx-grid td.sky-xlsx-sel {
+  box-shadow: inset 0 0 0 100px rgba(13, 110, 253, 0.18);
+}
+
+.sky-xlsx-grid td.sky-xlsx-active {
+  outline: 2px solid #0d6efd;
+  outline-offset: -2px;
+}
+
+.sky-xlsx-grid th.sky-xlsx-colhead.sky-xlsx-head-sel,
+.sky-xlsx-grid th.sky-xlsx-rowhead.sky-xlsx-head-sel {
+  background: #d3e3fd;
+  color: #0a58ca;
+}
+
+.sky-xlsx-grid th.sky-xlsx-colhead.sky-xlsx-head-full,
+.sky-xlsx-grid th.sky-xlsx-rowhead.sky-xlsx-head-full {
+  background: #a8c7fa;
+  color: #052c65;
+}
+
+.sky-xlsx-colhead,
+.sky-xlsx-rowhead,
+.sky-xlsx-corner {
+  cursor: pointer;
+}
+
+/* Maniglia per cambiare la larghezza della colonna: la fascia a destra dell'intestazione. */
+.sky-xlsx-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+}
+
+.sky-xlsx-resizer:hover {
+  background: rgba(13, 110, 253, 0.45);
+}
+
+.sky-xlsx-copied {
+  color: var(--bs-success, #198754);
+  white-space: nowrap;
+}
+
+.sky-xlsx-select-mode {
+  display: inline-flex;
+}
+
+/* Pulsante di filtro di tabelle, filtro automatico e pivot: in basso a destra nella cella, come in Excel. */
+.sky-xlsx-cell.sky-xlsx-has-filter {
+  position: relative;
+  padding-right: 22px;
+}
+
+.sky-xlsx-filter-btn {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  width: 17px;
+  height: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #bfbfbf;
+  border-radius: 2px;
+  background: #fff;
+  color: #444;
+  font-size: 9px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sky-xlsx-filter-btn:hover {
+  border-color: #8c8c8c;
+  background: #f3f3f3;
+}
+
+.sky-xlsx-filter-btn.active {
+  border-color: #0d6efd;
+  color: #0d6efd;
+}
+
+/* Il pannello dei filtri di SkyTable sopra tutto il viewer: lo sfondo trasparente chiude il pannello al clic fuori. */
+.sky-table.sky-xlsx-filter-host {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: block;
+  background: transparent;
+}

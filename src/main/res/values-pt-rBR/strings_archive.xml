@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="archive_password_wrong">A senha está incorreta.</string>
+    <string name="archive_password_needed">O arquivo compactado é protegido por senha.</string>
+    <string name="archive_all_damaged">O arquivo compactado está danificado: não dá para ler nada.</string>
+    <string name="archive_one_damaged">“%1$s” está danificado e ficou de fora: o resto está certo.</string>
+    <plurals name="archive_some_damaged">
+        <item quantity="one">%1$d arquivo está danificado e ficou de fora: o resto está certo.</item>
+        <item quantity="many">%1$d arquivos estão danificados e ficaram de fora: o resto está certo.</item>
+        <item quantity="other">%1$d arquivos estão danificados e ficaram de fora: o resto está certo.</item>
+    </plurals>
+    <string name="archive_zip_detail">Abre em qualquer lugar e pode ser protegido por senha.</string>
+    <string name="archive_7z_detail">Ocupa menos espaço, mas demora mais e exige um programa que o abra.</string>
+    <string name="archive_tar_gz_detail">O mais comum no Linux.</string>
+    <string name="archive_tar_xz_detail">Como o tar.gz, menor e mais lento.</string>
+    <string name="archive_tar_detail">Só reúne os arquivos, sem compactá-los.</string>
+    <string name="archive_level_store">Nenhuma</string>
+    <string name="archive_level_fast">Rápida</string>
+    <string name="archive_level_normal">Normal</string>
+    <string name="archive_level_best">Máxima</string>
+    <string name="archive_password_zip_only">Só os zip podem ter senha.</string>
+    <string name="archive_changed_while_reading">“%1$s” mudou durante a leitura.</string>
+    <string name="archive_exists_here">“%1$s” já existe aqui.</string>
+    <string name="archive_cannot_create_type">Este tipo de arquivo compactado não pode ser criado aqui.</string>
+    <string name="archive_folder_unreadable">Não é possível ler a pasta “%1$s”: o arquivo compactado ficaria incompleto.</string>
+    <string name="archive_too_many_folders">O arquivo compactado tem pastas demais.</string>
+    <string name="archive_cannot_open">Este arquivo compactado não pode ser aberto aqui.</string>
+    <string name="archive_broken">O arquivo compactado está danificado e não pode ser aberto.</string>
+    <string name="archive_file_number">Arquivo %1$d</string>
+    <string name="archive_locked_type">Está protegido por senha, e deste tipo aqui só se abrem os que não têm senha.</string>
+    <string name="archive_compression_unknown">Está compactado de um jeito que não dá para ler aqui.</string>
+    <string name="archive_entry_too_big">“%1$s” é grande demais.</string>
+    <string name="archive_entry_damaged">Não é possível ler “%1$s”: está danificado.</string>
+    <string name="archive_password_title">É preciso a senha</string>
+    <string name="archive_extracting_all">Extraindo o arquivo compactado</string>
+    <string name="archive_extracting_files">Extraindo os arquivos</string>
+    <string name="archive_extracted_in">Extraído em “%1$s”</string>
+    <string name="archive_preparing_files">Preparando os arquivos</string>
+    <string name="archive_too_many_to_share">São arquivos demais para compartilhar juntos: no máximo %1$d.</string>
+    <string name="archive_nothing_inside">Aqui dentro não há nenhum arquivo.</string>
+    <string name="archive_nothing_here">Aqui não há nenhum arquivo.</string>
+    <string name="archive_extract">Extrair</string>
+    <string name="archive_extract_all">Extrair tudo</string>
+    <string name="archive_truncated">São muitos arquivos: só os primeiros 50.000 aparecem e são extraídos.</string>
+    <string name="archive_where_all">Onde extrair tudo?</string>
+    <string name="archive_where">Onde extrair?</string>
+    <string name="archive_where_text">Os arquivos vão para uma pasta “%1$s”. Os que já estão lá não são alterados.</string>
+    <string name="archive_in_downloads">Em Downloads</string>
+    <string name="archive_choose_folder">Escolher a pasta</string>
+    <string name="archive_default_name">Arquivo compactado</string>
+    <string name="archive_password">Senha do arquivo compactado</string>
+    <string name="archive_password_was_wrong">A anterior estava errada.</string>
+    <string name="archive_in_documents">Em Documentos</string>
+    <string name="archive_too_many_for_documents">São arquivos demais para Documentos (no máximo %1$d de uma vez): extraia-os em uma pasta do celular.</string>
+</resources>

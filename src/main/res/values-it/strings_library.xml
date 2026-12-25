@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_target">Aggiungi a Documenti</string>
+    <string name="open_target">Apri</string>
+    <string name="library_document_date">Data del documento</string>
+    <string name="library_recordings_length">Durata delle registrazioni</string>
+    <string name="library_sort_shortest">prima le più corte</string>
+    <string name="library_sort_longest">prima le più lunghe</string>
+    <string name="library_access_lost">Android non lascia più leggere il file: riaprilo da dove si trova.</string>
+    <string name="library_read_write_failed">Non riuscito: il file non si riesce a leggere o a scrivere.</string>
+    <string name="library_folder_created">Cartella creata</string>
+    <string name="library_moved_to">Spostato in «%1$s»</string>
+    <string name="library_stop_recording_first">Ferma prima la registrazione in corso.</string>
+    <string name="library_named_in_trash">«%1$s» è nel cestino</string>
+    <plurals name="library_documents_in_trash">
+        <item quantity="one">Documento nel cestino</item>
+        <item quantity="many">%1$d documenti nel cestino</item>
+        <item quantity="other">%1$d documenti nel cestino</item>
+    </plurals>
+    <string name="library_opening_one_of">Apro %1$s (%2$d di %3$d)</string>
+    <plurals name="library_documents_added">
+        <item quantity="one">Un documento aggiunto</item>
+        <item quantity="many">%1$d documenti pronti nella libreria</item>
+        <item quantity="other">%1$d documenti pronti nella libreria</item>
+    </plurals>
+    <string name="library_not_a_file">Questo indirizzo non è un file che si può aprire.</string>
+    <string name="library_already_there_edited">C\'era già: è aperta la copia con le tue modifiche</string>
+    <string name="library_already_there">Era già nella libreria</string>
+    <string name="library_quoted">«%1$s»</string>
+    <string name="library_adding_file">Aggiungo il file</string>
+    <string name="library_adding_one_of">Aggiungo %1$d di %2$d</string>
+    <plurals name="library_files_attached">
+        <item quantity="one">Aggiunto agli allegati</item>
+        <item quantity="many">%1$d file aggiunti agli allegati</item>
+        <item quantity="other">%1$d file aggiunti agli allegati</item>
+    </plurals>
+    <string name="library_attached">Aggiunto agli allegati</string>
+    <string name="library_photo_attached">Foto aggiunta agli allegati</string>
+    <string name="library_no_photo">La fotocamera non ha dato nessuna foto.</string>
+    <string name="library_photo_file_name">Foto %1$s.jpg</string>
+    <string name="library_photo_moment_pattern">d MMMM, HH.mm</string>
+    <string name="library_opening_named">Apro «%1$s»</string>
+    <plurals name="library_opening_files">
+        <item quantity="one">Apro %1$d file</item>
+        <item quantity="many">Apro %1$d file</item>
+        <item quantity="other">Apro %1$d file</item>
+    </plurals>
+    <string name="library_suffix_signed">firmato</string>
+    <string name="library_suffix_edited">modificato</string>
+    <string name="library_suffix_filled">compilato</string>
+    <string name="library_copy_saved_original_kept">Copia salvata: l\'originale resta com\'era</string>
+    <string name="library_saving_pdf">Salvo il PDF</string>
+    <string name="library_preparing_named">Preparo «%1$s»</string>
+    <string name="library_file_to_save_gone">Il file da salvare non c\'è più.</string>
+    <string name="library_saving_named">Salvo «%1$s»</string>
+    <string name="library_recording_number">Registrazione %1$s</string>
+    <string name="library_cannot_open">Il documento non si riesce ad aprire.</string>
+    <string name="library_text_changed">Il testo è cambiato: riprova.</string>
+    <string name="library_text_too_long_to_edit">Il testo è troppo lungo per modificarlo sul telefono.</string>
+    <string name="library_text_not_saved">Il testo non si riesce a salvare.</string>
+    <string name="library_no_file_received">Non è arrivato nessun file.</string>
+    <string name="library_share_whole">Il documento intero</string>
+    <string name="library_share_whole_recordings">Il documento intero, con le registrazioni</string>
+    <string name="library_share_whole_attachments">Il documento intero, con gli allegati</string>
+    <string name="library_share_whole_both">Il documento intero, con le registrazioni e gli allegati</string>
+    <string name="library_share_text_only">Solo il testo, in Markdown (.md)</string>
+    <string name="library_share_summary">Riepilogo e dialogo da leggere (.md)</string>
+    <string name="library_share_dialogue_text">%1$s · testo</string>
+    <string name="library_share_dialogue_text_detail">Con interlocutori e minuti (.txt)</string>
+    <string name="library_share_dialogue_json">%1$s · JSON</string>
+    <string name="library_share_dialogue_json_detail">Per programmi, coi tempi in secondi (.json)</string>
+    <string name="library_recording_length">Registrazione · %1$s</string>
+    <string name="library_dialogue_clean">Dialogo ripulito</string>
+    <string name="library_dialogue_verbatim">Dialogo fedele</string>
+    <string name="library_document_unreadable">Documento non leggibile</string>
+    <string name="library_document_gone">Il documento non c\'è più.</string>
+    <string name="library_folder_gone">La cartella non c\'è più.</string>
+    <string name="library_folder_inside_itself">Una cartella non può stare dentro sé stessa.</string>
+    <string name="library_folder_exists">C\'è già una cartella «%1$s».</string>
+    <string name="library_text_over_limit">Il testo supera 1 MB: è troppo lungo per un casadoc.</string>
+    <string name="library_recording_not_audio">La registrazione non è un audio riconosciuto.</string>
+    <string name="library_named_unreadable">«%1$s» non si riesce a leggere.</string>
+    <string name="library_too_many_entries">Il documento ha troppe voci.</string>
+    <string name="library_changes_not_saved">Le modifiche non si riescono a salvare sul telefono.</string>
+    <string name="library_read_only">Questo documento si può solo leggere.</string>
+    <string name="library_title_empty">Il titolo non può essere vuoto.</string>
+    <string name="library_default_file_name">documento</string>
+    <string name="library_kind_damaged">Rovinato</string>
+    <string name="library_kind_notes">Appunti</string>
+    <string name="library_kind_visit">Visita</string>
+    <string name="library_conflict_title">C\'è già, ma è diverso</string>
+    <string name="library_conflict">«%1$s» è già nella libreria, con un contenuto diverso da questo file.</string>
+    <string name="library_conflict_edited">Ha modifiche fatte qui: sostituendolo si perdono.</string>
+    <plurals name="library_cannot_open_files">
+        <item quantity="one">Il file non si può aprire</item>
+        <item quantity="many">%1$d file non si possono aprire</item>
+        <item quantity="other">%1$d file non si possono aprire</item>
+    </plurals>
+    <string name="library_new_document">Nuovo documento</string>
+    <string name="library_new_document_title">Appunti del %1$s</string>
+    <string name="library_welcome">I tuoi documenti, qui</string>
+    <string name="library_welcome_text">Apri un casadoc, un PDF, un documento di Word, Excel o PowerPoint, una foto o qualunque altro file, oppure creane uno nuovo. Un casadoc tiene insieme appunti, cose da fare, registrazioni e foto.</string>
+    <string name="library_welcome_offline">Resta tutto sul telefono: l\'app non usa la rete.</string>
+    <string name="library_move_to_folder">Sposta in una cartella</string>
+    <string name="library_search">Cerca nei titoli e nei testi</string>
+    <string name="library_no_documents">Nessun documento.</string>
+    <string name="library_no_results">Nessun documento con «%1$s»</string>
+    <string name="library_new">Nuovo</string>
+    <plurals name="library_delete_title">
+        <item quantity="one">Eliminare il documento?</item>
+        <item quantity="many">Eliminare %1$d documenti?</item>
+        <item quantity="other">Eliminare %1$d documenti?</item>
+    </plurals>
+    <plurals name="library_delete_one">
+        <item quantity="one">«%2$s» va nel cestino, da cui si può ripristinare per %1$d giorno.</item>
+        <item quantity="many">«%2$s» va nel cestino, da cui si può ripristinare per %1$d giorni.</item>
+        <item quantity="other">«%2$s» va nel cestino, da cui si può ripristinare per %1$d giorni.</item>
+    </plurals>
+    <plurals name="library_delete_many">
+        <item quantity="one">Vanno nel cestino, da cui si possono ripristinare per %1$d giorno.</item>
+        <item quantity="many">Vanno nel cestino, da cui si possono ripristinare per %1$d giorni.</item>
+        <item quantity="other">Vanno nel cestino, da cui si possono ripristinare per %1$d giorni.</item>
+    </plurals>
+    <string name="library_edited_when">Modificato %1$s</string>
+    <string name="library_added_when">Aggiunto %1$s</string>
+    <string name="library_rename_folder">Rinomina la cartella</string>
+    <string name="library_move_folder">Sposta la cartella</string>
+    <string name="library_delete_folder">Elimina la cartella</string>
+    <string name="library_delete_folder_title">Eliminare la cartella?</string>
+    <string name="library_outside_folders">Fuori dalle cartelle</string>
+    <string name="library_no_other_folders">Non ci sono altre cartelle: creane una col pulsante in alto.</string>
+    <plurals name="library_folders_count">
+        <item quantity="one">%1$d cartella</item>
+        <item quantity="many">%1$d cartelle</item>
+        <item quantity="other">%1$d cartelle</item>
+    </plurals>
+    <plurals name="library_documents_count">
+        <item quantity="one">%1$d documento</item>
+        <item quantity="many">%1$d documenti</item>
+        <item quantity="other">%1$d documenti</item>
+    </plurals>
+    <string name="library_not_in_trash">Non è più nel cestino.</string>
+    <string name="library_folder_unreadable">Cartella non leggibile</string>
+    <string name="library_attachment_gone">L\'allegato non c\'è più.</string>
+    <string name="library_preparing_pdf">Preparo il PDF</string>
+    <plurals name="library_folders_in_trash">
+        <item quantity="one">Cartella nel cestino</item>
+        <item quantity="many">%1$d cartelle nel cestino</item>
+        <item quantity="other">%1$d cartelle nel cestino</item>
+    </plurals>
+    <string name="library_no_documents_inside">nessun documento</string>
+    <plurals name="library_delete_folders_title">
+        <item quantity="one">Eliminare la cartella?</item>
+        <item quantity="many">Eliminare %1$d cartelle?</item>
+        <item quantity="other">Eliminare %1$d cartelle?</item>
+    </plurals>
+    <plurals name="library_trash_folder_text">
+        <item quantity="one">«%2$s» va nel cestino con tutto quello che contiene (%3$s). Si può ripristinare per %1$d giorno.</item>
+        <item quantity="many">«%2$s» va nel cestino con tutto quello che contiene (%3$s). Si può ripristinare per %1$d giorni.</item>
+        <item quantity="other">«%2$s» va nel cestino con tutto quello che contiene (%3$s). Si può ripristinare per %1$d giorni.</item>
+    </plurals>
+    <plurals name="library_trash_folders_text">
+        <item quantity="one">Vanno nel cestino, le cartelle con tutto quello che contengono: in tutto %2$s. Si possono ripristinare per %1$d giorno.</item>
+        <item quantity="many">Vanno nel cestino, le cartelle con tutto quello che contengono: in tutto %2$s. Si possono ripristinare per %1$d giorni.</item>
+        <item quantity="other">Vanno nel cestino, le cartelle con tutto quello che contengono: in tutto %2$s. Si possono ripristinare per %1$d giorni.</item>
+    </plurals>
+    <string name="library_from_documents">Da Documenti</string>
+    <string name="library_bundle_title">Raccolta del %1$s</string>
+    <string name="library_put_in_casadoc">Metti in un casadoc</string>
+    <string name="library_making_casadoc">Creo il casadoc «%1$s»</string>
+    <string name="library_made_casadoc">Creato il casadoc «%1$s»</string>
+    <string name="library_unpack">Estrai in Documenti</string>
+    <string name="library_unpacking">Estraggo in Documenti</string>
+    <string name="library_copy_out">Copia in Documenti</string>
+    <string name="library_copying_out">Copio in Documenti</string>
+    <string name="library_copied_out">Copiato in Documenti, accanto al casadoc</string>
+    <plurals name="library_attaching_files">
+        <item quantity="one">Aggiungo il file</item>
+        <item quantity="many">Aggiungo %1$d file</item>
+        <item quantity="other">Aggiungo %1$d file</item>
+    </plurals>
+    <string name="library_add_count">Aggiungi %1$d</string>
+    <string name="library_added_to_documents">Aggiunto a Documenti</string>
+    <string name="library_only_casadocs">In Documenti non c\'è nessun file da aggiungere: ci sono solo casadoc.</string>
+    <string name="library_folder_above">Cartella di sopra</string>
+    <string name="library_camera_empty">La fotocamera non ha dato niente.</string>
+    <string name="library_saved_as">Salvato: «%1$s»</string>
+    <string name="library_file_unreadable">File non leggibile</string>
+    <string name="library_name_empty">Il nome non può essere vuoto.</string>
+    <string name="library_bundle_damaged">Uno dei documenti è rovinato e non si può mettere con gli altri: toglilo o eliminalo.</string>
+    <string name="library_bundle_empty">Lì dentro non c\'è nessun file da mettere nel casadoc.</string>
+    <string name="library_bundle_too_deep">Le cartelle sono troppe una dentro l\'altra, o hanno nomi troppo lunghi, per stare in un casadoc.</string>
+    <string name="library_bundle_too_many">Sono troppi file per un casadoc solo (%1$d): dividili in più casadoc, o usa «Comprimi».</string>
+    <string name="library_nothing_to_compress">Non c\'è più niente da comprimere.</string>
+    <string name="library_no_attachments">Nel casadoc non ci sono allegati.</string>
+    <string name="library_open_templates">Apri la cartella dei modelli</string>
+</resources>

@@ -1,0 +1,125 @@
+package net.maxeo.casadoc.audio
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
+import android.os.IBinder
+import android.util.Log
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import net.maxeo.casadoc.CasadocApp
+import net.maxeo.casadoc.MainActivity
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.l10n.AppLanguage
+import net.maxeo.casadoc.l10n.tr
+
+/**
+ * Tiene vivo l'ascolto a schermo spento o con l'app in secondo piano: in primo piano finché [AudioPlayer] suona, con la
+ * notifica dei comandi. In pausa la notifica resta (si può riprendere da lì) ma il servizio non è più in primo piano.
+ */
+open class PlaybackService : Service() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    protected open val player: Listening get() = (application as CasadocApp).player
+
+    /** Il numero della notifica: ogni servizio ha la sua. */
+    protected open val number = 2
+
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(AppLanguage.wrap(base))
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL, tr(R.string.audio_playback_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+        scope.launch {
+            player.state.map { Triple(it.key, it.playing, it.title) }.distinctUntilChanged().collect { (key, playing) ->
+                if (key == null) stopSelf() else if (!playing) paused()
+            }
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // ogni avvio in primo piano va onorato subito, anche se poi non c'è niente da fare
+        try {
+            startForeground(number, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        } catch (e: Exception) {
+            Log.w(TAG, "Servizio di ascolto non in primo piano: ${e.javaClass.simpleName}")
+        }
+        when (intent?.action) {
+            TOGGLE -> player.toggle()
+            BACK -> player.skip(-AudioPlayer.SKIP)
+            FORWARD -> player.skip(AudioPlayer.SKIP)
+        }
+        val s = player.state.value
+        if (s.key == null) stopSelf() else if (!s.playing) paused()
+        return START_NOT_STICKY
+    }
+
+    private fun paused() {
+        stopForeground(STOP_FOREGROUND_DETACH)
+        getSystemService(NotificationManager::class.java).notify(number, notification())
+    }
+
+    // app tolta dalle recenti: l'ascolto finisce con lei
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        player.stop()
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        getSystemService(NotificationManager::class.java).cancel(number)
+        super.onDestroy()
+    }
+
+    private fun notification(): Notification {
+        val s = player.state.value
+        fun action(icon: Int, title: String, action: String) = Notification.Action.Builder(Icon.createWithResource(this, icon), title,
+            PendingIntent.getForegroundService(this, action.hashCode(), Intent(this, javaClass).setAction(action), PendingIntent.FLAG_IMMUTABLE)).build()
+        return Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(s.title)
+            .setContentText(s.subtitle)
+            .setContentIntent(MainActivity.pending(this))
+            .setOngoing(s.playing)
+            .setShowWhen(false)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setCategory(Notification.CATEGORY_TRANSPORT)
+            .addAction(action(R.drawable.ic_back, tr(R.string.audio_back_15), BACK))
+            .addAction(if (s.playing) action(R.drawable.ic_pause, tr(R.string.audio_pause), TOGGLE) else action(R.drawable.ic_play, tr(R.string.audio_play), TOGGLE))
+            .addAction(action(R.drawable.ic_forward, tr(R.string.audio_forward_15), FORWARD))
+            .setStyle(Notification.MediaStyle().setMediaSession(player.session.sessionToken).setShowActionsInCompactView(0, 1, 2))
+            .build()
+    }
+
+    companion object {
+        private const val TAG = "CasadocPlayer"
+        private const val CHANNEL = "playback"
+        private const val TOGGLE = "toggle"
+        private const val BACK = "back"
+        private const val FORWARD = "forward"
+
+        fun start(context: Context, service: Class<out PlaybackService> = PlaybackService::class.java) {
+            try {
+                ContextCompat.startForegroundService(context, Intent(context, service))
+            } catch (e: Exception) {
+                // dal secondo piano Android può non volerlo: si sente finché può
+                Log.w(TAG, "Servizio di ascolto non avviato: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+}

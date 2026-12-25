@@ -1,0 +1,82 @@
+/* Quello che vale per ogni file; le regole di un formato stanno nel suo foglio (word.css, text.css…), caricato da page.js. */
+/* I colori delle pagine che scorrono. Un formato può volere un'altra tinta nel chiaro: la dà con :where(.formato), che non pesa niente,
+   così nello scuro vale sempre la tavolozza di .flow qui sotto. */
+:where(:root) {
+  --paper: #fff; --ink: #202124; --line: #dadce0; --muted: #5f6368; --accent: #1558b0;
+  --fill: #f1f3f4; --edge: #c4c7c5; --bad: #8c1d18; --bad-fill: #fce8e6; --good: #137333; --good-fill: #e6f4ea; --warn-fill: #fff8e1;
+  --control: #444746; --chosen: #d3e3fd; --on-chosen: #041e49;
+}
+html, body { margin: 0; background: #202124; color: #e8eaed; font-family: sans-serif; }
+#warnings { flex: none; padding: 10px 16px; background: #4a3b10; color: #ffe9a8; font-size: 14px; white-space: pre-line; }
+mark { color: inherit; }
+.note { margin: 0; padding: 32px; text-align: center; }
+
+/* FLOW: su carta, largo quanto lo schermo. Segue il tema del telefono: i colori di un formato vanno presi dalle variabili qui sopra.
+   Le pagine scritte da altri restano su bianco, perché i loro colori sono scelti per quello. */
+@media screen and (prefers-color-scheme: dark) {
+  .flow {
+    --paper: #17181a; --ink: #dfe1e5; --line: #3c4043; --muted: #a2a8af; --accent: #a8c7fa; color-scheme: dark;
+    --fill: #2a2d31; --edge: #5f6368; --bad: #f6aea9; --bad-fill: #46211f; --good: #81c995; --good-fill: #17361f; --warn-fill: #3a2f10;
+    --control: #c4c7c5; --chosen: #0842a0; --on-chosen: #d3e3fd;
+  }
+}
+.flow, .flow body { background: var(--paper); color: var(--ink); }
+.flow a { color: var(--accent); }
+.flow #root { padding: 12px 14px 32px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+/* una parte non ancora caricata tiene il posto: page.js stima quanto sarà alta */
+.part[data-index]:empty { min-height: var(--part, 100vh); }
+/* da zero cresce fino al contenuto: più alta di quello non tornerebbe indietro */
+.flow iframe[data-foreign] { display: block; width: 100%; height: 0; border: 0; background: #fff; color-scheme: light; }
+
+/* Interruttori in cima alla pagina: una scelta fra più viste (in uno <span>) o un comando acceso e spento */
+.switch { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.switch span { display: flex; }
+.switch button { min-height: 40px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 20px; background: none; color: var(--control); font: 500 14px sans-serif; }
+.switch span button { border-radius: 0; }
+.switch span button + button { border-left: 0; }
+.switch span button:first-child { border-radius: 20px 0 0 20px; }
+.switch span button:last-child { border-radius: 0 20px 20px 0; }
+.switch span button:only-child { border-radius: 20px; }
+.switch button[aria-pressed=true] { background: var(--chosen); color: var(--on-chosen); }
+
+/* PAPER: pagine larghe quanto quelle vere */
+.paper #root { padding: 12px 8px; }
+.paper.fluid #root { padding: 0; overflow-x: hidden; }
+
+/* SLIDES */
+.slides #root { padding: 12px 8px; }
+.slide { position: relative; margin: 0 auto 14px; background: #fff; color: #202124; overflow: hidden; }
+.slide > .note { font-size: 40px; }
+
+/* le miniature sono le slide stesse, rimpicciolite: --thumb e --columns li calcola page.js */
+.overview #root { display: grid; grid-template-columns: repeat(var(--columns), auto); justify-content: center; gap: 14px 12px; padding: 12px; counter-reset: slide; }
+.overview .slide { zoom: var(--thumb); margin: 0; counter-increment: slide; }
+.overview .slide > * { pointer-events: none; }
+.overview .slide.current { outline: calc(3px / var(--thumb)) solid #a8c7fa; }
+.overview .slide::after { content: counter(slide); position: absolute; left: 0; bottom: 0; z-index: 9; padding: .1em .5em; background: #202124cc; color: #fff; font: 600 calc(13px / var(--thumb)) sans-serif; }
+
+/* presentazione: una slide sola, grande quanto lo schermo */
+.presenting, .presenting body { background: #000; overflow: hidden; }
+.presenting #warnings { display: none; }
+.presenting #root { position: fixed; inset: 0; padding: 0; display: flex; align-items: center; justify-content: center; touch-action: none; }
+.presenting .slide { display: none; }
+.presenting .slide.current { display: block; flex: none; margin: 0; zoom: var(--fit); }
+
+/* SHEET e CANVAS: scorre il riquadro, non la pagina */
+.sheet, .sheet body, .canvas, .canvas body { height: 100%; overflow: hidden; }
+.sheet body, .canvas body { display: flex; flex-direction: column; }
+.sheet #root, .canvas #root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sheet #root { font-size: 13px; }
+.sheet #scroll { touch-action: pan-x pan-y; }
+#cell { flex: none; padding: 10px 16px; max-height: 30vh; overflow: auto; background: #303134; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+#cell b { color: #a8c7fa; margin-right: 10px; }
+
+/* quando si misura tutta la pagina: page.js, measureAll */
+.whole :is(.part, .code, .log, .contact) { content-visibility: visible; }
+
+@media print {
+  html, body { background: #fff !important; }
+  #warnings, .switch { display: none; }
+  #root { padding: 0 !important; }
+  .slide { margin: 0; break-after: page; }
+}

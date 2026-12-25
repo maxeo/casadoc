@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_damaged">L\'image est endommagée et ne peut pas être lue.</string>
+    <string name="photo_raw_note">Aperçu de la photo RAW</string>
+    <string name="photo_partial_note">Le fichier est incomplet\u00A0: seule la partie présente s\'affiche</string>
+    <string name="photo_too_large_memory">L\'image est trop grande pour la mémoire du téléphone.</string>
+    <string name="photo_raw_no_preview">Cette photo RAW ne contient pas d\'aperçu à afficher.</string>
+    <string name="photo_avif_version">Les images AVIF s\'affichent à partir d\'Android 12.</string>
+    <string name="photo_too_large">L\'image est trop grande pour le téléphone\u00A0: %1$d × %2$d pixels.</string>
+    <string name="photo_texture_compression">Cette texture est compressée d\'une façon qui ne peut pas être lue.</string>
+    <string name="photo_eps_no_preview">Ce dessin EPS ne contient pas d\'aperçu, et il faut un logiciel de graphisme pour l\'afficher.</string>
+    <string name="photo_exr_deep">Les images EXR «\u00A0profondes\u00A0» ne peuvent pas être lues.</string>
+    <string name="photo_exr_compression">Cette image EXR est compressée d\'une façon qui ne peut pas être lue.</string>
+    <string name="photo_jp2_new">Cette image JPEG 2000 est d\'un type récent qui ne peut pas être lu.</string>
+    <string name="photo_jp2_unsupported">Cette image JPEG 2000 est écrite d\'une façon qui ne peut pas être lue.</string>
+    <string name="photo_too_large_claimed">L\'image se déclare trop grande pour le téléphone\u00A0: %1$d × %2$d pixels.</string>
+    <string name="photo_photoshop_colors">Ce fichier Photoshop a des couleurs qui ne peuvent pas être lues.</string>
+    <string name="photo_tiff_compression">Ce TIFF est compressé d\'une façon qui ne peut pas être lue (%1$d).</string>
+    <string name="photo_tiff_colors">Ce TIFF a des couleurs qui ne peuvent pas être lues.</string>
+    <string name="photo_tiff_old_jpeg">Ce TIFF est compressé avec un ancien JPEG qui ne peut pas être lu.</string>
+    <string name="photo_motion_unreadable">Impossible de lire la vidéo de cette photo</string>
+    <string name="photo_rotate">Pivoter</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_damaged">A imagem está danificada e não pode ser lida.</string>
+    <string name="photo_raw_note">Prévia da foto RAW</string>
+    <string name="photo_partial_note">O arquivo está incompleto: aparece só o que existe</string>
+    <string name="photo_too_large_memory">A imagem é grande demais para a memória do celular.</string>
+    <string name="photo_raw_no_preview">Esta foto RAW não contém uma prévia para mostrar.</string>
+    <string name="photo_avif_version">Imagens AVIF podem ser vistas a partir do Android 12.</string>
+    <string name="photo_too_large">A imagem é grande demais para o celular: %1$d × %2$d pixels.</string>
+    <string name="photo_texture_compression">Esta textura está comprimida de um modo que não pode ser lido.</string>
+    <string name="photo_eps_no_preview">Este desenho EPS não contém uma prévia, e para mostrá-lo é preciso um programa gráfico.</string>
+    <string name="photo_exr_deep">Imagens EXR “profundas” não podem ser lidas.</string>
+    <string name="photo_exr_compression">Esta imagem EXR está comprimida de um modo que não pode ser lido.</string>
+    <string name="photo_jp2_new">Esta imagem JPEG 2000 é de um tipo novo que não pode ser lido.</string>
+    <string name="photo_jp2_unsupported">Esta imagem JPEG 2000 foi gravada de um modo que não pode ser lido.</string>
+    <string name="photo_too_large_claimed">A imagem diz ser grande demais para o celular: %1$d × %2$d pixels.</string>
+    <string name="photo_photoshop_colors">Este arquivo do Photoshop tem cores que não podem ser lidas.</string>
+    <string name="photo_tiff_compression">Este TIFF está comprimido de um modo que não pode ser lido (%1$d).</string>
+    <string name="photo_tiff_colors">Este TIFF tem cores que não podem ser lidas.</string>
+    <string name="photo_tiff_old_jpeg">Este TIFF está comprimido com um JPEG antigo que não pode ser lido.</string>
+    <string name="photo_motion_unreadable">Não é possível ler o vídeo desta foto</string>
+    <string name="photo_rotate">Girar</string>
+</resources>

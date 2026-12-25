@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_damaged">The image is damaged and can\'t be read.</string>
+    <string name="photo_raw_note">Preview of the raw photo</string>
+    <string name="photo_partial_note">The file is incomplete: you\'re seeing what\'s there</string>
+    <string name="photo_too_large_memory">The image is too large for your phone\'s memory.</string>
+    <string name="photo_raw_no_preview">This raw photo has no preview to show.</string>
+    <string name="photo_avif_version">AVIF images can be viewed on Android 12 and later.</string>
+    <string name="photo_too_large">The image is too large for the phone: %1$d × %2$d pixels.</string>
+    <string name="photo_texture_compression">This texture is compressed in a way that can\'t be read.</string>
+    <string name="photo_eps_no_preview">This EPS drawing has no preview inside, and drawing it takes a graphics program.</string>
+    <string name="photo_exr_deep">“Deep” EXR images can\'t be read.</string>
+    <string name="photo_exr_compression">This EXR image is compressed in a way that can\'t be read.</string>
+    <string name="photo_jp2_new">This JPEG 2000 image is of a newer kind that can\'t be read.</string>
+    <string name="photo_jp2_unsupported">This JPEG 2000 image is written in a way that can\'t be read.</string>
+    <string name="photo_too_large_claimed">The image claims to be too large for the phone: %1$d × %2$d pixels.</string>
+    <string name="photo_photoshop_colors">This Photoshop file has colors that can\'t be read.</string>
+    <string name="photo_tiff_compression">This TIFF is compressed in a way that can\'t be read (%1$d).</string>
+    <string name="photo_tiff_colors">This TIFF has colors that can\'t be read.</string>
+    <string name="photo_tiff_old_jpeg">This TIFF is compressed with an old JPEG that can\'t be read.</string>
+    <string name="photo_motion_unreadable">The video in this photo can\'t be read</string>
+    <string name="photo_rotate">Rotate</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_unsupported_video">Ce téléphone ne peut pas lire la vidéo «\u00A0%1$s\u00A0»\u00A0: son format est %2$s.</string>
+    <string name="media_unsupported_audio">Ce téléphone ne peut pas lire l\'audio «\u00A0%1$s\u00A0»\u00A0: son format est %2$s.</string>
+    <string name="media_damaged_video">La vidéo «\u00A0%1$s\u00A0» est endommagée ou incomplète et ne peut pas être lue.</string>
+    <string name="media_damaged_audio">L\'audio «\u00A0%1$s\u00A0» est endommagé ou incomplet et ne peut pas être lu.</string>
+    <string name="media_only_sound">Ce fichier ne contient que du son.</string>
+    <string name="media_only_sound_format">Son uniquement\u00A0: ce téléphone ne peut pas lire les images, au format %1$s.</string>
+    <string name="media_only_pictures">La vidéo est lue sans le son\u00A0: ce téléphone ne peut pas lire l\'audio, au format %1$s.</string>
+    <string name="media_chapter">Chapitre %1$d</string>
+    <string name="media_format_unknown">inconnu</string>
+    <string name="media_format_aiff">AIFF compressé</string>
+    <string name="media_format_flash">Flash n° %1$d</string>
+    <string name="media_format_animation">Animation QuickTime</string>
+    <string name="media_format_protected">protégé contre la copie</string>
+    <string name="media_format_code">«\u00A0%1$s\u00A0»</string>
+    <string name="media_subtitles">Sous-titres</string>
+    <string name="media_track_number">Piste %1$d</string>
+    <string name="media_subtitles_number">Sous-titres %1$d</string>
+    <string name="media_mono">mono</string>
+    <string name="media_stereo">stéréo</string>
+</resources>

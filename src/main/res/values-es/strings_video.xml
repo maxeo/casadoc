@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_position">Posición en el vídeo</string>
+    <string name="video_length">de %1$s</string>
+    <string name="video_lock">Bloquear los controles</string>
+    <string name="video_unlock">Desbloquear los controles</string>
+    <string name="video_tracks">Audio y subtítulos</string>
+    <string name="video_fit">Ajustar a la pantalla</string>
+    <string name="video_fill">Llenar la pantalla</string>
+    <string name="video_more">Más opciones del vídeo</string>
+    <string name="video_leave_full_screen">Salir de la pantalla completa</string>
+    <string name="video_full_screen">Pantalla completa</string>
+    <string name="video_other_app">Otra aplicación</string>
+    <string name="video_brightness">Brillo</string>
+    <string name="video_volume">Volumen</string>
+    <string name="video_track_unsupported">este teléfono no lo puede leer</string>
+    <string name="video_no_subtitles">Ninguno</string>
+    <string name="video_choose_subtitles">Elegir un archivo de subtítulos</string>
+    <string name="video_loop">Repetir</string>
+    <string name="video_loop_stop">Dejar de repetir</string>
+    <string name="video_loop_on_detail">Ahora vuelve a empezar solo al terminar</string>
+    <string name="video_loop_off_detail">Al terminar vuelve a empezar</string>
+    <string name="video_small_window">Ventana pequeña</string>
+    <string name="video_small_window_detail">El vídeo se queda encima de las demás aplicaciones</string>
+    <string name="video_save_frame">Guardar este fotograma</string>
+    <string name="video_save_frame_detail">Como foto en la galería, carpeta Casadoc</string>
+    <string name="video_hide_controls">Ocultar los controles</string>
+    <string name="video_show_controls">Mostrar los controles</string>
+    <string name="video_subtitles_added">Subtítulos añadidos</string>
+    <string name="video_subtitles_none">En ese archivo no hay subtítulos de texto</string>
+    <string name="video_no_small_window">Este teléfono no permite usar la ventana pequeña</string>
+    <string name="video_frame_saved">Fotograma guardado en la galería</string>
+    <string name="video_frame_not_saved">No se ha podido guardar el fotograma</string>
+</resources>

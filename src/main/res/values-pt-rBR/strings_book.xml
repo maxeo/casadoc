@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="book_protected">Este livro é protegido e só abre no app em que foi comprado.</string>
+    <string name="book_chapter_damaged">Este capítulo está danificado e não pode ser lido.</string>
+    <string name="book_cover">Capa</string>
+    <string name="book_comic_empty">Este quadrinho não tem nenhuma página.</string>
+    <string name="book_comic_locked">O quadrinho está protegido por senha.</string>
+    <string name="book_not_a_book">O arquivo não é um livro ou está danificado.</string>
+    <string name="book_nothing_to_read">Não há nada para ler neste livro, ou o arquivo está danificado.</string>
+    <string name="book_chapters_missing">Faltam capítulos: o arquivo está incompleto ou é grande demais.</string>
+    <string name="book_chapters_cut">Alguns capítulos são grandes demais e aparecem só em parte.</string>
+    <string name="book_none_in_file">Não há nenhum livro neste arquivo.</string>
+    <string name="book_not_fictionbook">O arquivo não é um livro FictionBook ou está danificado.</string>
+    <string name="book_end_missing">O arquivo está incompleto: falta o final.</string>
+    <string name="book_unknown_compression">O texto deste livro está compactado de um jeito que não dá para ler.</string>
+    <string name="book_kfx">Este livro está no formato mais recente do Kindle (KFX) e só abre no app Kindle.</string>
+    <string name="book_topaz">Este livro está no antigo formato Topaz e só abre no app Kindle.</string>
+    <string name="book_palm_not_a_book">Este arquivo de Palm não contém um livro que dê para ler.</string>
+    <string name="book_incomplete">O arquivo está incompleto ou danificado e não pode ser lido.</string>
+    <string name="book_look_theme">Cores</string>
+    <string name="book_look_font">Fonte</string>
+    <string name="book_look_serif">Com serifa</string>
+    <string name="book_look_sans">Sem serifa</string>
+</resources>

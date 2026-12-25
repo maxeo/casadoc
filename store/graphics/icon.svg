@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512">
+  <!-- gli stessi tracciati di res/drawable/ic_launcher_*.xml, ritagliati alla parte che il telefono mostra -->
+  <defs>
+    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="20" y1="10" x2="88" y2="100"><stop stop-color="#17394a"/><stop offset="1" stop-color="#08171f"/></linearGradient>
+    <linearGradient id="line" gradientUnits="userSpaceOnUse" x1="36" y1="30" x2="74" y2="80"><stop stop-color="#36abfc"/><stop offset=".5" stop-color="#50c7e9"/><stop offset="1" stop-color="#6de789"/></linearGradient>
+  </defs>
+  <path d="M0 0h108v108H0z" fill="url(#bg)"/>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M43,30h15l14,14v29q0,5 -5,5H43q-5,0 -5,-5V35q0,-5 5,-5z" fill="#50c7e9" fill-opacity=".08" stroke="url(#line)" stroke-width="3.6"/>
+    <path d="M58,30v9q0,5 5,5h9" stroke="url(#line)" stroke-width="3.6"/>
+    <path d="M47,48h12M47,62v4M52,57v14M57,60v8M62,55v18" stroke="#eaf2f6" stroke-width="3.4"/>
+  </g>
+</svg>

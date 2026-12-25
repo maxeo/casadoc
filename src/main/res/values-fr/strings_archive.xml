@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="archive_password_wrong">Le mot de passe est incorrect.</string>
+    <string name="archive_password_needed">L\'archive est protégée par un mot de passe.</string>
+    <string name="archive_all_damaged">L\'archive est endommagée\u00A0: rien n\'est lisible.</string>
+    <string name="archive_one_damaged">«\u00A0%1$s\u00A0» est endommagé et manque\u00A0: le reste est intact.</string>
+    <plurals name="archive_some_damaged">
+        <item quantity="one">%1$d fichier est endommagé et manque\u00A0: le reste est intact.</item>
+        <item quantity="many">%1$d fichiers sont endommagés et manquent\u00A0: le reste est intact.</item>
+        <item quantity="other">%1$d fichiers sont endommagés et manquent\u00A0: le reste est intact.</item>
+    </plurals>
+    <string name="archive_zip_detail">S\'ouvre partout et peut être protégé par un mot de passe.</string>
+    <string name="archive_7z_detail">Prend moins de place, mais est plus lent et demande un programme qui sache l\'ouvrir.</string>
+    <string name="archive_tar_gz_detail">Le plus courant sous Linux.</string>
+    <string name="archive_tar_xz_detail">Comme le tar.gz, plus petit et plus lent.</string>
+    <string name="archive_tar_detail">Réunit simplement les fichiers, sans les compresser.</string>
+    <string name="archive_level_store">Aucune</string>
+    <string name="archive_level_fast">Rapide</string>
+    <string name="archive_level_normal">Normale</string>
+    <string name="archive_level_best">Maximale</string>
+    <string name="archive_password_zip_only">Seuls les zip peuvent avoir un mot de passe.</string>
+    <string name="archive_changed_while_reading">«\u00A0%1$s\u00A0» a changé pendant la lecture.</string>
+    <string name="archive_exists_here">«\u00A0%1$s\u00A0» existe déjà ici.</string>
+    <string name="archive_cannot_create_type">Ce type d\'archive ne peut pas être créé ici.</string>
+    <string name="archive_folder_unreadable">Impossible de lire le dossier «\u00A0%1$s\u00A0»\u00A0: l\'archive serait incomplète.</string>
+    <string name="archive_too_many_folders">L\'archive contient trop de dossiers.</string>
+    <string name="archive_cannot_open">Cette archive ne peut pas être ouverte ici.</string>
+    <string name="archive_broken">L\'archive est endommagée et ne peut pas être ouverte.</string>
+    <string name="archive_file_number">Fichier %1$d</string>
+    <string name="archive_locked_type">Elle est protégée par un mot de passe\u00A0: les archives de ce type ne s\'ouvrent ici que sans mot de passe.</string>
+    <string name="archive_compression_unknown">Elle est compressée d\'une manière illisible ici.</string>
+    <string name="archive_entry_too_big">«\u00A0%1$s\u00A0» est trop volumineux.</string>
+    <string name="archive_entry_damaged">Impossible de lire «\u00A0%1$s\u00A0»\u00A0: il est endommagé.</string>
+    <string name="archive_password_title">Mot de passe requis</string>
+    <string name="archive_extracting_all">Extraction de l\'archive</string>
+    <string name="archive_extracting_files">Extraction des fichiers</string>
+    <string name="archive_extracted_in">Extrait dans «\u00A0%1$s\u00A0»</string>
+    <string name="archive_preparing_files">Préparation des fichiers</string>
+    <string name="archive_too_many_to_share">Trop de fichiers à partager ensemble\u00A0: %1$d au maximum.</string>
+    <string name="archive_nothing_inside">Il n\'y a aucun fichier à l\'intérieur.</string>
+    <string name="archive_nothing_here">Il n\'y a aucun fichier ici.</string>
+    <string name="archive_extract">Extraire</string>
+    <string name="archive_extract_all">Tout extraire</string>
+    <string name="archive_truncated">Les fichiers sont très nombreux\u00A0: seuls les 50 000 premiers sont affichés et extraits.</string>
+    <string name="archive_where_all">Où tout extraire\u00A0?</string>
+    <string name="archive_where">Où extraire\u00A0?</string>
+    <string name="archive_where_text">Les fichiers vont dans un dossier «\u00A0%1$s\u00A0». Ceux qui s\'y trouvent déjà ne sont pas touchés.</string>
+    <string name="archive_in_downloads">Dans Téléchargements</string>
+    <string name="archive_choose_folder">Choisir le dossier</string>
+    <string name="archive_default_name">Archive</string>
+    <string name="archive_password">Mot de passe de l\'archive</string>
+    <string name="archive_password_was_wrong">Le précédent était incorrect.</string>
+    <string name="archive_in_documents">Dans Documents</string>
+    <string name="archive_too_many_for_documents">Trop de fichiers pour Documents (%1$d au plus à la fois)\u00A0: extrayez-les dans un dossier du téléphone.</string>
+</resources>

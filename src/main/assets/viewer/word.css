@@ -1,0 +1,206 @@
+﻿/* Le pagine sono fogli separati: la superficie e il contenitore scalato non hanno sfondo ne' ombra propri. */
+.sky-office-surface.sky-docx-surface {
+  background: transparent;
+}
+
+.sky-docx .sky-office-sizer {
+  box-shadow: none;
+}
+
+.sky-docx-doc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.sky-docx-page {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  background: #fff;
+  color: #000;
+  text-align: left;
+  font-family: sans-serif;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* Contenitori delle cornici (framePr) posizionate in assoluto. */
+.sky-docx-header,
+.sky-docx-footer,
+.sky-docx-section {
+  position: relative;
+}
+
+.sky-docx-header {
+  flex: 0 0 auto;
+}
+
+.sky-docx-body {
+  flex: 1 0 auto;
+}
+
+.sky-docx-footer {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+}
+
+/* Note a piè di pagina e di chiusura: una linea corta sopra, come in Word. */
+.sky-docx-notes {
+  flex: 0 0 auto;
+  margin-top: 12px;
+  padding-top: 4px;
+}
+
+.sky-docx-notes::before {
+  content: "";
+  display: block;
+  width: 192px;
+  margin-bottom: 4px;
+  border-top: 1px solid #000;
+}
+
+.sky-docx-colbreak {
+  display: block;
+  break-after: column;
+}
+
+.sky-docx-p {
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.sky-docx-t {
+  white-space: pre-wrap;
+}
+
+.sky-docx-marker {
+  display: inline-block;
+  text-indent: 0;
+  white-space: pre;
+}
+
+/* Larghezza di ripiego: lo script la sostituisce con la distanza dal tab stop. Alta 1em perche' il riempitivo si disegni sulla riga del testo. */
+.sky-docx-tab {
+  display: inline-block;
+  width: 48px;
+  height: 1em;
+  vertical-align: baseline;
+  background-repeat: repeat-x;
+}
+
+.sky-docx-lead-dot {
+  background-image: radial-gradient(circle, currentColor 0 0.06em, transparent 0.08em);
+  background-size: 0.3em 0.2em;
+  background-position: 0 100%;
+}
+
+.sky-docx-lead-middleDot {
+  background-image: radial-gradient(circle, currentColor 0 0.06em, transparent 0.08em);
+  background-size: 0.3em 0.2em;
+  background-position: 0 60%;
+}
+
+.sky-docx-lead-hyphen {
+  background-image: repeating-linear-gradient(90deg, currentColor 0 0.3em, transparent 0.3em 0.45em);
+  background-size: 100% 0.07em;
+  background-position: 0 70%;
+}
+
+.sky-docx-lead-underscore,
+.sky-docx-lead-heavy {
+  margin-bottom: -0.12em;
+  border-bottom: 0.06em solid currentColor;
+}
+
+.sky-docx-lead-heavy {
+  border-bottom-width: 0.14em;
+}
+
+.sky-docx-pagebreak {
+  display: block;
+  margin: 12px 0;
+  border-top: 1px dashed #bbb;
+}
+
+.sky-docx-pb {
+  border-top: 1px dashed #bbb;
+  margin-top: 12px;
+}
+
+.sky-docx-page a {
+  color: #0563c1;
+}
+
+.sky-docx-page img {
+  vertical-align: bottom;
+}
+
+.sky-docx-table {
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.sky-docx-table td {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.sky-docx-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  border: 1px dashed #999;
+  background: rgba(128, 128, 128, 0.12);
+  color: #555;
+  font-size: 13px;
+  text-align: center;
+  vertical-align: bottom;
+}
+
+/* Caselle di testo e forme: ripartono da un formato pulito, non da quello del paragrafo a cui sono attaccate.
+   Quelle dietro al testo hanno z-index -1: la pagina fa da fondo. */
+.sky-docx-page { isolation: isolate; overflow: clip; }
+.sky-docx-shape {
+  position: relative;
+  box-sizing: border-box;
+  vertical-align: bottom;
+  color: #000;
+  text-align: left;
+  text-indent: 0;
+  text-transform: none;
+  font-weight: 400;
+  font-style: normal;
+  font-variant: normal;
+  line-height: 1.2;
+}
+
+/* Collegamenti dentro al documento: l'indice si vede come lo ha fatto chi lo ha scritto */
+.sky-docx-page a.sky-docx-jump { color: inherit; text-decoration: none; }
+
+/* «Testo adattato»: le pagine si allargano allo schermo e il testo va a capo */
+.fluid .sky-docx-doc { gap: 0; align-items: stretch; }
+.fluid .sky-docx-page { width: auto !important; min-height: 0 !important; padding: 16px !important; box-shadow: none; }
+.fluid .sky-docx-header, .fluid .sky-docx-footer { display: none; }
+.fluid .sky-docx-section { column-count: 1 !important; }
+/* niente accanto al testo e niente più largo dello schermo */
+.fluid .sky-docx-page * { float: none !important; text-indent: 0 !important; max-width: 100%; }
+.fluid .sky-docx-page img { height: auto !important; }
+.fluid .sky-docx-page img, .fluid .sky-docx-placeholder { margin-left: 0 !important; }
+/* una forma vuota fuori dal testo era solo uno sfondo */
+.fluid .sky-docx-box[style*="position:absolute"]:empty { display: none; }
+.fluid .sky-docx-box { position: relative !important; inset: auto !important; margin: 0 0 8px !important; }
+.fluid .sky-docx-page img.sky-docx-float, .fluid .sky-docx-placeholder.sky-docx-float { position: static !important; margin: 0 0 8px !important; }
+/* scritto in chiaro su uno sfondo che qui non c'è più (vedi word.js) */
+.fluid .sky-docx-pale { color: #202124 !important; }
+
+@media print {
+  .sky-docx-doc { display: block; }
+  .sky-docx-page { box-shadow: none; break-after: page; }
+}

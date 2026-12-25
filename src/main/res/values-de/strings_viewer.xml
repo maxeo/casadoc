@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="viewer_search_sheet">Im Blatt suchen</string>
+    <string name="viewer_search_file">In der Datei suchen</string>
+    <string name="viewer_back_to_slides">Zurück zu den Folien</string>
+    <string name="viewer_as_pages">Seitenansicht</string>
+    <string name="viewer_fluid">Text an Bildschirm angepasst</string>
+    <string name="viewer_go_to_cell">Gehe zu Zelle</string>
+    <string name="viewer_read_aloud">Vorlesen</string>
+    <string name="viewer_text_size">Textgröße</string>
+    <string name="viewer_save_pdf">Als PDF speichern</string>
+    <string name="viewer_sheets">Blätter</string>
+    <string name="viewer_cell_hint">Zelle, zum Beispiel B120</string>
+    <string name="viewer_go">Los</string>
+    <string name="viewer_cell_invalid">„%1$s“ ist kein Zellname: Gib zum Beispiel B120 ein</string>
+    <string name="viewer_thumbnails">Miniaturen</string>
+    <string name="viewer_present">Präsentieren</string>
+    <string name="viewer_text_small">Klein</string>
+    <string name="viewer_text_normal">Normal</string>
+    <string name="viewer_text_large">Groß</string>
+    <string name="viewer_text_larger">Sehr groß</string>
+    <string name="viewer_text_largest">Riesig</string>
+    <string name="viewer_opening">„%1$s“ wird geöffnet</string>
+    <string name="viewer_sheet_list">Liste der Blätter</string>
+    <string name="viewer_in_document">In „%1$s“</string>
+    <string name="viewer_save_in_folder">In einem Ordner speichern</string>
+    <string name="viewer_choose_where">Ort auswählen</string>
+    <string name="viewer_pdf_not_written">Das PDF lässt sich nicht schreiben: Vielleicht fehlt Speicherplatz auf dem Smartphone.</string>
+    <string name="viewer_preparing_pdf">PDF wird vorbereitet</string>
+    <string name="viewer_pdf_saved">PDF gespeichert</string>
+    <string name="viewer_document">Dokument</string>
+    <string name="viewer_cell_hidden">Die Zelle liegt in einer ausgeblendeten Zeile oder Spalte</string>
+    <string name="viewer_cell_missing">In diesem Blatt gibt es die Zelle nicht</string>
+    <string name="viewer_crashed">Die Seite wurde beim Anzeigen der Datei wegen eines Fehlers geschlossen.</string>
+    <string name="viewer_no_memory">Der freie Arbeitsspeicher reicht für diese Datei nicht aus. Schließe einige Apps und versuche es erneut oder öffne sie über das Menü oben mit einer anderen App.</string>
+</resources>

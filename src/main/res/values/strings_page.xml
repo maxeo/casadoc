@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_slide_failed">This slide can\'t be shown.</string>
+    <string name="page_part_failed">This part can\'t be shown.</string>
+    <string name="page_file_failed">The file can\'t be shown.</string>
+    <string name="page_long_file">The file is very long: only the first part can be searched and printed.</string>
+    <plurals name="page_slides">
+        <item quantity="one">%1$d slide</item>
+        <item quantity="other">%1$d slides</item>
+    </plurals>
+    <string name="page_book_leading">Line spacing</string>
+    <string name="page_book_leading_narrow">Tight</string>
+    <string name="page_book_leading_medium">Medium</string>
+    <string name="page_book_leading_wide">Loose</string>
+    <string name="page_book_margins">Margins</string>
+    <string name="page_book_margins_narrow">Narrow</string>
+    <string name="page_book_margins_medium">Medium</string>
+    <string name="page_book_margins_wide">Wide</string>
+    <string name="page_book_sepia">Sepia</string>
+    <string name="page_book_back">↩ Back</string>
+    <string name="page_book_back_label">Back to where you were</string>
+    <string name="page_book_look">Text appearance</string>
+    <string name="page_book_close_contents">Close the contents</string>
+    <string name="page_book_size">Size</string>
+    <string name="page_book_smaller">Smaller text</string>
+    <string name="page_book_larger">Larger text</string>
+    <string name="page_model_first_point">Tap the first point.</string>
+    <string name="page_model_second_point">Tap the second point.</string>
+    <string name="page_model_no_point">There\'s nothing here: tap a point on the model.</string>
+    <string name="page_model_no_3d">This phone can\'t draw in 3D.</string>
+    <string name="page_model_too_large">The model is too large for this phone\'s graphics.</string>
+    <string name="page_model_layer">Layer %1$s of %2$s · %3$s mm</string>
+    <string name="page_model_distance">%1$s mm\nwidth %2$s · depth %3$s · height %4$s</string>
+    <string name="page_drawing_distance">%1$s %2$s\nhorizontal %3$s · vertical %4$s</string>
+</resources>

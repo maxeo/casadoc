@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mail_no_subject">(sans objet)</string>
+    <string name="mail_from">De\u00A0:</string>
+    <string name="mail_to">À\u00A0:</string>
+    <string name="mail_cc">Cc\u00A0:</string>
+    <string name="mail_bcc">Cci\u00A0:</string>
+    <plurals name="mail_more_people">
+        <item quantity="one">%1$s et %2$d autre</item>
+        <item quantity="many">%1$s et %2$d autres</item>
+        <item quantity="other">%1$s et %2$d autres</item>
+    </plurals>
+    <string name="mail_impostor">Attention\u00A0: le nom de l\'expéditeur affiche l\'adresse %1$s, mais l\'e-mail a été envoyé depuis %2$s.</string>
+    <string name="mail_empty">Cet e-mail est vide.</string>
+    <string name="mail_only_attachments">Cet e-mail n\'a pas de texte, seulement des pièces jointes.</string>
+    <string name="mail_body">Texte de l\'e-mail</string>
+    <string name="mail_too_long">L\'e-mail est très long\u00A0: seule la première partie est affichée.</string>
+    <string name="mail_remote_images">Les images sur Internet ne s\'affichent pas</string>
+    <string name="mail_part_damaged">Une partie du texte est endommagée et ne peut pas être lue.</string>
+    <string name="mail_attachment_failed">Impossible d\'ouvrir la pièce jointe\u00A0: l\'e-mail est endommagé ou le téléphone n\'a plus d\'espace.</string>
+    <string name="mail_archive_large">L\'archive est très volumineuse\u00A0: seuls les %1$d premiers e-mails sont affichés.</string>
+    <string name="mail_unreadable">Le fichier n\'est pas un e-mail lisible.</string>
+    <string name="mail_quoted">Texte cité</string>
+    <string name="mail_office_objects">Le texte contient des objets Office qui ne s\'affichent pas ici.</string>
+    <string name="mail_partly_damaged">Le fichier est endommagé\u00A0: il peut manquer quelque chose.</string>
+    <string name="mail_file_email">E-mail</string>
+    <string name="mail_file_attachment">pièce jointe</string>
+    <string name="mail_file_invitation">invitation</string>
+    <string name="mail_file_delivery">remise</string>
+    <string name="mail_file_headers">en-têtes</string>
+</resources>

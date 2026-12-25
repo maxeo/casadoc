@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- la libreria vuota: due fogli, con l'onda di una registrazione -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="190dp" android:height="190dp" android:viewportWidth="190" android:viewportHeight="190">
+    <path android:pathData="M95,95m-84,0a84,84 0,1 1,168 0a84,84 0,1 1,-168 0" android:fillColor="#1a36abfc" />
+    <group android:rotation="-9" android:pivotX="80" android:pivotY="100">
+        <path android:pathData="M52,52h42l22,22v62q0,9 -9,9H52q-9,0 -9,-9V61q0,-9 9,-9z" android:fillColor="#4d50c7e9" />
+    </group>
+    <path android:pathData="M72,42h40l26,26v70q0,10 -10,10H72q-10,0 -10,-10V52q0,-10 10,-10z" android:fillColor="#0f2f3f">
+    </path>
+    <path android:pathData="M72,42h40l26,26v70q0,10 -10,10H72q-10,0 -10,-10V52q0,-10 10,-10zM112,42v17q0,9 9,9h17" android:strokeWidth="5" android:strokeLineJoin="round" android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="62" android:startY="42" android:endX="138" android:endY="148">
+                <item android:offset="0" android:color="#36abfc" />
+                <item android:offset="0.5" android:color="#50c7e9" />
+                <item android:offset="1" android:color="#6de789" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M78,74h18M78,88h42M78,114v6M88,107v20M98,112v10M108,104v26M118,112v10" android:strokeColor="#eaf2f6" android:strokeWidth="5" android:strokeLineCap="round" />
+</vector>

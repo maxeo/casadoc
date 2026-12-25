@@ -1,0 +1,157 @@
+package net.maxeo.casadoc.audio
+
+import android.content.Intent
+import android.os.SystemClock
+import android.util.Log
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.CasadocApp
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.format.Json
+import net.maxeo.casadoc.format.JsonBool
+import net.maxeo.casadoc.format.JsonObject
+import net.maxeo.casadoc.format.JsonText
+import net.maxeo.casadoc.format.OggFile
+import net.maxeo.casadoc.format.clock
+import net.maxeo.casadoc.format.text
+import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.l10n.tr
+import java.io.File
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.UUID
+
+/** La registrazione in corso. I tempi sono di SystemClock.elapsedRealtime. */
+data class RecordingState(
+    /** Il casadoc in cui finirà; null se diventerà un file di Documenti. */
+    val document: String?, val title: String, val since: Long, val before: Long, val paused: Boolean,
+) {
+    /** Millisecondi registrati finora. */
+    fun elapsed(): Long = before + if (paused) 0 else SystemClock.elapsedRealtime() - since
+}
+
+/**
+ * Le registrazioni. Il file è un Ogg Opus scritto man mano in files/recordings accanto a un piccolo JSON che dice di quale
+ * documento è, o in che cartella di Documenti diventa un file: se l'app muore, al prossimo avvio [recover] taglia l'ultima pagina rimasta a metà e lo mette al suo posto.
+ */
+class Recordings(private val app: CasadocApp) {
+    private val folder = File(app.filesDir, "recordings")
+    private val _state = MutableStateFlow<RecordingState?>(null)
+    val state: StateFlow<RecordingState?> = _state.asStateFlow()
+
+    private val _messages = Channel<UiText>(Channel.BUFFERED)
+    val messages = _messages.receiveAsFlow()
+
+    /** L'ampiezza dell'ultimo momento, da 0 a 1, per far vedere che il microfono sente. */
+    var level: () -> Float = { 0f }
+        internal set
+
+    class Files(val audio: File, val info: File)
+
+    /** Comincia: in un casadoc, o se [document] è null in un file nuovo di Documenti, che si chiama [title] e va in [folder]. */
+    fun start(document: String?, title: String, folder: String? = null) {
+        if (_state.value != null) return
+        app.player.pause()
+        try {
+            ContextCompat.startForegroundService(app, Intent(app, RecordingService::class.java)
+                .putExtra(RecordingService.DOCUMENT, document).putExtra(RecordingService.TITLE, title).putExtra(RecordingService.FOLDER, folder))
+        } catch (e: Exception) {
+            Log.e(TAG, "Servizio della registrazione non avviato", e)
+            say(UiText(R.string.audio_recording_not_started))
+        }
+    }
+
+    fun togglePause() = send(RecordingService.PAUSE)
+    fun stop() = send(RecordingService.STOP)
+
+    private fun send(action: String) {
+        if (_state.value != null) app.startService(Intent(app, RecordingService::class.java).setAction(action))
+    }
+
+    // ---------------------------------------------------------------- dal servizio
+
+    internal fun prepare(document: String?, title: String, into: String?): Files {
+        folder.mkdirs()
+        val id = UUID.randomUUID().toString()
+        val files = Files(File(folder, "$id$AUDIO"), File(folder, "$id$INFO"))
+        val start = OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+        files.info.writeText(Json.write(JsonObject("document" to document?.let(::JsonText), "title" to JsonText(title), "start" to JsonText(start),
+            "file" to JsonBool(document == null), "folder" to into?.let(::JsonText))))
+        return files
+    }
+
+    internal fun update(state: RecordingState?) {
+        _state.value = state
+    }
+
+    internal fun say(message: UiText) {
+        _messages.trySend(message)
+    }
+
+    /** La registrazione è chiusa: il file va nel documento, o fra i documenti. */
+    internal fun finished(files: Files) {
+        _state.value = null
+        app.scope.launch {
+            val seconds = withContext(Dispatchers.IO) { runCatching { keep(files.audio) }.onFailure { Log.e(TAG, "Registrazione non salvata", it) } }
+            app.changed()
+            say(when {
+                seconds.isFailure -> UiText(R.string.audio_recording_not_kept)
+                seconds.getOrNull() == null -> UiText(R.string.audio_recording_too_short)
+                else -> UiText(R.string.audio_recording_saved, clock(seconds.getOrThrow()!!))
+            })
+        }
+    }
+
+    /** All'avvio: le registrazioni rimaste a metà quando l'app è morta. */
+    suspend fun recover() {
+        val saved = withContext(Dispatchers.IO) {
+            folder.listFiles { f -> f.name.endsWith(AUDIO) }.orEmpty().mapNotNull { f ->
+                runCatching { keep(f) }.onFailure { Log.e(TAG, "Registrazione non recuperata", it) }.getOrNull()
+            }
+        }
+        if (saved.isEmpty()) return
+        app.changed()
+        say(if (saved.size == 1) UiText(R.string.audio_recording_recovered, clock(saved[0])) else UiText.plural(R.plurals.audio_recordings_recovered, saved.size, saved.size))
+    }
+
+    /** Mette il file al suo posto; dà i secondi, o null se non c'è audio (e lo butta). */
+    private fun keep(audio: File): Double? {
+        val id = audio.name.removeSuffix(AUDIO)
+        val file = File(folder, id + INFO)
+        val seconds = OggFile.repair(audio)
+        if (seconds == null) {
+            audio.delete()
+            file.delete()
+            return null
+        }
+        val info = runCatching { Json.parse(file.readText()) as JsonObject }.getOrNull()
+        val title = info?.get("title").text ?: tr(R.string.common_recording)
+        val start = info?.get("start").text ?: OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+        val library = app.library
+        if ((info?.get("file") as? JsonBool)?.value == true) {
+            library.createFile(audio, title + AUDIO, info["folder"].text, id)
+            file.delete()
+            return seconds
+        }
+        // il documento può non esserci più: la registrazione non si perde comunque
+        val document = info?.get("document").text?.takeIf { d -> library.exists(d) && runCatching { library.open(d).canEdit }.getOrDefault(false) }
+            ?: library.create(tr(R.string.audio_recording_recovered_title))
+        library.addAudio(document, audio, id, title, start, seconds)
+        file.delete()
+        return seconds
+    }
+
+    private companion object {
+        const val TAG = "CasadocRecorder"
+        const val AUDIO = ".ogg"
+        const val INFO = ".json"
+    }
+}

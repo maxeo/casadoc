@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_theme_system">Same as phone</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System language</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_start">On opening, show</string>
+    <string name="settings_order">Sort by</string>
+    <string name="settings_reverse">Reverse order</string>
+    <string name="settings_keep_opened">Keep files opened from other apps</string>
+    <string name="settings_keep_opened_detail">With “Open with” they also go into your documents; otherwise they\'re only opened</string>
+    <string name="settings_folders_first">Folders before files</string>
+    <string name="settings_confirm_delete">Ask before deleting</string>
+    <string name="settings_confirm_delete_detail">Files go to the trash anyway, where you can restore them</string>
+    <string name="settings_show_hidden">Show hidden files</string>
+    <string name="settings_show_hidden_detail">Those whose name starts with a period</string>
+    <string name="settings_grid">Show as grid</string>
+    <string name="settings_trash_days">Days in the Casadoc trash</string>
+    <string name="settings_quick_archive">One-tap archive format</string>
+    <string name="settings_unused_days">Days without opening before an app counts as unused</string>
+    <string name="settings_pdf_scroll">Pages scroll</string>
+    <string name="settings_pdf_down">Top to bottom</string>
+    <string name="settings_pdf_side">Sideways</string>
+    <string name="settings_read_scans">Recognize text in scans</string>
+    <string name="settings_read_scans_detail">As soon as you open a PDF made of images, so you can search it and listen to it. Otherwise only when you ask, from “Text only”.</string>
+    <string name="settings_resume_video">Resume where you left off</string>
+    <string name="settings_video_jump">Seconds to skip</string>
+    <string name="settings_hold_speed">Speed while holding</string>
+    <plurals name="settings_trash_days_detail">
+        <item quantity="one">For documents and folders. Single files usually go to the Android trash, which always keeps them for %1$d day.</item>
+        <item quantity="other">For documents and folders. Single files usually go to the Android trash, which always keeps them for %1$d days.</item>
+    </plurals>
+    <string name="settings_coffee">Buy me a coffee</string>
+    <string name="settings_coffee_detail">If you\'d like to say thanks, feel free to buy me a coffee.</string>
+</resources>

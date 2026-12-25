@@ -1,0 +1,99 @@
+package net.maxeo.casadoc.ui
+
+import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.format.FileKind
+import net.maxeo.casadoc.format.ManifestItem
+import java.io.File
+
+/** Foto e video a schermo intero, da scorrere; in alto titolo e azioni della voce che si guarda. */
+@Composable
+fun MediaViewer(items: List<ManifestItem>, kinds: Map<String, FileKind>, first: String, file: (ManifestItem) -> File, actions: (ManifestItem) -> List<MenuAction>, onClose: () -> Unit) {
+    BackHandler(onBack = onClose)
+    val pager = rememberPagerState(items.indexOfFirst { it.id == first }.coerceAtLeast(0)) { items.size }
+    var bars by rememberSaveable { mutableStateOf(true) }
+    var zoomed by remember { mutableStateOf(false) }
+    var reading by remember { mutableStateOf<ManifestItem?>(null) }
+
+    LightSystemIcons()
+
+    Box(Modifier.fillMaxSize().background(Color.Black).clickable(remember { MutableInteractionSource() }, null) { }) {
+        HorizontalPager(pager, Modifier.fillMaxSize(), key = { items.getOrNull(it)?.id ?: it }, userScrollEnabled = !zoomed) { i ->
+            val item = items.getOrNull(i) ?: return@HorizontalPager
+            if (kinds[item.id] == FileKind.VIDEO) VideoPlayer(file(item), item.title, pager.settledPage == i, bars, { bars = it }, { zoomed = it }, actions(item).firstOrNull { it.icon == Icons.Open })
+            else PhotoPage(file(item), item.title, pager.settledPage == i, bars, { zoomed = it }) { bars = !bars }
+        }
+        val item = items.getOrNull(pager.currentPage)
+        if (bars && item != null) Row(
+            Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.55f)).windowInsetsPadding(topInsets()).padding(4.dp),
+            Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+        ) {
+            IconAction(Icons.Back, stringResource(R.string.common_back), tint = Color.White, onClick = onClose)
+            Text(item.title, Modifier.weight(1f), Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (items.size > 1) Text(stringResource(R.string.common_position, pager.currentPage + 1, items.size), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
+                val read = if (kinds[item.id] == FileKind.PHOTO) listOf(MenuAction(Icons.Letter, stringResource(R.string.common_recognize_text)) { reading = item }) else emptyList()
+                OverflowMenu(stringResource(R.string.common_more), read + actions(item))
+            }
+        }
+    }
+    reading?.let { PhotoTextSheet(file(it), it.title) { reading = null } }
+}
+
+/** Sopra il nero le icone di sistema vanno chiare ([light] falso: di nuovo quelle del tema, sopra una schermata normale). */
+@Composable
+fun LightSystemIcons(light: Boolean = true) {
+    val view = LocalView.current
+    val dark = isSystemInDarkTheme()
+    DisposableEffect(light) {
+        val window = (view.context as? Activity)?.window ?: return@DisposableEffect onDispose { }
+        val control = WindowCompat.getInsetsController(window, view)
+        val before = control.isAppearanceLightStatusBars
+        control.isAppearanceLightStatusBars = !light && !dark
+        control.isAppearanceLightNavigationBars = !light && !dark
+        onDispose {
+            control.isAppearanceLightStatusBars = before
+            control.isAppearanceLightNavigationBars = before
+        }
+    }
+}
+
+@Composable
+fun topInsets() = androidx.compose.foundation.layout.WindowInsets.safeDrawing.let {
+    with(androidx.compose.ui.platform.LocalDensity.current) {
+        WindowInsets(it.getLeft(this, androidx.compose.ui.platform.LocalLayoutDirection.current), it.getTop(this), it.getRight(this, androidx.compose.ui.platform.LocalLayoutDirection.current), 0)
+    }
+}

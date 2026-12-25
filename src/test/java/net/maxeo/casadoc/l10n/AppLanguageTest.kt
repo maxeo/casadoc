@@ -1,0 +1,41 @@
+package net.maxeo.casadoc.l10n
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.util.Locale
+
+/** La scelta della lingua, per la parte che non è di Android. */
+class AppLanguageTest {
+    private fun tag(l: Locale?) = l?.toLanguageTag()
+    private fun locale(tag: String) = Locale.forLanguageTag(tag)
+
+    /** L'elenco viene dalle cartelle, coi codici che le risorse dichiarano. */
+    @Test fun everyTranslationCanBeChosen() {
+        val declared = (TextFolders.languages + TextFolders.res.resolve("values")).map { f -> TextFolders.read(f).first { it.name == "language_tag" }.forms[""] }
+        assertEquals(declared.toSet(), AppLanguage.all.map(::tag).toSet())
+        assertEquals(declared.size, AppLanguage.all.size)
+        assertEquals(listOf("Deutsch", "English", "Español", "Français", "Italiano", "Português (Brasil)"), AppLanguage.all.map(AppLanguage::name))
+    }
+
+    @Test fun aChoiceIsOneOfTheTranslations() {
+        assertEquals("de", tag(AppLanguage.among(locale("de"))))
+        assertEquals("de", tag(AppLanguage.among(locale("de-AT"))))
+        assertEquals("pt-BR", tag(AppLanguage.among(locale("pt-BR"))))
+        assertNull(AppLanguage.among(locale("ja")))
+    }
+
+    /** Dopo la scelta restano le lingue del telefono, che servono dove la scelta non basta. */
+    @Test fun theChoiceComesBeforeThePhone() {
+        val phone = listOf("it-IT", "de").map(::locale)
+        assertEquals(listOf("de", "it-IT"), AppLanguage.order(locale("de"), phone).map(::tag))
+        assertEquals(listOf("fr", "it-IT", "de"), AppLanguage.order(locale("fr"), phone).map(::tag))
+    }
+
+    /** Aggiornando il telefono la scelta passa ad Android, ma non sopra una già fatta lì; una lingua tolta non passa. */
+    @Test fun theChoiceMovesToAndroid() {
+        assertEquals("fr", tag(AppLanguage.passed("fr", free = true)))
+        assertNull(AppLanguage.passed("fr", free = false))
+        assertNull(AppLanguage.passed("ja", free = true))
+    }
+}

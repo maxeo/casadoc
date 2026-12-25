@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mail_no_subject">(no subject)</string>
+    <string name="mail_from">From:</string>
+    <string name="mail_to">To:</string>
+    <string name="mail_cc">Cc:</string>
+    <string name="mail_bcc">Bcc:</string>
+    <plurals name="mail_more_people">
+        <item quantity="one">%1$s and %2$d other</item>
+        <item quantity="other">%1$s and %2$d others</item>
+    </plurals>
+    <string name="mail_impostor">Be careful: the sender\'s name shows the address %1$s, but the email was sent from %2$s.</string>
+    <string name="mail_empty">This email is empty.</string>
+    <string name="mail_only_attachments">This email has no text, only attachments.</string>
+    <string name="mail_body">Email text</string>
+    <string name="mail_too_long">The email is very long: only the first part is shown.</string>
+    <string name="mail_remote_images">Images on the internet aren\'t shown</string>
+    <string name="mail_part_damaged">Part of the text is damaged and can\'t be read.</string>
+    <string name="mail_attachment_failed">The attachment can\'t be opened: the email is damaged or your phone is out of space.</string>
+    <string name="mail_archive_large">The archive is very large: only the first %1$d emails are shown.</string>
+    <string name="mail_unreadable">The file isn\'t a readable email.</string>
+    <string name="mail_quoted">Quoted text</string>
+    <string name="mail_office_objects">The text contains Office objects that aren\'t shown here.</string>
+    <string name="mail_partly_damaged">The file is damaged: something may be missing.</string>
+    <string name="mail_file_email">Email</string>
+    <string name="mail_file_attachment">attachment</string>
+    <string name="mail_file_invitation">invitation</string>
+    <string name="mail_file_delivery">delivery</string>
+    <string name="mail_file_headers">headers</string>
+</resources>

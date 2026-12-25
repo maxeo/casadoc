@@ -1,0 +1,329 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_sort_added">Added to phone</string>
+    <string name="files_name_empty">Enter a name.</string>
+    <string name="files_name_forbidden">A name can\'t contain / \\ : * ? \" &lt; > |</string>
+    <string name="files_name_bad_end">A name can\'t end with a space or a period.</string>
+    <string name="files_name_too_long">The name is too long.</string>
+    <string name="files_target_gone">The destination folder is no longer there.</string>
+    <string name="files_cannot_move_inside_itself">“%1$s” can\'t be moved into itself.</string>
+    <string name="files_cannot_copy_inside_itself">“%1$s” can\'t be copied into itself.</string>
+    <string name="files_already_here">The files are already in this folder.</string>
+    <string name="files_gone">No longer there.</string>
+    <string name="files_folder_with_same_name">There\'s already a folder with this name.</string>
+    <string name="files_copied_original_left">It was copied, but something in the original can\'t be deleted or has changed in the meantime.</string>
+    <string name="files_names_differ_by_case">It contains two names that differ only in upper and lower case, and this storage can\'t tell them apart.</string>
+    <string name="files_read_write_failed">Can\'t read or write.</string>
+    <string name="files_read_failed">Can\'t be read.</string>
+    <string name="files_not_copyable">“%1$s” isn\'t a file that can be copied.</string>
+    <string name="files_named_changed_while_copying">“%1$s” changed while it was being copied.</string>
+    <string name="files_changed_while_copying">It changed while it was being copied.</string>
+    <string name="files_cannot_write_here">Can\'t write here.</string>
+    <string name="files_name_taken">“%1$s” already exists.</string>
+    <string name="files_cannot_create_folder_here">Can\'t create a folder here.</string>
+    <string name="files_cannot_rename">“%1$s” can\'t be renamed.</string>
+    <string name="files_no_space">There isn\'t enough space.</string>
+    <string name="files_cannot_be_deleted">“%1$s” can\'t be deleted.</string>
+    <string name="files_trash_not_ready">The trash can\'t be set up: “%1$s” stayed where it was.</string>
+    <string name="files_delete_failed">“%1$s” couldn\'t be deleted.</string>
+    <string name="files_folder_not_recreated">The folder “%1$s” can\'t be created again.</string>
+    <string name="files_restore_failed">“%1$s” can\'t be restored.</string>
+    <string name="files_cleanup">Clean up</string>
+    <string name="files_cleanup_section">To delete</string>
+    <string name="files_cleanup_hint">Choose what to look at: nothing is deleted until you decide.</string>
+    <string name="files_cleanup_needs_access">Access is needed to find out: tap to allow</string>
+    <string name="files_checking">Checking…</string>
+    <string name="files_cleanup_no_apps">None</string>
+    <string name="files_trash_empty_short">Empty</string>
+    <string name="files_largest">Largest files</string>
+    <string name="files_largest_detail">The 100 that take the most space</string>
+    <string name="files_duplicates">Duplicates</string>
+    <string name="files_duplicates_detail">Identical files in different folders</string>
+    <string name="files_heaviest_folders">Largest folders</string>
+    <plurals name="files_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="files_delete_many_title">
+        <item quantity="one">Delete %1$d item?</item>
+        <item quantity="other">Delete %1$d items?</item>
+    </plurals>
+    <string name="files_delete_one_title">Delete file?</string>
+    <string name="files_delete_many_text">They go to the trash: you can restore them from there.</string>
+    <string name="files_delete_folder_text">“%1$s” and everything in it go to the trash: you can restore them from there.</string>
+    <string name="files_delete_one_text">“%1$s” goes to the trash: you can restore it from there.</string>
+    <string name="files_conflict_folder_title">Folder already exists</string>
+    <string name="files_conflict_title">Already exists</string>
+    <string name="files_conflict_text">“%2$s” already exists in “%1$s”.</string>
+    <string name="files_conflict_merge_text">“%2$s” already exists in “%1$s”. If you merge them, all files are kept and you\'re asked about those with the same name.</string>
+    <string name="files_conflict_kinds_text">“%2$s” already exists in “%1$s”. One is a folder, the other a file.</string>
+    <string name="files_conflict_compare">New: %1$s, %2$s\nHere: %3$s, %4$s</string>
+    <string name="files_same_for_all">Do the same for the others</string>
+    <string name="files_keep_both_folders">Keep both</string>
+    <string name="files_merge">Merge</string>
+    <string name="files_skip">Skip</string>
+    <string name="files_cancel_all">Cancel all</string>
+    <string name="files_archive_locked">“%1$s” is protected.</string>
+    <string name="files_password">Password</string>
+    <string name="files_create_archive">Create archive</string>
+    <string name="files_compression">Compression</string>
+    <string name="files_password_optional">Password (optional)</string>
+    <string name="files_busy">Wait for the current operation to finish.</string>
+    <string name="files_failed_io">Failed: can\'t read or write.</string>
+    <string name="files_failed">It didn\'t work.</string>
+    <plurals name="files_items_copied">
+        <item quantity="one">%1$d item copied</item>
+        <item quantity="other">%1$d items copied</item>
+    </plurals>
+    <plurals name="files_items_moved">
+        <item quantity="one">%1$d item moved</item>
+        <item quantity="other">%1$d items moved</item>
+    </plurals>
+    <plurals name="files_items_skipped">
+        <item quantity="one">%1$d skipped</item>
+        <item quantity="other">%1$d skipped</item>
+    </plurals>
+    <string name="files_item_failed">not “%1$s”: %2$s</string>
+    <plurals name="files_item_failed_and_others">
+        <item quantity="one">not “%2$s”: %3$s (and %1$d other)</item>
+        <item quantity="other">not “%2$s”: %3$s (and %1$d others)</item>
+    </plurals>
+    <string name="files_more_coming">Loading the other files…</string>
+    <plurals name="files_plain_count">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <string name="files_count_and_size">%1$s, %2$s</string>
+    <string name="files_arrived_when">added %1$s</string>
+    <string name="files_channel">File operations</string>
+    <string name="files_waiting_choice">A name is already taken: open Casadoc to choose</string>
+    <string name="files_restore">Restore</string>
+    <string name="files_delete_forever">Delete forever</string>
+    <string name="files_move">Move</string>
+    <string name="files_forever_one_title">Delete forever?</string>
+    <plurals name="files_forever_many_title">
+        <item quantity="one">Delete %1$d item forever?</item>
+        <item quantity="other">Delete %1$d items forever?</item>
+    </plurals>
+    <string name="files_forever_one_text">You won\'t be able to recover “%1$s”.</string>
+    <string name="files_forever_many_text">You won\'t be able to recover them.</string>
+    <string name="files_go_to_folder">Go to folder</string>
+    <string name="files_compress_to">Compress to %1$s</string>
+    <string name="files_create_archive_menu">Create archive…</string>
+    <string name="files_extract_here">Extract here</string>
+    <string name="files_extract_elsewhere">Extract to another folder</string>
+    <string name="files_add_to_documents">Add to Documents</string>
+    <string name="files_favorite_remove">Remove from favorites</string>
+    <string name="files_favorite_add">Add to favorites</string>
+    <string name="files_copy_paths">Copy paths</string>
+    <string name="files_copying_named">Copy “%1$s”</string>
+    <string name="files_moving_named">Move “%1$s”</string>
+    <string name="files_extracting_named">Extract “%1$s”</string>
+    <plurals name="files_copying_many">
+        <item quantity="one">Copy %1$d item</item>
+        <item quantity="other">Copy %1$d items</item>
+    </plurals>
+    <plurals name="files_moving_many">
+        <item quantity="one">Move %1$d item</item>
+        <item quantity="other">Move %1$d items</item>
+    </plurals>
+    <string name="files_open_destination">Open the destination folder</string>
+    <string name="files_paste_here">Paste here</string>
+    <string name="files_access_title">Files on your phone</string>
+    <string name="files_access_text">To show and organize your phone\'s folders, “All files access” is needed. The app doesn\'t use the network: your files stay here.</string>
+    <string name="files_access_missing">This phone doesn\'t have the setting to allow it.</string>
+    <plurals name="files_trash_note_same">
+        <item quantity="one">What you delete stays here for %1$d day, then disappears by itself.</item>
+        <item quantity="other">What you delete stays here for %1$d days, then disappears by itself.</item>
+    </plurals>
+    <plurals name="files_trash_note_own">
+        <item quantity="one">What you delete stays in the Android trash for %2$d days and in the Casadoc trash for %1$d day, then disappears by itself.</item>
+        <item quantity="other">What you delete stays in the Android trash for %2$d days and in the Casadoc trash for %1$d days, then disappears by itself.</item>
+    </plurals>
+    <string name="files_folder_unreadable">This folder can\'t be read.</string>
+    <string name="files_folder_gone">This folder no longer exists.</string>
+    <string name="files_favorite_added">Added to favorites</string>
+    <string name="files_favorite_removed">Removed from favorites</string>
+    <string name="files_job_moving_named">Moving “%1$s”</string>
+    <string name="files_job_copying_named">Copying “%1$s”</string>
+    <plurals name="files_job_moving_many">
+        <item quantity="one">Moving %1$d item</item>
+        <item quantity="other">Moving %1$d items</item>
+    </plurals>
+    <plurals name="files_job_copying_many">
+        <item quantity="one">Copying %1$d item</item>
+        <item quantity="other">Copying %1$d items</item>
+    </plurals>
+    <string name="files_other_trashed">The other one is in the trash.</string>
+    <plurals name="files_others_trashed">
+        <item quantity="one">The other %1$d is in the trash.</item>
+        <item quantity="other">The other %1$d are in the trash.</item>
+    </plurals>
+    <string name="files_trashed_one">“%1$s” is in the trash</string>
+    <plurals name="files_trashed_many">
+        <item quantity="one">%1$d item in the trash</item>
+        <item quantity="other">%1$d items in the trash</item>
+    </plurals>
+    <plurals name="files_documents_restored">
+        <item quantity="one">Restored to documents</item>
+        <item quantity="other">%1$d documents restored</item>
+    </plurals>
+    <string name="files_restored_in">Restored to “%1$s”</string>
+    <plurals name="files_restored_many">
+        <item quantity="one">%1$d item restored</item>
+        <item quantity="other">%1$d items restored</item>
+    </plurals>
+    <string name="files_job_deleting_named">Deleting “%1$s”</string>
+    <plurals name="files_job_deleting_many">
+        <item quantity="one">Deleting %1$d item</item>
+        <item quantity="other">Deleting %1$d items</item>
+    </plurals>
+    <plurals name="files_deleted_forever">
+        <item quantity="one">Deleted forever</item>
+        <item quantity="other">%1$d items deleted forever</item>
+    </plurals>
+    <string name="files_creating">Creating “%1$s”</string>
+    <string name="files_created">“%1$s” created</string>
+    <string name="files_extracting">Extracting “%1$s”</string>
+    <string name="files_extracted">Extracted to “%1$s”</string>
+    <string name="files_extracted_partly">Extracted to “%1$s”, but only the first 50,000 files: there are too many</string>
+    <string name="files_reserved">Android doesn\'t allow reading this folder: it holds other apps\' private data.</string>
+    <string name="files_search_here">Search in here</string>
+    <string name="files_select_all">Select all</string>
+    <string name="files_show_list">Show as list</string>
+    <string name="files_hide_hidden">Hide hidden files</string>
+    <plurals name="files_only_hidden">
+        <item quantity="one">There\'s only one hidden item here.</item>
+        <item quantity="other">There are only hidden items here: %1$d.</item>
+    </plurals>
+    <plurals name="files_reveal_hidden">
+        <item quantity="one">Show it</item>
+        <item quantity="other">Show them</item>
+    </plurals>
+    <string name="files_folders_first">Folders first</string>
+    <string name="files_hidden">Hidden files</string>
+    <string name="files_search_in">Search in %1$s</string>
+    <string name="files_search_name">File name</string>
+    <string name="files_search_hint">Type part of the name, or choose a type.</string>
+    <string name="files_search_none">No files found.</string>
+    <string name="files_comparing">Comparing %1$s</string>
+    <plurals name="files_looked_at">
+        <item quantity="one">%1$s file checked</item>
+        <item quantity="other">%1$s files checked</item>
+    </plurals>
+    <string name="files_looking">Checking files…</string>
+    <string name="files_recent">Recent</string>
+    <string name="files_none_here">There aren\'t any.</string>
+    <string name="files_choose_copies">Select copies</string>
+    <string name="files_no_duplicates">There are no identical files.</string>
+    <string name="files_duplicates_total">You can free up %1$s in all.</string>
+    <string name="files_empty_trash">Empty</string>
+    <string name="files_trash_empty">The trash is empty. %1$s</string>
+    <string name="files_deleted_when">Deleted %1$s, from %2$s</string>
+    <string name="files_content">Contents</string>
+    <string name="files_compute_hashes">Compute MD5 and SHA-256</string>
+    <string name="files_computing_hashes">Computing checksums…</string>
+    <string name="files_file_unreadable">The file can\'t be read.</string>
+    <string name="files_modified">Modified</string>
+    <string name="files_resolution">Resolution</string>
+    <string name="files_megapixels">%1$s (%2$s megapixels)</string>
+    <string name="files_taken_on">Taken on</string>
+    <string name="files_camera">Camera</string>
+    <string name="files_exposure">Exposure</string>
+    <string name="files_place">Location</string>
+    <string name="files_duration">Duration</string>
+    <string name="files_artist">Artist</string>
+    <string name="files_album">Album</string>
+    <string name="files_bitrate">Bitrate</string>
+    <string name="files_search_internal">Search internal storage</string>
+    <string name="files_folders">Folders</string>
+    <string name="files_favorites">Favorites</string>
+    <string name="files_see_all">See all</string>
+    <string name="files_categories">Categories</string>
+    <string name="files_space">Storage</string>
+    <string name="files_cleanup_detail">What takes up space and what you can delete</string>
+    <string name="files_space_used">%1$s of %2$s used</string>
+    <string name="files_internal_storage">Internal storage</string>
+    <string name="files_sd_card">SD card</string>
+    <string name="files_downloads">Downloads</string>
+    <string name="files_pictures">Pictures</string>
+    <string name="files_music">Music</string>
+    <string name="files_old_downloads">Old downloads</string>
+    <string name="files_old_downloads_detail">In Downloads for over 90 days</string>
+    <string name="files_old_screenshots">Old screenshots</string>
+    <string name="files_old_screenshots_detail">Taken more than 30 days ago</string>
+    <string name="files_installers">Installation files</string>
+    <string name="files_installers_detail">Downloaded APKs, not the apps already installed</string>
+    <string name="files_space_title">What\'s taking up space</string>
+    <string name="files_counting">Counting files…</string>
+    <string name="files_space_archives">Archives and installation files</string>
+    <string name="files_space_other">Other files</string>
+    <string name="files_space_apps">Apps and their data</string>
+    <string name="files_space_apps_only">Apps, without their data</string>
+    <string name="files_space_system">System and other</string>
+    <string name="files_grid">As grid</string>
+    <plurals name="files_same_count">
+        <item quantity="one">%1$d identical</item>
+        <item quantity="other">%1$d identical</item>
+    </plurals>
+    <string name="files_size_each">%1$s each</string>
+    <string name="files_old_none">none</string>
+    <string name="files_old_detail">%1$s: %2$s</string>
+    <string name="files_whatsapp">WhatsApp</string>
+    <string name="files_space_used_only">%1$s used</string>
+    <string name="files_space_reserved">Reserved by Android</string>
+    <string name="files_space_service">Service files</string>
+    <string name="files_space_service_note">Service files are what\'s left after the other items: Android doesn\'t say what they\'re made of.</string>
+    <string name="files_space_outside_note">About %1$s more of the phone\'s advertised storage is taken by Android\'s partitions and isn\'t counted here.</string>
+    <string name="files_space_hide_parts">Hide details of %1$s</string>
+    <string name="files_space_show_parts">Show what it\'s made of: %1$s</string>
+    <string name="files_cache_title">App cache</string>
+    <string name="files_cache_text">Temporary files: apps create them again when they need them.</string>
+    <string name="files_cache_counting">Measuring the cache…</string>
+    <string name="files_cache_give_access">Allow access to see how much</string>
+    <string name="files_cache_all_at_once">Can be cleared all at once</string>
+    <string name="files_cache_one_by_one">Only app by app</string>
+    <string name="files_cache_nothing">Right now there\'s nothing Android can clear all at once.</string>
+    <string name="files_cache_clear">Clear cache</string>
+    <string name="files_cache_checking">Checking how much was freed…</string>
+    <string name="files_cache_freed">%1$s freed</string>
+    <string name="files_cache_none_freed">Nothing was freed</string>
+    <string name="files_cache_left">Android left %1$s: some app is using them or has already created them again.</string>
+    <string name="files_trash_android">Android trash</string>
+    <string name="files_trash_casadoc">Casadoc trash</string>
+    <string name="files_trash_phone_files">Phone files</string>
+    <plurals name="files_trash_whole_count">
+        <item quantity="one">%1$d item in all</item>
+        <item quantity="other">%1$d items in all</item>
+    </plurals>
+    <string name="files_trash_show_all">Show all</string>
+    <string name="files_trash_empty_title">Empty the trash?</string>
+    <string name="files_trash_everything">Everything</string>
+    <string name="files_trash_empty_warning">You won\'t be able to recover anything you delete.</string>
+    <plurals name="files_job_trashing">
+        <item quantity="one">Deleting %1$d item</item>
+        <item quantity="other">Deleting %1$d items</item>
+    </plurals>
+    <plurals name="files_job_restoring">
+        <item quantity="one">Restoring %1$d item</item>
+        <item quantity="other">Restoring %1$d items</item>
+    </plurals>
+    <plurals name="files_trash_stopped">
+        <item quantity="one">Canceled: %1$d item is already in the trash</item>
+        <item quantity="other">Canceled: %1$d items are already in the trash</item>
+    </plurals>
+    <plurals name="files_restore_stopped">
+        <item quantity="one">Canceled: %1$d item is already restored</item>
+        <item quantity="other">Canceled: %1$d items are already restored</item>
+    </plurals>
+    <string name="files_open_folder">Open the folder</string>
+    <string name="files_trash_access">For files on the phone, “All files access” is needed.</string>
+    <string name="files_pick_many">Choose files</string>
+    <string name="files_pick_media">Photos and videos</string>
+    <string name="files_pick_photos">Choose photos</string>
+    <string name="files_pick_other_apps">Other apps…</string>
+    <string name="files_pick_limit">You can choose up to %1$d.</string>
+    <string name="files_pick_access_title">Your files, right here</string>
+    <string name="files_pick_access_text">With “All files access” you choose from recent files, photos and folders without leaving Casadoc. Without it, you use Android\'s own file picker. The app doesn\'t use the network: your files stay here.</string>
+    <string name="files_pick_later">Not now</string>
+</resources>

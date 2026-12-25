@@ -1,0 +1,103 @@
+# A tag v<version> on main: signed APK, checked and attached to a GitHub release. Secrets are described in docs/development.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  # nothing here can write to the repository
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Tag, version and notes agree
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+          version="$(sed -nE 's/^ *versionName = "([^"]+)".*/\1/p' build.gradle.kts)"
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::Tag $GITHUB_REF_NAME, but build.gradle.kts says $version"; exit 1; }
+          mkdir -p dist
+          awk -v title="## $version" '$0 == title { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > dist/notes.md
+          grep -q '[^[:space:]]' dist/notes.md || { echo "::error::CHANGELOG.md has no section $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # no cache: a release is always built from scratch
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Test
+        run: bash gradlew --no-daemon testDebugUnitTest
+
+      - name: Build the signed APK
+        env:
+          KEYSTORE: ${{ secrets.CASADOC_KEYSTORE_BASE64 }}
+          CASADOC_STORE_PASSWORD: ${{ secrets.CASADOC_STORE_PASSWORD }}
+          CASADOC_KEY_ALIAS: ${{ secrets.CASADOC_KEY_ALIAS }}
+          CASADOC_KEY_PASSWORD: ${{ secrets.CASADOC_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE CASADOC_STORE_PASSWORD CASADOC_KEY_ALIAS CASADOC_KEY_PASSWORD; do
+            [ -n "${!name}" ] || { echo "::error::Missing repository secret for $name"; exit 1; }
+          done
+          export CASADOC_STORE_FILE="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$CASADOC_STORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE" | base64 -d > "$CASADOC_STORE_FILE"
+          bash gradlew --no-daemon assembleRelease
+          cp build/outputs/apk/release/casadoc-release.apk "dist/casadoc-$VERSION.apk"
+
+      - name: Check the APK
+        run: |
+          set -euo pipefail
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)"
+          apk="dist/casadoc-$VERSION.apk"
+          "${tools}apksigner" verify --verbose --print-certs "$apk"
+          "${tools}aapt2" dump badging "$apk" > badging.txt
+          head -n 1 badging.txt
+          grep -q "^package: name='net.maxeo.casadoc' .*versionName='$VERSION'" badging.txt
+          if grep -E 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)' badging.txt; then echo "::error::The APK asks for the network"; exit 1; fi
+          cd dist
+          sha256sum "casadoc-$VERSION.apk" | tee "casadoc-$VERSION.apk.sha256"
+          printf '\nSHA-256 of `casadoc-%s.apk`:\n\n```\n%s\n```\n' "$VERSION" "$(cut -d ' ' -f 1 "casadoc-$VERSION.apk.sha256")" >> notes.md
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  # the only job that can write, and it never sees the signing key
+  publish:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c ./*.sha256)
+          gh release create "$GITHUB_REF_NAME" dist/*.apk dist/*.sha256 --verify-tag --title "Casadoc ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="viewer_search_sheet">Rechercher dans la feuille</string>
+    <string name="viewer_search_file">Rechercher dans le fichier</string>
+    <string name="viewer_back_to_slides">Retour aux diapositives</string>
+    <string name="viewer_as_pages">Affichage en pages</string>
+    <string name="viewer_fluid">Texte adapté à l\'écran</string>
+    <string name="viewer_go_to_cell">Aller à la cellule</string>
+    <string name="viewer_read_aloud">Lire à voix haute</string>
+    <string name="viewer_text_size">Taille du texte</string>
+    <string name="viewer_save_pdf">Enregistrer en PDF</string>
+    <string name="viewer_sheets">Feuilles</string>
+    <string name="viewer_cell_hint">Cellule, par exemple B120</string>
+    <string name="viewer_go">Aller</string>
+    <string name="viewer_cell_invalid">«\u00A0%1$s\u00A0» n\'est pas un nom de cellule\u00A0: écrivez par exemple B120</string>
+    <string name="viewer_thumbnails">Miniatures</string>
+    <string name="viewer_present">Présenter</string>
+    <string name="viewer_text_small">Petit</string>
+    <string name="viewer_text_normal">Normal</string>
+    <string name="viewer_text_large">Grand</string>
+    <string name="viewer_text_larger">Très grand</string>
+    <string name="viewer_text_largest">Énorme</string>
+    <string name="viewer_opening">Ouverture de «\u00A0%1$s\u00A0»</string>
+    <string name="viewer_sheet_list">Liste des feuilles</string>
+    <string name="viewer_in_document">Dans «\u00A0%1$s\u00A0»</string>
+    <string name="viewer_save_in_folder">Enregistrer dans un dossier</string>
+    <string name="viewer_choose_where">Choisissez où</string>
+    <string name="viewer_pdf_not_written">Impossible d\'écrire le PDF\u00A0: l\'espace manque peut-être sur le téléphone.</string>
+    <string name="viewer_preparing_pdf">Préparation du PDF</string>
+    <string name="viewer_pdf_saved">PDF enregistré</string>
+    <string name="viewer_document">Document</string>
+    <string name="viewer_cell_hidden">La cellule est dans une ligne ou une colonne masquée</string>
+    <string name="viewer_cell_missing">Cette cellule n\'existe pas dans la feuille</string>
+    <string name="viewer_crashed">La page s\'est fermée à cause d\'une erreur pendant l\'affichage du fichier.</string>
+    <string name="viewer_no_memory">La mémoire libre du téléphone ne suffit pas pour ce fichier. Fermez des applications et réessayez, ou ouvrez-le avec une autre application depuis le menu en haut.</string>
+</resources>

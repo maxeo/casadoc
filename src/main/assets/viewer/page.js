@@ -1,0 +1,501 @@
+// La pagina che mostra un file. Il contenuto lo dà PageServer.kt (open, part/N, res/nome, sheet, window, find, goto, locate); l'app dà i
+// comandi con «viewer» e riceve le notizie con «host». Qui sta solo quello che vale per ogni formato: il resto è in <stile>.css e <stile>.js.
+import texts from './texts.js';
+
+const root = document.getElementById('root');
+const html = document.documentElement;
+html.lang = texts.language;
+const host = window.host ?? {opened: console.log, hits: console.log, tap() {}, attachment: console.log, drawn() {}};
+let info, format;
+
+const showZoomed = width => document.querySelector('meta[name=viewport]').content = width ? `width=${Math.round(width)}` : 'width=device-width';
+const frame = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)));
+const text = path => fetch(path).then(async r => {
+  // una parte che non si riesce a leggere arriva come {error}, già nella lingua dell’app
+  if (r.headers.get('content-type')?.includes('json')) throw Object.assign(new Error((await r.json()).error), {shown: true});
+  return r.text();
+});
+const json = (path, query = {}) => fetch(`${path}?${new URLSearchParams(query)}`).then(r => r.json());
+
+async function start() {
+  info = await json('open');
+  const read = performance.now();
+  if (!info.error) {
+    html.className = `${info.layout} ${info.style}`;
+    await style(info.style);
+    if (info.script) format = await import(`./${info.style}.js`);
+    const warnings = document.getElementById('warnings');
+    warnings.textContent = info.warnings.join('\n');
+    warnings.hidden = info.warnings.length === 0;
+    const kept = host.begin?.(info.layout, info.ownReading);
+    await {flow: openFlow, paper: openPaper, slides: openSlides, sheet: openSheet, canvas: openFlow}[info.layout]();
+    await format?.ready?.(root, info, host);
+    await frame();
+    if (kept) await restore(JSON.parse(kept));
+    watchPlace();
+  }
+  console.log(`lettura ${Math.round(read)} ms, pagina ${Math.round(performance.now() - read)} ms`);
+  host.opened(JSON.stringify(info));
+}
+
+const style = name => new Promise(resolve => {
+  const link = document.head.appendChild(document.createElement('link'));
+  link.rel = 'stylesheet';
+  link.onload = link.onerror = resolve;
+  link.href = `${name}.css`;
+});
+
+// ---------------------------------------------------------------- testi e pagine
+
+// Un testo in più parti le carica quando si avvicinano; le pagine di un documento servono tutte subito.
+async function openFlow() {
+  const sections = info.parts.map((_, i) => {
+    const section = document.createElement('section');
+    section.className = 'part';
+    section.dataset.index = i;
+    return section;
+  });
+  root.replaceChildren(...sections);
+  if (info.layout === 'flow' && sections.length > 1) return drawNear();
+  const parts = await Promise.all(sections.map((_, i) => text(`part/${i}`)));
+  parts.forEach((part, i) => fill(sections[i], part));
+}
+
+async function openPaper() {
+  showZoomed(info.width + 16);
+  await openFlow();
+}
+
+// Una pagina scritta da altri (il corpo di un'email, un capitolo): sta in una cornice senza script, alta quanto il suo contenuto.
+function fitForeign(foreign) {
+  const fit = () => {
+    const inside = foreign.contentDocument?.documentElement;
+    if (!inside) return;
+    if (inside.scrollWidth > innerWidth + 4) showZoomed(inside.scrollWidth);
+    // scrollHeight non scende mai sotto la cornice: così si restringe anche quando qualcosa si richiude
+    foreign.style.height = `${Math.max(inside.offsetHeight, foreign.contentDocument.body?.scrollHeight ?? 0)}px`;
+  };
+  const watch = () => {
+    fit();
+    if (foreign.contentDocument?.body) new ResizeObserver(fit).observe(foreign.contentDocument.body);
+    foreign.contentDocument?.addEventListener('click', tapped);
+  };
+  foreign.addEventListener('load', watch);
+  if (foreign.contentDocument?.readyState === 'complete') watch();
+}
+
+// ---------------------------------------------------------------- parti e slide che si disegnano quando si avvicinano
+
+const drawn = new WeakMap();   // quanto testo c'è in ogni parte disegnata
+let drawing = Promise.resolve();
+
+function fill(part, content) {
+  part.innerHTML = content;
+  drawn.set(part, part.textContent.length);
+  part.querySelectorAll('iframe[data-foreign]').forEach(fitForeign);
+}
+
+const draw = part => drawing = drawing.catch(() => {}).then(async () => {
+  if (drawn.has(part)) return;
+  try {
+    fill(part, await text(`part/${part.dataset.index}`));
+  } catch (e) {
+    // le altre si vedono lo stesso
+    const missing = info.layout === 'slides' ? texts.slideFailed : texts.partFailed;
+    part.replaceChildren(Object.assign(document.createElement('p'), {className: 'note', textContent: e.shown ? e.message : missing}));
+    drawn.set(part, 0);
+  }
+  // le parti di un testo sono alte più o meno uguali
+  if (info.layout === 'flow' && part.offsetHeight > innerHeight) root.style.setProperty('--part', `${part.offsetHeight}px`);
+  await frame();
+});
+
+function drawNear() {
+  const near = new IntersectionObserver(entries => {
+    for (const x of entries) if (x.isIntersecting) {
+      near.unobserve(x.target);
+      draw(x.target);
+    }
+  }, {rootMargin: '100% 0px'});
+  root.childNodes.forEach(part => near.observe(part));
+  return root.firstChild && draw(root.firstChild);
+}
+
+/** Fa disporre una volta anche quello che sta fuori dallo schermo: finché il browser ne stima l'altezza, chi cerca finisce nel punto sbagliato. */
+async function measureAll() {
+  root.classList.add('whole');
+  // le misure vere il browser le ricorda solo dopo aver disegnato un fotogramma
+  await frame();
+  await frame();
+  root.classList.remove('whole');
+  await frame();
+}
+
+// oltre, la pagina non starebbe nella memoria del telefono
+const MOST = 20e6;
+let limited = false;   // si è già detto
+
+async function drawAll() {
+  let left = MOST;
+  for (const part of root.querySelectorAll(':scope > [data-index]')) {
+    if (!part.getClientRects().length) continue;   // in una vista che adesso non si vede
+    if (left <= 0) break;
+    await draw(part);
+    left -= drawn.get(part);
+  }
+  const complete = left > 0 && await format?.drawAll?.(left) !== false;
+  await measureAll();
+  if (complete) return;
+  if (limited) return;
+  limited = true;
+  const warnings = document.getElementById('warnings');
+  warnings.textContent = [warnings.textContent, texts.longFile].filter(Boolean).join('\n');
+  warnings.hidden = false;
+}
+
+function openSlides() {
+  showZoomed(info.width + 16);
+  root.replaceChildren(...info.parts.map((title, i) => {
+    const slide = document.createElement('section');
+    slide.className = 'slide';
+    slide.dataset.index = i;
+    slide.setAttribute('aria-label', `${i + 1}: ${title}`);
+    slide.style.cssText = `width:${info.width}px;height:${info.height}px`;
+    return slide;
+  }));
+  return drawNear();
+}
+
+// ---------------------------------------------------------------- fogli: si disegna solo il pezzo che si guarda
+
+let scroll, sizer, sheet = 0, zoom = 1, range = '', queued = false, asked = 0, marked = '';
+
+async function openSheet(index = 0) {
+  if (!scroll) {
+    // le celle, di qualunque formato sia il foglio, si disegnano allo stesso modo
+    if (info.style !== 'excel') await style('excel');
+    root.innerHTML = '<div id="scroll" class="sky-xlsx-scroll"><div class="sky-xlsx-sizer"></div></div><div id="cell" hidden></div>';
+    scroll = root.firstChild;
+    sizer = scroll.firstChild;
+    scroll.addEventListener('scroll', refresh, {passive: true});
+    addEventListener('resize', refresh);
+    pinch();
+    scroll.addEventListener('click', e => showCell(e.target.closest('td')));
+  }
+  sheet = index;
+  const size = await json('sheet', {index});
+  sizer.style.width = `${size.width}px`;
+  sizer.style.height = `${size.height}px`;
+  showCell(null);
+  range = marked = '';
+  scroll.scrollTo(0, 0);
+  await drawWindow();
+}
+
+function refresh() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(async () => {
+    await drawWindow();
+    queued = false;
+  });
+}
+
+async function drawWindow() {
+  const mine = ++asked;
+  const view = {left: scroll.scrollLeft / zoom, top: scroll.scrollTop / zoom, width: scroll.clientWidth / zoom, height: scroll.clientHeight / zoom, range};
+  const part = await json('window', view);
+  if (mine !== asked) return;
+  if (part) {
+    range = part.range;
+    sizer.innerHTML = part.html;
+    markCell();
+  }
+  // mentre si disegnava si è scorso ancora
+  if (Math.abs(scroll.scrollTop / zoom - view.top) > view.height / 4 || Math.abs(scroll.scrollLeft / zoom - view.left) > view.width / 4) await drawWindow();
+}
+
+function setZoom(next, x, y) {
+  next = Math.min(3, Math.max(0.4, next));
+  const [left, top] = [(scroll.scrollLeft + x) / zoom, (scroll.scrollTop + y) / zoom];
+  zoom = next;
+  sizer.style.zoom = zoom;
+  scroll.scrollTo(left * zoom - x, top * zoom - y);
+  refresh();
+}
+
+function pinch() {
+  let from = 0, base = 1;
+  const span = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  scroll.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) [from, base] = [span(e.touches), zoom];
+  }, {passive: true});
+  scroll.addEventListener('touchmove', e => {
+    if (e.touches.length !== 2) return;
+    e.preventDefault();
+    const box = scroll.getBoundingClientRect(), [a, b] = e.touches;
+    setZoom(base * span(e.touches) / from, (a.clientX + b.clientX) / 2 - box.left, (a.clientY + b.clientY) / 2 - box.top);
+  }, {passive: false});
+}
+
+// la cella cercata per nome resta segnata anche quando il pezzo di foglio si ridisegna
+function markCell() {
+  sizer.querySelector('.sky-xlsx-active')?.classList.remove('sky-xlsx-active');
+  const cell = marked && sizer.querySelector(`td[data-at="${CSS.escape(marked)}"]`);
+  if (cell) cell.classList.add('sky-xlsx-active');
+  return cell || null;
+}
+
+async function reveal({left, top, width, height}) {
+  const [w, h] = [scroll.clientWidth / zoom, scroll.clientHeight / zoom];
+  const [x, y] = [scroll.scrollLeft / zoom, scroll.scrollTop / zoom];
+  if (left < x || left + width > x + w - 46 || top < y || top + height > y + h - 22) scroll.scrollTo(Math.max(0, left - w / 3) * zoom, Math.max(0, top - h / 3) * zoom);
+  await drawWindow();
+}
+
+// le celle sul telefono sono strette: quella toccata si legge intera qui sotto
+function showCell(cell) {
+  const strip = document.getElementById('cell');
+  // la nota di una cella, che col dito non si vedrebbe, sta nel title
+  const words = [cell?.textContent, cell?.title].filter(Boolean).join('\n\n');
+  strip.hidden = !words;
+  if (words) strip.replaceChildren(Object.assign(document.createElement('b'), {textContent: cell.dataset.at}), words);
+}
+
+// ---------------------------------------------------------------- dove si è arrivati
+
+// «anchor» è il pezzo in cima allo schermo: quando il testo cambia larghezza o grandezza si torna lì
+let anchor, holding = 0, noting = 0, width = 0, aimed = -1;
+
+function watchPlace() {
+  width = html.clientWidth;
+  note();
+  // anche quello che scorre dentro la pagina, come i fogli
+  addEventListener('scroll', noteSoon, {capture: true, passive: true});
+  visualViewport.addEventListener('scroll', noteSoon);
+  visualViewport.addEventListener('resize', noteSoon);
+  addEventListener('resize', () => {
+    if (mode) fitMode();
+    else if (info.ownReading) width = html.clientWidth;   // al punto di prima ci torna il modulo del formato
+    else if (html.clientWidth !== width) hold();
+  });
+}
+
+function noteSoon() {
+  noting ||= setTimeout(note, 150);
+}
+
+function note() {
+  noting = 0;
+  if (holding || mode) return;
+  if (info.layout === 'sheet') return host.place?.(sheet, JSON.stringify({sheet, left: scroll.scrollLeft / zoom, top: scroll.scrollTop / zoom, zoom}));
+  // girato lo schermo, prima si torna al punto di prima e poi si riprende a segnare
+  if (info.layout === 'canvas' || !root.children.length || html.clientWidth !== width) return;
+  const view = visualViewport;
+  const element = document.elementFromPoint(view.offsetLeft + view.width / 2, view.offsetTop + 8) ?? root;
+  anchor = {element, at: inside(element)};
+  const part = partAt(view.offsetTop);
+  host.place?.(partShown(part), JSON.stringify({part, at: inside(root.children[part]), read: textBefore(root.children[part]),
+    left: view.pageLeft, zoom: html.clientWidth / view.width, fluid: html.classList.contains('fluid')}));
+}
+
+/** A che punto di [element], da 0 a 1, sta la cima dello schermo. */
+function inside(element) {
+  const box = element.getBoundingClientRect();
+  return box.height ? Math.min(1, (visualViewport.offsetTop - box.top) / box.height) : 0;
+}
+
+/** Quanto del testo di [part], da 0 a 1, sta sopra lo schermo: le altezze di quello che non si è ancora disposto sono stimate. */
+function textBefore(part) {
+  const view = visualViewport, all = part.textContent.length;
+  const top = document.caretRangeFromPoint(view.offsetLeft + view.width / 2, view.offsetTop + 8);
+  if (!all || !top || !part.contains(top.startContainer) || part.querySelector('iframe')) return undefined;
+  const before = document.createRange();
+  before.setStart(part, 0);
+  before.setEnd(top.startContainer, top.startOffset);
+  return before.toString().length / all;
+}
+
+/** La parte che si sta guardando, se in cima allo schermo c'è [first]. */
+function partShown(first) {
+  const view = visualViewport, height = view.offsetTop + view.height;
+  // una parte scelta dall'indice, se è corta e sta in fondo, non arriva in cima
+  if (aimed >= 0 && root.children[aimed]?.getBoundingClientRect().top < height) return aimed;
+  if (view.pageTop + view.height >= html.scrollHeight - 4) return root.children.length - 1;
+  const box = root.children[first].getBoundingClientRect();
+  return box.bottom - view.offsetTop < Math.min(box.height, view.height) / 2 ? Math.min(first + 1, root.children.length - 1) : first;
+}
+
+/** L'ultima parte che comincia prima di [y]. */
+function partAt(y) {
+  let low = 0, high = root.children.length - 1;
+  while (low < high) {
+    const middle = low + high + 1 >> 1;
+    if (root.children[middle].getBoundingClientRect().top <= y) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}
+
+async function hold(kept = anchor, frames = 12) {
+  if (!kept?.element.isConnected) return;
+  holding++;
+  for (let i = 0; i < frames; i++) {
+    await frame();
+    const box = kept.element.getBoundingClientRect();
+    scrollBy(0, box.top + kept.at * box.height);
+  }
+  holding--;
+  width = html.clientWidth;
+  noteSoon();
+}
+
+async function restore(place) {
+  if (info.layout === 'sheet') {
+    if (!(place.sheet < info.parts.length)) return;
+    if (place.sheet) await openSheet(place.sheet);
+    if (place.zoom !== 1) setZoom(place.zoom, 0, 0);
+    scroll.scrollTo(place.left * zoom, place.top * zoom);
+    return drawWindow();
+  }
+  if (place.fluid && info.layout === 'paper') viewer.fluid(true);
+  const element = root.children[place.part];
+  if (!element) return;
+  await viewer.part(place.part);
+  await hold({element, at: place.at}, 3);
+  if (place.zoom > 1.02) host.zoom?.(place.zoom, place.left, scrollY);
+}
+
+// ---------------------------------------------------------------- miniature e presentazione
+
+let mode = '', shown = 0;
+
+/** [name]: «overview» per le miniature, «presenting» per una slide alla volta, vuoto per tornare a scorrerle; [index] è la slide su cui stare. */
+async function setMode(name, index) {
+  if (name === mode) return;
+  holding++;
+  if (mode) html.classList.remove(mode);
+  if (name) html.classList.add(name);
+  mode = name;
+  anchor = {element: root.children[index], at: 0};
+  aimed = index;
+  showZoomed(name ? 0 : info.width + 16);
+  select(index);
+  await fitMode();
+  if (!name) await hold();
+  holding--;
+  noteSoon();
+}
+
+function select(index) {
+  root.children[shown]?.classList.remove('current');
+  shown = index;
+  root.children[shown].classList.add('current');
+}
+
+async function fitMode() {
+  if (mode === 'overview') {
+    // non innerWidth, che conta anche quello che sporge
+    const columns = Math.max(2, Math.floor(html.clientWidth / 230));
+    html.style.setProperty('--columns', columns);
+    html.style.setProperty('--thumb', (html.clientWidth - 12 * (columns + 1)) / columns / info.width);
+  } else if (mode) html.style.setProperty('--fit', Math.min(html.clientWidth / info.width, html.clientHeight / info.height));
+  await frame();
+  if (mode === 'overview') root.children[shown].scrollIntoView({block: 'center'});
+  else if (mode) await turn(0);
+}
+
+async function turn(by) {
+  const next = shown + by;
+  if (!root.children[next]) return;
+  await draw(root.children[next]);
+  // intanto si può essere usciti, o andati avanti ancora
+  if (mode !== 'presenting' || next !== shown + by) return;
+  select(next);
+  host.place?.(next, JSON.stringify({part: next, at: 0, left: 0, zoom: 1}));
+  if (root.children[next + 1]) draw(root.children[next + 1]);
+}
+
+let touched = 0;
+addEventListener('touchstart', e => {
+  touched = e.touches[0].clientX;
+  if (!mode) aimed = -1;
+}, {passive: true});
+addEventListener('touchend', e => {
+  const by = e.changedTouches[0].clientX - touched;
+  if (mode === 'presenting' && Math.abs(by) > 40) turn(by < 0 ? 1 : -1);
+}, {passive: true});
+
+// ---------------------------------------------------------------- comandi dell'app
+
+let hits = 0, hit = 0;
+
+window.viewer = {
+  async sheet(index) {
+    await openSheet(index);
+    note();
+  },
+  fluid(on) {
+    html.classList.toggle('fluid', on);
+    showZoomed(on ? 0 : info.width + 16);
+    format?.ready?.(root, info, host);
+    hold();
+  },
+  /** Porta in vista una parte: un capitolo o una slide. */
+  async part(index) {
+    aimed = index;
+    const part = root.children[index];
+    if (part?.dataset.index) await draw(part);
+    part?.scrollIntoView();
+  },
+  // la ricerca della WebView vede solo quello che è disegnato
+  async drawAll() {
+    if (info.layout !== 'sheet' && info.layout !== 'canvas') await drawAll();
+    host.drawn();
+  },
+  async find(text) {
+    hits = await json('find', {text});
+    hit = 0;
+    if (hits) return this.step(0);
+    await drawWindow();
+    host.hits(0, 0);
+  },
+  async step(by) {
+    if (!hits) return;
+    hit = (hit + by + hits) % hits;
+    await reveal(await json('goto', {hit}));
+    host.hits(hit, hits);
+  },
+  /** Porta in vista una cella da come la scrive una persona: la cella unita, se ci sta dentro. */
+  async locate(reference) {
+    const box = await json('locate', {reference});
+    if (!box?.width || !box.height) return host.missing(!!box && !box.error);
+    marked = box.cell;
+    await reveal(box);
+    // la può disegnare lo scorrimento, un attimo dopo
+    for (let i = 0; i < 20 && !markCell(); i++) await frame();
+    showCell(markCell());
+  },
+  mode: setMode,
+  /** Il testo sta per cambiare grandezza: resta in vista quello che si leggeva. */
+  hold: () => hold(),
+  /** Il tasto Indietro, quando il modulo del formato ha detto con host.panel che c'è un suo pannello aperto. */
+  closePanel: () => format?.closePanel?.(),
+};
+
+function tapped(e) {
+  if (mode === 'overview') {
+    const slide = e.target.closest?.('.slide');
+    return slide && host.picked(+slide.dataset.index);
+  }
+  if (mode === 'presenting') return e.target.closest?.('a') ? undefined : turn(e.clientX < html.clientWidth / 4 ? -1 : 1);
+  const attachment = e.target.closest?.('[data-attachment]');
+  if (attachment) host.attachment(+attachment.dataset.attachment);
+  else if (info && (info.layout === 'flow' || info.layout === 'paper' || info.layout === 'slides') && !e.target.closest?.('a, button, summary, input, select') && getSelection().isCollapsed) host.tap();
+}
+addEventListener('click', tapped);
+
+start().catch(e => {
+  console.error(e);
+  host.opened(JSON.stringify({error: e.shown ? e.message : texts.fileFailed}));
+});

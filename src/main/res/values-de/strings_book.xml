@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="book_protected">Dieses Buch ist geschützt und lässt sich nur in der App öffnen, in der es gekauft wurde.</string>
+    <string name="book_chapter_damaged">Dieses Kapitel ist beschädigt und lässt sich nicht lesen.</string>
+    <string name="book_cover">Titelbild</string>
+    <string name="book_comic_empty">Dieser Comic enthält keine Seiten.</string>
+    <string name="book_comic_locked">Der Comic ist mit einem Passwort geschützt.</string>
+    <string name="book_not_a_book">Die Datei ist kein Buch oder beschädigt.</string>
+    <string name="book_nothing_to_read">In diesem Buch gibt es nichts zu lesen, oder die Datei ist beschädigt.</string>
+    <string name="book_chapters_missing">Es fehlen Kapitel: Die Datei ist unvollständig oder zu groß.</string>
+    <string name="book_chapters_cut">Einige Kapitel sind zu groß und werden nur teilweise angezeigt.</string>
+    <string name="book_none_in_file">Diese Datei enthält kein Buch.</string>
+    <string name="book_not_fictionbook">Die Datei ist kein FictionBook oder beschädigt.</string>
+    <string name="book_end_missing">Die Datei ist unvollständig: Das Ende fehlt.</string>
+    <string name="book_unknown_compression">Der Text dieses Buchs ist so komprimiert, dass er sich nicht lesen lässt.</string>
+    <string name="book_kfx">Dieses Buch hat das neueste Kindle-Format (KFX) und lässt sich nur in der Kindle-App öffnen.</string>
+    <string name="book_topaz">Dieses Buch hat das alte Topaz-Format und lässt sich nur in der Kindle-App öffnen.</string>
+    <string name="book_palm_not_a_book">Diese Palm-Datei enthält kein lesbares Buch.</string>
+    <string name="book_incomplete">Die Datei ist unvollständig oder beschädigt und lässt sich nicht lesen.</string>
+    <string name="book_look_theme">Farben</string>
+    <string name="book_look_font">Schrift</string>
+    <string name="book_look_serif">Serifen</string>
+    <string name="book_look_sans">Ohne</string>
+</resources>

@@ -1,0 +1,93 @@
+package net.maxeo.casadoc.files
+
+import net.maxeo.casadoc.library.Search
+import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
+import java.util.PriorityQueue
+
+/** File uguali fra loro, byte per byte. */
+class Duplicates(val sha256: String, val files: List<FileEntry>) {
+    /** Quanto si libera tenendone uno solo. */
+    val waste: Long get() = files.first().size * (files.size - 1)
+}
+
+class Digests(val md5: String, val sha256: String)
+
+/** Ricerche su una cartella e tutto quello che sta sotto; [Progress.step] le ferma. */
+object FileSearch {
+    /** Dà a [found], man mano, quello che ha nel nome tutte le parole di [query]; le cartelle solo senza [category]. */
+    fun find(root: File, query: String, category: Category?, hidden: Boolean, progress: Progress, found: (FileEntry) -> Unit) {
+        var seen = 0L
+        FileTree.walk(root, hidden, folders = category == null) { f, a ->
+            progress.step(++seen, 0, f.name)
+            if ((category == null || Category.of(f.name) == category) && Search.matches(f.name, query))
+                found(FileEntry(f, a.isDirectory, if (a.isDirectory) 0 else a.size(), a.lastModifiedTime().toMillis()))
+        }
+    }
+
+    /** I [count] file più grandi, dal più grande. */
+    fun largest(roots: List<File>, count: Int, progress: Progress): List<FileEntry> {
+        val best = PriorityQueue<FileEntry>(compareBy { it.size })
+        var seen = 0L
+        for (root in roots) FileTree.walk(root, hidden = true) { f, a ->
+            progress.step(++seen, 0, f.name)
+            if (best.size < count || a.size() > best.peek()!!.size) {
+                best += FileEntry(f, false, a.size(), a.lastModifiedTime().toMillis())
+                if (best.size > count) best.poll()
+            }
+        }
+        return best.sortedByDescending { it.size }
+    }
+
+    /** I file uguali, prima quelli che sprecano di più; in ogni gruppo dal più vecchio (a pari data il nome più corto, senza « (2)»), che di solito è l'originale. */
+    fun duplicates(roots: List<File>, progress: Progress): List<Duplicates> {
+        val bySize = HashMap<Long, MutableList<FileEntry>>()
+        var seen = 0L
+        for (root in roots) FileTree.walk(root, hidden = false) { f, a ->
+            progress.step(0, 0, f.name)
+            seen++
+            if (a.size() > 0) bySize.getOrPut(a.size()) { ArrayList(1) } += FileEntry(f, false, a.size(), a.lastModifiedTime().toMillis())
+        }
+        val candidates = bySize.values.filter { it.size > 1 }
+        val total = candidates.sumOf { g -> g.sumOf { it.size } }
+        var done = 0L
+        return candidates.flatMap { group ->
+            group.groupBy { e ->
+                try {
+                    digest(e.file, listOf("SHA-256")) { n ->
+                        done += n
+                        progress.step(done, total, e.name)
+                    }[0]
+                } catch (x: IOException) {
+                    // non si legge: non è uguale a nessuno
+                    "? ${e.path}"
+                }
+            }.filter { it.value.size > 1 }.map { (sha, files) -> Duplicates(sha, files.sortedWith(compareBy<FileEntry> { it.modified }.thenBy { it.name.length }.thenBy { it.path })) }
+        }.sortedByDescending { it.waste }
+    }
+
+    fun digests(file: File, progress: Progress): Digests {
+        val total = file.length()
+        var done = 0L
+        val (md5, sha) = digest(file, listOf("MD5", "SHA-256")) { n ->
+            done += n
+            progress.step(done, total, file.name)
+        }
+        return Digests(md5, sha)
+    }
+
+    private fun digest(file: File, algorithms: List<String>, step: (Int) -> Unit): List<String> {
+        val digests = algorithms.map(MessageDigest::getInstance)
+        file.inputStream().use { input ->
+            val buffer = ByteArray(256 * 1024)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                for (d in digests) d.update(buffer, 0, n)
+                step(n)
+            }
+        }
+        return digests.map { d -> d.digest().joinToString("") { "%02x".format(it) } }
+    }
+}

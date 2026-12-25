@@ -1,0 +1,23 @@
+# Casadoc
+
+*[Read in English](README.md)*
+
+Un gestore di file per Android con i visori già dentro, e una libreria privata per appunti, registrazioni e documenti. Tocchi un file e si
+apre lì. Tutto succede sul telefono: **l'app non ha il permesso di rete**, non chiede account, non ha pubblicità né statistiche.
+
+- **Che cosa apre**: PDF (anche da compilare e firmare), documenti d'ufficio, libri, email, testi e codice, foto, video, audio, archivi,
+  modelli 3D. I testi, il Markdown e i CSV si modificano.
+- **Libreria**: file, appunti con caselle, foto e registrazioni, in cartelle. Il formato `.casadoc` è [aperto](docs/casadoc-format.md).
+- **Sul telefono e basta**: anche il riconoscimento del testo e la lettura ad alta voce. Vedi l'[informativa](store/privacy/it.md).
+
+**Installare**: Android 10 o successivo, a 64 bit. Si scarica l'APK dalla pagina delle release, si confronta l'impronta SHA-256 e lo si apre
+sul telefono. Disinstallando l'app si cancella la sua libreria: prima esporta quello che vuoi tenere.
+
+**Compilare**: JDK 17 e Android SDK, poi `./gradlew testDebugUnitTest assembleDebug`. Il resto è in
+[docs/development.md](docs/development.md) (in inglese).
+
+**Sostenere**: l'app è gratuita e completa. Se ti piace puoi offrirmi un caffè su [Ko-fi](https://ko-fi.com/maxeo): è facoltativo e non
+sblocca niente.
+
+**Licenza**: [MIT](LICENSE). Le librerie di altri mantengono le loro licenze e i loro avvisi
+([elenco](src/main/assets/THIRD-PARTY-NOTICES.txt)); Google ML Kit, che riconosce il testo, non è libero.

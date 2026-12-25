@@ -1,0 +1,99 @@
+/* Libri: i colori, i caratteri e le misure li sceglie chi legge (book.js li mette su <html>), il libro dà solo la struttura. */
+.book { --paper: #fff; --ink: #202124; --soft: #5f6368; --line: #dadce0; --accent: #1558b0; color-scheme: light; }
+.book[data-theme=sepia] { --paper: #f6ecd9; --ink: #43361f; --soft: #7a6a4c; --line: #dccdb0; --accent: #8a4b12; }
+.book[data-theme=dark] { --paper: #17181a; --ink: #cfd1d4; --soft: #9aa0a6; --line: #3c4043; --accent: #a8c7fa; color-scheme: dark; }
+.book, .book body { background: var(--paper); color: var(--ink); }
+.book #root { max-width: 42em; margin: 0 auto; padding: 16px var(--margin, 22px) 72px; font: var(--size, 18px)/var(--leading, 1.6) sans-serif; }
+.book[data-face=serif] #root { font-family: serif; }
+
+/* un capitolo lontano non si disegna: la sua altezza prevista la mette book.js */
+.book .part { content-visibility: auto; padding: 1.2em 0 2em; }
+.book .part:empty { min-height: 90vh; }
+.book .part + .part { border-top: 1px solid var(--line); }
+
+.chapter { hyphens: auto; }
+.chapter p { margin: 0 0 .7em; }
+.chapter :is(h1, h2, h3, h4, h5, h6) { margin: 1.4em 0 .7em; line-height: 1.25; hyphens: none; text-wrap: balance; }
+.chapter :is(h1, h2, h3, h4, h5, h6):first-child { margin-top: 0; }
+.chapter h1 { font-size: 1.55em; }
+.chapter h2 { font-size: 1.35em; }
+.chapter h3 { font-size: 1.18em; }
+.chapter :is(h4, h5, h6) { font-size: 1em; }
+.chapter img { max-width: 100%; max-height: 92vh; height: auto; object-fit: contain; vertical-align: middle; }
+.book[data-theme=dark] .chapter img { filter: brightness(.88); }
+.chapter a[href] { color: var(--accent); text-underline-offset: 2px; }
+.chapter blockquote { margin: 1em 0 1em .3em; padding-left: 1em; border-left: 2px solid var(--line); }
+.chapter :is(ul, ol) { margin: .5em 0 1em; padding-left: 1.6em; }
+.chapter dd { margin-left: 1.4em; }
+.chapter hr { width: 40%; margin: 1.6em auto; border: 0; border-top: 1px solid var(--line); }
+.chapter pre { overflow-x: auto; font-size: .85em; line-height: 1.4; hyphens: none; }
+.chapter table { display: block; max-width: 100%; margin: 1em 0; overflow-x: auto; border-collapse: collapse; font-size: .92em; overflow-wrap: normal; }
+.chapter :is(td, th) { padding: .3em .6em .3em 0; vertical-align: top; text-align: start; }
+.chapter th { border-bottom: 1px solid var(--line); }
+.chapter figure { margin: 1.2em 0; text-align: center; }
+.chapter figcaption { color: var(--soft); font-size: .88em; }
+.chapter aside { margin: 1em 0; padding-left: 1em; border-left: 2px solid var(--line); color: var(--soft); font-size: .92em; }
+.chapter mark { background: none; }
+
+/* quello che resta degli stili del libro (BookStyles.kt) */
+.chapter .italic { font-style: italic; }
+.chapter .bold { font-weight: bold; }
+.chapter .center { text-align: center; }
+.chapter .right { text-align: end; }
+.chapter .larger { font-size: 1.35em; font-weight: bold; line-height: 1.25; }
+.chapter .large { font-size: 1.15em; font-weight: bold; }
+.chapter .small { font-size: .88em; }
+.chapter .small-caps { font-variant: small-caps; }
+.chapter .underline { text-decoration: underline; }
+.chapter .strike { text-decoration: line-through; }
+.chapter .super { font-size: .75em; line-height: 0; vertical-align: super; }
+.chapter .sub { font-size: .75em; line-height: 0; vertical-align: sub; }
+.chapter .hidden { display: none; }
+.chapter .noteref { font-size: .75em; line-height: 0; vertical-align: super; text-decoration: none; padding: 0 .15em; }
+.chapter .noteref :is(sup, .super) { font-size: 1em; vertical-align: baseline; }
+.chapter .note-text { font-size: .92em; }
+.chapter .missing { color: var(--soft); font-style: italic; }
+
+/* FictionBook */
+.chapter .title { margin: .6em 0 1.4em; font-size: 1.3em; font-weight: bold; line-height: 1.25; text-align: center; hyphens: none; }
+.chapter .title p { margin: 0 0 .2em; }
+.chapter .subtitle { margin: 1.4em 0 .8em; font-weight: bold; text-align: center; }
+.chapter .epigraph { margin: 1em 0 1.4em 28%; padding: 0; border: 0; font-size: .92em; font-style: italic; }
+.chapter .poem { margin: 1em 0 1em 1.4em; hyphens: none; }
+.chapter .poem .title { font-size: 1.05em; text-align: start; margin: 0 0 .6em; }
+.chapter .stanza { margin-bottom: 1em; }
+.chapter .verse { margin: 0; padding-left: 1.4em; text-indent: -1.4em; }
+.chapter .text-author { text-align: end; font-style: normal; color: var(--soft); }
+
+.front { margin-bottom: 2.4em; text-align: center; }
+.front img { display: block; max-width: min(100%, 22em); max-height: 75vh; margin: 0 auto 1.4em; }
+.book-title { margin: 0 0 .2em; font-size: 1.6em; font-weight: bold; line-height: 1.2; text-wrap: balance; }
+.book-author { margin: 0; color: var(--soft); }
+
+/* la barra in fondo e i suoi due pannelli */
+#reading { position: fixed; inset: auto 0 0; display: flex; align-items: center; height: 48px; padding: 0 4px; background: var(--paper); border-top: 1px solid var(--line); color: var(--soft); font: 14px sans-serif; }
+#reading button, .panel button { min-width: 48px; height: 48px; padding: 0 12px; border: 0; background: none; color: var(--ink); font: 16px sans-serif; }
+#reading .where { flex: 1; min-width: 0; padding: 0 8px; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+#reading .percent { padding: 0 8px; font-variant-numeric: tabular-nums; }
+#reading .back { color: var(--accent); }
+.panel { position: fixed; z-index: 2; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font: 16px sans-serif; }
+.panel[hidden], #reading [hidden] { display: none; }
+.panel header { display: flex; align-items: center; justify-content: space-between; padding-left: 20px; border-bottom: 1px solid var(--line); font-weight: bold; }
+.contents { inset: 0; }
+.contents ol { flex: 1; margin: 0; padding: 8px 0 24px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.contents ol button { display: block; width: 100%; height: auto; min-height: 48px; padding: 10px 20px 10px calc(20px + var(--level) * 18px); text-align: start; line-height: 1.35; overflow-wrap: anywhere; }
+.contents ol [aria-current] { color: var(--accent); font-weight: bold; }
+.settings { inset: auto 0 0; max-height: 80vh; overflow-y: auto; border-top: 1px solid var(--line); box-shadow: 0 -4px 24px #0004; }
+.settings .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px 6px 20px; }
+.settings .row div { display: flex; }
+.settings .row button { padding: 0 10px; font-size: 15px; }
+.settings [aria-pressed=true] { color: var(--accent); font-weight: bold; box-shadow: inset 0 -2px var(--accent); }
+.settings .size { min-width: 3em; align-self: center; text-align: center; color: var(--soft); }
+
+@media print {
+  .book { --paper: #fff !important; --ink: #000 !important; --soft: #444 !important; --line: #dadce0 !important; --accent: #1558b0 !important; color-scheme: light !important; }
+  .book .chapter img { filter: none !important; }
+  .book .part { content-visibility: visible; break-before: page; border: 0 !important; }
+  .book .part:first-child { break-before: auto; }
+  #reading, .panel { display: none !important; }
+}

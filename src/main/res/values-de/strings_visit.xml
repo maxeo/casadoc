@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visit_people">Personen</string>
+    <plurals name="visit_notes_count">
+        <item quantity="one">%1$s Notiz</item>
+        <item quantity="other">%1$s Notizen</item>
+    </plurals>
+    <plurals name="visit_todos_count">
+        <item quantity="one">%1$s Aufgabe</item>
+        <item quantity="other">%1$s Aufgaben</item>
+    </plurals>
+    <string name="visit_todos_done">%1$s (%2$s schon erledigt)</string>
+    <plurals name="visit_medicines_count">
+        <item quantity="one">%1$s Medikament</item>
+        <item quantity="other">%1$s Medikamente</item>
+    </plurals>
+    <plurals name="visit_vaccinations_count">
+        <item quantity="one">%1$s Impfung</item>
+        <item quantity="other">%1$s Impfungen</item>
+    </plurals>
+    <plurals name="visit_works_count">
+        <item quantity="one">%1$s Maßnahme</item>
+        <item quantity="other">%1$s Maßnahmen</item>
+    </plurals>
+    <string name="visit_from_visit">Aus dem Termin</string>
+    <string name="visit_transcript">Transkribierter Dialog</string>
+    <plurals name="visit_turns_count">
+        <item quantity="one">%1$s Redebeitrag</item>
+        <item quantity="other">%1$s Redebeiträge</item>
+    </plurals>
+    <string name="visit_search">Im Dialog suchen</string>
+    <string name="visit_dialogue">Dialog</string>
+    <string name="visit_overview">Überblick</string>
+    <string name="common_result_previous">Vorheriger Treffer</string>
+    <string name="common_result_next">Nächster Treffer</string>
+    <string name="common_close_search">Suche schließen</string>
+    <string name="visit_audio_stream">Tonspur</string>
+    <string name="visit_clean">Bereinigt</string>
+    <string name="visit_verbatim">Wörtlich</string>
+    <string name="visit_no_transcript">Kein Transkript für diese Aufnahme.</string>
+    <string name="visit_summary">Zusammenfassung</string>
+    <string name="visit_notes">Notizen</string>
+    <string name="visit_todos">Zu erledigen</string>
+    <string name="visit_medicines">Medikamente</string>
+    <string name="visit_vaccinations">Impfungen</string>
+    <string name="visit_works">Maßnahmen</string>
+    <string name="visit_booster">Auffrischung %1$s</string>
+    <string name="visit_batch">Charge %1$s</string>
+    <string name="visit_next">nächste %1$s</string>
+    <string name="visit_km">%1$s km</string>
+    <string name="visit_date">Termin am %1$s</string>
+    <string name="visit_work_service">Inspektion</string>
+    <string name="visit_work_inspection">Hauptuntersuchung</string>
+    <string name="visit_work_repair">Reparatur</string>
+    <string name="visit_work_tires">Reifen</string>
+    <string name="visit_work_visit">Termin</string>
+    <string name="visit_work_vaccine">Impfung</string>
+    <string name="visit_work_treatment">Behandlung</string>
+    <string name="visit_work_other">Sonstiges</string>
+</resources>

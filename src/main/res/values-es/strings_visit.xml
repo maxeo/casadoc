@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visit_people">Personas</string>
+    <plurals name="visit_notes_count">
+        <item quantity="one">%1$s nota</item>
+        <item quantity="many">%1$s notas</item>
+        <item quantity="other">%1$s notas</item>
+    </plurals>
+    <plurals name="visit_todos_count">
+        <item quantity="one">%1$s tarea</item>
+        <item quantity="many">%1$s tareas</item>
+        <item quantity="other">%1$s tareas</item>
+    </plurals>
+    <string name="visit_todos_done">%1$s (%2$s ya hechas)</string>
+    <plurals name="visit_medicines_count">
+        <item quantity="one">%1$s medicamento</item>
+        <item quantity="many">%1$s medicamentos</item>
+        <item quantity="other">%1$s medicamentos</item>
+    </plurals>
+    <plurals name="visit_vaccinations_count">
+        <item quantity="one">%1$s vacuna</item>
+        <item quantity="many">%1$s vacunas</item>
+        <item quantity="other">%1$s vacunas</item>
+    </plurals>
+    <plurals name="visit_works_count">
+        <item quantity="one">%1$s intervención</item>
+        <item quantity="many">%1$s intervenciones</item>
+        <item quantity="other">%1$s intervenciones</item>
+    </plurals>
+    <string name="visit_from_visit">De la visita</string>
+    <string name="visit_transcript">Diálogo transcrito</string>
+    <plurals name="visit_turns_count">
+        <item quantity="one">%1$s intervención</item>
+        <item quantity="many">%1$s intervenciones</item>
+        <item quantity="other">%1$s intervenciones</item>
+    </plurals>
+    <string name="visit_search">Buscar en el diálogo</string>
+    <string name="visit_dialogue">Diálogo</string>
+    <string name="visit_overview">Resumen</string>
+    <string name="common_result_previous">Resultado anterior</string>
+    <string name="common_result_next">Resultado siguiente</string>
+    <string name="common_close_search">Cerrar la búsqueda</string>
+    <string name="visit_audio_stream">Pista de audio</string>
+    <string name="visit_clean">Depurado</string>
+    <string name="visit_verbatim">Literal</string>
+    <string name="visit_no_transcript">No hay transcripción de este audio.</string>
+    <string name="visit_summary">Síntesis</string>
+    <string name="visit_notes">Notas</string>
+    <string name="visit_todos">Por hacer</string>
+    <string name="visit_medicines">Medicamentos</string>
+    <string name="visit_vaccinations">Vacunas</string>
+    <string name="visit_works">Intervenciones</string>
+    <string name="visit_booster">refuerzo %1$s</string>
+    <string name="visit_batch">lote %1$s</string>
+    <string name="visit_next">próxima %1$s</string>
+    <string name="visit_km">%1$s km</string>
+    <string name="visit_date">Visita del %1$s</string>
+    <string name="visit_work_service">Mantenimiento</string>
+    <string name="visit_work_inspection">ITV</string>
+    <string name="visit_work_repair">Reparación</string>
+    <string name="visit_work_tires">Neumáticos</string>
+    <string name="visit_work_visit">Visita</string>
+    <string name="visit_work_vaccine">Vacuna</string>
+    <string name="visit_work_treatment">Tratamiento</string>
+    <string name="visit_work_other">Otro</string>
+</resources>

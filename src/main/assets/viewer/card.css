@@ -1,0 +1,102 @@
+/* Le schede: contatti, calendari, percorsi, biglietti, firme, fatture e collegamenti. --paper è una scheda, --desk il fondo su cui sta. */
+:where(.card) {
+  --desk: #eef0f3; --line: #eceef1; --muted: #5f6673; --accent: #0b57d0; --on-accent: #fff; --heading: #4a5568; --fill: #e8eaee; --on-fill: #3c4350;
+  --good: #0c5a24; --good-fill: #d9f2df; --bad-fill: #fbdcd9; --warn: #6b4a00; --warn-fill: #fdeecb; --map: #f5f7f9; --grid: #dfe3e8;
+}
+@media screen and (prefers-color-scheme: dark) {
+  .card { --desk: #17181a; --paper: #232528; --on-accent: #062e6f; --heading: #b6bcc6; --fill: #34373c; --on-fill: var(--ink); --warn: #fdd663; --map: #1a1c1e; --grid: #3c4043; }
+  /* i percorsi hanno tinte scure, scelte per il chiaro */
+  .card svg .way { filter: brightness(1.6); }
+}
+.card, .card body { background: var(--desk); }
+.card #root { max-width: 720px; margin: 0 auto; padding: 10px 10px 32px; }
+.card h1 { margin: 18px 6px 8px; font-size: 15px; font-weight: 600; color: var(--heading); }
+.card h2 { margin: 0; font-size: 19px; line-height: 1.3; font-weight: 600; }
+.card h3 { margin: 18px 0 6px; font-size: 14px; font-weight: 600; color: var(--heading); }
+.card article { margin: 0 0 10px; padding: 16px; background: var(--paper); border-radius: 14px; box-shadow: 0 1px 2px #0000001f; }
+.card .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.card .count { margin: 4px 6px 8px; color: var(--muted); }
+.card a { color: var(--accent); text-decoration: none; }
+.card button { font: inherit; border: 0; border-radius: 20px; padding: 10px 18px; background: var(--accent); color: var(--on-accent); text-align: left; }
+.card article > :first-child { margin-top: 0; }
+.card p { margin: 10px 0 0; }
+
+.card dl { margin: 12px 0 0; }
+.card dl > div { padding: 8px 0; border-top: 1px solid var(--line); }
+.card dl > div:last-child { padding-bottom: 0; }
+.card dt { font-size: 12.5px; color: var(--muted); }
+.card dd { margin: 0; white-space: pre-line; }
+.card dd a { display: inline-block; padding: 2px 0; }
+.card ul { margin: 0; padding: 0 0 0 18px; }
+.card .prose { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); white-space: pre-wrap; }
+.card details { margin-top: 12px; }
+.card summary { padding: 6px 0; color: var(--accent); }
+
+.card .badge { display: inline-block; margin: 8px 6px 0 0; padding: 2px 10px; border-radius: 12px; background: var(--fill); color: var(--on-fill); font-size: 13px; }
+.card .badge.good { background: var(--good-fill); color: var(--good); }
+.card .badge.bad { background: var(--bad-fill); color: var(--bad); }
+.card .badge.doubt { background: var(--warn-fill); color: var(--warn); }
+
+/* tabelle strette: numeri a destra, niente righe verticali */
+.card table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 14px; }
+.card th { padding: 4px 6px; font-size: 12.5px; font-weight: 400; color: var(--muted); text-align: left; vertical-align: bottom; }
+.card td { padding: 7px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+.card th:first-child, .card td:first-child { padding-left: 0; }
+.card th:last-child, .card td:last-child { padding-right: 0; }
+.card .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* contatti */
+.card nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 4px 4px; }
+.card nav button { min-width: 40px; padding: 8px 0; text-align: center; background: var(--paper); color: var(--accent); border-radius: 10px; box-shadow: 0 1px 2px #0000001f; }
+.card .contact { content-visibility: auto; contain-intrinsic-size: auto 260px; }
+.card .contact header { display: flex; align-items: center; gap: 14px; }
+.card .face { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #d7e3f8; color: #27457a; font-size: 20px; line-height: 56px; text-align: center; }
+
+@media print {
+  .card article { box-shadow: none; border: 1px solid #d5d8dd; break-inside: avoid; }
+  .card nav, .card button { display: none; }
+}
+
+/* percorsi */
+.card svg { display: block; width: 100%; margin-top: 12px; }
+.card svg text { font-size: 11px; fill: var(--heading); }
+.card svg .name { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+.card svg .scale { stroke: var(--heading); }
+.card svg .level { stroke: var(--grid); }
+.card .track { background: var(--map); border-radius: 10px; }
+.card .places { margin: 0; padding: 0; list-style: none; }
+.card .places li { padding: 9px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.card .places li:first-child { border-top: 0; padding-top: 0; }
+.card .note-text { white-space: pre-line; color: var(--muted); }
+.card .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+
+/* biglietti: i colori li mette la tessera */
+.card .pass { overflow: hidden; }
+.card .pass header { display: flex; align-items: center; gap: 12px; }
+.card .pass header .logo { max-width: 45%; height: 44px; object-fit: contain; object-position: left; }
+.card .pass header b { flex: 1; font-size: 17px; }
+.card .pass header .fields { margin: 0; text-align: right; }
+.card .pass small { display: block; font-size: 11.5px; line-height: 1.4; text-transform: uppercase; color: var(--label); }
+.card .pass .fields { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 18px; margin-top: 16px; font-size: 17px; line-height: 1.3; }
+.card .pass .fields span { white-space: pre-line; }
+.card .pass .primary { flex: 1; font-size: 27px; }
+.card .pass .trip { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; font-size: 38px; line-height: 1.1; }
+.card .pass .trip > div:last-child { text-align: right; }
+.card .pass .way { flex: none; font-size: 30px; color: var(--label); }
+.card .pass .main { display: flex; align-items: flex-start; gap: 14px; }
+.card .pass .thumbnail { max-width: 90px; max-height: 110px; margin-top: 16px; border-radius: 6px; }
+.card .pass .band { position: relative; margin: 14px -16px 0; min-height: 90px; }
+.card .pass .strip { display: block; width: 100%; }
+.card .pass .band .primary { position: absolute; inset: 0; align-content: center; margin: 0; padding: 0 16px; font-size: 34px; }
+.card .pass .footer { display: block; max-width: 100%; margin: 16px auto 0; }
+.card .code { width: fit-content; max-width: 100%; box-sizing: border-box; margin: 22px auto 0; padding: 12px; border-radius: 10px; background: #fff; color: #202124; text-align: center; }
+.card .code p { margin: 6px 0 0; font-size: 14px; }
+.card .barcode { width: 320px; max-width: 100%; margin: 0 auto; }
+.card .barcode.qr, .card .barcode.aztec { width: 230px; }
+.card section > .badge { margin: 4px 6px 10px; }
+
+/* fatture */
+.card .total { font-size: 28px; line-height: 1.25; font-weight: 600; }
+.card .total small, .card td small { display: block; font-size: 12.5px; line-height: 1.4; font-weight: 400; color: var(--muted); }
+.card article > table { margin-top: 0; }
+.card tr:first-child td { border-top: 0; }

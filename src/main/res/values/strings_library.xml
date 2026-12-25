@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_target">Add to Documents</string>
+    <string name="open_target">Open</string>
+    <string name="library_document_date">Document date</string>
+    <string name="library_recordings_length">Length of recordings</string>
+    <string name="library_sort_shortest">shortest first</string>
+    <string name="library_sort_longest">longest first</string>
+    <string name="library_access_lost">Android no longer allows reading the file: open it again from where it is.</string>
+    <string name="library_read_write_failed">Failed: the file can\'t be read or written.</string>
+    <string name="library_folder_created">Folder created</string>
+    <string name="library_moved_to">Moved to “%1$s”</string>
+    <string name="library_stop_recording_first">Stop the current recording first.</string>
+    <string name="library_named_in_trash">“%1$s” is in the trash</string>
+    <plurals name="library_documents_in_trash">
+        <item quantity="one">Document moved to trash</item>
+        <item quantity="other">%1$d documents moved to trash</item>
+    </plurals>
+    <string name="library_opening_one_of">Opening %1$s (%2$d of %3$d)</string>
+    <plurals name="library_documents_added">
+        <item quantity="one">Document added</item>
+        <item quantity="other">%1$d documents ready in your library</item>
+    </plurals>
+    <string name="library_not_a_file">This address isn\'t a file that can be opened.</string>
+    <string name="library_already_there_edited">Already there: opened the copy with your changes</string>
+    <string name="library_already_there">It was already in your library</string>
+    <string name="library_quoted">“%1$s”</string>
+    <string name="library_adding_file">Adding the file</string>
+    <string name="library_adding_one_of">Adding %1$d of %2$d</string>
+    <plurals name="library_files_attached">
+        <item quantity="one">Added to attachments</item>
+        <item quantity="other">%1$d files added to attachments</item>
+    </plurals>
+    <string name="library_attached">Added to attachments</string>
+    <string name="library_photo_attached">Photo added to attachments</string>
+    <string name="library_no_photo">The camera didn\'t return a photo.</string>
+    <string name="library_photo_file_name">Photo %1$s.jpg</string>
+    <string name="library_photo_moment_pattern">MMMM d, HH.mm</string>
+    <string name="library_opening_named">Opening “%1$s”</string>
+    <plurals name="library_opening_files">
+        <item quantity="one">Opening %1$d file</item>
+        <item quantity="other">Opening %1$d files</item>
+    </plurals>
+    <string name="library_suffix_signed">signed</string>
+    <string name="library_suffix_edited">edited</string>
+    <string name="library_suffix_filled">filled in</string>
+    <string name="library_copy_saved_original_kept">Copy saved: the original is unchanged</string>
+    <string name="library_saving_pdf">Saving the PDF</string>
+    <string name="library_preparing_named">Preparing “%1$s”</string>
+    <string name="library_file_to_save_gone">The file to save is no longer there.</string>
+    <string name="library_saving_named">Saving “%1$s”</string>
+    <string name="library_recording_number">Recording %1$s</string>
+    <string name="library_cannot_open">The document can\'t be opened.</string>
+    <string name="library_text_changed">The text has changed: try again.</string>
+    <string name="library_text_too_long_to_edit">The text is too long to edit on your phone.</string>
+    <string name="library_text_not_saved">The text can\'t be saved.</string>
+    <string name="library_no_file_received">No file was received.</string>
+    <string name="library_share_whole">The whole document</string>
+    <string name="library_share_whole_recordings">The whole document, with its recordings</string>
+    <string name="library_share_whole_attachments">The whole document, with its attachments</string>
+    <string name="library_share_whole_both">The whole document, with its recordings and attachments</string>
+    <string name="library_share_text_only">Text only, in Markdown (.md)</string>
+    <string name="library_share_summary">Summary and dialogue to read (.md)</string>
+    <string name="library_share_dialogue_text">%1$s · text</string>
+    <string name="library_share_dialogue_text_detail">With speakers and times (.txt)</string>
+    <string name="library_share_dialogue_json">%1$s · JSON</string>
+    <string name="library_share_dialogue_json_detail">For programs, with times in seconds (.json)</string>
+    <string name="library_recording_length">Recording · %1$s</string>
+    <string name="library_dialogue_clean">Clean dialogue</string>
+    <string name="library_dialogue_verbatim">Verbatim dialogue</string>
+    <string name="library_document_unreadable">Unreadable document</string>
+    <string name="library_document_gone">The document is no longer there.</string>
+    <string name="library_folder_gone">The folder is no longer there.</string>
+    <string name="library_folder_inside_itself">A folder can\'t be inside itself.</string>
+    <string name="library_folder_exists">There is already a folder called “%1$s”.</string>
+    <string name="library_text_over_limit">The text is over 1 MB: too long for a casadoc.</string>
+    <string name="library_recording_not_audio">The recording isn\'t a recognized audio file.</string>
+    <string name="library_named_unreadable">“%1$s” can\'t be read.</string>
+    <string name="library_too_many_entries">The document has too many entries.</string>
+    <string name="library_changes_not_saved">The changes can\'t be saved on your phone.</string>
+    <string name="library_read_only">This document is read-only.</string>
+    <string name="library_title_empty">The title can\'t be empty.</string>
+    <string name="library_default_file_name">document</string>
+    <string name="library_kind_damaged">Damaged</string>
+    <string name="library_kind_notes">Notes</string>
+    <string name="library_kind_visit">Visit</string>
+    <string name="library_conflict_title">Already there, but different</string>
+    <string name="library_conflict">“%1$s” is already in your library, with content different from this file.</string>
+    <string name="library_conflict_edited">It has changes made here: replacing it will discard them.</string>
+    <plurals name="library_cannot_open_files">
+        <item quantity="one">The file can\'t be opened</item>
+        <item quantity="other">%1$d files can\'t be opened</item>
+    </plurals>
+    <string name="library_new_document">New document</string>
+    <string name="library_new_document_title">Notes, %1$s</string>
+    <string name="library_welcome">Your documents, here</string>
+    <string name="library_welcome_text">Open a casadoc, a PDF, a Word, Excel or PowerPoint document, a photo or any other file, or create a new one. A casadoc keeps notes, to-dos, recordings and photos together.</string>
+    <string name="library_welcome_offline">Everything stays on your phone: the app doesn\'t use the network.</string>
+    <string name="library_move_to_folder">Move to a folder</string>
+    <string name="library_search">Search titles and text</string>
+    <string name="library_no_documents">No documents.</string>
+    <string name="library_no_results">No documents with “%1$s”</string>
+    <string name="library_new">New</string>
+    <plurals name="library_delete_title">
+        <item quantity="one">Delete document?</item>
+        <item quantity="other">Delete %1$d documents?</item>
+    </plurals>
+    <plurals name="library_delete_one">
+        <item quantity="one">“%2$s” goes to the trash, where you can restore it for %1$d day.</item>
+        <item quantity="other">“%2$s” goes to the trash, where you can restore it for %1$d days.</item>
+    </plurals>
+    <plurals name="library_delete_many">
+        <item quantity="one">They go to the trash, where you can restore them for %1$d day.</item>
+        <item quantity="other">They go to the trash, where you can restore them for %1$d days.</item>
+    </plurals>
+    <string name="library_edited_when">Edited %1$s</string>
+    <string name="library_added_when">Added %1$s</string>
+    <string name="library_rename_folder">Rename folder</string>
+    <string name="library_move_folder">Move folder</string>
+    <string name="library_delete_folder">Delete folder</string>
+    <string name="library_delete_folder_title">Delete folder?</string>
+    <string name="library_outside_folders">Outside folders</string>
+    <string name="library_no_other_folders">There are no other folders: create one with the button at the top.</string>
+    <plurals name="library_folders_count">
+        <item quantity="one">%1$d folder</item>
+        <item quantity="other">%1$d folders</item>
+    </plurals>
+    <plurals name="library_documents_count">
+        <item quantity="one">%1$d document</item>
+        <item quantity="other">%1$d documents</item>
+    </plurals>
+    <string name="library_not_in_trash">It\'s no longer in the trash.</string>
+    <string name="library_folder_unreadable">Unreadable folder</string>
+    <string name="library_attachment_gone">The attachment is no longer there.</string>
+    <string name="library_preparing_pdf">Preparing the PDF</string>
+    <plurals name="library_folders_in_trash">
+        <item quantity="one">Folder moved to trash</item>
+        <item quantity="other">%1$d folders moved to trash</item>
+    </plurals>
+    <string name="library_no_documents_inside">no documents</string>
+    <plurals name="library_delete_folders_title">
+        <item quantity="one">Delete folder?</item>
+        <item quantity="other">Delete %1$d folders?</item>
+    </plurals>
+    <plurals name="library_trash_folder_text">
+        <item quantity="one">“%2$s” goes to the trash with everything in it (%3$s). You can restore it for %1$d day.</item>
+        <item quantity="other">“%2$s” goes to the trash with everything in it (%3$s). You can restore it for %1$d days.</item>
+    </plurals>
+    <plurals name="library_trash_folders_text">
+        <item quantity="one">They go to the trash, folders with everything in them: %2$s in all. You can restore them for %1$d day.</item>
+        <item quantity="other">They go to the trash, folders with everything in them: %2$s in all. You can restore them for %1$d days.</item>
+    </plurals>
+    <string name="library_from_documents">From Documents</string>
+    <string name="library_bundle_title">Collection, %1$s</string>
+    <string name="library_put_in_casadoc">Put in a casadoc</string>
+    <string name="library_making_casadoc">Creating the casadoc “%1$s”</string>
+    <string name="library_made_casadoc">Casadoc “%1$s” created</string>
+    <string name="library_unpack">Extract to Documents</string>
+    <string name="library_unpacking">Extracting to Documents</string>
+    <string name="library_copy_out">Copy to Documents</string>
+    <string name="library_copying_out">Copying to Documents</string>
+    <string name="library_copied_out">Copied to Documents, next to the casadoc</string>
+    <plurals name="library_attaching_files">
+        <item quantity="one">Adding the file</item>
+        <item quantity="other">Adding %1$d files</item>
+    </plurals>
+    <string name="library_add_count">Add %1$d</string>
+    <string name="library_added_to_documents">Added to Documents</string>
+    <string name="library_only_casadocs">There are no files to add in Documents: only casadocs.</string>
+    <string name="library_folder_above">Parent folder</string>
+    <string name="library_camera_empty">The camera didn\'t return anything.</string>
+    <string name="library_saved_as">Saved: “%1$s”</string>
+    <string name="library_file_unreadable">Unreadable file</string>
+    <string name="library_name_empty">The name can\'t be empty.</string>
+    <string name="library_bundle_damaged">One of the documents is damaged and can\'t go in with the others: unselect it or delete it.</string>
+    <string name="library_bundle_empty">There are no files in there to put in the casadoc.</string>
+    <string name="library_bundle_too_deep">The folders are nested too deeply, or their names are too long, to fit in a casadoc.</string>
+    <string name="library_bundle_too_many">Too many files for a single casadoc (%1$d): split them into several casadocs, or compress them instead.</string>
+    <string name="library_nothing_to_compress">There\'s nothing left to compress.</string>
+    <string name="library_no_attachments">The casadoc has no attachments.</string>
+    <string name="library_open_templates">Open the templates folder</string>
+</resources>

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_secret_key">Private key</string>
+    <string name="text_secret_key_warning">Anyone with this key can pretend to be you: don\'t send it to anyone.</string>
+    <string name="text_show_key">Show the key</string>
+    <string name="text_certificate_unreadable">Unreadable certificate</string>
+    <string name="text_certificate_expired">Expired</string>
+    <string name="text_certificate_not_yet_valid">Not valid yet</string>
+    <string name="text_certificate_valid">Within its validity period</string>
+    <string name="text_certificate">Certificate</string>
+    <string name="text_certificate_subject">Subject</string>
+    <string name="text_certificate_issuer">Issuer</string>
+    <string name="text_certificate_self_signed">Itself (self-signed)</string>
+    <string name="text_certificate_from">Valid from</string>
+    <string name="text_certificate_until">Valid until</string>
+    <string name="text_certificate_names">Names</string>
+    <string name="text_certificate_key">Key</string>
+    <string name="text_certificate_key_bits">%1$s, %2$d bits</string>
+    <string name="text_certificate_signature">Signature</string>
+    <string name="text_certificate_fingerprint">%1$s fingerprint</string>
+    <string name="text_public_key">Public key</string>
+    <string name="text_pgp_public_key">PGP public key</string>
+    <string name="text_certificate_request">Certificate request</string>
+    <string name="text_certificates_revoked">Revoked certificates</string>
+    <string name="text_pgp_message">PGP encrypted message</string>
+    <string name="text_pgp_signature">PGP signature</string>
+    <string name="text_pkcs7_container">PKCS #7 container</string>
+    <string name="text_dh_parameters">Diffie-Hellman parameters</string>
+    <string name="text_too_large_for_tree">The file is very large: you see the text, without the tree.</string>
+    <string name="text_json_loose">This isn\'t strict JSON: %1$s.</string>
+    <string name="text_json_invalid">The JSON isn\'t valid: %1$s. The text is shown as it is.</string>
+    <string name="text_json_bad_line">Line %1$d isn\'t valid: %2$s</string>
+    <string name="text_json_problem_at_line">%1$s (line %2$d)</string>
+    <string name="text_json_loose_at_line">%1$s on line %2$d</string>
+    <string name="text_json_after_end">there\'s more after the end</string>
+    <string name="text_json_comment">a comment</string>
+    <string name="text_json_comment_open">a comment is never closed</string>
+    <string name="text_json_too_deep">there are too many nested levels</string>
+    <string name="text_json_ends_early">the file ends too early</string>
+    <string name="text_json_bare_key">a key without quotes</string>
+    <string name="text_json_colon_missing">the colon is missing after “%1$s”</string>
+    <string name="text_json_unexpected_sign">there\'s an unexpected character, “%1$s”</string>
+    <string name="text_json_odd_number">a number written in another way</string>
+    <string name="text_json_not_a_value">“%1$s” isn\'t a value</string>
+    <string name="text_json_sign_missing">“%1$s” is missing</string>
+    <string name="text_json_extra_comma">an extra comma</string>
+    <string name="text_json_comma_missing">a comma or “%1$s” is missing</string>
+    <string name="text_json_single_quotes">a text in single quotes</string>
+    <string name="text_json_text_open">a text is never closed</string>
+    <string name="text_json_text_many_lines">a text on several lines</string>
+    <string name="text_json_bad_character">a character is written wrong</string>
+    <string name="text_log_all">All</string>
+    <string name="text_log_errors">Errors</string>
+    <string name="text_log_warnings">Warnings</string>
+    <string name="text_log_info">Info</string>
+    <string name="text_log_debug">Debug</string>
+    <string name="text_log_none">There are none in the log.</string>
+    <plurals name="text_log_many">
+        <item quantity="one">There are many: only the first is shown.</item>
+        <item quantity="other">There are many: the first %1$d are shown.</item>
+    </plurals>
+    <string name="text_line_cut">line cut off</string>
+    <plurals name="text_log_more_lines">
+        <item quantity="one">%1$d more line</item>
+        <item quantity="other">%1$d more lines</item>
+    </plurals>
+    <string name="text_playlist_long">The playlist is very long: the first %1$d items are shown.</string>
+    <string name="text_wrap">Wrap lines</string>
+    <plurals name="text_tree_cut">
+        <item quantity="one">… (%1$s character: in full in the “%2$s” view)</item>
+        <item quantity="other">… (%1$s characters: in full in the “%2$s” view)</item>
+    </plurals>
+    <plurals name="text_tree_items">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s items</item>
+    </plurals>
+    <plurals name="text_tree_fields">
+        <item quantity="one">%1$s field</item>
+        <item quantity="other">%1$s fields</item>
+    </plurals>
+    <string name="text_view_tree">Tree</string>
+    <string name="text_view_page">Page</string>
+    <string name="text_view_source">Source</string>
+    <string name="text_web_built_by_script">This page is built by a script, which doesn\'t run here: it may stay blank. Its content is under “%1$s”.</string>
+    <string name="text_web_no_network">Images and styles the page loads from elsewhere aren\'t shown: the app doesn\'t use the network.</string>
+    <string name="text_web_too_large">The page is too large to lay out: its source is shown.</string>
+    <string name="text_xml_bad_line">This XML has errors (line %1$d). The text is shown as it is.</string>
+    <string name="text_xml_bad">This XML has errors. The text is shown as it is.</string>
+    <string name="text_xml_too_complex">This XML is too complex for the tree. The text is shown as it is.</string>
+    <string name="text_image">image</string>
+    <string name="text_markdown_long">The file is very long: only the first part is shown.</string>
+    <string name="text_web_archive_empty">This web archive has no pages.</string>
+    <string name="text_web_page_too_large">This page is too large for your phone\'s memory.</string>
+</resources>

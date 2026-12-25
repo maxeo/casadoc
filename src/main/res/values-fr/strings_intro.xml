@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_show">Comment fonctionne Casadoc</string>
+    <string name="intro_show_detail">Revoir la présentation et les autorisations.</string>
+    <string name="intro_skip">Passer</string>
+    <string name="intro_next">Suivant</string>
+    <string name="intro_start">Commencer</string>
+    <string name="intro_page">Page %1$d sur %2$d\u00A0: %3$s</string>
+    <string name="intro_about_title">Voici Casadoc</string>
+    <string name="intro_about_text">Un gestionnaire de fichiers, une visionneuse pour presque tous les fichiers et un espace pour vos documents, dans une seule application.</string>
+    <string name="intro_private">Rien qu\'à vous</string>
+    <string name="intro_sections_title">Trois parties</string>
+    <string name="intro_sections_text">Vous les trouvez dans la barre de l\'application.</string>
+    <string name="intro_documents_detail">Rangez vos documents dans des dossiers, ouvrez-les, modifiez-les et créez-en de nouveaux.</string>
+    <string name="intro_phone_detail">Parcourez les fichiers du téléphone\u00A0: ouvrez-les, déplacez-les, compressez-les et libérez de l\'espace.</string>
+    <string name="intro_apps_detail">Voyez les applications installées, la place qu\'elles prennent et celles que vous n\'utilisez plus.</string>
+    <string name="intro_casadoc_title">Un casadoc réunit tout</string>
+    <string name="intro_casadoc_text">C\'est un seul fichier, facile à retrouver et à partager. Vous pouvez y mettre\u00A0:</string>
+    <string name="intro_notes_detail">Écrivez avec des titres, des listes et du gras.</string>
+    <string name="intro_todos">Tâches</string>
+    <string name="intro_todos_detail">Des cases à cocher d\'un geste.</string>
+    <string name="intro_photos">Photos et autres fichiers</string>
+    <string name="intro_photos_detail">Depuis l\'appareil photo, la galerie ou les dossiers du téléphone.</string>
+    <string name="intro_recordings_detail">Enregistrez votre voix, même écran éteint.</string>
+    <string name="intro_listening">Lecture à voix haute</string>
+    <string name="intro_listening_detail">Le téléphone vous lit les PDF, livres et textes joints.</string>
+    <string name="intro_permissions_title">Autorisations</string>
+    <string name="intro_permissions_text">Elles sont toutes facultatives\u00A0: vous pouvez commencer sans, et les accorder plus tard, au besoin.</string>
+    <string name="intro_allow">Autoriser</string>
+    <string name="intro_state_given">Accordé</string>
+    <string name="intro_state_missing">Non accordé</string>
+    <string name="intro_state_blocked">Refusé</string>
+    <string name="intro_files">Accès à tous les fichiers</string>
+    <string name="intro_files_detail">«\u00A0Téléphone\u00A0» en a besoin pour afficher et organiser vos fichiers. Sans lui, cette partie ne fonctionne pas.</string>
+    <string name="intro_usage">Accès aux données d\'utilisation</string>
+    <string name="intro_usage_detail">Indique la place que prennent les applications et celles que vous n\'utilisez pas.</string>
+    <string name="intro_usage_restricted">Si Android le bloque, ouvrez Paramètres, Applications, Casadoc, puis les trois points et «\u00A0Autoriser les paramètres restreints\u00A0». Réessayez ensuite.</string>
+    <string name="intro_notifications">Notifications</string>
+    <string name="intro_notifications_detail">Elles montrent l\'avancement des copies et des enregistrements.</string>
+    <string name="intro_microphone">Micro</string>
+    <string name="intro_microphone_detail">Uniquement pour les enregistrements.</string>
+</resources>

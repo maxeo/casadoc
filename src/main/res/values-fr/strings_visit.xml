@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visit_people">Personnes</string>
+    <plurals name="visit_notes_count">
+        <item quantity="one">%1$s note</item>
+        <item quantity="many">%1$s notes</item>
+        <item quantity="other">%1$s notes</item>
+    </plurals>
+    <plurals name="visit_todos_count">
+        <item quantity="one">%1$s tâche</item>
+        <item quantity="many">%1$s tâches</item>
+        <item quantity="other">%1$s tâches</item>
+    </plurals>
+    <string name="visit_todos_done">%1$s (dont %2$s déjà faites)</string>
+    <plurals name="visit_medicines_count">
+        <item quantity="one">%1$s médicament</item>
+        <item quantity="many">%1$s médicaments</item>
+        <item quantity="other">%1$s médicaments</item>
+    </plurals>
+    <plurals name="visit_vaccinations_count">
+        <item quantity="one">%1$s vaccination</item>
+        <item quantity="many">%1$s vaccinations</item>
+        <item quantity="other">%1$s vaccinations</item>
+    </plurals>
+    <plurals name="visit_works_count">
+        <item quantity="one">%1$s intervention</item>
+        <item quantity="many">%1$s interventions</item>
+        <item quantity="other">%1$s interventions</item>
+    </plurals>
+    <string name="visit_from_visit">De la visite</string>
+    <string name="visit_transcript">Dialogue transcrit</string>
+    <plurals name="visit_turns_count">
+        <item quantity="one">%1$s réplique</item>
+        <item quantity="many">%1$s répliques</item>
+        <item quantity="other">%1$s répliques</item>
+    </plurals>
+    <string name="visit_search">Rechercher dans le dialogue</string>
+    <string name="visit_dialogue">Dialogue</string>
+    <string name="visit_overview">Récapitulatif</string>
+    <string name="common_result_previous">Résultat précédent</string>
+    <string name="common_result_next">Résultat suivant</string>
+    <string name="common_close_search">Fermer la recherche</string>
+    <string name="visit_audio_stream">Flux audio</string>
+    <string name="visit_clean">Nettoyé</string>
+    <string name="visit_verbatim">Fidèle</string>
+    <string name="visit_no_transcript">Aucune transcription pour cet audio.</string>
+    <string name="visit_summary">Résumé</string>
+    <string name="visit_notes">Notes</string>
+    <string name="visit_todos">À faire</string>
+    <string name="visit_medicines">Médicaments</string>
+    <string name="visit_vaccinations">Vaccinations</string>
+    <string name="visit_works">Interventions</string>
+    <string name="visit_booster">rappel %1$s</string>
+    <string name="visit_batch">lot %1$s</string>
+    <string name="visit_next">prochaine %1$s</string>
+    <string name="visit_km">%1$s km</string>
+    <string name="visit_date">Visite du %1$s</string>
+    <string name="visit_work_service">Révision</string>
+    <string name="visit_work_inspection">Contrôle technique</string>
+    <string name="visit_work_repair">Réparation</string>
+    <string name="visit_work_tires">Pneus</string>
+    <string name="visit_work_visit">Visite</string>
+    <string name="visit_work_vaccine">Vaccin</string>
+    <string name="visit_work_treatment">Traitement</string>
+    <string name="visit_work_other">Autre</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="viewer_search_sheet">Cerca nel foglio</string>
+    <string name="viewer_search_file">Cerca nel file</string>
+    <string name="viewer_back_to_slides">Torna alle slide</string>
+    <string name="viewer_as_pages">Vista a pagine</string>
+    <string name="viewer_fluid">Testo adattato allo schermo</string>
+    <string name="viewer_go_to_cell">Vai alla cella</string>
+    <string name="viewer_read_aloud">Leggi ad alta voce</string>
+    <string name="viewer_text_size">Dimensione del testo</string>
+    <string name="viewer_save_pdf">Salva come PDF</string>
+    <string name="viewer_sheets">Fogli</string>
+    <string name="viewer_cell_hint">Cella, per esempio B120</string>
+    <string name="viewer_go">Vai</string>
+    <string name="viewer_cell_invalid">«%1$s» non è il nome di una cella: scrivi per esempio B120</string>
+    <string name="viewer_thumbnails">Miniature</string>
+    <string name="viewer_present">Presenta</string>
+    <string name="viewer_text_small">Piccolo</string>
+    <string name="viewer_text_normal">Normale</string>
+    <string name="viewer_text_large">Grande</string>
+    <string name="viewer_text_larger">Molto grande</string>
+    <string name="viewer_text_largest">Enorme</string>
+    <string name="viewer_opening">Apro «%1$s»</string>
+    <string name="viewer_sheet_list">Elenco dei fogli</string>
+    <string name="viewer_in_document">In «%1$s»</string>
+    <string name="viewer_save_in_folder">Salva in una cartella</string>
+    <string name="viewer_choose_where">Scegli dove</string>
+    <string name="viewer_pdf_not_written">Il PDF non si riesce a scrivere: forse manca spazio sul telefono.</string>
+    <string name="viewer_preparing_pdf">Preparo il PDF</string>
+    <string name="viewer_pdf_saved">PDF salvato</string>
+    <string name="viewer_document">Documento</string>
+    <string name="viewer_cell_hidden">La cella è in una riga o in una colonna nascosta</string>
+    <string name="viewer_cell_missing">In questo foglio la cella non c\'è</string>
+    <string name="viewer_crashed">La pagina si è chiusa per un errore mentre mostrava il file.</string>
+    <string name="viewer_no_memory">La memoria libera del telefono non basta per questo file. Chiudi qualche app e riprova, o aprilo con un\'altra app dal menu in alto.</string>
+</resources>

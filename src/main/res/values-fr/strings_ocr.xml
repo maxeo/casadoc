@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ocr_mistakes">Texte reconnu dans l\'image\u00A0: il peut contenir des erreurs.</string>
+    <string name="ocr_failed">Impossible de reconnaître le texte</string>
+    <string name="ocr_nothing">Aucun texte à reconnaître</string>
+    <plurals name="ocr_done_except">
+        <item quantity="one">Texte reconnu, sauf une page</item>
+        <item quantity="many">Texte reconnu, sauf %1$d pages</item>
+        <item quantity="other">Texte reconnu, sauf %1$d pages</item>
+    </plurals>
+    <string name="ocr_done">Texte reconnu\u00A0: vous pouvez y chercher et l\'écouter</string>
+    <string name="ocr_running">Reconnaissance du texte…</string>
+    <string name="ocr_stop">Ne pas reconnaître le texte</string>
+    <string name="ocr_source_pdf">Texte du PDF</string>
+    <string name="ocr_source_pages">Reconnu dans les pages</string>
+    <plurals name="ocr_pages_are_images">
+        <item quantity="one">Une page est une image.</item>
+        <item quantity="many">%1$d pages sont des images.</item>
+        <item quantity="other">%1$d pages sont des images.</item>
+    </plurals>
+    <string name="ocr_page_failed">Cette page est une image et n\'a pas pu être lue.</string>
+    <string name="ocr_page_is_image">Cette page est une image.</string>
+    <string name="ocr_page_empty">Aucun texte trouvé dans cette page.</string>
+    <string name="ocr_photo_text">Texte de la photo</string>
+    <string name="ocr_photo_unreadable">Impossible de lire la photo.</string>
+    <string name="ocr_photo_empty">Aucun texte trouvé dans cette photo.</string>
+</resources>

@@ -1,0 +1,56 @@
+# Casadoc
+
+*[Leggi in italiano](README.it.md)*
+
+Casadoc is an Android file manager with the viewers built in, and a private library for notes, recordings and documents. Tap a file and it
+opens right there. Everything happens on the phone: **the app has no network permission**, no account, no ads and no analytics.
+
+## What it does
+
+- **Files**: internal storage and SD cards, copy, move, rename, search, trash, cleanup, duplicates. Opens zip, 7z, rar, tar, iso and more;
+  creates zip, 7z and tar.
+- **PDF**: read, search, fill in forms, sign with a finger, add text and highlights, reorder pages. Edits are saved as a copy.
+- **Office, books and mail**: docx, xlsx, pptx, OpenDocument, rtf, the old doc, xls and ppt (read-only), epub, mobi, cbz, eml, msg.
+- **Text and data**: an editor for text, code, Markdown and CSV; JSON, XML, SQLite, logs, contacts, calendars, GPS tracks.
+- **Media**: photos (raw, psd, tiff, heic, svg…), video, audio, 3D models (stl, 3mf, step, gcode…).
+- **Text recognition and read aloud**, both on the device. The reading can be saved as an audio file.
+- **Library**: files, notes with checkboxes, photos and recordings, in folders. Notes can be packed in a single `.casadoc` file, an
+  [open format](docs/casadoc-format.md) (specification in Italian).
+- **Installed apps**: size, permissions and last use; extract an APK or uninstall.
+
+The app speaks English, French, German, Italian, Portuguese (Brazil) and Spanish.
+
+## Privacy
+
+Casadoc does not declare the `INTERNET` permission, so Android itself keeps it off the network. What you open, write or record leaves the
+phone only when you share it. Permissions for files, microphone, usage data and notifications are all optional: the app explains them at the first start and asks only when you tap.
+See the [privacy policy](store/privacy/en.md).
+
+You can check it yourself: `aapt2 dump permissions casadoc-<version>.apk`.
+
+## Install
+
+Android 10 or later, 64-bit. Download the APK from the releases page of this repository, compare its SHA-256 with the `.sha256` file next to
+it, then open it on the phone. Updates install over the previous version. Uninstalling the app deletes its library: export what you want to
+keep first.
+
+## Build
+
+JDK 17 and the Android SDK (platform 35). No key and no other setup:
+
+```bash
+./gradlew testDebugUnitTest assembleDebug
+```
+
+[docs/development.md](docs/development.md) covers the architecture, signing and releases, and how to add a file format or a language.
+
+## Support
+
+Casadoc is free and complete. If you like it you can [buy me a coffee on Ko-fi](https://ko-fi.com/maxeo): it is optional and unlocks nothing.
+
+## License
+
+[MIT](LICENSE). Third-party libraries keep their own licenses and notices: see
+[THIRD-PARTY-NOTICES.txt](src/main/assets/THIRD-PARTY-NOTICES.txt). One of them, Google ML Kit (text recognition), is not open source: the
+source code of Casadoc is MIT, but an APK that includes ML Kit is also subject to
+[Google's terms](https://developers.google.com/ml-kit/terms).

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_position">Posição no vídeo</string>
+    <string name="video_length">de %1$s</string>
+    <string name="video_lock">Bloquear os controles</string>
+    <string name="video_unlock">Desbloquear os controles</string>
+    <string name="video_tracks">Áudio e legendas</string>
+    <string name="video_fit">Ajustar à tela</string>
+    <string name="video_fill">Preencher a tela</string>
+    <string name="video_more">Mais opções do vídeo</string>
+    <string name="video_leave_full_screen">Sair da tela cheia</string>
+    <string name="video_full_screen">Tela cheia</string>
+    <string name="video_other_app">Outro app</string>
+    <string name="video_brightness">Brilho</string>
+    <string name="video_volume">Volume</string>
+    <string name="video_track_unsupported">este celular não consegue ler</string>
+    <string name="video_no_subtitles">Nenhuma</string>
+    <string name="video_choose_subtitles">Escolher um arquivo de legendas</string>
+    <string name="video_loop">Repetir</string>
+    <string name="video_loop_stop">Parar de repetir</string>
+    <string name="video_loop_on_detail">Agora recomeça sozinho quando termina</string>
+    <string name="video_loop_off_detail">Quando termina, recomeça do início</string>
+    <string name="video_small_window">Janela pequena</string>
+    <string name="video_small_window_detail">O vídeo fica sobre os outros apps</string>
+    <string name="video_save_frame">Salvar este quadro</string>
+    <string name="video_save_frame_detail">Como foto na galeria, pasta Casadoc</string>
+    <string name="video_hide_controls">Ocultar os controles</string>
+    <string name="video_show_controls">Mostrar os controles</string>
+    <string name="video_subtitles_added">Legendas adicionadas</string>
+    <string name="video_subtitles_none">Nesse arquivo não há legendas de texto</string>
+    <string name="video_no_small_window">Este celular não permite usar a janela pequena</string>
+    <string name="video_frame_saved">Quadro salvo na galeria</string>
+    <string name="video_frame_not_saved">Não foi possível salvar o quadro</string>
+</resources>

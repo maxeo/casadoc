@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="archive_password_wrong">La password è sbagliata.</string>
+    <string name="archive_password_needed">L\'archivio è protetto da una password.</string>
+    <string name="archive_all_damaged">L\'archivio è rovinato: non si riesce a leggere niente.</string>
+    <string name="archive_one_damaged">«%1$s» è rovinato e manca: il resto è a posto.</string>
+    <plurals name="archive_some_damaged">
+        <item quantity="one">%1$d file è rovinato e manca: il resto è a posto.</item>
+        <item quantity="many">%1$d file sono rovinati e mancano: il resto è a posto.</item>
+        <item quantity="other">%1$d file sono rovinati e mancano: il resto è a posto.</item>
+    </plurals>
+    <string name="archive_zip_detail">Si apre ovunque, e si può chiudere con una password.</string>
+    <string name="archive_7z_detail">Occupa meno, ma ci mette di più e serve un programma che lo apra.</string>
+    <string name="archive_tar_gz_detail">Il solito di Linux.</string>
+    <string name="archive_tar_xz_detail">Come il tar.gz, più piccolo e più lento.</string>
+    <string name="archive_tar_detail">Mette solo insieme i file, senza comprimerli.</string>
+    <string name="archive_level_store">Nessuna</string>
+    <string name="archive_level_fast">Veloce</string>
+    <string name="archive_level_normal">Normale</string>
+    <string name="archive_level_best">Massima</string>
+    <string name="archive_password_zip_only">La password si può mettere solo agli zip.</string>
+    <string name="archive_changed_while_reading">«%1$s» è cambiato mentre lo si leggeva.</string>
+    <string name="archive_exists_here">Qui c\'è già «%1$s».</string>
+    <string name="archive_cannot_create_type">Questo tipo di archivio qui non si può creare.</string>
+    <string name="archive_folder_unreadable">La cartella «%1$s» non si riesce a leggere: l\'archivio sarebbe incompleto.</string>
+    <string name="archive_too_many_folders">Nell\'archivio ci sono troppe cartelle.</string>
+    <string name="archive_cannot_open">Questo archivio qui non si può aprire.</string>
+    <string name="archive_broken">L\'archivio è rovinato e non si riesce ad aprire.</string>
+    <string name="archive_file_number">File %1$d</string>
+    <string name="archive_locked_type">È protetto da una password, e di questo tipo qui si aprono solo gli archivi senza.</string>
+    <string name="archive_compression_unknown">È compresso in un modo che qui non si sa leggere.</string>
+    <string name="archive_entry_too_big">«%1$s» è troppo grande.</string>
+    <string name="archive_entry_damaged">«%1$s» non si riesce a leggere: è rovinato.</string>
+    <string name="archive_password_title">Serve la password</string>
+    <string name="archive_extracting_all">Estraggo l\'archivio</string>
+    <string name="archive_extracting_files">Estraggo i file</string>
+    <string name="archive_extracted_in">Estratto in «%1$s»</string>
+    <string name="archive_preparing_files">Preparo i file</string>
+    <string name="archive_too_many_to_share">Sono troppi file da condividere insieme: al più %1$d.</string>
+    <string name="archive_nothing_inside">Qui dentro non c\'è nessun file.</string>
+    <string name="archive_nothing_here">Qui non c\'è nessun file.</string>
+    <string name="archive_extract">Estrai</string>
+    <string name="archive_extract_all">Estrai tutto</string>
+    <string name="archive_truncated">I file sono tantissimi: si vedono e si estraggono solo i primi 50.000.</string>
+    <string name="archive_where_all">Dove estrarre tutto?</string>
+    <string name="archive_where">Dove estrarre?</string>
+    <string name="archive_where_text">I file vanno in una cartella «%1$s». Quelli che ci sono già non si toccano.</string>
+    <string name="archive_in_downloads">In Download</string>
+    <string name="archive_choose_folder">Scegli la cartella</string>
+    <string name="archive_default_name">Archivio</string>
+    <string name="archive_password">Password dell\'archivio</string>
+    <string name="archive_password_was_wrong">Quella di prima era sbagliata.</string>
+    <string name="archive_in_documents">In Documenti</string>
+    <string name="archive_too_many_for_documents">Sono troppi file per Documenti (al più %1$d in una volta): estraili in una cartella del telefono.</string>
+</resources>

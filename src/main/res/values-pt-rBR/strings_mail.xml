@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mail_no_subject">(sem assunto)</string>
+    <string name="mail_from">De:</string>
+    <string name="mail_to">Para:</string>
+    <string name="mail_cc">Cc:</string>
+    <string name="mail_bcc">Cco:</string>
+    <plurals name="mail_more_people">
+        <item quantity="one">%1$s e mais %2$d</item>
+        <item quantity="many">%1$s e mais %2$d</item>
+        <item quantity="other">%1$s e mais %2$d</item>
+    </plurals>
+    <string name="mail_impostor">Atenção: o nome do remetente mostra o endereço %1$s, mas o e-mail foi enviado por %2$s.</string>
+    <string name="mail_empty">Este e-mail está vazio.</string>
+    <string name="mail_only_attachments">Este e-mail não tem texto, só anexos.</string>
+    <string name="mail_body">Texto do e-mail</string>
+    <string name="mail_too_long">O e-mail é muito longo: aparece só a primeira parte.</string>
+    <string name="mail_remote_images">As imagens da internet não aparecem</string>
+    <string name="mail_part_damaged">Uma parte do texto está danificada e não pode ser lida.</string>
+    <string name="mail_attachment_failed">Não é possível abrir o anexo: o e-mail está danificado ou o celular está sem espaço.</string>
+    <string name="mail_archive_large">O arquivo é muito grande: aparecem só os primeiros %1$d e-mails.</string>
+    <string name="mail_unreadable">O arquivo não é um e-mail legível.</string>
+    <string name="mail_quoted">Texto citado</string>
+    <string name="mail_office_objects">O texto tem objetos do Office que não aparecem aqui.</string>
+    <string name="mail_partly_damaged">O arquivo está danificado: pode faltar alguma coisa.</string>
+    <string name="mail_file_email">E-mail</string>
+    <string name="mail_file_attachment">anexo</string>
+    <string name="mail_file_invitation">convite</string>
+    <string name="mail_file_delivery">entrega</string>
+    <string name="mail_file_headers">cabeçalhos</string>
+</resources>

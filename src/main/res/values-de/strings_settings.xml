@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_theme_system">Wie das Smartphone</string>
+    <string name="settings_theme_light">Hell</string>
+    <string name="settings_theme_dark">Dunkel</string>
+    <string name="settings_appearance">Darstellung</string>
+    <string name="settings_language">Sprache</string>
+    <string name="settings_language_system">Systemsprache</string>
+    <string name="settings_theme">Design</string>
+    <string name="settings_start">Beim Öffnen anzeigen</string>
+    <string name="settings_order">Sortieren nach</string>
+    <string name="settings_reverse">Umgekehrte Reihenfolge</string>
+    <string name="settings_keep_opened">Aus anderen Apps geöffnete Dateien behalten</string>
+    <string name="settings_keep_opened_detail">Mit „Öffnen mit“ kommen sie auch zu den Dokumenten; sonst werden sie nur geöffnet</string>
+    <string name="settings_folders_first">Ordner vor Dateien</string>
+    <string name="settings_confirm_delete">Vor dem Löschen nachfragen</string>
+    <string name="settings_confirm_delete_detail">Dateien kommen ohnehin in den Papierkorb und lassen sich wiederherstellen</string>
+    <string name="settings_show_hidden">Versteckte Dateien anzeigen</string>
+    <string name="settings_show_hidden_detail">Dateien, deren Name mit einem Punkt beginnt</string>
+    <string name="settings_grid">Als Raster anzeigen</string>
+    <string name="settings_trash_days">Tage im Casadoc-Papierkorb</string>
+    <string name="settings_quick_archive">Archivformat bei einmaligem Tippen</string>
+    <string name="settings_unused_days">Tage ohne Öffnen, bis eine App als ungenutzt gilt</string>
+    <string name="settings_pdf_scroll">Seiten blättern</string>
+    <string name="settings_pdf_down">Von oben nach unten</string>
+    <string name="settings_pdf_side">Seitwärts</string>
+    <string name="settings_read_scans">Text in Scans erkennen</string>
+    <string name="settings_read_scans_detail">Sobald ein PDF aus Bildern geöffnet wird, um es durchsuchen und anhören zu können. Sonst nur auf Wunsch über „Nur Text“.</string>
+    <string name="settings_resume_video">An der letzten Stelle fortsetzen</string>
+    <string name="settings_video_jump">Sekunden pro Sprung</string>
+    <string name="settings_hold_speed">Geschwindigkeit beim Gedrückthalten</string>
+    <plurals name="settings_trash_days_detail">
+        <item quantity="one">Für Dokumente und Ordner. Einzelne Dateien landen meist im Android-Papierkorb, der sie immer %1$d Tag behält.</item>
+        <item quantity="other">Für Dokumente und Ordner. Einzelne Dateien landen meist im Android-Papierkorb, der sie immer %1$d Tage behält.</item>
+    </plurals>
+    <string name="settings_coffee">Spendier mir einen Kaffee</string>
+    <string name="settings_coffee_detail">Wenn du dich bedanken möchtest, spendier mir gern einen Kaffee.</string>
+</resources>

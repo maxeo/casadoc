@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_theme_system">Comme le téléphone</string>
+    <string name="settings_theme_light">Clair</string>
+    <string name="settings_theme_dark">Sombre</string>
+    <string name="settings_appearance">Apparence</string>
+    <string name="settings_language">Langue</string>
+    <string name="settings_language_system">Langue du système</string>
+    <string name="settings_theme">Thème</string>
+    <string name="settings_start">À l\'ouverture, afficher</string>
+    <string name="settings_order">Trier par</string>
+    <string name="settings_reverse">Ordre inverse</string>
+    <string name="settings_keep_opened">Garder les fichiers ouverts depuis d\'autres applications</string>
+    <string name="settings_keep_opened_detail">Avec «\u00A0Ouvrir avec\u00A0», ils vont aussi dans les documents\u00A0; sinon, ils sont seulement ouverts</string>
+    <string name="settings_folders_first">Dossiers avant les fichiers</string>
+    <string name="settings_confirm_delete">Demander confirmation avant de supprimer</string>
+    <string name="settings_confirm_delete_detail">Les fichiers vont de toute façon dans la corbeille, d\'où ils peuvent être restaurés</string>
+    <string name="settings_show_hidden">Afficher les fichiers cachés</string>
+    <string name="settings_show_hidden_detail">Ceux dont le nom commence par un point</string>
+    <string name="settings_grid">Afficher en grille</string>
+    <string name="settings_trash_days">Jours dans la corbeille de Casadoc</string>
+    <string name="settings_quick_archive">Format d\'archive créée en un geste</string>
+    <string name="settings_unused_days">Jours sans ouverture avant de dire une application inutilisée</string>
+    <string name="settings_pdf_scroll">Défilement des pages</string>
+    <string name="settings_pdf_down">De haut en bas</string>
+    <string name="settings_pdf_side">Sur le côté</string>
+    <string name="settings_read_scans">Reconnaître le texte des scans</string>
+    <string name="settings_read_scans_detail">Dès l\'ouverture d\'un PDF fait d\'images, pour pouvoir y chercher et l\'écouter. Sinon, seulement à la demande, depuis «\u00A0Texte seul\u00A0».</string>
+    <string name="settings_resume_video">Reprendre là où vous en étiez</string>
+    <string name="settings_video_jump">Secondes à sauter</string>
+    <string name="settings_hold_speed">Vitesse en maintenant appuyé</string>
+    <plurals name="settings_trash_days_detail">
+        <item quantity="one">Pour les documents et les dossiers. Les fichiers seuls vont en général dans celle d\'Android, qui les garde toujours %1$d jour.</item>
+        <item quantity="many">Pour les documents et les dossiers. Les fichiers seuls vont en général dans celle d\'Android, qui les garde toujours %1$d jours.</item>
+        <item quantity="other">Pour les documents et les dossiers. Les fichiers seuls vont en général dans celle d\'Android, qui les garde toujours %1$d jours.</item>
+    </plurals>
+    <string name="settings_coffee">Offrez-moi un café</string>
+    <string name="settings_coffee_detail">Si vous voulez me remercier, offrez-moi donc un café.</string>
+</resources>

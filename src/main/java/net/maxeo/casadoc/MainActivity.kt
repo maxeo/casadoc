@@ -1,0 +1,74 @@
+package net.maxeo.casadoc
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.core.content.IntentCompat
+import net.maxeo.casadoc.l10n.AppLanguage
+import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.ui.AppRoot
+import net.maxeo.casadoc.ui.CasadocTheme
+import net.maxeo.casadoc.ui.apps.AppsViewModel
+import net.maxeo.casadoc.ui.files.FilesViewModel
+
+class MainActivity : ComponentActivity() {
+    private val model: AppViewModel by viewModels()
+    private val files: FilesViewModel by viewModels()
+    private val apps: AppsViewModel by viewModels()
+
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(AppLanguage.wrap(base))
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        setContent { CasadocTheme { AppRoot(model, files, apps) } }
+        // a schermata pronta: prima, Android non la rifarebbe e resterebbe nella lingua del telefono
+        window.decorView.post { AppLanguage.handOver(this) }
+        // non dopo una rotazione, né riaprendo l'app dalle recenti: il file di allora è già nella libreria
+        if (savedInstanceState == null) if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) receive(intent) else model.offerIntro()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        receive(intent)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        model.session?.flush()
+        model.editing.flush()
+    }
+
+    private fun receive(intent: Intent) {
+        val uris: List<Uri> = when (intent.action) {
+            Intent.ACTION_VIEW -> listOfNotNull(intent.data)
+            Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty().filterNotNull()
+            else -> return model.offerIntro()
+        }
+        // chi apre un file vuole vedere quello: la presentazione resta per la prossima volta
+        model.closeIntro()
+        val some = uris.distinct().take(MAX_FILES)
+        when {
+            some.isEmpty() -> model.say(UiText(R.string.library_no_file_received))
+            intent.component?.className == ShareOptions.OPENER || intent.action == Intent.ACTION_VIEW && !model.app.settings.keepOpened -> model.view(some)
+            else -> model.import(some)
+        }
+    }
+
+    companion object {
+        private const val MAX_FILES = 100
+
+        /** Riporta davanti l'app com'è (dalle notifiche). */
+        fun pending(context: Context): PendingIntent = PendingIntent.getActivity(context, 0,
+            Intent(context, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
+    }
+}

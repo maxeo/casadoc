@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="archive_password_wrong">La contraseña es incorrecta.</string>
+    <string name="archive_password_needed">El archivo comprimido está protegido con contraseña.</string>
+    <string name="archive_all_damaged">El archivo comprimido está dañado: no se puede leer nada.</string>
+    <string name="archive_one_damaged">«%1$s» está dañado y falta: el resto está bien.</string>
+    <plurals name="archive_some_damaged">
+        <item quantity="one">%1$d archivo está dañado y falta: el resto está bien.</item>
+        <item quantity="many">%1$d archivos están dañados y faltan: el resto está bien.</item>
+        <item quantity="other">%1$d archivos están dañados y faltan: el resto está bien.</item>
+    </plurals>
+    <string name="archive_zip_detail">Se abre en todas partes y se puede proteger con contraseña.</string>
+    <string name="archive_7z_detail">Ocupa menos, pero tarda más y necesita un programa que lo abra.</string>
+    <string name="archive_tar_gz_detail">El habitual en Linux.</string>
+    <string name="archive_tar_xz_detail">Como el tar.gz, más pequeño y más lento.</string>
+    <string name="archive_tar_detail">Solo reúne los archivos, sin comprimirlos.</string>
+    <string name="archive_level_store">Ninguna</string>
+    <string name="archive_level_fast">Rápida</string>
+    <string name="archive_level_normal">Normal</string>
+    <string name="archive_level_best">Máxima</string>
+    <string name="archive_password_zip_only">Solo los zip pueden llevar contraseña.</string>
+    <string name="archive_changed_while_reading">«%1$s» ha cambiado mientras se leía.</string>
+    <string name="archive_exists_here">Aquí ya está «%1$s».</string>
+    <string name="archive_cannot_create_type">Este tipo de archivo comprimido no se puede crear aquí.</string>
+    <string name="archive_folder_unreadable">No se puede leer la carpeta «%1$s»: el archivo comprimido quedaría incompleto.</string>
+    <string name="archive_too_many_folders">El archivo comprimido tiene demasiadas carpetas.</string>
+    <string name="archive_cannot_open">Este archivo comprimido no se puede abrir aquí.</string>
+    <string name="archive_broken">El archivo comprimido está dañado y no se puede abrir.</string>
+    <string name="archive_file_number">Archivo %1$d</string>
+    <string name="archive_locked_type">Está protegido con contraseña, y de este tipo aquí solo se abren los que no la tienen.</string>
+    <string name="archive_compression_unknown">Está comprimido de una forma que aquí no se puede leer.</string>
+    <string name="archive_entry_too_big">«%1$s» es demasiado grande.</string>
+    <string name="archive_entry_damaged">No se puede leer «%1$s»: está dañado.</string>
+    <string name="archive_password_title">Se necesita la contraseña</string>
+    <string name="archive_extracting_all">Extrayendo el archivo comprimido</string>
+    <string name="archive_extracting_files">Extrayendo los archivos</string>
+    <string name="archive_extracted_in">Extraído en «%1$s»</string>
+    <string name="archive_preparing_files">Preparando los archivos</string>
+    <string name="archive_too_many_to_share">Son demasiados archivos para compartirlos juntos: como máximo %1$d.</string>
+    <string name="archive_nothing_inside">Aquí dentro no hay ningún archivo.</string>
+    <string name="archive_nothing_here">Aquí no hay ningún archivo.</string>
+    <string name="archive_extract">Extraer</string>
+    <string name="archive_extract_all">Extraer todo</string>
+    <string name="archive_truncated">Hay muchísimos archivos: solo se ven y se extraen los primeros 50 000.</string>
+    <string name="archive_where_all">¿Dónde extraer todo?</string>
+    <string name="archive_where">¿Dónde extraer?</string>
+    <string name="archive_where_text">Los archivos van a una carpeta «%1$s». Los que ya están no se tocan.</string>
+    <string name="archive_in_downloads">En Descargas</string>
+    <string name="archive_choose_folder">Elegir la carpeta</string>
+    <string name="archive_default_name">Archivo comprimido</string>
+    <string name="archive_password">Contraseña del archivo comprimido</string>
+    <string name="archive_password_was_wrong">La anterior era incorrecta.</string>
+    <string name="archive_in_documents">En Documentos</string>
+    <string name="archive_too_many_for_documents">Son demasiados archivos para Documentos (como máximo %1$d a la vez): extráelos en una carpeta del teléfono.</string>
+</resources>

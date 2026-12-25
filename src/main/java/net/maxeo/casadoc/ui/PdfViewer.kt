@@ -1,0 +1,454 @@
+package net.maxeo.casadoc.ui
+
+import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.res.stringResource
+import net.maxeo.casadoc.CasadocApp
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.format.ManifestItem
+import net.maxeo.casadoc.l10n.Formats
+import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.pdf.Area
+import net.maxeo.casadoc.pdf.FieldKind
+import net.maxeo.casadoc.pdf.FormField
+import net.maxeo.casadoc.pdf.PdfForm
+import net.maxeo.casadoc.pdf.PdfPages
+import net.maxeo.casadoc.pdf.PdfText
+import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import java.util.UUID
+
+/** Un PDF aperto, o perché non si apre. */
+private class OpenedPdf(val pages: PdfPages?, val problem: UiText?)
+
+private enum class PdfPanel { NONE, PAGES, SEARCH, TEXT, INFO }
+
+private class Hit(val page: Int, val areas: List<Area>)
+
+/** Un PDF a schermo intero, una pagina alla volta. Le modifiche ([edit]) si aprono dal menu; i campi di un modulo ([fill])
+ *  si compilano subito, toccandoli. Le une e gli altri solo se [canEdit]. */
+@Composable
+fun PdfViewer(item: ManifestItem, file: File, actions: List<MenuAction>, onShare: () -> Unit, say: (UiText) -> Unit, canEdit: Boolean,
+              edit: PdfEdit?, onEdit: (PdfEdit?) -> Unit, onSave: (PdfEdit) -> Unit,
+              fill: PdfFill?, onFill: (PdfFill?) -> Unit, onSaveFill: (PdfFill) -> Unit, onClose: () -> Unit, copied: MutableState<CopiedSignature?> = remember { mutableStateOf(null) }) {
+    val context = LocalContext.current
+    // il modulo si cerca a pagina già aperta: per un PDF grande ci vuole un po'
+    val form by produceState<PdfForm?>(null, file, canEdit) {
+        if (!canEdit) return@produceState
+        val folder = File(context.cacheDir, "pdf-form/${UUID.randomUUID()}")
+        try {
+            value = withContext(Dispatchers.IO) {
+                PDFBoxResourceLoader.init(context.applicationContext)
+                folder.mkdirs()
+                try {
+                    PdfForm.read(file, folder)
+                } catch (e: Exception) {
+                    null
+                } catch (e: OutOfMemoryError) {
+                    null
+                }
+            }
+            awaitCancellation()
+        } finally {
+            withContext(Dispatchers.IO + NonCancellable) { folder.deleteRecursively() }
+        }
+    }
+    val source = form?.shown ?: file
+    val opened by produceState<OpenedPdf?>(null, source) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                PdfPages(source).let { if (it.count > 0) OpenedPdf(it, null) else OpenedPdf(null, UiText(R.string.pdf_no_pages)) }
+            } catch (e: SecurityException) {
+                OpenedPdf(null, UiText(R.string.pdf_password))
+            } catch (e: Exception) {
+                OpenedPdf(null, UiText(R.string.pdf_damaged))
+            }
+        }
+    }
+    val pages = opened?.pages
+    DisposableEffect(pages) { onDispose { pages?.close() } }
+    if (pages != null && edit != null) {
+        PdfEditor(pages, edit, copied, say, { onEdit(null) }) { onSave(edit) }
+        return
+    }
+
+    var bars by rememberSaveable { mutableStateOf(true) }
+    var panel by rememberSaveable { mutableStateOf(PdfPanel.NONE) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var at by rememberSaveable { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val settings = (context.applicationContext as CasadocApp).settings
+    val pager = rememberPagerState { pages?.count ?: 0 }
+    val list = rememberLazyListState()
+    val scroll = remember(list) { PdfScrollState(list) }
+    val page = if (settings.pdfDown) scroll.page else pager.currentPage
+    suspend fun goTo(index: Int) = if (settings.pdfDown) list.scrollToItem(index) else pager.scrollToPage(index)
+    var boxes by rememberSaveable { mutableStateOf(true) }
+    var asking by remember { mutableStateOf<FormField?>(null) }
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    val filling = fill?.changed == true
+    fun close() = if (filling) leaving = true else onClose()
+    BackHandler { if (panel == PdfPanel.NONE) close() else panel = PdfPanel.NONE }
+
+    val signing = asking?.takeIf { it.kind == FieldKind.SIGNATURE }
+    if (signing != null) {
+        SignaturePad(fill?.signatures?.get(signing.name)?.raw.orEmpty(), { asking = null }) {
+            (fill ?: PdfFill(item.id).also(onFill)).signatures[signing.name] = it
+            asking = null
+        }
+        return
+    }
+    fun boxAt(page: Int, at: Offset) = form?.boxes.orEmpty().filter { it.page == page && at.x in it.area.left - 0.01f..it.area.right + 0.01f && at.y in it.area.top - 0.007f..it.area.bottom + 0.007f }
+            .minByOrNull { kotlin.math.hypot((it.area.left + it.area.right) / 2 - at.x, (it.area.top + it.area.bottom) / 2 - at.y) }
+    fun signatureIn(field: FormField) = fill?.signatures?.get(field.name)?.takeIf { it.signature != null }
+    var held by remember { mutableStateOf<FormField?>(null) }
+    fun touch(page: Int, at: Offset): Boolean {
+        val box = boxAt(page, at) ?: return false
+        val field = box.field
+        val state = fill ?: PdfFill(item.id).also(onFill)
+        when (field.kind) {
+            FieldKind.CHECK -> state.set(field, if (state.valueOf(field) == box.option) PdfForm.OFF else box.option)
+            FieldKind.RADIO -> state.set(field, box.option)
+            else -> asking = field
+        }
+        bars = true
+        return true
+    }
+    LightSystemIcons(panel == PdfPanel.NONE || panel == PdfPanel.SEARCH || panel == PdfPanel.INFO)
+
+    // il testo si legge a pagina già aperta, subito se serve
+    var wantsText by rememberSaveable { mutableStateOf(false) }
+    if (panel == PdfPanel.SEARCH || panel == PdfPanel.TEXT || panel == PdfPanel.INFO) wantsText = true
+    LaunchedEffect(pages) {
+        if (pages == null || !settings.readScans) return@LaunchedEffect
+        delay(500)
+        wantsText = true
+    }
+    val plain by produceState<ReadText?>(null, file, wantsText) {
+        if (wantsText && value == null) value = withContext(Dispatchers.IO) {
+            PDFBoxResourceLoader.init(context.applicationContext)
+            ReadText(try {
+                PdfText.read(file, context.cacheDir)
+            } catch (e: Exception) {
+                null
+            } catch (e: OutOfMemoryError) {
+                null
+            })
+        }
+    }
+    // le pagine che sono immagini prendono il testo dal riconoscimento; da qui in poi non si sa da dove viene
+    val ocr = rememberPdfOcr(file, plain?.text)
+    val read = if (ocr == null) plain else remember(ocr.ready, ocr.text) { if (ocr.ready) ReadText(ocr.text) else null }
+    // le scansioni si riconoscono da sole, a meno che non lo si sia fermato
+    var stopped by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(ocr, ocr?.ready) { if (ocr != null && ocr.ready && !stopped && settings.readScans) ocr.start(page) }
+    // aumenta quando la pagina deve andare al risultato
+    var jump by remember { mutableIntStateOf(0) }
+    var searched by remember { mutableStateOf("") }
+    val hits by produceState<List<Hit>?>(null, read, query, panel) {
+        // se è solo arrivato altro testo si resta sul risultato di prima
+        val old = if (query == searched && panel == PdfPanel.SEARCH) value?.getOrNull(at) else null
+        if (old == null) value = null
+        val text = read?.text
+        if (panel != PdfPanel.SEARCH || text == null || query.isBlank()) return@produceState
+        if (old == null) delay(200)
+        val found = withContext(Dispatchers.Default) { text.pages.flatMapIndexed { i, p -> p.find(query).map { Hit(i, it) } } }
+        // si parte dalla pagina che si sta guardando
+        at = found.indexOfFirst { if (old == null) it.page >= page else it.page == old.page && it.areas[0].left == old.areas[0].left && it.areas[0].top == old.areas[0].top }.coerceAtLeast(0)
+        value = found
+        searched = query
+        if (old == null) jump++
+    }
+    val hit = hits?.getOrNull(at)
+    LaunchedEffect(jump) { if (hit != null && hit.page != page) goTo(hit.page) }
+
+    Box(Modifier.fillMaxSize().background(Color(0xFF202124)).clickable(remember { MutableInteractionSource() }, null) { }) {
+        var zoomed by remember { mutableStateOf(false) }
+        fun DrawScope.above(i: Int) {
+            for (h in hits.orEmpty()) if (h.page == i) for (a in h.areas) drawRect(if (h === hit) Color(0xFFFF9F40) else Color(0xFFFFE850),
+                Offset(a.left * size.width, a.top * size.height), Size((a.right - a.left) * size.width, (a.bottom - a.top) * size.height), blendMode = BlendMode.Multiply)
+            form?.let { drawForm(it, i, fill, boxes, size) }
+        }
+        fun hold(i: Int, at: Offset) {
+            val field = boxAt(i, at)?.field?.takeIf { boxes && it.kind == FieldKind.SIGNATURE } ?: return
+            if (signatureIn(field) != null || copied.value != null) held = field
+        }
+        if (pages != null && settings.pdfDown) {
+            val edges = WindowInsets.safeDrawing.asPaddingValues()
+            PdfScroll(pages, item.title, scroll, PaddingValues(top = edges.calculateTopPadding() + 56.dp, bottom = edges.calculateBottomPadding() + 72.dp), { above(it) }, ::hold) { i, at ->
+                if (!boxes || i == null || !touch(i, at)) bars = !bars
+            }
+        } else if (pages != null) HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed) { i ->
+            val current = pager.settledPage == i
+            // quella che si guarda è molto più fitta, così ingrandendola resta nitida
+            val picture by rememberPage(pages, i, if (current) 4000 else 1600)
+            ZoomablePicture(picture, stringResource(R.string.pdf_page_named, i + 1, item.title), stringResource(R.string.pdf_page_unreadable), current, { zoomed = it }, { size ->
+                withSize(size) { above(i) }
+            }, { point -> if (point != null) hold(i, point) }) { point -> if (!boxes || point == null || !touch(i, point)) bars = !bars }
+        } else Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) {
+            val problem = opened?.problem
+            if (problem == null) CircularProgressIndicator(color = Color.White)
+            else Text(problem.toString(), color = Color.White, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        }
+        val bar = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.7f))
+        CompositionLocalProvider(LocalContentColor provides Color.White) {
+            if (panel == PdfPanel.SEARCH) {
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(Unit) { focus.requestFocus() }
+                Row(bar.windowInsetsPadding(topInsets()).padding(4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                    IconAction(Icons.Back, stringResource(R.string.common_close_search)) { panel = PdfPanel.NONE }
+                    SearchField(query, { query = it }, stringResource(R.string.pdf_search), Modifier.weight(1f).padding(end = 8.dp).focusRequester(focus))
+                }
+                Row(bar.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val all = hits
+                    Text(when {
+                        read == null -> stringResource(R.string.pdf_reading_text)
+                        read.text == null -> stringResource(R.string.pdf_text_unreadable)
+                        ocr?.progress != null && hits.isNullOrEmpty() -> ocr.progress.let { p -> if (p == null || p.second == 1) stringResource(R.string.ocr_running) else stringResource(R.string.pdf_recognizing, p.first, p.second) }
+                        read.text?.isBlank == true && ocr?.left == 0 -> stringResource(R.string.pdf_nothing_to_search)
+                        read.text?.isBlank == true -> stringResource(R.string.pdf_images_only)
+                        query.isBlank() -> stringResource(R.string.common_search_type)
+                        all == null -> stringResource(R.string.common_searching)
+                        all.isEmpty() -> stringResource(R.string.common_not_found)
+                        else -> stringResource(R.string.common_position, at + 1, all.size)
+                    }, Modifier.weight(1f).padding(12.dp), style = MaterialTheme.typography.bodyLarge)
+                    if (all != null && all.size > 1) {
+                        IconAction(Icons.Up, stringResource(R.string.common_result_previous)) {
+                            at = (at + all.size - 1) % all.size
+                            jump++
+                        }
+                        IconAction(Icons.Down, stringResource(R.string.common_result_next)) {
+                            at = (at + 1) % all.size
+                            jump++
+                        }
+                    }
+                }
+            } else {
+                if (bars || pages == null) Row(bar.windowInsetsPadding(topInsets()).padding(4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                    IconAction(Icons.Back, stringResource(R.string.common_back), onClick = ::close)
+                    Text(item.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (pages != null && pages.count > 1) Text(stringResource(R.string.common_position, page + 1, pages.count), style = MaterialTheme.typography.labelLarge)
+                    if (filling) Button({ fill?.let(onSaveFill) }) { Text(stringResource(R.string.common_save)) }
+                    else IconAction(Icons.Share, stringResource(R.string.common_share), onClick = onShare)
+                    OverflowMenu(stringResource(R.string.common_more), buildList {
+                        if (pages != null) {
+                            if (canEdit) {
+                                fun enter(sign: Boolean) = if (filling) say(UiText(R.string.pdf_save_first))
+                                else onEdit(PdfEdit(item.id, pages.count, page).apply { signFirst = sign })
+                                add(MenuAction(Icons.Edit, stringResource(R.string.common_edit)) { enter(false) })
+                                // se il modulo ha già il posto della firma, si tocca quello
+                                if (form?.boxes.orEmpty().none { it.field.kind == FieldKind.SIGNATURE }) add(MenuAction(Icons.Sign, stringResource(R.string.pdf_sign)) { enter(true) })
+                                if (form != null) add(MenuAction(Icons.Grid, if (boxes) stringResource(R.string.pdf_hide_boxes) else stringResource(R.string.pdf_show_boxes)) { boxes = !boxes })
+                            }
+                            if (pages.count > 1) add(MenuAction(Icons.Sort, if (settings.pdfDown) stringResource(R.string.pdf_flip_sideways) else stringResource(R.string.pdf_scroll_down)) {
+                                val here = page
+                                settings.pdfDown(!settings.pdfDown)
+                                scope.launch { goTo(here) }
+                            })
+                            add(MenuAction(Icons.Print, stringResource(R.string.common_print)) { if (!printPdf(context, file, item.title, pages.count)) say(UiText(R.string.common_cannot_print)) })
+                            add(MenuAction(Icons.Info, stringResource(R.string.pdf_info)) { panel = PdfPanel.INFO })
+                        }
+                        addAll(actions)
+                    })
+                }
+                if (pages != null && ocr != null) OcrPill(ocr, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 84.dp)) {
+                    stopped = true
+                    ocr.cancel()
+                }
+                if (bars && pages != null) Row(bar.align(Alignment.BottomCenter).navigationBarsPadding()) {
+                    ViewerButton(Icons.Grid, stringResource(R.string.pdf_pages)) { panel = PdfPanel.PAGES }
+                    ViewerButton(Icons.Search, stringResource(R.string.common_search)) { panel = PdfPanel.SEARCH }
+                    ViewerButton(Icons.Letter, stringResource(R.string.pdf_text_only)) { panel = PdfPanel.TEXT }
+                }
+            }
+        }
+    }
+    held?.let { field ->
+        val ink = signatureIn(field)
+        SignatureSheet(if (ink == null) null else { { copied.value = CopiedSignature(ink, null) } },
+            copied.value?.let { c -> { (fill ?: PdfFill(item.id).also(onFill)).signatures[field.name] = c.ink } }) { held = null }
+    }
+    asking?.let { field ->
+        val state = fill ?: PdfFill(item.id)
+        val title = field.label.ifEmpty { stringResource(R.string.pdf_field) }
+        if (field.kind == FieldKind.CHOICE) ChoiceDialog(title, field.options, state.valueOf(field), { asking = null }) {
+            state.set(field, it)
+            onFill(state)
+            asking = null
+        } else TextDialog(title, state.valueOf(field), { asking = null }, field.multiline, field.maxLength, blank = true) {
+            state.set(field, it)
+            onFill(state)
+            asking = null
+        }
+    }
+    if (leaving) ConfirmDialog(stringResource(R.string.common_leave_title), stringResource(R.string.pdf_leave_fill), stringResource(R.string.common_leave), danger = true, { leaving = false }) {
+        onFill(null)
+        onClose()
+    }
+    when (panel) {
+        PdfPanel.PAGES -> if (pages != null) PagesPanel(pages, page, { panel = PdfPanel.NONE }) {
+            panel = PdfPanel.NONE
+            scope.launch { goTo(it) }
+        }
+        PdfPanel.TEXT -> TextPanel(item.title, read, ocr, page, say) { panel = PdfPanel.NONE }
+        PdfPanel.INFO -> InfoDialog(item, file, pages?.count, read) { panel = PdfPanel.NONE }
+        else -> Unit
+    }
+}
+
+/** Disegna come se la tela fosse grande [size]. */
+private fun DrawScope.withSize(size: Size, draw: DrawScope.() -> Unit) {
+    val before = drawContext.size
+    drawContext.size = size
+    draw()
+    drawContext.size = before
+}
+
+@Composable
+private fun RowScope.ViewerButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) = BarButton(icon, label, color = Color.White, onClick = onClick)
+
+/** Una schermata normale sopra il visore, con la sua testata; [insets] sono i bordi da lasciare liberi. */
+@Composable
+fun PanelScreen(title: String, onClose: () -> Unit, back: String = stringResource(R.string.pdf_back_to_page), action: @Composable () -> Unit = {}, insets: WindowInsets = WindowInsets.safeDrawing, content: @Composable () -> Unit) =
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(insets)) {
+            Row(Modifier.fillMaxWidth().padding(4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                IconAction(Icons.Back, back, onClick = onClose)
+                Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                action()
+            }
+            content()
+        }
+    }
+
+@Composable
+private fun PagesPanel(pages: PdfPages, current: Int, onClose: () -> Unit, onPick: (Int) -> Unit) = PanelScreen(stringResource(R.string.pdf_pages), onClose) {
+    LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.fillMaxSize(), rememberLazyGridState(current), PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(pages.count) { i ->
+            val picture by rememberPage(pages, i, 420)
+            Column(Modifier.clickable(onClickLabel = stringResource(R.string.pdf_go_to_page)) { onPick(i) }, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+                val line = if (i == current) Modifier.border(3.dp, MaterialTheme.colorScheme.primary) else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                Box(Modifier.fillMaxWidth().aspectRatio(0.707f).background(MaterialTheme.colorScheme.surfaceContainerHigh).then(line), Alignment.Center) {
+                    picture?.bitmap?.let { Image(it, null, Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit) }
+                }
+                Text("${i + 1}", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+@Composable
+fun Note(text: String) = Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) { Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center) }
+
+@Composable
+private fun InfoDialog(item: ManifestItem, file: File, count: Int?, read: ReadText?, onClose: () -> Unit) = AlertDialog(onClose,
+    confirmButton = { TextButton(onClose) { Text(stringResource(R.string.common_close)) } },
+    title = { Text(item.title, style = MaterialTheme.typography.headlineSmall) },
+    text = {
+        val t = read?.text
+        val rows = listOfNotNull(
+            count?.let { stringResource(R.string.pdf_pages) to "$it" },
+            stringResource(R.string.common_size) to sizeText(file.length()),
+            t?.created?.let { stringResource(R.string.pdf_created_on) to Formats.longMoment(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDateTime()) },
+            t?.title?.let { stringResource(R.string.common_title) to it }, t?.author?.let { stringResource(R.string.pdf_author) to it }, t?.program?.let { stringResource(R.string.pdf_made_with) to it },
+            stringResource(R.string.common_text) to when {
+                read == null -> "…"
+                t == null -> stringResource(R.string.pdf_text_state_unreadable)
+                t.isBlank -> stringResource(R.string.pdf_text_state_images)
+                else -> stringResource(R.string.pdf_text_state_ready)
+            },
+        )
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(rows) { (name, value) ->
+                Column {
+                    Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(value, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+    })
+
+/** La pagina disegnata col lato lungo di [side] punti, girata di altri [turn] gradi; mentre se ne prepara una più fitta resta quella di prima. */
+@Composable
+fun rememberPage(pages: PdfPages, index: Int, side: Int, turn: Int = 0): State<Picture?> {
+    val state = remember(pages, index, turn) { mutableStateOf<Picture?>(null) }
+    LaunchedEffect(state, side) { state.value = withContext(Dispatchers.IO) { Picture(pages.render(index, side, turn)?.asImageBitmap()) } }
+    return state
+}

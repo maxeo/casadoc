@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1024px;height:500px;overflow:hidden;background:linear-gradient(125deg,#17394a,#08171f);color:#eaf2f6;font-family:"Segoe UI",sans-serif;position:relative}
+.name{position:absolute;left:84px;top:0;height:500px;display:flex;flex-direction:column;justify-content:center;gap:26px}
+.name svg{width:120px;height:150px}
+h1{font-size:84px;font-weight:600;letter-spacing:-2px;line-height:1}
+.grid{position:absolute;right:64px;top:62px;display:grid;grid-template-columns:repeat(3,132px);gap:20px}
+.f{height:112px;border-radius:20px;background:#ffffff12;border:1.5px solid #ffffff24;display:flex;flex-direction:column;justify-content:space-between;padding:16px}
+.f i{height:6px;width:34px;border-radius:3px;background:var(--c)}
+.f b{font-size:29px;font-weight:600;letter-spacing:-.3px}
+</style>
+<div class="name">
+<svg viewBox="35 27 40 54"><defs><linearGradient id="l" gradientUnits="userSpaceOnUse" x1="36" y1="30" x2="74" y2="80"><stop stop-color="#36abfc"/><stop offset=".5" stop-color="#50c7e9"/><stop offset="1" stop-color="#6de789"/></linearGradient></defs>
+<g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M43,30h15l14,14v29q0,5 -5,5H43q-5,0 -5,-5V35q0,-5 5,-5z" fill="#50c7e914" stroke="url(#l)" stroke-width="3.6"/><path d="M58,30v9q0,5 5,5h9" stroke="url(#l)" stroke-width="3.6"/><path d="M47,48h12M47,62v4M52,57v14M57,60v8M62,55v18" stroke="#eaf2f6" stroke-width="3.4"/></g></svg>
+<h1>Casadoc</h1></div>
+<div class="grid" id="g"></div>
+<script>
+g.innerHTML=["PDF","DOCX","XLSX","EPUB","ZIP","JPG","MP4","MP3","STL"].map((n,i)=>`<div class="f" style="--c:${["#36abfc","#50c7e9","#6de789"][Math.floor(i/3)]}"><i></i><b>${n}</b></div>`).join("")
+</script>

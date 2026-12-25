@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="book_protected">Ce livre est protégé et ne s\'ouvre qu\'avec l\'application où il a été acheté.</string>
+    <string name="book_chapter_damaged">Ce chapitre est endommagé et ne peut pas être lu.</string>
+    <string name="book_cover">Couverture</string>
+    <string name="book_comic_empty">Cette bande dessinée ne contient aucune page.</string>
+    <string name="book_comic_locked">La bande dessinée est protégée par un mot de passe.</string>
+    <string name="book_not_a_book">Le fichier n\'est pas un livre, ou il est endommagé.</string>
+    <string name="book_nothing_to_read">Il n\'y a rien à lire dans ce livre, ou le fichier est endommagé.</string>
+    <string name="book_chapters_missing">Il manque des chapitres\u00A0: le fichier est incomplet ou trop gros.</string>
+    <string name="book_chapters_cut">Certains chapitres sont trop gros et ne s\'affichent qu\'en partie.</string>
+    <string name="book_none_in_file">Il n\'y a aucun livre dans ce fichier.</string>
+    <string name="book_not_fictionbook">Le fichier n\'est pas un livre FictionBook, ou il est endommagé.</string>
+    <string name="book_end_missing">Le fichier est incomplet\u00A0: la fin manque.</string>
+    <string name="book_unknown_compression">Le texte de ce livre est compressé d\'une façon qu\'on ne peut pas lire.</string>
+    <string name="book_kfx">Ce livre est au dernier format Kindle (KFX) et ne s\'ouvre qu\'avec l\'application Kindle.</string>
+    <string name="book_topaz">Ce livre est à l\'ancien format Topaz et ne s\'ouvre qu\'avec l\'application Kindle.</string>
+    <string name="book_palm_not_a_book">Ce fichier Palm ne contient pas de livre lisible.</string>
+    <string name="book_incomplete">Le fichier est incomplet ou endommagé et ne peut pas être lu.</string>
+    <string name="book_look_theme">Couleurs</string>
+    <string name="book_look_font">Police</string>
+    <string name="book_look_serif">Avec serif</string>
+    <string name="book_look_sans">Sans serif</string>
+</resources>

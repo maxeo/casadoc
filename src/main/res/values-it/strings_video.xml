@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_position">Posizione nel video</string>
+    <string name="video_length">di %1$s</string>
+    <string name="video_lock">Blocca i comandi</string>
+    <string name="video_unlock">Sblocca i comandi</string>
+    <string name="video_tracks">Audio e sottotitoli</string>
+    <string name="video_fit">Adatta allo schermo</string>
+    <string name="video_fill">Riempi lo schermo</string>
+    <string name="video_more">Altre opzioni del video</string>
+    <string name="video_leave_full_screen">Esci dallo schermo intero</string>
+    <string name="video_full_screen">Schermo intero</string>
+    <string name="video_other_app">Altra app</string>
+    <string name="video_brightness">Luminosità</string>
+    <string name="video_volume">Volume</string>
+    <string name="video_track_unsupported">questo telefono non lo sa leggere</string>
+    <string name="video_no_subtitles">Nessuno</string>
+    <string name="video_choose_subtitles">Scegli un file di sottotitoli</string>
+    <string name="video_loop">Ripeti</string>
+    <string name="video_loop_stop">Non ripetere più</string>
+    <string name="video_loop_on_detail">Adesso ricomincia da solo quando finisce</string>
+    <string name="video_loop_off_detail">Quando finisce ricomincia da capo</string>
+    <string name="video_small_window">Finestra piccola</string>
+    <string name="video_small_window_detail">Il video resta sopra le altre app</string>
+    <string name="video_save_frame">Salva questo fotogramma</string>
+    <string name="video_save_frame_detail">Come foto nella galleria, cartella Casadoc</string>
+    <string name="video_hide_controls">Nascondi i comandi</string>
+    <string name="video_show_controls">Mostra i comandi</string>
+    <string name="video_subtitles_added">Sottotitoli aggiunti</string>
+    <string name="video_subtitles_none">In quel file non ci sono sottotitoli di testo</string>
+    <string name="video_no_small_window">Questo telefono non lascia usare la finestra piccola</string>
+    <string name="video_frame_saved">Fotogramma salvato nella galleria</string>
+    <string name="video_frame_not_saved">Il fotogramma non si è riuscito a salvare</string>
+</resources>

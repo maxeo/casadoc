@@ -1,0 +1,929 @@
+package net.maxeo.casadoc
+
+import android.app.Application
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.archive.DamagedException
+import net.maxeo.casadoc.archive.PasswordException
+import net.maxeo.casadoc.edit.EditTarget
+import net.maxeo.casadoc.edit.NewFile
+import net.maxeo.casadoc.edit.NewPlace
+import net.maxeo.casadoc.files.Category
+import net.maxeo.casadoc.files.FileProblem
+import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.format.FileTypes
+import net.maxeo.casadoc.format.CasadocCancelled
+import net.maxeo.casadoc.format.CasadocException
+import net.maxeo.casadoc.format.CasadocFormat
+import net.maxeo.casadoc.format.FileKind
+import net.maxeo.casadoc.format.DialogueVersion
+import net.maxeo.casadoc.format.JsonObject
+import net.maxeo.casadoc.format.ManifestItem
+import net.maxeo.casadoc.format.StorageException
+import net.maxeo.casadoc.l10n.Formats
+import net.maxeo.casadoc.l10n.ShownProblem
+import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.library.CopyName
+import net.maxeo.casadoc.library.Document
+import net.maxeo.casadoc.library.DocumentSummary
+import net.maxeo.casadoc.library.FolderTree
+import net.maxeo.casadoc.library.ImportResult
+import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.library.LibraryFolder
+import net.maxeo.casadoc.library.PendingImport
+import net.maxeo.casadoc.library.Search
+import net.maxeo.casadoc.pdf.Content
+import net.maxeo.casadoc.pdf.PdfEditing
+import net.maxeo.casadoc.pdf.PdfForm
+import net.maxeo.casadoc.ui.CopiedSignature
+import net.maxeo.casadoc.ui.PdfEdit
+import net.maxeo.casadoc.ui.PdfFill
+import net.maxeo.casadoc.ui.intro.IntroMode
+import java.io.File
+import java.io.FilterInputStream
+import java.io.InputStream
+import java.io.SequenceInputStream
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.UUID
+
+/** Un'attesa mostrata a chi usa l'app; [fraction] null se non si sa a che punto è. */
+data class Work(val label: UiText, val fraction: Float?, val cancellable: Boolean)
+
+/**
+ * Un file aperto da solo: tirato fuori da un archivio o da un'email (sta nella cache finché non lo si aggiunge al documento),
+ * o del telefono, dov'è; [siblings] sono allora le foto e i video fra cui sfogliare, o gli audio da sentire di fila.
+ */
+class InnerFile(
+    val option: ShareOption, val item: ManifestItem, val kind: FileKind, val siblings: List<File> = emptyList(),
+    /** Come modificarlo nell'app da cui viene, se lei lo permette. */
+    val shared: EditTarget? = null,
+) {
+    val file: File get() = option.source!!
+}
+
+/** Un file che non si è potuto aprire, e perché. */
+data class Refusal(val name: String, val reason: UiText)
+
+class AppViewModel(application: Application, private val saved: SavedStateHandle) : AndroidViewModel(application) {
+    val app = application as CasadocApp
+    private val library = app.library
+
+    /** null finché non si è letta la prima volta. */
+    var documents by mutableStateOf<List<DocumentSummary>?>(null)
+        private set
+    /** Si vede la pagina delle impostazioni. */
+    var settingsOpen by mutableStateOf(false)
+
+    /** La presentazione, se si vede. Android chiude spesso l'app mentre si danno i permessi: al ritorno dev'essere ancora lì. */
+    var intro by mutableStateOf(saved.get<String>(INTRO)?.let(IntroMode::valueOf))
+        private set
+
+    fun showIntro(mode: IntroMode) {
+        intro = mode
+        saved[INTRO] = mode.name
+    }
+
+    fun closeIntro() {
+        intro = null
+        saved[INTRO] = null
+    }
+
+    fun finishIntro() {
+        app.settings.introSeen()
+        closeIntro()
+    }
+
+    /** L'app è stata aperta senza un file: se la presentazione è ancora da vedere, e non si stava facendo altro, tocca a lei. */
+    fun offerIntro() {
+        if (app.settings.introPending && intro == null && !settingsOpen && session == null && inner.isEmpty() && editing.session == null && photoPdf.name == null && templates.place == null) showIntro(IntroMode.FIRST)
+    }
+
+    var folders by mutableStateOf(FolderTree())
+        private set
+
+    /** La cartella della libreria che si guarda, null in cima. */
+    var folder by mutableStateOf(saved.get<String>(FOLDER))
+        private set
+
+    private val settings = application.getSharedPreferences("library", android.content.Context.MODE_PRIVATE)
+    /** Fino alla 0.4.1 si salvava solo se era per nome. */
+    var sort by mutableStateOf(DocumentSort.entries.firstOrNull { it.name == settings.getString("sort", null) } ?: if (settings.getBoolean("byName", false)) DocumentSort.NAME else DocumentSort.CHANGED)
+        private set
+    var descending by mutableStateOf(settings.getBoolean("descending", sort.descending))
+        private set
+    var query by mutableStateOf("")
+        private set
+
+    /** I documenti trovati; null senza una ricerca. */
+    var found by mutableStateOf<Set<String>?>(null)
+        private set
+    private var searching: Job? = null
+
+    var session by mutableStateOf<DocumentSession?>(null)
+        private set
+    var work by mutableStateOf<Work?>(null)
+        private set
+    var refusals by mutableStateOf<List<Refusal>>(emptyList())
+    var conflict by mutableStateOf<PendingImport?>(null)
+        private set
+    private var conflictAnswer: Channel<Boolean?> = Channel(1)
+
+    private val _messages = Channel<UiText>(Channel.BUFFERED)
+    val messages = _messages.receiveAsFlow()
+
+    /** Cose da aprire con un'altra app, appena pronte. */
+    private val _launches = Channel<Intent>(Channel.BUFFERED)
+    val launches = _launches.receiveAsFlow()
+
+    private var importing: Job? = null
+
+    /** L'allegato da mostrare appena il suo documento è sullo schermo (un file appena aperto, un PDF appena firmato). */
+    var pendingView by mutableStateOf<String?>(null)
+
+    /** I file aperti nei visori: di Documenti, del telefono, o da dentro un archivio o un'email, uno sopra l'altro. */
+    val inner = mutableStateListOf<InnerFile>()
+
+    init {
+        val left = saved.get<String>(OPEN_FILE)
+        viewModelScope.launch {
+            // un file di Documenti lasciato aperto si ritrova, se Android intanto chiude l'app
+            if (left != null && saved.get<String>(OPEN) == null) withContext(Dispatchers.IO) { library.file(left) }?.let { openFile(it).join() }
+            snapshotFlow { inner.firstOrNull()?.let { library.idOf(it.file) } }.collect { saved[OPEN_FILE] = it }
+        }
+        viewModelScope.launch {
+            app.revision.collectLatest {
+                val (list, tree) = withContext(Dispatchers.IO) { library.list() to library.folders() }
+                folders = tree
+                if (tree[folder] == null) enter(null)
+                documents = list
+                if (query.isNotBlank()) search(query)
+            }
+        }
+        viewModelScope.launch { app.recordings.messages.collect { say(it) } }
+        // l'app è stata chiusa da Android con un documento aperto: si torna lì
+        saved.get<String>(OPEN)?.let { id ->
+            viewModelScope.launch {
+                if (!withContext(Dispatchers.IO) { library.exists(id) }) return@launch
+                val s = show(id, saved[EDITING] ?: false)
+                if (saved.get<Boolean>(EDITING) == true) {
+                    while (s.open == null && s.problem == null) delay(20)
+                    s.edit()
+                }
+            }
+        }
+    }
+
+    /** Si sta rileggendo la libreria perché lo si è chiesto trascinando. */
+    var refreshing by mutableStateOf(false)
+        private set
+
+    fun reload() {
+        if (refreshing) return
+        refreshing = true
+        app.changed()
+        viewModelScope.launch {
+            delay(600)
+            refreshing = false
+        }
+    }
+
+    fun say(message: UiText) {
+        _messages.trySend(message)
+    }
+
+    // ---------------------------------------------------------------- navigazione
+
+    fun show(id: String, editing: Boolean = false): DocumentSession {
+        session?.let { if (it.id == id) return it else it.close() }
+        saved[OPEN] = id
+        saved[EDITING] = editing
+        return DocumentSession(id, app, ::say) { saved[EDITING] = it }.also { session = it }
+    }
+
+    fun closeDocument() {
+        copiedSignature.value = null
+        session?.close()
+        session = null
+        saved[OPEN] = null
+        saved[EDITING] = false
+        app.changed()
+    }
+
+    // il documento sullo schermo con una versione della libreria più nuova sotto (sostituito da un file)
+    private fun reopen(id: String) {
+        if (session?.id == id) closeDocument()
+        show(id)
+    }
+
+    override fun onCleared() {
+        session?.close()
+    }
+
+    fun search(text: String) {
+        query = text
+        searching?.cancel()
+        if (text.isBlank()) {
+            found = null
+            return
+        }
+        searching = viewModelScope.launch {
+            delay(150)
+            found = withContext(Dispatchers.IO) {
+                documents.orEmpty().filter { d ->
+                    ensureActive()
+                    runCatching { Search.matches(library.searchable(d.id), text) }.getOrDefault(false)
+                }.map { it.id }.toSet()
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- libreria
+
+    /** Un lavoro sulla libreria, con gli errori detti in un avviso. */
+    internal fun task(done: UiText? = null, block: suspend () -> Unit): Job = viewModelScope.launch {
+        try {
+            block()
+            done?.let(::say)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            say(explain(e))
+        }
+        app.changed()
+    }
+
+    /** Fa [block] su un altro thread; di solito dura un attimo, e l'attesa si mostra solo se no. */
+    internal suspend fun <T> waiting(label: UiText, block: () -> T): T {
+        val wait = viewModelScope.launch {
+            delay(350)
+            work = Work(label, null, false)
+        }
+        try {
+            return withContext(Dispatchers.IO) { block() }
+        } finally {
+            wait.cancel()
+            work = null
+        }
+    }
+
+    internal fun explain(e: Exception): UiText = when (e) {
+        is ShownProblem -> e.text
+        is SecurityException -> UiText(R.string.library_access_lost)
+        else -> UiText(R.string.library_read_write_failed)
+    }
+
+    /** Dove si era arrivati a scorrere in ogni cartella della libreria: tornando su ci si ritrova lì. */
+    private val grids = HashMap<String?, LazyGridState>()
+    val grid: LazyGridState get() = grids.getOrPut(folder) { LazyGridState() }
+
+    /** Il documento in cima all'elenco l'ultima volta che lo si è mostrato. */
+    var newest: String? = null
+
+    /** Apre una cartella della libreria, null per la cima. */
+    fun enter(id: String?) {
+        if (folders.way(folder).none { it.id == id } && id != null) grids.remove(id)
+        folder = id
+        saved[FOLDER] = id
+    }
+
+    /** Un altro tocco sullo stesso ordine lo inverte. */
+    fun sort(x: DocumentSort) = arrange(x, if (x == sort) !descending else x.descending)
+
+    fun arrange(x: DocumentSort, down: Boolean) {
+        sort = x
+        descending = down
+        settings.edit().putString("sort", x.name).putBoolean("descending", down).apply()
+    }
+
+    fun createFolder(name: String, parent: String? = folder) = task(UiText(R.string.library_folder_created)) { withContext(Dispatchers.IO) { library.createFolder(name, parent) } }
+
+    fun renameFolder(id: String, name: String) = task { withContext(Dispatchers.IO) { library.renameFolder(id, name) } }
+
+    /** I documenti che stanno in quelle cartelle e nelle loro sottocartelle. */
+    fun documentsIn(chosen: Set<String>): Set<String> = documents.orEmpty().filter { d -> folders.way(d.folder).any { it.id in chosen } }.map { it.id }.toSet()
+
+    fun moveTo(target: String?, documents: List<String>, moved: List<String> = emptyList()) =
+        task(UiText(R.string.library_moved_to, (folders[target]?.name ?: "Casadoc").take(55))) { withContext(Dispatchers.IO) { library.moveTo(target, documents, moved) } }
+
+    fun create(title: String) = task {
+        val id = withContext(Dispatchers.IO) { library.create(title, folder) }
+        val s = show(id, editing = true)
+        while (s.open == null && s.problem == null) delay(20)
+        s.edit()
+    }
+
+    /** I file di testo e le tabelle che si modificano. */
+    val editing = FileEditing(app, saved, viewModelScope, ::say)
+    val photoPdf = PhotoPdfMaking(app, saved, viewModelScope, ::say)
+    val camera = CameraMaking(this, saved)
+    val templates = TemplateMaking(this, saved)
+    val bundles = Bundling(this)
+
+    /** Una cosa nuova di tipo [kind], da scrivere, fotografare o preparare, nella cartella di Documenti che si guarda o in una del telefono. */
+    fun create(kind: NewFile, name: String, place: NewPlace = NewPlace.Documents(folder)) {
+        when (kind) {
+            NewFile.NOTES -> create(name)
+            NewFile.PHOTO, NewFile.VIDEO -> camera.start(kind == NewFile.VIDEO, name, place)
+            NewFile.TEMPLATE -> templates.start(place)
+            NewFile.PDF -> photoPdf.start(Library.cleanTitle(name), place)
+            NewFile.RECORDING -> if (app.recordings.state.value != null) say(UiText(R.string.library_stop_recording_first)) else app.recordings.start(null, Library.cleanTitle(name), folder)
+            else -> if (place is NewPlace.Phone) editing.create(place.folder, kind, name) else task {
+                val (id, file) = withContext(Dispatchers.IO) { library.createFile(ByteArray(0).inputStream(), kind.fileName(name), folder).let { it to library.file(it)!! } }
+                editing.open(EditTarget.LibraryFile(id), file.name)
+            }
+        }
+    }
+
+    /** Il PDF con le foto scelte, in Documenti o nella cartella del telefono. */
+    fun makePhotoPdf() {
+        val name = photoPdf.name ?: return
+        val photos = photoPdf.photos.toList()
+        runWork(UiText(R.string.library_preparing_pdf)) { progress ->
+            when (val place = photoPdf.place) {
+                is NewPlace.Documents -> {
+                    val id = photoPdf.make(photos, progress) { library.createFile(it, "$name.pdf", place.folder) }
+                    withContext(Dispatchers.Main) {
+                        photoPdf.close()
+                        openEntry(id)
+                    }
+                }
+                is NewPlace.Phone -> {
+                    val file = photoPdf.make(photos, progress) { pdf -> place.create(Library.fileName(name, ".pdf"), pdf.length()) { pdf.copyTo(it) } }
+                    withContext(Dispatchers.Main) {
+                        photoPdf.close()
+                        editing.changed(file)
+                        openFile(file)
+                    }
+                }
+            }
+            null
+        }
+    }
+
+    fun rename(id: String, title: String) = task {
+        val before = withContext(Dispatchers.IO) { library.file(id).also { library.rename(id, title) } } ?: return@task
+        // se è aperto, adesso si chiama in un altro modo
+        val at = inner.indexOfFirst { it.file == before || before in it.siblings }
+        if (at < 0) return@task
+        val now = withContext(Dispatchers.IO) { library.file(id)!! }
+        val around = inner[at].siblings.map { if (it == before) now else it }
+        inner[at] = withContext(Dispatchers.IO) { innerOf(now, around) }
+    }
+
+    /** Apre un documento: un casadoc nella sua pagina, un file nel suo visore; [around] sono i documenti dell'elenco, per sfogliare le foto e gli audio. */
+    fun openEntry(id: String, around: List<DocumentSummary> = emptyList()) = task {
+        val file = withContext(Dispatchers.IO) { library.file(id) }
+        if (file == null) {
+            show(id)
+            return@task
+        }
+        if (session != null) closeDocument()
+        // le impostazioni stanno sopra i visori
+        settingsOpen = false
+        val group = listOf(setOf(Category.PHOTOS, Category.VIDEOS), setOf(Category.AUDIO)).firstOrNull { Category.of(file.name) in it }.orEmpty()
+        openFile(file, around.mapNotNull { it.file }.filter { Category.of(it.name) in group })
+    }
+
+    fun delete(id: String, title: String) {
+        if (app.recordings.state.value?.document == id) {
+            say(UiText(R.string.library_stop_recording_first))
+            return
+        }
+        if (session?.id == id) closeDocument()
+        task(UiText(R.string.library_named_in_trash, title.take(40))) { withContext(Dispatchers.IO) { library.trash(id) } }
+    }
+
+    /** Manda nel cestino dei documenti e delle cartelle intere, ognuno come una voce. */
+    fun deleteAll(ids: Set<String>, chosen: List<LibraryFolder> = emptyList()) {
+        val gone = chosen.map { it.id }.toSet()
+        val all = ids + documentsIn(gone)
+        if (app.recordings.state.value?.document in all) {
+            say(UiText(R.string.library_stop_recording_first))
+            return
+        }
+        if (session?.id in all) closeDocument()
+        folders.way(folder).firstOrNull { it.id in gone }?.let { enter(it.parent) }
+        val count = ids.size + chosen.size
+        task(when {
+            chosen.isEmpty() -> UiText.plural(R.plurals.library_documents_in_trash, count, count)
+            ids.isNotEmpty() -> UiText.plural(R.plurals.files_trashed_many, count, count)
+            count == 1 -> UiText(R.string.library_named_in_trash, chosen[0].name.take(40))
+            else -> UiText.plural(R.plurals.library_folders_in_trash, count, count)
+        }) {
+            withContext(Dispatchers.IO) {
+                ids.forEach(library::trash)
+                gone.forEach(library::deleteFolder)
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- importazione
+
+    /** I file arrivati da «Apri con», Condividi o dal selettore, uno alla volta; quelli nuovi vanno in [target]. */
+    fun import(uris: List<Uri>, target: String? = null) {
+        if (uris.isEmpty()) return
+        val previous = importing
+        importing = viewModelScope.launch {
+            previous?.join()
+            val opened = ArrayList<String>()
+            val refused = ArrayList<Refusal>()
+            for ((i, uri) in uris.withIndex()) {
+                val (name, size) = withContext(Dispatchers.IO) { describe(uri) }
+                val label = if (uris.size > 1) UiText(R.string.library_opening_one_of, UiText(R.string.library_quoted, name), i + 1, uris.size) else UiText(R.string.library_opening_named, name)
+                try {
+                    val id = importOne(uri, name, label, size, uris.size == 1, target)
+                    if (id != null) opened += id
+                } catch (e: CasadocCancelled) {
+                    break
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    refused += Refusal(tr(R.string.library_quoted, name), explain(e))
+                } finally {
+                    work = null
+                }
+            }
+            app.changed()
+            refusals = refusals + refused
+            if (uris.size == 1) opened.firstOrNull()?.let { id ->
+                if (withContext(Dispatchers.IO) { library.file(id) } != null) openEntry(id) else {
+                    pendingView = arrived?.takeIf { it.first == id }?.second
+                    reopen(id)
+                }
+            }
+            else if (opened.isNotEmpty()) {
+                if (session != null) closeDocument()
+                say(UiText.plural(R.plurals.library_documents_added, opened.size, opened.size))
+            }
+        }
+    }
+
+    @Volatile private var cancelled = false
+
+    fun cancelWork() {
+        cancelled = true
+    }
+
+    /** Un lavoro lungo su dei file, che si può annullare; quello che dà [block], se dà qualcosa, si dice alla fine. */
+    fun runWork(label: UiText, block: suspend (Progress) -> UiText?) = task {
+        cancelled = false
+        work = Work(label, null, true)
+        lateinit var progress: Progress
+        var shown = 0f
+        progress = Progress { done, total, _ ->
+            if (cancelled) progress.cancel()
+            val fraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
+            if (kotlin.math.abs(fraction - shown) >= 0.01f) {
+                shown = fraction
+                work = Work(label, fraction, true)
+            }
+        }
+        val done = try {
+            withContext(Dispatchers.IO) { block(progress) }
+        } finally {
+            work = null
+        }
+        done?.let(::say)
+    }
+
+    // il casadoc in cui una volta si metteva il file appena aperto, con l'allegato da mostrare
+    private var arrived: Pair<String, String>? = null
+
+    private suspend fun importOne(uri: Uri, name: String, label: UiText, size: Long, single: Boolean, target: String?): String? {
+        cancelled = false
+        arrived = null
+        // un file piccolo si apre in un attimo: l'attesa si mostra solo se dura
+        val wait = viewModelScope.launch {
+            delay(350)
+            work = Work(label, null, true)
+        }
+        // il documento aperto potrebbe essere proprio quello del file: prima si salva quello che si sta scrivendo
+        session?.settle()
+        val result = try {
+            withContext(Dispatchers.IO) {
+                if (uri.scheme != "content") throw CasadocException(UiText(R.string.library_not_a_file))
+                val input = getApplication<Application>().contentResolver.openInputStream(uri) ?: throw CasadocException(UiText(R.string.common_file_gone))
+                input.use { source ->
+                    val counted = Counted(source)
+                    var shown = 0L
+                    val head = ByteArray(FileTypes.HEAD)
+                    var got = 0
+                    while (got < head.size) {
+                        val n = counted.read(head, got, head.size - got)
+                        if (n < 0) break
+                        got += n
+                    }
+                    val whole = SequenceInputStream(head.inputStream(0, got), counted)
+                    val plain = name
+                    val type = getApplication<Application>().contentResolver.getType(uri)
+                    if (!CasadocFormat.isCasadoc(head) && FileTypes.extensionOf(plain) != "casadoc") {
+                        return@use library.importFile(whole, plain, type, target).also { r ->
+                            if (r is ImportResult.Existing && library.exists(r.id)) library.firstShown(r.id)?.let { arrived = r.id to it }
+                        }
+                    }
+                    library.import(whole) {
+                        if (size > 0 && counted.total - shown > size / 100) {
+                            shown = counted.total
+                            if (work != null) work = Work(label, (shown.toFloat() / size).coerceAtMost(1f), true)
+                        }
+                        !cancelled && isActive
+                    }
+                }
+            }
+        } finally {
+            wait.cancel()
+            work = null
+        }
+        return when (result) {
+            is ImportResult.Added -> {
+                // un file è già nella sua cartella
+                val file = withContext(Dispatchers.IO) { (library.file(result.id) != null).also { if (!it && target != null) library.moveTo(target, listOf(result.id)) } }
+                if (file && single) say(UiText(R.string.library_added_to_documents))
+                result.id
+            }
+            is ImportResult.Existing -> {
+                if (single) say(if (result.edited) UiText(R.string.library_already_there_edited) else UiText(R.string.library_already_there))
+                result.id
+            }
+            is ImportResult.Conflict -> {
+                conflictAnswer = Channel(1)
+                conflict = result.pending
+                val replace = conflictAnswer.receive()
+                conflict = null
+                withContext(Dispatchers.IO) {
+                    when (replace) {
+                        null -> {
+                            library.discard(result.pending)
+                            null
+                        }
+                        true -> {
+                            // niente deve scrivere nel documento che sta per essere sostituito
+                            withContext(Dispatchers.Main) { if (session?.id == result.pending.existing.id) closeDocument() }
+                            library.replace(result.pending)
+                        }
+                        false -> library.keepBoth(result.pending)
+                    }
+                }
+            }
+        }
+    }
+
+    /** La scelta fra tenere entrambi (false), sostituire (true) o lasciar perdere (null). */
+    fun answerConflict(replace: Boolean?) {
+        if (replace == true && app.recordings.state.value?.document == conflict?.existing?.id) {
+            say(UiText(R.string.library_stop_recording_first))
+            return
+        }
+        conflictAnswer.trySend(replace)
+    }
+
+    private fun describe(uri: Uri): Pair<String, Long> {
+        var name: String? = null
+        var size = 0L
+        runCatching {
+            getApplication<Application>().contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    name = c.getString(0)
+                    if (!c.isNull(1)) size = c.getLong(1)
+                }
+            }
+        }
+        return (name ?: tr(R.string.common_the_file)).filterNot { it.isISOControl() }.take(80) to size
+    }
+
+    private class Counted(input: InputStream) : FilterInputStream(input) {
+        @Volatile var total = 0L
+        override fun read(): Int = super.read().also { if (it >= 0) total++ }
+        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) total += it }
+    }
+
+    // ---------------------------------------------------------------- allegati
+
+    fun cameraFile(): File = File(app.cacheDir, "camera").also { it.mkdirs() }.let { File(it, "foto.jpg") }
+
+    /** Aggiunge i file scelti; [photos] se vengono dalla galleria: quelle in un formato che il casadoc non mostra diventano JPEG. */
+    fun attach(document: String, uris: List<Uri>, photos: Boolean) {
+        if (uris.isEmpty()) return
+        task {
+            val resolver = getApplication<Application>().contentResolver
+            var added = 0
+            try {
+                for ((i, uri) in uris.withIndex()) {
+                    work = Work(if (uris.size == 1) UiText(R.string.library_adding_file) else UiText(R.string.library_adding_one_of, i + 1, uris.size), null, false)
+                    withContext(Dispatchers.IO) {
+                        val name = describe(uri).first
+                        val type = resolver.getType(uri)
+                        val converted = if (photos) jpegOf(uri, type) else null
+                        if (converted != null) {
+                            try {
+                                converted.inputStream().use { library.addAttachment(document, it, name.substringBeforeLast('.') + ".jpg", "image/jpeg") }
+                            } finally {
+                                converted.delete()
+                            }
+                        } else (resolver.openInputStream(uri) ?: throw CasadocException(UiText(R.string.common_file_gone))).use { library.addAttachment(document, it, name, type) }
+                    }
+                    added++
+                }
+            } finally {
+                work = null
+            }
+            say(UiText.plural(R.plurals.library_files_attached, added, added))
+        }
+    }
+
+    /** La foto appena scattata con la fotocamera del telefono. */
+    fun attachCamera(document: String) = task(UiText(R.string.library_photo_attached)) {
+        withContext(Dispatchers.IO) {
+            val file = cameraFile()
+            if (file.length() == 0L) throw CasadocException(UiText(R.string.library_no_photo))
+            val name = tr(R.string.library_photo_file_name, LocalDateTime.now().format(DateTimeFormatter.ofPattern(tr(R.string.library_photo_moment_pattern), Formats.locale)))
+            file.inputStream().use { library.addAttachment(document, it, name, "image/jpeg") }
+            file.delete()
+        }
+    }
+
+    /** Tira fuori un file ([write] ne scrive il contenuto) e lo mostra, o lo dà a un'altra app se qui non si vede. */
+    fun openInner(name: String, origin: Uri? = null, write: (File) -> Unit) = task {
+        val wait = viewModelScope.launch {
+            delay(350)
+            work = Work(UiText(R.string.library_opening_named, name.take(60)), null, false)
+        }
+        val found = try {
+            withContext(Dispatchers.IO) {
+                val clean = Library.fileName(name.substringAfterLast('/').substringAfterLast('\\').ifBlank { tr(R.string.common_file) }, "")
+                val file = File(File(app.shareFolder(), UUID.randomUUID().toString()).also { it.mkdirs() }, clean)
+                write(file)
+                val inner = innerOf(file)
+                val shared = origin?.let { editing.sharedTarget(it, file, inner.kind) }
+                if (shared == null) inner else InnerFile(inner.option, inner.item, inner.kind, shared = shared)
+            }
+        } finally {
+            wait.cancel()
+            work = null
+        }
+        when {
+            found.kind != FileKind.OTHER -> inner += found
+            withContext(Dispatchers.IO) { found.file.inputStream().use { s -> CasadocFormat.isCasadoc(ByteArray(8).also { s.read(it) }) } } -> import(listOf(ShareOptions.uri(app, found.file, found.option.name)))
+            else -> inner += found
+        }
+    }
+
+    internal fun innerOf(file: File, siblings: List<File> = emptyList()): InnerFile {
+        val option = ShareOptions.inner(file)
+        return InnerFile(option, itemOf(file), library.kindOf(file, ""), siblings)
+    }
+
+    /** La voce con cui i visori mostrano un file che non sta in un documento. */
+    fun itemOf(file: File) = ManifestItem(ShareOptions.inner(file).id, file.name, file.name.substringBeforeLast('.').ifEmpty { file.name }, JsonObject())
+
+    /** Mostra i file arrivati con «Apri» senza metterli nella libreria; di più foto e video insieme si passa dall'uno all'altro. */
+    fun view(uris: List<Uri>) {
+        val resolver = app.contentResolver
+        fun copy(uri: Uri, target: File) {
+            if (uri.scheme != "content") throw CasadocException(UiText(R.string.library_not_a_file))
+            (resolver.openInputStream(uri) ?: throw CasadocException(UiText(R.string.common_file_gone))).use { input -> target.outputStream().use { input.copyTo(it, 64 * 1024) } }
+        }
+        inner.clear()
+        // le impostazioni stanno sopra i visori: resterebbe nascosto
+        settingsOpen = false
+        if (uris.size == 1) task {
+            val name = withContext(Dispatchers.IO) { describe(uris[0]).first }
+            openInner(name, uris[0]) { copy(uris[0], it) }
+        } else runWork(UiText.plural(R.plurals.library_opening_files, uris.size, uris.size)) { progress ->
+            val files = uris.mapIndexed { i, uri ->
+                progress.step(i.toLong(), uris.size.toLong(), "")
+                val name = describe(uri).first
+                // ognuno nella sua cartella: due app possono dare lo stesso nome
+                File(File(app.shareFolder(), UUID.randomUUID().toString()).also { it.mkdirs() }, Library.fileName(name.ifBlank { tr(R.string.common_file) }, "")).also { copy(uri, it) }
+            }
+            withContext(Dispatchers.Main) { openFile(files[0], files) }
+            null
+        }
+    }
+
+    // ---------------------------------------------------------------- file del telefono
+
+    /** Mostra un file del telefono dov'è, senza copiarlo; un casadoc invece entra nella libreria. */
+    fun openFile(file: File, siblings: List<File> = emptyList()) = task {
+        val found = withContext(Dispatchers.IO) {
+            if (!file.isFile) throw CasadocException(UiText(R.string.common_named_file_gone, file.name))
+            val casadoc = FileTypes.extensionOf(file.name) == "casadoc" || file.inputStream().use { s -> CasadocFormat.isCasadoc(ByteArray(8).also { s.read(it) }) }
+            if (casadoc) null else innerOf(file, siblings)
+        }
+        if (found == null) addFiles(listOf(file)) else {
+            inner.removeAll { it.file == file }
+            inner += found
+        }
+    }
+
+    /** Copia nella libreria i file del telefono. */
+    fun addFiles(files: List<File>) {
+        inner.clear()
+        import(files.map { ShareOptions.uri(app, it, it.name) })
+    }
+
+    fun shareFiles(files: List<File>) = task { send(files.map(ShareOptions::inner)) }
+
+    private suspend fun send(options: List<ShareOption>) {
+        if (options.size == 1) return share(options[0]).join()
+        val mimes = options.map { it.mime }.toSet()
+        val kinds = mimes.map { it.substringBefore('/') }.toSet()
+        _launches.send(ShareOptions.sendAll(options.map { ShareOptions.uri(app, prepared(it), it.name) }, mimes.singleOrNull() ?: kinds.singleOrNull()?.let { "$it/*" } ?: "*/*"))
+    }
+
+    fun attachInner(document: String, x: InnerFile) = task(UiText(R.string.library_attached)) {
+        withContext(Dispatchers.IO) { x.file.inputStream().use { library.addAttachment(document, it, x.option.name, x.option.mime) } }
+    }
+
+    /** Le modifiche in corso a un PDF; stanno qui perché non si perdano se la schermata si ricrea. */
+    var pdfEdit by mutableStateOf<PdfEdit?>(null)
+
+    /** La firma copiata, da rimettere in altri spazi per la firma: resta in memoria finché il documento è aperto. */
+    val copiedSignature = mutableStateOf<CopiedSignature?>(null)
+
+    /** Il modulo che si sta compilando, per lo stesso motivo. */
+    var pdfFill by mutableStateOf<PdfFill?>(null)
+
+    /** Una copia del PDF [file] con le modifiche, accanto all'originale; [document] è il casadoc di cui è un allegato, null per un file di Documenti. */
+    fun saveEdit(document: Document?, item: ManifestItem, file: File, edit: PdfEdit) {
+        val marks = edit.finished()
+        val leaves = edit.leaves.toList()
+        saveCopy(document, item, file, if (marks.any { it.content is Content.Ink }) tr(R.string.library_suffix_signed) else tr(R.string.library_suffix_edited)) { target, folder -> PdfEditing.edit(file, target, leaves, marks, folder) }
+    }
+
+    /** Una copia compilata del modulo [file]. */
+    fun saveFill(document: Document?, item: ManifestItem, file: File, fill: PdfFill) {
+        val values = fill.values.toMap()
+        val signatures = fill.signatures.toMap()
+        saveCopy(document, item, file, if (signatures.isEmpty()) tr(R.string.library_suffix_filled) else tr(R.string.library_suffix_signed)) { target, folder -> PdfForm.fill(file, target, values, signatures, folder) }
+    }
+
+    private fun saveCopy(d: Document?, item: ManifestItem, file: File, done: String, write: (File, File) -> Unit) = task(UiText(R.string.library_copy_saved_original_kept)) {
+        work = Work(UiText(R.string.library_saving_pdf), null, false)
+        val folder = File(app.cacheDir, "pdf-edit/${UUID.randomUUID()}")
+        try {
+            val word = CopyName.word(item.title, done)
+            val base = CopyName.base(item.title).take(CasadocFormat.MAX_TITLE - 25)
+            val original = if (d == null) library.idOf(file) else null
+            val made = withContext(Dispatchers.IO) {
+                folder.mkdirs()
+                val target = File(folder, "copy.pdf")
+                PDFBoxResourceLoader.init(app)
+                write(target, folder)
+                val taken = d?.manifest?.attachments?.map { it.title }?.toSet() ?: original!!.let { id ->
+                    val here = library.folderOf(id)
+                    library.list().filter { it.folder == here }.mapNotNull { it.file?.nameWithoutExtension }.toSet()
+                }
+                val title = generateSequence(1) { it + 1 }.map { if (it == 1) "$base ($word)" else "$base ($word $it)" }.first { it !in taken }
+                if (d == null) library.createFile(target, "$title.pdf", library.folderOf(original!!))
+                else target.inputStream().use { library.addAttachment(d.id, it, "$title.pdf", "application/pdf", item.folder) }
+            }
+            pdfEdit = null
+            pdfFill = null
+            if (d != null) pendingView = made else {
+                val at = inner.indexOfFirst { it.file == file }
+                val copy = withContext(Dispatchers.IO) { innerOf(library.file(made)!!) }
+                if (at >= 0) inner[at] = copy else inner += copy
+            }
+        } finally {
+            work = null
+            withContext(Dispatchers.IO + NonCancellable) { folder.deleteRecursively() }
+        }
+    }
+
+    // HEIC e simili: una copia JPEG al più di 4096 punti di lato; null se la foto va già bene o non si legge
+    private fun jpegOf(uri: Uri, type: String?): File? {
+        if (type?.startsWith("image/") != true) return null
+        val resolver = getApplication<Application>().contentResolver
+        val head = resolver.openInputStream(uri)?.use { s -> ByteArray(16).let { it.copyOf(maxOf(0, s.read(it))) } } ?: return null
+        if (CasadocFormat.sniffImage(head) != null) return null
+        return runCatching {
+            val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { d, info, _ ->
+                d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                val side = maxOf(info.size.width, info.size.height)
+                if (side > 4096) d.setTargetSize(maxOf(1, info.size.width * 4096 / side), maxOf(1, info.size.height * 4096 / side))
+            }
+            File(app.cacheDir, "camera").mkdirs()
+            File(app.cacheDir, "camera/${UUID.randomUUID()}.jpg").also { f -> f.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) } }
+        }.getOrNull()
+    }
+
+    // ---------------------------------------------------------------- condivisione e copie
+
+    var version by mutableStateOf(DialogueVersion.CLEAN)
+
+    // scrive il file di una voce in una cartella della cache tutta sua, col nome giusto
+    private suspend fun prepared(o: ShareOption): File {
+        o.source?.let { return it }
+        val wait = viewModelScope.launch {
+            delay(350)
+            work = Work(UiText(R.string.library_preparing_named, o.name), null, false)
+        }
+        try {
+            return withContext(Dispatchers.IO) {
+                // le copie già condivise da un'ora non servono più a nessuno
+                app.shareFolder().listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 3_600_000 }?.forEach { it.deleteRecursively() }
+                val folder = File(app.shareFolder(), UUID.randomUUID().toString()).also { it.mkdirs() }
+                File(folder, o.name).also { o.make!!(it) }
+            }
+        } finally {
+            wait.cancel()
+            work = null
+        }
+    }
+
+    fun share(o: ShareOption) = task {
+        session?.settle()
+        _launches.send(ShareOptions.send(ShareOptions.uri(app, prepared(o), o.name), o.mime, o.name.substringBeforeLast('.')))
+    }
+
+    /** Più documenti insieme, ognuno intero: i file come sono, gli altri come casadoc. */
+    fun shareAll(ids: Set<String>) = task { send(withContext(Dispatchers.IO) { ids.map { ShareOptions.whole(library, it, version) } }) }
+
+    /** Il documento e la voce da salvare, mentre si sceglie dove. */
+    fun rememberSave(document: String, o: ShareOption) {
+        saved[SAVE] = arrayListOf(document, o.id, version.name)
+    }
+
+    fun saveTo(target: Uri?) {
+        val (document, option, v) = saved.get<ArrayList<String>>(SAVE) ?: return
+        saved[SAVE] = null
+        if (target == null) return
+        task(UiText(R.string.common_copy_saved)) {
+            val o = withContext(Dispatchers.IO) { ShareOptions.find(library, document, DialogueVersion.valueOf(v), option) }
+                ?: throw CasadocException(UiText(R.string.library_file_to_save_gone))
+            val file = prepared(o)
+            try {
+                write(file, o.name, target)
+            } finally {
+                if (o.source == null) withContext(Dispatchers.IO) { file.parentFile?.deleteRecursively() }
+            }
+        }
+    }
+
+    private suspend fun write(file: File, name: String, target: Uri) {
+        work = Work(UiText(R.string.library_saving_named, name), null, false)
+        try {
+            withContext(Dispatchers.IO) {
+                (getApplication<Application>().contentResolver.openOutputStream(target, "wt") ?: throw CasadocException(UiText(R.string.common_cannot_write_there)))
+                    .use { out -> file.inputStream().use { it.copyTo(out, 64 * 1024) } }
+            }
+        } finally {
+            work = null
+        }
+    }
+
+    /** Copia un file aperto dove si è scelto. */
+    fun copyTo(file: File, target: Uri) = task(UiText(R.string.common_copy_saved)) { write(file, file.name, target) }
+
+    fun openWithOtherApp(o: ShareOption) = task {
+        val view = Intent(Intent.ACTION_VIEW).setDataAndType(ShareOptions.uri(app, o.source!!, o.name), o.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        _launches.send(Intent.createChooser(view, null))
+    }
+
+    // ---------------------------------------------------------------- registrazione
+
+    fun record(document: String) {
+        val names = session?.open?.document?.manifest?.audio?.map { it.title }.orEmpty().toSet()
+        val title = generateSequence(names.size + 1) { it + 1 }.map { tr(R.string.library_recording_number, it) }.first { it !in names }
+        app.recordings.start(document, title)
+    }
+
+    fun fileName(title: String) = Library.fileName(title, "")
+
+    private companion object {
+        const val OPEN = "open"
+        const val OPEN_FILE = "openFile"
+        const val FOLDER = "folder"
+        const val EDITING = "editing"
+        const val SAVE = "save"
+        const val INTRO = "intro"
+    }
+}

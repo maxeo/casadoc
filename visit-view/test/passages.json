@@ -1,0 +1,265 @@
+{
+  "passages": [
+    {
+      "what": "due registrazioni",
+      "recordings": [{"id": "r1", "duration": 60}, {"id": "r2", "duration": 10}],
+      "turns": [
+        {"id": "t1", "audio": "r1", "start": 0, "end": 4.5},
+        {"id": "t2", "audio": "r1", "start": 4.5, "end": 10},
+        {"id": "t3", "audio": "r1", "start": 11, "end": 15},
+        {"id": "t8", "audio": "r1", "start": 16.5, "end": 18},
+        {"id": "t4", "audio": "r1", "start": 20, "end": 20},
+        {"id": "t5", "audio": "r1", "start": 30, "end": 42},
+        {"id": "t6", "audio": "r1", "start": 35, "end": 37},
+        {"id": "t7", "audio": "r1", "start": 50, "end": 50},
+        {"id": "u1", "audio": "r2", "start": 0, "end": 3}
+      ],
+      "cases": [
+        {"what": "un intervento", "sources": ["t1"], "passage": {"recording": "r1", "segments": [[0, 4.5]], "turns": ["t1"]}},
+        {"what": "si toccano", "sources": ["t1", "t2"], "passage": {"recording": "r1", "segments": [[0, 10]], "turns": ["t1", "t2"]}},
+        {"what": "un secondo di pausa", "sources": ["t2", "t3"], "passage": {"recording": "r1", "segments": [[4.5, 15]], "turns": ["t2", "t3"]}},
+        {"what": "un secondo e mezzo esatto di pausa", "sources": ["t3", "t8"], "passage": {"recording": "r1", "segments": [[11, 18]], "turns": ["t3", "t8"]}},
+        {"what": "lontani", "sources": ["t3", "t5"], "passage": {"recording": "r1", "segments": [[11, 15], [30, 42]], "turns": ["t3", "t5"]}},
+        {"what": "citati non in ordine di tempo", "sources": ["t5", "t1"], "passage": {"recording": "r1", "segments": [[0, 4.5], [30, 42]], "turns": ["t1", "t5"]}},
+        {"what": "uno dentro l'altro", "sources": ["t5", "t6"], "passage": {"recording": "r1", "segments": [[30, 42]], "turns": ["t5", "t6"]}},
+        {"what": "quello di dentro non è citato: si sente comunque", "sources": ["t5"], "passage": {"recording": "r1", "segments": [[30, 42]], "turns": ["t5"]}},
+        {"what": "senza fine: fino al successivo", "sources": ["t4"], "passage": {"recording": "r1", "segments": [[20, 30]], "turns": ["t4"]}},
+        {"what": "ultimo senza fine: fino alla durata", "sources": ["t7"], "passage": {"recording": "r1", "segments": [[50, 60]], "turns": ["t7"]}},
+        {"what": "ripetuto e sconosciuto", "sources": ["t1", "t1", "x"], "passage": {"recording": "r1", "segments": [[0, 4.5]], "turns": ["t1"]}},
+        {"what": "nessun intervento", "sources": [], "passage": null},
+        {"what": "solo sconosciuti", "sources": ["x"], "passage": null},
+        {"what": "due registrazioni: la prima del manifesto", "sources": ["u1", "t3"], "passage": {"recording": "r1", "segments": [[11, 15]], "turns": ["t3"]}},
+        {"what": "solo la seconda registrazione", "sources": ["u1"], "passage": {"recording": "r2", "segments": [[0, 3]], "turns": ["u1"]}}
+      ]
+    },
+    {
+      "what": "due registrazioni, un intervento non dice la sua",
+      "recordings": [{"id": "r1", "duration": 60}, {"id": "r2", "duration": 10}],
+      "turns": [
+        {"id": "a", "start": 0, "end": 4},
+        {"id": "b", "audio": "r1", "start": 5, "end": 8}
+      ],
+      "cases": [
+        {"what": "non è di nessuna", "sources": ["a"], "passage": null},
+        {"what": "resta l'altro", "sources": ["a", "b"], "passage": {"recording": "r1", "segments": [[5, 8]], "turns": ["b"]}}
+      ]
+    },
+    {
+      "what": "durata sconosciuta",
+      "recordings": [{"id": "r1", "duration": 0}, {"id": "r2", "duration": null}],
+      "turns": [
+        {"id": "t1", "audio": "r1", "start": 0, "end": 4.5},
+        {"id": "t2", "audio": "r1", "start": 4.5, "end": 10},
+        {"id": "t3", "audio": "r1", "start": 11, "end": 15},
+        {"id": "t8", "audio": "r1", "start": 16.5, "end": 18},
+        {"id": "t4", "audio": "r1", "start": 20, "end": 20},
+        {"id": "t5", "audio": "r1", "start": 30, "end": 42},
+        {"id": "t6", "audio": "r1", "start": 35, "end": 37},
+        {"id": "t7", "audio": "r1", "start": 50, "end": 50},
+        {"id": "u1", "audio": "r2", "start": 0, "end": 3}
+      ],
+      "cases": [
+        {"what": "ultimo senza fine", "sources": ["t7"], "passage": null},
+        {"what": "con un altro resta l'altro", "sources": ["t1", "t7"], "passage": {"recording": "r1", "segments": [[0, 4.5]], "turns": ["t1"]}}
+      ]
+    },
+    {
+      "what": "durata sconosciuta (null)",
+      "recordings": [{"id": "r1", "duration": null}],
+      "turns": [
+        {"id": "a", "audio": "r1", "start": 50, "end": 50}
+      ],
+      "cases": [
+        {"what": "ultimo senza fine", "sources": ["a"], "passage": null}
+      ]
+    },
+    {
+      "what": "durata più corta dell'inizio",
+      "recordings": [{"id": "r1", "duration": 40}],
+      "turns": [
+        {"id": "a", "audio": "r1", "start": 50, "end": 50}
+      ],
+      "cases": [
+        {"what": "ultimo senza fine", "sources": ["a"], "passage": null}
+      ]
+    },
+    {
+      "what": "un altro parla nella pausa",
+      "recordings": [{"id": "r1", "duration": 60}],
+      "turns": [
+        {"id": "a", "audio": "r1", "start": 0, "end": 4},
+        {"id": "x", "audio": "r1", "start": 4.2, "end": 4.8},
+        {"id": "b", "audio": "r1", "start": 5, "end": 8}
+      ],
+      "cases": [
+        {"what": "non si uniscono", "sources": ["a", "b"], "passage": {"recording": "r1", "segments": [[0, 4], [5, 8]], "turns": ["a", "b"]}},
+        {"what": "citato anche lui: tutto unito", "sources": ["a", "x", "b"], "passage": {"recording": "r1", "segments": [[0, 8]], "turns": ["a", "x", "b"]}}
+      ]
+    },
+    {
+      "what": "un altro parla in una parte della pausa",
+      "recordings": [{"id": "r1", "duration": 60}],
+      "turns": [
+        {"id": "a", "audio": "r1", "start": 0, "end": 4},
+        {"id": "x", "audio": "r1", "start": 3, "end": 4.3},
+        {"id": "b", "audio": "r1", "start": 5, "end": 8}
+      ],
+      "cases": [
+        {"what": "non si uniscono", "sources": ["a", "b"], "passage": {"recording": "r1", "segments": [[0, 4], [5, 8]], "turns": ["a", "b"]}}
+      ]
+    },
+    {
+      "what": "un altro parla sopra il punto in cui si toccano",
+      "recordings": [{"id": "r1", "duration": 60}],
+      "turns": [
+        {"id": "a", "audio": "r1", "start": 0, "end": 4},
+        {"id": "x", "audio": "r1", "start": 3, "end": 5},
+        {"id": "b", "audio": "r1", "start": 4, "end": 8}
+      ],
+      "cases": [
+        {"what": "restano uniti", "sources": ["a", "b"], "passage": {"recording": "r1", "segments": [[0, 8]], "turns": ["a", "b"]}}
+      ]
+    },
+    {
+      "what": "un altro finisce dove comincia la pausa",
+      "recordings": [{"id": "r1", "duration": 60}],
+      "turns": [
+        {"id": "a", "audio": "r1", "start": 0, "end": 4},
+        {"id": "x", "audio": "r1", "start": 3, "end": 4},
+        {"id": "b", "audio": "r1", "start": 5, "end": 8}
+      ],
+      "cases": [
+        {"what": "si uniscono", "sources": ["a", "b"], "passage": {"recording": "r1", "segments": [[0, 8]], "turns": ["a", "b"]}}
+      ]
+    },
+    {
+      "what": "pausa appena più lunga",
+      "recordings": [{"id": "r1", "duration": 60}],
+      "turns": [
+        {"id": "a", "audio": "r1", "start": 0, "end": 4},
+        {"id": "b", "audio": "r1", "start": 5.6, "end": 8}
+      ],
+      "cases": [
+        {"what": "non si uniscono", "sources": ["a", "b"], "passage": {"recording": "r1", "segments": [[0, 4], [5.6, 8]], "turns": ["a", "b"]}}
+      ]
+    },
+    {
+      "what": "pausa di 1,5 s che in virgola mobile è di più",
+      "recordings": [{"id": "r1", "duration": 60}],
+      "turns": [
+        {"id": "a", "audio": "r1", "start": 0, "end": 0.7},
+        {"id": "b", "audio": "r1", "start": 2.2, "end": 4.2}
+      ],
+      "cases": [
+        {"what": "si uniscono", "sources": ["a", "b"], "passage": {"recording": "r1", "segments": [[0, 4.2]], "turns": ["a", "b"]}}
+      ]
+    },
+    {
+      "what": "interventi non in ordine",
+      "recordings": [{"id": "r1", "duration": 60}],
+      "turns": [
+        {"id": "c", "audio": "r1", "start": 20, "end": 25},
+        {"id": "a", "audio": "r1", "start": 0, "end": 0},
+        {"id": "b", "audio": "r1", "start": 8, "end": 10}
+      ],
+      "cases": [
+        {"what": "fino al successivo nel tempo", "sources": ["a"], "passage": {"recording": "r1", "segments": [[0, 8]], "turns": ["a"]}}
+      ]
+    },
+    {
+      "what": "due cominciano insieme, senza fine",
+      "recordings": [{"id": "r1", "duration": 60}],
+      "turns": [
+        {"id": "a", "audio": "r1", "start": 2, "end": 2},
+        {"id": "b", "audio": "r1", "start": 2, "end": 2},
+        {"id": "c", "audio": "r1", "start": 6, "end": 9}
+      ],
+      "cases": [
+        {"what": "fino a chi comincia davvero dopo", "sources": ["a"], "passage": {"recording": "r1", "segments": [[2, 6]], "turns": ["a"]}}
+      ]
+    },
+    {
+      "what": "fine assente",
+      "recordings": [{"id": "r1", "duration": 60}],
+      "turns": [
+        {"id": "a", "audio": "r1", "start": 0},
+        {"id": "b", "audio": "r1", "start": 8, "end": 10}
+      ],
+      "cases": [
+        {"what": "come se non si sapesse", "sources": ["a"], "passage": {"recording": "r1", "segments": [[0, 8]], "turns": ["a"]}}
+      ]
+    },
+    {
+      "what": "tempi non finiti",
+      "recordings": [{"id": "r1", "duration": 60}],
+      "turns": [
+        {"id": "a", "audio": "r1", "start": 2, "end": 1e400},
+        {"id": "b", "audio": "r1", "start": 1e400, "end": 1e400},
+        {"id": "c", "audio": "r1", "start": 6, "end": 9}
+      ],
+      "cases": [
+        {"what": "fine come se non si sapesse", "sources": ["a"], "passage": {"recording": "r1", "segments": [[2, 6]], "turns": ["a"]}},
+        {"what": "inizio, l'intervento si lascia", "sources": ["b"], "passage": null},
+        {"what": "gli altri restano", "sources": ["b", "c"], "passage": {"recording": "r1", "segments": [[6, 9]], "turns": ["c"]}}
+      ]
+    },
+    {
+      "what": "durata non finita",
+      "recordings": [{"id": "r1", "duration": 1e400}],
+      "turns": [
+        {"id": "a", "audio": "r1", "start": 2, "end": 1e400}
+      ],
+      "cases": [
+        {"what": "niente da ascoltare", "sources": ["a"], "passage": null}
+      ]
+    },
+    {
+      "what": "una registrazione, interventi senza audio",
+      "recordings": [{"id": "r1", "duration": 60}],
+      "turns": [
+        {"id": "a", "start": 0, "end": 4}
+      ],
+      "cases": [
+        {"what": "sono suoi", "sources": ["a"], "passage": {"recording": "r1", "segments": [[0, 4]], "turns": ["a"]}}
+      ]
+    },
+    {
+      "what": "nessuna registrazione",
+      "recordings": [],
+      "turns": [
+        {"id": "a", "start": 0, "end": 4}
+      ],
+      "cases": [
+        {"what": "niente da ascoltare", "sources": ["a"], "passage": null}
+      ]
+    },
+    {
+      "what": "ultimo mezzo secondo",
+      "recordings": [{"id": "r1", "duration": 60}],
+      "turns": [
+        {"id": "a", "audio": "r1", "start": 59.5, "end": 60}
+      ],
+      "cases": [
+        {"what": "parte da lì", "sources": ["a"], "passage": {"recording": "r1", "segments": [[59.5, 60]], "turns": ["a"]}}
+      ]
+    }
+  ],
+  "highlighted": [
+    {"sources": ["t2", "t3"], "time": 10.5, "turn": "t2"},
+    {"sources": ["t2", "t3"], "time": 10.96, "turn": "t3"},
+    {"sources": ["t5"], "time": 36, "turn": "t5"},
+    {"sources": ["t5", "t6"], "time": 34, "turn": "t5"},
+    {"sources": ["t5", "t6"], "time": 36, "turn": "t6"},
+    {"sources": ["t5", "t6"], "time": 38, "turn": "t5"},
+    {"sources": ["t5", "t6"], "time": 42, "turn": "t5"},
+    {"sources": ["t1"], "time": 4.5, "turn": "t1"},
+    {"sources": ["t3"], "time": 10, "turn": "t3"}
+  ],
+  "noteSources": [
+    {"what": "stessa lunghezza", "notes": ["A", "B"], "noteSources": [["t1"], ["t2", "t3"]], "sources": [["t1"], ["t2", "t3"]]},
+    {"what": "una voce non collegata non sposta le altre", "notes": ["A", "B", "C"], "noteSources": [["t1"], [], ["t3"]], "sources": [["t1"], [], ["t3"]]},
+    {"what": "meno elenchi degli appunti", "notes": ["A", "B"], "noteSources": [["t1"]], "sources": [[], []]},
+    {"what": "più elenchi degli appunti", "notes": ["A"], "noteSources": [["t1"], ["t2"]], "sources": [[]]},
+    {"what": "campo assente", "notes": ["A", "B"], "noteSources": null, "sources": [[], []]}
+  ]
+}

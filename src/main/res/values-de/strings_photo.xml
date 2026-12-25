@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_damaged">Das Bild ist beschädigt und lässt sich nicht lesen.</string>
+    <string name="photo_raw_note">Vorschau der RAW-Aufnahme</string>
+    <string name="photo_partial_note">Die Datei ist unvollständig: Angezeigt wird, was da ist</string>
+    <string name="photo_too_large_memory">Das Bild ist zu groß für den Arbeitsspeicher des Smartphones.</string>
+    <string name="photo_raw_no_preview">Diese RAW-Aufnahme enthält keine Vorschau.</string>
+    <string name="photo_avif_version">AVIF-Bilder lassen sich ab Android 12 anzeigen.</string>
+    <string name="photo_too_large">Das Bild ist zu groß für das Smartphone: %1$d × %2$d Pixel.</string>
+    <string name="photo_texture_compression">Diese Textur ist mit einem Verfahren komprimiert, das nicht gelesen werden kann.</string>
+    <string name="photo_eps_no_preview">Diese EPS-Zeichnung enthält keine Vorschau; zum Darstellen braucht man ein Grafikprogramm.</string>
+    <string name="photo_exr_deep">EXR-Bilder vom Typ „Deep“ lassen sich nicht lesen.</string>
+    <string name="photo_exr_compression">Dieses EXR-Bild ist mit einem Verfahren komprimiert, das nicht gelesen werden kann.</string>
+    <string name="photo_jp2_new">Dieses JPEG-2000-Bild ist von einem neueren Typ, der nicht gelesen werden kann.</string>
+    <string name="photo_jp2_unsupported">Dieses JPEG-2000-Bild ist so aufgebaut, dass es nicht gelesen werden kann.</string>
+    <string name="photo_too_large_claimed">Das Bild ist laut eigener Angabe zu groß für das Smartphone: %1$d × %2$d Pixel.</string>
+    <string name="photo_photoshop_colors">Diese Photoshop-Datei enthält Farben, die nicht gelesen werden können.</string>
+    <string name="photo_tiff_compression">Dieses TIFF ist mit einem Verfahren komprimiert, das nicht gelesen werden kann (%1$d).</string>
+    <string name="photo_tiff_colors">Dieses TIFF enthält Farben, die nicht gelesen werden können.</string>
+    <string name="photo_tiff_old_jpeg">Dieses TIFF ist mit einem alten JPEG-Verfahren komprimiert, das nicht gelesen werden kann.</string>
+    <string name="photo_motion_unreadable">Das Video in diesem Foto lässt sich nicht lesen</string>
+    <string name="photo_rotate">Drehen</string>
+</resources>

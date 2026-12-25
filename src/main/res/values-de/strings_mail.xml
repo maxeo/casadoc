@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mail_no_subject">(kein Betreff)</string>
+    <string name="mail_from">Von:</string>
+    <string name="mail_to">An:</string>
+    <string name="mail_cc">Cc:</string>
+    <string name="mail_bcc">Bcc:</string>
+    <plurals name="mail_more_people">
+        <item quantity="one">%1$s und %2$d weitere Person</item>
+        <item quantity="other">%1$s und %2$d weitere</item>
+    </plurals>
+    <string name="mail_impostor">Vorsicht: Der Name des Absenders zeigt die Adresse %1$s, die E-Mail wurde aber von %2$s gesendet.</string>
+    <string name="mail_empty">Diese E-Mail ist leer.</string>
+    <string name="mail_only_attachments">Diese E-Mail hat keinen Text, nur Anhänge.</string>
+    <string name="mail_body">Text der E-Mail</string>
+    <string name="mail_too_long">Die E-Mail ist sehr lang: Nur der erste Teil wird angezeigt.</string>
+    <string name="mail_remote_images">Bilder aus dem Internet werden nicht angezeigt</string>
+    <string name="mail_part_damaged">Ein Teil des Textes ist beschädigt und lässt sich nicht lesen.</string>
+    <string name="mail_attachment_failed">Der Anhang lässt sich nicht öffnen: Die E-Mail ist beschädigt oder auf dem Smartphone ist kein Speicherplatz mehr frei.</string>
+    <string name="mail_archive_large">Das Archiv ist sehr groß: Nur die ersten %1$d E-Mails werden angezeigt.</string>
+    <string name="mail_unreadable">Die Datei ist keine lesbare E-Mail.</string>
+    <string name="mail_quoted">Zitierter Text</string>
+    <string name="mail_office_objects">Der Text enthält Office-Objekte, die hier nicht angezeigt werden.</string>
+    <string name="mail_partly_damaged">Die Datei ist beschädigt: Es kann etwas fehlen.</string>
+    <string name="mail_file_email">E-Mail</string>
+    <string name="mail_file_attachment">Anhang</string>
+    <string name="mail_file_invitation">Einladung</string>
+    <string name="mail_file_delivery">Zustellung</string>
+    <string name="mail_file_headers">Kopfzeilen</string>
+</resources>

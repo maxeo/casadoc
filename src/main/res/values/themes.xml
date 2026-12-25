@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- solo il fondo prima che Compose disegni: i colori veri sono in ui/Theme.kt -->
+    <style name="Theme.Casadoc" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
+    </style>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_unsupported_video">Dieses Smartphone kann das Video „%1$s“ nicht abspielen: Das Format ist %2$s.</string>
+    <string name="media_unsupported_audio">Dieses Smartphone kann die Audiodatei „%1$s“ nicht abspielen: Das Format ist %2$s.</string>
+    <string name="media_damaged_video">Das Video „%1$s“ ist beschädigt oder unvollständig und lässt sich nicht abspielen.</string>
+    <string name="media_damaged_audio">Die Audiodatei „%1$s“ ist beschädigt oder unvollständig und lässt sich nicht abspielen.</string>
+    <string name="media_only_sound">Diese Datei enthält nur Ton.</string>
+    <string name="media_only_sound_format">Nur Ton: Dieses Smartphone kann das Bild im Format %1$s nicht anzeigen.</string>
+    <string name="media_only_pictures">Das Video läuft ohne Ton: Dieses Smartphone kann den Ton im Format %1$s nicht wiedergeben.</string>
+    <string name="media_chapter">Kapitel %1$d</string>
+    <string name="media_format_unknown">unbekannt</string>
+    <string name="media_format_aiff">komprimiertes AIFF</string>
+    <string name="media_format_flash">Flash Nr. %1$d</string>
+    <string name="media_format_animation">QuickTime-Animation</string>
+    <string name="media_format_protected">kopiergeschützt</string>
+    <string name="media_format_code">„%1$s“</string>
+    <string name="media_subtitles">Untertitel</string>
+    <string name="media_track_number">Spur %1$d</string>
+    <string name="media_subtitles_number">Untertitel %1$d</string>
+    <string name="media_mono">mono</string>
+    <string name="media_stereo">Stereo</string>
+</resources>

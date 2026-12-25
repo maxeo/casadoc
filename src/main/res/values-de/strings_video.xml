@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_position">Position im Video</string>
+    <string name="video_length">von %1$s</string>
+    <string name="video_lock">Steuerung sperren</string>
+    <string name="video_unlock">Steuerung entsperren</string>
+    <string name="video_tracks">Audio und Untertitel</string>
+    <string name="video_fit">An Bildschirm anpassen</string>
+    <string name="video_fill">Bildschirm füllen</string>
+    <string name="video_more">Weitere Videooptionen</string>
+    <string name="video_leave_full_screen">Vollbild beenden</string>
+    <string name="video_full_screen">Vollbild</string>
+    <string name="video_other_app">Andere App</string>
+    <string name="video_brightness">Helligkeit</string>
+    <string name="video_volume">Lautstärke</string>
+    <string name="video_track_unsupported">auf diesem Smartphone nicht abspielbar</string>
+    <string name="video_no_subtitles">Keine</string>
+    <string name="video_choose_subtitles">Untertiteldatei auswählen</string>
+    <string name="video_loop">Wiederholen</string>
+    <string name="video_loop_stop">Nicht mehr wiederholen</string>
+    <string name="video_loop_on_detail">Beginnt derzeit am Ende von selbst neu</string>
+    <string name="video_loop_off_detail">Beginnt am Ende wieder von vorn</string>
+    <string name="video_small_window">Kleines Fenster</string>
+    <string name="video_small_window_detail">Das Video bleibt über anderen Apps</string>
+    <string name="video_save_frame">Dieses Einzelbild speichern</string>
+    <string name="video_save_frame_detail">Als Foto in der Galerie, Ordner „Casadoc“</string>
+    <string name="video_hide_controls">Steuerung ausblenden</string>
+    <string name="video_show_controls">Steuerung einblenden</string>
+    <string name="video_subtitles_added">Untertitel hinzugefügt</string>
+    <string name="video_subtitles_none">Diese Datei enthält keine Textuntertitel</string>
+    <string name="video_no_small_window">Dieses Smartphone lässt das kleine Fenster nicht zu</string>
+    <string name="video_frame_saved">Einzelbild in der Galerie gespeichert</string>
+    <string name="video_frame_not_saved">Das Einzelbild konnte nicht gespeichert werden</string>
+</resources>

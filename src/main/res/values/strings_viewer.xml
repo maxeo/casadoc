@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="viewer_search_sheet">Search the sheet</string>
+    <string name="viewer_search_file">Search the file</string>
+    <string name="viewer_back_to_slides">Back to the slides</string>
+    <string name="viewer_as_pages">View as pages</string>
+    <string name="viewer_fluid">Text fitted to the screen</string>
+    <string name="viewer_go_to_cell">Go to cell</string>
+    <string name="viewer_read_aloud">Read aloud</string>
+    <string name="viewer_text_size">Text size</string>
+    <string name="viewer_save_pdf">Save as PDF</string>
+    <string name="viewer_sheets">Sheets</string>
+    <string name="viewer_cell_hint">Cell, for example B120</string>
+    <string name="viewer_go">Go</string>
+    <string name="viewer_cell_invalid">“%1$s” isn\'t a cell name: type something like B120</string>
+    <string name="viewer_thumbnails">Thumbnails</string>
+    <string name="viewer_present">Present</string>
+    <string name="viewer_text_small">Small</string>
+    <string name="viewer_text_normal">Normal</string>
+    <string name="viewer_text_large">Large</string>
+    <string name="viewer_text_larger">Very large</string>
+    <string name="viewer_text_largest">Huge</string>
+    <string name="viewer_opening">Opening “%1$s”</string>
+    <string name="viewer_sheet_list">List of sheets</string>
+    <string name="viewer_in_document">In “%1$s”</string>
+    <string name="viewer_save_in_folder">Save to a folder</string>
+    <string name="viewer_choose_where">Choose where</string>
+    <string name="viewer_pdf_not_written">The PDF can\'t be written: your phone may be out of space.</string>
+    <string name="viewer_preparing_pdf">Preparing the PDF</string>
+    <string name="viewer_pdf_saved">PDF saved</string>
+    <string name="viewer_document">Document</string>
+    <string name="viewer_cell_hidden">The cell is in a hidden row or column</string>
+    <string name="viewer_cell_missing">This sheet doesn\'t have that cell</string>
+    <string name="viewer_crashed">The page closed because of an error while showing the file.</string>
+    <string name="viewer_no_memory">There isn\'t enough free memory for this file. Close some apps and try again, or open it with another app from the menu at the top.</string>
+</resources>

@@ -1,0 +1,209 @@
+package net.maxeo.casadoc.ui
+
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import net.maxeo.casadoc.AppViewModel
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ShareOption
+import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.ui.apps.AppsViewModel
+import net.maxeo.casadoc.ui.edit.FileEditorScreen
+import net.maxeo.casadoc.ui.edit.CameraLauncher
+import net.maxeo.casadoc.ui.edit.PhotoPdfScreen
+import net.maxeo.casadoc.ui.edit.TemplatesScreen
+import net.maxeo.casadoc.ui.files.FileDialogs
+import net.maxeo.casadoc.ui.files.FilesViewModel
+import net.maxeo.casadoc.ui.files.Place
+import net.maxeo.casadoc.ui.intro.IntroMode
+import net.maxeo.casadoc.ui.intro.IntroScreen
+
+/** Apre la scelta di dove salvare una copia: documento e voce. */
+val LocalSave = compositionLocalOf<(String, ShareOption) -> Unit> { { _, _ -> } }
+
+@Composable
+fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
+    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    // spazio in basso già occupato dalla schermata (lettore, barra): gli avvisi stanno sopra
+    val raised = remember { mutableStateOf(0.dp) }
+    // e quello della barra «Documenti / Telefono / Applicazioni»
+    val barSpace = remember { mutableStateOf(0.dp) }
+
+    LaunchedEffect(Unit) {
+        merge(model.messages.map { Notice(it) }, files.jobs.messages).collectLatest { n ->
+            // andandoci si perderebbero le modifiche non ancora salvate
+            val file = n.file?.takeIf { files.canVisit(it) && model.pdfEdit == null && model.pdfFill == null && model.editing.session == null && model.photoPdf.name == null && model.templates.place == null }
+            val text = n.text.toString()
+            val answer = snackbar.showSnackbar(text, if (file != null) tr(R.string.files_go_to_folder) else null, duration = if (file != null || text.length > 50) SnackbarDuration.Long else SnackbarDuration.Short)
+            if (file != null && answer == SnackbarResult.ActionPerformed) {
+                model.settingsOpen = false
+                model.inner.clear()
+                if (model.session != null) model.closeDocument()
+                files.visit(file)
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        model.launches.collect {
+            try {
+                context.startActivity(it)
+            } catch (e: ActivityNotFoundException) {
+                model.say(UiText(R.string.common_no_app_for_file))
+            }
+        }
+    }
+    val save = rememberLauncherForActivityResult(SaveCopy()) { model.saveTo(it) }
+    CameraLauncher(model)
+
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalSave provides { document, option ->
+            model.rememberSave(document, option)
+            try {
+                save.launch(option.name to option.mime)
+            } catch (e: ActivityNotFoundException) {
+                model.say(UiText(R.string.common_no_file_picker))
+            }
+        },
+        LocalRaised provides raised,
+    ) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            // al primo avvio sotto non c'è niente: indietro deve uscire dall'app
+            if (model.intro == IntroMode.FIRST) IntroScreen(model, apps, IntroMode.FIRST)
+            else AnimatedContent(
+                model.session,
+                transitionSpec = {
+                    if (targetState != null) slideInHorizontally { it / 6 } + fadeIn() togetherWith fadeOut()
+                    else fadeIn() togetherWith slideOutHorizontally { it / 6 } + fadeOut()
+                },
+                contentKey = { it?.id },
+                label = "schermata",
+            ) { session ->
+                if (session == null) MainScreen(model, files, apps, barSpace)
+                else {
+                    BackHandler { model.closeDocument() }
+                    DocumentScreen(model, session)
+                }
+            }
+            if (model.settingsOpen && model.session == null) SettingsScreen(model, files, apps)
+            if (model.intro == IntroMode.AGAIN) IntroScreen(model, apps, IntroMode.AGAIN)
+            if (model.photoPdf.name != null) PhotoPdfScreen(model)
+            if (model.templates.place != null) TemplatesScreen(model) {
+                // la cartella dei modelli, in «Telefono»
+                model.templates.close()
+                model.settingsOpen = false
+                files.go(Place.Folder(model.templates.folder))
+                files.arriving = true
+            }
+            model.editing.session?.let { FileEditorScreen(model, it) }
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = raised.value + if (model.session == null) barSpace.value else 0.dp)) {
+                Snackbar(it, shape = MaterialTheme.shapes.medium)
+            }
+        }
+        Dialogs(model)
+        FileDialogs(files)
+    }
+}
+
+/** Quanto è alta la barra in basso della schermata mostrata. */
+val LocalRaised = compositionLocalOf { mutableStateOf(0.dp) }
+
+/** «Crea documento» di Android col tipo giusto per ogni file. */
+internal class SaveCopy : androidx.activity.result.contract.ActivityResultContract<Pair<String, String>, android.net.Uri?>() {
+    private val base = ActivityResultContracts.CreateDocument("*/*")
+    override fun createIntent(context: android.content.Context, input: Pair<String, String>) =
+        base.createIntent(context, input.first).setType(input.second)
+    override fun parseResult(resultCode: Int, intent: android.content.Intent?) = base.parseResult(resultCode, intent)
+}
+
+@Composable
+private fun Dialogs(model: AppViewModel) {
+    model.work?.let { w ->
+        AlertDialog(
+            onDismissRequest = {},
+            properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Text(w.label.toString(), style = MaterialTheme.typography.titleMedium)
+                    if (w.fraction == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ w.fraction }, Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = { if (w.cancellable) TextButton(model::cancelWork) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
+    model.conflict?.let { c ->
+        AlertDialog(
+            onDismissRequest = { model.answerConflict(null) },
+            title = { Text(stringResource(R.string.library_conflict_title), style = MaterialTheme.typography.headlineSmall) },
+            text = {
+                Text(stringResource(R.string.library_conflict, c.existing.title) +
+                    if (c.existingEdited) "\n\n" + stringResource(R.string.library_conflict_edited) else "", style = MaterialTheme.typography.bodyLarge)
+            },
+            confirmButton = { TextButton({ model.answerConflict(false) }) { Text(stringResource(R.string.common_keep_both)) } },
+            dismissButton = {
+                TextButton({ model.answerConflict(null) }) { Text(stringResource(R.string.common_cancel)) }
+                TextButton({ model.answerConflict(true) }) { Text(stringResource(R.string.common_replace)) }
+            },
+        )
+    }
+    if (model.refusals.isNotEmpty()) {
+        val list = model.refusals
+        AlertDialog(
+            onDismissRequest = { model.refusals = emptyList() },
+            title = { Text(pluralStringResource(R.plurals.library_cannot_open_files, list.size, list.size), style = MaterialTheme.typography.headlineSmall) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(14.dp)) {
+                    for (r in list.take(20)) Column {
+                        Text(r.name, style = MaterialTheme.typography.titleMedium)
+                        Text(r.reason.toString(), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            },
+            confirmButton = { TextButton({ model.refusals = emptyList() }) { Text(stringResource(R.string.common_understood)) } },
+        )
+    }
+}

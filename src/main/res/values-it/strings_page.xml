@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_slide_failed">Questa slide non si riesce a mostrare.</string>
+    <string name="page_part_failed">Questa parte non si riesce a mostrare.</string>
+    <string name="page_file_failed">Il file non si riesce a mostrare.</string>
+    <string name="page_long_file">Il file è molto lungo: si cerca e si stampa solo nella prima parte.</string>
+    <plurals name="page_slides">
+        <item quantity="one">%1$d slide</item>
+        <item quantity="many">%1$d slide</item>
+        <item quantity="other">%1$d slide</item>
+    </plurals>
+    <string name="page_book_leading">Interlinea</string>
+    <string name="page_book_leading_narrow">Stretta</string>
+    <string name="page_book_leading_medium">Media</string>
+    <string name="page_book_leading_wide">Larga</string>
+    <string name="page_book_margins">Margini</string>
+    <string name="page_book_margins_narrow">Stretti</string>
+    <string name="page_book_margins_medium">Medi</string>
+    <string name="page_book_margins_wide">Larghi</string>
+    <string name="page_book_sepia">Seppia</string>
+    <string name="page_book_back">↩ Torna</string>
+    <string name="page_book_back_label">Torna dove eri</string>
+    <string name="page_book_look">Aspetto del testo</string>
+    <string name="page_book_close_contents">Chiudi l’indice</string>
+    <string name="page_book_size">Grandezza</string>
+    <string name="page_book_smaller">Testo più piccolo</string>
+    <string name="page_book_larger">Testo più grande</string>
+    <string name="page_model_first_point">Tocca il primo punto.</string>
+    <string name="page_model_second_point">Tocca il secondo punto.</string>
+    <string name="page_model_no_point">Qui non c’è niente: tocca un punto del modello.</string>
+    <string name="page_model_no_3d">Questo telefono non riesce a disegnare in 3D.</string>
+    <string name="page_model_too_large">Il modello è troppo grande per la grafica di questo telefono.</string>
+    <string name="page_model_layer">Strato %1$s di %2$s · %3$s mm</string>
+    <string name="page_model_distance">%1$s mm\nlarghezza %2$s · profondità %3$s · altezza %4$s</string>
+    <string name="page_drawing_distance">%1$s %2$s\norizzontale %3$s · verticale %4$s</string>
+</resources>

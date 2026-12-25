@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_unsupported_video">Este celular não consegue reproduzir o vídeo “%1$s”: o formato é %2$s.</string>
+    <string name="media_unsupported_audio">Este celular não consegue reproduzir o áudio “%1$s”: o formato é %2$s.</string>
+    <string name="media_damaged_video">O vídeo “%1$s” está danificado ou incompleto e não pode ser reproduzido.</string>
+    <string name="media_damaged_audio">O áudio “%1$s” está danificado ou incompleto e não pode ser reproduzido.</string>
+    <string name="media_only_sound">Neste arquivo só há áudio.</string>
+    <string name="media_only_sound_format">Só o áudio é reproduzido: este celular não consegue ler as imagens, em formato %1$s.</string>
+    <string name="media_only_pictures">O vídeo é reproduzido sem som: este celular não consegue ler o áudio, em formato %1$s.</string>
+    <string name="media_chapter">Capítulo %1$d</string>
+    <string name="media_format_unknown">desconhecido</string>
+    <string name="media_format_aiff">AIFF comprimido</string>
+    <string name="media_format_flash">Flash nº %1$d</string>
+    <string name="media_format_animation">Animação QuickTime</string>
+    <string name="media_format_protected">protegido contra cópia</string>
+    <string name="media_format_code">“%1$s”</string>
+    <string name="media_subtitles">Legendas</string>
+    <string name="media_track_number">Faixa %1$d</string>
+    <string name="media_subtitles_number">Legendas %1$d</string>
+    <string name="media_mono">mono</string>
+    <string name="media_stereo">estéreo</string>
+</resources>

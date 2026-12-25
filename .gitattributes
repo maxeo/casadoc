@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jar binary
+# test samples: byte for byte
+src/androidTest/assets/** binary
+src/test/resources/photo/** binary
+src/test/resources/sheet/** binary
+src/test/resources/text/** binary

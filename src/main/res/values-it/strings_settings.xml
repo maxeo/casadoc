@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_theme_system">Come il telefono</string>
+    <string name="settings_theme_light">Chiaro</string>
+    <string name="settings_theme_dark">Scuro</string>
+    <string name="settings_appearance">Aspetto</string>
+    <string name="settings_language">Lingua</string>
+    <string name="settings_language_system">Lingua del sistema</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_start">All\'apertura mostra</string>
+    <string name="settings_order">In ordine di</string>
+    <string name="settings_reverse">Ordine inverso</string>
+    <string name="settings_keep_opened">Tieni i file aperti da altre app</string>
+    <string name="settings_keep_opened_detail">Con «Apri con» finiscono anche fra i documenti; se no si aprono soltanto</string>
+    <string name="settings_folders_first">Cartelle prima dei file</string>
+    <string name="settings_confirm_delete">Chiedi conferma prima di eliminare</string>
+    <string name="settings_confirm_delete_detail">I file vanno comunque nel cestino, da cui si ripristinano</string>
+    <string name="settings_show_hidden">Mostra i file nascosti</string>
+    <string name="settings_show_hidden_detail">Quelli col nome che comincia con un punto</string>
+    <string name="settings_grid">Mostra a griglia</string>
+    <string name="settings_trash_days">Giorni nel cestino di Casadoc</string>
+    <string name="settings_quick_archive">Archivio creato con un tocco</string>
+    <string name="settings_unused_days">Giorni senza aprirla per dirla non usata</string>
+    <string name="settings_pdf_scroll">Le pagine scorrono</string>
+    <string name="settings_pdf_down">Dall\'alto in basso</string>
+    <string name="settings_pdf_side">Di lato</string>
+    <string name="settings_read_scans">Riconosci il testo delle scansioni</string>
+    <string name="settings_read_scans_detail">Appena si apre un PDF fatto di immagini, per poterlo cercare e ascoltare. Se no solo quando lo chiedi, da «Solo testo».</string>
+    <string name="settings_resume_video">Riprendi da dove eri rimasto</string>
+    <string name="settings_video_jump">Secondi da saltare</string>
+    <string name="settings_hold_speed">Velocità tenendo premuto</string>
+    <plurals name="settings_trash_days_detail">
+        <item quantity="one">Per documenti e cartelle. I file singoli vanno di solito in quello di Android, che li tiene sempre %1$d giorno.</item>
+        <item quantity="many">Per documenti e cartelle. I file singoli vanno di solito in quello di Android, che li tiene sempre %1$d giorni.</item>
+        <item quantity="other">Per documenti e cartelle. I file singoli vanno di solito in quello di Android, che li tiene sempre %1$d giorni.</item>
+    </plurals>
+    <string name="settings_coffee">Offrimi un caffè</string>
+    <string name="settings_coffee_detail">Se mi vuoi ringraziare, offrimi pure un caffè.</string>
+</resources>

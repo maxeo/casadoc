@@ -1,0 +1,4 @@
+/* Un disegno svg: tutto intero nello schermo, su quadretti chiari perché spesso lo sfondo è trasparente. Lo zoom è quello della pagina,
+   che ridisegna i vettori alla grandezza nuova. */
+.svg .part { flex: 1; min-height: 0; display: flex; }
+.svg .drawing { width: 100%; height: 100%; object-fit: contain; background: repeating-conic-gradient(#dadada 0 25%, #f6f6f6 0 50%) 0 0 / 24px 24px; }

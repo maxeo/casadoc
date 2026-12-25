@@ -1,0 +1,171 @@
+package net.maxeo.casadoc.archive
+
+import me.zhanghai.android.libarchive.ArchiveException
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.format.CasadocException
+import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.l10n.tr
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.nio.ByteBuffer
+import me.zhanghai.android.libarchive.Archive as Lib
+import me.zhanghai.android.libarchive.ArchiveEntry as LibEntry
+
+/**
+ * Un archivio letto con libarchive, che va solo in avanti: l'elenco si fa una volta all'apertura, poi ogni lettura riparte
+ * dall'inizio. Fra una lettura e l'altra non resta aperto niente.
+ */
+internal class NativeArchive private constructor(private val file: File, private val password: String?, tree: EntryTree, truncated: Boolean) : TreeArchive(tree, truncated) {
+    override fun each(items: List<Item>, use: (Item, () -> InputStream) -> Unit) {
+        if (items.isEmpty()) return
+        val wanted = items.associateByTo(HashMap()) { it.index }
+        Pass(file, password).use { pass ->
+            while (wanted.isNotEmpty() && pass.next()) {
+                val item = wanted.remove(pass.index) ?: continue
+                use(item) { pass.content() }
+            }
+        }
+    }
+
+    override fun close() {}
+
+    companion object {
+        fun open(file: File, password: String?): NativeArchive = try {
+            Pass(file, password).use { pass ->
+                val items = ArrayList<Item>()
+                var truncated = false
+                try {
+                    while (pass.next()) {
+                        if (pass.index >= MAX_ENTRIES) {
+                            truncated = true
+                            break
+                        }
+                        val item = pass.item() ?: continue
+                        items += item
+                        // più grande della memoria del telefono: per andare oltre bisognerebbe scompattarlo, e non finirebbe più
+                        if (item.size > file.totalSpace) break
+                    }
+                } catch (e: IOException) {
+                    // un archivio tagliato a metà mostra quello che si legge
+                    if (items.isEmpty()) throw e
+                } catch (e: CasadocException) {
+                    if (items.isEmpty()) throw e
+                }
+                NativeArchive(file, password, EntryTree(items), truncated)
+            }
+        } catch (e: IOException) {
+            throw CasadocException(BROKEN)
+        } catch (e: LinkageError) {
+            // manca il codice nativo: le prove sul PC e i telefoni a 32 bit
+            throw CasadocException(UiText(R.string.archive_cannot_open))
+        }
+
+        private val BROKEN = UiText(R.string.archive_broken)
+    }
+}
+
+/** Una lettura dell'archivio dall'inizio, voce per voce. */
+private class Pass(private val file: File, private val password: String?) : AutoCloseable {
+    private var archive = 0L
+    private val entry = LibEntry.new1()
+    private var raw = false
+
+    /** La posizione della voce corrente. */
+    var index = -1
+        private set
+
+    init {
+        try {
+            try {
+                open()
+            } catch (e: ArchiveException) {
+                // un file solo compresso (.gz, .xz…) non è un archivio; si prova così solo se è compresso, o andrebbe bene tutto
+                if (Lib.filterCount(archive) < 2) throw e
+                runCatching { Lib.free(archive) }
+                raw = true
+                open()
+            }
+        } catch (e: ArchiveException) {
+            close()
+            throw failure(e)
+        }
+    }
+
+    private fun open() {
+        archive = Lib.readNew()
+        // senza, i nomi accentati di 7z, rar e simili non arrivano
+        Lib.setCharset(archive, "UTF-8".toByteArray())
+        // quello che a questa libreria manca lo segnala con un'eccezione, e il resto funziona
+        for (f in FILTERS) runCatching { Lib.readSupportFilterByCode(archive, f) }
+        if (raw) Lib.readSupportFormatRaw(archive) else for (f in FORMATS) runCatching { Lib.readSupportFormatByCode(archive, f) }
+        password?.let { Lib.readAddPassphrase(archive, it.toByteArray()) }
+        Lib.readOpenFileName(archive, file.path.toByteArray(), 64 * 1024)
+    }
+
+    /** Va alla voce dopo; falso se sono finite. */
+    fun next(): Boolean {
+        LibEntry.clear(entry)
+        val more = try {
+            Lib.readNextHeader2(archive, entry) != 0L
+        } catch (e: ArchiveException) {
+            when {
+                // un avviso (un nome scritto male): la voce c'è lo stesso
+                LibEntry.filetypeIsSet(entry) || LibEntry.pathname(entry) != null -> true
+                Lib.readHasEncryptedEntries(archive) == 1 || says(e, "encrypt") -> throw locked()
+                else -> throw failure(e)
+            }
+        }
+        if (more) index++
+        return more
+    }
+
+    /** La voce corrente; null se è da saltare: collegamenti, dispositivi, nomi senza senso. */
+    fun item(): Item? {
+        val type = LibEntry.filetype(entry)
+        val folder = type == LibEntry.AE_IFDIR
+        if (!folder && type != LibEntry.AE_IFREG && type != 0) return null
+        val size = maxOf(0, LibEntry.size(entry))
+        if (size == 0L && LibEntry.hardlink(entry) != null) return null
+        // mai pathnameUtf8: un nome che non è UTF-8 farebbe chiudere l'app
+        val name = if (raw) file.name.substringBeforeLast('.') else LibEntry.pathname(entry)?.let(Names::decode) ?: tr(R.string.archive_file_number, index + 1)
+        return Names.split(name)?.let { Item(index, it, folder, size, maxOf(0, LibEntry.mtime(entry)) * 1000) }
+    }
+
+    fun content() = object : InputStream() {
+        override fun read(): Int = ByteArray(1).let { if (read(it, 0, 1) < 0) -1 else it[0].toInt() and 255 }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (len == 0) return 0
+            val buffer = ByteBuffer.wrap(b, off, len)
+            try {
+                Lib.readData(archive, buffer)
+            } catch (e: ArchiveException) {
+                throw if (LibEntry.isEncrypted(entry) || says(e, "passphrase", "encrypt")) locked() else failure(e)
+            }
+            return (buffer.position() - off).takeIf { it > 0 } ?: -1
+        }
+    }
+
+    // libarchive decifra solo gli zip
+    private fun locked(): Exception = if (Lib.format(archive) and Lib.FORMAT_BASE_MASK == Lib.FORMAT_ZIP) PasswordException(password != null)
+        else CasadocException(UiText(R.string.archive_locked_type))
+
+    // per esempio i rar 4 «solidi»
+    private fun failure(e: ArchiveException): Exception = if (says(e, "unavailable", "unsupported", "not supported")) CasadocException(UiText(R.string.archive_compression_unknown)) else IOException(e)
+
+    private fun says(e: ArchiveException, vararg words: String) = words.any { e.message.orEmpty().contains(it, true) }
+
+    override fun close() {
+        LibEntry.free(entry)
+        if (archive != 0L) runCatching { Lib.free(archive) }
+        archive = 0
+    }
+
+    private companion object {
+        val FILTERS = listOf(Lib.FILTER_GZIP, Lib.FILTER_BZIP2, Lib.FILTER_COMPRESS, Lib.FILTER_LZMA, Lib.FILTER_XZ, Lib.FILTER_LZIP, Lib.FILTER_LZ4, Lib.FILTER_ZSTD)
+
+        // non tutti: «mtree» per esempio è un testo che fa leggere altri file del telefono
+        val FORMATS = listOf(Lib.FORMAT_ZIP, Lib.FORMAT_7ZIP, Lib.FORMAT_RAR, Lib.FORMAT_RAR_V5, Lib.FORMAT_TAR, Lib.FORMAT_ISO9660, Lib.FORMAT_CAB, Lib.FORMAT_CPIO, Lib.FORMAT_AR, Lib.FORMAT_LHA, Lib.FORMAT_EMPTY)
+    }
+}

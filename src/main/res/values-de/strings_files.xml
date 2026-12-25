@@ -1,0 +1,329 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files_sort_added">Auf dem Smartphone seit</string>
+    <string name="files_name_empty">Gib einen Namen ein.</string>
+    <string name="files_name_forbidden">Der Name darf keines dieser Zeichen enthalten: / \\ : * ? \" &lt; > |</string>
+    <string name="files_name_bad_end">Der Name darf nicht mit einem Leerzeichen oder Punkt enden.</string>
+    <string name="files_name_too_long">Der Name ist zu lang.</string>
+    <string name="files_target_gone">Der Zielordner ist nicht mehr da.</string>
+    <string name="files_cannot_move_inside_itself">„%1$s“ kann nicht in sich selbst verschoben werden.</string>
+    <string name="files_cannot_copy_inside_itself">„%1$s“ kann nicht in sich selbst kopiert werden.</string>
+    <string name="files_already_here">Die Dateien sind schon in diesem Ordner.</string>
+    <string name="files_gone">Nicht mehr da.</string>
+    <string name="files_folder_with_same_name">Es gibt schon einen Ordner mit diesem Namen.</string>
+    <string name="files_copied_original_left">Kopiert, aber im Original ist etwas übrig, das sich nicht löschen lässt oder sich inzwischen geändert hat.</string>
+    <string name="files_names_differ_by_case">Darin sind zwei Namen, die sich nur in der Groß- und Kleinschreibung unterscheiden. Dieser Speicher kann das nicht.</string>
+    <string name="files_read_write_failed">Lesen oder Schreiben nicht möglich.</string>
+    <string name="files_read_failed">Lesen nicht möglich.</string>
+    <string name="files_not_copyable">„%1$s“ ist keine Datei, die sich kopieren lässt.</string>
+    <string name="files_named_changed_while_copying">„%1$s“ hat sich beim Kopieren geändert.</string>
+    <string name="files_changed_while_copying">Hat sich beim Kopieren geändert.</string>
+    <string name="files_cannot_write_here">Hier kann nicht geschrieben werden.</string>
+    <string name="files_name_taken">„%1$s“ gibt es schon.</string>
+    <string name="files_cannot_create_folder_here">Hier kann kein Ordner erstellt werden.</string>
+    <string name="files_cannot_rename">„%1$s“ kann nicht umbenannt werden.</string>
+    <string name="files_no_space">Es ist nicht genug Speicherplatz frei.</string>
+    <string name="files_cannot_be_deleted">„%1$s“ kann nicht gelöscht werden.</string>
+    <string name="files_trash_not_ready">Der Papierkorb kann nicht vorbereitet werden: „%1$s“ ist geblieben, wo es war.</string>
+    <string name="files_delete_failed">„%1$s“ konnte nicht gelöscht werden.</string>
+    <string name="files_folder_not_recreated">Der Ordner „%1$s“ kann nicht neu angelegt werden.</string>
+    <string name="files_restore_failed">„%1$s“ kann nicht wiederhergestellt werden.</string>
+    <string name="files_cleanup">Bereinigen</string>
+    <string name="files_cleanup_section">Zum Löschen</string>
+    <string name="files_cleanup_hint">Wähle, was du ansehen möchtest: Gelöscht wird erst, wenn du es entscheidest.</string>
+    <string name="files_cleanup_needs_access">Dafür ist ein Zugriff nötig: Zum Erlauben tippen</string>
+    <string name="files_checking">Wird geprüft…</string>
+    <string name="files_cleanup_no_apps">Keine</string>
+    <string name="files_trash_empty_short">Leer</string>
+    <string name="files_largest">Größte Dateien</string>
+    <string name="files_largest_detail">Die 100 mit dem größten Platzbedarf</string>
+    <string name="files_duplicates">Duplikate</string>
+    <string name="files_duplicates_detail">Gleiche Dateien in verschiedenen Ordnern</string>
+    <string name="files_heaviest_folders">Größte Ordner</string>
+    <plurals name="files_items">
+        <item quantity="one">%1$d Element</item>
+        <item quantity="other">%1$d Elemente</item>
+    </plurals>
+    <plurals name="files_delete_many_title">
+        <item quantity="one">%1$d Element löschen?</item>
+        <item quantity="other">%1$d Elemente löschen?</item>
+    </plurals>
+    <string name="files_delete_one_title">Datei löschen?</string>
+    <string name="files_delete_many_text">Sie kommen in den Papierkorb: Von dort lassen sie sich wiederherstellen.</string>
+    <string name="files_delete_folder_text">„%1$s“ kommt mit dem gesamten Inhalt in den Papierkorb: Von dort lässt sich alles wiederherstellen.</string>
+    <string name="files_delete_one_text">„%1$s“ kommt in den Papierkorb: Von dort lässt sich die Datei wiederherstellen.</string>
+    <string name="files_conflict_folder_title">Ordner schon vorhanden</string>
+    <string name="files_conflict_title">Schon vorhanden</string>
+    <string name="files_conflict_text">In „%1$s“ gibt es schon „%2$s“.</string>
+    <string name="files_conflict_merge_text">In „%1$s“ gibt es schon „%2$s“. Beim Zusammenführen bleiben alle Dateien erhalten, bei gleichen Namen wird nachgefragt.</string>
+    <string name="files_conflict_kinds_text">In „%1$s“ gibt es schon „%2$s“. Das eine ist ein Ordner, das andere eine Datei.</string>
+    <string name="files_conflict_compare">Neu: %1$s, %2$s\nHier: %3$s, %4$s</string>
+    <string name="files_same_for_all">Für alle anderen genauso</string>
+    <string name="files_keep_both_folders">Beide behalten</string>
+    <string name="files_merge">Zusammenführen</string>
+    <string name="files_skip">Überspringen</string>
+    <string name="files_cancel_all">Alles abbrechen</string>
+    <string name="files_archive_locked">„%1$s“ ist geschützt.</string>
+    <string name="files_password">Passwort</string>
+    <string name="files_create_archive">Archiv erstellen</string>
+    <string name="files_compression">Komprimierung</string>
+    <string name="files_password_optional">Passwort (optional)</string>
+    <string name="files_busy">Warte, bis der laufende Vorgang fertig ist.</string>
+    <string name="files_failed_io">Fehlgeschlagen: Lesen oder Schreiben nicht möglich.</string>
+    <string name="files_failed">Das hat nicht geklappt.</string>
+    <plurals name="files_items_copied">
+        <item quantity="one">%1$d Element kopiert</item>
+        <item quantity="other">%1$d Elemente kopiert</item>
+    </plurals>
+    <plurals name="files_items_moved">
+        <item quantity="one">%1$d Element verschoben</item>
+        <item quantity="other">%1$d Elemente verschoben</item>
+    </plurals>
+    <plurals name="files_items_skipped">
+        <item quantity="one">%1$d übersprungen</item>
+        <item quantity="other">%1$d übersprungen</item>
+    </plurals>
+    <string name="files_item_failed">„%1$s“ nicht: %2$s</string>
+    <plurals name="files_item_failed_and_others">
+        <item quantity="one">„%2$s“ nicht: %3$s (und %1$d weiteres)</item>
+        <item quantity="other">„%2$s“ nicht: %3$s (und %1$d weitere)</item>
+    </plurals>
+    <string name="files_more_coming">Weitere Dateien werden geladen…</string>
+    <plurals name="files_plain_count">
+        <item quantity="one">%1$d Datei</item>
+        <item quantity="other">%1$d Dateien</item>
+    </plurals>
+    <string name="files_count_and_size">%1$s, %2$s</string>
+    <string name="files_arrived_when">hinzugefügt: %1$s</string>
+    <string name="files_channel">Dateivorgänge</string>
+    <string name="files_waiting_choice">Ein Name ist schon vorhanden: Öffne Casadoc, um zu wählen</string>
+    <string name="files_restore">Wiederherstellen</string>
+    <string name="files_delete_forever">Endgültig löschen</string>
+    <string name="files_move">Verschieben</string>
+    <string name="files_forever_one_title">Endgültig löschen?</string>
+    <plurals name="files_forever_many_title">
+        <item quantity="one">%1$d Element endgültig löschen?</item>
+        <item quantity="other">%1$d Elemente endgültig löschen?</item>
+    </plurals>
+    <string name="files_forever_one_text">„%1$s“ lässt sich dann nicht mehr wiederherstellen.</string>
+    <string name="files_forever_many_text">Sie lassen sich dann nicht mehr wiederherstellen.</string>
+    <string name="files_go_to_folder">Zum Ordner</string>
+    <string name="files_compress_to">Als %1$s komprimieren</string>
+    <string name="files_create_archive_menu">Archiv erstellen…</string>
+    <string name="files_extract_here">Hier entpacken</string>
+    <string name="files_extract_elsewhere">In anderen Ordner entpacken</string>
+    <string name="files_add_to_documents">Zu „Dokumente“ hinzufügen</string>
+    <string name="files_favorite_remove">Aus Favoriten entfernen</string>
+    <string name="files_favorite_add">Zu Favoriten hinzufügen</string>
+    <string name="files_copy_paths">Pfade kopieren</string>
+    <string name="files_copying_named">„%1$s“ kopieren</string>
+    <string name="files_moving_named">„%1$s“ verschieben</string>
+    <string name="files_extracting_named">„%1$s“ entpacken</string>
+    <plurals name="files_copying_many">
+        <item quantity="one">%1$d Element kopieren</item>
+        <item quantity="other">%1$d Elemente kopieren</item>
+    </plurals>
+    <plurals name="files_moving_many">
+        <item quantity="one">%1$d Element verschieben</item>
+        <item quantity="other">%1$d Elemente verschieben</item>
+    </plurals>
+    <string name="files_open_destination">Öffne den Zielordner</string>
+    <string name="files_paste_here">Hier einfügen</string>
+    <string name="files_access_title">Dateien auf dem Smartphone</string>
+    <string name="files_access_text">Um die Ordner des Smartphones anzuzeigen und zu ordnen, ist der „Zugriff auf alle Dateien“ nötig. Die App nutzt kein Netzwerk: Die Dateien bleiben hier.</string>
+    <string name="files_access_missing">Auf diesem Smartphone fehlt die Einstellung dafür.</string>
+    <plurals name="files_trash_note_same">
+        <item quantity="one">Was du löschst, bleibt %1$d Tag hier und verschwindet dann von selbst.</item>
+        <item quantity="other">Was du löschst, bleibt %1$d Tage hier und verschwindet dann von selbst.</item>
+    </plurals>
+    <plurals name="files_trash_note_own">
+        <item quantity="one">Was du löschst, bleibt %2$d Tage im Android-Papierkorb und %1$d Tag im Casadoc-Papierkorb und verschwindet dann von selbst.</item>
+        <item quantity="other">Was du löschst, bleibt %2$d Tage im Android-Papierkorb und %1$d Tage im Casadoc-Papierkorb und verschwindet dann von selbst.</item>
+    </plurals>
+    <string name="files_folder_unreadable">Dieser Ordner lässt sich nicht lesen.</string>
+    <string name="files_folder_gone">Diesen Ordner gibt es nicht mehr.</string>
+    <string name="files_favorite_added">Zu Favoriten hinzugefügt</string>
+    <string name="files_favorite_removed">Aus Favoriten entfernt</string>
+    <string name="files_job_moving_named">„%1$s“ wird verschoben</string>
+    <string name="files_job_copying_named">„%1$s“ wird kopiert</string>
+    <plurals name="files_job_moving_many">
+        <item quantity="one">%1$d Element wird verschoben</item>
+        <item quantity="other">%1$d Elemente werden verschoben</item>
+    </plurals>
+    <plurals name="files_job_copying_many">
+        <item quantity="one">%1$d Element wird kopiert</item>
+        <item quantity="other">%1$d Elemente werden kopiert</item>
+    </plurals>
+    <string name="files_other_trashed">Das andere ist im Papierkorb.</string>
+    <plurals name="files_others_trashed">
+        <item quantity="one">Das andere ist im Papierkorb.</item>
+        <item quantity="other">Die anderen %1$d sind im Papierkorb.</item>
+    </plurals>
+    <string name="files_trashed_one">„%1$s“ ist im Papierkorb</string>
+    <plurals name="files_trashed_many">
+        <item quantity="one">%1$d Element im Papierkorb</item>
+        <item quantity="other">%1$d Elemente im Papierkorb</item>
+    </plurals>
+    <plurals name="files_documents_restored">
+        <item quantity="one">In den Dokumenten wiederhergestellt</item>
+        <item quantity="other">%1$d Dokumente wiederhergestellt</item>
+    </plurals>
+    <string name="files_restored_in">In „%1$s“ wiederhergestellt</string>
+    <plurals name="files_restored_many">
+        <item quantity="one">%1$d Element wiederhergestellt</item>
+        <item quantity="other">%1$d Elemente wiederhergestellt</item>
+    </plurals>
+    <string name="files_job_deleting_named">„%1$s“ wird gelöscht</string>
+    <plurals name="files_job_deleting_many">
+        <item quantity="one">%1$d Element wird gelöscht</item>
+        <item quantity="other">%1$d Elemente werden gelöscht</item>
+    </plurals>
+    <plurals name="files_deleted_forever">
+        <item quantity="one">Endgültig gelöscht</item>
+        <item quantity="other">%1$d Elemente endgültig gelöscht</item>
+    </plurals>
+    <string name="files_creating">„%1$s“ wird erstellt</string>
+    <string name="files_created">„%1$s“ erstellt</string>
+    <string name="files_extracting">„%1$s“ wird entpackt</string>
+    <string name="files_extracted">In „%1$s“ entpackt</string>
+    <string name="files_extracted_partly">In „%1$s“ entpackt, aber nur die ersten 50.000 Dateien: Es sind zu viele</string>
+    <string name="files_reserved">Android lässt das Lesen dieses Ordners nicht zu: Er enthält private Daten anderer Apps.</string>
+    <string name="files_search_here">Hier suchen</string>
+    <string name="files_select_all">Alles auswählen</string>
+    <string name="files_show_list">Als Liste anzeigen</string>
+    <string name="files_hide_hidden">Versteckte Dateien ausblenden</string>
+    <plurals name="files_only_hidden">
+        <item quantity="one">Hier gibt es nur ein verstecktes Element.</item>
+        <item quantity="other">Hier gibt es nur versteckte Elemente: %1$d.</item>
+    </plurals>
+    <plurals name="files_reveal_hidden">
+        <item quantity="one">Anzeigen</item>
+        <item quantity="other">Anzeigen</item>
+    </plurals>
+    <string name="files_folders_first">Ordner zuerst</string>
+    <string name="files_hidden">Versteckte Dateien</string>
+    <string name="files_search_in">In %1$s suchen</string>
+    <string name="files_search_name">Dateiname</string>
+    <string name="files_search_hint">Gib einen Teil des Namens ein oder wähle einen Typ.</string>
+    <string name="files_search_none">Keine Dateien gefunden.</string>
+    <string name="files_comparing">%1$s wird verglichen</string>
+    <plurals name="files_looked_at">
+        <item quantity="one">%1$s Datei geprüft</item>
+        <item quantity="other">%1$s Dateien geprüft</item>
+    </plurals>
+    <string name="files_looking">Dateien werden geprüft…</string>
+    <string name="files_recent">Zuletzt</string>
+    <string name="files_none_here">Hier gibt es keine.</string>
+    <string name="files_choose_copies">Kopien auswählen</string>
+    <string name="files_no_duplicates">Es gibt keine gleichen Dateien.</string>
+    <string name="files_duplicates_total">Insgesamt lassen sich %1$s freigeben.</string>
+    <string name="files_empty_trash">Leeren</string>
+    <string name="files_trash_empty">Der Papierkorb ist leer. %1$s</string>
+    <string name="files_deleted_when">Gelöscht: %1$s, aus %2$s</string>
+    <string name="files_content">Inhalt</string>
+    <string name="files_compute_hashes">MD5 und SHA-256 berechnen</string>
+    <string name="files_computing_hashes">Prüfsummen werden berechnet…</string>
+    <string name="files_file_unreadable">Die Datei lässt sich nicht lesen.</string>
+    <string name="files_modified">Geändert</string>
+    <string name="files_resolution">Auflösung</string>
+    <string name="files_megapixels">%1$s (%2$s Megapixel)</string>
+    <string name="files_taken_on">Aufgenommen am</string>
+    <string name="files_camera">Kamera</string>
+    <string name="files_exposure">Aufnahmedaten</string>
+    <string name="files_place">Ort</string>
+    <string name="files_duration">Dauer</string>
+    <string name="files_artist">Interpret</string>
+    <string name="files_album">Album</string>
+    <string name="files_bitrate">Bitrate</string>
+    <string name="files_search_internal">Internen Speicher durchsuchen</string>
+    <string name="files_folders">Ordner</string>
+    <string name="files_favorites">Favoriten</string>
+    <string name="files_see_all">Alle anzeigen</string>
+    <string name="files_categories">Kategorien</string>
+    <string name="files_space">Speicher</string>
+    <string name="files_cleanup_detail">Was Platz belegt und was sich löschen lässt</string>
+    <string name="files_space_used">%1$s von %2$s belegt</string>
+    <string name="files_internal_storage">Interner Speicher</string>
+    <string name="files_sd_card">SD-Karte</string>
+    <string name="files_downloads">Downloads</string>
+    <string name="files_pictures">Bilder</string>
+    <string name="files_music">Musik</string>
+    <string name="files_old_downloads">Alte Downloads</string>
+    <string name="files_old_downloads_detail">Seit über 90 Tagen in „Downloads“</string>
+    <string name="files_old_screenshots">Alte Screenshots</string>
+    <string name="files_old_screenshots_detail">Vor über 30 Tagen aufgenommen</string>
+    <string name="files_installers">Installationsdateien</string>
+    <string name="files_installers_detail">Heruntergeladene APKs, nicht die installierten Apps</string>
+    <string name="files_space_title">Was Platz belegt</string>
+    <string name="files_counting">Dateien werden gezählt…</string>
+    <string name="files_space_archives">Archive und Installationsdateien</string>
+    <string name="files_space_other">Andere Dateien</string>
+    <string name="files_space_apps">Apps und ihre Daten</string>
+    <string name="files_space_apps_only">Apps, ohne ihre Daten</string>
+    <string name="files_space_system">System und Sonstiges</string>
+    <string name="files_grid">Als Raster</string>
+    <plurals name="files_same_count">
+        <item quantity="one">%1$d gleiche</item>
+        <item quantity="other">%1$d gleiche</item>
+    </plurals>
+    <string name="files_size_each">je %1$s</string>
+    <string name="files_old_none">keine</string>
+    <string name="files_old_detail">%1$s: %2$s</string>
+    <string name="files_whatsapp">WhatsApp</string>
+    <string name="files_space_used_only">%1$s belegt</string>
+    <string name="files_space_reserved">Von Android reserviert</string>
+    <string name="files_space_service">Systemdateien</string>
+    <string name="files_space_service_note">Systemdateien sind das, was nach Abzug aller anderen Einträge übrig bleibt: Android verrät nicht, woraus sie bestehen.</string>
+    <string name="files_space_outside_note">Etwa %1$s des angegebenen Speichers belegen zusätzlich die Android-Partitionen; sie sind hier nicht mitgezählt.</string>
+    <string name="files_space_hide_parts">Details ausblenden: %1$s</string>
+    <string name="files_space_show_parts">Zusammensetzung anzeigen: %1$s</string>
+    <string name="files_cache_title">App-Cache</string>
+    <string name="files_cache_text">Temporäre Dateien: Apps legen sie bei Bedarf neu an.</string>
+    <string name="files_cache_counting">Cache wird berechnet…</string>
+    <string name="files_cache_give_access">Zugriff erlauben, um die Größe zu sehen</string>
+    <string name="files_cache_all_at_once">Auf einmal löschbar</string>
+    <string name="files_cache_one_by_one">Nur App für App</string>
+    <string name="files_cache_nothing">Im Moment gibt es nichts, was Android auf einmal löschen kann.</string>
+    <string name="files_cache_clear">Cache leeren</string>
+    <string name="files_cache_checking">Freigegebener Speicherplatz wird geprüft…</string>
+    <string name="files_cache_freed">%1$s freigegeben</string>
+    <string name="files_cache_none_freed">Nichts wurde freigegeben</string>
+    <string name="files_cache_left">Android hat %1$s übrig gelassen: Eine App benutzt sie gerade oder hat sie schon neu angelegt.</string>
+    <string name="files_trash_android">Android-Papierkorb</string>
+    <string name="files_trash_casadoc">Casadoc-Papierkorb</string>
+    <string name="files_trash_phone_files">Dateien vom Smartphone</string>
+    <plurals name="files_trash_whole_count">
+        <item quantity="one">Insgesamt %1$d Element</item>
+        <item quantity="other">Insgesamt %1$d Elemente</item>
+    </plurals>
+    <string name="files_trash_show_all">Alles anzeigen</string>
+    <string name="files_trash_empty_title">Papierkorb leeren?</string>
+    <string name="files_trash_everything">Alles</string>
+    <string name="files_trash_empty_warning">Was du löschst, lässt sich nicht mehr wiederherstellen.</string>
+    <plurals name="files_job_trashing">
+        <item quantity="one">%1$d Element wird gelöscht</item>
+        <item quantity="other">%1$d Elemente werden gelöscht</item>
+    </plurals>
+    <plurals name="files_job_restoring">
+        <item quantity="one">%1$d Element wird wiederhergestellt</item>
+        <item quantity="other">%1$d Elemente werden wiederhergestellt</item>
+    </plurals>
+    <plurals name="files_trash_stopped">
+        <item quantity="one">Abgebrochen: %1$d Element ist schon im Papierkorb</item>
+        <item quantity="other">Abgebrochen: %1$d Elemente sind schon im Papierkorb</item>
+    </plurals>
+    <plurals name="files_restore_stopped">
+        <item quantity="one">Abgebrochen: %1$d Element ist schon wiederhergestellt</item>
+        <item quantity="other">Abgebrochen: %1$d Elemente sind schon wiederhergestellt</item>
+    </plurals>
+    <string name="files_open_folder">Ordner öffnen</string>
+    <string name="files_trash_access">Für Dateien auf dem Smartphone ist der „Zugriff auf alle Dateien“ nötig.</string>
+    <string name="files_pick_many">Dateien wählen</string>
+    <string name="files_pick_media">Fotos und Videos</string>
+    <string name="files_pick_photos">Fotos wählen</string>
+    <string name="files_pick_other_apps">Andere Apps …</string>
+    <string name="files_pick_limit">Höchstens %1$d auf einmal.</string>
+    <string name="files_pick_access_title">Deine Dateien, direkt hier</string>
+    <string name="files_pick_access_text">Mit dem „Zugriff auf alle Dateien“ wählst du aus zuletzt verwendeten Dateien, Fotos und Ordnern, ohne Casadoc zu verlassen. Ohne ihn öffnet sich die Dateiauswahl von Android. Die App nutzt kein Netzwerk: Die Dateien bleiben hier.</string>
+    <string name="files_pick_later">Nicht jetzt</string>
+</resources>

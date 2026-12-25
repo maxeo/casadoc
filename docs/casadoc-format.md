@@ -1,0 +1,341 @@
+# Formato casadoc, versione 1
+
+Specifica del **casadoc** (`.casadoc`), un formato per i documenti vivi: appunti, liste di domande, promemoria, con
+registrazioni audio e file allegati. Un casadoc è un archivio TAR compresso con Brotli dietro una firma di pochi byte: un
+testo in Markdown (un sottoinsieme chiuso), un manifesto in JSON e, se servono, immagini, audio e allegati.
+
+Lo leggono e lo scrivono l'app Casadoc (`src/main/java/net/maxeo/casadoc/format/`) e lo strumento per il computer
+`tools/casadoc.mjs` (crea e verifica). Le parole «deve», «non deve», «può» hanno il senso delle specifiche. I nomi dei campi
+del manifesto sono in italiano e fanno parte del formato: non si traducono.
+
+## 1. Scopo
+
+- Un testo da leggere e aggiornare su tablet e telefono: titoli, elenchi, caselle da spuntare, citazioni, immagini.
+- Un file solo, con dentro tutto quello che riguarda il documento: si scarica e si ricarica com'è.
+- Aperto: chi non conosce un'aggiunta la conserva senza rompere il resto (§7).
+- Sicuro da aprire: nessun HTML, nessuno script, nessun percorso fuori posto, nessun collegamento. Un file che non
+  rispetta le regole si rifiuta intero, con il motivo.
+
+## 2. Contenitore
+
+| Byte | Contenuto |
+|---|---|
+| 0–7 | la firma: `CASADOC` in ASCII e uno zero (`43 41 53 41 44 4F 43 00`) |
+| 8 | la versione del contenitore: `1` |
+| da 9 | uno stream Brotli con un archivio TAR (ustar) |
+
+- Si riconosce dai primi byte, non dall'estensione. Tipo MIME: `application/vnd.casa.casadoc`.
+- La versione del contenitore è separata da quella del manifesto (§4): cambia solo se cambia l'involucro. Un lettore
+  rifiuta un contenitore che non conosce.
+- Nel TAR solo file normali e cartelle: niente collegamenti (simbolici o no), dispositivi o altri tipi. Nomi solo ASCII.
+- Chi scrive usa Brotli a qualità 11 e finestra 24 sotto i 5 MB decompressi, qualità 5 sopra: l'audio e le foto sono già
+  compressi, la qualità alta costerebbe minuti senza guadagno. Per una visita con audio basta la qualità 0. Chi legge
+  accetta qualsiasi qualità.
+
+## 3. Voci dell'archivio
+
+| Voce | Contenuto |
+|---|---|
+| `casadoc.json` | il manifesto (§4), obbligatorio |
+| `testo.md` | il testo in UTF-8 (§5), obbligatorio per la tipologia `appunti` |
+| `images/<nome>` | immagini citate nel testo: `.jpg`, `.png`, `.webp` |
+| `audio/<nome>` | registrazioni: `.webm`, `.ogg`, `.m4a`, `.mp3`, `.wav`, tutte nell'elenco `audio` del manifesto (le copie per l'ascolto di una visita stanno in `visit.json`, §8) |
+| `attachments/<nome>` | allegati di qualsiasi tipo, tutti nell'elenco `allegati` del manifesto |
+| `extensions/<nome>/…` | dati di un'aggiunta (§7): si conservano senza interpretarli |
+| `<nome>.json` | dati in più di una tipologia (§8), nella radice: minuscole, cifre e trattini |
+
+- I nomi dei file sono `[A-Za-z0-9][A-Za-z0-9._-]*`, al più 120 caratteri, senza `..`; `images/`, `audio/` e
+  `attachments/` non hanno sottocartelle, `extensions/` al più 8 livelli.
+- Le voci delle cartelle possono esserci o no. Niente voci ripetute (senza distinguere maiuscole e minuscole).
+
+## 4. casadoc.json
+
+Un oggetto JSON in UTF-8:
+
+```json
+{
+  "formato": "casadoc",
+  "versione": 1,
+  "tipologia": "appunti",
+  "titolo": "Domande per la visita di controllo",
+  "data": "2026-12-18",
+  "lingua": "it",
+  "creato": "2026-12-18T10:00:00Z",
+  "modificato": "2026-12-18T10:20:00+01:00",
+  "audio": [
+    { "id": "3f0c…", "file": "audio/3f0c….webm", "titolo": "Registrazione 1", "inizio": "2026-12-18T10:05:00+01:00", "durata_s": 754.2 }
+  ],
+  "allegati": [
+    { "id": "b71e…", "file": "attachments/b71e….pdf", "titolo": "Esame di prova", "tipo": "application/pdf", "dimensione": 48213, "aggiunto": "2026-12-18T10:06:00+01:00" }
+  ]
+}
+```
+
+| Campo | Obbligatorio | Regola |
+|---|---|---|
+| `formato` | sì | la stringa `"casadoc"` |
+| `versione` | sì | intero ≥ 1; la versione del formato (§9) |
+| `tipologia` | no | che documento è (§8): `[a-z][a-z0-9-]*`, al più 40 caratteri; senza vale `"appunti"` |
+| `titolo` | sì | testo, da 1 a 200 caratteri senza contare gli spazi in testa e in coda |
+| `data` | no | il giorno del documento, `aaaa-mm-gg`, anche con l'ora: `aaaa-mm-ggThh:mm[:ss]`, ora locale senza fuso |
+| `lingua` | no | codice della lingua del testo (BCP 47), es. `"it"` |
+| `creato`, `modificato` | no | data e ora ISO 8601; `modificato` lo aggiorna ogni modifica |
+| `audio` | no | elenco di `{id, file, titolo, inizio, durata_s}`: `file` in `audio/`, `inizio` ISO 8601, `durata_s` in secondi (≥ 0) |
+| `allegati` | no | elenco di `{id, file, titolo, tipo, dimensione, aggiunto}`: `file` in `attachments/`, `tipo` MIME, `dimensione` in byte, `aggiunto` ISO 8601. Un video sostituito da una copia più leggera ha anche `ridotto`: `{dimensione_prima, quando}`, i byte dell'originale e quando è stato sostituito. Facoltativo `folder`: la cartella in cui l'allegato si mostra (sotto) |
+| `richiede`, `usa` | no | elenchi di nomi di funzioni (§7) |
+
+`id` è unico nel suo elenco (`[A-Za-z0-9][A-Za-z0-9-]*`, al più 64 caratteri; di solito un UUID), `titolo` va da 1 a 200
+caratteri. Ogni file di `audio/` e `attachments/` è nel suo elenco, e ogni voce dell'elenco ha il suo file. Gli altri
+campi, qui e dentro le voci degli elenchi, si ignorano e si conservano (§7).
+
+**`folder` di un allegato**: un percorso relativo coi pezzi separati da `/`, es. `"folder": "Bollette/2026"`; senza, l'allegato sta in
+cima. Serve solo a mostrare e a estrarre gli allegati in cartelle: nell'archivio il file sta comunque in `attachments/`. Due allegati
+con lo stesso titolo in cartelle diverse vanno bene, e le cartelle vuote non si conservano. Al più 1000 caratteri e 32 livelli; niente
+percorsi assoluti (`/…`, `C:/…`), pezzi vuoti, `.`, `..`, `\` o caratteri di controllo. È un dato di cui non fidarsi: se non
+rispetta la regola l'allegato si mostra in cima, e l'archivio non si rifiuta. Non va in `richiede`: chi non lo conosce mostra gli
+allegati tutti insieme.
+
+## 5. testo.md: il sottoinsieme Markdown
+
+UTF-8 (un BOM in testa si toglie), a capo `\n` o `\r\n`. Si riconoscono solo le forme qui sotto; **tutto il resto si
+mostra come testo semplice**, carattere per carattere. L'**HTML grezzo non si interpreta mai**: `<script>`, `<img>`,
+`<b>` scritti nel testo si vedono così come sono.
+
+### Blocchi
+
+Una riga vuota separa i blocchi.
+
+| Forma | Risultato |
+|---|---|
+| `# Titolo`, `## Titolo`, `### Titolo` | titoli di tre livelli (il `#` seguito da uno spazio) |
+| righe di testo di seguito | un paragrafo; un a capo dentro il paragrafo vale uno spazio |
+| `---` (tre o più trattini, da soli sulla riga) | riga orizzontale |
+| `- voce` (anche `* voce`) | elenco puntato |
+| `1. voce` | elenco numerato (parte dal primo numero scritto) |
+| `- [ ] voce`, `- [x] voce` | caselle da fare e fatte; un lettore può farle toccare |
+| `> testo` | citazione; continua sulle righe con `>` e su quelle di seguito senza; dentro valgono gli stessi blocchi |
+
+Una riga non vuota che non comincia un altro blocco continua la voce di elenco precedente. Le voci non si annidano.
+
+```markdown
+# Domande per la visita
+
+Appunti presi **prima** del controllo.
+
+## Da chiedere
+
+- [ ] Quando si ripete l'esame?
+- [x] Serve la prescrizione?
+
+1. Portare la tessera
+2. Portare gli esami di prima
+
+> Arrivare dieci minuti prima,
+> con la tessera.
+
+---
+```
+
+### In linea
+
+| Forma | Risultato |
+|---|---|
+| `**grassetto**` | grassetto |
+| `*corsivo*` | corsivo |
+| `++sottolineato++` | sottolineato |
+| `~~barrato~~` | barrato |
+| `==evidenziato==` | evidenziato |
+| `[testo](https://…)` | collegamento, solo verso `http://`, `https://` e `mailto:`; con altri indirizzi resta il testo |
+| `![testo alternativo](images/nome.webp)` | immagine, solo verso un file di `images/` dentro l'archivio; altrimenti resta il testo alternativo |
+| `\*`, `\[`, `\\`… | il carattere così com'è (una barra rovesciata davanti a `` \ ` * _ [ ] ( ) # ! > + . ~ = - ``) |
+
+Sottolineato, barrato ed evidenziato si sono aggiunti il 21/12/2026: un lettore di prima li mostra come testo, con i
+segni, senza perdere niente. Un'immagine da sola in un paragrafo è una figura a tutta larghezza. Codice, tabelle, note, HTML, titoli sottolineati
+con `===` e le altre forme di CommonMark non fanno parte della versione 1: si vedono come testo.
+
+## 6. Sicurezza e limiti
+
+All'apertura un lettore deve controllare tutto prima di usare il contenuto, e rifiutare il file intero se:
+
+- mancano la firma o la versione del contenitore del §2, o Brotli e TAR sono rovinati;
+- un nome contiene `..`, `\`, `:`, caratteri non ASCII o comincia con `/`;
+- c'è una voce che non è un file normale o una cartella, una voce fuori da quelle del §3, o una voce ripetuta;
+- un'immagine o un audio non è davvero del tipo della sua estensione (si guardano i primi byte);
+- il manifesto non rispetta il §4, o gli elenchi non corrispondono ai file;
+- `testo.md` non è UTF-8 valido, o un `.json` non è JSON;
+- mancano `casadoc.json` o, per gli appunti, `testo.md`;
+- la versione è più alta di quella che il lettore conosce (§9).
+
+**Misure.** L'archivio, le registrazioni, gli allegati e il numero delle voci non hanno limiti: vanno letti e scritti a
+pezzi, mai interi in memoria. Hanno un tetto solo le parti che si leggono in memoria o si mostrano nel testo: 1 MB per
+`testo.md`, 1 MB per ogni JSON, 20 MB per testo, JSON e immagini insieme, contando i byte decompressi davvero.
+
+**Allegati.** Il tipo dichiarato non fa fede: contano i primi byte. Un lettore sul web mostra solo foto (JPEG, PNG, WebP) e
+video (MP4, WebM); tutto il resto, HTML e SVG compresi, lo fa scaricare (`Content-Disposition: attachment`, `nosniff`) senza
+interpretarlo mai.
+
+Chi mostra il testo deve escapare ogni carattere e ogni attributo (HTML non interpretato, collegamenti e immagini solo
+come nel §5); i collegamenti si aprono in una finestra nuova con `rel="noopener noreferrer"`.
+
+## 7. Estensioni e compatibilità
+
+Il formato cresce senza rompere i file di prima né i lettori di prima.
+
+- **Campi sconosciuti** del manifesto e delle voci degli elenchi: si ignorano e, riscrivendo il file, si **conservano**.
+- **`extensions/<nome>/`** (`nome` in minuscolo, cifre e trattini): i dati di un'aggiunta. Chi non la conosce li conserva
+  byte per byte, senza interpretarli.
+- **`usa: ["nome", …]`**: le funzioni usate dal documento, solo per informazione.
+- **`richiede: ["nome", …]`**: le funzioni senza le quali modificare il documento lo rovinerebbe. Se ce n'è una
+  sconosciuta il documento si apre in **sola lettura**, con un avviso, e le modifiche si rifiutano. Copiarlo o
+  esportarlo si può sempre.
+
+Le funzioni definite oggi sono `caselle`, `audio` e `allegati`. Un'aggiunta nuova prende un nome nuovo, mette i
+suoi dati in `extensions/<nome>/` o in campi facoltativi, e si scrive in `richiede` solo se serve davvero.
+
+## 8. Tipologie
+
+`tipologia` dice come mostrare il documento. I dati propri di una tipologia stanno nel manifesto o in file JSON nella
+radice dell'archivio.
+
+| Tipologia | Stato | Contenuto |
+|---|---|---|
+| `appunti` | in uso, è quella predefinita | `testo.md` con caselle, registrazioni e allegati |
+| `visita` | in uso, per lo scambio | una visita registrata: dialogo trascritto con interlocutori e tempi, riassunto, appunti, cose da fare, farmaci, audio facoltativo |
+
+Una tipologia che il lettore non conosce si mostra come gli appunti, senza modificarla, se c'è `testo.md`; altrimenti
+come l'elenco dei suoi file.
+
+### Visita
+
+Una visita registrata, per scambiarla o conservarla. L'archivio ha **solo** queste voci: `casadoc.json`,
+`visit.json` (obbligatorio), `testo.md` e `audio/`. Chi la
+importa può non avere dove tenere altro: un archivio con immagini, allegati, `extensions/`, altri JSON o una funzione sconosciuta in `richiede` si rifiuta,
+invece di perderne un pezzo in silenzio. I campi sconosciuti del manifesto e di `visit.json` si ignorano, e qui **non** si
+conservano.
+
+- `casadoc.json`: titolo, `data` con l'ora se si sa, `audio` con le registrazioni **originali** nell'ordine in cui si
+  mostrano (`durata_s` 0 se non si sa). Senza registrazioni `audio` non c'è.
+- `audio/`: gli originali e, se c'è, la **copia per l'ascolto** di ognuno (più leggera). Le copie non sono
+  nell'elenco `audio`: le dice `listening` in `visit.json`. Senza copia si ascolta l'originale.
+- `testo.md`: la visita da leggere (riassunto, appunti, cose da fare, farmaci, dialogo), per chi non conosce la tipologia.
+  La fonte vera è `visit.json`: al caricamento il testo non si guarda.
+- `visit.json`: tutto il resto, con i nomi dei campi in inglese.
+
+```json
+{
+  "version": 1,
+  "meetingType": "Fisioterapia",
+  "summary": "La caviglia va meglio. Si prenota un'altra seduta.",
+  "notes": ["Un po' rigida la mattina", "Portare le scarpe da corsa"],
+  "noteSources": [["t2"], []],
+  "todos": [
+    { "id": "d1", "text": "Prenotare la seduta", "when": "2026-12-23T10:30", "done": false },
+    { "id": "d2", "text": "Comprare la fascia elastica", "done": true }
+  ],
+  "medicines": [{ "name": "Pomata di prova", "decision": "Continuare una volta al giorno", "sources": ["t3"] }],
+  "vaccinations": [{ "date": "2026-11-14", "vaccine": "Antinfluenzale", "dose": "1ª dose", "booster": "2027-11-14", "batch": "PROVA1" }],
+  "works": [{ "date": "2026-11-14", "kind": "visita", "description": "Controllo", "cost": 35.5, "where": "Ambulatorio Prova", "next": "2027-05-14" }],
+  "people": [
+    { "id": "terapista", "name": "Bruna Neri", "role": "fisioterapista", "color": "#138275",
+      "voice": { "preferences": ["Isabella"], "gender": "f", "pitch": 1.1 } },
+    { "id": "ada", "name": "Ada" }
+  ],
+  "turns": [
+    { "id": "t1", "person": "terapista", "audio": "recording-1", "start": 0, "end": 4.5,
+      "clean": "Come va questa settimana?", "verbatim": "Allora, ehm, come va questa settimana?" },
+    { "id": "t2", "person": "ada", "audio": "recording-2", "start": 0, "end": 3, "clean": "Bene, un po' rigida la mattina." },
+    { "id": "t3", "person": "terapista", "audio": "recording-1", "start": 5, "end": 9, "clean": "Continuiamo con la pomata." }
+  ],
+  "listening": { "recording-1": "audio/listening-1.ogg" }
+}
+```
+
+| Campo | Regola |
+|---|---|
+| `version` | obbligatorio: `1`, la versione di `visit.json` |
+| `meetingType` | il tipo d'incontro, al più 300 caratteri |
+| `summary` | il riassunto, al più 20.000 caratteri |
+| `notes` | elenco di testi non vuoti, al più 20.000 caratteri l'uno |
+| `noteSources` | per ogni voce di `notes`, nello stesso ordine, gli id dei `turns` in cui se ne parla; `[]` se non si sa |
+| `todos` | `{id, text, when?, done?, sources?}`: `when` è un giorno o un giorno con l'ora, ora locale senza fuso; senza `done` è da fare; `sources` sono gli id dei `turns` in cui se ne parla |
+| `medicines` | `{name, decision?, sources?}`: nome al più 200 caratteri; `sources` come nelle cose da fare |
+| `vaccinations` | al più 50 `{date, vaccine, dose?, booster?, batch?}`: giorni `aaaa-mm-gg`, il richiamo (`booster`) non prima di `date`; testi su una riga, al più 80, 40 e 40 caratteri |
+| `works` | gli interventi su un veicolo o un animale, al più 50 `{date, kind, description, km?, cost?, where?, next?}`: `kind` uno fra `tagliando`, `revisione`, `riparazione`, `gomme`, `visita`, `vaccino`, `trattamento`, `altro`; descrizione al più 120 caratteri, luogo 60; `next` non prima di `date` |
+| `people` | chi parla: `{id, name, role?, color?, voice?}`; `color` è `#rrggbb`; `voice` `{preferences?, gender?, pitch?}` serve alla voce sintetica |
+| `turns` | il dialogo: `{id, person, audio?, start, end, clean?, verbatim?}`; `person` è un `id` di `people`; tempi in secondi dall'inizio della sua registrazione, `end` ≥ `start`, uguali se la fine non si sa; `clean` è il testo ripulito, `verbatim` quello fedele, al più 20.000 caratteri |
+| `listening` | da `id` di un audio del manifesto a file in `audio/`: la copia per l'ascolto |
+
+Tutto è facoltativo tranne `version`; un elenco vuoto vale come assente. Gli `id` sono `[A-Za-z0-9][A-Za-z0-9_-]*`, al più
+64 caratteri, unici nel loro elenco.
+
+**Più audio.** Una visita può avere più registrazioni. `turns[].audio` è l'`id` dell'audio nel manifesto: obbligatorio se
+sono più d'una, facoltativo con una sola. La vista mostra il selettore **Flusso audio**, che cambia lettore e interventi;
+con una registrazione o nessuna il selettore non c'è.
+
+**Collegamenti all'audio.** `noteSources` e i `sources` di cose da fare e farmaci portano una voce al punto della registrazione in
+cui se ne parla.
+
+- **Chi scrive** mette solo id di `turns`, per ogni voce di una registrazione sola, e in `noteSources` tanti elenchi quanti
+  sono gli appunti. Un collegamento incerto non si scrive.
+- **Chi legge** ignora gli id sconosciuti, e tutto `noteSources` se la lunghezza non è quella di `notes`: meglio nessun
+  collegamento che collegamenti spostati di una riga. Un tipo sbagliato resta un errore, come negli altri campi.
+
+Il passaggio da ascoltare si ricava così, uguale per tutti; la funzione è `visit-view/src/passages.mjs` e gli esempi sono in
+`visit-view/test/passages.json`:
+
+1. Si tengono gli id che esistono, una volta sola. Con una registrazione gli interventi sono tutti suoi, anche senza `audio`; con più
+   d'una vale il loro `audio`; con nessuna non c'è niente da ascoltare.
+2. Se gli id toccano più registrazioni vale la prima nell'ordine del manifesto; gli altri interventi si lasciano.
+3. Un intervento finisce a `end`, se è maggiore di `start`; se no dove comincia il primo che, nella stessa registrazione, comincia
+   strettamente dopo, qualunque sia l'ordine nel file; se no alla fine della registrazione, se la durata si sa ed è maggiore di
+   `start`; se no si lascia. Un tempo non finito vale come non saputo; se è `start`, l'intervento si lascia.
+4. In ordine di tempo, due interventi citati diventano un tratto solo se si toccano, si sovrappongono o distano al più 1,5
+   secondi, ma non se nella pausa si sente, anche in parte, un intervento non citato. I tratti si ascoltano di seguito.
+5. In evidenza c'è, fra i citati in corso, l'ultimo cominciato; nelle pause l'ultimo finito; prima dell'inizio del passaggio il primo
+   intervento. Un intervento conta come in corso già 0,05 secondi prima di `start`, perché il tempo del lettore arriva a scatti.
+
+`casadoc.mjs verifica` avvisa dei collegamenti che chi legge ignorerebbe. Un lettore che non conosce questi campi li ignora.
+
+**Dialogo da solo.** Il solo dialogo, nella versione che si sta guardando, si può dare come testo o come JSON:
+
+```json
+{
+  "formato": "casa-dialogo",
+  "versione": 1,
+  "titolo": "Visita di controllo",
+  "data": "2026-11-14T09:08",
+  "dialogo": "fedele",
+  "persone": [{ "id": "terapista", "nome": "Bruna Neri" }],
+  "interventi": [{ "inizio_s": 0, "fine_s": 5, "persona": "terapista", "nome": "Bruna Neri", "testo": "Buongiorno." }]
+}
+```
+
+`dialogo` è `"ripulito"` o `"fedele"`; i tempi sono in secondi dall'inizio dell'audio; `nome` ripete quello della
+persona, per chi legge gli interventi da soli. Con più registrazioni ci sono anche `registrazioni` (`[{id, titolo,
+inizio}]`) e, in ogni intervento, `audio` con l'`id` della sua. La versione in testo ha titolo, data e versione in testa,
+poi una riga `[mm:ss] Nome: testo` per intervento; con più registrazioni un pezzo per ognuna, sotto il suo titolo.
+
+## 9. Versionamento
+
+- `versione` dice con quale versione del formato è scritto il manifesto. Questa è la **1**.
+- Un lettore che conosce le versioni fino a N apre i file con `versione` ≤ N e **rifiuta** quelli con `versione` > N, con
+  un messaggio chiaro. Non prova a indovinare: una versione nuova può cambiare il significato di quello che c'è già.
+- Campi facoltativi, tipologie, funzioni ed estensioni nuove non cambiano la versione: ci pensano il §7 e il §8.
+- Chi scrive usa la versione più bassa che basta per quello che scrive.
+
+## 10. Creare un casadoc
+
+Con lo strumento del PC (Node, senza dipendenze):
+
+```bash
+node tools/casadoc.mjs crea domande.md --titolo "Domande per la visita" --data 2026-12-18 --immagini immagini --allegati allegati -o domande.casadoc
+node tools/casadoc.mjs verifica domande.casadoc
+```
+
+- `crea` legge il testo (UTF-8), mette in `images/` i file `.jpg`, `.png`, `.webp` di `--immagini` e in `attachments/`
+  quelli di `--allegati` (il nome del file diventa il titolo), scrive il manifesto e controlla il risultato con le stesse
+  regole dell'apertura prima di scriverlo. `--tipologia` per una tipologia diversa da `appunti`; non per `visita`.
+- `verifica` applica le regole del §6 e avvisa di quello che si vedrà come testo semplice: righe con HTML,
+  collegamenti non ammessi, immagini citate ma non nell'archivio. Di una visita controlla anche `visit.json` (§8), con le
+  stesse regole, e dice quanti interventi, appunti, cose da fare e farmaci contiene.
+- Le registrazioni si aggiungono dall'app.

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mail_no_subject">(senza oggetto)</string>
+    <string name="mail_from">Da:</string>
+    <string name="mail_to">A:</string>
+    <string name="mail_cc">Cc:</string>
+    <string name="mail_bcc">Ccn:</string>
+    <plurals name="mail_more_people">
+        <item quantity="one">%1$s e un altro</item>
+        <item quantity="many">%1$s e altri %2$d</item>
+        <item quantity="other">%1$s e altri %2$d</item>
+    </plurals>
+    <string name="mail_impostor">Attenzione: il nome di chi scrive mostra l\'indirizzo %1$s, ma l\'email risulta mandata da %2$s.</string>
+    <string name="mail_empty">Questa email è vuota.</string>
+    <string name="mail_only_attachments">Questa email non ha testo: c\'è solo quello che ha allegato.</string>
+    <string name="mail_body">Testo dell\'email</string>
+    <string name="mail_too_long">L\'email è molto lunga: se ne vede solo la prima parte.</string>
+    <string name="mail_remote_images">Le immagini su internet non si vedono</string>
+    <string name="mail_part_damaged">Un pezzo del testo è danneggiato e non si può leggere.</string>
+    <string name="mail_attachment_failed">L\'allegato non si riesce ad aprire: l\'email è danneggiata o sul telefono non c\'è più spazio.</string>
+    <string name="mail_archive_large">L\'archivio è molto grande: si vedono solo le prime %1$d email.</string>
+    <string name="mail_unreadable">Il file non è un\'email leggibile.</string>
+    <string name="mail_quoted">Testo citato</string>
+    <string name="mail_office_objects">Nel testo ci sono oggetti di Office che qui non si vedono.</string>
+    <string name="mail_partly_damaged">Il file è rovinato: qualcosa può mancare.</string>
+    <string name="mail_file_email">Email</string>
+    <string name="mail_file_attachment">allegato</string>
+    <string name="mail_file_invitation">invito</string>
+    <string name="mail_file_delivery">consegna</string>
+    <string name="mail_file_headers">intestazioni</string>
+</resources>

@@ -1,0 +1,52 @@
+Casadoc è un gestore di file con i visori già dentro. Sfogli le cartelle del telefono, tocchi un file e lo apri lì, senza cercare un'altra app. Lavora tutto sul telefono: l'app non ha il permesso di usare la rete, non chiede un account e non mostra pubblicità.
+
+GESTORE DI FILE
+• Memoria interna e schede SD, preferiti, file recenti, categorie e ricerca
+• Copia, sposta, rinomina, condividi; le operazioni lunghe proseguono a schermo spento
+• Cestino: quello che elimini resta recuperabile per 30 giorni, o per quanto decidi tu
+• Crea ed estrae archivi: zip, 7z, tar; apre anche rar, iso, cab
+• Pulizia: che cosa occupa spazio, file più grandi, doppioni
+
+APPLICAZIONI INSTALLATE
+• Elenco delle app con permessi, ultimo uso e spazio occupato
+• Trova quelle che non usi da tempo e le disinstalla, con la conferma di Android
+• Salva l'APK di un'app per conservarlo o condividerlo
+• Mostra che cosa contiene un APK prima di installarlo
+
+PDF
+• Scorrimento continuo, ricerca, stampa, lettura come solo testo
+• Compila i moduli e firma col dito
+• Aggiunge testo, spunte ed evidenziature; ruota, sposta ed elimina le pagine
+• Salva sempre una copia: l'originale non si tocca
+• Riconosce il testo delle scansioni direttamente sul telefono
+
+DOCUMENTI E LIBRI
+• DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP in sola lettura
+• EPUB, FB2, MOBI, AZW3, CBZ e CBR, che si riaprono dove eri rimasto
+• Email salvate EML, MSG e MBOX con i loro allegati
+• Codice, log, JSON, XML, Markdown, database SQLite, contatti, calendari, percorsi GPS
+
+FOTO, VIDEO E AUDIO
+• Foto anche RAW, PSD, TIFF, HEIC, AVIF e SVG, con i dati di scatto
+• Video con velocità regolabile, sottotitoli, tracce audio e finestra piccola
+• Audio con copertina, capitoli, testi e timer di spegnimento, anche a schermo spento
+
+MODELLI 3D
+• STL, 3MF, OBJ, PLY, GLB, GCODE, STEP e DXF, con misure, volume e sezione
+
+LETTURA AD ALTA VOCE
+• Legge PDF, documenti, libri ed email con le voci installate sul telefono
+• Salva la lettura in un file audio
+
+I TUOI DOCUMENTI
+• Una libreria privata in cartelle, separata dal resto del telefono
+• Appunti con caselle da spuntare, foto, allegati e registrazioni audio
+
+PERMESSI, CHIESTI SOLO QUANDO SERVONO
+• Accesso a tutti i file: per il gestore di file. Se non lo dai, puoi comunque aprire i file da altre app e usare la tua libreria
+• Elenco delle app installate e dati di utilizzo: per la schermata Applicazioni e per calcolare lo spazio
+• Installazione di pacchetti: per installare un APK che apri tu
+• Microfono: solo per le registrazioni che avvii tu
+• Notifiche: per i comandi dell'audio e l'avanzamento delle operazioni
+
+Niente di quello che apri, scrivi o registri viene inviato a noi o ad altri. I file escono dal telefono solo se li condividi tu.

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_slide_failed">Diese Folie lässt sich nicht anzeigen.</string>
+    <string name="page_part_failed">Dieser Teil lässt sich nicht anzeigen.</string>
+    <string name="page_file_failed">Die Datei lässt sich nicht anzeigen.</string>
+    <string name="page_long_file">Die Datei ist sehr lang: Nur der erste Teil wird durchsucht und gedruckt.</string>
+    <plurals name="page_slides">
+        <item quantity="one">%1$d Folie</item>
+        <item quantity="other">%1$d Folien</item>
+    </plurals>
+    <string name="page_book_leading">Zeilenabstand</string>
+    <string name="page_book_leading_narrow">Eng</string>
+    <string name="page_book_leading_medium">Mittel</string>
+    <string name="page_book_leading_wide">Weit</string>
+    <string name="page_book_margins">Ränder</string>
+    <string name="page_book_margins_narrow">Schmal</string>
+    <string name="page_book_margins_medium">Mittel</string>
+    <string name="page_book_margins_wide">Breit</string>
+    <string name="page_book_sepia">Sepia</string>
+    <string name="page_book_back">↩ Zurück</string>
+    <string name="page_book_back_label">Zurück zur vorherigen Stelle</string>
+    <string name="page_book_look">Textdarstellung</string>
+    <string name="page_book_close_contents">Inhaltsverzeichnis schließen</string>
+    <string name="page_book_size">Größe</string>
+    <string name="page_book_smaller">Kleinerer Text</string>
+    <string name="page_book_larger">Größerer Text</string>
+    <string name="page_model_first_point">Tippe auf den ersten Punkt.</string>
+    <string name="page_model_second_point">Tippe auf den zweiten Punkt.</string>
+    <string name="page_model_no_point">Hier ist nichts: Tippe auf einen Punkt des Modells.</string>
+    <string name="page_model_no_3d">Dieses Smartphone kann keine 3D-Grafik darstellen.</string>
+    <string name="page_model_too_large">Das Modell ist zu groß für die Grafik dieses Smartphones.</string>
+    <string name="page_model_layer">Schicht %1$s von %2$s · %3$s mm</string>
+    <string name="page_model_distance">%1$s mm\nBreite %2$s · Tiefe %3$s · Höhe %4$s</string>
+    <string name="page_drawing_distance">%1$s %2$s\nhorizontal %3$s · vertikal %4$s</string>
+</resources>

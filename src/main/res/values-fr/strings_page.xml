@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="page_slide_failed">Impossible d\'afficher cette diapositive.</string>
+    <string name="page_part_failed">Impossible d\'afficher cette partie.</string>
+    <string name="page_file_failed">Impossible d\'afficher le fichier.</string>
+    <string name="page_long_file">Le fichier est très long\u00A0: la recherche et l\'impression se limitent à la première partie.</string>
+    <plurals name="page_slides">
+        <item quantity="one">%1$d diapositive</item>
+        <item quantity="many">%1$d diapositives</item>
+        <item quantity="other">%1$d diapositives</item>
+    </plurals>
+    <string name="page_book_leading">Interligne</string>
+    <string name="page_book_leading_narrow">Serré</string>
+    <string name="page_book_leading_medium">Moyen</string>
+    <string name="page_book_leading_wide">Large</string>
+    <string name="page_book_margins">Marges</string>
+    <string name="page_book_margins_narrow">Étroites</string>
+    <string name="page_book_margins_medium">Moyennes</string>
+    <string name="page_book_margins_wide">Larges</string>
+    <string name="page_book_sepia">Sépia</string>
+    <string name="page_book_back">↩ Retour</string>
+    <string name="page_book_back_label">Revenir où vous étiez</string>
+    <string name="page_book_look">Apparence du texte</string>
+    <string name="page_book_close_contents">Fermer le sommaire</string>
+    <string name="page_book_size">Taille</string>
+    <string name="page_book_smaller">Texte plus petit</string>
+    <string name="page_book_larger">Texte plus grand</string>
+    <string name="page_model_first_point">Touchez le premier point.</string>
+    <string name="page_model_second_point">Touchez le deuxième point.</string>
+    <string name="page_model_no_point">Il n\'y a rien ici\u00A0: touchez un point du modèle.</string>
+    <string name="page_model_no_3d">Ce téléphone ne peut pas dessiner en 3D.</string>
+    <string name="page_model_too_large">Le modèle est trop gros pour la puce graphique de ce téléphone.</string>
+    <string name="page_model_layer">Couche %1$s sur %2$s · %3$s mm</string>
+    <string name="page_model_distance">%1$s mm\nlargeur %2$s · profondeur %3$s · hauteur %4$s</string>
+    <string name="page_drawing_distance">%1$s %2$s\nhorizontal %3$s · vertical %4$s</string>
+</resources>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_position">Position dans la vidéo</string>
+    <string name="video_length">sur %1$s</string>
+    <string name="video_lock">Verrouiller les commandes</string>
+    <string name="video_unlock">Déverrouiller les commandes</string>
+    <string name="video_tracks">Audio et sous-titres</string>
+    <string name="video_fit">Adapter à l\'écran</string>
+    <string name="video_fill">Remplir l\'écran</string>
+    <string name="video_more">Autres options de la vidéo</string>
+    <string name="video_leave_full_screen">Quitter le plein écran</string>
+    <string name="video_full_screen">Plein écran</string>
+    <string name="video_other_app">Autre application</string>
+    <string name="video_brightness">Luminosité</string>
+    <string name="video_volume">Volume</string>
+    <string name="video_track_unsupported">ce téléphone ne peut pas la lire</string>
+    <string name="video_no_subtitles">Aucun</string>
+    <string name="video_choose_subtitles">Choisir un fichier de sous-titres</string>
+    <string name="video_loop">Répéter</string>
+    <string name="video_loop_stop">Ne plus répéter</string>
+    <string name="video_loop_on_detail">Elle recommence maintenant toute seule à la fin</string>
+    <string name="video_loop_off_detail">Elle recommence du début à la fin de la lecture</string>
+    <string name="video_small_window">Petite fenêtre</string>
+    <string name="video_small_window_detail">La vidéo reste au-dessus des autres applications</string>
+    <string name="video_save_frame">Enregistrer cette image</string>
+    <string name="video_save_frame_detail">Comme photo dans la galerie, dossier Casadoc</string>
+    <string name="video_hide_controls">Masquer les commandes</string>
+    <string name="video_show_controls">Afficher les commandes</string>
+    <string name="video_subtitles_added">Sous-titres ajoutés</string>
+    <string name="video_subtitles_none">Ce fichier ne contient pas de sous-titres texte</string>
+    <string name="video_no_small_window">Ce téléphone ne permet pas la petite fenêtre</string>
+    <string name="video_frame_saved">Image enregistrée dans la galerie</string>
+    <string name="video_frame_not_saved">L\'image n\'a pas pu être enregistrée</string>
+</resources>

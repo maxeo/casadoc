@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_unsupported_video">This phone can\'t play the video “%1$s”: its format is %2$s.</string>
+    <string name="media_unsupported_audio">This phone can\'t play the audio “%1$s”: its format is %2$s.</string>
+    <string name="media_damaged_video">The video “%1$s” is damaged or incomplete and can\'t be played.</string>
+    <string name="media_damaged_audio">The audio “%1$s” is damaged or incomplete and can\'t be played.</string>
+    <string name="media_only_sound">This file contains audio only.</string>
+    <string name="media_only_sound_format">Audio only: this phone can\'t show the pictures, which are in %1$s format.</string>
+    <string name="media_only_pictures">The video plays without sound: this phone can\'t read the audio, which is in %1$s format.</string>
+    <string name="media_chapter">Chapter %1$d</string>
+    <string name="media_format_unknown">unknown</string>
+    <string name="media_format_aiff">compressed AIFF</string>
+    <string name="media_format_flash">Flash no. %1$d</string>
+    <string name="media_format_animation">QuickTime Animation</string>
+    <string name="media_format_protected">copy-protected</string>
+    <string name="media_format_code">“%1$s”</string>
+    <string name="media_subtitles">Subtitles</string>
+    <string name="media_track_number">Track %1$d</string>
+    <string name="media_subtitles_number">Subtitles %1$d</string>
+    <string name="media_mono">mono</string>
+    <string name="media_stereo">stereo</string>
+</resources>

@@ -1,0 +1,15 @@
+/* Un file di caratteri */
+.font h1 { margin: 4px 0 12px; font-size: 24px; line-height: 1.25; }
+.font h2 { margin: 24px 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.font .part + .part { margin-top: 36px; padding-top: 20px; border-top: 2px solid var(--line); }
+.font dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; font-size: 14px; }
+.font dt { color: var(--muted); }
+.font dd { margin: 0; white-space: pre-line; }
+.font .sentences p { margin: 0 0 10px; line-height: 1.25; }
+.font .samples { padding-top: 10px; border-top: 1px solid var(--line); font-size: 24px; line-height: 1.35; }
+.font .samples p { margin: 0 0 6px; }
+.font .missing { color: var(--muted); font-size: 13px; }
+.font .failed { padding: 10px 12px; background: var(--bad-fill); color: var(--bad); border-radius: 8px; }
+.font .characters { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 1px; margin: 0; padding: 1px; list-style: none; background: var(--line); }
+.font .characters li { padding: 4px 2px; background: var(--paper); color: var(--muted); font-size: 10px; line-height: 1.2; text-align: center; overflow: hidden; }
+.font .characters span { display: block; height: 38px; color: var(--ink); font-size: 26px; line-height: 38px; }

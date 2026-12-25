@@ -1,0 +1,156 @@
+package net.maxeo.casadoc.photo
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
+import android.media.MediaMetadataRetriever
+import android.media.ThumbnailUtils
+import android.os.ParcelFileDescriptor
+import android.util.LruCache
+import android.util.Size
+import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.format.FileKind
+import net.maxeo.casadoc.format.FileTypes
+import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
+
+/** Le miniature dei file: foto di ogni formato, video, prima pagina dei PDF, copertine degli audio e icone degli apk. Restano in memoria e su disco. */
+object Thumbnails {
+    private const val DISK_LIMIT = 100L shl 20
+    private val memory = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 8).toInt()) {
+        override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
+    }
+
+    /** I file di cui non viene niente: non si riprova a ogni scorrimento. */
+    private val none = LruCache<String, Boolean>(2000)
+    private val turns = Semaphore(3)
+    private var used = -1L
+
+    /** La miniatura già pronta di quello che si chiama [id], senza farla. */
+    suspend fun known(context: Context, id: String, side: Int): Bitmap? {
+        val key = key(id, side)
+        return memory.get(key) ?: withContext(Dispatchers.IO) { read(File(folder(context), key))?.also { memory.put(key, it) } }
+    }
+
+    fun failed(id: String, side: Int) = none.get(key(id, side)) != null
+
+    /** La miniatura di [file], al più [side] punti di lato; null se non ne ha una. Chi non la vuole più annulla la coroutine. */
+    suspend fun of(context: Context, file: File, side: Int, id: String = "${file.path}|${file.lastModified()}|${file.length()}"): Bitmap? {
+        val key = key(id, side)
+        memory.get(key)?.let { return it }
+        if (none.get(key) != null) return null
+        return withContext(Dispatchers.IO) {
+            turns.withPermit {
+                ensureActive()
+                val saved = File(folder(context), key)
+                val found = read(saved) ?: make(context, file, side)?.also {
+                    ensureActive()
+                    write(it, saved)
+                }
+                if (found == null) none.put(key, true) else memory.put(key, found)
+                found
+            }
+        }
+    }
+
+    // il nome cambia se cambia il file: una miniatura vecchia non si vede mai
+    private fun key(id: String, side: Int) = MessageDigest.getInstance("SHA-256").digest("$id|$side".toByteArray())
+        .take(16).joinToString("") { "%02x".format(it) }
+
+    private fun folder(context: Context) = File(context.cacheDir, "thumbnails").also { it.mkdirs() }
+
+    private fun make(context: Context, file: File, side: Int): Bitmap? = try {
+        if (FileTypes.extensionOf(file.name) == "apk") appIcon(context, file)
+        else picture(file, side)?.let { Photos.shrink(it, side) }
+    } catch (e: IOException) {
+        null
+    } catch (e: RuntimeException) {
+        // PDF con la password e lettori di sistema che si arrendono ognuno a modo suo
+        null
+    } catch (e: OutOfMemoryError) {
+        null
+    }
+
+    private fun picture(file: File, side: Int): Bitmap? {
+        val head = file.inputStream().use { s -> ByteArray(FileTypes.HEAD).let { b -> b.copyOf(maxOf(0, s.read(b))) } }
+        return when (FileTypes.kindOf(head, file.name)) {
+            FileKind.PHOTO -> Photos.small(file, side)
+            FileKind.VIDEO -> ThumbnailUtils.createVideoThumbnail(file, Size(side, side), null)
+            FileKind.AUDIO -> cover(file, side)
+            FileKind.PDF -> firstPage(file, side)
+            else -> null
+        }
+    }
+
+    private fun appIcon(context: Context, file: File): Bitmap? = context.packageManager.getPackageArchiveInfo(file.path, 0)?.applicationInfo?.let { info ->
+        // senza il percorso Android cercherebbe l'icona in un'app installata
+        info.sourceDir = file.path
+        info.publicSourceDir = file.path
+        info.loadIcon(context.packageManager).toBitmap(144, 144)
+    }
+
+    private fun cover(file: File, side: Int): Bitmap? {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(file.path)
+            val bytes = retriever.embeddedPicture ?: return null
+            val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it) }
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = maxOf(1, maxOf(size.outWidth, size.outHeight) / side) })
+        } finally {
+            retriever.release()
+        }
+    }
+
+    private fun firstPage(file: File, side: Int): Bitmap = PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
+        pdf.openPage(0).use { page ->
+            val scale = side.toFloat() / maxOf(page.width, page.height)
+            Bitmap.createBitmap((page.width * scale).toInt().coerceAtLeast(1), (page.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888).also {
+                it.eraseColor(Color.WHITE)
+                page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- disco
+
+    private fun read(saved: File): Bitmap? {
+        if (!saved.isFile) return null
+        saved.setLastModified(System.currentTimeMillis())
+        return BitmapFactory.decodeFile(saved.path)
+    }
+
+    @Suppress("DEPRECATION")   // WEBP_LOSSY c'è solo da Android 11
+    private fun write(bitmap: Bitmap, saved: File) {
+        val part = File(saved.path + "-" + Thread.currentThread().id)
+        try {
+            part.outputStream().use { bitmap.compress(Bitmap.CompressFormat.WEBP, 82, it) }
+            part.renameTo(saved)
+            trim(saved)
+        } catch (e: IOException) {
+            // disco pieno: la miniatura si vede lo stesso, solo non resta
+            part.delete()
+        }
+    }
+
+    /** Passati i 100 MB se ne vanno quelle che non si guardano da più tempo, fino a tre quarti. */
+    @Synchronized private fun trim(added: File) {
+        val folder = added.parentFile ?: return
+        used = if (used < 0) folder.listFiles().orEmpty().sumOf { it.length() } else used + added.length()
+        if (used <= DISK_LIMIT) return
+        val files = folder.listFiles().orEmpty().sortedBy { it.lastModified() }
+        used = files.sumOf { it.length() }
+        for (f in files) {
+            if (used <= DISK_LIMIT * 3 / 4) break
+            used -= f.length()
+            f.delete()
+        }
+    }
+}

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="book_protected">Este libro está protegido y solo se abre con la aplicación donde se compró.</string>
+    <string name="book_chapter_damaged">Este capítulo está dañado y no se puede leer.</string>
+    <string name="book_cover">Portada</string>
+    <string name="book_comic_empty">Este cómic no tiene ninguna página.</string>
+    <string name="book_comic_locked">El cómic está protegido con contraseña.</string>
+    <string name="book_not_a_book">El archivo no es un libro o está dañado.</string>
+    <string name="book_nothing_to_read">En este libro no hay nada que leer, o el archivo está dañado.</string>
+    <string name="book_chapters_missing">Faltan capítulos: el archivo está incompleto o es demasiado grande.</string>
+    <string name="book_chapters_cut">Algunos capítulos son demasiado grandes y solo se ven en parte.</string>
+    <string name="book_none_in_file">En este archivo no hay ningún libro.</string>
+    <string name="book_not_fictionbook">El archivo no es un libro FictionBook o está dañado.</string>
+    <string name="book_end_missing">El archivo está incompleto: falta el final.</string>
+    <string name="book_unknown_compression">El texto de este libro está comprimido de una forma que no se puede leer.</string>
+    <string name="book_kfx">Este libro está en el formato más reciente de Kindle (KFX) y solo se abre con la aplicación Kindle.</string>
+    <string name="book_topaz">Este libro está en el antiguo formato Topaz y solo se abre con la aplicación Kindle.</string>
+    <string name="book_palm_not_a_book">Este archivo para agendas Palm no contiene un libro que se pueda leer.</string>
+    <string name="book_incomplete">El archivo está incompleto o dañado y no se puede leer.</string>
+    <string name="book_look_theme">Colores</string>
+    <string name="book_look_font">Letra</string>
+    <string name="book_look_serif">Con serifa</string>
+    <string name="book_look_sans">Sin serifa</string>
+</resources>

@@ -1,0 +1,52 @@
+Casadoc is a file manager with the viewers built in. Browse the folders on your phone, tap a file and it opens right there, with no need to look for another app. Everything happens on your phone: the app has no network permission, asks for no account and shows no ads.
+
+FILE MANAGER
+• Internal storage and SD cards, favorites, recent files, categories and search
+• Copy, move, rename, share; long operations carry on with the screen off
+• Trash: what you delete can be recovered for 30 days, or for as long as you choose
+• Creates and extracts archives: zip, 7z, tar; also opens rar, iso and cab
+• Cleanup: what is taking up space, largest files, duplicates
+
+INSTALLED APPS
+• List of your apps with permissions, last use and space taken
+• Find the ones you have not used for a long time and uninstall them, with Android's confirmation
+• Save an app's APK to keep it or share it
+• See what an APK contains before installing it
+
+PDF
+• Continuous scrolling, search, printing, text-only reading
+• Fill in forms and sign with your finger
+• Add text, check marks and highlights; rotate, move and delete pages
+• Always saves a copy: the original is left untouched
+• Recognizes the text in scans directly on your phone
+
+DOCUMENTS AND BOOKS
+• DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP, read-only
+• EPUB, FB2, MOBI, AZW3, CBZ and CBR, reopened where you left off
+• Saved EML, MSG and MBOX emails with their attachments
+• Code, logs, JSON, XML, Markdown, SQLite databases, contacts, calendars, GPS tracks
+
+PHOTOS, VIDEO AND AUDIO
+• Photos including RAW, PSD, TIFF, HEIC, AVIF and SVG, with shooting data
+• Video with adjustable speed, subtitles, audio tracks and picture-in-picture
+• Audio with cover art, chapters, lyrics and sleep timer, also with the screen off
+
+3D MODELS
+• STL, 3MF, OBJ, PLY, GLB, GCODE, STEP and DXF, with dimensions, volume and section view
+
+READ ALOUD
+• Reads PDFs, documents, books and emails with the voices installed on your phone
+• Saves the reading to an audio file
+
+YOUR DOCUMENTS
+• A private library organized in folders, separate from the rest of your phone
+• Notes with checkboxes, photos, attachments and audio recordings
+
+PERMISSIONS, ASKED ONLY WHEN NEEDED
+• All files access: for the file manager. Without it you can still open files from other apps and use your library
+• List of installed apps and usage data: for the Apps screen and to work out the space taken
+• Installing packages: to install an APK that you open
+• Microphone: only for recordings that you start
+• Notifications: for audio controls and the progress of operations
+
+Nothing you open, write or record is sent to us or to anyone else. Files leave your phone only when you share them.

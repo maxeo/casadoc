@@ -1,0 +1,16 @@
+# Gradle and the local SDK
+build/
+.gradle/
+.kotlin/
+local.properties
+
+# signing key: never in the repository
+signing.properties
+*.jks
+*.keystore
+*.p12
+
+node_modules/
+.idea/
+*.log
+.DS_Store

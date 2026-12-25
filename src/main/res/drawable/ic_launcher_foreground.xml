@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- un foglio con l'angolo piegato, una riga di testo e l'onda di una registrazione -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M43,30h15l14,14v29q0,5 -5,5H43q-5,0 -5,-5V35q0,-5 5,-5z" android:fillColor="#1450c7e9" android:strokeWidth="3.6" android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="36" android:startY="30" android:endX="74" android:endY="80">
+                <item android:offset="0" android:color="#36abfc" />
+                <item android:offset="0.5" android:color="#50c7e9" />
+                <item android:offset="1" android:color="#6de789" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M58,30v9q0,5 5,5h9" android:strokeWidth="3.6" android:strokeLineJoin="round" android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="36" android:startY="30" android:endX="74" android:endY="80">
+                <item android:offset="0" android:color="#36abfc" />
+                <item android:offset="0.5" android:color="#50c7e9" />
+                <item android:offset="1" android:color="#6de789" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M47,48h12M47,62v4M52,57v14M57,60v8M62,55v18" android:strokeColor="#eaf2f6" android:strokeWidth="3.4" android:strokeLineCap="round" />
+</vector>

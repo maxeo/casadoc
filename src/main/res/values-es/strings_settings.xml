@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_theme_system">Como el teléfono</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_appearance">Aspecto</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_system">Idioma del sistema</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_start">Al abrir, mostrar</string>
+    <string name="settings_order">Ordenar por</string>
+    <string name="settings_reverse">Orden inverso</string>
+    <string name="settings_keep_opened">Conservar los archivos abiertos desde otras aplicaciones</string>
+    <string name="settings_keep_opened_detail">Con «Abrir con» van también a los documentos; si no, solo se abren</string>
+    <string name="settings_folders_first">Carpetas antes que archivos</string>
+    <string name="settings_confirm_delete">Pedir confirmación antes de eliminar</string>
+    <string name="settings_confirm_delete_detail">Los archivos van de todos modos a la papelera, desde donde se restauran</string>
+    <string name="settings_show_hidden">Mostrar archivos ocultos</string>
+    <string name="settings_show_hidden_detail">Los que tienen un nombre que empieza por punto</string>
+    <string name="settings_grid">Mostrar en cuadrícula</string>
+    <string name="settings_trash_days">Días en la papelera de Casadoc</string>
+    <string name="settings_quick_archive">Archivo comprimido creado con un toque</string>
+    <string name="settings_unused_days">Días sin abrirla para considerarla no usada</string>
+    <string name="settings_pdf_scroll">Las páginas se desplazan</string>
+    <string name="settings_pdf_down">De arriba abajo</string>
+    <string name="settings_pdf_side">De lado</string>
+    <string name="settings_read_scans">Reconocer el texto de los escaneos</string>
+    <string name="settings_read_scans_detail">En cuanto se abre un PDF hecho de imágenes, para poder buscar en él y escucharlo. Si no, solo cuando lo pidas, desde «Solo texto».</string>
+    <string name="settings_resume_video">Continuar donde lo dejaste</string>
+    <string name="settings_video_jump">Segundos que saltar</string>
+    <string name="settings_hold_speed">Velocidad al mantener pulsado</string>
+    <plurals name="settings_trash_days_detail">
+        <item quantity="one">Para documentos y carpetas. Los archivos sueltos suelen ir a la de Android, que siempre los guarda %1$d día.</item>
+        <item quantity="many">Para documentos y carpetas. Los archivos sueltos suelen ir a la de Android, que siempre los guarda %1$d días.</item>
+        <item quantity="other">Para documentos y carpetas. Los archivos sueltos suelen ir a la de Android, que siempre los guarda %1$d días.</item>
+    </plurals>
+    <string name="settings_coffee">Invítame a un café</string>
+    <string name="settings_coffee_detail">Si quieres darme las gracias, invítame a un café.</string>
+</resources>

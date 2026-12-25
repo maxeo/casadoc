@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="viewer_search_sheet">Buscar na planilha</string>
+    <string name="viewer_search_file">Buscar no arquivo</string>
+    <string name="viewer_back_to_slides">Voltar aos slides</string>
+    <string name="viewer_as_pages">Ver em páginas</string>
+    <string name="viewer_fluid">Texto ajustado à tela</string>
+    <string name="viewer_go_to_cell">Ir para a célula</string>
+    <string name="viewer_read_aloud">Ler em voz alta</string>
+    <string name="viewer_text_size">Tamanho do texto</string>
+    <string name="viewer_save_pdf">Salvar como PDF</string>
+    <string name="viewer_sheets">Planilhas</string>
+    <string name="viewer_cell_hint">Célula, por exemplo B120</string>
+    <string name="viewer_go">Ir</string>
+    <string name="viewer_cell_invalid">“%1$s” não é o nome de uma célula: digite, por exemplo, B120</string>
+    <string name="viewer_thumbnails">Miniaturas</string>
+    <string name="viewer_present">Apresentar</string>
+    <string name="viewer_text_small">Pequeno</string>
+    <string name="viewer_text_normal">Normal</string>
+    <string name="viewer_text_large">Grande</string>
+    <string name="viewer_text_larger">Muito grande</string>
+    <string name="viewer_text_largest">Enorme</string>
+    <string name="viewer_opening">Abrindo “%1$s”</string>
+    <string name="viewer_sheet_list">Lista de planilhas</string>
+    <string name="viewer_in_document">Em “%1$s”</string>
+    <string name="viewer_save_in_folder">Salvar em uma pasta</string>
+    <string name="viewer_choose_where">Escolha onde</string>
+    <string name="viewer_pdf_not_written">Não é possível gravar o PDF: talvez falte espaço no celular.</string>
+    <string name="viewer_preparing_pdf">Preparando o PDF</string>
+    <string name="viewer_pdf_saved">PDF salvo</string>
+    <string name="viewer_document">Documento</string>
+    <string name="viewer_cell_hidden">A célula está em uma linha ou coluna oculta</string>
+    <string name="viewer_cell_missing">Nesta planilha não há essa célula</string>
+    <string name="viewer_crashed">A página fechou por um erro enquanto mostrava o arquivo.</string>
+    <string name="viewer_no_memory">A memória livre do celular não basta para este arquivo. Feche alguns apps e tente de novo, ou abra-o com outro app pelo menu no alto.</string>
+</resources>

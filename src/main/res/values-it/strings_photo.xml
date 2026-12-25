@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_damaged">L\'immagine è rovinata e non si riesce a leggere.</string>
+    <string name="photo_raw_note">Anteprima dello scatto raw</string>
+    <string name="photo_partial_note">Il file è interrotto: si vede quello che c\'è</string>
+    <string name="photo_too_large_memory">L\'immagine è troppo grande per la memoria del telefono.</string>
+    <string name="photo_raw_no_preview">In questo scatto raw non c\'è un\'anteprima da mostrare.</string>
+    <string name="photo_avif_version">Le immagini AVIF si vedono da Android 12 in su.</string>
+    <string name="photo_too_large">L\'immagine è troppo grande per il telefono: %1$d × %2$d punti.</string>
+    <string name="photo_texture_compression">Questa texture è compressa in un modo che non si riesce a leggere.</string>
+    <string name="photo_eps_no_preview">Questo disegno EPS non ha un\'anteprima dentro, e per disegnarlo serve un programma di grafica.</string>
+    <string name="photo_exr_deep">Le immagini EXR «profonde» non si riescono a leggere.</string>
+    <string name="photo_exr_compression">Questa immagine EXR è compressa in un modo che non si riesce a leggere.</string>
+    <string name="photo_jp2_new">Questa immagine JPEG 2000 è di un tipo nuovo che non si riesce a leggere.</string>
+    <string name="photo_jp2_unsupported">Questa immagine JPEG 2000 è scritta in un modo che non si riesce a leggere.</string>
+    <string name="photo_too_large_claimed">L\'immagine dice di essere troppo grande per il telefono: %1$d × %2$d punti.</string>
+    <string name="photo_photoshop_colors">Questo file di Photoshop ha colori che non si riescono a leggere.</string>
+    <string name="photo_tiff_compression">Questo tiff è compresso in un modo che non si riesce a leggere (%1$d).</string>
+    <string name="photo_tiff_colors">Questo tiff ha colori che non si riescono a leggere.</string>
+    <string name="photo_tiff_old_jpeg">Questo tiff è compresso con un vecchio jpeg che non si riesce a leggere.</string>
+    <string name="photo_motion_unreadable">Il video di questa foto non si riesce a leggere</string>
+    <string name="photo_rotate">Gira</string>
+</resources>

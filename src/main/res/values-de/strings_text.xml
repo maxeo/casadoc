@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_secret_key">Privater Schlüssel</string>
+    <string name="text_secret_key_warning">Wer diesen Schlüssel hat, kann sich als du ausgeben: Schick ihn niemandem.</string>
+    <string name="text_show_key">Schlüssel anzeigen</string>
+    <string name="text_certificate_unreadable">Zertifikat nicht lesbar</string>
+    <string name="text_certificate_expired">Abgelaufen</string>
+    <string name="text_certificate_not_yet_valid">Noch nicht gültig</string>
+    <string name="text_certificate_valid">Im Gültigkeitszeitraum</string>
+    <string name="text_certificate">Zertifikat</string>
+    <string name="text_certificate_subject">Inhaber</string>
+    <string name="text_certificate_issuer">Aussteller</string>
+    <string name="text_certificate_self_signed">Er selbst (selbst signiert)</string>
+    <string name="text_certificate_from">Gültig ab</string>
+    <string name="text_certificate_until">Gültig bis</string>
+    <string name="text_certificate_names">Namen</string>
+    <string name="text_certificate_key">Schlüssel</string>
+    <string name="text_certificate_key_bits">%1$s mit %2$d Bit</string>
+    <string name="text_certificate_signature">Signatur</string>
+    <string name="text_certificate_fingerprint">%1$s-Fingerabdruck</string>
+    <string name="text_public_key">Öffentlicher Schlüssel</string>
+    <string name="text_pgp_public_key">Öffentlicher PGP-Schlüssel</string>
+    <string name="text_certificate_request">Zertifikatsanforderung</string>
+    <string name="text_certificates_revoked">Gesperrte Zertifikate</string>
+    <string name="text_pgp_message">PGP-verschlüsselte Nachricht</string>
+    <string name="text_pgp_signature">PGP-Signatur</string>
+    <string name="text_pkcs7_container">PKCS-#7-Container</string>
+    <string name="text_dh_parameters">Diffie-Hellman-Parameter</string>
+    <string name="text_too_large_for_tree">Die Datei ist sehr groß: Angezeigt wird der Text ohne Baumansicht.</string>
+    <string name="text_json_loose">Das ist kein striktes JSON: %1$s.</string>
+    <string name="text_json_invalid">Das JSON ist ungültig: %1$s. Der Text wird unverändert angezeigt.</string>
+    <string name="text_json_bad_line">Zeile %1$d ungültig: %2$s</string>
+    <string name="text_json_problem_at_line">%1$s (Zeile %2$d)</string>
+    <string name="text_json_loose_at_line">%1$s in Zeile %2$d</string>
+    <string name="text_json_after_end">nach dem Ende steht noch etwas</string>
+    <string name="text_json_comment">ein Kommentar</string>
+    <string name="text_json_comment_open">ein Kommentar wird nicht geschlossen</string>
+    <string name="text_json_too_deep">es sind zu viele Ebenen verschachtelt</string>
+    <string name="text_json_ends_early">die Datei endet zu früh</string>
+    <string name="text_json_bare_key">ein Schlüssel ohne Anführungszeichen</string>
+    <string name="text_json_colon_missing">der Doppelpunkt fehlt nach „%1$s“</string>
+    <string name="text_json_unexpected_sign">da ist ein unerwartetes Zeichen, „%1$s“</string>
+    <string name="text_json_odd_number">eine anders geschriebene Zahl</string>
+    <string name="text_json_not_a_value">„%1$s“ ist kein Wert</string>
+    <string name="text_json_sign_missing">„%1$s“ fehlt</string>
+    <string name="text_json_extra_comma">ein Komma zu viel</string>
+    <string name="text_json_comma_missing">ein Komma oder „%1$s“ fehlt</string>
+    <string name="text_json_single_quotes">ein Text in einfachen Anführungszeichen</string>
+    <string name="text_json_text_open">ein Text wird nicht geschlossen</string>
+    <string name="text_json_text_many_lines">ein Text über mehrere Zeilen</string>
+    <string name="text_json_bad_character">ein Zeichen ist falsch geschrieben</string>
+    <string name="text_log_all">Alles</string>
+    <string name="text_log_errors">Fehler</string>
+    <string name="text_log_warnings">Warnungen</string>
+    <string name="text_log_info">Info</string>
+    <string name="text_log_debug">Debug</string>
+    <string name="text_log_none">Im Protokoll gibt es keine.</string>
+    <plurals name="text_log_many">
+        <item quantity="one">Es sind viele: Nur der erste wird angezeigt.</item>
+        <item quantity="other">Es sind viele: Die ersten %1$d werden angezeigt.</item>
+    </plurals>
+    <string name="text_line_cut">Zeile gekürzt</string>
+    <plurals name="text_log_more_lines">
+        <item quantity="one">%1$d weitere Zeile</item>
+        <item quantity="other">%1$d weitere Zeilen</item>
+    </plurals>
+    <string name="text_playlist_long">Die Playlist ist sehr lang: Die ersten %1$d Einträge werden angezeigt.</string>
+    <string name="text_wrap">Zeilenumbruch</string>
+    <plurals name="text_tree_cut">
+        <item quantity="one">… (%1$s Zeichen: vollständig in der Ansicht „%2$s“)</item>
+        <item quantity="other">… (%1$s Zeichen: vollständig in der Ansicht „%2$s“)</item>
+    </plurals>
+    <plurals name="text_tree_items">
+        <item quantity="one">%1$s Element</item>
+        <item quantity="other">%1$s Elemente</item>
+    </plurals>
+    <plurals name="text_tree_fields">
+        <item quantity="one">%1$s Feld</item>
+        <item quantity="other">%1$s Felder</item>
+    </plurals>
+    <string name="text_view_tree">Baum</string>
+    <string name="text_view_page">Seite</string>
+    <string name="text_view_source">Quelltext</string>
+    <string name="text_web_built_by_script">Diese Seite wird von einem Skript erzeugt, das hier nicht läuft: Sie kann leer bleiben. Ihr Inhalt steht unter „%1$s“.</string>
+    <string name="text_web_no_network">Bilder und Stile, die die Seite von außen lädt, werden nicht angezeigt: Die App nutzt kein Netzwerk.</string>
+    <string name="text_web_too_large">Die Seite ist zu groß für die Darstellung: Angezeigt wird der Quelltext.</string>
+    <string name="text_xml_bad_line">Dieses XML ist fehlerhaft (Zeile %1$d). Der Text wird unverändert angezeigt.</string>
+    <string name="text_xml_bad">Dieses XML ist fehlerhaft. Der Text wird unverändert angezeigt.</string>
+    <string name="text_xml_too_complex">Dieses XML ist zu komplex für die Baumansicht. Der Text wird unverändert angezeigt.</string>
+    <string name="text_image">Bild</string>
+    <string name="text_markdown_long">Die Datei ist sehr lang: Nur der erste Teil wird angezeigt.</string>
+    <string name="text_web_archive_empty">Dieses Webarchiv enthält keine Seite.</string>
+    <string name="text_web_page_too_large">Diese Seite ist zu groß für den Arbeitsspeicher des Smartphones.</string>
+</resources>
