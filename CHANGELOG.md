@@ -22,7 +22,7 @@ The section of a version becomes the notes of its GitHub release.
 - Text added to a PDF and values in forms can be Chinese, Japanese, Korean, Greek or Cyrillic, drawn with the phone's own fonts and still searchable
 - Settings in pages by topic, grouped like the phone's own, with the current value under each one and a search that finds every setting by its name, its values or similar words
 - The privacy policy can be read inside the app, without network
-- Templates are a folder of their own on the main Documents page, first and in their own colour, with how many there are
+- Templates are a folder of their own on the main Documents page, first and in their own colour, with how many there are, even while the library is empty
 - Documents and the phone's files can be sorted by creation date, kept apart from the last change: when a document was born in the app,
   and when a photo or video was taken. Where it is not known it is not guessed: those items go last and the info leaves it out
 - Opening a folder no longer reloads it over and over in some cases
