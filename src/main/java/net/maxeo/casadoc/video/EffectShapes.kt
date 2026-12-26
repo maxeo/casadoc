@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.video
 
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -48,7 +49,11 @@ internal object EffectShapes {
         val vivid = sqrt((r - mean) * (r - mean) + (g - mean) * (g - mean) + (b - mean) * (b - mean))
         // un colore spento, come un muro bianco, si riconosce solo dalla luce; uno vivo resta lui anche in ombra
         val light = 1 - ((vivid - .05f) / .2f).coerceIn(0f, 1f) * .85f
-        return floatArrayOf(key.tolerance * .5f, .01f + key.softness * .4f, key.spill, light)
+        // la tolleranza si misura sulla vivacità del colore: quella di partenza ne toglie le ombre ma non arriva ai grigi né alle tinte vicine
+        val tint = hypot(-.1146f * r - .3854f * g + .5f * b, .5f * r - .4542f * g - .0458f * b)
+        val reach = .5f * light + 1.2f * tint * (1 - light)
+        val from = key.tolerance * reach
+        return floatArrayOf(from, .01f + key.softness * reach, key.spill, light)
     }
 
     /** Le regolazioni con cui un effetto comincia: a metà, così si può andare in tutti e due i versi; i vecchi restano pieni. */

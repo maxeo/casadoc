@@ -6,6 +6,8 @@ import android.media.ImageReader
 import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.CompositionPlayer
@@ -30,6 +32,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
@@ -115,14 +118,21 @@ class EffectsDeviceTest {
         }, Handler(worker.looper))
         val main = InstrumentationRegistry.getInstrumentation()
         lateinit var player: CompositionPlayer
+        val ready = CompletableFuture<Unit>()
         main.runOnMainSync {
             val montage = Montage(project, plan.width, plan.height, { f, t -> Sources.frame(f, t, plan.width, plan.height) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, live = true)
             player = CompositionPlayer.Builder(context).build()
+            player.addListener(object : Player.Listener {
+                override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_READY) ready.complete(Unit) }
+                override fun onPlayerError(error: PlaybackException) { ready.completeExceptionally(error) }
+            })
             player.setVideoSurface(reader.surface, Size(plan.width, plan.height))
             player.setComposition(montage.build())
             player.prepare()
         }
         try {
+            // un salto chiesto prima che sia pronto non disegna niente
+            ready.get(90, TimeUnit.SECONDS)
             clips.indices.forEach { i ->
                 val at = i * 500L + 200
                 drawn.clear()

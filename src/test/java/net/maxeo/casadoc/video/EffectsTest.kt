@@ -5,6 +5,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.sqrt
 
 class EffectsTest {
     private val a = File("/v/a.mp4")
@@ -114,6 +115,28 @@ class EffectsTest {
     @Test fun unColoreSpentoSiRiconosceDallaLuce() {
         assertEquals(1f, EffectShapes.key(ColorKey(0xF0F0F0))[3], 1e-6f)
         assertTrue(abs(EffectShapes.key(ColorKey())[3] - .15f) < 1e-6f)
+    }
+
+    /** Quanto resta di [color] togliendo [key], con la stessa formula dello shader. */
+    private fun left(color: Int, key: ColorKey): Float {
+        val shape = EffectShapes.key(key)
+        fun tint(c: Int): FloatArray {
+            val (r, g, b) = listOf(16, 8, 0).map { (c shr it and 255) / 255f }
+            return floatArrayOf(-.1146f * r - .3854f * g + .5f * b, .5f * r - .4542f * g - .0458f * b, (.2126f * r + .7152f * g + .0722f * b) * shape[3])
+        }
+        val away = sqrt(tint(color).zip(tint(key.color)) { a, b -> (a - b) * (a - b) }.sum())
+        val t = ((away - shape[0]) / shape[1]).coerceIn(0f, 1f)
+        return t * t * (3 - 2 * t)
+    }
+
+    @Test fun ilColoreToltoLasciaLeTinteVicineEIGrigi() {
+        for (key in listOf(ColorKey(), ColorKey(0x16A034), ColorKey(0x1040E0))) {
+            for (keep in listOf(0xFFFFFF, 0x808080, 0xE0B088, 0xD09060)) assertEquals("$key ${keep.toString(16)}", 1f, left(keep, key), .02f)
+            assertEquals(0f, left(key.color, key), 1e-6f)
+        }
+        // il cielo sopra il telo verde, e il telo un po' in ombra
+        assertEquals(1f, left(0x8CB8D4, ColorKey(0x16A034)), .02f)
+        assertTrue(left(0x107826, ColorKey(0x16A034)) < .05f)
     }
 
     @Test fun conLaFotocameraRestanoQuelliDiOggi() {
