@@ -37,6 +37,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.Loading
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.SearchField
@@ -176,6 +177,8 @@ private fun Phone(page: GuidePage, step: GuideStep?, modifier: Modifier) {
         contentDescription = description
         role = Role.Image
     }) {
+        // la prima pagina può farsi aspettare: la rotella sta dietro, e il telefono la copre appena c'è
+        if (step == null) Loading()
         AndroidView({ context -> FrameLayout(context).also(page::attach) }, Modifier.fillMaxSize(), onRelease = { page.detach(it) })
     }
 }
