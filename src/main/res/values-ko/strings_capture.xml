@@ -14,4 +14,7 @@
     <string name="capture_storage">Movies/CasaDoc에 동영상을 저장하려면 저장소 접근을 허용하세요.</string>
     <string name="capture_second_unavailable">두 번째 카메라를 사용할 수 없습니다. 한 대만 사용합니다</string>
     <string name="capture_second_lost">두 번째 카메라가 멈췄습니다. 첫 번째 카메라로 계속 녹화합니다</string>
+    <string name="capture_second_empty">두 번째 카메라에 녹화된 내용이 없습니다</string>
+    <string name="capture_drop_title">녹화를 삭제할까요?</string>
+    <string name="capture_drop_text">아직 저장되지 않아 삭제하면 복구할 수 없습니다.</string>
 </resources>

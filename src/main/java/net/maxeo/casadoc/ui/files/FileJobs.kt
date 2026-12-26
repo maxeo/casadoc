@@ -4,6 +4,7 @@ import androidx.annotation.PluralsRes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -114,6 +115,37 @@ class FileJobs(private val app: CasadocApp) {
                 state.value = null
                 changed()
             }
+        }
+    }
+
+    /**
+     * Fa [block], che mostra da sé com'è andata, e intanto lo tiene vivo come le operazioni di qui: servizio, notifica e «Annulla».
+     * Se ce n'è già una in corso l'app la tiene viva lei. Dal thread principale; [show] arriva da quello del lavoro.
+     */
+    suspend fun <T> alongside(label: UiText, show: (done: Long, total: Long) -> Unit, block: suspend (Progress) -> T): T = coroutineScope {
+        val free = state.value == null
+        var shown = 0L
+        val own = Progress { done, total, _ ->
+            show(done, total)
+            val now = System.nanoTime()
+            if (free && now - shown > 100_000_000) {
+                shown = now
+                state.value = FileJob(label, "", done, total, secret = true)
+            }
+        }
+        if (!free) return@coroutineScope block(own)
+        progress = own
+        state.value = FileJob(label, secret = true)
+        val service = launch {
+            delay(700)
+            FileService.start(app)
+        }
+        try {
+            block(own)
+        } finally {
+            service.cancel()
+            progress = null
+            state.value = null
         }
     }
 
