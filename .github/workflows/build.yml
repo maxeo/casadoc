@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # tests and packages side by side: neither waits for the other
+  # debug and release side by side: compiling both in one Gradle runs out of memory
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -29,7 +29,7 @@ jobs:
           java-version: '17'
           cache: gradle
       - name: Test
-        run: bash gradlew --no-daemon testDebugUnitTest
+        run: bash gradlew --no-daemon testDebugUnitTest assembleDebug
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -53,7 +53,7 @@ jobs:
           cache: gradle
       # the release is built too, unsigned: R8 only runs there
       - name: Build
-        run: bash gradlew --no-daemon assembleDebug assembleRelease
+        run: bash gradlew --no-daemon assembleRelease
       - name: Only the known permissions
         run: |
           set -euo pipefail
