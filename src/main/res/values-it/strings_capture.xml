@@ -1,5 +1,5 @@
 <resources>
-    <string name="capture_unavailable">Fotocamera non disponibile per la registrazione in Full HD</string>
+    <string name="capture_unavailable">Fotocamera non disponibile per registrare video</string>
     <string name="capture_error">Registrazione non riuscita</string>
     <string name="capture_lost">Ripresa interrotta: fotocamera o microfono non disponibili</string>
     <string name="capture_heat">Ripresa interrotta per surriscaldamento</string>

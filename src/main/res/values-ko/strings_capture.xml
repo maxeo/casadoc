@@ -1,5 +1,5 @@
 <resources>
-    <string name="capture_unavailable">Full HD 촬영에 카메라를 사용할 수 없습니다</string>
+    <string name="capture_unavailable">동영상을 녹화할 카메라를 사용할 수 없습니다</string>
     <string name="capture_error">촬영에 실패했습니다</string>
     <string name="capture_lost">카메라 또는 마이크를 사용할 수 없어 촬영을 중단했습니다</string>
     <string name="capture_heat">기기가 과열되어 촬영을 중단했습니다</string>

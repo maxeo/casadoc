@@ -10,12 +10,14 @@ import android.graphics.SurfaceTexture
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.view.TextureView
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -164,9 +167,12 @@ private class Preview(context: Context, attach: (SurfaceTexture?) -> Unit) : Tex
 }
 
 @Composable
-internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, controls: @Composable BoxScope.() -> Unit) =
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val degrees = c.recordingDegrees ?: displayDegrees()
+internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, controls: @Composable BoxScope.() -> Unit = {}) {
+    val degrees = c.recordingDegrees ?: displayDegrees()
+    // la foto si vede nel formato in cui uscirà, il video riempie lo schermo
+    val room = if (c.photo) Modifier.aspectRatio(c.format.ratio((c.lenses.firstOrNull()?.orientation ?: 90) % 180 == degrees % 180)).clip(RectangleShape)
+        else Modifier.fillMaxSize()
+    BoxWithConstraints(room) {
         val dual = c.pair != null
         val look = if (dual) c.look else PairLook(layout = PairLayout.FIRST)
         val frameAspect = c.lenses.firstOrNull()?.recordingAspect(degrees) ?: (16f / 9)
@@ -218,7 +224,7 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, control
         Box(Modifier.fillMaxSize().then(touches)) {
             Box(Modifier.absoluteOffset(frameLeft, frameTop).size(frameWidth, frameHeight)) {
                 // L'ordine di composizione non cambia: le due superfici restano connesse anche quando una è nascosta.
-                for (index in 0..1) {
+                for (index in 0..(if (c.photo) 0 else 1)) {
                     val slot = geometry.slot(look, index)
                     val rect = slot ?: PairRect.FULL
                     val inset = slot != null && look.layout == PairLayout.INSET && rect != PairRect.FULL
@@ -250,10 +256,20 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, control
                         }
                     }
                 }
+                if (c.photo && c.grid) Canvas(Modifier.fillMaxSize()) {
+                    for (i in 1..2) {
+                        val x = size.width * i / 3
+                        val y = size.height * i / 3
+                        val line = Color.White.copy(alpha = .55f)
+                        drawLine(line, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+                        drawLine(line, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                    }
+                }
             }
             controls()
         }
     }
+}
 
 private fun Lens.recordingAspect(degrees: Int) =
     if (recordingRotation(orientation, degrees, front) % 180 == 0) 16f / 9 else 9f / 16

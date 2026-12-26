@@ -31,10 +31,6 @@ import java.util.Locale
 
 internal data class Track(val width: Int, val height: Int, val fps: Int, val rotation: Int)
 
-/** In gradi. Davanti si gira nel verso opposto, senza lo specchio dell'anteprima. */
-internal fun recordingRotation(sensorDegrees: Int, displayDegrees: Int, front: Boolean): Int =
-    (sensorDegrees + (if (front) displayDegrees else -displayDegrees) + 360) % 360
-
 /**
  * Nel secondo video cerchiamo t + offset: se è partito dopo, l'offset è negativo. [starts] dice dove cade il primo fotogramma in ognuno dei
  * due file: nel primo c'è anche l'audio, che comincia un po' prima delle immagini.
@@ -83,9 +79,11 @@ internal class Recording(
     tracks: List<Track>,
     private val audio: Boolean,
     private val mic: AudioDeviceInfo?,
+    output: File? = null,
     private val onError: () -> Unit,
 ) : AutoCloseable {
     private val resolver = context.contentResolver
+    private val privateFiles = output?.let { if (tracks.size == 1) listOf(it) else listOf(it, secondRecording(it)) }.orEmpty()
     private val pending = mutableListOf<Uri>()
     private val recorders = mutableListOf<MediaRecorder>()
     private val outputs = mutableListOf<Surface>()
@@ -96,16 +94,23 @@ internal class Recording(
         val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS", Locale.ROOT))
         try {
             tracks.forEachIndexed { index, track ->
-                val name = if (index == 0) "CasaDoc_$stamp.mp4" else "CasaDoc_${stamp}_2.mp4"
-                val values = ContentValues().apply {
-                    put(Media.DISPLAY_NAME, name)
-                    put(Media.MIME_TYPE, "video/mp4")
-                    put(Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/CasaDoc/")
-                    put(Media.IS_PENDING, 1)
+                val recorder = if (privateFiles.isEmpty()) {
+                    val name = if (index == 0) "CasaDoc_$stamp.mp4" else "CasaDoc_${stamp}_2.mp4"
+                    val uri = pendingVideo(name)
+                    pending += uri
+                    prepare(track, audio && index == 0) {
+                        checkNotNull(resolver.openFileDescriptor(uri, "rwt")).use { descriptor ->
+                            it.setOutputFile(descriptor.fileDescriptor)
+                            it.prepare()
+                        }
+                    }
+                } else {
+                    val file = captureAside(privateFiles[index])
+                    prepare(track, audio && index == 0) {
+                        it.setOutputFile(file.path)
+                        it.prepare()
+                    }
                 }
-                val uri = checkNotNull(resolver.insert(Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values))
-                pending += uri
-                val recorder = prepare(uri, track, audio && index == 0)
                 recorders += recorder
                 outputs += recorder.surface
             }
@@ -115,19 +120,29 @@ internal class Recording(
         }
     }
 
-    private fun prepare(uri: Uri, track: Track, sound: Boolean): MediaRecorder {
+    private fun pendingVideo(name: String): Uri {
+        val values = ContentValues().apply {
+            put(Media.DISPLAY_NAME, name)
+            put(Media.MIME_TYPE, "video/mp4")
+            put(Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/CasaDoc/")
+            put(Media.IS_PENDING, 1)
+        }
+        return checkNotNull(resolver.insert(Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values))
+    }
+
+    private fun prepare(track: Track, sound: Boolean, output: (MediaRecorder) -> Unit): MediaRecorder {
         if (supports(MediaFormat.MIMETYPE_VIDEO_HEVC, track.width, track.height, track.fps)) {
             try {
-                return prepare(uri, track, sound, MediaRecorder.VideoEncoder.HEVC)
+                return prepare(track, sound, MediaRecorder.VideoEncoder.HEVC, output)
             } catch (e: Exception) {
                 // Il secondo encoder HEVC può non essere disponibile anche se il primo è partito.
                 if (!supports(MediaFormat.MIMETYPE_VIDEO_AVC, track.width, track.height, track.fps)) throw e
             }
         }
-        return prepare(uri, track, sound, MediaRecorder.VideoEncoder.H264)
+        return prepare(track, sound, MediaRecorder.VideoEncoder.H264, output)
     }
 
-    private fun prepare(uri: Uri, track: Track, sound: Boolean, encoder: Int): MediaRecorder {
+    private fun prepare(track: Track, sound: Boolean, encoder: Int, output: (MediaRecorder) -> Unit): MediaRecorder {
         @Suppress("DEPRECATION")
         val recorder = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
         try {
@@ -137,7 +152,11 @@ internal class Recording(
             recorder.setVideoEncoder(encoder)
             recorder.setVideoSize(track.width, track.height)
             recorder.setVideoFrameRate(track.fps)
-            val rate = if (track.width >= 3840) 45_000_000 else 17_000_000
+            val rate = when {
+                track.width >= 3840 -> 45_000_000
+                track.width >= 1920 -> 17_000_000
+                else -> 9_000_000
+            }
             recorder.setVideoEncodingBitRate(if (track.fps == 60) rate * 3 / 2 else rate)
             recorder.setOrientationHint(track.rotation)
             if (sound) {
@@ -146,10 +165,7 @@ internal class Recording(
                 recorder.setAudioSamplingRate(48_000)
                 recorder.setAudioEncodingBitRate(128_000)
             }
-            checkNotNull(resolver.openFileDescriptor(uri, "rwt")).use {
-                recorder.setOutputFile(it.fileDescriptor)
-                recorder.prepare()
-            }
+            output(recorder)
             if (sound && mic != null) recorder.setPreferredDevice(mic)
             recorder.setOnErrorListener { _, _, _ -> onError() }
             recorder.setOnInfoListener { _, what, _ ->
@@ -184,7 +200,10 @@ internal class Recording(
         try {
             recorders.forEach { it.stop() }
             release()
-            val durations = pending.map { duration(it) }
+            if (privateFiles.isNotEmpty()) return finishPrivate(firstNs, effect, look, capture)
+            val durations = pending.map { uri -> duration {
+                checkNotNull(resolver.openFileDescriptor(uri, "r")).use { setDataSource(it.fileDescriptor) }
+            } }
             val publish = pending.mapTo(ArrayList()) {
                 ContentProviderOperation.newUpdate(it).withValue(Media.IS_PENDING, 0).withExpectedCount(1).build()
             }
@@ -200,10 +219,22 @@ internal class Recording(
         }
     }
 
-    private fun duration(uri: Uri): Long {
+    private fun finishPrivate(firstNs: List<Long>, effect: EffectKind?, look: PairLook, capture: PairCapture?): Clip {
+        val durations = privateFiles.map { file -> duration { setDataSource(captureAside(file).path) } }
+        try {
+            privateFiles.forEach(::publishCapture)
+            return recordedClip(privateFiles, durations.first(), firstNs, effect, look,
+                privateFiles.map { VideoSource.frames(context, it, 0).firstOrNull() ?: 0 }, capture)
+        } catch (e: Exception) {
+            privateFiles.forEach { it.delete() }
+            throw e
+        }
+    }
+
+    private fun duration(source: MediaExtractor.() -> Unit): Long {
         val extractor = MediaExtractor()
         try {
-            checkNotNull(resolver.openFileDescriptor(uri, "r")).use { extractor.setDataSource(it.fileDescriptor) }
+            extractor.source()
             val index = (0 until extractor.trackCount).first {
                 extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME).orEmpty().startsWith("video/")
             }
@@ -232,5 +263,6 @@ internal class Recording(
         release()
         pending.forEach { runCatching { resolver.delete(it, null, null) } }
         pending.clear()
+        privateFiles.forEach { captureAside(it).delete() }
     }
 }

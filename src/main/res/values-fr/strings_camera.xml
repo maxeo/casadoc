@@ -35,4 +35,32 @@
     <string name="cam_later">Vous pouvez changer cette disposition à tout moment dans l’éditeur.</string>
     <string name="cam_undo">Vous pourrez les retirer plus tard</string>
     <string name="cam_none">Aucun</string>
+    <string name="cam_photo_error">Impossible de prendre la photo</string>
+    <string name="cam_flash_auto">Flash automatique</string>
+    <string name="cam_flash_on">Flash activé</string>
+    <string name="cam_flash_off">Flash désactivé</string>
+    <string name="cam_grid">Grille</string>
+    <string name="cam_photo_format">Format photo</string>
+    <string name="cam_timer">Retardateur</string>
+    <string name="cam_retake">Reprendre</string>
+    <string name="cam_use">Utiliser</string>
+    <string name="cam_simple_video">Vidéo simple</string>
+    <string name="cam_photo_preview">Aperçu de la photo</string>
+    <string name="cam_edit_action">Monter</string>
+    <string name="cam_watch">Regarder</string>
+    <string name="cam_reveal">Afficher le fichier</string>
+    <string name="cam_take_saved">Enregistrement sauvegardé</string>
+    <string name="cam_take_location">Dans %1$s · projet « %2$s »</string>
+    <string name="cam_take_location_two">2 vidéos dans %1$s · projet « %2$s »</string>
+    <string name="cam_exported_to">Vidéo exportée vers %1$s</string>
+    <string name="cam_saving">Enregistrement…</string>
+    <string name="cam_photo_lock">Verrouiller la mise au point et l’exposition</string>
+    <string name="cam_four_three">4:3</string>
+    <string name="cam_widescreen">16:9</string>
+    <string name="cam_square">1:1</string>
+    <plurals name="cam_pages_taken">
+        <item quantity="one">%1$d page photographiée</item>
+        <item quantity="many">%1$d pages photographiées</item>
+        <item quantity="other">%1$d pages photographiées</item>
+    </plurals>
 </resources>

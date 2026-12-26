@@ -10,10 +10,12 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.*
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.CameraTarget
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.video.*
+import java.io.File
 import java.text.DateFormat
 import java.util.Date
 
@@ -24,11 +26,15 @@ internal data class Take(val project: String?, val effect: EffectKind?, val look
 internal class CameraEngine(
     context: Context,
     private val projects: VideoProjects,
+    private val target: CameraTarget,
+    private val output: File?,
     private val onPlan: (CameraPlan, VideoProject?) -> Unit,
     private val onPhase: (Phase) -> Unit,
     private val onMeter: (Float, Int, List<AudioDeviceInfo>) -> Unit,
     private val onMessage: (Int) -> Unit,
-    private val onSaved: (VideoProject) -> Unit,
+    private val onSaved: (VideoProject, Clip, Int?) -> Unit,
+    private val onRecorded: (Clip) -> Unit,
+    private val onUnavailable: () -> Unit,
     private val onFallback: (Boolean) -> Unit,
 ) {
     private val app = context.applicationContext
@@ -72,13 +78,13 @@ internal class CameraEngine(
     }
 
     @Suppress("DEPRECATION")
-    fun load(id: String?) {
+    fun load() {
         app.registerReceiver(storage, IntentFilter(Intent.ACTION_DEVICE_STORAGE_LOW).apply {
             addAction(Intent.ACTION_DEVICE_STORAGE_OK)
         })
         queue.post {
-            val plan = runCatching { manager.catalog() }.getOrElse { CameraPlan(emptyList(), emptyList(), emptySet()) }
-            val project = id?.let { projects.load(it) }
+            val plan = runCatching { manager.catalog(target is CameraTarget.Photo) }.getOrElse { CameraPlan(emptyList(), emptyList(), emptySet()) }
+            val project = (target as? CameraTarget.Project)?.id?.let { projects.load(it) }
             main.post { onPlan(plan, project) }
         }
     }
@@ -109,11 +115,13 @@ internal class CameraEngine(
             session!!.update(controls, controls.locked || controls.point != null)
             if (sound) microphones.start(mic)
             move(Phase.PREVIEW)
-            queue.post(meter)
+            if (target !is CameraTarget.Photo) queue.post(meter)
         } catch (e: Exception) {
             AppLog.warning("Camera2", LogEvent.RECORDER_START, e)
             release()
-            if (config.lenses.size > 1) main.post { onFallback(false) } else message(R.string.capture_unavailable)
+            if (config.lenses.size > 1) main.post { onFallback(false) }
+            else if (target is CameraTarget.Project) message(R.string.capture_unavailable)
+            else main.post(onUnavailable)
         }
     }
 
@@ -188,12 +196,30 @@ internal class CameraEngine(
                 val stalled = session?.stalled(since, SystemClock.elapsedRealtime()) == true
                 val why = reason() ?: R.string.capture_lost.takeIf { stalled }
                 if (why != null) {
-                    save(why)
-                    if (!stalled) openPreview()
+                    val saved = save(why)
+                    if (!stalled && (!saved || target is CameraTarget.Project)) openPreview()
                     return
                 }
             }
             queue.postDelayed(this, 160)
+        }
+    }
+
+    fun shoot(file: File, rotation: Int, complete: () -> Unit) {
+        queue.post {
+            if (!move(Phase.SHOOTING)) return@post
+            try {
+                checkNotNull(session).shoot(controls, rotation, file)
+                session!!.update(controls)
+                main.post(complete)
+                move(Phase.PREVIEW)
+            } catch (e: Exception) {
+                AppLog.warning("Camera2", LogEvent.FILE_IO, e)
+                file.delete()
+                message(R.string.cam_photo_error)
+                release()
+                openPreview()
+            }
         }
     }
 
@@ -202,8 +228,8 @@ internal class CameraEngine(
         queue.post {
             val config = setup ?: return@post
             if (state.phase == Phase.RECORDING) {
-                save(details = requested)
-                openPreview()
+                val saved = save(details = requested)
+                if (!saved || target is CameraTarget.Project) openPreview()
                 return@post
             }
             reason()?.let {
@@ -238,7 +264,7 @@ internal class CameraEngine(
                 Track(quality.width, quality.height, quality.fps, recordingRotation(lens.orientation, rotation, lens.front))
             }
             val token = generation + 1
-            val recording = Recording(app, tracks, sound, mic) { interrupted(token) }
+            val recording = Recording(app, tracks, sound, mic, output) { interrupted(token) }
             movie = recording
             connect(config, recording.surfaces)
             recording.start()
@@ -257,19 +283,24 @@ internal class CameraEngine(
         }
     }
 
-    private fun save(why: Int? = null, details: Take = take) {
+    private fun save(why: Int? = null, details: Take = take): Boolean {
         sampleLook(details.look)
-        if (!move(Phase.SAVING)) return
+        if (!move(Phase.SAVING)) return false
         val source = session!!
         movie!!.pause()
         disconnect()
         try {
             val clip = movie!!.finish(source.firstNs, details.effect, details.look, pairCapture)
+            if (target is CameraTarget.Video) {
+                main.post { onRecorded(clip) }
+                why?.let(::message)
+                return true
+            }
             try {
                 val project = details.project?.let { projects.append(it, clip) }
                     ?: projects.create(tr(R.string.capture_project, DateFormat.getDateTimeInstance().format(Date())), listOf(clip))
-                main.post { onSaved(project) }
-                message(why ?: R.string.capture_saved)
+                main.post { onSaved(project, clip, why) }
+                return true
             } catch (e: Exception) {
                 AppLog.error("Camera2", LogEvent.FILE_IO, e)
                 message(R.string.capture_detached)
@@ -280,6 +311,7 @@ internal class CameraEngine(
         } finally {
             release()
         }
+        return false
     }
 
     private fun disconnect() {
