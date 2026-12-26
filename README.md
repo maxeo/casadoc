@@ -15,6 +15,7 @@ opens right there. No account, no ads and no analytics.
 - **Media**: photos (raw, psd, tiff, heic, svg…), video, audio, 3D models (stl, 3mf, step, gcode…).
 - **Video recording** with one camera or two on supported devices. CasaDoc uses the camera only while the camera screen is open.
   It saves videos in `Movies/CasaDoc` on your phone and does not send them to anyone.
+- **Video editor**: cuts, effects, transitions, text, two-camera layouts, music and noise reduction, all on the phone.
 - **Document scanner**: paper to PDF with searchable text, or to images; more pages can be added to an existing PDF. It needs Google Play
   services; without them, photos can be used.
 - **Text recognition and read aloud**. The reading can be saved as an audio file.

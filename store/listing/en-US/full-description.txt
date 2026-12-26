@@ -33,8 +33,13 @@ DOCUMENTS AND BOOKS
 PHOTOS, VIDEO AND AUDIO
 • Photos including RAW, PSD, TIFF, HEIC, AVIF and SVG, with shooting data
 • Retouch a photo and trim a video, always in a copy
+• Make a PDF from photos, straightening the sheets
 • Video with adjustable speed, subtitles, audio tracks and picture-in-picture
 • Audio with cover art, chapters, lyrics and sleep timer, also with the screen off
+
+CAMERA AND VIDEO EDITOR
+• Record with zoom, focus lock and a choice of microphone; on compatible phones with two cameras at once
+• Put videos together: cuts, effects, transitions, text, music and noise reduction, all on your phone
 
 3D MODELS
 • STL, 3MF, OBJ, PLY, GLB, GCODE, STEP and DXF, with dimensions, volume and section view
@@ -57,7 +62,8 @@ PERMISSIONS, ASKED ONLY WHEN NEEDED
 • All files access: for the file manager. Without it you can still open files from other apps and use your library
 • List of installed apps and usage data: for the Apps screen and to work out the space taken
 • Installing packages: to install an APK that you open
-• Microphone: only for recordings that you start
+• Camera: only while the video recording screen is open
+• Microphone: for recordings and videos that you start, and for the audio level on the camera screen
 • Notifications: for audio controls and the progress of operations
 
 Nothing you open, write or record reaches us. Files leave your phone only when you share them or copy them to a server you have connected.
