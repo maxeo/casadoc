@@ -281,6 +281,7 @@
     <string name="files_space_service">Systemdateien</string>
     <string name="files_space_service_note">Systemdateien sind das, was nach Abzug aller anderen Einträge übrig bleibt: Android verrät nicht, woraus sie bestehen.</string>
     <string name="files_space_outside_note">Etwa %1$s des angegebenen Speichers belegen zusätzlich die Android-Partitionen; sie sind hier nicht mitgezählt.</string>
+    <string name="files_space_built_in_note">Die in Android enthaltenen Apps belegen %1$s in diesen Partitionen und sind hier deshalb auch nicht mitgezählt.</string>
     <string name="files_space_hide_parts">Details ausblenden: %1$s</string>
     <string name="files_space_show_parts">Zusammensetzung anzeigen: %1$s</string>
     <string name="files_cache_title">App-Cache</string>

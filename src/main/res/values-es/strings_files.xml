@@ -305,6 +305,7 @@
     <string name="files_space_service">Archivos de servicio</string>
     <string name="files_space_service_note">Los archivos de servicio son lo que queda al quitar lo demás: Android no dice de qué se componen.</string>
     <string name="files_space_outside_note">Otros %1$s aproximadamente de la memoria anunciada del teléfono los ocupan las particiones de Android y no se cuentan aquí.</string>
+    <string name="files_space_built_in_note">Las aplicaciones incluidas en Android ocupan %1$s en esas particiones, así que tampoco se cuentan aquí.</string>
     <string name="files_space_hide_parts">Ocultar el detalle de %1$s</string>
     <string name="files_space_show_parts">Mostrar de qué se compone: %1$s</string>
     <string name="files_cache_title">Caché de aplicaciones</string>

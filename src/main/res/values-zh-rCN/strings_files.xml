@@ -257,6 +257,7 @@
     <string name="files_space_service">服务文件</string>
     <string name="files_space_service_note">服务文件是除去其他各项后剩下的部分：Android 不提供其具体构成。</string>
     <string name="files_space_outside_note">在手机的标称存储空间中，另有约 %1$s 被 Android 的分区占用，未计入此处。</string>
+    <string name="files_space_built_in_note">Android 自带的应用在这些分区中占用 %1$s，因此也未计入此处。</string>
     <string name="files_space_hide_parts">隐藏“%1$s”的明细</string>
     <string name="files_space_show_parts">显示“%1$s”的明细</string>
     <string name="files_cache_title">应用缓存</string>

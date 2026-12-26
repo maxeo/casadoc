@@ -305,6 +305,7 @@
     <string name="files_space_service">File di servizio</string>
     <string name="files_space_service_note">I file di servizio sono quello che resta tolte le altre voci: Android non dice di che cosa sono fatti.</string>
     <string name="files_space_outside_note">Altri %1$s circa della memoria dichiarata dal telefono li tengono le partizioni di Android, e non sono contati qui.</string>
+    <string name="files_space_built_in_note">Le app già comprese in Android occupano %1$s in quelle partizioni, quindi anche loro non sono contate qui.</string>
     <string name="files_space_hide_parts">Chiudi il dettaglio di %1$s</string>
     <string name="files_space_show_parts">Mostra di che cosa è fatto: %1$s</string>
     <string name="files_cache_title">Cache delle app</string>

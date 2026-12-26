@@ -257,6 +257,7 @@
     <string name="files_space_service">서비스 파일</string>
     <string name="files_space_service_note">서비스 파일은 다른 항목을 제외하고 남은 부분입니다. Android에서는 그 구성을 알려 주지 않습니다.</string>
     <string name="files_space_outside_note">휴대전화의 표기 용량 중 약 %1$s는 Android 파티션이 차지하며 여기에 포함되지 않습니다.</string>
+    <string name="files_space_built_in_note">Android에 기본으로 포함된 앱은 해당 파티션에서 %1$s를 차지하며, 이 역시 여기에 포함되지 않습니다.</string>
     <string name="files_space_hide_parts">세부정보 숨기기: %1$s</string>
     <string name="files_space_show_parts">세부정보 표시: %1$s</string>
     <string name="files_cache_title">앱 캐시</string>

@@ -257,6 +257,7 @@
     <string name="files_space_service">管理用ファイル</string>
     <string name="files_space_service_note">管理用ファイルは、他の項目を差し引いた残りです。中身はAndroidから取得できません。</string>
     <string name="files_space_outside_note">端末の公称容量のうち、ほかに約%1$sがAndroidのパーティションに使われており、ここには含まれていません。</string>
+    <string name="files_space_built_in_note">Androidに最初から入っているアプリはそのパーティションで%1$sを使っており、これもここには含まれていません。</string>
     <string name="files_space_hide_parts">%1$sの内訳を隠す</string>
     <string name="files_space_show_parts">%1$sの内訳を表示</string>
     <string name="files_cache_title">アプリのキャッシュ</string>

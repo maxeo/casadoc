@@ -281,6 +281,7 @@
     <string name="files_space_service">Service files</string>
     <string name="files_space_service_note">Service files are what\'s left after the other items: Android doesn\'t say what they\'re made of.</string>
     <string name="files_space_outside_note">About %1$s more of the phone\'s advertised storage is taken by Android\'s partitions and isn\'t counted here.</string>
+    <string name="files_space_built_in_note">Apps built into Android take %1$s in those partitions, so they aren\'t counted here either.</string>
     <string name="files_space_hide_parts">Hide details of %1$s</string>
     <string name="files_space_show_parts">Show what it\'s made of: %1$s</string>
     <string name="files_cache_title">App cache</string>

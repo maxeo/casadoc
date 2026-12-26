@@ -64,7 +64,7 @@ fun SpacePanel(files: FilesViewModel, apps: AppsViewModel, home: CleanupHome, on
         fun kind(label: String, light: Long, dark: Long, category: Category) = Slice(label, space.kinds[category] ?: 0, Color(light), Color(dark)) { files.clean(Place.Kind(category)) }
         val archives = space.kinds[Category.ARCHIVES] ?: 0
         val installers = space.kinds[Category.APPS] ?: 0
-        val split = AppSpace.of(installed)?.let { spaceParts(it) }.orEmpty()
+        val split = AppSpace.of(installed) { it.stored }?.let { spaceParts(it) }.orEmpty()
         val known = listOf(
             kind(stringResource(R.string.common_photos), 0xFF257DE0, 0xFF338CED, Category.PHOTOS),
             kind(stringResource(R.string.common_videos), 0xFFF47230, 0xFFE76624, Category.VIDEOS),
@@ -75,19 +75,21 @@ fun SpacePanel(files: FilesViewModel, apps: AppsViewModel, home: CleanupHome, on
                 Part(stringResource(R.string.files_installers), installers, null) { files.clean(Place.Kind(Category.APPS)) },
             )),
             Slice(stringResource(R.string.files_space_other), space.kinds[null] ?: 0, Color(0xFF008A17), Color(0xFF0AAC23)) { files.clean(Place.Largest) },
-            Slice(if (apps.seesUsage) stringResource(R.string.files_space_apps) else stringResource(R.string.files_space_apps_only), installed.sumOf { it.size }, Color(0xFF6A4CE2), Color(0xFF9887EF),
+            Slice(if (apps.seesUsage) stringResource(R.string.files_space_apps) else stringResource(R.string.files_space_apps_only), installed.sumOf { it.stored }, Color(0xFF6A4CE2), Color(0xFF9887EF),
                 split.map { p -> Part(p.label, p.size, p.color) { onApps(p.sort) } }) { onApps(AppSort.SIZE) },
             Slice(stringResource(R.string.common_trash), home.bin.size, Color(0xFFEC4647), Color(0xFFEB6263)) { files.clean(Place.Bin) },
         )
         val rest = MaterialTheme.colorScheme.outline
         val unknown = (home.used - known.sumOf { it.size }).coerceAtLeast(0)
         val reserved = home.system.reserved.coerceAtMost(unknown)
+        val builtIn = installed.sumOf { it.builtIn }
         val all = (known + Slice(stringResource(R.string.files_space_system), unknown, rest, rest, listOf(
             Part(stringResource(R.string.files_space_reserved), reserved, null),
             Part(stringResource(R.string.files_space_service), unknown - reserved, null),
         ), listOfNotNull(
             stringResource(R.string.files_space_service_note),
             if (home.system.outside > 0) stringResource(R.string.files_space_outside_note, sizeText(home.system.outside)) else null,
+            if (builtIn > 0 && home.system.outside > 0) stringResource(R.string.files_space_built_in_note, sizeText(builtIn)) else null,
         ).joinToString(" "))).filter { it.size > 0 }
         val total = all.sumOf { it.size }
         val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
