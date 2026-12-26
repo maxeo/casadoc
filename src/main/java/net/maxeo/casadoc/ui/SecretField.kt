@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
@@ -39,5 +40,5 @@ internal fun SecretField(value: String, label: String, problem: String?, modifie
         visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
         isError = problem != null, supportingText = problem?.let { { Text(it) } },
         trailingIcon = { IconAction(Icons.Eye, stringResource(if (shown) R.string.common_password_hide else R.string.common_password_show), tint = if (shown) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) { shown = !shown } },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), keyboardActions = KeyboardActions { onDone() })
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { onDone() })
 }
