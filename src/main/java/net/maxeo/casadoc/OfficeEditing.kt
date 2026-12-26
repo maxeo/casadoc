@@ -1,6 +1,5 @@
 package net.maxeo.casadoc
 
-import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,6 +12,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.edit.EditTarget
+import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.ui.files.SavePlace
+import net.maxeo.casadoc.ui.files.delivery
 import net.maxeo.casadoc.edit.SafeFile
 import net.maxeo.casadoc.edit.office.OfficeDraft
 import net.maxeo.casadoc.edit.office.OfficeWork
@@ -152,13 +154,17 @@ class OfficeEditing(
     }
 
     /** Scrive quello che c'è adesso in [target], e resta sul file di prima. */
-    fun saveCopy(target: Uri) = writing { s ->
+    /** Una copia col nome del file nel posto scelto col selettore. */
+    fun saveCopy(target: SavePlace) = writing { s ->
         val (file, _) = s.build()
         withContext(Dispatchers.IO) {
             try {
-                (app.contentResolver.openOutputStream(target, "wt") ?: throw CasadocException(UiText(R.string.common_cannot_write_there))).use { out -> file.inputStream().use { it.copyTo(out) } }
-                val written = app.contentResolver.openInputStream(target)?.use(SafeFile::digest)
-                if (written != file.inputStream().use(SafeFile::digest)) throw CasadocException(UiText(R.string.officeedit_copy_failed))
+                val made = app.delivery().deliverFile(file, target, Progress(), s.name).file
+                // sul telefono si rilegge quello che è arrivato; di là ci pensa il collegamento
+                if (made != null && made.inputStream().use(SafeFile::digest) != file.inputStream().use(SafeFile::digest)) {
+                    made.delete()
+                    throw CasadocException(UiText(R.string.officeedit_copy_failed))
+                }
             } finally {
                 file.delete()
             }

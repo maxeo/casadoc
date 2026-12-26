@@ -37,6 +37,8 @@ import net.maxeo.casadoc.backup.Backups
 import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
+import net.maxeo.casadoc.ui.files.SavePlace
+import net.maxeo.casadoc.ui.files.delivery
 import net.maxeo.casadoc.edit.PagesGoal
 import net.maxeo.casadoc.files.Category
 import net.maxeo.casadoc.files.FileProblem
@@ -993,42 +995,28 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         saved[SAVE] = arrayListOf(document, o.id, version.name)
     }
 
-    fun saveTo(target: Uri?) {
+    fun saveTo(target: SavePlace?) {
         val (document, option, v) = saved.get<ArrayList<String>>(SAVE) ?: return
         saved[SAVE] = null
         if (target == null) return
-        task(UiText(R.string.common_copy_saved)) {
+        task {
             val o = withContext(Dispatchers.IO) { ShareOptions.find(library, document, DialogueVersion.valueOf(v), option) }
                 ?: throw CasadocException(UiText(R.string.library_file_to_save_gone))
             val file = prepared(o)
+            copyTo(file, target, o.name) { if (o.source == null) file.parentFile?.deleteRecursively() }
+        }
+    }
+
+    /** Copia [file] nel posto scelto col selettore, col nome [name]; [after] alla fine, anche se va male. */
+    fun copyTo(file: File, target: SavePlace, name: String = file.name, done: UiText = UiText(R.string.common_copy_saved), after: () -> Unit = {}) =
+        runWork(UiText(R.string.library_saving_named, name)) { progress ->
             try {
-                write(file, o.name, target)
+                app.delivery().deliverFile(file, target, progress, name)
+                done
             } finally {
-                if (o.source == null) withContext(Dispatchers.IO) { file.parentFile?.deleteRecursively() }
+                after()
             }
         }
-    }
-
-    private suspend fun write(file: File, name: String, target: Uri) {
-        work = Work(UiText(R.string.library_saving_named, name), null, false)
-        try {
-            withContext(Dispatchers.IO) {
-                (getApplication<Application>().contentResolver.openOutputStream(target, "wt") ?: throw CasadocException(UiText(R.string.common_cannot_write_there)))
-                    .use { out -> file.inputStream().use { it.copyTo(out, 64 * 1024) } }
-            }
-        } finally {
-            work = null
-        }
-    }
-
-    /** Copia un file aperto dove si è scelto. */
-    fun copyTo(file: File, target: NewPlace.Phone) = task(UiText(R.string.common_copy_saved)) {
-        waiting(UiText(R.string.library_saving_named, file.name)) {
-            target.create(file.name, file.length()) { file.copyTo(it) }
-        }
-    }
-
-    fun copyTo(file: File, target: Uri) = task(UiText(R.string.common_copy_saved)) { write(file, file.name, target) }
 
     fun openWithOtherApp(o: ShareOption) = task {
         val view = Intent(Intent.ACTION_VIEW).setDataAndType(ShareOptions.uri(app, o.source!!, o.name), o.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

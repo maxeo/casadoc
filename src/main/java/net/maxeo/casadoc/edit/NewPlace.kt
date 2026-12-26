@@ -18,10 +18,13 @@ sealed interface NewPlace {
     /** In una cartella del telefono; [volume] è la cima della sua memoria. Tutto bloccante. */
     data class Phone(val folder: File, val volume: File) : NewPlace {
         /** Un file nuovo di [size] byte scritto da [write]: compare solo quando è intero, e se il nome è preso ne prende uno libero. */
-        fun create(name: String, size: Long, write: (File) -> Unit): File {
+        fun create(name: String, size: Long, write: (File) -> Unit): File = create(name, size, FileOperations({ volume }), write)
+
+        /** Come l'altra, con le operazioni di [operations]. */
+        fun create(name: String, size: Long, operations: FileOperations, write: (File) -> Unit): File {
             FileNames.problem(name)?.let { throw FileProblem(it) }
             if (!folder.isDirectory && !folder.mkdirs()) throw FileProblem(UiText(R.string.files_target_gone))
-            return FileOperations({ volume }).run {
+            return operations.run {
                 requireSpace(folder, size)
                 create(folder, name, isFolder = false, write = write)
             }

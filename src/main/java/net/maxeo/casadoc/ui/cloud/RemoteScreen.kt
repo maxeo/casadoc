@@ -76,6 +76,7 @@ import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.files.Line
 import net.maxeo.casadoc.ui.files.LocalThumbnailSource
 import net.maxeo.casadoc.ui.files.PasteMode
+import net.maxeo.casadoc.ui.files.PastePlaces
 import net.maxeo.casadoc.ui.files.Place
 import net.maxeo.casadoc.ui.files.Step
 import net.maxeo.casadoc.ui.files.colorsOf
@@ -167,6 +168,7 @@ fun RemoteScreen(model: AppViewModel, files: FilesViewModel, place: Place.Remote
                 add(settingsAction(model))
             })
         }
+        PastePlaces(files)
         PathBar(files, place)
         remote.query?.let { text ->
             val focus = remember { FocusRequester() }
@@ -213,8 +215,9 @@ private fun Trouble(text: String, onRetry: () -> Unit, onEdit: (() -> Unit)?) =
         if (onEdit != null) TextButton(onEdit) { Text(stringResource(R.string.cloud_edit)) }
     }
 
+/** Il percorso dentro un collegamento: ogni passo riporta lì. */
 @Composable
-private fun PathBar(files: FilesViewModel, place: Place.Remote) {
+internal fun PathBar(files: FilesViewModel, place: Place.Remote) {
     val scroll = rememberScrollState()
     LaunchedEffect(place, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
     Row(Modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = 8.dp).semantics { contentDescription = tr(R.string.common_path) }, verticalAlignment = Alignment.CenterVertically) {

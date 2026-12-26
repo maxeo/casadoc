@@ -40,7 +40,6 @@
     <string name="common_app_file">앱</string>
     <string name="common_cancel">취소</string>
     <string name="common_more">더보기</string>
-    <string name="common_no_file_picker">이 휴대전화에는 파일 선택 도구가 없습니다.</string>
     <string name="common_sort_by">정렬 기준: %1$s</string>
     <string name="common_sort_chosen">선택됨, 탭하면 순서가 반대로 바뀝니다</string>
     <string name="common_select">선택</string>
@@ -61,6 +60,7 @@
     <string name="common_open_file">파일 열기</string>
     <string name="common_share">공유</string>
     <string name="common_copy_to_phone">휴대전화에 복사</string>
+    <string name="common_copy_to">다음 위치에 복사…</string>
     <string name="common_rename">이름 변경</string>
     <string name="common_copy_path">경로 복사</string>
     <string name="common_info">정보</string>

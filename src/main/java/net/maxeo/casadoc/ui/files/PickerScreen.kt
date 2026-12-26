@@ -2,8 +2,6 @@ package net.maxeo.casadoc.ui.files
 
 import android.os.Environment
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,26 +16,31 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.LinearProgressIndicator
+import android.widget.Toast
+import net.maxeo.casadoc.cloud.RemoteStore
+import net.maxeo.casadoc.ui.cloud.PathBar
+import net.maxeo.casadoc.ui.NameDialog
+import net.maxeo.casadoc.ui.Note
+import net.maxeo.casadoc.ui.SpecialFolderCard
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.FileEntry
@@ -53,10 +56,11 @@ import java.io.File
 
 /**
  * La scelta di uno o più file, coi pezzi di «Telefono». Uno solo si sceglie toccandolo; se se ne possono scegliere più d'uno si comincia
- * tenendo premuto, e con foto e video basta un tocco. Quelli scelti restano anche cambiando cartella.
+ * tenendo premuto, e con foto e video basta un tocco. Quelli scelti restano anche cambiando cartella. Per salvare si sceglie invece una
+ * cartella, anche di un collegamento, col tasto in fondo ([onHere]).
  */
 @Composable
-fun PickerScreen(files: FilesViewModel, choice: Choosing, onClose: () -> Unit, onOthers: () -> Unit, onDone: (List<File>) -> Unit) {
+fun PickerScreen(files: FilesViewModel, choice: Choosing, onClose: () -> Unit, onOthers: () -> Unit, onDone: (List<File>) -> Unit, onHere: () -> Unit = {}) {
     if (choice.places.isEmpty()) return Loading()
     val request = choice.request
     val kind = request.kind
@@ -65,15 +69,18 @@ fun PickerScreen(files: FilesViewModel, choice: Choosing, onClose: () -> Unit, o
     val selecting = selected.isNotEmpty()
     val inside = choice.trail.up(place) != null
     val clear = { files.select(emptyList()) }
+    var creating by rememberSaveable { mutableStateOf(false) }
     BackHandler(inside || selecting) { if (inside) files.back() else clear() }
-    val open = { e: FileEntry ->
+    val open: (FileEntry) -> Unit = { e ->
         when {
+            e.folder && place is Place.Remote -> files.remote.entriesOf(setOf(e.path)).firstOrNull()?.let { files.go(place.copy(steps = place.steps + Step(it.id, it.name))) } ?: Unit
             e.folder -> files.go(Place.Folder(e.file))
             request.multiple && (kind.media || selecting || request.tool != null) -> files.toggle(e.path)
             else -> onDone(listOf(e.file))
         }
     }
     val search = { files.go(Place.Search((place as? Place.Folder)?.file ?: Environment.getExternalStorageDirectory())) }
+    val save = request.save
 
     Column(Modifier.fillMaxSize().imePadding()) {
         if (selecting) {
@@ -84,23 +91,78 @@ fun PickerScreen(files: FilesViewModel, choice: Choosing, onClose: () -> Unit, o
             }
         }
         Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .then(if (selecting) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)))) {
+            .then(if (selecting || save != null) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)))) {
             if (place is Place.Search) SearchScreen(files, place.root, selecting, if (request.tool == null) kind.searches else emptyList(), open)
             else {
-                if (!selecting) FilesTop(if (request.copy != null) stringResource(R.string.common_copy_to_phone) else titleOf(request), { if (inside) files.back() else onClose() }) { PickerActions(files, search, onOthers) }
+                if (!selecting) FilesTop(if (save != null) saveTitle(save, choice.places) else titleOf(request), { if (inside) files.back() else onClose() }) {
+                    PickerActions(files, search, onOthers) { creating = true }
+                }
+                if (save != null && !files.granted) MoreAccess(files)
                 QuickPlaces(choice.places, place, files::enter)
-                if (place is Place.Folder) FolderContent(files, place.file, stringResource(if (kind == PickKind.FILES) R.string.common_folder_empty else R.string.files_none_here), open)
-                else ListContent(files, open)
+                when (place) {
+                    is Place.Folder -> FolderContent(files, place.file, stringResource(if (save != null) R.string.files_no_folders_here else if (kind == PickKind.FILES) R.string.common_folder_empty else R.string.files_none_here), open)
+                    is Place.Remote -> RemoteContent(files, place, open)
+                    Place.Downloads -> Note(stringResource(R.string.files_downloads_note))
+                    else -> ListContent(files, open)
+                }
             }
         }
-        if (request.copy != null && place is Place.Folder) Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-            Button({ onDone(listOf(place.file)) }, Modifier.fillMaxWidth()
+        if (save != null && place !is Place.Search) Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            Button(onHere, Modifier.fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                .padding(12.dp).heightIn(min = 48.dp)) { Text(stringResource(R.string.files_paste_here)) }
+                .padding(12.dp).heightIn(min = 48.dp), enabled = SavePlace.of(place) != null && files.problem == null) {
+                Text(stringResource(when (save) { SaveAction.COPY -> R.string.files_paste_here; SaveAction.SAVE -> R.string.files_save_here; SaveAction.EXTRACT -> R.string.files_extract_here }))
+            }
         }
         if (selecting) Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Button({ onDone(selected.map(::File)) }, enabled = request.tool != net.maxeo.casadoc.Tool.MERGE || selected.size >= 2, modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                 .padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 50.dp)) { Text(stringResource(R.string.library_add_count, selected.size), style = MaterialTheme.typography.titleMedium) }
+        }
+    }
+    if (creating) NameDialog(stringResource(R.string.common_new_folder), stringResource(R.string.common_name), stringResource(R.string.common_new_folder), stringResource(R.string.common_create), { creating = false }) { name ->
+        when (place) {
+            is Place.Remote -> files.remote.newFolder(place, name)
+            else -> files.newFolder(name)
+        }
+    }
+}
+
+/** «Copia sul telefono» solo se non c'è altro che il telefono. */
+@Composable
+private fun saveTitle(save: SaveAction, places: List<QuickPlace>) =
+    stringResource(if (save == SaveAction.COPY && places.none { it.place is Place.Remote }) R.string.common_copy_to_phone else R.string.viewer_choose_where)
+
+/** Senza l'accesso ai file si salva in Download e nei collegamenti; con l'accesso si vedono tutte le cartelle. */
+@Composable
+private fun MoreAccess(files: FilesViewModel) {
+    val context = LocalContext.current
+    val request = rememberAccessRequest { Toast.makeText(context, it.toString(), Toast.LENGTH_LONG).show() }
+    Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer) {
+        Column(Modifier.padding(start = 14.dp, top = 12.dp, end = 8.dp, bottom = 4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Folder, null, Modifier.size(22.dp))
+                Text(stringResource(R.string.files_pick_more_access), style = MaterialTheme.typography.bodyMedium)
+            }
+            TextButton(request, Modifier.align(Alignment.End).heightIn(min = 48.dp)) { Text(stringResource(R.string.common_give_access)) }
+        }
+    }
+}
+
+/** Le cartelle di un collegamento in cui si può salvare. I posti condivisi si raggiungono dal riquadro in cima, ma lì dentro non si salva. */
+@Composable
+private fun RemoteContent(files: FilesViewModel, place: Place.Remote, open: (FileEntry) -> Unit) {
+    val entries = files.entries
+    val problem = files.problem
+    PathBar(files, place)
+    if (files.partial) LinearProgressIndicator(Modifier.fillMaxWidth())
+    when {
+        problem != null -> Note(problem.toString())
+        entries == null -> Loading()
+        else -> {
+            val names = files.remote.shared
+            val title = stringResource(R.string.cloud_shared_drives)
+            val top: (@Composable () -> Unit)? = if (names.isEmpty()) null else ({ SpecialFolderCard(Icons.People, title, names.joinToString(), Modifier, true) { files.go(place.copy(steps = place.steps + Step(RemoteStore.SHARED, title))) } })
+            FileCollection(files, entries, stringResource(R.string.files_no_folders_here), where = false, top = top, onOpen = open)
         }
     }
 }
@@ -115,43 +177,30 @@ private fun titleOf(r: PickRequest) = stringResource(r.tool?.label ?: when (r.ki
 })
 
 @Composable
-private fun PickerActions(files: FilesViewModel, search: () -> Unit, onOthers: () -> Unit) {
+private fun PickerActions(files: FilesViewModel, search: () -> Unit, onOthers: () -> Unit, onNewFolder: () -> Unit) {
     val sorting = remember { mutableStateOf(false) }
     // i recenti sono già dal più nuovo
-    val sorts = files.place != Place.Recent
+    val sorts = files.place != Place.Recent && files.place != Place.Downloads
     val gridLabel = stringResource(if (files.grid) R.string.files_show_list else R.string.settings_grid)
     val gridIcon = if (files.grid) Icons.List else Icons.Grid
-    IconAction(Icons.Search, stringResource(R.string.files_search_here), onClick = search)
+    val place = files.place
+    val saving = files.choice?.request?.save != null
+    if (place is Place.Folder || !saving) IconAction(Icons.Search, stringResource(R.string.files_search_here), onClick = search)
     if (sorts) FileSortMenu(files, sorting)
     // su uno schermo stretto toglierebbe il posto al titolo: resta nei tre puntini
     if (LocalConfiguration.current.screenWidthDp >= 400) IconAction(gridIcon, gridLabel, onClick = files::toggleGrid)
     OverflowMenu(stringResource(R.string.common_more), buildList {
-        if (files.choice?.request?.run { copy == null && tool == null } == true) add(MenuAction(Icons.App, stringResource(R.string.files_pick_other_apps), run = onOthers))
+        if (files.choice?.request?.run { save == null && tool == null } == true) add(MenuAction(Icons.App, stringResource(R.string.files_pick_other_apps), run = onOthers))
+        if (saving && (place is Place.Folder || place is Place.Remote && !place.isShared)) add(MenuAction(Icons.NewFolder, stringResource(R.string.common_new_folder), run = onNewFolder))
         if (sorts) add(MenuAction(Icons.Sort, stringResource(R.string.common_sort)) { sorting.value = true })
         add(MenuAction(gridIcon, gridLabel, run = files::toggleGrid))
         if (files.place is Place.Folder) add(MenuAction(Icons.Eye, stringResource(if (files.hiddenShown) R.string.files_hide_hidden else R.string.settings_show_hidden), run = files::toggleHiddenHere))
     })
 }
 
-/** La fila degli accessi rapidi, con evidenziato quello in cui ci si trova. */
-@OptIn(ExperimentalFoundationApi::class)
+/** La richiesta dell'accesso ai file, per scegliere un file: chi non lo vuole dare sceglie con «Altre app». */
 @Composable
-private fun QuickPlaces(places: List<QuickPlace>, place: Place, onOpen: (Place) -> Unit) {
-    val current = PickTrail.current(places.map { it.place }, place)
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) {
-        for (q in places) {
-            val on = q.place == current
-            val view = remember { BringIntoViewRequester() }
-            if (on) LaunchedEffect(Unit) { view.bringIntoView() }
-            FilterChip(on, { onOpen(q.place) }, { Text(q.label.toString(), Modifier.widthIn(max = 200.dp), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                Modifier.bringIntoViewRequester(view), leadingIcon = { Icon(q.icon, null, Modifier.size(18.dp)) })
-        }
-    }
-}
-
-/** La proposta dell'accesso ai file, fatta una volta sola: senza si sceglie con Android. */
-@Composable
-fun PickerAccess(say: (UiText) -> Unit, onLater: () -> Unit) =
+fun PickerAccess(say: (UiText) -> Unit, onOthers: () -> Unit) =
     AccessScreen(stringResource(R.string.files_pick_access_title), stringResource(R.string.files_pick_access_text), say) {
-        TextButton(onLater, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.files_pick_later)) }
+        TextButton(onOthers, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.files_pick_other_apps)) }
     }

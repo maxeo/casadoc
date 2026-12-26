@@ -2,8 +2,6 @@ package net.maxeo.casadoc.ui
 
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -39,6 +37,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -72,6 +73,8 @@ import net.maxeo.casadoc.ui.files.ConvertScreen
 import net.maxeo.casadoc.ui.files.FileDialogs
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.files.Place
+import net.maxeo.casadoc.ui.files.SaveAction
+import net.maxeo.casadoc.ui.files.rememberSavePlace
 import net.maxeo.casadoc.ui.intro.IntroMode
 import net.maxeo.casadoc.ui.intro.IntroScreen
 import net.maxeo.casadoc.ui.pdf.PdfToolsHost
@@ -91,28 +94,32 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     // e quello della barra «Documenti / Telefono / Applicazioni»
     val barSpace = remember { mutableStateOf(0.dp) }
 
-    LaunchedEffect(Unit) {
-        merge(model.messages.map { Notice(it) }, files.jobs.messages).collectLatest { n ->
-            // andandoci si perderebbero le modifiche non ancora salvate
-            val file = n.file?.takeIf { files.canVisit(it) && !model.busy }
-            val folder = n.folder?.takeIf { !model.busy }
-            val text = n.text.toString()
-            val action = when {
-                file != null -> tr(R.string.files_go_to_folder)
-                folder != null -> tr(R.string.common_open)
-                n.retry != null -> tr(R.string.common_retry)
-                else -> null
-            }
-            val answer = snackbar.showSnackbar(text, action, duration = if (action != null || text.length > 50) SnackbarDuration.Long else SnackbarDuration.Short)
-            if (answer == SnackbarResult.ActionPerformed) when {
-                file != null -> {
-                    model.settingsOpen = false
-                    model.inner.clear()
-                    if (model.session != null) model.closeDocument()
-                    files.visit(file)
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) {
+        // solo quando si vede: mentre si sceglie un posto gli avvisi li mostra il selettore
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            merge(model.messages.map { Notice(it) }, files.jobs.messages).collectLatest { n ->
+                // andandoci si perderebbero le modifiche non ancora salvate
+                val file = n.file?.takeIf { files.canVisit(it) && !model.busy }
+                val folder = n.folder?.takeIf { !model.busy }
+                val text = n.text.toString()
+                val action = when {
+                    file != null -> tr(R.string.files_go_to_folder)
+                    folder != null -> tr(R.string.common_open)
+                    n.retry != null -> tr(R.string.common_retry)
+                    else -> null
                 }
-                folder != null -> model.samples.open(folder)
-                else -> n.retry?.invoke()
+                val answer = snackbar.showSnackbar(text, action, duration = if (action != null || text.length > 50) SnackbarDuration.Long else SnackbarDuration.Short)
+                if (answer == SnackbarResult.ActionPerformed) when {
+                    file != null -> {
+                        model.settingsOpen = false
+                        model.inner.clear()
+                        if (model.session != null) model.closeDocument()
+                        files.visit(file)
+                    }
+                    folder != null -> model.samples.open(folder)
+                    else -> n.retry?.invoke()
+                }
             }
         }
     }
@@ -132,7 +139,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             }
         }
     }
-    val save = rememberLauncherForActivityResult(SaveCopy()) { model.saveTo(it) }
+    val save = rememberSavePlace(SaveAction.COPY) { model.saveTo(it) }
     CameraLauncher(model)
     LaunchedEffect(Unit) {
         delay(5000)
@@ -142,11 +149,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     androidx.compose.runtime.CompositionLocalProvider(
         LocalSave provides { document, option ->
             model.rememberSave(document, option)
-            try {
-                save.launch(option.name to option.mime)
-            } catch (e: ActivityNotFoundException) {
-                model.say(UiText(R.string.common_no_file_picker))
-            }
+            save()
         },
         LocalRaised provides raised,
         LocalCovered provides (model.retouching.video != null),
@@ -201,14 +204,6 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
 
 /** Quanto è alta la barra in basso della schermata mostrata. */
 val LocalRaised = compositionLocalOf { mutableStateOf(0.dp) }
-
-/** «Crea documento» di Android col tipo giusto per ogni file. */
-internal class SaveCopy : androidx.activity.result.contract.ActivityResultContract<Pair<String, String>, android.net.Uri?>() {
-    private val base = ActivityResultContracts.CreateDocument("*/*")
-    override fun createIntent(context: android.content.Context, input: Pair<String, String>) =
-        base.createIntent(context, input.first).setType(input.second)
-    override fun parseResult(resultCode: Int, intent: android.content.Intent?) = base.parseResult(resultCode, intent)
-}
 
 @Composable
 private fun Dialogs(model: AppViewModel) {

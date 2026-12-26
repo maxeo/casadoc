@@ -1,7 +1,9 @@
 package net.maxeo.casadoc.ui.files
 
 import android.content.Context
+import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.Tool
+import net.maxeo.casadoc.cloud.SavedRemote
 import net.maxeo.casadoc.convert.Converters
 import net.maxeo.casadoc.format.FileTypes
 import android.content.Intent
@@ -19,10 +21,9 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ui.Icons
 import java.io.File
 
-/** Che cosa ha chiesto chi apre il selettore: che file, se più d'uno e al massimo quanti. */
-class PickRequest(val kind: PickKind, val multiple: Boolean, val limit: Int = MAX_FILES, val tool: Tool? = null, val copy: Pair<String, String>? = null) {
-    fun into(intent: Intent): Intent = intent.putExtra(KIND, kind.name).putExtra(MULTIPLE, multiple).putExtra(LIMIT, limit).putExtra("tool", tool?.name)
-        .putExtra(Intent.EXTRA_TITLE, copy?.first).setType(copy?.second)
+/** Che cosa ha chiesto chi apre il selettore: che file, se più d'uno e al massimo quanti; con [save] si sceglie invece dove salvare. */
+class PickRequest(val kind: PickKind, val multiple: Boolean, val limit: Int = MAX_FILES, val tool: Tool? = null, val save: SaveAction? = null) {
+    fun into(intent: Intent): Intent = intent.putExtra(KIND, kind.name).putExtra(MULTIPLE, multiple).putExtra(LIMIT, limit).putExtra("tool", tool?.name).putExtra(SAVE, save?.name)
 
     companion object {
         /** Quanti ne passano fra due schermate senza superare quello che Android accetta. */
@@ -30,10 +31,11 @@ class PickRequest(val kind: PickKind, val multiple: Boolean, val limit: Int = MA
         private const val KIND = "kind"
         private const val MULTIPLE = "multiple"
         private const val LIMIT = "limit"
+        private const val SAVE = "save"
 
         fun of(intent: Intent) = PickRequest(PickKind.entries.firstOrNull { it.name == intent.getStringExtra(KIND) } ?: PickKind.FILES,
             intent.getBooleanExtra(MULTIPLE, false), intent.getIntExtra(LIMIT, MAX_FILES), Tool.entries.find { it.name == intent.getStringExtra("tool") },
-            intent.getStringExtra(Intent.EXTRA_TITLE)?.let { it to (intent.type ?: "*/*") })
+            SaveAction.entries.find { it.name == intent.getStringExtra(SAVE) })
     }
 }
 
@@ -45,8 +47,8 @@ class Choosing(private val context: Context, private val saved: SavedStateHandle
     private val kind = request.kind
     val settings = context.getSharedPreferences(if (kind.media) "pick-media" else "pick", Context.MODE_PRIVATE)
 
-    /** Quello che si vede: le cartelle, e i file adatti se non si sta scegliendo dove copiare. */
-    fun shows(entry: FileEntry) = entry.folder || request.copy == null && accepts(entry.name)
+    /** Quello che si vede: le cartelle, e i file adatti se non si sta scegliendo dove salvare. */
+    fun shows(entry: FileEntry) = entry.folder || request.save == null && accepts(entry.name)
 
     fun accepts(name: String) = kind.accepts(name) && (request.tool?.accepts(name) {
         Converters.targets(context, FileTypes.extensionOf(name)).isNotEmpty()
@@ -60,11 +62,20 @@ class Choosing(private val context: Context, private val saved: SavedStateHandle
         Tool.OTHER -> listOf(Category.ARCHIVES)
         else -> listOf(Category.DOCUMENTS)
     }
-    private val last = if (request.copy != null) "last-folder" else "last-$kind"
+    private val last = if (request.save != null) "last-folder" else "last-$kind"
+    private val granted = PhoneStorage(context).granted()
 
     /** Il posto in cui si era prima che Android chiudesse l'app, o quello da cui si è scelto l'ultima volta. */
-    val start: Place = PickTrail.decode(saved[PLACE], kind) ?: if (request.tool != null) Place.Recent else PickTrail.decode(settings.getString(last, null), kind) ?:
-        if (request.copy != null) Place.Folder(Environment.getExternalStorageDirectory()) else Place.Recent
+    val start: Place = PickTrail.decode(saved[PLACE], kind)?.takeIf(::usable) ?: if (request.tool != null) Place.Recent else PickTrail.decode(settings.getString(last, null), kind)?.takeIf(::usable) ?:
+        if (request.save == null) Place.Recent else if (granted) Place.Folder(Environment.getExternalStorageDirectory()) else Place.Downloads
+
+    /** Si può ripartire da [place]: per salvare servono una cartella che si può vedere o un collegamento che c'è ancora. */
+    private fun usable(place: Place) = when (place) {
+        is Place.Folder -> granted
+        Place.Downloads -> request.save != null && !granted
+        is Place.Remote -> request.save != null && (context as CasadocApp).remotes.find(place.account)?.locked == false
+        else -> request.save == null
+    }
     val trail = PickTrail(saved.get<String>(BASE)?.let(::File) ?: (start as? Place.Folder)?.file)
     val picked: Set<String> = saved.get<ArrayList<String>>(PICKED).orEmpty().toSet()
 
@@ -86,13 +97,14 @@ class Choosing(private val context: Context, private val saved: SavedStateHandle
     fun remember(place: Place) = settings.edit().putString(last, PickTrail.encode(trail.worth(place))).apply()
 
     /** Bloccante. */
-    fun read(volumes: List<Volume>, primary: File, favorites: List<String>): List<QuickPlace> {
+    fun read(volumes: List<Volume>, primary: File, favorites: List<String>, remotes: List<SavedRemote>, granted: Boolean): List<QuickPlace> {
+        if (request.save != null) return savePlaces(granted, volumes, primary, favorites, remotes)
         val downloads = File(primary, Environment.DIRECTORY_DOWNLOADS)
         return (listOf(QuickPlace(Place.Recent, UiText(R.string.files_recent), Icons.Clock)) +
             categories.map { QuickPlace(Place.Kind(it), UiText(if (it == Category.PHOTOS) R.string.files_pictures else it.label), iconOf(it)) } +
             listOfNotNull(if (downloads.isDirectory) QuickPlace(Place.Folder(downloads), UiText(R.string.files_downloads), Icons.Save) else null) +
             volumes.map { QuickPlace(Place.Folder(it.root), it.name, if (it.removable) Icons.Card else Icons.Phone) } +
-            favorites.map(::File).filter { it.isDirectory }.map { QuickPlace(Place.Folder(it), UiText.plain(it.name), Icons.Star) }).filter { request.copy == null || it.place is Place.Folder }.distinctBy { it.place }
+            favorites.map(::File).filter { it.isDirectory }.map { QuickPlace(Place.Folder(it), UiText.plain(it.name), Icons.Star) }).distinctBy { it.place }
     }
 
     private companion object {
