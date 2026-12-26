@@ -273,9 +273,11 @@ private fun PageGrid(model: AppViewModel, onOpen: (Int) -> Unit, onAdd: () -> Un
             delay(16)
         }
     }
+    // si rilegge tutto qui: il gesto è cominciato in una composizione di prima
     fun drop() {
         val from = making.photos.indexOfFirst { it.file.name == dragged }
-        val to = making.photos.indexOfFirst { it.file.name == over }
+        val target = bounds.entries.firstOrNull { it.key != dragged && it.value.contains(finger) }?.key
+        val to = making.photos.indexOfFirst { it.file.name == target }
         dragged = null
         if (from >= 0 && to >= 0) making.place(from, to)
     }
@@ -285,20 +287,10 @@ private fun PageGrid(model: AppViewModel, onOpen: (Int) -> Unit, onAdd: () -> Un
     ) {
         itemsIndexed(making.photos, { _, p -> p.file.name }) { i, page ->
             val name = page.file.name
-            var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
-            val drag = Modifier.pointerInput(name) {
-                detectDragGestures(onDragStart = { at -> dragged = name; finger = place?.localToRoot(at) ?: Offset.Zero }, onDragEnd = { drop() }, onDragCancel = { dragged = null }) { change, _ ->
-                    place?.let { finger = it.localToRoot(change.position) }
-                }
-            }
-            val hold = Modifier.pointerInput(name) {
-                detectDragGesturesAfterLongPress(onDragStart = { at -> dragged = name; finger = place?.localToRoot(at) ?: Offset.Zero }, onDragEnd = { drop() }, onDragCancel = { dragged = null }) { change, _ ->
-                    place?.let { finger = it.localToRoot(change.position) }
-                }
-            }
+            val dragging = Dragging({ dragged = name; finger = it }, { finger = it }, { drop() }, { dragged = null })
             PageTile(
                 model, page, i, making.photos.size, dragged == name, over == name,
-                Modifier.animateItem().onGloballyPositioned { place = it; bounds[name] = it.boundsInRoot() }, hold, drag, { onOpen(i) },
+                Modifier.animateItem().onGloballyPositioned { bounds[name] = it.boundsInRoot() }, dragging, { onOpen(i) },
             ) { making.move(page, it) }
             androidx.compose.runtime.DisposableEffect(name) { onDispose { bounds.remove(name) } }
         }
@@ -319,8 +311,22 @@ private fun PageGrid(model: AppViewModel, onOpen: (Int) -> Unit, onAdd: () -> Un
     }
 }
 
+/** Cosa fare trascinando una pagina; i punti sono dello schermo intero. */
+private class Dragging(val start: (Offset) -> Unit, val move: (Offset) -> Unit, val end: () -> Unit, val cancel: () -> Unit)
+
+/** Trascina subito ([now]) o dopo aver tenuto premuto; i punti si portano sullo schermo intero con le coordinate dell'elemento stesso. */
 @Composable
-private fun PageTile(model: AppViewModel, page: PhotoPage, index: Int, count: Int, dragged: Boolean, over: Boolean, modifier: Modifier, hold: Modifier, drag: Modifier, onOpen: () -> Unit, onMove: (Int) -> Unit) {
+private fun Modifier.dragging(key: Any, d: Dragging, now: Boolean): Modifier {
+    var here by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    fun root(at: Offset) = here?.localToRoot(at) ?: Offset.Zero
+    return onGloballyPositioned { here = it }.pointerInput(key, now) {
+        if (now) detectDragGestures({ d.start(root(it)) }, d.end, d.cancel) { change, _ -> d.move(root(change.position)) }
+        else detectDragGesturesAfterLongPress({ d.start(root(it)) }, d.end, d.cancel) { change, _ -> d.move(root(change.position)) }
+    }
+}
+
+@Composable
+private fun PageTile(model: AppViewModel, page: PhotoPage, index: Int, count: Int, dragged: Boolean, over: Boolean, modifier: Modifier, drag: Dragging, onOpen: () -> Unit, onMove: (Int) -> Unit) {
     val making = model.photoPdf
     val shown by rememberPage(page, PagePreviews.SMALL)
     val adjusted = !page.look.plain
@@ -331,7 +337,7 @@ private fun PageTile(model: AppViewModel, page: PhotoPage, index: Int, count: In
         Box(
             Modifier.fillMaxWidth().aspectRatio(210f / 297f).clip(RoundedCornerShape(6.dp))
                 .then(if (over) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(6.dp)) else Modifier)
-                .then(hold).clickable(onClick = onOpen)
+                .dragging(page.file.name, drag, now = false).clickable(onClick = onOpen)
                 .semantics {
                     contentDescription = label
                     role = Role.Button
@@ -348,7 +354,7 @@ private fun PageTile(model: AppViewModel, page: PhotoPage, index: Int, count: In
         Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (adjusted) stringResource(R.string.pages_number_adjusted, index + 1) else "${index + 1}", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Box(
-                Modifier.size(48.dp).then(drag).semantics(mergeDescendants = true) {
+                Modifier.size(48.dp).dragging(page.file.name, drag, now = true).semantics(mergeDescendants = true) {
                     contentDescription = model.app.getString(R.string.pages_move, index + 1)
                     customActions = buildList {
                         if (index > 0) add(CustomAccessibilityAction(earlier) { onMove(-1); true })
