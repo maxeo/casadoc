@@ -117,6 +117,7 @@ void main() {
 
         // l'ordine dei tipi è quello di TransitionKind: DISSOLVE, BLACK, WIPE, STREAK, FLASH, BLUR. Con la scia (3) l'immagine scivola via
         // allargandosi; con la tendina (2), prima del taglio il pezzo seguente entra da sinistra fino a metà, dopo quello di prima esce a destra
+        // otherAt legge il fotogramma fermo, che viene da una Bitmap e ha la prima riga in alto: al contrario di quelli del video
         const val FRAGMENT = """
 precision highp float;
 uniform sampler2D uTexSampler;
@@ -133,7 +134,6 @@ uniform float uIncoming;
 uniform float uFlash;
 varying vec2 vTexSamplingCoord;
 
-// il fotogramma fermo viene da una Bitmap, che ha la prima riga in alto: al contrario di quelli del video
 vec3 otherAt(vec2 uv) {
   return clamp(uOtherColor * texture2D(uOther, vec2(uv.x, 1.0 - uv.y)).rgb + uOtherShift, 0.0, 1.0);
 }
