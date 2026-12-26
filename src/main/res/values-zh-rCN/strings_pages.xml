@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pages_undo">撤销</string>
+    <string name="pages_sheet">纸张</string>
+    <string name="pages_found_none">没有可靠地找到纸张：照片保持完整</string>
+    <string name="pages_finding">正在查找纸张…</string>
+    <string name="pages_finding_one">正在查找…</string>
+    <string name="pages_find_all">查找纸张</string>
+    <string name="pages_rename">PDF 名称</string>
+    <string name="pages_fit_a4">A4</string>
+    <string name="pages_fit_photo">与照片相同</string>
+    <string name="pages_add">添加</string>
+    <string name="pages_open">第 %1$d 页，点按进行调整</string>
+    <string name="pages_open_adjusted">第 %1$d 页，已调整，点按进行调整</string>
+    <string name="pages_number_adjusted">%1$d · 已调整</string>
+    <string name="pages_move">移动第 %1$d 页</string>
+    <string name="pages_sheet_title">PDF 纸张</string>
+    <string name="pages_fit">页面</string>
+    <string name="pages_margin">边距</string>
+    <string name="pages_margin_none">无</string>
+    <string name="pages_margin_small">小</string>
+    <string name="pages_margin_wide">大</string>
+    <string name="pages_quality">质量</string>
+    <string name="pages_quality_light">轻量</string>
+    <string name="pages_quality_normal">标准</string>
+    <string name="pages_quality_high">高</string>
+    <string name="pages_of">第 %1$d 页，共 %2$d 页</string>
+    <string name="pages_previous">上一页</string>
+    <string name="pages_next">下一页</string>
+    <string name="pages_hold_original">按住：原图</string>
+    <string name="pages_show_original">显示原图</string>
+    <string name="pages_show_result">显示结果</string>
+    <string name="pages_zoom">放大</string>
+    <string name="pages_whole_view">整页</string>
+    <string name="pages_crop">裁剪</string>
+    <string name="pages_look">外观</string>
+    <string name="pages_light">亮度</string>
+    <string name="pages_contrast">对比度</string>
+    <string name="pages_turn">旋转</string>
+    <string name="pages_remove">移除</string>
+    <string name="pages_removed">已移除页面</string>
+    <string name="pages_page_preview">第 %1$d 页在 PDF 中的样子</string>
+    <string name="pages_all">应用于所有页面</string>
+    <string name="pages_look_original">原图</string>
+    <string name="pages_look_document">文档</string>
+    <string name="pages_look_grey">灰度</string>
+    <string name="pages_look_black_white">黑白</string>
+    <string name="pages_corner_top_left">左上角</string>
+    <string name="pages_corner_top_right">右上角</string>
+    <string name="pages_corner_bottom_right">右下角</string>
+    <string name="pages_corner_bottom_left">左下角</string>
+    <string name="pages_corner_left">向左移动</string>
+    <string name="pages_corner_right">向右移动</string>
+    <string name="pages_corner_up">向上移动</string>
+    <string name="pages_corner_down">向下移动</string>
+    <string name="pages_crop_cancel">取消裁剪</string>
+    <string name="pages_crop_hint">将四个角放到纸张上</string>
+    <string name="pages_bad_corners">这些角构不成一张纸：把它们拉开，不要交叉</string>
+    <string name="pages_find">查找纸张</string>
+    <string name="pages_whole">整张照片</string>
+    <string name="pages_sheet_found">已找到纸张</string>
+    <string name="pages_sheet_not_found">没有可靠地找到纸张：保留整张照片</string>
+    <plurals name="pages_found">
+        <item quantity="other">在 %1$d 页中找到纸张</item>
+    </plurals>
+    <plurals name="pages_count">
+        <item quantity="other">%1$d 页</item>
+    </plurals>
+    <plurals name="pages_count_size">
+        <item quantity="other">%1$d 页，约 %2$s</item>
+    </plurals>
+</resources>

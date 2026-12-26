@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «PDF da foto»: le pagine, il foglio, il ritaglio e l'aspetto. -->
+<resources>
+    <string name="pages_undo">Annulla</string>
+    <string name="pages_sheet">Foglio</string>
+    <string name="pages_found_none">Nessun foglio sicuro: le foto restano intere</string>
+    <string name="pages_finding">Cerco i fogli…</string>
+    <string name="pages_finding_one">Cerco…</string>
+    <string name="pages_find_all">Trova i fogli</string>
+    <string name="pages_rename">Nome del PDF</string>
+    <string name="pages_fit_a4">A4</string>
+    <string name="pages_fit_photo">Come la foto</string>
+    <string name="pages_add">Aggiungi</string>
+    <string name="pages_open">Pagina %1$d, tocca per regolarla</string>
+    <string name="pages_open_adjusted">Pagina %1$d, regolata, tocca per regolarla</string>
+    <string name="pages_number_adjusted">%1$d · regolata</string>
+    <string name="pages_move">Sposta la pagina %1$d</string>
+    <string name="pages_sheet_title">Foglio del PDF</string>
+    <string name="pages_fit">Pagina</string>
+    <string name="pages_margin">Margine</string>
+    <string name="pages_margin_none">Nessuno</string>
+    <string name="pages_margin_small">Piccolo</string>
+    <string name="pages_margin_wide">Largo</string>
+    <string name="pages_quality">Qualità</string>
+    <string name="pages_quality_light">Leggera</string>
+    <string name="pages_quality_normal">Normale</string>
+    <string name="pages_quality_high">Alta</string>
+    <string name="pages_of">Pagina %1$d di %2$d</string>
+    <string name="pages_previous">Pagina prima</string>
+    <string name="pages_next">Pagina dopo</string>
+    <string name="pages_hold_original">Tieni premuto: originale</string>
+    <string name="pages_show_original">Mostra l\'originale</string>
+    <string name="pages_show_result">Mostra il risultato</string>
+    <string name="pages_zoom">Ingrandisci</string>
+    <string name="pages_whole_view">Intera</string>
+    <string name="pages_crop">Ritaglia</string>
+    <string name="pages_look">Aspetto</string>
+    <string name="pages_light">Luce</string>
+    <string name="pages_contrast">Contrasto</string>
+    <string name="pages_turn">Gira</string>
+    <string name="pages_remove">Togli</string>
+    <string name="pages_removed">Pagina tolta</string>
+    <string name="pages_page_preview">Pagina %1$d come sarà nel PDF</string>
+    <string name="pages_all">Vale per tutte le pagine</string>
+    <string name="pages_look_original">Originale</string>
+    <string name="pages_look_document">Documento</string>
+    <string name="pages_look_grey">Grigi</string>
+    <string name="pages_look_black_white">Bianco e nero</string>
+    <string name="pages_corner_top_left">Angolo in alto a sinistra</string>
+    <string name="pages_corner_top_right">Angolo in alto a destra</string>
+    <string name="pages_corner_bottom_right">Angolo in basso a destra</string>
+    <string name="pages_corner_bottom_left">Angolo in basso a sinistra</string>
+    <string name="pages_corner_left">Sposta a sinistra</string>
+    <string name="pages_corner_right">Sposta a destra</string>
+    <string name="pages_corner_up">Sposta in su</string>
+    <string name="pages_corner_down">Sposta in giù</string>
+    <string name="pages_crop_cancel">Annulla il ritaglio</string>
+    <string name="pages_crop_hint">Metti gli angoli sul foglio</string>
+    <string name="pages_bad_corners">Gli angoli non formano un foglio: allargali senza incrociarli</string>
+    <string name="pages_find">Trova il foglio</string>
+    <string name="pages_whole">Foto intera</string>
+    <string name="pages_sheet_found">Foglio trovato</string>
+    <string name="pages_sheet_not_found">Foglio non trovato con sicurezza: resta la foto intera</string>
+    <plurals name="pages_found">
+        <item quantity="one">Foglio trovato in %1$d pagina</item>
+        <item quantity="many">Fogli trovati in %1$d pagine</item>
+        <item quantity="other">Fogli trovati in %1$d pagine</item>
+    </plurals>
+    <plurals name="pages_count">
+        <item quantity="one">%1$d pagina</item>
+        <item quantity="many">%1$d pagine</item>
+        <item quantity="other">%1$d pagine</item>
+    </plurals>
+    <plurals name="pages_count_size">
+        <item quantity="one">%1$d pagina, circa %2$s</item>
+        <item quantity="many">%1$d pagine, circa %2$s</item>
+        <item quantity="other">%1$d pagine, circa %2$s</item>
+    </plurals>
+</resources>

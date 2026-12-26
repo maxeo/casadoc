@@ -30,9 +30,4 @@
     <string name="guide_phototext_4">「%1$s」をタップします。一部だけ取り出すには文字を長押しします。</string>
     <string name="guide_phototext_end">完了です。文字がコピーされ、写真は元のままです。</string>
 
-    <!-- Etichette del nuovo PDF da foto che fra le stringhe dell'app non ci sono ancora: da sostituire con le chiavi vere (pages_*) -->
-    <string name="guide_scan_ui_sheet">用紙</string>
-    <string name="guide_scan_ui_fit_a4">A4</string>
-    <string name="guide_scan_ui_pages_size">%1$s、約 %2$s</string>
-    <string name="guide_scan_ui_move">%1$d ページ目を移動</string>
 </resources>
