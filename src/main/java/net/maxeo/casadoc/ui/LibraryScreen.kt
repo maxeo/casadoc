@@ -127,6 +127,7 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onSearchPhone: (Stri
     if (empty) Box(Modifier.fillMaxSize()) {
         EmptyLibrary(model, openFile) { creating = true }
         Row(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, end = 16.dp)) {
+            IconAction(Icons.Templates, stringResource(R.string.library_templates)) { model.templates.start(NewPlace.Documents(null)) }
             SettingsButton(model)
             OverflowMenu(stringResource(R.string.common_more), starting.drop(1) + MenuAction(Icons.NewFolder, stringResource(R.string.common_new_folder)) { ask = FolderAsk.Create } +
                 MenuAction(Icons.Trash, stringResource(R.string.common_trash), run = onTrash))
@@ -153,9 +154,9 @@ private fun CountTemplates(model: AppViewModel) {
 
 @Composable
 private fun EmptyLibrary(model: AppViewModel, openFile: () -> Unit, create: () -> Unit) {
-    CountTemplates(model)
     Column(
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(28.dp),
+        // scorrendo non passa sotto le icone in alto
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 56.dp).verticalScroll(rememberScrollState()).padding(start = 28.dp, end = 28.dp, bottom = 28.dp),
         Arrangement.Center, Alignment.CenterHorizontally,
     ) {
         Image(painterResource(R.drawable.empty_library), null, Modifier.size(190.dp))
@@ -168,7 +169,6 @@ private fun EmptyLibrary(model: AppViewModel, openFile: () -> Unit, create: () -
         Column(Modifier.widthIn(max = 340.dp).fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
             Button(openFile, Modifier.fillMaxWidth().heightIn(min = 54.dp)) { ButtonContent(Icons.Open, stringResource(R.string.common_open_file)) }
             OutlinedButton(create, Modifier.fillMaxWidth().heightIn(min = 54.dp)) { ButtonContent(Icons.Add, stringResource(R.string.library_new_document)) }
-            TemplatesCard(model.templates.count, Modifier, true) { model.templates.start(NewPlace.Documents(null)) }
         }
     }
 }

@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -29,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +56,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.media.SpeedScale
 import net.maxeo.casadoc.media.longClock
 import java.text.DecimalFormatSymbols
 import net.maxeo.casadoc.files.PickKind
@@ -66,10 +65,9 @@ import net.maxeo.casadoc.ui.files.rememberFilePicker
 /** I fogli che escono dal basso. */
 enum class VideoSheet { SPEED, TRACKS, MORE }
 
-/** Per i video; per quello che si ascolta e basta ci sono anche quelle di AudioPlayer.SPEEDS. */
-val PLAYER_SPEEDS = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
+fun speedLabel(x: Float) = "${speedNumber(x)}×"
 
-fun speedLabel(x: Float) = "${if (x % 1f == 0f) x.toInt().toString() else x.toString().replace('.', DecimalFormatSymbols.getInstance(Formats.locale).decimalSeparator)}×"
+fun speedNumber(x: Float) = if (x % 1f == 0f) x.toInt().toString() else x.toString().replace('.', DecimalFormatSymbols.getInstance(Formats.locale).decimalSeparator)
 
 /** I comandi sopra il video: in mezzo quelli per suonare, in basso barra e pulsanti. */
 @Composable
@@ -164,7 +162,7 @@ fun FlashView(flash: Flash, modifier: Modifier = Modifier) = Box(modifier.backgr
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoSheets(video: VideoState, sheet: VideoSheet, onSheet: (VideoSheet?) -> Unit, onSubtitles: (Boolean) -> Unit, onSmall: () -> Unit, onFrame: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -180,7 +178,7 @@ fun VideoSheets(video: VideoState, sheet: VideoSheet, onSheet: (VideoSheet?) -> 
             when (sheet) {
                 VideoSheet.SPEED -> {
                     SheetTitle(stringResource(R.string.audio_speed))
-                    SpeedChips(video.speed, onChange = video::changeSpeed)
+                    SpeedPicker(video.speed, SpeedScale.VIDEO, video::changeSpeed)
                 }
                 VideoSheet.TRACKS -> {
                     if (video.audio.isNotEmpty()) SheetTitle(stringResource(R.string.common_audio))
@@ -210,13 +208,7 @@ fun VideoSheets(video: VideoState, sheet: VideoSheet, onSheet: (VideoSheet?) -> 
 }
 
 @Composable
-fun SheetTitle(text: String) = Text(text, Modifier.padding(horizontal = 24.dp, vertical = 10.dp), style = MaterialTheme.typography.titleLarge)
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun SpeedChips(speed: Float, speeds: List<Float> = PLAYER_SPEEDS, onChange: (Float) -> Unit) = FlowRow(Modifier.padding(horizontal = 24.dp), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(4.dp)) {
-    for (x in speeds) FilterChip(x == speed, { onChange(x) }, { Text(speedLabel(x), Modifier.padding(vertical = 10.dp, horizontal = 4.dp), style = MaterialTheme.typography.titleMedium) })
-}
+fun SheetTitle(text: String) = Text(text, Modifier.padding(horizontal = 24.dp, vertical = 10.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 
 @Composable
 private fun TrackRow(title: String, detail: String?, selected: Boolean, enabled: Boolean, onClick: () -> Unit) = Row(
