@@ -176,7 +176,7 @@
     <string name="over_hear_sound">播放音频轨道 %1$d</string>
     <string name="over_hidden">已隐藏</string>
     <string name="over_muted">已静音</string>
-    <string name="over_export_hidden">已隐藏，导出的视频中不会包含：%1$s。</string>
+    <string name="over_export_hidden">已隐藏，导出的视频中看不到：%1$s。</string>
     <string name="over_export_muted">已静音，导出的视频中听不到：%1$s。</string>
     <string name="over_slowed">此预览中部分轨道是静止的。导出的视频中所有轨道都会动。</string>
     <string name="over_is_pair">此片段已有两个摄像头。请先拆分。</string>

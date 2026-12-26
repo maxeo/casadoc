@@ -178,7 +178,7 @@
     <string name="over_hear_sound">Ascolta la traccia audio %1$d</string>
     <string name="over_hidden">nascosta</string>
     <string name="over_muted">muta</string>
-    <string name="over_export_hidden">Nascoste, quindi non saranno nel video esportato: %1$s.</string>
+    <string name="over_export_hidden">Nascoste, quindi non si vedranno nel video esportato: %1$s.</string>
     <string name="over_export_muted">Mute, quindi non si sentiranno nel video esportato: %1$s.</string>
     <string name="over_slowed">Qualche traccia è ferma in questa anteprima. Nel video esportato si muovono tutte.</string>
     <string name="over_is_pair">Questo pezzo ha già due camere. Prima separale.</string>

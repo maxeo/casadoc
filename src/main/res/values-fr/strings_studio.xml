@@ -178,7 +178,7 @@
     <string name="over_hear_sound">Écouter la piste audio %1$d</string>
     <string name="over_hidden">masquée</string>
     <string name="over_muted">muette</string>
-    <string name="over_export_hidden">Masquées, donc absentes de la vidéo exportée : %1$s.</string>
+    <string name="over_export_hidden">Masquées, donc invisibles dans la vidéo exportée : %1$s.</string>
     <string name="over_export_muted">Muettes, donc inaudibles dans la vidéo exportée : %1$s.</string>
     <string name="over_slowed">Certaines pistes sont figées dans cet aperçu. Dans la vidéo exportée, elles bougent toutes.</string>
     <string name="over_is_pair">Ce clip a déjà deux caméras. Séparez-les d’abord.</string>

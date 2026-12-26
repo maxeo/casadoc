@@ -177,7 +177,7 @@
     <string name="over_hear_sound">Tonspur %1$d hören</string>
     <string name="over_hidden">ausgeblendet</string>
     <string name="over_muted">stumm</string>
-    <string name="over_export_hidden">Ausgeblendet und daher nicht im exportierten Video: %1$s.</string>
+    <string name="over_export_hidden">Ausgeblendet und daher im exportierten Video nicht zu sehen: %1$s.</string>
     <string name="over_export_muted">Stumm und daher im exportierten Video nicht zu hören: %1$s.</string>
     <string name="over_slowed">Einige Spuren stehen in dieser Vorschau still. Im exportierten Video bewegen sich alle.</string>
     <string name="over_is_pair">Dieser Clip hat schon zwei Kameras. Trenne sie zuerst.</string>

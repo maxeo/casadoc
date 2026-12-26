@@ -176,7 +176,7 @@
     <string name="over_hear_sound">音声トラック%1$dを聞く</string>
     <string name="over_hidden">非表示</string>
     <string name="over_muted">ミュート中</string>
-    <string name="over_export_hidden">非表示のため、書き出す動画に含まれません: %1$s</string>
+    <string name="over_export_hidden">非表示のため、書き出す動画には表示されません: %1$s</string>
     <string name="over_export_muted">ミュート中のため、書き出す動画では聞こえません: %1$s</string>
     <string name="over_slowed">このプレビューでは一部のトラックが止まっています。書き出す動画ではすべて動きます。</string>
     <string name="over_is_pair">このクリップにはすでに2つのカメラがあります。先に分けてください。</string>

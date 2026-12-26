@@ -177,7 +177,7 @@
     <string name="over_hear_sound">Hear audio track %1$d</string>
     <string name="over_hidden">hidden</string>
     <string name="over_muted">muted</string>
-    <string name="over_export_hidden">Hidden, so not in the exported video: %1$s.</string>
+    <string name="over_export_hidden">Hidden, so not seen in the exported video: %1$s.</string>
     <string name="over_export_muted">Muted, so not heard in the exported video: %1$s.</string>
     <string name="over_slowed">Some tracks stand still in this preview. In the exported video they all move.</string>
     <string name="over_is_pair">This clip already has two cameras. Separate them first.</string>
