@@ -1,5 +1,8 @@
 package net.maxeo.casadoc.ui
 
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.TextStyle
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.media.ThumbnailUtils
@@ -82,6 +85,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.clip
@@ -134,6 +138,9 @@ fun relativeDay(millis: Long): String {
 fun sizeText(bytes: Long): String = Formats.size(bytes)
 
 // ---------------------------------------------------------------- pezzi comuni
+
+/** Le parole lunghe (il tedesco coi caratteri grandi) vanno a capo col trattino invece di spezzarsi a caso. */
+fun TextStyle.hyphenated() = copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph)
 
 @Composable
 fun IconAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, tint: Color = LocalContentColor.current, onClick: () -> Unit) {
@@ -407,6 +414,6 @@ fun RowScope.BarButton(icon: ImageVector, label: String, enabled: Boolean = true
         Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
     ) {
         Icon(icon, null, Modifier.size(24.dp), shade)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = shade, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelMedium.hyphenated(), color = shade, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

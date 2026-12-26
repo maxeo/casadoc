@@ -82,9 +82,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.Hyphens
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -104,12 +101,10 @@ import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.ZoomBox
 import net.maxeo.casadoc.ui.ZoomState
+import net.maxeo.casadoc.ui.hyphenated
 import kotlin.math.roundToInt
 
 private enum class Tool { NONE, LOOK, LIGHT, CROP }
-
-/** Le parole lunghe (il tedesco coi caratteri grandi) vanno a capo col trattino invece di spezzarsi a caso. */
-private fun TextStyle.split() = copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph)
 
 /** Una pagina grande, com'è nel PDF: si ingrandisce, si passa alle vicine, si regola coi comandi in basso. */
 @Composable
@@ -223,7 +218,7 @@ private fun RowScope.ToolButton(icon: androidx.compose.ui.graphics.vector.ImageV
         Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
     ) {
         Icon(icon, null, Modifier.size(24.dp), shade)
-        Text(label, style = MaterialTheme.typography.labelMedium.split(), color = shade, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelMedium.hyphenated(), color = shade, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -297,7 +292,7 @@ private fun LookPanel(model: AppViewModel, page: PhotoPage) {
                             drawImage(t.image, IntOffset.Zero, IntSize(t.image.width, t.image.height), IntOffset(((size.width - w) / 2).roundToInt(), 0), IntSize(w.roundToInt(), h.roundToInt()), filterQuality = FilterQuality.Medium)
                         } }
                     }
-                    Text(stringResource(appearanceName(a)), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium.split(), textAlign = TextAlign.Center, color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(appearanceName(a)), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium.hyphenated(), textAlign = TextAlign.Center, color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
