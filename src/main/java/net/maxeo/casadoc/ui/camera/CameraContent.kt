@@ -73,6 +73,8 @@ internal fun CameraContent(controller: CameraController) {
     val border = if (controller.recording) Modifier.border(4.dp, Red, RoundedCornerShape(26.dp)) else Modifier
     Box(Modifier.fillMaxSize().background(Color.Black).then(border)) {
         Viewfinder(controller, views)
+        // i comandi si leggono anche su un'immagine chiara
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.45f).background(Brush.verticalGradient(listOf(Color.Transparent, Shade))))
         if (controller.canRetry) {
             Button(controller::retry, Modifier.align(Alignment.Center)) { Text(stringResource(R.string.common_retry)) }
         }
@@ -83,8 +85,7 @@ internal fun CameraContent(controller: CameraController) {
                 CameraStatus(controller) { sheet = it }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
                     Column(
-                        Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Shade)))
-                            .verticalScroll(rememberScrollState()),
+                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         CameraOptions(controller) { sheet = it }
