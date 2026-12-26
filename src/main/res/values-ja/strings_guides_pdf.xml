@@ -16,7 +16,7 @@
     <string name="guide_merge_1">「%1$s」の「%2$s」で「%3$s」をタップします。</string>
     <string name="guide_merge_2">結合するPDFをタップします。</string>
     <string name="guide_merge_3">ほかのフォルダからでも、いくつでも選べます。</string>
-    <string name="guide_merge_4">下のボタンをタップして追加します。</string>
+    <string name="guide_merge_4">下のボタンをタップして進みます。</string>
     <string name="guide_merge_5">順番を変えるには、つまみをドラッグします。</string>
     <string name="guide_merge_6">「%1$s」をタップします。</string>
     <string name="guide_merge_end">完了です。新しいPDFは最初に選んだPDFの隣にあります。</string>

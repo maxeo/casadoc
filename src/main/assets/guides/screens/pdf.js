@@ -10,11 +10,10 @@
   // le voci di Strumenti, nell'ordine dell'app: icona, testo e colore del riquadro (BadgeIcon)
   const TOOLS = {
     photoPdf: ['Gallery', 'edit_photo_pdf', 'p'], record: ['Mic', 'document_record', 'p'], recordVideo: ['Film', 'tools_record_video', 'p'],
-    photos: ['Gallery', 'common_photos', 't'], documents: ['Document', 'common_documents', 't'], audio: ['Music', 'common_audio', 't'],
-    video: ['Film', 'common_video', 't'], other: ['More', 'common_more', 't'],
-    fill: ['Sign', 'tools_fill', 'e'], merge: ['Add', 'pdftools_merge_action', 'e'], split: ['Copy', 'pdftools_split', 'e'],
+    convert: ['Convert', 'convert_action', 't'],
+    fill: ['Sign', 'tools_fill', 'e'], merge: ['Merge', 'pdftools_merge_action', 'e'], split: ['Split', 'pdftools_split', 'e'],
     compress: ['Archive', 'pdftools_compress', 'e'], password: ['Lock', 'pdftools_password', 'e'],
-    retouch: ['Edit', 'tools_retouch', 's'], trim: ['Film', 'tools_trim', 's'], ocr: ['Letter', 'tools_ocr', 's'],
+    retouch: ['Retouch', 'tools_retouch', 's'], trim: ['Film', 'tools_trim', 's'], ocr: ['Letter', 'tools_ocr', 's'],
     books: ['Book', 'books_title', 'p'], read: ['Wave', 'viewer_read_aloud', 'p'], export: ['Save', 'tools_export', 'p'],
     clean: ['Weight', 'files_cleanup', 's'], similar: ['Gallery', 'similar_title', 's'], trash: ['Trash', 'common_trash', 's'], backup: ['Restore', 'backup_title', 's'],
   };
@@ -48,12 +47,12 @@
   const heading = (k, key) => `<div class="pf-h">${k.w(key)}</div>`;
 
   function tools(s, k) {
-    const convert = ['photos', 'documents', 'audio', 'video', 'other'].map(id => `<button class="pf-conv" data-a="none"><span class="pf-badge t">${k.ico(TOOLS[id][0])}</span>${k.w(TOOLS[id][1])}</button>`).join('');
+    const convert = `<button class="pf-tile conv" data-a="none"><span class="pf-badge t">${k.ico('Convert')}</span><span><b>${k.w('convert_action')}</b><small>${k.w('convert_home_detail')}</small></span></button>`;
     const grid = ids => `<div class="pf-tiles">${ids.map(id => tile(k, id)).join('')}</div>`;
     return k.status() + `<div class="top" style="padding-left:20px"><b style="font-size:28px;font-weight:400;padding:0">${k.w('tools_title')}</b>${k.btn('none', 'Settings', k.w('common_settings'))}</div>`
       + `<div class="list pf-tools" data-scroll="tools"><div class="pf-card g">${k.ico('Play')}<span><b>${k.w('guides_title')}</b><small>${k.w('guides_tools_detail')}</small></span>${k.ico('Right')}</div>`
-      + heading(k, 'common_create') + `<div class="pf-card p">${k.ico('Photo')}<span><b>${k.w('tools_scan')}</b><small>${k.w('tools_detail')}</small></span></div>`
-      + grid(['photoPdf', 'record', 'recordVideo']) + heading(k, 'convert_action') + `<div class="pf-strip">${convert}</div>`
+      + heading(k, 'common_create') + `<div class="pf-card p">${k.ico('Scan')}<span><b>${k.w('tools_scan')}</b><small>${k.w('tools_detail')}</small></span></div>`
+      + grid(['photoPdf', 'record', 'recordVideo']) + convert
       + heading(k, 'widget_new_pdf') + grid(PDF_TOOLS) + heading(k, 'document_photos_videos') + grid(['retouch', 'trim', 'ocr'])
       + heading(k, 'widget_listen') + grid(['books', 'read', 'export']) + heading(k, 'common_phone') + grid(['clean', 'similar', 'trash', 'backup']) + '</div>'
       + k.toast(s) + k.nav(3);
@@ -71,7 +70,7 @@
       return k.row({ t: id, a: 'pick', v: id, on: s.sel.includes(id), title: name(k, id),
         sub: `${size(k, f.kb)} · ${day(k, f.day)}</small><small>${f.down ? k.w('files_downloads') : k.d.names.trip}`, icon: 'Document' });
     }).join('');
-    const add = n ? `<div class="pf-foot"><button class="btn wide"${k.on('add', null, { disabled: s.tool == 'merge' && n < 2 })}>${k.w('library_add_count', n)}</button></div>` : '';
+    const add = n ? `<div class="pf-foot"><button class="btn wide"${k.on('add', null, { disabled: s.tool == 'merge' && n < 2 })}>${s.tool == 'merge' ? n < 2 ? k.w('files_pick_two') : k.n('files_pick_merge', n) : k.w('library_add_count', n)}</button></div>` : '';
     return k.status() + top + `<div class="pf-chips">${chips}</div><div class="list pf-pick" data-scroll="pick">${rows}</div>` + add;
   }
 
@@ -101,7 +100,8 @@
     const bar = l => `<button data-a="none">${k.ico(l[0])}${k.w(l[1])}</button>`;
     return `<div class="pf-view">${k.status()}<div class="top">${k.btn('vback', 'Back', k.w('common_back'))}<b style="font-size:16px">${k.esc(s.title)}</b>`
       + (s.dirty ? `<button class="btn" data-a="save" style="margin-right:4px">${k.w('common_save')}</button>` : k.btn('none', 'Share', k.w('common_share'))) + k.btn('none', 'More', k.w('common_more')) + '</div>'
-      + `<div class="pf-stage">${page(s, k)}</div><div class="pf-vbar">${[['Grid', 'pdf_pages'], ['Search', 'common_search'], ['Letter', 'pdf_text_only']].map(bar).join('')}</div></div>`
+      + `<div class="pf-stage">${page(s, k)}</div><div class="pf-vbar">${[['Sign', 'pdf_signature'], ['Letter', 'pdf_write'], ['Search', 'common_search']].map(bar).join('')}</div>`
+      + (s.dirty ? '' : `<div class="pf-hint">${k.ico('Edit')}${k.w('pdf_fill_hint')}</div>`) + '</div>'
       + k.toast(s) + (ask || '');
   }
 
@@ -178,12 +178,13 @@
 .pf-badge{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none}.pf-badge svg{width:22px;height:22px}
 .pf-badge.p{color:var(--primary);background:color-mix(in srgb,var(--primary) 13%,transparent)}.pf-badge.t{color:var(--tertiary);background:color-mix(in srgb,var(--tertiary) 13%,transparent)}
 .pf-badge.e{color:var(--error);background:color-mix(in srgb,var(--error) 13%,transparent)}.pf-badge.s{color:var(--secondary);background:color-mix(in srgb,var(--secondary) 13%,transparent)}
-.pf-strip{display:flex;background:var(--surfaceContainer);border-radius:16px;padding:8px 0;margin-bottom:8px;overflow:hidden}.pf-conv{width:72px;flex:none;display:grid!important;justify-items:center;gap:4px;font-size:12px;text-align:center!important;line-height:1.2}
+.pf-tile.conv{width:100%;margin-bottom:8px}.pf-tile.conv small{display:block;font-size:12px;color:var(--onSurfaceVariant)}
 .pf-chips{display:flex;gap:8px;padding:0 12px 10px;overflow:hidden;flex:none}.pf-chips .chip svg{width:18px;height:18px}
 .pf-pick .row small+small{margin-top:1px}.pf-foot{background:var(--surfaceContainer);padding:10px 16px 26px;flex:none}
 .pf-view{flex:1;display:flex;flex-direction:column;background:#202124;color:#fff;position:relative;min-height:0}.pf-view .st{color:#ddd}
 .pf-view .top{background:#000b}.pf-stage{flex:1;display:flex;align-items:center;min-height:0}
 .pf-vbar{display:flex;background:#000b;padding:6px 0 24px}.pf-vbar button{flex:1;display:grid;justify-items:center;gap:3px;font-size:12px;text-align:center}
+.pf-hint{position:absolute;left:16px;right:16px;bottom:88px;margin:auto;width:fit-content;display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:16px;background:var(--primaryContainer);color:var(--onPrimaryContainer);font-size:14px;pointer-events:none}.pf-hint svg{width:20px;height:20px;flex:none}
 .pf-sheet{width:360px;position:relative;overflow:hidden;background:#fff}
 .pf-page{position:absolute;left:0;top:0;width:794px;height:1123px;transform-origin:0 0;font:16px "Segoe UI",Roboto,sans-serif;color:#22303a;background:#fff}
 .pf-page *{margin:0}.pf-page header{height:176px;background:linear-gradient(100deg,#17394a,#2c6f86);color:#fff;padding:44px 64px}

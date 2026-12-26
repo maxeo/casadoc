@@ -5,7 +5,7 @@
   // dove stanno gli strumenti: Strumenti, sotto Foto e video
   const where = key => ({ names: ['tools_title', 'document_photos_videos', key] });
 
-  guide('retouch', { topic: 'media', screen: 'media-tools', icon: 'Edit', steps: [
+  guide('retouch', { topic: 'media', screen: 'media-tools', icon: 'Retouch', steps: [
     tap(T('retouch'), 'tool', 'retouch', where('tools_retouch')),
     tap(T('faro'), 'pick', 'faro'),
     drag(T('grip'), T('grip-to'), 'grip', .14, { from: 0 }),
@@ -28,8 +28,9 @@
   ] });
 
   guide('convert', { topic: 'media', screen: 'media-tools', icon: 'Convert', steps: [
-    tap(T('c-photos'), 'tool', 'photos', { names: ['tools_title', 'convert_action', 'common_photos'] }),
+    tap(T('convert'), 'tool', 'convert', { names: ['tools_title', 'convert_action'] }),
     tap(T('faro'), 'pick', 'faro'),
+    tap(A('add'), 'add'),
     tap(T('t-WebP'), 'target', 'WebP'),
     tap(T('q-60'), 'quality', 60, { names: ['convert_quality_light'] }),
     tap(T('side-1000'), 'longest', 1000, { names: ['convert_side'] }),

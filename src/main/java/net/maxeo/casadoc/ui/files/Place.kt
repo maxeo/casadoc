@@ -12,7 +12,9 @@ import java.io.File
 sealed interface Place {
     data object Home : Place
     data class Folder(val file: File) : Place
-    data class Search(val root: File) : Place
+
+    /** La ricerca in [root] e sotto; null è in tutte le memorie. */
+    data class Search(val root: File?) : Place
     data class Kind(val category: Category) : Place
     data object Recent : Place
 

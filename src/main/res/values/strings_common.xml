@@ -61,7 +61,6 @@
     <string name="common_create">Create</string>
     <string name="common_open_file">Open a file</string>
     <string name="common_share">Share</string>
-    <string name="common_copy_to_phone">Copy to phone</string>
     <string name="common_copy_to">Copy to…</string>
     <string name="common_rename">Rename</string>
     <string name="common_copy_path">Copy path</string>

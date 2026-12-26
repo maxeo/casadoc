@@ -19,8 +19,8 @@ enum class NewFile(@StringRes val title: Int, @StringRes val detail: Int, val ex
     RECORDING(R.string.common_recording, R.string.edit_recording_detail, null, R.string.edit_recording_name),
     TEMPLATE(R.string.edit_from_template, R.string.edit_from_template_detail, null, R.string.common_file);
 
-    /** Se il nome si chiede prima: alle scansioni si dà alla fine, le foto e i video si rinominano dopo, e coi modelli si sceglie prima quale. */
-    val asksName get() = this != SCAN && this != PHOTO && this != VIDEO && this != TEMPLATE
+    /** Se il nome si chiede prima: alle scansioni e alle registrazioni si dà alla fine, le foto e i video si rinominano dopo, e coi modelli si sceglie prima quale. */
+    val asksName get() = this != SCAN && this != PHOTO && this != VIDEO && this != RECORDING && this != TEMPLATE
 
     /** Il nome del file: resta l'estensione scritta, se è di quelle giuste, altrimenti si aggiunge la solita. */
     fun fileName(typed: String): String {

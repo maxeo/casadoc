@@ -122,7 +122,7 @@
     <string name="files_create_archive_menu">Crear un archivo comprimido…</string>
     <string name="files_extract_here">Extraer aquí</string>
     <string name="files_extract_elsewhere">Extraer en otra carpeta</string>
-    <string name="files_add_to_documents">Añadir a Documentos</string>
+    <string name="files_add_to_documents">Copiar en Documentos</string>
     <string name="files_favorite_remove">Quitar de favoritos</string>
     <string name="files_favorite_add">Añadir a favoritos</string>
     <string name="files_copy_paths">Copiar las rutas</string>
@@ -264,7 +264,6 @@
     <string name="files_artist">Artista</string>
     <string name="files_album">Álbum</string>
     <string name="files_bitrate">Tasa de bits</string>
-    <string name="files_search_internal">Buscar en la memoria interna</string>
     <string name="files_folders">Carpetas</string>
     <string name="files_favorites">Favoritos</string>
     <string name="files_see_all">Ver todos</string>
@@ -305,6 +304,7 @@
     <string name="files_space_service">Archivos de servicio</string>
     <string name="files_space_service_note">Los archivos de servicio son lo que queda al quitar lo demás: Android no dice de qué se componen.</string>
     <string name="files_space_outside_note">Otros %1$s aproximadamente de la memoria anunciada del teléfono los ocupan las particiones de Android y no se cuentan aquí.</string>
+    <string name="files_space_built_in_note">Las aplicaciones incluidas en Android ocupan %1$s en esas particiones, así que tampoco se cuentan aquí.</string>
     <string name="files_space_hide_parts">Ocultar el detalle de %1$s</string>
     <string name="files_space_show_parts">Mostrar de qué se compone: %1$s</string>
     <string name="files_cache_title">Caché de aplicaciones</string>
@@ -360,4 +360,40 @@
     <string name="files_pick_limit">Puedes elegir %1$d como máximo.</string>
     <string name="files_pick_access_title">Tus archivos, aquí mismo</string>
     <string name="files_pick_access_text">Con el «Acceso a todos los archivos» eliges entre los archivos recientes, las fotos y las carpetas sin salir de CasaDoc. Si prefieres no darlo, usa «Otras aplicaciones…».</string>
+
+    <!-- spostare e copiare, cercare altrove, il tasto del selettore -->
+    <string name="files_move_to">Mover a…</string>
+    <string name="files_move_here">Mover aquí</string>
+    <string name="files_copy_here">Copiar aquí</string>
+    <string name="files_cut">Cortar</string>
+    <string name="files_pick_enter_folder">Abre primero una de estas</string>
+    <string name="files_pick_two">Elige al menos dos</string>
+    <string name="files_search_phone">Buscar en el teléfono</string>
+    <string name="files_search_phone_too">Buscar también en el teléfono</string>
+    <string name="files_search_documents_too">Buscar también en Documentos</string>
+    <string name="files_all_photos">Todas las fotos</string>
+    <string name="files_all_videos">Todos los vídeos</string>
+    <string name="files_all_audio">Todos los audios</string>
+    <string name="files_all_documents">Todos los documentos</string>
+    <string name="files_all_archives">Todos los comprimidos</string>
+    <plurals name="files_pick_merge">
+        <item quantity="one">Unir %1$d PDF</item>
+        <item quantity="many">Unir %1$d PDF</item>
+        <item quantity="other">Unir %1$d PDF</item>
+    </plurals>
+    <plurals name="files_pick_photo_pdf">
+        <item quantity="one">Crear PDF con %1$d foto</item>
+        <item quantity="many">Crear PDF con %1$d fotos</item>
+        <item quantity="other">Crear PDF con %1$d fotos</item>
+    </plurals>
+    <plurals name="files_pick_convert">
+        <item quantity="one">Convertir %1$d archivo</item>
+        <item quantity="many">Convertir %1$d archivos</item>
+        <item quantity="other">Convertir %1$d archivos</item>
+    </plurals>
+    <plurals name="files_pick_upload">
+        <item quantity="one">Subir %1$d archivo</item>
+        <item quantity="many">Subir %1$d archivos</item>
+        <item quantity="other">Subir %1$d archivos</item>
+    </plurals>
 </resources>

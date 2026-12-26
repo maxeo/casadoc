@@ -41,7 +41,7 @@ private val NewFile.icon get() = when (this) {
     NewFile.TEXT -> Icons.Letter
     NewFile.MARKDOWN -> Icons.Heading
     NewFile.TABLE -> Icons.Grid
-    NewFile.SCAN -> ScanIcon
+    NewFile.SCAN -> Icons.Scan
     NewFile.PHOTO -> Icons.Photo
     NewFile.VIDEO -> Icons.Film
     NewFile.PDF -> Icons.Gallery
@@ -52,15 +52,19 @@ private val NewFile.icon get() = when (this) {
 /** Il nome proposto, con la data di oggi. */
 internal fun baseName(kind: NewFile) = tr(kind.proposal, longDay(LocalDate.now().toString()))
 
-/** Che cosa creare, e poi come si chiama; [propose] aggiusta il nome proposto (per esempio se è già preso), con [start] si è già scelto che cosa. */
+/** Che cosa creare, e poi come si chiama; [propose] aggiusta il nome proposto (per esempio se è già preso), con [start] si è già scelto che cosa, con [onFolder] c'è anche la cartella. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NewFileSheet(title: String, kinds: List<NewFile>, onDismiss: () -> Unit, propose: (String) -> String = { it }, start: NewFile? = null, onCreate: (NewFile, String) -> Unit) {
+fun NewFileSheet(title: String, kinds: List<NewFile>, onDismiss: () -> Unit, propose: (String) -> String = { it }, start: NewFile? = null, onFolder: (() -> Unit)? = null, onCreate: (NewFile, String) -> Unit) {
     var chosen by rememberSaveable { mutableStateOf(start) }
     val kind = chosen
     if (kind == null) ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Text(title, Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            if (onFolder != null) SheetRow(Icons.NewFolder, stringResource(R.string.common_new_folder)) {
+                onDismiss()
+                onFolder()
+            }
             for (k in kinds) SheetRow(k.icon, stringResource(k.title), stringResource(k.detail)) {
                 if (k.asksName) chosen = k
                 else {
@@ -78,7 +82,7 @@ fun NewFileSheet(title: String, kinds: List<NewFile>, onDismiss: () -> Unit, pro
 }
 
 /** «Aggiungi pagine» nel menu di un PDF: un allegato del casadoc [document], o un file di Documenti col suo percorso in [item]. */
-fun addPagesAction(model: AppViewModel, file: File, document: String?, item: String) = MenuAction(ScanIcon, tr(R.string.scan_add_pages)) {
+fun addPagesAction(model: AppViewModel, file: File, document: String?, item: String) = MenuAction(Icons.Scan, tr(R.string.scan_add_pages)) {
     if (model.locks.of(file)?.open?.access?.edit == false) model.say(UiText(R.string.pdftools_owner_needed))
     else if (model.pdfFill?.changed == true) model.say(UiText(R.string.pdf_save_first)) else model.photoPdf.scan(PagesGoal.Append(document, item))
 }

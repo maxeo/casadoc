@@ -1,6 +1,11 @@
 package net.maxeo.casadoc.ui.files
 
+import net.maxeo.casadoc.ui.hyphenated
+import net.maxeo.casadoc.files.FileEntry
+import androidx.compose.ui.platform.LocalDensity
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,26 +66,31 @@ import net.maxeo.casadoc.ui.sizeText
 
 /** La prima pagina di «Telefono»: memorie, scorciatoie, preferiti, recenti, categorie, pulizie. */
 @Composable
-fun PhoneHomeScreen(model: AppViewModel, files: FilesViewModel) {
+fun PhoneHomeScreen(model: AppViewModel, files: FilesViewModel, menu: (FileEntry) -> List<MenuAction>) {
     val home = files.home ?: return Loading()
-    Refreshable(files.refreshing, files::reload, Modifier.statusBarsPadding()) { HomeGrid(model, files, home) }
+    Refreshable(files.refreshing, files::reload, Modifier.statusBarsPadding()) { HomeGrid(model, files, home, menu) }
 }
 
 @Composable
-private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome) {
-    val choose = rememberFilePicker(PickKind.FILES, onPicked = model::convert)
-    LazyVerticalGrid(GridCells.Adaptive(100.dp), Modifier.fillMaxSize(), rememberPlaceState(files, Place.Home), PaddingValues(16.dp, 0.dp, 16.dp, 24.dp),
+private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome, menu: (FileEntry) -> List<MenuAction>) {
+    val choose = rememberFilePicker(PickKind.FILES, verb = PickVerb.CONVERT, onPicked = model::convert)
+    // coi caratteri grandi le tessere sono meno e più larghe: le parole ci stanno
+    val tile = 100.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
+    LazyVerticalGrid(GridCells.Adaptive(tile), Modifier.fillMaxSize(), rememberPlaceState(files, Place.Home), PaddingValues(16.dp, 0.dp, 16.dp, 24.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         wide {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.common_phone), Modifier.weight(1f).padding(start = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-                IconAction(Icons.Search, stringResource(R.string.files_search_internal), tint = MaterialTheme.colorScheme.primary) { home.volumes.firstOrNull()?.let { files.go(Place.Search(it.root)) } }
+                IconAction(Icons.Search, stringResource(R.string.files_search_phone), tint = MaterialTheme.colorScheme.primary) { files.go(Place.Search(null)) }
                 SettingsButton(model)
                 OverflowMenu(stringResource(R.string.common_more), listOf(MenuAction(Icons.Trash, stringResource(R.string.common_trash)) { files.go(Place.Bin) }, settingsAction(model)))
             }
         }
         items(home.volumes, { "volume ${it.root}" }, { GridItemSpan(maxLineSpan) }) { v -> VolumeCard(v) { files.go(Place.Folder(v.root)) } }
         remoteCards(files)
+        title(tr(R.string.files_categories))
+        items(Category.entries, { "category $it" }) { c -> Tile(iconOf(c), stringResource(c.all), colorsOf(c)) { files.go(Place.Kind(c)) } }
+        wide { Line(Icons.Convert, stringResource(R.string.convert_action), stringResource(R.string.convert_home_detail), choose) }
         title(tr(R.string.files_folders))
         items(home.shortcuts, { "folder ${it.folder}" }) { s -> Tile(s.icon, stringResource(s.label), colorsOf(null, true)) { files.go(Place.Folder(s.folder)) } }
         // i libri sono sparsi fra le cartelle: lo scaffale li raccoglie
@@ -87,7 +98,7 @@ private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome
         if (home.favorites.isNotEmpty()) {
             title(tr(R.string.files_favorites))
             items(home.favorites, { "favorite ${it.path}" }, { GridItemSpan(maxLineSpan) }) { e ->
-                FileRow(e, null, files.pathText(e), Modifier, { open(model, files, e, home.favorites) }) { files.reveal(e.file) }
+                FileRow(e, null, files.pathText(e), Modifier, { open(model, files, e, home.favorites) }, menu = { menu(e) }, onSelect = null)
             }
         }
         if (home.recent.isNotEmpty()) {
@@ -99,13 +110,10 @@ private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome
             }
             wide {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(home.recent, { it.path }) { e -> FileTile(e, null, null, Modifier.width(112.dp), { open(model, files, e, home.recent) }) { files.reveal(e.file) } }
+                    items(home.recent, { it.path }) { e -> FileTile(e, null, null, Modifier.width(112.dp), { open(model, files, e, home.recent) }, menu = { menu(e) }, onSelect = null) }
                 }
             }
         }
-        title(tr(R.string.files_categories))
-        items(Category.entries, { "category $it" }) { c -> Tile(iconOf(c), stringResource(c.label), colorsOf(c)) { files.go(Place.Kind(c)) } }
-        wide { Line(Icons.Convert, stringResource(R.string.convert_action), stringResource(R.string.convert_home_detail), choose) }
         title(tr(R.string.files_space))
         wide { Line(Icons.Weight, stringResource(R.string.files_cleanup), stringResource(R.string.files_cleanup_detail)) { files.go(Place.Cleanup) } }
         wide {
@@ -141,11 +149,28 @@ private fun VolumeCard(v: Volume, onClick: () -> Unit) = Panel(Modifier.fillMaxW
     }
 }
 
+/** Come si chiama l'elenco di tutti i file di un tipo, per non confonderlo con la cartella «Foto» o «Documenti». */
+@get:StringRes
+internal val Category.all: Int get() = when (this) {
+    Category.PHOTOS -> R.string.files_all_photos
+    Category.VIDEOS -> R.string.files_all_videos
+    Category.AUDIO -> R.string.files_all_audio
+    Category.DOCUMENTS -> R.string.files_all_documents
+    Category.ARCHIVES -> R.string.files_all_archives
+    Category.APPS -> R.string.files_installers
+}
+
 @Composable
 private fun Tile(icon: ImageVector, label: String, colors: Pair<Color, Color>, onClick: () -> Unit) = Panel(Modifier.fillMaxWidth(), onClick) {
     Column(Modifier.fillMaxWidth().heightIn(min = 92.dp).padding(horizontal = 6.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
         IconTile(icon, colors.first, colors.second, 40.dp)
-        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        BoxWithConstraints {
+            // il trattino solo a una parola che da sola non sta in una riga
+            val style = MaterialTheme.typography.labelLarge
+            val measurer = rememberTextMeasurer()
+            val fits = remember(label, style, measurer, constraints.maxWidth) { label.split(' ').all { measurer.measure(it, style).size.width <= constraints.maxWidth } }
+            Text(label, style = if (fits) style else style.hyphenated(), maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        }
     }
 }
 

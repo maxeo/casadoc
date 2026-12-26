@@ -1,5 +1,9 @@
 package net.maxeo.casadoc.ui
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.TextStyle
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.media.ThumbnailUtils
@@ -82,6 +86,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.clip
@@ -135,12 +140,23 @@ fun sizeText(bytes: Long): String = Formats.size(bytes)
 
 // ---------------------------------------------------------------- pezzi comuni
 
+/** Le parole lunghe (il tedesco coi caratteri grandi) vanno a capo col trattino invece di spezzarsi a caso. */
+fun TextStyle.hyphenated() = copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph)
+
 @Composable
 fun IconAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, tint: Color = LocalContentColor.current, onClick: () -> Unit) {
     IconButton(onClick, modifier.size(48.dp), enabled) { Icon(icon, label, Modifier.size(24.dp), if (enabled) tint else tint.copy(alpha = 0.38f)) }
 }
 
-class MenuAction(val icon: ImageVector, val label: String, val danger: Boolean = false, val run: () -> Unit)
+class MenuAction(val icon: ImageVector, val label: String, val danger: Boolean = false, val run: () -> Unit) {
+    /** Comincia un gruppo: sopra ci va una riga (vedi [menuGroups]). */
+    var starts = false
+        internal set
+}
+
+/** Le voci una dopo l'altra, con una riga fra un gruppo e l'altro; quelli vuoti non contano. */
+fun menuGroups(vararg groups: List<MenuAction>): List<MenuAction> =
+    groups.filter { it.isNotEmpty() }.flatMap { g -> listOf(g[0].let { MenuAction(it.icon, it.label, it.danger, it.run).apply { starts = true } }) + g.drop(1) }
 
 /**
  * Un menu a comparsa che si chiude toccando fuori solo quando si alza il dito. Il gesto per vedere le altre app comincia come un
@@ -203,12 +219,20 @@ fun SortMenu(choices: List<SortChoice>, chosen: Int, descending: Boolean, switch
 /** I tre puntini con le loro voci. */
 @Composable
 fun OverflowMenu(label: String, actions: List<MenuAction>, modifier: Modifier = Modifier) {
-    if (actions.isEmpty()) return
+    if (actions.isNotEmpty()) RowMenu(label, modifier) { actions }
+}
+
+/** I tre puntini di una riga di un elenco: le voci si preparano solo aprendoli. Su un'immagine ([over]) hanno sotto un fondo scuro. */
+@Composable
+fun RowMenu(label: String, modifier: Modifier = Modifier, over: Boolean = false, actions: () -> List<MenuAction>) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        IconAction(Icons.More, label) { open = true }
+        if (over) IconButton({ open = true }, Modifier.size(48.dp)) {
+            Box(Modifier.size(30.dp).background(Color.Black.copy(alpha = 0.6f), CircleShape), Alignment.Center) { Icon(Icons.More, label, Modifier.size(20.dp), Color.White) }
+        } else IconAction(Icons.More, label) { open = true }
         AppMenu(open, { open = false }) {
-            for (a in actions) {
+            actions().forEachIndexed { i, a ->
+                if (a.starts && i > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 val color = if (a.danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                 DropdownMenuItem(
                     text = { Text(a.label, style = MaterialTheme.typography.bodyLarge) },
@@ -267,16 +291,18 @@ fun Panel(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content:
     if (onClick == null) Surface(modifier, shape, color, content = content) else Surface(onClick, modifier, shape = shape, color = color, content = content)
 }
 
-/** Una scheda di un elenco dove tenendo premuto si comincia a scegliere; [selected] null se non si sta scegliendo. */
+/** Una scheda di un elenco dove tenendo premuto si comincia a scegliere; [selected] null se non si sta scegliendo, [onSelect] null dove non si sceglie. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SelectablePanel(modifier: Modifier, selected: Boolean?, onClick: () -> Unit, onSelect: () -> Unit, content: @Composable () -> Unit) {
+fun SelectablePanel(modifier: Modifier, selected: Boolean?, onClick: () -> Unit, onSelect: (() -> Unit)?, content: @Composable () -> Unit) {
     val shape = MaterialTheme.shapes.medium
     val touch = LocalHapticFeedback.current
-    Surface(modifier.clip(shape).combinedClickable(onLongClickLabel = stringResource(R.string.common_select), onLongClick = {
-        touch.performHapticFeedback(HapticFeedbackType.LongPress)
-        onSelect()
-    }, onClick = if (selected == null) onClick else onSelect).then(if (selected == null) Modifier else Modifier.semantics { this.selected = selected }),
+    Surface(modifier.clip(shape).combinedClickable(onLongClickLabel = if (onSelect != null) stringResource(R.string.common_select) else null, onLongClick = onSelect?.let { select ->
+        {
+            touch.performHapticFeedback(HapticFeedbackType.LongPress)
+            select()
+        }
+    }, onClick = if (selected == null || onSelect == null) onClick else onSelect).then(if (selected == null) Modifier else Modifier.semantics { this.selected = selected }),
         shape, if (selected == true) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow, content = content)
 }
 
@@ -407,6 +433,6 @@ fun RowScope.BarButton(icon: ImageVector, label: String, enabled: Boolean = true
         Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
     ) {
         Icon(icon, null, Modifier.size(24.dp), shade)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = shade, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelMedium.hyphenated(), color = shade, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

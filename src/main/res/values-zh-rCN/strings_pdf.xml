@@ -23,7 +23,6 @@
     <string name="pdf_show_boxes">显示填写框</string>
     <string name="pdf_flip_sideways">水平滚动</string>
     <string name="pdf_scroll_down">垂直滚动</string>
-    <string name="pdf_info">关于此 PDF</string>
     <string name="pdf_pages">页面</string>
     <string name="pdf_text_only">仅文本</string>
     <string name="pdf_field">填写框</string>
@@ -72,4 +71,7 @@
     <string name="pdf_what_to_write">要写入的内容</string>
     <string name="pdf_characters_of">%1$d 个字符，最多 %2$d 个</string>
     <string name="pdf_today">插入今天的日期</string>
+    <string name="pdf_write">书写</string>
+    <string name="pdf_fill_hint">点按蓝色方框即可填写</string>
+    <string name="pdf_copy_in_documents">副本已保存到“文档”：原文件保持不变</string>
 </resources>

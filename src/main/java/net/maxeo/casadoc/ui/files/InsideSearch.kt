@@ -30,8 +30,8 @@ class InsideSearch(val indexer: Indexer) {
         only = emptySet()
     }
 
-    suspend fun find(root: File, query: String, category: Category?) {
-        val found = if (indexer.searching) withContext(Dispatchers.IO) { indexer.find(root, query, category) { ensureActive() } } else emptyList()
+    suspend fun find(roots: List<File>, query: String, category: Category?) {
+        val found = if (indexer.searching) withContext(Dispatchers.IO) { roots.flatMap { root -> indexer.find(root, query, category) { ensureActive() } } } else emptyList()
         this.query = query
         hits = found.associateBy { it.entry.path }
     }

@@ -32,6 +32,12 @@ class InstalledApp(
     /** Quanto occupa: tutto, se Android lo dice, se no solo gli apk; di un'archiviata i dati rimasti. */
     val size get() = usage?.let { if (archived != null) it.data else it.code + it.data } ?: apkSize
 
+    /** Quanto dei suoi apk sta nelle partizioni di Android, fuori dalla memoria del telefono: li ha di serie e non sono mai stati aggiornati. */
+    val builtIn = parts.filterNot { it.invariantSeparatorsPath.startsWith("/data/") }.sumOf { it.length() }
+
+    /** Quanto occupa nella memoria del telefono: gli apk di serie Android non li conta in [usage], e qui nemmeno. */
+    val stored get() = if (usage != null) size else apkSize - builtIn
+
     /** Installata da chi usa il telefono e mai aperta negli ultimi [days] giorni; falso se Android non dice quando si è aperta. */
     fun unused(now: Long, days: Int = UNUSED_DAYS) = !system && usage != null && maxOf(usage.opened ?: 0, installed) < now - days * DateUtils.DAY_IN_MILLIS
 
@@ -58,9 +64,9 @@ class AppUsage(val code: Long, data: Long, cache: Long, val opened: Long?, val s
 /** Quanto occupano più app insieme, diviso fra le app, i loro dati e la cache. */
 class AppSpace(val code: Long, val data: Long, val cache: Long) {
     companion object {
-        /** null se di nessuna si sa altro che gli apk. */
-        fun of(all: List<InstalledApp>): AppSpace? = if (all.none { it.usage != null }) null
-        else AppSpace(all.sumOf { it.usage?.code ?: it.apkSize }, all.sumOf { it.usage?.own ?: 0 }, all.sumOf { it.usage?.cache ?: 0 })
+        /** null se di nessuna si sa altro che gli apk; [apk] dice quanto contano quelli di un'app di cui non si sa altro. */
+        fun of(all: List<InstalledApp>, apk: (InstalledApp) -> Long = { it.apkSize }): AppSpace? = if (all.none { it.usage != null }) null
+        else AppSpace(all.sumOf { it.usage?.code ?: apk(it) }, all.sumOf { it.usage?.own ?: 0 }, all.sumOf { it.usage?.cache ?: 0 })
     }
 }
 

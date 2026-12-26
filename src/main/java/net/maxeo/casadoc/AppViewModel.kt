@@ -30,18 +30,16 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import net.maxeo.casadoc.archive.DamagedException
-import net.maxeo.casadoc.archive.PasswordException
 import net.maxeo.casadoc.backup.BackupHeader
 import net.maxeo.casadoc.backup.Backups
 import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
+import net.maxeo.casadoc.ui.files.AppOutside
 import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.delivery
 import net.maxeo.casadoc.edit.PagesGoal
 import net.maxeo.casadoc.files.Category
-import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.format.CasadocCancelled
@@ -51,7 +49,7 @@ import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.DialogueVersion
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.ManifestItem
-import net.maxeo.casadoc.format.StorageException
+import net.maxeo.casadoc.format.longDay
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
@@ -81,6 +79,7 @@ import java.io.File
 import java.io.FilterInputStream
 import java.io.InputStream
 import java.io.SequenceInputStream
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
@@ -476,6 +475,24 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         }
     }
 
+    /** «PDF da foto» con [files]: il PDF nasce accanto alla prima, o in Documenti se è una copia arrivata da fuori. */
+    fun photosToPdf(files: List<File>) {
+        val first = files.first()
+        val id = library.idOf(first)
+        val place = when {
+            id != null -> NewPlace.Documents(library.folderOf(id))
+            first.startsWith(app.cacheDir) -> NewPlace.Documents(null)
+            else -> NewPlace.Phone(first.parentFile!!, AppOutside(app).volumeOf(first))
+        }
+        viewModelScope.launch {
+            if (place is NewPlace.Documents && closed(place.folder) && !lock.ask()) return@launch
+            converting.close()
+            val name = if (files.size == 1) first.nameWithoutExtension else tr(NewFile.PDF.proposal, longDay(LocalDate.now().toString()))
+            photoPdf.start(Library.cleanTitle(name), PagesGoal.New(place))
+            photoPdf.add(files.map(Uri::fromFile))
+        }
+    }
+
     fun rename(id: String, title: String) = task {
         val before = withContext(Dispatchers.IO) { library.file(id).also { library.rename(id, title) } } ?: return@task
         // se è aperto, adesso si chiama in un altro modo
@@ -865,6 +882,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         }
     }
 
+    /** [old], aperto in [x], adesso si chiama [new]: si riapre lì; con un'altra estensione il visore può non essere più quello, e si chiude. */
+    fun reopen(x: InnerFile, old: File, new: File) = viewModelScope.launch {
+        if (x !in inner) return@launch
+        if (FileTypes.extensionOf(old.name) == FileTypes.extensionOf(new.name)) openFile(new, x.siblings.map { if (it == old) new else it }, x.search).join()
+        inner.remove(x)
+    }
+
     /** Copia nella libreria i file del telefono. */
     fun addFiles(files: List<File>) {
         inner.clear()
@@ -907,7 +931,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         saveCopy(document, item, file, if (signatures.isEmpty()) tr(R.string.library_suffix_filled) else tr(R.string.library_suffix_signed)) { target, folder -> PdfForm.fill(file, target, values, signatures, folder, locks.of(file)?.open?.password.orEmpty()) }
     }
 
-    internal fun saveCopy(d: Document?, item: ManifestItem, file: File, done: String, onSaved: () -> Unit = {}, write: (File, File) -> Unit) = task(UiText(R.string.library_copy_saved_original_kept)) {
+    internal fun saveCopy(d: Document?, item: ManifestItem, file: File, done: String, onSaved: () -> Unit = {}, write: (File, File) -> Unit) =
+        task(UiText(if (d == null && library.idOf(file) == null) R.string.pdf_copy_in_documents else R.string.library_copy_saved_original_kept)) {
         work = Work(UiText(R.string.library_saving_pdf), null, false)
         val lock = locks.of(file)
         val folder = File(lock?.folder ?: app.cacheDir, "pdf-edit/${UUID.randomUUID()}")

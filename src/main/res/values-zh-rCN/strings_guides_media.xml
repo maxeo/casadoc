@@ -25,12 +25,13 @@
 
     <string name="guide_convert">转换文件</string>
     <string name="guide_convert_detail">把同一个文件转成另一种格式</string>
-    <string name="guide_convert_1">在“%1$s”的“%2$s”下，选择要转换的类型：点按“%3$s”。</string>
-    <string name="guide_convert_2">选择照片。</string>
-    <string name="guide_convert_3">点按新格式：这里选 WebP，文件较小。</string>
-    <string name="guide_convert_4">想让文件更小，点按“%1$s”。</string>
-    <string name="guide_convert_5">在“%1$s”中可以把图片缩小。</string>
-    <string name="guide_convert_6">点按“%1$s”。</string>
+    <string name="guide_convert_1">在“%1$s”中，点按“%2$s”。</string>
+    <string name="guide_convert_2">点按照片。也可以一次选择多个文件。</string>
+    <string name="guide_convert_3">点按底部的按钮。</string>
+    <string name="guide_convert_4">点按新格式：这里选 WebP，文件较小。</string>
+    <string name="guide_convert_5">想让文件更小，点按“%1$s”。</string>
+    <string name="guide_convert_6">在“%1$s”中可以把图片缩小。</string>
+    <string name="guide_convert_7">点按“%1$s”。</string>
     <string name="guide_convert_end">完成：新文件就在原文件旁边，原文件保持不变。</string>
 
     <string name="guide_model3d">测量和剖切 3D 模型</string>

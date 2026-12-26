@@ -37,8 +37,21 @@
     return k.status() + k.top('back', k.esc(title), k.btn('more', 'More', k.w('common_more'))) + `<div class="list" style="padding:0">${rows}</div>` + k.toast(s) + (menu || '') + (ask || '');
   };
 
+  /** Dove spostare: solo le cartelle, e in fondo «Sposta qui». */
+  const picker = (s, k) => {
+    const chevron = k.ico('Right', 16), inside = s.pick != 'trip';
+    const chips = [['Save', 'files_downloads'], ['Phone', 'files_internal_storage']].map(([i, l], x) => `<span class="chip${x ? ' on' : ''}">${k.ico(i, 18)}${k.w(l)}</span>`).join('');
+    const crumb = `<div class="crumb" style="display:flex;align-items:center;gap:6px"><span class="here">${k.w('files_internal_storage')}</span>${chevron}${inside
+      ? `<button data-a="pback">${k.d.names.trip}</button>${chevron}<span>${k.d.names.photos}</span>` : `<span>${k.d.names.trip}</span>`}</div>`;
+    const rows = s.in[s.pick].filter(id => FILES[id].dir && !s.sel.includes(id)).map(id => k.row({ t: id, a: 'into', v: id, title: name(k, id), sub: `${k.w('common_folder')} · ${day(k, FILES[id].day)}`, icon: 'Folder' })).join('');
+    return k.status() + k.top('pback', k.w('files_move'), k.btn('none2', 'Search', k.w('common_search')) + k.btn('none2', 'More', k.w('common_more')))
+      + `<div style="display:flex;gap:8px;padding:0 12px 4px;overflow:hidden">${chips}</div>` + crumb
+      + `<div class="list" data-scroll="pick">${rows || `<div style="padding:32px;text-align:center;color:var(--onSurfaceVariant)">${k.w('files_no_folders_here')}</div>`}</div>`
+      + `<div style="background:var(--surfaceContainer);padding:12px 12px 24px;flex:none"><button class="btn wide" data-a="here">${k.w('files_move_here')}</button></div>`;
+  };
+
   G.screen('files', {
-    start: k => ({ at: 'trip', in: { trip: sorted(k, ['foto', 'faro', 'm3', 'foc', 'zip', 'pdf', 'epub', 'lago', 'csv', 'stl']), foto: ['dune', 'notte'] }, sel: [], clip: null, view: null, ask: null }),
+    start: k => ({ at: 'trip', in: { trip: sorted(k, ['foto', 'faro', 'm3', 'foc', 'zip', 'pdf', 'epub', 'lago', 'csv', 'stl']), foto: ['dune', 'notte'] }, sel: [], clip: null, pick: null, view: null, ask: null }),
     act: {
       open(s, id, k) {
         if (s.sel.length) return this.mark(s, id);
@@ -55,12 +68,28 @@
       none(s) { s.sel = []; },
       back(s) {
         if (s.arch) { s.arch = null; s.menu = false; }
+        else if (s.pick) this.pback(s);
         else if (s.view) s.view = null;
         else if (s.sel.length) s.sel = [];
         else s.at = 'trip';
       },
       copy(s) { s.clip = { ids: s.sel, from: s.at, move: 0 }; s.sel = []; },
-      move(s) { s.clip = { ids: s.sel, from: s.at, move: 1 }; s.sel = []; },
+      // «Sposta» apre il selettore delle cartelle, come ui/files/PickerScreen.kt; si parte da dove si è
+      move(s) { s.pick = s.at; },
+      into(s, id) { s.pick = id; },
+      pback(s) {
+        if (s.pick == 'trip') s.pick = null;
+        else s.pick = 'trip';
+      },
+      here(s, v, k) {
+        const ids = s.sel, to = s.pick;
+        s.pick = null;
+        if (to == s.at) { s.toast = k.w('files_already_here'); return; }
+        s.in[s.at] = s.in[s.at].filter(i => !ids.includes(i));
+        s.in[to] = sorted(k, [...s.in[to], ...ids]);
+        s.sel = [];
+        s.toast = k.n('files_items_moved', ids.length);
+      },
       drop(s) { s.clip = null; },
       paste(s, v, k) {
         const c = s.clip, ids = c.ids.filter(i => !s.in[s.at].includes(i));
@@ -98,6 +127,7 @@
     },
     draw(s, k) {
       if (s.arch) return archive(s, k);
+      if (s.pick) return picker(s, k);
       const folder = s.at == 'trip' ? k.d.names.trip : k.d.names.photos, f = s.view && FILES[s.view];
       if (f) return `<div class="photo">${k.status()}<div class="top">${k.btn('back', 'Back', k.w('common_back'))}<b>${name(k, s.view)}</b>${k.btn('none2', 'Share', k.w('common_share'))}${k.btn('none2', 'More', k.w('common_more'))}</div><img src="${k.img(f.img)}" alt=""></div>`;
       const n = s.sel.length, chevron = k.ico('Right', 16);

@@ -12,6 +12,11 @@ class ToolTest {
         assertEquals(listOf(SCAN, READ), Tool.recent("SCAN,READ"))
     }
 
+    @Test fun leVecchieVociDiConvertiNeDannoUnaSola() {
+        assertEquals(listOf(CONVERT, FILL, SCAN), Tool.recent("PHOTOS,FILL,OTHER,SCAN,VIDEO,DOCUMENTS,AUDIO"))
+        assertEquals(listOf(CONVERT, SCAN), Tool.recent("SCAN,AUDIO", CONVERT))
+    }
+
     @Test fun soloFileAdatti() {
         for (tool in listOf(FILL, MERGE, SPLIT, COMPRESS, PASSWORD)) {
             assertTrue(tool.accepts("A.PDF") { false })
@@ -28,14 +33,15 @@ class ToolTest {
             assertTrue(tool.accepts("a.txt") { false })
             assertFalse(tool.accepts("a.mp3") { true })
         }
-        assertEquals(listOf(PHOTO_PDF, MERGE), Tool.entries.filter { it.multiple })
+        assertEquals(listOf(PHOTO_PDF, CONVERT, MERGE), Tool.entries.filter { it.multiple })
     }
 
-    @Test fun conversioniDisponibiliNellaPropriaCategoria() {
-        val samples = mapOf(PHOTOS to "a.jpg", DOCUMENTS to "a.docx", AUDIO to "a.mp3", VIDEO to "a.mp4", OTHER to "a.zip")
-        for ((tool, name) in samples) {
-            assertEquals(listOf(tool), samples.keys.filter { it.accepts(name) { true } })
-            assertFalse(tool.accepts(name) { false })
+    @Test fun siConverteOgniTipoCheSiPuo() {
+        for (name in listOf("a.jpg", "a.docx", "a.mp3", "a.mp4", "a.zip", "a.xyz")) {
+            assertTrue(CONVERT.accepts(name) { true })
+            assertFalse(CONVERT.accepts(name) { false })
         }
+        assertTrue(AUDIO.accepts("a.mp3") { true })
+        assertFalse(AUDIO.accepts("a.mp4") { true })
     }
 }

@@ -59,6 +59,25 @@ The section of a version becomes the notes of its GitHub release.
   “like the original” or “lighter” (up to 1080p), in the background, cancellable; a single cut of one video is copied without re-encoding.
   Missing files are shown as such. Videos also have “Open in the editor” next to “Trim”. Two-camera takes stay in sync even when
   one starts later or ends sooner, music ends with the video, and an export can be followed and cancelled from the editor
+- Phone: files and folders have the same three dots as in Documents, with rename, move, copy, archive and favorites. Folders have a “New” button for folders and files
+- “Move” opens the folder picker, like “Copy to…”, with “Move here”; connections included. Moving by hand is still there as “Cut” and “Paste here”
+- A file opened from Phone can be renamed and moved without going back
+- While selecting, the menu shows only what isn't already in the bar, with Rename first
+- One name for each copy: “Copy to…” with “Copy here”, and “Copy to Documents” everywhere
+- Search one place, then the other: the results in Documents offer to search the phone with the same words, and the other way round. Search from Phone covers every storage, SD card included
+- In Phone the lists by type are called “All photos”, “All documents”… and come before the folders; with large text the tiles get wider and long words are hyphenated
+- “Go to folder” for favorites and recent files, and “Link an audiobook” for books, are in the three dots instead of behind a long press
+- The picker's button says what happens next: “Merge 3 PDFs”, “Create PDF from 5 photos”; when it's off, it says why
+- Clean up: the parts add up to the space used. Apps built into Android live outside it and are given apart
+- PDFs opened from Phone, an archive or another app can now be edited, filled in and signed too: a copy is saved in Documents and the
+  original stays as it is. “Edit” and “Signature” are in the bar at the bottom of every PDF
+- “Fill and sign” starts from “Signature” and “Write”; a form opens on its first field, with a short hint
+- One “Info” for PDFs, with the file and what is inside it; “Add pages” is among the PDF tools; “Read aloud” is in the menu, now in groups
+- New > Recording starts at once, and its name can be changed when you stop
+- Split, Merge and Retouch have icons of their own, and scanning has the same one everywhere. In German splitting a PDF is no longer called
+  like sharing
+- One “Convert” in Tools for files of any kind, several at once: the formats follow the files chosen, and with mixed files you pick which
+  ones to convert. Turning photos into a PDF opens “PDF from photos”, with order, crop and sheet
 
 ## 0.4.8.1
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="share_target">添加到“文档”</string>
+    <string name="share_target">复制到“文档”</string>
     <string name="open_target">打开</string>
     <string name="library_document_date">文档日期</string>
     <string name="library_recordings_length">录音时长</string>

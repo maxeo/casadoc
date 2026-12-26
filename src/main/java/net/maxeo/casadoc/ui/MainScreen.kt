@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.ui
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.files.FileNames
+import net.maxeo.casadoc.format.clock
 import net.maxeo.casadoc.l10n.UiText
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -106,6 +108,12 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
     // una registrazione che diventerà un file: quella di un casadoc sta nella sua pagina
     val recording by model.app.recordings.state.collectAsState()
     val tape = recording?.takeIf { it.document == null && !typing }
+    val unnamed by model.app.recordings.unnamed.collectAsState()
+    unnamed?.takeIf { !model.app.lock.engaged }?.let { r ->
+        NameDialog(stringResource(R.string.audio_recording_saved, clock(r.seconds)), stringResource(R.string.common_name), r.name, stringResource(R.string.common_rename), model.app.recordings::named, FileNames.split(r.name, false).first.length) {
+            if (it != r.name) model.rename(r.id, it)
+        }
+    }
     val under = bar || card || tape != null
     LaunchedEffect(tab, files.place, before, files.granted) {
         if (tab == Section.PHONE && before == Section.TOOLS) {
@@ -155,6 +163,10 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
                         Section.DOCUMENTS -> LibraryScreen(model, {
                             files.openTrash(null)
                             tab = Section.PHONE
+                        }, { text ->
+                            files.go(Place.Search(null))
+                            files.search(text, null)
+                            tab = Section.PHONE
                         }) {
                             model.templates.openFolder {
                                 files.go(Place.Folder(it))
@@ -175,6 +187,10 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
                             FilesScreen(model, files, apps, {
                                 apps.showUnused()
                                 leave()
+                            }, { text ->
+                                model.enter(null)
+                                model.search(text)
+                                tab = Section.DOCUMENTS
                             }) { by ->
                                 apps.showLargest(by)
                                 leave()
@@ -192,7 +208,7 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
                 val inset = WindowInsets.navigationBars.getBottom(density)
                 Column(Modifier.onSizeChanged { barSpace.value = with(density) { (it.height - inset).coerceAtLeast(0).toDp() } }) {
                     val last = if (bar) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-                    tape?.let { RecorderBar(model.app.recordings, if (model.app.lock.engaged) it.copy(title = "") else it, (if (card) Modifier else last).padding(10.dp)) }
+                    tape?.let { RecorderBar(model.app.recordings, if (model.app.lock.engaged) it.copy(title = "") else it, (if (card) Modifier else last).padding(10.dp), ask = !model.app.lock.engaged) }
                     job?.takeIf { card }?.let { JobCard(if (it.secret && model.app.lock.engaged) FileJob(UiText(R.string.lock_working), "", it.done, it.total) else it, files.jobs::cancel, last) }
                     if (bar) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                         val compact = screen.screenWidthDp / density.fontScale < 360

@@ -122,7 +122,7 @@
     <string name="files_create_archive_menu">Criar arquivo compactado…</string>
     <string name="files_extract_here">Extrair aqui</string>
     <string name="files_extract_elsewhere">Extrair em outra pasta</string>
-    <string name="files_add_to_documents">Adicionar a Documentos</string>
+    <string name="files_add_to_documents">Copiar para Documentos</string>
     <string name="files_favorite_remove">Remover dos favoritos</string>
     <string name="files_favorite_add">Adicionar aos favoritos</string>
     <string name="files_copy_paths">Copiar caminhos</string>
@@ -264,7 +264,6 @@
     <string name="files_artist">Artista</string>
     <string name="files_album">Álbum</string>
     <string name="files_bitrate">Taxa de bits</string>
-    <string name="files_search_internal">Buscar no armazenamento interno</string>
     <string name="files_folders">Pastas</string>
     <string name="files_favorites">Favoritos</string>
     <string name="files_see_all">Ver todos</string>
@@ -305,6 +304,7 @@
     <string name="files_space_service">Arquivos de serviço</string>
     <string name="files_space_service_note">Os arquivos de serviço são o que sobra tirando os outros itens: o Android não diz do que são feitos.</string>
     <string name="files_space_outside_note">Cerca de %1$s a mais do armazenamento anunciado do celular são ocupados pelas partições do Android e não são contados aqui.</string>
+    <string name="files_space_built_in_note">Os apps que já vêm com o Android ocupam %1$s nessas partições e, por isso, também não são contados aqui.</string>
     <string name="files_space_hide_parts">Ocultar os detalhes de %1$s</string>
     <string name="files_space_show_parts">Mostrar do que é feito: %1$s</string>
     <string name="files_cache_title">Cache dos apps</string>
@@ -360,4 +360,40 @@
     <string name="files_pick_limit">No máximo %1$d por vez.</string>
     <string name="files_pick_access_title">Seus arquivos, aqui mesmo</string>
     <string name="files_pick_access_text">Com o “Acesso a todos os arquivos” você escolhe entre arquivos recentes, fotos e pastas sem sair do CasaDoc. Se preferir não dar, use “Outros apps…”.</string>
+
+    <!-- spostare e copiare, cercare altrove, il tasto del selettore -->
+    <string name="files_move_to">Mover para…</string>
+    <string name="files_move_here">Mover para cá</string>
+    <string name="files_copy_here">Copiar aqui</string>
+    <string name="files_cut">Recortar</string>
+    <string name="files_pick_enter_folder">Abra um destes primeiro</string>
+    <string name="files_pick_two">Escolha pelo menos dois</string>
+    <string name="files_search_phone">Buscar no celular</string>
+    <string name="files_search_phone_too">Buscar também no celular</string>
+    <string name="files_search_documents_too">Buscar também em Documentos</string>
+    <string name="files_all_photos">Todas as fotos</string>
+    <string name="files_all_videos">Todos os vídeos</string>
+    <string name="files_all_audio">Todos os áudios</string>
+    <string name="files_all_documents">Todos os documentos</string>
+    <string name="files_all_archives">Todos os compactados</string>
+    <plurals name="files_pick_merge">
+        <item quantity="one">Juntar %1$d PDF</item>
+        <item quantity="many">Juntar %1$d PDFs</item>
+        <item quantity="other">Juntar %1$d PDFs</item>
+    </plurals>
+    <plurals name="files_pick_photo_pdf">
+        <item quantity="one">Criar PDF com %1$d foto</item>
+        <item quantity="many">Criar PDF com %1$d fotos</item>
+        <item quantity="other">Criar PDF com %1$d fotos</item>
+    </plurals>
+    <plurals name="files_pick_convert">
+        <item quantity="one">Converter %1$d arquivo</item>
+        <item quantity="many">Converter %1$d arquivos</item>
+        <item quantity="other">Converter %1$d arquivos</item>
+    </plurals>
+    <plurals name="files_pick_upload">
+        <item quantity="one">Enviar %1$d arquivo</item>
+        <item quantity="many">Enviar %1$d arquivos</item>
+        <item quantity="other">Enviar %1$d arquivos</item>
+    </plurals>
 </resources>

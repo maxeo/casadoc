@@ -25,12 +25,13 @@
 
     <string name="guide_convert">Convert a file</string>
     <string name="guide_convert_detail">The same file in another format</string>
-    <string name="guide_convert_1">In %1$s, under %2$s, choose what to convert: tap %3$s.</string>
-    <string name="guide_convert_2">Pick the photo.</string>
-    <string name="guide_convert_3">Tap the new format: here WebP, which is light.</string>
-    <string name="guide_convert_4">For an even lighter file, tap %1$s.</string>
-    <string name="guide_convert_5">Under %1$s you can make it smaller.</string>
-    <string name="guide_convert_6">Tap %1$s.</string>
+    <string name="guide_convert_1">In %1$s, tap %2$s.</string>
+    <string name="guide_convert_2">Tap the photo. You can pick more files at once.</string>
+    <string name="guide_convert_3">Tap the button at the bottom.</string>
+    <string name="guide_convert_4">Tap the new format: here WebP, which is light.</string>
+    <string name="guide_convert_5">For an even lighter file, tap %1$s.</string>
+    <string name="guide_convert_6">Under %1$s you can make it smaller.</string>
+    <string name="guide_convert_7">Tap %1$s.</string>
     <string name="guide_convert_end">Done: the new file is next to the original, which is unchanged.</string>
 
     <string name="guide_model3d">Measure and cut a 3D model</string>

@@ -1,5 +1,9 @@
 package net.maxeo.casadoc.ui.files
 
+import net.maxeo.casadoc.ui.NameDialog
+import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.files.FileNames
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
@@ -31,7 +35,9 @@ import java.io.File
 /** I file di Documenti e del telefono aperti nei visori dell'app, e quelli aperti da dentro un archivio o un'email, uno sopra l'altro. */
 @Composable
 fun PhoneViewers(model: AppViewModel, files: FilesViewModel) {
+    MovePicker(files)
     var info by remember { mutableStateOf<File?>(null) }
+    var renaming by remember { mutableStateOf<Pair<InnerFile, File>?>(null) }
     // Android può ricreare la schermata mentre si sceglie dove
     var copying by rememberSaveable { mutableStateOf<String?>(null) }
     val pick = rememberSavePlace(SaveAction.COPY) { place ->
@@ -54,14 +60,19 @@ fun PhoneViewers(model: AppViewModel, files: FilesViewModel) {
             model.copiedSignature.value = null
             close()
         }
-        else if (x.siblings.size > 1 && x.kind.media) MediaPages(model, files, x, { info = it }, copy, close)
-        else FileViewer(model, x.item, x.file, x.kind, editActions(model, x.shared ?: x.file.takeIf { !it.startsWith(model.app.cacheDir) }?.let { model.editing.targetOf(it, x.kind) }, x.file.name) + actions(model, files, x.file, x.kind, { info = it }, copy, close, close), { model.share(x.option) }, x.siblings.ifEmpty { listOf(x.file) }, x.search, close)
+        else if (x.siblings.size > 1 && x.kind.media) MediaPages(model, files, x, { info = it }, copy, { renaming = x to it }, close)
+        else FileViewer(model, x.item, x.file, x.kind, editActions(model, x.shared ?: x.file.takeIf { !it.startsWith(model.app.cacheDir) }?.let { model.editing.targetOf(it, x.kind) }, x.file.name) + actions(model, files, x.file, x.kind, { info = it }, copy, { renaming = x to it }, close, close), { model.share(x.option) }, x.siblings.ifEmpty { listOf(x.file) }, x.search, close)
     }
     info?.let { InfoSheet(listOf(it), model::say) { info = null } }
+    renaming?.let { (x, file) ->
+        NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), file.name, stringResource(R.string.common_rename), { renaming = null }, FileNames.split(file.name, false).first.length) { name ->
+            files.rename(file, name) { new -> model.reopen(x, file, new) }
+        }
+    }
 }
 
 @Composable
-private fun MediaPages(model: AppViewModel, files: FilesViewModel, x: InnerFile, onInfo: (File) -> Unit, onCopy: (File) -> Unit, close: () -> Unit) {
+private fun MediaPages(model: AppViewModel, files: FilesViewModel, x: InnerFile, onInfo: (File) -> Unit, onCopy: (File) -> Unit, onRename: (File) -> Unit, close: () -> Unit) {
     var gone by remember { mutableStateOf(emptySet<String>()) }
     val items = remember { x.siblings.map(model::itemOf) }
     val byId = remember { x.siblings.associateBy { model.itemOf(it).id } }
@@ -70,13 +81,19 @@ private fun MediaPages(model: AppViewModel, files: FilesViewModel, x: InnerFile,
     MediaViewer(shown, kinds, x.item.id, { byId.getValue(it.id) }, { item ->
         val file = byId.getValue(item.id)
         listOf(MenuAction(Icons.Share, tr(R.string.common_share)) { model.shareFiles(listOf(file)) }) +
-            actions(model, files, file, kinds.getValue(item.id), onInfo, onCopy, close) { if (shown.size == 1) close() else gone = gone + item.id }
+            actions(model, files, file, kinds.getValue(item.id), onInfo, onCopy, onRename, close) { if (shown.size == 1) close() else gone = gone + item.id }
     }, close)
 }
 
-private fun actions(model: AppViewModel, files: FilesViewModel, file: File, kind: FileKind, onInfo: (File) -> Unit, onCopy: (File) -> Unit, close: () -> Unit, onGone: () -> Unit) = buildList {
+private fun actions(model: AppViewModel, files: FilesViewModel, file: File, kind: FileKind, onInfo: (File) -> Unit, onCopy: (File) -> Unit, onRename: (File) -> Unit, close: () -> Unit, onGone: () -> Unit) = buildList {
     // un file tirato fuori da un archivio è una copia nella cache: non ha una sua cartella, e non c'è niente da eliminare
     val own = !file.startsWith(model.app.cacheDir)
+    if (own) {
+        // il file cambia posto o nome: quello che si è scritto nel modulo andrebbe perso
+        fun saved(run: () -> Unit) = if (model.pdfFill?.changed == true) model.say(UiText(R.string.pdf_save_first)) else run()
+        add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { saved { onRename(file) } })
+        add(MenuAction(Icons.Move, tr(R.string.files_move_to)) { saved { files.move(listOf(file), onGone) } })
+    }
     if (own && files.place !is Place.Folder) add(MenuAction(Icons.Folder, tr(R.string.files_go_to_folder)) {
         close()
         files.reveal(file)
@@ -87,6 +104,7 @@ private fun actions(model: AppViewModel, files: FilesViewModel, file: File, kind
     add(MenuAction(Icons.Document, tr(R.string.files_add_to_documents)) { model.addFiles(listOf(file)) })
     add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { onCopy(file) })
     addAll(convertActions(model, listOf(file)))
-    add(MenuAction(Icons.Info, tr(R.string.common_info)) { onInfo(file) })
+    // quelle di un PDF le mostra il suo visore, che ne sa di più
+    if (kind != FileKind.PDF) add(MenuAction(Icons.Info, tr(R.string.common_info)) { onInfo(file) })
     if (own) add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { files.remove(listOf(file), onGone) })
 }
