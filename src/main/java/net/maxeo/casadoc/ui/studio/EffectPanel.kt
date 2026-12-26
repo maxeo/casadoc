@@ -74,6 +74,7 @@ import net.maxeo.casadoc.video.ColorTuning
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.EffectShapes
+import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.PairPoint
 import java.io.File
 import kotlin.math.abs
@@ -110,10 +111,14 @@ internal fun EffectPanel(s: EditorSession, editing: EffectEditing, sources: Sour
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Text(stringResource(R.string.studio_applies, "${clock(target.first)} – ${clock(target.last)}"), Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            // c'è anche un pezzo di B: si dice a quale dei due
-            if (editing.upper != null) Row(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
-                Side(0, stringResource(R.string.over_choose_first), editing.over == null) { editing.turn(false, seek) }
-                Side(1, stringResource(R.string.over_choose_second), editing.over != null) { editing.turn(true, seek) }
+            // c'è anche un pezzo sopra: si dice a quale dei due
+            editing.between?.let { sides ->
+                Row(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
+                    for (id in listOf(sides.lower, sides.upper)) {
+                        val track = OverlayEdits.find(s.project, id)?.track ?: 0
+                        Side(track, stringResource(R.string.over_choose, shotLetter(track)), editing.over == id) { editing.turn(id, seek) }
+                    }
+                }
             }
         }
         Group(R.string.studio_fx_colors, COLORS, editing, samples)
@@ -124,7 +129,7 @@ internal fun EffectPanel(s: EditorSession, editing: EffectEditing, sources: Sour
     }
 }
 
-/** La striscia su cui lavorano gli effetti. */
+/** La traccia su cui lavorano gli effetti. */
 @Composable
 private fun Side(index: Int, label: String, on: Boolean, choose: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)

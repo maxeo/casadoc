@@ -1,0 +1,69 @@
+package net.maxeo.casadoc.studio
+
+import android.graphics.Bitmap
+import android.graphics.PixelFormat
+import android.media.ImageReader
+import android.os.Handler
+import android.os.HandlerThread
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.Size
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.transformer.CompositionPlayer
+import androidx.test.platform.app.InstrumentationRegistry
+import net.maxeo.casadoc.video.ExportPlan
+import net.maxeo.casadoc.video.VideoProject
+import java.io.File
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+
+/** Salva in PNG gli istanti [times], in millesimi, come li disegna il lettore dell'anteprima. */
+@androidx.annotation.OptIn(UnstableApi::class)
+internal fun previewFrames(project: VideoProject, name: String, times: List<Long>, hardware: Int = Int.MAX_VALUE): ExportPlan {
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val sources = Sources(context)
+    val out = File(context.filesDir, "studio-out")
+    val plan = ExportPlan.of(project, sources::info, false)!!
+    val reader = ImageReader.newInstance(plan.width, plan.height, PixelFormat.RGBA_8888, 3)
+    val drawn = LinkedBlockingQueue<Bitmap>()
+    val worker = HandlerThread("frames").apply { start() }
+    reader.setOnImageAvailableListener({ r ->
+        r.acquireLatestImage()?.use { image ->
+            val plane = image.planes[0]
+            val wide = Bitmap.createBitmap(plane.rowStride / plane.pixelStride, image.height, Bitmap.Config.ARGB_8888)
+            wide.copyPixelsFromBuffer(plane.buffer)
+            drawn += Bitmap.createBitmap(wide, 0, 0, image.width, image.height)
+        }
+    }, Handler(worker.looper))
+    val main = InstrumentationRegistry.getInstrumentation()
+    lateinit var player: CompositionPlayer
+    val ready = CompletableFuture<Unit>()
+    main.runOnMainSync {
+        val montage = Montage(project, plan.width, plan.height, { f, t -> Sources.frame(f, t, plan.width, plan.height) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, { sources.info(it)?.audio == true }, live = true, hardware = hardware)
+        player = CompositionPlayer.Builder(context).build()
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_READY) ready.complete(Unit) }
+            override fun onPlayerError(error: PlaybackException) { ready.completeExceptionally(error) }
+        })
+        player.setVideoSurface(reader.surface, Size(plan.width, plan.height))
+        player.setComposition(montage.build())
+        player.prepare()
+    }
+    try {
+        // un salto chiesto prima che sia pronto non disegna niente
+        ready.get(90, TimeUnit.SECONDS)
+        times.forEachIndexed { i, at ->
+            drawn.clear()
+            main.runOnMainSync { player.seekTo(at) }
+            var last = drawn.poll(20, TimeUnit.SECONDS) ?: error("niente a $at")
+            while (true) last = drawn.poll(2500, TimeUnit.MILLISECONDS) ?: break
+            File(out, "$name-$i.png").outputStream().use { last.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    } finally {
+        main.runOnMainSync { player.release() }
+        reader.close()
+        worker.quitSafely()
+    }
+    return plan
+}

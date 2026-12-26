@@ -17,9 +17,9 @@ import java.util.concurrent.TimeUnit
 
 /**
  * I fotogrammi di un video in una texture esterna, quello giusto per ogni istante: avanti si decodifica di seguito, indietro o lontano si riparte
- * dal fotogramma chiave prima. Più di [patience] secondi non si aspetta. Tutto sul thread di OpenGL che la crea, e bloccante.
+ * dal fotogramma chiave prima. Più di [patience] secondi non si aspetta. [decoder] è quello da usare; se non c'è lo sceglie Android. Tutto sul thread di OpenGL che la crea, e bloccante.
  */
-internal class TakeFrames(file: File, private val patience: Int = 2) {
+internal class TakeFrames(file: File, private val patience: Int = 2, decoder: String? = null) {
     val texture = GlUtil.createExternalTexture()
     val matrix = FloatArray(16)
     private val image = SurfaceTexture(texture)
@@ -50,7 +50,7 @@ internal class TakeFrames(file: File, private val patience: Int = 2) {
             extractor.selectTrack(track)
             val format = extractor.getTrackFormat(track)
             if (Build.VERSION.SDK_INT >= 31) format.setInteger(MediaFormat.KEY_COLOR_TRANSFER_REQUEST, MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
-            codec = MediaCodec.createDecoderByType(checkNotNull(format.getString(MediaFormat.KEY_MIME))).also {
+            codec = (if (decoder != null) MediaCodec.createByCodecName(decoder) else MediaCodec.createDecoderByType(checkNotNull(format.getString(MediaFormat.KEY_MIME)))).also {
                 it.configure(format, surface, null, 0)
                 it.start()
             }
@@ -67,8 +67,10 @@ internal class TakeFrames(file: File, private val patience: Int = 2) {
     fun show(at: Long): Shown {
         val back = at < asked && shown > at + NEAR
         // finite le immagini, più avanti non c'è altro: ripartire ridarebbe la stessa
-        val far = !ended && at - maxOf(shown, aheadTime) > FAR
-        if (shown != NONE && (back || far) || shown == NONE && asked != NONE) restart(at) else if (asked == NONE) extractor.seekTo(at, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        // se l'ultima volta non si è fatto in tempo si continua da dove si era: ripartendo non si arriverebbe mai
+        val going = late && at >= asked && at - asked <= FAR
+        val far = !going && !ended && at - maxOf(shown, aheadTime) > FAR
+        if (shown != NONE && (back || far) || shown == NONE && asked != NONE && !going) restart(at) else if (asked == NONE) extractor.seekTo(at, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
         asked = at
         late = false
         // il fotogramma migliore visto finora, non ancora disegnato
@@ -161,13 +163,23 @@ internal class TakeFrames(file: File, private val patience: Int = 2) {
         runCatching { GlUtil.deleteTexture(texture) }
     }
 
-    private companion object {
-        const val NONE = Long.MIN_VALUE / 2
+    companion object {
+        /** Il formato del video di [file]. */
+        fun mime(file: File): String = MediaExtractor().run {
+            try {
+                setDataSource(file.path)
+                (0 until trackCount).firstNotNullOf { i -> getTrackFormat(i).getString(MediaFormat.KEY_MIME)?.takeIf { it.startsWith("video/") } }
+            } finally {
+                release()
+            }
+        }
+
+        private const val NONE = Long.MIN_VALUE / 2
 
         /** Metà fotogramma: si prende il più vicino. */
-        const val NEAR = 16_000L
+        private const val NEAR = 16_000L
 
         /** Oltre, conviene ripartire dal fotogramma chiave invece di decodificare tutto quello che sta in mezzo. */
-        const val FAR = 700_000L
+        private const val FAR = 700_000L
     }
 }

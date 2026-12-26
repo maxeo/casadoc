@@ -18,6 +18,7 @@ import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.PairPoint
 import net.maxeo.casadoc.video.SecondSpan
+import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.lookAt
 import java.io.File
@@ -29,7 +30,7 @@ internal class EffectEditing(private val session: EditorSession, private val pre
     var target by mutableStateOf<LongRange?>(null)
         private set
 
-    /** Il pezzo della striscia B su cui lavora; null se lavora su A. */
+    /** Il pezzo sopra A su cui lavora; null se lavora su A. */
     var over by mutableStateOf<String?>(null)
         private set
 
@@ -55,6 +56,8 @@ internal class EffectEditing(private val session: EditorSession, private val pre
         session.clear()
         marked = mark
         open(id, span, seek)
+        // in fondo al pezzo quello che c'è sotto può essere un altro
+        sides = OverlayEdits.find(session.project, id)?.let { Side(Tracks.below(session.project, it.track, session.position)?.id, it.id) }
         current = run?.kind
     }
 
@@ -66,7 +69,7 @@ internal class EffectEditing(private val session: EditorSession, private val pre
         if (inside != session.position) seek(inside)
     }
 
-    /** Fin dove si vede il pezzo [id] di B, nel tratto segnato se c'è. */
+    /** Fin dove si vede il pezzo [id] nel tratto segnato se c'è. */
     private fun spanOf(id: String): LongRange? {
         val p = session.project
         val o = OverlayEdits.find(p, id) ?: return null
@@ -75,19 +78,24 @@ internal class EffectEditing(private val session: EditorSession, private val pre
         return if (to > from) from..to else null
     }
 
-    /** Il pezzo di B su cui si può passare: quello scelto, o quello sotto il cursore, o il primo del tratto segnato. Null se non ce n'è. */
-    val upper: String?
+    /** I due pezzi fra cui si passa: quello sopra e quello che si vede subito sotto, null se è di A. */
+    data class Side(val lower: String?, val upper: String)
+
+    private var sides by mutableStateOf<Side?>(null)
+
+    /** Entrando da un pezzo sopra restano i suoi; lavorando su A, sopra c'è il primo sotto il cursore, o del tratto segnato. Null se non ce n'è. */
+    val between: Side?
         get() {
-            if (over != null) return over
             val p = session.project
-            val here = OverlayEdits.at(p, session.position)?.id?.takeIf { spanOf(it) != null }
-            return here ?: marked?.let { p.overlays.firstOrNull { o -> spanOf(o.id) != null }?.id }
+            sides?.let { s -> if (OverlayEdits.find(p, s.upper) != null && (s.lower == null || OverlayEdits.find(p, s.lower) != null)) return s }
+            val here = OverlayEdits.all(p, session.position).firstOrNull { !p.hidden(it.track) && spanOf(it.id) != null }?.id
+            return (here ?: marked?.let { p.overlays.firstOrNull { o -> spanOf(o.id) != null }?.id })?.let { Side(null, it) }
         }
 
-    /** Passa agli effetti del pezzo di B, con [second], o di quello di A. */
-    fun turn(second: Boolean, seek: (Long) -> Unit) {
-        val id = if (second) upper ?: return else null
+    /** Passa agli effetti del pezzo [id], uno dei due di [between]. */
+    fun turn(id: String?, seek: (Long) -> Unit) {
         if (id == over) return
+        sides = between
         settle(commit = true)
         val span = if (id == null) marked ?: session.target else spanOf(id) ?: return
         open(id, span, seek)
@@ -97,6 +105,7 @@ internal class EffectEditing(private val session: EditorSession, private val pre
     fun leave() {
         settle(commit = false)
         over = null
+        sides = null
         marked = null
         target = null
         current = null
@@ -183,7 +192,7 @@ internal data class Shots(
     val first: File, val firstAt: Long, val second: File?, val secondAt: Long,
     /** Come stanno insieme; null se la ripresa è una sola. */
     val look: PairLook?,
-    /** 0 se si lavora su A, o su tutte e due insieme; 1 se su un pezzo di B. */
+    /** 0 se si lavora su A, o su tutte e due insieme; 1 se su un pezzo sopra. */
     val subject: Int,
     /** Il pezzo a due camere, senza effetti: dice fin dove arriva la seconda. */
     private val pair: Clip?,
@@ -218,14 +227,17 @@ internal data class Shots(
     companion object {
         private const val SIDE = 640
 
-        /** All'istante [position]; con [over] il soggetto è quel pezzo di B, nel suo istante più vicino. Null se lì non c'è niente. */
+        /** All'istante [position]; con [over] il soggetto è quel pezzo, nel suo istante più vicino, e sotto quello che si vede lì. Null se lì non c'è niente. */
         fun of(p: VideoProject, position: Long, over: String?): Shots? {
             val o = OverlayEdits.find(p, over)
             val here = if (o == null) position else position.coerceIn(o.at, maxOf(o.at, minOf(o.until, p.length) - 1))
             val index = Edits.clipAt(p, here)
             val c = p.clips.getOrNull(index) ?: return null
             val at = Edits.fileTime(p, index, here)
-            if (o != null) return (o.start + here - o.at).let { Shots(c.file, at, o.file, it, o.lookAt(it), 1, null) }
+            if (o != null) return (o.start + here - o.at).let {
+                val below = Tracks.below(p, o.track, here)
+                Shots(below?.file ?: c.file, below?.let { b -> b.start + here - b.at } ?: at, o.file, it, o.lookAt(it), 1, null)
+            }
             val s = c.second
             return Shots(c.file, at, s?.file, at + (s?.offset ?: 0), s?.lookAt(at), 0, c.copy(effects = emptyList(), second = s?.copy(effects = null)).takeIf { s != null })
         }

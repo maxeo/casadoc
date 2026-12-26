@@ -3,48 +3,51 @@ package net.maxeo.casadoc.video
 import kotlin.math.abs
 
 /**
- * Le modifiche alla striscia B, senza Android. In A i pezzi stanno in fila e si richiudono; in B ognuno resta dove lo si lascia, e due non si
- * sovrappongono mai: dove c'è una ripresa a due camere B è già occupata. I tempi sono quelli del montaggio, salvo dove è scritto «del file».
+ * Le modifiche ai pezzi sopra la striscia A, senza Android. In A i pezzi stanno in fila e si richiudono; nelle altre tracce ognuno resta dove lo si
+ * lascia, e due della stessa non si sovrappongono mai: dove c'è una ripresa a due camere la B è già occupata. I tempi sono quelli del montaggio,
+ * salvo dove è scritto «del file».
  */
 object OverlayEdits {
     private const val SHORTEST = Edits.SHORTEST
 
-    /** Il pezzo di B all'istante [at]; null se lì è vuota. */
-    fun at(p: VideoProject, at: Long): Overlay? = p.overlays.lastOrNull { at >= it.at && at < it.until }
+    /** I pezzi all'istante [at], dalla traccia più bassa. */
+    fun all(p: VideoProject, at: Long): List<Overlay> = p.overlays.filter { at >= it.at && at < it.until }.sortedBy { it.track }
+
+    /** Il pezzo più in alto all'istante [at], fra quelli che si vedono se ce n'è; null se c'è solo A. */
+    fun at(p: VideoProject, at: Long): Overlay? = all(p, at).let { here -> here.lastOrNull { !p.hidden(it.track) } ?: here.lastOrNull() }
+
+    /** Il pezzo della traccia [track] all'istante [at]. */
+    fun at(p: VideoProject, at: Long, track: Int): Overlay? = all(p, at).find { it.track == track }
 
     fun find(p: VideoProject, id: String?): Overlay? = p.overlays.find { it.id == id }
 
     private fun pairs(p: VideoProject): List<Pair<Long, Long>> = p.starts.zip(p.clips).filter { it.second.second != null }.map { (s, c) -> s to s + c.length }
 
-    /** I tratti di B già presi, in ordine; quello del pezzo [except] non conta. */
-    private fun taken(p: VideoProject, except: String?) = (pairs(p) + p.overlays.filter { it.id != except }.map { it.at to it.until }).sortedBy { it.first }
+    /** I tratti della traccia [track] già presi, in ordine; quello del pezzo [except] non conta. */
+    private fun taken(p: VideoProject, track: Int, except: String?) =
+        ((if (track == Tracks.SECOND) pairs(p) else emptyList()) + p.overlays.filter { it.track == track && it.id != except }.map { it.at to it.until }).sortedBy { it.first }
 
-    /** Dove un pezzo lungo [length] sta tutto in uno spazio libero, il più vicino ad [at]; null se non c'è. In fondo può avanzare oltre A. */
-    fun room(p: VideoProject, length: Long, at: Long, except: String? = null): Long? {
-        val last = p.length - SHORTEST
-        var from = 0L
-        val places = ArrayList<Long>()
-        for ((a, b) in taken(p, except)) {
-            if (a - from >= length) places += at.coerceIn(from, a - length)
-            from = maxOf(from, b)
-        }
-        if (from <= last) places += at.coerceIn(from, last)
-        return places.filter { it <= last }.minByOrNull { abs(it - at) }
-    }
+    /** Dove un pezzo lungo [length] sta tutto in uno spazio libero di [track], il più vicino ad [at]; null se non c'è. In fondo può avanzare oltre A. */
+    fun room(p: VideoProject, length: Long, at: Long, except: String? = null, track: Int = Tracks.SECOND): Long? =
+        Room.nearest(taken(p, track, except), length, at, p.length - SHORTEST)
 
-    /** Sposta il pezzo [id] ad [at], o il più vicino possibile: al bordo del vicino si ferma. */
-    fun move(p: VideoProject, id: String, at: Long): VideoProject {
+    /** Sposta il pezzo [id] ad [at], o il più vicino possibile: al bordo del vicino si ferma. Cambia traccia se [track], che può essere nuova, è un'altra. */
+    fun move(p: VideoProject, id: String, at: Long, track: Int? = null): VideoProject {
         val o = find(p, id) ?: return p
-        return change(p, id) { it.copy(at = room(p, o.length, at, id) ?: o.at) }
+        val to = track ?: o.track
+        val place = room(p, o.length, at, id, to) ?: return p
+        return change(p, id) { it.copy(at = place, track = to) }
     }
 
     fun change(p: VideoProject, id: String, change: (Overlay) -> Overlay) = p.copy(overlays = p.overlays.map { if (it.id == id) change(it) else it }.sortedBy { it.at })
 
     fun remove(p: VideoProject, id: String) = p.copy(overlays = p.overlays.filter { it.id != id })
 
-    /** Mette una copia di [o] in B, il più vicino possibile ad [at]; null se non c'è posto. */
-    fun paste(p: VideoProject, o: Overlay, at: Long, newId: () -> String): VideoProject? =
-        room(p, o.length, at)?.let { p.copy(overlays = (p.overlays + o.copy(id = newId(), at = it)).sortedBy(Overlay::at)) }
+    /** Mette una copia di [o] nella sua traccia, o in una nuova se qui non c'è, il più vicino possibile ad [at]; null se non c'è posto. */
+    fun paste(p: VideoProject, o: Overlay, at: Long, newId: () -> String): VideoProject? {
+        val track = minOf(o.track, Tracks.last(p) + 1)
+        return room(p, o.length, at, track = track)?.let { p.copy(overlays = (p.overlays + o.copy(id = newId(), at = it, track = track)).sortedBy(Overlay::at)) }
+    }
 
     /** Divide in due il pezzo [id]; null se [at] è fuori o troppo vicino a un bordo. */
     fun split(p: VideoProject, id: String, at: Long, newId: () -> String): VideoProject? {
@@ -63,7 +66,7 @@ object OverlayEdits {
      */
     fun trim(p: VideoProject, id: String, end: Boolean, fileTime: Long, fileLength: Long): VideoProject {
         val o = find(p, id) ?: return p
-        val others = taken(p, id)
+        val others = taken(p, o.track, id)
         val left = others.filter { it.second <= o.at }.maxOfOrNull { it.second } ?: 0
         val right = others.filter { it.first >= o.until }.minOfOrNull { it.first } ?: Long.MAX_VALUE
         val next = if (end) {
@@ -112,10 +115,10 @@ object OverlayEdits {
         if (to <= from) o else o.copy(effects = change(o.effects, from, to))
     }
 
-    /** Il pezzo [index] di A passa su B: è lo stesso, con la sua inquadratura. */
-    private fun Clip.over(at: Long): Overlay {
+    /** Il pezzo di A passa sopra, nella traccia [track]: è lo stesso, con la sua inquadratura. */
+    private fun Clip.over(at: Long, track: Int): Overlay {
         val look = PairLook(other = framing?.initial ?: Framing())
-        return Overlay(id, file, at, start, end, still, look, framing?.moves.orEmpty().map { PairMove(it.at, look.copy(other = it.framing)) }, sound, effects)
+        return Overlay(id, file, at, start, end, still, look, framing?.moves.orEmpty().map { PairMove(it.at, look.copy(other = it.framing)) }, sound, effects, track)
     }
 
     /** Tornando su A tiene l'inquadratura; dove stava sopra l'altra non serve più, né il colore tolto: sotto non c'è più niente. */
@@ -141,30 +144,30 @@ object OverlayEdits {
         val titles = p.titles.filter { it.start >= from && it.end <= to }
         val sounds = p.sounds.filter { it.at >= from && it.at + it.end - it.start <= to }
         var rest = Edits.delete(p.copy(titles = p.titles - titles.toSet(), sounds = p.sounds - sounds.toSet(), overlays = emptyList()), from, to) ?: return null
-        // i pezzi di B non se ne vanno con quello che avevano sotto: si stringono in quello che resta
+        // i pezzi sopra non se ne vanno con quello che avevano sotto: si stringono in quello che resta
         for (o in p.overlays) {
-            val at = room(rest, o.length, if (o.at >= to) o.at - clip.length else o.at) ?: return null
+            val at = room(rest, o.length, if (o.at >= to) o.at - clip.length else o.at, track = o.track) ?: return null
             rest = rest.copy(overlays = (rest.overlays + o.copy(at = at)).sortedBy { it.at })
         }
         return Lifted(clip, from, rest, titles, sounds)
     }
 
-    /** Se il pezzo [index] di A può passare su B: non è una ripresa a due camere e su A ne resta almeno un altro. */
+    /** Se il pezzo [index] di A può passare sopra gli altri: non è una ripresa a due camere e su A ne resta almeno un altro. */
     fun movable(p: VideoProject, index: Int) = p.clips.size > 1 && p.clips.getOrNull(index)?.let { it.second == null } == true
 
     /**
-     * Il pezzo [index] di A passa su B, dove si vedeva o ad [at]. Se lì sotto non c'è più abbastanza video torna indietro finché ci sta tutto; se è
-     * più lungo di A parte da zero. Null se non può, o se su B non c'è posto.
+     * Il pezzo [index] di A passa nella traccia [track], anche nuova, dove si vedeva o ad [at]. Se lì sotto non c'è più abbastanza video torna
+     * indietro finché ci sta tutto; se è più lungo di A parte da zero. Null se non può, o se lì non c'è posto.
      */
-    fun toSecond(p: VideoProject, index: Int, at: Long? = null): VideoProject? {
+    fun toSecond(p: VideoProject, index: Int, at: Long? = null, track: Int = Tracks.SECOND): VideoProject? {
         if (!movable(p, index)) return null
         val up = lift(p, index) ?: return null
         val want = minOf(up.closed(at ?: up.from), maxOf(0, up.rest.length - up.clip.length)).coerceAtLeast(0)
-        val place = room(up.rest, up.clip.length, want) ?: return null
-        return up.land(up.rest.copy(overlays = (up.rest.overlays + up.clip.over(place)).sortedBy { it.at }), place)
+        val place = room(up.rest, up.clip.length, want, track = track) ?: return null
+        return up.land(up.rest.copy(overlays = (up.rest.overlays + up.clip.over(place, track)).sortedBy { it.at }), place)
     }
 
-    /** Il pezzo [id] di B torna su A, al taglio più vicino a dov'è, o ad [at]. */
+    /** Il pezzo [id] torna su A, al taglio più vicino a dov'è, o ad [at]. */
     fun toFirst(p: VideoProject, id: String, at: Long? = null): VideoProject {
         val o = find(p, id) ?: return p
         return Edits.paste(remove(p, id), (at ?: o.at).coerceIn(0, p.length), listOf(o.clip())) { id }
@@ -179,28 +182,28 @@ object OverlayEdits {
         return if (place == index) p else up.land(next, next.starts[place])
     }
 
-    /** Dove finirebbe un pezzo che si sta spostando: su A l'istante del taglio, su B il suo tratto. */
-    data class Landing(val first: Boolean, val from: Long, val to: Long)
+    /** Dove finirebbe un pezzo che si sta spostando: su A l'istante del taglio, sulle altre tracce il suo tratto. */
+    data class Landing(val from: Long, val to: Long)
 
-    /** Dove cade il pezzo di A [index], o quello di B [id], lasciandolo su A ([first]) o su B ad [at]; coi tempi di adesso. Null se lì non può andare. */
-    fun landing(p: VideoProject, index: Int, id: String?, first: Boolean, at: Long): Landing? {
-        if (first) {
+    /** Dove cade il pezzo di A [index], o quello sopra [id], lasciandolo sulla striscia [track] (0 è A) ad [at]; coi tempi di adesso. Null se lì non può andare. */
+    fun landing(p: VideoProject, index: Int, id: String?, track: Int, at: Long): Landing? {
+        if (track == 0) {
             val cut = (p.starts + p.length).minBy { abs(it - at) }
-            return Landing(true, cut, cut)
+            return Landing(cut, cut)
         }
         val o = find(p, id)
-        if (o != null) return room(p, o.length, at, id)?.let { Landing(false, it, it + o.length) }
+        if (o != null) return room(p, o.length, at, id, track)?.let { Landing(it, it + o.length) }
         val clip = p.clips.getOrNull(index) ?: return null
-        val made = toSecond(p, index, at)?.let { find(it, clip.id) } ?: return null
+        val made = toSecond(p, index, at, track)?.let { find(it, clip.id) } ?: return null
         // A si richiuderà: finché non si lascia, il posto si mostra sopra la stessa immagine
         val shown = if (made.at >= p.starts[index]) made.at + clip.length else made.at
-        return Landing(false, shown, shown + made.length)
+        return Landing(shown, shown + made.length)
     }
 
-    // Quello che succede a B quando cambia A
+    // Quello che succede sopra quando cambia A
 
     /**
-     * Da A è sparito il tratto da [from] a [to]: su B se ne va quello che gli stava sopra, e il resto segue la sua immagine. In fondo ad A ([tail])
+     * Da A è sparito il tratto da [from] a [to]: sopra se ne va quello che gli stava sopra, e il resto segue la sua immagine. In fondo ad A ([tail])
      * un pezzo non si accorcia: quello che avanza non si vede e basta.
      */
     internal fun List<Overlay>.withoutSpan(from: Long, to: Long, tail: Boolean): List<Overlay> = flatMap { o ->
@@ -213,26 +216,28 @@ object OverlayEdits {
         }
     }.filter { it.length >= SHORTEST }
 
-    /** In A a [where] è entrato un pezzo lungo [length]. Con [apart], se è a due camere, un pezzo che stava a cavallo si divide lì. */
+    /** In A a [where] è entrato un pezzo lungo [length]. Con [apart], se è a due camere, un pezzo di B che stava a cavallo si divide lì. */
     internal fun List<Overlay>.pushed(where: Long, length: Long, apart: Boolean = false): List<Overlay> = flatMap { o ->
         when {
             o.at >= where -> listOf(o.copy(at = o.at + length))
-            apart && o.until > where -> listOf(o.before(where), o.after(where, VideoProjects.newId()).let { it.copy(at = it.at + length) }).filter { it.length >= SHORTEST }
+            apart && o.track == Tracks.SECOND && o.until > where -> listOf(o.before(where), o.after(where, VideoProjects.newId()).let { it.copy(at = it.at + length) }).filter { it.length >= SHORTEST }
             else -> listOf(o)
         }
     }
 
-    /** B come deve essere: in ordine, ognuno sopra un po' di A, nessuno sull'altro né su una ripresa a due camere. */
-    fun settle(p: VideoProject): VideoProject {
+    /** Le tracce come devono essere: in ordine, ogni pezzo sopra un po' di A, nessuno su un altro della sua né, in B, su una ripresa a due camere. */
+    fun settle(p: VideoProject): VideoProject = SoundEdits.settle(settleOver(p))
+
+    private fun settleOver(p: VideoProject): VideoProject {
         if (p.overlays.isEmpty()) return p
         val last = p.length - SHORTEST
         var free = p.overlays
         for ((a, b) in pairs(p)) free = free.flatMap { o ->
-            if (o.until <= a || o.at >= b) listOf(o)
+            if (o.track != Tracks.SECOND || o.until <= a || o.at >= b) listOf(o)
             else listOfNotNull(if (o.at < a) o.before(a) else null, if (o.until > b) o.after(b, if (o.at < a) VideoProjects.newId() else o.id) else null)
         }
-        var until = 0L
-        val kept = free.sortedBy { it.at }.filter { o -> (o.at in until..last && o.length >= SHORTEST).also { if (it) until = o.until } }
+        val until = HashMap<Int, Long>()
+        val kept = free.sortedBy { it.at }.filter { o -> (o.at in (until[o.track] ?: 0)..last && o.length >= SHORTEST).also { if (it) until[o.track] = o.until } }
         return if (kept == p.overlays) p else p.copy(overlays = kept)
     }
 }
@@ -250,65 +255,79 @@ internal fun List<Effect>.without(kind: EffectKind, a: Long, b: Long) = flatMap 
 }
 
 /**
- * Un tratto di A che si disegna in una volta: [clip] è il pezzo [index] del montaggio, o la sua parte sotto [over], che ha già come seconda ripresa.
- * [over] si vede solo nel suo tratto: un ritaglio troppo corto per stare da solo può averne un po' in più.
+ * Un tratto di A che si disegna in una volta: [clip] è il pezzo [index] del montaggio, o la sua parte sotto [overs], dalla traccia più bassa. Ognuno di
+ * loro si vede solo nel suo tratto: un ritaglio troppo corto per stare da solo può averne un po' in più. Se è uno solo, [clip] lo ha già come seconda
+ * ripresa.
  */
-class FlatClip(val clip: Clip, val index: Int, val over: Overlay? = null)
+class FlatClip(val clip: Clip, val index: Int, val overs: List<Overlay> = emptyList()) {
+    val over get() = overs.singleOrNull()
+}
 
-/** Quello che si vede e si sente: senza la striscia nascosta, e con A muta se lo è. */
+/** Quello che si vede e si sente: senza le tracce nascoste, e con quelle mute senza audio. */
 fun VideoProject.visible(): VideoProject {
-    if (!hiddenFirst && !hiddenSecond && !mutedFirst) return this
-    fun shown(look: PairLook) = when {
-        hiddenSecond -> look.copy(layout = PairLayout.FIRST)
+    if (!hiddenFirst && !hiddenSecond && !mutedFirst && hiddenTracks.isEmpty() && mutedTracks.isEmpty() && mutedSounds.isEmpty()) return this
+    /** Con [alone] sotto non c'è altro che A. */
+    fun shown(look: PairLook, track: Int, alone: Boolean) = when {
+        hidden(track) -> look.copy(layout = PairLayout.FIRST)
         // il riquadro di una ripresa nascosta non lascia il suo buco nell'altra
-        hiddenFirst && look.inset(0) -> look.copy(layout = PairLayout.SECOND)
+        hiddenFirst && alone && look.inset(0) -> look.copy(layout = PairLayout.SECOND)
         else -> look
     }
-    fun moves(track: PairTrack) = track.moves.map { it.copy(look = shown(it.look)) }
+    fun moves(of: PairTrack, track: Int, alone: Boolean) = of.moves.map { it.copy(look = shown(it.look, track, alone)) }
     return copy(
-        clips = clips.map { c -> c.copy(second = c.second?.let { it.copy(look = shown(it.look), moves = moves(it)) }, sound = if (mutedFirst) c.sound.copy(muted = true) else c.sound) },
-        overlays = overlays.map { it.copy(look = shown(it.look), moves = moves(it)) },
+        clips = clips.map { c -> c.copy(second = c.second?.let { it.copy(look = shown(it.look, Tracks.SECOND, true), moves = moves(it, Tracks.SECOND, true)) },
+            sound = if (mutedFirst) c.sound.copy(muted = true) else c.sound) },
+        overlays = overlays.map { o ->
+            val alone = Tracks.restsOnFirst(this, o)
+            o.copy(look = shown(o.look, o.track, alone), moves = moves(o, o.track, alone), sound = if (o.track in mutedTracks) o.sound.copy(muted = true) else o.sound)
+        },
+        sounds = sounds.filter { it.track !in mutedSounds },
     )
 }
 
 /**
- * Il montaggio ridotto a una striscia sola: i pezzi di A si tagliano ai bordi di quelli di B, che diventano la loro seconda ripresa. Dove B non c'è
- * i pezzi restano com'erano. Un ritaglio più corto di [Edits.SHORTEST] non si fa: potrebbe non avere nemmeno un fotogramma.
+ * Il montaggio ridotto a una striscia sola: i pezzi di A si tagliano ai bordi di quello che hanno sopra. I pezzi sopra che si toccano nel tempo stanno
+ * nello stesso ritaglio, ognuno acceso nel suo tratto; dove non c'è niente quelli di A restano com'erano. Un ritaglio più corto di [Edits.SHORTEST] non
+ * si fa: potrebbe non avere nemmeno un fotogramma.
  */
 fun VideoProject.flattened(): List<FlatClip> {
     val starts = starts
     return clips.flatMapIndexed { i, c ->
         val from = starts[i]
         val to = from + c.length
-        val above = if (c.second != null || hiddenSecond) emptyList() else overlays.filter { it.at < to && it.until > from }.sortedBy { it.at }
+        val above = overlays.filter { it.at < to && it.until > from && !hidden(it.track) }.sortedBy { it.at }
         if (above.isEmpty()) return@flatMapIndexed listOf(FlatClip(c, i))
-        fun part(a: Long, b: Long, over: Overlay?): FlatClip {
+        // un gruppo finisce dove nessuno dei suoi continua
+        val groups = ArrayList<MutableList<Overlay>>()
+        for (o in above) if (groups.isEmpty() || o.at >= groups.last().maxOf { it.until }) groups += mutableListOf(o) else groups.last() += o
+        fun part(a: Long, b: Long, overs: List<Overlay>): FlatClip {
             val piece = if (a == from && b == to) c else (c.start + a - from).let { s -> (c.start + b - from).let { e -> c.copy(start = s, end = e, effects = c.effects.within(s, e)) } }
-            // sotto un pezzo di B il colore si toglie a lui, non ad A
-            return FlatClip(if (over == null) piece else piece.copy(second = over.under(c.start - from), effects = piece.effects.filter { it.kind != EffectKind.KEY }), i, over)
+            // sotto un altro pezzo il colore si toglie a lui, non ad A
+            val single = overs.singleOrNull()?.takeIf { c.second == null }
+            return FlatClip(if (single == null) piece else piece.copy(second = single.under(c.start - from), effects = piece.effects.filter { it.kind != EffectKind.KEY }), i, overs.sortedBy { it.track })
         }
         buildList {
             var done = from
-            above.forEachIndexed { k, o ->
-                var a = maxOf(o.at, done)
-                var b = minOf(o.until, to)
+            groups.forEachIndexed { k, group ->
+                var a = maxOf(group.first().at, done)
+                var b = minOf(group.maxOf { it.until }, to)
                 if (a - done < Edits.SHORTEST) a = done
                 if (to - b < Edits.SHORTEST) b = to
-                val next = above.getOrNull(k + 1)?.at?.coerceAtMost(to) ?: to
+                val next = groups.getOrNull(k + 1)?.first()?.at?.coerceAtMost(to) ?: to
                 if (b - a < Edits.SHORTEST) b = minOf(a + Edits.SHORTEST, maxOf(b, next))
                 if (b - a < Edits.SHORTEST) a = maxOf(done, b - Edits.SHORTEST)
                 if (b - a < Edits.SHORTEST) return@forEachIndexed
-                if (a > done) add(part(done, a, null))
-                add(part(a, b, o))
+                if (a > done) add(part(done, a, emptyList()))
+                add(part(a, b, group))
                 done = b
             }
-            if (done < to) add(part(done, to, null))
+            if (done < to) add(part(done, to, emptyList()))
         }
     }
 }
 
 /** Come seconda ripresa di un pezzo il cui file sta [shift] avanti rispetto al montaggio. */
-private fun Overlay.under(shift: Long): SecondView {
+internal fun Overlay.under(shift: Long): SecondView {
     val offset = start - at - shift
     return SecondView(file, offset, look, moves.map { it.copy(at = it.at - offset) }, effects.map { it.copy(start = it.start - offset, end = it.end - offset) })
 }

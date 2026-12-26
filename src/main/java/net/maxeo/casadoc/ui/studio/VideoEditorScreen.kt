@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -81,6 +82,8 @@ import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.Sound
+import net.maxeo.casadoc.video.SoundEdits
+import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProjects
 import java.io.File
 import kotlin.math.roundToInt
@@ -96,6 +99,7 @@ internal sealed interface Sheet {
     data object Audio : Sheet
     data class Music(val id: String) : Sheet
     data class OverSound(val id: String) : Sheet
+    data class Move(val held: Held) : Sheet
     data object Add : Sheet
     data object Export : Sheet
 }
@@ -148,7 +152,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     }
     LaunchedEffect(project, missing) { preview.show(project, s.position, missing) }
     // la musica che si abbassa ha bisogno di ascoltare le voci: in disparte, senza fermare niente
-    LaunchedEffect(project.clips, project.overlays, project.mutedFirst, project.sounds.map { it.duck }) {
+    LaunchedEffect(project.clips, project.overlays, project.mutedFirst, project.mutedTracks, project.sounds.map { it.duck }) {
         if (project.sounds.none { it.duck }) return@LaunchedEffect
         delay(600)
         val curves = withContext(Dispatchers.IO) { runCatching { DuckCurves.compute(app, project) { } }.getOrNull() } ?: return@LaunchedEffect
@@ -229,7 +233,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         lastTap = now
     }
 
-    val tools = OverlayTools(s, pair, ::say, ::seek)
+    val tools = OverlayTools(s, pair, ::say, ::seek) { preview.pause(); sheet = it }
     // il risultato a schermo intero, senza niente intorno
     var watching by remember { mutableStateOf(false) }
 
@@ -252,7 +256,9 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
                     if (length <= 0 || withContext(Dispatchers.IO) { sources.info(file) }?.audio != true) return@launch say(UiText(R.string.studio_no_audio, file.name))
                     val at = s.position.coerceAtMost(maxOf(0, s.project.length - Edits.SHORTEST))
                     val sound = Sound(VideoProjects.newId(), file, at, 0, minOf(length, s.project.length - at).coerceAtLeast(Edits.SHORTEST))
-                    s.step(Edits.addSound(s.project, sound))
+                    s.step(SoundEdits.add(s.project, sound))
+                    s.clear()
+                    s.selectedSound = sound.id
                     sheet = Sheet.Music(sound.id)
                 }
                 else -> {
@@ -284,7 +290,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         else if (pair.styling) pair.styling = false
         else if (pair.open) pair.leave()
         else if (effects.open) effects.leave()
-        else if (s.span != null || s.markStart != null || s.selectedOver != null) s.clear()
+        else if (s.span != null || s.markStart != null || s.selectedOver != null || s.selectedSound != null) s.clear()
         else {
             say(UiText(closeNote(s)))
             editor.close()
@@ -329,7 +335,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     if (pair.open) {
                         val place = pair.place
-                        PairStripes(s, preview, frames, missing, PairStrip(place?.takeIf { !preview.playing }?.let { it.shown(it.span) }, if (low) 28 else 40), ::seek)
+                        PairStripes(s, preview, frames, missing, PairStrip(place?.takeIf { !preview.playing }?.let { it.shown(it.span) }, if (low) 28 else 40, place?.lower ?: 0, place?.upper ?: Tracks.SECOND), ::seek)
                         PairPanel(s, pair, sources, preview.playing, Edits.missingAt(s.project, s.position, missing) != null, ::say) { tools.toFirst(it) }
                     } else if (effects.open) EffectPanel(s, effects, sources, missing, preview.size.let { (w, h) -> w.toFloat() / h.coerceAtLeast(1) }, preview.playing, ::seek)
                     else Strip(s, editor, preview, frames, missing, pair, tools, low, { effects.enter(it, ::seek) }, ::seek) { sheet = it }
@@ -346,7 +352,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         if (watching) WatchingControls(s.position, s.project.length, preview.playing, ::play, { preview.pause(); seek(it) }) { watching = false }
     }
     sheet?.let { open ->
-        EditorSheet(open, s, editor, preview, sources, ::say, ::seek, { sheet = it }, { pick(it.let { w -> when (w) { 0 -> Picking.VIDEO; 1 -> Picking.PHOTO; else -> Picking.AUDIO } }) }) { sheet = null }
+        EditorSheet(open, s, editor, preview, sources, ::say, ::seek, { sheet = it }, { pick(it.let { w -> when (w) { 0 -> Picking.VIDEO; 1 -> Picking.PHOTO; else -> Picking.AUDIO } }) }, tools::move) { sheet = null }
     }
     if (renaming) NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), s.project.name, stringResource(R.string.common_rename), { renaming = false }) {
         s.step(s.project.copy(name = it))
@@ -447,6 +453,9 @@ private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources,
                 }
             }
         }
+        // discreto, e solo mentre va: nel video esportato non succede
+        if (preview.slowed && preview.playing) Text(stringResource(R.string.over_slowed), Modifier.align(Alignment.TopCenter).padding(8.dp).background(Color.Black.copy(alpha = .6f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
         val gone = Edits.missingAt(s.project, s.position, missing)
         if (gone != null && !watching) MissingCard(s, gone, find)
         else if (preview.broken) Text(stringResource(R.string.studio_broken), color = Color.White, modifier = Modifier.padding(24.dp))
@@ -488,6 +497,7 @@ private fun Controls(s: EditorSession, preview: MontagePreview, seek: (Long) -> 
 @Composable
 private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview, frames: FrameCache, missing: Set<File>, pair: PairEditing, tools: OverlayTools, low: Boolean, effects: (Edits.EffectRun) -> Unit, seek: (Long) -> Unit, open: (Sheet) -> Unit) {
     val p = s.project
+    val hold = rememberStripHold()
     // la durata dei file, per sapere fin dove si può riallungare un pezzo
     val lengths = remember { HashMap<File, Long>() }
     val context = LocalContext.current
@@ -502,7 +512,7 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
         val c = p.clips.getOrNull(s.selected) ?: return@LaunchedEffect
         if (!c.still && c.file !in lengths) lengths[c.file] = withContext(Dispatchers.IO) { Sources(context).length(c.file) }.takeIf { it > 0 } ?: c.end
     }
-    val state = StripState(p, s.position, s.zoom, s.selected, s.span.takeIf { s.markEnd != null }, s.markStart.takeIf { s.markEnd == null }, missing, over = s.selectedOver, low = low)
+    val state = StripState(p, s.position, s.zoom, s.selected, s.span.takeIf { s.markEnd != null }, s.markStart.takeIf { s.markEnd == null }, missing, over = s.selectedOver, sound = s.selectedSound, low = low, held = hold.carried?.held)
     Box {
         Timeline(
             state, frames,
@@ -514,8 +524,9 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
                     seek(to)
                 },
                 select = { i -> if (s.markStart == null) {
-                    s.selected = if (s.selected == i) -1 else i
-                    s.selectedOver = null
+                    val same = s.selected == i
+                    s.clear()
+                    if (!same) s.selected = i
                 } },
                 trim = trim@{ i, end, time, done ->
                     if (done) s.settle()
@@ -531,14 +542,14 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
                 second = { at ->
                     preview.pause()
                     seek(at)
-                    pair.enter()
+                    pair.enter(Tracks.SECOND)
                 },
                 selectOver = { id ->
                     if (s.markStart != null) return@StripActions
                     // il secondo tocco apre lo spazio delle due camere
                     if (s.selectedOver == id) tools.style(id)
                     else {
-                        s.selected = -1
+                        s.clear()
                         s.selectedOver = id
                     }
                 },
@@ -549,15 +560,31 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
                         s.live(OverlayEdits.trim(s.base, id, end, time, if (o.still) 0 else lengths[o.file] ?: o.end))
                     }
                 },
-                drop = { index, id, first, at ->
+                selectSound = { id ->
+                    if (s.markStart != null) return@StripActions
+                    // anche qui il secondo tocco apre le sue regolazioni
+                    if (s.selectedSound == id) open(Sheet.Music(id))
+                    else {
+                        s.clear()
+                        s.selectedSound = id
+                    }
+                },
+                trimSound = trim@{ id, end, time, done ->
+                    if (done) s.settle()
+                    else {
+                        val m = SoundEdits.find(s.base, id) ?: return@trim
+                        s.live(SoundEdits.trim(s.base, id, end, time, lengths[m.file] ?: m.end))
+                    }
+                },
+                drop = { held, track, at ->
                     preview.pause()
-                    tools.drop(index, id, first, at)
+                    tools.move(held, track, at)
                 },
                 spoken = tools.spoken(),
             ),
-            hint = stringResource(R.string.over_hint),
+            hint = stringResource(R.string.over_hint), hold = hold, nameOf = s::nameOf,
         )
-        StripHeaders(state) { s.step(it) }
+        StripHeaders(state, hold) { s.step(it) }
     }
     // che cosa c'è qui
     val here = Edits.here(p, s.position)
@@ -565,9 +592,11 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             val colors = MaterialTheme.colorScheme
             for (h in here) when (h) {
-                is Edits.Here.Pair, is Edits.Here.Over -> HereChip(TwoIcon, stringResource(R.string.studio_two_views), colors.primaryContainer, colors.onPrimaryContainer) { pair.enter() }
+                is Edits.Here.Pair -> HereChip(TwoIcon, stringResource(R.string.studio_two_views), colors.primaryContainer, colors.onPrimaryContainer) { pair.enter(Tracks.SECOND) }
+                // se sono tanti si dice di quale traccia è ognuno
+                is Edits.Here.Over -> HereChip(TwoIcon, stringResource(R.string.studio_two_views), colors.primaryContainer, colors.onPrimaryContainer, h.overlay.track.takeIf { Tracks.last(p) > 1 }) { pair.enter(h.overlay.track) }
                 is Edits.Here.Cut -> HereChip(TransIcon, h.transition?.kind?.let { stringResource(transitionName(it)) } ?: stringResource(R.string.studio_add_transition), colors.tertiaryContainer, colors.onTertiaryContainer) { open(Sheet.Cut(h.clip)) }
-                is Edits.Here.Look -> HereChip(SparkIcon, stringResource(effectName(h.run.kind)), colors.primaryContainer, colors.onPrimaryContainer, second = h.run.over != null) { effects(h.run) }
+                is Edits.Here.Look -> HereChip(SparkIcon, stringResource(effectName(h.run.kind)), colors.primaryContainer, colors.onPrimaryContainer, OverlayEdits.find(p, h.run.over)?.track) { effects(h.run) }
                 is Edits.Here.Text -> HereChip(Icons.Letter, h.title.text, colors.secondaryContainer, colors.onSecondaryContainer) { open(Sheet.Text(h.title.id)) }
                 is Edits.Here.Music -> HereChip(Icons.Music, stringResource(R.string.studio_music), colors.secondaryContainer, colors.onSecondaryContainer) { open(Sheet.Music(h.sound.id)) }
             }
@@ -584,12 +613,14 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
     val b = s.markEnd
     val drag = stringResource(R.string.studio_status_drag)
     val edges = stringResource(R.string.studio_status_clip, s.selected.coerceAtLeast(0) + 1, p.clips.size) + " · " + stringResource(R.string.studio_trim_edges)
-    val above = stringResource(R.string.over_status)
+    val above = stringResource(R.string.over_status, shotLetter(OverlayEdits.find(p, s.selectedOver)?.track ?: Tracks.last(p)))
+    val heard = stringResource(R.string.over_status_sound, SoundEdits.find(p, s.selectedSound)?.track ?: maxOf(1, Tracks.lastSound(p)))
     val status = when {
         a != null && b == null -> stringResource(R.string.studio_status_mark_end)
         a != null && b != null -> stringResource(R.string.studio_status_range, clock(kotlin.math.abs(b - a)))
         s.selected >= 0 -> edges
         s.selectedOver != null -> above
+        s.selectedSound != null -> heard
         editor.clipboard != null || editor.overClipboard != null -> stringResource(R.string.studio_status_copied)
         else -> drag
     }
@@ -597,7 +628,7 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
     val style = MaterialTheme.typography.bodyMedium
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        val lines = listOf(drag, edges, above).maxOf { measurer.measure(it, style, constraints = Constraints(maxWidth = constraints.maxWidth)).lineCount }
+        val lines = listOf(drag, edges, above, heard).maxOf { measurer.measure(it, style, constraints = Constraints(maxWidth = constraints.maxWidth)).lineCount }
         Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = lines)
     }
 }
@@ -617,11 +648,11 @@ private fun PairStripes(s: EditorSession, preview: MontagePreview, frames: Frame
 )
 
 @Composable
-private fun HereChip(icon: ImageVector, label: String, container: Color, content: Color, /** È di un pezzo di B. */ second: Boolean = false, onClick: () -> Unit) =
+private fun HereChip(icon: ImageVector, label: String, container: Color, content: Color, /** La traccia, se non è la A. */ track: Int? = null, onClick: () -> Unit) =
     Surface(onClick, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(20.dp), color = container, contentColor = content) {
         Row(Modifier.padding(horizontal = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             Icon(icon, null, Modifier.size(16.dp))
-            if (second) ShotBadge(1)
+            if (track != null) ShotBadge(track)
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
         }
     }
@@ -629,16 +660,32 @@ private fun HereChip(icon: ImageVector, label: String, container: Color, content
 @Composable
 private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, say: (UiText) -> Unit, seek: (Long) -> Unit, effects: () -> Unit, open: (Sheet) -> Unit) =
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        // i pulsanti si dividono la barra, sette quando c'è «Incolla» e otto per un pezzo di B; con parole lunghe o caratteri grandi la barra scorre invece di tagliarle
+        // i pulsanti si dividono la barra, sette quando c'è «Incolla» e otto per un pezzo delle altre tracce; con parole lunghe o caratteri grandi la barra scorre invece di tagliarle
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-        CompositionLocalProvider(LocalToolWidth provides (maxWidth - 4.dp) / if (s.selectedOver != null) 8 else if (editor.clipboard != null || editor.overClipboard != null) 7 else 6) {
+        CompositionLocalProvider(LocalToolWidth provides (maxWidth - 4.dp) / if (s.selectedOver != null) 8 else if (s.selectedSound != null) 5 else if (editor.clipboard != null || editor.overClipboard != null) 7 else 6) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 2.dp)) {
             val active = s.markEnd != null || s.selected >= 0
             val over = OverlayEdits.find(s.project, s.selectedOver)
-            if (over != null) {
+            val sound = SoundEdits.find(s.project, s.selectedSound)
+            if (sound != null) {
+                ToolButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.Music(sound.id)) }
+                ToolButton(MoveIcon, stringResource(R.string.over_move)) { tools.choose() }
+                ToolButton(SplitIcon, stringResource(R.string.studio_split)) {
+                    val next = SoundEdits.split(s.project, sound.id, s.position) { VideoProjects.newId() }
+                    if (next == null) say(UiText(R.string.studio_split_inside)) else {
+                        s.step(next)
+                        say(UiText(R.string.studio_split_done))
+                    }
+                }
+                ToolButton(Icons.Trash, stringResource(R.string.studio_remove)) {
+                    s.step(SoundEdits.remove(s.project, sound.id))
+                    say(UiText(R.string.studio_deleted, clock(sound.length)))
+                }
+                ToolButton(Icons.Close, stringResource(R.string.studio_leave)) { s.clear() }
+            } else if (over != null) {
                 ToolButton(TwoIcon, stringResource(R.string.studio_two_views)) { tools.style(over.id) }
                 ToolButton(SparkIcon, stringResource(R.string.studio_effects)) { effects() }
-                ToolButton(ToFirstIcon, stringResource(R.string.over_to_first)) { tools.toFirst(over.id) }
+                ToolButton(MoveIcon, stringResource(R.string.over_move)) { tools.choose() }
                 ToolButton(SplitIcon, stringResource(R.string.studio_split)) {
                     val next = OverlayEdits.split(s.project, over.id, s.position) { VideoProjects.newId() }
                     if (next == null) say(UiText(R.string.studio_split_inside)) else {
@@ -659,7 +706,7 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
                 ToolButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.OverSound(over.id)) }
                 ToolButton(Icons.Close, stringResource(R.string.studio_leave)) { s.clear() }
             } else if (active) {
-                if (s.markEnd == null) ToolButton(ToSecondIcon, stringResource(R.string.over_to_second)) { tools.toSecond(s.selected) }
+                if (s.markEnd == null) ToolButton(MoveIcon, stringResource(R.string.over_move)) { tools.choose() }
                 ToolButton(Icons.Copy, stringResource(R.string.studio_copy)) {
                     val r = s.span ?: return@ToolButton
                     editor.clipboard = Edits.copy(s.project, r.first, r.last)
@@ -709,7 +756,7 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
                 }
                 editor.overClipboard?.let { copy ->
                     ToolButton(Icons.Copy, stringResource(R.string.studio_paste)) {
-                        val next = OverlayEdits.paste(s.project, copy, s.position) { VideoProjects.newId() } ?: return@ToolButton say(UiText(R.string.over_no_room))
+                        val next = OverlayEdits.paste(s.project, copy, s.position) { VideoProjects.newId() } ?: return@ToolButton say(UiText(R.string.over_no_room, shotLetter(copy.track)))
                         s.step(next)
                         editor.overClipboard = null
                         say(UiText(R.string.studio_pasted))

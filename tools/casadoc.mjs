@@ -23,7 +23,7 @@ const VIDEO_WORDS = { layout: ["inset", "halves", "first", "second"], shape: ["t
   effect: ["gray", "sepia", "brighter", "vivid", "film", "blur", "color", "sharpen", "glow", "vignette", "mosaic", "grain", "split", "key"],
   transition: ["dissolve", "black", "wipe", "streak", "flash", "blur"] };
 const LONGEST = 10_000_000_000_000;   // microsecondi
-const KNOWN_FEATURES = ["caselle", "audio", "allegati"];
+const KNOWN_FEATURES = ["caselle", "audio", "allegati", "tracce"];
 // tetti solo per quello che si legge in memoria; audio, allegati e archivio non ne hanno
 export const LIMITI = { totale: 20 * 1024 * 1024, testo: 1024 * 1024, json: 1024 * 1024, titolo: 200 };
 const BEST_FROM = 5 * 1024 * 1024;
@@ -423,9 +423,15 @@ function checkVideo(m, others) {
     }
     sound(c.sound, `${w}.sound`);
   }, true);
-  // i tratti già occupati nella striscia B, nei tempi del montaggio: le riprese a due camere, e poi i suoi pezzi
-  const taken = [];
-  v.clips.reduce((at, c) => { if (c.second != null) taken.push([at, at + c.end - c.start]); return at + c.end - c.start; }, 0);
+  // i tratti già occupati in ogni traccia sopra la A, nei tempi del montaggio: nella prima, la B, anche le riprese a due camere
+  const tracks = new Map([[1, []]]);
+  const track = (x, where) => { if (x != null && !(Number.isInteger(x) && x >= 1)) fail(`${where}: un numero intero, da 1`); return x ?? 1; };
+  const place = (all, n, from, until, where) => {
+    if (!all.has(n)) all.set(n, []);
+    if (all.get(n).some(([a, b]) => from < b && until > a)) fail(where);
+    all.get(n).push([from, until]);
+  };
+  v.clips.reduce((at, c) => { if (c.second != null) tracks.get(1).push([at, at + c.end - c.start]); return at + c.end - c.start; }, 0);
   list(v.overlays, "overlays", (o, w) => {
     source(o.source, `${w}.source`);
     time(o.at, `${w}.at`);
@@ -435,11 +441,11 @@ function checkVideo(m, others) {
     moves(o.moves, `${w}.moves`);
     effects(o.effects, `${w}.effects`);
     sound(o.sound, `${w}.sound`);
-    const until = o.at + o.end - o.start;
-    if (taken.some(([a, b]) => o.at < b && until > a)) fail(`${w}: si sovrappone a un altro pezzo o a una ripresa a due camere`);
-    taken.push([o.at, until]);
+    place(tracks, track(o.track, `${w}.track`), o.at, o.at + o.end - o.start, `${w}: si sovrappone a un altro pezzo della sua traccia o a una ripresa a due camere`);
   }, true);
   flags(v, "il montaggio", "hiddenFirst", "hiddenSecond", "mutedFirst");
+  for (const n of ["hiddenTracks", "mutedTracks", "mutedSounds"])
+    if (v[n] != null && !(Array.isArray(v[n]) && v[n].every((x) => Number.isInteger(x) && x >= 1))) fail(`${n}: un elenco di tracce, da 1`);
   list(v.titles, "titles", (x, w) => {
     if (typeof x.text !== "string" || x.text.length > 20000) fail(`${w}.text: un testo di al più 20000 caratteri`);
     span(x, w);
@@ -451,7 +457,9 @@ function checkVideo(m, others) {
     span(x, w);
     number(x.gain, `${w}.gain`, -60, 24, true);
     flags(x, w, "duck");
+    track(x.track, `${w}.track`);
   }, true);
+  if ([...(v.overlays ?? []), ...(v.sounds ?? [])].some((x) => x.track > 1) && !(m.richiede ?? []).includes("tracce")) fail("con più di una traccia sopra la A, o di audio, il manifesto richiede «tracce»");
   if (v.unused != null && !(Array.isArray(v.unused) && v.unused.every((x) => typeof x === "string"))) fail("unused: un elenco di id di allegati");
   return v;
 }

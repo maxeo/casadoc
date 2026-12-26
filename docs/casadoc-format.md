@@ -189,7 +189,8 @@ Il formato cresce senza rompere i file di prima né i lettori di prima.
   sconosciuta il documento si apre in **sola lettura**, con un avviso, e le modifiche si rifiutano. Copiarlo o
   esportarlo si può sempre.
 
-Le funzioni definite oggi sono `caselle`, `audio`, `allegati` e `video` (solo in `usa`, per la tipologia `video`). Un'aggiunta nuova prende un nome nuovo, mette i
+Le funzioni definite oggi sono `caselle`, `audio`, `allegati`, `video` (solo in `usa`, per la tipologia `video`) e `tracce` (un video con più
+di una traccia sopra la A, o più di una di audio: §8). Un'aggiunta nuova prende un nome nuovo, mette i
 suoi dati in `extensions/<nome>/` o in campi facoltativi, e si scrive in `richiede` solo se serve davvero.
 
 ## 8. Tipologie
@@ -417,21 +418,27 @@ e `start` da 0. Posizioni e misure sono parti dell'immagine, da 0 a 1.
 | `cover` | l'immagine del documento, in `images/` |
 | `clips` | obbligatorio: i pezzi, uno dopo l'altro: `{id, source, start, end, still?, second?, effects?, transition?, sound?, framing?}`. Il tratto è nei tempi del file; per una foto (`still`) conta solo quanto dura |
 | `clips[].second` | l'altra ripresa, senza audio: `{source, offset, moves?, effects?}` e una disposizione. L'istante t del file del pezzo è l'istante t + `offset` di questo. `moves` `{at, look}` la cambia dall'istante `at` del file del pezzo. `effects` sono gli effetti di questa ripresa, nei tempi del file del pezzo; se manca valgono quelli del pezzo |
-| `overlays` | la striscia B, i pezzi sopra gli altri: `{id, source, at, start, end, still?, moves?, effects?, sound?}` e una disposizione. `at` è dove comincia nel montaggio; il tratto, `moves` ed `effects` sono nei tempi del suo file. Non si sovrappongono fra loro né alle riprese con `second`; quello che va oltre la fine dei `clips` non si vede |
+| `overlays` | i pezzi sopra la striscia A: `{id, source, at, start, end, still?, moves?, effects?, sound?, track?}` e una disposizione, riferita a quello che c'è sotto. `at` è dove comincia nel montaggio; il tratto, `moves` ed `effects` sono nei tempi del suo file. `track` è la traccia, un intero da 1; se manca è 1, la B. La più alta sta sopra, e non c'è un numero massimo. Nella stessa traccia non si sovrappongono; nella B nemmeno alle riprese con `second`. Quello che va oltre la fine dei `clips` non si vede |
 | `hiddenFirst`, `hiddenSecond`, `mutedFirst` | `true` se la striscia A, o la B, non si vede, e se non si sente l'audio di A: nell'editor e nel video esportato |
+| `hiddenTracks`, `mutedTracks`, `mutedSounds` | elenchi di numeri, solo se servono: le tracce di `overlays` che non si vedono (per la B c'è `hiddenSecond`), quelle che non si sentono, e le tracce di `sounds` che non si sentono |
 | disposizione | `layout` `inset`, `halves`, `first` o `second`; `x`, `y` centro del riquadro, che può uscire dai bordi; `size` da 0,18 a 5; `shape` `tall`, `square` o `circle`; `corner` gli angoli; `border` `none`, `white` o `accent`; `swapped` scambia le due; `first` e `other` le loro inquadrature; con `halves`, `split` da 0,15 a 0,85 è dove passa la linea (0,5 a metà) lungo la sua perpendicolare, e `tilt` di quanti gradi è girata in senso orario, anche più di un giro; `feather` da 0 a 1 è quanto sfuma il bordo del riquadro, o la linea fra le due metà (0 netto; con la sfumatura il bordo colorato non si vede); `opacity` da 0 a 1 quanto è pieno il riquadro (1 del tutto) |
 | inquadratura | `{x, y, zoom}`: il punto al centro e l'ingrandimento, da 1 a 4 |
 | `clips[].framing` | l'inquadratura del pezzo: `{initial, moves}`, con `moves` `{at, framing}` nei tempi del file |
 | `effects`, di un pezzo di `clips`, di `overlays` o di `second` | `{kind, start, end, amount?, tuning?, key?}` nei tempi del file. `kind`: `gray`, `sepia`, `brighter`, `vivid`, `film`, `blur`, `color`, `sharpen`, `glow`, `vignette`, `mosaic`, `grain`, `split` (colori sdoppiati) o `key` (toglie un colore). `amount` è l'intensità, da 0 a 1; se manca, 1 |
 | `effects[].tuning` | solo per `color`: `{brightness, contrast, saturation, warmth}`, da -1 a 1; quello che manca è 0, cioè com'era |
-| `effects[].key` | solo per `key`: `{color, tolerance, softness, spill}`: il colore `#rrggbb` che diventa trasparente, quanto gli si può essere lontani, quanto sfuma il bordo e quanto si toglie il riflesso, da 0 a 1. Vale per la ripresa che sta davanti: quella nel riquadro, o l'altra ripresa con `second`; negli `overlays` toglie il colore solo da quel pezzo, quando è davanti. Sotto si vede la striscia A, o la prima ripresa. Altrove non fa niente |
+| `effects[].key` | solo per `key`: `{color, tolerance, softness, spill}`: il colore `#rrggbb` che diventa trasparente, quanto gli si può essere lontani, quanto sfuma il bordo e quanto si toglie il riflesso, da 0 a 1. Vale per la ripresa che sta davanti: quella nel riquadro, o l'altra ripresa con `second`; negli `overlays` toglie il colore solo da quel pezzo, quando è davanti. Sotto si vede quello che c'è nelle tracce più basse, o la prima ripresa. Altrove non fa niente |
 | `clips[].transition` | il passaggio dal pezzo prima, a cavallo del taglio: `{kind, length}`, `dissolve`, `black`, `wipe`, `streak`, `flash` o `blur` |
 | `clips[].sound` | `{gain, muted?, clean?, voice?}`: volume da −60 a 24 decibel, muto, meno rumore, voce più chiara |
 | `titles` | le scritte: `{id, text, start, end, x, y}`, nei tempi del montaggio, al più 20.000 caratteri; `x` e `y` sono il centro |
-| `sounds` | gli audio sotto il video: `{id, source, at, start, end, gain, duck?}`: il tratto è nei tempi del file, `at` è dove comincia nel montaggio; con `duck` si abbassa quando qualcuno parla |
+| `sounds` | gli audio sotto il video: `{id, source, at, start, end, gain, duck?, track?}`: il tratto è nei tempi del file, `at` è dove comincia nel montaggio; con `duck` si abbassa quando qualcuno parla. `track` è la traccia, un intero da 1; se manca è 1. Due che si sovrappongono nella stessa traccia, come nei file di prima, si leggono lo stesso: chi legge ne sposta uno nella prima traccia libera |
 | `unused` | gli `id` degli allegati che il montaggio ha appena smesso di usare: servono ad annullare finché l'editor è aperto, poi si tolgono |
 
 Gli `id` di `clips`, `overlays`, `titles` e `sounds` sono unici nel loro elenco.
+
+**Tracce.** `track` si scrive solo se è maggiore di 1: con una traccia B e una di audio il file è quello di sempre. Se anche un solo pezzo o audio ha
+una `track` maggiore di 1 il manifesto deve dire `richiede: ["tracce"]`, e si toglie quando non serve più: una versione che non le conosce
+metterebbe tutto sulla B e, salvando, perderebbe dei pezzi, invece così apre il documento in sola lettura. Fra i numeri non restano buchi: una
+traccia vuota non esiste, tranne la B.
 
 **Chi legge.** I limiti sono quelli del §6: gli allegati, riprese comprese, non ne hanno; `video.json` sta in 1 MB. Un effetto o una
 transizione che non conosce si salta; un effetto, una scritta o un audio con tempi impossibili anche. Se un pezzo cita un allegato che non
