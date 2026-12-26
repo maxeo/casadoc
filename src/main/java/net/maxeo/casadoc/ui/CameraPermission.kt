@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
@@ -47,19 +49,31 @@ private fun Context.openCameraSettings() {
 /** Il permesso può cambiare nelle impostazioni, anche con la schermata ancora aperta. */
 @Composable
 internal fun CameraPermission(content: @Composable () -> Unit) {
+    RequirePermission(Manifest.permission.CAMERA, R.string.files_camera, R.string.document_camera_needed) {
+        // Su Android 10 CasaDoc usa l’accesso tradizionale per riaprire i file tramite percorso.
+        if (Build.VERSION.SDK_INT == 29 && Environment.isExternalStorageLegacy()) {
+            RequirePermission(Manifest.permission.WRITE_EXTERNAL_STORAGE, R.string.tools_record_video, R.string.capture_storage, content)
+        } else content()
+    }
+}
+
+@Composable
+private fun RequirePermission(permission: String, title: Int, detail: Int, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    fun canAsk() = activity?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) == true
+    fun canAsk() = activity?.shouldShowRequestPermissionRationale(permission) == true
     var retry by remember { mutableStateOf(canAsk()) }
-    var granted by remember { mutableStateOf(context.canUseCamera()) }
+    var granted by remember { mutableStateOf(context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) }
     var asked by rememberSaveable { mutableStateOf(false) }
+    var waiting by rememberSaveable { mutableStateOf(false) }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        waiting = false
         granted = it
         retry = canAsk()
     }
     LifecycleResumeEffect(Unit) {
-        granted = context.canUseCamera()
+        granted = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
         retry = canAsk()
         onPauseOrDispose { }
     }
@@ -70,16 +84,18 @@ internal fun CameraPermission(content: @Composable () -> Unit) {
     LaunchedEffect(Unit) {
         if (!asked) {
             asked = true
-            request.launch(Manifest.permission.CAMERA)
+            waiting = true
+            request.launch(permission)
         }
     }
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
             Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.files_camera), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-            Text(stringResource(R.string.document_camera_needed))
+            Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(detail))
+            if (waiting || !asked) return@Column
             if (retry)
-                Button({ request.launch(Manifest.permission.CAMERA) }) { Text(stringResource(R.string.intro_allow)) }
+                Button({ request.launch(permission) }) { Text(stringResource(R.string.intro_allow)) }
             else Button({ context.openCameraSettings() }) { Text(stringResource(R.string.common_open_settings)) }
             TextButton({ back?.onBackPressed() }) { Text(stringResource(R.string.common_close)) }
         }

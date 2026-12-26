@@ -75,7 +75,14 @@ internal class CameraController(private val context: Context, private val studio
     private var project by mutableStateOf<VideoProject?>(null)
     private var phase by mutableStateOf(Phase.CLOSED)
     private var point: Point? = null
-    private var active = false
+    private val continuousFocus = Runnable {
+        if (!locked && point != null) {
+            point = null
+            adjust()
+        }
+    }
+    private var active by mutableStateOf(false)
+    private var failed by mutableStateOf(false)
     private var closed = false
     private var animation: ValueAnimator? = null
     private val textures = arrayOfNulls<SurfaceTexture>(2)
@@ -115,6 +122,7 @@ internal class CameraController(private val context: Context, private val studio
             if (!value) point = null
             adjust(value)
         }
+    val canRetry get() = active && failed && phase == Phase.CLOSED && lenses.isNotEmpty()
     val ready get() = phase == Phase.PREVIEW || recording
     val recording get() = phase == Phase.RECORDING
     val qualities get() = if (lenses.isEmpty()) emptyList() else qualitiesFor(lenses)
@@ -136,7 +144,7 @@ internal class CameraController(private val context: Context, private val studio
         level = peak
         seconds = elapsed
         devices = inputs
-        if (mic?.id !in inputs.map { it.id }) mic = null
+        if (mic != null && inputs.none { it.id == mic?.id }) mic = null
     }, ::say, {
         project = it
         newProject = false
@@ -147,12 +155,20 @@ internal class CameraController(private val context: Context, private val studio
             say(R.string.capture_hd)
         } else {
             pairs = pairs - listOfNotNull(pair).toSet()
+            phase = Phase.CLOSED
             dual(null)
             say(R.string.capture_single)
         }
     })
 
-    private fun say(text: Int) = Toast.makeText(context.applicationContext, context.getString(text), Toast.LENGTH_LONG).show()
+    private fun say(text: Int) {
+        if (text == R.string.capture_lost || text == R.string.capture_unavailable) failed = true
+        Toast.makeText(context.applicationContext, context.getString(text), Toast.LENGTH_LONG).show()
+    }
+
+    fun retry() {
+        if (canRetry) preview()
+    }
 
     fun details() = Take(if (newProject) null else project?.id, effect, layout, x, y, swapped)
 
@@ -177,6 +193,7 @@ internal class CameraController(private val context: Context, private val studio
 
     fun close() {
         closed = true
+        view.removeCallbacks(continuousFocus)
         animation?.cancel()
         engine.close()
     }
@@ -188,7 +205,7 @@ internal class CameraController(private val context: Context, private val studio
     }
 
     fun microphone(device: AudioDeviceInfo?) {
-        if (recording) return
+        if (phase != Phase.PREVIEW) return
         if (!audio) ask() else {
             mic = device
             engine.audio(true, device)
@@ -203,6 +220,7 @@ internal class CameraController(private val context: Context, private val studio
     private fun controls() = Controls(zoom, locked, point)
     private fun preview() {
         if (!active || closed || lenses.isEmpty()) return
+        failed = false
         val surfaces = textures.take(lenses.size).filterNotNull()
         val config = if (surfaces.size == lenses.size) Setup(lenses, surfaces, quality) else null
         engine.preview(config, controls())
@@ -220,19 +238,21 @@ internal class CameraController(private val context: Context, private val studio
     }
 
     fun dual(value: Duo?) {
-        if (recording) return
+        if (recording || phase == Phase.STARTING || phase == Phase.SAVING) return
         val catalog = plan ?: return
+        if (value != null && value !in pairs) return
         pair = value
         select(catalog.pairs[value] ?: listOf(catalog.singles.first()))
     }
 
     fun flip() {
+        if (!ready) return
         if (pair != null) swapped = !swapped
         else if (!recording) plan?.singles?.firstOrNull { it.front != lenses.first().front }?.let { select(listOf(it)) }
     }
 
     fun choose(value: Quality) {
-        if (!recording && value in qualities && value != quality) {
+        if (phase == Phase.PREVIEW && value in qualities && value != quality) {
             quality = value
             preview()
         }
@@ -262,6 +282,8 @@ internal class CameraController(private val context: Context, private val studio
         if (locked) return
         point = Point(index, x, y)
         adjust(true)
+        view.removeCallbacks(continuousFocus)
+        view.postDelayed(continuousFocus, 3000)
     }
 
     private fun adjust(trigger: Boolean = false) = engine.adjust(controls(), trigger)

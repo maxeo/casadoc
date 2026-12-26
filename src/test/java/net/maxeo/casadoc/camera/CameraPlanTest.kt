@@ -54,7 +54,7 @@ class CameraPlanTest {
 
         assertTrue(pairs(wide, other, slow).isEmpty())
         assertTrue(pairs(wide, wide.copy(physical = "8")).isEmpty())
-        assertEquals(mapOf(Duo.WIDE_TELE to listOf(wide, tele)), pairs(middle, tele, wide, other, slow))
+        assertEquals(mapOf(Duo.WIDE_TELE to listOf(wide, tele)), pairs(middle, tele, wide, other, slow, tele.copy(physical = "6")))
     }
 
     @Test fun ilSecondoVideoPuoScendereInFullHdMaNonCambiareFrequenza() {
@@ -85,6 +85,14 @@ class CameraPlanTest {
         assertTrue(state.move(Phase.SAVING))
         assertFalse(state.move(Phase.SAVING))
         assertTrue(state.move(Phase.CLOSED))
+    }
+
+    @Test fun fermaPrimaDiEsaurireLoSpazio() {
+        val reserve = 128L * 1024 * 1024
+        assertNull(interruption(false, false, reserve))
+        assertEquals(Interruption.SPACE, interruption(false, false, reserve - 1))
+        assertEquals(Interruption.CALL, interruption(false, true, reserve))
+        assertEquals(Interruption.HEAT, interruption(true, false, reserve))
     }
 
     @Test fun riapreDopoCambioCameraOAvvioFallito() {

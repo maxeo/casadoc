@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,6 +73,9 @@ internal fun CameraContent(controller: CameraController) {
     val border = if (controller.recording) Modifier.border(4.dp, Red, RoundedCornerShape(26.dp)) else Modifier
     Box(Modifier.fillMaxSize().background(Color.Black).then(border)) {
         Viewfinder(controller, views)
+        if (controller.canRetry) {
+            Button(controller::retry, Modifier.align(Alignment.Center)) { Text(stringResource(R.string.common_retry)) }
+        }
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(10.dp)) {
             val wide = maxWidth > maxHeight && maxHeight >= 200.dp
             val rail = if (wide) 90.dp else 0.dp
@@ -181,7 +185,7 @@ private fun Shutter(c: CameraController, wide: Boolean) {
     val controls: @Composable () -> Unit = {
         Round(CutIcon, stringResource(R.string.cam_edit), c.canEdit && !c.recording, c::edit)
         val label = stringResource(if (c.recording) R.string.audio_recording_stop else R.string.document_record)
-        val ready = c.ready || c.recording
+        val ready = c.ready
         val size by animateDpAsState(if (c.recording) 30.dp else 58.dp)
         val radius by animateDpAsState(if (c.recording) 8.dp else 29.dp)
         Box(

@@ -11,4 +11,5 @@
     <string name="capture_call">전화가 와서 촬영을 중단했습니다</string>
     <string name="capture_project">%1$s 동영상</string>
     <string name="capture_detached">갤러리에 동영상을 저장했습니다. 프로젝트에는 추가하지 못했습니다</string>
+    <string name="capture_storage">Movies/CasaDoc에 동영상을 저장하려면 저장소 접근을 허용하세요.</string>
 </resources>

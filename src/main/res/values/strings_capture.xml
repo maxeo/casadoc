@@ -11,4 +11,5 @@
     <string name="capture_call">A call interrupted the recording</string>
     <string name="capture_project">Video from %1$s</string>
     <string name="capture_detached">Video saved to the gallery. Could not add it to the project</string>
+    <string name="capture_storage">Allow storage access to save videos in Movies/CasaDoc.</string>
 </resources>

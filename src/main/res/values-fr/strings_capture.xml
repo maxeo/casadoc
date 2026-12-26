@@ -11,4 +11,5 @@
     <string name="capture_call">Un appel a interrompu l’enregistrement</string>
     <string name="capture_project">Vidéo du %1$s</string>
     <string name="capture_detached">Vidéo enregistrée dans la galerie. Impossible de l’ajouter au projet</string>
+    <string name="capture_storage">Autorisez l’accès au stockage pour enregistrer les vidéos dans Movies/CasaDoc.</string>
 </resources>

@@ -29,6 +29,7 @@ internal class CameraSession(
     private val lost: () -> Unit,
 ) : AutoCloseable {
     private val executor = Executor { callbacks.post(it) }
+    private val characteristics = lenses.associate { it.id to manager.getCameraCharacteristics(it.id) }
     private val devices = mutableMapOf<String, CameraDevice>()
     private val sessions = mutableMapOf<String, CameraCaptureSession>()
     private val targets = mutableListOf<List<Surface>>()
@@ -92,13 +93,14 @@ internal class CameraSession(
     private val timestamps = object : CameraCaptureSession.CaptureCallback() {
         private val missing = mutableSetOf<Pair<Long, Surface>>()
         override fun onCaptureBufferLost(session: CameraCaptureSession, request: Q, target: Surface, frameNumber: Long) {
-            if (firstNs.contains(0L)) missing.add(frameNumber to target)
+            if (targets.indices.any { first.get(it) == 0L && targets[it].last() == target }) missing.add(frameNumber to target)
         }
 
         @Suppress("DEPRECATION")
         override fun onCaptureCompleted(session: CameraCaptureSession, request: Q, result: TotalCaptureResult) {
-            for (i in indices(session.device.id)) {
-                if (first.get(i) != 0L || missing.remove(result.frameNumber to targets[i].last())) continue
+            if (closed) return
+            for (i in lenses.indices) {
+                if (first.get(i) != 0L || lenses[i].id != session.device.id || missing.remove(result.frameNumber to targets[i].last())) continue
                 val id = lenses[i].physical
                 val sensor = when {
                     id == null -> result
@@ -113,7 +115,7 @@ internal class CameraSession(
     fun update(controls: Controls, trigger: Boolean = false) {
         for ((id, session) in sessions) {
             val device = devices.getValue(id)
-            val camera = manager.getCameraCharacteristics(id)
+            val camera = characteristics.getValue(id)
             val request = device.createCaptureRequest(if (filming) CameraDevice.TEMPLATE_RECORD else CameraDevice.TEMPLATE_PREVIEW)
             val streams = indices(id)
             streams.forEach { i -> targets[i].forEach(request::addTarget) }

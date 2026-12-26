@@ -8,6 +8,8 @@ import android.media.AudioManager
 import android.os.*
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.video.*
 import java.text.DateFormat
 import java.util.Date
@@ -65,7 +67,7 @@ internal class CameraEngine(
 
     fun preview(config: Setup?, settings: Controls) {
         queue.post {
-            if (state.phase == Phase.RECORDING) save()
+            if (state.phase == Phase.RECORDING) save(reason())
             release()
             setup = config
             controls = settings
@@ -82,7 +84,8 @@ internal class CameraEngine(
             if (sound) microphones.start(mic)
             move(Phase.PREVIEW)
             queue.post(meter)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            AppLog.warning("Camera2", LogEvent.RECORDER_START, e)
             release()
             if (config.lenses.size > 1) main.post { onFallback(false) } else message(R.string.capture_unavailable)
         }
@@ -97,7 +100,7 @@ internal class CameraEngine(
     private fun interrupted(token: Int) {
         queue.post {
             if (token == generation) {
-                if (state.phase == Phase.RECORDING) save(R.string.capture_lost)
+                if (state.phase == Phase.RECORDING) save(reason() ?: R.string.capture_lost)
                 else {
                     release()
                     message(R.string.capture_lost)
@@ -115,21 +118,32 @@ internal class CameraEngine(
     }
 
     fun adjust(settings: Controls, trigger: Boolean) {
-        queue.post {
+        // Se lo zoom cambia più in fretta della camera scartiamo i valori superati.
+        if (!trigger) queue.removeCallbacksAndMessages(zoomUpdates)
+        queue.postDelayed({
             controls = settings
             try {
                 session?.update(settings, trigger)
             } catch (_: Exception) {
                 interrupted(generation)
             }
-        }
+        }, if (trigger) null else zoomUpdates, 0)
     }
 
-    private fun reason(): Int? = when {
-        power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE -> R.string.capture_heat
-        audioManager.mode in listOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION, AudioManager.MODE_RINGTONE) -> R.string.capture_call
-        Environment.getExternalStorageDirectory().usableSpace < 128L * 1024 * 1024 -> R.string.capture_space
-        else -> null
+    private val zoomUpdates = Any()
+
+    private fun reason(): Int? {
+        val hot = power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE
+        val call = when (audioManager.mode) {
+            AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION, AudioManager.MODE_RINGTONE -> true
+            else -> false
+        }
+        return when (interruption(hot, call, Environment.getExternalStorageDirectory().usableSpace)) {
+            Interruption.HEAT -> R.string.capture_heat
+            Interruption.CALL -> R.string.capture_call
+            Interruption.SPACE -> R.string.capture_space
+            null -> null
+        }
     }
 
     private val meter = object : Runnable {
@@ -138,6 +152,10 @@ internal class CameraEngine(
             val elapsed = if (movie == null) 0 else ((SystemClock.elapsedRealtime() - since) / 1000).toInt()
             val level = runCatching { movie?.level() ?: microphones.level() }.getOrDefault(0f)
             val devices = runCatching { microphones.devices() }.getOrDefault(emptyList())
+            if (mic != null && devices.none { it.id == mic?.id }) {
+                mic = null
+                if (sound && movie == null) microphones.start(null)
+            }
             main.post { onMeter(level, elapsed, devices) }
             if (movie != null) {
                 val why = reason()
@@ -200,7 +218,8 @@ internal class CameraEngine(
             move(Phase.RECORDING)
             queue.post(meter)
             return true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            AppLog.warning("Camera2", LogEvent.RECORDER_START, e)
             disconnect()
             movie?.close()
             movie = null
@@ -220,10 +239,12 @@ internal class CameraEngine(
                     ?: projects.create(tr(R.string.capture_project, DateFormat.getDateTimeInstance().format(Date())), listOf(clip))
                 main.post { onSaved(project) }
                 message(why ?: R.string.capture_saved)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                AppLog.error("Camera2", LogEvent.FILE_IO, e)
                 message(R.string.capture_detached)
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            AppLog.error("Camera2", LogEvent.RECORDING_SAVE, e)
             message(R.string.capture_error)
         } finally {
             release()

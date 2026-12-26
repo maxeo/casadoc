@@ -11,4 +11,5 @@
     <string name="capture_call">Ripresa interrotta da una chiamata</string>
     <string name="capture_project">Video del %1$s</string>
     <string name="capture_detached">Video salvato nella galleria. Impossibile aggiungerlo al progetto</string>
+    <string name="capture_storage">Per salvare i video in Movies/CasaDoc, consenti l’accesso alla memoria.</string>
 </resources>

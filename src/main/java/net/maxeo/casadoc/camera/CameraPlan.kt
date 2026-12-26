@@ -31,7 +31,7 @@ internal class CameraPlan(val singles: List<Lens>, physical: List<Lens>, concurr
             }
         }
         for (back in backs) {
-            val lenses = physical.filter { it.id == back.id && fullHd in it.qualities }.sortedBy { it.focal }
+            val lenses = physical.filter { it.id == back.id && fullHd in it.qualities }.distinctBy { it.focal }.sortedBy { it.focal }
             if (lenses.size >= 2 && lenses.first().focal < lenses.last().focal) {
                 put(Duo.WIDE_TELE, listOf(lenses.first(), lenses.last()))
                 break
@@ -64,6 +64,16 @@ internal fun supportedQualities(
             if (encoder(w, h, fps)) add(Quality(w, h, fps))
         }
     }
+}
+
+internal enum class Interruption { HEAT, CALL, SPACE }
+
+// Margine per svuotare gli encoder e chiudere entrambi i contenitori MP4.
+internal fun interruption(hot: Boolean, call: Boolean, freeBytes: Long): Interruption? = when {
+    hot -> Interruption.HEAT
+    call -> Interruption.CALL
+    freeBytes < 128L * 1024 * 1024 -> Interruption.SPACE
+    else -> null
 }
 
 internal enum class Phase { CLOSED, OPENING, PREVIEW, STARTING, RECORDING, SAVING }

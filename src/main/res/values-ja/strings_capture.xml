@@ -11,4 +11,5 @@
     <string name="capture_call">着信のため撮影を停止しました</string>
     <string name="capture_project">%1$sの動画</string>
     <string name="capture_detached">動画をギャラリーに保存しました。プロジェクトには追加できませんでした</string>
+    <string name="capture_storage">動画を Movies/CasaDoc に保存するには、ストレージへのアクセスを許可してください。</string>
 </resources>
