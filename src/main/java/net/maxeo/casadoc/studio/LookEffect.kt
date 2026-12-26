@@ -29,6 +29,9 @@ class LookEffect(private val looks: ClipLooks, private val before: Bitmap?, priv
 
     internal fun lookAt(time: Long): Look = looks.at(local(time))
     internal val stills get() = before to after
+
+    /** Gli effetti del fotogramma fermo: quelli che ha il suo pezzo sul taglio. */
+    internal fun otherEffects(look: Look) = if (look.incoming) looks.effectsBefore else looks.effectsAfter
 }
 
 private class LookProgram(private val effect: LookEffect) : BaseGlShaderProgram(false, 1) {
@@ -64,10 +67,8 @@ private class LookProgram(private val effect: LookEffect) : BaseGlShaderProgram(
             program.setSamplerTexIdUniform("uOther", if (other != 0) other else inputTexId, 1)
             program.setFloatUniform("uHasOther", if (other != 0) 1f else 0f)
             val on = look.effects
-            // la matrice dei colori, da righe 4×5 a mat3 per colonne più lo spostamento
-            val m = colorMatrix(on)
-            program.setFloatsUniform("uColor", floatArrayOf(m[0], m[5], m[10], m[1], m[6], m[11], m[2], m[7], m[12]))
-            program.setFloatsUniform("uShift", floatArrayOf(m[4] / 255f, m[9] / 255f, m[14] / 255f))
+            colors("uColor", "uShift", on)
+            colors("uOtherColor", "uOtherShift", effect.otherEffects(look))
             val d = look.amount.coerceIn(0f, 1f)
             val t = look.transition
             // il raggio dello sfocato, in frazione della larghezza (nel mockup 3 px su 160)
@@ -85,6 +86,13 @@ private class LookProgram(private val effect: LookEffect) : BaseGlShaderProgram(
         } catch (e: GlUtil.GlException) {
             throw VideoFrameProcessingException(e, presentationTimeUs)
         }
+    }
+
+    /** La matrice dei colori, da righe 4×5 a mat3 per colonne più lo spostamento. */
+    private fun colors(color: String, shift: String, on: Set<EffectKind>) {
+        val m = colorMatrix(on)
+        program.setFloatsUniform(color, floatArrayOf(m[0], m[5], m[10], m[1], m[6], m[11], m[2], m[7], m[12]))
+        program.setFloatsUniform(shift, floatArrayOf(m[4] / 255f, m[9] / 255f, m[14] / 255f))
     }
 
     override fun release() {
@@ -116,12 +124,19 @@ uniform sampler2D uOther;
 uniform float uHasOther;
 uniform mat3 uColor;
 uniform vec3 uShift;
+uniform mat3 uOtherColor;
+uniform vec3 uOtherShift;
 uniform vec2 uBlur;
 uniform float uKind;
 uniform float uAmount;
 uniform float uIncoming;
 uniform float uFlash;
 varying vec2 vTexSamplingCoord;
+
+// il fotogramma fermo viene da una Bitmap, che ha la prima riga in alto: al contrario di quelli del video
+vec3 otherAt(vec2 uv) {
+  return clamp(uOtherColor * texture2D(uOther, vec2(uv.x, 1.0 - uv.y)).rgb + uOtherShift, 0.0, 1.0);
+}
 
 vec4 sampleAt(vec2 uv) {
   if (uBlur.x <= 0.0) return texture2D(uTexSampler, uv);
@@ -149,13 +164,13 @@ void main() {
   vec3 c = color.rgb;
   c = clamp(uColor * c + uShift, 0.0, 1.0);
   if (abs(k - 0.0) < 0.5 && uHasOther > 0.5) {
-    c = mix(c, texture2D(uOther, vTexSamplingCoord).rgb, uAmount * 0.5);
+    c = mix(c, otherAt(vTexSamplingCoord), uAmount * 0.5);
   } else if (abs(k - 1.0) < 0.5) {
     c = mix(c, vec3(0.0), uAmount);
   } else if (abs(k - 2.0) < 0.5 && uHasOther > 0.5) {
     float p = uIncoming > 0.5 ? 1.0 - uAmount * 0.5 : uAmount * 0.5;
     bool other = uIncoming > 0.5 ? vTexSamplingCoord.x > p : vTexSamplingCoord.x < p;
-    if (other) c = texture2D(uOther, vTexSamplingCoord).rgb;
+    if (other) c = otherAt(vTexSamplingCoord);
   } else if (abs(k - 4.0) < 0.5) {
     c = mix(c, vec3(1.0), uFlash * uAmount);
   }

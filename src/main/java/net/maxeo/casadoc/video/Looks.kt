@@ -22,17 +22,20 @@ class ClipLooks(project: VideoProject, val index: Int) {
     private val clip = project.clips[index]
     private val start = project.starts[index]
     val length = clip.length
-    private val effects = clip.effects
     /** Metà della transizione all'inizio e alla fine; 0 se non c'è. */
     private val head = clip.transition?.takeIf { index > 0 }?.let { it.kind to half(project, index, it) }
     private val tail = project.clips.getOrNull(index + 1)?.transition?.let { it.kind to half(project, index + 1, it) }
     val opening get() = head?.first
     val closing get() = tail?.first
 
+    /** Gli effetti accesi sul bordo degli altri due pezzi: l'ultimo istante di quello prima e il primo del seguente. */
+    val effectsBefore = project.clips.getOrNull(index - 1)?.let { c -> c.effectsAt(c.end - 1) }.orEmpty()
+    val effectsAfter = project.clips.getOrNull(index + 1)?.let { c -> c.effectsAt(c.start) }.orEmpty()
+
     /** All'istante [local] dall'inizio del pezzo. */
     fun at(local: Long): Look {
         val fileTime = clip.start + local
-        val on = effects.filter { fileTime >= it.start && fileTime < it.end }.mapTo(LinkedHashSet()) { it.kind }
+        val on = clip.effectsAt(fileTime)
         val montage = start + local
         head?.let { (kind, h) ->
             if (h > 0 && local < h) return Look(on, kind, 1f - local.toFloat() / h, true, flash(montage))
@@ -42,6 +45,9 @@ class ClipLooks(project: VideoProject, val index: Int) {
         }
         return Look(on)
     }
+
+    /** Gli effetti accesi all'istante [time] del file. */
+    private fun Clip.effectsAt(time: Long): Set<EffectKind> = effects.filter { time >= it.start && time < it.end }.mapTo(LinkedHashSet()) { it.kind }
 
     private fun flash(montage: Long) = (montage * 12 / 1_000_000) % 2 == 1L
 

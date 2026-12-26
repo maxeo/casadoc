@@ -44,6 +44,17 @@ class LooksTest {
         assertEquals(3_500_000L..4_500_000L, ClipLooks.span(p, 1))
     }
 
+    @Test fun ilFotogrammaFermoTieneGliEffettiDelSuoPezzo() {
+        val p = VideoProject("p", "x", listOf(
+            Clip("c0", a, 10 * s, 14 * s, effects = listOf(Effect(EffectKind.GRAY, 11 * s, 14 * s))),
+            Clip("c1", a, 0, 2 * s, effects = listOf(Effect(EffectKind.SEPIA, 0, s)), transition = Transition(TransitionKind.WIPE, s)),
+        ))
+        assertEquals(setOf(EffectKind.SEPIA), ClipLooks(p, 0).effectsAfter)
+        assertEquals(setOf(EffectKind.GRAY), ClipLooks(p, 1).effectsBefore)
+        assertTrue(ClipLooks(p, 0).effectsBefore.isEmpty())
+        assertTrue(ClipLooks(p, 1).effectsAfter.isEmpty())
+    }
+
     @Test fun iLampiSiAccendonoESiSpengono() {
         val after = ClipLooks(project(Transition(TransitionKind.FLASH, s)), 1)
         val flashes = (0 until 500_000 step 20_000).map { after.at(it.toLong()).flash }.toSet()
