@@ -41,15 +41,15 @@ fun SpecialFolderCard(icon: ImageVector, title: String, detail: String, modifier
     val colors = MaterialTheme.colorScheme
     val content: @Composable () -> Unit = {
         Row(Modifier.heightIn(min = 68.dp).padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconTile(icon, colors.tertiary, colors.onTertiary)
+            IconTile(icon, colors.primary, colors.onPrimary)
             Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp), Arrangement.spacedBy(3.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onTertiaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.onTertiaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onPrimaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.onPrimaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Icon(Icons.Right, null, Modifier.size(22.dp), colors.onTertiaryContainer)
+            Icon(Icons.Right, null, Modifier.size(22.dp), colors.onPrimaryContainer)
         }
     }
     val shape = MaterialTheme.shapes.medium
-    if (enabled) Surface(onOpen, modifier.fillMaxWidth(), shape = shape, color = colors.tertiaryContainer, content = content)
-    else Surface(modifier.fillMaxWidth(), shape, colors.tertiaryContainer.copy(alpha = 0.5f), content = content)
+    if (enabled) Surface(onOpen, modifier.fillMaxWidth(), shape = shape, color = colors.primaryContainer, content = content)
+    else Surface(modifier.fillMaxWidth(), shape, colors.primaryContainer.copy(alpha = 0.5f), content = content)
 }

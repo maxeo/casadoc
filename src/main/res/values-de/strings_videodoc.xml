@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="videodoc_name">CasaDoc-Video</string>
+    <string name="videodoc_kind">Videoprojekt</string>
     <string name="videodoc_name_detail">Behält die ganzen Aufnahmen: Effekte, Anordnung und Schnitt lassen sich später noch ändern</string>
     <string name="videodoc_simple_detail">Eine einzige MP4-Datei, fertig zusammengesetzt wie aufgenommen. Die einzelnen Aufnahmen werden verworfen</string>
     <string name="videodoc_save_as">Als CasaDoc-Video speichern</string>

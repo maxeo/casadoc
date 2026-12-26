@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="videodoc_name">CasaDoc 视频</string>
+    <string name="videodoc_kind">视频项目</string>
     <string name="videodoc_name_detail">保留完整的原始素材：效果、布局和剪辑以后仍可修改</string>
     <string name="videodoc_simple_detail">一个 MP4 文件，按录制时的样子合成。单独的素材会被丢弃</string>
     <string name="videodoc_save_as">另存为 CasaDoc 视频</string>

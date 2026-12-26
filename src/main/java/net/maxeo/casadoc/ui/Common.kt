@@ -276,7 +276,7 @@ fun kindName(kind: String) = when (kind) {
     "" -> tr(R.string.library_kind_damaged)
     CasadocFormat.KIND_NOTES -> tr(R.string.library_kind_notes)
     CasadocFormat.KIND_VISIT -> tr(R.string.library_kind_visit)
-    CasadocFormat.KIND_VIDEO -> tr(R.string.common_video)
+    CasadocFormat.KIND_VIDEO -> tr(R.string.videodoc_kind)
     else -> kind.replaceFirstChar { it.uppercase() }.replace('-', ' ')
 }
 
