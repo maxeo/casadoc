@@ -167,7 +167,7 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
                     if (copy == null) lost++ else photos += arrived(copy)
                     keep()
                     // la copia dello scanner non serve più a nessuno
-                    if (copy != null && uri.scheme == "file") withContext(Dispatchers.IO) { File(uri.path!!).takeIf { it.startsWith(app.cacheDir) }?.delete() }
+                    if (copy != null && scan && uri.scheme == "file") withContext(Dispatchers.IO) { File(uri.path!!).takeIf { it.startsWith(app.cacheDir) }?.delete() }
                 }
                 adding = arriving.isNotEmpty()
                 if (lost > 0) say(UiText.plural(R.plurals.edit_photos_lost, lost, lost))
@@ -177,7 +177,9 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
     }
 
     private fun copy(uri: Uri): File? {
-        val file = new(app.contentResolver.getType(uri)?.let { t -> FileTypes.all.firstOrNull { t in it.mimes }?.extension } ?: "jpg")
+        val type = app.contentResolver.getType(uri)
+        // di un file del telefono il tipo lo dice il nome
+        val file = new(if (type == null && uri.scheme == "file") FileTypes.extensionOf(uri.path!!).ifEmpty { "jpg" } else FileTypes.all.firstOrNull { type in it.mimes }?.extension ?: "jpg")
         return runCatching { app.contentResolver.openInputStream(uri)!!.use { input -> file.outputStream().use { input.copyTo(it) } } }.map { file }.getOrElse {
             file.delete()
             null

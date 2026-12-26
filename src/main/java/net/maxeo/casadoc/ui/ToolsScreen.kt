@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewModelScope
@@ -75,7 +74,7 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
                     model.create(NewFile.PDF, baseName(NewFile.PDF))
                     model.photoPdf.add(uris)
                 }
-                PHOTOS, DOCUMENTS, AUDIO, VIDEO, OTHER -> model.converting.start(chosen)
+                CONVERT -> model.converting.start(chosen)
                 MERGE -> model.pdfTools.startMerge(chosen, place)
                 SPLIT, COMPRESS, PASSWORD -> model.pdfTools.start(file, place, file.name, when (tool) {
                     SPLIT -> PdfTool.SPLIT
@@ -123,7 +122,7 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
             }
             else -> {
                 pending = tool
-                val kind = if (tool in listOf(PHOTO_PDF, PHOTOS, RETOUCH, OCR)) PickKind.PHOTOS else PickKind.FILES
+                val kind = if (tool in listOf(PHOTO_PDF, RETOUCH, OCR)) PickKind.PHOTOS else PickKind.FILES
                 picker.launch(PickRequest(kind, tool.multiple, if (tool == PHOTO_PDF) 50 else PickRequest.MAX_FILES, tool).into(Intent(app, FilePickerActivity::class.java)))
             }
         }
@@ -160,13 +159,12 @@ internal fun ToolViewer(model: AppViewModel) {
 
 private val Tool.icon: ImageVector get() = when (this) {
     SCAN -> Icons.Photo
-    PHOTO_PDF, PHOTOS, SIMILAR -> Icons.Gallery
+    PHOTO_PDF, SIMILAR -> Icons.Gallery
     RECORD -> Icons.Mic
-    DOCUMENTS -> Icons.Document
+    CONVERT -> Icons.Convert
     AUDIO -> Icons.Music
-    RECORD_VIDEO, VIDEO, TRIM -> Icons.Film
+    RECORD_VIDEO, TRIM -> Icons.Film
     EDITOR -> net.maxeo.casadoc.ui.studio.EditorIcon
-    OTHER -> Icons.More
     FILL -> Icons.Sign
     MERGE -> Icons.Add
     SPLIT -> Icons.Copy
@@ -192,7 +190,6 @@ private fun ToolList(model: AppViewModel, recent: List<Tool>, camera: Boolean, s
         }
         BoxWithConstraints(Modifier.fillMaxWidth().verticalScroll(scroll).padding(horizontal = 16.dp)) {
             val scale = LocalDensity.current.fontScale
-            val width = maxOf(maxWidth / 5, 72.dp * scale)
             val columns = (maxWidth.value / (158 * scale)).toInt().coerceIn(1, 4)
             Column(Modifier.padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 GuidesCard(model)
@@ -217,16 +214,12 @@ private fun ToolList(model: AppViewModel, recent: List<Tool>, camera: Boolean, s
                     }
                 }
                 Tiles(if (camera) listOf(PHOTO_PDF, RECORD, RECORD_VIDEO) else listOf(PHOTO_PDF, RECORD), columns, start)
-                Heading(R.string.convert_action)
-                Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainer) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
-                        for (tool in listOf(PHOTOS, DOCUMENTS, AUDIO, VIDEO, OTHER)) {
-                            Surface({ start(tool) }, Modifier.width(width), color = colors.surfaceContainer) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    BadgeIcon(tool)
-                                    Text(stringResource(tool.label), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
-                                }
-                            }
+                Surface({ start(CONVERT) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = colors.surfaceContainer) {
+                    Row(Modifier.heightIn(min = 60.dp).padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        BadgeIcon(CONVERT)
+                        Column {
+                            Text(stringResource(CONVERT.label), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.convert_home_detail), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -265,7 +258,7 @@ private fun Tiles(tools: List<Tool>, columns: Int, start: (Tool) -> Unit) {
 private fun BadgeIcon(tool: Tool) {
     val colors = MaterialTheme.colorScheme
     val tint = when (tool) {
-        in PHOTOS..OTHER -> colors.tertiary
+        CONVERT -> colors.tertiary
         in FILL..PASSWORD -> colors.error
         in RETOUCH..OCR, in CLEAN..BACKUP -> colors.secondary
         else -> colors.primary

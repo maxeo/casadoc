@@ -10,8 +10,7 @@
   // le voci di Strumenti, nell'ordine dell'app: icona, testo e colore del riquadro (BadgeIcon)
   const TOOLS = {
     photoPdf: ['Gallery', 'edit_photo_pdf', 'p'], record: ['Mic', 'document_record', 'p'], recordVideo: ['Film', 'tools_record_video', 'p'],
-    photos: ['Gallery', 'common_photos', 't'], documents: ['Document', 'common_documents', 't'], audio: ['Music', 'common_audio', 't'],
-    video: ['Film', 'common_video', 't'], other: ['More', 'common_more', 't'],
+    convert: ['Convert', 'convert_action', 't'],
     fill: ['Sign', 'tools_fill', 'e'], merge: ['Add', 'pdftools_merge_action', 'e'], split: ['Copy', 'pdftools_split', 'e'],
     compress: ['Archive', 'pdftools_compress', 'e'], password: ['Lock', 'pdftools_password', 'e'],
     retouch: ['Edit', 'tools_retouch', 's'], trim: ['Film', 'tools_trim', 's'], ocr: ['Letter', 'tools_ocr', 's'],
@@ -63,12 +62,12 @@
   const heading = (k, key) => `<div class="ls-h">${k.w(key)}</div>`;
 
   function tools(s, k) {
-    const convert = ['photos', 'documents', 'audio', 'video', 'other'].map(id => `<button class="ls-conv" data-a="none"><span class="ls-tb t">${k.ico(TOOLS[id][0])}</span>${k.w(TOOLS[id][1])}</button>`).join('');
+    const convert = `<button class="ls-tile conv" data-a="none"><span class="ls-tb t">${k.ico('Convert')}</span><span><b>${k.w('convert_action')}</b><small>${k.w('convert_home_detail')}</small></span></button>`;
     const grid = ids => `<div class="ls-tiles">${ids.map(id => tile(k, id)).join('')}</div>`;
     return k.status() + `<div class="top" style="padding-left:20px"><b style="font-size:28px;font-weight:400;padding:0">${k.w('tools_title')}</b>${k.btn('none', 'Settings', k.w('common_settings'))}</div>`
       + `<div class="list ls-tools" data-scroll="tools"><div class="ls-card g">${k.ico('Play')}<span><b>${k.w('guides_title')}</b><small>${k.w('guides_tools_detail')}</small></span>${k.ico('Right')}</div>`
       + heading(k, 'common_create') + `<div class="ls-card p">${k.ico('Photo')}<span><b>${k.w('tools_scan')}</b><small>${k.w('tools_detail')}</small></span></div>`
-      + grid(['photoPdf', 'record', 'recordVideo']) + heading(k, 'convert_action') + `<div class="ls-strip">${convert}</div>`
+      + grid(['photoPdf', 'record', 'recordVideo']) + convert
       + heading(k, 'widget_new_pdf') + grid(['fill', 'merge', 'split', 'compress', 'password']) + heading(k, 'document_photos_videos') + grid(['retouch', 'trim', 'ocr'])
       + heading(k, 'widget_listen') + grid(['books', 'read', 'export']) + heading(k, 'common_phone') + grid(['clean', 'similar', 'trash', 'backup']) + '</div>'
       + k.toast(s) + k.nav(3);
@@ -216,7 +215,7 @@
 .ls-tb{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none}.ls-tb svg{width:22px;height:22px}
 .ls-tb.p{color:var(--primary);background:color-mix(in srgb,var(--primary) 13%,transparent)}.ls-tb.t{color:var(--tertiary);background:color-mix(in srgb,var(--tertiary) 13%,transparent)}
 .ls-tb.e{color:var(--error);background:color-mix(in srgb,var(--error) 13%,transparent)}.ls-tb.s{color:var(--secondary);background:color-mix(in srgb,var(--secondary) 13%,transparent)}
-.ls-strip{display:flex;background:var(--surfaceContainer);border-radius:16px;padding:8px 0;margin-bottom:8px;overflow:hidden}.ls-conv{width:72px;flex:none;display:grid!important;justify-items:center;gap:4px;font-size:12px;text-align:center!important;line-height:1.2}
+.ls-tile.conv{width:100%;margin-bottom:8px}.ls-tile.conv small{display:block;font-size:12px;color:var(--onSurfaceVariant)}
 .ls-chips{display:flex;gap:8px;padding:0 12px 10px;overflow:hidden;flex:none}.ls-chips .chip svg{width:18px;height:18px}.ls-pick .row small+small{margin-top:1px}
 .ls-shelf{padding:4px 16px 24px}
 .ls-cover{position:relative;aspect-ratio:2/3;border-radius:8px;overflow:hidden;color:#fff;padding:9px 8px 8px 12px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 5px 0 #0003}

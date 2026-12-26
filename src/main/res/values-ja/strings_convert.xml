@@ -45,7 +45,7 @@
     <string name="convert_where_documents">新しいファイルは「ドキュメント」に保存されます。元のファイルは変わりません。</string>
     <string name="convert_where_downloads">新しいファイルはダウンロードフォルダに保存されます。</string>
     <string name="convert_impossible">このファイルは変換できません。</string>
-    <string name="convert_no_common">これらすべてのファイルに使える形式がありません。同じ種類のファイルを選んでください。</string>
+    <string name="convert_no_common">これらすべてのファイルに使える形式がありません。今はどれを変換しますか？</string>
     <plurals name="convert_files">
         <item quantity="other">%1$d個のファイル</item>
     </plurals>
@@ -80,4 +80,6 @@
     <string name="convert_xml_bad">このXMLにはエラーがあります。</string>
     <string name="convert_xml_bad_line">このXMLにはエラーがあります（%1$d行目）。</string>
     <string name="convert_avif_too_large">この端末ではこの大きさのAVIFを作成できません。長辺を小さくしてください。</string>
+    <string name="convert_group">%1$s（%2$d）</string>
+    <string name="convert_photos_to_pdf">次の画面で順序、切り抜き、用紙を選びます。写真は1つのPDFにまとまります。</string>
 </resources>

@@ -15,7 +15,7 @@
 .sc-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sc-tile{display:flex!important;align-items:center;gap:10px;padding:10px!important;min-height:60px;border-radius:16px!important;background:var(--surfaceContainer)!important;font-size:14px;font-weight:500}
 .sc-tile.wide{grid-column:span 2}
 .sc-badge{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none}.sc-badge svg{width:22px;height:22px}
-.sc-conv{display:flex;overflow:hidden;border-radius:16px;background:var(--surfaceContainer);padding:8px 0}.sc-conv>div{width:72px;flex:none;display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:500;text-align:center}
+.sc-tile.conv{width:100%;margin-top:8px}.sc-tile.conv small{display:block;font-size:12px;font-weight:400;color:var(--onSurfaceVariant)}
 .sc-cam{flex:1;background:#111;color:#fff;display:flex;flex-direction:column;min-height:0;position:relative}
 .sc-view{flex:1;position:relative;overflow:hidden;background:linear-gradient(160deg,#6b5642,#3e3024)}
 .sc-paper{position:absolute;background:#fbfaf6;color:#2b2b2b;font:400 9px/1.45 Roboto,system-ui;padding:16px 14px;box-shadow:0 6px 18px #0006;overflow:hidden}
@@ -68,12 +68,10 @@
   const tools = (s, k) => {
     const tint = c => `style="background:color-mix(in srgb,var(--${c}) 13%,transparent);color:var(--${c})"`;
     const tile = (a, i, l, c, wide) => `<button class="sc-tile${wide ? ' wide' : ''}"${k.on(a, null, { t: a })}><div class="sc-badge" ${tint(c)}>${k.ico(i)}</div>${k.w(l)}</button>`;
-    const conv = [['Gallery', 'common_photos'], ['Document', 'common_documents'], ['Music', 'common_audio'], ['Film', 'common_video'], ['More', 'common_more']]
-      .map(([i, l]) => `<div><div class="sc-badge" ${tint('tertiary')}>${k.ico(i)}</div>${k.w(l)}</div>`).join('');
     const list = `<button class="sc-card" style="background:var(--secondaryContainer);color:var(--onSecondaryContainer)" data-a="none">${k.ico('Play')}<span><b>${k.w('guides_title')}</b><small style="font-size:14px">${k.w('guides_tools_detail')}</small></span>${k.ico('Right', 22)}</button>`
       + `<div class="sc-h">${k.w('common_create')}</div><button class="sc-card" style="background:var(--primary);color:var(--onPrimary)"${k.on('scan', null, { t: 'scan' })}>${k.ico('Photo')}<span><b>${k.w('tools_scan')}</b><small>${k.w('tools_detail')}</small></span></button>`
       + `<div class="sc-tiles">${tile('none', 'Gallery', 'edit_photo_pdf', 'primary')}${tile('none', 'Mic', 'document_record', 'primary')}</div>`
-      + `<div class="sc-h">${k.w('convert_action')}</div><div class="sc-conv">${conv}</div>`
+      + `<button class="sc-tile conv" data-a="none"><div class="sc-badge" ${tint('tertiary')}>${k.ico('Convert')}</div><span>${k.w('convert_action')}<small>${k.w('convert_home_detail')}</small></span></button>`
       + `<div class="sc-h">${k.w('widget_new_pdf')}</div><div class="sc-tiles">${tile('none', 'Sign', 'tools_fill', 'error', 1)}${tile('none', 'Add', 'pdftools_merge_action', 'error')}${tile('none', 'Copy', 'pdftools_split', 'error')}${tile('none', 'Archive', 'pdftools_compress', 'error')}${tile('none', 'Lock', 'pdftools_password', 'error')}</div>`
       + `<div class="sc-h">${k.w('document_photos_videos')}</div><div class="sc-tiles">${tile('none', 'Edit', 'tools_retouch', 'secondary')}${tile('none', 'Film', 'tools_trim', 'secondary')}${tile('ocr', 'Letter', 'tools_ocr', 'secondary')}</div>`
       + `<div class="sc-h">${k.w('widget_listen')}</div><div class="sc-tiles">${tile('none', 'Wave', 'viewer_read_aloud', 'primary')}${tile('none', 'Save', 'tools_export', 'primary')}</div>`

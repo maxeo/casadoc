@@ -28,8 +28,9 @@
   ] });
 
   guide('convert', { topic: 'media', screen: 'media-tools', icon: 'Convert', steps: [
-    tap(T('c-photos'), 'tool', 'photos', { names: ['tools_title', 'convert_action', 'common_photos'] }),
+    tap(T('convert'), 'tool', 'convert', { names: ['tools_title', 'convert_action'] }),
     tap(T('faro'), 'pick', 'faro'),
+    tap(A('add'), 'add'),
     tap(T('t-WebP'), 'target', 'WebP'),
     tap(T('q-60'), 'quality', 60, { names: ['convert_quality_light'] }),
     tap(T('side-1000'), 'longest', 1000, { names: ['convert_side'] }),
