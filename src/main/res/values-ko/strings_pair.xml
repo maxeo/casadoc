@@ -10,6 +10,8 @@
     <string name="pair_border_none">없음</string>
     <string name="pair_border_white">흰색</string>
     <string name="pair_border_accent">강조 색상</string>
+    <string name="pair_split">경계선 위치</string>
+    <string name="pair_tilt">경계선 각도</string>
     <string name="pair_center">프레임을 중앙으로</string>
     <string name="pair_recorded_moves">기록된 움직임</string>
     <string name="pair_remove_moves">제거</string>

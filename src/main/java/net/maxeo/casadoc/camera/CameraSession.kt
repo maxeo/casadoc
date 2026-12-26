@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicLongArray
 
 internal data class Controls(
     val zoom: Float = 1f, val locked: Boolean = false, val point: Point? = null, val flash: Flash = Flash.OFF, val zoomIndex: Int = 0,
+    val torch: Boolean = false,
 )
 internal data class Point(val index: Int, val x: Float, val y: Float)
 
@@ -164,6 +165,7 @@ internal class CameraSession(
             point = controls.point?.takeIf { it.index in streams })
         request.applyControls(camera, local, lenses[streams.first()], fps.takeIf { still == null })
         if (still != null) request.requestedFlash(camera, controls.flash)
+        else if (controls.torch && camera.get(C.FLASH_INFO_AVAILABLE) == true) request.set(Q.FLASH_MODE, Q.FLASH_MODE_TORCH)
         val callback = if (filming) timestamps else null
         if (trigger && (local.point != null || local.locked) && camera.hasAf()) {
             request.set(Q.CONTROL_AF_TRIGGER, Q.CONTROL_AF_TRIGGER_START)

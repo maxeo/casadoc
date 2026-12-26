@@ -10,6 +10,8 @@
     <string name="pair_border_none">None</string>
     <string name="pair_border_white">White</string>
     <string name="pair_border_accent">Accent color</string>
+    <string name="pair_split">Line position</string>
+    <string name="pair_tilt">Line angle</string>
     <string name="pair_center">Recenter framing</string>
     <string name="pair_recorded_moves">Recorded movements</string>
     <string name="pair_remove_moves">Remove</string>

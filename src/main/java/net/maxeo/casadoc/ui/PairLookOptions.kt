@@ -80,7 +80,13 @@ internal fun PairLookOptions(
             })
         }
     }
-    TextButton(onClick = { choose(look.copy(first = Framing(), other = Framing())) }, modifier = Modifier.heightIn(min = 48.dp)) {
+    if (look.layout == PairLayout.HALVES) {
+        PairSlider(R.string.pair_split, look.split, PairLook.MIN_SPLIT..1 - PairLook.MIN_SPLIT, { adjust(look.copy(split = it).settled()) }, finish)
+        // i giri interi già fatti restano: qui si sceglie solo l'angolo
+        val turns = (look.tilt / 360).roundToInt() * 360f
+        PairSlider(R.string.pair_tilt, look.tilt - turns, -180f..180f, { adjust(look.copy(tilt = turns + it).settled()) }, finish)
+    }
+    TextButton(onClick = { choose(look.copy(first = Framing(), other = Framing(), split = .5f, tilt = 0f)) }, modifier = Modifier.heightIn(min = 48.dp)) {
         Text(stringResource(R.string.pair_center))
     }
 }

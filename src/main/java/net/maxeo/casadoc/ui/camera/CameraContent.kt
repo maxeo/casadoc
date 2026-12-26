@@ -137,6 +137,8 @@ private fun CameraStatus(c: CameraController, show: (CameraSheet) -> Unit) {
 @Composable
 private fun CameraOptions(c: CameraController, show: (CameraSheet) -> Unit) {
     Controls {
+        if (c.hasTorch) Pill(icon = if (c.torch) FlashIcon else FlashOffIcon, active = c.torch, enabled = c.ready,
+            description = stringResource(if (c.torch) R.string.cam_flash_on else R.string.cam_flash_off), onClick = c::toggleTorch)
         Pill(stringResource(R.string.cam_focus), Icons.Lock, active = c.locked, onClick = { c.locked = !c.locked })
         Pill(effectName(c.effect, R.string.cam_effects), Spark, active = c.effect != null, onClick = { show(CameraSheet.EFFECTS) })
         if (c.pairs.isNotEmpty()) DualPill(c) { show(CameraSheet.PAIR) }

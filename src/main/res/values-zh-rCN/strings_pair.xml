@@ -10,6 +10,8 @@
     <string name="pair_border_none">无</string>
     <string name="pair_border_white">白色</string>
     <string name="pair_border_accent">强调色</string>
+    <string name="pair_split">分界线位置</string>
+    <string name="pair_tilt">分界线角度</string>
     <string name="pair_center">将取景移回中心</string>
     <string name="pair_recorded_moves">录制的移动</string>
     <string name="pair_remove_moves">移除</string>

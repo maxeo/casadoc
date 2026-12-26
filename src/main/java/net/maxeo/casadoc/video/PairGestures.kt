@@ -1,26 +1,41 @@
 package net.maxeo.casadoc.video
 
+import kotlin.math.abs
+
 internal sealed interface PairTarget {
     data object Inset : PairTarget
+    /** La linea fra le due metà. */
+    data object Line : PairTarget
     data class Shot(val index: Int) : PairTarget
 }
 
-internal fun PairGeometry.target(look: PairLook, point: PairPoint): PairTarget? {
+/** Un passo del gesto: spostamento in parti del fotogramma, ingrandimento, gradi in senso orario e il punto fra le dita. */
+internal data class PairStep(
+    val dx: Float, val dy: Float, val zoom: Float = 1f, val multiple: Boolean = false, val turn: Float = 0f, val at: PairPoint = PairPoint(.5f, .5f),
+)
+
+/** [reach] è quanto vicino alla linea basta toccare, in altezze del fotogramma. */
+internal fun PairGeometry.target(look: PairLook, point: PairPoint, reach: Float = 0f): PairTarget? {
     if (point !in PairRect.FULL) return null
+    if (look.layout == PairLayout.HALVES) {
+        val side = line(look).side(point)
+        return if (abs(side) < reach) PairTarget.Line else PairTarget.Shot(if ((side < 0) != look.swapped) 0 else 1)
+    }
     if (hitInset(look, point)) return PairTarget.Inset
     return (0..1).firstOrNull { index ->
         val rect = slot(look, index)
-        rect != null && point in rect && (look.layout != PairLayout.INSET || rect == PairRect.FULL)
+        rect != null && point in rect && !look.inset(index)
     }?.let { PairTarget.Shot(it) }
 }
 
 internal fun PairGeometry.drag(
-    look: PairLook, target: PairTarget, source: (Int) -> Float, dx: Float, dy: Float, zoom: Float, multiple: Boolean,
+    look: PairLook, target: PairTarget, source: (Int) -> Float, step: PairStep,
 ): PairLook = when (target) {
-    PairTarget.Inset -> if (multiple) {
+    PairTarget.Line -> moveLine(look, step.dx, step.dy, step.turn, step.at)
+    PairTarget.Inset -> if (step.multiple) {
         val index = if (look.swapped) 0 else 1
-        val resized = if (zoom == 1f) look else moveInset(look, 0f, 0f, zoom)
-        if (dx == 0f && dy == 0f) resized else moveFraming(resized, index, source(index), dx, dy, 1f)
-    } else moveInset(look, dx, dy)
-    is PairTarget.Shot -> if (multiple) moveFraming(look, target.index, source(target.index), dx, dy, zoom) else look
+        val resized = if (step.zoom == 1f) look else moveInset(look, 0f, 0f, step.zoom)
+        if (step.dx == 0f && step.dy == 0f) resized else moveFraming(resized, index, source(index), step.dx, step.dy, 1f)
+    } else moveInset(look, step.dx, step.dy)
+    is PairTarget.Shot -> if (step.multiple) moveFraming(look, target.index, source(target.index), step.dx, step.dy, step.zoom) else look
 }

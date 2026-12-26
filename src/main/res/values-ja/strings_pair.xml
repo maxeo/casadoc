@@ -10,6 +10,8 @@
     <string name="pair_border_none">なし</string>
     <string name="pair_border_white">白</string>
     <string name="pair_border_accent">アクセントカラー</string>
+    <string name="pair_split">境界線の位置</string>
+    <string name="pair_tilt">境界線の角度</string>
     <string name="pair_center">画角を中央に戻す</string>
     <string name="pair_recorded_moves">記録した動き</string>
     <string name="pair_remove_moves">削除</string>

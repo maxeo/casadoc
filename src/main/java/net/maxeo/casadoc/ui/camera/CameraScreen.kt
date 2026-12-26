@@ -123,6 +123,10 @@ internal class CameraController(
     var counting by mutableIntStateOf(0)
         private set
     val hasFlash get() = lenses.firstOrNull()?.flash == true
+    /** Nei video il flash è una luce che resta accesa: vale anche se ce l'ha solo la seconda, finché è accesa. */
+    var torch by mutableStateOf(false)
+        private set
+    val hasTorch get() = !photo && (hasFlash || pair != null && company.any { it.flash })
     val saving get() = phase == Phase.SAVING
     val shooting get() = phase == Phase.SHOOTING
     private var plan: CameraPlan? = null
@@ -289,6 +293,7 @@ internal class CameraController(
         if (state == Second.STARTING || shown == pair) return
         val index = zoomIndex
         pair = shown
+        if (!hasTorch) torch = false
         if (shown == null) {
             if (point?.index == 1) point = null
             rememberLook()
@@ -352,6 +357,7 @@ internal class CameraController(
         syncTake()
         active = false
         counting = 0
+        torch = false
         animation?.cancel()
         rememberLook()
         engine.preview(null, Controls())
@@ -383,7 +389,7 @@ internal class CameraController(
         if (index < lenses.size) preview()
     }
 
-    private fun controls() = Controls(zoom, locked, point, if (hasFlash) flash else Flash.OFF, zoomIndex)
+    private fun controls() = Controls(zoom, locked, point, if (hasFlash) flash else Flash.OFF, zoomIndex, torch && hasTorch)
     private fun preview() {
         if (!active || closed || lenses.isEmpty()) return
         failed = false
@@ -409,6 +415,7 @@ internal class CameraController(
         second = Second.GONE
         wanted = null
         lenses = listOf(main)
+        if (!hasTorch) torch = false
         if (!photo && quality !in main.qualities) quality = main.qualities.first()
         if (with != null && !twoAllowed) {
             quality = choices.firstOrNull { it.second != null }?.quality ?: quality
@@ -492,6 +499,11 @@ internal class CameraController(
         val degrees = (view.display?.rotation ?: 0) * 90
         if (phase == Phase.STARTING) recordingDegrees = degrees
         engine.record(degrees)
+    }
+
+    fun toggleTorch() {
+        torch = !torch
+        adjust()
     }
 
     fun cycleFlash() {

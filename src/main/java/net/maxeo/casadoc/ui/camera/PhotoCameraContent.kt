@@ -27,8 +27,8 @@ import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.ChoiceSheet
 import net.maxeo.casadoc.video.EffectKind
 
-private val FlashIcon = Icons.stroke("Flash", "M13 2 4 14h7l-1 8 10-12h-7z")
-private val FlashOffIcon = Icons.stroke("FlashOff", "M13 2 9 8m5 2h6l-3 4m-3 3-4 5 1-8H4l2-3M3 3l18 18")
+internal val FlashIcon = Icons.stroke("Flash", "M13 2 4 14h7l-1 8 10-12h-7z")
+internal val FlashOffIcon = Icons.stroke("FlashOff", "M13 2 9 8m5 2h6l-3 4m-3 3-4 5 1-8H4l2-3M3 3l18 18")
 
 @Composable
 internal fun PhotoCameraContent(c: CameraController, making: CameraMaking) {
