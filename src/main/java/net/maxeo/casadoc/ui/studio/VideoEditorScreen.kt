@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -572,15 +573,24 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
     }
     val a = s.markStart
     val b = s.markEnd
+    val drag = stringResource(R.string.studio_status_drag)
+    val edges = stringResource(R.string.studio_status_clip, s.selected.coerceAtLeast(0) + 1, p.clips.size) + " · " + stringResource(R.string.studio_trim_edges)
+    val above = stringResource(R.string.over_status)
     val status = when {
         a != null && b == null -> stringResource(R.string.studio_status_mark_end)
         a != null && b != null -> stringResource(R.string.studio_status_range, clock(kotlin.math.abs(b - a)))
-        s.selected >= 0 -> stringResource(R.string.studio_status_clip, s.selected + 1, p.clips.size) + " · " + stringResource(R.string.studio_trim_edges)
-        s.selectedOver != null -> stringResource(R.string.over_status)
+        s.selected >= 0 -> edges
+        s.selectedOver != null -> above
         editor.clipboard != null || editor.overClipboard != null -> stringResource(R.string.studio_status_copied)
-        else -> stringResource(R.string.studio_status_drag)
+        else -> drag
     }
-    Text(status, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // alta quanto la frase più lunga: se cambiasse scegliendo un pezzo, le strisce si sposterebbero sotto il dito
+    val style = MaterialTheme.typography.bodyMedium
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+        val lines = listOf(drag, edges, above).maxOf { measurer.measure(it, style, constraints = Constraints(maxWidth = constraints.maxWidth)).lineCount }
+        Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = lines)
+    }
 }
 
 /** Le strisce delle due camere: si scorre e si tocca per spostarsi, ma i bordi dei pezzi non si trascinano. */

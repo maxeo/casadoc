@@ -124,7 +124,8 @@ internal fun PairPreviewTouches(editing: PairEditing, place: PairPlace, sources:
 internal fun ShotBadge(index: Int, modifier: Modifier = Modifier) =
     Box(modifier.size(22.dp).background(shotColor(index), RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
         // la lettera sta nel suo quadretto anche coi caratteri grandi
-        Text(shotLetter(index), color = onShotColor(index), fontWeight = FontWeight.Bold, fontSize = (14 / LocalDensity.current.fontScale).sp)
+        val scale = LocalDensity.current.fontScale
+        Text(shotLetter(index), color = onShotColor(index), fontWeight = FontWeight.Bold, fontSize = (14 / scale).sp, lineHeight = (18 / scale).sp)
     }
 
 /** Di quanto si sposta il riquadro con le azioni di TalkBack. */

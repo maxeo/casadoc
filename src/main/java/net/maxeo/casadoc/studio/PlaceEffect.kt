@@ -126,6 +126,8 @@ void main() {
   vPos = vec2(aFramePosition.x * 0.5 + 0.5, 0.5 - aFramePosition.y * 0.5);
 }"""
 
+        // «cover» è quanto copre il riquadro r, con la stessa formula di PairGeometry.cover. Sfumando (uSoft), la prima ha la sua parte di ogni punto e
+        // la seconda, che sta sotto, c'è tutta
         const val FRAGMENT = """
 precision highp float;
 uniform sampler2D uTexSampler;
@@ -152,7 +154,6 @@ float edge(vec2 p, vec4 r) {
   return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - radius;
 }
 
-// quanto copre il riquadro r: la stessa formula di PairGeometry.cover
 float cover(vec2 p, vec4 r) {
   float soft = max(uMask.x, 0.75);
   return uMask.y * (1.0 - smoothstep(-soft, uMask.x > 0.0 ? 0.0 : 0.75, edge(p, r)));
@@ -169,7 +170,6 @@ void main() {
   mask *= 1.0 - smoothstep(-0.75, 0.75, dot(p * uPixels, uLine.xy) - uLine.z);
   float hole = edge(p, uHole);
   mask *= uSharp > 0.5 ? 1.0 - step(hole, 0.0) : smoothstep(-1.5, 0.0, hole);
-  // sfumando, la prima ha la sua parte di ogni punto e la seconda, che sta sotto, c'è tutta
   if (uSoft > 1.5) mask = uUnder > 0.5 ? 1.0 : 1.0 - smoothstep(-uMask.x, uMask.x, dot(p * uPixels, uLine.xy) - uLine.z);
   else if (uSoft > 0.5) mask = uInset > 0.5 ? (uUnder > 0.5 ? step(d, 0.75) : cover(p, uRect)) : (uUnder > 0.5 ? 1.0 : 1.0 - cover(p, uHole));
   if (mask <= 0.0) { gl_FragColor = vec4(0.0); return; }
