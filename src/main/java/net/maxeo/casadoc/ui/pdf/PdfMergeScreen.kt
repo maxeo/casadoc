@@ -54,6 +54,7 @@ import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.Panel
 import net.maxeo.casadoc.ui.PanelScreen
 import net.maxeo.casadoc.ui.edit.TopBackHandler
+import net.maxeo.casadoc.ui.guides.HowToButton
 
 private const val EXTENSION = ".pdf"
 
@@ -67,6 +68,7 @@ fun PdfMergeScreen(model: AppViewModel, m: PdfMerge) {
     val list = rememberLazyListState()
     val drag = remember(m) { Drag(m, list) }
     PanelScreen(stringResource(R.string.pdftools_merge), tools::close, stringResource(R.string.common_close), {
+        HowToButton(model, "merge")
         Button(tools::runMerge, Modifier.heightIn(min = 48.dp).padding(end = 8.dp), enabled = m.ready) { Text(stringResource(R.string.pdftools_merge_action)) }
     }) {
         LazyColumn(Modifier.fillMaxSize().imePadding(), list, PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -20,6 +20,8 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.l10n.trCount
 import net.maxeo.casadoc.ui.Notice
 import java.io.File
+import net.maxeo.casadoc.ui.files.SavePlace
+import net.maxeo.casadoc.ui.files.delivery
 import java.io.FilterInputStream
 import java.io.InputStream
 import java.time.LocalDate
@@ -84,14 +86,15 @@ class Backups(private val model: AppViewModel) {
     /** La cartella del telefono proposta. */
     val folder get() = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "Casadoc")
 
-    fun create(place: BackupPlace, password: String?, trash: Boolean) {
+    /** La copia nel posto scelto: una cartella del telefono, Download o un collegamento. */
+    fun create(place: SavePlace, password: String?, trash: Boolean) {
         val extras = BackupSettings.read(app)
         app.files.start(UiText(R.string.backup_making)) { progress ->
             val size = library.backupSize(trash)
             // si scrive e poi si rilegge: metà e metà
             val total = size.whole * 2
             var done = 0L
-            val name = place.keep(proposal(), size.whole, { out ->
+            val name = BackupPlace.keepIn(place, app, app.delivery(), app.remoteWork(), progress, proposal(), size.whole, { out ->
                 library.writeBackup(out, password, BackupContents(trash, extras), BuildConfig.VERSION_NAME) { n, name ->
                     done += n
                     progress.step(minOf(done, size.whole), total, if (app.lock.on) "" else name)

@@ -1,0 +1,30 @@
+<resources>
+    <string name="guide_listen">Listen to a book</string>
+    <string name="guide_listen_detail">Have the phone\'s voice read it and pick up where you left off</string>
+    <string name="guide_listen_1">In %1$s, under %2$s, tap %3$s: it has the books in Documents and on the phone.</string>
+    <string name="guide_listen_2">In %1$s tap %2$s: the voice goes on from where you were and marks the sentence it reads.</string>
+    <string name="guide_listen_3">To change the speed, tap the number on the left.</string>
+    <string name="guide_listen_4">Choose %1$s.</string>
+    <string name="guide_listen_5">To fall asleep listening, tap %1$s.</string>
+    <string name="guide_listen_6">Choose %1$s: the voice stops by itself.</string>
+    <string name="guide_listen_7">Tap %1$s to stop whenever you like.</string>
+    <string name="guide_listen_end">Done: the book keeps your place. Next time you\'ll find it in %1$s, to listen to or to read.</string>
+
+    <string name="guide_read">Listen to a document</string>
+    <string name="guide_read_detail">A text, a recipe or a Word file read aloud</string>
+    <string name="guide_read_1">In %1$s, under %2$s, tap %3$s.</string>
+    <string name="guide_read_2">Pick the file: a text, a Word document, a presentation, a PDF.</string>
+    <string name="guide_read_3">Tap the part to start from: the voice starts there and marks the word it says.</string>
+    <string name="guide_read_4">To hear another voice, tap %1$s.</string>
+    <string name="guide_read_5">Choose one: these are the voices the phone has for this language.</string>
+    <string name="guide_read_6">Tap %1$s to stop.</string>
+    <string name="guide_read_end">Done: when you open the file again, reading goes on from where it stopped.</string>
+
+    <string name="guide_audio">Save the reading as audio</string>
+    <string name="guide_audio_detail">A file to listen to even without CasaDoc</string>
+    <string name="guide_audio_1">In %1$s, under %2$s, tap %3$s.</string>
+    <string name="guide_audio_2">Pick the book or the document.</string>
+    <string name="guide_audio_3">Tap %1$s. You can also save from where you are, or just one chapter.</string>
+    <string name="guide_audio_4">Android asks where to put it: choose the folder and tap %1$s.</string>
+    <string name="guide_audio_end">Done: the audio is saved even with the screen off, with the voice and speed you were using. While you listen to a text it\'s also in the menu: %1$s.</string>
+</resources>

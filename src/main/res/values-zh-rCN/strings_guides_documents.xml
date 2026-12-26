@@ -1,0 +1,34 @@
+<resources>
+    <string name="guide_note">编写文档</string>
+    <string name="guide_note_detail">带复选框的笔记、照片和录音</string>
+    <string name="guide_note_1">在“%1$s”中，点按“%2$s”。</string>
+    <string name="guide_note_2">选择“%1$s”：笔记、照片和录音放在一起。</string>
+    <string name="guide_note_3">带日期的标题就可以：点按“%1$s”。</string>
+    <string name="guide_note_4">点按键盘上方的“%1$s”，写下要做的事。</string>
+    <string name="guide_note_5">点按“%1$s”：文档会自动保存。</string>
+    <string name="guide_note_6">要添加照片，点按“%1$s”。</string>
+    <string name="guide_note_7">选择“%1$s”并拍摄：照片会放进附件。</string>
+    <string name="guide_note_8">要录语音笔记，点按“%1$s”。</string>
+    <string name="guide_note_end">完成：说完后点按“%1$s”，录音就会保存在文档中。</string>
+
+    <string name="guide_template">从模板开始</string>
+    <string name="guide_template_detail">复制一份现成的文件，原件保持不变</string>
+    <string name="guide_template_1">在文档顶部，点按“%1$s”。</string>
+    <string name="guide_template_2">选择要使用的模板。</string>
+    <string name="guide_template_3">需要的话修改名称，然后点按“%1$s”。</string>
+    <string name="guide_template_4">现在它是你的了：写下或勾选需要的内容。</string>
+    <string name="guide_template_5">点按“%1$s”。</string>
+    <string name="guide_template_6">点按箭头“%1$s”：回到文档列表。</string>
+    <string name="guide_template_end">完成：副本已在文档中，模板保持原样。</string>
+
+    <string name="guide_lock">保护文档</string>
+    <string name="guide_lock_detail">使用手机的指纹、面容或 PIN 码</string>
+    <string name="guide_lock_1">点按齿轮“%1$s”。</string>
+    <string name="guide_lock_2">打开“%1$s”。</string>
+    <string name="guide_lock_3">点按“%1$s”。</string>
+    <string name="guide_lock_4">选择“%1$s”：应用的其他部分仍可自由使用。</string>
+    <string name="guide_lock_5">手机会要求验证身份：将手指放在传感器上。</string>
+    <string name="guide_lock_6">选择离开后多久重新锁定，例如“%1$s”。</string>
+    <string name="guide_lock_7">这里也需要验证指纹。</string>
+    <string name="guide_lock_end">完成：从现在起，打开文档前 CasaDoc 会要求验证身份。</string>
+</resources>

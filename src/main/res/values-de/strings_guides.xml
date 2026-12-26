@@ -1,0 +1,52 @@
+<resources>
+    <string name="guides_title">Anleitungen</string>
+    <string name="guides_tools_detail">So geht\'s, Schritt für Schritt, auf einem Beispielhandy</string>
+    <string name="guides_settings_detail">So geht\'s, Schritt für Schritt</string>
+    <string name="settings_keys_guides">anleitungen anleitung hilfe wie geht so geht tutorial erklärung beispiele</string>
+    <string name="guides_how">So geht\'s</string>
+    <string name="guides_try_now">Jetzt ausprobieren</string>
+    <string name="guides_your_turn">Jetzt bist du dran.</string>
+    <string name="guides_resume_hint">Tippe auf ▶, um die Anleitung fortzusetzen.</string>
+    <string name="guides_try_hint">Tippe auf das Handy, um es selbst auszuprobieren.</string>
+    <string name="guides_still_hint">Die Animationen sind aus: Mit den Pfeilen geht es weiter.</string>
+    <string name="guides_pause">Anhalten</string>
+    <string name="guides_resume">Fortsetzen</string>
+    <string name="guides_replay">Noch mal ansehen</string>
+    <string name="guides_previous">Vorheriger Schritt</string>
+    <string name="guides_next">Nächster Schritt</string>
+    <string name="guides_step">Schritt %1$d von %2$d</string>
+    <string name="guides_phone">Beispielhandy. %1$s</string>
+    <string name="guides_search">Anleitung suchen</string>
+    <string name="guides_none">Keine Anleitung für „%1$s“.</string>
+    <string name="guides_topic_files">Dateien</string>
+    <string name="guides_topic_documents">Dokumente</string>
+    <string name="guides_topic_scan">Scans und Text</string>
+    <string name="guides_topic_pdf">PDF</string>
+    <string name="guides_topic_media">Fotos, Videos und mehr</string>
+    <string name="guides_topic_listen">Anhören</string>
+    <string name="guides_topic_data">Daten</string>
+
+    <string name="guide_move">Eine Datei verschieben</string>
+    <string name="guide_move_detail">Von einem Ordner in einen anderen</string>
+    <string name="guide_move_1">Halte die Datei gedrückt, die du verschieben willst.</string>
+    <string name="guide_move_2">Tippe unten in der Leiste auf %1$s.</string>
+    <string name="guide_move_3">Öffne den Ordner, in den sie soll.</string>
+    <string name="guide_move_4">Tippe auf %1$s.</string>
+    <string name="guide_move_end">Fertig: Die Datei ist jetzt im anderen Ordner.</string>
+
+    <string name="guide_many">Mehrere Dateien auswählen</string>
+    <string name="guide_many_detail">Um sie zusammen zu kopieren oder zu löschen</string>
+    <string name="guide_many_1">Halte die erste Datei gedrückt.</string>
+    <string name="guide_many_2">Die anderen einfach antippen.</string>
+    <string name="guide_many_3">Füge so viele hinzu, wie du willst.</string>
+    <string name="guide_many_4">Wähle, was damit passieren soll: hier %1$s.</string>
+    <string name="guide_many_5">Bestätige mit %1$s.</string>
+    <string name="guide_many_end">Fertig: Die Dateien sind im Papierkorb und lassen sich von dort wiederherstellen.</string>
+
+    <string name="guide_photo">Ein Foto ansehen</string>
+    <string name="guide_photo_detail">Es öffnet sich direkt hier, ohne andere Apps</string>
+    <string name="guide_photo_1">Öffne den Ordner mit den Fotos.</string>
+    <string name="guide_photo_2">Tippe auf das Foto.</string>
+    <string name="guide_photo_3">Mit dem Pfeil kommst du zurück zum Ordner.</string>
+    <string name="guide_photo_end">Fertig: wieder im Ordner, wo du warst.</string>
+</resources>

@@ -171,7 +171,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         viewModelScope.launch { getApplication<CasadocApp>().revision.drop(1).collectLatest { if (place == Place.Home || place == Place.Bin || place == Place.Cleanup) refresh() } }
         // intanto l'indice va avanti: quello che trova si aggiunge
         if (inside != null) viewModelScope.launch { app.indexer.revision.drop(1).collectLatest { insideChanged() } }
-        if (granted) enter()
+        // per salvare il selettore si apre anche senza l'accesso ai file: restano Download e i collegamenti
+        if (granted || choice?.request?.save != null) enter()
     }
 
     // ---------------------------------------------------------------- permesso e memorie
@@ -188,13 +189,20 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     private fun enter() {
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
-                volumes = storage.volumes()
+                volumes = if (granted) storage.volumes() else emptyList()
                 if (choice == null) for (v in volumes) {
                     if (jobs.state.value == null) FileOperations.clean(v.root)
                     Trash(v.root).tidy(getApplication<CasadocApp>().settings.keepTrash)
                 }
             }
-            choice?.let { it.places = withContext(Dispatchers.IO) { it.read(volumes, storage.primary, favorites) } }
+            choice?.let {
+                it.places = withContext(Dispatchers.IO) {
+                    remote.read()
+                    it.read(volumes, storage.primary, favorites, remote.list.value.orEmpty(), granted)
+                }
+                // appena dato l'accesso, Download si vede com'è
+                if (granted && place == Place.Downloads) return@launch move(Place.Folder(File(storage.primary, android.os.Environment.DIRECTORY_DOWNLOADS)))
+            }
             load()
         }
     }
@@ -418,7 +426,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     }
 
     // senza l'accesso ai file si legge solo il cestino, coi documenti eliminati
-    private val readable get() = granted || place == Place.Bin
+    private val readable get() = granted || place == Place.Bin || place is Place.Remote || place == Place.Downloads
 
     // nel selettore solo i file adatti
     private fun fitting(all: List<FileEntry>) = if (choice == null) all else all.filter(choice::shows)
@@ -513,9 +521,10 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
                         }
                     }.after(similar))
                     is Place.Search -> find(p.root)
+                    Place.Downloads -> entries = emptyList()
                     is Place.Remote -> try {
                         remote.load(p) { more ->
-                            entries = remote.shown(order)
+                            entries = fitting(remote.shown(order))
                             partial = more
                             problem = null
                         }
@@ -747,11 +756,26 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     fun pick(files: List<File>, mode: PasteMode) {
         clipboard = Clipboard(files, mode)
         selected = emptySet()
+        readPastePlaces()
     }
 
     fun pick(from: RemotePick, mode: PasteMode) {
         clipboard = Clipboard(from.entries.map { File(it.name.replace('/', '_')) }, mode, from)
         selected = emptySet()
+        readPastePlaces()
+    }
+
+    /** Gli accessi rapidi sopra l'elenco mentre si incolla: gli stessi del selettore, così un collegamento è a un tocco. */
+    var pastePlaces by mutableStateOf<List<QuickPlace>>(emptyList())
+        private set
+
+    private fun readPastePlaces() {
+        viewModelScope.launch {
+            pastePlaces = withContext(Dispatchers.IO) {
+                remote.read()
+                savePlaces(true, volumes.ifEmpty { storage.volumes() }, storage.primary, favorites, remote.list.value.orEmpty())
+            }
+        }
     }
 
     /** Si può incollare qui quello che si è scelto? Un archivio si estrae solo sul telefono. */

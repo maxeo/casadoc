@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_backup">Fare una copia di sicurezza</string>
+    <string name="guide_backup_detail">E rimettere i documenti da una copia</string>
+    <string name="guide_backup_1">Scegli una password per la copia, di almeno 8 caratteri.</string>
+    <string name="guide_backup_2">Riscrivila uguale.</string>
+    <string name="guide_backup_3">Tocca «%1$s»: la copia si fa e si ricontrolla. Poi tienine una anche su un computer o nel cloud.</string>
+    <string name="guide_backup_4">Per rimettere i documenti di una copia, scorri fino a %1$s.</string>
+    <string name="guide_backup_5">Tocca %1$s.</string>
+    <string name="guide_backup_6">Tocca il file della copia: qui una di novembre, di un altro telefono.</string>
+    <string name="guide_backup_7">Scrivi la password scelta quando l\'hai fatta.</string>
+    <string name="guide_backup_8">Tocca %1$s.</string>
+    <string name="guide_backup_end">CasaDoc dice che cosa aggiungerà: tocca %1$s. I documenti che hai restano, niente si cancella.</string>
+</resources>

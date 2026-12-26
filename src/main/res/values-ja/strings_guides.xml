@@ -1,0 +1,52 @@
+<resources>
+    <string name="guides_title">ガイド</string>
+    <string name="guides_tools_detail">サンプルの端末で、手順を1つずつ説明します</string>
+    <string name="guides_settings_detail">手順を1つずつ説明します</string>
+    <string name="settings_keys_guides">ガイド ヘルプ 使い方 やり方 操作方法 チュートリアル 説明 手順 例</string>
+    <string name="guides_how">やり方</string>
+    <string name="guides_try_now">今すぐ試す</string>
+    <string name="guides_your_turn">では、やってみましょう。</string>
+    <string name="guides_resume_hint">▶をタップするとガイドを再開します。</string>
+    <string name="guides_try_hint">端末をタップして、自分で試してみましょう。</string>
+    <string name="guides_still_hint">アニメーションはオフです。矢印で進めてください。</string>
+    <string name="guides_pause">一時停止</string>
+    <string name="guides_resume">再開</string>
+    <string name="guides_replay">もう一度見る</string>
+    <string name="guides_previous">前の手順</string>
+    <string name="guides_next">次の手順</string>
+    <string name="guides_step">手順 %1$d/%2$d</string>
+    <string name="guides_phone">サンプルの端末。%1$s</string>
+    <string name="guides_search">ガイドを検索</string>
+    <string name="guides_none">「%1$s」のガイドはありません。</string>
+    <string name="guides_topic_files">ファイル</string>
+    <string name="guides_topic_documents">ドキュメント</string>
+    <string name="guides_topic_scan">スキャンとテキスト</string>
+    <string name="guides_topic_pdf">PDF</string>
+    <string name="guides_topic_media">写真・動画など</string>
+    <string name="guides_topic_listen">再生</string>
+    <string name="guides_topic_data">データ</string>
+
+    <string name="guide_move">ファイルを移動する</string>
+    <string name="guide_move_detail">フォルダから別のフォルダへ</string>
+    <string name="guide_move_1">移動するファイルを長押しします。</string>
+    <string name="guide_move_2">下のバーにある「%1$s」をタップします。</string>
+    <string name="guide_move_3">移動先のフォルダを開きます。</string>
+    <string name="guide_move_4">「%1$s」をタップします。</string>
+    <string name="guide_move_end">完了です。ファイルが別のフォルダに移動しました。</string>
+
+    <string name="guide_many">複数のファイルを選ぶ</string>
+    <string name="guide_many_detail">まとめてコピーや削除をするとき</string>
+    <string name="guide_many_1">最初のファイルを長押しします。</string>
+    <string name="guide_many_2">ほかのファイルはタップするだけです。</string>
+    <string name="guide_many_3">いくつでも追加できます。</string>
+    <string name="guide_many_4">操作を選びます。ここでは「%1$s」です。</string>
+    <string name="guide_many_5">「%1$s」で確定します。</string>
+    <string name="guide_many_end">完了です。ファイルはゴミ箱に移動しました。ゴミ箱から復元できます。</string>
+
+    <string name="guide_photo">写真を見る</string>
+    <string name="guide_photo_detail">他のアプリを使わずに、その場で開きます</string>
+    <string name="guide_photo_1">写真のあるフォルダを開きます。</string>
+    <string name="guide_photo_2">写真をタップします。</string>
+    <string name="guide_photo_3">矢印でフォルダに戻ります。</string>
+    <string name="guide_photo_end">完了です。元のフォルダに戻りました。</string>
+</resources>

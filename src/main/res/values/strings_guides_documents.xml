@@ -1,0 +1,34 @@
+<resources>
+    <string name="guide_note">Write a document</string>
+    <string name="guide_note_detail">Notes with checkboxes, photos and recordings</string>
+    <string name="guide_note_1">In %1$s, tap %2$s.</string>
+    <string name="guide_note_2">Choose %1$s: notes, photos and recordings stay together.</string>
+    <string name="guide_note_3">The title with the date is fine: tap %1$s.</string>
+    <string name="guide_note_4">Tap %1$s above the keyboard and write the thing to do.</string>
+    <string name="guide_note_5">Tap %1$s: the document saves itself.</string>
+    <string name="guide_note_6">For a photo, tap %1$s.</string>
+    <string name="guide_note_7">Choose %1$s and take it: it goes among the attachments.</string>
+    <string name="guide_note_8">For a voice note, tap %1$s.</string>
+    <string name="guide_note_end">Done: when you have finished talking, tap %1$s, and the recording stays in the document.</string>
+
+    <string name="guide_template">Start from a template</string>
+    <string name="guide_template_detail">A copy of a ready-made file, leaving the original as it is</string>
+    <string name="guide_template_1">At the top of your documents, tap %1$s.</string>
+    <string name="guide_template_2">Choose the template to start from.</string>
+    <string name="guide_template_3">Change the name if you like, then tap %1$s.</string>
+    <string name="guide_template_4">Now it\'s yours: write or tick what you need.</string>
+    <string name="guide_template_5">Tap %1$s.</string>
+    <string name="guide_template_6">Tap the arrow, %1$s: you are back in your documents.</string>
+    <string name="guide_template_end">Done: the copy is among your documents, and the template is still as it was.</string>
+
+    <string name="guide_lock">Protect your documents</string>
+    <string name="guide_lock_detail">With the phone\'s fingerprint, face or PIN</string>
+    <string name="guide_lock_1">Tap the gear: %1$s.</string>
+    <string name="guide_lock_2">Open %1$s.</string>
+    <string name="guide_lock_3">Tap %1$s.</string>
+    <string name="guide_lock_4">Choose %1$s: the rest of the app stays open.</string>
+    <string name="guide_lock_5">The phone asks you to identify yourself: touch the sensor.</string>
+    <string name="guide_lock_6">Choose when to lock again after you leave, for example “%1$s”.</string>
+    <string name="guide_lock_7">This one wants your finger too.</string>
+    <string name="guide_lock_end">Done: from now on, CasaDoc asks you to identify yourself before opening a document.</string>
+</resources>

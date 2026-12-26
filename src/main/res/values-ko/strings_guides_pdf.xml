@@ -1,0 +1,49 @@
+<resources>
+    <string name="guide_fill">양식 작성하고 서명하기</string>
+    <string name="guide_fill_detail">칸에 입력하고 손가락으로 서명</string>
+    <string name="guide_fill_1">%1$s 화면의 %2$s 기능에서 PDF를 고릅니다. 양식을 탭하세요.</string>
+    <string name="guide_fill_2">칸을 탭하고 입력하세요.</string>
+    <string name="guide_fill_3">%1$s 버튼을 탭하세요. 텍스트가 양식에 들어갑니다.</string>
+    <string name="guide_fill_4">체크 칸은 탭하기만 하면 됩니다.</string>
+    <string name="guide_fill_5">서명란을 탭하세요.</string>
+    <string name="guide_fill_6">휴대전화가 가로로 바뀝니다. 상자 안에 손가락으로 서명하세요.</string>
+    <string name="guide_fill_7">%1$s 버튼을 탭하세요. 서명이 제자리에 들어갑니다.</string>
+    <string name="guide_fill_8">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_fill_end">완료: 작성하고 서명한 사본이 생겼고, 빈 양식은 그대로입니다.</string>
+
+    <string name="guide_merge">여러 PDF 병합하기</string>
+    <string name="guide_merge_detail">원하는 순서대로 파일 하나로</string>
+    <string name="guide_merge_1">%1$s 화면의 %2$s 아래에서 %3$s 항목을 탭하세요.</string>
+    <string name="guide_merge_2">병합할 PDF를 탭하세요.</string>
+    <string name="guide_merge_3">다른 폴더에서도 원하는 만큼 고를 수 있습니다.</string>
+    <string name="guide_merge_4">아래쪽 버튼을 탭해 추가하세요.</string>
+    <string name="guide_merge_5">순서를 바꾸려면 손잡이를 잡고 드래그하세요.</string>
+    <string name="guide_merge_6">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_merge_end">완료: 새 PDF가 처음 고른 PDF 옆에 있습니다.</string>
+
+    <string name="guide_split">PDF 분할하기</string>
+    <string name="guide_split_detail">필요한 페이지만 남기기</string>
+    <string name="guide_split_1">%1$s 화면의 %2$s 아래에서 %3$s 항목을 탭하세요.</string>
+    <string name="guide_split_2">분할할 PDF를 고르세요.</string>
+    <string name="guide_split_3">남길 페이지를 탭하세요.</string>
+    <string name="guide_split_4">페이지 번호가 위쪽 칸에 자동으로 입력됩니다.</string>
+    <string name="guide_split_5">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_split_end">완료: 그 페이지만 담긴 새 PDF가 생겼고, 원본은 그대로입니다.</string>
+
+    <string name="guide_compress">PDF 압축하기</string>
+    <string name="guide_compress_detail">너무 커서 보내기 어려울 때</string>
+    <string name="guide_compress_1">%1$s 화면의 %2$s 아래에서 %3$s 항목을 탭하세요.</string>
+    <string name="guide_compress_2">PDF를 고르세요.</string>
+    <string name="guide_compress_3">파일을 더 작게 하려면 %1$s 항목을 고르세요.</string>
+    <string name="guide_compress_4">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_compress_end">완료: 압축된 사본이 원본 옆에 있고, 원본은 그대로입니다.</string>
+
+    <string name="guide_password">PDF에 비밀번호 걸기</string>
+    <string name="guide_password_detail">비밀번호가 있어야만 열립니다</string>
+    <string name="guide_password_1">%1$s 화면의 %2$s 아래에서 %3$s 항목을 탭하세요.</string>
+    <string name="guide_password_2">보호할 PDF를 고르세요.</string>
+    <string name="guide_password_3">비밀번호를 입력하세요.</string>
+    <string name="guide_password_4">같은 비밀번호를 한 번 더 입력하세요.</string>
+    <string name="guide_password_5">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_password_end">완료: 보호된 사본이 원본 옆에 있습니다. 비밀번호는 되찾을 수 없으니 꼭 기억하세요.</string>
+</resources>

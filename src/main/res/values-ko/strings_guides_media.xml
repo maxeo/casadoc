@@ -1,0 +1,46 @@
+<resources>
+    <string name="guide_retouch">사진 보정하기</string>
+    <string name="guide_retouch_detail">자르고, 밝기와 색상 바꾸기</string>
+    <string name="guide_retouch_1">%1$s 화면의 %2$s 아래에서 %3$s 항목을 탭하세요.</string>
+    <string name="guide_retouch_2">사진을 고르세요.</string>
+    <string name="guide_retouch_3">모서리를 드래그해 남길 부분만 고르세요. 1:1 같은 고정 비율은 아래에 있습니다.</string>
+    <string name="guide_retouch_4">%1$s 탭을 누르세요.</string>
+    <string name="guide_retouch_5">%1$s 슬라이더를 오른쪽으로 옮기면 밝아집니다. 다른 슬라이더로 대비, 색상, 색온도를 바꿀 수 있습니다.</string>
+    <string name="guide_retouch_6">%1$s 버튼을 길게 누르면 원래 모습을 볼 수 있습니다.</string>
+    <string name="guide_retouch_7">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_retouch_8">%1$s 버튼을 탭하세요. 보정한 사진은 새 사본이 됩니다.</string>
+    <string name="guide_retouch_end">완료: 사본이 원래 사진 옆에 있고, 원래 사진은 그대로입니다.</string>
+
+    <string name="guide_trim">동영상 자르기</string>
+    <string name="guide_trim_detail">필요한 부분만 남기기</string>
+    <string name="guide_trim_1">%1$s 화면의 %2$s 아래에서 %3$s 항목을 탭하세요.</string>
+    <string name="guide_trim_2">동영상을 고르세요.</string>
+    <string name="guide_trim_3">왼쪽 끝을 시작할 위치까지 드래그하세요.</string>
+    <string name="guide_trim_4">오른쪽 끝은 끝낼 위치까지 드래그하세요.</string>
+    <string name="guide_trim_5">끝을 조금만 옮기려면 아래 버튼을 쓰세요. 0.1초 또는 한 프레임씩 움직입니다.</string>
+    <string name="guide_trim_6">동영상 아래쪽 버튼을 탭하면 남길 부분을 다시 볼 수 있습니다.</string>
+    <string name="guide_trim_7">소리가 필요 없으면 %1$s 항목을 탭하세요.</string>
+    <string name="guide_trim_8">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_trim_end">완료: 자른 동영상은 새 사본으로 원본 옆에 있습니다.</string>
+
+    <string name="guide_convert">파일 변환하기</string>
+    <string name="guide_convert_detail">같은 파일을 다른 형식으로</string>
+    <string name="guide_convert_1">%1$s 화면의 %2$s 아래에서 변환할 종류를 고르세요. %3$s 항목을 탭하세요.</string>
+    <string name="guide_convert_2">사진을 고르세요.</string>
+    <string name="guide_convert_3">새 형식을 탭하세요. 여기서는 용량이 작은 WebP입니다.</string>
+    <string name="guide_convert_4">파일을 더 가볍게 하려면 %1$s 항목을 탭하세요.</string>
+    <string name="guide_convert_5">%1$s 항목에서 크기를 줄일 수 있습니다.</string>
+    <string name="guide_convert_6">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_convert_end">완료: 새 파일이 원본 옆에 있고, 원본은 그대로입니다.</string>
+
+    <string name="guide_model3d">3D 모델 측정하고 자르기</string>
+    <string name="guide_model3d_detail">STL, 3MF 같은 출력용 파일</string>
+    <string name="guide_model3d_1">폴더에서 모델을 탭해 여세요.</string>
+    <string name="guide_model3d_2">측정하려면 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_model3d_3">모델에서 첫 번째 점을 탭하세요.</string>
+    <string name="guide_model3d_4">이어서 두 번째 점을 탭하세요. 위쪽에 거리가 나오고, 너비, 깊이, 높이도 함께 나옵니다.</string>
+    <string name="guide_model3d_5">그만하려면 %1$s 버튼을 다시 탭하세요.</string>
+    <string name="guide_model3d_6">모델 내부를 보려면 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_model3d_7">슬라이더를 드래그해 단면을 옮기세요. 방향은 그 위에서 고릅니다.</string>
+    <string name="guide_model3d_end">완료: 한 손가락으로 모델을 돌리고, 두 손가락으로 옮기거나 확대합니다.</string>
+</resources>

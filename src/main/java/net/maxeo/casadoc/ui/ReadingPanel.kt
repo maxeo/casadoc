@@ -77,7 +77,7 @@ private class OpenedText(val document: SpokenFile?, val problem: String?)
 
 /** Il testo di un file del visore a pagine, da leggere e ascoltare a partire da quello che si guardava: la parte [part], al punto [at]. */
 @Composable
-fun SpokenFilePanel(file: File, item: ManifestItem, part: Int, at: Double, say: (UiText) -> Unit, export: Boolean = false, onClose: () -> Unit) {
+fun SpokenFilePanel(file: File, item: ManifestItem, part: Int, at: Double, say: (UiText) -> Unit, export: Boolean = false, howTo: MenuAction? = null, onClose: () -> Unit) {
     val opened by produceState<OpenedText?>(null, file) {
         value = withContext(Dispatchers.IO) {
             try {
@@ -94,7 +94,7 @@ fun SpokenFilePanel(file: File, item: ManifestItem, part: Int, at: Double, say: 
         }
     }
     val problem = opened?.problem
-    ReadingPanel(item.title, opened?.document, part, at, say, onClose, export = export, instead = if (problem != null) ({ Note(problem) }) else null)
+    ReadingPanel(item.title, opened?.document, part, at, say, onClose, export = export, howTo = howTo, instead = if (problem != null) ({ Note(problem) }) else null)
 }
 
 /** A che punto del testo della parte [part] si era, da 0 a 1, nella nota di page.js. */
@@ -109,7 +109,7 @@ fun partAt(place: String, part: Int): Double {
  */
 @Composable
 fun ReadingPanel(title: String, document: SpokenDocument?, page: Int, at: Double, say: (UiText) -> Unit, onClose: () -> Unit, copy: (() -> String)? = null, instead: (@Composable () -> Unit)? = null,
-                 export: Boolean = false, above: @Composable () -> Unit = {}, abovePage: @Composable (Int) -> Unit = {}) {
+                 export: Boolean = false, howTo: MenuAction? = null, above: @Composable () -> Unit = {}, abovePage: @Composable (Int) -> Unit = {}) {
     val context = LocalContext.current
     val app = context.applicationContext as CasadocApp
     val speech = app.speech
@@ -140,6 +140,7 @@ fun ReadingPanel(title: String, document: SpokenDocument?, page: Int, at: Double
                 if (speech.voice != null) choice = Choice.AUDIO else say(speech.missing ?: UiText(R.string.audio_voice_preparing))
             })
             if (copy != null || !paragraphs.isNullOrEmpty()) add(MenuAction(Icons.Copy, if (copy != null || document?.sections == 1) stringResource(R.string.audio_copy_all) else stringResource(R.string.audio_copy_this), run = ::copyText))
+            howTo?.let(::add)
         })
         // in basso ci arriva il riquadro dei comandi
     }, insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)) {

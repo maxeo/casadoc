@@ -81,6 +81,7 @@ enum class HomeItem(@StringRes val title: Int, @StringRes val keys: Int, val pag
     VIDEO(R.string.common_videos, R.string.settings_keys_video, SettingsPage.VIDEO),
     BACKUP(R.string.backup_title, R.string.settings_keys_backup, detail = R.string.backup_row_detail),
     INTRO(R.string.intro_show, R.string.settings_keys_intro, detail = R.string.intro_show_detail),
+    GUIDES(R.string.guides_title, R.string.settings_keys_guides, detail = R.string.guides_settings_detail),
     SAMPLES(R.string.samples_title, R.string.settings_keys_samples, detail = R.string.samples_row_detail),
     PRIVACY(R.string.settings_privacy, R.string.settings_keys_privacy, detail = R.string.settings_privacy_detail),
     PROBLEMS(R.string.problems_title, R.string.settings_keys_problems, detail = R.string.problems_detail),
@@ -97,7 +98,7 @@ val SETTINGS_HOME = listOf(
     HomeGroup(R.string.settings_group_content, listOf(HomeItem.DOCUMENTS, HomeItem.PHONE, HomeItem.SEARCH, HomeItem.APPS)),
     HomeGroup(R.string.settings_group_viewers, listOf(HomeItem.PDF, HomeItem.VIDEO)),
     HomeGroup(R.string.settings_group_data, listOf(HomeItem.BACKUP)),
-    HomeGroup(R.string.settings_group_info, listOf(HomeItem.INTRO, HomeItem.SAMPLES, HomeItem.PRIVACY, HomeItem.PROBLEMS, HomeItem.COFFEE)),
+    HomeGroup(R.string.settings_group_info, listOf(HomeItem.INTRO, HomeItem.GUIDES, HomeItem.SAMPLES, HomeItem.PRIVACY, HomeItem.PROBLEMS, HomeItem.COFFEE)),
     HomeGroup(R.string.dev_group, listOf(HomeItem.DEVELOPER)),
 )
 

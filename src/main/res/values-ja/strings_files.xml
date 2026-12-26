@@ -56,6 +56,7 @@
     <string name="files_conflict_merge_text">「%1$s」には「%2$s」がすでにあります。統合すると、すべてのファイルが残り、同じ名前のファイルは1つずつ確認します。</string>
     <string name="files_conflict_kinds_text">「%1$s」には「%2$s」がすでにあります。一方はフォルダ、もう一方はファイルです。</string>
     <string name="files_conflict_compare">新規：%1$s、%2$s\n既存：%3$s、%4$s</string>
+    <string name="files_conflict_compare_dates">新規：%1$s\n既存：%2$s</string>
     <string name="files_same_for_all">残りにも適用</string>
     <string name="files_keep_both_folders">両方残す</string>
     <string name="files_merge">統合</string>
@@ -120,6 +121,10 @@
     </plurals>
     <string name="files_open_destination">保存先のフォルダを開いてください</string>
     <string name="files_paste_here">ここに貼り付け</string>
+    <string name="files_save_here">ここに保存</string>
+    <string name="files_no_folders_here">ここにはフォルダがありません。</string>
+    <string name="files_downloads_note">ここに保存したものは、スマートフォンの「ダウンロード」フォルダに入ります。</string>
+    <string name="files_pick_more_access">ファイルへのアクセスを許可すると、ここにスマートフォンのすべてのフォルダが表示されます。許可しない場合は、「ダウンロード」と接続先に保存できます。</string>
     <string name="files_access_title">端末のファイル</string>
     <string name="files_access_text">端末のフォルダを表示して整理するには、「全ファイルへのアクセス」が必要です。</string>
     <string name="files_access_missing">この端末には、許可するための設定がありません。</string>
@@ -296,6 +301,5 @@
     <string name="files_pick_other_apps">他のアプリ…</string>
     <string name="files_pick_limit">選択できるのは%1$d個までです。</string>
     <string name="files_pick_access_title">ファイルをこの画面で選択</string>
-    <string name="files_pick_access_text">「全ファイルへのアクセス」を許可すると、CasaDocから離れずに最近のファイル、写真、フォルダから選べます。許可しない場合は、Androidのファイル選択画面を使います。</string>
-    <string name="files_pick_later">後で</string>
+    <string name="files_pick_access_text">「全ファイルへのアクセス」を許可すると、CasaDocから離れずに最近のファイル、写真、フォルダから選べます。許可したくない場合は「他のアプリ…」を使ってください。</string>
 </resources>

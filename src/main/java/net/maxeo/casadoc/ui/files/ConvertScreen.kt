@@ -77,6 +77,7 @@ import net.maxeo.casadoc.ui.Panel
 import net.maxeo.casadoc.ui.edit.TopBackHandler
 import net.maxeo.casadoc.ui.sizeText
 import java.io.File
+import net.maxeo.casadoc.ui.guides.HowToButton
 
 private val PHOTOS = setOf(Target.JPEG, Target.PNG, Target.WEBP, Target.AVIF)
 private val SOUNDS = setOf(Target.MP3, Target.M4A, Target.OPUS)
@@ -103,6 +104,7 @@ fun ConvertScreen(model: AppViewModel) {
             Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp, end = 16.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                 IconAction(Icons.Back, stringResource(R.string.common_close)) { making.close() }
                 Text(stringResource(R.string.convert_action), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                HowToButton(model, "convert")
             }
             if (results != null) Results(model, results) else Choices(model, files)
         }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_backup">バックアップを作る</string>
+    <string name="guide_backup_detail">バックアップからドキュメントを戻すことも</string>
+    <string name="guide_backup_1">バックアップのパスワードを決めます。8文字以上です。</string>
+    <string name="guide_backup_2">もう一度入力します。</string>
+    <string name="guide_backup_3">「%1$s」をタップします。バックアップを作成して確認します。そのあと、パソコンやクラウドにもコピーを置いておきましょう。</string>
+    <string name="guide_backup_4">バックアップからドキュメントを戻すには、「%1$s」までスクロールします。</string>
+    <string name="guide_backup_5">「%1$s」をタップします。</string>
+    <string name="guide_backup_6">バックアップファイルをタップします。ここでは別の端末で作った11月のものです。</string>
+    <string name="guide_backup_7">作成したときに決めたパスワードを入力します。</string>
+    <string name="guide_backup_8">「%1$s」をタップします。</string>
+    <string name="guide_backup_end">CasaDocが追加される内容を表示します。「%1$s」をタップします。今あるドキュメントはそのまま残り、何も削除されません。</string>
+</resources>

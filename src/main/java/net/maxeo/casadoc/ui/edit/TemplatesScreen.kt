@@ -55,6 +55,7 @@ import net.maxeo.casadoc.ui.files.iconOf
 import net.maxeo.casadoc.ui.files.kindLabel
 import net.maxeo.casadoc.ui.files.rememberAccessRequest
 import net.maxeo.casadoc.ui.sizeText
+import net.maxeo.casadoc.ui.guides.HowToButton
 
 /** «Da un modello»: i file da cui partire, e la guida finché chi usa l'app non ce ne ha messo uno. */
 @Composable
@@ -72,6 +73,7 @@ fun TemplatesScreen(model: AppViewModel, onFolder: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
             FilesTop(templates.inside?.name ?: stringResource(R.string.edit_from_template), templates::back) {
+                HowToButton(model, "template")
                 if (templates.granted) OverflowMenu(stringResource(R.string.common_more), listOf(
                     MenuAction(Icons.Folder, stringResource(R.string.files_open_folder), run = onFolder),
                     MenuAction(Icons.Restore, stringResource(R.string.edit_templates_restore)) { templates.restore() },

@@ -90,8 +90,9 @@ object FileList {
             // quelli senza data in fondo, in tutti e due i versi
             SortBy.CREATED -> return entries.sortedWith(compareBy<FileEntry> { order.foldersFirst && !it.folder }.then(byDate(order.descending, { it.created.takeIf { c -> c > 0 } }, byName)))
             SortBy.ADDED -> compareBy { if (it.added > 0) it.added else it.modified }
-            // le cartelle non ancora misurate restano in ordine di nome
-            SortBy.SIZE -> compareBy { it.size }
+            // le cartelle non ancora misurate restano in ordine di nome; quelli di cui non si sa la misura vanno in fondo, in tutti e due i versi
+            SortBy.SIZE -> return entries.sortedWith(compareBy<FileEntry> { order.foldersFirst && !it.folder }.thenBy { it.size < 0 }
+                .then(compareBy<FileEntry> { it.size }.let { if (order.descending) it.reversed() else it }).then(byName))
             SortBy.TYPE -> compareBy { if (it.folder) "" else FileTypes.extensionOf(it.name) }
         }
         return entries.sortedWith(compareBy<FileEntry> { order.foldersFirst && !it.folder }.then(if (order.descending) by.reversed() else by).then(byName))

@@ -1,0 +1,34 @@
+<resources>
+    <string name="guide_note">Écrire un document</string>
+    <string name="guide_note_detail">Des notes avec cases à cocher, photos et enregistrements</string>
+    <string name="guide_note_1">Dans %1$s, appuyez sur %2$s.</string>
+    <string name="guide_note_2">Choisissez %1$s\u00A0: notes, photos et enregistrements restent ensemble.</string>
+    <string name="guide_note_3">Le titre avec la date convient\u00A0: appuyez sur %1$s.</string>
+    <string name="guide_note_4">Appuyez sur %1$s au-dessus du clavier et écrivez la chose à faire.</string>
+    <string name="guide_note_5">Appuyez sur %1$s\u00A0: le document s\'enregistre tout seul.</string>
+    <string name="guide_note_6">Pour une photo, appuyez sur %1$s.</string>
+    <string name="guide_note_7">Choisissez %1$s et prenez-la\u00A0: elle rejoint les pièces jointes.</string>
+    <string name="guide_note_8">Pour une note vocale, appuyez sur %1$s.</string>
+    <string name="guide_note_end">C\'est fait\u00A0: quand vous avez fini de parler, appuyez sur %1$s, et l\'enregistrement reste dans le document.</string>
+
+    <string name="guide_template">Partir d\'un modèle</string>
+    <string name="guide_template_detail">Une copie d\'un fichier tout prêt, sans toucher à l\'original</string>
+    <string name="guide_template_1">En haut de vos documents, appuyez sur %1$s.</string>
+    <string name="guide_template_2">Choisissez le modèle de départ.</string>
+    <string name="guide_template_3">Changez le nom si vous voulez, puis appuyez sur %1$s.</string>
+    <string name="guide_template_4">Maintenant, il est à vous\u00A0: écrivez ou cochez ce qu\'il faut.</string>
+    <string name="guide_template_5">Appuyez sur %1$s.</string>
+    <string name="guide_template_6">Appuyez sur la flèche, %1$s\u00A0: vous revenez à vos documents.</string>
+    <string name="guide_template_end">C\'est fait\u00A0: la copie est parmi vos documents, et le modèle est resté tel quel.</string>
+
+    <string name="guide_lock">Protéger vos documents</string>
+    <string name="guide_lock_detail">Avec l\'empreinte, le visage ou le code PIN du téléphone</string>
+    <string name="guide_lock_1">Appuyez sur la roue dentée\u00A0: %1$s.</string>
+    <string name="guide_lock_2">Ouvrez %1$s.</string>
+    <string name="guide_lock_3">Appuyez sur %1$s.</string>
+    <string name="guide_lock_4">Choisissez %1$s\u00A0: le reste de l\'appli reste accessible.</string>
+    <string name="guide_lock_5">Le téléphone vous demande de vous identifier\u00A0: posez le doigt sur le capteur.</string>
+    <string name="guide_lock_6">Choisissez quand reverrouiller après votre départ, par exemple «\u00A0%1$s\u00A0».</string>
+    <string name="guide_lock_7">Ici aussi, il faut le doigt.</string>
+    <string name="guide_lock_end">C\'est fait\u00A0: désormais, CasaDoc vous demande de vous identifier avant d\'ouvrir un document.</string>
+</resources>

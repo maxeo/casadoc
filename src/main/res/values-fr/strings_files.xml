@@ -60,6 +60,7 @@
     <string name="files_conflict_merge_text">«\u00A0%2$s\u00A0» existe déjà dans «\u00A0%1$s\u00A0». En les fusionnant, tous les fichiers sont conservés et on vous demande quoi faire de ceux du même nom.</string>
     <string name="files_conflict_kinds_text">«\u00A0%2$s\u00A0» existe déjà dans «\u00A0%1$s\u00A0». L\'un est un dossier, l\'autre un fichier.</string>
     <string name="files_conflict_compare">Nouveau\u00A0: %1$s, %2$s\nIci\u00A0: %3$s, %4$s</string>
+    <string name="files_conflict_compare_dates">Nouveau\u00A0: %1$s\nIci\u00A0: %2$s</string>
     <string name="files_same_for_all">Faire de même pour les autres</string>
     <string name="files_keep_both_folders">Garder les deux</string>
     <string name="files_merge">Fusionner</string>
@@ -140,6 +141,10 @@
     </plurals>
     <string name="files_open_destination">Ouvrez le dossier de destination</string>
     <string name="files_paste_here">Coller ici</string>
+    <string name="files_save_here">Enregistrer ici</string>
+    <string name="files_no_folders_here">Il n\'y a pas de dossier ici.</string>
+    <string name="files_downloads_note">Ce que vous enregistrez ici va dans le dossier Téléchargements du téléphone.</string>
+    <string name="files_pick_more_access">Avec l\'accès aux fichiers, vous voyez ici tous les dossiers du téléphone. Sans lui, vous pouvez enregistrer dans Téléchargements et dans vos connexions.</string>
     <string name="files_access_title">Les fichiers du téléphone</string>
     <string name="files_access_text">Pour afficher et organiser les dossiers du téléphone, il faut «\u00A0Accès à tous les fichiers\u00A0».</string>
     <string name="files_access_missing">Ce téléphone n\'a pas le réglage nécessaire.</string>
@@ -354,6 +359,5 @@
     <string name="files_pick_other_apps">Autres applications…</string>
     <string name="files_pick_limit">%1$d au maximum.</string>
     <string name="files_pick_access_title">Vos fichiers, directement ici</string>
-    <string name="files_pick_access_text">Avec l\'«\u00A0Accès à tous les fichiers\u00A0», vous choisissez parmi les fichiers récents, les photos et les dossiers sans quitter CasaDoc. Sans lui, c\'est le sélecteur de fichiers d\'Android qui s\'ouvre.</string>
-    <string name="files_pick_later">Pas maintenant</string>
+    <string name="files_pick_access_text">Avec l\'«\u00A0Accès à tous les fichiers\u00A0», vous choisissez parmi les fichiers récents, les photos et les dossiers sans quitter CasaDoc. Si vous préférez ne pas le donner, utilisez «\u00A0Autres applications…\u00A0».</string>
 </resources>

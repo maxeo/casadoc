@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_search">ファイルの中まで検索する</string>
+    <string name="guide_search_detail">名前でも、中に書かれた言葉でも</string>
+    <string name="guide_search_1">「%1$s」で、上の虫めがねをタップします。</string>
+    <string name="guide_search_2">名前の一部を入力します。入力するそばからファイルが見つかります。</string>
+    <string name="guide_search_3">Xで入力した文字を消せます。</string>
+    <string name="guide_search_4">今度はファイルの中にしかない言葉です。名前では何も見つかりません。</string>
+    <string name="guide_search_5">「%1$s」をオンにします。</string>
+    <string name="guide_search_6">最初の1回だけ、CasaDocが仕組みを説明します。「%1$s」をタップします。</string>
+    <string name="guide_search_end">完了です。「%1$s」の下に、その言葉を含む本が表示されました。読み取ったテキストは端末内に残ります。「%2$s」の「%3$s」でオフにして消去できます。</string>
+
+    <string name="guide_zip">圧縮と解凍</string>
+    <string name="guide_zip_detail">複数のファイルを1つの圧縮ファイルにまとめ、また取り出す</string>
+    <string name="guide_zip_1">圧縮ファイルに入れる最初のファイルを長押しします。</string>
+    <string name="guide_zip_2">ほかのファイルはタップするだけです。</string>
+    <string name="guide_zip_3">下のバーの「Zip」をタップします。このフォルダに、フォルダと同じ名前の圧縮ファイルができます。</string>
+    <string name="guide_zip_4">圧縮ファイルをタップすると、中身が見られます。</string>
+    <string name="guide_zip_5">上の3つの点、「%1$s」をタップします。</string>
+    <string name="guide_zip_6">「%1$s」を選びます。</string>
+    <string name="guide_zip_7">「%1$s」をタップします。</string>
+    <string name="guide_zip_end">完了です。ファイルは「ダウンロード」の、圧縮ファイルと同じ名前のフォルダに入りました。開かずに解凍することもできます。長押しして、3つの点の中から「%1$s」を探してください。</string>
+
+    <string name="guide_space">空き容量を増やす</string>
+    <string name="guide_space_detail">何が容量を使っていて、何を消せるか</string>
+    <string name="guide_space_1">「%1$s」を「%2$s」までスクロールします。</string>
+    <string name="guide_space_2">「%1$s」をタップします。「%2$s」にもあります。</string>
+    <string name="guide_space_3">上には容量を使っているものが表示されます。アプリのキャッシュまでスクロールします。</string>
+    <string name="guide_space_4">「%1$s」をタップします。Androidが確認を求め、CasaDocが空いた容量を表示します。</string>
+    <string name="guide_space_5">その下は削除できるものです。決めるまで何も消えません。「%1$s」をタップします。</string>
+    <string name="guide_space_6">「%1$s」をタップします。各グループで一番古いコピーが残ります。</string>
+    <string name="guide_space_7">下のバーの「%1$s」をタップします。</string>
+    <string name="guide_space_8">「%1$s」で確定します。</string>
+    <string name="guide_space_end">完了です。コピーはゴミ箱に移りました。ゴミ箱から元に戻せます。ゴミ箱を空にすると容量が空きます。</string>
+
+    <string name="guide_remote">サーバーやクラウドに接続する</string>
+    <string name="guide_remote_detail">NAS、Nextcloud、Google Driveなど</string>
+    <string name="guide_remote_1">「%1$s」で「%2$s」をタップします。</string>
+    <string name="guide_remote_2">サービスを選びます。ここではNextcloudや多くのNASで使われるWebDAVです。</string>
+    <string name="guide_remote_3">サーバーのアドレスを入力します。</string>
+    <string name="guide_remote_4">次にユーザー名…</string>
+    <string name="guide_remote_5">…そしてパスワード。パスワードは暗号化してこの端末に保存されます。</string>
+    <string name="guide_remote_6">「%1$s」をタップします。CasaDocが接続を試し、つながれば保存します。</string>
+    <string name="guide_remote_7">サーバーのフォルダも端末のフォルダと同じように開けます。</string>
+    <string name="guide_remote_end">完了です。接続は「%1$s」の最初のページに残ります。Google Drive、Dropbox、OneDriveの場合は、ブラウザでそれぞれのページからログインします。</string>
+</resources>

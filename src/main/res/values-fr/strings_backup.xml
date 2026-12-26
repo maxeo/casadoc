@@ -64,7 +64,6 @@
     <string name="backup_ready_settings">Restaurer aussi les réglages</string>
     <string name="backup_nothing_new">Vous avez déjà tout ce qu\'il y a dans cette sauvegarde</string>
     <string name="backup_from_settings">Les sauvegardes se restaurent dans les Réglages, à « Sauvegarde »</string>
-    <string name="backup_file_exists">Un fichier porte déjà ce nom : réessayez</string>
     <string name="backup_no_space">Espace insuffisant : il faut %1$s</string>
     <string name="backup_file_name">Sauvegarde CasaDoc %1$s</string>
     <string name="backup_making">Création de la sauvegarde</string>

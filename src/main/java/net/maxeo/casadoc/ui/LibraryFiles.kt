@@ -36,7 +36,7 @@ fun RenameDocumentDialog(model: AppViewModel, d: DocumentSummary, onDismiss: () 
     if (d.file == null) NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_title), d.title, stringResource(R.string.common_rename), onDismiss) { model.rename(d.id, it) }
     else NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), d.title, stringResource(R.string.common_rename), onDismiss, FileNames.split(d.title, false).first.length) { model.rename(d.id, it) }
 
-/** Un file di Documenti nel suo visore, con le azioni di un documento; [onCopy] sceglie dove copiarlo sul telefono. */
+/** Un file di Documenti nel suo visore, con le azioni di un documento; [onCopy] sceglie dove copiarlo. */
 @Composable
 fun LibraryViewer(model: AppViewModel, x: InnerFile, onCopy: (File) -> Unit, onClose: () -> Unit) {
     var renaming by rememberSaveable { mutableStateOf<String?>(null) }
@@ -52,7 +52,7 @@ fun LibraryViewer(model: AppViewModel, x: InnerFile, onCopy: (File) -> Unit, onC
             if (kind == FileKind.PDF) add(addPagesAction(model, file, null, file.path))
             addAll(retouchActions(model, file, model.itemOf(file), kind))
             if (ShareOptions.canOpen(model.itemOf(file))) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { model.openWithOtherApp(ShareOptions.inner(file)) })
-            add(MenuAction(Icons.Save, tr(R.string.common_copy_to_phone)) { onCopy(file) })
+            add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { onCopy(file) })
             addAll(convertActions(model, listOf(file)))
             add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { renaming = id })
             addAll(bundleActions(model, listOf(id), emptyList()) { bundling = it })

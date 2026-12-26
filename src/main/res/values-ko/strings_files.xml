@@ -56,6 +56,7 @@
     <string name="files_conflict_merge_text">“%1$s” 폴더에 “%2$s” 폴더가 이미 있습니다. 병합하면 모든 파일이 유지되며, 이름이 같은 파일은 어떻게 할지 묻습니다.</string>
     <string name="files_conflict_kinds_text">“%1$s” 폴더에 “%2$s” 항목이 이미 있습니다. 하나는 폴더이고 다른 하나는 파일입니다.</string>
     <string name="files_conflict_compare">새 항목: %1$s, %2$s\n기존 항목: %3$s, %4$s</string>
+    <string name="files_conflict_compare_dates">새 항목: %1$s\n기존 항목: %2$s</string>
     <string name="files_same_for_all">나머지에도 똑같이 적용</string>
     <string name="files_keep_both_folders">둘 다 유지</string>
     <string name="files_merge">병합</string>
@@ -120,6 +121,10 @@
     </plurals>
     <string name="files_open_destination">대상 폴더 열기</string>
     <string name="files_paste_here">여기에 붙여넣기</string>
+    <string name="files_save_here">여기에 저장</string>
+    <string name="files_no_folders_here">여기에는 폴더가 없습니다.</string>
+    <string name="files_downloads_note">여기에 저장한 항목은 휴대전화의 다운로드 폴더로 들어갑니다.</string>
+    <string name="files_pick_more_access">파일 액세스를 허용하면 여기에서 휴대전화의 모든 폴더를 볼 수 있습니다. 허용하지 않으면 다운로드와 연결에 저장할 수 있습니다.</string>
     <string name="files_access_title">휴대전화의 파일</string>
     <string name="files_access_text">휴대전화의 폴더를 표시하고 정리하려면 “모든 파일 액세스” 권한이 필요합니다.</string>
     <string name="files_access_missing">이 휴대전화에는 이를 허용하는 설정이 없습니다.</string>
@@ -296,6 +301,5 @@
     <string name="files_pick_other_apps">다른 앱…</string>
     <string name="files_pick_limit">최대 %1$d개까지 선택할 수 있습니다.</string>
     <string name="files_pick_access_title">내 파일을 바로 여기에서</string>
-    <string name="files_pick_access_text">“모든 파일 액세스” 권한을 허용하면 CasaDoc을 벗어나지 않고 최근 파일, 사진, 폴더에서 선택할 수 있습니다. 허용하지 않으면 Android의 파일 선택 도구를 사용합니다.</string>
-    <string name="files_pick_later">나중에</string>
+    <string name="files_pick_access_text">“모든 파일 액세스” 권한을 허용하면 CasaDoc을 벗어나지 않고 최근 파일, 사진, 폴더에서 선택할 수 있습니다. 허용하고 싶지 않으면 “다른 앱…”을 사용하세요.</string>
 </resources>

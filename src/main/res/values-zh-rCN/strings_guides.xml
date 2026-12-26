@@ -1,0 +1,52 @@
+<resources>
+    <string name="guides_title">指南</string>
+    <string name="guides_tools_detail">在示例手机上一步步演示怎么做</string>
+    <string name="guides_settings_detail">一步步演示怎么做</string>
+    <string name="settings_keys_guides">指南 帮助 怎么做 如何 教程 说明 使用方法 示例</string>
+    <string name="guides_how">怎么做</string>
+    <string name="guides_try_now">立即试试</string>
+    <string name="guides_your_turn">现在你来试试。</string>
+    <string name="guides_resume_hint">点按 ▶ 继续观看指南。</string>
+    <string name="guides_try_hint">点按手机，亲自试试。</string>
+    <string name="guides_still_hint">动画已关闭：请用箭头继续。</string>
+    <string name="guides_pause">暂停</string>
+    <string name="guides_resume">继续</string>
+    <string name="guides_replay">重看</string>
+    <string name="guides_previous">上一步</string>
+    <string name="guides_next">下一步</string>
+    <string name="guides_step">第 %1$d 步，共 %2$d 步</string>
+    <string name="guides_phone">示例手机。%1$s</string>
+    <string name="guides_search">搜索指南</string>
+    <string name="guides_none">没有关于“%1$s”的指南。</string>
+    <string name="guides_topic_files">文件</string>
+    <string name="guides_topic_documents">文档</string>
+    <string name="guides_topic_scan">扫描与文字</string>
+    <string name="guides_topic_pdf">PDF</string>
+    <string name="guides_topic_media">照片、视频等</string>
+    <string name="guides_topic_listen">收听</string>
+    <string name="guides_topic_data">数据</string>
+
+    <string name="guide_move">移动文件</string>
+    <string name="guide_move_detail">从一个文件夹移到另一个</string>
+    <string name="guide_move_1">长按要移动的文件。</string>
+    <string name="guide_move_2">点按底部栏中的“%1$s”。</string>
+    <string name="guide_move_3">打开要放入的文件夹。</string>
+    <string name="guide_move_4">点按“%1$s”。</string>
+    <string name="guide_move_end">完成：文件已在另一个文件夹中。</string>
+
+    <string name="guide_many">选择多个文件</string>
+    <string name="guide_many_detail">一起复制或删除</string>
+    <string name="guide_many_1">长按第一个文件。</string>
+    <string name="guide_many_2">其他文件点按即可。</string>
+    <string name="guide_many_3">想加几个就加几个。</string>
+    <string name="guide_many_4">选择要做什么：这里是“%1$s”。</string>
+    <string name="guide_many_5">点按“%1$s”确认。</string>
+    <string name="guide_many_end">完成：文件已移至回收站，可以从那里恢复。</string>
+
+    <string name="guide_photo">查看照片</string>
+    <string name="guide_photo_detail">直接在这里打开，无需其他应用</string>
+    <string name="guide_photo_1">打开存放照片的文件夹。</string>
+    <string name="guide_photo_2">点按照片。</string>
+    <string name="guide_photo_3">点按箭头返回文件夹。</string>
+    <string name="guide_photo_end">完成：回到了原来的文件夹。</string>
+</resources>

@@ -1,0 +1,38 @@
+<resources>
+    <string name="guide_scan">Digitalizar um documento</string>
+    <string name="guide_scan_detail">Várias páginas em um PDF, com as bordas certas</string>
+    <string name="guide_scan_1">Em %1$s, toque em %2$s.</string>
+    <string name="guide_scan_2">Enquadre a folha e tire a foto.</string>
+    <string name="guide_scan_3">Vire a página e fotografe de novo: as páginas entram em sequência.</string>
+    <string name="guide_scan_4">Toque na miniatura para conferir.</string>
+    <string name="guide_scan_5">Se uma borda saiu torta, arraste o canto até a borda da folha.</string>
+    <string name="guide_scan_6">Toque na marca de seleção: no CasaDoc você vê as páginas como vão sair no PDF.</string>
+    <string name="guide_scan_7">Confira, arraste uma pelos pontinhos para mudar a ordem e depois toque em %1$s.</string>
+    <string name="guide_scan_8">Deixe %1$s, escolha o nome e toque em %2$s.</string>
+    <string name="guide_scan_end">Pronto: o PDF está nos seus documentos, e dá para buscar o texto das páginas.</string>
+
+    <string name="guide_scantext">Buscar e copiar o texto de uma digitalização</string>
+    <string name="guide_scantext_detail">Mesmo quando o PDF é só uma imagem</string>
+    <string name="guide_scantext_1">Abra o PDF digitalizado: o CasaDoc reconhece o texto sozinho.</string>
+    <string name="guide_scantext_2">Para encontrar uma palavra, toque em %1$s.</string>
+    <string name="guide_scantext_3">Digite a palavra: ela se acende na página.</string>
+    <string name="guide_scantext_4">Toque na seta, %1$s.</string>
+    <string name="guide_scantext_5">Para ter todo o texto, toque em %1$s.</string>
+    <string name="guide_scantext_6">Toque nos três pontinhos, %1$s.</string>
+    <string name="guide_scantext_7">Toque em %1$s.</string>
+    <string name="guide_scantext_end">Pronto: o texto está na área de transferência do celular, pronto para colar.</string>
+
+    <string name="guide_phototext">Tirar o texto de uma foto</string>
+    <string name="guide_phototext_detail">Um bilhete, uma placa, uma página fotografada</string>
+    <string name="guide_phototext_1">Em %1$s, role até “%2$s”.</string>
+    <string name="guide_phototext_2">Toque em %1$s.</string>
+    <string name="guide_phototext_3">Escolha a foto com o texto.</string>
+    <string name="guide_phototext_4">Toque em %1$s, ou toque e segure o texto para pegar só uma parte.</string>
+    <string name="guide_phototext_end">Pronto: o texto foi copiado, e a foto continua como era.</string>
+
+    <!-- Etichette del nuovo PDF da foto che fra le stringhe dell'app non ci sono ancora: da sostituire con le chiavi vere (pages_*) -->
+    <string name="guide_scan_ui_sheet">Folha</string>
+    <string name="guide_scan_ui_fit_a4">A4</string>
+    <string name="guide_scan_ui_pages_size">%1$s, cerca de %2$s</string>
+    <string name="guide_scan_ui_move">Mover a página %1$d</string>
+</resources>

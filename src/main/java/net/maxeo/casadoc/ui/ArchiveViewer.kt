@@ -1,11 +1,7 @@
 package net.maxeo.casadoc.ui
 
-import android.content.ActivityNotFoundException
 import android.graphics.Bitmap
-import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -62,6 +58,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.files.SaveAction
+import net.maxeo.casadoc.ui.files.SavePlace
+import net.maxeo.casadoc.ui.files.rememberSavePlace
 import net.maxeo.casadoc.ShareOptions
 import net.maxeo.casadoc.archive.Archive
 import net.maxeo.casadoc.archive.ArchiveEntry
@@ -129,7 +128,8 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: File, actions: 
     // un archivio di Documenti si può estrarre lì, accanto a lui
     val own = remember(file) { model.app.library.idOf(file) }
 
-    fun unpack(a: Archive, what: Extracting, tree: Uri?) {
+    /** [place] null: in una cartella di Download. */
+    fun unpack(a: Archive, what: Extracting, place: SavePlace?) {
         model.runWork(if (what.entries == null) UiText(R.string.archive_extracting_all) else UiText(R.string.archive_extracting_files)) { progress ->
             if (what.library && (what.entries?.sumOf { it.count } ?: a.files().size) > MAX_ARRIVALS)
                 throw CasadocException(UiText(R.string.archive_too_many_for_documents, MAX_ARRIVALS))
@@ -137,13 +137,13 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: File, actions: 
             try {
                 var damaged: DamagedException? = null
                 try {
-                    guarded({ unpack(it, what, tree) }) { if (what.entries == null) a.extractAll("", folder, progress) else a.extract(what.entries, folder, progress) }
+                    guarded({ unpack(it, what, place) }) { if (what.entries == null) a.extractAll("", folder, progress) else a.extract(what.entries, folder, progress) }
                 } catch (e: DamagedException) {
                     if (folder.walk().none { it.isFile }) throw e
                     damaged = e
                 }
                 val place = if (what.library) model.app.library.run { folders().path(adopt(folder, folderName(item), own?.let(::folderOf))) }.also { model.app.changed() }
-                else Unpacked(context, folder, folderName(item), progress).moveTo(tree)
+                else Unpacked(context, folder, folderName(item), progress).moveTo(place)
                 damaged?.text ?: UiText(R.string.archive_extracted_in, place)
             } finally {
                 folder.deleteRecursively()
@@ -172,10 +172,10 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: File, actions: 
         picked = emptySet()
     }
 
-    val chooser = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+    val chooser = rememberSavePlace(SaveAction.EXTRACT) { place ->
         val (a, what) = archive to picking
         picking = null
-        if (tree != null && a != null && what != null) unpack(a, what, tree)
+        if (place != null && a != null && what != null) unpack(a, what, place)
     }
 
     val a = archive
@@ -240,11 +240,7 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: File, actions: 
                 TextButton({
                     extracting = null
                     picking = what
-                    try {
-                        chooser.launch(null)
-                    } catch (e: ActivityNotFoundException) {
-                        model.say(UiText(R.string.common_no_file_picker))
-                    }
+                    chooser()
                 }) { Text(stringResource(R.string.archive_choose_folder)) }
             },
         )

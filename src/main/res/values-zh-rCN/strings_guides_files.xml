@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_search">连文件内容一起搜索</string>
+    <string name="guide_search_detail">按名称，或按文件里的文字</string>
+    <string name="guide_search_1">在“%1$s”中，点按顶部的放大镜。</string>
+    <string name="guide_search_2">输入名称的一部分：边输入边显示文件。</string>
+    <string name="guide_search_3">点按 X 可清除输入的内容。</string>
+    <string name="guide_search_4">现在输入一个只在文件里出现的词：按名称什么也找不到。</string>
+    <string name="guide_search_5">开启“%1$s”。</string>
+    <string name="guide_search_6">第一次使用时，CasaDoc 会说明它的作用。点按“%1$s”。</string>
+    <string name="guide_search_end">完成：“%1$s”下面就是包含这个词的书。读取的文本只保存在手机上；在“%2$s”的“%3$s”中可以关闭并清除。</string>
+
+    <string name="guide_zip">压缩和解压</string>
+    <string name="guide_zip_detail">把多个文件放进一个压缩包，也能再取出来</string>
+    <string name="guide_zip_1">长按要放进压缩包的第一个文件。</string>
+    <string name="guide_zip_2">其他文件点按即可。</string>
+    <string name="guide_zip_3">点按底部栏中的“Zip”：压缩包会创建在这个文件夹中，并以文件夹命名。</string>
+    <string name="guide_zip_4">点按压缩包，查看里面的内容。</string>
+    <string name="guide_zip_5">点按顶部的三个点“%1$s”。</string>
+    <string name="guide_zip_6">选择“%1$s”。</string>
+    <string name="guide_zip_7">点按“%1$s”。</string>
+    <string name="guide_zip_end">完成：文件在“下载”中一个与压缩包同名的文件夹里。也可以不打开直接解压：长按压缩包，在三个点中找到“%1$s”。</string>
+
+    <string name="guide_space">释放空间</string>
+    <string name="guide_space_detail">看看什么占用了存储空间，删掉什么</string>
+    <string name="guide_space_1">在“%1$s”中向下滚动到“%2$s”。</string>
+    <string name="guide_space_2">点按“%1$s”。“%2$s”中也有。</string>
+    <string name="guide_space_3">顶部显示占用存储空间的内容。向下滚动到应用缓存。</string>
+    <string name="guide_space_4">点按“%1$s”：Android 会请你确认，然后 CasaDoc 会显示释放了多少空间。</string>
+    <string name="guide_space_5">再往下是可以删除的内容：在你决定之前，什么都不会删除。点按“%1$s”。</string>
+    <string name="guide_space_6">点按“%1$s”：每组保留最早的那个副本。</string>
+    <string name="guide_space_7">点按底部栏中的“%1$s”。</string>
+    <string name="guide_space_8">点按“%1$s”确认。</string>
+    <string name="guide_space_end">完成：副本已移到回收站。可以从那里恢复，清空回收站后空间就会释放。</string>
+
+    <string name="guide_remote">连接服务器或云盘</string>
+    <string name="guide_remote_detail">NAS、Nextcloud、Google Drive 等</string>
+    <string name="guide_remote_1">在“%1$s”中，点按“%2$s”。</string>
+    <string name="guide_remote_2">选择服务：这里选 WebDAV，Nextcloud 和许多 NAS 都用它。</string>
+    <string name="guide_remote_3">输入服务器地址。</string>
+    <string name="guide_remote_4">然后输入用户名…</string>
+    <string name="guide_remote_5">…再输入密码：密码会加密保存在这部手机上。</string>
+    <string name="guide_remote_6">点按“%1$s”：CasaDoc 会尝试连接，成功后保存。</string>
+    <string name="guide_remote_7">服务器上的文件夹和手机上的一样打开。</string>
+    <string name="guide_remote_end">完成：连接会保留在“%1$s”的第一页。Google Drive、Dropbox 和 OneDrive 则要在浏览器中通过它们自己的页面登录。</string>
+</resources>

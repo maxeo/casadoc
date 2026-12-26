@@ -220,9 +220,12 @@ private fun PasteBar(files: FilesViewModel, c: Clipboard, modifier: Modifier) {
             Column(Modifier.weight(1f)) {
                 val one = c.files.singleOrNull()
 
-                Text(if (one != null) stringResource(when (c.mode) { PasteMode.COPY -> R.string.files_copying_named; PasteMode.MOVE -> R.string.files_moving_named; PasteMode.EXTRACT -> R.string.files_extracting_named }, one.name)
-                    else pluralStringResource(if (c.mode == PasteMode.MOVE) R.plurals.files_moving_many else R.plurals.files_copying_many, c.files.size, c.files.size),
-                    style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.MiddleEllipsis)
+                if (one != null) {
+                    val template = stringResource(when (c.mode) { PasteMode.COPY -> R.string.files_copying_named; PasteMode.MOVE -> R.string.files_moving_named; PasteMode.EXTRACT -> R.string.files_extracting_named })
+                    // un nome lungo si accorcia nel mezzo, e la virgoletta di chiusura resta
+                    FittedName(one.name, { template.replace("%1\$s", it) }, MaterialTheme.typography.titleSmall)
+                } else Text(pluralStringResource(if (c.mode == PasteMode.MOVE) R.plurals.files_moving_many else R.plurals.files_copying_many, c.files.size, c.files.size),
+                    style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (!here) Text(stringResource(R.string.files_open_destination), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TextButton(files::forgetClipboard) { Text(stringResource(R.string.common_cancel)) }

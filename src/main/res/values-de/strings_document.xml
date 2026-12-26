@@ -65,7 +65,6 @@
     <string name="document_signature_undo">Letzten Strich rückgängig machen</string>
     <string name="document_signature_clear">Löschen</string>
     <string name="document_signature_box">Unterschriftenfeld</string>
-    <string name="document_folder_not_writable">In diesen Ordner kann nicht geschrieben werden.</string>
     <string name="document_image_unreadable">Bild nicht lesbar</string>
     <string name="document_from_documents_detail">Kopien von Dateien, die du in CasaDoc hast</string>
     <string name="document_camera_needed">Erlaube den Kamerazugriff, um Fotos oder Videos aufzunehmen.</string>

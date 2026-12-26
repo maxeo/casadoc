@@ -1,0 +1,46 @@
+<resources>
+    <string name="guide_retouch">Retoucher une photo</string>
+    <string name="guide_retouch_detail">La recadrer et changer sa lumière et ses couleurs</string>
+    <string name="guide_retouch_1">Dans %1$s, sous %2$s, appuyez sur %3$s.</string>
+    <string name="guide_retouch_2">Choisissez la photo.</string>
+    <string name="guide_retouch_3">Faites glisser un coin pour n\'en garder qu\'une partie. Les formats fixes, comme 1:1, sont en dessous.</string>
+    <string name="guide_retouch_4">Appuyez sur %1$s.</string>
+    <string name="guide_retouch_5">Faites glisser %1$s vers la droite pour l\'éclaircir. Les autres curseurs changent le contraste, les couleurs et la chaleur.</string>
+    <string name="guide_retouch_6">Maintenez %1$s appuyé pour voir l\'avant.</string>
+    <string name="guide_retouch_7">Appuyez sur %1$s.</string>
+    <string name="guide_retouch_8">Appuyez sur %1$s\u00A0: la photo retouchée est une nouvelle copie.</string>
+    <string name="guide_retouch_end">C\'est fait\u00A0: la copie est à côté de la photo, qui est inchangée.</string>
+
+    <string name="guide_trim">Couper une vidéo</string>
+    <string name="guide_trim_detail">Ne garder que la partie utile</string>
+    <string name="guide_trim_1">Dans %1$s, sous %2$s, appuyez sur %3$s.</string>
+    <string name="guide_trim_2">Choisissez la vidéo.</string>
+    <string name="guide_trim_3">Faites glisser le bord gauche jusqu\'au début voulu.</string>
+    <string name="guide_trim_4">Et le bord droit jusqu\'à la fin voulue.</string>
+    <string name="guide_trim_5">Pour déplacer un bord d\'un rien, utilisez les boutons en dessous\u00A0: un dixième de seconde ou une image.</string>
+    <string name="guide_trim_6">Appuyez sur le bouton en bas de la vidéo pour revoir la partie gardée.</string>
+    <string name="guide_trim_7">Si vous ne voulez pas le son, appuyez sur %1$s.</string>
+    <string name="guide_trim_8">Appuyez sur %1$s.</string>
+    <string name="guide_trim_end">C\'est fait\u00A0: la vidéo coupée est une nouvelle copie, à côté de l\'original.</string>
+
+    <string name="guide_convert">Convertir un fichier</string>
+    <string name="guide_convert_detail">Le même fichier dans un autre format</string>
+    <string name="guide_convert_1">Dans %1$s, sous %2$s, choisissez quoi convertir\u00A0: appuyez sur %3$s.</string>
+    <string name="guide_convert_2">Choisissez la photo.</string>
+    <string name="guide_convert_3">Appuyez sur le nouveau format\u00A0: ici WebP, qui est léger.</string>
+    <string name="guide_convert_4">Pour un fichier encore plus léger, appuyez sur %1$s.</string>
+    <string name="guide_convert_5">Sous %1$s, vous pouvez la rendre plus petite.</string>
+    <string name="guide_convert_6">Appuyez sur %1$s.</string>
+    <string name="guide_convert_end">C\'est fait\u00A0: le nouveau fichier est à côté de l\'original, qui est inchangé.</string>
+
+    <string name="guide_model3d">Mesurer et couper un modèle 3D</string>
+    <string name="guide_model3d_detail">Pour les fichiers à imprimer, comme STL et 3MF</string>
+    <string name="guide_model3d_1">Dans un dossier, appuyez sur le modèle pour l\'ouvrir.</string>
+    <string name="guide_model3d_2">Pour mesurer, appuyez sur %1$s.</string>
+    <string name="guide_model3d_3">Appuyez sur le premier point du modèle.</string>
+    <string name="guide_model3d_4">Puis sur le second\u00A0: la distance s\'affiche en haut, aussi en largeur, profondeur et hauteur.</string>
+    <string name="guide_model3d_5">Appuyez de nouveau sur %1$s pour arrêter.</string>
+    <string name="guide_model3d_6">Appuyez sur %1$s pour voir l\'intérieur du modèle.</string>
+    <string name="guide_model3d_7">Faites glisser le curseur pour déplacer la coupe. La direction se choisit au-dessus.</string>
+    <string name="guide_model3d_end">C\'est fait. Un doigt fait tourner le modèle, deux le déplacent et l\'agrandissent.</string>
+</resources>

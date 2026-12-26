@@ -73,6 +73,7 @@ import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.edit.TopBackHandler
+import net.maxeo.casadoc.ui.guides.HowToButton
 
 /** Il taglio di un video: da dove a dove, e se tenere l'audio. */
 @Composable
@@ -154,7 +155,7 @@ internal fun VideoTrimScreen(model: AppViewModel, editing: VideoEditing) = Casad
 
     Surface(Modifier.fillMaxSize(), color = Color.Black) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            RetouchTop(stringResource(R.string.retouch_video_title), !editing.untouched && !saving, leave, model.retouching::saveVideo)
+            RetouchTop(stringResource(R.string.retouch_video_title), !editing.untouched && !saving, leave, model.retouching::saveVideo) { HowToButton(model, "trim") }
             BoxWithConstraints(Modifier.weight(1f)) {
                 val wide = maxWidth > maxHeight * 1.1f
                 val view: @Composable (Modifier) -> Unit = { m ->

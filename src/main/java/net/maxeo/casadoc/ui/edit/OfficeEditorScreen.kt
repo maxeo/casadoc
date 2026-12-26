@@ -1,7 +1,5 @@
 package net.maxeo.casadoc.ui.edit
 
-import android.content.ActivityNotFoundException
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,7 +59,6 @@ import net.maxeo.casadoc.OfficeEditSession
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.edit.office.Choice
 import net.maxeo.casadoc.edit.office.RunText
-import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
@@ -69,7 +66,8 @@ import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.OverflowMenu
 import net.maxeo.casadoc.ui.ReadingPlaces
-import net.maxeo.casadoc.ui.SaveCopy
+import net.maxeo.casadoc.ui.files.SaveAction
+import net.maxeo.casadoc.ui.files.rememberSavePlace
 import net.maxeo.casadoc.ui.SheetTabs
 import net.maxeo.casadoc.ui.ViewerPage
 import net.maxeo.casadoc.ui.files.FileJobs
@@ -112,7 +110,7 @@ fun OfficeEditorScreen(model: AppViewModel, session: OfficeEditSession) {
     }
     LaunchedEffect(session.choice?.id) { if (opened != null) page.choose(session.choice?.id.orEmpty()) }
 
-    val copy = rememberLauncherForActivityResult(SaveCopy()) { target -> if (target != null) office.saveCopy(target) }
+    val copy = rememberSavePlace(SaveAction.SAVE) { target -> if (target != null) office.saveCopy(target) }
     // di traverso, con la tastiera aperta, resta posto solo per quello che si scrive
     val low = LocalConfiguration.current.screenHeightDp < 480
     val tight = WindowInsets.isImeVisible && low
@@ -138,13 +136,7 @@ fun OfficeEditorScreen(model: AppViewModel, session: OfficeEditSession) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (opened?.layout == "paper") IconAction(if (page.fluid) Icons.Document else Icons.Letter, stringResource(if (page.fluid) R.string.viewer_as_pages else R.string.viewer_fluid), tint = tint) { page.fluid(!page.fluid) }
-                OverflowMenu(stringResource(R.string.common_more), listOf(MenuAction(Icons.Save, stringResource(R.string.officeedit_save_copy)) {
-                    try {
-                        copy.launch(session.name to FileTypes.mimeOf(session.name)!!)
-                    } catch (e: ActivityNotFoundException) {
-                        model.say(UiText(R.string.common_no_file_picker))
-                    }
-                }))
+                OverflowMenu(stringResource(R.string.common_more), listOf(MenuAction(Icons.Save, stringResource(R.string.officeedit_save_copy), run = copy)))
                 Button({ office.save() }, Modifier.heightIn(min = 48.dp), enabled = session.dirty && !session.saving) { Text(stringResource(R.string.common_save)) }
             }
             Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
