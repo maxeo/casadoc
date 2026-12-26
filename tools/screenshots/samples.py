@@ -237,7 +237,8 @@ def printed(browser, html, target):
     page.close()
 
 
-def form(browser, t, target):
+def form(browser, t, target, filled=True):
+    """Con [filled] i campi sono già scritti e due caselle spuntate, come nelle schermate; senza, è da compilare."""
     from pypdf import PdfReader, PdfWriter
     from pypdf.generic import ArrayObject, BooleanObject, DictionaryObject, FloatObject, NameObject, NumberObject, TextStringObject, StreamObject
     raw = target.with_suffix(".raw.pdf")
@@ -264,12 +265,12 @@ def form(browser, t, target):
         if name == "signature":
             add(name, "/Sig", x, y, w, h, {})
             continue
-        text = t["form"][value] if value else ""
+        text = t["form"][value] if value and filled else ""
         safe = text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
         draw = f"/Tx BMC q BT /Helv 13 Tf 0.09 0.22 0.29 rg 6 {h * k / 2 - 4.5:.2f} Td ({safe}) Tj ET Q EMC"
         add(name, "/Tx", x, y, w, h, {N("/V"): S(text), N("/DA"): S("/Helv 13 Tf 0.09 0.22 0.29 rg"), N("/AP"): DictionaryObject({N("/N"): look(w * k, h * k, draw)})})
     for n in range(len(t["form"]["choices"])):
-        s, on = 22 * k, n in (0, 2)
+        s, on = 22 * k, filled and n in (0, 2)
         tick = look(s, s, f"q 0.09 0.42 0.52 RG 2.2 w 1 J 1 j {s * .22:.2f} {s * .52:.2f} m {s * .42:.2f} {s * .28:.2f} l {s * .8:.2f} {s * .78:.2f} l S Q")
         add(f"choice{n + 1}", "/Btn", 64, CHECKS + n * 38, 22, 22, {N("/V"): N("/Yes" if on else "/Off"), N("/AS"): N("/Yes" if on else "/Off"), N("/AP"): DictionaryObject({N("/N"): DictionaryObject({N("/Yes"): tick, N("/Off"): look(s, s, "")})})})
     page[N("/Annots")] = fields
