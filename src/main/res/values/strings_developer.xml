@@ -14,7 +14,10 @@
     <string name="dev_errors_hint">Failed operations and why they failed</string>
     <string name="dev_warnings_hint">Problems that let the app keep running</string>
     <string name="dev_info_hint">App startup, completed conversions and connections</string>
-    <string name="dev_privacy">The log stays on your phone unless you share it. It contains no file names, file contents, server addresses or passwords.</string>
+    <string name="dev_detail_home">Technical details and what to log</string>
+    <string name="dev_details">Technical details</string>
+    <string name="dev_copied">Copied</string>
+    <string name="dev_log_off">The log is off: turn it on in Problems and log.</string>
     <string name="dev_hide">Hide developer options</string>
     <string name="dev_all">All</string>
     <string name="dev_search">Search the log</string>

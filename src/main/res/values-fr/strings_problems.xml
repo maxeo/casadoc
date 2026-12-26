@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="problems_title">Problèmes et journal</string>
+    <string name="problems_detail">Journal et signalements</string>
+    <string name="settings_keys_problems">journal log erreurs plantage bug problème signaler signalement github diagnostic</string>
+    <string name="problems_summary_on">Journal activé</string>
+    <string name="problems_summary_off">Journal désactivé</string>
+    <string name="problems_keep">Conserver le journal sur le téléphone</string>
+    <string name="problems_keep_detail">Plantages, erreurs et avertissements. Désactivé, plus rien n’est écrit, et ce qui s’y trouve reste jusqu’à ce que vous le vidiez.</string>
+    <string name="problems_read">Lire le journal</string>
+    <string name="problems_report">Signaler un problème</string>
+    <string name="problems_report_detail">Préparer un signalement sur GitHub, que vous envoyez vous-même</string>
+    <string name="problems_privacy">Le journal reste sur votre téléphone et CasaDoc ne l’envoie à personne : vous le partagez si vous le souhaitez, y compris dans un signalement. Il ne contient ni noms ni contenus de fichiers, ni adresses de serveurs, ni mots de passe.</string>
+    <string name="problems_crashed">CasaDoc s’est fermée à cause d’une erreur</string>
+    <string name="problems_see">Voir</string>
+    <string name="report_what">Que s’est-il passé ?</string>
+    <string name="report_what_hint">Facultatif. Ce que vous faisiez et ce que vous attendiez. Les signalements sont publics : n’écrivez pas de données personnelles.</string>
+    <string name="report_public">Les signalements sur GitHub sont publics. CasaDoc n’envoie rien : GitHub s’ouvre avec le texte déjà rédigé, et c’est vous qui l’envoyez.</string>
+    <string name="report_account">Il faut un compte GitHub. Si vous n’en avez pas, utilisez Partager.</string>
+    <string name="report_include_log">Inclure le journal</string>
+    <string name="report_include_log_detail">Les dernières lignes, plantages et erreurs d’abord</string>
+    <string name="report_preview">Ce que contiendra le signalement</string>
+    <string name="report_shortened">Le journal a été raccourci pour tenir dans le lien. En ouvrant GitHub, le texte complet est copié dans le presse-papiers.</string>
+    <string name="report_in_clipboard">Le journal complet est dans le presse-papiers : collez-le si besoin.</string>
+    <string name="report_open">Ouvrir sur GitHub</string>
+    <string name="report_share">Partager</string>
+    <string name="report_no_browser">Aucun navigateur ne peut ouvrir GitHub. Le texte est dans le presse-papiers.</string>
+    <string name="report_preparing">Préparation du signalement…</string>
+</resources>

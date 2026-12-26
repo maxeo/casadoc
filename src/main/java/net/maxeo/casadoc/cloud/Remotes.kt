@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.cloud
 
 import android.content.Context
+import android.net.ConnectivityManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -10,6 +11,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.FileNames
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.photo.RemoteThumbnailMaker
 import java.io.Closeable
 import java.io.File
 import java.util.UUID
@@ -19,6 +21,14 @@ import java.util.concurrent.ConcurrentHashMap
 class Remotes(private val context: Context, private val scope: CoroutineScope, dispose: (File) -> Unit, shown: () -> Set<File>) {
     private val accounts = RemoteAccounts(File(context.filesDir, "cloud/accounts.json"), RemoteSecrets())
     val cache = RemoteCache(File(context.cacheDir, FOLDER), dispose = dispose, open = shown)
+    val thumbnails = RemoteThumbnails(File(context.cacheDir, "$FOLDER-thumbnails"), RemoteThumbnailMaker(context), ::metered, cache)
+
+    /** Sulla rete a consumo i file interi non si scaricano per farne anteprime. Se non si sa, si fa come se lo fosse. */
+    private fun metered(): Boolean = try {
+        context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: true
+    } catch (_: SecurityException) {
+        true
+    }
 
     /** null finché non si sono letti. */
     val list = MutableStateFlow<List<SavedRemote>?>(null)
@@ -58,6 +68,7 @@ class Remotes(private val context: Context, private val scope: CoroutineScope, d
         if (gone != null && !gone.locked) RemoteStores.signIn(gone.account.kind)?.let { scope.launch(Dispatchers.IO) { it.revoke(gone.account) } }
         retire(id)
         cache.forget(id)
+        thumbnails.forget(id)
         load()
     }
 

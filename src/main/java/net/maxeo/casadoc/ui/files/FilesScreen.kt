@@ -123,7 +123,8 @@ fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel,
                     else if (files.place is Place.Remote) SelectionBar(files.selected.size, if (files.partial) 0 else here.size, files::back, { files.select(here.map { it.path }) }) { RemoteSelectionMenu(files) }
                     else SelectionBar(files.selected.size, if (files.partial || files.place == Place.Similar) 0 else here.size, files::back, { files.select(here.map { it.path }) }) {
                         val chosen = here.filter { it.path in files.selected }
-                        OverflowMenu(stringResource(R.string.common_more), moreActions(model, files, chosen) { ask = it })
+                        // andando alla cartella di un file, quello è scelto prima che l'elenco arrivi
+                        if (chosen.isNotEmpty()) OverflowMenu(stringResource(R.string.common_more), moreActions(model, files, chosen) { ask = it })
                     }
                 }
                 Box(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {

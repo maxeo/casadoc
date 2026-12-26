@@ -19,7 +19,7 @@ The app uses this data on your phone, for the features you choose to use.
 | List of installed apps, with permissions and sizes | The Apps screen: viewing, uninstalling, extracting the APK | When you open Apps, Cleanup or an APK |
 | App usage data | Showing last use and space taken | Only if you grant access in Android settings |
 | Microphone | Recordings in your documents | Only while you are recording |
-| Network | Connections to servers and cloud services | Only for the connections you add |
+| Network | Connections to servers and cloud services, and knowing whether the connection is metered so that whole files are not downloaded just for previews | Only for the connections you add |
 
 Photos taken for a document are taken by your phone's camera app. If you turn on the app lock, Android checks your fingerprint or face: CasaDoc only learns whether unlocking succeeded.
 
@@ -32,7 +32,7 @@ If you wish, you can add connections to your own servers (WebDAV, SFTP, shared n
 - **What is transferred.** Sign-in details, lists of files and folders, and the files you open, upload, edit, move or delete. They travel between your phone and the server or service you chose.
 - **Sign-in details.** Passwords, keys and authorizations are stored only on your phone, encrypted with a key kept by Android. You sign in to Google Drive, Dropbox and OneDrive in your browser, on their own page: CasaDoc never sees your password and only receives an authorization.
 - **Protection.** Connections to Google Drive, Dropbox and OneDrive are always encrypted. With your own server, encryption depends on how it is set up: if the address starts with `http://`, the app warns you that data travels unprotected.
-- **Copies.** To open a remote file, the app may keep a temporary copy on your phone.
+- **Copies.** To open a remote file, the app may keep a temporary copy on your phone, and it keeps previews of the files it shows in its cache.
 - **Removing a connection.** Removing a connection erases its sign-in details from your phone. The files on the server stay there. You can also revoke the authorization in your Google, Dropbox or Microsoft account settings.
 
 The server or service you chose handles data under its own privacy policy.
@@ -54,6 +54,8 @@ Read aloud passes the text to the speech engine installed on your phone. CasaDoc
 ## Who data is shared with
 
 Nobody, on our part. A file leaves the app only when you decide so: when you share it, open it with another app, print it, save it to a folder other apps can access, or put it on a server or cloud service. If you tap a link or an address, it opens in the browser or app you have chosen, which follows its own rules.
+
+If you report a problem from the app, it opens GitHub in your browser with the text already written, which you can read first: nothing is sent until you send it yourself, and reports on GitHub are public. Without a GitHub account you can share the same text however you like.
 
 ## Where data is kept, and for how long
 

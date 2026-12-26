@@ -14,7 +14,10 @@
     <string name="dev_errors_hint">Las operaciones que fallaron y el motivo</string>
     <string name="dev_warnings_hint">Problemas que no impidieron seguir usando la aplicación</string>
     <string name="dev_info_hint">Inicio de la aplicación, conversiones y conexiones completadas</string>
-    <string name="dev_privacy">El registro se queda en el teléfono a menos que decidas compartirlo. No contiene nombres ni contenido de archivos, direcciones de servidores ni contraseñas.</string>
+    <string name="dev_detail_home">Detalles técnicos y qué registrar</string>
+    <string name="dev_details">Detalles técnicos</string>
+    <string name="dev_copied">Copiado</string>
+    <string name="dev_log_off">El registro está desactivado: actívalo en Problemas y registro.</string>
     <string name="dev_hide">Ocultar las opciones de desarrollador</string>
     <string name="dev_all">Todos</string>
     <string name="dev_search">Buscar en el registro</string>

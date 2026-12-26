@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="problems_title">문제 및 로그</string>
+    <string name="problems_detail">로그 및 문제 신고</string>
+    <string name="settings_keys_problems">로그 log 오류 충돌 종료 버그 문제 신고 보고 github 진단</string>
+    <string name="problems_summary_on">로그 켜짐</string>
+    <string name="problems_summary_off">로그 꺼짐</string>
+    <string name="problems_keep">휴대전화에 로그 보관</string>
+    <string name="problems_keep_detail">충돌, 오류, 경고. 끄면 새로운 내용은 기록되지 않으며, 이미 있는 내용은 비울 때까지 남아 있습니다.</string>
+    <string name="problems_read">로그 보기</string>
+    <string name="problems_report">문제 신고</string>
+    <string name="problems_report_detail">GitHub에 신고를 준비하고 직접 보냅니다</string>
+    <string name="problems_privacy">로그는 휴대전화에 남으며 CasaDoc은 누구에게도 보내지 않습니다. 원하면 신고에 포함해 직접 공유할 수 있습니다. 파일 이름과 내용, 서버 주소, 비밀번호는 포함되지 않습니다.</string>
+    <string name="problems_crashed">오류로 인해 CasaDoc이 종료되었습니다</string>
+    <string name="problems_see">보기</string>
+    <string name="report_what">무슨 일이 있었나요?</string>
+    <string name="report_what_hint">선택 사항. 무엇을 하고 있었고 어떻게 되기를 기대했는지 적어 주세요. 신고는 공개되므로 개인 정보는 쓰지 마세요.</string>
+    <string name="report_public">GitHub의 신고는 공개됩니다. CasaDoc은 아무것도 보내지 않습니다. 내용이 작성된 채로 GitHub가 열리고, 직접 보내면 됩니다.</string>
+    <string name="report_account">GitHub 계정이 필요합니다. 계정이 없다면 공유를 사용하세요.</string>
+    <string name="report_include_log">로그 포함</string>
+    <string name="report_include_log_detail">최근 줄, 충돌과 오류 먼저</string>
+    <string name="report_preview">신고에 들어갈 내용</string>
+    <string name="report_shortened">링크에 맞추기 위해 로그를 줄였습니다. GitHub를 열면 전체 내용이 클립보드에 복사됩니다.</string>
+    <string name="report_in_clipboard">전체 로그가 클립보드에 있습니다. 필요하면 붙여넣으세요.</string>
+    <string name="report_open">GitHub에서 열기</string>
+    <string name="report_share">공유</string>
+    <string name="report_no_browser">GitHub를 열 수 있는 브라우저가 없습니다. 내용은 클립보드에 있습니다.</string>
+    <string name="report_preparing">신고를 준비하는 중…</string>
+</resources>

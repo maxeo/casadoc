@@ -70,6 +70,12 @@ interface RemoteStore : Closeable {
 
     fun space(): RemoteSpace?
 
+    /**
+     * L'anteprima che fa il servizio di [entry], un'immagine con circa [side] punti di lato, da chiudere; null se il servizio non ne fa, o non per
+     * questa voce. Chi non ne fa non la sovrascrive: l'anteprima la fa il telefono, se può.
+     */
+    fun thumbnail(entry: RemoteEntry, side: Int): InputStream? = null
+
     companion object {
         /** La cartella, che nel servizio non c'è, con i posti condivisi di [RemotePage.shared]. Ci si entra ma non ci si scrive. */
         const val SHARED = "shared-drives"

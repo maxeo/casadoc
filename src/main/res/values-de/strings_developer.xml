@@ -14,7 +14,10 @@
     <string name="dev_errors_hint">Fehlgeschlagene Vorgänge und ihre Ursachen</string>
     <string name="dev_warnings_hint">Probleme, bei denen die App weiterläuft</string>
     <string name="dev_info_hint">App-Start, abgeschlossene Konvertierungen und Verbindungen</string>
-    <string name="dev_privacy">Das Protokoll bleibt auf deinem Gerät, bis du es teilst. Es enthält keine Dateinamen, Dateiinhalte, Serveradressen oder Passwörter.</string>
+    <string name="dev_detail_home">Technische Details und was protokolliert wird</string>
+    <string name="dev_details">Technische Details</string>
+    <string name="dev_copied">Kopiert</string>
+    <string name="dev_log_off">Das Protokoll ist aus: Schalte es unter „Probleme und Protokoll“ ein.</string>
     <string name="dev_hide">Entwickleroptionen ausblenden</string>
     <string name="dev_all">Alle</string>
     <string name="dev_search">Protokoll durchsuchen</string>
