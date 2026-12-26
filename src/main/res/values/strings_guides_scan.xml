@@ -1,0 +1,33 @@
+<resources>
+    <string name="guide_scan">Scan a document</string>
+    <string name="guide_scan_detail">Several pages in one PDF, with straight edges</string>
+    <string name="guide_scan_1">In %1$s, tap %2$s.</string>
+    <string name="guide_scan_2">Frame the sheet and take the picture.</string>
+    <string name="guide_scan_3">Turn the page and shoot again: the pages line up.</string>
+    <string name="guide_scan_4">Tap the thumbnail to check them.</string>
+    <string name="guide_scan_5">If an edge came out wrong, drag the corner onto the edge of the sheet.</string>
+    <string name="guide_scan_6">Tap the tick: in CasaDoc you see the pages as they will come out in the PDF.</string>
+    <string name="guide_scan_7">Check them, drag one by its dots to change the order, then tap %1$s.</string>
+    <string name="guide_scan_8">Keep %1$s, choose the name and tap %2$s.</string>
+    <string name="guide_scan_end">Done: the PDF is among your documents, and the text of its pages can be searched.</string>
+
+    <string name="guide_scantext">Find and copy the text of a scan</string>
+    <string name="guide_scantext_detail">Even when the PDF is just a picture</string>
+    <string name="guide_scantext_1">Open the scanned PDF: CasaDoc recognizes its text by itself.</string>
+    <string name="guide_scantext_2">To find a word, tap %1$s.</string>
+    <string name="guide_scantext_3">Type it: it lights up on the page.</string>
+    <string name="guide_scantext_4">Tap the arrow, %1$s.</string>
+    <string name="guide_scantext_5">For the whole text, tap %1$s.</string>
+    <string name="guide_scantext_6">Tap the three dots, %1$s.</string>
+    <string name="guide_scantext_7">Tap %1$s.</string>
+    <string name="guide_scantext_end">Done: the text is on the phone\'s clipboard, ready to paste.</string>
+
+    <string name="guide_phototext">Take the text from a photo</string>
+    <string name="guide_phototext_detail">A note, a sign, a photographed page</string>
+    <string name="guide_phototext_1">In %1$s, scroll down to “%2$s”.</string>
+    <string name="guide_phototext_2">Tap %1$s.</string>
+    <string name="guide_phototext_3">Choose the photo with the writing.</string>
+    <string name="guide_phototext_4">Tap %1$s, or press and hold the text to take just a part.</string>
+    <string name="guide_phototext_end">Done: the text is copied, and the photo stays as it was.</string>
+
+</resources>

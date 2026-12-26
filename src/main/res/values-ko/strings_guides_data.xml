@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_backup">백업 만들기</string>
+    <string name="guide_backup_detail">백업에서 문서를 되살리는 방법도</string>
+    <string name="guide_backup_1">백업 비밀번호를 정하세요. 8자 이상이어야 합니다.</string>
+    <string name="guide_backup_2">한 번 더 입력하세요.</string>
+    <string name="guide_backup_3">“%1$s” 버튼을 탭하세요. 백업이 만들어지고 검사됩니다. 그런 다음 컴퓨터나 클라우드에도 사본을 보관하세요.</string>
+    <string name="guide_backup_4">백업에서 문서를 되살리려면 %1$s 항목까지 스크롤하세요.</string>
+    <string name="guide_backup_5">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_backup_6">백업 파일을 탭하세요. 여기서는 다른 휴대전화에서 만든 11월 백업입니다.</string>
+    <string name="guide_backup_7">백업을 만들 때 정한 비밀번호를 입력하세요.</string>
+    <string name="guide_backup_8">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_backup_end">CasaDoc이 무엇을 추가할지 알려 줍니다. %1$s 버튼을 탭하세요. 지금 있는 문서는 그대로 남고, 아무것도 지워지지 않습니다.</string>
+</resources>

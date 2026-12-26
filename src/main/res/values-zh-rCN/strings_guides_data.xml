@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_backup">创建备份</string>
+    <string name="guide_backup_detail">以及从备份中恢复文档</string>
+    <string name="guide_backup_1">为备份设置密码，至少 8 个字符。</string>
+    <string name="guide_backup_2">再输入一次。</string>
+    <string name="guide_backup_3">点按“%1$s”：备份会被创建并检查。之后再在电脑或云端也保存一份。</string>
+    <string name="guide_backup_4">要恢复备份中的文档，向下滚动到“%1$s”。</string>
+    <string name="guide_backup_5">点按“%1$s”。</string>
+    <string name="guide_backup_6">点按备份文件：这里是另一部手机上 11 月的备份。</string>
+    <string name="guide_backup_7">输入创建备份时设置的密码。</string>
+    <string name="guide_backup_8">点按“%1$s”。</string>
+    <string name="guide_backup_end">CasaDoc 会告诉你将添加哪些内容：点按“%1$s”。现有文档都会保留，不会删除任何内容。</string>
+</resources>

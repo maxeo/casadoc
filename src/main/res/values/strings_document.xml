@@ -65,7 +65,6 @@
     <string name="document_signature_undo">Undo last stroke</string>
     <string name="document_signature_clear">Clear</string>
     <string name="document_signature_box">Signature box</string>
-    <string name="document_folder_not_writable">Can\'t write to that folder.</string>
     <string name="document_image_unreadable">Image can\'t be read</string>
     <string name="document_from_documents_detail">A copy of files you have in CasaDoc</string>
     <string name="document_camera_needed">Allow camera access to take photos or record video.</string>

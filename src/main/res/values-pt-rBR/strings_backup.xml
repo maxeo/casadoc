@@ -64,7 +64,6 @@
     <string name="backup_ready_settings">Restaurar também as configurações</string>
     <string name="backup_nothing_new">Você já tem tudo o que há nesta cópia</string>
     <string name="backup_from_settings">As cópias são restauradas nas Configurações, em “Cópia de segurança”</string>
-    <string name="backup_file_exists">Já existe um arquivo com esse nome: tente de novo</string>
     <string name="backup_no_space">Espaço insuficiente: são necessários %1$s</string>
     <string name="backup_file_name">Cópia CasaDoc %1$s</string>
     <string name="backup_making">Criando a cópia</string>

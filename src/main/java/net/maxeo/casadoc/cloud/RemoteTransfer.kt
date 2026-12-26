@@ -43,7 +43,7 @@ class RemoteTransfer(private val operations: FileOperations, private val work: F
     /** Una cosa da copiare: un file del telefono, o una voce di [store]. */
     private class Item(val name: String, val folder: Boolean, val size: Long?, val file: File? = null, val store: RemoteStore? = null, val entry: RemoteEntry? = null) {
         /** Com'è nella finestra dei nomi doppi. */
-        val shown get() = FileEntry(file ?: File(FileNames.clean(name)), folder, size ?: 0, file?.lastModified() ?: entry?.modified ?: 0)
+        val shown get() = FileEntry(file ?: File(FileNames.clean(name)), folder, size ?: FileEntry.UNKNOWN, file?.lastModified() ?: entry?.modified ?: 0)
     }
 
     private var move = false
@@ -256,7 +256,7 @@ class RemoteTransfer(private val operations: FileOperations, private val work: F
         }
     }
 
-    private fun conflict(i: Item, old: RemoteEntry, to: Arrival.Remote) = Conflict(i.shown, FileEntry(File(FileNames.clean(old.name)), old.folder, old.size ?: 0, old.modified ?: 0), to.name)
+    private fun conflict(i: Item, old: RemoteEntry, to: Arrival.Remote) = Conflict(i.shown, FileEntry(File(FileNames.clean(old.name)), old.folder, old.size ?: FileEntry.UNKNOWN, old.modified ?: 0), to.name)
 
     private fun names(to: Arrival.Remote) = known.getOrPut(to.folder) {
         LinkedHashMap<String, RemoteEntry>().also { m -> for (e in to.store.all(to.folder) { progress.step(done, total, to.name) }) m.putIfAbsent(e.name, e) }

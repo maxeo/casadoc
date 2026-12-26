@@ -61,7 +61,6 @@
     <string name="backup_ready_settings">Restore the settings too</string>
     <string name="backup_nothing_new">You already have everything in this backup</string>
     <string name="backup_from_settings">Backups are restored from Settings, under Backup</string>
-    <string name="backup_file_exists">A file with this name already exists: try again</string>
     <string name="backup_no_space">Not enough space: %1$s needed</string>
     <string name="backup_file_name">CasaDoc backup %1$s</string>
     <string name="backup_making">Creating the backup</string>

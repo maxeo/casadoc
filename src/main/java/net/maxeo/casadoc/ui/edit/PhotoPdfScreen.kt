@@ -122,6 +122,7 @@ import net.maxeo.casadoc.ui.rememberExternalCamera
 import net.maxeo.casadoc.ui.files.rememberFilePicker
 import net.maxeo.casadoc.ui.sizeText
 import kotlin.math.roundToInt
+import net.maxeo.casadoc.ui.guides.HowToButton
 
 /** Un avviso in basso, con «Annulla» se si può tornare indietro. */
 internal typealias Offer = (message: String, undo: (() -> Unit)?) -> Unit
@@ -192,6 +193,7 @@ fun PhotoPdfScreen(model: AppViewModel) {
                         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (pageCount > 0) Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    if (making.scan) HowToButton(model, "scan")
                     Button({ if (making.scan && !appending) saving = true else model.pages.save() }, Modifier.heightIn(min = 48.dp), enabled = pageCount > 0 && !making.adding && model.work == null && !finding) {
                         Text(stringResource(if (making.scan) R.string.common_save else R.string.edit_create_pdf))
                     }

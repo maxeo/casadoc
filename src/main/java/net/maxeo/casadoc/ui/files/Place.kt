@@ -15,6 +15,9 @@ sealed interface Place {
     data class Search(val root: File) : Place
     data class Kind(val category: Category) : Place
     data object Recent : Place
+
+    /** Download senza l'accesso ai file: nel selettore ci si salva, ma non si vede che cosa c'è. */
+    data object Downloads : Place
     data object Largest : Place
     data object Same : Place
     data object Similar : Place

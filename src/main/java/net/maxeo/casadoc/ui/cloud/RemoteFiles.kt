@@ -141,7 +141,7 @@ class RemoteFiles(private val app: CasadocApp, private val scope: CoroutineScope
 
     // il percorso serve solo a distinguere le righe: due voci possono avere lo stesso nome
     private fun rowOf(account: String, e: RemoteEntry) =
-        FileEntry(File("/remote/$account/${Uri.encode(e.id)}/${e.name.replace('/', '∕')}"), e.folder, e.size ?: 0, e.modified ?: 0)
+        FileEntry(File("/remote/$account/${Uri.encode(e.id)}/${e.name.replace('/', '∕')}"), e.folder, e.size ?: FileEntry.UNKNOWN, e.modified ?: 0)
 
     fun shown(order: SortOrder): List<FileEntry> {
         val words = query.orEmpty().trim()

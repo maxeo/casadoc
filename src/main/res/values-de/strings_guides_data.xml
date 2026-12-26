@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_backup">Eine Sicherung erstellen</string>
+    <string name="guide_backup_detail">Und Dokumente aus einer Sicherung zurückholen</string>
+    <string name="guide_backup_1">Wähle ein Passwort für die Sicherung, mindestens 8 Zeichen.</string>
+    <string name="guide_backup_2">Gib es noch einmal ein.</string>
+    <string name="guide_backup_3">Tippe auf „%1$s“: Die Sicherung wird erstellt und geprüft. Bewahre dann auch eine Kopie auf einem Computer oder in der Cloud auf.</string>
+    <string name="guide_backup_4">Um die Dokumente einer Sicherung zurückzuholen, scrolle nach unten bis %1$s.</string>
+    <string name="guide_backup_5">Tippe auf %1$s.</string>
+    <string name="guide_backup_6">Tippe auf die Sicherungsdatei: hier eine vom November, von einem anderen Handy.</string>
+    <string name="guide_backup_7">Gib das Passwort ein, das du beim Erstellen gewählt hast.</string>
+    <string name="guide_backup_8">Tippe auf %1$s.</string>
+    <string name="guide_backup_end">CasaDoc sagt dir, was hinzukommt: Tippe auf %1$s. Deine Dokumente bleiben, nichts wird gelöscht.</string>
+</resources>

@@ -1,0 +1,52 @@
+<resources>
+    <string name="guides_title">Guias</string>
+    <string name="guides_tools_detail">Como fazer, passo a passo, em um celular de exemplo</string>
+    <string name="guides_settings_detail">Como fazer, passo a passo</string>
+    <string name="settings_keys_guides">guias guia ajuda como fazer tutorial instruções exemplos</string>
+    <string name="guides_how">Como fazer</string>
+    <string name="guides_try_now">Experimente agora</string>
+    <string name="guides_your_turn">Agora é a sua vez.</string>
+    <string name="guides_resume_hint">Toque em ▶ para continuar o guia.</string>
+    <string name="guides_try_hint">Toque no celular para experimentar você mesmo.</string>
+    <string name="guides_still_hint">As animações estão desativadas: avance com as setas.</string>
+    <string name="guides_pause">Pausar</string>
+    <string name="guides_resume">Continuar</string>
+    <string name="guides_replay">Ver de novo</string>
+    <string name="guides_previous">Passo anterior</string>
+    <string name="guides_next">Próximo passo</string>
+    <string name="guides_step">Passo %1$d de %2$d</string>
+    <string name="guides_phone">Celular de exemplo. %1$s</string>
+    <string name="guides_search">Buscar um guia</string>
+    <string name="guides_none">Nenhum guia para “%1$s”.</string>
+    <string name="guides_topic_files">Arquivos</string>
+    <string name="guides_topic_documents">Documentos</string>
+    <string name="guides_topic_scan">Digitalizações e texto</string>
+    <string name="guides_topic_pdf">PDF</string>
+    <string name="guides_topic_media">Fotos, vídeos e mais</string>
+    <string name="guides_topic_listen">Escuta</string>
+    <string name="guides_topic_data">Dados</string>
+
+    <string name="guide_move">Mover um arquivo</string>
+    <string name="guide_move_detail">De uma pasta para outra</string>
+    <string name="guide_move_1">Toque e segure o arquivo que quer mover.</string>
+    <string name="guide_move_2">Toque em %1$s, na barra de baixo.</string>
+    <string name="guide_move_3">Abra a pasta para onde ele vai.</string>
+    <string name="guide_move_4">Toque em %1$s.</string>
+    <string name="guide_move_end">Pronto: o arquivo agora está na outra pasta.</string>
+
+    <string name="guide_many">Escolher vários arquivos</string>
+    <string name="guide_many_detail">Para copiar ou excluir todos juntos</string>
+    <string name="guide_many_1">Toque e segure o primeiro arquivo.</string>
+    <string name="guide_many_2">Nos outros, basta tocar.</string>
+    <string name="guide_many_3">Adicione quantos quiser.</string>
+    <string name="guide_many_4">Escolha o que fazer com eles: aqui, %1$s.</string>
+    <string name="guide_many_5">Confirme com %1$s.</string>
+    <string name="guide_many_end">Pronto: os arquivos estão na lixeira, e de lá dá para restaurar.</string>
+
+    <string name="guide_photo">Ver uma foto</string>
+    <string name="guide_photo_detail">Abre ali mesmo, sem outros apps</string>
+    <string name="guide_photo_1">Abra a pasta com as fotos.</string>
+    <string name="guide_photo_2">Toque na foto.</string>
+    <string name="guide_photo_3">Com a seta, você volta para a pasta.</string>
+    <string name="guide_photo_end">Pronto: de volta à pasta, onde você estava.</string>
+</resources>

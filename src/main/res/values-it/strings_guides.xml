@@ -1,0 +1,52 @@
+<resources>
+    <string name="guides_title">Guide</string>
+    <string name="guides_tools_detail">Come si fa, passo per passo, su un telefono d\'esempio</string>
+    <string name="guides_settings_detail">Come si fa, passo per passo</string>
+    <string name="settings_keys_guides">guide aiuto come si fa tutorial istruzioni esempi</string>
+    <string name="guides_how">Come si fa</string>
+    <string name="guides_try_now">Provalo adesso</string>
+    <string name="guides_your_turn">Adesso prova tu.</string>
+    <string name="guides_resume_hint">Tocca ▶ per riprendere la guida.</string>
+    <string name="guides_try_hint">Tocca il telefono per provare tu.</string>
+    <string name="guides_still_hint">Le animazioni sono spente: vai avanti con le frecce.</string>
+    <string name="guides_pause">Ferma</string>
+    <string name="guides_resume">Riprendi</string>
+    <string name="guides_replay">Rivedi</string>
+    <string name="guides_previous">Passo precedente</string>
+    <string name="guides_next">Passo successivo</string>
+    <string name="guides_step">Passo %1$d di %2$d</string>
+    <string name="guides_phone">Telefono d\'esempio. %1$s</string>
+    <string name="guides_search">Cerca una guida</string>
+    <string name="guides_none">Nessuna guida per «%1$s».</string>
+    <string name="guides_topic_files">File</string>
+    <string name="guides_topic_documents">Documenti</string>
+    <string name="guides_topic_scan">Scansioni e testo</string>
+    <string name="guides_topic_pdf">PDF</string>
+    <string name="guides_topic_media">Foto, video e altro</string>
+    <string name="guides_topic_listen">Ascolto</string>
+    <string name="guides_topic_data">Dati</string>
+
+    <string name="guide_move">Spostare un file</string>
+    <string name="guide_move_detail">Da una cartella a un\'altra</string>
+    <string name="guide_move_1">Tieni premuto il file da spostare.</string>
+    <string name="guide_move_2">Tocca %1$s, nella barra in basso.</string>
+    <string name="guide_move_3">Apri la cartella dove deve andare.</string>
+    <string name="guide_move_4">Tocca %1$s.</string>
+    <string name="guide_move_end">Fatto: il file ora è nell\'altra cartella.</string>
+
+    <string name="guide_many">Scegliere più file</string>
+    <string name="guide_many_detail">Per copiarli o eliminarli insieme</string>
+    <string name="guide_many_1">Tieni premuto il primo file.</string>
+    <string name="guide_many_2">Gli altri basta toccarli.</string>
+    <string name="guide_many_3">Aggiungine quanti ne vuoi.</string>
+    <string name="guide_many_4">Scegli che cosa farne: qui, %1$s.</string>
+    <string name="guide_many_5">Conferma con %1$s.</string>
+    <string name="guide_many_end">Fatto: i file sono nel cestino, e da lì si possono ripristinare.</string>
+
+    <string name="guide_photo">Guardare una foto</string>
+    <string name="guide_photo_detail">Si apre lì, senza altre app</string>
+    <string name="guide_photo_1">Apri la cartella con le foto.</string>
+    <string name="guide_photo_2">Tocca la foto.</string>
+    <string name="guide_photo_3">Con la freccia torni alla cartella.</string>
+    <string name="guide_photo_end">Fatto: di nuovo nella cartella, dov\'eri.</string>
+</resources>

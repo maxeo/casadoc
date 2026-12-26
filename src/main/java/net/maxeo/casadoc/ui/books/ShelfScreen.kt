@@ -73,6 +73,7 @@ import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.Loading
 import net.maxeo.casadoc.ui.SearchField
+import net.maxeo.casadoc.ui.guides.HowToButton
 
 /** Lo scaffale: «Continua», i filtri, la ricerca e i libri, con le copertine. [onAddAudio] fa scegliere un audiolibro da aggiungere. */
 @Composable
@@ -106,6 +107,7 @@ fun ShelfScreen(model: AppViewModel, books: Books, onAddAudio: () -> Unit) {
             } else {
                 Text(stringResource(R.string.books_title), Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 IconAction(Icons.Search, stringResource(R.string.books_search)) { searching = true }
+                HowToButton(model, "listen")
                 ShelfMenu(order, {
                     order = it
                     prefs.edit().putString(ORDER, it.name).apply()

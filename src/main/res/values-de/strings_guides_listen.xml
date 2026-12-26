@@ -1,0 +1,30 @@
+<resources>
+    <string name="guide_listen">Ein Buch anhören</string>
+    <string name="guide_listen_detail">Von der Stimme des Telefons vorlesen lassen und dort weitermachen, wo du warst</string>
+    <string name="guide_listen_1">Tippe in %1$s unter %2$s auf %3$s: Dort sind die Bücher aus Dokumente und vom Telefon.</string>
+    <string name="guide_listen_2">Tippe in %1$s auf %2$s: Die Stimme macht dort weiter, wo du warst, und markiert den Satz, den sie liest.</string>
+    <string name="guide_listen_3">Um die Geschwindigkeit zu ändern, tippe links auf die Zahl.</string>
+    <string name="guide_listen_4">Wähle %1$s.</string>
+    <string name="guide_listen_5">Um beim Zuhören einzuschlafen, tippe auf %1$s.</string>
+    <string name="guide_listen_6">Wähle %1$s: Die Stimme hört von selbst auf.</string>
+    <string name="guide_listen_7">Tippe auf %1$s, um jederzeit anzuhalten.</string>
+    <string name="guide_listen_end">Fertig: Das Buch merkt sich die Stelle. Nächstes Mal findest du es unter %1$s, zum Hören oder zum Lesen.</string>
+
+    <string name="guide_read">Ein Dokument anhören</string>
+    <string name="guide_read_detail">Einen Text, ein Rezept oder eine Word-Datei vorlesen lassen</string>
+    <string name="guide_read_1">Tippe in %1$s unter %2$s auf %3$s.</string>
+    <string name="guide_read_2">Wähle die Datei: einen Text, ein Word-Dokument, eine Präsentation, ein PDF.</string>
+    <string name="guide_read_3">Tippe auf den Abschnitt, mit dem es losgehen soll: Die Stimme beginnt dort und markiert das Wort, das sie spricht.</string>
+    <string name="guide_read_4">Um eine andere Stimme zu hören, tippe auf %1$s.</string>
+    <string name="guide_read_5">Wähle eine aus: Das sind die Stimmen, die das Telefon für diese Sprache hat.</string>
+    <string name="guide_read_6">Tippe auf %1$s, um anzuhalten.</string>
+    <string name="guide_read_end">Fertig: Öffnest du die Datei wieder, geht das Vorlesen dort weiter, wo es aufgehört hat.</string>
+
+    <string name="guide_audio">Das Vorlesen als Audio speichern</string>
+    <string name="guide_audio_detail">Eine Datei, die du auch ohne CasaDoc anhören kannst</string>
+    <string name="guide_audio_1">Tippe in %1$s unter %2$s auf %3$s.</string>
+    <string name="guide_audio_2">Wähle das Buch oder das Dokument.</string>
+    <string name="guide_audio_3">Tippe auf %1$s. Du kannst auch ab der aktuellen Stelle oder nur ein Kapitel speichern.</string>
+    <string name="guide_audio_4">Android fragt, wo die Datei hin soll: Wähle den Ordner und tippe auf %1$s.</string>
+    <string name="guide_audio_end">Fertig: Das Audio wird auch bei ausgeschaltetem Bildschirm gespeichert, mit der Stimme und der Geschwindigkeit, die du gerade nutzt. Beim Anhören eines Textes findest du es auch im Menü: %1$s.</string>
+</resources>

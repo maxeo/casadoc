@@ -41,7 +41,6 @@
     <string name="common_app_file">App</string>
     <string name="common_cancel">Abbrechen</string>
     <string name="common_more">Mehr</string>
-    <string name="common_no_file_picker">Auf diesem Smartphone fehlt die Dateiauswahl.</string>
     <string name="common_sort_by">Sortieren: %1$s</string>
     <string name="common_sort_chosen">Ausgewählt, zum Umkehren tippen</string>
     <string name="common_select">Auswählen</string>
@@ -63,6 +62,7 @@
     <string name="common_open_file">Datei öffnen</string>
     <string name="common_share">Teilen</string>
     <string name="common_copy_to_phone">Auf das Smartphone kopieren</string>
+    <string name="common_copy_to">Kopieren nach …</string>
     <string name="common_rename">Umbenennen</string>
     <string name="common_copy_path">Pfad kopieren</string>
     <string name="common_info">Infos</string>

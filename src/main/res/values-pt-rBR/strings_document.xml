@@ -67,7 +67,6 @@
     <string name="document_signature_undo">Desfazer o último traço</string>
     <string name="document_signature_clear">Limpar</string>
     <string name="document_signature_box">Quadro da assinatura</string>
-    <string name="document_folder_not_writable">Não é possível gravar nessa pasta.</string>
     <string name="document_image_unreadable">Imagem ilegível</string>
     <string name="document_from_documents_detail">Uma cópia dos arquivos que você tem no CasaDoc</string>
     <string name="document_camera_needed">Permita o acesso à câmera para tirar fotos ou gravar vídeos.</string>

@@ -40,7 +40,6 @@
     <string name="common_app_file">アプリ</string>
     <string name="common_cancel">キャンセル</string>
     <string name="common_more">その他</string>
-    <string name="common_no_file_picker">この端末にはファイル選択画面がありません。</string>
     <string name="common_sort_by">並べ替え：%1$s</string>
     <string name="common_sort_chosen">選択中。タップで逆順</string>
     <string name="common_select">選択</string>
@@ -61,6 +60,7 @@
     <string name="common_open_file">ファイルを開く</string>
     <string name="common_share">共有</string>
     <string name="common_copy_to_phone">端末にコピー</string>
+    <string name="common_copy_to">コピー先…</string>
     <string name="common_rename">名前を変更</string>
     <string name="common_copy_path">パスをコピー</string>
     <string name="common_info">情報</string>

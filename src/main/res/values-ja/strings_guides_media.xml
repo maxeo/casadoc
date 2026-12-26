@@ -1,0 +1,46 @@
+<resources>
+    <string name="guide_retouch">写真を補正する</string>
+    <string name="guide_retouch_detail">切り抜いて、明るさや色を変える</string>
+    <string name="guide_retouch_1">「%1$s」の「%2$s」で「%3$s」をタップします。</string>
+    <string name="guide_retouch_2">写真を選びます。</string>
+    <string name="guide_retouch_3">角をドラッグして、残す部分を決めます。1:1などの決まった比率は下にあります。</string>
+    <string name="guide_retouch_4">「%1$s」をタップします。</string>
+    <string name="guide_retouch_5">「%1$s」を右に動かすと明るくなります。ほかのスライダーではコントラスト、色、色温度を変えられます。</string>
+    <string name="guide_retouch_6">「%1$s」を長押しすると、元の状態を確認できます。</string>
+    <string name="guide_retouch_7">「%1$s」をタップします。</string>
+    <string name="guide_retouch_8">「%1$s」をタップします。補正した写真は新しいコピーになります。</string>
+    <string name="guide_retouch_end">完了です。コピーは元の写真の隣にあり、元の写真はそのままです。</string>
+
+    <string name="guide_trim">動画をトリミングする</string>
+    <string name="guide_trim_detail">必要な部分だけを残す</string>
+    <string name="guide_trim_1">「%1$s」の「%2$s」で「%3$s」をタップします。</string>
+    <string name="guide_trim_2">動画を選びます。</string>
+    <string name="guide_trim_3">左端を始めたい位置までドラッグします。</string>
+    <string name="guide_trim_4">右端を終わりたい位置までドラッグします。</string>
+    <string name="guide_trim_5">端を少しだけ動かすには、下のボタンを使います。0.1秒または1フレームずつ動きます。</string>
+    <string name="guide_trim_6">動画の下のボタンをタップすると、残す部分を再生できます。</string>
+    <string name="guide_trim_7">音声が不要なら「%1$s」をタップします。</string>
+    <string name="guide_trim_8">「%1$s」をタップします。</string>
+    <string name="guide_trim_end">完了です。トリミングした動画は新しいコピーとして、元の動画の隣にあります。</string>
+
+    <string name="guide_convert">ファイルを変換する</string>
+    <string name="guide_convert_detail">同じファイルを別の形式に</string>
+    <string name="guide_convert_1">「%1$s」の「%2$s」で変換するものを選びます。「%3$s」をタップします。</string>
+    <string name="guide_convert_2">写真を選びます。</string>
+    <string name="guide_convert_3">新しい形式をタップします。ここでは軽いWebPです。</string>
+    <string name="guide_convert_4">さらに軽くするには「%1$s」をタップします。</string>
+    <string name="guide_convert_5">「%1$s」で画像を小さくできます。</string>
+    <string name="guide_convert_6">「%1$s」をタップします。</string>
+    <string name="guide_convert_end">完了です。新しいファイルが元のファイルの隣にあり、元のファイルはそのままです。</string>
+
+    <string name="guide_model3d">3Dモデルを計測・切断する</string>
+    <string name="guide_model3d_detail">STLや3MFなど、印刷用のファイルに</string>
+    <string name="guide_model3d_1">フォルダでモデルをタップして開きます。</string>
+    <string name="guide_model3d_2">計測するには「%1$s」をタップします。</string>
+    <string name="guide_model3d_3">モデル上の1つ目の点をタップします。</string>
+    <string name="guide_model3d_4">続けて2つ目の点をタップします。上に距離が表示されます。幅、奥行き、高さも表示されます。</string>
+    <string name="guide_model3d_5">終わるにはもう一度「%1$s」をタップします。</string>
+    <string name="guide_model3d_6">「%1$s」をタップすると、モデルの内部が見られます。</string>
+    <string name="guide_model3d_7">スライダーをドラッグして断面を動かします。方向はその上で選びます。</string>
+    <string name="guide_model3d_end">完了です。1本指でモデルを回転、2本指で移動と拡大ができます。</string>
+</resources>

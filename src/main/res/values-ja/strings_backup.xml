@@ -58,7 +58,6 @@
     <string name="backup_ready_settings">設定も復元</string>
     <string name="backup_nothing_new">このバックアップの内容はすべて揃っています</string>
     <string name="backup_from_settings">バックアップは「設定」の「バックアップ」から復元します</string>
-    <string name="backup_file_exists">同じ名前のファイルがすでにあります。もう一度お試しください</string>
     <string name="backup_no_space">空き容量が足りません。%1$s必要です</string>
     <string name="backup_file_name">CasaDocバックアップ %1$s</string>
     <string name="backup_making">バックアップを作成中</string>

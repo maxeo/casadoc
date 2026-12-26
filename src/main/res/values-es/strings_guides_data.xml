@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_backup">Hacer una copia de seguridad</string>
+    <string name="guide_backup_detail">Y recuperar los documentos de una copia</string>
+    <string name="guide_backup_1">Elige una contraseña para la copia, de al menos 8 caracteres.</string>
+    <string name="guide_backup_2">Escríbela otra vez.</string>
+    <string name="guide_backup_3">Toca «%1$s»: la copia se crea y se comprueba. Después guarda una también en un ordenador o en la nube.</string>
+    <string name="guide_backup_4">Para recuperar los documentos de una copia, desplázate hasta %1$s.</string>
+    <string name="guide_backup_5">Toca %1$s.</string>
+    <string name="guide_backup_6">Toca el archivo de la copia: aquí una de noviembre, de otro teléfono.</string>
+    <string name="guide_backup_7">Escribe la contraseña que elegiste al hacerla.</string>
+    <string name="guide_backup_8">Toca %1$s.</string>
+    <string name="guide_backup_end">CasaDoc te dice lo que va a añadir: toca %1$s. Los documentos que tienes se quedan, no se borra nada.</string>
+</resources>

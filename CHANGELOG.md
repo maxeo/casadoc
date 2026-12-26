@@ -4,6 +4,7 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.9
 
+- Guides: short animated demos on a sample phone, from Tools, from Settings and from «How to» in the tools that have one. Pause, go back, try it yourself on the sample phone, then «Try it now» opens the real tool. Without system animations the steps wait for you; with TalkBack each step is read aloud
 - Record video from Tools, with zoom, focus lock, microphone selection and removable effects. On compatible phones two cameras can record together. Original videos stay in Movies/CasaDoc.
 - Google Drive among the connections: browse, open, edit, copy and move its files, shared drives included. Google shows a notice because the app is not verified yet
 - Each kind of connection has its own icon
@@ -36,6 +37,16 @@ The section of a version becomes the notes of its GitHub release.
   dark bands), choose its look (original, document with white paper and no shadows, greys, black and white), light and contrast, for one
   page or all. The sheet of the PDF can be A4 or like the photo, with no, small or wide margin and light, normal or high quality, with the
   estimated size. Untouched pages give the same PDF as before, and the original photos stay whole until you save
+- Saving always opens CasaDoc's own picker, connections included: copies of documents and attachments, backups, copies from the office
+  editor, audio, PDFs and extracted archives can go to a phone folder or straight to Google Drive, Dropbox, OneDrive, WebDAV, SFTP, SMB or S3,
+  and a new folder can be made on the spot. “Copy to phone” is now “Copy to…”. A file already there is never overwritten
+- Without files access the picker still opens: saving goes to Downloads or to a connection, and giving access shows every folder at once.
+  To open a file without access, “Other apps…” is on the request itself; Android's picker opens only from there
+- If a connection stops answering at the end of a long audio export, the audio is kept in Downloads instead of being lost
+- While copying or moving in Phone, the picker's shortcuts (storage, Downloads, favourites, connections) sit above the list, and a long name
+  in the paste bar is shortened in the middle, keeping its end and closing quote
+- Items whose size the service does not give, such as Google Docs, no longer show “0 bytes”: the size is left out, they go last when sorting
+  by size and the folder total does not count them as empty
 
 ## 0.4.8.1
 

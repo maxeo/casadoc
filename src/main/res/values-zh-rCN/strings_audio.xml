@@ -66,8 +66,8 @@
     </plurals>
     <string name="audio_recording_recovered_title">恢复的录音</string>
     <string name="audio_saved">音频已保存</string>
+    <string name="audio_saved_in_downloads">连接没有响应：音频已放在“下载”中。</string>
     <string name="audio_no_words">此处没有可朗读的文字。</string>
-    <string name="audio_cannot_write_space">无法写入该位置：可能是空间不足。</string>
     <string name="audio_text_too_large">文本太大，手机内存不足。</string>
     <string name="audio_text_unreadable_now">已无法读取文本。</string>
     <string name="audio_no_space">手机空间不足，无法保存音频。</string>

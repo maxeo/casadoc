@@ -1,0 +1,49 @@
+<resources>
+    <string name="guide_fill">Rellenar y firmar un formulario</string>
+    <string name="guide_fill_detail">Se escribe en los campos y se firma con el dedo</string>
+    <string name="guide_fill_1">En %1$s, %2$s te pide el PDF: toca el formulario.</string>
+    <string name="guide_fill_2">Toca un campo y escribe.</string>
+    <string name="guide_fill_3">Toca %1$s: el texto va al formulario.</string>
+    <string name="guide_fill_4">Las casillas, basta con tocarlas.</string>
+    <string name="guide_fill_5">Toca el espacio para la firma.</string>
+    <string name="guide_fill_6">El teléfono se pone en horizontal: firma con el dedo en el recuadro.</string>
+    <string name="guide_fill_7">Toca %1$s: la firma va a su sitio.</string>
+    <string name="guide_fill_8">Toca %1$s.</string>
+    <string name="guide_fill_end">Listo: hay una copia rellenada y firmada, y el formulario en blanco sigue igual.</string>
+
+    <string name="guide_merge">Unir varios PDF</string>
+    <string name="guide_merge_detail">En un solo archivo, en el orden que quieras</string>
+    <string name="guide_merge_1">En %1$s, en %2$s, toca %3$s.</string>
+    <string name="guide_merge_2">Toca los PDF que quieres unir.</string>
+    <string name="guide_merge_3">Elige todos los que quieras, también de otras carpetas.</string>
+    <string name="guide_merge_4">Toca el botón de abajo para añadirlos.</string>
+    <string name="guide_merge_5">Para cambiar el orden, arrástralos por el asa.</string>
+    <string name="guide_merge_6">Toca %1$s.</string>
+    <string name="guide_merge_end">Listo: el PDF nuevo está junto al primero que elegiste.</string>
+
+    <string name="guide_split">Dividir un PDF</string>
+    <string name="guide_split_detail">Quedarte solo con las páginas que necesitas</string>
+    <string name="guide_split_1">En %1$s, en %2$s, toca %3$s.</string>
+    <string name="guide_split_2">Elige el PDF que quieres dividir.</string>
+    <string name="guide_split_3">Toca las páginas que quieres conservar.</string>
+    <string name="guide_split_4">Sus números se escriben solos en el campo de arriba.</string>
+    <string name="guide_split_5">Toca %1$s.</string>
+    <string name="guide_split_end">Listo: hay un PDF nuevo con esas páginas, y el original sigue igual.</string>
+
+    <string name="guide_compress">Comprimir un PDF</string>
+    <string name="guide_compress_detail">Para enviarlo cuando pesa demasiado</string>
+    <string name="guide_compress_1">En %1$s, en %2$s, toca %3$s.</string>
+    <string name="guide_compress_2">Elige el PDF.</string>
+    <string name="guide_compress_3">Para un archivo aún más pequeño, elige %1$s.</string>
+    <string name="guide_compress_4">Toca %1$s.</string>
+    <string name="guide_compress_end">Listo: la copia comprimida está junto al original, que sigue igual.</string>
+
+    <string name="guide_password">Poner una contraseña a un PDF</string>
+    <string name="guide_password_detail">Solo se abre con la contraseña</string>
+    <string name="guide_password_1">En %1$s, en %2$s, toca %3$s.</string>
+    <string name="guide_password_2">Elige el PDF que quieres proteger.</string>
+    <string name="guide_password_3">Escribe la contraseña.</string>
+    <string name="guide_password_4">Escríbela otra vez, igual.</string>
+    <string name="guide_password_5">Toca %1$s.</string>
+    <string name="guide_password_end">Listo: la copia protegida está junto al original. Recuerda la contraseña: no se puede recuperar.</string>
+</resources>

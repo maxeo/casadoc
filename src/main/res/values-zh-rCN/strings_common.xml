@@ -40,7 +40,6 @@
     <string name="common_app_file">应用</string>
     <string name="common_cancel">取消</string>
     <string name="common_more">更多</string>
-    <string name="common_no_file_picker">此手机没有文件选择器。</string>
     <string name="common_sort_by">排序方式：%1$s</string>
     <string name="common_sort_chosen">已选择，点按可反转顺序</string>
     <string name="common_select">选择</string>
@@ -61,6 +60,7 @@
     <string name="common_open_file">打开文件</string>
     <string name="common_share">分享</string>
     <string name="common_copy_to_phone">复制到手机</string>
+    <string name="common_copy_to">复制到…</string>
     <string name="common_rename">重命名</string>
     <string name="common_copy_path">复制路径</string>
     <string name="common_info">详细信息</string>

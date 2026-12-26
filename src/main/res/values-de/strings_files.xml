@@ -58,6 +58,7 @@
     <string name="files_conflict_merge_text">In „%1$s“ gibt es schon „%2$s“. Beim Zusammenführen bleiben alle Dateien erhalten, bei gleichen Namen wird nachgefragt.</string>
     <string name="files_conflict_kinds_text">In „%1$s“ gibt es schon „%2$s“. Das eine ist ein Ordner, das andere eine Datei.</string>
     <string name="files_conflict_compare">Neu: %1$s, %2$s\nHier: %3$s, %4$s</string>
+    <string name="files_conflict_compare_dates">Neu: %1$s\nHier: %2$s</string>
     <string name="files_same_for_all">Für alle anderen genauso</string>
     <string name="files_keep_both_folders">Beide behalten</string>
     <string name="files_merge">Zusammenführen</string>
@@ -130,6 +131,10 @@
     </plurals>
     <string name="files_open_destination">Öffne den Zielordner</string>
     <string name="files_paste_here">Hier einfügen</string>
+    <string name="files_save_here">Hier speichern</string>
+    <string name="files_no_folders_here">Hier gibt es keine Ordner.</string>
+    <string name="files_downloads_note">Was du hier speicherst, landet im Ordner „Downloads“ des Telefons.</string>
+    <string name="files_pick_more_access">Mit dem Dateizugriff siehst du hier alle Ordner des Telefons. Ohne ihn kannst du in „Downloads“ und in deinen Verbindungen speichern.</string>
     <string name="files_access_title">Dateien auf dem Smartphone</string>
     <string name="files_access_text">Um die Ordner des Smartphones anzuzeigen und zu ordnen, ist der „Zugriff auf alle Dateien“ nötig.</string>
     <string name="files_access_missing">Auf diesem Smartphone fehlt die Einstellung dafür.</string>
@@ -325,6 +330,5 @@
     <string name="files_pick_other_apps">Andere Apps …</string>
     <string name="files_pick_limit">Höchstens %1$d auf einmal.</string>
     <string name="files_pick_access_title">Deine Dateien, direkt hier</string>
-    <string name="files_pick_access_text">Mit dem „Zugriff auf alle Dateien“ wählst du aus zuletzt verwendeten Dateien, Fotos und Ordnern, ohne CasaDoc zu verlassen. Ohne ihn öffnet sich die Dateiauswahl von Android.</string>
-    <string name="files_pick_later">Nicht jetzt</string>
+    <string name="files_pick_access_text">Mit dem „Zugriff auf alle Dateien“ wählst du aus zuletzt verwendeten Dateien, Fotos und Ordnern, ohne CasaDoc zu verlassen. Wenn du ihn nicht geben möchtest, nimm „Andere Apps …“.</string>
 </resources>

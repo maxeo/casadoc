@@ -1,8 +1,6 @@
 package net.maxeo.casadoc.ui.backup
 
-import android.content.ActivityNotFoundException
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,7 +43,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
-import net.maxeo.casadoc.backup.BackupPlace
 import net.maxeo.casadoc.backup.Backups
 import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.l10n.UiText
@@ -54,7 +51,9 @@ import net.maxeo.casadoc.ui.ConfirmDialog
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.Panel
-import net.maxeo.casadoc.ui.SaveCopy
+import net.maxeo.casadoc.ui.files.SaveAction
+import net.maxeo.casadoc.ui.files.SavePlace
+import net.maxeo.casadoc.ui.files.rememberSavePlace
 import net.maxeo.casadoc.ui.SectionTitle
 import net.maxeo.casadoc.ui.Toggle
 import net.maxeo.casadoc.ui.files.FilesTop
@@ -64,6 +63,7 @@ import net.maxeo.casadoc.ui.files.rememberFilePicker
 import net.maxeo.casadoc.ui.relativeDay
 import net.maxeo.casadoc.ui.shortDate
 import net.maxeo.casadoc.ui.sizeText
+import net.maxeo.casadoc.ui.guides.HowToButton
 
 /** Fare una copia di Documenti in un file solo, e rimetterla. */
 @Composable
@@ -75,7 +75,7 @@ fun BackupScreen(model: AppViewModel) {
     val pick = rememberFilePicker(PickKind.FILES, multiple = false) { uris -> uris.firstOrNull()?.let { backups.check(it, null) } }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().imePadding()) {
-            FilesTop(stringResource(R.string.backup_title), close)
+            FilesTop(stringResource(R.string.backup_title), close) { HowToButton(model, "backup") }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.backup_about), Modifier.padding(horizontal = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
                 // senza documenti si è qui per ripristinare; l'ordine poi non cambia sotto le dita
@@ -117,16 +117,16 @@ private fun NewBackup(model: AppViewModel, idle: Boolean) {
     LaunchedEffect(trash, revision) { backups.measure(trash) }
     val short = password.length < Backups.MIN_PASSWORD
     val good = !protect || !short && password == again
-    fun create(place: BackupPlace, what: Backups.Wanted) {
+    fun create(place: SavePlace, what: Backups.Wanted) {
         backups.create(place, what.password, what.trash)
         password = ""
         again = ""
     }
-    val save = rememberLauncherForActivityResult(SaveCopy()) { uri ->
+    val save = rememberSavePlace(SaveAction.SAVE) { place ->
         val what = backups.wanted
         backups.wanted = null
         // manca solo se intanto Android ha chiuso l'app
-        if (uri != null) if (what == null) model.say(UiText(R.string.backup_type_again)) else create(BackupPlace.Document(context.applicationContext, uri), what)
+        if (place != null) if (what == null) model.say(UiText(R.string.backup_type_again)) else create(place, what)
     }
     fun wanted() = Backups.Wanted(password.takeIf { protect }, trash)
 
@@ -146,13 +146,9 @@ private fun NewBackup(model: AppViewModel, idle: Boolean) {
                 val ready = idle && good && backups.size?.documents != 0
                 Button({
                     backups.wanted = wanted()
-                    try {
-                        save.launch(backups.proposal() to "application/octet-stream")
-                    } catch (e: ActivityNotFoundException) {
-                        model.say(UiText(R.string.common_no_file_picker))
-                    }
+                    save()
                 }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = ready) { Text(stringResource(R.string.backup_create), style = MaterialTheme.typography.titleMedium) }
-                if (remember { PhoneStorage(context).granted() }) OutlinedButton({ create(BackupPlace.Folder(context.applicationContext, backups.folder), wanted()) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = ready) {
+                if (remember { PhoneStorage(context).granted() }) OutlinedButton({ create(SavePlace.Phone(backups.folder), wanted()) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = ready) {
                     Text(stringResource(R.string.backup_create_here, "${backups.folder.parentFile?.name}/${backups.folder.name}"), style = MaterialTheme.typography.titleMedium)
                 }
                 Text(stringResource(R.string.backup_elsewhere), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)

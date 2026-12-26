@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_search">Search inside files too</string>
+    <string name="guide_search_detail">By name, or by the words they contain</string>
+    <string name="guide_search_1">In %1$s, tap the magnifier at the top.</string>
+    <string name="guide_search_2">Type part of the name: files show up as you type.</string>
+    <string name="guide_search_3">The X clears what you typed.</string>
+    <string name="guide_search_4">Now a word that is only inside a file: by name nothing turns up.</string>
+    <string name="guide_search_5">Turn on %1$s.</string>
+    <string name="guide_search_6">The first time CasaDoc explains what it does. Tap %1$s.</string>
+    <string name="guide_search_end">Done: under «%1$s» is the book that contains the word. The text it reads stays on the phone; in %2$s, under «%3$s», you can turn it off and erase it.</string>
+
+    <string name="guide_zip">Compress and extract</string>
+    <string name="guide_zip_detail">Several files in one archive, and back out</string>
+    <string name="guide_zip_1">Touch and hold the first file to put in the archive.</string>
+    <string name="guide_zip_2">For the others, just tap them.</string>
+    <string name="guide_zip_3">Tap Zip, in the bar at the bottom: the archive is made in this folder, named after it.</string>
+    <string name="guide_zip_4">Tap the archive to see what is inside.</string>
+    <string name="guide_zip_5">Tap %1$s, the three dots at the top.</string>
+    <string name="guide_zip_6">Choose %1$s.</string>
+    <string name="guide_zip_7">Tap %1$s.</string>
+    <string name="guide_zip_end">Done: the files are in Download, in a folder named after the archive. You can also extract without opening it: touch and hold it and look for «%1$s» under the three dots.</string>
+
+    <string name="guide_space">Free up space</string>
+    <string name="guide_space_detail">What fills the storage, and what to remove</string>
+    <string name="guide_space_1">Scroll %1$s down to %2$s.</string>
+    <string name="guide_space_2">Tap %1$s. It is in %2$s too.</string>
+    <string name="guide_space_3">At the top you see what fills the storage. Scroll down to the app cache.</string>
+    <string name="guide_space_4">Tap %1$s: Android asks you to confirm, then CasaDoc says how much was freed.</string>
+    <string name="guide_space_5">Further down are the things to delete: nothing goes until you decide. Tap %1$s.</string>
+    <string name="guide_space_6">Tap %1$s: the oldest copy of each group stays.</string>
+    <string name="guide_space_7">Tap %1$s, in the bar at the bottom.</string>
+    <string name="guide_space_8">Confirm with %1$s.</string>
+    <string name="guide_space_end">Done: the copies are in the trash. You can restore them from there, and emptying it frees the space.</string>
+
+    <string name="guide_remote">Connect a server or a cloud</string>
+    <string name="guide_remote_detail">A NAS, Nextcloud, Google Drive and more</string>
+    <string name="guide_remote_1">In %1$s, tap %2$s.</string>
+    <string name="guide_remote_2">Choose the service: here WebDAV, the one of Nextcloud and many NAS.</string>
+    <string name="guide_remote_3">Type the server address.</string>
+    <string name="guide_remote_4">Then your user name…</string>
+    <string name="guide_remote_5">…and the password: it stays on this phone, encrypted.</string>
+    <string name="guide_remote_6">Tap %1$s: CasaDoc tries the connection and, if it works, saves it.</string>
+    <string name="guide_remote_7">The server folders open like the phone ones.</string>
+    <string name="guide_remote_end">Done: the connection stays on the first page of %1$s. Google Drive, Dropbox and OneDrive instead sign you in on their own page, in the browser.</string>
+</resources>

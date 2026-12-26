@@ -40,6 +40,8 @@ import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.ui.edit.baseName
 import net.maxeo.casadoc.ui.files.*
+import net.maxeo.casadoc.ui.guides.GuidesCard
+import net.maxeo.casadoc.ui.guides.howTo
 import java.io.File
 
 @Composable
@@ -122,6 +124,12 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
             }
         }
     }
+    LaunchedEffect(model.guides.pending) {
+        model.guides.pending?.let {
+            model.guides.pending = null
+            start(it)
+        }
+    }
     val camera = remember { app.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
     ToolList(model, model.tools.recent.filter { camera || it != RECORD_VIDEO }, camera, rememberScrollState(), ::start)
 }
@@ -141,7 +149,7 @@ internal fun ToolViewer(model: AppViewModel) {
                 model.pdfEdit, { model.pdfEdit = it }, { model.saveEdit(null, item, file, it) },
                 model.pdfFill, { model.pdfFill = it }, { model.saveFill(null, item, file, it) }, close, model.copiedSignature,
                 reading = if (active == FILL) null else active == EXPORT)
-        } else SpokenFilePanel(file, item, 0, 0.0, model::say, active == EXPORT, close)
+        } else SpokenFilePanel(file, item, 0, 0.0, model::say, active == EXPORT, howTo(model, if (active == EXPORT) "audio" else "read"), close)
     }
 }
 
@@ -181,6 +189,7 @@ private fun ToolList(model: AppViewModel, recent: List<Tool>, camera: Boolean, s
             val width = maxOf(maxWidth / 5, 72.dp * scale)
             val columns = (maxWidth.value / (158 * scale)).toInt().coerceIn(1, 4)
             Column(Modifier.padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                GuidesCard(model)
                 if (recent.isNotEmpty()) {
                     Heading(R.string.tools_recent)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_search">Auch in Dateien suchen</string>
+    <string name="guide_search_detail">Nach dem Namen oder nach den Wörtern darin</string>
+    <string name="guide_search_1">Tippe in %1$s oben auf die Lupe.</string>
+    <string name="guide_search_2">Gib einen Teil des Namens ein: Die Dateien erscheinen schon beim Tippen.</string>
+    <string name="guide_search_3">Mit dem X löschst du, was du eingegeben hast.</string>
+    <string name="guide_search_4">Jetzt ein Wort, das nur in einer Datei steht: Nach dem Namen findet sich nichts.</string>
+    <string name="guide_search_5">Schalte %1$s ein.</string>
+    <string name="guide_search_6">Beim ersten Mal erklärt CasaDoc, was das bewirkt. Tippe auf %1$s.</string>
+    <string name="guide_search_end">Fertig: Unter „%1$s“ steht das Buch, das das Wort enthält. Der gelesene Text bleibt auf dem Handy; in den %2$s kannst du ihn unter „%3$s“ ausschalten und löschen.</string>
+
+    <string name="guide_zip">Komprimieren und entpacken</string>
+    <string name="guide_zip_detail">Mehrere Dateien in ein Archiv und wieder heraus</string>
+    <string name="guide_zip_1">Halte die erste Datei gedrückt, die ins Archiv soll.</string>
+    <string name="guide_zip_2">Die anderen einfach antippen.</string>
+    <string name="guide_zip_3">Tippe unten in der Leiste auf Zip: Das Archiv entsteht in diesem Ordner und bekommt seinen Namen.</string>
+    <string name="guide_zip_4">Tippe auf das Archiv, um zu sehen, was drin ist.</string>
+    <string name="guide_zip_5">Tippe oben auf %1$s, die drei Punkte.</string>
+    <string name="guide_zip_6">Wähle %1$s.</string>
+    <string name="guide_zip_7">Tippe auf %1$s.</string>
+    <string name="guide_zip_end">Fertig: Die Dateien sind in Downloads, in einem Ordner mit dem Namen des Archivs. Entpacken geht auch ohne Öffnen: Halte das Archiv gedrückt und suche „%1$s“ unter den drei Punkten.</string>
+
+    <string name="guide_space">Speicherplatz freigeben</string>
+    <string name="guide_space_detail">Was den Speicher füllt und was weg kann</string>
+    <string name="guide_space_1">Scrolle in %1$s nach unten bis %2$s.</string>
+    <string name="guide_space_2">Tippe auf %1$s. Das gibt es auch unter %2$s.</string>
+    <string name="guide_space_3">Oben siehst du, was den Speicher füllt. Scrolle nach unten bis zum App-Cache.</string>
+    <string name="guide_space_4">Tippe auf %1$s: Android fragt nach einer Bestätigung, dann sagt CasaDoc, wie viel frei geworden ist.</string>
+    <string name="guide_space_5">Weiter unten steht, was gelöscht werden kann: Nichts verschwindet, bevor du es entscheidest. Tippe auf %1$s.</string>
+    <string name="guide_space_6">Tippe auf %1$s: Von jeder Gruppe bleibt die älteste Kopie.</string>
+    <string name="guide_space_7">Tippe unten in der Leiste auf %1$s.</string>
+    <string name="guide_space_8">Bestätige mit %1$s.</string>
+    <string name="guide_space_end">Fertig: Die Kopien sind im Papierkorb. Von dort kannst du sie wiederherstellen, und wenn du ihn leerst, wird der Platz frei.</string>
+
+    <string name="guide_remote">Einen Server oder eine Cloud verbinden</string>
+    <string name="guide_remote_detail">Ein NAS, Nextcloud, Google Drive und mehr</string>
+    <string name="guide_remote_1">Tippe in %1$s auf %2$s.</string>
+    <string name="guide_remote_2">Wähle den Dienst: hier WebDAV, den von Nextcloud und vielen NAS.</string>
+    <string name="guide_remote_3">Gib die Adresse des Servers ein.</string>
+    <string name="guide_remote_4">Dann deinen Benutzernamen…</string>
+    <string name="guide_remote_5">…und das Passwort: Es bleibt verschlüsselt auf diesem Handy.</string>
+    <string name="guide_remote_6">Tippe auf %1$s: CasaDoc prüft die Verbindung und speichert sie, wenn sie klappt.</string>
+    <string name="guide_remote_7">Die Ordner des Servers öffnen sich wie die des Handys.</string>
+    <string name="guide_remote_end">Fertig: Die Verbindung bleibt auf der ersten Seite von %1$s. Bei Google Drive, Dropbox und OneDrive meldest du dich dagegen auf deren eigener Seite im Browser an.</string>
+</resources>

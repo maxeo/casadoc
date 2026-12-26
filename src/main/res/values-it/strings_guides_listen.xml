@@ -1,0 +1,30 @@
+<resources>
+    <string name="guide_listen">Ascoltare un libro</string>
+    <string name="guide_listen_detail">Farselo leggere dalla voce del telefono e riprendere da dove eri</string>
+    <string name="guide_listen_1">In %1$s, sotto %2$s, tocca %3$s: ci sono i libri di Documenti e del telefono.</string>
+    <string name="guide_listen_2">In %1$s tocca %2$s: la voce riparte dal punto in cui eri e segna la frase che legge.</string>
+    <string name="guide_listen_3">Per cambiare la velocità tocca il numero a sinistra.</string>
+    <string name="guide_listen_4">Scegli %1$s.</string>
+    <string name="guide_listen_5">Per addormentarti ascoltando tocca %1$s.</string>
+    <string name="guide_listen_6">Scegli %1$s: la voce si ferma da sola.</string>
+    <string name="guide_listen_7">Tocca %1$s per fermarti quando vuoi.</string>
+    <string name="guide_listen_end">Fatto: il libro tiene il segno. La prossima volta lo ritrovi in %1$s, da ascoltare o da leggere.</string>
+
+    <string name="guide_read">Ascoltare un documento</string>
+    <string name="guide_read_detail">Un testo, una ricetta o un file Word letti ad alta voce</string>
+    <string name="guide_read_1">In %1$s, sotto %2$s, tocca %3$s.</string>
+    <string name="guide_read_2">Scegli il file: un testo, un documento Word, una presentazione, un PDF.</string>
+    <string name="guide_read_3">Tocca il pezzo da cui cominciare: la voce parte da lì e segna la parola che dice.</string>
+    <string name="guide_read_4">Per sentire un\'altra voce tocca %1$s.</string>
+    <string name="guide_read_5">Scegline una: sono le voci che il telefono ha per questa lingua.</string>
+    <string name="guide_read_6">Tocca %1$s per fermarti.</string>
+    <string name="guide_read_end">Fatto: riaprendo il file, la lettura riparte da dove si era fermata.</string>
+
+    <string name="guide_audio">Salvare la lettura come audio</string>
+    <string name="guide_audio_detail">Un file da ascoltare anche senza CasaDoc</string>
+    <string name="guide_audio_1">In %1$s, sotto %2$s, tocca %3$s.</string>
+    <string name="guide_audio_2">Scegli il libro o il documento.</string>
+    <string name="guide_audio_3">Tocca %1$s. Puoi anche salvare da dove sei, o un capitolo solo.</string>
+    <string name="guide_audio_4">Android chiede dove metterlo: scegli la cartella e tocca %1$s.</string>
+    <string name="guide_audio_end">Fatto: l\'audio si salva anche a schermo spento, con la voce e la velocità che stavi usando. Mentre ascolti un testo lo trovi anche nel menu: %1$s.</string>
+</resources>

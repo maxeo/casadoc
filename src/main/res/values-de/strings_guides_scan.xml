@@ -1,0 +1,33 @@
+<resources>
+    <string name="guide_scan">Ein Dokument scannen</string>
+    <string name="guide_scan_detail">Mehrere Seiten in einem PDF, mit geraden Rändern</string>
+    <string name="guide_scan_1">Tippe in %1$s auf %2$s.</string>
+    <string name="guide_scan_2">Richte das Blatt im Bild aus und mach das Foto.</string>
+    <string name="guide_scan_3">Blättere um und fotografiere noch einmal: Die Seiten reihen sich aneinander.</string>
+    <string name="guide_scan_4">Tippe auf die Miniatur, um sie zu prüfen.</string>
+    <string name="guide_scan_5">Ist ein Rand schief geworden, zieh die Ecke auf den Rand des Blatts.</string>
+    <string name="guide_scan_6">Tippe auf das Häkchen: In CasaDoc siehst du die Seiten so, wie sie im PDF herauskommen.</string>
+    <string name="guide_scan_7">Prüfe sie, ziehe eine an den Punkten, um die Reihenfolge zu ändern, und tippe dann auf %1$s.</string>
+    <string name="guide_scan_8">Lass %1$s ausgewählt, wähle den Namen und tippe auf %2$s.</string>
+    <string name="guide_scan_end">Fertig: Das PDF ist bei deinen Dokumenten, und der Text seiner Seiten lässt sich durchsuchen.</string>
+
+    <string name="guide_scantext">Text in einem Scan finden und kopieren</string>
+    <string name="guide_scantext_detail">Auch wenn das PDF nur ein Bild ist</string>
+    <string name="guide_scantext_1">Öffne das gescannte PDF: CasaDoc erkennt den Text von selbst.</string>
+    <string name="guide_scantext_2">Um ein Wort zu finden, tippe auf %1$s.</string>
+    <string name="guide_scantext_3">Gib es ein: Es leuchtet auf der Seite auf.</string>
+    <string name="guide_scantext_4">Tippe auf den Pfeil, %1$s.</string>
+    <string name="guide_scantext_5">Für den ganzen Text tippe auf %1$s.</string>
+    <string name="guide_scantext_6">Tippe auf die drei Punkte, %1$s.</string>
+    <string name="guide_scantext_7">Tippe auf %1$s.</string>
+    <string name="guide_scantext_end">Fertig: Der Text ist in der Zwischenablage des Handys, bereit zum Einfügen.</string>
+
+    <string name="guide_phototext">Text aus einem Foto holen</string>
+    <string name="guide_phototext_detail">Ein Zettel, ein Schild, eine fotografierte Seite</string>
+    <string name="guide_phototext_1">Scrolle in %1$s nach unten bis „%2$s“.</string>
+    <string name="guide_phototext_2">Tippe auf %1$s.</string>
+    <string name="guide_phototext_3">Wähle das Foto mit der Schrift.</string>
+    <string name="guide_phototext_4">Tippe auf %1$s, oder halte den Text gedrückt, um nur einen Teil zu nehmen.</string>
+    <string name="guide_phototext_end">Fertig: Der Text ist kopiert, und das Foto bleibt, wie es war.</string>
+
+</resources>
