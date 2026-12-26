@@ -59,6 +59,8 @@
     <string name="cam_square">1:1</string>
     <string name="cam_second_on">Turn on the second camera</string>
     <string name="cam_second_off">Turn off the second camera</string>
+    <string name="cam_follow">Follow face</string>
+    <string name="cam_follow_detail">Keeps the face from the front camera centered, in the inset or in its half</string>
     <string name="cam_ready">Keep second camera ready</string>
     <string name="cam_ready_detail">Turn it on while recording. Keeps two cameras ready and uses a bit more battery</string>
     <string name="cam_second_not_ready">To turn it on while recording, enable “Keep second camera ready” in “Dual camera” first</string>

@@ -23,8 +23,10 @@ import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.pairTouches
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.PairGeometry
+import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.PairTarget
+import net.maxeo.casadoc.ui.PairDivider
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.drag
 import net.maxeo.casadoc.video.flipViews
@@ -78,6 +80,7 @@ internal fun PairPreviewTouches(s: EditorSession, index: Int, sources: Sources, 
     val adjust = remember(s, clip.id, index) { PairAdjustment(s, index) }
     val look = adjust.current ?: return
     var active by remember(adjust) { mutableStateOf<PairTarget?>(null) }
+    var held by remember(adjust) { mutableStateOf(false) }
     var draft by remember(adjust) { mutableStateOf<PairLook?>(null) }
     val geometry = remember(aspect) { PairGeometry(aspect) }
     val aspects by produceState(listOf(aspect, aspect), clip.file, other.file, aspect) {
@@ -86,11 +89,12 @@ internal fun PairPreviewTouches(s: EditorSession, index: Int, sources: Sources, 
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().pairTouches(
-        hit = { geometry.target(look, it) },
+        hit = { point, reach -> geometry.target(look, point, reach) },
         tap = { target, _ -> if (target == PairTarget.Inset) adjust.flip() },
-        drag = { target, x, y, zoom, multiple ->
+        press = { held = it == PairTarget.Line },
+        drag = { target, step ->
             val start = draft ?: look
-            val next = geometry.drag(start, target, aspects::get, x, y, zoom, multiple)
+            val next = geometry.drag(start, target, aspects::get, step)
             if (next != start) {
                 active = target
                 draft = next
@@ -98,6 +102,7 @@ internal fun PairPreviewTouches(s: EditorSession, index: Int, sources: Sources, 
             }
         },
         finish = { commit ->
+            draft?.takeIf { commit }?.let { adjust.apply(geometry.settled(it), live = true) }
             active = null
             draft = null
             adjust.finish(commit)
@@ -107,8 +112,9 @@ internal fun PairPreviewTouches(s: EditorSession, index: Int, sources: Sources, 
         val rect = when (target) {
             PairTarget.Inset -> geometry.inset(look)
             is PairTarget.Shot -> geometry.slot(look, target.index)
-            null -> null
+            PairTarget.Line, null -> null
         }
+        if (look.layout == PairLayout.HALVES) PairDivider(geometry, look, held)
         if (rect != null) {
             val rounding = if (target == PairTarget.Inset) (geometry.radius(look) * 50).roundToInt() else 0
             Box(Modifier.absoluteOffset(maxWidth * rect.left, maxHeight * rect.top).size(maxWidth * rect.width, maxHeight * rect.height)

@@ -57,5 +57,6 @@ private fun C.makeLens(id: String, physical: String?, preview: FrameSize, option
     return Lens(id, physical, get(C.LENS_FACING) == C.LENS_FACING_FRONT, get(C.SENSOR_ORIENTATION) ?: 0,
         preview.width, preview.height, options,
         if (zoom != null) zoom.lower..zoom.upper else 1f..(get(C.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM) ?: 1f),
-        get(C.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull() ?: 0f, jpeg, get(C.FLASH_INFO_AVAILABLE) == true)
+        get(C.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull() ?: 0f, jpeg, get(C.FLASH_INFO_AVAILABLE) == true,
+        get(C.STATISTICS_INFO_AVAILABLE_FACE_DETECT_MODES)?.contains(C.STATISTICS_FACE_DETECT_MODE_SIMPLE) == true)
 }

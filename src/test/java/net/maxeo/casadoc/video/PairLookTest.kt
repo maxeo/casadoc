@@ -101,8 +101,8 @@ class PairLookTest {
         val halves = first.copy(layout = PairLayout.HALVES)
         val target = frame.target(halves, PairPoint(.2f, .5f))!!
         assertEquals(PairTarget.Shot(0), target)
-        assertEquals(halves, frame.drag(halves, target, { frame.aspect }, .14f, 0f, 1f, false))
-        val changed = frame.drag(halves, target, { frame.aspect }, .14f, 0f, 2f, true)
+        assertEquals(halves, frame.drag(halves, target, { frame.aspect }, PairStep(.14f, 0f, 1f, false)))
+        val changed = frame.drag(halves, target, { frame.aspect }, PairStep(.14f, 0f, 2f, true))
         assertEquals(2f, changed.first.zoom, .00001f)
         assertTrue(changed.first.x < .5f)
         assertEquals(Framing(), changed.other)
@@ -121,23 +121,79 @@ class PairLookTest {
         val separated = frame.window(PairRect.FULL, frame.aspect, Framing(.25f, .5f), keepCenter = true)
         assertEquals(.25f, separated.x, .00001f)
         assertEquals(.5f, separated.width, .00001f)
-        val circle = first.copy(shape = PairShape.CIRCLE, size = .6f, x = 1f, y = 0f)
+        val circle = first.copy(shape = PairShape.CIRCLE, size = .6f, x = .7f, y = .3f)
         val rect = frame.inset(circle)
-        assertEquals(1f, rect.right, .00001f)
-        assertEquals(0f, rect.top, .00001f)
         assertEquals(rect.width * frame.aspect, rect.height, .00001f)
-        assertFalse(frame.hitInset(circle, PairPoint(rect.right - .01f, .01f)))
+        assertFalse(frame.hitInset(circle, PairPoint(rect.right - .01f, rect.top + .01f)))
         assertEquals(PairTarget.Inset, frame.target(circle, PairPoint(rect.x, rect.y)))
-        val smaller = frame.drag(circle, PairTarget.Inset, { 1f }, 0f, 0f, .1f, true)
+        val smaller = frame.drag(circle, PairTarget.Inset, { 1f }, PairStep(0f, 0f, .1f, true))
         assertEquals(PairLook.MIN_SIZE, smaller.size)
-        val reframed = frame.drag(circle, PairTarget.Inset, { frame.aspect }, .05f, 0f, 1f, true)
+        val reframed = frame.drag(circle, PairTarget.Inset, { frame.aspect }, PairStep(.05f, 0f, 1f, true))
         assertEquals(circle.size, reframed.size)
         assertTrue(reframed.other.x < circle.other.x)
         assertEquals(circle.first, reframed.first)
-        val dragged = frame.drag(smaller, PairTarget.Inset, { 1f }, -.5f, .8f, 1f, false)
+        val dragged = frame.drag(smaller, PairTarget.Inset, { 1f }, PairStep(-.5f, .8f, 1f, false))
         assertTrue(dragged.x < smaller.x)
         assertTrue(dragged.y > smaller.y)
         assertEquals(.32f, frame.inset(first).width, .00001f)
         assertEquals(.32f, frame.inset(first).height, .00001f)
+    }
+
+    @Test fun laLineaSegueUnDitoESiGiraConDue() {
+        for (frame in listOf(PairGeometry(16f / 9), PairGeometry(9f / 16))) {
+            val halves = first.copy(layout = PairLayout.HALVES)
+            val tall = frame.aspect < 1
+            assertEquals(PairTarget.Line, frame.target(halves, PairPoint(.5f, .5f), .03f))
+            val moved = frame.drag(halves, PairTarget.Line, { 1f }, if (tall) PairStep(.3f, .2f) else PairStep(.2f, .3f))
+            assertEquals(.7f, moved.split, .0001f)
+            assertEquals(.7f, frame.slot(moved, 0)!!.let { if (tall) it.height else it.width }, .0001f)
+            assertEquals(.3f, frame.slot(moved, 1)!!.let { if (tall) it.height else it.width }, .0001f)
+            assertEquals(1 - PairLook.MIN_SPLIT, frame.drag(moved, PairTarget.Line, { 1f }, PairStep(1f, 1f)).split, .0001f)
+            // il punto fra le dita resta sulla linea, e i giri si contano tutti
+            val at = PairPoint(.4f, .55f)
+            var turned = frame.drag(halves, PairTarget.Line, { 1f }, PairStep(at.x - .5f, at.y - .5f, at = at))
+            repeat(80) {
+                turned = frame.drag(turned, PairTarget.Line, { 1f }, PairStep(0f, 0f, 1f, true, 10f, at))
+                assertEquals(0f, frame.line(turned).side(at), .001f)
+            }
+            assertEquals(800f, turned.tilt, .01f)
+            val whole = frame.region(turned, 0) + frame.region(turned, 1)
+            assertTrue(whole.all { it.x in -.0001f..1.0001f && it.y in -.0001f..1.0001f })
+            val half = halves.copy(tilt = 180f)
+            assertEquals(frame.slot(halves, 1)!!.x, frame.slot(half, 0)!!.x, .0001f)
+            assertEquals(frame.slot(halves, 1)!!.y, frame.slot(half, 0)!!.y, .0001f)
+            assertNotNull(frame.line(halves.copy(tilt = 45f)).ends())
+        }
+    }
+
+    @Test fun ilRiquadroCresceEdEsceDaiBordi() {
+        val frame = PairGeometry(9f / 16)
+        val circle = first.copy(shape = PairShape.CIRCLE, x = 0f, y = 0f)
+        val huge = frame.drag(circle, PairTarget.Inset, { 1f }, PairStep(0f, 0f, 100f, true))
+        assertEquals(PairLook.MAX_SIZE, huge.size)
+        for (corner in listOf(PairPoint(.001f, .001f), PairPoint(.999f, .999f))) assertEquals(PairTarget.Inset, frame.target(huge, corner))
+        val out = frame.drag(first, PairTarget.Inset, { 1f }, PairStep(2f, 0f))
+        assertEquals(1f, out.x)
+        assertTrue(frame.inset(out).right > 1)
+        assertEquals(out, frame.settled(out))
+        val near = first.copy(x = .85f)
+        assertEquals(1f, frame.inset(frame.settled(near)).right, .0001f)
+        // grande come il fotogramma resta comunque il riquadro, non lo sfondo
+        val whole = first.copy(x = .5f, y = .5f, size = 1f)
+        assertEquals(PairRect.FULL, frame.slot(whole, 1))
+        assertTrue(whole.inset(1) && !whole.inset(0))
+    }
+
+    @Test fun laLineaSiRegistraSiSalvaESiAssesta() {
+        val halves = first.copy(layout = PairLayout.HALVES, split = .3f)
+        val spun = halves.copy(split = .6f, tilt = 720f)
+        val view = second.copy(look = halves, moves = listOf(PairMove(0, halves), PairMove(1_000_000, spun)))
+        assertEquals(360f, view.lookAt(500_000).tilt, .001f)
+        assertEquals(.45f, view.lookAt(500_000).split, .0001f)
+        assertEquals(spun, VideoProjects.decodeLook(VideoProjects.encode(spun)))
+        assertEquals(halves.copy(split = .5f, tilt = 45f), halves.copy(split = .51f, tilt = 43f).settled())
+        assertEquals(halves.copy(tilt = 30f), halves.copy(tilt = 30f).settled())
+        val turned = (0..30).map { PairMove(it * 33_000L, halves.copy(tilt = it * it * 1f)) }
+        assertTrue(thinMoves(turned).size > 5)
     }
 }

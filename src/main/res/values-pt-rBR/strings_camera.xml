@@ -59,6 +59,8 @@
     <string name="cam_square">1:1</string>
     <string name="cam_second_on">Ligar a segunda câmera</string>
     <string name="cam_second_off">Desligar a segunda câmera</string>
+    <string name="cam_follow">Seguir o rosto</string>
+    <string name="cam_follow_detail">Mantém centralizado o rosto da câmera frontal, na janela ou na sua metade</string>
     <string name="cam_ready">Segunda câmera pronta</string>
     <string name="cam_ready_detail">Para ligá-la durante a gravação. Mantém duas câmeras prontas e gasta um pouco mais de bateria</string>
     <string name="cam_second_not_ready">Para ligá-la durante a gravação, ative antes “Segunda câmera pronta” em “Duas câmeras”</string>

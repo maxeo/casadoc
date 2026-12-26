@@ -59,6 +59,8 @@
     <string name="cam_square">1:1</string>
     <string name="cam_second_on">Activer la deuxième caméra</string>
     <string name="cam_second_off">Désactiver la deuxième caméra</string>
+    <string name="cam_follow">Suivre le visage</string>
+    <string name="cam_follow_detail">Garde au centre le visage filmé par la caméra avant, dans l’incrustation ou sa moitié</string>
     <string name="cam_ready">Deuxième caméra prête</string>
     <string name="cam_ready_detail">Pour l’activer pendant l’enregistrement. Garde deux caméras prêtes et consomme un peu plus</string>
     <string name="cam_second_not_ready">Pour l’activer pendant l’enregistrement, activez d’abord « Deuxième caméra prête » dans « Deux caméras »</string>

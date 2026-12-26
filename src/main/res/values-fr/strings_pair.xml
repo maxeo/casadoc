@@ -10,6 +10,8 @@
     <string name="pair_border_none">Aucune</string>
     <string name="pair_border_white">Blanche</string>
     <string name="pair_border_accent">Couleur d’accentuation</string>
+    <string name="pair_split">Position de la ligne</string>
+    <string name="pair_tilt">Inclinaison de la ligne</string>
     <string name="pair_center">Recentrer les cadrages</string>
     <string name="pair_recorded_moves">Mouvements enregistrés</string>
     <string name="pair_remove_moves">Retirer</string>

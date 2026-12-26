@@ -137,6 +137,7 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
             "layout" to JsonText(names.word(look.layout)), "x" to number(look.x), "y" to number(look.y), "swapped" to flag(look.swapped),
             "shape" to JsonText(names.word(look.shape)), "size" to number(look.size), "corner" to number(look.corner),
             "border" to JsonText(names.word(look.border)), "first" to writeFraming(look.first), "other" to writeFraming(look.other),
+            "split" to number(look.split), "tilt" to number(look.tilt),
         )
 
         private fun readLook(o: JsonObject) = PairLook(
@@ -145,6 +146,7 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
             named<PairShape>(o["shape"].text) ?: PairShape.TALL, o.float("corner", 0f).coerceIn(0f, 1f),
             o.float("size", .32f).coerceIn(PairLook.MIN_SIZE, PairLook.MAX_SIZE),
             named<PairBorder>(o["border"].text) ?: PairBorder.WHITE, readFraming(o["first"]), readFraming(o["other"]),
+            o.float("split", .5f).coerceIn(PairLook.MIN_SPLIT, 1 - PairLook.MIN_SPLIT), o.float("tilt", 0f),
         )
 
         private fun writeFraming(f: Framing) = JsonObject("x" to number(f.x), "y" to number(f.y), "zoom" to number(f.zoom))

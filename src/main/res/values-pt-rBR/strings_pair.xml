@@ -10,6 +10,8 @@
     <string name="pair_border_none">Nenhuma</string>
     <string name="pair_border_white">Branca</string>
     <string name="pair_border_accent">Cor de destaque</string>
+    <string name="pair_split">Posição da linha</string>
+    <string name="pair_tilt">Inclinação da linha</string>
     <string name="pair_center">Centralizar enquadramentos</string>
     <string name="pair_recorded_moves">Movimentos gravados</string>
     <string name="pair_remove_moves">Remover</string>

@@ -413,7 +413,7 @@ e `start` da 0. Posizioni e misure sono parti dell'immagine, da 0 a 1.
 | `cover` | l'immagine del documento, in `images/` |
 | `clips` | obbligatorio: i pezzi, uno dopo l'altro: `{id, source, start, end, still?, second?, effects?, transition?, sound?, framing?}`. Il tratto è nei tempi del file; per una foto (`still`) conta solo quanto dura |
 | `clips[].second` | l'altra ripresa, senza audio: `{source, offset, moves?}` e una disposizione. L'istante t del file del pezzo è l'istante t + `offset` di questo. `moves` `{at, look}` la cambia dall'istante `at` del file del pezzo |
-| disposizione | `layout` `inset`, `halves`, `first` o `second`; `x`, `y` centro del riquadro; `size` da 0,18 a 0,6; `shape` `tall`, `square` o `circle`; `corner` gli angoli; `border` `none`, `white` o `accent`; `swapped` scambia le due; `first` e `other` le loro inquadrature |
+| disposizione | `layout` `inset`, `halves`, `first` o `second`; `x`, `y` centro del riquadro, che può uscire dai bordi; `size` da 0,18 a 5; `shape` `tall`, `square` o `circle`; `corner` gli angoli; `border` `none`, `white` o `accent`; `swapped` scambia le due; `first` e `other` le loro inquadrature; con `halves`, `split` da 0,15 a 0,85 è dove passa la linea (0,5 a metà) lungo la sua perpendicolare, e `tilt` di quanti gradi è girata in senso orario, anche più di un giro |
 | inquadratura | `{x, y, zoom}`: il punto al centro e l'ingrandimento, da 1 a 4 |
 | `clips[].framing` | l'inquadratura del pezzo: `{initial, moves}`, con `moves` `{at, framing}` nei tempi del file |
 | `clips[].effects` | `{kind, start, end}` nei tempi del file: `gray`, `sepia`, `brighter`, `vivid`, `film`, `blur` |

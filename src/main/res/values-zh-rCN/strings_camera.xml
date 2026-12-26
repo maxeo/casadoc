@@ -59,6 +59,8 @@
     <string name="cam_square">1:1</string>
     <string name="cam_second_on">开启第二个摄像头</string>
     <string name="cam_second_off">关闭第二个摄像头</string>
+    <string name="cam_follow">跟随面部</string>
+    <string name="cam_follow_detail">让前置摄像头拍到的脸保持在小窗口或半屏的中央</string>
     <string name="cam_ready">第二个摄像头待命</string>
     <string name="cam_ready_detail">可在录制时开启。两个摄像头同时待命，耗电会略有增加</string>
     <string name="cam_second_not_ready">如需在录制时开启，请先在“双摄”中打开“第二个摄像头待命”</string>

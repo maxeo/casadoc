@@ -62,18 +62,23 @@ private class PlaceProgram(
             val look = lookAt?.invoke(presentationTimeUs)
             val rect = if (look != null) geometry.slot(look, index) else PairRect.FULL.takeIf { framingAt != null }
             val framing = look?.framing(index) ?: framingAt?.invoke(presentationTimeUs) ?: Framing()
-            val inset = rect != null && rect != PairRect.FULL && look?.layout == PairLayout.INSET
+            val inset = look?.inset(index) == true
             val radius = if (look?.layout == PairLayout.INSET) geometry.radius(look) else 0f
             // Il bordo resta pulito qualunque sequenza Media3 registri per prima nel compositore.
-            val hole = if (rect == PairRect.FULL && look?.layout == PairLayout.INSET) geometry.inset(look) else null
-            val uv = rect?.let { geometry.crop(it, sourceAspect ?: geometry.aspect, framing, framed = framingAt != null) } ?: PairRect.FULL
+            val hole = if (look?.layout == PairLayout.INSET && !inset) geometry.inset(look) else null
+            val uv = rect?.let { geometry.crop(it, sourceAspect ?: geometry.aspect, framing, framed = framingAt != null, fill = look?.layout == PairLayout.HALVES) } ?: PairRect.FULL
             val border = if (inset) checkNotNull(look).border else PairBorder.NONE
+            val line = look?.takeIf { it.layout == PairLayout.HALVES }?.let(geometry::line)?.takeIf { !it.straight }
+            val side = if ((index == 0) != (look?.swapped == true)) 1f else -1f
             program.use()
             program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
             program.setFloatsUniform("uRect", (rect ?: EMPTY).array())
             program.setFloatsUniform("uHole", (hole ?: EMPTY).array())
             program.setFloatsUniform("uUv", uv.array())
             program.setFloatsUniform("uPixels", floatArrayOf(width.toFloat(), height.toFloat()))
+            // la seconda sta sotto e passa di un pixel e mezzo oltre la linea: sul bordo sfumato della prima non si vede il nero
+            program.setFloatsUniform("uLine", if (line == null) floatArrayOf(0f, 0f, 1f) else floatArrayOf(line.x * side, line.y * side,
+                line.reach * height * side + if (index == 0) 0f else 1.5f))
             program.setFloatUniform("uRadius", radius)
             val sharp = look?.shape == PairShape.TALL && look.corner == 0f && look.size == .32f && look.border == PairBorder.WHITE
             program.setFloatUniform("uInset", if (inset && !sharp) 1f else 0f)
@@ -124,6 +129,7 @@ uniform vec4 uRect;
 uniform vec4 uHole;
 uniform vec4 uUv;
 uniform vec2 uPixels;
+uniform vec3 uLine;
 uniform float uRadius;
 uniform float uInset;
 uniform float uSharp;
@@ -147,6 +153,7 @@ void main() {
   float mask = uInset > 0.5
       ? 1.0 - smoothstep(-0.75, 0.75, d)
       : step(uRect.x, p.x) * step(uRect.y, p.y) * (1.0 - step(uRect.z, p.x)) * (1.0 - step(uRect.w, p.y));
+  mask *= 1.0 - smoothstep(-0.75, 0.75, dot(p * uPixels, uLine.xy) - uLine.z);
   float hole = edge(p, uHole);
   mask *= uSharp > 0.5 ? 1.0 - step(hole, 0.0) : smoothstep(-1.5, 0.0, hole);
   if (mask <= 0.0) { gl_FragColor = vec4(0.0); return; }

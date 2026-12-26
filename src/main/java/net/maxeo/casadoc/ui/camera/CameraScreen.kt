@@ -32,6 +32,12 @@ import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
 import java.io.File
 import kotlinx.coroutines.delay
+import android.os.SystemClock
+import net.maxeo.casadoc.camera.recordingRotation
+import net.maxeo.casadoc.video.FaceFollow
+import net.maxeo.casadoc.video.PairGeometry
+import net.maxeo.casadoc.video.PairPoint
+import net.maxeo.casadoc.video.turned
 
 @Composable
 internal fun CameraScreen(studio: VideoStudio, target: CameraTarget, making: CameraMaking? = null, reveal: (File) -> Unit) {
@@ -123,6 +129,10 @@ internal class CameraController(
     var counting by mutableIntStateOf(0)
         private set
     val hasFlash get() = lenses.firstOrNull()?.flash == true
+    /** Nei video il flash è una luce che resta accesa: vale anche se ce l'ha solo la seconda, finché è accesa. */
+    var torch by mutableStateOf(false)
+        private set
+    val hasTorch get() = !photo && (hasFlash || pair != null && company.any { it.flash })
     val saving get() = phase == Phase.SAVING
     val shooting get() = phase == Phase.SHOOTING
     private var plan: CameraPlan? = null
@@ -267,7 +277,7 @@ internal class CameraController(
                 preview()
             }
         }
-    })
+    }, ::face)
 
     /** Questa coppia non va: se è quella del foglio «Due camere» sparisce anche da lì. */
     private fun refuse() {
@@ -289,6 +299,7 @@ internal class CameraController(
         if (state == Second.STARTING || shown == pair) return
         val index = zoomIndex
         pair = shown
+        if (!hasTorch) torch = false
         if (shown == null) {
             if (point?.index == 1) point = null
             rememberLook()
@@ -300,7 +311,33 @@ internal class CameraController(
         if (phase == Phase.PREVIEW || recording) adjust()
     }
 
-    private fun rememberLook() = preferences.edit().putString("pair_look", VideoProjects.encode(look)).apply()
+    private fun rememberLook() {
+        val index = company.indexOfFirst { it.front }
+        val chosen = if (index < 0) look else look.withFraming(index, follow.chosen(look.framing(index)))
+        preferences.edit().putString("pair_look", VideoProjects.encode(chosen)).apply()
+    }
+
+    private val follow = FaceFollow()
+    var following by mutableStateOf(preferences.getBoolean("follow_face", true))
+        private set
+    val canFollow get() = company.any { it.front && it.faces }
+
+    fun follow(on: Boolean) {
+        following = on
+        preferences.edit().putBoolean("follow_face", on).apply()
+        adjust()
+    }
+
+    /** Il volto si segue nel riquadro o nella sua metà; a tutto schermo l'immagine resta ferma. */
+    private fun face(lens: Lens, sensor: PairPoint) {
+        val index = lenses.indexOf(lens)
+        if (closed || !following || pair == null || arranging || index < 0 || look.layout != PairLayout.HALVES && !look.inset(index)) return
+        val degrees = recordingDegrees ?: ((view.display?.rotation ?: 0) * 90)
+        val geometry = PairGeometry(lenses.first().recordingAspect(degrees))
+        val rect = geometry.slot(look, index) ?: return
+        val point = sensor.turned(recordingRotation(lens.orientation, degrees, lens.front))
+        changeLook(look.withFraming(index, follow.next(geometry, rect, lens.recordingAspect(degrees), look.framing(index), point, SystemClock.uptimeMillis())))
+    }
 
     private fun unavailable() {
         if (!closed && active) making?.fallback()
@@ -352,6 +389,7 @@ internal class CameraController(
         syncTake()
         active = false
         counting = 0
+        torch = false
         animation?.cancel()
         rememberLook()
         engine.preview(null, Controls())
@@ -383,7 +421,7 @@ internal class CameraController(
         if (index < lenses.size) preview()
     }
 
-    private fun controls() = Controls(zoom, locked, point, if (hasFlash) flash else Flash.OFF, zoomIndex)
+    private fun controls() = Controls(zoom, locked, point, if (hasFlash) flash else Flash.OFF, zoomIndex, torch && hasTorch, following && pair != null)
     private fun preview() {
         if (!active || closed || lenses.isEmpty()) return
         failed = false
@@ -409,6 +447,7 @@ internal class CameraController(
         second = Second.GONE
         wanted = null
         lenses = listOf(main)
+        if (!hasTorch) torch = false
         if (!photo && quality !in main.qualities) quality = main.qualities.first()
         if (with != null && !twoAllowed) {
             quality = choices.firstOrNull { it.second != null }?.quality ?: quality
@@ -492,6 +531,11 @@ internal class CameraController(
         val degrees = (view.display?.rotation ?: 0) * 90
         if (phase == Phase.STARTING) recordingDegrees = degrees
         engine.record(degrees)
+    }
+
+    fun toggleTorch() {
+        torch = !torch
+        adjust()
     }
 
     fun cycleFlash() {

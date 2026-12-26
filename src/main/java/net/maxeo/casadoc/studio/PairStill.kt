@@ -13,6 +13,7 @@ import net.maxeo.casadoc.video.PairBorder
 import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
+import net.maxeo.casadoc.video.PairPoint
 import net.maxeo.casadoc.video.PairRect
 import net.maxeo.casadoc.video.SecondSpan
 import net.maxeo.casadoc.video.lookAt
@@ -49,18 +50,26 @@ internal class PairStill(
         val inset = if (look.layout == PairLayout.INSET && look.swapped) 0 else 1
         for (i in listOf(1 - inset, inset)) {
             val rect = geometry.slot(look, i) ?: continue
-            draw(canvas, if (i == 0) first else other, if (i == 0) c.file else second.file, rect, look.framing(i), look.takeIf { it.layout == PairLayout.INSET && i == inset })
+            // delle due metà basta tagliare quella disegnata sopra
+            val halves = look.layout == PairLayout.HALVES
+            draw(canvas, if (i == 0) first else other, if (i == 0) c.file else second.file, rect, look.framing(i),
+                look.takeIf { it.layout == PairLayout.INSET && i == inset }, halves, geometry.region(look, i).takeIf { halves && i == inset })
         }
         return out
     }
 
-    private fun draw(canvas: Canvas, b: Bitmap?, file: File, rect: PairRect, framing: Framing, inset: PairLook?) {
+    private fun draw(canvas: Canvas, b: Bitmap?, file: File, rect: PairRect, framing: Framing, inset: PairLook?, halves: Boolean = false, region: List<PairPoint>? = null) {
         if (b == null) return
-        val part = geometry.crop(rect, aspectOf(file) ?: geometry.aspect, framing, framed = false)
+        val part = geometry.crop(rect, aspectOf(file) ?: geometry.aspect, framing, framed = false, fill = halves)
         val to = RectF(rect.left * width, rect.top * height, rect.right * width, rect.bottom * height)
         val from = Rect((part.left * b.width).roundToInt(), (part.top * b.height).roundToInt(), (part.right * b.width).roundToInt(), (part.bottom * b.height).roundToInt())
         canvas.save()
         val shape = Path()
+        if (region != null) {
+            region.forEachIndexed { i, p -> if (i == 0) shape.moveTo(p.x * width, p.y * height) else shape.lineTo(p.x * width, p.y * height) }
+            shape.close()
+            canvas.clipPath(shape)
+        }
         if (inset != null) {
             val r = minOf(to.width(), to.height()) / 2 * geometry.radius(inset)
             shape.addRoundRect(to, r, r, Path.Direction.CW)

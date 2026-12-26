@@ -367,7 +367,8 @@ function checkVideo(m, others) {
   const look = (x, where) => {
     object(x, where);
     word(x.layout, `${where}.layout`, VIDEO_WORDS.layout); word(x.shape, `${where}.shape`, VIDEO_WORDS.shape); word(x.border, `${where}.border`, VIDEO_WORDS.border);
-    number(x.x, `${where}.x`, 0, 1); number(x.y, `${where}.y`, 0, 1); number(x.corner, `${where}.corner`, 0, 1); number(x.size, `${where}.size`, 0.18, 0.6);
+    number(x.x, `${where}.x`, 0, 1); number(x.y, `${where}.y`, 0, 1); number(x.corner, `${where}.corner`, 0, 1); number(x.size, `${where}.size`, 0.18, 5);
+    number(x.split, `${where}.split`, 0.15, 0.85); number(x.tilt, `${where}.tilt`, -1e9, 1e9);
     flags(x, where, "swapped");
     framing(x.first, `${where}.first`); framing(x.other, `${where}.other`);
   };

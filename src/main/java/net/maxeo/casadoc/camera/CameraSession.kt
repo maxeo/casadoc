@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.SystemClock
 import android.view.Surface
+import net.maxeo.casadoc.video.PairPoint
 import java.io.File
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
@@ -21,6 +22,7 @@ import java.util.concurrent.atomic.AtomicLongArray
 
 internal data class Controls(
     val zoom: Float = 1f, val locked: Boolean = false, val point: Point? = null, val flash: Flash = Flash.OFF, val zoomIndex: Int = 0,
+    val torch: Boolean = false, val face: Boolean = false,
 )
 internal data class Point(val index: Int, val x: Float, val y: Float)
 
@@ -31,6 +33,7 @@ internal class CameraSession(
     private val lenses: List<Lens>,
     private val fps: Int,
     both: Boolean,
+    private val seen: (index: Int, face: PairPoint) -> Unit = { _, _ -> },
     private val lost: (second: Boolean) -> Unit,
 ) : AutoCloseable {
     @Volatile private var both = both
@@ -111,6 +114,20 @@ internal class CameraSession(
 
     private fun indices(id: String) = lenses.indices.filter { lenses[it].id == id }
 
+    private val watching = object : CameraCaptureSession.CaptureCallback() {
+        override fun onCaptureCompleted(session: CameraCaptureSession, request: Q, result: TotalCaptureResult) = watch(session, request, result)
+    }
+
+    /** Il volto più grande visto dalla fotocamera davanti, in parti della sua immagine com'è sul sensore. */
+    private fun watch(session: CameraCaptureSession, request: Q, result: TotalCaptureResult) {
+        if (closed || request.get(Q.STATISTICS_FACE_DETECT_MODE) != Q.STATISTICS_FACE_DETECT_MODE_SIMPLE) return
+        val face = result.get(CaptureResult.STATISTICS_FACES)?.maxByOrNull { it.bounds.width() * it.bounds.height() }?.bounds ?: return
+        val id = session.device.id
+        val index = lenses.indexOfFirst { it.id == id && it.front }.takeIf { it >= 0 } ?: return
+        val area = characteristics.getValue(id).area(request.get(Q.SCALER_CROP_REGION))?.let { streamed(it, lenses[index]) } ?: return
+        seen(index, PairPoint((face.exactCenterX() - area.left) / area.width(), (face.exactCenterY() - area.top) / area.height()))
+    }
+
     private val timestamps = object : CameraCaptureSession.CaptureCallback() {
         override fun onCaptureSequenceCompleted(session: CameraCaptureSession, sequenceId: Int, frameNumber: Long) =
             ended(session, sequenceId)
@@ -127,6 +144,7 @@ internal class CameraSession(
         @Suppress("DEPRECATION")
         override fun onCaptureCompleted(session: CameraCaptureSession, request: Q, result: TotalCaptureResult) {
             if (closed) return
+            watch(session, request, result)
             for (i in lenses.indices) {
                 if (lenses[i].id != session.device.id || i == 1 && request.tag != epoch || missing.remove(result.frameNumber to targets[i].last())) continue
                 last.set(i, SystemClock.elapsedRealtime())
@@ -164,7 +182,10 @@ internal class CameraSession(
             point = controls.point?.takeIf { it.index in streams })
         request.applyControls(camera, local, lenses[streams.first()], fps.takeIf { still == null })
         if (still != null) request.requestedFlash(camera, controls.flash)
-        val callback = if (filming) timestamps else null
+        else if (controls.torch && camera.get(C.FLASH_INFO_AVAILABLE) == true) request.set(Q.FLASH_MODE, Q.FLASH_MODE_TORCH)
+        val watched = controls.face && streams.any { lenses[it].front && lenses[it].faces }
+        if (watched) request.set(Q.STATISTICS_FACE_DETECT_MODE, Q.STATISTICS_FACE_DETECT_MODE_SIMPLE)
+        val callback = if (filming) timestamps else if (watched) watching else null
         if (trigger && (local.point != null || local.locked) && camera.hasAf()) {
             request.set(Q.CONTROL_AF_TRIGGER, Q.CONTROL_AF_TRIGGER_START)
             session.capture(request.build(), callback, callbacks)
@@ -214,6 +235,20 @@ internal class CameraSession(
 
 internal fun C.hasAf() = get(C.CONTROL_AF_AVAILABLE_MODES)?.contains(Q.CONTROL_AF_MODE_AUTO) == true
 
+/** Dove stanno i volti: con lo zoom di Android 11 le misure sono già quelle dell'immagine ingrandita, prima era il ritaglio a dirlo. */
+private fun C.area(crop: Rect?) =
+    if (Build.VERSION.SDK_INT >= 30 && get(C.CONTROL_ZOOM_RATIO_RANGE) != null) get(C.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+    else crop ?: get(C.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+
+/** La fascia del sensore che finisce nell'immagine. */
+private fun streamed(area: Rect, lens: Lens): Rect {
+    val w = if (lens.jpeg == null) 16 else lens.previewWidth
+    val h = if (lens.jpeg == null) 9 else lens.previewHeight
+    val height = minOf(area.height(), area.width() * h / w)
+    val width = minOf(area.width(), area.height() * w / h)
+    return Rect(area.centerX() - width / 2, area.centerY() - height / 2, area.centerX() + width / 2, area.centerY() + height / 2)
+}
+
 internal fun Q.Builder.applyControls(camera: C, controls: Controls, lens: Lens, fps: Int?) {
     if (fps != null) camera.get(C.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)?.filter { it.upper == fps }?.maxByOrNull { it.lower }
         ?.let { set(Q.CONTROL_AE_TARGET_FPS_RANGE, it) }
@@ -235,12 +270,7 @@ internal fun Q.Builder.applyControls(camera: C, controls: Controls, lens: Lens, 
     }
     val point = controls.point ?: return
     // Il punto dell'anteprima appartiene alla fascia del sensore usata dal flusso.
-    val w = if (lens.jpeg == null) 16 else lens.previewWidth
-    val h = if (lens.jpeg == null) 9 else lens.previewHeight
-    val height = minOf(area.height(), area.width() * h / w)
-    val width = minOf(area.width(), area.height() * w / h)
-    area = Rect(area.centerX() - width / 2, area.centerY() - height / 2,
-        area.centerX() + width / 2, area.centerY() + height / 2)
+    area = streamed(area, lens)
     val size = (minOf(area.width(), area.height()) / 8).coerceAtLeast(1)
     val x = (area.left + point.x * area.width()).toInt() - size / 2
     val y = (area.top + point.y * area.height()).toInt() - size / 2

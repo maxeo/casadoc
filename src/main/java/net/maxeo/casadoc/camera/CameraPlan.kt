@@ -18,6 +18,7 @@ internal data class Lens(
     val focal: Float,
     val jpeg: FrameSize? = null,
     val flash: Boolean = false,
+    val faces: Boolean = false,
 ) {
     val zoomButtons get() = listOf(.5f, 1f, 2f, 5f).filter { it in zoomRange }
 }

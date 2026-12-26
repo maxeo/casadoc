@@ -10,6 +10,8 @@ import android.graphics.SurfaceTexture
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.view.TextureView
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +22,7 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -27,12 +30,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -40,13 +45,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.camera.Lens
 import net.maxeo.casadoc.camera.recordingRotation
+import net.maxeo.casadoc.ui.PairDivider
 import net.maxeo.casadoc.ui.pairTouches
 import net.maxeo.casadoc.video.EffectColors
 import net.maxeo.casadoc.video.EffectKind
@@ -185,7 +195,7 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, control
         val frameHeight = maxHeight * viewport.height
         val lenses = c.lenses
         fun aspect(index: Int) = lenses.getOrNull(index)?.recordingAspect(degrees) ?: frameAspect
-        var mark by remember(degrees, look.layout, look.swapped, lenses) { mutableStateOf<Pair<Int, PairPoint>?>(null) }
+        var mark by remember(degrees, look.layout, look.swapped, look.split, look.tilt, lenses) { mutableStateOf<Pair<Int, PairPoint>?>(null) }
         LaunchedEffect(mark, c.locked) {
             if (!c.locked && mark != null) {
                 delay(1100)
@@ -193,12 +203,16 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, control
             }
         }
 
+        val scope = rememberCoroutineScope()
+        var held by remember { mutableStateOf(false) }
+        var settling by remember { mutableStateOf<Job?>(null) }
         val touches = Modifier.pairTouches(
             viewport = viewport,
-            hit = { geometry.target(look, it) },
+            hit = { point, reach -> geometry.target(look, point, reach) },
             tap = { target, p ->
                 when (target) {
                     PairTarget.Inset -> c.flip()
+                    PairTarget.Line -> Unit
                     is PairTarget.Shot -> if (!c.locked) {
                         val rect = geometry.slot(look, target.index)
                         val view = views[target.index] as? Preview
@@ -211,35 +225,57 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, control
                     }
                 }
             },
-            drag = { target, dx, dy, zoom, multiple ->
+            drag = { target, step ->
                 if (look.layout == PairLayout.FIRST || look.layout == PairLayout.SECOND) {
-                    if (zoom != 1f) c.pinch(zoom)
+                    if (step.zoom != 1f) c.pinch(step.zoom)
                 } else {
-                    c.changeLook(geometry.drag(c.look, target, ::aspect, dx, dy, zoom, multiple))
+                    c.changeLook(geometry.drag(c.look, target, ::aspect, step))
                 }
             },
+            press = {
+                held = it == PairTarget.Line
+                if (it != null) settling?.cancel()
+            },
             fingers = { c.arranging = dual && it },
+            finish = {
+                val from = c.look
+                val to = geometry.settled(from)
+                // si registra anche questo: scivola al suo posto, non ci salta
+                if (dual && to != from) settling = scope.launch {
+                    animate(0f, 1f, animationSpec = tween(160)) { part, _ -> if (c.look.sameChoices(from)) c.changeLook(from.interpolate(to, part)) }
+                }
+            },
         )
 
         Box(Modifier.fillMaxSize().then(touches)) {
-            Box(Modifier.absoluteOffset(frameLeft, frameTop).size(frameWidth, frameHeight)) {
+            Box(Modifier.absoluteOffset(frameLeft, frameTop).size(frameWidth, frameHeight).then(if (dual) Modifier.clip(RectangleShape) else Modifier)) {
                 // L'ordine di composizione non cambia: le due superfici restano connesse anche quando una è nascosta.
                 for (index in 0..(if (c.photo) 0 else 1)) {
                     val slot = geometry.slot(look, index)
                     val rect = slot ?: PairRect.FULL
-                    val inset = slot != null && look.layout == PairLayout.INSET && rect != PairRect.FULL
+                    val inset = look.inset(index)
                     val shape = RoundedCornerShape((geometry.radius(look) * 50).roundToInt())
                     val framing = look.framing(index)
-                    val crop = if (dual && (rect != PairRect.FULL || framing != Framing())) geometry.window(rect, aspect(index), framing) else null
+                    val halves = dual && look.layout == PairLayout.HALVES
+                    val crop = if (dual && (halves || rect != PairRect.FULL || framing != Framing())) geometry.window(rect, aspect(index), framing) else null
                     val swap = stringResource(R.string.cam_swap)
                     val ink = if (look.border == PairBorder.ACCENT) Color(PairLook.ACCENT) else Color.White
                     val stroke = minOf(frameWidth, frameHeight) * (4f / c.quality.height)
                     val surround = if (inset) Modifier.clip(shape)
                         .then(if (look.border != PairBorder.NONE) Modifier.border(stroke, ink, shape) else Modifier)
-                        .semantics { role = Role.Button; contentDescription = swap; onClick { c.flip(); true } } else Modifier
+                        .semantics { role = Role.Button; contentDescription = swap; onClick { c.flip(); true } } else if (halves) {
+                        // la seconda sta sopra e si taglia sulla linea; la prima le passa sotto, così in mezzo non resta un filo nero
+                        Modifier.clip(if (index == 0) RectangleShape else GenericShape { size, _ ->
+                            geometry.region(look, index).forEachIndexed { i, p ->
+                                val x = (p.x - rect.left) / rect.width * size.width
+                                val y = (p.y - rect.top) / rect.height * size.height
+                                if (i == 0) moveTo(x, y) else lineTo(x, y)
+                            }
+                            close()
+                        })
+                    } else Modifier
                     val layer = if (slot == null) -1f else if (inset) 1f else 0f
-                    Box(Modifier.zIndex(layer).absoluteOffset(frameWidth * rect.left, frameHeight * rect.top)
-                        .size(frameWidth * rect.width, frameHeight * rect.height).then(surround).background(Color.Black)) {
+                    Box(Modifier.zIndex(layer).placed(frameWidth * rect.left, frameHeight * rect.top, frameWidth * rect.width, frameHeight * rect.height).then(surround).background(Color.Black)) {
                         AndroidView(
                             factory = { context -> Preview(context) { c.surface(index, it) }.also { views[index] = it } },
                             modifier = Modifier.fillMaxSize(),
@@ -256,6 +292,7 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, control
                         }
                     }
                 }
+                if (dual && look.layout == PairLayout.HALVES) PairDivider(geometry, look, held, Modifier.zIndex(2f))
                 if (c.photo && c.grid) Canvas(Modifier.fillMaxSize()) {
                     for (i in 1..2) {
                         val x = size.width * i / 3
@@ -271,5 +308,11 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, control
     }
 }
 
-private fun Lens.recordingAspect(degrees: Int) =
+/** Come offset e misura, ma il riquadro può anche essere più grande del fotogramma e uscirne. */
+private fun Modifier.placed(left: Dp, top: Dp, width: Dp, height: Dp) = layout { measurable, constraints ->
+    val child = measurable.measure(Constraints.fixed(width.roundToPx(), height.roundToPx()))
+    layout(constraints.maxWidth, constraints.maxHeight) { child.place(left.roundToPx(), top.roundToPx()) }
+}
+
+internal fun Lens.recordingAspect(degrees: Int) =
     if (recordingRotation(orientation, degrees, front) % 180 == 0) 16f / 9 else 9f / 16
