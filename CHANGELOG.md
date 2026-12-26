@@ -6,7 +6,7 @@ The section of a version becomes the notes of its GitHub release.
 
 - Take photos and record videos with CasaDoc from New and when attaching a photo. Capture several pages in a row when creating a PDF from photos. Cameras that only support HD video can record at 720p.
 - A saved recording shows where the video is and offers playback, editing and a shortcut to its folder. Exported videos also offer playback and a folder shortcut. Leaving the camera after saving a take opens its project in the editor.
-- Guides: short animated demos on a sample phone, from Tools, from Settings and from «How to» in the tools that have one. Pause, go back, try it yourself on the sample phone, then «Try it now» opens the real tool. Without system animations the steps wait for you; with TalkBack each step is read aloud
+- Guides: short animated demos on a sample phone, from Tools, from Settings and from «How to» in the tools that have one. Pause, go back, try it yourself on the sample phone, then «Try it now» opens the real tool. Swipe on the text to change step. Without system animations the steps wait for you; with TalkBack each step is read aloud
 - Record video from Tools, with zoom, focus lock, microphone selection and removable effects. On compatible phones two cameras can record together. Original videos stay in Movies/CasaDoc.
 - Google Drive among the connections: browse, open, edit, copy and move its files, shared drives included. Google shows a notice because the app is not verified yet
 - Each kind of connection has its own icon
