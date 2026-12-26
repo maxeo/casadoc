@@ -48,8 +48,6 @@ import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.IconTile
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.Loading
-import net.maxeo.casadoc.ui.MenuAction
-import net.maxeo.casadoc.ui.OverflowMenu
 import net.maxeo.casadoc.ui.Panel
 import net.maxeo.casadoc.ui.Refreshable
 import net.maxeo.casadoc.ui.SectionTitle
