@@ -112,6 +112,7 @@ fun SettingsScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewMod
                         HomeItem.WIDGET -> widgets = true
                         HomeItem.BACKUP -> model.backups.show()
                         HomeItem.INTRO -> model.showIntro(IntroMode.AGAIN)
+                        HomeItem.SAMPLES -> model.samples.offer()
                         HomeItem.PRIVACY -> open = PRIVACY
                         HomeItem.DEVELOPER -> open = DEVELOPER
                         HomeItem.PROBLEMS -> open = PROBLEMS

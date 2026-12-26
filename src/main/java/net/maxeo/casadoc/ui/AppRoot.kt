@@ -94,13 +94,24 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
         merge(model.messages.map { Notice(it) }, files.jobs.messages).collectLatest { n ->
             // andandoci si perderebbero le modifiche non ancora salvate
             val file = n.file?.takeIf { files.canVisit(it) && !model.busy }
+            val folder = n.folder?.takeIf { !model.busy }
             val text = n.text.toString()
-            val answer = snackbar.showSnackbar(text, if (file != null) tr(R.string.files_go_to_folder) else null, duration = if (file != null || text.length > 50) SnackbarDuration.Long else SnackbarDuration.Short)
-            if (file != null && answer == SnackbarResult.ActionPerformed) {
-                model.settingsOpen = false
-                model.inner.clear()
-                if (model.session != null) model.closeDocument()
-                files.visit(file)
+            val action = when {
+                file != null -> tr(R.string.files_go_to_folder)
+                folder != null -> tr(R.string.common_open)
+                n.retry != null -> tr(R.string.common_retry)
+                else -> null
+            }
+            val answer = snackbar.showSnackbar(text, action, duration = if (action != null || text.length > 50) SnackbarDuration.Long else SnackbarDuration.Short)
+            if (answer == SnackbarResult.ActionPerformed) when {
+                file != null -> {
+                    model.settingsOpen = false
+                    model.inner.clear()
+                    if (model.session != null) model.closeDocument()
+                    files.visit(file)
+                }
+                folder != null -> model.samples.open(folder)
+                else -> n.retry?.invoke()
             }
         }
     }

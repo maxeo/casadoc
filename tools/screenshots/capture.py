@@ -17,9 +17,9 @@ from texts import TEXTS
 
 # le scritte dell'app che si toccano, nelle due lingue; più d'una se cambiano da una versione all'altra
 LABELS = {
-    "it-IT": {"skip": "Salta", "start": "Inizia", "phone": "Telefono", "documents": "Documenti", "storage": "Memoria interna", "more": "Altro", "all": "Seleziona tutto", "add": "Aggiungi a Documenti",
+    "it-IT": {"skip": "Salta", "start": "Inizia senza esempi", "phone": "Telefono", "documents": "Documenti", "storage": "Memoria interna", "more": "Altro", "all": "Seleziona tutto", "add": "Aggiungi a Documenti",
               "read": "Leggi ad alta voce", "listen": "Ascolta", "pause": "Pausa", "done": "Fatto", "cleanup": "Pulizia", "ready": "pronti nella libreria", "next": "Frase successiva", "chapter": "Capitolo precedente", "resume": "Riprendi"},
-    "en-US": {"skip": "Skip", "start": "Get started", "phone": "Phone", "documents": "Documents", "storage": "Internal storage", "more": "More", "all": "Select all", "add": "Add to Documents",
+    "en-US": {"skip": "Skip", "start": "Start without samples", "phone": "Phone", "documents": "Documents", "storage": "Internal storage", "more": "More", "all": "Select all", "add": "Add to Documents",
               "read": "Read aloud", "listen": "Play", "pause": "Pause", "done": "Done", "cleanup": "Clean up", "ready": "ready in your library", "next": "Next sentence", "chapter": "Previous chapter", "resume": "Resume"},
 }
 TIMES = {"photos": "12181805", "lighthouse": "12181742", "model": "12161120", "recipe": "12122015", "archive": "12181910", "form": "12171030", "book": "12092130", "lake": "12180715", "song": "12151545", "costs": "12182105", "vase": "12141015"}
@@ -52,7 +52,9 @@ class Session:
         p.tidy()
         p.dark(False)
         self.start()
+        # «Salta» porta ai permessi, il secondo agli esempi
         p.tap(self.say["skip"], wait=60)
+        p.tap(self.say["skip"])
         p.tap(self.say["start"])
         # i documenti si portano nella libreria come farebbe chi usa l'app
         self.open("Download", "Import")
