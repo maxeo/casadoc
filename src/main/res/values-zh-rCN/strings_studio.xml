@@ -104,6 +104,8 @@
     <string name="studio_mute">去掉声音</string>
     <string name="studio_mute_detail">视频将没有声音</string>
     <string name="studio_music_duck">有人说话时自动变小</string>
+    <string name="studio_music_from_start">从头开始播放</string>
+    <string name="studio_music_from_here">从这里开始播放</string>
     <string name="studio_music_remove">移除音乐</string>
     <string name="studio_music_volume">音乐音量</string>
     <string name="studio_add_photo">照片</string>
@@ -132,8 +134,5 @@
     <string name="studio_trim_edges">拖动两端可缩短或延长</string>
     <plurals name="studio_clips">
         <item quantity="other">%1$d 个片段</item>
-    </plurals>
-    <plurals name="studio_seconds_count">
-        <item quantity="other">%1$d 秒</item>
     </plurals>
 </resources>

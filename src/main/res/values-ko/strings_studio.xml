@@ -104,6 +104,8 @@
     <string name="studio_mute">소리 제거</string>
     <string name="studio_mute_detail">동영상에 소리가 없어집니다</string>
     <string name="studio_music_duck">누가 말하면 작아집니다</string>
+    <string name="studio_music_from_start">처음부터 재생</string>
+    <string name="studio_music_from_here">여기부터 재생</string>
     <string name="studio_music_remove">음악 제거</string>
     <string name="studio_music_volume">음악 볼륨</string>
     <string name="studio_add_photo">사진</string>
@@ -132,8 +134,5 @@
     <string name="studio_trim_edges">가장자리를 드래그해 줄이거나 늘리세요</string>
     <plurals name="studio_clips">
         <item quantity="other">클립 %1$d개</item>
-    </plurals>
-    <plurals name="studio_seconds_count">
-        <item quantity="other">%1$d초</item>
     </plurals>
 </resources>

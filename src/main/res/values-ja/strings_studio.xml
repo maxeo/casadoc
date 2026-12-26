@@ -104,6 +104,8 @@
     <string name="studio_mute">音声を消す</string>
     <string name="studio_mute_detail">動画は無音になります</string>
     <string name="studio_music_duck">話し声が入ると小さくなります</string>
+    <string name="studio_music_from_start">最初から流す</string>
+    <string name="studio_music_from_here">ここから流す</string>
     <string name="studio_music_remove">音楽を外す</string>
     <string name="studio_music_volume">音楽の音量</string>
     <string name="studio_add_photo">写真</string>
@@ -132,8 +134,5 @@
     <string name="studio_trim_edges">端をドラッグして短くしたり長くしたりできます</string>
     <plurals name="studio_clips">
         <item quantity="other">クリップ%1$d個</item>
-    </plurals>
-    <plurals name="studio_seconds_count">
-        <item quantity="other">%1$d秒</item>
     </plurals>
 </resources>

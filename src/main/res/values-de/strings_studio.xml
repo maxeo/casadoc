@@ -104,6 +104,8 @@
     <string name="studio_mute">Ton entfernen</string>
     <string name="studio_mute_detail">Das Video bleibt stumm</string>
     <string name="studio_music_duck">Wird leiser, wenn jemand spricht</string>
+    <string name="studio_music_from_start">Am Anfang beginnen lassen</string>
+    <string name="studio_music_from_here">Hier beginnen lassen</string>
     <string name="studio_music_remove">Musik entfernen</string>
     <string name="studio_music_volume">Lautstärke der Musik</string>
     <string name="studio_add_photo">Ein Foto</string>
@@ -133,9 +135,5 @@
     <plurals name="studio_clips">
         <item quantity="one">%1$d Clip</item>
         <item quantity="other">%1$d Clips</item>
-    </plurals>
-    <plurals name="studio_seconds_count">
-        <item quantity="one">%1$d Sekunde</item>
-        <item quantity="other">%1$d Sekunden</item>
     </plurals>
 </resources>

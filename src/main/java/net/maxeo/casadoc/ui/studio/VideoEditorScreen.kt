@@ -62,9 +62,9 @@ import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.NameDialog
 import net.maxeo.casadoc.ui.edit.TopBackHandler
 import net.maxeo.casadoc.ui.files.FilePickerActivity
+import net.maxeo.casadoc.ui.files.JobCard
 import net.maxeo.casadoc.ui.files.PickFiles
 import net.maxeo.casadoc.ui.files.PickRequest
-import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.VideoProjects
@@ -206,7 +206,10 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         if (what == null || file == null) return@rememberLauncherForActivityResult
         scope.launch {
             when (what) {
-                Picking.FIND -> findFor?.let { old -> s.step(Edits.relink(s.project, old, file)) }
+                Picking.FIND -> findFor?.let { old ->
+                    val good = withContext(Dispatchers.IO) { Edits.replaces(s.project, old, sources.info(file), sources.length(file), Sources.isPhoto(file)) }
+                    if (good) s.step(Edits.relink(s.project, old, file)) else say(UiText(R.string.studio_cannot_use, file.name))
+                }
                 Picking.AUDIO -> {
                     val length = withContext(Dispatchers.IO) { sources.length(file) }
                     if (length <= 0 || withContext(Dispatchers.IO) { sources.info(file) }?.audio != true) return@launch say(UiText(R.string.studio_cannot_use, file.name))
@@ -251,7 +254,16 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         // senza la tastiera: chi scrive sta nei fogli e nelle finestre, e qui sotto l'anteprima si restringerebbe per niente
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
-            TopBar(s, editor, preview, missing, onClose = { say(UiText(R.string.studio_close_note)) }, onRename = { renaming = true }, onExport = { preview.pause(); sheet = Sheet.Export })
+            TopBar(s, editor, preview, missing, onClose = { say(UiText(R.string.studio_close_note)) }, onRename = { renaming = true }, onExport = {
+                preview.pause()
+                val gap = Edits.firstMissing(s.project, missing)
+                if (gap == null) sheet = Sheet.Export
+                else {
+                    // si va dove manca il file: lì c'è la scheda per cercarlo o farne a meno
+                    seek(gap)
+                    say(UiText(R.string.studio_missing_export))
+                }
+            })
             if (wide) Row(Modifier.weight(1f)) {
                 Box(Modifier.weight(1f).fillMaxHeight()) { Picture(s, preview, sources, missing, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxSize()) }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -263,6 +275,9 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
                 Controls(s, preview, ::seek, ::play)
                 Strip(s, editor, preview, frames, missing, ::seek) { sheet = it }
             }
+            // l'esportazione in corso, da seguire e fermare senza uscire
+            val job by model.app.files.state.collectAsState()
+            job?.let { JobCard(it, model.app.files::cancel, Modifier) }
             ToolBar(s, editor, ::say, ::seek) { preview.pause(); sheet = it }
         }
     }
@@ -293,7 +308,7 @@ private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePrevie
         }
         IconAction(Icons.Undo, stringResource(R.string.document_undo), enabled = s.history.canUndo) { s.undo() }
         IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = s.history.canRedo) { s.redo() }
-        Button(onExport, Modifier.heightIn(min = 48.dp), enabled = s.project.clips.isNotEmpty() && missing.isEmpty()) { Text(stringResource(R.string.studio_export)) }
+        Button(onExport, Modifier.heightIn(min = 48.dp), enabled = s.project.clips.isNotEmpty()) { Text(stringResource(R.string.studio_export)) }
     }
 
 /** L'anteprima: il video, e sopra i testi e il riquadro da trascinare. */
@@ -339,21 +354,20 @@ private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources,
                 }
             }
         }
-        val clip = s.project.clips.getOrNull(Edits.clipAt(s.project, s.position))
-        if (clip != null && clip.file in missing) MissingCard(s, clip, find)
+        val gone = Edits.missingAt(s.project, s.position, missing)
+        if (gone != null) MissingCard(s, gone, find)
         else if (preview.broken) Text(stringResource(R.string.studio_broken), color = Color.White, modifier = Modifier.padding(24.dp))
     }
 
 @Composable
-private fun MissingCard(s: EditorSession, clip: Clip, find: (File) -> Unit) =
+private fun MissingCard(s: EditorSession, file: File, find: (File) -> Unit) =
     Surface(Modifier.padding(16.dp), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.errorContainer) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.studio_missing, clip.file.name), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.studio_missing, file.name), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({ find(clip.file) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.studio_find)) }
+                Button({ find(file) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.studio_find)) }
                 OutlinedButton({
-                    val i = s.project.clips.indexOf(clip)
-                    s.step(Edits.removeClip(s.project, i) ?: return@OutlinedButton)
+                    s.step(Edits.removeMissing(s.project, s.position, file) ?: return@OutlinedButton)
                 }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.studio_remove)) }
             }
         }
@@ -401,10 +415,10 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
             trim = trim@{ i, end, time, done ->
                 if (done) s.settle()
                 else {
-                    val c = s.project.clips.getOrNull(i) ?: return@trim
+                    val c = s.base.clips.getOrNull(i) ?: return@trim
                     // finché non si sa quanto dura il file si può solo accorciare
                     val length = if (c.still) 0 else lengths[c.file] ?: c.end
-                    s.live(Edits.trim(s.project, i, end, time, length))
+                    s.live(Edits.trim(s.base, i, end, time, length))
                 }
             },
             zoom = { s.zoom = it },
@@ -413,7 +427,7 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
     )
     // che cosa c'è qui
     val here = Edits.here(p, s.position)
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         if (here.isEmpty()) Text(stringResource(R.string.studio_nothing_here), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val colors = MaterialTheme.colorScheme
         for (h in here) when (h) {
@@ -430,7 +444,7 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
         val status = when {
             a != null && b == null -> stringResource(R.string.studio_status_mark_end)
             a != null && b != null -> stringResource(R.string.studio_status_range, clock(kotlin.math.abs(b - a)))
-            s.selected >= 0 -> stringResource(R.string.studio_status_clip, s.selected + 1, p.clips.size)
+            s.selected >= 0 -> stringResource(R.string.studio_status_clip, s.selected + 1, p.clips.size) + " · " + stringResource(R.string.studio_trim_edges)
             editor.clipboard != null -> stringResource(R.string.studio_status_copied)
             else -> stringResource(R.string.studio_status_drag)
         }
@@ -504,11 +518,12 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, say: (UiText) -> Unit
                 ToolButton(SparkIcon, stringResource(R.string.studio_effects)) { open(Sheet.Effects(null)) }
                 ToolButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.Audio) }
                 val copied = editor.clipboard
-                if (copied != null) ToolButton(Icons.Add, stringResource(R.string.studio_paste)) {
+                if (copied != null) ToolButton(Icons.Copy, stringResource(R.string.studio_paste)) {
                     s.step(Edits.paste(s.project, s.position, copied) { VideoProjects.newId() })
                     editor.clipboard = null
                     say(UiText(R.string.studio_pasted))
-                } else ToolButton(Icons.Add, stringResource(R.string.studio_add)) { open(Sheet.Add) }
+                }
+                ToolButton(Icons.Add, stringResource(R.string.studio_add)) { open(Sheet.Add) }
             }
         }
         }

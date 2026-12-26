@@ -89,7 +89,8 @@ object Edits {
             val last = kept.getOrNull(i - 1)
             val keep = c.transition != null && start == c.start && prev != null && last?.id == prev && last.end == prevEnd
             if (keep) c else c.copy(transition = null)
-        }.filter { it.length >= SHORTEST / 2 }.let(::uniqueIds)
+        }.filter { it.length >= SHORTEST }.let(::uniqueIds)
+        if (clips.isEmpty()) return null
         fun move(t: Long) = if (t <= from) t else if (t >= to) t - gone else from
         val titles = p.titles.map { it.copy(start = move(it.start), end = move(it.end)) }.filter { it.end - it.start >= SHORTEST }
         val sounds = p.sounds.mapNotNull { s ->
@@ -117,7 +118,7 @@ object Edits {
             if (e <= from || s >= to) return@forEachIndexed
             val start = c.start + (maxOf(from, s) - s)
             val end = c.start + (minOf(to, e) - s)
-            if (end - start < SHORTEST / 2) return@forEachIndexed
+            if (end - start < SHORTEST) return@forEachIndexed
             out += c.copy(start = start, end = end, effects = c.effects.within(start, end), transition = if (out.isEmpty() || start != c.start) null else c.transition)
         }
         return out
@@ -207,7 +208,7 @@ object Edits {
     /** Quanto può durare la transizione del taglio prima del pezzo [index]. */
     fun longestTransition(p: VideoProject, index: Int): Long = if (index !in 1 until p.clips.size) 0 else minOf(p.clips[index - 1].length, p.clips[index].length) / 2
 
-    /** Le transizioni e i testi rientrano nei limiti dopo una modifica. */
+    /** Transizioni, testi e audio rientrano nei limiti dopo una modifica: la musica finisce col video. */
     fun fit(p: VideoProject): VideoProject {
         val clips = p.clips.mapIndexed { i, c ->
             val t = c.transition ?: return@mapIndexed c
@@ -216,7 +217,11 @@ object Edits {
         }
         val length = clips.sumOf { it.length }
         val titles = p.titles.map { it.copy(start = it.start.coerceIn(0, length), end = it.end.coerceIn(0, length)) }.filter { it.end - it.start >= SHORTEST }
-        return p.copy(clips = clips, titles = titles)
+        val sounds = p.sounds.mapNotNull { s ->
+            val most = length - s.at
+            if (most < SHORTEST) null else if (s.end - s.start > most) s.copy(end = s.start + most) else s
+        }
+        return p.copy(clips = clips, titles = titles, sounds = sounds)
     }
 
     /** Un testo nuovo da [at]; in fondo al video, dove resterebbe meno di un secondo, comincia prima per potersi leggere. */
@@ -268,7 +273,7 @@ object Edits {
 
     /**
      * Sposta un bordo del pezzo [index] a [fileTime], coi tempi del suo file: accorcia o riallunga fin dove il file arriva ([fileLength]; per una
-     * foto non c'è limite). Quello che viene dopo si sposta con lui.
+     * foto non c'è limite). I testi e gli audio che vengono dopo il bordo restano sulla loro immagine; quelli sul tratto tolto se ne vanno con lui.
      */
     fun trim(p: VideoProject, index: Int, end: Boolean, fileTime: Long, fileLength: Long): VideoProject {
         val c = p.clips.getOrNull(index) ?: return p
@@ -276,14 +281,20 @@ object Edits {
             if (!end) return p
             c.copy(end = fileTime.coerceIn(c.start + SHORTEST, c.start + MAX_STILL))
         } else if (end) c.copy(end = fileTime.coerceIn(c.start + SHORTEST, maxOf(c.start + SHORTEST, fileLength)))
-        else c.copy(start = fileTime.coerceIn(0, c.end - SHORTEST))
+        else c.copy(start = fileTime.coerceIn(0, maxOf(0, c.end - SHORTEST)))
         val moved = changed.length - c.length
         if (moved == 0L) return p
         val clip = changed.copy(effects = changed.effects.within(changed.start, changed.end))
-        val after = p.starts[index] + c.length
+        // dove si toglie o si aggiunge: in fondo al pezzo, o al suo inizio
+        val from = p.starts[index] + if (end) minOf(c.length, changed.length) else 0
+        fun move(t: Long) = if (t <= from) t else maxOf(from, t + moved)
         return fit(p.copy(clips = p.clips.toMutableList().apply { set(index, clip) },
-            titles = p.titles.map { if (it.start >= after) it.copy(start = it.start + moved, end = it.end + moved) else it },
-            sounds = p.sounds.map { if (it.at >= after) it.copy(at = maxOf(0, it.at + moved)) else it }))
+            titles = p.titles.map {
+                if (moved < 0) it.copy(start = move(it.start), end = move(it.end))
+                else if (it.start >= from) it.copy(start = it.start + moved, end = it.end + moved) else it
+            },
+            // una musica che comincia col pezzo resta lì anche se il pezzo comincia da un altro punto
+            sounds = p.sounds.map { if (it.at > from || end && it.at == from) it.copy(at = maxOf(from, it.at + moved)) else it }))
     }
 
     /** Una foto ferma al massimo per così tanto. */
@@ -293,7 +304,48 @@ object Edits {
 
     fun changeSound(p: VideoProject, id: String, change: (Sound) -> Sound) = p.copy(sounds = p.sounds.map { if (it.id == id) change(it) else it })
 
+    /** La musica [id] parte da [at] e va avanti fino in fondo al video, o finché il suo file dura. */
+    fun placeSound(p: VideoProject, id: String, at: Long, fileLength: Long): VideoProject {
+        val from = at.coerceIn(0, maxOf(0, p.length - SHORTEST))
+        return changeSound(p, id) { it.copy(at = from, end = minOf(it.start + p.length - from, maxOf(fileLength, it.end))) }
+    }
+
     fun removeSound(p: VideoProject, id: String) = p.copy(sounds = p.sounds.filter { it.id != id })
+
+    /** Se [to] può prendere il posto di [file]: è della stessa specie e arriva fin dove serve. [length] è la sua durata. */
+    fun replaces(p: VideoProject, file: java.io.File, info: SourceInfo?, length: Long, photo: Boolean): Boolean {
+        if (info == null) return false
+        fun covers(end: Long) = length + SHORTEST >= end
+        return p.clips.filter { it.file == file }.all { if (it.still) photo else !photo && info.width > 0 && covers(it.end) } &&
+            // la seconda ripresa può essere più corta: dove finisce resta la prima
+            p.clips.none { it.second?.file == file && (photo || info.width <= 0) } &&
+            p.sounds.filter { it.file == file }.all { info.audio && covers(it.end) }
+    }
+
+    /** Il primo istante dove si vede o si sente uno dei file che mancano; null se il montaggio non li usa. */
+    fun firstMissing(p: VideoProject, missing: Set<java.io.File>): Long? {
+        val starts = p.starts
+        return (p.clips.indices.filter { p.clips[it].file in missing || p.clips[it].second?.file in missing }.map { starts[it] } +
+            p.sounds.filter { it.file in missing }.map { it.at }).minOrNull()
+    }
+
+    /** Il file che manca all'istante [at]: del pezzo, della sua seconda ripresa o della musica. */
+    fun missingAt(p: VideoProject, at: Long, missing: Set<java.io.File>): java.io.File? {
+        val c = p.clips.getOrNull(clipAt(p, at))
+        return c?.file?.takeIf { it in missing } ?: c?.second?.file?.takeIf { it in missing }
+            ?: p.sounds.firstOrNull { it.file in missing && at >= it.at && at < it.at + it.end - it.start }?.file
+    }
+
+    /** Toglie quello che manca all'istante [at]: il pezzo, la sola seconda ripresa o la musica. */
+    fun removeMissing(p: VideoProject, at: Long, file: java.io.File): VideoProject? {
+        val i = clipAt(p, at)
+        val c = p.clips.getOrNull(i)
+        return when (file) {
+            c?.file -> removeClip(p, i)
+            c?.second?.file -> p.copy(clips = p.clips.map { if (it.second?.file == file) it.copy(second = null) else it })
+            else -> p.copy(sounds = p.sounds.filter { it.file != file })
+        }
+    }
 
     /** Il pezzo [index] cambia file: per un video spostato o ritrovato. */
     fun relink(p: VideoProject, file: java.io.File, to: java.io.File) = p.copy(

@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -83,7 +84,7 @@ fun Timeline(state: StripState, frames: FrameCache, label: String, actions: Stri
     val tick = TextStyle(color = colors.onSurfaceVariant, fontSize = 10.sp)
     val revision = frames.revision.intValue
     Canvas(
-        modifier.fillMaxWidth().height((126 + state.extra).dp).systemGestureExclusion()
+        modifier.fillMaxWidth().height((126 + state.extra).dp).clipToBounds().systemGestureExclusion()
             .semantics {
                 contentDescription = label
                 stateDescription = clock(state.position)
