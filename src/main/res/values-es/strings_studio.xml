@@ -10,6 +10,10 @@
     <string name="studio_record_detail">Abre la cámara y añade la grabación al final</string>
     <string name="studio_delete_title">¿Eliminar el proyecto?</string>
     <string name="studio_delete_text">«%1$s» desaparece de la lista. Los vídeos que usa se quedan donde están.</string>
+    <string name="studio_export_menu">Exportar…</string>
+    <string name="studio_duplicate">Crear una copia</string>
+    <string name="studio_copy_name">%1$s (copia)</string>
+    <string name="studio_copy_name_number">%1$s (copia %2$d)</string>
     <string name="studio_new_name">Vídeo del %1$s</string>
     <string name="studio_open_in_editor">Abrir en el editor</string>
     <string name="studio_saved">guardado</string>

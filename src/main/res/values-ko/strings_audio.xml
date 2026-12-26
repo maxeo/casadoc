@@ -126,6 +126,9 @@
     </plurals>
     <string name="audio_preparing">오디오 준비 중</string>
     <string name="audio_speed_value">속도 %1$s</string>
+    <string name="audio_speed_words">보통 속도의 %1$s배</string>
+    <string name="audio_slower">느리게</string>
+    <string name="audio_faster">빠르게</string>
     <string name="audio_unplayable">오디오를 재생할 수 없습니다. 휴대전화에서 파일을 읽을 수 없습니다.</string>
     <string name="audio_recording_paused_title">%1$s · 일시중지됨</string>
     <string name="audio_recording_resume">녹음 계속</string>

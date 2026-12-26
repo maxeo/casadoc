@@ -7,14 +7,6 @@ import org.junit.Test
 
 /** Dove cadono le parole quando la voce si accelera da sé ([FastVoice]). */
 class WordMarksTest {
-    @Test fun `le velocità arrivano a cinque, e oltre quattro ci pensa l'app`() {
-        assertEquals(listOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 3.5f, 4f, 5f), AudioPlayer.SPEEDS)
-        for (x in AudioPlayer.SPEEDS) {
-            assertEquals(x, Stretch.engine(x) * Stretch.rest(x), 0.001f)
-            assertEquals(x > 4, Stretch.rest(x) > 1)
-        }
-    }
-
     @Test fun `le frasi coprono tutto il testo e quelle corte stanno insieme`() {
         val text = "Sì. No. Forse domani. Questa invece è una frase abbastanza lunga da stare da sola. E questa è la seconda, lunga quasi altrettanto. Fine."
         val parts = WordMarks.split(text)

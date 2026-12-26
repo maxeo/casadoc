@@ -129,6 +129,9 @@
     </plurals>
     <string name="audio_preparing">Audio wird vorbereitet</string>
     <string name="audio_speed_value">Geschwindigkeit %1$s</string>
+    <string name="audio_speed_words">%1$s-fache Geschwindigkeit</string>
+    <string name="audio_slower">Langsamer</string>
+    <string name="audio_faster">Schneller</string>
     <string name="audio_unplayable">Diese Audiodatei lässt sich nicht abspielen: Das Smartphone kann die Datei nicht lesen.</string>
     <string name="audio_recording_paused_title">%1$s · pausiert</string>
     <string name="audio_recording_resume">Aufnahme fortsetzen</string>

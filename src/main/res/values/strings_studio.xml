@@ -10,6 +10,10 @@
     <string name="studio_record_detail">Opens the camera and adds the recording at the end</string>
     <string name="studio_delete_title">Delete the project?</string>
     <string name="studio_delete_text">“%1$s” is removed from the list. The videos it uses stay where they are.</string>
+    <string name="studio_export_menu">Export…</string>
+    <string name="studio_duplicate">Make a copy</string>
+    <string name="studio_copy_name">%1$s (copy)</string>
+    <string name="studio_copy_name_number">%1$s (copy %2$d)</string>
     <string name="studio_new_name">Video of %1$s</string>
     <string name="studio_open_in_editor">Open in the editor</string>
     <string name="studio_saved">saved</string>
