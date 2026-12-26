@@ -16,6 +16,10 @@
     <string name="guides_next">下一步</string>
     <string name="guides_step">第 %1$d 步，共 %2$d 步</string>
     <string name="guides_phone">示例手机。%1$s</string>
+    <string name="guides_do_tap">点按</string>
+    <string name="guides_do_hold">长按</string>
+    <string name="guides_do_drag">拖动</string>
+    <string name="guides_do_scroll">滚动</string>
     <string name="guides_search">搜索指南</string>
     <string name="guides_none">没有关于“%1$s”的指南。</string>
     <string name="guides_topic_files">文件</string>
