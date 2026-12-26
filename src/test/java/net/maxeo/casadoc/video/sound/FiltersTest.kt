@@ -7,6 +7,17 @@ import org.junit.Test
 import kotlin.math.abs
 
 class FiltersTest {
+    /** Quello che somma le tracce: finché ci sta non tocca un campione, e oltre abbassa senza tagliare. */
+    @Test fun sommaDelleTracce() {
+        val quiet = FloatArray(4800) { kotlin.math.sin(it * .05f) * .99f }
+        assertArrayEquals(quiet, quiet.copyOf().also { Limiter(48_000, 1, ceiling = 1f).process(it, 0, it.size) }, 0f)
+        val loud = FloatArray(48_000) { kotlin.math.sin(it * .05f) * 2.4f }
+        val out = loud.copyOf().also { Limiter(48_000, 1, ceiling = 1f).process(it, 0, it.size) }
+        assertTrue(out.all { kotlin.math.abs(it) <= 1f })
+        // l'onda resta un'onda: di campioni schiacciati contro il massimo ce ne sono pochi
+        assertTrue(out.drop(4800).count { kotlin.math.abs(it) > .9999f } < 4800)
+    }
+
     private val rate = 48_000
 
     private fun voiceGain(frequency: Double): Double {

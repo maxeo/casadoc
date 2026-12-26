@@ -102,7 +102,7 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                 JsonObject("id" to JsonText(it.id), "text" to JsonText(it.text), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end), "x" to number(it.x), "y" to number(it.y))
             }),
             "sounds" to JsonArray(p.sounds.map {
-                JsonObject("id" to JsonText(it.id), names.field to JsonText(names.name(it.file)), "at" to JsonNumber(it.at), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end), "gain" to number(it.gain), "duck" to flag(it.duck))
+                JsonObject("id" to JsonText(it.id), names.field to JsonText(names.name(it.file)), "at" to JsonNumber(it.at), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end), "gain" to number(it.gain), "duck" to flag(it.duck), "track" to track(it.track))
             }),
             // sempre, anche vuoti: salvando un documento quello che manca resterebbe com'era
             "overlays" to JsonArray(p.overlays.map { o ->
@@ -110,10 +110,23 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                     "id" to JsonText(o.id), names.field to JsonText(names.name(o.file)), "at" to JsonNumber(o.at), "start" to JsonNumber(o.start), "end" to JsonNumber(o.end),
                     "still" to flag(o.still), "moves" to JsonArray(o.moves.map { JsonObject("at" to JsonNumber(it.at), "look" to writeLook(it.look, names)) }),
                     "sound" to sound(o.sound), "effects" to effects(o.effects, names),
-                ))
+                ) + listOfNotNull(track(o.track)?.let { "track" to it }))
             }),
             "hiddenFirst" to flag(p.hiddenFirst), "hiddenSecond" to flag(p.hiddenSecond), "mutedFirst" to flag(p.mutedFirst),
+            "hiddenTracks" to tracks(p.hiddenTracks), "mutedTracks" to tracks(p.mutedTracks), "mutedSounds" to tracks(p.mutedSounds),
         )
+
+        /** I campi che ci sono solo se servono: salvando un documento, quelli che non si scrivono si tolgono. */
+        internal val OPTIONAL = listOf("hiddenTracks", "mutedTracks", "mutedSounds")
+
+        /** La traccia si scrive solo se non è la prima, e gli elenchi se non sono vuoti: con una B e un audio il file è quello di prima. */
+        private fun track(n: Int) = if (n == 1) null else JsonNumber(n.toLong())
+
+        private fun tracks(all: Set<Int>) = if (all.isEmpty()) null else JsonArray(all.sorted().map { JsonNumber(it.toLong()) })
+
+        private fun readTrack(value: JsonValue?) = (value as? JsonNumber)?.raw?.toIntOrNull()?.takeIf { it >= 1 }
+
+        private fun JsonObject.tracks(name: String) = (this[name] as? JsonArray)?.items.orEmpty().mapNotNull(::readTrack).toSet()
 
         private fun effects(all: List<Effect>, names: ProjectNames) =
             JsonArray(all.map { writeEffect(it, names) })
@@ -144,10 +157,11 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                     },
                 ).also { if (it.length <= 0) throw JsonException("pezzo vuoto") }
             }, p.list("titles").map { Title(it.string("id"), it.string("text"), it.long("start"), it.long("end"), it.float("x"), it.float("y")) },
-                p.list("sounds").map { Sound(it.string("id"), names.file(it.string(names.field)), it.long("at"), it.long("start"), it.long("end"), it.float("gain"), it.flag("duck")) }, p.long("changed"),
+                p.list("sounds").map { Sound(it.string("id"), names.file(it.string(names.field)), it.long("at"), it.long("start"), it.long("end"), it.float("gain"), it.flag("duck"), readTrack(it["track"]) ?: 1) }, p.long("changed"),
                 p.list("overlays").map { o ->
-                    Overlay(o.string("id"), names.file(o.string(names.field)), o.long("at"), o.long("start"), o.long("end"), o.flag("still"), readLook(o), readMoves(o), readSound(o), readEffects(o))
-                }.filter { it.length > 0 }, p.flag("hiddenFirst"), p.flag("hiddenSecond"), p.flag("mutedFirst"))
+                    Overlay(o.string("id"), names.file(o.string(names.field)), o.long("at"), o.long("start"), o.long("end"), o.flag("still"), readLook(o), readMoves(o), readSound(o), readEffects(o), readTrack(o["track"]) ?: 1)
+                }.filter { it.length > 0 }, p.flag("hiddenFirst"), p.flag("hiddenSecond"), p.flag("mutedFirst"), p.tracks("hiddenTracks") - 1, p.tracks("mutedTracks"), p.tracks("mutedSounds"))
+                .let(SoundEdits::settle).let(Tracks::compact)
         }
 
         /** Le regolazioni si scrivono solo dove servono: senza, il file è quello di prima. */

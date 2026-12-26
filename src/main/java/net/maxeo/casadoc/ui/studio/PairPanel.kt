@@ -106,7 +106,7 @@ internal fun PairPanel(s: EditorSession, editing: PairEditing, sources: Sources,
     }
     if (editing.styling) return Style(s, editing, place, look, sources, say, toFirst)
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
-        Views(look) { layout -> editing.apply { second, p -> PairEdits.show(second, p.span, layout, p.look) } }
+        Views(look, place) { layout -> editing.apply { second, p -> PairEdits.show(second, p.span, layout, p.look) } }
         if (playing) Text(stringResource(R.string.pair_pause), Modifier.heightIn(min = 48.dp).padding(vertical = 12.dp), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         else {
@@ -171,11 +171,11 @@ private fun Extent(editing: PairEditing, place: PairPlace) {
 
 /** Le quattro viste, disegnate come stanno adesso; con parole lunghe o caratteri grandi vanno su due colonne, o una. */
 @Composable
-private fun Views(look: PairLook, choose: (PairLayout) -> Unit) {
+private fun Views(look: PairLook, place: PairPlace, choose: (PairLayout) -> Unit) {
     val style = MaterialTheme.typography.labelLarge
     val measurer = rememberTextMeasurer()
-    val names = listOf(PairLayout.INSET to R.string.studio_pair_inset, PairLayout.HALVES to R.string.studio_pair_halves, PairLayout.FIRST to R.string.studio_pair_first, PairLayout.SECOND to R.string.studio_pair_second)
-        .map { (layout, name) -> layout to stringResource(name) }
+    val names = listOf(PairLayout.INSET to R.string.studio_pair_inset, PairLayout.HALVES to R.string.studio_pair_halves, PairLayout.FIRST to R.string.studio_pair_only, PairLayout.SECOND to R.string.studio_pair_only)
+        .map { (layout, name) -> layout to stringResource(name, shotLetter(place.shot(if (layout == PairLayout.FIRST) 0 else 1))) }
     val widest = with(LocalDensity.current) { names.maxOf { measurer.measure(it.second, style).size.width }.toDp() } + 14.dp
     BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
         val columns = listOf(4, 2, 1).first { it == 1 || (maxWidth - 6.dp * (it - 1)) / it >= widest }
@@ -189,7 +189,7 @@ private fun Views(look: PairLook, choose: (PairLayout) -> Unit) {
                         if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                         border = if (on) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null) {
                         Column(Modifier.heightIn(min = 60.dp).padding(horizontal = 4.dp, vertical = 8.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-                            ViewPicture(look.copy(layout = layout))
+                            ViewPicture(look.copy(layout = layout), place)
                             Text(name, style = style, textAlign = TextAlign.Center)
                         }
                     }
@@ -201,8 +201,8 @@ private fun Views(look: PairLook, choose: (PairLayout) -> Unit) {
 
 /** La vista in piccolo, coi colori delle due riprese al posto che hanno adesso. */
 @Composable
-private fun ViewPicture(look: PairLook) {
-    val colors = listOf(shotColor(0), shotColor(1))
+private fun ViewPicture(look: PairLook, place: PairPlace) {
+    val colors = listOf(shotColor(place.lower), shotColor(place.upper))
     Canvas(Modifier.size(40.dp, 24.dp).clip(RoundedCornerShape(4.dp))) {
         val geometry = PairGeometry(size.width / size.height)
         fun fill(index: Int) = drawPath(Path().apply {

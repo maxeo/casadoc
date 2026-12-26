@@ -190,7 +190,7 @@ object Edits {
 
     /** Un effetto visto nel montaggio: un tratto continuo, anche se passa da un pezzo all'altro. */
     data class EffectRun(val kind: EffectKind, val start: Long, val end: Long, val style: Effect = Effect(kind, 0, 0),
-        /** Il pezzo di B a cui appartiene; null se è di A. */
+        /** Il pezzo sopra a cui appartiene; null se è di A. */
         val over: String? = null)
 
     /** Gli effetti nel montaggio, uniti dove passano da un pezzo al seguente senza interrompersi. */
@@ -322,18 +322,6 @@ object Edits {
     /** Una foto ferma al massimo per così tanto. */
     const val MAX_STILL = 60_000_000L
 
-    fun addSound(p: VideoProject, sound: Sound) = p.copy(sounds = p.sounds + sound)
-
-    fun changeSound(p: VideoProject, id: String, change: (Sound) -> Sound) = p.copy(sounds = p.sounds.map { if (it.id == id) change(it) else it })
-
-    /** La musica [id] parte da [at] e va avanti fino in fondo al video, o finché il suo file dura. */
-    fun placeSound(p: VideoProject, id: String, at: Long, fileLength: Long): VideoProject {
-        val from = at.coerceIn(0, maxOf(0, p.length - SHORTEST))
-        return changeSound(p, id) { it.copy(at = from, end = minOf(it.start + p.length - from, maxOf(fileLength, it.end))) }
-    }
-
-    fun removeSound(p: VideoProject, id: String) = p.copy(sounds = p.sounds.filter { it.id != id })
-
     /** Se [to] può prendere il posto di [file]: è della stessa specie e arriva fin dove serve. [length] è la sua durata. */
     fun replaces(p: VideoProject, file: java.io.File, info: SourceInfo?, length: Long, photo: Boolean): Boolean {
         if (info == null) return false
@@ -356,7 +344,7 @@ object Edits {
     fun missingAt(p: VideoProject, at: Long, missing: Set<java.io.File>): java.io.File? {
         val c = p.clips.getOrNull(clipAt(p, at))
         return c?.file?.takeIf { it in missing } ?: c?.second?.file?.takeIf { it in missing }
-            ?: OverlayEdits.at(p, at)?.file?.takeIf { it in missing }
+            ?: OverlayEdits.all(p, at).firstOrNull { it.file in missing }?.file
             ?: p.sounds.firstOrNull { it.file in missing && at >= it.at && at < it.at + it.end - it.start }?.file
     }
 
@@ -389,7 +377,7 @@ object Edits {
 
     /** Gli istanti dove cambia qualcosa: tagli, inizi e fini di effetti e testi. Per saltare da una modifica all'altra e per l'aggancio. */
     fun points(p: VideoProject): List<Long> = (listOf(0L, p.length) + p.starts + (effectRuns(p) + OverlayEdits.effectRuns(p)).flatMap { listOf(it.start, it.end) } +
-        p.titles.flatMap { listOf(it.start, it.end) } + p.sounds.map { it.at } +
+        p.titles.flatMap { listOf(it.start, it.end) } + p.sounds.flatMap { listOf(it.at, it.until) } +
         p.overlays.flatMap { listOf(it.at, it.until) }).filter { it in 0..p.length }.distinct().sorted()
 
     /** La modifica prima di [at]; 0 se non ce ne sono. */
@@ -419,7 +407,8 @@ object Edits {
     fun here(p: VideoProject, at: Long): List<Here> = buildList {
         val i = clipAt(p, at)
         if (i < 0) return@buildList
-        if (p.clips[i].second != null) add(Here.Pair(i)) else OverlayEdits.at(p, at)?.let { add(Here.Over(it)) }
+        if (p.clips[i].second != null) add(Here.Pair(i))
+        for (o in OverlayEdits.all(p, at).asReversed()) add(Here.Over(o))
         val starts = p.starts
         val cut = (1 until p.clips.size).minByOrNull { abs(starts[it] - at) }
         if (cut != null) {

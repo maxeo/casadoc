@@ -50,6 +50,9 @@ object VideoDocument {
     /** Gli allegati che il montaggio ha smesso di usare, tenuti finché l'editor è aperto. */
     internal fun unused(o: JsonObject) = (o["unused"] as? JsonArray)?.items.orEmpty().mapNotNull { it.text }
 
+    /** Una versione che conosce solo la B e una traccia audio, salvando, perderebbe le altre: chi ne ha di più lo dice in `richiede`. */
+    fun requires(project: VideoProject) = project.overlays.any { it.track > 1 } || project.sounds.any { it.track > 1 }
+
     private fun lost(file: File) = file.name.takeIf(CasadocFormat::validItemId) ?: UUID.nameUUIDFromBytes(file.path.toByteArray()).toString()
 
     private class Names(name: (File) -> String, file: (String) -> File) : ProjectNames("source", name, file) {
@@ -75,7 +78,7 @@ object VideoDocument {
             sounds = p.sounds.filter { span(it.start, it.end) && it.at in 0..LONGEST }.distinctBy { it.id }.map { it.copy(gain = gain(it.gain)) },
             overlays = p.overlays.filter { span(it.start, it.end) && it.at in 0..LONGEST }.distinctBy { it.id }
                 .map { o -> o.copy(sound = o.sound.copy(gain = gain(o.sound.gain)), effects = o.effects.filter { span(it.start, it.end) }) },
-        ).let(OverlayEdits::settle)
+        ).let(OverlayEdits::settle).let(Tracks::compact)
     }
 
     private fun gain(value: Float) = value.coerceIn(-60f, 24f)

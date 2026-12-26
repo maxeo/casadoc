@@ -17,6 +17,7 @@ import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.History
 import net.maxeo.casadoc.video.Overlay
+import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
 import java.io.File
@@ -37,8 +38,11 @@ class EditorSession(
     /** Il pezzo scelto toccandolo; -1 nessuno. */
     var selected by mutableStateOf(-1)
 
-    /** O quello della striscia B, dal suo id. */
+    /** O quello di una delle altre tracce video, dal suo id. */
     var selectedOver by mutableStateOf<String?>(null)
+
+    /** O l'audio, dal suo id. */
+    var selectedSound by mutableStateOf<String?>(null)
 
     /** L'inizio del tratto e, quando c'è, la fine. */
     var markStart by mutableStateOf<Long?>(null)
@@ -74,12 +78,14 @@ class EditorSession(
             if (i < 0) 0L..0L else project.starts[i].let { it..it + project.clips[i].length }
         }
 
-    fun step(next: VideoProject?) {
-        if (next == null || next == project) return
+    fun step(changed: VideoProject?) {
+        val next = Tracks.compact(changed ?: return)
+        if (next == project) return
         history = history.add(next)
         position = position.coerceIn(0, next.length)
         if (selected >= next.clips.size) selected = -1
         if (next.overlays.none { it.id == selectedOver }) selectedOver = null
+        if (next.sounds.none { it.id == selectedSound }) selectedSound = null
         save()
     }
 
@@ -97,7 +103,7 @@ class EditorSession(
     fun settle() {
         val b = before ?: return
         before = null
-        val now = project
+        val now = Tracks.compact(project)
         history = history.replace(b).add(now)
         position = position.coerceIn(0, now.length)
         save()
@@ -122,6 +128,7 @@ class EditorSession(
     fun clear() {
         selected = -1
         selectedOver = null
+        selectedSound = null
         markStart = null
         markEnd = null
     }
@@ -166,7 +173,7 @@ class VideoEditor(private val model: AppViewModel) {
     /** Il pezzo copiato: resta anche cambiando progetto. */
     var clipboard by mutableStateOf<List<Clip>?>(null)
 
-    /** O quello della striscia B. */
+    /** O quello di un'altra traccia video. */
     var overClipboard by mutableStateOf<Overlay?>(null)
 
     /** L'elenco dei progetti è aperto. */

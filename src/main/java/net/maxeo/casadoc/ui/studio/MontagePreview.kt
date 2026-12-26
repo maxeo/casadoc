@@ -27,9 +27,12 @@ import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.studio.ClipSoundProcessor
 import net.maxeo.casadoc.studio.DuckCurves
+import net.maxeo.casadoc.studio.LayersEffect
 import net.maxeo.casadoc.studio.Montage
 import net.maxeo.casadoc.studio.MontageExport
 import net.maxeo.casadoc.studio.MusicProcessor
+import net.maxeo.casadoc.studio.Pace
+import net.maxeo.casadoc.studio.SoftMixer
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.ExportPlan
@@ -83,6 +86,20 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     var broken by mutableStateOf(false)
         private set
 
+    /** Guardando, qualche pezzo sopra resta fermo: insieme il telefono non li regge. Nel video esportato si muovono tutti. */
+    var slowed by mutableStateOf(false)
+        private set
+
+    /** Lo stesso di [playing], per gli effetti: lo leggono dal thread di OpenGL. */
+    @Volatile private var going = false
+
+    /** Quanti pezzi si muovono insieme vale per tutto il progetto: rifacendo la composizione non si ricomincia da capo. */
+    private var pace = Pace()
+    private var paced: String? = null
+
+    /** Quanti decodificatori del telefono per i pezzi sopra: di meno, se a Media3 non ne è rimasto uno. */
+    private var hardware = Int.MAX_VALUE
+
     private var frameDue = false
     private var frameAt = 0L
 
@@ -94,6 +111,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
         .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
         // tiene il fotogramma che si vede, per ridisegnarlo mentre si prova una disposizione
         .experimentalSetEnableReplayableCache(true)
+        .setAudioMixerFactory(SoftMixer.Factory())
         .build().also(::listen)
 
     private fun listen(player: CompositionPlayer) {
@@ -102,10 +120,19 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             override fun onEvents(from: Player, events: Player.Events) {
                 if (from !== this@MontagePreview.player) return
                 playing = from.playWhenReady && from.playbackState != Player.STATE_ENDED && from.playerError == null
+                if (playing != going) pace.rest()
+                going = playing
+                // da fermo si vedono tutti al loro posto
+                if (!playing && slowed) {
+                    slowed = false
+                    repaint()
+                }
             }
 
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_READY && player === this@MontagePreview.player) retries = 0
+                // mentre si caricava, il video stava fermo
+                pace.rest()
                 // da fermo la composizione nuova non disegna niente finché non si salta, e il punto di partenza dato a setComposition
                 // non sempre viene tenuto (visto su Media3 1.9.5 dopo un cambio di configurazione): si salta al punto giusto
                 if (state == Player.STATE_READY && frameDue) {
@@ -128,6 +155,17 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                             requestedMs = requestedMs ?: frameAt
                             restart(play)
                         }
+                    }
+                } else if (error.errorCode in DECODING && hardware > 0 && built?.overlays?.isNotEmpty() == true) {
+                    hardware = if (hardware > 1) 1 else 0
+                    val again = built ?: return
+                    val play = player.playWhenReady
+                    val at = (requestedMs ?: frameAt) * 1000
+                    scope.launch {
+                        built = null
+                        show(again, at, without)
+                        building?.join()
+                        if (play) play()
                     }
                 } else broken = true
             }
@@ -229,6 +267,12 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             edges = scope.launch { if (withContext(reader) { now.renewEdges() }) repaint() }
             return
         }
+        if (paced != project.id) {
+            paced = project.id
+            pace = Pace()
+            hardware = Int.MAX_VALUE
+        }
+        val pace = pace
         val tried = trial
         val triedEffects = effectsTrial
         built = key
@@ -262,7 +306,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                     }, effectsTrial = { id ->
                         drawn?.complete(Unit)
                         effectsTrial?.get(id)
-                    }).let { it to it.build() }.also { stills = used }
+                    }, watching = LayersEffect.Watching(pace, { going }, { on -> if (on != slowed) scope.launch { slowed = on && going } }, { scope.launch { repaint() } }), hardware = hardware).let { it to it.build() }.also { stills = used }
             } ?: return@launch
             ready = composition
             montage = made
@@ -360,6 +404,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     }
 
     private companion object {
+        /** Quello che dice Media3 quando non riesce ad avere un decodificatore. */
+        val DECODING = PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED
+
         /** Quanto si aspetta al massimo un fotogramma ridisegnato, in millisecondi. */
         const val REPAINT = 700L
 

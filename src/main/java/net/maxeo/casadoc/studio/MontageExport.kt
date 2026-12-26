@@ -45,7 +45,7 @@ class MontageExport(
     val plan = ExportPlan.of(project, sources::info, light) ?: throw FileProblem(UiText(R.string.studio_export_failed))
 
     fun run(progress: Progress): File {
-        if (project.clips.any { !it.file.isFile } || project.clips.any { it.second?.file?.isFile == false } || project.overlays.any { !it.file.isFile }) throw FileProblem(UiText(R.string.studio_missing_export))
+        if (project.clips.any { !it.file.isFile } || project.clips.any { it.second?.file?.isFile == false } || project.overlays.any { !it.file.isFile } || project.sounds.any { !it.file.isFile }) throw FileProblem(UiText(R.string.studio_missing_export))
         val name = Library.fileName(project.name.ifBlank { "Video" }, ".mp4")
         val volume = if (folder.path.startsWith(context.filesDir.path)) context.filesDir else Environment.getExternalStorageDirectory()
         val made = NewPlace.Phone(folder, volume).create(name, plan.bytes * 13 / 10 + (8L shl 20)) { target ->
@@ -84,20 +84,23 @@ class MontageExport(
     private fun encode(target: File, progress: Progress) {
         progress.step(0, 100, project.name)
         val curves = DuckCurves.compute(context, project, progress)
-        fun composition(toneMap: Int) = Montage(project, plan.width, plan.height, { f, t -> Sources.frame(f, t, plan.width, plan.height) },
-            { listOf(ClipSoundProcessor(it.sound)) }, { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, plan.losesHdr, sources::length, sources::aspect, sources::audio, toneMap).build()
+        fun composition(toneMap: Int, hardware: Int) = Montage(project, plan.width, plan.height, { f, t -> Sources.frame(f, t, plan.width, plan.height) },
+            { listOf(ClipSoundProcessor(it.sound)) }, { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, plan.losesHdr, sources::length, sources::aspect, sources::audio, toneMap, hardware = hardware).build()
         // la conversione da HDR a SDR con OpenGL non c'è su tutti i telefoni: allora la fa il decodificatore; se non c'è nemmeno quella,
         // i colori si prendono come SDR (un po' spenti) piuttosto che non esportare
         val modes = if (plan.losesHdr) listOf(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL, Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC,
             Composition.HDR_MODE_EXPERIMENTAL_FORCE_INTERPRET_HDR_AS_SDR)
         else listOf(Composition.HDR_MODE_KEEP_HDR)
-        for ((i, mode) in modes.withIndex()) {
+        // con tante tracce i decodificatori del telefono possono non bastare: quelli dei pezzi sopra passano al software, più lento ma senza limiti
+        val hardware = if (project.overlays.isEmpty() && project.clips.none { it.second != null }) listOf(Int.MAX_VALUE) else listOf(Int.MAX_VALUE, 1, 0)
+        val ways = hardware.flatMap { h -> modes.map { it to h } }
+        for ((i, way) in ways.withIndex()) {
             failure = null
             try {
-                transform(composition(mode), target, progress)
+                transform(composition(way.first, way.second), target, progress)
                 return
             } catch (e: FileProblem) {
-                if (i == modes.lastIndex || failure !is ExportException || (failure as ExportException).errorCode == ExportException.ERROR_CODE_MUXING_FAILED) throw e
+                if (i == ways.lastIndex || failure !is ExportException || (failure as ExportException).errorCode == ExportException.ERROR_CODE_MUXING_FAILED) throw e
                 AppLog.info(TAG, LogEvent.TRIM, failure)
             }
         }
@@ -124,6 +127,7 @@ class MontageExport(
                         .setVideoMimeType(MimeTypes.VIDEO_H264)
                         .setAudioMimeType(MimeTypes.AUDIO_AAC)
                         .setEncoderFactory(encoders)
+                        .setAudioMixerFactory(SoftMixer.Factory())
                         .setMuxerFactory(InAppMp4Muxer.Factory())
                         .setMaxDelayBetweenMuxerSamplesMs(120_000)
                         .addListener(object : Transformer.Listener {

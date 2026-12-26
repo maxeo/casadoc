@@ -133,10 +133,10 @@ class EditorDefectsTest {
 
     @Test fun laMusicaSiSposta() {
         val p = VideoProject("p", "", listOf(Clip("c", a, 0, 10 * s)), sounds = listOf(Sound("m", b, 9 * s, 0, s)))
-        assertEquals(Sound("m", b, 0, 0, 10 * s), Edits.placeSound(p, "m", 0, 60 * s).sounds.single())
-        assertEquals(Sound("m", b, 4 * s, 0, 6 * s), Edits.placeSound(p, "m", 4 * s, 60 * s).sounds.single())
+        assertEquals(Sound("m", b, 0, 0, 10 * s), SoundEdits.place(p, "m", 0, 60 * s).sounds.single())
+        assertEquals(Sound("m", b, 4 * s, 0, 6 * s), SoundEdits.place(p, "m", 4 * s, 60 * s).sounds.single())
         // più corta del video: tutta, e basta
-        assertEquals(Sound("m", b, 0, 0, 3 * s), Edits.placeSound(p, "m", 0, 3 * s).sounds.single())
+        assertEquals(Sound("m", b, 0, 0, 3 * s), SoundEdits.place(p, "m", 0, 3 * s).sounds.single())
     }
 
     @Test fun separandoLaSecondaNonSuperaIlSuoFile() {

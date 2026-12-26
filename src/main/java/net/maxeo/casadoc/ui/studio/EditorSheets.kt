@@ -42,6 +42,8 @@ import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.ExportPlan
 import net.maxeo.casadoc.video.OverlayEdits
+import net.maxeo.casadoc.video.SoundEdits
+import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.TransitionKind
 import net.maxeo.casadoc.video.VideoProjects
 import kotlin.math.roundToInt
@@ -50,7 +52,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun EditorSheet(
     sheet: Sheet, s: EditorSession, editor: VideoEditor, preview: MontagePreview, sources: Sources, say: (UiText) -> Unit, seek: (Long) -> Unit,
-    open: (Sheet) -> Unit, pick: (Int) -> Unit, close: () -> Unit,
+    open: (Sheet) -> Unit, pick: (Int) -> Unit, move: (Held, Int) -> Unit, close: () -> Unit,
 ) = ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
     DarkSheetIcons()
     Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
@@ -59,6 +61,7 @@ internal fun EditorSheet(
             is Sheet.Cut -> CutSheet(sheet.clip, s, say, close)
             is Sheet.Text -> TextSheet(sheet.id, s, say, close)
             Sheet.Audio -> AudioSheet(s, open, pick)
+            is Sheet.Move -> MoveSheet(sheet.held, s, move, close)
             is Sheet.OverSound -> OverSoundSheet(sheet.id, s)
             is Sheet.Music -> MusicSheet(sheet.id, s, sources, close)
             Sheet.Add -> AddSheet(editor, pick, close)
@@ -235,7 +238,27 @@ private fun AudioSheet(s: EditorSession, open: (Sheet) -> Unit, pick: (Int) -> U
     else for (m in music) SheetRow(Icons.Music, stringResource(R.string.studio_music), s.nameOf(m.file)) { open(Sheet.Music(m.id)) }
 }
 
-/** L'audio di un pezzo della striscia B. */
+/** Le tracce dove può andare un pezzo, e il posto per una nuova. */
+@Composable
+private fun MoveSheet(held: Held, s: EditorSession, move: (Held, Int) -> Unit, close: () -> Unit) {
+    val p = s.project
+    val now = if (held.sound) SoundEdits.find(p, held.id)?.track ?: return else if (held.id == null) 0 else OverlayEdits.find(p, held.id)?.track ?: return
+    Title(stringResource(R.string.over_move))
+    val kind = if (held.sound) StripRows.Kind.SOUND else StripRows.Kind.VIDEO
+    Column(Modifier.selectableGroup()) {
+        for (row in StripRows.of(p, false, held).all) if (row.kind == kind) Row(Modifier.fillMaxWidth().selectable(row.track == now, role = Role.RadioButton) {
+            close()
+            if (row.track != now) move(held, row.track)
+        }.heightIn(min = 56.dp).padding(horizontal = 24.dp, vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            if (row.fresh) Icon(Icons.Add, null, Modifier.size(24.dp)) else if (held.sound) Icon(Icons.Music, null, Modifier.size(24.dp)) else ShotBadge(row.track)
+            Text(if (row.fresh) stringResource(R.string.over_new_track) else if (held.sound) stringResource(R.string.over_track_sound, row.track) else stringResource(R.string.over_track, shotLetter(row.track)),
+                Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            if (row.track == now) Icon(Icons.Check, null, Modifier.size(24.dp), MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+/** L'audio di un pezzo sopra la striscia A. */
 @Composable
 private fun OverSoundSheet(id: String, s: EditorSession) {
     val o = OverlayEdits.find(s.project, id) ?: return
@@ -265,15 +288,15 @@ private fun MusicSheet(id: String, s: EditorSession, sources: Sources, close: ()
     val db = gain.roundToInt()
     Text(stringResource(R.string.studio_music_volume) + "  " + stringResource(R.string.studio_db, (if (db > 0) "+" else "") + db), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
     Slider(gain, { gain = it.roundToInt().toFloat() }, Modifier.padding(horizontal = 24.dp), valueRange = -20f..12f, steps = 31,
-        onValueChangeFinished = { s.step(Edits.changeSound(s.project, id) { it.copy(gain = gain) }) })
-    Switch(stringResource(R.string.studio_music_duck), null, m.duck) { on -> s.step(Edits.changeSound(s.project, id) { it.copy(duck = on) }) }
+        onValueChangeFinished = { s.step(SoundEdits.change(s.project, id) { it.copy(gain = gain) }) })
+    Switch(stringResource(R.string.studio_music_duck), null, m.duck) { on -> s.step(SoundEdits.change(s.project, id) { it.copy(duck = on) }) }
     val length by produceState(0L, m.file) { value = withContext(Dispatchers.IO) { sources.length(m.file) } }
     for ((label, at) in listOf(R.string.studio_music_from_start to 0L, R.string.studio_music_from_here to s.position)) {
-        val placed = Edits.placeSound(s.project, id, at, length)
+        val placed = SoundEdits.place(s.project, id, at, length)
         if (placed != s.project && (at == 0L || s.position > Edits.SHORTEST)) SheetRow(Icons.Music, stringResource(label), range(placed.sounds.first { it.id == id }.let { it.at..it.at + it.end - it.start })) { s.step(placed) }
     }
     SheetRow(Icons.Trash, stringResource(R.string.studio_music_remove)) {
-        s.step(Edits.removeSound(s.project, id))
+        s.step(SoundEdits.remove(s.project, id))
         close()
     }
 }
@@ -299,9 +322,14 @@ private fun ExportSheet(s: EditorSession, editor: VideoEditor, sources: Sources,
     Text(stringResource(R.string.studio_quality), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
     Segments(listOf(stringResource(R.string.studio_same), stringResource(R.string.studio_lighter)), if (light) 1 else 0) { light = it == 1 }
     // quello che si è spento nelle strisce manca anche nel file
-    val off = listOfNotNull(R.string.over_export_first.takeIf { s.project.hiddenFirst }, R.string.over_export_second.takeIf { s.project.hiddenSecond && (s.project.overlays.isNotEmpty() || s.project.clips.any { it.second != null }) },
-        R.string.over_export_muted.takeIf { s.project.mutedFirst })
-    for (note in off) Text(stringResource(note), Modifier.padding(horizontal = 24.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
+    val shown = s.project
+    val tracks = (1..Tracks.last(shown)).filter { t -> shown.overlays.any { it.track == t } || t == Tracks.SECOND && shown.clips.any { it.second != null } }
+    val hidden = listOfNotNull(0.takeIf { shown.hiddenFirst }) + tracks.filter(shown::hidden)
+    val muted = (listOfNotNull(0.takeIf { shown.mutedFirst }) + tracks.filter { t -> t in shown.mutedTracks && shown.overlays.any { it.track == t } }).map { stringResource(R.string.over_track, shotLetter(it)) } +
+        shown.mutedSounds.sorted().map { stringResource(R.string.over_track_sound, it) }
+    val off = listOfNotNull(if (hidden.isEmpty()) null else stringResource(R.string.over_export_hidden, hidden.map { stringResource(R.string.over_track, shotLetter(it)) }.joinToString(", ")),
+        if (muted.isEmpty()) null else stringResource(R.string.over_export_muted, muted.joinToString(", ")))
+    for (note in off) Text(note, Modifier.padding(horizontal = 24.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
     val p = plan
     if (p != null) {
         Note(stringResource(R.string.studio_export_detail, clock(s.project.length), Formats.size(p.bytes)))

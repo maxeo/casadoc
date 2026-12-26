@@ -10,6 +10,8 @@ import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.format.CasadocReader
 import net.maxeo.casadoc.format.Json
+import net.maxeo.casadoc.format.JsonArray
+import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.video.*
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
@@ -91,6 +93,23 @@ class VideoDocumentsTest {
         assertEquals(emptyList<Overlay>(), plain.overlays)
         assertFalse(plain.hiddenSecond || plain.mutedFirst)
         assertEquals(2, library.open(id).manifest.attachments.size)
+    }
+
+    /** Una versione che non conosce le tracce apre il documento in sola lettura; tolte, torna com'era. */
+    @Test fun moreTracksAreRequiredOnlyWhileTheyAreThere() {
+        val p = layered().copy(overlays = layered().overlays.mapIndexed { i, o -> o.copy(at = 500_000, track = i + 1) }, hiddenTracks = setOf(2), mutedTracks = setOf(1),
+            sounds = listOf(Sound("s", file("musica.mp3", Samples.MP3), 0, 0, 1_000_000), Sound("t", file("musica.mp3", Samples.MP3), 0, 0, 1_000_000, track = 2)), mutedSounds = setOf(2))
+        val id = create(p)
+        fun requires() = (library.open(id).manifest.raw["richiede"] as? JsonArray)?.items.orEmpty().map { it.text }
+        assertEquals(listOf(CasadocFormat.TRACKS), requires())
+        assertTrue(library.open(id).manifest.unknownFeatures.isEmpty())
+        val video = library.video(id)!!
+        val names = library.open(id).let { d -> d.manifest.attachments.associate { File(d.folder, it.file) to it.title } }
+        val back = p.files.associateBy { it.nameWithoutExtension }
+        assertEquals(p, video.withFiles { back.getValue(names.getValue(it)) }.copy(id = "p", changed = 0))
+        library.saveVideo(video.copy(overlays = video.overlays.take(1), sounds = video.sounds.take(1), hiddenTracks = emptySet(), mutedTracks = emptySet(), mutedSounds = emptySet()), emptyMap(), none)
+        assertTrue(requires().isEmpty())
+        for (field in listOf("track", "hiddenTracks", "mutedTracks", "mutedSounds")) assertFalse(field, "\"$field\"" in text(json(id)))
     }
 
     @Test fun takesMoveOnlyIfAllGoesWell() {
@@ -242,7 +261,14 @@ class VideoDocumentsTest {
             assertEquals(log, 0, code)
             assertFalse(log, "avviso" in log)
         }
-        // due pezzi uno sull'altro nella striscia B
+        val more = create(layered().let { p -> p.copy(overlays = p.overlays.mapIndexed { i, o -> o.copy(at = 500_000, track = i + 1) }) })
+        verify(more).let { (code, log) ->
+            assertEquals(log, 0, code)
+            assertFalse(log, "avviso" in log)
+        }
+        // due pezzi uno sull'altro nella stessa traccia, e tracce non dichiarate
+        change(more, "\"track\":2", "\"track\":1")
+        assertEquals(1, verify(more).first)
         change(two, "\"at\":2500000", "\"at\":1000000")
         assertEquals(1, verify(two).first)
         change(id, "\"sepia\"", "\"hologram\"")

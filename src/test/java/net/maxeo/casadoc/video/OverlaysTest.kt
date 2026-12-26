@@ -216,9 +216,9 @@ class OverlaysTest {
     }
 
     @Test fun doveCade() {
-        assertEquals(OverlayEdits.Landing(false, 0, 38 * s), OverlayEdits.landing(inLine, 1, null, false, 38 * s))
-        assertEquals(OverlayEdits.Landing(true, 38 * s, 38 * s), OverlayEdits.landing(inLine, 0, null, true, 30 * s))
-        assertNull(OverlayEdits.landing(project(clip("a", room, 0, 5 * s)), 0, null, false, 0))
+        assertEquals(OverlayEdits.Landing(0, 38 * s), OverlayEdits.landing(inLine, 1, null, 1, 38 * s))
+        assertEquals(OverlayEdits.Landing(38 * s, 38 * s), OverlayEdits.landing(inLine, 0, null, 0, 30 * s))
+        assertNull(OverlayEdits.landing(project(clip("a", room, 0, 5 * s)), 0, null, 1, 0))
     }
 
     @Test fun effettiDiB() {

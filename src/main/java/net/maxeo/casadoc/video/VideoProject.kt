@@ -14,14 +14,22 @@ data class VideoProject(
     val sounds: List<Sound> = emptyList(),
     /** L'ultima modifica, in millisecondi. */
     val changed: Long = 0,
-    /** La striscia B: pezzi liberi sopra gli altri, in ordine di tempo e mai uno sull'altro. */
+    /** I pezzi liberi sopra la striscia A, in ordine di tempo: ognuno nella sua traccia (vedi [Tracks]), dove due non si sovrappongono mai. */
     val overlays: List<Overlay> = emptyList(),
     /** Non si vede la striscia A, o la B; nemmeno esportando. */
     val hiddenFirst: Boolean = false,
     val hiddenSecond: Boolean = false,
     /** Tutto l'audio della striscia A è spento. */
     val mutedFirst: Boolean = false,
+    /** Le altre tracce video nascoste, dalla 2 in su. */
+    val hiddenTracks: Set<Int> = emptySet(),
+    /** Le tracce video, B compresa, e quelle audio che non si sentono. */
+    val mutedTracks: Set<Int> = emptySet(),
+    val mutedSounds: Set<Int> = emptySet(),
 ) {
+    /** Se la traccia video [track] non si vede. */
+    fun hidden(track: Int) = if (track == Tracks.SECOND) hiddenSecond else track in hiddenTracks
+
     val length get() = clips.sumOf { it.length }
 
     /** Dove comincia ogni pezzo. */
@@ -88,7 +96,7 @@ interface PairTrack {
 }
 
 /**
- * Un pezzo della striscia B: da [start] a [end] di [file], a partire da [at] nel montaggio. Movimenti ed effetti hanno i tempi del suo file, così
+ * Un pezzo sopra la striscia A, nella traccia [track]: da [start] a [end] di [file], a partire da [at] nel montaggio. Movimenti ed effetti hanno i tempi del suo file, così
  * lo seguono dovunque lo si sposti. Può finire dopo la striscia A: quello che avanza non si vede, ma resta.
  */
 data class Overlay(
@@ -102,6 +110,7 @@ data class Overlay(
     override val moves: List<PairMove> = emptyList(),
     val sound: ClipSound = ClipSound(),
     val effects: List<Effect> = emptyList(),
+    val track: Int = Tracks.SECOND,
 ) : PairTrack {
     val length get() = end - start
 
@@ -170,4 +179,10 @@ data class ClipSound(val gain: Float = 0f, val muted: Boolean = false, val clean
 data class Title(val id: String, val text: String, val start: Long, val end: Long, val x: Float = .5f, val y: Float = .5f)
 
 /** Un audio sotto il video: da [start] a [end] di [file], a partire da [at] nel montaggio. [duck]: si abbassa quando qualcuno parla. */
-data class Sound(val id: String, val file: File, val at: Long, val start: Long, val end: Long, val gain: Float = 0f, val duck: Boolean = true)
+data class Sound(val id: String, val file: File, val at: Long, val start: Long, val end: Long, val gain: Float = 0f, val duck: Boolean = true,
+    val track: Int = 1) {
+    val length get() = end - start
+
+    /** Dove finisce nel montaggio. */
+    val until get() = at + length
+}
