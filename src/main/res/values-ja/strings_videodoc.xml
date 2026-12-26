@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="videodoc_name">CasaDocビデオ</string>
+    <string name="videodoc_kind">動画プロジェクト</string>
     <string name="videodoc_name_detail">撮影した映像をそのまま残します。効果、配置、編集は後から変更できます</string>
     <string name="videodoc_simple_detail">撮影したとおりにまとめた1つのMP4です。別々の映像は破棄されます</string>
     <string name="videodoc_save_as">CasaDocビデオとして保存</string>

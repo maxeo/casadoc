@@ -10,6 +10,7 @@ The section of a version becomes the notes of its GitHub release.
 - Hide either strip, or mute the main one, from the buttons at its left. The exported video leaves them out too, and the export screen says so.
 - Insets can have a soft edge and be partly see-through, and so can the line between the two halves have a soft edge. Both can change during the video.
 - Watch your edit in full screen, turning the phone if you like.
+- The Templates card uses the app's own colors, and a CasaDoc Video is listed as “Video project”, so it isn't mistaken for a video file
 
 ## 0.4.9
 

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="videodoc_name">Vídeo CasaDoc</string>
+    <string name="videodoc_kind">Projeto de vídeo</string>
     <string name="videodoc_name_detail">Mantém as gravações inteiras: efeitos, disposição e montagem podem ser mudados depois</string>
     <string name="videodoc_simple_detail">Um único MP4, já unido como foi gravado. As gravações separadas são descartadas</string>
     <string name="videodoc_save_as">Salvar como vídeo CasaDoc</string>
