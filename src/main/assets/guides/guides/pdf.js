@@ -16,7 +16,7 @@
     tap(A('save'), 'save', null, { names: ['common_save'] }),
   ] });
 
-  guide('merge', { topic: 'pdf', screen: 'pdf-tools', icon: 'Add', steps: [
+  guide('merge', { topic: 'pdf', screen: 'pdf-tools', icon: 'Merge', steps: [
     tap(T('merge'), 'tool', 'merge', where('pdftools_merge_action')),
     tap(T('spese'), 'pick', 'spese'),
     tap(T('gita'), 'pick', 'gita'),
@@ -25,7 +25,7 @@
     tap(A('run'), 'run', null, { names: ['pdftools_merge_action'] }),
   ] });
 
-  guide('split', { topic: 'pdf', screen: 'pdf-tools', icon: 'Copy', steps: [
+  guide('split', { topic: 'pdf', screen: 'pdf-tools', icon: 'Split', steps: [
     tap(T('split'), 'tool', 'split', where('pdftools_split')),
     tap(T('book'), 'pick', 'book'),
     tap(T('pg-2'), 'page', 1),

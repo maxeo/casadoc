@@ -45,8 +45,6 @@ import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.scan.GoogleScanner
 import net.maxeo.casadoc.ui.Icons
 
-val ScanIcon = Icons.stroke("Scan", "M4 8V5q0-1 1-1h3M16 4h3q1 0 1 1v3M20 16v3q0 1-1 1h-3M8 20H5q-1 0-1-1v-3M8 9h8M8 12h8M8 15h5")
-
 /** Lo scanner per la schermata delle pagine: dà come aprirlo, e dice se si sta scaricando o perché non parte. */
 @Composable
 fun rememberScanner(making: PhotoPdfMaking): Pair<GoogleScanner, () -> Unit> {

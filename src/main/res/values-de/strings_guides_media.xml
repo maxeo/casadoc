@@ -25,12 +25,13 @@
 
     <string name="guide_convert">Eine Datei umwandeln</string>
     <string name="guide_convert_detail">Dieselbe Datei in einem anderen Format</string>
-    <string name="guide_convert_1">Wähle in %1$s unter %2$s, was du umwandeln willst: Tippe auf %3$s.</string>
-    <string name="guide_convert_2">Wähle das Foto.</string>
-    <string name="guide_convert_3">Tippe auf das neue Format: hier WebP, das wenig Platz braucht.</string>
-    <string name="guide_convert_4">Für eine noch kleinere Datei tippe auf %1$s.</string>
-    <string name="guide_convert_5">Unter %1$s kannst du das Bild verkleinern.</string>
-    <string name="guide_convert_6">Tippe auf %1$s.</string>
+    <string name="guide_convert_1">Tippe in %1$s auf %2$s.</string>
+    <string name="guide_convert_2">Tippe auf das Foto. Du kannst auch mehrere Dateien wählen.</string>
+    <string name="guide_convert_3">Tippe unten auf die Taste.</string>
+    <string name="guide_convert_4">Tippe auf das neue Format: hier WebP, das wenig Platz braucht.</string>
+    <string name="guide_convert_5">Für eine noch kleinere Datei tippe auf %1$s.</string>
+    <string name="guide_convert_6">Unter %1$s kannst du das Bild verkleinern.</string>
+    <string name="guide_convert_7">Tippe auf %1$s.</string>
     <string name="guide_convert_end">Fertig: Die neue Datei liegt neben dem Original, das unverändert bleibt.</string>
 
     <string name="guide_model3d">Ein 3D-Modell messen und schneiden</string>

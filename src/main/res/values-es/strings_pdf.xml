@@ -23,7 +23,6 @@
     <string name="pdf_show_boxes">Mostrar los recuadros que rellenar</string>
     <string name="pdf_flip_sideways">Desplazamiento horizontal</string>
     <string name="pdf_scroll_down">Desplazamiento vertical</string>
-    <string name="pdf_info">Información del PDF</string>
     <string name="pdf_pages">Páginas</string>
     <string name="pdf_text_only">Solo texto</string>
     <string name="pdf_field">Campo</string>
@@ -72,4 +71,7 @@
     <string name="pdf_what_to_write">Qué escribir</string>
     <string name="pdf_characters_of">%1$d de %2$d caracteres</string>
     <string name="pdf_today">Poner la fecha de hoy</string>
+    <string name="pdf_write">Escribir</string>
+    <string name="pdf_fill_hint">Toca un recuadro azul para rellenarlo</string>
+    <string name="pdf_copy_in_documents">Copia guardada en Documentos: el original sigue igual</string>
 </resources>

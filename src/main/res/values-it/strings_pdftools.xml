@@ -84,4 +84,5 @@
         <item quantity="many">Creati %1$d PDF</item>
         <item quantity="other">Creati %1$d PDF</item>
     </plurals>
+    <string name="pdftools_add_pages_detail">Si scansionano con la fotocamera, dopo l\'ultima</string>
 </resources>

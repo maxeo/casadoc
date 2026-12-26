@@ -76,4 +76,5 @@
     <plurals name="pdftools_created">
         <item quantity="other">已创建 %1$d 个 PDF</item>
     </plurals>
+    <string name="pdftools_add_pages_detail">用相机扫描，添加到最后一页之后</string>
 </resources>

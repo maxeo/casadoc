@@ -80,4 +80,5 @@
         <item quantity="one">%1$d PDF created</item>
         <item quantity="other">%1$d PDFs created</item>
     </plurals>
+    <string name="pdftools_add_pages_detail">Scan them with the camera, after the last one</string>
 </resources>

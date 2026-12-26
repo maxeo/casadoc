@@ -143,7 +143,14 @@ fun IconAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, 
 class MenuAction(val icon: ImageVector, val label: String, val danger: Boolean = false, val run: () -> Unit) {
     /** Solo per il ritocco di una foto: come [run], partendo già girata di quei quarti in senso orario. */
     var turned: ((Int) -> Unit)? = null
+    /** Comincia un gruppo: sopra ci va una riga (vedi [menuGroups]). */
+    var starts = false
+        internal set
 }
+
+/** Le voci una dopo l'altra, con una riga fra un gruppo e l'altro; quelli vuoti non contano. */
+fun menuGroups(vararg groups: List<MenuAction>): List<MenuAction> =
+    groups.filter { it.isNotEmpty() }.flatMap { g -> listOf(g[0].let { MenuAction(it.icon, it.label, it.danger, it.run).apply { starts = true; turned = it.turned } }) + g.drop(1) }
 
 /**
  * Un menu a comparsa che si chiude toccando fuori solo quando si alza il dito. Il gesto per vedere le altre app comincia come un
@@ -211,7 +218,8 @@ fun OverflowMenu(label: String, actions: List<MenuAction>, modifier: Modifier = 
     Box(modifier) {
         IconAction(Icons.More, label) { open = true }
         AppMenu(open, { open = false }) {
-            for (a in actions) {
+            actions.forEachIndexed { i, a ->
+                if (a.starts && i > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 val color = if (a.danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                 DropdownMenuItem(
                     text = { Text(a.label, style = MaterialTheme.typography.bodyLarge) },

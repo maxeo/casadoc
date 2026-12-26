@@ -87,6 +87,7 @@ private fun actions(model: AppViewModel, files: FilesViewModel, file: File, kind
     add(MenuAction(Icons.Document, tr(R.string.files_add_to_documents)) { model.addFiles(listOf(file)) })
     add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { onCopy(file) })
     addAll(convertActions(model, listOf(file)))
-    add(MenuAction(Icons.Info, tr(R.string.common_info)) { onInfo(file) })
+    // quelle di un PDF le mostra il suo visore, che ne sa di più
+    if (kind != FileKind.PDF) add(MenuAction(Icons.Info, tr(R.string.common_info)) { onInfo(file) })
     if (own) add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { files.remove(listOf(file), onGone) })
 }

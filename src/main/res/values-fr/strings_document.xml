@@ -6,7 +6,7 @@
     <string name="document_not_saved">Non enregistré</string>
     <string name="document_add_to_attachments">Ajouter aux pièces jointes</string>
     <string name="document_no_app">Il manque sur le téléphone l\'application pour le faire.</string>
-    <string name="document_record">Enregistrer</string>
+    <string name="document_record">Enregistrement</string>
     <string name="document_add_title">Ajouter au document</string>
     <string name="document_take_photo">Prendre une photo</string>
     <string name="document_take_photo_detail">Avec l\'appareil photo du téléphone</string>

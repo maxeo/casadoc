@@ -10,16 +10,15 @@
   // le voci di Strumenti, nell'ordine dell'app: icona, testo e colore del riquadro (BadgeIcon)
   const TOOLS = {
     photoPdf: ['Gallery', 'edit_photo_pdf', 'p'], record: ['Mic', 'document_record', 'p'], recordVideo: ['Film', 'tools_record_video', 'p'],
-    photos: ['Gallery', 'common_photos', 't'], documents: ['Document', 'common_documents', 't'], audio: ['Music', 'common_audio', 't'],
-    video: ['Film', 'common_video', 't'], other: ['More', 'common_more', 't'],
-    fill: ['Sign', 'tools_fill', 'e'], merge: ['Add', 'pdftools_merge_action', 'e'], split: ['Copy', 'pdftools_split', 'e'],
+    convert: ['Convert', 'convert_action', 't'],
+    fill: ['Sign', 'tools_fill', 'e'], merge: ['Merge', 'pdftools_merge_action', 'e'], split: ['Split', 'pdftools_split', 'e'],
     compress: ['Archive', 'pdftools_compress', 'e'], password: ['Lock', 'pdftools_password', 'e'],
-    retouch: ['Edit', 'tools_retouch', 's'], trim: ['Film', 'tools_trim', 's'], ocr: ['Letter', 'tools_ocr', 's'],
+    retouch: ['Retouch', 'tools_retouch', 's'], trim: ['Film', 'tools_trim', 's'], ocr: ['Letter', 'tools_ocr', 's'],
     books: ['Book', 'books_title', 'p'], read: ['Wave', 'viewer_read_aloud', 'p'], export: ['Save', 'tools_export', 'p'],
     clean: ['Weight', 'files_cleanup', 's'], similar: ['Gallery', 'similar_title', 's'], trash: ['Trash', 'common_trash', 's'], backup: ['Restore', 'backup_title', 's'],
   };
   // gli strumenti che le guide di qui aprono
-  const MINE = ['retouch', 'trim', 'photos'];
+  const MINE = ['retouch', 'trim', 'convert'];
 
   // le foto e i video che la scelta mostra fra i recenti, dal più nuovo: immagine, peso, giorno di dicembre, se stanno nella cartella Foto
   const PHOTOS = { lago: { n: 'lake', kb: 239, day: 18 }, faro: { n: 'lighthouse', kb: 213, day: 16 }, dune: { n: 'dunes', kb: 188, day: 15, sub: 1 }, notte: { n: 'aurora', kb: 201, day: 15, sub: 1 } };
@@ -50,13 +49,12 @@
   const heading = (k, key) => `<div class="md-h">${k.w(key)}</div>`;
 
   function tools(s, k) {
-    const convert = ['photos', 'documents', 'audio', 'video', 'other'].map(id => `<button class="md-conv"${k.on(MINE.includes(id) ? 'tool' : 'none', MINE.includes(id) ? id : null, { t: 'c-' + id })}>`
-      + `<span class="md-badge t">${k.ico(TOOLS[id][0])}</span>${k.w(TOOLS[id][1])}</button>`).join('');
+    const convert = `<button class="md-tile conv"${k.on('tool', 'convert', { t: 'convert' })}><span class="md-badge t">${k.ico('Convert')}</span><span><b>${k.w('convert_action')}</b><small>${k.w('convert_home_detail')}</small></span></button>`;
     const grid = ids => `<div class="md-tiles">${ids.map(id => tile(k, id)).join('')}</div>`;
     return k.status() + `<div class="top" style="padding-left:20px"><b style="font-size:28px;font-weight:400;padding:0">${k.w('tools_title')}</b>${k.btn('none', 'Settings', k.w('common_settings'))}</div>`
       + `<div class="list md-tools" data-scroll="tools"><div class="md-card g">${k.ico('Play')}<span><b>${k.w('guides_title')}</b><small>${k.w('guides_tools_detail')}</small></span>${k.ico('Right')}</div>`
-      + heading(k, 'common_create') + `<div class="md-card p">${k.ico('Photo')}<span><b>${k.w('tools_scan')}</b><small>${k.w('tools_detail')}</small></span></div>`
-      + grid(['photoPdf', 'record', 'recordVideo']) + heading(k, 'convert_action') + `<div class="md-strip">${convert}</div>`
+      + heading(k, 'common_create') + `<div class="md-card p">${k.ico('Scan')}<span><b>${k.w('tools_scan')}</b><small>${k.w('tools_detail')}</small></span></div>`
+      + grid(['photoPdf', 'record', 'recordVideo']) + convert
       + heading(k, 'widget_new_pdf') + grid(['fill', 'merge', 'split', 'compress', 'password']) + heading(k, 'document_photos_videos') + grid(['retouch', 'trim', 'ocr'])
       + heading(k, 'widget_listen') + grid(['books', 'read', 'export']) + heading(k, 'common_phone') + grid(['clean', 'similar', 'trash', 'backup']) + '</div>'
       + k.toast(s) + k.nav(3);
@@ -69,11 +67,14 @@
       .map(([i, l], x) => `<span class="chip${x ? '' : ' on'}">${k.ico(i, 18)}${k.w(l)}</span>`).join('');
     const rows = Object.keys(list).map(id => {
       const f = list[id];
-      return k.row({ t: id, a: 'pick', v: id, thumb: k.img(f.n), title: k.esc(name(k, id)),
+      return k.row({ t: id, a: 'pick', v: id, on: s.sel.includes(id), thumb: k.img(f.n), title: k.esc(name(k, id)),
         sub: `${size(k, f.kb)} · ${day(k, f.day)}</small><small>${k.esc(f.sub ? k.d.names.photos : k.d.names.trip)}` });
     }).join('');
-    return k.status() + k.top('pback', k.w(TOOLS[s.tool][1]), k.btn('none', 'Search', k.w('files_search_here')) + k.btn('none', 'More', k.w('common_more')))
-      + `<div class="md-chips">${chips}</div><div class="list md-pick" data-scroll="pick">${rows}</div>`;
+    // «Converti» ne prende più d'uno: si toccano, e si va avanti col pulsante in basso
+    const n = s.sel.length, foot = n ? `<div class="md-foot"><button class="btn wide" data-a="add">${k.w('library_add_count', n)}</button></div>` : '';
+    return k.status() + (n ? k.top(k.btn('clear', 'Close', k.w('common_clear_selection')), k.n('common_selected_count', n), k.btn('none', 'Search', k.w('files_search_here')), 'sel')
+      : k.top('pback', k.w(TOOLS[s.tool][1]), k.btn('none', 'Search', k.w('files_search_here')) + k.btn('none', 'More', k.w('common_more'))))
+      + `<div class="md-chips">${chips}</div><div class="list md-pick" data-scroll="pick">${rows}</div>` + foot;
   }
 
   // ---------------------------------------------------------------- il ritocco
@@ -287,7 +288,7 @@
 .md-badge{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none}.md-badge svg{width:22px;height:22px}
 .md-badge.p{color:var(--primary);background:color-mix(in srgb,var(--primary) 13%,transparent)}.md-badge.t{color:var(--tertiary);background:color-mix(in srgb,var(--tertiary) 13%,transparent)}
 .md-badge.e{color:var(--error);background:color-mix(in srgb,var(--error) 13%,transparent)}.md-badge.s{color:var(--secondary);background:color-mix(in srgb,var(--secondary) 13%,transparent)}
-.md-strip{display:flex;background:var(--surfaceContainer);border-radius:16px;padding:8px 0;margin-bottom:8px;overflow:hidden}.md-conv{width:72px;flex:none;display:grid!important;justify-items:center;gap:4px;font-size:12px;text-align:center!important;line-height:1.2}
+.md-tile.conv{width:100%;margin-bottom:8px}.md-tile.conv small{display:block;font-size:12px;color:var(--onSurfaceVariant)}
 .md-chips{display:flex;gap:8px;padding:0 12px 10px;overflow:hidden;flex:none}.md-chips .chip svg{width:18px;height:18px}.md-pick .row small+small{margin-top:1px}
 .md-black{flex:1;display:flex;flex-direction:column;background:#000;color:var(--onSurface);position:relative;min-height:0}.md-black .st{color:#ddd}
 .md-rtop{display:flex;align-items:center;gap:4px;min-height:60px;padding:0 8px 0 4px;flex:none}.md-rtop b{flex:1;font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.md-rtop .btn{padding:12px 18px!important}
@@ -350,18 +351,21 @@
 .md-bar button.current{color:#a8c7fa}.md-bar button.on{background:#a8c7fa;color:#062e6f}
 </style>`;
 
-  const start = view => () => ({ view, tool: null, file: null, scroll: { tools: 290 }, cropping: 1, cx: 0, look: { light: 0, contrast: 0, saturation: 0, warmth: 0 }, peek: 0, ask: null,
+  const start = view => () => ({ view, tool: null, file: null, sel: [], scroll: { tools: 290 }, cropping: 1, cx: 0, look: { light: 0, contrast: 0, saturation: 0, warmth: 0 }, peek: 0, ask: null,
     start: 0, end: 1, atEnd: 0, playing: 0, mute: 0, target: null, quality: 85, side: 0, details: 0, done: 0, measure: 0, points: [], cut: 0, cutAt: .5, floor: 1 });
 
   const saved = (s, k) => Object.assign(s, start('tools')(), { toast: k.w('library_copy_saved_original_kept'), scroll: s.scroll });
 
   const act = {
-    tool(s, id) { Object.assign(s, { tool: id, view: 'pick' }); },
+    tool(s, id) { Object.assign(s, { tool: id, view: 'pick', sel: [] }); },
     pback(s) { s.view = 'tools'; },
     pick(s, id) {
+      if (s.tool == 'convert') return void (s.sel = s.sel.includes(id) ? s.sel.filter(x => x != id) : [...s.sel, id]);
       s.file = id;
-      s.view = s.tool == 'retouch' ? 'retouch' : s.tool == 'trim' ? 'trim' : 'convert';
+      s.view = s.tool;
     },
+    clear(s) { s.sel = []; },
+    add(s) { Object.assign(s, { file: s.sel[0], view: 'convert' }); },
     // il ritocco: l'angolo del ritaglio, i colori, «Prima», il salvataggio
     grip(s, v) { s.cx = clamp(v, 0, .4); },
     cropping(s) { s.cropping = 1; },

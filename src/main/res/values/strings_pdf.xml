@@ -23,7 +23,6 @@
     <string name="pdf_show_boxes">Show the boxes to fill in</string>
     <string name="pdf_flip_sideways">Horizontal scrolling</string>
     <string name="pdf_scroll_down">Vertical scrolling</string>
-    <string name="pdf_info">About this PDF</string>
     <string name="pdf_pages">Pages</string>
     <string name="pdf_text_only">Text only</string>
     <string name="pdf_field">Field</string>
@@ -72,4 +71,7 @@
     <string name="pdf_what_to_write">What to write</string>
     <string name="pdf_characters_of">%1$d of %2$d characters</string>
     <string name="pdf_today">Insert today\'s date</string>
+    <string name="pdf_write">Write</string>
+    <string name="pdf_fill_hint">Tap a blue box to fill it in</string>
+    <string name="pdf_copy_in_documents">Copy saved in Documents: the original is unchanged</string>
 </resources>

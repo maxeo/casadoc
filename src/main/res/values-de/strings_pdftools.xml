@@ -2,7 +2,7 @@
 <resources>
     <string name="pdftools_title">PDF-Werkzeuge</string>
     <string name="pdftools_original">Das Original bleibt, wie es ist.</string>
-    <string name="pdftools_split">Teilen</string>
+    <string name="pdftools_split">Aufteilen</string>
     <string name="pdftools_split_detail">In mehrere Dateien oder nur die Seiten, die du brauchst</string>
     <string name="pdftools_compress">Verkleinern</string>
     <string name="pdftools_compress_detail">Macht die Bilder kleiner; der Text bleibt scharf</string>
@@ -52,7 +52,7 @@
     <string name="pdftools_move_down">Nach unten</string>
     <string name="pdftools_take_out">„%1$s“ aus der Liste nehmen</string>
     <string name="pdftools_merging">PDFs werden verbunden</string>
-    <string name="pdftools_splitting">„%1$s“ wird geteilt</string>
+    <string name="pdftools_splitting">„%1$s“ wird aufgeteilt</string>
     <string name="pdftools_compressing">„%1$s“ wird verkleinert</string>
     <string name="pdftools_locking">„%1$s“ wird geschützt</string>
     <string name="pdftools_unlocking">Passwort wird aus „%1$s“ entfernt</string>
@@ -80,4 +80,5 @@
         <item quantity="one">%1$d PDF erstellt</item>
         <item quantity="other">%1$d PDFs erstellt</item>
     </plurals>
+    <string name="pdftools_add_pages_detail">Mit der Kamera scannen, nach der letzten Seite</string>
 </resources>

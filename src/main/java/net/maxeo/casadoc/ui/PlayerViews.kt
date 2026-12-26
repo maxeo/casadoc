@@ -223,9 +223,9 @@ fun PlayerControls(player: Listening, state: PlayerState, position: Double, segm
 
 // ---------------------------------------------------------------- registrazione
 
-/** La registrazione in corso: tempo, livello del microfono, pausa e fine. */
+/** La registrazione in corso: tempo, livello del microfono, pausa e fine; con [ask] alla fine si chiede il nome. */
 @Composable
-fun RecorderBar(recordings: Recordings, state: RecordingState, modifier: Modifier = Modifier) {
+fun RecorderBar(recordings: Recordings, state: RecordingState, modifier: Modifier = Modifier, ask: Boolean = false) {
     val levels = remember { mutableStateListOf<Float>().apply { repeat(BARS) { add(0f) } } }
     var elapsed by remember { mutableLongStateOf(state.elapsed()) }
     val owner = LocalLifecycleOwner.current
@@ -261,7 +261,7 @@ fun RecorderBar(recordings: Recordings, state: RecordingState, modifier: Modifie
             FilledTonalIconButton(recordings::togglePause, Modifier.size(50.dp), colors = IconButtonDefaults.filledTonalIconButtonColors(red.copy(alpha = 0.16f), MaterialTheme.colorScheme.onErrorContainer)) {
                 Icon(if (state.paused) Icons.Mic else Icons.Pause, if (state.paused) stringResource(R.string.audio_recording_resume) else stringResource(R.string.audio_recording_pause), Modifier.size(24.dp))
             }
-            FilledIconButton(recordings::stop, Modifier.size(50.dp), colors = IconButtonDefaults.filledIconButtonColors(red, MaterialTheme.colorScheme.onError)) {
+            FilledIconButton({ recordings.stop(ask) }, Modifier.size(50.dp), colors = IconButtonDefaults.filledIconButtonColors(red, MaterialTheme.colorScheme.onError)) {
                 Icon(Icons.Stop, stringResource(R.string.audio_recording_stop), Modifier.size(24.dp))
             }
         }

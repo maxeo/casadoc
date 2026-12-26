@@ -105,7 +105,6 @@ import net.maxeo.casadoc.edit.TextMode
 import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.ui.edit.CodeSwitch
 import net.maxeo.casadoc.ui.edit.TextBar
-import net.maxeo.casadoc.ui.edit.ScanIcon
 import net.maxeo.casadoc.ui.edit.TextEditor
 import net.maxeo.casadoc.ui.edit.addPagesAction
 import net.maxeo.casadoc.ui.edit.editActions
@@ -280,7 +279,7 @@ private fun NotesBar(model: AppViewModel, session: DocumentSession, d: Document,
     if (adding) ModalBottomSheet({ adding = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Text(stringResource(R.string.document_add_title), Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            SheetRow(ScanIcon, stringResource(R.string.scan_document), stringResource(R.string.scan_document_detail)) {
+            SheetRow(Icons.Scan, stringResource(R.string.scan_document), stringResource(R.string.scan_document_detail)) {
                 adding = false
                 model.photoPdf.scan(PagesGoal.Attach(d.id))
             }
@@ -495,18 +494,18 @@ private fun attachmentActions(model: AppViewModel, session: DocumentSession, d: 
     }
 }
 
-private fun fileActions(model: AppViewModel, session: DocumentSession, d: Document, a: ManifestItem, option: ShareOption, save: (String, ShareOption) -> Unit) = buildList {
+private fun fileActions(model: AppViewModel, session: DocumentSession, d: Document, a: ManifestItem, option: ShareOption, save: (String, ShareOption) -> Unit) = menuGroups(buildList {
     if (session.editor == null) addAll(editActions(model, model.editing.targetOf(d, a, session.open?.attachments?.get(a.id)), option.name, a.type))
-    if (d.canEdit && session.editor == null) addAll(pdfToolActions(model, d.file(a.file), PdfPlace.Attachments(d.id, a.folder), option.name))
+    if (d.canEdit && session.editor == null) addAll(pdfToolActions(model, d.file(a.file), PdfPlace.Attachments(d.id, a.folder), option.name, addPagesAction(model, d.file(a.file), d.id, a.id)))
+}, buildList {
     add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { save(d.id, option) })
     add(MenuAction(Icons.Document, tr(R.string.library_copy_out)) { model.bundles.copyOut(d.id, a.id) })
     if (ShareOptions.canOpen(a)) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { model.openWithOtherApp(option) })
     if (d.canEdit && session.editor == null) {
-        if (session.open?.attachments?.get(a.id) == FileKind.PDF) add(addPagesAction(model, d.file(a.file), d.id, a.id))
         add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { itemDialog.value = ItemDialog(Collection.ATTACHMENTS, a, rename = true) })
         add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { itemDialog.value = ItemDialog(Collection.ATTACHMENTS, a, rename = false) })
     }
-}
+})
 
 @Composable
 private fun FileRow(model: AppViewModel, session: DocumentSession, d: Document, a: ManifestItem, modifier: Modifier, onView: (() -> Unit)?) {

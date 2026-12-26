@@ -3,7 +3,7 @@
 (() => {
   const { guide, tap, type, drag, scroll, T } = CasaGuides;
 
-  guide('scan', { topic: 'scan', screen: 'scan', icon: 'Photo', steps: [
+  guide('scan', { topic: 'scan', screen: 'scan', icon: 'Scan', steps: [
     tap(T('scan'), 'scan', null, { names: ['tools_title', 'tools_scan'] }),
     tap(T('shutter'), 'shoot'),
     tap(T('shutter'), 'shoot'),

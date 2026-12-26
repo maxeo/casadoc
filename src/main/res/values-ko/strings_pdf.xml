@@ -23,7 +23,6 @@
     <string name="pdf_show_boxes">작성란 표시</string>
     <string name="pdf_flip_sideways">가로 스크롤</string>
     <string name="pdf_scroll_down">세로 스크롤</string>
-    <string name="pdf_info">PDF 정보</string>
     <string name="pdf_pages">페이지</string>
     <string name="pdf_text_only">텍스트만</string>
     <string name="pdf_field">필드</string>
@@ -72,4 +71,7 @@
     <string name="pdf_what_to_write">입력할 내용</string>
     <string name="pdf_characters_of">%1$d/%2$d자</string>
     <string name="pdf_today">오늘 날짜 삽입</string>
+    <string name="pdf_write">쓰기</string>
+    <string name="pdf_fill_hint">파란색 칸을 탭해 작성하세요</string>
+    <string name="pdf_copy_in_documents">문서에 사본 저장됨: 원본은 변경되지 않았습니다</string>
 </resources>

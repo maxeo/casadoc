@@ -65,15 +65,15 @@ import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.SheetRow
 
-/** «Strumenti PDF» per il menu di un file aperto; niente se non è un PDF. */
-fun pdfToolActions(model: AppViewModel, file: File, place: PdfPlace, name: String = file.name): List<MenuAction> =
-    if (FileTypes.of(file.name)?.kind != FileKind.PDF) emptyList() else listOf(MenuAction(Icons.Tool, tr(R.string.pdftools_title)) { model.pdfTools.start(file, place, name) })
+/** «Strumenti PDF» per il menu di un file aperto, con [pages] che ci aggiunge pagine, se si può; niente se non è un PDF. */
+fun pdfToolActions(model: AppViewModel, file: File, place: PdfPlace, name: String = file.name, pages: MenuAction? = null): List<MenuAction> =
+    if (FileTypes.of(file.name)?.kind != FileKind.PDF) emptyList() else listOf(MenuAction(Icons.Tool, tr(R.string.pdftools_title)) { model.pdfTools.start(file, place, name, addPages = pages?.run) })
 
 /** «Unisci in un PDF» per i file scelti, se sono tutti PDF e almeno due; null fra i [files] è qualcosa che non è un file. */
 fun pdfMergeActions(model: AppViewModel, files: List<File?>, place: PdfPlace, onDone: () -> Unit): List<MenuAction> {
     val all = files.filterNotNull()
     if (files.size < 2 || all.size != files.size || all.any { FileTypes.of(it.name)?.kind != FileKind.PDF }) return emptyList()
-    return listOf(MenuAction(Icons.Tool, tr(R.string.pdftools_merge)) {
+    return listOf(MenuAction(Icons.Merge, tr(R.string.pdftools_merge)) {
         model.pdfTools.startMerge(all, place)
         onDone()
     })
@@ -86,7 +86,12 @@ fun PdfToolsHost(model: AppViewModel) {
     tools.merge?.let { PdfMergeScreen(model, it) }
     tools.use?.let { u ->
         when {
-            u.tool == null -> ToolSheet(u, tools::close) { tools.choose(u, it) }
+            u.tool == null -> ToolSheet(u, tools::close, u.addPages?.let { add ->
+                {
+                    tools.close()
+                    add()
+                }
+            }) { tools.choose(u, it) }
             u.locked == null -> ReadingDialog(tools::close)
             u.tool == PdfTool.LOCK -> LockDialog(u, tools::close) { tools.run(u) }
             // prima di tutto si apre: la password si chiede una volta, e si vede subito se è giusta
@@ -115,13 +120,14 @@ fun PdfToolsHost(model: AppViewModel) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ToolSheet(u: PdfToolUse, onDismiss: () -> Unit, onChoose: (PdfTool) -> Unit) =
+private fun ToolSheet(u: PdfToolUse, onDismiss: () -> Unit, onPages: (() -> Unit)?, onChoose: (PdfTool) -> Unit) =
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Text(stringResource(R.string.pdftools_title), Modifier.padding(horizontal = 24.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.pdftools_original), Modifier.padding(horizontal = 24.dp, vertical = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             if (u.signed) Banner(Icons.Warning, stringResource(R.string.pdftools_signed), Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
-            SheetRow(Icons.Grid, stringResource(R.string.pdftools_split), stringResource(R.string.pdftools_split_detail)) { onChoose(PdfTool.SPLIT) }
+            if (onPages != null) SheetRow(Icons.Scan, stringResource(R.string.scan_add_pages), stringResource(R.string.pdftools_add_pages_detail), onPages)
+            SheetRow(Icons.Split, stringResource(R.string.pdftools_split), stringResource(R.string.pdftools_split_detail)) { onChoose(PdfTool.SPLIT) }
             SheetRow(Icons.Archive, stringResource(R.string.pdftools_compress), stringResource(R.string.pdftools_compress_detail)) { onChoose(PdfTool.COMPRESS) }
             // finché non si è guardato il file non si sa quale delle due
             when (u.locked) {
