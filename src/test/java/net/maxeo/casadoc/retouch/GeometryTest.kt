@@ -198,9 +198,10 @@ class GeometryTest {
                 near(before.width / before.height, asked.width / asked.height, 1e-6)
                 assertTrue(next.angle in -45.0..45.0)
                 r = next
-                // rimessa a posto, la vista ha il ritaglio dentro e non è più piccola della foto intera
+                // rimessa a posto, la vista ha il ritaglio dentro
                 sight = seen.rested(area, g.w, g.h, g.frame)
-                assertTrue(sight.zoom >= CropSight.whole(area, g.w, g.h).zoom - 1e-9)
+                val fits = minOf(area.width / g.frame.width, area.height / g.frame.height)
+                assertTrue(sight.zoom >= minOf(fits, CropSight.whole(area, g.w, g.h).zoom) - 1e-9)
                 val f = sight.toScreen(g.frame)
                 assertTrue(f.left > area.left - 1e-6 && f.right < area.right + 1e-6 && f.top > area.top - 1e-6 && f.bottom < area.bottom + 1e-6)
                 assertEquals(sight.x, sight.rested(area, g.w, g.h, g.frame).x, 1e-6)

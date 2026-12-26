@@ -81,7 +81,7 @@ internal fun CropView(editing: PhotoEditing, bitmap: Bitmap, cropping: Boolean, 
 
     fun seen(size: Size, margin: Float, g: Geometry): CropSight {
         val area = area(size, margin)
-        val s = sight?.takeIf { side == editing.now.quarters to editing.now.mirrored } ?: return CropSight.whole(area, g.w, g.h)
+        val s = sight?.takeIf { side == editing.now.quarters to editing.now.mirrored } ?: CropSight.whole(area, g.w, g.h)
         return if (held) s else s.rested(area, g.w, g.h, g.frame)
     }
     Canvas(modifier.systemGestureExclusion().semantics { contentDescription = description }.pointerInput(editing) {

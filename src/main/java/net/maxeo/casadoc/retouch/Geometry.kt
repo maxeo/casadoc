@@ -209,10 +209,9 @@ data class CropSight(val zoom: Double, val x: Double, val y: Double) {
         }
     }
 
-    /** Questa vista rimessa a posto: mai più piccola della foto intera, senza vuoti ai lati, e con tutto il ritaglio [frame] dentro [area]. */
+    /** Questa vista rimessa a posto: tutto il ritaglio [frame] sta dentro [area]; se ci riesce non è più piccola della foto intera e non lascia vuoti ai lati. */
     fun rested(area: Box, w: Double, h: Double, frame: Box): CropSight {
-        val least = whole(area, w, h).zoom
-        val z = zoom.coerceIn(least, maxOf(least, min(area.width / frame.width, area.height / frame.height)))
+        val z = minOf(maxOf(zoom, whole(area, w, h).zoom), area.width / frame.width, area.height / frame.height)
         // si ingrandisce o si rimpicciolisce intorno al centro del ritaglio
         val (cx, cy) = (frame.left + frame.right) / 2 to (frame.top + frame.bottom) / 2
         fun along(at: Double, size: Double, from: Double, to: Double, low: Double, high: Double): Double {
