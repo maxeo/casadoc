@@ -78,11 +78,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     private fun discard(file: File, forget: Boolean = true) {
         file.delete()
         captureAside(file).delete()
-        val video = videoWork(file)
-        for (track in listOf(video, secondRecording(video))) {
-            track.delete()
-            captureAside(track).delete()
-        }
+        takeFiles(videoWork(file)).forEach { it.delete() }
         if (forget && pending.getString(SHOT, null) == file.path) pending.edit().remove(SHOT).apply()
     }
 
@@ -155,10 +151,11 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         }
     }
 
-    internal fun recorded(clip: Clip) {
-        val current = request?.takeIf { it.step == CameraStep.LIVE && videoWork(it.file) == clip.file } ?: return
+    /** La ripresa finita: un pezzo, o più pezzi di fila se la seconda fotocamera si è accesa e spenta. */
+    internal fun recorded(clips: List<Clip>) {
+        val current = request?.takeIf { it.step == CameraStep.LIVE && videoWork(it.file) == clips.firstOrNull()?.file } ?: return
         val name = saved.get<String>(NAME).orEmpty().removeSuffix(".mp4")
-        val project = VideoProject(VideoProjects.newId(), name, listOf(clip))
+        val project = VideoProject(VideoProjects.newId(), name, clips)
         review = project
         saved[REVIEW] = Json.write(VideoProjects.write(project))
         remember(current.next(CameraStep.REVIEW))

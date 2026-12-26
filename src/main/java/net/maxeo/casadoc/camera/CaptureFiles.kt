@@ -17,6 +17,11 @@ import kotlin.math.roundToInt
 internal fun captureAside(file: File) = File(file.parentFile, "${file.name}.capture")
 internal fun secondRecording(file: File) = File(file.parentFile, "${file.nameWithoutExtension}-second.mp4")
 
+/** Tutto quello che una ripresa ha lasciato accanto a [video]: lei, le riprese della seconda fotocamera, quante che siano, e i file a metà. */
+internal fun takeFiles(video: File): List<File> = video.parentFile?.listFiles { f ->
+    f.isFile && f.name.startsWith(video.nameWithoutExtension) && f.name.getOrNull(video.nameWithoutExtension.length).let { it == '.' || it == '-' }
+}.orEmpty().toList()
+
 internal fun publishCapture(file: File) {
     Files.move(captureAside(file).toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
 }

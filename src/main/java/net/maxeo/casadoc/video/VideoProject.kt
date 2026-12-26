@@ -23,9 +23,9 @@ data class VideoProject(
     /** I file che usa, ognuno una volta sola anche se ne vengono più pezzi. */
     val files get() = (clips.flatMap { listOfNotNull(it.file, it.second?.file) } + sounds.map { it.file }).distinct()
 
-    /** Il file da cui viene tutto, se il video è com'è stato registrato; null se per averlo bisogna montarlo. */
+    /** Il file da cui viene tutto, se una ripresa appena fatta è com'è stata registrata (il primo pezzo può cominciare qualche istante dopo); null se bisogna montarla. */
     val asRecorded: File? get() = clips.firstOrNull()?.file?.takeIf {
-        titles.isEmpty() && files.size == 1 && clips.first().start == 0L && clips.all { c -> c == Clip(c.id, it, c.start, c.end) } && clips.zipWithNext().all { (a, b) -> a.end == b.start }
+        titles.isEmpty() && files.size == 1 && clips.all { c -> c == Clip(c.id, it, c.start, c.end) } && clips.zipWithNext().all { (a, b) -> a.end == b.start }
     }
 
     fun plus(clip: Clip) = copy(clips = clips + clip)

@@ -5,6 +5,7 @@ import net.maxeo.casadoc.Samples.Entry
 import net.maxeo.casadoc.Samples.entry
 import net.maxeo.casadoc.Samples.manifest
 import net.maxeo.casadoc.StudioProjects
+import net.maxeo.casadoc.camera.takeFiles
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.format.CasadocFormat
@@ -214,5 +215,53 @@ class VideoDocumentsTest {
         assertFalse(log, "avviso" in log)
         change(id, "\"sepia\"", "\"hologram\"")
         assertEquals(1, verify(id).first)
+    }
+
+    @Test fun aPlainTakeNeedsNoExport() {
+        val f = File("a.mp4")
+        val plain = VideoProject("p", "x", listOf(Clip("1", f, 35_500, 2_000_000), Clip("2", f, 2_000_000, 3_000_000)))
+        assertEquals(f, plain.asRecorded)
+        assertNull(plain.copy(clips = plain.clips.reversed()).asRecorded)
+        assertNull(plain.copy(clips = plain.clips.map { it.copy(effects = listOf(Effect(EffectKind.GRAY, 0, 1_000_000))) }).asRecorded)
+        assertNull(plain.copy(clips = plain.clips.map { it.copy(second = SecondView(File("b.mp4"), 0)) }).asRecorded)
+        assertNull(plain.copy(clips = plain.clips.map { it.copy(file = File("${it.id}.mp4")) }).asRecorded)
+        assertNull(VideoProject("p", "x").asRecorded)
+    }
+
+    /** La seconda fotocamera accesa due volte: cinque pezzi di fila della prima ripresa e due file della seconda. */
+    @Test fun aTakeCanHaveManyPiecesAndFiles() {
+        val folder = temp.newFolder("shots")
+        fun shot(name: String, extra: Int) = File(folder, name).apply { writeBytes(Samples.MP4 + extra.toByte()) }
+        val main = shot("abc.mp4", 0)
+        val (one, two) = shot("abc-second.mp4", 1) to shot("abc-second-2.mp4", 2)
+        val seconds = listOf(null, one, null, two, null)
+        val clips = seconds.mapIndexed { i, f -> Clip("c$i", main, i * 1_000_000L, (i + 1) * 1_000_000L, second = f?.let { SecondView(it, -i * 1_000_000L) }) }
+        val p = VideoProject("p", "Prova", clips)
+        assertNull(p.asRecorded)
+        assertEquals(main, p.copy(clips = clips.map { it.copy(second = null) }).asRecorded)
+
+        val out = File(temp.root, "ripresa.casadoc")
+        library.writeVideo(p, "Prova", out, none, cover)
+        assertEquals(3, CasadocReader().read(out.inputStream()).manifest.attachments.size)
+        assertTrue(p.files.all { it.isFile })
+        // annullando prima dell'ultimo file tornano tutti
+        assertThrows(CancellationException::class.java) {
+            library.createVideo(p, "Prova", null, true, Progress { _, _, _ -> if (!one.isFile) throw CancellationException() }, cover)
+        }
+        assertTrue(p.files.all { it.isFile })
+        val video = library.video(create(p, take = true))!!
+        assertEquals(3, video.files.size)
+        assertEquals(clips.map { it.second?.offset }, video.clips.map { it.second?.offset })
+        assertEquals(1, video.clips.map { it.file }.distinct().size)
+        assertArrayEquals(Samples.MP4 + 2, video.clips[3].second!!.file.readBytes())
+        assertTrue(p.files.none { it.exists() })
+    }
+
+    @Test fun discardingATakeFindsAllItsFilesAndNoOthers() {
+        val folder = temp.newFolder("shots")
+        val own = listOf("abc.mp4", "abc.mp4.capture", "abc-second.mp4", "abc-second-2.mp4", "abc-second-2.mp4.capture")
+        (own + listOf("abcd.mp4", "x-abc.mp4", "altro.mp4")).forEach { File(folder, it).writeText("x") }
+        assertEquals(own.toSet(), takeFiles(File(folder, "abc.mp4")).map { it.name }.toSet())
+        assertTrue(takeFiles(File(temp.root, "manca/abc.mp4")).isEmpty())
     }
 }

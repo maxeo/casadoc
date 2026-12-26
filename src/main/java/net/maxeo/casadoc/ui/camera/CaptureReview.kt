@@ -22,7 +22,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -46,7 +48,6 @@ import net.maxeo.casadoc.video.EffectColors
 import net.maxeo.casadoc.video.VideoProject
 import java.io.File
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CaptureReview(making: CameraMaking, request: CameraRequest) {
     LightSystemIcons()
@@ -55,44 +56,67 @@ internal fun CaptureReview(making: CameraMaking, request: CameraRequest) {
     val clip = making.review
     var effects by remember { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = Color.Black, contentColor = Color.White) {
-        Column(Modifier.safeDrawingPadding().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-                if (video && clip != null) VideoStill(clip)
-                else if (!video) PhotoStill(making, request.file)
+        BoxWithConstraints(Modifier.safeDrawingPadding().padding(12.dp)) {
+            val still: @Composable (Modifier) -> Unit = { modifier ->
+                Box(modifier, Alignment.Center) {
+                    if (video && clip != null) VideoStill(clip)
+                    else if (!video) PhotoStill(making, request.file)
+                }
             }
-            if (video && clip != null) {
-                Text(longClock(clip.length / 1_000_000.0), Modifier.padding(vertical = 4.dp).semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium)
-            }
-            if (making.finishing) {
-                Text(stringResource(R.string.cam_saving))
-                val bar = Modifier.widthIn(max = 432.dp).fillMaxWidth()
-                if (making.canCancelFinish) {
-                    LinearProgressIndicator({ making.progress }, bar)
-                    TextButton(making::cancel, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.common_cancel)) }
-                } else LinearProgressIndicator(bar)
-            } else {
-                if (video && clip != null) ResultChoice(making)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                    OutlinedButton(making::retake, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cam_retake), color = Color.White) }
-                    if (video) OutlinedButton(making::edit, Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.cam_edit_action), color = Color.White)
-                    } else OutlinedButton({ effects = true }, Modifier.heightIn(min = 48.dp)) {
-                        Text(effectName(making.photoEffect, R.string.cam_effects), color = Color.White)
-                    }
-                    Button(making::use, Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(if (video) R.string.common_save else R.string.cam_use))
-                    }
-            }
+            // in orizzontale su un telefono le scelte stanno accanto, se no non resta posto per l'immagine
+            if (video && maxHeight < 480.dp && maxWidth > maxHeight) Row(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                still(Modifier.weight(2f).fillMaxHeight())
+                ReviewControls(making, true, Modifier.weight(3f)) { effects = true }
+            } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                still(Modifier.weight(1f).fillMaxWidth())
+                ReviewControls(making, video, Modifier.heightIn(max = this@BoxWithConstraints.maxHeight * .75f)) { effects = true }
             }
         }
     }
     if (effects) PhotoEffects(making.photoEffect, { effects = false }, making::changeEffect)
 }
 
+/** Sotto o accanto all'immagine: che cosa farne. I pulsanti si vedono sempre, le scelte se serve scorrono. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReviewControls(making: CameraMaking, video: Boolean, modifier: Modifier, onEffects: () -> Unit) {
+    val clip = making.review
+    // mentre si salva resta alto uguale: l'anteprima è ferma, e cambiando misura si vedrebbe tagliata
+    var height by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    val size = if (making.finishing) Modifier.heightIn(min = height) else Modifier.onSizeChanged { height = with(density) { it.height.toDp() } }
+    Column(modifier.then(size), Arrangement.Center, Alignment.CenterHorizontally) {
+        if (video && clip != null) {
+            Text(longClock(clip.length / 1_000_000.0), Modifier.padding(vertical = 4.dp).semantics { heading() },
+                style = MaterialTheme.typography.titleMedium)
+        }
+        if (making.finishing) {
+            Text(stringResource(R.string.cam_saving))
+            val bar = Modifier.widthIn(max = 432.dp).fillMaxWidth()
+            if (making.canCancelFinish) {
+                LinearProgressIndicator({ making.progress }, bar)
+                TextButton(making::cancel, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.common_cancel)) }
+            } else LinearProgressIndicator(bar)
+        } else {
+            if (video && clip != null) ResultChoice(making, Modifier.weight(1f, fill = false))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                OutlinedButton(making::retake, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cam_retake), color = Color.White) }
+                if (video) OutlinedButton(making::edit, Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.cam_edit_action), color = Color.White)
+                } else OutlinedButton(onEffects, Modifier.heightIn(min = 48.dp)) {
+                    Text(effectName(making.photoEffect, R.string.cam_effects), color = Color.White)
+                }
+                Button(making::use, Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(if (video) R.string.common_save else R.string.cam_use))
+                }
+            }
+        }
+    }
+}
+
 /** Che cosa tenere della ripresa: il documento con tutte le tracce o un MP4 solo. */
 @Composable
-private fun ResultChoice(making: CameraMaking) = Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(bottom = 8.dp).heightIn(max = 260.dp)
+private fun ResultChoice(making: CameraMaking, modifier: Modifier) = Column(modifier.widthIn(max = 560.dp).fillMaxWidth().padding(bottom = 8.dp)
     .verticalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(8.dp)) {
     for ((result, title, detail) in listOf(
         Triple(VideoResult.CASADOC, R.string.videodoc_name, R.string.videodoc_name_detail),

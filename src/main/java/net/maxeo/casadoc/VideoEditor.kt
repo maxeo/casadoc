@@ -170,6 +170,8 @@ class VideoEditor(private val model: AppViewModel) {
     /** Dopo una chiusura di Android: si riapre lo stesso progetto nello stesso punto. */
     fun restore() {
         val id = prefs.getString(OPEN, null) ?: return
+        // un documento può stare in una cartella protetta: con il blocco attivo si riapre solo dalla sua cartella
+        if (app.lock.engaged && studio.projects.isDocument(id)) return
         if (studio.open == null && studio.camera == null) studio.open = id
     }
 
@@ -255,8 +257,15 @@ class VideoEditor(private val model: AppViewModel) {
                 if (clipboard.orEmpty().any { c -> listOfNotNull(c.file, c.second?.file).any { app.library.ownerOf(it) == id } }) clipboard = null
                 app.changed()
             }
-            studio.open = null
+            closed()
         }
+    }
+
+    // la schermata se ne va con [VideoStudio.open], e non farebbe in tempo a dimenticare la sessione: riaprendo si rilegge dal disco
+    private fun closed() {
+        studio.open = null
+        session = null
+        prefs.edit().remove(OPEN).apply()
     }
 
     /** Il progetto aperto diventa un Video CasaDoc in Documenti, con dentro una copia dei suoi file; il progetto resta. */
@@ -274,8 +283,7 @@ class VideoEditor(private val model: AppViewModel) {
     suspend fun leave(id: String) = withContext(Dispatchers.Main) {
         if (studio.open != id) return@withContext
         flush()
-        session = null
-        studio.open = null
+        closed()
     }
 
     /** Apre la fotocamera per aggiungere in fondo; prima salva. */
