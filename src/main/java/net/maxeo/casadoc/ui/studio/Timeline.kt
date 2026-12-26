@@ -193,15 +193,17 @@ fun Timeline(state: StripState, frames: FrameCache, label: String, actions: Stri
                             val (index, id) = checkNotNull(held)
                             val from = if (id == null) starts[index] else checkNotNull(OverlayEdits.find(s.project, id)).at
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            try {
+                            val dropped = try {
                                 carry(down.id, down.position, touched - from, index, id, { now }, act.snap, { act.scrub(it, true) }) { next ->
                                     if (carried != null && carried?.first != next.first) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     carried = next
-                                }?.let { at -> carried?.let { act.drop(index, id, it.first, at) } }
+                                }?.let { at -> carried?.let { it.first to at } }
                             } finally {
                                 carried = null
                                 act.scrub(now.position, false)
                             }
+                            // dopo lo scorrimento, che riporterebbe il cursore dov'era
+                            dropped?.let { (first, at) -> act.drop(index, id, first, at) }
                             return@awaitEachGesture
                         }
                         val pressed = event.changes.filter { it.pressed }
@@ -258,7 +260,7 @@ fun Timeline(state: StripState, frames: FrameCache, label: String, actions: Stri
             val m = measurer.measure(text, tick)
             drawText(m, topLeft = Offset(x - m.size.width / 2f, 2.dp.toPx()))
         }
-        if (state.pair == null && hint.isNotEmpty() && state.project.overlays.isEmpty() && state.project.clips.none { it.second != null }) {
+        if (state.pair == null && carried == null && hint.isNotEmpty() && state.project.overlays.isEmpty() && state.project.clips.none { it.second != null }) {
             // a destra del cursore, così all'inizio si legge tutto
             val left = maxOf(place(state, 0), HEADER.dp.toPx()) + 10.dp.toPx()
             val room = (size.width - left - 8.dp.toPx()).toInt()
