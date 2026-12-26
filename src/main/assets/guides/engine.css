@@ -65,6 +65,10 @@
 /* l'onda del tocco: una sola, che si allarga dal dito e svanisce */
 .finger:before{content:"";position:absolute;inset:0;border-radius:50%;background:color-mix(in srgb,var(--primary) 45%,transparent);border:3px solid var(--primary);box-shadow:0 0 0 1.5px #fffc;opacity:0}
 .finger.wave:before{animation:cg-wave .75s cubic-bezier(.2,.6,.35,1)}@keyframes cg-wave{from{opacity:1;transform:scale(.6)}40%{opacity:.85}to{opacity:0;transform:scale(2.8)}}
+/* il tocco semplice: il dito preme appena, e l'onda è un cerchio sottile e corto */
+.finger.press.light .dot{transform:scale(.8);background:#0b6b8899;box-shadow:0 0 0 2px #0b6b88}
+.finger.light:before{background:none;border-width:2px;box-shadow:none}
+.finger.wave.light:before{animation:cg-tap .45s ease-out}@keyframes cg-tap{from{opacity:.6;transform:scale(.8)}to{opacity:0;transform:scale(1.6)}}
 /* il tasto premuto */
 .cg-scr .hit{filter:brightness(.93);outline:3px solid var(--primary)!important;outline-offset:-3px}
 /* il nome del gesto, accanto al dito */

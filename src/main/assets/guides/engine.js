@@ -341,6 +341,8 @@
         // arriva, dice che gesto fa, preme: tre momenti staccati, così il tocco non si perde nel movimento
         p.label(st.do);
         await wait(450, o);
+        // un tocco è leggero, la pressione lunga si fa sentire
+        f.classList.toggle('light', st.do == 'tap' || st.do == 'type');
         f.classList.add('press');
         const hit = st.do != 'scroll' && p.body.querySelector(st.at);
         if (hit) hit.classList.add('hit');
