@@ -63,7 +63,7 @@ internal fun Quality.label() = stringResource(R.string.cam_format, if (height ==
 internal fun effectName(kind: EffectKind?, fallback: Int) = stringResource(when (kind) {
     null -> fallback
     EffectKind.GRAY -> R.string.cam_gray
-    EffectKind.SEPIA -> R.string.page_book_sepia
+    EffectKind.SEPIA -> R.string.books_paper_sepia
     EffectKind.BRIGHTER -> R.string.cam_brighter
     EffectKind.VIVID -> R.string.cam_vivid
     EffectKind.FILM -> R.string.cam_film
