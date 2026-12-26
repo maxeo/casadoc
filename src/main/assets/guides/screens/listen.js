@@ -36,7 +36,7 @@
   // come SpeedButton: la virgola sempre, e ×
   const speed = x => String(x).replace('.', ',') + '×';
   const SPEEDS = [.75, 1, 1.25, 1.5, 1.75, 2];
-  // il timer dei libri (BookSleep) e le voci che il telefono ha per la lingua
+  // il timer dei libri (ui/SleepSheet.kt) e le voci che il telefono ha per la lingua
   const SLEEP = [['off', 'audio_sleep_off'], ...[5, 15, 30, 45, 60, 90].map(m => [m, 'audio_timer_in', m]), ['chapter', 'audio_chapter_end']];
   const VOICES = 3;
   // il libro letto è a metà del secondo capitolo
