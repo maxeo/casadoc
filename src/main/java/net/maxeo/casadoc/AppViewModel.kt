@@ -434,6 +434,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val pages = PagesSaving(this)
     val retouching = Retouching(this)
     val studio = VideoStudio(app)
+    val videoEditor = VideoEditor(this)
     val widgets = WidgetRequests(this)
     val backups = Backups(this)
     val guides = GuidesState()
