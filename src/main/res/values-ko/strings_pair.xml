@@ -13,6 +13,19 @@
     <string name="pair_split">경계선 위치</string>
     <string name="pair_tilt">경계선 각도</string>
     <string name="pair_center">프레임을 중앙으로</string>
-    <string name="pair_recorded_moves">기록된 움직임</string>
-    <string name="pair_remove_moves">제거</string>
+    <string name="pair_done">완료</string>
+    <string name="pair_style">모양</string>
+    <string name="pair_until">여기부터 %1$s까지</string>
+    <string name="pair_whole">클립 전체</string>
+    <string name="pair_to_change">여기부터 다음 전환까지</string>
+    <string name="pair_to_end">여기부터 클립 끝까지</string>
+    <string name="pair_applies">변경 적용: %1$s부터 %2$s까지</string>
+    <string name="pair_only_first">여기에는 A만 있습니다</string>
+    <string name="pair_single">이 클립에는 카메라가 하나뿐입니다</string>
+    <string name="pair_pause">편집하려면 일시정지하세요</string>
+    <string name="pair_reset">제자리로 되돌리기</string>
+    <string name="pair_left">왼쪽으로 이동</string>
+    <string name="pair_right">오른쪽으로 이동</string>
+    <string name="pair_up">위로 이동</string>
+    <string name="pair_down">아래로 이동</string>
 </resources>

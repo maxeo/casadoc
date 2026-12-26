@@ -112,13 +112,6 @@ fun SecondView.during(from: Long, to: Long): SecondView {
     return copy(look = initial, moves = if (kept.all { it.look == initial }) emptyList() else kept)
 }
 
-fun SecondView.flipViews() = copy(look = look.flipped(), moves = moves.map { it.copy(look = it.look.flipped()) })
-
-fun SecondView.shiftLook(from: PairLook, to: PairLook): SecondView {
-    if (from == to) return this
-    return copy(look = look.shifted(from, to), moves = moves.map { it.copy(look = it.look.shifted(from, to)) })
-}
-
 /** Quando si separano le riprese, ciascuna tiene la sua inquadratura coi tempi del proprio file. */
 data class FramingMove(val at: Long, val framing: Framing)
 

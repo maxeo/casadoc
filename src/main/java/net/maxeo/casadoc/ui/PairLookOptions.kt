@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.R
@@ -38,18 +39,25 @@ import net.maxeo.casadoc.video.PairBorder
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.PairShape
+import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.math.roundToInt
 
 @Composable
 internal fun PairLookOptions(
     look: PairLook,
-    choose: (PairLook) -> Unit,
-    adjust: (PairLook) -> Unit = choose,
+    /** Una scelta, come cambiamento: chi modifica un tratto la applica a tutte le sue disposizioni. */
+    choose: ((PairLook) -> PairLook) -> Unit,
+    adjust: (PairLook) -> Unit = { to -> choose { to } },
     finish: () -> Unit = {},
+    /** Nell'editor: misura con più precisione sui riquadri piccoli, e valori letti da TalkBack. */
+    fine: Boolean = false,
+    /** Al posto di «Rimetti al centro», che lascia il riquadro dov'è: riporta a posto anche quello. */
+    reset: (() -> Unit)? = null,
 ) {
     if (look.layout == PairLayout.INSET) {
         PairHeading(R.string.pair_shape)
-        PairChoices(PairShape.entries, look.shape, { choose(look.copy(shape = it)) }) { option ->
+        PairChoices(PairShape.entries, look.shape, { shape -> choose { it.copy(shape = shape) } }) { option ->
             val corner = if (option == PairShape.CIRCLE) 50 else (look.corner * 50).roundToInt()
             val shape = RoundedCornerShape(corner)
             val h = if (option == PairShape.TALL) 36.dp else 30.dp
@@ -63,9 +71,11 @@ internal fun PairLookOptions(
         if (look.shape != PairShape.CIRCLE) {
             PairSlider(R.string.pair_corners, look.corner, 0f..1f, { adjust(look.copy(corner = it)) }, finish)
         }
-        PairSlider(R.string.pair_size, look.size, PairLook.MIN_SIZE..PairLook.MAX_SIZE, { adjust(look.copy(size = it)) }, finish)
+        if (fine) PairSlider(R.string.pair_size, ln(look.size), ln(PairLook.MIN_SIZE)..ln(PairLook.MAX_SIZE), { adjust(look.copy(size = exp(it).coerceIn(PairLook.MIN_SIZE, PairLook.MAX_SIZE))) }, finish,
+            percent(look.size))
+        else PairSlider(R.string.pair_size, look.size, PairLook.MIN_SIZE..PairLook.MAX_SIZE, { adjust(look.copy(size = it)) }, finish)
         PairHeading(R.string.pair_border)
-        PairChoices(PairBorder.entries, look.border, { choose(look.copy(border = it)) }) { option ->
+        PairChoices(PairBorder.entries, look.border, { border -> choose { it.copy(border = border) } }) { option ->
             val ink = when (option) {
                 PairBorder.NONE -> Color.Transparent
                 PairBorder.WHITE -> Color.White
@@ -81,25 +91,30 @@ internal fun PairLookOptions(
         }
     }
     if (look.layout == PairLayout.HALVES) {
-        PairSlider(R.string.pair_split, look.split, PairLook.MIN_SPLIT..1 - PairLook.MIN_SPLIT, { adjust(look.copy(split = it).settled()) }, finish)
+        PairSlider(R.string.pair_split, look.split, PairLook.MIN_SPLIT..1 - PairLook.MIN_SPLIT, { adjust(look.copy(split = it).settled()) }, finish, if (fine) percent(look.split) else null)
         // i giri interi già fatti restano: qui si sceglie solo l'angolo
         val turns = (look.tilt / 360).roundToInt() * 360f
-        PairSlider(R.string.pair_tilt, look.tilt - turns, -180f..180f, { adjust(look.copy(tilt = turns + it).settled()) }, finish)
+        PairSlider(R.string.pair_tilt, look.tilt - turns, -180f..180f, { adjust(look.copy(tilt = turns + it).settled()) }, finish, if (fine) "${(look.tilt - turns).roundToInt()}°" else null)
     }
-    TextButton(onClick = { choose(look.copy(first = Framing(), other = Framing(), split = .5f, tilt = 0f)) }, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text(stringResource(R.string.pair_center))
+    TextButton(onClick = reset ?: { choose { it.copy(first = Framing(), other = Framing(), split = .5f, tilt = 0f) } }, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(if (reset != null) R.string.pair_reset else R.string.pair_center))
     }
 }
+
+private fun percent(value: Float) = "${(value * 100).roundToInt()} %"
 
 @Composable
 private fun PairHeading(id: Int) =
     Text(stringResource(id), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
 
 @Composable
-private fun PairSlider(label: Int, value: Float, range: ClosedFloatingPointRange<Float>, change: (Float) -> Unit, finish: () -> Unit) {
+private fun PairSlider(label: Int, value: Float, range: ClosedFloatingPointRange<Float>, change: (Float) -> Unit, finish: () -> Unit, spoken: String? = null) {
     val name = stringResource(label)
     Text(name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-    Slider(value, change, Modifier.fillMaxWidth().semantics { contentDescription = name }, valueRange = range, onValueChangeFinished = finish)
+    Slider(value, change, Modifier.fillMaxWidth().semantics {
+        contentDescription = name
+        if (spoken != null) stateDescription = spoken
+    }, valueRange = range, onValueChangeFinished = finish)
 }
 
 @Composable

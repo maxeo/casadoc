@@ -1,124 +1,131 @@
 package net.maxeo.casadoc.ui.studio
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import net.maxeo.casadoc.EditorSession
+import net.maxeo.casadoc.R
 import net.maxeo.casadoc.studio.Sources
+import net.maxeo.casadoc.ui.PairDivider
 import net.maxeo.casadoc.ui.pairTouches
-import net.maxeo.casadoc.video.Edits
+import net.maxeo.casadoc.video.PairEdits
 import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairLayout
-import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.PairTarget
-import net.maxeo.casadoc.ui.PairDivider
-import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.drag
-import net.maxeo.casadoc.video.flipViews
-import net.maxeo.casadoc.video.lookAt
-import net.maxeo.casadoc.video.shiftLook
 import net.maxeo.casadoc.video.target
 import kotlin.math.roundToInt
 
-internal class PairAdjustment(private val session: EditorSession, private val index: Int) {
-    private var before: VideoProject? = null
-    private var from: PairLook? = null
-
-    val current get(): PairLook? {
-        val project = session.project
-        val second = project.clips.getOrNull(index)?.second ?: return null
-        return second.lookAt(Edits.fileTime(project, index, session.position))
-    }
-
-    fun apply(to: PairLook, live: Boolean = false) {
-        val start = from ?: current ?: return
-        val project = before ?: session.project
-        val next = Edits.second(project, index) { it.shiftLook(start, to) }
-        if (live) {
-            before = project
-            from = start
-            session.live(next)
-        } else {
-            finish()
-            session.step(next)
-        }
-    }
-
-    fun flip() {
-        finish()
-        session.step(Edits.second(session.project, index) { it.flipViews() })
-    }
-
-    fun finish(commit: Boolean = true) {
-        val project = before ?: return
-        if (!commit) session.live(project)
-        before = null
-        from = null
-        session.settle()
-    }
-}
+/** I colori delle due riprese nell'editor: uguali nelle strisce, nei pulsanti e nel bordo mentre si tocca. Nel video non ci sono. */
+@Composable
+internal fun shotColor(index: Int) = if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
 
 @Composable
-internal fun PairPreviewTouches(s: EditorSession, index: Int, sources: Sources, aspect: Float) {
-    val clip = s.project.clips.getOrNull(index) ?: return
-    val other = clip.second ?: return
-    val adjust = remember(s, clip.id, index) { PairAdjustment(s, index) }
-    val look = adjust.current ?: return
-    var active by remember(adjust) { mutableStateOf<PairTarget?>(null) }
-    var held by remember(adjust) { mutableStateOf(false) }
-    var draft by remember(adjust) { mutableStateOf<PairLook?>(null) }
+internal fun onShotColor(index: Int) = if (index == 0) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onTertiary
+
+internal fun shotLetter(index: Int) = if (index == 0) "A" else "B"
+
+/**
+ * Le due camere sotto le dita, coi gesti della fotocamera. Fuori dal loro spazio si toccano solo il riquadro e la linea, e lo aprono; dentro, il
+ * tocco sul riquadro porta ad «Aspetto».
+ */
+@Composable
+internal fun PairPreviewTouches(editing: PairEditing, place: PairPlace, sources: Sources, aspect: Float) {
+    val look = editing.look ?: return
+    var active by remember { mutableStateOf<PairTarget?>(null) }
     val geometry = remember(aspect) { PairGeometry(aspect) }
-    val aspects by produceState(listOf(aspect, aspect), clip.file, other.file, aspect) {
+    val aspects by produceState(listOf(aspect, aspect), place.clip.file, place.second.file, aspect) {
         value = withContext(Dispatchers.IO) {
-            listOf(sources.aspect(clip.file) ?: aspect, sources.aspect(other.file) ?: aspect)
+            listOf(sources.aspect(place.clip.file) ?: aspect, sources.aspect(place.second.file) ?: aspect)
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().pairTouches(
-        hit = { point, reach -> geometry.target(look, point, reach) },
-        tap = { target, _ -> if (target == PairTarget.Inset) adjust.flip() },
-        press = { held = it == PairTarget.Line },
+    DisposableEffect(editing) { onDispose { editing.settle(commit = false) } }
+    val views = stringResource(R.string.studio_two_views)
+    val moves = if (look.layout != PairLayout.INSET) emptyList() else listOf(
+        R.string.pair_left to (-STEP to 0f), R.string.pair_right to (STEP to 0f), R.string.pair_up to (0f to -STEP), R.string.pair_down to (0f to STEP),
+    ).map { (label, step) ->
+        CustomAccessibilityAction(stringResource(label)) {
+            editing.apply { second, p -> PairEdits.shift(second, p.span, p.look, geometry.moveInset(p.look, step.first, step.second)) }
+            true
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().semantics {
+        contentDescription = views
+        if (editing.open) customActions = moves else onClick { editing.enter(); true }
+    }.pairTouches(
+        hit = { point, reach -> geometry.target(look, point, reach)?.takeIf { editing.open || it !is PairTarget.Shot } },
+        tap = { target, _ ->
+            if (!editing.open) editing.enter()
+            else if (target == PairTarget.Inset) editing.styling = true
+        },
+        press = { active = it },
         drag = { target, step ->
-            val start = draft ?: look
-            val next = geometry.drag(start, target, aspects::get, step)
-            if (next != start) {
-                active = target
-                draft = next
-                adjust.apply(next, live = true)
+            val start = editing.look
+            if (start != null) {
+                val next = geometry.drag(start, target, aspects::get, step)
+                if (next != start) editing.attempt(next)
             }
         },
         finish = { commit ->
-            draft?.takeIf { commit }?.let { adjust.apply(geometry.settled(it), live = true) }
-            active = null
-            draft = null
-            adjust.finish(commit)
+            if (commit) editing.draft?.let { editing.attempt(geometry.settled(it)) }
+            editing.settle(commit)
+            // chi sposta senza aver aperto vede subito quanto dura la modifica, e può cambiarla
+            if (commit && !editing.open) editing.enter()
         },
     )) {
         val target = active
-        val rect = when (target) {
-            PairTarget.Inset -> geometry.inset(look)
-            is PairTarget.Shot -> geometry.slot(look, target.index)
+        if (look.layout == PairLayout.HALVES) PairDivider(geometry, look, target == PairTarget.Line)
+        val index = when (target) {
+            PairTarget.Inset -> if (look.swapped) 0 else 1
+            is PairTarget.Shot -> target.index.takeIf { editing.open }
             PairTarget.Line, null -> null
-        }
-        if (look.layout == PairLayout.HALVES) PairDivider(geometry, look, held)
-        if (rect != null) {
-            val rounding = if (target == PairTarget.Inset) (geometry.radius(look) * 50).roundToInt() else 0
-            Box(Modifier.absoluteOffset(maxWidth * rect.left, maxHeight * rect.top).size(maxWidth * rect.width, maxHeight * rect.height)
-                .border(1.dp, Color.White.copy(alpha = .8f), RoundedCornerShape(rounding)))
-        }
+        } ?: return@BoxWithConstraints
+        val rect = geometry.slot(look, index) ?: return@BoxWithConstraints
+        val rounding = if (target == PairTarget.Inset) (geometry.radius(look) * 50).roundToInt() else 0
+        // il riquadro può essere più grande del video: la misura non si riduce, e quello che esce si taglia
+        Box(Modifier.absoluteOffset(maxWidth * (rect.x - .5f), maxHeight * (rect.y - .5f)).align(Alignment.Center)
+            .requiredSize(maxWidth * rect.width, maxHeight * rect.height).border(2.dp, shotColor(index), RoundedCornerShape(rounding)))
+        ShotBadge(index, Modifier.absoluteOffset((maxWidth * rect.left + 6.dp).coerceIn(6.dp, maxOf(6.dp, maxWidth - 28.dp)),
+            (maxHeight * rect.top + 6.dp).coerceIn(6.dp, maxOf(6.dp, maxHeight - 28.dp))))
     }
 }
+
+/** La lettera della ripresa sul suo colore. */
+@Composable
+internal fun ShotBadge(index: Int, modifier: Modifier = Modifier) =
+    Box(modifier.size(22.dp).background(shotColor(index), RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+        // la lettera sta nel suo quadretto anche coi caratteri grandi
+        Text(shotLetter(index), color = onShotColor(index), fontWeight = FontWeight.Bold, fontSize = (14 / LocalDensity.current.fontScale).sp)
+    }
+
+/** Di quanto si sposta il riquadro con le azioni di TalkBack. */
+private const val STEP = .1f

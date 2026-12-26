@@ -59,11 +59,45 @@ class Montage(
     private val toneMap: Int = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL,
     /** Per l'anteprima, che non può farsi aspettare; esportando invece non si salta niente. */
     private val live: Boolean = false,
+    /** La disposizione che si sta provando su un pezzo, dal suo id: finché c'è si vede al posto della sua. */
+    private val trial: (String) -> PairLook? = { null },
 ) {
     // un progetto salvato da una versione precedente può avere la musica più lunga del video
     private val project = Edits.fit(whole)
     private val starts = project.starts
     private val pairStill = PairStill(width, height, stills, aspectOf, lengthOf)
+
+    /** Le seconde riprese, per id del pezzo: cambiando solo disposizioni e movimenti la composizione resta questa (vedi [relook]). */
+    @Volatile private var seconds = project.clips.mapNotNull { c -> c.second?.let { c.id to it } }.toMap()
+
+    /** I fermi dei bordi, per l'anteprima: si rifanno se cambia la disposizione del loro pezzo. */
+    private inner class Edge(val clip: Clip, val at: Long) {
+        @Volatile var image = draw()
+            private set
+
+        private fun draw() = pairStill.of(clip.copy(second = seconds[clip.id]), at)
+
+        fun renew() {
+            image = draw()
+        }
+    }
+
+    private val edges = ArrayList<Edge>()
+    @Volatile private var edition = 0
+
+    /** Prende da [next], uguale a questo in tutto il resto, le disposizioni e i movimenti. I fermi restano quelli di prima fino a [renewEdges]. */
+    fun relook(next: VideoProject) {
+        val changed = next.clips.associate { it.id to it.second }
+        seconds = seconds.mapValues { (id, second) -> changed[id]?.copy(file = second.file) ?: second }
+    }
+
+    /** Rifà i fermi dei pezzi con due camere; false se non ce ne sono. Legge dai file: non sul thread principale. */
+    fun renewEdges(): Boolean {
+        val stale = edges.filter { it.clip.second != null }
+        for (e in stale) e.renew()
+        edition++
+        return stale.isNotEmpty()
+    }
 
     fun build(): Composition {
         val sequences = ArrayList<EditedMediaItemSequence>()
@@ -101,7 +135,7 @@ class Montage(
         val place = pairLook(i, c)?.let { PlaceEffect(aspectOf(c.file), 0, it) } ?: track?.let { PlaceEffect(aspectOf(c.file), framingAt = { t -> it.at(c.start + elapsed(t)) }) }
         if (place == null) video += cross(i, looks, LookEffect.Part.ALL)
         else {
-            video += LookEffect(looks, null, null, LookEffect.Part.COLORS, c.still, elapsed)
+            video += LookEffect(looks, null, null, LookEffect.Part.COLORS, c.still, local = elapsed)
             video += place
             if (c.second != null) video += under(i, c, looks)
             if (looks.crosses) video += cross(i, looks, LookEffect.Part.CROSS)
@@ -114,13 +148,13 @@ class Montage(
 
     /** Dissolvenza e tendina: coi fotogrammi fermi dei bordi vicini, come si vedono nel montaggio. */
     private fun cross(i: Int, looks: ClipLooks, part: LookEffect.Part): LookEffect {
-        val before = if (looks.opening?.usesStill == true) project.clips[i - 1].let { still { pairStill.of(it, it.end - PairStill.FRAME) } } else null
-        val after = if (looks.closing?.usesStill == true) project.clips[i + 1].let { still { pairStill.of(it, it.start) } } else null
-        return LookEffect(looks, before, after, part, part == LookEffect.Part.ALL && project.clips[i].still, local(i))
+        val before = if (looks.opening?.usesStill == true) project.clips[i - 1].let { still(it, it.end - PairStill.FRAME) } else null
+        val after = if (looks.closing?.usesStill == true) project.clips[i + 1].let { still(it, it.start) } else null
+        return LookEffect(looks, before, after, part, part == LookEffect.Part.ALL && project.clips[i].still, { edition }, local(i))
     }
 
     /** L'anteprima prepara i fermi prima, per non fermarsi a leggerli; esportando si leggono al momento, e non restano in memoria. */
-    private fun still(read: () -> Bitmap?): () -> Bitmap? = if (live) read().let { { it } } else read
+    private fun still(c: Clip, at: Long): () -> Bitmap? = if (live) Edge(c, at).also(edges::add).let { { it.image } } else ({ pairStill.of(c, at) })
 
     /** La disposizione del pezzo a ogni istante del montaggio; dove la seconda ripresa manca si vede solo la prima. Null se è una ripresa sola. */
     private fun pairLook(i: Int, c: Clip): ((Long) -> PairLook)? {
@@ -129,7 +163,7 @@ class Montage(
         val elapsed = local(i)
         return { time ->
             val at = elapsed(time)
-            val look = s.lookAt(c.start + at)
+            val look = trial(c.id) ?: (seconds[c.id] ?: s).lookAt(c.start + at)
             if (span.missing(at)) look.copy(layout = PairLayout.FIRST) else look
         }
     }

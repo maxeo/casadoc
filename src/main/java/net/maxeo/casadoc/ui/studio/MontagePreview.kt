@@ -15,12 +15,14 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.studio.ClipSoundProcessor
@@ -30,13 +32,15 @@ import net.maxeo.casadoc.studio.MontageExport
 import net.maxeo.casadoc.studio.MusicProcessor
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.ExportPlan
+import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.VideoProject
 import java.io.File
+import java.util.Collections
 import java.util.concurrent.TimeoutException
 
 /**
  * L'anteprima del montaggio: lo stesso [Montage] dell'esportazione, suonato da [CompositionPlayer]. Ogni modifica ricostruisce la composizione e
- * riparte dallo stesso punto.
+ * riparte dallo stesso punto; se cambiano solo le disposizioni di due riprese basta ridisegnare il fotogramma.
  */
 class MontagePreview(private val context: Context, private val sources: Sources, private val scope: CoroutineScope) {
     private var player = create()
@@ -46,10 +50,17 @@ class MontagePreview(private val context: Context, private val sources: Sources,
 
     /** Dopo un errore il lettore non è più affidabile. */
     private var spent = false
+
+    /** Quante volte di fila si è ripartiti senza che il lettore fosse pronto. */
+    private var retries = 0
     private var built: VideoProject? = null
     private var without = emptySet<File>()
     private var building: Job? = null
     private var ready: Composition? = null
+    private var montage: Montage? = null
+
+    /** La disposizione che si sta provando, con l'id del suo pezzo: la leggono gli effetti, sul thread di OpenGL. */
+    @Volatile private var trial: Pair<String, PairLook>? = null
     /** Dove si vuole andare, finché la composizione che si prepara non è installata. */
     private var requestedMs: Long? = null
     private var surface: SurfaceView? = null
@@ -87,7 +98,12 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 playing = from.playWhenReady && from.playbackState != Player.STATE_ENDED && from.playerError == null
             }
 
+            override fun onRenderedFirstFrame() {
+                if (player === this@MontagePreview.player) drawn?.complete(Unit)
+            }
+
             override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_READY && player === this@MontagePreview.player) retries = 0
                 // da fermo la composizione nuova non disegna niente finché non si salta, e il punto di partenza dato a setComposition
                 // non sempre viene tenuto (visto su Media3 1.9.5 dopo un cambio di configurazione): si salta al punto giusto
                 if (state == Player.STATE_READY && frameDue) {
@@ -101,7 +117,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 AppLog.error("CasadocStudio", LogEvent.TRIM, error)
                 spent = true
                 // cambiando composizione il lettore può metterci troppo a chiudere quella di prima, e resta spento: si riparte con uno nuovo
-                if (error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT || generateSequence<Throwable>(error) { it.cause }.take(8).any { it is TimeoutException }) {
+                val late = error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT || generateSequence<Throwable>(error) { it.cause }.take(8).any { it is TimeoutException }
+                if (late && retries < RETRIES) {
+                    retries++
                     val play = player.playWhenReady
                     scope.launch {
                         if (spent && building?.isActive != true) {
@@ -112,6 +130,38 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 } else broken = true
             }
         })
+    }
+
+    private var drawing: Job? = null
+    private var drawn: CompletableDeferred<Unit>? = null
+    private var stale = false
+
+    /** Fa vedere [look] nel pezzo [clip] finché il progetto non cambia o si lascia perdere: il fotogramma è lo stesso, disegnato di nuovo. */
+    fun attempt(clip: String, look: PairLook) {
+        trial = clip to look
+        repaint()
+    }
+
+    fun dropAttempt() {
+        if (trial == null) return
+        trial = null
+        repaint()
+    }
+
+    /** Ridisegna il fotogramma fermo. Uno alla volta: le richieste che arrivano intanto diventano una sola, con l'ultima disposizione. */
+    private fun repaint() {
+        if (!used || spent || player.playWhenReady) return
+        stale = true
+        if (drawing?.isActive == true) return
+        drawing = scope.launch {
+            while (stale && !player.playWhenReady) {
+                stale = false
+                val done = CompletableDeferred<Unit>().also { drawn = it }
+                player.seekTo(player.currentPosition)
+                // se il fotogramma non arriva si va avanti lo stesso
+                withTimeoutOrNull(REPAINT) { done.await() }
+            }
+        }
     }
 
     private var redraw: Job? = null
@@ -151,13 +201,25 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     fun show(project: VideoProject, at: Long, missing: Set<File>) {
         val key = project.copy(changed = 0, name = "")
         if (key == built && missing == without) return
+        val now = montage
+        if (now != null && !spent && building?.isActive != true && missing == without && key.unlooked() == built?.unlooked()) {
+            built = key
+            now.relook(key)
+            trial = null
+            repaint()
+            edges?.cancel()
+            // il fermo di dissolvenze e tendine si legge dai file: arriva subito dopo
+            edges = scope.launch { if (withContext(reader) { now.renewEdges() }) repaint() }
+            return
+        }
+        val tried = trial
         built = key
         without = missing
         building?.cancel()
         building = scope.launch {
             // le modifiche che arrivano a raffica si mettono insieme
             delay(120)
-            val composition = withContext(Dispatchers.IO) {
+            val (made, composition) = withContext(Dispatchers.IO) {
                 MontageExport.writeBlank(blank)
                 // un pezzo che manca è nero, una seconda ripresa o una musica che manca non c'è
                 val shown = project.copy(clips = project.clips.map { c ->
@@ -173,14 +235,24 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 val h = (plan.height * scale / 2).toInt() * 2
                 size = plan.width to plan.height
                 val had = stills
-                val used = HashMap<Triple<File, Long, Int>, Bitmap?>()
+                val used = Collections.synchronizedMap(HashMap<Triple<File, Long, Int>, Bitmap?>())
                 Montage(shown, w, h, { f, t -> Triple(f, t, w).let { k -> used.getOrPut(k) { had[k] ?: Sources.frame(f, t, w, h) } } }, { listOf(ClipSoundProcessor(it.sound)) },
-                    { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, true, sources::length, sources::aspect, live = true).build().also { stills = used }
+                    { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, true, sources::length, sources::aspect, live = true,
+                    trial = { id -> trial?.takeIf { it.first == id }?.second }).let { it to it.build() }.also { stills = used }
             } ?: return@launch
             ready = composition
+            montage = made
+            // la prova conclusa con questa modifica adesso è nel progetto
+            if (trial === tried) trial = null
             install(composition, requestedMs ?: shownAt(at, project.length), player.playWhenReady && player.playbackState != Player.STATE_ENDED)
         }
     }
+
+    private val reader = Dispatchers.IO.limitedParallelism(1)
+    private var edges: Job? = null
+
+    /** Lo stesso montaggio senza le disposizioni: se è uguale, la composizione va ancora bene. */
+    private fun VideoProject.unlooked() = copy(clips = clips.map { c -> c.copy(second = c.second?.copy(look = PairLook(), moves = emptyList())) })
 
     private fun install(composition: Composition, at: Long, play: Boolean) {
         requestedMs = null
@@ -255,7 +327,17 @@ class MontagePreview(private val context: Context, private val sources: Sources,
 
     fun release() {
         building?.cancel()
+        drawing?.cancel()
+        edges?.cancel()
         surface?.let(::detach)
         player.release()
+    }
+
+    private companion object {
+        /** Quanto si aspetta al massimo un fotogramma ridisegnato, in millisecondi. */
+        const val REPAINT = 700L
+
+        /** Quante volte di fila si riparte da soli dopo un lettore bloccato. */
+        const val RETRIES = 3
     }
 }

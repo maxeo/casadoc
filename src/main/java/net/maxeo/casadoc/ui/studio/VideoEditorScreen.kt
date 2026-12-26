@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -89,7 +91,6 @@ internal sealed interface Sheet {
     data class Effects(val run: Edits.EffectRun?) : Sheet
     data class Cut(val clip: Int) : Sheet
     data class Text(val id: String?) : Sheet
-    data class Pair(val clip: Int) : Sheet
     data object Audio : Sheet
     data class Music(val id: String) : Sheet
     data object Add : Sheet
@@ -128,6 +129,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     val preview = remember { MontagePreview(context.applicationContext, sources, scope) }
     val frames = remember { FrameCache(96) }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
+    val pair = remember(s, preview) { PairEditing(s, preview) }
     var renaming by remember { mutableStateOf(false) }
     val project = s.project
     LightSystemIcons()
@@ -270,6 +272,8 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
 
     TopBackHandler(model) {
         if (sheet != null) sheet = null
+        else if (pair.styling) pair.styling = false
+        else if (pair.open) pair.leave()
         else if (s.span != null || s.markStart != null) s.clear()
         else {
             say(UiText(closeNote(s)))
@@ -277,11 +281,15 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         }
     }
 
-    val wide = LocalDensity.current.run { androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp && it.screenWidthDp >= 600 } }
+    val window = androidx.compose.ui.platform.LocalConfiguration.current
+    val wide = window.screenWidthDp > window.screenHeightDp && window.screenWidthDp >= 600
+    // lo spazio delle due camere sta di fianco al video anche sui tablet in piedi e sui telefoni piccoli coricati
+    val beside = if (pair.open) window.screenWidthDp >= 600 || window.screenWidthDp > window.screenHeightDp && window.screenWidthDp >= 536 else wide
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         // senza la tastiera: chi scrive sta nei fogli e nelle finestre, e qui sotto l'anteprima si restringerebbe per niente
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
-            TopBar(s, editor, preview, missing, onClose = { say(UiText(closeNote(s))) }, onRename = { renaming = true }, onExport = {
+            if (pair.open) PairBar(s, pair)
+            else TopBar(s, editor, preview, missing, onClose = { say(UiText(closeNote(s))) }, onRename = { renaming = true }, onExport = {
                 preview.pause()
                 val gap = Edits.firstMissing(s.project, missing)
                 if (gap == null) sheet = Sheet.Export
@@ -293,37 +301,68 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             })
             // un file nuovo entra nel documento: se è grande ci vuole un po'
             model.studio.copying?.takeIf { s.document }?.let { LinearProgressIndicator({ it }, Modifier.fillMaxWidth()) }
-            if (wide) Row(Modifier.weight(1f)) {
-                Box(Modifier.weight(1f).fillMaxHeight()) { Picture(s, preview, sources, missing, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxSize()) }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    Controls(s, preview, ::seek, ::play)
-                    Strip(s, editor, preview, frames, missing, ::seek) { sheet = it }
+            // il video resta la stessa vista cambiando disposizione: rifacendola si vedrebbe un lampo nero
+            EditorFrame(beside, pair.open, Modifier.weight(1f).fillMaxWidth(), {
+                Column(Modifier.fillMaxSize()) {
+                    Picture(s, preview, sources, missing, pair, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxWidth().weight(1f))
+                    if (beside && pair.open) Controls(s, preview, ::seek, ::play)
                 }
-            } else {
-                Picture(s, preview, sources, missing, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxWidth().weight(1f).heightIn(min = 160.dp))
-                Controls(s, preview, ::seek, ::play)
-                Strip(s, editor, preview, frames, missing, ::seek) { sheet = it }
+            }) {
+                if (!(beside && pair.open)) Controls(s, preview, ::seek, ::play)
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    if (pair.open) {
+                        val place = pair.place
+                        val low = window.screenHeightDp < 600
+                        PairStripes(s, preview, frames, missing, PairStrip(place?.takeIf { !preview.playing }?.let { it.shown(it.span) }, if (low) 28 else 40), ::seek)
+                        PairPanel(s, pair, sources, preview.playing, s.project.clips.getOrNull(Edits.clipAt(s.project, s.position))?.let { it.file in missing || it.second?.file in missing } == true, ::say)
+                    } else Strip(s, editor, preview, frames, missing, pair, ::seek) { sheet = it }
+                }
             }
             // l'esportazione in corso, da seguire e fermare senza uscire
             val job by model.app.files.state.collectAsState()
             // gli avvisi stanno sopra la barra, non sui suoi pulsanti
             Column(Modifier.onSizeChanged { raised.value = with(density) { it.height.toDp() } }) {
                 job?.let { JobCard(it, model.app.files::cancel, Modifier) }
-                ToolBar(s, editor, ::say, ::seek) { preview.pause(); sheet = it }
+                if (!pair.open) ToolBar(s, editor, ::say, ::seek) { preview.pause(); sheet = it }
             }
         }
     }
     sheet?.let { open ->
-        if (open is Sheet.Pair) LaunchedEffect(open) {
-            preview.pause()
-            if (Edits.clipAt(s.project, s.position) != open.clip) s.project.starts.getOrNull(open.clip)?.let(::seek)
-        }
         EditorSheet(open, s, editor, preview, sources, ::say, ::seek, { sheet = it }, { pick(it.let { w -> when (w) { 0 -> Picking.VIDEO; 1 -> Picking.PHOTO; else -> Picking.AUDIO } }) }) { sheet = null }
     }
     if (renaming) NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), s.project.name, stringResource(R.string.common_rename), { renaming = false }) {
         s.step(s.project.copy(name = it))
     }
 }
+
+/**
+ * Il video e, sotto o di fianco, il resto. Sotto, il resto prende l'altezza che gli serve e al video ne resta almeno una parte; [pair] è lo spazio
+ * delle due camere, dove il video conta di più.
+ */
+@Composable
+private fun EditorFrame(beside: Boolean, pair: Boolean, modifier: Modifier, picture: @Composable () -> Unit, rest: @Composable ColumnScope.() -> Unit) =
+    Layout({
+        Box { picture() }
+        Column(content = rest)
+    }, modifier) { (video, others), c ->
+        if (beside) {
+            val side = if (pair) (c.maxWidth * 45 / 100).coerceIn(256.dp.roundToPx(), 400.dp.roundToPx()) else c.maxWidth / 2
+            val right = others.measure(Constraints(side, side, 0, c.maxHeight))
+            val left = video.measure(Constraints.fixed(c.maxWidth - side, c.maxHeight))
+            layout(c.maxWidth, c.maxHeight) {
+                left.place(0, 0)
+                right.place(c.maxWidth - side, 0)
+            }
+        } else {
+            val least = if (pair) maxOf(144.dp.roundToPx(), c.maxHeight * 2 / 5) else 160.dp.roundToPx()
+            val below = others.measure(Constraints(c.maxWidth, c.maxWidth, 0, maxOf(0, c.maxHeight - least)))
+            val above = video.measure(Constraints.fixed(c.maxWidth, c.maxHeight - below.height))
+            layout(c.maxWidth, c.maxHeight) {
+                above.place(0, 0)
+                below.place(0, above.height)
+            }
+        }
+    }
 
 private fun closeNote(s: EditorSession) = if (s.document) R.string.videodoc_close_note else R.string.studio_close_note
 
@@ -347,7 +386,7 @@ private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePrevie
 
 /** L'anteprima: il video, e sopra i testi e il riquadro da trascinare. */
 @Composable
-private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources, missing: Set<File>, find: (File) -> Unit, modifier: Modifier) =
+private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources, missing: Set<File>, pair: PairEditing, find: (File) -> Unit, modifier: Modifier) =
     BoxWithConstraints(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         val (w, h) = preview.size
         val ratio = w.toFloat() / h.coerceAtLeast(1)
@@ -363,11 +402,12 @@ private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources,
             val density = LocalDensity.current
             val pw = with(density) { vw.toPx() }
             val ph = with(density) { vh.toPx() }
-            if (clip?.second != null && !preview.playing && clip.file !in missing && clip.second.file !in missing) {
-                key(clip.id) { PairPreviewTouches(s, i, sources, ratio) }
+            val place = pair.place
+            if (clip?.second != null && place != null && !preview.playing && clip.file !in missing && clip.second.file !in missing) {
+                key(clip.id) { PairPreviewTouches(pair, place, sources, ratio) }
             }
-            // i testi, da spostare col dito
-            for (t in s.project.titles) if (s.position >= t.start && s.position < t.end && !preview.playing) key(t.id) {
+            // i testi, da spostare col dito; nello spazio delle due camere stanno fermi
+            for (t in s.project.titles) if (!pair.open && s.position >= t.start && s.position < t.end && !preview.playing) key(t.id) {
                 var drag by remember(t.id) { mutableStateOf<Pair<Float, Float>?>(null) }
                 val (x, y) = drag ?: (t.x to t.y)
                 val bw = vw * 0.6f
@@ -427,7 +467,7 @@ private fun Controls(s: EditorSession, preview: MontagePreview, seek: (Long) -> 
     }
 
 @Composable
-private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview, frames: FrameCache, missing: Set<File>, seek: (Long) -> Unit, open: (Sheet) -> Unit) {
+private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview, frames: FrameCache, missing: Set<File>, pair: PairEditing, seek: (Long) -> Unit, open: (Sheet) -> Unit) {
     val p = s.project
     // la durata dei file, per sapere fin dove si può riallungare un pezzo
     val lengths = remember { HashMap<File, Long>() }
@@ -460,6 +500,11 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
             },
             zoom = { s.zoom = it },
             snap = { s.snap },
+            second = { at ->
+                preview.pause()
+                seek(at)
+                pair.enter()
+            },
         ),
     )
     // che cosa c'è qui
@@ -468,7 +513,7 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
         if (here.isEmpty()) Text(stringResource(R.string.studio_nothing_here), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val colors = MaterialTheme.colorScheme
         for (h in here) when (h) {
-            is Edits.Here.Pair -> HereChip(TwoIcon, stringResource(R.string.studio_two_views), colors.primaryContainer, colors.onPrimaryContainer) { open(Sheet.Pair(h.clip)) }
+            is Edits.Here.Pair -> HereChip(TwoIcon, stringResource(R.string.studio_two_views), colors.primaryContainer, colors.onPrimaryContainer) { pair.enter() }
             is Edits.Here.Cut -> HereChip(TransIcon, h.transition?.kind?.let { stringResource(transitionName(it)) } ?: stringResource(R.string.studio_add_transition), colors.tertiaryContainer, colors.onTertiaryContainer) { open(Sheet.Cut(h.clip)) }
             is Edits.Here.Look -> HereChip(SparkIcon, stringResource(effectName(h.run.kind)), colors.primaryContainer, colors.onPrimaryContainer) { open(Sheet.Effects(h.run)) }
             is Edits.Here.Text -> HereChip(Icons.Letter, h.title.text, colors.secondaryContainer, colors.onSecondaryContainer) { open(Sheet.Text(h.title.id)) }
@@ -495,6 +540,20 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
         }
     }
 }
+
+/** Le strisce delle due camere: si scorre e si tocca per spostarsi, ma i bordi dei pezzi non si trascinano. */
+@Composable
+private fun PairStripes(s: EditorSession, preview: MontagePreview, frames: FrameCache, missing: Set<File>, pair: PairStrip, seek: (Long) -> Unit) = Timeline(
+    StripState(s.project, s.position, s.zoom, -1, null, null, missing, pair), frames, stringResource(R.string.studio_timeline),
+    StripActions(
+        scrub = { to, moving ->
+            preview.pause()
+            preview.scrubbing(moving)
+            seek(to)
+        },
+        select = {}, trim = { _, _, _, _ -> }, zoom = { s.zoom = it }, snap = { s.snap }, second = {},
+    ),
+)
 
 @Composable
 private fun HereChip(icon: ImageVector, label: String, container: Color, content: Color, onClick: () -> Unit) =

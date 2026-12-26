@@ -13,6 +13,19 @@
     <string name="pair_split">境界線の位置</string>
     <string name="pair_tilt">境界線の角度</string>
     <string name="pair_center">画角を中央に戻す</string>
-    <string name="pair_recorded_moves">記録した動き</string>
-    <string name="pair_remove_moves">削除</string>
+    <string name="pair_done">完了</string>
+    <string name="pair_style">見た目</string>
+    <string name="pair_until">ここから%1$sまで</string>
+    <string name="pair_whole">クリップ全体</string>
+    <string name="pair_to_change">ここから次の切り替えまで</string>
+    <string name="pair_to_end">ここからクリップの終わりまで</string>
+    <string name="pair_applies">変更は%1$sから%2$sまで有効</string>
+    <string name="pair_only_first">ここにはAしかありません</string>
+    <string name="pair_single">このクリップのカメラは1つです</string>
+    <string name="pair_pause">編集するには一時停止</string>
+    <string name="pair_reset">元の位置に戻す</string>
+    <string name="pair_left">左へ移動</string>
+    <string name="pair_right">右へ移動</string>
+    <string name="pair_up">上へ移動</string>
+    <string name="pair_down">下へ移動</string>
 </resources>

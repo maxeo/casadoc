@@ -13,6 +13,19 @@
     <string name="pair_split">分界线位置</string>
     <string name="pair_tilt">分界线角度</string>
     <string name="pair_center">将取景移回中心</string>
-    <string name="pair_recorded_moves">录制的移动</string>
-    <string name="pair_remove_moves">移除</string>
+    <string name="pair_done">完成</string>
+    <string name="pair_style">外观</string>
+    <string name="pair_until">从此处到 %1$s</string>
+    <string name="pair_whole">整个片段</string>
+    <string name="pair_to_change">从此处到下一次切换</string>
+    <string name="pair_to_end">从此处到片段结尾</string>
+    <string name="pair_applies">更改适用于 %1$s 至 %2$s</string>
+    <string name="pair_only_first">此处只有 A</string>
+    <string name="pair_single">此片段只有一个摄像头</string>
+    <string name="pair_pause">暂停后可编辑</string>
+    <string name="pair_reset">恢复原位</string>
+    <string name="pair_left">左移</string>
+    <string name="pair_right">右移</string>
+    <string name="pair_up">上移</string>
+    <string name="pair_down">下移</string>
 </resources>

@@ -13,6 +13,19 @@
     <string name="pair_split">Line position</string>
     <string name="pair_tilt">Line angle</string>
     <string name="pair_center">Recenter framing</string>
-    <string name="pair_recorded_moves">Recorded movements</string>
-    <string name="pair_remove_moves">Remove</string>
+    <string name="pair_done">Done</string>
+    <string name="pair_style">Look</string>
+    <string name="pair_until">From here to %1$s</string>
+    <string name="pair_whole">Whole clip</string>
+    <string name="pair_to_change">From here to the next change</string>
+    <string name="pair_to_end">From here to the end of the clip</string>
+    <string name="pair_applies">Changes apply from %1$s to %2$s</string>
+    <string name="pair_only_first">Only A here</string>
+    <string name="pair_single">This clip has one camera</string>
+    <string name="pair_pause">Pause to edit</string>
+    <string name="pair_reset">Put back in place</string>
+    <string name="pair_left">Move left</string>
+    <string name="pair_right">Move right</string>
+    <string name="pair_up">Move up</string>
+    <string name="pair_down">Move down</string>
 </resources>

@@ -166,7 +166,7 @@ private fun PairOptions(c: CameraController) {
         }), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
     }
     if (c.canFollow) SwitchRow(stringResource(R.string.cam_follow), stringResource(R.string.cam_follow_detail), c.following, onChange = c::follow)
-    if (c.pair != null) PairLookOptions(c.look, c::changeLook)
+    if (c.pair != null) PairLookOptions(c.look, { change -> c.changeLook(change(c.look)) })
     Text(stringResource(R.string.cam_later), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

@@ -13,6 +13,19 @@
     <string name="pair_split">Position der Linie</string>
     <string name="pair_tilt">Neigung der Linie</string>
     <string name="pair_center">Bildausschnitte zentrieren</string>
-    <string name="pair_recorded_moves">Aufgezeichnete Bewegungen</string>
-    <string name="pair_remove_moves">Entfernen</string>
+    <string name="pair_done">Fertig</string>
+    <string name="pair_style">Aussehen</string>
+    <string name="pair_until">Ab hier bis %1$s</string>
+    <string name="pair_whole">Ganzer Clip</string>
+    <string name="pair_to_change">Ab hier bis zum nächsten Wechsel</string>
+    <string name="pair_to_end">Ab hier bis zum Ende des Clips</string>
+    <string name="pair_applies">Änderungen gelten von %1$s bis %2$s</string>
+    <string name="pair_only_first">Hier gibt es nur A</string>
+    <string name="pair_single">Dieser Clip hat nur eine Kamera</string>
+    <string name="pair_pause">Zum Bearbeiten anhalten</string>
+    <string name="pair_reset">Zurücksetzen</string>
+    <string name="pair_left">Nach links</string>
+    <string name="pair_right">Nach rechts</string>
+    <string name="pair_up">Nach oben</string>
+    <string name="pair_down">Nach unten</string>
 </resources>

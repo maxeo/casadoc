@@ -9,6 +9,7 @@ import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -31,15 +32,20 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.maxeo.casadoc.video.Edits
+import net.maxeo.casadoc.video.PairEdits
 import net.maxeo.casadoc.video.PairLayout
+import net.maxeo.casadoc.video.PairSpan
+import net.maxeo.casadoc.video.PairView
 import net.maxeo.casadoc.video.VideoProject
 import java.io.File
 import kotlin.math.abs
@@ -56,10 +62,25 @@ class StripState(
     val mark: LongRange?,
     val markStart: Long?,
     val missing: Set<File>,
+    /** Nello spazio delle due camere: solo le due strisce, col tratto che si modifica acceso. */
+    val pair: PairStrip? = null,
 ) {
     /** Lo spazio in più, in dp, per la seconda ripresa di chi ha filmato con due camere: sta sotto la prima. */
     val extra = if (project.clips.any { it.second != null }) SECOND + 4 else 0
+
+    /** Quanto sono alte le due strisce, e tutto insieme. */
+    val first = pair?.row ?: FIRST
+    val second = pair?.row ?: SECOND
+    val height = if (pair != null) TOP + first + 4 + second + BAND + 10 else 126 + extra
 }
+
+/** [lit] è il tratto acceso, null se qui non c'è niente da cambiare; [row] quanto è alta ogni striscia, in dp. */
+class PairStrip(val lit: LongRange?, val row: Int)
+
+/** Dove cominciano le strisce, quanto è alta quella della prima ripresa e la barra del tratto acceso, in dp. */
+private const val TOP = 22
+private const val FIRST = 44
+private const val BAND = 20
 
 /** Quanto è alta, in dp, la striscia della seconda ripresa. */
 private const val SECOND = 34
@@ -72,6 +93,8 @@ class StripActions(
     val trim: (index: Int, end: Boolean, fileTime: Long, done: Boolean) -> Unit,
     val zoom: (Float) -> Unit,
     val snap: () -> Boolean,
+    /** Toccata la striscia della seconda ripresa, a quell'istante. */
+    val second: (Long) -> Unit,
 )
 
 /** La striscia del montaggio: il cursore sta in mezzo, e sotto scorre il video. Per TalkBack si muove a passi con le azioni. */
@@ -83,8 +106,13 @@ fun Timeline(state: StripState, frames: FrameCache, label: String, actions: Stri
     val measurer = rememberTextMeasurer()
     val tick = TextStyle(color = colors.onSurfaceVariant, fontSize = 10.sp)
     val revision = frames.revision.intValue
+    // dove si vede ognuna delle due riprese: rifarlo a ogni passo del cursore, con migliaia di movimenti, costerebbe
+    val views = remember(state.project.clips) { state.project.clips.map { c -> c.second?.let { PairEdits.views(it, PairSpan(c.start, c.end)) }.orEmpty() } }
+    val badge = TextStyle(fontSize = (12 / LocalDensity.current.fontScale).sp, fontWeight = FontWeight.Bold)
+    val times = TextStyle(color = colors.onPrimary, fontSize = (12 / LocalDensity.current.fontScale).sp, fontWeight = FontWeight.Medium)
+    val shots = listOf(shotColor(0) to onShotColor(0), shotColor(1) to onShotColor(1))
     Canvas(
-        modifier.fillMaxWidth().height((126 + state.extra).dp).clipToBounds().systemGestureExclusion()
+        modifier.fillMaxWidth().height(state.height.dp).clipToBounds().systemGestureExclusion()
             .semantics {
                 contentDescription = label
                 stateDescription = clock(state.position)
@@ -103,7 +131,7 @@ fun Timeline(state: StripState, frames: FrameCache, label: String, actions: Stri
                     fun timeAt(x: Float) = s.position + ((x - size.width / 2f) / pps * 1_000_000).toLong()
                     val starts = s.project.starts
                     // un bordo del pezzo scelto?
-                    val edge = s.selected.takeIf { it in s.project.clips.indices }?.let { i ->
+                    val edge = s.selected.takeIf { s.pair == null && it in s.project.clips.indices }?.let { i ->
                         val left = size.width / 2f + (starts[i] - s.position) / 1_000_000f * pps
                         val right = left + s.project.clips[i].length / 1_000_000f * pps
                         val reach = 22.dp.toPx()
@@ -163,21 +191,68 @@ fun Timeline(state: StripState, frames: FrameCache, label: String, actions: Stri
                     else {
                         val t = timeAt(down.position.x)
                         val y = down.position.y
-                        if (y in 18.dp.toPx()..(98 + s.extra).dp.toPx() && t in 0..s.project.length) act.select(Edits.clipAt(s.project, t))
+                        val i = Edits.clipAt(s.project, t)
+                        if (s.pair != null) act.scrub(t.coerceIn(0, s.project.length), false)
+                        else if (t !in 0..s.project.length) return@awaitEachGesture
+                        else if (s.project.clips.getOrNull(i)?.second != null && y in (TOP + FIRST + 2).dp.toPx()..(TOP + FIRST + 4 + SECOND).dp.toPx()) act.second(t)
+                        else if (y in 18.dp.toPx()..(98 + s.extra).dp.toPx()) act.select(i)
                     }
                 }
             },
     ) {
         revision.let { }
-        draw(state, frames, colors.surfaceContainerHigh, colors.primary, colors.secondary, colors.tertiary, colors.onSurface, colors.error, colors.errorContainer) { x, text ->
+        draw(state, frames, views, colors.surfaceContainerHigh, colors.primary, colors.secondary, colors.tertiary, colors.onSurface, colors.error, colors.errorContainer) { x, text ->
             val m = measurer.measure(text, tick)
             drawText(m, topLeft = Offset(x - m.size.width / 2f, 2.dp.toPx()))
+        }
+        state.pair?.let { pair ->
+            letters(state, shots) { index, middle ->
+                val m = measurer.measure(shotLetter(index), badge.copy(color = shots[index].second))
+                drawText(m, topLeft = Offset(middle.x - m.size.width / 2f, middle.y - m.size.height / 2f))
+            }
+            pair.lit?.let { lit -> light(state, lit, colors.primary) { left, right, middle ->
+                val m = measurer.measure("${clock(lit.first)} – ${clock(lit.last)}", times)
+                if (right - left > m.size.width + 8.dp.toPx()) drawText(m, topLeft = Offset((left + right - m.size.width) / 2, middle - m.size.height / 2f))
+            } }
         }
     }
 }
 
+/** Dove passa [at] nella striscia: il cursore sta in mezzo. */
+private fun DrawScope.place(s: StripState, at: Long) = size.width / 2f + (at - s.position) / 1_000_000f * s.zoom.dp.toPx()
+
+/** La lettera di ogni ripresa in cima alla sua striscia, che resta in vista anche scorrendo. */
+private fun DrawScope.letters(s: StripState, shots: List<Pair<Color, Color>>, letter: (Int, Offset) -> Unit) {
+    val starts = s.project.starts
+    val side = 18.dp.toPx()
+    s.project.clips.forEachIndexed { i, c ->
+        if (c.second == null) return@forEachIndexed
+        val left = maxOf(place(s, starts[i]), 0f) + 4.dp.toPx()
+        if (left + side > minOf(place(s, starts[i] + c.length), size.width)) return@forEachIndexed
+        for ((index, top) in listOf(TOP, TOP + s.first + 4).withIndex()) {
+            val at = Offset(left, (top + 4).dp.toPx())
+            drawRoundRect(shots[index].first, at, Size(side, side), CornerRadius(5.dp.toPx()))
+            letter(index, at + Offset(side / 2, side / 2))
+        }
+    }
+}
+
+/** Il tratto che si modifica, acceso sulle due strisce, e sotto la barra coi suoi estremi. */
+private fun DrawScope.light(s: StripState, lit: LongRange, color: Color, times: (Float, Float, Float) -> Unit) {
+    val left = place(s, lit.first)
+    val right = maxOf(place(s, lit.last), left + 3.dp.toPx())
+    val top = (TOP - 2).dp.toPx()
+    val bar = (TOP + s.first + 4 + s.second + 4).dp.toPx()
+    val band = BAND.dp.toPx()
+    drawRect(color.copy(alpha = .16f), Offset(left, top), Size(right - left, bar - top))
+    for (x in listOf(left, right)) drawLine(color, Offset(x, top), Offset(x, bar + band), 2.dp.toPx())
+    drawRoundRect(color, Offset(left, bar), Size(right - left, band), CornerRadius(5.dp.toPx()))
+    // i tempi stanno nella parte che si vede
+    times(maxOf(left, 0f), minOf(right, size.width), bar + band / 2)
+}
+
 private fun DrawScope.draw(
-    s: StripState, frames: FrameCache, back: Color, primary: Color, secondary: Color, tertiary: Color, on: Color, error: Color, errorBack: Color,
+    s: StripState, frames: FrameCache, views: List<List<PairView>>, back: Color, primary: Color, secondary: Color, tertiary: Color, on: Color, error: Color, errorBack: Color,
     label: (Float, String) -> Unit,
 ) {
     drawRect(back)
@@ -195,13 +270,15 @@ private fun DrawScope.draw(
         label(x(sec * 1_000_000), "${sec / 60}:${(sec % 60).toString().padStart(2, '0')}")
         sec += step
     }
-    val top = 22.dp.toPx()
-    val tall = 44.dp.toPx()
+    val top = TOP.dp.toPx()
+    val tall = s.first.dp.toPx()
+    val under = top + tall + 4.dp.toPx()
+    val low = s.second.dp.toPx()
     val radius = CornerRadius(7.dp.toPx())
     val extra = s.extra.dp.toPx()
 
     /** I fotogrammi di [file] in una riga, dal suo istante [from]: ogni cella mostra quello sotto la sua metà, arrotondato perché si possa ritrovare. */
-    fun row(file: File, from: Long, length: Long, still: Boolean, left: Float, right: Float, top: Float, tall: Float, shown: Boolean) = clipRect(left, top, right, top + tall) {
+    fun row(file: File, from: Long, length: Long, still: Boolean, left: Float, right: Float, top: Float, tall: Float) = clipRect(left, top, right, top + tall) {
         val cell = tall * 16 / 9
         drawRect(Color.Black, Offset(left, top), Size(right - left, tall))
         var k = maxOf(left, -cell)
@@ -215,15 +292,21 @@ private fun DrawScope.draw(
             }
             k += cell
         }
-        if (!shown) drawRect(Color.Black.copy(alpha = .6f), Offset(left, top), Size(right - left, tall))
     }
     p.clips.forEachIndexed { i, c ->
         val left = x(starts[i])
         val right = x(starts[i] + c.length) - 2.dp.toPx()
         if (right < 0 || left > size.width) return@forEachIndexed
         val missing = c.file in s.missing
-        // con «solo questa» l'altra ripresa c'è ancora, ma nel video non si vede: è più scura
         val second = c.second
+        // dove si vede solo una ripresa l'altra c'è ancora, ma nel video no: è più scura
+        fun dim(alone: PairLayout, at: Float, h: Float) {
+            for (v in views[i]) if (v.layout == alone) {
+                val from = x(starts[i] + v.span.start - c.start)
+                val to = minOf(x(starts[i] + v.span.end - c.start), right)
+                if (to > from) drawRect(Color.Black.copy(alpha = .6f), Offset(from, at), Size(to - from, h))
+            }
+        }
         fun gone(at: Float, h: Float) = clipRect(left, at, right, at + h) {
             drawRect(errorBack, Offset(left, at), Size(right - left, h))
             var k = left - h
@@ -233,12 +316,13 @@ private fun DrawScope.draw(
             }
         }
         if (missing) gone(top, tall) else {
-            row(c.file, c.start, c.length, c.still, left, right, top, tall, second == null || second.beyond(PairLayout.SECOND))
+            row(c.file, c.start, c.length, c.still, left, right, top, tall)
             if (second != null) {
-                val under = top + tall + 4.dp.toPx()
-                if (second.file in s.missing) gone(under, SECOND.dp.toPx())
-                else row(second.file, c.start + second.offset, c.length, false, left, right, under, SECOND.dp.toPx(), second.beyond(PairLayout.FIRST))
-                drawRoundRect(if (i == s.selected) primary else Color.Black.copy(alpha = .35f), Offset(left, under), Size(right - left, SECOND.dp.toPx()), radius, style = Stroke(1.5f.dp.toPx()))
+                dim(PairLayout.SECOND, top, tall)
+                if (second.file in s.missing) gone(under, low)
+                else row(second.file, c.start + second.offset, c.length, false, left, right, under, low)
+                dim(PairLayout.FIRST, under, low)
+                drawRoundRect(if (i == s.selected) primary else Color.Black.copy(alpha = .35f), Offset(left, under), Size(right - left, low), radius, style = Stroke(1.5f.dp.toPx()))
             }
         }
         val selected = i == s.selected
@@ -251,6 +335,7 @@ private fun DrawScope.draw(
                 drawLine(Color.Black, Offset(e, top + 16.dp.toPx()), Offset(e, top + tall - 16.dp.toPx()), 1.5f.dp.toPx())
             }
         }
+        if (s.pair != null) return@forEachIndexed
         // l'audio del pezzo: alto quanto il suo volume, piatto se è muto
         val a = 70.dp.toPx() + extra
         val ah = 24.dp.toPx()
@@ -273,6 +358,24 @@ private fun DrawScope.draw(
             drawPath(d, tertiary)
         }
     }
+    if (s.pair == null) lanes(s, primary, secondary, tertiary)
+    // il cursore
+    drawLine(on, Offset(mid, 0f), Offset(mid, size.height), 2.dp.toPx())
+    val head = Path().apply {
+        moveTo(mid - 6.dp.toPx(), 0f)
+        lineTo(mid + 6.dp.toPx(), 0f)
+        lineTo(mid, 7.dp.toPx())
+        close()
+    }
+    drawPath(head, on)
+}
+
+/** Sotto i pezzi: effetti, testi e musica, e il tratto segnato. */
+private fun DrawScope.lanes(s: StripState, primary: Color, secondary: Color, tertiary: Color) {
+    val pps = s.zoom.dp.toPx()
+    val p = s.project
+    val extra = s.extra.dp.toPx()
+    fun x(t: Long) = place(s, t)
     val line = 7.dp.toPx()
     for (r in Edits.effectRuns(p)) drawRoundRect(primary, Offset(x(r.start), 99.dp.toPx() + extra), Size((r.end - r.start) / 1_000_000f * pps, line), CornerRadius(line / 2))
     for (t in p.titles) drawRoundRect(secondary, Offset(x(t.start), 107.dp.toPx() + extra), Size((t.end - t.start) / 1_000_000f * pps, line), CornerRadius(line / 2))
@@ -284,15 +387,6 @@ private fun DrawScope.draw(
         drawRoundRect(primary.copy(alpha = .25f), Offset(l, 18.dp.toPx()), Size(w, 80.dp.toPx() + extra), CornerRadius(8.dp.toPx()))
         drawRoundRect(primary, Offset(l, 18.dp.toPx()), Size(w, 80.dp.toPx() + extra), CornerRadius(8.dp.toPx()), style = Stroke(2.dp.toPx()))
     }
-    // il cursore
-    drawLine(on, Offset(mid, 0f), Offset(mid, size.height), 2.dp.toPx())
-    val head = Path().apply {
-        moveTo(mid - 6.dp.toPx(), 0f)
-        lineTo(mid + 6.dp.toPx(), 0f)
-        lineTo(mid, 7.dp.toPx())
-        close()
-    }
-    drawPath(head, on)
 }
 
 /** «1:05,3». */
