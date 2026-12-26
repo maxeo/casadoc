@@ -10,6 +10,7 @@ import android.graphics.SurfaceTexture
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.view.TextureView
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +19,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -160,11 +162,14 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>) = BoxWi
 
     // L'ordine di composizione non cambia mai: anche con una sola immagine in vista
     // l'altra superficie resta connessa alla sua sessione.
-    for (index in 0..1) {
+    for (index in 0..(if (c.photo) 0 else 1)) {
         val primary = index == first
         val inset = layout == PairLayout.INSET && !primary
         val hidden = if (primary) layout == PairLayout.SECOND else layout == PairLayout.FIRST
         val frame = when {
+            c.photo -> Modifier.align(Alignment.Center)
+                .aspectRatio(c.format.ratio((c.lenses.firstOrNull()?.orientation ?: 90) % 180 == degrees % 180))
+                .clip(RoundedCornerShape(0.dp))
             inset -> Modifier.offset {
                 IntOffset((width * c.x - insetWidth.toPx() / 2).roundToInt(), (height * c.y - insetHeight.toPx() / 2).roundToInt())
             }.size(insetWidth, insetHeight).clip(border).border(2.dp, Color.White, border)
@@ -217,12 +222,22 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>) = BoxWi
                 }
                 .pointerInput(c) { detectTransformGestures { _, _, factor, _ -> if (factor != 1f) c.pinch(factor) } }
             Box(Modifier.fillMaxSize().then(touch))
+            if (c.photo && c.grid) Canvas(Modifier.fillMaxSize()) {
+                for (i in 1..2) {
+                    val x = size.width * i / 3
+                    val y = size.height * i / 3
+                    val line = Color.White.copy(alpha = .55f)
+                    drawLine(line, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+                    drawLine(line, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                }
+            }
             if (!hidden && !inset && (mark != null || c.locked)) {
                 val side = with(LocalDensity.current) { 78.dp.toPx() }
                 Box(Modifier.align(Alignment.Center).offset {
                     val point = mark ?: return@offset IntOffset.Zero
-                    val w = if (layout == PairLayout.HALVES && wide) width / 2 else width
-                    val h = if (layout == PairLayout.HALVES && !wide) height / 2 else height
+                    val preview = views[index]
+                    val w = if (c.photo) preview?.width ?: width else if (layout == PairLayout.HALVES && wide) width / 2 else width
+                    val h = if (c.photo) preview?.height ?: height else if (layout == PairLayout.HALVES && !wide) height / 2 else height
                     IntOffset((point.x.coerceIn(side / 2, maxOf(side / 2, w - side / 2)) - w / 2).roundToInt(),
                         (point.y.coerceIn(side / 2, maxOf(side / 2, h - side / 2)) - h / 2).roundToInt())
                 }.size(78.dp).border(2.dp, Color(0xFFFBE3B0), RoundedCornerShape(10.dp)))

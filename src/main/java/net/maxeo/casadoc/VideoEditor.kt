@@ -166,7 +166,7 @@ class VideoEditor(private val model: AppViewModel) {
             }
             val at = if (prefs.getString(OPEN, null) == id) prefs.getLong(POSITION, 0) else 0
             prefs.edit().putString(OPEN, id).apply()
-            session = EditorSession(this, p, at)
+            session = EditorSession(this, p, at).also(::selectRecorded)
         } finally {
             opening = false
         }
@@ -180,6 +180,14 @@ class VideoEditor(private val model: AppViewModel) {
             s.step(p)
             s.position = s.project.starts.lastOrNull() ?: 0
         }
+        selectRecorded(s)
+    }
+
+    private fun selectRecorded(session: EditorSession) {
+        if (studio.capturedProject != session.project.id) return
+        studio.capturedProject = null
+        session.selected = session.project.clips.lastIndex
+        session.position = session.project.starts.lastOrNull() ?: 0
     }
 
     fun remember(position: Long) {
@@ -216,7 +224,7 @@ class VideoEditor(private val model: AppViewModel) {
         val s = session ?: return
         app.scope.launch(Dispatchers.Main) {
             flush()
-            studio.camera = CameraTarget(s.project.id)
+            studio.camera = CameraTarget.Project(s.project.id)
         }
     }
 
@@ -237,7 +245,8 @@ class VideoEditor(private val model: AppViewModel) {
         if (app.files.state.value != null) return model.say(UiText(R.string.files_busy))
         app.files.start(UiText(R.string.studio_exporting)) { progress ->
             val made = net.maxeo.casadoc.studio.MontageExport(app, net.maxeo.casadoc.studio.Sources(app), project, light).run(progress)
-            net.maxeo.casadoc.ui.Notice(UiText(R.string.studio_exported), made)
+            val folder = made.parentFile?.let { "${it.parentFile?.name}/${it.name}" }.orEmpty()
+            net.maxeo.casadoc.ui.Notice(UiText(R.string.cam_exported_to, folder), made, videoExport = true)
         }
         model.say(UiText(R.string.studio_export_started))
     }

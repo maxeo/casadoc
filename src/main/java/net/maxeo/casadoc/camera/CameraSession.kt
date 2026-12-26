@@ -13,12 +13,13 @@ import android.os.Build
 import android.os.Handler
 import android.os.SystemClock
 import android.view.Surface
+import java.io.File
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLongArray
 
-internal data class Controls(val zoom: Float = 1f, val locked: Boolean = false, val point: Point? = null)
+internal data class Controls(val zoom: Float = 1f, val locked: Boolean = false, val point: Point? = null, val flash: Flash = Flash.OFF)
 internal data class Point(val index: Int, val x: Float, val y: Float)
 
 /** I callback usano un thread separato dalla coda che aspetta l'apertura e possiede le risorse. */
@@ -42,6 +43,7 @@ internal class CameraSession(
     fun stalled(start: Long, now: Long) = lenses.indices.any { frameStalled(start, last.get(it), now) }
     @Volatile private var closed = false
     private var filming = false
+    private var still: StillCapture? = null
 
     @SuppressLint("MissingPermission")
     private fun open(id: String): CameraDevice {
@@ -66,6 +68,7 @@ internal class CameraSession(
 
     fun configure(textures: List<SurfaceTexture>, outputs: List<Surface>) {
         filming = outputs.isNotEmpty()
+        still = lenses.singleOrNull()?.jpeg?.let { StillCapture(it, callbacks) }
         lenses.forEachIndexed { i, lens ->
             textures[i].setDefaultBufferSize(lens.previewWidth, lens.previewHeight)
             targets.add(listOfNotNull(Surface(textures[i]), outputs.getOrNull(i)))
@@ -77,7 +80,7 @@ internal class CameraSession(
                 targets[i].map { surface ->
                     OutputConfiguration(surface).apply { lenses[i].physical?.let { setPhysicalCameraId(it) } }
                 }
-            }
+            } + listOfNotNull(still?.let { OutputConfiguration(it.surface) })
             val future = CompletableFuture<CameraCaptureSession>()
             device.createCaptureSession(SessionConfiguration(SessionConfiguration.SESSION_REGULAR, configs, executor,
                 object : CameraCaptureSession.StateCallback() {
@@ -128,7 +131,8 @@ internal class CameraSession(
             streams.forEach { i -> targets[i].forEach(request::addTarget) }
             val local = controls.copy(zoom = if (0 in streams) controls.zoom else 1f,
                 point = controls.point?.takeIf { it.index in streams })
-            request.applyControls(camera, local, fps)
+            request.applyControls(camera, local, lenses[streams.first()], fps.takeIf { still == null })
+            if (still != null) request.requestedFlash(camera, controls.flash)
             val callback = if (filming) timestamps else null
             if (trigger && (local.point != null || local.locked) && camera.hasAf()) {
                 request.set(Q.CONTROL_AF_TRIGGER, Q.CONTROL_AF_TRIGGER_START)
@@ -139,6 +143,12 @@ internal class CameraSession(
         }
     }
 
+    fun shoot(controls: Controls, rotation: Int, file: File) {
+        val lens = lenses.single()
+        checkNotNull(still).take(sessions.getValue(lens.id), characteristics.getValue(lens.id), lens,
+            targets.single().first(), controls, rotation, file)
+    }
+
     override fun close() {
         closed = true
         for (session in sessions.values) {
@@ -147,15 +157,16 @@ internal class CameraSession(
         }
         devices.values.forEach { runCatching { it.close() } }
         targets.forEach { it.first().release() }
+        still?.close()
     }
 }
 
-private fun C.hasAf() = get(C.CONTROL_AF_AVAILABLE_MODES)?.contains(Q.CONTROL_AF_MODE_AUTO) == true
+internal fun C.hasAf() = get(C.CONTROL_AF_AVAILABLE_MODES)?.contains(Q.CONTROL_AF_MODE_AUTO) == true
 
-private fun Q.Builder.applyControls(camera: C, controls: Controls, fps: Int) {
-    camera.get(C.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)?.filter { it.upper == fps }?.maxByOrNull { it.lower }
+internal fun Q.Builder.applyControls(camera: C, controls: Controls, lens: Lens, fps: Int?) {
+    if (fps != null) camera.get(C.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)?.filter { it.upper == fps }?.maxByOrNull { it.lower }
         ?.let { set(Q.CONTROL_AE_TARGET_FPS_RANGE, it) }
-    if (camera.get(C.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES)?.contains(Q.CONTROL_VIDEO_STABILIZATION_MODE_ON) == true)
+    if (fps != null && camera.get(C.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES)?.contains(Q.CONTROL_VIDEO_STABILIZATION_MODE_ON) == true)
         set(Q.CONTROL_VIDEO_STABILIZATION_MODE, Q.CONTROL_VIDEO_STABILIZATION_MODE_ON)
     else if (camera.get(C.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)?.contains(Q.LENS_OPTICAL_STABILIZATION_MODE_ON) == true)
         set(Q.LENS_OPTICAL_STABILIZATION_MODE, Q.LENS_OPTICAL_STABILIZATION_MODE_ON)
@@ -172,12 +183,14 @@ private fun Q.Builder.applyControls(camera: C, controls: Controls, fps: Int) {
         set(Q.SCALER_CROP_REGION, area)
     }
     val point = controls.point ?: return
-    // Il flusso 16:9 usa la fascia centrale del sensore.
-    val height = minOf(area.height(), area.width() * 9 / 16)
-    val width = minOf(area.width(), area.height() * 16 / 9)
+    // Il punto dell'anteprima appartiene alla fascia del sensore usata dal flusso.
+    val w = if (lens.jpeg == null) 16 else lens.previewWidth
+    val h = if (lens.jpeg == null) 9 else lens.previewHeight
+    val height = minOf(area.height(), area.width() * h / w)
+    val width = minOf(area.width(), area.height() * w / h)
     area = Rect(area.centerX() - width / 2, area.centerY() - height / 2,
         area.centerX() + width / 2, area.centerY() + height / 2)
-    val size = minOf(area.width(), area.height()) / 8
+    val size = (minOf(area.width(), area.height()) / 8).coerceAtLeast(1)
     val x = (area.left + point.x * area.width()).toInt() - size / 2
     val y = (area.top + point.y * area.height()).toInt() - size / 2
     val regions = arrayOf(MeteringRectangle(x.coerceIn(area.left, area.right - size),

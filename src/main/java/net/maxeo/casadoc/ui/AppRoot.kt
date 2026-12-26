@@ -29,6 +29,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -45,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
@@ -64,7 +67,11 @@ import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.backup.BackupScreen
 import net.maxeo.casadoc.ui.edit.FileEditorScreen
 import net.maxeo.casadoc.ui.edit.OfficeEditorScreen
+import net.maxeo.casadoc.camera.CameraStep
 import net.maxeo.casadoc.ui.camera.CameraScreen
+import net.maxeo.casadoc.ui.camera.CaptureReview
+import net.maxeo.casadoc.ui.camera.ExportedVideo
+import net.maxeo.casadoc.ui.camera.SavedVideoPlayer
 import net.maxeo.casadoc.ui.edit.CameraLauncher
 import net.maxeo.casadoc.ui.edit.LeftPagesDialog
 import net.maxeo.casadoc.ui.edit.PhotoPdfScreen
@@ -82,6 +89,7 @@ import net.maxeo.casadoc.ui.pdf.PdfToolsHost
 import net.maxeo.casadoc.ui.retouch.LocalCovered
 import net.maxeo.casadoc.ui.retouch.RetouchScreens
 import net.maxeo.casadoc.widget.WidgetCreation
+import java.io.File
 
 /** Apre la scelta di dove salvare una copia: documento e voce. */
 val LocalSave = compositionLocalOf<(String, ShareOption) -> Unit> { { _, _ -> } }
@@ -100,6 +108,10 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
         // solo quando si vede: mentre si sceglie un posto gli avvisi li mostra il selettore
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             merge(model.messages.map { Notice(it) }, files.jobs.messages).collectLatest { n ->
+                if (n.videoExport && n.file != null) {
+                    model.studio.exported = n.file
+                    return@collectLatest
+                }
                 // andandoci si perderebbero le modifiche non ancora salvate
                 val file = n.file?.takeIf { files.canVisit(it) && !model.busy }
                 val folder = n.folder?.takeIf { !model.busy }
@@ -142,6 +154,18 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     }
     val save = rememberSavePlace(SaveAction.COPY) { model.saveTo(it) }
     CameraLauncher(model)
+    val camera = model.camera.request?.takeIf { it.step == CameraStep.LIVE || it.step == CameraStep.REVIEW }
+    val projectCamera = model.studio.camera
+    val playback = model.studio.playback
+    val covered = camera != null || projectCamera != null || playback != null
+    fun reveal(file: File) {
+        model.settingsOpen = false
+        model.inner.clear()
+        if (model.session != null) model.closeDocument()
+        model.videoEditor.listOpen = false
+        if (model.studio.open != null) model.videoEditor.close()
+        files.visit(file)
+    }
     LaunchedEffect(Unit) {
         delay(5000)
         model.locks.tidy()
@@ -153,48 +177,65 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             save()
         },
         LocalRaised provides raised,
-        LocalCovered provides (model.retouching.video != null || model.studio.open != null),
+        LocalCovered provides (covered || model.retouching.video != null || model.studio.open != null),
     ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            // al primo avvio sotto non c'è niente: indietro deve uscire dall'app
-            if (model.intro == IntroMode.FIRST) IntroScreen(model, apps, IntroMode.FIRST)
-            else AnimatedContent(
-                model.session,
-                transitionSpec = {
-                    if (targetState != null) slideInHorizontally { it / 6 } + fadeIn() togetherWith fadeOut()
-                    else fadeIn() togetherWith slideOutHorizontally { it / 6 } + fadeOut()
-                },
-                contentKey = { it?.id },
-                label = "schermata",
-            ) { session ->
-                if (session == null) MainScreen(model, files, apps, barSpace)
-                else {
-                    BackHandler { model.closeDocument() }
-                    DocumentScreen(model, session)
+            Box(Modifier.fillMaxSize().then(if (covered) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier)) {
+                // al primo avvio sotto non c'è niente: indietro deve uscire dall'app
+                if (model.intro == IntroMode.FIRST) IntroScreen(model, apps, IntroMode.FIRST)
+                else AnimatedContent(
+                    model.session,
+                    transitionSpec = {
+                        if (targetState != null) slideInHorizontally { it / 6 } + fadeIn() togetherWith fadeOut()
+                        else fadeIn() togetherWith slideOutHorizontally { it / 6 } + fadeOut()
+                    },
+                    contentKey = { it?.id },
+                    label = "schermata",
+                ) { session ->
+                    if (session == null) MainScreen(model, files, apps, barSpace)
+                    else {
+                        BackHandler { model.closeDocument() }
+                        DocumentScreen(model, session)
+                    }
+                }
+                if (model.settingsOpen && model.session == null) SettingsScreen(model, files, apps)
+                if (model.intro == IntroMode.AGAIN) IntroScreen(model, apps, IntroMode.AGAIN)
+                if (model.photoPdf.name != null) PhotoPdfScreen(model)
+                if (model.converting.files != null) ConvertScreen(model)
+                LeftPagesDialog(model)
+                if (model.templates.place != null) TemplatesScreen(model) {
+                    // la cartella dei modelli, in «Telefono»
+                    model.templates.close()
+                    model.settingsOpen = false
+                    files.go(Place.Folder(model.templates.folder))
+                    files.arriving = true
+                }
+                model.editing.session?.let { FileEditorScreen(model, it) }
+                PdfToolsHost(model)
+                RetouchScreens(model)
+                net.maxeo.casadoc.ui.studio.StudioScreens(model)
+                model.office.session?.let { OfficeEditorScreen(model, it) }
+                if (model.backups.open) BackupScreen(model)
+                net.maxeo.casadoc.ui.books.BooksHost(model)
+                GuidesScreen(model)
+                if (reporting) ReportPage { reporting = false }
+            }
+            if (camera != null || projectCamera != null) Surface(
+                Modifier.fillMaxSize().then(if (playback != null) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier),
+            ) {
+                when {
+                    camera?.step == CameraStep.REVIEW -> CaptureReview(model.camera, camera)
+                    camera != null -> CameraScreen(model.studio, camera.target, model.camera, ::reveal)
+                    projectCamera != null -> CameraScreen(model.studio, projectCamera, reveal = ::reveal)
                 }
             }
-            if (model.settingsOpen && model.session == null) SettingsScreen(model, files, apps)
-            if (model.intro == IntroMode.AGAIN) IntroScreen(model, apps, IntroMode.AGAIN)
-            if (model.photoPdf.name != null) PhotoPdfScreen(model)
-            if (model.converting.files != null) ConvertScreen(model)
-            LeftPagesDialog(model)
-            if (model.templates.place != null) TemplatesScreen(model) {
-                // la cartella dei modelli, in «Telefono»
-                model.templates.close()
-                model.settingsOpen = false
-                files.go(Place.Folder(model.templates.folder))
-                files.arriving = true
+            if (playback != null) SavedVideoPlayer(playback) { model.studio.playback = null }
+            else model.studio.exported?.let { file ->
+                ExportedVideo(file, { model.studio.exported = null }, { model.studio.playback = file }, {
+                    model.studio.exported = null
+                    reveal(file)
+                })
             }
-            model.editing.session?.let { FileEditorScreen(model, it) }
-            PdfToolsHost(model)
-            RetouchScreens(model)
-            net.maxeo.casadoc.ui.studio.StudioScreens(model)
-            model.office.session?.let { OfficeEditorScreen(model, it) }
-            if (model.backups.open) BackupScreen(model)
-            net.maxeo.casadoc.ui.books.BooksHost(model)
-            GuidesScreen(model)
-            if (reporting) ReportPage { reporting = false }
-            model.studio.camera?.let { CameraScreen(model.studio, it) }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = raised.value + if (model.session == null) barSpace.value else 0.dp)) {
                 Snackbar(it, shape = MaterialTheme.shapes.medium)
             }

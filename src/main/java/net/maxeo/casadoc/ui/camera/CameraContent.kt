@@ -44,7 +44,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -57,9 +59,9 @@ import net.maxeo.casadoc.media.longClock
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.retouch.CutIcon
 
-private val Flip = Icons.stroke("Flip", "M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5")
+internal val Flip = Icons.stroke("Flip", "M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5")
 private val Two = Icons.stroke("Two", "M4 4h16v16H4zM12 12h5v5h-5z")
-private val Spark = Icons.stroke("Spark", "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4")
+internal val Spark = Icons.stroke("Spark", "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4")
 private val Muted = Icons.stroke("Muted", "M3 3l18 18M9 9v3a3 3 0 0 0 5 2M9 5a3 3 0 0 1 6 1v5M5 11a7 7 0 0 0 12 5M19 11v2M12 18v3")
 private val Red = Color(0xFFE5382C)
 private val Shade = Color.Black.copy(alpha = .64f)
@@ -67,7 +69,7 @@ private val Shade = Color.Black.copy(alpha = .64f)
 internal enum class CameraSheet { MIC, QUALITY, EFFECTS, PAIR }
 
 @Composable
-internal fun CameraContent(controller: CameraController) {
+internal fun CameraContent(controller: CameraController, saved: @Composable () -> Unit) {
     val views = remember(controller) { arrayOfNulls<TextureView>(2) }
     var sheet by remember { mutableStateOf<CameraSheet?>(null) }
     val border = if (controller.recording) Modifier.border(4.dp, Red, RoundedCornerShape(26.dp)) else Modifier
@@ -75,6 +77,8 @@ internal fun CameraContent(controller: CameraController) {
         Viewfinder(controller, views)
         // i comandi si leggono anche su un'immagine chiara
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.45f).background(Brush.verticalGradient(listOf(Color.Transparent, Shade))))
+        if (controller.saving) Text(stringResource(R.string.cam_saving), Modifier.align(Alignment.Center).background(Shade).padding(12.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite }, Color.White)
         if (controller.canRetry) {
             Button(controller::retry, Modifier.align(Alignment.Center)) { Text(stringResource(R.string.common_retry)) }
         }
@@ -88,6 +92,7 @@ internal fun CameraContent(controller: CameraController) {
                         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        saved()
                         CameraOptions(controller) { sheet = it }
                     }
                 }
@@ -102,6 +107,7 @@ internal fun CameraContent(controller: CameraController) {
 @Composable
 private fun CameraStatus(c: CameraController, show: (CameraSheet) -> Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        if (c.projectMode) Pill(icon = Icons.Close, description = stringResource(R.string.common_close), onClick = c::back)
         Pill(icon = if (c.audio) Icons.Mic else Muted, description = stringResource(if (c.audio) R.string.intro_microphone else R.string.cam_silent),
             enabled = !c.recording, onClick = { if (c.audio) show(CameraSheet.MIC) else c.microphone(null) }) {
             if (c.audio) Box(Modifier.size(34.dp, 6.dp).clip(CircleShape).background(Color.White.copy(alpha = .25f))) {
@@ -136,6 +142,7 @@ private fun CameraOptions(c: CameraController, show: (CameraSheet) -> Unit) {
             c.zoomSeconds = when (c.zoomSeconds) { 0 -> 1; 1 -> 3; 3 -> 5; else -> 0 }
         })
     }
+    if (!c.projectMode) return
     val name = c.projectName
     val create = c.newProject || name == null
     Controls {
@@ -152,7 +159,7 @@ private fun Controls(content: @Composable () -> Unit) = FlowRow(
 ) { content() }
 
 @Composable
-private fun Pill(
+internal fun Pill(
     text: String? = null,
     icon: ImageVector? = null,
     active: Boolean? = null,
@@ -184,7 +191,10 @@ private fun Pill(
 @Composable
 private fun Shutter(c: CameraController, wide: Boolean) {
     val controls: @Composable () -> Unit = {
-        Round(CutIcon, stringResource(R.string.cam_edit), c.canEdit && !c.recording, c::edit)
+        if (c.projectMode) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Round(CutIcon, stringResource(R.string.cam_edit), c.canEdit && !c.recording, c::edit)
+            Text(stringResource(R.string.cam_edit_action), color = Color.White, style = MaterialTheme.typography.labelMedium)
+        } else Round(Icons.Close, stringResource(R.string.common_close), true, c::back)
         val label = stringResource(if (c.recording) R.string.audio_recording_stop else R.string.document_record)
         val ready = c.ready
         val size by animateDpAsState(if (c.recording) 30.dp else 58.dp)
@@ -202,7 +212,7 @@ private fun Shutter(c: CameraController, wide: Boolean) {
 }
 
 @Composable
-private fun Round(icon: ImageVector, label: String, enabled: Boolean, click: () -> Unit) =
+internal fun Round(icon: ImageVector, label: String, enabled: Boolean, click: () -> Unit) =
     Box(Modifier.size(54.dp).clip(CircleShape).background(Shade).clickable(enabled, role = Role.Button, onClick = click),
         contentAlignment = Alignment.Center) {
         Icon(icon, label, tint = Color.White.copy(alpha = if (enabled) 1f else .55f))

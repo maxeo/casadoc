@@ -1,5 +1,5 @@
 <resources>
-    <string name="capture_unavailable">Câmera indisponível para gravação em Full HD</string>
+    <string name="capture_unavailable">Câmera indisponível para gravar vídeos</string>
     <string name="capture_error">Falha na gravação</string>
     <string name="capture_lost">Gravação interrompida porque a câmera ou o microfone está indisponível</string>
     <string name="capture_heat">Gravação interrompida por superaquecimento</string>

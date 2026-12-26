@@ -2,8 +2,6 @@ package net.maxeo.casadoc.ui
 
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -81,7 +79,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import kotlinx.coroutines.launch
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.DocumentSession
@@ -262,15 +259,10 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NotesBar(model: AppViewModel, session: DocumentSession, d: Document, recording: Boolean) {
-    val context = LocalContext.current
     var adding by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val files = rememberFilePicker(PickKind.FILES) { model.attach(d.id, it, photos = false) }
     val photos = rememberFilePicker(PickKind.MEDIA, limit = 30) { model.attach(d.id, it, photos = true) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { if (it) model.attachCamera(d.id) }
-    val takePhoto = rememberExternalCamera(model) {
-        camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", model.cameraFile().also { it.delete() }))
-    }
     val record = rememberMicrophone(model) { model.record(d.id) }
     fun attempt(block: () -> Unit) = try {
         block()
@@ -293,7 +285,7 @@ private fun NotesBar(model: AppViewModel, session: DocumentSession, d: Document,
             }
             SheetRow(Icons.Photo, stringResource(R.string.document_take_photo), stringResource(R.string.document_take_photo_detail)) {
                 adding = false
-                takePhoto()
+                model.camera.attach(d.id)
             }
             SheetRow(Icons.Gallery, stringResource(R.string.document_photos_videos), stringResource(R.string.document_photos_videos_detail)) {
                 adding = false

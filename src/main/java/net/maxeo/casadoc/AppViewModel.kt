@@ -731,7 +731,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     // ---------------------------------------------------------------- allegati
 
-    fun cameraFile(): File = File(app.cacheDir, "camera").also { it.mkdirs() }.let { File(it, "foto.jpg") }
+    fun cameraFile(): File = File(app.cacheDir, "camera").also { it.mkdirs() }.let { File(it, "${java.util.UUID.randomUUID()}.jpg") }
 
     /** Aggiunge i file scelti; [photos] se vengono dalla galleria: quelle in un formato che il casadoc non mostra diventano JPEG. */
     fun attach(document: String, uris: List<Uri>, photos: Boolean) {
@@ -764,13 +764,15 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     /** La foto appena scattata con la fotocamera del telefono. */
-    fun attachCamera(document: String) = task(UiText(R.string.library_photo_attached)) {
+    fun attachCamera(document: String, file: File) = task(UiText(R.string.library_photo_attached)) {
         withContext(Dispatchers.IO) {
-            val file = cameraFile()
-            if (file.length() == 0L) throw CasadocException(UiText(R.string.library_no_photo))
-            val name = tr(R.string.library_photo_file_name, LocalDateTime.now().format(DateTimeFormatter.ofPattern(tr(R.string.library_photo_moment_pattern), Formats.locale)))
-            file.inputStream().use { library.addAttachment(document, it, name, "image/jpeg") }
-            file.delete()
+            try {
+                if (file.length() == 0L) throw CasadocException(UiText(R.string.library_no_photo))
+                val name = tr(R.string.library_photo_file_name, LocalDateTime.now().format(DateTimeFormatter.ofPattern(tr(R.string.library_photo_moment_pattern), Formats.locale)))
+                file.inputStream().use { library.addAttachment(document, it, name, "image/jpeg") }
+            } finally {
+                file.delete()
+            }
         }
     }
 

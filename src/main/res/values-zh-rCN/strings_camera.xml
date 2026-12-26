@@ -35,4 +35,30 @@
     <string name="cam_later">之后可随时在编辑器中更改布局。</string>
     <string name="cam_undo">之后也可以移除效果</string>
     <string name="cam_none">无</string>
+    <string name="cam_photo_error">无法拍摄照片</string>
+    <string name="cam_flash_auto">自动闪光</string>
+    <string name="cam_flash_on">开启闪光灯</string>
+    <string name="cam_flash_off">关闭闪光灯</string>
+    <string name="cam_grid">网格</string>
+    <string name="cam_photo_format">照片比例</string>
+    <string name="cam_timer">定时拍摄</string>
+    <string name="cam_retake">重拍</string>
+    <string name="cam_use">使用</string>
+    <string name="cam_simple_video">普通视频</string>
+    <string name="cam_photo_preview">照片预览</string>
+    <string name="cam_edit_action">剪辑</string>
+    <string name="cam_watch">观看</string>
+    <string name="cam_reveal">显示文件</string>
+    <string name="cam_take_saved">录制已保存</string>
+    <string name="cam_take_location">位于 %1$s · 项目“%2$s”</string>
+    <string name="cam_take_location_two">2 个视频位于 %1$s · 项目“%2$s”</string>
+    <string name="cam_exported_to">视频已导出到 %1$s</string>
+    <string name="cam_saving">正在保存…</string>
+    <string name="cam_photo_lock">锁定对焦和曝光</string>
+    <string name="cam_four_three">4:3</string>
+    <string name="cam_widescreen">16:9</string>
+    <string name="cam_square">1:1</string>
+    <plurals name="cam_pages_taken">
+        <item quantity="other">已拍摄 %1$d 页</item>
+    </plurals>
 </resources>

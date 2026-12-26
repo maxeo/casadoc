@@ -24,6 +24,16 @@ class CameraPlanTest {
         assertEquals(listOf(uhd), available(encoder = { width, _, _ -> width == 3840 }))
     }
 
+    @Test fun hdComeRiservaSeNonCeUnaQualitaSuperiore() {
+        val sizes = setOf(1280 to 720, 1920 to 1080)
+        fun available(encoder: (Int, Int, Int) -> Boolean) =
+            supportedQualities(sizes, setOf(30), { true }, { _, _ -> 33_333_334L }, encoder)
+
+        assertEquals(listOf(fullHd), available { _, _, _ -> true })
+        assertEquals(listOf(hd), available { width, _, _ -> width == 1280 })
+        assertTrue(available { _, _, _ -> false }.isEmpty())
+    }
+
     @Test fun sessantaSoloConFrequenzaEDurataCompatibili() {
         fun available(nanos: Long, rates: Set<Int> = setOf(30, 60)) =
             supportedQualities(setOf(1920 to 1080), rates, { true }, { _, _ -> nanos }, { _, _, _ -> true })
