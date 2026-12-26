@@ -249,7 +249,8 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
 
     val wide = LocalDensity.current.run { androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp && it.screenWidthDp >= 600 } }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        // senza la tastiera: chi scrive sta nei fogli e nelle finestre, e qui sotto l'anteprima si restringerebbe per niente
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
             TopBar(s, editor, preview, missing, onClose = { say(UiText(R.string.studio_close_note)) }, onRename = { renaming = true }, onExport = { preview.pause(); sheet = Sheet.Export })
             if (wide) Row(Modifier.weight(1f)) {
                 Box(Modifier.weight(1f).fillMaxHeight()) { Picture(s, preview, missing, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxSize()) }

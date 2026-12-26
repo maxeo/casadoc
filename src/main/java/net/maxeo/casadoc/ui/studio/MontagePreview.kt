@@ -4,6 +4,7 @@ package net.maxeo.casadoc.ui.studio
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.view.SurfaceHolder
 import android.view.SurfaceView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,9 +82,33 @@ class MontagePreview(private val context: Context, private val sources: Sources,
         })
     }
 
-    fun attach(view: SurfaceView) = player.setVideoSurfaceView(view)
+    private var redraw: Job? = null
 
-    fun detach(view: SurfaceView) = player.clearVideoSurfaceView(view)
+    /** Da fermo, cambiando grandezza la superficie tiene il fotogramma disegnato per quella di prima: si ridisegna. */
+    private val resized = object : SurfaceHolder.Callback {
+        override fun surfaceCreated(holder: SurfaceHolder) = Unit
+
+        override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+            redraw?.cancel()
+            redraw = scope.launch {
+                delay(150)
+                if (!player.playWhenReady && player.playbackState != Player.STATE_IDLE) seek(position)
+            }
+        }
+
+        override fun surfaceDestroyed(holder: SurfaceHolder) = Unit
+    }
+
+    fun attach(view: SurfaceView) {
+        player.setVideoSurfaceView(view)
+        view.holder.addCallback(resized)
+    }
+
+    fun detach(view: SurfaceView) {
+        redraw?.cancel()
+        view.holder.removeCallback(resized)
+        player.clearVideoSurfaceView(view)
+    }
 
     /** Mostra [project] all'istante [at]; se è uguale a quello già pronto non fa niente. */
     fun show(project: VideoProject, at: Long, missing: Set<File>) {
