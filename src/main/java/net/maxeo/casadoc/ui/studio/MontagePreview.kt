@@ -88,6 +88,8 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     private fun create(): CompositionPlayer = CompositionPlayer.Builder(context)
         // la musica di un'altra app si ferma, come col lettore
         .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+        // tiene il fotogramma che si vede, per ridisegnarlo mentre si prova una disposizione
+        .experimentalSetEnableReplayableCache(true)
         .build().also(::listen)
 
     private fun listen(player: CompositionPlayer) {
@@ -96,10 +98,6 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             override fun onEvents(from: Player, events: Player.Events) {
                 if (from !== this@MontagePreview.player) return
                 playing = from.playWhenReady && from.playbackState != Player.STATE_ENDED && from.playerError == null
-            }
-
-            override fun onRenderedFirstFrame() {
-                if (player === this@MontagePreview.player) drawn?.complete(Unit)
             }
 
             override fun onPlaybackStateChanged(state: Int) {
@@ -133,7 +131,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     }
 
     private var drawing: Job? = null
-    private var drawn: CompletableDeferred<Unit>? = null
+    @Volatile private var drawn: CompletableDeferred<Unit>? = null
     private var stale = false
 
     /** Fa vedere [look] nel pezzo [clip] finché il progetto non cambia o si lascia perdere: il fotogramma è lo stesso, disegnato di nuovo. */
@@ -157,7 +155,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             while (stale && !player.playWhenReady) {
                 stale = false
                 val done = CompletableDeferred<Unit>().also { drawn = it }
-                player.seekTo(player.currentPosition)
+                // una ricerca sul punto in cui si è già non ridisegna niente: il fotogramma, già decodificato, si ripassa agli effetti
+                player.experimentalRedrawLastFrame()
+                delay(BETWEEN)
                 // se il fotogramma non arriva si va avanti lo stesso
                 withTimeoutOrNull(REPAINT) { done.await() }
             }
@@ -175,7 +175,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             redraw = scope.launch {
                 delay(150)
                 // se una composizione è in arrivo ci pensa lei: questo punto è ancora quello di prima
-                if (building?.isActive != true && !player.playWhenReady && player.playbackState != Player.STATE_IDLE) seek(position)
+                if (building?.isActive != true && !player.playWhenReady && player.playbackState != Player.STATE_IDLE) repaint()
             }
         }
 
@@ -238,7 +238,10 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 val used = Collections.synchronizedMap(HashMap<Triple<File, Long, Int>, Bitmap?>())
                 Montage(shown, w, h, { f, t -> Triple(f, t, w).let { k -> used.getOrPut(k) { had[k] ?: Sources.frame(f, t, w, h) } } }, { listOf(ClipSoundProcessor(it.sound)) },
                     { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, true, sources::length, sources::aspect, sources::audio, live = true,
-                    trial = { id -> trial?.takeIf { it.first == id }?.second }).let { it to it.build() }.also { stills = used }
+                    trial = { id ->
+                        drawn?.complete(Unit)
+                        trial?.takeIf { it.first == id }?.second
+                    }).let { it to it.build() }.also { stills = used }
             } ?: return@launch
             ready = composition
             montage = made
@@ -337,6 +340,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     private companion object {
         /** Quanto si aspetta al massimo un fotogramma ridisegnato, in millisecondi. */
         const val REPAINT = 700L
+
+        /** Quanto passa almeno fra due ridisegni, in millisecondi: prima il lettore deve mostrare quello di adesso. */
+        const val BETWEEN = 33L
 
         /** Quante volte di fila si riparte da soli dopo un lettore bloccato. */
         const val RETRIES = 3
