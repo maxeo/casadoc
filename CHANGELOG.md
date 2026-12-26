@@ -31,6 +31,7 @@ The section of a version becomes the notes of its GitHub release.
 - Photoshop files show the preview saved inside them, read from the first megabytes only, also on the phone
 - Books: a shelf with the books in Documents and on the phone (epub, fb2, mobi, azw3 and m4b audiobooks), with covers, progress, filters and search. Open it from Tools or Phone
 - One reader to read and listen from the same place: tap a sentence to listen from there, with the phone's voice or a linked audiobook (an m4b, or a folder of audio files). With .lrc, .srt or .vtt timings the text follows the voice sentence by sentence
+- EPUB books with their own narration inside (EPUB 3 Media Overlays): the text and the voice in one file, followed sentence by sentence with nothing to link. Large ones open too
 - Bookmarks, text size and sepia or black paper in the reader. Reading places from earlier versions are kept
 - A new last step in the introduction offers a few sample files to try the app with (a note, a PDF form, photos, a book, a 3D model, a song,
   a spreadsheet). They are downloaded from GitHub only if you ask, into a "Samples" folder in Documents; Settings has a "Sample files" row too

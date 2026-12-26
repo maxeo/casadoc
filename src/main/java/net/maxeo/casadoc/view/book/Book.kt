@@ -39,6 +39,8 @@ class Book(
     val contents: List<TocEntry>,
     val resources: BookResources,
     val warnings: List<String> = emptyList(),
+    /** L'audio che sta dentro il libro, se c'è. */
+    val narration: BookNarration? = null,
 ) {
     companion object {
         val PROTECTED get() = tr(R.string.book_protected)

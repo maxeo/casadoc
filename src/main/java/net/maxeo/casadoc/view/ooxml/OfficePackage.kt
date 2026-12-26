@@ -75,10 +75,12 @@ class OfficePackage private constructor(private val zip: ZipFile) : Closeable {
         private const val RATIO_FROM = 1L shl 20
         private const val MAX_RATIO = 400
 
-        /** Apre il pacchetto; [UnreadableException] se non è uno zip sano o è cifrato. */
-        fun open(file: File): OfficePackage {
+        /**
+         * Apre il pacchetto; [UnreadableException] se non è uno zip sano o è cifrato. Le voci [apart] non contano nei limiti: sono quelle
+         * che non si leggono mai in memoria, come l'audio dentro un libro.
+         */
+        fun open(file: File, apart: (String) -> Boolean = { false }): OfficePackage {
             if (file.length() == 0L) throw UnreadableException(tr(R.string.common_file_empty))
-            if (file.length() > MAX_FILE) throw UnreadableException(tr(R.string.common_file_too_large_here))
             val head = file.inputStream().use { s -> ByteArray(4).also { s.read(it) } }
             if (head[0] == 0xD0.toByte() && head[1] == 0xCF.toByte()) throw UnreadableException(tr(R.string.common_password_protected))
             if (head[0] != 'P'.code.toByte() || head[1] != 'K'.code.toByte()) throw UnreadableException(tr(R.string.common_wrong_type))
@@ -86,7 +88,11 @@ class OfficePackage private constructor(private val zip: ZipFile) : Closeable {
             try {
                 if (zip.size() > MAX_ENTRIES) throw UnreadableException(tr(R.string.office_too_many_parts))
                 var total = 0L
+                var packed = file.length()
+                for (e in zip.entries()) if (apart(e.name)) packed -= maxOf(0, e.compressedSize)
+                if (packed > MAX_FILE) throw UnreadableException(tr(R.string.common_file_too_large_here))
                 for (e in zip.entries()) {
+                    if (apart(e.name)) continue
                     total += maxOf(0, e.size)
                     if (total > MAX_UNPACKED) throw UnreadableException(tr(R.string.common_file_too_large_here))
                     if (e.size > RATIO_FROM && e.compressedSize > 0 && e.size / e.compressedSize > MAX_RATIO) throw UnreadableException(tr(R.string.office_abnormal_compression))

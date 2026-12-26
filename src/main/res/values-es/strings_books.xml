@@ -53,6 +53,7 @@
     <string name="books_paper_black">Negro</string>
     <string name="books_who_reads">Quién lee</string>
     <string name="books_no_audiobook">Ningún audiolibro vinculado</string>
+    <string name="books_audio_inside">Dentro del libro, con el texto que sigue la voz</string>
     <string name="books_one_file">Un archivo</string>
     <string name="books_phone_voice_detail">Lee en voz alta el texto del libro</string>
     <string name="books_link_audio">Vincular un audiolibro</string>
