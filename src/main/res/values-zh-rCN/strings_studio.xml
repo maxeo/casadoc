@@ -113,7 +113,11 @@
     <string name="studio_add_audio">音频</string>
     <string name="studio_add_audio_detail">音乐或录音</string>
     <string name="studio_added">已添加到末尾</string>
-    <string name="studio_cannot_use">“%1$s”无法在这里使用</string>
+    <string name="studio_tr_most">此处最长%1$s：较短片段的一半</string>
+    <string name="studio_cannot_use">无法读取“%1$s”</string>
+    <string name="studio_no_audio">“%1$s”没有可用的音频</string>
+    <string name="studio_cannot_replace">“%1$s”不合适：需要同类型且时长不短于原文件的文件</string>
+    <string name="studio_cannot_separate">第二段视频在这一段没有内容，没有可分离的部分</string>
     <string name="studio_export_title">导出副本</string>
     <string name="studio_quality">画质</string>
     <string name="studio_same">与原视频相同</string>

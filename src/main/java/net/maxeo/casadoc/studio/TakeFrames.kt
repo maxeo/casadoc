@@ -17,9 +17,9 @@ import java.util.concurrent.TimeUnit
 
 /**
  * I fotogrammi di un video in una texture esterna, quello giusto per ogni istante: avanti si decodifica di seguito, indietro o lontano si riparte
- * dal fotogramma chiave prima. Tutto sul thread di OpenGL che la crea, e bloccante.
+ * dal fotogramma chiave prima. Più di [patience] secondi non si aspetta. Tutto sul thread di OpenGL che la crea, e bloccante.
  */
-internal class TakeFrames(file: File) {
+internal class TakeFrames(file: File, private val patience: Int = 2) {
     val texture = GlUtil.createExternalTexture()
     val matrix = FloatArray(16)
     private val image = SurfaceTexture(texture)
@@ -62,13 +62,14 @@ internal class TakeFrames(file: File) {
     /** Mette nella texture il fotogramma dell'istante [at] del file, e dice se è cambiato. */
     fun show(at: Long): Shown {
         val back = at < asked && shown > at + NEAR
-        val far = at - maxOf(shown, aheadTime) > FAR
+        // finite le immagini, più avanti non c'è altro: ripartire ridarebbe la stessa
+        val far = !ended && at - maxOf(shown, aheadTime) > FAR
         if (shown != NONE && (back || far) || shown == NONE && asked != NONE) restart(at) else if (asked == NONE) extractor.seekTo(at, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
         asked = at
         // il fotogramma migliore visto finora, non ancora disegnato
         var best = -1
         var bestTime = NONE
-        val until = System.nanoTime() + PATIENCE
+        val until = System.nanoTime() + patience * 1_000_000_000L
         while (true) {
             if (aheadIndex >= 0) {
                 if (aheadTime > at + NEAR) break
@@ -124,7 +125,7 @@ internal class TakeFrames(file: File) {
     private fun draw(index: Int, time: Long): Boolean {
         drawn.drainPermits()
         checkNotNull(codec).releaseOutputBuffer(index, true)
-        if (!drawn.tryAcquire(500, TimeUnit.MILLISECONDS)) return false
+        if (!drawn.tryAcquire(patience * 250L, TimeUnit.MILLISECONDS)) return false
         image.updateTexImage()
         image.getTransformMatrix(matrix)
         shown = time
@@ -159,6 +160,5 @@ internal class TakeFrames(file: File) {
 
         /** Oltre, conviene ripartire dal fotogramma chiave invece di decodificare tutto quello che sta in mezzo. */
         const val FAR = 700_000L
-        const val PATIENCE = 2_000_000_000L
     }
 }

@@ -16,6 +16,7 @@ data class ExportPlan(val width: Int, val height: Int, val bitrate: Long, val by
 
         /** Una foto come primo pezzo non chiede un video più grande del 4K: i telefoni non lo sanno comprimere. */
         private const val PHOTO_SHORT_SIDE = 2160
+        private const val PHOTO_LONG_SIDE = 3840
 
         private const val AUDIO_BITRATE = 128_000L
 
@@ -32,6 +33,12 @@ data class ExportPlan(val width: Int, val height: Int, val bitrate: Long, val by
             if (short > most) {
                 w = even(w.toLong() * most / short)
                 h = even(h.toLong() * most / short)
+            }
+            // una foto panoramica starebbe nel lato corto ma non in quello lungo
+            val long = maxOf(w, h)
+            if (first.still && long > PHOTO_LONG_SIDE) {
+                w = even(w.toLong() * PHOTO_LONG_SIDE / long)
+                h = even(h.toLong() * PHOTO_LONG_SIDE / long)
             }
             val area = w.toLong() * h
             val mainArea = main.shown.let { it.first.toLong() * it.second }

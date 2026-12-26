@@ -69,7 +69,7 @@ internal class PairStill(
         canvas.drawBitmap(b, from, to, Paint(Paint.FILTER_BITMAP_FLAG))
         if (inset != null && inset.border != PairBorder.NONE) canvas.drawPath(shape, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = 8f // metà cade fuori dal riquadro
+            strokeWidth = border(this@PairStill.width, this@PairStill.height) * 2 // metà cade fuori dal riquadro
             color = if (inset.border == PairBorder.ACCENT) PairLook.ACCENT.toInt() else Color.WHITE
         })
         canvas.restore()

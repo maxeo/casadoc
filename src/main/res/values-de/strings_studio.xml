@@ -113,7 +113,11 @@
     <string name="studio_add_audio">Eine Audiodatei</string>
     <string name="studio_add_audio_detail">Musik oder eine Aufnahme</string>
     <string name="studio_added">Hinten angefügt</string>
-    <string name="studio_cannot_use">„%1$s“ kann hier nicht verwendet werden</string>
+    <string name="studio_tr_most">Hier höchstens %1$s: die Hälfte des kürzeren Clips</string>
+    <string name="studio_cannot_use">„%1$s“ kann nicht gelesen werden</string>
+    <string name="studio_no_audio">„%1$s“ hat keinen verwendbaren Ton</string>
+    <string name="studio_cannot_replace">„%1$s“ passt nicht: Die Datei muss von der gleichen Art und mindestens genauso lang sein</string>
+    <string name="studio_cannot_separate">Die zweite Aufnahme hat in diesem Abschnitt nichts: Es gibt nichts zu trennen</string>
     <string name="studio_export_title">Kopie exportieren</string>
     <string name="studio_quality">Qualität</string>
     <string name="studio_same">Wie das Original</string>

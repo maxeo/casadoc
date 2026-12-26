@@ -65,7 +65,8 @@ class MontageExport(
             cut(target, progress)
             true
         } catch (e: FileProblem) {
-            // un formato che non si può copiare (WebM, per esempio) si ricomprime
+            // un formato che non si può copiare (WebM, per esempio) si ricomprime; gli altri problemi si dicono
+            if (!e.text.isAbout(R.string.retouch_video_codec) && !e.text.isAbout(R.string.retouch_video_container)) throw e
             AppLog.info(TAG, LogEvent.TRIM, e)
             false
         }
@@ -82,11 +83,9 @@ class MontageExport(
 
     private fun encode(target: File, progress: Progress) {
         progress.step(0, 100, project.name)
-        val stills = HashMap<Pair<File, Long>, Bitmap?>()
-        val blank = File(context.cacheDir, "studio-blank.png").also(::writeBlank)
         val curves = DuckCurves.compute(context, project, progress)
-        fun composition(toneMap: Int) = Montage(project, plan.width, plan.height, { f, t -> stills.getOrPut(f to t) { Sources.frame(f, t, plan.width, plan.height) } },
-            { listOf(ClipSoundProcessor(it.sound)) }, { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, blank, plan.losesHdr, sources::length, sources::aspect, toneMap).build()
+        fun composition(toneMap: Int) = Montage(project, plan.width, plan.height, { f, t -> Sources.frame(f, t, plan.width, plan.height) },
+            { listOf(ClipSoundProcessor(it.sound)) }, { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, plan.losesHdr, sources::length, sources::aspect, toneMap).build()
         // la conversione da HDR a SDR con OpenGL non c'è su tutti i telefoni: allora la fa il decodificatore; se non c'è nemmeno quella,
         // i colori si prendono come SDR (un po' spenti) piuttosto che non esportare
         val modes = if (plan.losesHdr) listOf(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL, Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC,
@@ -178,7 +177,7 @@ class MontageExport(
     companion object {
         private const val TAG = "CasadocStudio"
 
-        /** Un'immagine piccola e trasparente, per i tratti senza la seconda ripresa. */
+        /** Un'immagine piccola e trasparente, al posto dei file che mancano nell'anteprima. */
         fun writeBlank(file: File) {
             if (file.isFile && file.length() > 0) return
             val b = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)

@@ -21,6 +21,9 @@ class UiText private constructor(private val id: Int, private val count: Int?, p
         }
     }
 
+    /** È il testo [id], qualunque siano le parole che ci vanno dentro. */
+    fun isAbout(@StringRes id: Int) = this.id == id
+
     override fun equals(other: Any?) = other is UiText && id == other.id && count == other.count && args == other.args
 
     override fun hashCode() = 31 * (31 * id + (count ?: 0)) + args.hashCode()

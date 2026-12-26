@@ -102,10 +102,10 @@ private fun Radio(label: String, on: Boolean, onClick: () -> Unit) =
     }
 
 @Composable
-private fun Segments(labels: List<String>, chosen: Int, onChoose: (Int) -> Unit) =
+private fun Segments(labels: List<String>, chosen: Int, enabled: (Int) -> Boolean = { true }, onChoose: (Int) -> Unit) =
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp)) {
         labels.forEachIndexed { i, l ->
-            SegmentedButton(i == chosen, { onChoose(i) }, SegmentedButtonDefaults.itemShape(i, labels.size), Modifier.heightIn(min = 48.dp)) { Text(l, maxLines = 2, textAlign = TextAlign.Center) }
+            SegmentedButton(i == chosen, { onChoose(i) }, SegmentedButtonDefaults.itemShape(i, labels.size), Modifier.heightIn(min = 48.dp), enabled = enabled(i)) { Text(l, maxLines = 2, textAlign = TextAlign.Center) }
         }
     }
 
@@ -217,9 +217,10 @@ private fun CutSheet(clip: Int, s: EditorSession, say: (UiText) -> Unit, close: 
     Text(stringResource(R.string.studio_duration), Modifier.padding(start = 24.dp, top = 14.dp), style = MaterialTheme.typography.titleSmall)
     val most = Edits.longestTransition(s.project, clip)
     val labels = LENGTHS.map { stringResource(R.string.studio_seconds, Formats.decimal(it / 1_000_000.0)) }
-    Segments(labels, LENGTHS.indexOf(t?.length ?: Edits.TRANSITION).coerceAtLeast(0)) { i ->
-        if (t == null) say(UiText(R.string.studio_transition_first)) else s.step(Edits.transition(s.project, clip, t.kind, minOf(LENGTHS[i], most)))
+    Segments(labels, LENGTHS.indexOf(t?.length ?: Edits.TRANSITION), { t == null || LENGTHS[it] <= most }) { i ->
+        if (t == null) say(UiText(R.string.studio_transition_first)) else s.step(Edits.transition(s.project, clip, t.kind, LENGTHS[i]))
     }
+    if (most < LENGTHS.last()) Note(stringResource(R.string.studio_tr_most, stringResource(R.string.studio_seconds, Formats.decimal(most / 1_000_000.0))))
     if (t != null) SheetRow(Icons.Trash, stringResource(R.string.studio_tr_remove)) {
         s.step(Edits.transition(s.project, clip, null))
         close()
@@ -230,13 +231,15 @@ private fun CutSheet(clip: Int, s: EditorSession, say: (UiText) -> Unit, close: 
 private fun TextSheet(id: String?, s: EditorSession, say: (UiText) -> Unit, close: () -> Unit) {
     val title = s.project.titles.find { it.id == id }
     var text by remember { mutableStateOf(title?.text.orEmpty()) }
-    var length by remember { mutableIntStateOf(title?.let { ((it.end - it.start) / 1_000_000.0).roundToInt() } ?: 3) }
+    // null finché non se ne sceglie una: correggendo solo le parole la durata resta la sua
+    var length by remember { mutableStateOf(if (title == null) 3 else null) }
+    val shown = length ?: title?.let { ((it.end - it.start) / 1_000_000.0).roundToInt() }
     Title(stringResource(R.string.studio_text))
     OutlinedTextField(text, { text = it.take(200) }, Modifier.fillMaxWidth().padding(horizontal = 24.dp), label = { Text(stringResource(R.string.studio_text)) },
         placeholder = { Text(stringResource(R.string.studio_text_hint)) }, keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences))
     Text(stringResource(R.string.studio_text_stays), Modifier.padding(start = 24.dp, top = 14.dp), style = MaterialTheme.typography.titleSmall)
     val choices = listOf(2, 3, 5)
-    Segments(choices.map { stringResource(R.string.studio_seconds, it.toString()) }, choices.indexOf(length).coerceAtLeast(0)) { length = choices[it] }
+    Segments(choices.map { stringResource(R.string.studio_seconds, it.toString()) }, choices.indexOf(shown)) { length = choices[it] }
     Note(stringResource(R.string.studio_text_drag))
     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp, Alignment.End)) {
         if (title != null) TextButton({
@@ -246,9 +249,9 @@ private fun TextSheet(id: String?, s: EditorSession, say: (UiText) -> Unit, clos
         Button({
             val clean = text.trim()
             if (clean.isEmpty()) return@Button say(UiText(R.string.studio_write_first))
-            val us = length * 1_000_000L
-            s.step(if (title != null) Edits.changeTitle(s.project, title.id) { it.copy(text = clean, end = minOf(s.project.length, it.start + us)) }
-            else Edits.addTitle(s.project, VideoProjects.newId(), clean, s.position, us))
+            val us = length?.let { it * 1_000_000L }
+            s.step(if (title != null) Edits.editTitle(s.project, title.id, clean, us)
+            else Edits.addTitle(s.project, VideoProjects.newId(), clean, s.position, us ?: 3_000_000L))
             close()
         }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(if (title != null) R.string.common_done else R.string.studio_add)) }
     }
@@ -292,7 +295,7 @@ private fun PairSheet(clip: Int, s: EditorSession, sources: Sources, say: (UiTex
             val file = s.project.clips.getOrNull(clip)?.second?.file ?: return@launch
             val length = withContext(Dispatchers.IO) { sources.length(file) }
             val next = Edits.separate(s.project, clip, length) { VideoProjects.newId() }
-            if (next == s.project) say(UiText(R.string.studio_cannot_use, file.name))
+            if (next == s.project) say(UiText(R.string.studio_cannot_separate))
             else {
                 s.step(next)
                 say(UiText(R.string.studio_separated))

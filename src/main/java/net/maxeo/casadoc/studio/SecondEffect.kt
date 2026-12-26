@@ -17,11 +17,12 @@ import net.maxeo.casadoc.log.LogEvent
 import java.io.File
 
 /**
- * Disegna la seconda ripresa sotto la prima, già messa al suo posto: serve all'anteprima. Con due sequenze il lettore di Media3 (1.9.5, e fino alla
- * 1.11 il codice è lo stesso) si ferma ai tagli, perché le due si aspettano a vicenda. [timeAt] dà l'istante del file per un istante del montaggio,
- * o null quando la seconda non si vede; [looks] sono i suoi effetti, gli stessi dell'esportazione.
+ * Disegna la seconda ripresa sotto la prima, già messa al suo posto. Con due sequenze il lettore di Media3 (1.9.5, e fino alla 1.11 il codice è lo
+ * stesso) si ferma ai tagli, perché le due si aspettano a vicenda, ed esportando ai tagli escono fotogrammi neri o mescolati. [timeAt] dà l'istante del file per un istante del montaggio,
+ * o null quando la seconda non si vede; [looks] sono i suoi effetti; [live] se si sta guardando,
+ * e allora un fotogramma in ritardo si salta.
  */
-internal class SecondEffect(val file: File, val aspect: Float?, val looks: List<GlEffect>, val timeAt: (Long) -> Long?) : GlEffect {
+internal class SecondEffect(val file: File, val aspect: Float?, val looks: List<GlEffect>, val live: Boolean, val timeAt: (Long) -> Long?) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
         SecondProgram(this, looks.map { it.toGlShaderProgram(context, useHdr) as BaseGlShaderProgram })
 }
@@ -103,16 +104,18 @@ private class SecondProgram(private val effect: SecondEffect, private val looks:
         if (failed) return false
         val f = try {
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + UNIT)
-            val f = frames ?: TakeFrames(effect.file).also { frames = it }
+            val f = frames ?: TakeFrames(effect.file, if (effect.live) 2 else 30).also { frames = it }
             val shown = f.show(at)
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
             when (shown) {
-                TakeFrames.Shown.NOTHING -> return copied
+                TakeFrames.Shown.NOTHING -> if (copied || effect.live) return copied else error("no frame at $at")
                 TakeFrames.Shown.SAME -> if (copied) return true
                 TakeFrames.Shown.NEW -> Unit
             }
             f
         } catch (e: Exception) {
+            // nel file non può mancare senza che si sappia
+            if (!effect.live) throw VideoFrameProcessingException(e)
             failed = true
             AppLog.error("CasadocStudio", LogEvent.TRIM, e)
             return false

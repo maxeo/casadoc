@@ -113,7 +113,11 @@
     <string name="studio_add_audio">Um áudio</string>
     <string name="studio_add_audio_detail">Música ou uma gravação</string>
     <string name="studio_added">Adicionado no final</string>
-    <string name="studio_cannot_use">“%1$s” não pode ser usado aqui</string>
+    <string name="studio_tr_most">Aqui, no máximo %1$s: metade do clipe mais curto</string>
+    <string name="studio_cannot_use">Não é possível ler “%1$s”</string>
+    <string name="studio_no_audio">“%1$s” não tem áudio que possa ser usado</string>
+    <string name="studio_cannot_replace">“%1$s” não serve: precisa ser um arquivo do mesmo tipo e ter pelo menos a mesma duração</string>
+    <string name="studio_cannot_separate">A segunda gravação não tem nada neste trecho: não há nada para separar</string>
     <string name="studio_export_title">Exportar uma cópia</string>
     <string name="studio_quality">Qualidade</string>
     <string name="studio_same">Como o original</string>
