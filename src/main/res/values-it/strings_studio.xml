@@ -22,7 +22,6 @@
     <string name="studio_pause">Pausa</string>
     <string name="studio_timeline">Striscia del montaggio</string>
     <string name="studio_review">2 secondi prima e 2 dopo</string>
-    <string name="studio_nothing_here">Qui non c’è niente di applicato</string>
     <string name="studio_add_transition">Aggiungi transizione</string>
     <string name="studio_two_views">Due camere</string>
     <string name="studio_music">Musica di sottofondo</string>
@@ -138,4 +137,25 @@
         <item quantity="many">%1$d pezzi</item>
         <item quantity="other">%1$d pezzi</item>
     </plurals>
+    <string name="over_hint">Trascina qui un pezzo per sovrapporlo</string>
+    <string name="over_to_second">Sposta su B</string>
+    <string name="over_to_first">Riporta su A</string>
+    <string name="over_to_first_detail">Torna nella striscia principale</string>
+    <string name="over_moved_second">Adesso sta sopra. Spostalo o ingrandiscilo col dito.</string>
+    <string name="over_moved_first">È tornato nella striscia A.</string>
+    <string name="over_is_pair">Questo pezzo ha già due camere. Prima separale.</string>
+    <string name="over_last">Nella striscia A deve restare almeno un pezzo.</string>
+    <string name="over_no_room">Qui nella striscia B non c’è posto.</string>
+    <string name="over_status">Pezzo della striscia B · toccalo di nuovo per cambiarne l’aspetto</string>
+    <string name="over_choose_first">Scegli il pezzo della striscia A</string>
+    <string name="over_choose_second">Scegli il pezzo della striscia B</string>
+    <string name="over_show_first">Mostra la striscia A</string>
+    <string name="over_show_second">Mostra la striscia B</string>
+    <string name="over_hear_first">Ascolta l’audio della striscia A</string>
+    <string name="over_export_first">La striscia A è nascosta: non ci sarà nel video esportato.</string>
+    <string name="over_export_second">La striscia B è nascosta: non ci sarà nel video esportato.</string>
+    <string name="over_export_muted">L’audio della striscia A è spento: non ci sarà nel video esportato.</string>
+    <string name="over_full">Schermo intero</string>
+    <string name="over_full_close">Esci dallo schermo intero</string>
+    <string name="over_controls">Mostra o nascondi i comandi</string>
 </resources>

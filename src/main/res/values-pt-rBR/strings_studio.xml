@@ -22,7 +22,6 @@
     <string name="studio_pause">Pausar</string>
     <string name="studio_timeline">Faixa de montagem</string>
     <string name="studio_review">2 segundos antes e 2 depois</string>
-    <string name="studio_nothing_here">Não há nada aplicado aqui</string>
     <string name="studio_add_transition">Adicionar transição</string>
     <string name="studio_two_views">Duas câmeras</string>
     <string name="studio_music">Música de fundo</string>
@@ -138,4 +137,25 @@
         <item quantity="many">%1$d clipes</item>
         <item quantity="other">%1$d clipes</item>
     </plurals>
+    <string name="over_hint">Arraste um clipe para cá para sobrepô-lo</string>
+    <string name="over_to_second">Mover para B</string>
+    <string name="over_to_first">Voltar para A</string>
+    <string name="over_to_first_detail">Ele volta para a faixa principal</string>
+    <string name="over_moved_second">Agora ele está por cima. Mova ou aumente com o dedo.</string>
+    <string name="over_moved_first">Ele voltou para a faixa A.</string>
+    <string name="over_is_pair">Este clipe já tem duas câmeras. Separe-as primeiro.</string>
+    <string name="over_last">A faixa A precisa ter pelo menos um clipe.</string>
+    <string name="over_no_room">Não há espaço aqui na faixa B.</string>
+    <string name="over_status">Clipe da faixa B · toque de novo para mudar a aparência</string>
+    <string name="over_choose_first">Escolher o clipe da faixa A</string>
+    <string name="over_choose_second">Escolher o clipe da faixa B</string>
+    <string name="over_show_first">Mostrar a faixa A</string>
+    <string name="over_show_second">Mostrar a faixa B</string>
+    <string name="over_hear_first">Ouvir o áudio da faixa A</string>
+    <string name="over_export_first">A faixa A está oculta: não estará no vídeo exportado.</string>
+    <string name="over_export_second">A faixa B está oculta: não estará no vídeo exportado.</string>
+    <string name="over_export_muted">O áudio da faixa A está desligado: não estará no vídeo exportado.</string>
+    <string name="over_full">Tela cheia</string>
+    <string name="over_full_close">Sair da tela cheia</string>
+    <string name="over_controls">Mostrar ou ocultar os controles</string>
 </resources>

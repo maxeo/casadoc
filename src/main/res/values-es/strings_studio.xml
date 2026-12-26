@@ -22,7 +22,6 @@
     <string name="studio_pause">Pausa</string>
     <string name="studio_timeline">Banda de montaje</string>
     <string name="studio_review">2 segundos antes y 2 después</string>
-    <string name="studio_nothing_here">Aquí no hay nada aplicado</string>
     <string name="studio_add_transition">Añadir transición</string>
     <string name="studio_two_views">Dos cámaras</string>
     <string name="studio_music">Música de fondo</string>
@@ -138,4 +137,25 @@
         <item quantity="many">%1$d fragmentos</item>
         <item quantity="other">%1$d fragmentos</item>
     </plurals>
+    <string name="over_hint">Arrastra aquí un fragmento para superponerlo</string>
+    <string name="over_to_second">Mover a B</string>
+    <string name="over_to_first">Volver a A</string>
+    <string name="over_to_first_detail">Vuelve a la banda principal</string>
+    <string name="over_moved_second">Ahora está encima. Muévelo o cambia su tamaño con el dedo.</string>
+    <string name="over_moved_first">Ha vuelto a la banda A.</string>
+    <string name="over_is_pair">Este fragmento ya tiene dos cámaras. Sepáralas primero.</string>
+    <string name="over_last">En la banda A debe quedar al menos un fragmento.</string>
+    <string name="over_no_room">Aquí no hay sitio en la banda B.</string>
+    <string name="over_status">Fragmento de la banda B · tócalo otra vez para cambiar su aspecto</string>
+    <string name="over_choose_first">Elegir el fragmento de la banda A</string>
+    <string name="over_choose_second">Elegir el fragmento de la banda B</string>
+    <string name="over_show_first">Mostrar la banda A</string>
+    <string name="over_show_second">Mostrar la banda B</string>
+    <string name="over_hear_first">Oír el audio de la banda A</string>
+    <string name="over_export_first">La banda A está oculta: no estará en el vídeo exportado.</string>
+    <string name="over_export_second">La banda B está oculta: no estará en el vídeo exportado.</string>
+    <string name="over_export_muted">El audio de la banda A está apagado: no estará en el vídeo exportado.</string>
+    <string name="over_full">Pantalla completa</string>
+    <string name="over_full_close">Salir de la pantalla completa</string>
+    <string name="over_controls">Mostrar u ocultar los controles</string>
 </resources>

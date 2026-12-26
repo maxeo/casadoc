@@ -67,6 +67,7 @@ import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.PairLookOptions
+import net.maxeo.casadoc.ui.PairShapes
 import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.PairEdits
@@ -88,7 +89,7 @@ internal fun PairBar(s: EditorSession, editing: PairEditing) =
 
 /** I comandi delle due camere, sotto le strisce: che cosa si vede, da qui a quando, e la pagina «Aspetto». */
 @Composable
-internal fun PairPanel(s: EditorSession, editing: PairEditing, sources: Sources, playing: Boolean, missing: Boolean, say: (UiText) -> Unit) {
+internal fun PairPanel(s: EditorSession, editing: PairEditing, sources: Sources, playing: Boolean, missing: Boolean, say: (UiText) -> Unit, toFirst: (String) -> Unit) {
     val place = editing.place
     val look = editing.look
     LaunchedEffect(s.project.files) {
@@ -96,17 +97,21 @@ internal fun PairPanel(s: EditorSession, editing: PairEditing, sources: Sources,
     }
     if (missing || place == null || look == null) {
         // col file che manca c'è già la scheda sul video
-        val pair = s.project.clips.getOrNull(Edits.clipAt(s.project, s.position))?.second != null
+        val pair = s.project.clips.getOrNull(Edits.clipAt(s.project, s.position))?.second != null || s.project.overlays.isNotEmpty()
         if (!missing) Text(stringResource(if (pair) R.string.pair_only_first else R.string.pair_single),
             Modifier.fillMaxWidth().padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite }, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
         return
     }
-    if (editing.styling) return Style(s, editing, place, look, sources, say)
+    if (editing.styling) return Style(s, editing, place, look, sources, say, toFirst)
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
         Views(look) { layout -> editing.apply { second, p -> PairEdits.show(second, p.span, layout, p.look) } }
         if (playing) Text(stringResource(R.string.pair_pause), Modifier.heightIn(min = 48.dp).padding(vertical = 12.dp), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        else Actions(editing, place, look)
+        else {
+            // la forma si sceglie subito, senza aprire «Aspetto»
+            if (look.layout == PairLayout.INSET) PairShapes(look) { change -> editing.apply { second, p -> PairEdits.edit(second, p.span, change) } }
+            Actions(editing, place, look)
+        }
     }
 }
 
@@ -223,7 +228,7 @@ private fun ViewPicture(look: PairLook) {
 }
 
 @Composable
-private fun Style(s: EditorSession, editing: PairEditing, place: PairPlace, look: PairLook, sources: Sources, say: (UiText) -> Unit) {
+private fun Style(s: EditorSession, editing: PairEditing, place: PairPlace, look: PairLook, sources: Sources, say: (UiText) -> Unit, toFirst: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         IconAction(Icons.Back, stringResource(R.string.common_back)) { editing.styling = false }
@@ -235,12 +240,15 @@ private fun Style(s: EditorSession, editing: PairEditing, place: PairPlace, look
             finish = { editing.settle(commit = true) }, fine = true,
             reset = { editing.apply { second, p -> PairEdits.reset(second, p.span, p.look.layout) } })
     }
-    SheetRow(SplitIcon, stringResource(R.string.studio_separate), stringResource(R.string.studio_separate_detail)) {
+    if (place.free) SheetRow(ToFirstIcon, stringResource(R.string.over_to_first), stringResource(R.string.over_to_first_detail)) {
+        editing.settle(commit = true)
+        toFirst(place.id)
+    } else SheetRow(SplitIcon, stringResource(R.string.studio_separate), stringResource(R.string.studio_separate_detail)) {
         editing.settle(commit = true)
         scope.launch {
-            val length = withContext(Dispatchers.IO) { sources.length(place.second.file) }
+            val length = withContext(Dispatchers.IO) { sources.length(place.other) }
             // intanto il progetto può essere cambiato
-            val index = s.project.clips.indexOfFirst { it.id == place.clip.id && it.second != null }
+            val index = s.project.clips.indexOfFirst { it.id == place.id && it.second != null }
             if (index < 0) return@launch
             val next = Edits.separate(s.project, index, length) { VideoProjects.newId() }
             if (next == s.project) return@launch say(UiText(R.string.studio_cannot_separate))

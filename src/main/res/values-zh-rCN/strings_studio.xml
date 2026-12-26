@@ -22,7 +22,6 @@
     <string name="studio_pause">暂停</string>
     <string name="studio_timeline">剪辑时间轴</string>
     <string name="studio_review">前后各 2 秒</string>
-    <string name="studio_nothing_here">这里没有应用任何内容</string>
     <string name="studio_add_transition">添加转场</string>
     <string name="studio_two_views">双摄</string>
     <string name="studio_music">背景音乐</string>
@@ -136,4 +135,25 @@
     <plurals name="studio_clips">
         <item quantity="other">%1$d 个片段</item>
     </plurals>
+    <string name="over_hint">将片段拖到这里即可叠加</string>
+    <string name="over_to_second">移到 B</string>
+    <string name="over_to_first">移回 A</string>
+    <string name="over_to_first_detail">它会回到主轨道</string>
+    <string name="over_moved_second">它现在叠在上面。用手指移动或缩放。</string>
+    <string name="over_moved_first">它已回到轨道 A。</string>
+    <string name="over_is_pair">此片段已有两个摄像头。请先拆分。</string>
+    <string name="over_last">轨道 A 至少要保留一个片段。</string>
+    <string name="over_no_room">轨道 B 的这里没有空位。</string>
+    <string name="over_status">轨道 B 的片段 · 再点一次可更改外观</string>
+    <string name="over_choose_first">选择轨道 A 的片段</string>
+    <string name="over_choose_second">选择轨道 B 的片段</string>
+    <string name="over_show_first">显示轨道 A</string>
+    <string name="over_show_second">显示轨道 B</string>
+    <string name="over_hear_first">播放轨道 A 的声音</string>
+    <string name="over_export_first">轨道 A 已隐藏，导出的视频中不会包含它。</string>
+    <string name="over_export_second">轨道 B 已隐藏，导出的视频中不会包含它。</string>
+    <string name="over_export_muted">轨道 A 的声音已关闭，导出的视频中不会包含它。</string>
+    <string name="over_full">全屏</string>
+    <string name="over_full_close">退出全屏</string>
+    <string name="over_controls">显示或隐藏控件</string>
 </resources>

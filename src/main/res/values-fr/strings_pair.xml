@@ -28,4 +28,6 @@
     <string name="pair_right">Déplacer à droite</string>
     <string name="pair_up">Déplacer en haut</string>
     <string name="pair_down">Déplacer en bas</string>
+    <string name="pair_opacity">Opacité</string>
+    <string name="pair_feather">Bord adouci</string>
 </resources>

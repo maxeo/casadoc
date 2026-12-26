@@ -22,7 +22,6 @@
     <string name="studio_pause">Pause</string>
     <string name="studio_timeline">Editing strip</string>
     <string name="studio_review">2 seconds before and 2 after</string>
-    <string name="studio_nothing_here">Nothing is applied here</string>
     <string name="studio_add_transition">Add transition</string>
     <string name="studio_two_views">Two cameras</string>
     <string name="studio_music">Background music</string>
@@ -137,4 +136,25 @@
         <item quantity="one">%1$d clip</item>
         <item quantity="other">%1$d clips</item>
     </plurals>
+    <string name="over_hint">Drag a clip here to place it on top</string>
+    <string name="over_to_second">Move to B</string>
+    <string name="over_to_first">Back to A</string>
+    <string name="over_to_first_detail">It goes back into the main strip</string>
+    <string name="over_moved_second">It’s on top now. Move it or resize it with your finger.</string>
+    <string name="over_moved_first">It’s back in strip A.</string>
+    <string name="over_is_pair">This clip already has two cameras. Separate them first.</string>
+    <string name="over_last">Strip A needs at least one clip.</string>
+    <string name="over_no_room">There’s no room in strip B here.</string>
+    <string name="over_status">Clip in strip B · tap it again to change how it looks</string>
+    <string name="over_choose_first">Select the clip in strip A</string>
+    <string name="over_choose_second">Select the clip in strip B</string>
+    <string name="over_show_first">Show strip A</string>
+    <string name="over_show_second">Show strip B</string>
+    <string name="over_hear_first">Hear the audio of strip A</string>
+    <string name="over_export_first">Strip A is hidden, so it won’t be in the exported video.</string>
+    <string name="over_export_second">Strip B is hidden, so it won’t be in the exported video.</string>
+    <string name="over_export_muted">The audio of strip A is off, so it won’t be in the exported video.</string>
+    <string name="over_full">Full screen</string>
+    <string name="over_full_close">Exit full screen</string>
+    <string name="over_controls">Show or hide the controls</string>
 </resources>

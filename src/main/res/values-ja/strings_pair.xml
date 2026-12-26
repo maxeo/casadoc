@@ -28,4 +28,6 @@
     <string name="pair_right">右へ移動</string>
     <string name="pair_up">上へ移動</string>
     <string name="pair_down">下へ移動</string>
+    <string name="pair_opacity">不透明度</string>
+    <string name="pair_feather">ぼかし</string>
 </resources>

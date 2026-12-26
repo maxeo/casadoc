@@ -225,7 +225,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 val shown = project.copy(clips = project.clips.map { c ->
                     if (c.file in missing) c.copy(file = blank, still = true, second = null, framing = null, start = 0, end = c.length)
                     else if (c.second?.file in missing) c.copy(second = null) else c
-                }, sounds = project.sounds.filter { it.file !in missing })
+                }, sounds = project.sounds.filter { it.file !in missing }, overlays = project.overlays.filter { it.file !in missing })
                 // la misura la danno i file che ci sono, non l'immagine vuota
                 val plan = ExportPlan.of(shown.copy(clips = shown.clips.filter { it.file != blank }.ifEmpty { shown.clips }), sources::info, light = true) ?: return@withContext null
                 // l'anteprima non serve grande: basta il lato corto di 720
@@ -237,7 +237,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 val had = stills
                 val used = Collections.synchronizedMap(HashMap<Triple<File, Long, Int>, Bitmap?>())
                 Montage(shown, w, h, { f, t -> Triple(f, t, w).let { k -> used.getOrPut(k) { had[k] ?: Sources.frame(f, t, w, h) } } }, { listOf(ClipSoundProcessor(it.sound)) },
-                    { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, true, sources::length, sources::aspect, live = true,
+                    { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, true, sources::length, sources::aspect, sources::audio, live = true,
                     trial = { id -> trial?.takeIf { it.first == id }?.second }).let { it to it.build() }.also { stills = used }
             } ?: return@launch
             ready = composition
@@ -252,7 +252,8 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     private var edges: Job? = null
 
     /** Lo stesso montaggio senza le disposizioni: se è uguale, la composizione va ancora bene. */
-    private fun VideoProject.unlooked() = copy(clips = clips.map { c -> c.copy(second = c.second?.copy(look = PairLook(), moves = emptyList())) })
+    private fun VideoProject.unlooked() = copy(clips = clips.map { c -> c.copy(second = c.second?.copy(look = PairLook(), moves = emptyList())) },
+        overlays = overlays.map { it.copy(look = PairLook(), moves = emptyList()) })
 
     private fun install(composition: Composition, at: Long, play: Boolean) {
         requestedMs = null

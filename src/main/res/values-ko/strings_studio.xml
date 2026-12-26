@@ -22,7 +22,6 @@
     <string name="studio_pause">일시중지</string>
     <string name="studio_timeline">편집 타임라인</string>
     <string name="studio_review">앞 2초와 뒤 2초</string>
-    <string name="studio_nothing_here">여기에는 적용된 것이 없습니다</string>
     <string name="studio_add_transition">전환 추가</string>
     <string name="studio_two_views">듀얼 카메라</string>
     <string name="studio_music">배경 음악</string>
@@ -136,4 +135,25 @@
     <plurals name="studio_clips">
         <item quantity="other">클립 %1$d개</item>
     </plurals>
+    <string name="over_hint">여기로 클립을 드래그해 위에 겹치세요</string>
+    <string name="over_to_second">B로 이동</string>
+    <string name="over_to_first">A로 되돌리기</string>
+    <string name="over_to_first_detail">기본 트랙으로 돌아갑니다</string>
+    <string name="over_moved_second">이제 위에 있습니다. 손가락으로 옮기거나 크기를 바꾸세요.</string>
+    <string name="over_moved_first">트랙 A로 돌아갔습니다.</string>
+    <string name="over_is_pair">이 클립에는 이미 카메라가 두 개 있습니다. 먼저 분리하세요.</string>
+    <string name="over_last">트랙 A에는 클립이 하나 이상 있어야 합니다.</string>
+    <string name="over_no_room">트랙 B의 이 위치에는 자리가 없습니다.</string>
+    <string name="over_status">트랙 B의 클립 · 다시 탭하면 모양을 바꿀 수 있습니다</string>
+    <string name="over_choose_first">트랙 A의 클립 선택</string>
+    <string name="over_choose_second">트랙 B의 클립 선택</string>
+    <string name="over_show_first">트랙 A 표시</string>
+    <string name="over_show_second">트랙 B 표시</string>
+    <string name="over_hear_first">트랙 A의 오디오 듣기</string>
+    <string name="over_export_first">트랙 A가 숨겨져 있어 내보낸 동영상에 포함되지 않습니다.</string>
+    <string name="over_export_second">트랙 B가 숨겨져 있어 내보낸 동영상에 포함되지 않습니다.</string>
+    <string name="over_export_muted">트랙 A의 오디오가 꺼져 있어 내보낸 동영상에 포함되지 않습니다.</string>
+    <string name="over_full">전체 화면</string>
+    <string name="over_full_close">전체 화면 종료</string>
+    <string name="over_controls">컨트롤 표시 또는 숨기기</string>
 </resources>

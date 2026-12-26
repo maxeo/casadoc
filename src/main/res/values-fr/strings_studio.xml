@@ -22,7 +22,6 @@
     <string name="studio_pause">Pause</string>
     <string name="studio_timeline">Bande de montage</string>
     <string name="studio_review">2 secondes avant et 2 après</string>
-    <string name="studio_nothing_here">Rien n’est appliqué ici</string>
     <string name="studio_add_transition">Ajouter une transition</string>
     <string name="studio_two_views">Deux caméras</string>
     <string name="studio_music">Musique de fond</string>
@@ -138,4 +137,25 @@
         <item quantity="many">%1$d clips</item>
         <item quantity="other">%1$d clips</item>
     </plurals>
+    <string name="over_hint">Faites glisser un clip ici pour le superposer</string>
+    <string name="over_to_second">Mettre sur B</string>
+    <string name="over_to_first">Remettre sur A</string>
+    <string name="over_to_first_detail">Il revient dans la bande principale</string>
+    <string name="over_moved_second">Il est maintenant au-dessus. Déplacez-le ou agrandissez-le du doigt.</string>
+    <string name="over_moved_first">Il est revenu dans la bande A.</string>
+    <string name="over_is_pair">Ce clip a déjà deux caméras. Séparez-les d’abord.</string>
+    <string name="over_last">La bande A doit garder au moins un clip.</string>
+    <string name="over_no_room">Il n’y a pas de place ici dans la bande B.</string>
+    <string name="over_status">Clip de la bande B · touchez-le encore pour changer son apparence</string>
+    <string name="over_choose_first">Choisir le clip de la bande A</string>
+    <string name="over_choose_second">Choisir le clip de la bande B</string>
+    <string name="over_show_first">Afficher la bande A</string>
+    <string name="over_show_second">Afficher la bande B</string>
+    <string name="over_hear_first">Écouter le son de la bande A</string>
+    <string name="over_export_first">La bande A est masquée : elle ne sera pas dans la vidéo exportée.</string>
+    <string name="over_export_second">La bande B est masquée : elle ne sera pas dans la vidéo exportée.</string>
+    <string name="over_export_muted">Le son de la bande A est coupé : il ne sera pas dans la vidéo exportée.</string>
+    <string name="over_full">Plein écran</string>
+    <string name="over_full_close">Quitter le plein écran</string>
+    <string name="over_controls">Afficher ou masquer les commandes</string>
 </resources>

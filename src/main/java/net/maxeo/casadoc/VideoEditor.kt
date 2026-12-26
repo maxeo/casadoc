@@ -16,6 +16,7 @@ import net.maxeo.casadoc.library.createVideo
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.History
+import net.maxeo.casadoc.video.Overlay
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
 import java.io.File
@@ -35,6 +36,9 @@ class EditorSession(
 
     /** Il pezzo scelto toccandolo; -1 nessuno. */
     var selected by mutableStateOf(-1)
+
+    /** O quello della striscia B, dal suo id. */
+    var selectedOver by mutableStateOf<String?>(null)
 
     /** L'inizio del tratto e, quando c'è, la fine. */
     var markStart by mutableStateOf<Long?>(null)
@@ -75,6 +79,7 @@ class EditorSession(
         history = history.add(next)
         position = position.coerceIn(0, next.length)
         if (selected >= next.clips.size) selected = -1
+        if (next.overlays.none { it.id == selectedOver }) selectedOver = null
         save()
     }
 
@@ -116,6 +121,7 @@ class EditorSession(
 
     fun clear() {
         selected = -1
+        selectedOver = null
         markStart = null
         markEnd = null
     }
@@ -159,6 +165,9 @@ class VideoEditor(private val model: AppViewModel) {
 
     /** Il pezzo copiato: resta anche cambiando progetto. */
     var clipboard by mutableStateOf<List<Clip>?>(null)
+
+    /** O quello della striscia B. */
+    var overClipboard by mutableStateOf<Overlay?>(null)
 
     /** L'elenco dei progetti è aperto. */
     var listOpen by mutableStateOf(false)
@@ -261,6 +270,7 @@ class VideoEditor(private val model: AppViewModel) {
                 withContext(Dispatchers.IO) { runCatching { studio.projects.finish(id) } }
                 // il pezzo copiato userebbe le riprese dentro il documento, che può sparire o essere protetto
                 if (clipboard.orEmpty().any { c -> listOfNotNull(c.file, c.second?.file).any { app.library.ownerOf(it) == id } }) clipboard = null
+                if (overClipboard?.let { app.library.ownerOf(it.file) } == id) overClipboard = null
                 app.changed()
             }
             closed()

@@ -28,4 +28,6 @@
     <string name="pair_right">오른쪽으로 이동</string>
     <string name="pair_up">위로 이동</string>
     <string name="pair_down">아래로 이동</string>
+    <string name="pair_opacity">불투명도</string>
+    <string name="pair_feather">부드러운 가장자리</string>
 </resources>

@@ -2,6 +2,15 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.10
+
+- The video editor has a second strip, always in view: move a clip there, with “Move to B” or by holding it and dragging it down, and it plays on top of the others. It starts as an inset you can place
+  and resize with your finger, in any of the two-camera layouts. Clips and photos in strip B stay where you leave them, and have their own volume.
+- Hold a clip to lift it and drop it elsewhere, also to change the order of the main strip.
+- Hide either strip, or mute the main one, from the buttons at its left. The exported video leaves them out too, and the export screen says so.
+- Insets can have a soft edge and be partly see-through, and so can the line between the two halves have a soft edge. Both can change during the video.
+- Watch your edit in full screen, turning the phone if you like.
+
 ## 0.4.9
 
 - Reframe either camera with two fingers, customize the inset shape and border, and capture layout changes as editable movements. Camera originals stay untouched.

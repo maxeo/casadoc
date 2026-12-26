@@ -22,7 +22,6 @@
     <string name="studio_pause">Pause</string>
     <string name="studio_timeline">Schnittleiste</string>
     <string name="studio_review">2 Sekunden davor und 2 danach</string>
-    <string name="studio_nothing_here">Hier ist nichts angewendet</string>
     <string name="studio_add_transition">Übergang hinzufügen</string>
     <string name="studio_two_views">Zwei Kameras</string>
     <string name="studio_music">Hintergrundmusik</string>
@@ -137,4 +136,25 @@
         <item quantity="one">%1$d Clip</item>
         <item quantity="other">%1$d Clips</item>
     </plurals>
+    <string name="over_hint">Zieh einen Clip hierher, um ihn darüberzulegen</string>
+    <string name="over_to_second">Nach B</string>
+    <string name="over_to_first">Zurück nach A</string>
+    <string name="over_to_first_detail">Er kommt zurück in die Hauptspur</string>
+    <string name="over_moved_second">Er liegt jetzt darüber. Verschiebe oder vergrößere ihn mit dem Finger.</string>
+    <string name="over_moved_first">Er ist wieder in Spur A.</string>
+    <string name="over_is_pair">Dieser Clip hat schon zwei Kameras. Trenne sie zuerst.</string>
+    <string name="over_last">In Spur A muss mindestens ein Clip bleiben.</string>
+    <string name="over_no_room">Hier ist in Spur B kein Platz.</string>
+    <string name="over_status">Clip in Spur B · tippe noch einmal, um das Aussehen zu ändern</string>
+    <string name="over_choose_first">Clip in Spur A auswählen</string>
+    <string name="over_choose_second">Clip in Spur B auswählen</string>
+    <string name="over_show_first">Spur A anzeigen</string>
+    <string name="over_show_second">Spur B anzeigen</string>
+    <string name="over_hear_first">Ton von Spur A hören</string>
+    <string name="over_export_first">Spur A ist ausgeblendet und fehlt im exportierten Video.</string>
+    <string name="over_export_second">Spur B ist ausgeblendet und fehlt im exportierten Video.</string>
+    <string name="over_export_muted">Der Ton von Spur A ist aus und fehlt im exportierten Video.</string>
+    <string name="over_full">Vollbild</string>
+    <string name="over_full_close">Vollbild beenden</string>
+    <string name="over_controls">Bedienelemente ein- oder ausblenden</string>
 </resources>

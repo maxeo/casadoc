@@ -42,6 +42,7 @@ import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.ExportPlan
+import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.TransitionKind
 import net.maxeo.casadoc.video.VideoProjects
 import kotlin.math.roundToInt
@@ -60,6 +61,7 @@ internal fun EditorSheet(
             is Sheet.Cut -> CutSheet(sheet.clip, s, say, close)
             is Sheet.Text -> TextSheet(sheet.id, s, say, close)
             Sheet.Audio -> AudioSheet(s, open, pick)
+            is Sheet.OverSound -> OverSoundSheet(sheet.id, s)
             is Sheet.Music -> MusicSheet(sheet.id, s, sources, close)
             Sheet.Add -> AddSheet(editor, pick, close)
             Sheet.Export -> ExportSheet(s, editor, sources, close)
@@ -262,6 +264,23 @@ private fun AudioSheet(s: EditorSession, open: (Sheet) -> Unit, pick: (Int) -> U
         })
     Title(stringResource(R.string.studio_audio))
     Note(stringResource(R.string.studio_applies, range(target)))
+    SoundControls(sound, ::change)
+    val music = s.project.sounds
+    if (music.isEmpty()) SheetRow(Icons.Music, stringResource(R.string.studio_music), stringResource(R.string.studio_music_detail)) { pick(2) }
+    else for (m in music) SheetRow(Icons.Music, stringResource(R.string.studio_music), s.nameOf(m.file)) { open(Sheet.Music(m.id)) }
+}
+
+/** L'audio di un pezzo della striscia B. */
+@Composable
+private fun OverSoundSheet(id: String, s: EditorSession) {
+    val o = OverlayEdits.find(s.project, id) ?: return
+    Title(stringResource(R.string.studio_audio))
+    Note(stringResource(R.string.studio_applies, range(o.at..o.until)))
+    SoundControls(o.sound) { f -> s.step(OverlayEdits.change(s.project, id) { it.copy(sound = f(it.sound)) }) }
+}
+
+@Composable
+private fun SoundControls(sound: net.maxeo.casadoc.video.ClipSound, change: ((net.maxeo.casadoc.video.ClipSound) -> net.maxeo.casadoc.video.ClipSound) -> Unit) {
     var gain by remember { mutableFloatStateOf(sound.gain) }
     val db = gain.roundToInt()
     Text(stringResource(R.string.studio_volume) + "  " + stringResource(R.string.studio_db, (if (db > 0) "+" else "") + db), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
@@ -270,9 +289,6 @@ private fun AudioSheet(s: EditorSession, open: (Sheet) -> Unit, pick: (Int) -> U
     Switch(stringResource(R.string.studio_clean), stringResource(R.string.studio_clean_detail), sound.clean) { on -> change { it.copy(clean = on) } }
     Switch(stringResource(R.string.studio_voice), stringResource(R.string.studio_voice_detail), sound.voice) { on -> change { it.copy(voice = on) } }
     Switch(stringResource(R.string.studio_mute), stringResource(R.string.studio_mute_detail), sound.muted) { on -> change { it.copy(muted = on) } }
-    val music = s.project.sounds
-    if (music.isEmpty()) SheetRow(Icons.Music, stringResource(R.string.studio_music), stringResource(R.string.studio_music_detail)) { pick(2) }
-    else for (m in music) SheetRow(Icons.Music, stringResource(R.string.studio_music), s.nameOf(m.file)) { open(Sheet.Music(m.id)) }
 }
 
 @Composable
@@ -317,6 +333,10 @@ private fun ExportSheet(s: EditorSession, editor: VideoEditor, sources: Sources,
     Title(stringResource(R.string.studio_export_title))
     Text(stringResource(R.string.studio_quality), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
     Segments(listOf(stringResource(R.string.studio_same), stringResource(R.string.studio_lighter)), if (light) 1 else 0) { light = it == 1 }
+    // quello che si è spento nelle strisce manca anche nel file
+    val off = listOfNotNull(R.string.over_export_first.takeIf { s.project.hiddenFirst }, R.string.over_export_second.takeIf { s.project.hiddenSecond && (s.project.overlays.isNotEmpty() || s.project.clips.any { it.second != null }) },
+        R.string.over_export_muted.takeIf { s.project.mutedFirst })
+    for (note in off) Text(stringResource(note), Modifier.padding(horizontal = 24.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
     val p = plan
     if (p != null) {
         Note(stringResource(R.string.studio_export_detail, clock(s.project.length), Formats.size(p.bytes)))
