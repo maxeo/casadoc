@@ -183,6 +183,20 @@ class PagesTest {
         assertTrue(red(stamp) > 150 && green(stamp) < 90)
     }
 
+    /** Un'ombra netta, che passa in un ventesimo della pagina: anche vicino al suo bordo la carta torna bianca. */
+    @Test fun documentRemovesASharpShadow() {
+        val photo = image(400, 560) { x, y ->
+            val t = ((x + y * 0.5 - 300) / 20.0).coerceIn(0.0, 1.0)
+            val v = (150 + 85 * t).toInt()
+            if (y in 300..306 && x in 40..360) rgb(30, 30, 30) else rgb(v, v - 2, v - 10)
+        }
+        val page = PageRender.render(photo, 0, PageLook(appearance = Appearance.DOCUMENT), 2000)
+        val w = page.width
+        val grey = (0 until w * page.height).count { i -> val y = i / w; y !in 296..310 && luma(page.argb[i]) < 215 }
+        assertTrue("$grey punti grigi", grey < w * page.height / 100)
+        assertTrue(luma(page.argb[303 * w + 200]) < 80)
+    }
+
     @Test fun greyHasNoColor() {
         val page = PageRender.render(paper(), 0, PageLook(appearance = Appearance.GREY), 2000)
         assertTrue(page.argb.all { red(it) == green(it) && green(it) == blue(it) })

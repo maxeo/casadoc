@@ -55,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -131,7 +132,7 @@ internal fun PageScreen(model: AppViewModel, index: Int, onIndex: (Int) -> Unit,
                 IconAction(Icons.PreviousPage, stringResource(R.string.pages_previous), enabled = index > 0) { scope.launch { pager.animateScrollToPage(index - 1) } }
                 IconAction(Icons.NextPage, stringResource(R.string.pages_next), enabled = index < count - 1) { scope.launch { pager.animateScrollToPage(index + 1) } }
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                 HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed, key = { making.photos.getOrNull(it)?.file?.name ?: it }) { i ->
                     val p = making.photos.getOrNull(i) ?: return@HorizontalPager
                     PageZoom(model, p, states.getOrPut(p.file.name) { ZoomState() }, i == pager.currentPage, comparing && i == index, sliding) { zoomed = it }

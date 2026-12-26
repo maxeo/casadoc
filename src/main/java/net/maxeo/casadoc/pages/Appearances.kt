@@ -70,7 +70,7 @@ internal object Appearances {
 
         init {
             val long = max(p.width, p.height)
-            val cell = max(4, long / 24)
+            val cell = max(4, long / 48)
             cols = max(1, (p.width + cell - 1) / cell)
             rows = max(1, (p.height + cell - 1) / cell)
             cellW = p.width.toDouble() / cols
@@ -98,22 +98,29 @@ internal object Appearances {
                 while (bin < 63 && seen + hist[c * 192 + ch * 64 + bin] < want) seen += hist[c * 192 + ch * 64 + bin++]
                 raw[ch][c] = bin * 4 + 2
             }
-            val lumas = IntArray(cols * rows) { (raw[0][it] * 77 + raw[1][it] * 150 + raw[2][it] * 29) shr 8 }.sorted()
-            val paper = lumas[lumas.size * 3 / 4].coerceAtLeast(32)
-            color = IntArray(cols * rows)
+            val luma = IntArray(cols * rows) { (raw[0][it] * 77 + raw[1][it] * 150 + raw[2][it] * 29) shr 8 }
+            val paper = luma.sorted()[luma.size * 3 / 4].coerceAtLeast(32)
+            fun near(r: Int, c: Int) = (max(0, r - 1)..min(rows - 1, r + 1)).flatMap { rr -> (max(0, c - 1)..min(cols - 1, c + 1)).map { rr * cols + it } }
             val wide = Array(3) { IntArray(cols * rows) }
             for (r in 0 until rows) for (c in 0 until cols) {
-                // un blocco tutto inchiostro o tutto foto prende il chiaro dei vicini, e mai meno di metà della carta
+                // un blocco molto più scuro dei vicini è tutto inchiostro o una foto: prende la carta del vicino più chiaro. Un'ombra scende
+                // piano e resta sua, così si toglie anche vicino al bordo dell'ombra
                 val i = r * cols + c
-                val best = (max(0, r - 1)..min(rows - 1, r + 1)).flatMap { rr -> (max(0, c - 1)..min(cols - 1, c + 1)).map { rr * cols + it } }
-                    .maxBy { raw[0][it] * 77 + raw[1][it] * 150 + raw[2][it] * 29 }
-                for (ch in 0 until 3) wide[ch][i] = max(raw[ch][best], raw[ch][i]).coerceAtLeast(paper / 2)
+                val best = near(r, c).maxBy { luma[it] }
+                val from = if (luma[i] < luma[best] * 0.72) best else i
+                for (ch in 0 until 3) wide[ch][i] = raw[ch][from].coerceAtLeast(paper / 2)
             }
+            color = IntArray(cols * rows)
             for (r in 0 until rows) for (c in 0 until cols) {
-                val i = r * cols + c
-                val near = (max(0, r - 1)..min(rows - 1, r + 1)).flatMap { rr -> (max(0, c - 1)..min(cols - 1, c + 1)).map { rr * cols + it } }
-                val ch = IntArray(3) { k -> near.sumOf { wide[k][it] } / near.size }
-                color[i] = (ch[0] shl 16) or (ch[1] shl 8) or ch[2]
+                // una media leggera, col blocco stesso che pesa di più
+                var weight = 0
+                val ch = IntArray(3)
+                for (j in near(r, c)) {
+                    val k = if (j == r * cols + c) 8 else 1
+                    weight += k
+                    for (x in 0 until 3) ch[x] += wide[x][j] * k
+                }
+                color[r * cols + c] = ((ch[0] / weight) shl 16) or ((ch[1] / weight) shl 8) or (ch[2] / weight)
             }
         }
 

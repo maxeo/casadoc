@@ -42,7 +42,7 @@ internal object PagePreviews {
         }
     }
 
-    /** Una pagina da disegnare, [width] × [height]; [whole] se la foto era più piccola della copia, e quindi queste sono le misure vere. */
+    /** Una pagina da disegnare, [width] × [height]; [whole] se la foto era più piccola della copia (non solo di qualche punto per gli arrotondamenti), e quindi queste sono le misure vere. */
     class Shown(val image: ImageBitmap, val width: Int, val height: Int, val whole: Boolean)
 
     /** La pagina dalla copia di lato [side], al più [out] punti di lato. */
@@ -50,7 +50,7 @@ internal object PagePreviews {
         val source = source(page.file, side) ?: return null
         return try {
             val made = PageRender.render(source, turn, look, out)
-            Shown(PhotoPdf.bitmap(made).asImageBitmap(), made.width, made.height, maxOf(source.width, source.height) < side)
+            Shown(PhotoPdf.bitmap(made).asImageBitmap(), made.width, made.height, maxOf(source.width, source.height) < side * 0.97)
         } catch (e: OutOfMemoryError) {
             null
         }
