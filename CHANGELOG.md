@@ -60,6 +60,10 @@ The section of a version becomes the notes of its GitHub release.
   Missing files are shown as such. Videos also have “Open in the editor” next to “Trim”
 - Recordings and attachments deleted from a casadoc go to the trash, with the name of their document. Restored, they go back to their place in it,
   or become a file in Documents if the document is gone
+- “Move to” can create the folder it moves things into, and is always offered. The place outside folders is called Documents
+- Shorter menus in Documents and Phone: no more entries that repeat a button next to them. The templates folder opens from the templates screen, with “Manage files”
+- Share is a button for photos and videos too, and a photo inside a casadoc can be copied to the phone
+- After turning a photo in the viewer, “Save like this” opens the editor with the photo already turned
 
 ## 0.4.8.1
 

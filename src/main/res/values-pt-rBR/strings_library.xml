@@ -128,7 +128,7 @@
     <string name="library_delete_folder">Excluir a pasta</string>
     <string name="library_delete_folder_title">Excluir a pasta?</string>
     <string name="library_outside_folders">Fora das pastas</string>
-    <string name="library_no_other_folders">Não há outras pastas: crie uma com o botão no alto.</string>
+    <string name="library_move_new_folder">Nova pasta…</string>
     <plurals name="library_folders_count">
         <item quantity="one">%1$d pasta</item>
         <item quantity="many">%1$d pastas</item>
@@ -193,7 +193,6 @@
     <string name="library_bundle_too_many">São arquivos demais para um só casadoc (%1$d): divida-os em vários casadocs ou use “Compactar”.</string>
     <string name="library_nothing_to_compress">Não há mais nada para compactar.</string>
     <string name="library_no_attachments">O casadoc não tem anexos.</string>
-    <string name="library_open_templates">Abrir a pasta de modelos</string>
     <string name="library_templates">Modelos</string>
     <plurals name="library_templates_count">
         <item quantity="one">%1$d modelo</item>

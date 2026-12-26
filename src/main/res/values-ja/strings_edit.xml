@@ -131,6 +131,7 @@
     <string name="edit_template_gone">テンプレートが見つかりません。</string>
     <string name="edit_templates_folder_failed">テンプレートのフォルダを作成できません。</string>
     <string name="edit_templates_restore">基本のテンプレートを復元</string>
+    <string name="edit_templates_manage">ファイルを管理</string>
     <string name="edit_templates_access_title">これは基本のテンプレートです</string>
     <string name="edit_templates_access_text">フォルダ%1$sに自分のテンプレートを追加するには、「全ファイルへのアクセス」が必要です。</string>
     <string name="edit_templates_guide_title">テンプレートとは</string>

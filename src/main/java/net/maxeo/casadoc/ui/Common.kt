@@ -140,7 +140,9 @@ fun IconAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, 
     IconButton(onClick, modifier.size(48.dp), enabled) { Icon(icon, label, Modifier.size(24.dp), if (enabled) tint else tint.copy(alpha = 0.38f)) }
 }
 
-class MenuAction(val icon: ImageVector, val label: String, val danger: Boolean = false, val run: () -> Unit)
+class MenuAction(val icon: ImageVector, val label: String, val danger: Boolean = false,
+    /** Solo per il ritocco di una foto: lo stesso, partendo già girata di quei quarti in senso orario. */
+    val turned: ((Int) -> Unit)? = null, val run: () -> Unit)
 
 /**
  * Un menu a comparsa che si chiude toccando fuori solo quando si alza il dito. Il gesto per vedere le altre app comincia come un

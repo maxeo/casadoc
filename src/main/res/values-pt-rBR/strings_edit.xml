@@ -135,6 +135,7 @@
     <string name="edit_template_gone">O modelo não existe mais.</string>
     <string name="edit_templates_folder_failed">Não foi possível criar a pasta dos modelos.</string>
     <string name="edit_templates_restore">Restaurar os modelos básicos</string>
+    <string name="edit_templates_manage">Gerenciar arquivos</string>
     <string name="edit_templates_access_title">Estes são os modelos básicos</string>
     <string name="edit_templates_access_text">Para adicionar os seus, na pasta %1$s, é preciso o “Acesso a todos os arquivos”.</string>
     <string name="edit_templates_guide_title">O que é um modelo</string>

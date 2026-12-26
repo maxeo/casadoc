@@ -131,6 +131,7 @@
     <string name="edit_template_gone">模板已不存在。</string>
     <string name="edit_templates_folder_failed">无法创建模板文件夹。</string>
     <string name="edit_templates_restore">恢复基本模板</string>
+    <string name="edit_templates_manage">管理文件</string>
     <string name="edit_templates_access_title">这些是基本模板</string>
     <string name="edit_templates_access_text">要在“%1$s”文件夹中添加自己的模板，需要“所有文件访问权限”。</string>
     <string name="edit_templates_guide_title">什么是模板</string>

@@ -120,7 +120,7 @@
     <string name="library_delete_folder">Ordner löschen</string>
     <string name="library_delete_folder_title">Ordner löschen?</string>
     <string name="library_outside_folders">Außerhalb der Ordner</string>
-    <string name="library_no_other_folders">Es gibt keine weiteren Ordner: Erstelle einen mit der Schaltfläche oben.</string>
+    <string name="library_move_new_folder">Neuer Ordner…</string>
     <plurals name="library_folders_count">
         <item quantity="one">%1$d Ordner</item>
         <item quantity="other">%1$d Ordner</item>
@@ -178,7 +178,6 @@
     <string name="library_bundle_too_many">Zu viele Dateien für ein einzelnes CasaDoc (%1$d): Verteile sie auf mehrere Casadocs oder komprimiere sie.</string>
     <string name="library_nothing_to_compress">Es gibt nichts mehr zu komprimieren.</string>
     <string name="library_no_attachments">Das CasaDoc hat keine Anhänge.</string>
-    <string name="library_open_templates">Vorlagenordner öffnen</string>
     <string name="library_templates">Vorlagen</string>
     <plurals name="library_templates_count">
         <item quantity="one">%1$d Vorlage</item>

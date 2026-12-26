@@ -135,6 +135,7 @@
     <string name="edit_template_gone">Il modello non c\'è più.</string>
     <string name="edit_templates_folder_failed">La cartella dei modelli non si riesce a creare.</string>
     <string name="edit_templates_restore">Rimetti i modelli di base</string>
+    <string name="edit_templates_manage">Gestisci i file</string>
     <string name="edit_templates_access_title">Questi sono i modelli di base</string>
     <string name="edit_templates_access_text">Per aggiungere i tuoi, nella cartella %1$s, serve l\'«Accesso a tutti i file».</string>
     <string name="edit_templates_guide_title">Che cos\'è un modello</string>

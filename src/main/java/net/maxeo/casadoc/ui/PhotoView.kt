@@ -19,12 +19,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -72,9 +75,9 @@ import kotlin.math.min
 /** Una foto aperta, o perché non si apre. */
 private class OpenedPhoto(val photo: Photo?, val problem: String?)
 
-/** Una foto di qualunque formato; con le barre in vista, in basso i suoi comandi: gira, pagine, video della foto in movimento. */
+/** Una foto di qualunque formato; con le barre in vista, in basso i suoi comandi: gira, pagine, video della foto in movimento. Girare cambia solo la vista: [onTurned] la salva così, passando dal ritocco. */
 @Composable
-fun PhotoPage(file: File, title: String, current: Boolean, bars: Boolean, onZoomed: (Boolean) -> Unit, onTap: () -> Unit) {
+fun PhotoPage(file: File, title: String, current: Boolean, bars: Boolean, onZoomed: (Boolean) -> Unit, onTurned: ((Int) -> Unit)? = null, onTap: () -> Unit) {
     var page by rememberSaveable(file) { mutableIntStateOf(0) }
     val opened = rememberPhoto(file, page)
     val photo = opened?.photo
@@ -94,7 +97,7 @@ fun PhotoPage(file: File, title: String, current: Boolean, bars: Boolean, onZoom
     }) {
         if (opened == null) CircularProgressIndicator(color = Color.White)
         else if (opened.problem != null) Text(opened.problem, Modifier.padding(32.dp), Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
-        if (bars && photo != null) PhotoBar(file, title, photo, page, { page = it }, state::rotate, Modifier.align(Alignment.BottomCenter))
+        if (bars && photo != null) PhotoBar(file, title, photo, page, { page = it }, state::rotate, onTurned?.takeIf { state.quarters % 4 != 0 && photo.pages == 1 && photo.drawable == null }?.let { { it(state.quarters % 4) } }, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -126,7 +129,7 @@ private fun rememberPhoto(file: File, page: Int): OpenedPhoto? {
 }
 
 @Composable
-private fun PhotoBar(file: File, title: String, photo: Photo, page: Int, onPage: (Int) -> Unit, onRotate: () -> Unit, modifier: Modifier) {
+private fun PhotoBar(file: File, title: String, photo: Photo, page: Int, onPage: (Int) -> Unit, onRotate: () -> Unit, onKeep: (() -> Unit)?, modifier: Modifier) {
     var playing by remember { mutableStateOf<File?>(null) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -155,6 +158,7 @@ private fun PhotoBar(file: File, title: String, photo: Photo, page: Int, onPage:
                     failed = playing == null
                 }
             }
+            if (onKeep != null) TextButton(onKeep, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Text(stringResource(R.string.photo_keep_turned)) }
             IconAction(Icons.Rotate, stringResource(R.string.photo_rotate), onClick = onRotate)
         }
     }

@@ -133,6 +133,7 @@
     <string name="edit_template_gone">The template is no longer there.</string>
     <string name="edit_templates_folder_failed">The templates folder can\'t be created.</string>
     <string name="edit_templates_restore">Restore the basic templates</string>
+    <string name="edit_templates_manage">Manage files</string>
     <string name="edit_templates_access_title">These are the basic templates</string>
     <string name="edit_templates_access_text">To add your own, in the %1$s folder, “All files access” is needed.</string>
     <string name="edit_templates_guide_title">What a template is</string>

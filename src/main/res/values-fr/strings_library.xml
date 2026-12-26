@@ -128,7 +128,7 @@
     <string name="library_delete_folder">Supprimer le dossier</string>
     <string name="library_delete_folder_title">Supprimer le dossier\u00A0?</string>
     <string name="library_outside_folders">Hors des dossiers</string>
-    <string name="library_no_other_folders">Il n\'y a pas d\'autres dossiers\u00A0: créez-en un avec le bouton en haut.</string>
+    <string name="library_move_new_folder">Nouveau dossier…</string>
     <plurals name="library_folders_count">
         <item quantity="one">%1$d dossier</item>
         <item quantity="many">%1$d dossiers</item>
@@ -193,7 +193,6 @@
     <string name="library_bundle_too_many">Trop de fichiers pour un seul casadoc (%1$d)\u00A0: répartissez-les dans plusieurs casadocs, ou utilisez «\u00A0Compresser\u00A0».</string>
     <string name="library_nothing_to_compress">Il n\'y a plus rien à compresser.</string>
     <string name="library_no_attachments">Le casadoc n\'a pas de pièces jointes.</string>
-    <string name="library_open_templates">Ouvrir le dossier des modèles</string>
     <string name="library_templates">Modèles</string>
     <plurals name="library_templates_count">
         <item quantity="one">%1$d modèle</item>

@@ -112,7 +112,7 @@
     <string name="library_delete_folder">폴더 삭제</string>
     <string name="library_delete_folder_title">폴더를 삭제하시겠습니까?</string>
     <string name="library_outside_folders">폴더 밖</string>
-    <string name="library_no_other_folders">다른 폴더가 없습니다. 상단의 버튼으로 폴더를 만드세요.</string>
+    <string name="library_move_new_folder">새 폴더…</string>
     <plurals name="library_folders_count">
         <item quantity="other">폴더 %1$d개</item>
     </plurals>
@@ -163,7 +163,6 @@
     <string name="library_bundle_too_many">casadoc 하나에 넣기에는 파일이 너무 많습니다(%1$d개). 여러 casadoc으로 나누거나 압축 파일로 만드세요.</string>
     <string name="library_nothing_to_compress">압축할 항목이 남아 있지 않습니다.</string>
     <string name="library_no_attachments">casadoc에 첨부파일이 없습니다.</string>
-    <string name="library_open_templates">템플릿 폴더 열기</string>
     <string name="library_templates">템플릿</string>
     <plurals name="library_templates_count">
         <item quantity="other">템플릿 %1$d개</item>

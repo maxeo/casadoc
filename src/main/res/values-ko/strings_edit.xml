@@ -131,6 +131,7 @@
     <string name="edit_template_gone">템플릿이 더 이상 없습니다.</string>
     <string name="edit_templates_folder_failed">템플릿 폴더를 만들 수 없습니다.</string>
     <string name="edit_templates_restore">기본 템플릿 복원</string>
+    <string name="edit_templates_manage">파일 관리</string>
     <string name="edit_templates_access_title">기본 템플릿입니다</string>
     <string name="edit_templates_access_text">%1$s 폴더에 내 템플릿을 추가하려면 “모든 파일 액세스” 권한이 필요합니다.</string>
     <string name="edit_templates_guide_title">템플릿이란?</string>

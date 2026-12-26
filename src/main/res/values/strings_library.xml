@@ -120,7 +120,7 @@
     <string name="library_delete_folder">Delete folder</string>
     <string name="library_delete_folder_title">Delete folder?</string>
     <string name="library_outside_folders">Outside folders</string>
-    <string name="library_no_other_folders">There are no other folders: create one with the button at the top.</string>
+    <string name="library_move_new_folder">New folder…</string>
     <plurals name="library_folders_count">
         <item quantity="one">%1$d folder</item>
         <item quantity="other">%1$d folders</item>
@@ -178,7 +178,6 @@
     <string name="library_bundle_too_many">Too many files for a single casadoc (%1$d): split them into several casadocs, or compress them instead.</string>
     <string name="library_nothing_to_compress">There\'s nothing left to compress.</string>
     <string name="library_no_attachments">The casadoc has no attachments.</string>
-    <string name="library_open_templates">Open the templates folder</string>
     <string name="library_templates">Templates</string>
     <plurals name="library_templates_count">
         <item quantity="one">%1$d template</item>

@@ -55,7 +55,6 @@ import net.maxeo.casadoc.ui.Refreshable
 import net.maxeo.casadoc.ui.SectionTitle
 import net.maxeo.casadoc.ui.SettingsButton
 import net.maxeo.casadoc.ui.cloud.remoteCards
-import net.maxeo.casadoc.ui.settingsAction
 import net.maxeo.casadoc.ui.sizeText
 
 /** La prima pagina di «Telefono»: memorie, scorciatoie, preferiti, recenti, categorie, pulizie. */
@@ -75,7 +74,6 @@ private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome
                 Text(stringResource(R.string.common_phone), Modifier.weight(1f).padding(start = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
                 IconAction(Icons.Search, stringResource(R.string.files_search_internal), tint = MaterialTheme.colorScheme.primary) { home.volumes.firstOrNull()?.let { files.go(Place.Search(it.root)) } }
                 SettingsButton(model)
-                OverflowMenu(stringResource(R.string.common_more), listOf(MenuAction(Icons.Trash, stringResource(R.string.common_trash)) { files.go(Place.Bin) }, settingsAction(model)))
             }
         }
         items(home.volumes, { "volume ${it.root}" }, { GridItemSpan(maxLineSpan) }) { v -> VolumeCard(v) { files.go(Place.Folder(v.root)) } }

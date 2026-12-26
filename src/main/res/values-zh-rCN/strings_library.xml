@@ -112,7 +112,7 @@
     <string name="library_delete_folder">删除文件夹</string>
     <string name="library_delete_folder_title">删除文件夹？</string>
     <string name="library_outside_folders">不在文件夹中</string>
-    <string name="library_no_other_folders">没有其他文件夹：可用顶部的按钮新建。</string>
+    <string name="library_move_new_folder">新建文件夹…</string>
     <plurals name="library_folders_count">
         <item quantity="other">%1$d 个文件夹</item>
     </plurals>
@@ -163,7 +163,6 @@
     <string name="library_bundle_too_many">文件太多，无法放入一个 casadoc（%1$d 个）：请分成多个 casadoc，或改为压缩。</string>
     <string name="library_nothing_to_compress">已没有可压缩的内容。</string>
     <string name="library_no_attachments">此 casadoc 没有附件。</string>
-    <string name="library_open_templates">打开模板文件夹</string>
     <string name="library_templates">模板</string>
     <plurals name="library_templates_count">
         <item quantity="other">%1$d 个模板</item>

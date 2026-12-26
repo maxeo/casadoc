@@ -222,6 +222,7 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
         val media = d.manifest.attachments.filter { open.attachments[it.id]?.media == true && it.folder == around }
         val pdf = d.manifest.attachments.firstOrNull { it.id == shown && open.attachments[it.id] == FileKind.PDF }
         val other = d.manifest.attachments.firstOrNull { it.id == shown && (open.attachments[it.id] ?: FileKind.OTHER) !in setOf(FileKind.PDF, FileKind.OTHER) && it !in media }
+        val save = LocalSave.current
         LaunchedEffect(shown) { if (shown == null) model.inner.clear() }
         LaunchedEffect(model.pendingView, d) {
             val wanted = model.pendingView
@@ -241,10 +242,9 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
         } else if (shown != null) {
             if (media.none { it.id == shown }) viewing = null
             // la copia ritoccata si apre al posto dell'originale
-            else key(shown) { MediaViewer(media, open.attachments, shown, { d.file(it.file) }, { attachmentActions(model, session, d, it) }) { viewing = null } }
+            else key(shown) { MediaViewer(media, open.attachments, shown, { d.file(it.file) }, { attachmentActions(model, session, d, it, save) }) { viewing = null } }
         }
         for (x in model.inner) key(x.option.id) {
-            val save = LocalSave.current
             FileViewer(model, x.item, x.file, x.kind, buildList {
                 if (d.canEdit && session.editor == null) add(MenuAction(Icons.Clip, stringResource(R.string.document_add_to_attachments)) { model.attachInner(d.id, x) })
                 add(MenuAction(Icons.Save, stringResource(R.string.common_copy_to)) { save(d.id, x.option) })
@@ -480,10 +480,11 @@ private fun MediaTile(d: Document, a: ManifestItem, video: Boolean, modifier: Mo
     }
 }
 
-private fun attachmentActions(model: AppViewModel, session: DocumentSession, d: Document, a: ManifestItem): List<MenuAction> {
+private fun attachmentActions(model: AppViewModel, session: DocumentSession, d: Document, a: ManifestItem, save: (String, ShareOption) -> Unit): List<MenuAction> {
     val option = ShareOptions.attachment(d, a)
     return buildList {
         add(MenuAction(Icons.Share, tr(R.string.common_share)) { model.share(option) })
+        add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { save(d.id, option) })
         add(MenuAction(Icons.Document, tr(R.string.library_copy_out)) { model.bundles.copyOut(d.id, a.id) })
         if (ShareOptions.canOpen(a)) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { model.openWithOtherApp(option) })
         if (d.canEdit && session.editor == null) {

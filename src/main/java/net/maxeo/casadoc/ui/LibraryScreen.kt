@@ -100,7 +100,7 @@ import net.maxeo.casadoc.ui.pdf.pdfMergeActions
 import net.maxeo.casadoc.ui.files.convertActions
 
 @Composable
-fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onTemplates: () -> Unit) {
+fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit) {
     val openFile = rememberFilePicker(PickKind.FILES, multiple = false, onPicked = model::openPicked)
     val addFiles = rememberFilePicker(PickKind.FILES) { model.import(it, model.folder) }
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -117,20 +117,18 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onTemplates: () -> U
         if (empty) model.widgets.searching = false
     }
 
-    // aprire, aggiungere e creare: le prime voci dei tre puntini
+    // le prime voci dei tre puntini: solo quello che non ha già un pulsante
     val starting = listOf(
         MenuAction(Icons.Open, stringResource(R.string.common_open_file), run = openFile),
         MenuAction(Icons.Document, stringResource(R.string.files_add_to_documents), run = addFiles),
-        MenuAction(Icons.Add, stringResource(R.string.library_new_document)) { creating = true },
-        MenuAction(Icons.NewFolder, stringResource(R.string.common_new_folder)) { ask = FolderAsk.Create },
-        MenuAction(Icons.Folder, stringResource(R.string.library_open_templates), run = onTemplates),
     )
 
     if (empty) Box(Modifier.fillMaxSize()) {
         EmptyLibrary(openFile) { creating = true }
         Row(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, end = 16.dp)) {
             SettingsButton(model)
-            OverflowMenu(stringResource(R.string.common_more), starting + MenuAction(Icons.Trash, stringResource(R.string.common_trash), run = onTrash) + settingsAction(model))
+            OverflowMenu(stringResource(R.string.common_more), starting.drop(1) + MenuAction(Icons.NewFolder, stringResource(R.string.common_new_folder)) { ask = FolderAsk.Create } +
+                MenuAction(Icons.Trash, stringResource(R.string.common_trash), run = onTrash))
         }
     }
     else DocumentGrid(model, documents, starting, onTrash, { ask = FolderAsk.Create }) { creating = true }
@@ -219,7 +217,6 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
     var ask by remember { mutableStateOf<FolderAsk?>(null) }
     var informing by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var bundling by remember { mutableStateOf<BundleAsk?>(null) }
-    val sorting = remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val window = LocalWindowInfo.current
@@ -245,7 +242,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
         }
         if (d.file != null) addAll(convertActions(model, listOf(d.file)) { picked = emptyList() })
         if (d.canRename) add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { renaming = d.id })
-        if (tree.all.isNotEmpty()) add(MenuAction(Icons.Move, tr(R.string.library_move_to_folder)) { ask = FolderAsk.Move(listOf(d.id)) })
+        add(MenuAction(Icons.Move, tr(R.string.library_move_to_folder)) { ask = FolderAsk.Move(listOf(d.id)) })
         if (d.kind.isNotEmpty()) addAll(bundleActions(model, listOf(d.id), emptyList(), { picked = emptyList() }) { bundling = it })
         if (d.attachmentCount > 0) add(MenuAction(Icons.Open, tr(R.string.library_unpack)) { model.bundles.unpack(d.id) })
         add(MenuAction(Icons.Copy, tr(R.string.common_copy_path)) { copyPath(model, "${tree.path(d.folder)}/${d.title}") })
@@ -281,16 +278,16 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
                         Text(here?.name ?: "CasaDoc", Modifier.weight(1f).padding(start = 4.dp).semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = if (here == null) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineMedium)
                         IconAction(Icons.NewFolder, stringResource(R.string.common_new_folder), tint = MaterialTheme.colorScheme.primary, onClick = createFolder)
-                        SortMenu(DocumentSort.entries.map { SortChoice(it.label, it.up, it.down) { model.sort(it) } }, model.sort.ordinal, model.descending, shown = sorting)
+                        SortMenu(DocumentSort.entries.map { SortChoice(it.label, it.up, it.down) { model.sort(it) } }, model.sort.ordinal, model.descending)
                         if (here == null) SettingsButton(model)
                         OverflowMenu(stringResource(R.string.common_more), buildList {
                             addAll(starting)
                             if (shown.isNotEmpty() || inside.isNotEmpty()) add(MenuAction(Icons.Todo, stringResource(R.string.common_select_all), run = pickAll))
-                            add(MenuAction(Icons.Sort, stringResource(R.string.common_sort)) { sorting.value = true })
                             add(MenuAction(Icons.Copy, stringResource(R.string.common_copy_path)) { copyPath(model, tree.path(here?.id)) })
                             if (here != null) if (model.holdsClosed(here.id)) add(unlockAction(model)) else addAll(folderActions(here) { ask = it })
                             add(MenuAction(Icons.Trash, stringResource(R.string.common_trash), run = onTrash))
-                            add(settingsAction(model))
+                            // dentro una cartella il pulsante non c'è
+                            if (here != null) add(settingsAction(model))
                         })
                     }
                     if (here != null) Text(tree.path(here.id).replace("/", " › "), Modifier.padding(start = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)

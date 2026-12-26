@@ -128,7 +128,7 @@
     <string name="library_delete_folder">Elimina la cartella</string>
     <string name="library_delete_folder_title">Eliminare la cartella?</string>
     <string name="library_outside_folders">Fuori dalle cartelle</string>
-    <string name="library_no_other_folders">Non ci sono altre cartelle: creane una col pulsante in alto.</string>
+    <string name="library_move_new_folder">Nuova cartella…</string>
     <plurals name="library_folders_count">
         <item quantity="one">%1$d cartella</item>
         <item quantity="many">%1$d cartelle</item>
@@ -193,7 +193,6 @@
     <string name="library_bundle_too_many">Sono troppi file per un casadoc solo (%1$d): dividili in più casadoc, o usa «Comprimi».</string>
     <string name="library_nothing_to_compress">Non c\'è più niente da comprimere.</string>
     <string name="library_no_attachments">Nel casadoc non ci sono allegati.</string>
-    <string name="library_open_templates">Apri la cartella dei modelli</string>
     <string name="library_templates">Modelli</string>
     <plurals name="library_templates_count">
         <item quantity="one">%1$d modello</item>

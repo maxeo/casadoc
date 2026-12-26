@@ -31,6 +31,7 @@ import net.maxeo.casadoc.retouch.Steps
 import net.maxeo.casadoc.retouch.TrimRange
 import net.maxeo.casadoc.retouch.VideoCut
 import net.maxeo.casadoc.retouch.VideoSource
+import net.maxeo.casadoc.retouch.turned
 import net.maxeo.casadoc.ui.Notice
 import java.io.File
 import java.util.UUID
@@ -60,6 +61,10 @@ class PhotoEditing(val target: RetouchTarget, val photo: RetouchPhoto) {
     fun step(next: Retouch) {
         settle()
         steps = steps.add(next)
+    }
+
+    fun turn(quarters: Int) {
+        if (quarters % 4 != 0) step((1..quarters % 4).fold(now) { x, _ -> x.turned(photo.width, photo.height) })
     }
 
     fun undo() {
@@ -97,12 +102,13 @@ class Retouching(private val model: AppViewModel) {
     var saving by mutableStateOf(false)
         private set
 
-    fun open(target: RetouchTarget, kind: FileKind) {
+    /** [quarters]: di quanti quarti in senso orario una foto è già girata. */
+    fun open(target: RetouchTarget, kind: FileKind, quarters: Int = 0) {
         if (opening?.isActive == true || photo != null || video != null) return
         opening = model.task {
             model.waiting(UiText(R.string.retouch_opening)) {
                 if (!target.file.isFile) throw FileProblem(UiText(R.string.common_file_gone))
-                if (kind == FileKind.VIDEO) VideoEditing(target, VideoSource.open(app, target.file)) else PhotoEditing(target, RetouchPhoto.open(app, target.file))
+                if (kind == FileKind.VIDEO) VideoEditing(target, VideoSource.open(app, target.file)) else PhotoEditing(target, RetouchPhoto.open(app, target.file)).apply { turn(quarters) }
             }.let { if (it is VideoEditing) video = it else photo = it as PhotoEditing }
         }
     }

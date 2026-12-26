@@ -133,6 +133,7 @@
     <string name="edit_template_gone">Die Vorlage ist nicht mehr da.</string>
     <string name="edit_templates_folder_failed">Der Ordner für die Vorlagen lässt sich nicht erstellen.</string>
     <string name="edit_templates_restore">Standardvorlagen wiederherstellen</string>
+    <string name="edit_templates_manage">Dateien verwalten</string>
     <string name="edit_templates_access_title">Das sind die Standardvorlagen</string>
     <string name="edit_templates_access_text">Um eigene im Ordner %1$s hinzuzufügen, ist der „Zugriff auf alle Dateien“ nötig.</string>
     <string name="edit_templates_guide_title">Was eine Vorlage ist</string>

@@ -112,7 +112,7 @@
     <string name="library_delete_folder">フォルダを削除</string>
     <string name="library_delete_folder_title">フォルダを削除しますか？</string>
     <string name="library_outside_folders">フォルダの外</string>
-    <string name="library_no_other_folders">他のフォルダはありません。上のボタンで作成できます。</string>
+    <string name="library_move_new_folder">新しいフォルダ…</string>
     <plurals name="library_folders_count">
         <item quantity="other">フォルダ%1$d個</item>
     </plurals>
@@ -163,7 +163,6 @@
     <string name="library_bundle_too_many">1つのcasadocに入れるにはファイルが多すぎます（%1$d個）。複数のcasadocに分けるか、圧縮してください。</string>
     <string name="library_nothing_to_compress">圧縮する項目がもうありません。</string>
     <string name="library_no_attachments">casadocに添付ファイルがありません。</string>
-    <string name="library_open_templates">テンプレートのフォルダを開く</string>
     <string name="library_templates">テンプレート</string>
     <plurals name="library_templates_count">
         <item quantity="other">テンプレート%1$d件</item>

@@ -20,4 +20,5 @@
     <string name="photo_tiff_old_jpeg">이 TIFF는 읽을 수 없는 오래된 JPEG 방식으로 압축되었습니다.</string>
     <string name="photo_motion_unreadable">이 사진에 포함된 동영상을 읽을 수 없습니다</string>
     <string name="photo_rotate">회전</string>
+    <string name="photo_keep_turned">이대로 저장</string>
 </resources>

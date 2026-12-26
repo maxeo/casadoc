@@ -135,6 +135,7 @@
     <string name="edit_template_gone">La plantilla ya no está.</string>
     <string name="edit_templates_folder_failed">No se puede crear la carpeta de las plantillas.</string>
     <string name="edit_templates_restore">Restaurar las plantillas básicas</string>
+    <string name="edit_templates_manage">Gestionar los archivos</string>
     <string name="edit_templates_access_title">Estas son las plantillas básicas</string>
     <string name="edit_templates_access_text">Para añadir las tuyas, en la carpeta %1$s, hace falta el «Acceso a todos los archivos».</string>
     <string name="edit_templates_guide_title">Qué es una plantilla</string>

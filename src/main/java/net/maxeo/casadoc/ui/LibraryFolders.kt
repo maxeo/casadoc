@@ -16,6 +16,10 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -97,6 +101,13 @@ fun TrashFoldersDialog(model: AppViewModel, folders: List<LibraryFolder>, docume
 @Composable
 private fun MoveSheet(model: AppViewModel, ask: FolderAsk.Move, onDismiss: () -> Unit, onMoved: () -> Unit) {
     val tree = model.folders
+    var creating by rememberSaveable { mutableStateOf(false) }
+    // nasce dove si è; spostando proprio la cartella in cui si è, accanto a lei
+    val parent = if (ask.folders.all { tree.canMove(it.id, model.folder) }) model.folder else ask.folders.first().parent
+    if (creating) return NameDialog(stringResource(R.string.common_new_folder), stringResource(R.string.common_name), stringResource(R.string.common_new_folder), stringResource(R.string.common_create), onDismiss) {
+        model.moveToNew(it, parent, ask.documents, ask.folders.map { f -> f.id })
+        onMoved()
+    }
     fun move(target: String?) {
         onDismiss()
         model.moveTo(target, ask.documents, ask.folders.map { it.id })
@@ -108,10 +119,10 @@ private fun MoveSheet(model: AppViewModel, ask: FolderAsk.Move, onDismiss: () ->
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(stringResource(R.string.common_move_to), Modifier.padding(horizontal = 24.dp, vertical = 10.dp), style = MaterialTheme.typography.titleLarge)
-            if (offered(null)) SheetRow(Icons.Document, "CasaDoc", stringResource(R.string.library_outside_folders)) { move(null) }
+            SheetRow(Icons.NewFolder, stringResource(R.string.library_move_new_folder), parent?.let { tree.path(it).replace("/", " › ") }) { creating = true }
+            if (offered(null)) SheetRow(Icons.Document, stringResource(R.string.common_documents), stringResource(R.string.library_outside_folders)) { move(null) }
             val targets = tree.all.filter { offered(it.id) }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { tree.path(it.id) })
             for (f in targets) SheetRow(Icons.Folder, f.name, f.parent?.let { tree.path(it).replace("/", " › ") }) { move(f.id) }
-            if (targets.isEmpty() && !offered(null)) Text(stringResource(R.string.library_no_other_folders), Modifier.padding(horizontal = 24.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

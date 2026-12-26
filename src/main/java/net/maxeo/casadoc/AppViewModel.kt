@@ -410,7 +410,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun documentsIn(chosen: Set<String>): Set<String> = documents.orEmpty().filter { d -> folders.way(d.folder).any { it.id in chosen } }.map { it.id }.toSet()
 
     fun moveTo(target: String?, documents: List<String>, moved: List<String> = emptyList()) =
-        task(UiText(R.string.library_moved_to, (folders[target]?.name ?: "CasaDoc").take(55))) { withContext(Dispatchers.IO) { library.moveTo(target, documents, moved) } }
+        task(UiText(R.string.library_moved_to, (folders[target]?.name ?: tr(R.string.common_documents)).take(55))) { withContext(Dispatchers.IO) { library.moveTo(target, documents, moved) } }
+
+    /** Lo stesso, in una cartella che nasce ora in [parent]. */
+    fun moveToNew(name: String, parent: String?, documents: List<String>, moved: List<String>) =
+        task(UiText(R.string.library_moved_to, name.take(55))) { withContext(Dispatchers.IO) { library.moveTo(library.createFolder(name, parent), documents, moved) } }
 
     fun create(title: String) = task {
         val id = withContext(Dispatchers.IO) { library.create(title, folder) }
