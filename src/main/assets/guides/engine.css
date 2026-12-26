@@ -57,12 +57,20 @@
 .kb i.w{width:150px}
 .photo{background:#000;color:#fff;flex:1;display:flex;flex-direction:column;min-height:0}.photo img{width:100%;flex:1;min-height:0;object-fit:contain}.photo .top b{font-size:16px}
 .photo .st{color:#ddd}
-.finger{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#0b6b8855;border:2.5px solid #fff;box-shadow:0 0 0 2px #0b6b88,0 4px 12px #0006;pointer-events:none;left:0;top:0;opacity:0;transition:opacity .25s,scale .16s;z-index:9}
-.finger.press{scale:.78;background:#0b6b88aa}
-.finger:after{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid var(--primary);opacity:0}
-.finger.wave:after{animation:cg-wave .5s}@keyframes cg-wave{from{opacity:.9;scale:.7}to{opacity:0;scale:1.7}}
+/* il dito: chiaro mentre si sposta, piccolo e pieno mentre preme, due onde quando si alza. Si rimpicciolisce il cerchio dentro e non
+   .finger, che ha già la posizione in transform: rimpicciolendo quello, premendo saltava via dal tasto */
+.finger{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;left:0;top:0;opacity:0;transition:opacity .25s;z-index:9}
+.finger .dot{position:absolute;inset:0;border-radius:50%;background:#0b6b8833;border:2.5px solid #fff;box-shadow:0 0 0 2px #0b6b88,0 6px 14px #0006;transition:transform .14s,background .14s,box-shadow .14s}
+.finger.press .dot{transform:scale(.64);background:#0b6b88;box-shadow:0 0 0 4px #0b6b88,0 0 0 13px #0b6b8855}
+.finger:before,.finger:after{content:"";position:absolute;inset:-6px;border-radius:50%;border:4px solid var(--primary);opacity:0}
+.finger.wave:before{animation:cg-wave .7s ease-out}.finger.wave:after{animation:cg-wave .7s .16s ease-out}@keyframes cg-wave{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(2.1)}}
+/* il tasto premuto */
+.cg-scr .hit{filter:brightness(.93);outline:3px solid var(--primary)!important;outline-offset:-3px}
+/* il nome del gesto, accanto al dito */
+.tip{position:absolute;left:0;top:0;padding:7px 14px;border-radius:99px;background:#0b6b88;color:#fff;font-size:15px;font-weight:600;white-space:nowrap;box-shadow:0 0 0 2px #fff,0 4px 12px #0006;pointer-events:none;opacity:0;transition:opacity .18s;z-index:10}
+.tip.on{opacity:1}
 /* l'anello della pressione lunga: un cerchio che si riempie (una maschera con un gradiente conico faceva cadere l'emulatore) */
-.cg-scr .finger .ring{position:absolute;left:-12.5px;top:-12.5px;width:64px;height:64px;rotate:-90deg;opacity:0}
+.cg-scr .finger .ring{position:absolute;left:-12.5px;top:-12.5px;width:64px;height:64px;transform:rotate(-90deg);opacity:0}
 .finger.hold .ring{opacity:1}.ring circle{fill:none;stroke-width:4}.ring circle:first-child{stroke:#fff8}.ring circle+circle{stroke:var(--primary);stroke-dasharray:100}
-.cg-still .finger{transition:none}
+.cg-still .finger,.cg-still .tip{transition:none}
 @media (prefers-reduced-motion:reduce){.cg-scr *{animation:none!important}}
