@@ -146,7 +146,7 @@
     <string name="over_is_pair">Questo pezzo ha già due camere. Prima separale.</string>
     <string name="over_last">Nella striscia A deve restare almeno un pezzo.</string>
     <string name="over_no_room">Qui nella striscia B non c’è posto.</string>
-    <string name="over_status">Pezzo della striscia B · toccalo di nuovo per cambiarne l’aspetto</string>
+    <string name="over_status">Pezzo della striscia B · toccalo ancora per l’aspetto</string>
     <string name="over_choose_first">Scegli il pezzo della striscia A</string>
     <string name="over_choose_second">Scegli il pezzo della striscia B</string>
     <string name="over_show_first">Mostra la striscia A</string>
