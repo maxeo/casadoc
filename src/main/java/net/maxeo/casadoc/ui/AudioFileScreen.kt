@@ -64,7 +64,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
-import net.maxeo.casadoc.audio.AudioPlayer
 import net.maxeo.casadoc.audio.Sleep
 import net.maxeo.casadoc.audio.FileAudioPlayer
 import net.maxeo.casadoc.audio.FileAudioState
@@ -75,6 +74,7 @@ import net.maxeo.casadoc.media.Chapter
 import net.maxeo.casadoc.media.LyricLine
 import net.maxeo.casadoc.media.Lyrics
 import net.maxeo.casadoc.media.Mp4
+import net.maxeo.casadoc.media.SpeedScale
 import net.maxeo.casadoc.media.Waveform
 import net.maxeo.casadoc.media.longClock
 import java.io.File
@@ -283,7 +283,7 @@ private fun SoundSheets(player: FileAudioPlayer, state: FileAudioState, sheet: S
             when (sheet) {
                 SoundSheet.SPEED -> item {
                     SheetTitle(stringResource(R.string.audio_speed))
-                    SpeedChips(state.speed, SOUND_SPEEDS, player::setSpeed)
+                    SpeedPicker(state.speed, SpeedScale.SOUND, player::setSpeed)
                 }
                 SoundSheet.TIMER -> Unit
                 SoundSheet.CHAPTERS -> {
@@ -298,5 +298,3 @@ private fun SoundSheets(player: FileAudioPlayer, state: FileAudioState, sheet: S
             }
         }
     }
-
-private val SOUND_SPEEDS = (PLAYER_SPEEDS + AudioPlayer.SPEEDS).distinct().sorted()

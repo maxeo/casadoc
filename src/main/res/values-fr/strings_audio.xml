@@ -132,6 +132,9 @@
     </plurals>
     <string name="audio_preparing">Préparation de l\'audio</string>
     <string name="audio_speed_value">Vitesse %1$s</string>
+    <string name="audio_speed_words">%1$s fois la vitesse normale</string>
+    <string name="audio_slower">Plus lent</string>
+    <string name="audio_faster">Plus rapide</string>
     <string name="audio_unplayable">Impossible d\'écouter cet audio\u00A0: le téléphone ne lit pas le fichier.</string>
     <string name="audio_recording_paused_title">%1$s · en pause</string>
     <string name="audio_recording_resume">Reprendre l\'enregistrement</string>

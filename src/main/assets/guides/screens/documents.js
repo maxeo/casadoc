@@ -76,7 +76,7 @@
       : `<div class="ic${c.kind ? ' ' + c.kind : ''}" style="width:44px;height:44px">${k.ico(c.icon || 'Notes')}</div>`}<span><b>${c.title}</b><small style="-webkit-line-clamp:1">${c.sub}</small>${c.preview ? `<small>${c.preview}</small>` : ''}${c.when ? `<small style="font-size:12px">${c.when}</small>` : ''}</span>${k.ico('More', 22)}</button>`;
     const docs = k.d.documents.filter((d, i) => i != 2).map((d, i) => card({ t: 'doc' + i, title: d.title, sub: `${k.w('library_kind_notes')} · ${short(k, d.date)}`, preview: plain(d.text),
       when: k.w('library_edited_when', short(k, d.date)) }));
-    const tpl = `<button class="dc-tpl"${k.on('templates', null, { t: 'templates' })}><div class="ic" style="background:var(--tertiary);color:var(--onTertiary)">${k.ico('Copy')}</div><span><b>${k.w('library_templates')}</b><small>${k.n('library_templates_count', 4)}</small></span>${k.ico('Right', 22)}</button>`;
+    const tpl = `<button class="dc-tpl"${k.on('templates', null, { t: 'templates' })}><div class="ic" style="background:var(--tertiary);color:var(--onTertiary)">${k.ico('Templates')}</div><span><b>${k.w('library_templates')}</b><small>${k.n('library_templates_count', 4)}</small></span>${k.ico('Right', 22)}</button>`;
     return head + search + `<div class="dc-list" data-scroll="library">${tpl}${extra.map(card).join('')}${docs.join('')}</div>`
       + `<button class="dc-fab"${k.on('create', null, { t: 'new' })} aria-label="${k.w('library_new_document')}">${k.ico('Add')}${k.w('library_new')}</button>` + k.toast(s) + k.nav(0);
   };
@@ -85,7 +85,7 @@
   const KINDS = [['notes', 'Document', 'edit_casadoc', 'edit_casadoc_detail'], ['text', 'Letter', 'edit_text_file', 'edit_text_file_detail'], ['md', 'Heading', 'edit_markdown', 'edit_markdown_detail'],
     ['table', 'Grid', 'edit_table', 'edit_table_detail'], ['scan', 'Scan', 'scan_document', 'scan_document_detail'], ['photo', 'Photo', 'common_photo', 'edit_photo_detail'],
     ['video', 'Film', 'common_video', 'edit_video_detail'], ['pdf', 'Gallery', 'edit_photo_pdf', 'edit_photo_pdf_detail'], ['rec', 'Mic', 'common_recording', 'edit_recording_detail'],
-    ['tpl', 'Copy', 'edit_from_template', 'edit_from_template_detail']];
+    ['tpl', 'Templates', 'edit_from_template', 'edit_from_template_detail']];
   const ADD = [['scan', 'Scan', 'scan_document', 'scan_document_detail'], ['camera', 'Photo', 'document_take_photo', 'document_take_photo_detail'],
     ['gallery', 'Gallery', 'document_photos_videos', 'document_photos_videos_detail'], ['docs', 'Document', 'library_from_documents', 'document_from_documents_detail'], ['file', 'File', 'common_file', 'document_file_detail']];
   const sheet = (k, title, rows, act) => `<div class="sheet"><div><h4 style="margin-left:24px">${title}</h4>${rows.map(([v, i, t, d]) =>

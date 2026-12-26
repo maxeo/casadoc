@@ -10,6 +10,10 @@
     <string name="studio_record_detail">打开相机，把录下的内容接在末尾</string>
     <string name="studio_delete_title">删除此项目？</string>
     <string name="studio_delete_text">“%1$s”将从列表中移除。它用到的视频仍保留在原处。</string>
+    <string name="studio_export_menu">导出…</string>
+    <string name="studio_duplicate">创建副本</string>
+    <string name="studio_copy_name">%1$s（副本）</string>
+    <string name="studio_copy_name_number">%1$s（副本 %2$d）</string>
     <string name="studio_new_name">%1$s的视频</string>
     <string name="studio_open_in_editor">在编辑器中打开</string>
     <string name="studio_saved">已保存</string>

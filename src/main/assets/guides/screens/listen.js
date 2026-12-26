@@ -34,7 +34,9 @@
   const percent = (k, x) => new Intl.NumberFormat(k.lang, { style: 'percent' }).format(x);
   // come speedLabel: i decimali della lingua, e ×
   const speed = (k, x) => new Intl.NumberFormat(k.lang).format(x) + '×';
-  const SPEEDS = [.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.5, 4, 5];
+  // come media/SpeedScale.kt: ogni 0,05 fino a 2×, poi ogni 0,25
+  const STOPS = [...Array(26)].map((_, i) => (75 + i * 5) / 100).concat([...Array(12)].map((_, i) => 2.25 + i / 4));
+  const READY = [1, 1.25, 1.5, 2, 3, 5];
   // il timer dei libri (ui/SleepSheet.kt) e le voci che il telefono ha per la lingua
   const SLEEP = [['off', 'audio_sleep_off'], ...[5, 15, 30, 45, 60, 90].map(m => [m, 'audio_timer_in', m]), ['chapter', 'audio_chapter_end']];
   const VOICES = 3;
@@ -119,8 +121,12 @@
       + `<button class="ls-play" style="width:58px;height:58px"${k.on('play', null, { t: 'play' })} aria-label="${k.w(s.playing ? 'audio_pause' : 'audio_play')}">${k.ico(s.playing ? 'Pause' : 'Play', 27)}</button>`
       + `${skip(k, 1)}<button class="ib${sleep ? ' ls-on' : ''}"${k.on('timer', null, { t: 'timer' })} aria-label="${k.w('audio_sleep_timer')}">${k.ico('Timer')}</button></div>`
       + `<button class="ls-who" data-a="none">${k.ico('Wave', 16)}${k.w('books_narrator_change', G.plain(k.w('books_phone_voice')))}</button></div>`;
-    const menu = s.menu && `<div class="sheet"><div><div class="ls-st">${k.w('audio_speed')}</div><div class="ls-chosen">${SPEEDS.map(x => `<button class="${x == s.speed ? 'on' : ''}"`
-      + `${k.on('setSpeed', x, { t: 'sp-' + x })}>${speed(k, x)}</button>`).join('')}</div></div></div>`;
+    const at = STOPS.indexOf(s.speed), left = i => `left:${i / (STOPS.length - 1) * 100}%`;
+    const menu = s.menu && `<div class="sheet"><div><div class="ls-st">${k.w('audio_speed')}</div><div class="ls-sv"><button${k.on('stepSpeed', STOPS[Math.max(0, at - 1)], { t: 'slower' })} aria-label="${k.w('audio_slower')}">${k.ico('Minus')}</button>`
+      + `<b>${speed(k, s.speed)}</b><button${k.on('stepSpeed', STOPS[Math.min(STOPS.length - 1, at + 1)], { t: 'faster' })} aria-label="${k.w('audio_faster')}">${k.ico('Add')}</button></div>`
+      + `<div class="ls-sl"><div class="ls-seek"><i style="width:${at / (STOPS.length - 1) * 100}%"></i><b style="${left(at)}"></b></div>`
+      + `<div class="ls-tk">${STOPS.map((x, i) => x * 4 % 1 ? '' : `<i${x % 1 ? '' : ' class="on"'} style="${left(i)}"></i>${x % 1 ? '' : `<span style="${left(i)}">${x}</span>`}`).join('')}</div></div>`
+      + `<div class="ls-chosen">${READY.map(x => `<button class="${x == s.speed ? 'on' : ''}"${k.on('setSpeed', x, { t: 'sp-' + x })}>${speed(k, x)}</button>`).join('')}</div></div></div>`;
     const sheet = s.sheet == 'sleep' && `<div class="sheet"><div><div class="ls-st">${k.w('audio_sleep_timer')}</div>${SLEEP.map(([v, l, m]) => radio(k, 'sleep', v, k.w(l, m), s.sleep == v)).join('')}</div></div>`;
     return k.status() + top + `<div class="ls-paper">${text}</div>` + dock + (menu || '') + (sheet || '') + k.toast(s);
   }
@@ -194,6 +200,8 @@
     listen(s) { Object.assign(s, { view: 'reader', playing: 1 }); },
     play(s) { s.playing = !s.playing; if (s.cur < 0 && s.view == 'panel') s.cur = 0; },
     speed(s) { s.menu = !s.menu; },
+    stepSpeed(s, v) { s.speed = +v; },
+    // la guida va avanti: il foglio si toglie di mezzo
     setSpeed(s, v) { Object.assign(s, { speed: +v, menu: 0 }); },
     timer(s) { s.sheet = 'sleep'; },
     sleep(s, v) { Object.assign(s, { sleep: v, sheet: null }); },
@@ -247,7 +255,10 @@
 .ls-play{border-radius:50%;background:var(--primary)!important;color:var(--onPrimary)!important;display:grid!important;place-items:center;flex:none}
 .ls-on{color:var(--primary)!important}
 .ls-who{display:flex!important;align-items:center;gap:6px;height:48px;padding:0 12px!important;color:var(--onSurfaceVariant)!important;font-size:14px}
-.ls-chosen{display:flex;flex-wrap:wrap;gap:4px 10px;padding:0 24px 12px}.ls-chosen button{min-width:56px;height:44px;padding:0 14px!important;border-radius:8px!important;border:1px solid var(--outlineVariant)!important;font-size:16px!important;font-weight:500;text-align:center!important}
+.ls-sv{display:flex;align-items:center;justify-content:center;gap:12px}.ls-sv b{min-width:104px;font-size:36px;font-weight:400;text-align:center}
+.ls-sv button{width:56px;height:56px;border-radius:50%!important;background:var(--secondaryContainer)!important;color:var(--onSecondaryContainer)!important;display:grid!important;place-items:center}
+.ls-sl{padding:4px 34px 0}.ls-tk{position:relative;height:28px}.ls-tk i{position:absolute;top:0;width:1.5px;height:4px;background:var(--outline)}.ls-tk .on{height:8px}.ls-tk span{position:absolute;top:9px;transform:translateX(-50%);font-size:12px;color:var(--onSurfaceVariant)}
+.ls-chosen{display:flex;overflow-x:auto;scrollbar-width:none;gap:8px;padding:8px 24px 12px}.ls-chosen button{flex:none;min-width:56px;height:44px;padding:0 14px!important;border-radius:8px!important;border:1px solid var(--outlineVariant)!important;font-size:16px!important;font-weight:500;text-align:center!important}
 .ls-chosen .on{background:var(--secondaryContainer)!important;color:var(--onSecondaryContainer)!important;border-color:transparent!important}
 .ls-dark{background:#202124;color:#fff}.ls-page{padding:18px 20px;background:var(--surfaceContainerLowest);color:var(--onSurface)}
 .ls-pg{display:block!important;width:100%;font-size:16px!important;line-height:1.55;padding:6px 0!important}.ls-pg.title{font-size:23px!important;font-weight:600;line-height:1.25}.ls-pg.item{padding-left:22px!important;position:relative}.ls-pg.item:before{content:"•";position:absolute;left:6px}

@@ -126,6 +126,9 @@
     </plurals>
     <string name="audio_preparing">音声を準備中</string>
     <string name="audio_speed_value">速度%1$s</string>
+    <string name="audio_speed_words">通常の%1$s倍の速さ</string>
+    <string name="audio_slower">遅く</string>
+    <string name="audio_faster">速く</string>
     <string name="audio_unplayable">この音声は再生できません。端末がこのファイルに対応していません。</string>
     <string name="audio_recording_paused_title">%1$s · 一時停止中</string>
     <string name="audio_recording_resume">録音を再開</string>

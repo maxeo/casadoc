@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.R
 
 /**
- * La cartella «Modelli» si vede nella pagina principale dei documenti, anche a libreria vuota (lì sta sotto il benvenuto). Non si vede nelle
+ * La cartella «Modelli» si vede nella pagina principale dei documenti; a libreria vuota al suo posto c'è l'icona in alto. Non si vede nelle
  * sottocartelle, cercando, né a documenti chiusi.
  */
 internal fun templatesShown(folder: String?, searching: Boolean, closed: Boolean) = folder == null && !searching && !closed
@@ -32,7 +32,7 @@ internal fun templatesShown(folder: String?, searching: Boolean, closed: Boolean
  * documenti non si tocca.
  */
 @Composable
-fun TemplatesCard(count: Int?, modifier: Modifier, enabled: Boolean, onOpen: () -> Unit) = SpecialFolderCard(Icons.Copy, stringResource(R.string.library_templates),
+fun TemplatesCard(count: Int?, modifier: Modifier, enabled: Boolean, onOpen: () -> Unit) = SpecialFolderCard(Icons.Templates, stringResource(R.string.library_templates),
     if (count == null) stringResource(R.string.common_counting) else pluralStringResource(R.plurals.library_templates_count, count, count), modifier, enabled, onOpen)
 
 /** Una cartella che non è vera, in cima a quelle vere e col suo colore. */
