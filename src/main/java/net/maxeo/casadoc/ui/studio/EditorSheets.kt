@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -45,6 +44,7 @@ import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.SoundEdits
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.TransitionKind
+import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
 import kotlin.math.roundToInt
 
@@ -65,7 +65,7 @@ internal fun EditorSheet(
             is Sheet.OverSound -> OverSoundSheet(sheet.id, s)
             is Sheet.Music -> MusicSheet(sheet.id, s, sources, close)
             Sheet.Add -> AddSheet(editor, pick, close)
-            Sheet.Export -> ExportSheet(s, editor, sources, close)
+            Sheet.Export -> ExportSheet(s.project, s.document, editor, sources, close)
         }
     }
 }
@@ -313,37 +313,36 @@ private fun AddSheet(editor: VideoEditor, pick: (Int) -> Unit, close: () -> Unit
     SheetRow(Icons.Music, stringResource(R.string.studio_add_audio), stringResource(R.string.studio_add_audio_detail)) { pick(2) }
 }
 
+/** [ready] è la stima già fatta: un foglio che cresce mentre si apre resta tagliato in fondo. */
 @Composable
-private fun ExportSheet(s: EditorSession, editor: VideoEditor, sources: Sources, close: () -> Unit) {
+internal fun ExportSheet(project: VideoProject, document: Boolean, editor: VideoEditor, sources: Sources, close: () -> Unit, ready: ExportPlan? = null) {
     var light by remember { mutableStateOf(false) }
-    val plan by produceState<ExportPlan?>(null, light, s.project) { value = withContext(Dispatchers.IO) { ExportPlan.of(s.project, sources::info, light) } }
-    val context = LocalContext.current
+    val plan by produceState(ready, light, project) { value = withContext(Dispatchers.IO) { ExportPlan.of(project, sources::info, light) } }
     Title(stringResource(R.string.studio_export_title))
     Text(stringResource(R.string.studio_quality), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
     Segments(listOf(stringResource(R.string.studio_same), stringResource(R.string.studio_lighter)), if (light) 1 else 0) { light = it == 1 }
     // quello che si è spento nelle strisce manca anche nel file
-    val shown = s.project
-    val tracks = (1..Tracks.last(shown)).filter { t -> shown.overlays.any { it.track == t } || t == Tracks.SECOND && shown.clips.any { it.second != null } }
-    val hidden = listOfNotNull(0.takeIf { shown.hiddenFirst }) + tracks.filter(shown::hidden)
-    val muted = (listOfNotNull(0.takeIf { shown.mutedFirst }) + tracks.filter { t -> t in shown.mutedTracks && shown.overlays.any { it.track == t } }).map { stringResource(R.string.over_track, shotLetter(it)) } +
-        shown.mutedSounds.sorted().map { stringResource(R.string.over_track_sound, it) }
+    val tracks = (1..Tracks.last(project)).filter { t -> project.overlays.any { it.track == t } || t == Tracks.SECOND && project.clips.any { it.second != null } }
+    val hidden = listOfNotNull(0.takeIf { project.hiddenFirst }) + tracks.filter(project::hidden)
+    val muted = (listOfNotNull(0.takeIf { project.mutedFirst }) + tracks.filter { t -> t in project.mutedTracks && project.overlays.any { it.track == t } }).map { stringResource(R.string.over_track, shotLetter(it)) } +
+        project.mutedSounds.sorted().map { stringResource(R.string.over_track_sound, it) }
     val off = listOfNotNull(if (hidden.isEmpty()) null else stringResource(R.string.over_export_hidden, hidden.map { stringResource(R.string.over_track, shotLetter(it)) }.joinToString(", ")),
         if (muted.isEmpty()) null else stringResource(R.string.over_export_muted, muted.joinToString(", ")))
     for (note in off) Text(note, Modifier.padding(horizontal = 24.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
     val p = plan
     if (p != null) {
-        Note(stringResource(R.string.studio_export_detail, clock(s.project.length), Formats.size(p.bytes)))
+        Note(stringResource(R.string.studio_export_detail, clock(project.length), Formats.size(p.bytes)))
         if (p.plainCut) Note(stringResource(R.string.studio_export_plain))
         if (p.losesHdr) Text(stringResource(R.string.studio_export_hdr), Modifier.padding(horizontal = 24.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
         Button({
             close()
-            editor.export(context, light)
+            editor.export(project, light)
         }, Modifier.heightIn(min = 48.dp), enabled = p != null) { Text(stringResource(R.string.studio_export)) }
     }
-    if (!s.document) SheetRow(Icons.Document, stringResource(R.string.videodoc_save_as), stringResource(R.string.videodoc_save_as_detail)) {
+    if (!document) SheetRow(Icons.Document, stringResource(R.string.videodoc_save_as), stringResource(R.string.videodoc_save_as_detail)) {
         close()
-        editor.saveAsDocument()
+        editor.saveAsDocument(project)
     }
 }

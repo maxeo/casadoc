@@ -78,6 +78,7 @@ import net.maxeo.casadoc.audio.RecordingState
 import net.maxeo.casadoc.audio.Recordings
 import net.maxeo.casadoc.format.clock
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.media.SpeedScale
 
 /** Il secondo a cui è il lettore, riletto dieci volte al secondo finché la schermata si vede. */
 @Composable
@@ -165,7 +166,7 @@ fun PlayButton(playing: Boolean, size: Dp, waiting: Boolean = false, label: Stri
     }
 }
 
-/** La velocità; toccandola si aprono tutte in un foglio, grandi, e cambiando si sente subito. */
+/** La velocità; toccandola si apre il foglio per sceglierla. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SpeedButton(speed: Float, onChange: (Float) -> Unit) {
@@ -176,7 +177,7 @@ fun SpeedButton(speed: Float, onChange: (Float) -> Unit) {
     if (open) ModalBottomSheet({ open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             SheetTitle(stringResource(R.string.audio_speed))
-            SpeedChips(speed, AudioPlayer.SPEEDS, onChange)
+            SpeedPicker(speed, SpeedScale.VOICE, onChange)
         }
     }
 }

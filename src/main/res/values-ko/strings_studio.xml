@@ -10,6 +10,10 @@
     <string name="studio_record_detail">카메라를 열고 촬영한 영상을 끝에 붙입니다</string>
     <string name="studio_delete_title">프로젝트를 삭제하시겠습니까?</string>
     <string name="studio_delete_text">“%1$s” 프로젝트가 목록에서 사라집니다. 사용한 동영상은 그대로 남습니다.</string>
+    <string name="studio_export_menu">내보내기…</string>
+    <string name="studio_duplicate">사본 만들기</string>
+    <string name="studio_copy_name">%1$s (사본)</string>
+    <string name="studio_copy_name_number">%1$s (사본 %2$d)</string>
     <string name="studio_new_name">%1$s 동영상</string>
     <string name="studio_open_in_editor">편집기에서 열기</string>
     <string name="studio_saved">저장됨</string>

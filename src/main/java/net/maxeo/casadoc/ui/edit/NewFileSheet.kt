@@ -46,7 +46,7 @@ private val NewFile.icon get() = when (this) {
     NewFile.VIDEO -> Icons.Film
     NewFile.PDF -> Icons.Gallery
     NewFile.RECORDING -> Icons.Mic
-    NewFile.TEMPLATE -> Icons.Copy
+    NewFile.TEMPLATE -> Icons.Templates
 }
 
 /** Il nome proposto, con la data di oggi. */

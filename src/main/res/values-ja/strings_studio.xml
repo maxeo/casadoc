@@ -10,6 +10,10 @@
     <string name="studio_record_detail">カメラを開き、撮影した映像を最後に追加します</string>
     <string name="studio_delete_title">プロジェクトを削除しますか？</string>
     <string name="studio_delete_text">「%1$s」は一覧から消えます。使っている動画はそのまま残ります。</string>
+    <string name="studio_export_menu">書き出す…</string>
+    <string name="studio_duplicate">コピーを作成</string>
+    <string name="studio_copy_name">%1$s（コピー）</string>
+    <string name="studio_copy_name_number">%1$s（コピー %2$d）</string>
     <string name="studio_new_name">%1$sの動画</string>
     <string name="studio_open_in_editor">エディターで開く</string>
     <string name="studio_saved">保存済み</string>

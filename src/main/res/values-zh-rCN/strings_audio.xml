@@ -126,6 +126,9 @@
     </plurals>
     <string name="audio_preparing">正在准备音频</string>
     <string name="audio_speed_value">速度 %1$s</string>
+    <string name="audio_speed_words">正常速度的 %1$s 倍</string>
+    <string name="audio_slower">减慢</string>
+    <string name="audio_faster">加快</string>
     <string name="audio_unplayable">无法播放此音频：手机无法读取该文件。</string>
     <string name="audio_recording_paused_title">%1$s · 已暂停</string>
     <string name="audio_recording_resume">继续录音</string>

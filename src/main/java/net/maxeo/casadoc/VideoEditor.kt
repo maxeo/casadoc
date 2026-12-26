@@ -291,9 +291,8 @@ class VideoEditor(private val model: AppViewModel) {
         prefs.edit().remove(OPEN).apply()
     }
 
-    /** Il progetto aperto diventa un Video CasaDoc in Documenti, con dentro una copia dei suoi file; il progetto resta. */
-    fun saveAsDocument() {
-        val project = session?.project ?: return
+    /** [project] diventa un Video CasaDoc in Documenti, con dentro una copia dei suoi file; il progetto resta. */
+    fun saveAsDocument(project: VideoProject) {
         val folder = model.folder.takeIf { !model.closed(it) }
         app.files.start(UiText(R.string.videodoc_saving)) { progress ->
             app.library.createVideo(project, project.name.ifBlank { tr(R.string.common_video) }, folder, take = false, progress, studio::cover)
@@ -329,11 +328,10 @@ class VideoEditor(private val model: AppViewModel) {
         }
     }
 
-    /** Esporta il progetto aperto come le altre operazioni sui file: va avanti anche uscendo dall'app, e si annulla. */
-    fun export(context: android.content.Context, light: Boolean) {
-        val project = session?.project ?: return
+    /** Esporta [project] come le altre operazioni sui file: va avanti anche uscendo dall'app, e si annulla. */
+    fun export(project: VideoProject, light: Boolean) {
         if (app.files.state.value != null) return model.say(UiText(R.string.files_busy))
-        app.files.start(UiText(R.string.studio_exporting), secret = session?.document == true) { progress ->
+        app.files.start(UiText(R.string.studio_exporting), secret = studio.projects.isDocument(project.id)) { progress ->
             val made = net.maxeo.casadoc.studio.MontageExport(app, net.maxeo.casadoc.studio.Sources(app), project, light).run(progress)
             val folder = made.parentFile?.let { "${it.parentFile?.name}/${it.name}" }.orEmpty()
             net.maxeo.casadoc.ui.Notice(UiText(R.string.cam_exported_to, folder), made, videoExport = true)

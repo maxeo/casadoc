@@ -16,7 +16,7 @@ import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** Quanto dura davvero una frase alle velocità di [AudioPlayer.SPEEDS]: i numeri vanno nel registro, sotto «SpeechSpeed». */
+/** Quanto dura davvero una frase alle velocità della voce: i numeri vanno nel registro, sotto «SpeechSpeed». */
 class SpeechSpeedTest {
     @Test fun quantoDuraUnaFrase() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
