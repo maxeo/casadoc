@@ -1,12 +1,12 @@
 # Informativa sulla privacy di CasaDoc
 
-In vigore dal 25 dicembre 2026
+In vigore dal 26 dicembre 2026
 
 Questa informativa riguarda l'app Android **CasaDoc**, pubblicata da **Maxeo**.
 
 ## In breve
 
-CasaDoc non manda a noi nessun dato. Quello che apri, scrivi o registri resta sul tuo telefono, a meno che tu non decida di spostarlo altrove. L'app si collega solo ai server e ai servizi cloud che aggiungi tu, e lo fa direttamente, senza passare da noi. Non ci sono account CasaDoc, pubblicità, statistiche d'uso o strumenti di tracciamento.
+CasaDoc non manda a noi nessun dato. Quello che apri, scrivi o registri resta sul tuo telefono, a meno che tu non decida di spostarlo altrove. L'app si collega solo ai server e ai servizi cloud che aggiungi tu, e lo fa direttamente, senza passare da noi; e a GitHub, se chiedi di scaricare i file di esempio. Non ci sono account CasaDoc, pubblicità, statistiche d'uso o strumenti di tracciamento.
 
 ## A che cosa accede l'app, e perché
 
@@ -18,8 +18,9 @@ L'app usa questi dati sul telefono, per le funzioni che scegli di usare.
 | File che apri o condividi da altre app | Mostrarli o aggiungerli ai tuoi documenti | Quando li apri con CasaDoc |
 | Elenco delle app installate, con permessi e dimensioni | La schermata Applicazioni: vedere, disinstallare, estrarre l'APK | Quando apri Applicazioni, Pulizia o un APK |
 | Dati di utilizzo delle app | Mostrare l'ultimo uso e lo spazio occupato | Solo se dai l'accesso nelle impostazioni di Android |
-| Microfono | Le registrazioni nei tuoi documenti | Solo mentre registri |
-| Rete | I collegamenti a server e servizi cloud, e sapere se la connessione è a consumo per non scaricare file interi solo per le anteprime | Solo per i collegamenti che aggiungi tu |
+| Fotocamera | Scattare foto e registrare video | Solo mentre è aperta la schermata della fotocamera |
+| Microfono | Registrare l’audio e mostrare il livello del suono prima della ripresa | Durante le registrazioni audio e mentre è aperta la fotocamera di CasaDoc, se dai il permesso |
+| Rete | I collegamenti a server e servizi cloud, e sapere se la connessione è a consumo per non scaricare file interi solo per le anteprime; i file di esempio | Solo per i collegamenti che aggiungi tu, e per gli esempi quando li chiedi |
 
 Le foto scattate per un documento vengono fatte dall'app fotocamera del telefono. L'impronta o il volto, se attivi il blocco dell'app, li controlla Android: CasaDoc sa solo se lo sblocco è riuscito.
 
@@ -38,6 +39,12 @@ Se vuoi, puoi aggiungere collegamenti ai tuoi server (WebDAV, SFTP, cartelle con
 Il server o il servizio che hai scelto tratta i dati secondo la propria informativa.
 
 **Google Drive.** CasaDoc usa i dati ricevuti da Google Drive solo per mostrarti e gestire i tuoi file, quando lo chiedi tu. Non li trasferisce ad altri se non su tua richiesta, non li usa per la pubblicità né per addestrare modelli di intelligenza artificiale, e nessuna persona li legge. L'uso delle informazioni ricevute dalle API di Google rispetta le [Norme sui dati utente dei servizi API di Google](https://developers.google.com/terms/api-services-user-data-policy), compresi i requisiti di uso limitato.
+
+## File di esempio
+
+Nella presentazione e nelle impostazioni l'app propone qualche file di esempio per provarla. Si scaricano solo se tocchi «Scarica gli esempi» nella presentazione o «File di esempio» nelle impostazioni: altrimenti l'app non li chiede mai.
+
+I file arrivano da GitHub, dove sono pubblicati insieme al codice dell'app. Come ogni sito, GitHub vede l'indirizzo IP del telefono e tratta i dati secondo la propria informativa. L'app non manda nient'altro: nessun dato su di te, sul telefono o sui tuoi file, solo la richiesta dei file di esempio. Finiscono nella cartella «Esempi» di Documenti, e per toglierli basta eliminarla.
 
 ## Scanner di documenti
 
@@ -59,7 +66,8 @@ Se segnali un problema dall'app, si apre GitHub nel browser con il testo già sc
 
 ## Dove stanno i dati, e per quanto
 
-- I documenti della libreria, gli appunti e le registrazioni stanno nello spazio privato dell'app, protetto da Android. Non vengono inclusi nei backup di Android.
+- I video che registri con «Registra un video» restano sul telefono in `Movies/CasaDoc`. Sono visibili nella galleria e restano anche se elimini il progetto o disinstalli l’app. CasaDoc non li invia a nessuno.
+- I documenti, gli appunti e le registrazioni della libreria stanno nello spazio privato dell'app, protetto da Android. Non vengono inclusi nei backup di Android.
 - Se fai una copia di sicurezza dall'app, il file va dove scegli tu. Puoi proteggerlo con una password, che non conosciamo e non possiamo recuperare.
 - I widget mostrano titoli e testi nella schermata iniziale, solo se li aggiungi.
 - L'app conserva sul telefono le impostazioni, il punto a cui eri arrivato nei file e copie temporanee, come le miniature.

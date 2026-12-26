@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cam_swap">Trocar gravações</string>
+    <string name="cam_flip">Alternar câmera</string>
+    <string name="cam_edit">Ir para o editor</string>
+    <string name="cam_silent">Gravação sem áudio. Ativar microfone</string>
+    <string name="cam_quality">Qualidade do vídeo</string>
+    <string name="cam_format">%1$s · %2$d</string>
+    <string name="cam_focus">Foco</string>
+    <string name="cam_effects">Efeitos</string>
+    <string name="cam_dual">Duas câmeras</string>
+    <string name="cam_immediate">Imediato</string>
+    <string name="cam_zoom">Duração do zoom</string>
+    <string name="cam_new">Começar um novo projeto</string>
+    <string name="cam_append">Adicionar a “%1$s”</string>
+    <string name="cam_gray">Preto e branco</string>
+    <string name="cam_brighter">Noite mais clara</string>
+    <string name="cam_vivid">Cores vivas</string>
+    <string name="cam_film">Filme</string>
+    <string name="cam_blur">Desfoque</string>
+    <string name="cam_usb">Microfone USB</string>
+    <string name="cam_headset">Fone de ouvido</string>
+    <string name="cam_together">Duas câmeras ao mesmo tempo</string>
+    <string name="cam_while">Efeitos durante a gravação</string>
+    <string name="cam_both">Gravar com duas câmeras</string>
+    <string name="cam_entire">Dois vídeos completos, um por câmera</string>
+    <string name="cam_which">Escolha as câmeras</string>
+    <string name="cam_back_front">Traseira e frontal</string>
+    <string name="cam_wide_tele">Grande-angular e zoom</string>
+    <string name="cam_layout">Visualização durante a gravação</string>
+    <string name="cam_inset">Janela</string>
+    <string name="cam_halves">Meio a meio</string>
+    <string name="cam_first">Só a primeira</string>
+    <string name="cam_second">Só a segunda</string>
+    <string name="cam_later">Você pode mudar o layout a qualquer momento no editor.</string>
+    <string name="cam_undo">Você pode remover os efeitos depois</string>
+    <string name="cam_none">Nenhum</string>
+</resources>

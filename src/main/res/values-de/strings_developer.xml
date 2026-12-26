@@ -44,6 +44,8 @@
     <string name="dev_event_conversion">Konvertierung fehlgeschlagen</string>
     <string name="dev_event_backup">Sicherung fehlgeschlagen</string>
     <string name="dev_event_backup_cleanup">Unvollständige Sicherung konnte nicht entfernt werden</string>
+    <string name="dev_event_book_open">Buch konnte nicht geöffnet werden</string>
+    <string name="dev_event_book_shelf">Bücherregal konnte nicht gelesen werden</string>
     <string name="dev_event_seek_copy">Kopie zum Spulen konnte nicht erstellt werden</string>
     <string name="dev_event_javascript">JavaScript-Fehler</string>
     <string name="dev_event_file_io">Lesen oder Schreiben fehlgeschlagen</string>

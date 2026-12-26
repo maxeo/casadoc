@@ -80,10 +80,10 @@ private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome
         }
         items(home.volumes, { "volume ${it.root}" }, { GridItemSpan(maxLineSpan) }) { v -> VolumeCard(v) { files.go(Place.Folder(v.root)) } }
         remoteCards(files)
-        if (home.shortcuts.isNotEmpty()) {
-            title(tr(R.string.files_folders))
-            items(home.shortcuts, { "folder ${it.folder}" }) { s -> Tile(s.icon, stringResource(s.label), colorsOf(null, true)) { files.go(Place.Folder(s.folder)) } }
-        }
+        title(tr(R.string.files_folders))
+        items(home.shortcuts, { "folder ${it.folder}" }) { s -> Tile(s.icon, stringResource(s.label), colorsOf(null, true)) { files.go(Place.Folder(s.folder)) } }
+        // i libri sono sparsi fra le cartelle: lo scaffale li raccoglie
+        item("books") { Tile(net.maxeo.casadoc.ui.books.BookIcons.Book, stringResource(R.string.books_title), colorsOf(null, true)) { model.app.books.openShelf() } }
         if (home.favorites.isNotEmpty()) {
             title(tr(R.string.files_favorites))
             items(home.favorites, { "favorite ${it.path}" }, { GridItemSpan(maxLineSpan) }) { e ->

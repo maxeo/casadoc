@@ -72,4 +72,15 @@ class LooksTest {
         assertTrue(h.losesHdr)
         assertFalse(of(VideoProject("h", "", listOf(Clip("a", File("/v/hdr.mp4"), 0, s))), false).losesHdr)
     }
+
+    @Test
+    fun coloriDegliEffetti() {
+        // senza effetti non cambia niente; un effetto solo è la sua matrice; due si fanno uno dopo l'altro
+        assertArrayEquals(EffectColors.matrix(EffectKind.BLUR), colorMatrix(emptySet()), 0f)
+        assertArrayEquals(EffectColors.matrix(EffectKind.SEPIA), colorMatrix(setOf(EffectKind.SEPIA, EffectKind.BLUR)), 1e-6f)
+        val m = colorMatrix(setOf(EffectKind.BRIGHTER, EffectKind.GRAY))
+        fun apply(m: FloatArray, c: FloatArray) = FloatArray(3) { i -> (0 until 3).sumOf { (m[i * 5 + it] * c[it]).toDouble() }.toFloat() + m[i * 5 + 4] }
+        val c = floatArrayOf(200f, 40f, 90f)
+        assertArrayEquals(apply(EffectColors.matrix(EffectKind.BRIGHTER), apply(EffectColors.matrix(EffectKind.GRAY), c)), apply(m, c), 1e-3f)
+    }
 }

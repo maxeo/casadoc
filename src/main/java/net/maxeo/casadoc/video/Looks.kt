@@ -59,3 +59,26 @@ class ClipLooks(project: VideoProject, val index: Int) {
         }
     }
 }
+
+/**
+ * I colori degli effetti accesi messi insieme in una sola matrice 4×5 (ultima colonna in unità 0–255), nell'ordine di [EffectKind]:
+ * sono le stesse matrici dell'anteprima della fotocamera, così il montaggio dà gli stessi colori.
+ */
+fun colorMatrix(effects: Set<EffectKind>): FloatArray {
+    var m = EffectColors.matrix(EffectKind.BLUR) // quella che non cambia niente
+    for (kind in EffectKind.entries) if (kind in effects && kind != EffectKind.BLUR) m = combine(EffectColors.matrix(kind), m)
+    return m
+}
+
+/** [a] dopo [b]: la matrice che fa prima [b] e poi [a]. */
+private fun combine(a: FloatArray, b: FloatArray): FloatArray {
+    val r = FloatArray(20)
+    for (i in 0 until 4) {
+        for (j in 0 until 5) {
+            var s = if (j == 4) a[i * 5 + 4] else 0f
+            for (k in 0 until 4) s += a[i * 5 + k] * b[k * 5 + j]
+            r[i * 5 + j] = s
+        }
+    }
+    return r
+}

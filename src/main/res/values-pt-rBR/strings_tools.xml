@@ -9,4 +9,5 @@
     <string name="tools_trim">Cortar um vídeo</string>
     <string name="tools_ocr">Texto de uma imagem</string>
     <string name="tools_export">Salvar a leitura como áudio</string>
+    <string name="tools_record_video">Gravar um vídeo</string>
 </resources>

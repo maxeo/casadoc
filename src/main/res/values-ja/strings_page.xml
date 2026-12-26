@@ -7,22 +7,8 @@
     <plurals name="page_slides">
         <item quantity="other">スライド%1$d枚</item>
     </plurals>
-    <string name="page_book_leading">行間</string>
-    <string name="page_book_leading_narrow">狭い</string>
-    <string name="page_book_leading_medium">標準</string>
-    <string name="page_book_leading_wide">広い</string>
-    <string name="page_book_margins">余白</string>
-    <string name="page_book_margins_narrow">狭い</string>
-    <string name="page_book_margins_medium">標準</string>
-    <string name="page_book_margins_wide">広い</string>
-    <string name="page_book_sepia">セピア</string>
     <string name="page_book_back">↩ 戻る</string>
     <string name="page_book_back_label">元の位置に戻る</string>
-    <string name="page_book_look">テキストの表示</string>
-    <string name="page_book_close_contents">目次を閉じる</string>
-    <string name="page_book_size">文字サイズ</string>
-    <string name="page_book_smaller">文字を小さく</string>
-    <string name="page_book_larger">文字を大きく</string>
     <string name="page_model_first_point">1つ目の点をタップしてください。</string>
     <string name="page_model_second_point">2つ目の点をタップしてください。</string>
     <string name="page_model_no_point">ここには何もありません。モデル上の点をタップしてください。</string>

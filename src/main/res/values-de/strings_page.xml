@@ -8,22 +8,8 @@
         <item quantity="one">%1$d Folie</item>
         <item quantity="other">%1$d Folien</item>
     </plurals>
-    <string name="page_book_leading">Zeilenabstand</string>
-    <string name="page_book_leading_narrow">Eng</string>
-    <string name="page_book_leading_medium">Mittel</string>
-    <string name="page_book_leading_wide">Weit</string>
-    <string name="page_book_margins">Ränder</string>
-    <string name="page_book_margins_narrow">Schmal</string>
-    <string name="page_book_margins_medium">Mittel</string>
-    <string name="page_book_margins_wide">Breit</string>
-    <string name="page_book_sepia">Sepia</string>
     <string name="page_book_back">↩ Zurück</string>
     <string name="page_book_back_label">Zurück zur vorherigen Stelle</string>
-    <string name="page_book_look">Textdarstellung</string>
-    <string name="page_book_close_contents">Inhaltsverzeichnis schließen</string>
-    <string name="page_book_size">Größe</string>
-    <string name="page_book_smaller">Kleinerer Text</string>
-    <string name="page_book_larger">Größerer Text</string>
     <string name="page_model_first_point">Tippe auf den ersten Punkt.</string>
     <string name="page_model_second_point">Tippe auf den zweiten Punkt.</string>
     <string name="page_model_no_point">Hier ist nichts: Tippe auf einen Punkt des Modells.</string>

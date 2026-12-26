@@ -10,12 +10,13 @@ import net.maxeo.casadoc.format.FileTypes
 
 enum class Tool(val label: Int) {
     SCAN(R.string.tools_scan), PHOTO_PDF(R.string.edit_photo_pdf), RECORD(R.string.document_record),
+    RECORD_VIDEO(R.string.tools_record_video),
     PHOTOS(R.string.common_photos), DOCUMENTS(R.string.common_documents), AUDIO(R.string.common_audio),
     VIDEO(R.string.common_video), OTHER(R.string.common_more),
     FILL(R.string.tools_fill), MERGE(R.string.pdftools_merge_action), SPLIT(R.string.pdftools_split),
     COMPRESS(R.string.pdftools_compress), PASSWORD(R.string.pdftools_password),
     RETOUCH(R.string.tools_retouch), TRIM(R.string.tools_trim), EDITOR(R.string.studio_title), OCR(R.string.tools_ocr),
-    READ(R.string.viewer_read_aloud), EXPORT(R.string.tools_export),
+    BOOKS(R.string.books_title), READ(R.string.viewer_read_aloud), EXPORT(R.string.tools_export),
     CLEAN(R.string.files_cleanup), SIMILAR(R.string.similar_title), TRASH(R.string.common_trash), BACKUP(R.string.backup_title);
 
     val multiple get() = this == PHOTO_PDF || this == MERGE

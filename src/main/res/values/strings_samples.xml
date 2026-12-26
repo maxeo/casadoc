@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="samples_folder">Samples</string>
+    <string name="samples_intro_title">Want to try it with some sample files?</string>
+    <string name="samples_intro_text">A note with a photo, checkboxes and a recording, a PDF form to fill in and sign, two photos, a short story, a 3D model, a song and a spreadsheet.</string>
+    <string name="samples_source">Downloaded from GitHub, %1$s</string>
+    <string name="samples_download">Download the samples</string>
+    <string name="samples_start_without">Start without samples</string>
+    <string name="samples_downloading">Downloading samples</string>
+    <string name="samples_go_on">You can go on: the download continues on its own.</string>
+    <string name="samples_present">The samples are in the “%1$s” folder in Documents.</string>
+    <string name="samples_ready">Samples ready in the “%1$s” folder</string>
+    <string name="samples_offline">No connection. Try again when you are online.</string>
+    <string name="samples_failed">The samples could not be downloaded. Try again later.</string>
+    <string name="samples_mismatch">The downloaded files were not the expected ones, so they were thrown away.</string>
+    <string name="samples_title">Sample files</string>
+    <string name="samples_row_detail">A few files from GitHub to try the app with</string>
+    <string name="samples_row_offer">A few files to try the app with, from GitHub (%1$s)</string>
+    <string name="samples_row_present">In the “%1$s” folder in Documents</string>
+    <string name="settings_keys_samples">samples examples demo try test download files</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="samples_folder">Esempi</string>
+    <string name="samples_intro_title">Vuoi provare con dei file di esempio?</string>
+    <string name="samples_intro_text">Una nota con foto, caselle e registrazione, un modulo PDF da compilare e firmare, due foto, un racconto, un modello 3D, un brano e un foglio di calcolo.</string>
+    <string name="samples_source">Si scaricano da GitHub, %1$s</string>
+    <string name="samples_download">Scarica gli esempi</string>
+    <string name="samples_start_without">Inizia senza esempi</string>
+    <string name="samples_downloading">Scarico gli esempi</string>
+    <string name="samples_go_on">Puoi andare avanti: lo scaricamento continua da solo.</string>
+    <string name="samples_present">Gli esempi sono nella cartella «%1$s» di Documenti.</string>
+    <string name="samples_ready">Esempi pronti nella cartella «%1$s»</string>
+    <string name="samples_offline">Nessuna connessione. Riprova quando sei in rete.</string>
+    <string name="samples_failed">Non è stato possibile scaricare gli esempi. Riprova più tardi.</string>
+    <string name="samples_mismatch">I file scaricati non erano quelli attesi e sono stati buttati via.</string>
+    <string name="samples_title">File di esempio</string>
+    <string name="samples_row_detail">Qualche file da GitHub per provare l\'app</string>
+    <string name="samples_row_offer">Qualche file per provare l\'app, da GitHub (%1$s)</string>
+    <string name="samples_row_present">Nella cartella «%1$s» di Documenti</string>
+    <string name="settings_keys_samples">esempi prova provare demo dimostrazione scaricare file</string>
+</resources>

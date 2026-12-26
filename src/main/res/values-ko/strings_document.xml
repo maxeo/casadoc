@@ -66,4 +66,5 @@
     <string name="document_folder_not_writable">해당 폴더에 저장할 수 없습니다.</string>
     <string name="document_image_unreadable">이미지를 읽을 수 없음</string>
     <string name="document_from_documents_detail">CasaDoc에 있는 파일의 사본</string>
+    <string name="document_camera_needed">사진이나 동영상을 촬영하려면 카메라 접근을 허용하세요.</string>
 </resources>

@@ -14,6 +14,7 @@ import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import net.maxeo.casadoc.video.ClipLooks
 import net.maxeo.casadoc.video.EffectKind
+import net.maxeo.casadoc.video.colorMatrix
 import net.maxeo.casadoc.video.Look
 import net.maxeo.casadoc.video.TransitionKind
 
@@ -63,11 +64,10 @@ private class LookProgram(private val effect: LookEffect) : BaseGlShaderProgram(
             program.setSamplerTexIdUniform("uOther", if (other != 0) other else inputTexId, 1)
             program.setFloatUniform("uHasOther", if (other != 0) 1f else 0f)
             val on = look.effects
-            program.setFloatsUniform("uLook", floatArrayOf(
-                if (EffectKind.GRAY in on) 1f else 0f, if (EffectKind.SEPIA in on) 1f else 0f,
-                if (EffectKind.BRIGHTER in on) 1f else 0f, if (EffectKind.VIVID in on) 1f else 0f,
-            ))
-            program.setFloatUniform("uFilm", if (EffectKind.FILM in on) 1f else 0f)
+            // la matrice dei colori, da righe 4×5 a mat3 per colonne più lo spostamento
+            val m = colorMatrix(on)
+            program.setFloatsUniform("uColor", floatArrayOf(m[0], m[5], m[10], m[1], m[6], m[11], m[2], m[7], m[12]))
+            program.setFloatsUniform("uShift", floatArrayOf(m[4] / 255f, m[9] / 255f, m[14] / 255f))
             val d = look.amount.coerceIn(0f, 1f)
             val t = look.transition
             // il raggio dello sfocato, in frazione della larghezza (nel mockup 3 px su 160)
@@ -113,8 +113,8 @@ precision highp float;
 uniform sampler2D uTexSampler;
 uniform sampler2D uOther;
 uniform float uHasOther;
-uniform vec4 uLook;
-uniform float uFilm;
+uniform mat3 uColor;
+uniform vec3 uShift;
 uniform vec2 uBlur;
 uniform float uKind;
 uniform float uAmount;
@@ -137,16 +137,6 @@ vec4 sampleAt(vec2 uv) {
   return sum / total;
 }
 
-vec3 saturate(vec3 c, float s) {
-  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  return mix(vec3(l), c, s);
-}
-
-vec3 sepia(vec3 c, float a) {
-  vec3 s = vec3(dot(c, vec3(0.393, 0.769, 0.189)), dot(c, vec3(0.349, 0.686, 0.168)), dot(c, vec3(0.272, 0.534, 0.131)));
-  return mix(c, s, a);
-}
-
 void main() {
   vec2 uv = vTexSamplingCoord;
   float k = uKind;
@@ -157,12 +147,7 @@ void main() {
   }
   vec4 color = sampleAt(uv);
   vec3 c = color.rgb;
-  if (uLook.x > 0.5) c = vec3(dot(c, vec3(0.2126, 0.7152, 0.0722)));
-  if (uLook.y > 0.5) c = sepia(c, 0.9);
-  if (uLook.z > 0.5) c = (c * 1.6 - 0.5) * 0.9 + 0.5;
-  if (uLook.w > 0.5) c = saturate(c, 2.0);
-  if (uFilm > 0.5) c = sepia(saturate((c - 0.5) * 1.25 + 0.5, 0.75), 0.25);
-  c = clamp(c, 0.0, 1.0);
+  c = clamp(uColor * c + uShift, 0.0, 1.0);
   if (abs(k - 0.0) < 0.5 && uHasOther > 0.5) {
     c = mix(c, texture2D(uOther, vTexSamplingCoord).rgb, uAmount * 0.5);
   } else if (abs(k - 1.0) < 0.5) {

@@ -1,0 +1,15 @@
+<resources>
+    <string name="capture_unavailable">フルHDでの撮影にカメラを使用できません</string>
+    <string name="capture_error">撮影に失敗しました</string>
+    <string name="capture_lost">カメラまたはマイクが使用できないため、撮影を停止しました</string>
+    <string name="capture_heat">端末が熱くなったため、撮影を停止しました</string>
+    <string name="capture_space">空き容量が足りないため、撮影を続けられません</string>
+    <string name="capture_muted">マイクがオフです。音声なしで撮影します</string>
+    <string name="capture_single">この組み合わせは使用できません。カメラを1つだけ使用します</string>
+    <string name="capture_hd">画質をフルHDに下げました</string>
+    <string name="capture_saved">撮影した動画をプロジェクトに追加しました</string>
+    <string name="capture_call">着信のため撮影を停止しました</string>
+    <string name="capture_project">%1$sの動画</string>
+    <string name="capture_detached">動画をギャラリーに保存しました。プロジェクトには追加できませんでした</string>
+    <string name="capture_storage">動画を Movies/CasaDoc に保存するには、ストレージへのアクセスを許可してください。</string>
+</resources>

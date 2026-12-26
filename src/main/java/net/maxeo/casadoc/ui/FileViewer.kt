@@ -1,9 +1,11 @@
 package net.maxeo.casadoc.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.books.Books
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.ManifestItem
 import java.io.File
@@ -17,6 +19,10 @@ fun FileViewer(model: AppViewModel, item: ManifestItem, file: File, kind: FileKi
         FileKind.PHOTO, FileKind.VIDEO -> MediaViewer(listOf(item), mapOf(item.id to kind), item.id, { file }, { all }, onClose)
         FileKind.ARCHIVE -> ArchiveViewer(model, item, file, all, onClose)
         FileKind.AUDIO -> AudioFileScreen(model, item, file, queue, all, onClose)
-        FileKind.PAGE, FileKind.OTHER -> PageViewer(model, item, file, actions, onShare, onClose, search)
+        // i libri si leggono e si ascoltano nel loro lettore, che sta sopra a tutto
+        FileKind.PAGE, FileKind.OTHER -> if (Books.isText(file.name)) LaunchedEffect(file) {
+            model.app.books.read(file.path, item.title)
+            onClose()
+        } else PageViewer(model, item, file, actions, onShare, onClose, search)
     }
 }
