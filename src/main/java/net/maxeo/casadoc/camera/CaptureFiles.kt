@@ -15,12 +15,16 @@ import java.nio.file.StandardCopyOption
 import kotlin.math.roundToInt
 
 internal fun captureAside(file: File) = File(file.parentFile, "${file.name}.capture")
-internal fun secondRecording(file: File) = File(file.parentFile, "${file.nameWithoutExtension}-second.mp4")
 
-/** Tutto quello che una ripresa ha lasciato accanto a [video]: lei, le riprese della seconda fotocamera, quante che siano, e i file a metà. */
-internal fun takeFiles(video: File): List<File> = video.parentFile?.listFiles { f ->
-    f.isFile && f.name.startsWith(video.nameWithoutExtension) && f.name.getOrNull(video.nameWithoutExtension.length).let { it == '.' || it == '-' }
-}.orEmpty().toList()
+/** I filmati della seconda fotocamera accanto a quello della prima, uno per accensione. */
+internal fun secondRecording(file: File, number: Int = 1) =
+    File(file.parentFile, "${file.nameWithoutExtension}-second${if (number == 1) "" else "-$number"}.mp4")
+
+/** Tutto quello che una ripresa può aver lasciato: i suoi filmati, finiti o a metà. */
+internal fun recordingFiles(file: File): List<File> {
+    val name = Regex("${Regex.escape(file.nameWithoutExtension)}(-second(-\\d+)?)?\\.mp4(\\.capture)?")
+    return file.parentFile?.listFiles { found -> name.matches(found.name) }.orEmpty().toList()
+}
 
 internal fun publishCapture(file: File) {
     Files.move(captureAside(file).toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)

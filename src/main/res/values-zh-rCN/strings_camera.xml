@@ -51,13 +51,23 @@
     <string name="cam_reveal">显示文件</string>
     <string name="cam_take_saved">录制已保存</string>
     <string name="cam_take_location">位于 %1$s · 项目“%2$s”</string>
-    <string name="cam_take_location_two">2 个视频位于 %1$s · 项目“%2$s”</string>
     <string name="cam_exported_to">视频已导出到 %1$s</string>
     <string name="cam_saving">正在保存…</string>
     <string name="cam_photo_lock">锁定对焦和曝光</string>
     <string name="cam_four_three">4:3</string>
     <string name="cam_widescreen">16:9</string>
     <string name="cam_square">1:1</string>
+    <string name="cam_second_on">开启第二个摄像头</string>
+    <string name="cam_second_off">关闭第二个摄像头</string>
+    <string name="cam_ready">第二个摄像头待命</string>
+    <string name="cam_ready_detail">可在录制时开启。两个摄像头同时待命，耗电会略有增加</string>
+    <string name="cam_second_not_ready">如需在录制时开启，请先在“双摄”中打开“第二个摄像头待命”</string>
+    <string name="cam_quality_both">也支持双摄</string>
+    <string name="cam_quality_one">仅支持一个摄像头</string>
+    <string name="cam_quality_mix">也支持双摄：%1$s + %2$s</string>
+    <string name="cam_second_limit">此手机在 %1$s 下只能使用一个摄像头。如需使用两个，请选择 %2$s</string>
+    <string name="cam_quality_now">双摄画质：%1$s</string>
+    <string name="cam_take_location_more">%3$d 个视频位于 %1$s · 项目“%2$s”</string>
     <plurals name="cam_pages_taken">
         <item quantity="other">已拍摄 %1$d 页</item>
     </plurals>

@@ -208,7 +208,7 @@ class VideoEditor(private val model: AppViewModel) {
         val p = withContext(Dispatchers.IO) { studio.projects.load(s.project.id) } ?: return
         if (p.copy(changed = 0) != s.project.copy(changed = 0)) {
             s.step(p)
-            s.position = s.project.starts.lastOrNull() ?: 0
+            s.position = s.project.starts.getOrNull(lastTake(s.project)) ?: 0
         }
         selectRecorded(s)
     }
@@ -216,8 +216,14 @@ class VideoEditor(private val model: AppViewModel) {
     private fun selectRecorded(session: EditorSession) {
         if (studio.capturedProject != session.project.id) return
         studio.capturedProject = null
-        session.selected = session.project.clips.lastIndex
-        session.position = session.project.starts.lastOrNull() ?: 0
+        session.selected = lastTake(session.project)
+        session.position = session.project.starts.getOrNull(session.selected) ?: 0
+    }
+
+    /** Il primo pezzo dell'ultima ripresa: se la seconda fotocamera si è accesa a metà, i pezzi sono più d'uno. */
+    private fun lastTake(project: VideoProject): Int {
+        val file = project.clips.lastOrNull()?.file
+        return project.clips.indexOfLast { it.file != file } + if (file == null) 0 else 1
     }
 
     fun remember(position: Long) {

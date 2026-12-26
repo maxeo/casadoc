@@ -12,4 +12,6 @@
     <string name="capture_project">Video vom %1$s</string>
     <string name="capture_detached">Video in der Galerie gespeichert. Es konnte nicht zum Projekt hinzugefügt werden</string>
     <string name="capture_storage">Erlaube den Speicherzugriff, um Videos in Movies/CasaDoc zu speichern.</string>
+    <string name="capture_second_unavailable">Die zweite Kamera ist nicht verfügbar. Nur eine ist aktiv</string>
+    <string name="capture_second_lost">Die zweite Kamera wurde beendet. Die Aufnahme läuft mit der ersten weiter</string>
 </resources>

@@ -78,7 +78,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     private fun discard(file: File, forget: Boolean = true) {
         file.delete()
         captureAside(file).delete()
-        takeFiles(videoWork(file)).forEach { it.delete() }
+        recordingFiles(videoWork(file)).forEach { it.delete() }
         if (forget && pending.getString(SHOT, null) == file.path) pending.edit().remove(SHOT).apply()
     }
 

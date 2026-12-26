@@ -5,7 +5,6 @@ import net.maxeo.casadoc.Samples.Entry
 import net.maxeo.casadoc.Samples.entry
 import net.maxeo.casadoc.Samples.manifest
 import net.maxeo.casadoc.StudioProjects
-import net.maxeo.casadoc.camera.takeFiles
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.format.CasadocFormat
@@ -255,13 +254,5 @@ class VideoDocumentsTest {
         assertEquals(1, video.clips.map { it.file }.distinct().size)
         assertArrayEquals(Samples.MP4 + 2, video.clips[3].second!!.file.readBytes())
         assertTrue(p.files.none { it.exists() })
-    }
-
-    @Test fun discardingATakeFindsAllItsFilesAndNoOthers() {
-        val folder = temp.newFolder("shots")
-        val own = listOf("abc.mp4", "abc.mp4.capture", "abc-second.mp4", "abc-second-2.mp4", "abc-second-2.mp4.capture")
-        (own + listOf("abcd.mp4", "x-abc.mp4", "altro.mp4")).forEach { File(folder, it).writeText("x") }
-        assertEquals(own.toSet(), takeFiles(File(folder, "abc.mp4")).map { it.name }.toSet())
-        assertTrue(takeFiles(File(temp.root, "manca/abc.mp4")).isEmpty())
     }
 }

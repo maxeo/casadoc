@@ -4,6 +4,7 @@ import android.content.ContentProviderOperation
 import android.content.ContentValues
 import android.content.Context
 import android.media.AudioDeviceInfo
+import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaExtractor
@@ -17,45 +18,15 @@ import android.provider.MediaStore.Video.Media
 import android.view.Surface
 import net.maxeo.casadoc.retouch.VideoSource
 import net.maxeo.casadoc.video.Clip
-import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.PairCapture
-import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
-import net.maxeo.casadoc.video.SecondView
-import net.maxeo.casadoc.video.VideoProjects
 import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 internal data class Track(val width: Int, val height: Int, val fps: Int, val rotation: Int)
-
-/**
- * Nel secondo video cerchiamo t + offset: se è partito dopo, l'offset è negativo. [starts] dice dove cade il primo fotogramma in ognuno dei
- * due file: nel primo c'è anche l'audio, che comincia un po' prima delle immagini.
- */
-internal fun secondOffset(firstNs: Long, secondNs: Long, starts: List<Long> = emptyList()): Long =
-    (if (firstNs > 0 && secondNs > 0) (firstNs - secondNs) / 1_000 else 0) + starts.getOrElse(1) { 0L } - starts.getOrElse(0) { 0L }
-
-internal fun recordedClip(
-    files: List<File>, end: Long, firstNs: List<Long>, effect: EffectKind?, layout: PairLayout, x: Float, y: Float, swapped: Boolean,
-    starts: List<Long> = emptyList(),
-): Clip = recordedClip(files, end, firstNs, effect, PairLook(layout, x, y, swapped), starts)
-
-internal fun recordedClip(
-    files: List<File>, end: Long, firstNs: List<Long>, effect: EffectKind?, look: PairLook,
-    starts: List<Long>, capture: PairCapture? = null,
-): Clip {
-    // Prima del suo primo fotogramma il video sarebbe nero.
-    val start = starts.firstOrNull()?.takeIf { it in 0 until end } ?: 0
-    val second = files.getOrNull(1)?.let {
-        val offset = secondOffset(firstNs.getOrElse(0) { 0L }, firstNs.getOrElse(1) { 0L }, starts)
-        SecondView(it, offset, capture?.initial ?: look, capture?.moves(start, end).orEmpty())
-    }
-    return Clip(VideoProjects.newId(), files.first(), start, end, second = second,
-        effects = if (effect == null) emptyList() else listOf(Effect(effect, 0, end)))
-}
 
 private val codecs by lazy { MediaCodecList(MediaCodecList.REGULAR_CODECS) }
 
@@ -71,52 +42,137 @@ internal fun canEncode(width: Int, height: Int, fps: Int): Boolean =
     supports(MediaFormat.MIMETYPE_VIDEO_HEVC, width, height, fps) || supports(MediaFormat.MIMETYPE_VIDEO_AVC, width, height, fps)
 
 /**
- * Una ripresa, uno o due filmati. Tutte le operazioni, incluse apertura e chiusura, sullo stesso thread della fotocamera.
- * Solo [finish] pubblica i file, dopo aver controllato entrambi. Uscendo in qualunque altro modo si cancellano anche le righe in sospeso.
+ * Una ripresa: un filmato della prima fotocamera e uno per ogni volta che si accende la seconda. [startSecond] e [stopSecond] vanno su un
+ * thread a parte, mai insieme tra loro né con [finish]; il resto sullo stesso thread della fotocamera.
+ * Solo [finish] pubblica i file, dopo averli controllati. Uscendo in qualunque altro modo si cancellano anche le righe in sospeso.
  */
 internal class Recording(
     private val context: Context,
     tracks: List<Track>,
     private val audio: Boolean,
     private val mic: AudioDeviceInfo?,
-    output: File? = null,
+    private val output: File? = null,
+    secondOn: Boolean = tracks.size == 2,
+    private val onSecondError: () -> Unit = {},
     private val onError: () -> Unit,
 ) : AutoCloseable {
+    /** Dove finisce un filmato: una riga di MediaStore in sospeso, o un file privato che prima della pubblicazione sta accanto. */
+    private sealed interface Film
+    private data class Shared(val uri: Uri) : Film
+    private data class Private(val file: File) : Film
+    private class Shot(val film: Film, val recorder: MediaRecorder, val fromStart: Boolean)
+    private class Done(val film: Film, val length: Long, val firstNs: Long, val lastNs: Long, val fromStart: Boolean, val toEnd: Boolean)
+
     private val resolver = context.contentResolver
-    private val privateFiles = output?.let { if (tracks.size == 1) listOf(it) else listOf(it, secondRecording(it)) }.orEmpty()
-    private val pending = mutableListOf<Uri>()
-    private val recorders = mutableListOf<MediaRecorder>()
-    private val outputs = mutableListOf<Surface>()
-    val surfaces: List<Surface> get() = outputs
+    private val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS", Locale.ROOT))
+    private val secondTrack = tracks.getOrNull(1)
+    private var pending: Film? = null
+    private var recorder: MediaRecorder? = null
+    /** Resta la stessa per tutta la ripresa: a cambiare è il registratore che la legge. */
+    private var secondInput: Surface? = null
+    @Volatile private var shot: Shot? = null
+    private val done = mutableListOf<Done>()
+    private var shots = 0
+    val surfaces: List<Surface>
 
     init {
         require(tracks.size in 1..2)
-        val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS", Locale.ROOT))
         try {
-            tracks.forEachIndexed { index, track ->
-                val recorder = if (privateFiles.isEmpty()) {
-                    val name = if (index == 0) "CasaDoc_$stamp.mp4" else "CasaDoc_${stamp}_2.mp4"
-                    val uri = pendingVideo(name)
-                    pending += uri
-                    prepare(track, audio && index == 0) {
-                        checkNotNull(resolver.openFileDescriptor(uri, "rwt")).use { descriptor ->
-                            it.setOutputFile(descriptor.fileDescriptor)
-                            it.prepare()
-                        }
-                    }
-                } else {
-                    val file = captureAside(privateFiles[index])
-                    prepare(track, audio && index == 0) {
-                        it.setOutputFile(file.path)
-                        it.prepare()
-                    }
-                }
-                recorders += recorder
-                outputs += recorder.surface
+            val main = prepare(tracks.first(), audio) {
+                it.prepareInto(pending ?: newFilm(0).also { film -> pending = film })
             }
+            recorder = main
+            surfaces = listOfNotNull(main.surface, secondTrack?.let { openInput(it, secondOn) })
         } catch (e: Exception) {
             close()
             throw e
+        }
+    }
+
+    /** Zero è la prima ripresa, poi le accensioni della seconda. */
+    private fun newFilm(number: Int): Film = when {
+        output != null -> Private(if (number == 0) output else secondRecording(output, number))
+        else -> Shared(pendingVideo(if (number == 0) "CasaDoc_$stamp.mp4" else "CasaDoc_${stamp}_${number + 1}.mp4"))
+    }
+
+    private fun MediaRecorder.prepareInto(film: Film) = when (film) {
+        is Shared -> prepareInto(film.uri)
+        is Private -> prepareInto(captureAside(film.file))
+    }
+
+    // Il descrittore deve restare aperto finché il registratore non è pronto.
+    private fun MediaRecorder.prepareInto(uri: Uri) = checkNotNull(resolver.openFileDescriptor(uri, "rwt")).use {
+        setOutputFile(it.fileDescriptor)
+        prepare()
+    }
+
+    private fun MediaRecorder.prepareInto(file: File) {
+        setOutputFile(file.path)
+        prepare()
+    }
+
+    private fun openInput(track: Track, on: Boolean): Surface {
+        val input = MediaCodec.createPersistentInputSurface()
+        secondInput = input
+        if (on) prepareSecond(true) else {
+            // La superficie prende la misura dal primo registratore che la usa: la fotocamera la deve già trovare giusta.
+            val trial = File(context.cacheDir, "second-$stamp.mp4")
+            try {
+                prepare(track, false, input) { it.prepareInto(trial) }.release()
+            } finally {
+                trial.delete()
+            }
+        }
+        return input
+    }
+
+    private fun prepareSecond(fromStart: Boolean) {
+        val film = newFilm(++shots)
+        try {
+            shot = Shot(film, prepare(checkNotNull(secondTrack), false, secondInput) { it.prepareInto(film) }, fromStart)
+        } catch (e: Exception) {
+            delete(film)
+            throw e
+        }
+    }
+
+    /** Un file nuovo per un'altra accensione; le richieste alla fotocamera partono dopo. */
+    fun startSecond() {
+        prepareSecond(false)
+        try {
+            shot!!.recorder.start()
+        } catch (e: Exception) {
+            dropSecond()
+            throw e
+        }
+    }
+
+    /** Chiude il filmato della seconda e lo tiene se è abbastanza lungo e si legge. */
+    fun stopSecond(firstNs: Long, lastNs: Long, toEnd: Boolean = false) {
+        val current = shot ?: return
+        shot = null
+        try {
+            current.recorder.stop()
+            check(longEnough(firstNs, lastNs))
+            done += Done(current.film, duration(current.film), firstNs, lastNs, current.fromStart, toEnd)
+        } catch (_: Exception) {
+            delete(current.film)
+        } finally {
+            current.recorder.release()
+        }
+    }
+
+    private fun dropSecond() {
+        val current = shot ?: return
+        shot = null
+        runCatching { current.recorder.release() }
+        delete(current.film)
+    }
+
+    private fun delete(film: Film) {
+        when (film) {
+            is Shared -> runCatching { resolver.delete(film.uri, null, null) }
+            is Private -> captureAside(film.file).delete()
         }
     }
 
@@ -130,19 +186,19 @@ internal class Recording(
         return checkNotNull(resolver.insert(Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values))
     }
 
-    private fun prepare(track: Track, sound: Boolean, output: (MediaRecorder) -> Unit): MediaRecorder {
+    private fun prepare(track: Track, sound: Boolean, input: Surface? = null, output: (MediaRecorder) -> Unit): MediaRecorder {
         if (supports(MediaFormat.MIMETYPE_VIDEO_HEVC, track.width, track.height, track.fps)) {
             try {
-                return prepare(track, sound, MediaRecorder.VideoEncoder.HEVC, output)
+                return prepare(track, sound, input, MediaRecorder.VideoEncoder.HEVC, output)
             } catch (e: Exception) {
                 // Il secondo encoder HEVC può non essere disponibile anche se il primo è partito.
                 if (!supports(MediaFormat.MIMETYPE_VIDEO_AVC, track.width, track.height, track.fps)) throw e
             }
         }
-        return prepare(track, sound, MediaRecorder.VideoEncoder.H264, output)
+        return prepare(track, sound, input, MediaRecorder.VideoEncoder.H264, output)
     }
 
-    private fun prepare(track: Track, sound: Boolean, encoder: Int, output: (MediaRecorder) -> Unit): MediaRecorder {
+    private fun prepare(track: Track, sound: Boolean, input: Surface?, encoder: Int, output: (MediaRecorder) -> Unit): MediaRecorder {
         @Suppress("DEPRECATION")
         val recorder = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
         try {
@@ -165,12 +221,14 @@ internal class Recording(
                 recorder.setAudioSamplingRate(48_000)
                 recorder.setAudioEncodingBitRate(128_000)
             }
+            val failed = if (input == null) onError else onSecondError
+            input?.let(recorder::setInputSurface)
             output(recorder)
             if (sound && mic != null) recorder.setPreferredDevice(mic)
-            recorder.setOnErrorListener { _, _, _ -> onError() }
+            recorder.setOnErrorListener { _, _, _ -> failed() }
             recorder.setOnInfoListener { _, what, _ ->
                 if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_APPROACHING ||
-                    what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED) onError()
+                    what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED) failed()
             }
             return recorder
         } catch (e: Exception) {
@@ -181,54 +239,72 @@ internal class Recording(
 
     fun start() {
         try {
-            recorders.forEach { it.start() }
+            recorder!!.start()
+            shot?.recorder?.start()
         } catch (e: Exception) {
             close()
             throw e
         }
     }
 
-    fun level(): Float = if (!audio) 0f else runCatching { amplitude(recorders.first().maxAmplitude) }.getOrDefault(0f)
+    fun level(): Float = if (!audio) 0f else runCatching { amplitude(recorder!!.maxAmplitude) }.getOrDefault(0f)
 
     // CameraDevice.close può attendere per secondi un buffer del sensore.
     // Fermiamo subito anche il microfono, prima di sganciare le superfici.
     fun pause() {
-        recorders.forEach { runCatching { it.pause() } }
+        runCatching { recorder?.pause() }
+        runCatching { shot?.recorder?.pause() }
     }
 
-    fun finish(firstNs: List<Long>, effect: EffectKind?, look: PairLook, capture: PairCapture?): Clip {
+    /** [secondNs] sono il primo e l'ultimo fotogramma della seconda, se era ancora accesa. */
+    fun finish(firstNs: Long, secondNs: Pair<Long, Long>, effect: EffectKind?, look: PairLook, capture: PairCapture?): List<Clip> {
         try {
-            recorders.forEach { it.stop() }
+            recorder!!.stop()
+            stopSecond(secondNs.first, secondNs.second, toEnd = true)
             release()
-            if (privateFiles.isNotEmpty()) return finishPrivate(firstNs, effect, look, capture)
-            val durations = pending.map { uri -> duration {
-                checkNotNull(resolver.openFileDescriptor(uri, "r")).use { setDataSource(it.fileDescriptor) }
-            } }
-            val publish = pending.mapTo(ArrayList()) {
-                ContentProviderOperation.newUpdate(it).withValue(Media.IS_PENDING, 0).withExpectedCount(1).build()
-            }
-            resolver.applyBatch(MediaStore.AUTHORITY, publish)
-            // MediaStore può cambiare il nome alla pubblicazione, per esempio se il nome esiste già.
-            val files = pending.map { path(it) }
-            val clip = recordedClip(files, durations.first(), firstNs, effect, look,
-                files.map { VideoSource.frames(context, it, 0).firstOrNull() ?: 0 }, capture)
-            pending.clear()
-            return clip
+            val main = pending!!
+            val length = duration(main)
+            val films = publish(listOf(main) + done.map { it.film })
+            val file = films.first()
+            val seconds = done.zip(films.drop(1)) { it, f -> SecondShot(f, it.firstNs, it.lastNs, firstFrame(f), it.fromStart, it.toEnd, it.length) }
+            val clips = recordedClips(file, length, firstNs, firstFrame(file), effect, look, capture, seconds)
+            pending = null
+            done.clear()
+            return clips
         } finally {
             close()
         }
     }
 
-    private fun finishPrivate(firstNs: List<Long>, effect: EffectKind?, look: PairLook, capture: PairCapture?): Clip {
-        val durations = privateFiles.map { file -> duration { setDataSource(captureAside(file).path) } }
-        try {
-            privateFiles.forEach(::publishCapture)
-            return recordedClip(privateFiles, durations.first(), firstNs, effect, look,
-                privateFiles.map { VideoSource.frames(context, it, 0).firstOrNull() ?: 0 }, capture)
+    private fun firstFrame(file: File) = VideoSource.frames(context, file, 0).firstOrNull() ?: 0
+
+    /** Tutti i filmati insieme, o nessuno. */
+    private fun publish(films: List<Film>): List<File> {
+        val rows = films.filterIsInstance<Shared>()
+        if (rows.isNotEmpty()) resolver.applyBatch(MediaStore.AUTHORITY, rows.mapTo(ArrayList()) {
+            ContentProviderOperation.newUpdate(it.uri).withValue(Media.IS_PENDING, 0).withExpectedCount(1).build()
+        })
+        return try {
+            films.map { film ->
+                when (film) {
+                    // MediaStore può cambiare il nome alla pubblicazione, per esempio se il nome esiste già.
+                    is Shared -> path(film.uri)
+                    is Private -> film.file.also(::publishCapture)
+                }
+            }
         } catch (e: Exception) {
-            privateFiles.forEach { it.delete() }
+            films.filterIsInstance<Private>().forEach { it.file.delete() }
             throw e
         }
+    }
+
+    private fun duration(film: Film) = when (film) {
+        is Shared -> duration(film.uri)
+        is Private -> duration { setDataSource(captureAside(film.file).path) }
+    }
+
+    private fun duration(uri: Uri) = duration {
+        checkNotNull(resolver.openFileDescriptor(uri, "r")).use { setDataSource(it.fileDescriptor) }
     }
 
     private fun duration(source: MediaExtractor.() -> Unit): Long {
@@ -253,16 +329,17 @@ internal class Recording(
     }
 
     private fun release() {
-        recorders.forEach { runCatching { it.release() } }
-        recorders.clear()
-        outputs.forEach { runCatching { it.release() } }
-        outputs.clear()
+        recorder?.let { runCatching { it.release() } }
+        recorder = null
+        dropSecond()
+        secondInput?.release()
+        secondInput = null
     }
 
     override fun close() {
         release()
-        pending.forEach { runCatching { resolver.delete(it, null, null) } }
-        pending.clear()
-        privateFiles.forEach { captureAside(it).delete() }
+        (listOfNotNull(pending) + done.map { it.film }).forEach(::delete)
+        pending = null
+        done.clear()
     }
 }
