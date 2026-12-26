@@ -51,7 +51,7 @@ internal object PagePreviews {
         val found = runCatching {
             val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.path, o)
-            val turned = runCatching { ExifInterface(file.path).rotationDegrees % 180 != 0 }.getOrDefault(false)
+            val turned = runCatching { ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1) in 5..8 }.getOrDefault(false)
             if (o.outWidth <= 0 || o.outHeight <= 0) intArrayOf(0, 0) else if (turned) intArrayOf(o.outHeight, o.outWidth) else intArrayOf(o.outWidth, o.outHeight)
         }.getOrDefault(intArrayOf(0, 0))
         sizes.put(file.path, found)
