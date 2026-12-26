@@ -1,8 +1,5 @@
 package net.maxeo.casadoc.ui.studio
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
@@ -33,7 +30,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.EditorSession
 import net.maxeo.casadoc.R
@@ -42,12 +38,11 @@ import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.Icons
-import net.maxeo.casadoc.ui.PairLookOptions
 import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.ExportPlan
-import net.maxeo.casadoc.video.PairLayout
+import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.TransitionKind
 import net.maxeo.casadoc.video.VideoProjects
 import kotlin.math.roundToInt
@@ -59,15 +54,14 @@ internal fun EditorSheet(
     open: (Sheet) -> Unit, pick: (Int) -> Unit, close: () -> Unit,
 ) = ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
     DarkSheetIcons()
-    Column(Modifier.then(if (sheet is Sheet.Pair) Modifier.fillMaxHeight(.60f) else Modifier)
-        .verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
         when (sheet) {
             Sheet.Zoom -> ZoomSheet(s, close)
             is Sheet.Effects -> EffectsSheet(sheet, s, close)
             is Sheet.Cut -> CutSheet(sheet.clip, s, say, close)
             is Sheet.Text -> TextSheet(sheet.id, s, say, close)
-            is Sheet.Pair -> PairSheet(sheet.clip, s, sources, say, close)
             Sheet.Audio -> AudioSheet(s, open, pick)
+            is Sheet.OverSound -> OverSoundSheet(sheet.id, s)
             is Sheet.Music -> MusicSheet(sheet.id, s, sources, close)
             Sheet.Add -> AddSheet(editor, pick, close)
             Sheet.Export -> ExportSheet(s, editor, sources, close)
@@ -121,11 +115,11 @@ private fun Switch(title: String, detail: String?, on: Boolean, onChange: (Boole
 
 /** Una casella della griglia: un riquadro colorato col nome. */
 @Composable
-private fun Tile(label: String, on: Boolean, tint: Color, modifier: Modifier, picture: @Composable () -> Unit = {}, onClick: () -> Unit) =
+private fun Tile(label: String, on: Boolean, tint: Color, modifier: Modifier, onClick: () -> Unit) =
     Surface(onClick, modifier.heightIn(min = 88.dp).then(if (on) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp)) else Modifier),
         shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Surface(Modifier.fillMaxWidth().height(44.dp), color = tint, content = picture)
+            Surface(Modifier.fillMaxWidth().height(44.dp), color = tint) {}
             Text(label, Modifier.padding(6.dp).semantics { if (on) stateDescription = "✓" }, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
         }
     }
@@ -258,70 +252,6 @@ private fun TextSheet(id: String?, s: EditorSession, say: (UiText) -> Unit, clos
 }
 
 @Composable
-private fun PairSheet(clip: Int, s: EditorSession, sources: Sources, say: (UiText) -> Unit, close: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    val second = s.project.clips.getOrNull(clip)?.second ?: return
-    val adjust = remember(s, clip) { PairAdjustment(s, clip) }
-    val look = adjust.current ?: return
-    DisposableEffect(adjust) { onDispose { adjust.finish() } }
-    Title(stringResource(R.string.studio_two_views))
-    if (second.moves.isNotEmpty()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Text(stringResource(R.string.pair_recorded_moves), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-            TextButton(
-                onClick = {
-                    adjust.finish()
-                    s.step(Edits.second(s.project, clip) { it.copy(look = look, moves = emptyList()) })
-                },
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.pair_remove_moves)) }
-        }
-    }
-    Note(stringResource(R.string.studio_pair_note))
-    val names = mapOf(PairLayout.INSET to R.string.studio_pair_inset, PairLayout.HALVES to R.string.studio_pair_halves, PairLayout.FIRST to R.string.studio_pair_first, PairLayout.SECOND to R.string.studio_pair_second)
-    Grid(PairLayout.entries, 4) { l, m ->
-        Tile(stringResource(names.getValue(l)), look.layout == l, MaterialTheme.colorScheme.surfaceContainer, m, { LayoutPicture(l) }) {
-            adjust.apply(look.copy(layout = l))
-        }
-    }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PairLookOptions(look, { adjust.apply(it) }, { adjust.apply(it, live = true) }, { adjust.finish() })
-    }
-    SheetRow(FlipIcon, stringResource(R.string.studio_swap), stringResource(R.string.studio_swap_detail)) {
-        adjust.flip()
-    }
-    SheetRow(SplitIcon, stringResource(R.string.studio_separate), stringResource(R.string.studio_separate_detail)) {
-        scope.launch {
-            val file = s.project.clips.getOrNull(clip)?.second?.file ?: return@launch
-            val length = withContext(Dispatchers.IO) { sources.length(file) }
-            val next = Edits.separate(s.project, clip, length) { VideoProjects.newId() }
-            if (next == s.project) say(UiText(R.string.studio_cannot_separate))
-            else {
-                s.step(next)
-                say(UiText(R.string.studio_separated))
-            }
-            close()
-        }
-    }
-    Note(stringResource(R.string.studio_pair_split_note))
-}
-
-/** La disposizione in piccolo, con un colore per ripresa. */
-@Composable
-private fun LayoutPicture(layout: PairLayout) {
-    val first = MaterialTheme.colorScheme.primary
-    val second = MaterialTheme.colorScheme.tertiary
-    Canvas(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp)) {
-        drawRect(if (layout == PairLayout.SECOND) second else first)
-        when (layout) {
-            PairLayout.HALVES -> drawRect(second, Offset(size.width / 2, 0f), Size(size.width / 2, size.height))
-            PairLayout.INSET -> drawRect(second, Offset(size.width * .60f, size.height * .12f), Size(size.width * .32f, size.height * .45f))
-            else -> Unit
-        }
-    }
-}
-
-@Composable
 private fun AudioSheet(s: EditorSession, open: (Sheet) -> Unit, pick: (Int) -> Unit) {
     // il primo cambio divide i pezzi e lascia il tratto: il foglio continua a lavorare su quello con cui si è aperto
     val target = remember { s.target }
@@ -334,6 +264,23 @@ private fun AudioSheet(s: EditorSession, open: (Sheet) -> Unit, pick: (Int) -> U
         })
     Title(stringResource(R.string.studio_audio))
     Note(stringResource(R.string.studio_applies, range(target)))
+    SoundControls(sound, ::change)
+    val music = s.project.sounds
+    if (music.isEmpty()) SheetRow(Icons.Music, stringResource(R.string.studio_music), stringResource(R.string.studio_music_detail)) { pick(2) }
+    else for (m in music) SheetRow(Icons.Music, stringResource(R.string.studio_music), s.nameOf(m.file)) { open(Sheet.Music(m.id)) }
+}
+
+/** L'audio di un pezzo della striscia B. */
+@Composable
+private fun OverSoundSheet(id: String, s: EditorSession) {
+    val o = OverlayEdits.find(s.project, id) ?: return
+    Title(stringResource(R.string.studio_audio))
+    Note(stringResource(R.string.studio_applies, range(o.at..o.until)))
+    SoundControls(o.sound) { f -> s.step(OverlayEdits.change(s.project, id) { it.copy(sound = f(it.sound)) }) }
+}
+
+@Composable
+private fun SoundControls(sound: net.maxeo.casadoc.video.ClipSound, change: ((net.maxeo.casadoc.video.ClipSound) -> net.maxeo.casadoc.video.ClipSound) -> Unit) {
     var gain by remember { mutableFloatStateOf(sound.gain) }
     val db = gain.roundToInt()
     Text(stringResource(R.string.studio_volume) + "  " + stringResource(R.string.studio_db, (if (db > 0) "+" else "") + db), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
@@ -342,9 +289,6 @@ private fun AudioSheet(s: EditorSession, open: (Sheet) -> Unit, pick: (Int) -> U
     Switch(stringResource(R.string.studio_clean), stringResource(R.string.studio_clean_detail), sound.clean) { on -> change { it.copy(clean = on) } }
     Switch(stringResource(R.string.studio_voice), stringResource(R.string.studio_voice_detail), sound.voice) { on -> change { it.copy(voice = on) } }
     Switch(stringResource(R.string.studio_mute), stringResource(R.string.studio_mute_detail), sound.muted) { on -> change { it.copy(muted = on) } }
-    val music = s.project.sounds
-    if (music.isEmpty()) SheetRow(Icons.Music, stringResource(R.string.studio_music), stringResource(R.string.studio_music_detail)) { pick(2) }
-    else for (m in music) SheetRow(Icons.Music, stringResource(R.string.studio_music), s.nameOf(m.file)) { open(Sheet.Music(m.id)) }
 }
 
 @Composable
@@ -389,6 +333,10 @@ private fun ExportSheet(s: EditorSession, editor: VideoEditor, sources: Sources,
     Title(stringResource(R.string.studio_export_title))
     Text(stringResource(R.string.studio_quality), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
     Segments(listOf(stringResource(R.string.studio_same), stringResource(R.string.studio_lighter)), if (light) 1 else 0) { light = it == 1 }
+    // quello che si è spento nelle strisce manca anche nel file
+    val off = listOfNotNull(R.string.over_export_first.takeIf { s.project.hiddenFirst }, R.string.over_export_second.takeIf { s.project.hiddenSecond && (s.project.overlays.isNotEmpty() || s.project.clips.any { it.second != null }) },
+        R.string.over_export_muted.takeIf { s.project.mutedFirst })
+    for (note in off) Text(stringResource(note), Modifier.padding(horizontal = 24.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
     val p = plan
     if (p != null) {
         Note(stringResource(R.string.studio_export_detail, clock(s.project.length), Formats.size(p.bytes)))

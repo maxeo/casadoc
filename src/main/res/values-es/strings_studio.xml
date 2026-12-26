@@ -22,9 +22,8 @@
     <string name="studio_pause">Pausa</string>
     <string name="studio_timeline">Banda de montaje</string>
     <string name="studio_review">2 segundos antes y 2 después</string>
-    <string name="studio_nothing_here">Aquí no hay nada aplicado</string>
     <string name="studio_add_transition">Añadir transición</string>
-    <string name="studio_two_views">Dos tomas</string>
+    <string name="studio_two_views">Dos cámaras</string>
     <string name="studio_music">Música de fondo</string>
     <string name="studio_status_mark_end">Ve hasta el final y toca «Fin»</string>
     <string name="studio_status_range">Tramo de %1$s</string>
@@ -83,16 +82,13 @@
     <string name="studio_text_stays">Se ve durante</string>
     <string name="studio_text_drag">En la vista previa puedes arrastrarlo donde quieras.</string>
     <string name="studio_text_remove">Quitar</string>
-    <string name="studio_pair_note">Están enteras las dos: elige aquí cómo unirlas</string>
     <string name="studio_pair_inset">Recuadro</string>
-    <string name="studio_pair_halves">Mitad y mitad</string>
-    <string name="studio_pair_first">Solo la primera</string>
-    <string name="studio_pair_second">Solo la segunda</string>
-    <string name="studio_swap">Intercambiar las tomas</string>
-    <string name="studio_swap_detail">La del recuadro pasa a ser la principal</string>
+    <string name="studio_pair_halves">Mitades</string>
+    <string name="studio_pair_first">Solo A</string>
+    <string name="studio_pair_second">Solo B</string>
+    <string name="studio_swap">Cambiar</string>
     <string name="studio_separate">Separar en dos vídeos</string>
-    <string name="studio_separate_detail">Para montar cada una por su cuenta</string>
-    <string name="studio_pair_split_note">Vale para este fragmento. Para cambiar a mitad, usa «Dividir» y elige otra disposición.</string>
+    <string name="studio_separate_detail">B va después de A, sin audio: el vídeo se alarga</string>
     <string name="studio_separated">Las dos tomas ahora son dos fragmentos</string>
     <string name="studio_volume">Volumen</string>
     <string name="studio_db">%1$s dB</string>
@@ -141,4 +137,24 @@
         <item quantity="many">%1$d fragmentos</item>
         <item quantity="other">%1$d fragmentos</item>
     </plurals>
+    <string name="over_hint">Arrastra aquí un fragmento para superponerlo</string>
+    <string name="over_to_second">Mover a B</string>
+    <string name="over_to_first">Volver a A</string>
+    <string name="over_to_first_detail">Vuelve a la banda principal</string>
+    <string name="over_moved_first">Ha vuelto a la banda A.</string>
+    <string name="over_is_pair">Este fragmento ya tiene dos cámaras. Sepáralas primero.</string>
+    <string name="over_last">En la banda A debe quedar al menos un fragmento.</string>
+    <string name="over_no_room">Aquí no hay sitio en la banda B.</string>
+    <string name="over_status">Fragmento de la banda B · tócalo otra vez para cambiar su aspecto</string>
+    <string name="over_choose_first">Elegir el fragmento de la banda A</string>
+    <string name="over_choose_second">Elegir el fragmento de la banda B</string>
+    <string name="over_show_first">Mostrar la banda A</string>
+    <string name="over_show_second">Mostrar la banda B</string>
+    <string name="over_hear_first">Oír el audio de la banda A</string>
+    <string name="over_export_first">La banda A está oculta: no estará en el vídeo exportado.</string>
+    <string name="over_export_second">La banda B está oculta: no estará en el vídeo exportado.</string>
+    <string name="over_export_muted">El audio de la banda A está apagado: no estará en el vídeo exportado.</string>
+    <string name="over_full">Pantalla completa</string>
+    <string name="over_full_close">Salir de la pantalla completa</string>
+    <string name="over_controls">Mostrar u ocultar los controles</string>
 </resources>

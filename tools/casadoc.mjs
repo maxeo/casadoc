@@ -369,8 +369,17 @@ function checkVideo(m, others) {
     word(x.layout, `${where}.layout`, VIDEO_WORDS.layout); word(x.shape, `${where}.shape`, VIDEO_WORDS.shape); word(x.border, `${where}.border`, VIDEO_WORDS.border);
     number(x.x, `${where}.x`, 0, 1); number(x.y, `${where}.y`, 0, 1); number(x.corner, `${where}.corner`, 0, 1); number(x.size, `${where}.size`, 0.18, 5);
     number(x.split, `${where}.split`, 0.15, 0.85); number(x.tilt, `${where}.tilt`, -1e9, 1e9);
+    number(x.feather, `${where}.feather`, 0, 1); number(x.opacity, `${where}.opacity`, 0, 1);
     flags(x, where, "swapped");
     framing(x.first, `${where}.first`); framing(x.other, `${where}.other`);
+  };
+  const moves = (x, where) => list(x, where, (m, at) => { time(m.at, `${at}.at`, -LONGEST); look(m.look, `${at}.look`); });
+  const effects = (x, where) => list(x, where, (e, at) => { word(e.kind, `${at}.kind`, VIDEO_WORDS.effect, true); span(e, at); });
+  const sound = (x, where) => {
+    if (x == null) return;
+    object(x, where);
+    number(x.gain, `${where}.gain`, -60, 24, true);
+    flags(x, where, "muted", "clean", "voice");
   };
   object(v, "il montaggio");
   if (v.version !== 1) fail(`version ${JSON.stringify(v.version)}: si legge la versione 1`);
@@ -384,25 +393,39 @@ function checkVideo(m, others) {
       look(c.second, `${w}.second`);
       source(c.second.source, `${w}.second.source`);
       time(c.second.offset, `${w}.second.offset`, -LONGEST);
-      list(c.second.moves, `${w}.second.moves`, (x, at) => { time(x.at, `${at}.at`, -LONGEST); look(x.look, `${at}.look`); });
+      moves(c.second.moves, `${w}.second.moves`);
+      effects(c.second.effects, `${w}.second.effects`);
     }
     if (c.framing != null) {
       object(c.framing, `${w}.framing`);
       framing(c.framing.initial, `${w}.framing.initial`);
       list(c.framing.moves, `${w}.framing.moves`, (x, at) => { time(x.at, `${at}.at`, -LONGEST); framing(x.framing, `${at}.framing`); });
     }
-    list(c.effects, `${w}.effects`, (x, at) => { word(x.kind, `${at}.kind`, VIDEO_WORDS.effect, true); span(x, at); });
+    effects(c.effects, `${w}.effects`);
     if (c.transition != null) {
       object(c.transition, `${w}.transition`);
       word(c.transition.kind, `${w}.transition.kind`, VIDEO_WORDS.transition, true);
       time(c.transition.length, `${w}.transition.length`, 1);
     }
-    if (c.sound != null) {
-      object(c.sound, `${w}.sound`);
-      number(c.sound.gain, `${w}.sound.gain`, -60, 24, true);
-      flags(c.sound, `${w}.sound`, "muted", "clean", "voice");
-    }
+    sound(c.sound, `${w}.sound`);
   }, true);
+  // i tratti già occupati nella striscia B, nei tempi del montaggio: le riprese a due camere, e poi i suoi pezzi
+  const taken = [];
+  v.clips.reduce((at, c) => { if (c.second != null) taken.push([at, at + c.end - c.start]); return at + c.end - c.start; }, 0);
+  list(v.overlays, "overlays", (o, w) => {
+    source(o.source, `${w}.source`);
+    time(o.at, `${w}.at`);
+    span(o, w);
+    flags(o, w, "still");
+    look(o, w);
+    moves(o.moves, `${w}.moves`);
+    effects(o.effects, `${w}.effects`);
+    sound(o.sound, `${w}.sound`);
+    const until = o.at + o.end - o.start;
+    if (taken.some(([a, b]) => o.at < b && until > a)) fail(`${w}: si sovrappone a un altro pezzo o a una ripresa a due camere`);
+    taken.push([o.at, until]);
+  }, true);
+  flags(v, "il montaggio", "hiddenFirst", "hiddenSecond", "mutedFirst");
   list(v.titles, "titles", (x, w) => {
     if (typeof x.text !== "string" || x.text.length > 20000) fail(`${w}.text: un testo di al più 20000 caratteri`);
     span(x, w);
@@ -421,7 +444,7 @@ function checkVideo(m, others) {
 
 // allegati che il montaggio non usa e immagine che manca: si accettano, ma chi scrive non deve lasciarli
 export function videoWarnings(video, attachments, images) {
-  const used = new Set([...video.clips.flatMap((c) => [c.source, c.second?.source]), ...(video.sounds ?? []).map((x) => x.source)]);
+  const used = new Set([...video.clips.flatMap((c) => [c.source, c.second?.source]), ...(video.overlays ?? []).map((x) => x.source), ...(video.sounds ?? []).map((x) => x.source)]);
   const out = attachments.filter((x) => !used.has(x.id)).map((x) => `«${corto(x.titolo)}» non è nel montaggio`);
   if (video.cover && !images.has(video.cover.slice("images/".length))) out.push(`${video.cover} non è nell'archivio`);
   return out;

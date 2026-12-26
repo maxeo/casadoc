@@ -20,9 +20,9 @@ import java.io.File
  * Disegna la seconda ripresa sotto la prima, già messa al suo posto. Con due sequenze il lettore di Media3 (1.9.5, e fino alla 1.11 il codice è lo
  * stesso) si ferma ai tagli, perché le due si aspettano a vicenda, ed esportando ai tagli escono fotogrammi neri o mescolati. [timeAt] dà l'istante del file per un istante del montaggio,
  * o null quando la seconda non si vede; [looks] sono i suoi effetti; [live] se si sta guardando,
- * e allora un fotogramma in ritardo si salta.
+ * e allora un fotogramma in ritardo si salta. Con [still] il file è una foto.
  */
-internal class SecondEffect(val file: File, val aspect: Float?, val looks: List<GlEffect>, val live: Boolean, val timeAt: (Long) -> Long?) : GlEffect {
+internal class SecondEffect(val file: File, val aspect: Float?, val looks: List<GlEffect>, val live: Boolean, val still: Boolean = false, val timeAt: (Long) -> Long?) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
         SecondProgram(this, looks.map { it.toGlShaderProgram(context, useHdr) as BaseGlShaderProgram })
 }
@@ -33,10 +33,16 @@ private class SecondProgram(private val effect: SecondEffect, private val looks:
     private var width = 1
     private var height = 1
 
-    /** Texture e framebuffer: due d'appoggio, che i passaggi si alternano, e in fondo la copia dell'ultimo fotogramma decodificato. */
-    private val textures = IntArray(3)
-    private val buffers = IntArray(3)
-    private var copied = false
+    /**
+     * Texture e framebuffer: due d'appoggio, che i passaggi si alternano, e da [COPY] in poi le copie degli ultimi due fotogrammi decodificati. Da
+     * fermo l'anteprima ridisegna sempre quello che si vede e il seguente: con le copie non si torna indietro nel file ogni volta.
+     */
+    private val textures = IntArray(COPY + 2)
+    private val buffers = IntArray(COPY + 2)
+
+    /** L'istante chiesto per ogni copia, e quella del fotogramma che è nel decodificatore: 0 se non ce n'è ancora. */
+    private val times = LongArray(COPY + 2)
+    private var held = 0
 
     // il decodificatore nasce al primo fotogramma che serve: così al taglio quello del pezzo prima è già chiuso
     private var frames: TakeFrames? = null
@@ -57,7 +63,8 @@ private class SecondProgram(private val effect: SecondEffect, private val looks:
         height = inputHeight
         try {
             dropBuffers()
-            copied = false
+            held = 0
+            times.fill(NONE)
             for (i in textures.indices) {
                 textures[i] = GlUtil.createTexture(width, height, false)
                 buffers[i] = GlUtil.createFboForTexture(textures[i])
@@ -88,8 +95,8 @@ private class SecondProgram(private val effect: SecondEffect, private val looks:
 
     /** La texture con la seconda ripresa al suo posto; null se non si riesce a leggere, e allora si vede solo la prima. */
     private fun draw(at: Long, time: Long): Int? {
-        if (!copy(at)) return null
-        var from = COPY
+        var from = copy(at)
+        if (from == 0) return null
         for ((i, l) in looks.withIndex()) {
             GlUtil.focusFramebufferUsingCurrentContext(buffers[i % 2], width, height)
             GlUtil.clearFocusedBuffers()
@@ -99,17 +106,19 @@ private class SecondProgram(private val effect: SecondEffect, private val looks:
         return textures[from]
     }
 
-    /** Porta nella copia il fotogramma di [at]; false se non c'è niente da mostrare. */
-    private fun copy(at: Long): Boolean {
-        if (failed) return false
+    /** La copia col fotogramma di [at], che si decodifica se non c'è già; 0 se non c'è niente da mostrare. */
+    private fun copy(at: Long): Int {
+        if (failed) return 0
+        for (i in COPY until times.size) if (times[i] == at) return i
+        if (effect.still) return if (held > 0) held else photo()
         val f = try {
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + UNIT)
             val f = frames ?: TakeFrames(effect.file, if (effect.live) 2 else 30).also { frames = it }
             val shown = f.show(at)
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
             when (shown) {
-                TakeFrames.Shown.NOTHING -> if (copied || effect.live) return copied else error("no frame at $at")
-                TakeFrames.Shown.SAME -> if (copied) return true
+                TakeFrames.Shown.NOTHING -> if (held > 0 || effect.live) return held else error("no frame at $at")
+                TakeFrames.Shown.SAME -> if (held > 0) return held
                 TakeFrames.Shown.NEW -> Unit
             }
             f
@@ -118,9 +127,12 @@ private class SecondProgram(private val effect: SecondEffect, private val looks:
             if (!effect.live) throw VideoFrameProcessingException(e)
             failed = true
             AppLog.error("CasadocStudio", LogEvent.TRIM, e)
-            return false
+            return 0
         }
-        GlUtil.focusFramebufferUsingCurrentContext(buffers[COPY], width, height)
+        held = if (held == COPY) COPY + 1 else COPY
+        // un fotogramma arrivato in ritardo non è quello giusto: la prossima volta si va avanti a cercarlo
+        times[held] = if (f.late) NONE else at
+        GlUtil.focusFramebufferUsingCurrentContext(buffers[held], width, height)
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
         val frame = width.toFloat() / height
@@ -133,8 +145,29 @@ private class SecondProgram(private val effect: SecondEffect, private val looks:
         quad(source)
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, 0)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-        copied = true
-        return true
+        return held
+    }
+
+    /** La foto nella copia, già dritta e con le bande nere. */
+    private fun photo(): Int {
+        val b = Sources.frame(effect.file, 0, width, height)
+        if (b == null) {
+            if (!effect.live) throw VideoFrameProcessingException("no photo")
+            failed = true
+            return 0
+        }
+        val image = GlUtil.createTexture(b)
+        b.recycle()
+        GlUtil.focusFramebufferUsingCurrentContext(buffers[COPY], width, height)
+        val p = GlProgram(VERTEX, PHOTO)
+        p.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
+        p.use()
+        p.setSamplerTexIdUniform("uTexSampler", image, 0)
+        quad(p)
+        p.delete()
+        GlUtil.deleteTexture(image)
+        held = COPY
+        return held
     }
 
     private fun quad(p: GlProgram) {
@@ -168,6 +201,7 @@ private class SecondProgram(private val effect: SecondEffect, private val looks:
 
     private companion object {
         const val COPY = 2
+        const val NONE = Long.MIN_VALUE
 
         /** L'unità di texture del decodificatore: sulla 0 lavora la prima ripresa, e a volte al suo posto si vedeva la seconda. */
         const val UNIT = 7
@@ -192,6 +226,15 @@ void main() {
   vec2 inside = step(vec2(0.0), p) * step(p, vec2(1.0));
   vec3 c = texture2D(uTexSampler, (uMatrix * vec4(clamp(p, 0.0, 1.0), 0.0, 1.0)).xy).rgb;
   gl_FragColor = vec4(c * inside.x * inside.y, 1.0);
+}"""
+
+        // una Bitmap ha la prima riga in alto
+        const val PHOTO = """
+precision highp float;
+uniform sampler2D uTexSampler;
+varying vec2 vPos;
+void main() {
+  gl_FragColor = vec4(texture2D(uTexSampler, vec2(vPos.x, 1.0 - vPos.y)).rgb, 1.0);
 }"""
 
         const val BLEND = """

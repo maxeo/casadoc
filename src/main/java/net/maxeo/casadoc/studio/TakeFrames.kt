@@ -38,6 +38,10 @@ internal class TakeFrames(file: File, private val patience: Int = 2) {
     private var fed = false
     private var ended = false
 
+    /** L'ultimo [show] ha smesso di aspettare prima di arrivare all'istante chiesto. */
+    var late = false
+        private set
+
     init {
         try {
             image.setOnFrameAvailableListener({ drawn.release() }, Handler(thread.looper))
@@ -66,6 +70,7 @@ internal class TakeFrames(file: File, private val patience: Int = 2) {
         val far = !ended && at - maxOf(shown, aheadTime) > FAR
         if (shown != NONE && (back || far) || shown == NONE && asked != NONE) restart(at) else if (asked == NONE) extractor.seekTo(at, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
         asked = at
+        late = false
         // il fotogramma migliore visto finora, non ancora disegnato
         var best = -1
         var bestTime = NONE
@@ -78,7 +83,11 @@ internal class TakeFrames(file: File, private val patience: Int = 2) {
                 bestTime = aheadTime
                 aheadIndex = -1
             }
-            if (ended || System.nanoTime() > until) break
+            if (ended) break
+            if (System.nanoTime() > until) {
+                late = true
+                break
+            }
             next()
         }
         // prima dell'inizio, o appena ripartiti troppo avanti: il primo che c'è

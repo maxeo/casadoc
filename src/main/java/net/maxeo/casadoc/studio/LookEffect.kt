@@ -25,7 +25,9 @@ import net.maxeo.casadoc.video.TransitionKind
  * [photo]: Media3 porta le foto da sRGB alla curva dei video BT.709 e le scurisce; qui tornano com'erano (provato su Media3 1.9.5).
  * [part] divide il lavoro quando c'è una disposizione: i colori vanno prima, la dissolvenza sull'immagine già composta.
  */
-class LookEffect(private val looks: ClipLooks, internal val before: (() -> Bitmap?)?, internal val after: (() -> Bitmap?)?, internal val part: Part = Part.ALL, internal val photo: Boolean = false, private val local: (Long) -> Long) : GlEffect {
+class LookEffect(private val looks: ClipLooks, internal val before: (() -> Bitmap?)?, internal val after: (() -> Bitmap?)?, internal val part: Part = Part.ALL, internal val photo: Boolean = false,
+    /** Cambia quando i fermi non sono più quelli di prima: allora si rileggono. */
+    internal val edition: () -> Int = { 0 }, private val local: (Long) -> Long) : GlEffect {
     enum class Part { ALL, COLORS, CROSS }
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = LookProgram(this)
@@ -56,8 +58,8 @@ private class LookProgram(private val effect: LookEffect) : BaseGlShaderProgram(
     private var height = 1
     private var before = 0
     private var after = 0
-    private var beforeRead = false
-    private var afterRead = false
+    private var beforeRead = -1
+    private var afterRead = -1
 
     override fun configure(inputWidth: Int, inputHeight: Int): Size {
         width = inputWidth
@@ -71,11 +73,14 @@ private class LookProgram(private val effect: LookEffect) : BaseGlShaderProgram(
         try {
             val look = effect.lookAt(presentationTimeUs)
             if (look.transition?.usesStill == true) {
-                if (look.incoming && !beforeRead) {
-                    beforeRead = true
+                val edition = effect.edition()
+                if (look.incoming && beforeRead != edition) {
+                    beforeRead = edition
+                    if (before != 0) GlUtil.deleteTexture(before)
                     before = texture(effect.before?.invoke())
-                } else if (!look.incoming && !afterRead) {
-                    afterRead = true
+                } else if (!look.incoming && afterRead != edition) {
+                    afterRead = edition
+                    if (after != 0) GlUtil.deleteTexture(after)
                     after = texture(effect.after?.invoke())
                 }
             }

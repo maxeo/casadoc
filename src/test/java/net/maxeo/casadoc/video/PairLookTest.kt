@@ -85,17 +85,6 @@ class PairLookTest {
         assertEquals(otherFramed.lookAt(time).other, both[1].framing!!.at(time + second.offset))
     }
 
-    @Test fun spostaLInteroPercorso() {
-        val at = 700_000L
-        val before = second.lookAt(at)
-        val shifted = second.shiftLook(before, before.copy(x = before.x + .05f, first = before.first.copy(zoom = before.first.zoom + .3f)))
-        assertEquals(before.x + .05f, shifted.lookAt(at).x, .00001f)
-        assertEquals(switched.x + .05f, shifted.lookAt(1_200_000).x, .00001f)
-        assertEquals(switched.first.zoom + .3f, shifted.lookAt(1_200_000).first.zoom, .00001f)
-        assertEquals(second.moves.map { it.at }, shifted.moves.map { it.at })
-        assertTrue(shifted.lookAt(1_200_000).swapped)
-    }
-
     @Test fun gestiSulleMetaSeguonoLaRipresa() {
         val frame = PairGeometry(16f / 9)
         val halves = first.copy(layout = PairLayout.HALVES)

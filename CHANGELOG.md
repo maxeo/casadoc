@@ -4,6 +4,12 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.10
 
+- The video editor has a second strip, always in view: move a clip there, with “Move to B” or by holding it and dragging it down, and it plays on top of the others. It starts as an inset you can place
+  and resize with your finger, in any of the two-camera layouts. Clips and photos in strip B stay where you leave them, and have their own volume.
+- Hold a clip to lift it and drop it elsewhere, also to change the order of the main strip.
+- Hide either strip, or mute the main one, from the buttons at its left. The exported video leaves them out too, and the export screen says so.
+- Insets can have a soft edge and be partly see-through, and so can the line between the two halves have a soft edge. Both can change during the video.
+- Watch your edit in full screen, turning the phone if you like.
 - “Read aloud” reads on the file itself: Markdown, Word and other documents, web pages, mail, presentations and PDFs stay as they are, at the
   same point and zoom, with the listening controls below. The paragraph and the word being read are highlighted, the page follows the voice
   unless you scroll away, and a tap on the text reads from there. Links, search and selection keep working. “Text only” in the menu brings
@@ -18,6 +24,8 @@ The section of a version becomes the notes of its GitHub release.
 - With two cameras side by side, drag the line between them to give one more room, and add a second finger to turn it to any angle, even full turns. It lights up while you hold it, and the movement is recorded.
 - With two cameras, the front one follows your face and keeps it centered in the inset or in its half. On by default, with a switch in the two-camera options; the movement is recorded and can be edited.
 - The inset can grow until it covers the whole picture, and go past its edges.
+- Editing a two-camera video has a space of its own, next to the picture instead of a sheet over it: touch the inset, the line or the second strip to open it. The picture follows your finger,
+  with the same gestures as the camera, and a change lasts from the cursor to the next change of view, or for the whole clip, without splitting it. Movements and sound outside that stretch stay the same.
 - A light button in the video camera, usable while recording, on cameras with a flash.
 - Take photos and record videos with CasaDoc from New and when attaching a photo. Capture several pages in a row when creating a PDF from photos. Cameras that only support HD video can record at 720p.
 - Tap “Dual camera” while recording to turn the second camera on and off, on phones that can use two at once, also from New → Video: the first
