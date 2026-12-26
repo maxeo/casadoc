@@ -25,6 +25,12 @@ The section of a version becomes the notes of its GitHub release.
 - Previews in the folders of connections, as for the phone's files: from the service when it makes them (Google Drive, Dropbox, OneDrive),
   otherwise from photos and PDFs up to 10 MB, never downloaded on a metered network. Kept in the phone's cache and shown at once on the next visit
 - Photoshop files show the preview saved inside them, read from the first megabytes only, also on the phone
+- Video editor in Tools: projects that save themselves at every change, with split, ranges, copy and paste, delete, six effects, six
+  transitions, text, two-camera layouts, per-clip volume with a limiter, mute, clearer voice, offline noise reduction and background
+  music that gets quieter when someone speaks. Undo and redo, snapping, zoom with two fingers, jumps to the previous and next edit, a
+  double tap on play to see two seconds around a point, and clip edges to drag. The preview and the export use the same effects. Export
+  “like the original” or “lighter” (up to 1080p), in the background, cancellable; a single cut of one video is copied without re-encoding.
+  Missing files are shown as such. Videos also have “Open in the editor” next to “Trim”
 
 ## 0.4.8.1
 

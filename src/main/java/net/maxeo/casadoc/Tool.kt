@@ -14,7 +14,7 @@ enum class Tool(val label: Int) {
     VIDEO(R.string.common_video), OTHER(R.string.common_more),
     FILL(R.string.tools_fill), MERGE(R.string.pdftools_merge_action), SPLIT(R.string.pdftools_split),
     COMPRESS(R.string.pdftools_compress), PASSWORD(R.string.pdftools_password),
-    RETOUCH(R.string.tools_retouch), TRIM(R.string.tools_trim), OCR(R.string.tools_ocr),
+    RETOUCH(R.string.tools_retouch), TRIM(R.string.tools_trim), EDITOR(R.string.studio_title), OCR(R.string.tools_ocr),
     READ(R.string.viewer_read_aloud), EXPORT(R.string.tools_export),
     CLEAN(R.string.files_cleanup), SIMILAR(R.string.similar_title), TRASH(R.string.common_trash), BACKUP(R.string.backup_title);
 
@@ -22,7 +22,7 @@ enum class Tool(val label: Int) {
 
     fun accepts(name: String, convertible: () -> Boolean): Boolean = when (this) {
         PHOTO_PDF, RETOUCH, OCR -> Category.of(name) == Category.PHOTOS
-        TRIM -> Category.of(name) == Category.VIDEOS
+        TRIM, EDITOR -> Category.of(name) == Category.VIDEOS
         FILL, MERGE, SPLIT, COMPRESS, PASSWORD -> FileTypes.of(name)?.kind == FileKind.PDF
         READ, EXPORT -> FileTypes.of(name)?.kind == FileKind.PDF || SpokenFile.supports(name, "")
         PHOTOS -> Category.of(name) == Category.PHOTOS && convertible()

@@ -1,0 +1,129 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
+package net.maxeo.casadoc.ui.studio
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.view.SurfaceView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.transformer.CompositionPlayer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.studio.ClipSoundProcessor
+import net.maxeo.casadoc.studio.DuckCurves
+import net.maxeo.casadoc.studio.Montage
+import net.maxeo.casadoc.studio.MontageExport
+import net.maxeo.casadoc.studio.MusicProcessor
+import net.maxeo.casadoc.studio.Sources
+import net.maxeo.casadoc.video.ExportPlan
+import net.maxeo.casadoc.video.VideoProject
+import java.io.File
+
+/**
+ * L'anteprima del montaggio: lo stesso [Montage] dell'esportazione, suonato da [CompositionPlayer]. Ogni modifica ricostruisce la composizione e
+ * riparte dallo stesso punto.
+ */
+class MontagePreview(private val context: Context, private val sources: Sources, private val scope: CoroutineScope) {
+    val player: CompositionPlayer = CompositionPlayer.Builder(context).build()
+    private var built: VideoProject? = null
+    private var building: Job? = null
+    private val stills = HashMap<Triple<File, Long, Int>, Bitmap?>()
+    private val blank = File(context.cacheDir, "studio-blank.png")
+
+    var playing by mutableStateOf(false)
+        private set
+
+    /** Larghezza e altezza del montaggio. */
+    var size by mutableStateOf(16 to 9)
+        private set
+
+    /** Qualcosa non si riesce a mostrare. */
+    var broken by mutableStateOf(false)
+        private set
+
+    /** Le curve della musica che si abbassa, quando sono pronte. */
+    var curves: DuckCurves = DuckCurves.NONE
+
+    init {
+        player.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                playing = isPlaying
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                AppLog.error("CasadocStudio", LogEvent.TRIM, error)
+                broken = true
+            }
+        })
+    }
+
+    fun attach(view: SurfaceView) = player.setVideoSurfaceView(view)
+
+    fun detach(view: SurfaceView) = player.clearVideoSurfaceView(view)
+
+    /** Mostra [project] all'istante [at]; se è uguale a quello già pronto non fa niente. */
+    fun show(project: VideoProject, at: Long, missing: Set<File>) {
+        val key = project.copy(changed = 0, name = "")
+        if (key == built) return
+        built = key
+        building?.cancel()
+        building = scope.launch {
+            // le modifiche che arrivano a raffica si mettono insieme
+            delay(120)
+            val composition = withContext(Dispatchers.IO) {
+                MontageExport.writeBlank(blank)
+                val shown = project.copy(clips = project.clips.map { if (it.file in missing) it.copy(file = blank, still = true, second = null, start = 0, end = it.length) else it })
+                val plan = ExportPlan.of(shown, sources::info, light = true) ?: return@withContext null
+                // l'anteprima non serve grande: basta il lato corto di 720
+                val short = minOf(plan.width, plan.height)
+                val scale = if (short > 720) 720f / short else 1f
+                val w = (plan.width * scale / 2).toInt() * 2
+                val h = (plan.height * scale / 2).toInt() * 2
+                size = plan.width to plan.height
+                Montage(shown, w, h, { f, t -> stills.getOrPut(Triple(f, t, w)) { Sources.frame(f, t, w, h) } }, { listOf(ClipSoundProcessor(it.sound)) },
+                    { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, blank, true, sources::length).build()
+            } ?: return@launch
+            val wasPlaying = player.playWhenReady
+            broken = false
+            player.setComposition(composition, at / 1000)
+            if (player.playbackState == Player.STATE_IDLE) player.prepare()
+            player.playWhenReady = wasPlaying
+        }
+    }
+
+    /** Rifà la composizione anche se il progetto è uguale: per esempio quando sono pronte le curve della musica. */
+    fun rebuild(project: VideoProject, at: Long, missing: Set<File>) {
+        built = null
+        show(project, at, missing)
+    }
+
+    val position get() = player.currentPosition * 1000
+
+    fun seek(at: Long) = player.seekTo(at / 1000)
+
+    fun scrubbing(on: Boolean) {
+        if (player.isScrubbingModeEnabled != on) player.setScrubbingModeEnabled(on)
+    }
+
+    fun play() {
+        if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
+        player.play()
+    }
+
+    fun pause() = player.pause()
+
+    fun release() {
+        building?.cancel()
+        player.release()
+    }
+}

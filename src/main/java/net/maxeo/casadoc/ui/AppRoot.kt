@@ -137,7 +137,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             }
         },
         LocalRaised provides raised,
-        LocalCovered provides (model.retouching.video != null),
+        LocalCovered provides (model.retouching.video != null || model.studio.open != null),
     ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             // al primo avvio sotto non c'è niente: indietro deve uscire dall'app
@@ -172,6 +172,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             model.editing.session?.let { FileEditorScreen(model, it) }
             PdfToolsHost(model)
             RetouchScreens(model)
+            net.maxeo.casadoc.ui.studio.StudioScreens(model)
             model.office.session?.let { OfficeEditorScreen(model, it) }
             if (model.backups.open) BackupScreen(model)
             if (reporting) ReportPage { reporting = false }

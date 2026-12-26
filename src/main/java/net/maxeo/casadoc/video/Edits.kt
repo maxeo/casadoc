@@ -1,0 +1,364 @@
+package net.maxeo.casadoc.video
+
+import kotlin.math.abs
+
+/**
+ * Le modifiche al montaggio, senza Android: ognuna prende un progetto e ne dà uno nuovo. I tempi sono quelli del montaggio, in microsecondi,
+ * salvo dove è scritto «del file».
+ */
+object Edits {
+    /** Un pezzo più corto di così non si crea: dividendo, tagliando o accorciando. */
+    const val SHORTEST = 100_000L
+
+    /** Quanto resta una foto, se non la si cambia. */
+    const val PHOTO = 3_000_000L
+
+    /** Quanto dura una transizione, se non la si cambia. */
+    const val TRANSITION = 1_000_000L
+
+    /** Il pezzo che si vede all'istante [at]; in fondo, l'ultimo. -1 se non ce ne sono. */
+    fun clipAt(p: VideoProject, at: Long): Int {
+        val starts = p.starts
+        if (starts.isEmpty()) return -1
+        var i = starts.size - 1
+        while (i > 0 && at < starts[i]) i--
+        return i
+    }
+
+    /** Divide il pezzo sotto [at]: ognuna delle due parti tiene i suoi effetti. Null se si è troppo vicini a un bordo. */
+    fun split(p: VideoProject, at: Long, newId: () -> String): VideoProject? {
+        val i = clipAt(p, at)
+        if (i < 0) return null
+        val c = p.clips[i]
+        val d = at - p.starts[i]
+        if (d < SHORTEST || c.length - d < SHORTEST) return null
+        val cut = c.start + d
+        val first = c.copy(end = cut, effects = c.effects.within(c.start, cut))
+        val second = c.copy(id = newId(), start = cut, effects = c.effects.within(cut, c.end), transition = null)
+        return p.copy(clips = p.clips.toMutableList().apply { set(i, first); add(i + 1, second) })
+    }
+
+    /** Divide i pezzi ai due bordi di [a]..[b], se cadono dentro un pezzo; i bordi troppo vicini a un taglio restano dove sono. */
+    private fun splitAround(p: VideoProject, a: Long, b: Long, newId: () -> String): VideoProject {
+        var q = split(p, a, newId) ?: p
+        q = split(q, b, newId) ?: q
+        return q
+    }
+
+    /** I pezzi che stanno dentro [a]..[b], dopo [splitAround]. */
+    private fun inside(p: VideoProject, a: Long, b: Long): List<Int> {
+        val starts = p.starts
+        return p.clips.indices.filter { starts[it] + p.clips[it].length / 2 in a..b }
+    }
+
+    /**
+     * Toglie il tratto da [a] a [b]. Quello che c'è dopo (testi e audio di sottofondo) si sposta indietro; una transizione resta solo dove il suo
+     * taglio resta. Null se si toglierebbe tutto.
+     */
+    fun delete(p: VideoProject, a: Long, b: Long): VideoProject? {
+        val (from, to) = minOf(a, b).coerceAtLeast(0) to maxOf(a, b).coerceAtMost(p.length)
+        if (to - from <= 0) return p
+        if (p.length - (to - from) < SHORTEST) return null
+        val starts = p.starts
+        val kept = ArrayList<Clip>()
+        // l'indice del pezzo di prima a cui ognuno era attaccato: la transizione resta se lo è ancora
+        val before = ArrayList<Triple<String?, Long, Long>>()
+        p.clips.forEachIndexed { i, c ->
+            val s = starts[i]
+            val e = s + c.length
+            if (e <= from || s >= to) {
+                kept += c
+                before += Triple(p.clips.getOrNull(i - 1)?.id, c.start, p.clips.getOrNull(i - 1)?.end ?: 0)
+                return@forEachIndexed
+            }
+            if (s < from) {
+                val end = c.start + (from - s)
+                kept += c.copy(end = end, effects = c.effects.within(c.start, end))
+                before += Triple(p.clips.getOrNull(i - 1)?.id, c.start, p.clips.getOrNull(i - 1)?.end ?: 0)
+            }
+            if (e > to) {
+                val start = c.start + (to - s)
+                kept += c.copy(id = if (s < from) "${c.id}+" else c.id, start = start, effects = c.effects.within(start, c.end))
+                before += Triple(null, start, 0)
+            }
+        }
+        val gone = to - from
+        // i resti troppo corti si lasciano andare
+        val clips = kept.mapIndexed { i, c ->
+            val (prev, start, prevEnd) = before[i]
+            val last = kept.getOrNull(i - 1)
+            val keep = c.transition != null && start == c.start && prev != null && last?.id == prev && last.end == prevEnd
+            if (keep) c else c.copy(transition = null)
+        }.filter { it.length >= SHORTEST / 2 }.let(::uniqueIds)
+        fun move(t: Long) = if (t <= from) t else if (t >= to) t - gone else from
+        val titles = p.titles.map { it.copy(start = move(it.start), end = move(it.end)) }.filter { it.end - it.start >= SHORTEST }
+        val sounds = p.sounds.mapNotNull { s ->
+            val end = s.at + s.end - s.start
+            when {
+                end <= from -> s
+                s.at >= to -> s.copy(at = s.at - gone)
+                // il tratto tolto taglia anche la musica: resta la parte prima, poi quella dopo
+                s.at < from && end > to -> s.copy(end = s.end - gone)
+                s.at < from -> s.copy(end = s.start + (from - s.at))
+                else -> s.copy(at = from, start = s.start + (to - s.at))
+            }
+        }.filter { it.end - it.start >= SHORTEST }
+        return fit(p.copy(clips = clips, titles = titles, sounds = sounds))
+    }
+
+    /** I pezzi del tratto da [a] a [b], con i loro effetti e il loro audio; restano le transizioni dei tagli copiati. */
+    fun copy(p: VideoProject, a: Long, b: Long): List<Clip> {
+        val (from, to) = minOf(a, b) to maxOf(a, b)
+        val starts = p.starts
+        val out = ArrayList<Clip>()
+        p.clips.forEachIndexed { i, c ->
+            val s = starts[i]
+            val e = s + c.length
+            if (e <= from || s >= to) return@forEachIndexed
+            val start = c.start + (maxOf(from, s) - s)
+            val end = c.start + (minOf(to, e) - s)
+            if (end - start < SHORTEST / 2) return@forEachIndexed
+            out += c.copy(start = start, end = end, effects = c.effects.within(start, end), transition = if (out.isEmpty() || start != c.start) null else c.transition)
+        }
+        return out
+    }
+
+    /**
+     * Mette [clips] al taglio più vicino ad [at]: prima del pezzo sotto [at] se si è nella sua prima metà, se no dopo. Testi e audio che vengono dopo
+     * si spostano avanti. Il taglio dove si incolla perde la sua transizione.
+     */
+    fun paste(p: VideoProject, at: Long, clips: List<Clip>, newId: () -> String): VideoProject {
+        if (clips.isEmpty()) return p
+        val i = clipAt(p, at)
+        val place = if (i < 0) 0 else if (at - p.starts[i] < p.clips[i].length / 2) i else i + 1
+        val where = p.starts.getOrElse(place) { p.length }
+        val added = clips.mapIndexed { k, c -> c.copy(id = newId(), transition = if (k == 0) null else c.transition) }
+        val length = added.sumOf { it.length }
+        val list = p.clips.toMutableList()
+        if (place < list.size) list[place] = list[place].copy(transition = null)
+        list.addAll(place, added)
+        return fit(p.copy(clips = list, titles = p.titles.map { if (it.start >= where) it.copy(start = it.start + length, end = it.end + length) else it },
+            sounds = p.sounds.map { if (it.at >= where) it.copy(at = it.at + length) else it }))
+    }
+
+    /** Aggiunge in fondo, come fa la fotocamera. */
+    fun append(p: VideoProject, clip: Clip): VideoProject = fit(p.plus(clip))
+
+    /** Mette l'effetto [kind] da [a] a [b]: in ogni pezzo che il tratto tocca. Dove c'era già, non si ripete. */
+    fun effect(p: VideoProject, a: Long, b: Long, kind: EffectKind): VideoProject {
+        val (from, to) = minOf(a, b) to maxOf(a, b)
+        val starts = p.starts
+        return p.copy(clips = p.clips.mapIndexed { i, c ->
+            val s = starts[i]
+            val e = s + c.length
+            if (e <= from || s >= to) return@mapIndexed c
+            val start = c.start + (maxOf(from, s) - s)
+            val end = c.start + (minOf(to, e) - s)
+            if (end <= start) c else c.copy(effects = merge(c.effects + Effect(kind, start, end)))
+        })
+    }
+
+    /** Toglie l'effetto [kind] da [a] a [b]. */
+    fun removeEffect(p: VideoProject, a: Long, b: Long, kind: EffectKind): VideoProject {
+        val (from, to) = minOf(a, b) to maxOf(a, b)
+        val starts = p.starts
+        return p.copy(clips = p.clips.mapIndexed { i, c ->
+            val s = starts[i]
+            val cutFrom = c.start + (from - s)
+            val cutTo = c.start + (to - s)
+            c.copy(effects = c.effects.flatMap { x ->
+                if (x.kind != kind || x.end <= cutFrom || x.start >= cutTo) listOf(x)
+                else listOfNotNull(x.copy(end = cutFrom).takeIf { it.end > it.start }, x.copy(start = cutTo).takeIf { it.end > it.start })
+            })
+        })
+    }
+
+    /** Un effetto visto nel montaggio: un tratto continuo, anche se passa da un pezzo all'altro. */
+    data class EffectRun(val kind: EffectKind, val start: Long, val end: Long)
+
+    /** Gli effetti nel montaggio, uniti dove passano da un pezzo al seguente senza interrompersi. */
+    fun effectRuns(p: VideoProject): List<EffectRun> {
+        val starts = p.starts
+        val runs = ArrayList<EffectRun>()
+        p.clips.forEachIndexed { i, c ->
+            for (x in c.effects.sortedBy { it.start }) {
+                val a = starts[i] + (x.start - c.start).coerceAtLeast(0)
+                val b = starts[i] + (x.end - c.start).coerceAtMost(c.length)
+                if (b <= a) continue
+                val joined = runs.indexOfLast { it.kind == x.kind && abs(it.end - a) <= 1 }
+                if (joined >= 0) runs[joined] = runs[joined].copy(end = b) else runs += EffectRun(x.kind, a, b)
+            }
+        }
+        return runs.sortedBy { it.start }
+    }
+
+    /** Cambia il tipo di un effetto in tutto il suo tratto, o lo toglie con [to] null. */
+    fun changeEffect(p: VideoProject, run: EffectRun, to: EffectKind?): VideoProject {
+        val clean = removeEffect(p, run.start, run.end, run.kind)
+        return if (to == null) clean else effect(clean, run.start, run.end, to)
+    }
+
+    /** La transizione del taglio prima del pezzo [index]: lunga al massimo metà del più corto dei due. Null la toglie. */
+    fun transition(p: VideoProject, index: Int, kind: TransitionKind?, length: Long = TRANSITION): VideoProject {
+        if (index !in 1 until p.clips.size) return p
+        return fit(p.copy(clips = p.clips.toMutableList().apply { set(index, get(index).copy(transition = kind?.let { Transition(it, length) })) }))
+    }
+
+    /** Quanto può durare la transizione del taglio prima del pezzo [index]. */
+    fun longestTransition(p: VideoProject, index: Int): Long = if (index !in 1 until p.clips.size) 0 else minOf(p.clips[index - 1].length, p.clips[index].length) / 2
+
+    /** Le transizioni e i testi rientrano nei limiti dopo una modifica. */
+    fun fit(p: VideoProject): VideoProject {
+        val clips = p.clips.mapIndexed { i, c ->
+            val t = c.transition ?: return@mapIndexed c
+            val most = if (i == 0) 0 else minOf(p.clips[i - 1].length, c.length) / 2
+            if (most < SHORTEST) c.copy(transition = null) else if (t.length > most) c.copy(transition = t.copy(length = most)) else c
+        }
+        val length = clips.sumOf { it.length }
+        val titles = p.titles.map { it.copy(start = it.start.coerceIn(0, length), end = it.end.coerceIn(0, length)) }.filter { it.end - it.start >= SHORTEST }
+        return p.copy(clips = clips, titles = titles)
+    }
+
+    fun addTitle(p: VideoProject, id: String, text: String, at: Long, length: Long): VideoProject {
+        val start = at.coerceIn(0, maxOf(0, p.length - SHORTEST))
+        return p.copy(titles = p.titles + Title(id, text, start, minOf(p.length, start + length)))
+    }
+
+    fun changeTitle(p: VideoProject, id: String, change: (Title) -> Title): VideoProject = fit(p.copy(titles = p.titles.map { if (it.id == id) change(it) else it }))
+
+    fun removeTitle(p: VideoProject, id: String) = p.copy(titles = p.titles.filter { it.id != id })
+
+    /** Cambia l'audio del tratto da [a] a [b]: i pezzi si dividono ai bordi, se serve. */
+    fun sound(p: VideoProject, a: Long, b: Long, newId: () -> String, change: (ClipSound) -> ClipSound): VideoProject {
+        val q = splitAround(p, minOf(a, b), maxOf(a, b), newId)
+        val chosen = inside(q, minOf(a, b), maxOf(a, b)).toSet()
+        return q.copy(clips = q.clips.mapIndexed { i, c -> if (i in chosen) c.copy(sound = change(c.sound)) else c })
+    }
+
+    /** L'audio del tratto: quello del primo pezzo che tocca. */
+    fun soundOf(p: VideoProject, a: Long, b: Long): ClipSound {
+        val i = clipAt(p, (minOf(a, b) + maxOf(a, b)) / 2)
+        return p.clips.getOrNull(i)?.sound ?: ClipSound()
+    }
+
+    fun second(p: VideoProject, index: Int, change: (SecondView) -> SecondView): VideoProject =
+        p.copy(clips = p.clips.mapIndexed { i, c -> if (i == index && c.second != null) c.copy(second = change(c.second)) else c })
+
+    /** Le due riprese diventano due pezzi: la seconda, muta, subito dopo. */
+    fun separate(p: VideoProject, index: Int, newId: () -> String): VideoProject {
+        val c = p.clips.getOrNull(index) ?: return p
+        val s = c.second ?: return p
+        val other = Clip(newId(), s.file, (c.start + s.offset).coerceAtLeast(0), c.end + s.offset, sound = ClipSound(muted = true))
+        val length = other.length
+        val where = p.starts[index] + c.length
+        return fit(p.copy(clips = p.clips.toMutableList().apply { set(index, c.copy(second = null)); add(index + 1, other) },
+            titles = p.titles.map { if (it.start >= where) it.copy(start = it.start + length, end = it.end + length) else it },
+            sounds = p.sounds.map { if (it.at >= where) it.copy(at = it.at + length) else it }))
+    }
+
+    /**
+     * Sposta un bordo del pezzo [index] a [fileTime], coi tempi del suo file: accorcia o riallunga fin dove il file arriva ([fileLength]; per una
+     * foto non c'è limite). Quello che viene dopo si sposta con lui.
+     */
+    fun trim(p: VideoProject, index: Int, end: Boolean, fileTime: Long, fileLength: Long): VideoProject {
+        val c = p.clips.getOrNull(index) ?: return p
+        val changed = if (c.still) {
+            if (!end) return p
+            c.copy(end = fileTime.coerceIn(c.start + SHORTEST, c.start + MAX_STILL))
+        } else if (end) c.copy(end = fileTime.coerceIn(c.start + SHORTEST, maxOf(c.start + SHORTEST, fileLength)))
+        else c.copy(start = fileTime.coerceIn(0, c.end - SHORTEST))
+        val moved = changed.length - c.length
+        if (moved == 0L) return p
+        val clip = changed.copy(effects = changed.effects.within(changed.start, changed.end))
+        val after = p.starts[index] + c.length
+        return fit(p.copy(clips = p.clips.toMutableList().apply { set(index, clip) },
+            titles = p.titles.map { if (it.start >= after) it.copy(start = it.start + moved, end = it.end + moved) else it },
+            sounds = p.sounds.map { if (it.at >= after) it.copy(at = maxOf(0, it.at + moved)) else it }))
+    }
+
+    /** Una foto ferma al massimo per così tanto. */
+    const val MAX_STILL = 60_000_000L
+
+    fun addSound(p: VideoProject, sound: Sound) = p.copy(sounds = p.sounds + sound)
+
+    fun changeSound(p: VideoProject, id: String, change: (Sound) -> Sound) = p.copy(sounds = p.sounds.map { if (it.id == id) change(it) else it })
+
+    fun removeSound(p: VideoProject, id: String) = p.copy(sounds = p.sounds.filter { it.id != id })
+
+    /** Il pezzo [index] cambia file: per un video spostato o ritrovato. */
+    fun relink(p: VideoProject, file: java.io.File, to: java.io.File) = p.copy(
+        clips = p.clips.map { c -> c.copy(file = if (c.file == file) to else c.file, second = c.second?.let { if (it.file == file) it.copy(file = to) else it }) },
+        sounds = p.sounds.map { if (it.file == file) it.copy(file = to) else it },
+    )
+
+    fun removeClip(p: VideoProject, index: Int): VideoProject? {
+        if (index !in p.clips.indices) return p
+        val s = p.starts[index]
+        return delete(p, s, s + p.clips[index].length)
+    }
+
+    /** Gli istanti dove cambia qualcosa: tagli, inizi e fini di effetti e testi. Per saltare da una modifica all'altra e per l'aggancio. */
+    fun points(p: VideoProject): List<Long> = (listOf(0L, p.length) + p.starts + effectRuns(p).flatMap { listOf(it.start, it.end) } +
+        p.titles.flatMap { listOf(it.start, it.end) } + p.sounds.map { it.at }).filter { it in 0..p.length }.distinct().sorted()
+
+    /** La modifica prima di [at]; 0 se non ce ne sono. */
+    fun previous(p: VideoProject, at: Long): Long = points(p).lastOrNull { it < at - STEP } ?: 0
+
+    /** La modifica dopo [at]; la fine se non ce ne sono. */
+    fun next(p: VideoProject, at: Long): Long = points(p).firstOrNull { it > at + STEP } ?: p.length
+
+    private const val STEP = 50_000L
+
+    /** Il punto di modifica entro [reach] da [at], se c'è: il più vicino. */
+    fun snap(p: VideoProject, at: Long, reach: Long): Long? = points(p).minByOrNull { abs(it - at) }?.takeIf { abs(it - at) <= reach }
+
+    /** Che cosa c'è all'istante [at], per la riga sotto la striscia. */
+    sealed interface Here {
+        data class Pair(val clip: Int) : Here
+        data class Cut(val clip: Int, val transition: Transition?) : Here
+        data class Look(val run: EffectRun) : Here
+        data class Text(val title: Title) : Here
+        data class Music(val sound: Sound) : Here
+    }
+
+    /** Vicino a un taglio, quanto. */
+    const val NEAR_CUT = 350_000L
+
+    fun here(p: VideoProject, at: Long): List<Here> = buildList {
+        val i = clipAt(p, at)
+        if (i < 0) return@buildList
+        if (p.clips[i].second != null) add(Here.Pair(i))
+        val starts = p.starts
+        val cut = (1 until p.clips.size).minByOrNull { abs(starts[it] - at) }
+        if (cut != null) {
+            val t = p.clips[cut].transition
+            if (abs(starts[cut] - at) < maxOf(NEAR_CUT, (t?.length ?: 0) / 2)) add(Here.Cut(cut, t))
+        }
+        for (r in effectRuns(p)) if (at >= r.start && at < r.end) add(Here.Look(r))
+        for (t in p.titles) if (at >= t.start && at < t.end) add(Here.Text(t))
+        for (s in p.sounds) if (at >= s.at && at < s.at + s.end - s.start) add(Here.Music(s))
+    }
+
+    /** L'istante del file del pezzo [index] che si vede all'istante [at] del montaggio. */
+    fun fileTime(p: VideoProject, index: Int, at: Long): Long = p.clips[index].start + (at - p.starts[index]).coerceIn(0, p.clips[index].length)
+
+    private fun List<Effect>.within(a: Long, b: Long) = mapNotNull { x ->
+        val s = maxOf(x.start, a)
+        val e = minOf(x.end, b)
+        if (e - s > 0) x.copy(start = s, end = e) else null
+    }
+
+    /** Gli effetti dello stesso tipo che si toccano diventano uno. */
+    private fun merge(effects: List<Effect>): List<Effect> = effects.groupBy { it.kind }.flatMap { (_, same) ->
+        same.sortedBy { it.start }.fold(mutableListOf<Effect>()) { out, x ->
+            val last = out.lastOrNull()
+            if (last != null && x.start <= last.end) out[out.size - 1] = last.copy(end = maxOf(last.end, x.end)) else out += x
+            out
+        }
+    }.sortedBy { it.start }
+
+    private fun uniqueIds(clips: List<Clip>): List<Clip> {
+        val seen = HashSet<String>()
+        return clips.map { c -> if (seen.add(c.id)) c else c.copy(id = VideoProjects.newId()).also { seen += it.id } }
+    }
+}

@@ -98,6 +98,10 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
                 }
             }
             RECORD -> microphone()
+            EDITOR -> {
+                model.videoEditor.listOpen = true
+                used(tool)
+            }
             CLEAN, SIMILAR, TRASH -> {
                 phone(when (tool) {
                     CLEAN -> Place.Cleanup
@@ -141,6 +145,7 @@ private val Tool.icon: ImageVector get() = when (this) {
     DOCUMENTS -> Icons.Document
     AUDIO -> Icons.Music
     VIDEO, TRIM -> Icons.Film
+    EDITOR -> net.maxeo.casadoc.ui.studio.EditorIcon
     OTHER -> Icons.More
     FILL -> Icons.Sign
     MERGE -> Icons.Add
@@ -206,7 +211,7 @@ private fun ToolList(model: AppViewModel, recent: List<Tool>, scroll: androidx.c
                 Heading(R.string.widget_new_pdf)
                 Tiles(listOf(FILL, MERGE, SPLIT, COMPRESS, PASSWORD), columns, start)
                 Heading(R.string.document_photos_videos)
-                Tiles(listOf(RETOUCH, TRIM, OCR), columns, start)
+                Tiles(listOf(RETOUCH, TRIM, EDITOR, OCR), columns, start)
                 Heading(R.string.widget_listen)
                 Tiles(listOf(READ, EXPORT), columns, start)
                 Heading(R.string.common_phone)

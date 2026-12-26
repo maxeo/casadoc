@@ -1,0 +1,132 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
+package net.maxeo.casadoc.studio
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
+import androidx.media3.common.MimeTypes
+import net.maxeo.casadoc.retouch.VideoSource
+import net.maxeo.casadoc.video.SourceInfo
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+
+/** Quello che si sa dei file del montaggio, letto una volta sola. */
+class Sources(private val context: Context) {
+    private val known = ConcurrentHashMap<String, Result<SourceInfo>>()
+
+    /** Null se il file non c'è o non si legge. Bloccante. */
+    fun info(file: File): SourceInfo? {
+        if (!file.isFile) return null
+        val key = "${file.path}:${file.length()}:${file.lastModified()}"
+        return known.getOrPut(key) { runCatching { read(file) } }.getOrNull()
+    }
+
+    fun forget() = known.clear()
+
+    private fun read(file: File): SourceInfo {
+        if (isPhoto(file)) {
+            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.path, o)
+            require(o.outWidth > 0)
+            val turn = turn(file)
+            return SourceInfo(o.outWidth, o.outHeight, turn, 8_000_000, false, false)
+        }
+        val formats = VideoSource.read(context, file) { x -> (0 until x.trackCount).map(x::getTrackFormat) }
+        fun mime(f: MediaFormat) = f.getString(MediaFormat.KEY_MIME).orEmpty()
+        val video = formats.firstOrNull { MimeTypes.isVideo(mime(it)) }
+        val audio = formats.any { MimeTypes.isAudio(mime(it)) }
+        if (video == null) {
+            require(audio)
+            return SourceInfo(0, 0, 0, 0, false, true)
+        }
+        val r = MediaMetadataRetriever()
+        try {
+            r.setDataSource(file.path)
+            fun number(key: Int) = r.extractMetadata(key)?.toLongOrNull() ?: 0
+            val length = number(MediaMetadataRetriever.METADATA_KEY_DURATION) * 1000
+            val w = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH).toInt()
+            val h = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT).toInt()
+            val rotation = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION).toInt()
+            val transfer = if (video.containsKey(MediaFormat.KEY_COLOR_TRANSFER)) video.getInteger(MediaFormat.KEY_COLOR_TRANSFER) else 0
+            val bits = if (length > 0) file.length() * 8_000_000 / length else 8_000_000
+            return SourceInfo(w, h, rotation, (bits - if (audio) 128_000 else 0).coerceIn(300_000, 200_000_000), transfer == MediaFormat.COLOR_TRANSFER_HLG || transfer == MediaFormat.COLOR_TRANSFER_ST2084, audio)
+        } finally {
+            r.release()
+        }
+    }
+
+    private val lengths = ConcurrentHashMap<String, Long>()
+
+    /** Quanto dura il file, in microsecondi; 0 se non si sa. Bloccante, la prima volta. */
+    fun length(file: File): Long = lengths.getOrPut("${file.path}:${file.length()}:${file.lastModified()}") { readLength(file) }
+
+    private fun readLength(file: File): Long = runCatching {
+        MediaMetadataRetriever().run {
+            try {
+                setDataSource(file.path)
+                (extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0) * 1000
+            } finally {
+                release()
+            }
+        }
+    }.getOrDefault(0)
+
+    companion object {
+        private val PHOTO = setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "avif", "gif", "bmp")
+
+        fun isPhoto(file: File) = file.extension.lowercase() in PHOTO
+
+        /** La rotazione scritta nell'EXIF di una foto. */
+        fun turn(file: File): Int = runCatching {
+            when (android.media.ExifInterface(file.path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) {
+                6, 5 -> 90
+                3, 4 -> 180
+                8, 7 -> 270
+                else -> 0
+            }
+        }.getOrDefault(0)
+
+        /** Il fotogramma di [file] all'istante [at] (una foto: lei), dentro un riquadro [w]×[h] con le bande nere. Null se non si legge. */
+        fun frame(file: File, at: Long, w: Int, h: Int): Bitmap? {
+            val picture = runCatching {
+                if (isPhoto(file)) {
+                    val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(file.path, o)
+                    o.inSampleSize = generateSequence(1) { it * 2 }.first { o.outWidth / (it * 2) < w && o.outHeight / (it * 2) < h }
+                    o.inJustDecodeBounds = false
+                    val b = BitmapFactory.decodeFile(file.path, o)
+                    val turn = turn(file)
+                    if (turn == 0 || b == null) b else Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(turn.toFloat()) }, true)
+                } else MediaMetadataRetriever().run {
+                    try {
+                        setDataSource(file.path)
+                        getScaledFrameAtTime(at, MediaMetadataRetriever.OPTION_CLOSEST, w, h)
+                    } finally {
+                        release()
+                    }
+                }
+            }.getOrNull() ?: return null
+            return letterbox(picture, w, h)
+        }
+
+        fun letterbox(b: Bitmap, w: Int, h: Int): Bitmap {
+            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val c = Canvas(out)
+            c.drawColor(Color.BLACK)
+            val scale = minOf(w.toFloat() / b.width, h.toFloat() / b.height)
+            val m = Matrix().apply {
+                postScale(scale, scale)
+                postTranslate((w - b.width * scale) / 2, (h - b.height * scale) / 2)
+            }
+            c.drawBitmap(b, m, Paint(Paint.FILTER_BITMAP_FLAG))
+            return out
+        }
+    }
+}

@@ -1,0 +1,61 @@
+package net.maxeo.casadoc.video
+
+/**
+ * Come si vede un pezzo a un certo istante: gli effetti accesi e la transizione in corso. Anteprima ed esportazione chiedono a questo, così
+ * vedono la stessa cosa.
+ */
+data class Look(
+    val effects: Set<EffectKind> = emptySet(),
+    val transition: TransitionKind? = null,
+    /** Da 0, dove la transizione comincia o finisce, a 1 sul taglio. */
+    val amount: Float = 0f,
+    /** Vero nella seconda metà, dopo il taglio: si viene dal pezzo prima. */
+    val incoming: Boolean = false,
+    /** Per i lampi: acceso o spento. */
+    val flash: Boolean = false,
+) {
+    val plain get() = effects.isEmpty() && transition == null
+}
+
+/** I tempi di un pezzo nel montaggio, e le transizioni ai suoi due tagli. */
+class ClipLooks(project: VideoProject, val index: Int) {
+    private val clip = project.clips[index]
+    private val start = project.starts[index]
+    val length = clip.length
+    private val effects = clip.effects
+    /** Metà della transizione all'inizio e alla fine; 0 se non c'è. */
+    private val head = clip.transition?.takeIf { index > 0 }?.let { it.kind to half(project, index, it) }
+    private val tail = project.clips.getOrNull(index + 1)?.transition?.let { it.kind to half(project, index + 1, it) }
+    val opening get() = head?.first
+    val closing get() = tail?.first
+
+    /** All'istante [local] dall'inizio del pezzo. */
+    fun at(local: Long): Look {
+        val fileTime = clip.start + local
+        val on = effects.filter { fileTime >= it.start && fileTime < it.end }.mapTo(LinkedHashSet()) { it.kind }
+        val montage = start + local
+        head?.let { (kind, h) ->
+            if (h > 0 && local < h) return Look(on, kind, 1f - local.toFloat() / h, true, flash(montage))
+        }
+        tail?.let { (kind, h) ->
+            if (h > 0 && length - local <= h) return Look(on, kind, 1f - (length - local).toFloat() / h, false, flash(montage))
+        }
+        return Look(on)
+    }
+
+    private fun flash(montage: Long) = (montage * 12 / 1_000_000) % 2 == 1L
+
+    companion object {
+        /** Metà della durata vera di una transizione: mai più di metà del più corto dei due pezzi. */
+        fun half(p: VideoProject, index: Int, t: Transition): Long = minOf(t.length, Edits.longestTransition(p, index)) / 2
+
+        /** Il tratto del montaggio coperto dalla transizione del taglio prima di [index]. */
+        fun span(p: VideoProject, index: Int): LongRange? {
+            val t = p.clips.getOrNull(index)?.transition ?: return null
+            if (index == 0) return null
+            val h = half(p, index, t)
+            val cut = p.starts[index]
+            return (cut - h)..(cut + h)
+        }
+    }
+}

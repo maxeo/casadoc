@@ -1,0 +1,547 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
+package net.maxeo.casadoc.ui.studio
+
+import android.content.Intent
+import android.view.SurfaceView
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.AppViewModel
+import net.maxeo.casadoc.EditorSession
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.Tool
+import net.maxeo.casadoc.VideoEditor
+import net.maxeo.casadoc.files.PickKind
+import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.studio.DuckCurves
+import net.maxeo.casadoc.studio.Sources
+import net.maxeo.casadoc.ui.BarButton
+import net.maxeo.casadoc.ui.CasadocTheme
+import net.maxeo.casadoc.ui.IconAction
+import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.LightSystemIcons
+import net.maxeo.casadoc.ui.NameDialog
+import net.maxeo.casadoc.ui.edit.TopBackHandler
+import net.maxeo.casadoc.ui.files.FilePickerActivity
+import net.maxeo.casadoc.ui.files.PickFiles
+import net.maxeo.casadoc.ui.files.PickRequest
+import net.maxeo.casadoc.video.Clip
+import net.maxeo.casadoc.video.Edits
+import net.maxeo.casadoc.video.PairLayout
+import net.maxeo.casadoc.video.Sound
+import net.maxeo.casadoc.video.VideoProjects
+import java.io.File
+import kotlin.math.roundToInt
+
+/** Che cosa si sta scegliendo col selettore di file. */
+private enum class Picking { VIDEO, PHOTO, AUDIO, FIND }
+
+/** I fogli dal basso dell'editor. */
+internal sealed interface Sheet {
+    data object Zoom : Sheet
+    data class Effects(val run: Edits.EffectRun?) : Sheet
+    data class Cut(val clip: Int) : Sheet
+    data class Text(val id: String?) : Sheet
+    data class Pair(val clip: Int) : Sheet
+    data object Audio : Sheet
+    data class Music(val id: String) : Sheet
+    data object Add : Sheet
+    data object Export : Sheet
+}
+
+/** L'editor video, sopra tutte le schermate, finché c'è un progetto aperto. */
+@Composable
+fun VideoEditorScreen(model: AppViewModel) {
+    val editor = model.videoEditor
+    val studio = model.studio
+    LaunchedEffect(studio.open) { editor.follow(studio.open) }
+    // la fotocamera, chiudendosi, può aver aggiunto una ripresa
+    var cameraWasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(studio.camera) {
+        if (studio.camera != null) cameraWasOpen = true
+        else if (cameraWasOpen) {
+            cameraWasOpen = false
+            editor.reload()
+        }
+    }
+    val session = editor.session ?: return
+    if (studio.open != session.project.id) return
+    CasadocTheme(dark = true) { Editor(model, editor, session) }
+}
+
+@Composable
+private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
+    val context = LocalContext.current
+    val app = model.app
+    val scope = rememberCoroutineScope()
+    val owner = LocalLifecycleOwner.current
+    val sources = remember { Sources(context.applicationContext) }
+    val preview = remember { MontagePreview(context.applicationContext, sources, scope) }
+    val frames = remember { FrameCache(96) }
+    var sheet by remember { mutableStateOf<Sheet?>(null) }
+    var renaming by remember { mutableStateOf(false) }
+    val project = s.project
+    LightSystemIcons()
+
+    // i file che mancano: il pezzo si vede come mancante e non si esporta
+    var missing by remember { mutableStateOf(emptySet<File>()) }
+    LaunchedEffect(project) {
+        missing = withContext(Dispatchers.IO) { (project.clips.map { it.file } + project.clips.mapNotNull { it.second?.file } + project.sounds.map { it.file }).filterTo(HashSet()) { !it.isFile } }
+    }
+    LaunchedEffect(project, missing) { preview.show(project, s.position, missing) }
+    // la musica che si abbassa ha bisogno di ascoltare le voci: in disparte, senza fermare niente
+    LaunchedEffect(project.clips, project.sounds.map { it.duck }) {
+        if (project.sounds.none { it.duck }) return@LaunchedEffect
+        delay(600)
+        val curves = withContext(Dispatchers.IO) { runCatching { DuckCurves.compute(app, project) { } }.getOrNull() } ?: return@LaunchedEffect
+        preview.curves = curves
+        preview.rebuild(s.project, s.position, missing)
+    }
+    DisposableEffect(owner) {
+        val watch = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_STOP) {
+                preview.pause()
+                editor.remember(s.position)
+            }
+        }
+        owner.lifecycle.addObserver(watch)
+        onDispose {
+            owner.lifecycle.removeObserver(watch)
+            editor.remember(s.position)
+            preview.release()
+            frames.close()
+        }
+    }
+
+    // riproducendo, la posizione segue il lettore; il doppio tocco su play torna dov'era
+    var reviewEnd by remember { mutableStateOf<Long?>(null) }
+    var reviewBack by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(preview.playing) {
+        while (preview.playing) {
+            s.position = preview.position.coerceIn(0, s.project.length)
+            reviewEnd?.let { end ->
+                if (s.position >= end) {
+                    preview.pause()
+                    reviewEnd = null
+                    s.position = reviewBack
+                    preview.seek(reviewBack)
+                }
+            }
+            delay(40)
+        }
+    }
+    var lastTap by remember { mutableLongStateOf(0L) }
+    fun say(text: UiText) = model.say(text)
+    fun seek(to: Long) {
+        s.position = to.coerceIn(0, s.project.length)
+        preview.seek(s.position)
+    }
+    fun play() {
+        val now = System.currentTimeMillis()
+        if (now - lastTap < 350) {
+            // due tocchi: due secondi prima e due dopo il punto dov'era, poi si torna lì
+            reviewEnd = minOf(s.project.length, reviewBack + 2_000_000)
+            seek(maxOf(0, reviewBack - 2_000_000))
+            preview.play()
+            say(UiText(R.string.studio_review))
+        } else if (preview.playing) {
+            preview.pause()
+            reviewEnd = null
+        } else {
+            reviewBack = s.position
+            reviewEnd = null
+            if (s.position >= s.project.length - 50_000) seek(0)
+            preview.play()
+        }
+        lastTap = now
+    }
+
+    var picking by remember { mutableStateOf<Picking?>(null) }
+    var findFor by remember { mutableStateOf<File?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val what = picking
+        picking = null
+        val file = result.data?.takeIf { result.resultCode == android.app.Activity.RESULT_OK }?.let(PickFiles::read).orEmpty().firstOrNull()?.path?.let(::File)
+        if (what == null || file == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            when (what) {
+                Picking.FIND -> findFor?.let { old -> s.step(Edits.relink(s.project, old, file)) }
+                Picking.AUDIO -> {
+                    val length = withContext(Dispatchers.IO) { sources.length(file) }
+                    if (length <= 0 || withContext(Dispatchers.IO) { sources.info(file) }?.audio != true) return@launch say(UiText(R.string.studio_cannot_use, file.name))
+                    val at = s.position.coerceAtMost(maxOf(0, s.project.length - Edits.SHORTEST))
+                    val sound = Sound(VideoProjects.newId(), file, at, 0, minOf(length, s.project.length - at).coerceAtLeast(Edits.SHORTEST))
+                    s.step(Edits.addSound(s.project, sound))
+                    sheet = Sheet.Music(sound.id)
+                }
+                else -> {
+                    val clip = withContext(Dispatchers.IO) { VideoEditor.clipOf(file) { sources.length(it) }?.takeIf { sources.info(file) != null } }
+                    if (clip == null) return@launch say(UiText(R.string.studio_cannot_use, file.name))
+                    s.step(Edits.append(s.project, clip))
+                    seek(s.project.starts.last())
+                    say(UiText(R.string.studio_added))
+                }
+            }
+        }
+    }
+    fun pick(what: Picking) {
+        picking = what
+        sheet = null
+        preview.pause()
+        val request = when (what) {
+            Picking.VIDEO -> PickRequest(PickKind.MEDIA, false, tool = Tool.EDITOR)
+            Picking.PHOTO -> PickRequest(PickKind.PHOTOS, false)
+            Picking.AUDIO -> PickRequest(PickKind.FILES, false, tool = Tool.AUDIO)
+            Picking.FIND -> PickRequest(PickKind.FILES, false)
+        }
+        picker.launch(request.into(Intent(context, FilePickerActivity::class.java)))
+    }
+
+    TopBackHandler(model) {
+        if (sheet != null) sheet = null
+        else if (s.span != null || s.markStart != null) s.clear()
+        else {
+            say(UiText(R.string.studio_close_note))
+            editor.close()
+        }
+    }
+
+    val wide = LocalDensity.current.run { androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp && it.screenWidthDp >= 600 } }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            TopBar(s, editor, preview, missing, onClose = { say(UiText(R.string.studio_close_note)) }, onRename = { renaming = true }, onExport = { preview.pause(); sheet = Sheet.Export })
+            if (wide) Row(Modifier.weight(1f)) {
+                Box(Modifier.weight(1f).fillMaxHeight()) { Picture(s, preview, missing, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxSize()) }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    Controls(s, preview, ::seek, ::play)
+                    Strip(s, editor, preview, frames, missing, ::seek) { sheet = it }
+                }
+            } else {
+                Picture(s, preview, missing, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxWidth().weight(1f).heightIn(min = 160.dp))
+                Controls(s, preview, ::seek, ::play)
+                Strip(s, editor, preview, frames, missing, ::seek) { sheet = it }
+            }
+            ToolBar(s, editor, ::say, ::seek) { preview.pause(); sheet = it }
+        }
+    }
+    sheet?.let { open ->
+        EditorSheet(open, s, editor, preview, sources, ::say, ::seek, { sheet = it }, { pick(it.let { w -> when (w) { 0 -> Picking.VIDEO; 1 -> Picking.PHOTO; else -> Picking.AUDIO } }) }) { sheet = null }
+    }
+    if (renaming) NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), s.project.name, stringResource(R.string.common_rename), { renaming = false }) {
+        s.step(s.project.copy(name = it))
+    }
+}
+
+@Composable
+private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePreview, missing: Set<File>, onClose: () -> Unit, onRename: () -> Unit, onExport: () -> Unit) =
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp, end = 8.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
+        IconAction(Icons.Close, stringResource(R.string.common_close)) {
+            preview.pause()
+            onClose()
+            editor.close()
+        }
+        Column(Modifier.weight(1f).clickable(role = Role.Button, onClick = onRename).padding(vertical = 4.dp)) {
+            Text(s.project.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pluralStringResource(R.plurals.studio_clips, s.project.clips.size, s.project.clips.size) + " · " + stringResource(if (s.saved) R.string.studio_saved else R.string.studio_saving),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        IconAction(Icons.Undo, stringResource(R.string.document_undo), enabled = s.history.canUndo) { s.undo() }
+        IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = s.history.canRedo) { s.redo() }
+        Button(onExport, Modifier.heightIn(min = 48.dp), enabled = s.project.clips.isNotEmpty() && missing.isEmpty()) { Text(stringResource(R.string.studio_export)) }
+    }
+
+/** L'anteprima: il video, e sopra i testi e il riquadro da trascinare. */
+@Composable
+private fun Picture(s: EditorSession, preview: MontagePreview, missing: Set<File>, find: (File) -> Unit, modifier: Modifier) =
+    BoxWithConstraints(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
+        val (w, h) = preview.size
+        val ratio = w.toFloat() / h.coerceAtLeast(1)
+        val boxRatio = maxWidth / maxHeight
+        val vw = if (ratio > boxRatio) maxWidth else maxHeight * ratio
+        val vh = if (ratio > boxRatio) maxWidth / ratio else maxHeight
+        Box(Modifier.size(vw, vh)) {
+            AndroidView({ SurfaceView(it).also(preview::attach) }, Modifier.fillMaxSize(), onRelease = preview::detach)
+            val i = Edits.clipAt(s.project, s.position)
+            val clip = s.project.clips.getOrNull(i)
+            val density = LocalDensity.current
+            val pw = with(density) { vw.toPx() }
+            val ph = with(density) { vh.toPx() }
+            // il riquadro della seconda ripresa
+            clip?.second?.takeIf { it.layout == PairLayout.INSET && !preview.playing }?.let { second ->
+                var drag by remember(i) { mutableStateOf<Pair<Float, Float>?>(null) }
+                val (x, y) = drag ?: (second.x to second.y)
+                val size = 0.32f
+                Box(Modifier.offset { IntOffset(((x.coerceIn(size / 2, 1 - size / 2) - size / 2) * pw).roundToInt(), ((y.coerceIn(size / 2, 1 - size / 2) - size / 2) * ph).roundToInt()) }
+                    .size(vw * size, vh * size).border(if (drag != null) 3.dp else 0.dp, if (drag != null) Color.White else Color.Transparent, RoundedCornerShape(4.dp))
+                    .semantics { contentDescription = "" }
+                    .pointerInput(i, second) {
+                        detectDragGestures(onDragEnd = {
+                            drag?.let { (dx, dy) -> s.step(Edits.second(s.project, i) { it.copy(x = dx.coerceIn(size / 2, 1 - size / 2), y = dy.coerceIn(size / 2, 1 - size / 2)) }) }
+                            drag = null
+                        }, onDragCancel = { drag = null }) { change, amount ->
+                            change.consume()
+                            val (ox, oy) = drag ?: (second.x to second.y)
+                            drag = (ox + amount.x / pw).coerceIn(0f, 1f) to (oy + amount.y / ph).coerceIn(0f, 1f)
+                        }
+                    })
+            }
+            // i testi, da spostare col dito
+            for (t in s.project.titles) if (s.position >= t.start && s.position < t.end && !preview.playing) key(t.id) {
+                var drag by remember(t.id) { mutableStateOf<Pair<Float, Float>?>(null) }
+                val (x, y) = drag ?: (t.x to t.y)
+                val bw = vw * 0.6f
+                val bh = vh * 0.18f
+                Box(Modifier.offset { IntOffset((x * pw - bw.toPx() / 2).roundToInt(), (y * ph - bh.toPx() / 2).roundToInt()) }.size(bw, bh)
+                    .pointerInput(t.id) {
+                        detectDragGestures(onDragEnd = {
+                            drag?.let { (dx, dy) -> s.step(Edits.changeTitle(s.project, t.id) { it.copy(x = dx, y = dy) }) }
+                            drag = null
+                        }, onDragCancel = { drag = null }) { change, amount ->
+                            change.consume()
+                            val (ox, oy) = drag ?: (t.x to t.y)
+                            drag = (ox + amount.x / pw).coerceIn(.1f, .9f) to (oy + amount.y / ph).coerceIn(.1f, .9f)
+                        }
+                    }, contentAlignment = Alignment.Center) {
+                    if (drag != null) Text(t.text, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.border(2.dp, Color.White, RoundedCornerShape(6.dp)).padding(6.dp))
+                }
+            }
+        }
+        val clip = s.project.clips.getOrNull(Edits.clipAt(s.project, s.position))
+        if (clip != null && clip.file in missing) MissingCard(s, clip, find)
+        else if (preview.broken) Text(stringResource(R.string.studio_broken), color = Color.White, modifier = Modifier.padding(24.dp))
+    }
+
+@Composable
+private fun MissingCard(s: EditorSession, clip: Clip, find: (File) -> Unit) =
+    Surface(Modifier.padding(16.dp), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.errorContainer) {
+        Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.studio_missing, clip.file.name), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ find(clip.file) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.studio_find)) }
+                OutlinedButton({
+                    val i = s.project.clips.indexOf(clip)
+                    s.step(Edits.removeClip(s.project, i) ?: return@OutlinedButton)
+                }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.studio_remove)) }
+            }
+        }
+    }
+
+@Composable
+private fun Controls(s: EditorSession, preview: MontagePreview, seek: (Long) -> Unit, play: () -> Unit) =
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), Arrangement.Center, Alignment.CenterVertically) {
+        val style = MaterialTheme.typography.labelLarge
+        Text(clock(s.position), Modifier.widthIn(min = 64.dp), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        IconAction(PrevIcon, stringResource(R.string.studio_previous_edit)) {
+            preview.pause()
+            seek(Edits.previous(s.project, s.position))
+        }
+        FilledIconButton(play, Modifier.size(56.dp)) {
+            Icon(if (preview.playing) Icons.Pause else Icons.Play, stringResource(if (preview.playing) R.string.studio_pause else R.string.common_play))
+        }
+        IconAction(NextIcon, stringResource(R.string.studio_next_edit)) {
+            preview.pause()
+            seek(Edits.next(s.project, s.position))
+        }
+        Text(clock(s.project.length), Modifier.widthIn(min = 64.dp), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+    }
+
+@Composable
+private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview, frames: FrameCache, missing: Set<File>, seek: (Long) -> Unit, open: (Sheet) -> Unit) {
+    val p = s.project
+    // la durata dei file, per sapere fin dove si può riallungare un pezzo
+    val lengths = remember { HashMap<File, Long>() }
+    val context = LocalContext.current
+    LaunchedEffect(s.selected) {
+        val c = p.clips.getOrNull(s.selected) ?: return@LaunchedEffect
+        if (!c.still && c.file !in lengths) lengths[c.file] = withContext(Dispatchers.IO) { Sources(context).length(c.file) }.takeIf { it > 0 } ?: c.end
+    }
+    Timeline(
+        StripState(p, s.position, s.zoom, s.selected, s.span.takeIf { s.markEnd != null }, s.markStart.takeIf { s.markEnd == null }, missing), frames,
+        stringResource(R.string.studio_timeline),
+        StripActions(
+            scrub = { to, moving ->
+                preview.pause()
+                preview.scrubbing(moving)
+                seek(to)
+            },
+            select = { i -> if (s.markStart == null) s.selected = if (s.selected == i) -1 else i },
+            trim = trim@{ i, end, time, done ->
+                if (done) s.settle()
+                else {
+                    val c = s.project.clips.getOrNull(i) ?: return@trim
+                    // finché non si sa quanto dura il file si può solo accorciare
+                    val length = if (c.still) 0 else lengths[c.file] ?: c.end
+                    s.live(Edits.trim(s.project, i, end, time, length))
+                }
+            },
+            zoom = { s.zoom = it },
+            snap = { s.snap },
+        ),
+    )
+    // che cosa c'è qui
+    val here = Edits.here(p, s.position)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        if (here.isEmpty()) Text(stringResource(R.string.studio_nothing_here), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val colors = MaterialTheme.colorScheme
+        for (h in here) when (h) {
+            is Edits.Here.Pair -> HereChip(TwoIcon, stringResource(R.string.studio_two_views), colors.primaryContainer, colors.onPrimaryContainer) { open(Sheet.Pair(h.clip)) }
+            is Edits.Here.Cut -> HereChip(TransIcon, h.transition?.kind?.let { stringResource(transitionName(it)) } ?: stringResource(R.string.studio_add_transition), colors.tertiaryContainer, colors.onTertiaryContainer) { open(Sheet.Cut(h.clip)) }
+            is Edits.Here.Look -> HereChip(SparkIcon, stringResource(effectName(h.run.kind)), colors.primaryContainer, colors.onPrimaryContainer) { open(Sheet.Effects(h.run)) }
+            is Edits.Here.Text -> HereChip(Icons.Letter, h.title.text, colors.secondaryContainer, colors.onSecondaryContainer) { open(Sheet.Text(h.title.id)) }
+            is Edits.Here.Music -> HereChip(Icons.Music, stringResource(R.string.studio_music), colors.secondaryContainer, colors.onSecondaryContainer) { open(Sheet.Music(h.sound.id)) }
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        val a = s.markStart
+        val b = s.markEnd
+        val status = when {
+            a != null && b == null -> stringResource(R.string.studio_status_mark_end)
+            a != null && b != null -> stringResource(R.string.studio_status_range, clock(kotlin.math.abs(b - a)))
+            s.selected >= 0 -> stringResource(R.string.studio_status_clip, s.selected + 1, p.clips.size)
+            editor.clipboard != null -> stringResource(R.string.studio_status_copied)
+            else -> stringResource(R.string.studio_status_drag)
+        }
+        Text(status, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val snapLabel = stringResource(R.string.studio_snap)
+        IconToggleButton(s.snap, { s.snap = it }, Modifier.semantics { contentDescription = snapLabel }) {
+            Icon(MagnetIcon, null, Modifier.alpha(if (s.snap) 1f else .45f), tint = if (s.snap) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        OutlinedButton({ open(Sheet.Zoom) }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 12.dp)) {
+            Text(stringResource(if (s.zoom < 20) R.string.studio_zoom_whole_short else if (s.zoom > 60) R.string.studio_zoom_close else R.string.studio_zoom_normal), maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun HereChip(icon: ImageVector, label: String, container: Color, content: Color, onClick: () -> Unit) =
+    Surface(onClick, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(20.dp), color = container, contentColor = content) {
+        Row(Modifier.padding(horizontal = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            Icon(icon, null, Modifier.size(16.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
+        }
+    }
+
+@Composable
+private fun ToolBar(s: EditorSession, editor: VideoEditor, say: (UiText) -> Unit, seek: (Long) -> Unit, open: (Sheet) -> Unit) =
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
+            val active = s.markEnd != null || s.selected >= 0
+            if (active) {
+                BarButton(Icons.Copy, stringResource(R.string.studio_copy)) {
+                    val r = s.span ?: return@BarButton
+                    editor.clipboard = Edits.copy(s.project, r.first, r.last)
+                    s.clear()
+                    say(UiText(R.string.studio_copied))
+                }
+                BarButton(Icons.Trash, stringResource(R.string.studio_remove)) {
+                    val r = s.span ?: return@BarButton
+                    val next = Edits.delete(s.project, r.first, r.last)
+                    if (next == null) say(UiText(R.string.studio_delete_all))
+                    else {
+                        s.step(next)
+                        s.clear()
+                        seek(r.first)
+                        say(UiText(R.string.studio_deleted, clock(r.last - r.first)))
+                    }
+                }
+                BarButton(SparkIcon, stringResource(R.string.studio_effects)) { open(Sheet.Effects(null)) }
+                BarButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.Audio) }
+                BarButton(Icons.Close, stringResource(R.string.studio_leave)) { s.clear() }
+            } else {
+                BarButton(SplitIcon, stringResource(R.string.studio_split)) {
+                    val next = Edits.split(s.project, s.position) { VideoProjects.newId() }
+                    if (next == null) say(UiText(R.string.studio_split_inside)) else {
+                        s.step(next)
+                        say(UiText(R.string.studio_split_done))
+                    }
+                }
+                val marking = s.markStart != null
+                BarButton(RangeIcon, stringResource(if (marking) R.string.studio_mark_end else R.string.studio_mark), color = MaterialTheme.colorScheme.primary) {
+                    val a = s.markStart
+                    if (a == null) {
+                        s.selected = -1
+                        s.markStart = s.position
+                    } else if (kotlin.math.abs(s.position - a) < Edits.SHORTEST) say(UiText(R.string.studio_mark_move))
+                    else s.markEnd = s.position
+                }
+                BarButton(Icons.Letter, stringResource(R.string.studio_text)) { open(Sheet.Text(null)) }
+                BarButton(SparkIcon, stringResource(R.string.studio_effects)) { open(Sheet.Effects(null)) }
+                BarButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.Audio) }
+                val copied = editor.clipboard
+                if (copied != null) BarButton(Icons.Add, stringResource(R.string.studio_paste)) {
+                    s.step(Edits.paste(s.project, s.position, copied) { VideoProjects.newId() })
+                    editor.clipboard = null
+                    say(UiText(R.string.studio_pasted))
+                } else BarButton(Icons.Add, stringResource(R.string.studio_add)) { open(Sheet.Add) }
+            }
+        }
+    }
+
+internal fun effectName(k: net.maxeo.casadoc.video.EffectKind) = when (k) {
+    net.maxeo.casadoc.video.EffectKind.GRAY -> R.string.studio_fx_gray
+    net.maxeo.casadoc.video.EffectKind.SEPIA -> R.string.studio_fx_sepia
+    net.maxeo.casadoc.video.EffectKind.BRIGHTER -> R.string.studio_fx_brighter
+    net.maxeo.casadoc.video.EffectKind.VIVID -> R.string.studio_fx_vivid
+    net.maxeo.casadoc.video.EffectKind.FILM -> R.string.studio_fx_film
+    net.maxeo.casadoc.video.EffectKind.BLUR -> R.string.studio_fx_blur
+}
+
+internal fun transitionName(k: net.maxeo.casadoc.video.TransitionKind) = when (k) {
+    net.maxeo.casadoc.video.TransitionKind.DISSOLVE -> R.string.studio_tr_dissolve
+    net.maxeo.casadoc.video.TransitionKind.BLACK -> R.string.studio_tr_black
+    net.maxeo.casadoc.video.TransitionKind.WIPE -> R.string.studio_tr_wipe
+    net.maxeo.casadoc.video.TransitionKind.STREAK -> R.string.studio_tr_streak
+    net.maxeo.casadoc.video.TransitionKind.FLASH -> R.string.studio_tr_flash
+    net.maxeo.casadoc.video.TransitionKind.BLUR -> R.string.studio_tr_blur
+}
+
+internal val PrevIcon = Icons.stroke("Prev", "M6 5v14M19 5 9 12l10 7z")
+internal val NextIcon = Icons.stroke("Next", "M18 5v14M5 5l10 7-10 7z")
+internal val MagnetIcon = Icons.stroke("Mag", "M5 4v8a7 7 0 0 0 14 0V4h-4v8a3 3 0 0 1-6 0V4zM5 8h4M15 8h4")
+internal val SplitIcon = Icons.stroke("Split", "M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4")
+internal val RangeIcon = Icons.stroke("Range", "M6 4H4v16h2M18 4h2v16h-2M9 12h6")
+internal val SparkIcon = Icons.stroke("Spark", "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4")
+internal val FlipIcon = Icons.stroke("Flip", "M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5")
+internal val TwoIcon = Icons.stroke("Two", "M4 4h16v16H4zM12 12h5v5h-5z")
+internal val TransIcon = Icons.stroke("Trans", "M3 5h11v14H3zM10 9h11v10M14 5l7 0")
