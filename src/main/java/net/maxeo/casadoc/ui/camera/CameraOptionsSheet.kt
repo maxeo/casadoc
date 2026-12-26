@@ -173,7 +173,7 @@ private fun Effects(c: CameraController, view: TextureView?, dismiss: () -> Unit
 @Composable
 private fun <T> Grid(all: List<T>, columns: Int, chosen: T, choose: (T) -> Unit, content: @Composable (T) -> Unit) =
     BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
-        val n = (maxWidth / (78.dp * LocalDensity.current.fontScale)).toInt().coerceIn(1, columns)
+        val n = (maxWidth / (100.dp * LocalDensity.current.fontScale)).toInt().coerceIn(1, columns)
         val width = (maxWidth - 8.dp * (n - 1)) / n
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (row in all.chunked(n)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
