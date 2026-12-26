@@ -175,7 +175,10 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             redraw = scope.launch {
                 delay(150)
                 // se una composizione è in arrivo ci pensa lei: questo punto è ancora quello di prima
-                if (building?.isActive != true && !player.playWhenReady && player.playbackState != Player.STATE_IDLE) repaint()
+                if (building?.isActive == true || player.playWhenReady || player.playbackState == Player.STATE_IDLE) return@launch
+                // la superficie nuova fa avanzare di un fotogramma, e sullo stesso millisecondo non si cerca: da quello prima si ritrova il fotogramma giusto
+                val ms = player.currentPosition
+                if (ms > 0) player.seekTo(ms - 1) else repaint()
             }
         }
 
