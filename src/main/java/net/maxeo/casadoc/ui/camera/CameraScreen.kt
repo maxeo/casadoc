@@ -213,7 +213,7 @@ internal class CameraController(
         exit?.saved(saved.id)
         studio.lastTake = SavedTake(saved, clip, reason)
         syncTake()
-    }, { making?.recorded(it) }, ::unavailable, { reduced ->
+    }, { making?.recorded(listOf(it)) }, ::unavailable, { reduced ->
         if (reduced) {
             quality = fullHd
             say(R.string.capture_hd)

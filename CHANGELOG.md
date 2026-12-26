@@ -59,6 +59,9 @@ The section of a version becomes the notes of its GitHub release.
   “like the original” or “lighter” (up to 1080p), in the background, cancellable; a single cut of one video is copied without re-encoding.
   Missing files are shown as such. Videos also have “Open in the editor” next to “Trim”. Two-camera takes stay in sync even when
   one starts later or ends sooner, music ends with the video, and an export can be followed and cancelled from the editor
+- CasaDoc videos: “New document → Video” asks how to keep a recording. “CasaDoc video” is a document with the whole takes and every setting
+  inside: it opens as the edited video, and “Edit” changes effects, layout, texts and music again, on this phone or another one with CasaDoc.
+  “Simple video” is one MP4, already put together. The last choice is proposed next time. The editor can also save any project as a CasaDoc video
 - Phone: files and folders have the same three dots as in Documents, with rename, move, copy, archive and favorites. Folders have a “New” button for folders and files
 - “Move” opens the folder picker, like “Copy to…”, with “Move here”; connections included. Moving by hand is still there as “Cut” and “Paste here”
 - A file opened from Phone can be renamed and moved without going back

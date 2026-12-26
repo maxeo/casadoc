@@ -46,7 +46,8 @@ object ShareOptions {
         val out = ArrayList<ShareOption>()
         out += ShareOption("casadoc", ShareKind.CASADOC, UiText(R.string.app_name), UiText(inside),
             Library.fileName(title, CasadocFormat.EXTENSION), CasadocFormat.MIME, make = { library.export(d.id, it) })
-        d.text?.takeIf { it.isNotBlank() }?.let { text ->
+        // il testo di un video dice solo che cos'è
+        d.text?.takeIf { it.isNotBlank() && d.manifest.kind != CasadocFormat.KIND_VIDEO }?.let { text ->
             out += ShareOption("text", ShareKind.TEXT, UiText(R.string.common_text), if (d.visit == null) UiText(R.string.library_share_text_only) else UiText(R.string.library_share_summary),
                 Library.fileName(title, ".md"), "text/markdown", make = { it.writeText(text) })
         }

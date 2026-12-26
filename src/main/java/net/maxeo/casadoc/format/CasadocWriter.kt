@@ -11,8 +11,9 @@ import java.security.MessageDigest
  * allegati degli elenchi, extensions/ tale e quale (anche le cartelle vuote). Quello che l'app non conosce esce com'è entrato.
  */
 object CasadocWriter {
-    /** Scrive in [target] e dà l'impronta del contenuto (la stessa che darebbe [CasadocReader]); [through] può contare quello che passa, e fermare tutto. */
-    fun write(folder: File, target: File, through: (InputStream) -> InputStream = { it }): String {
+    /** Scrive in [target] e dà l'impronta del contenuto (la stessa che darebbe [CasadocReader]); [through] può contare quello che passa, e fermare tutto.
+     *  [elsewhere] dice dove stanno le voci che non sono nella cartella. */
+    fun write(folder: File, target: File, elsewhere: Map<String, File> = emptyMap(), through: (InputStream) -> InputStream = { it }): String {
         val manifest = Manifest.parse(File(folder, CasadocFormat.MANIFEST).readBytes())
         val hashes = ArrayList<String>()
         FileOutputStream(target).use { file ->
@@ -29,7 +30,7 @@ object CasadocWriter {
                 }
             }
             for (name in entries(folder, manifest)) {
-                val from = File(folder, name)
+                val from = elsewhere[name] ?: File(folder, name)
                 parents(if (from.isDirectory) "$name/" else name)
                 if (from.isDirectory) continue
                 val size = from.length()

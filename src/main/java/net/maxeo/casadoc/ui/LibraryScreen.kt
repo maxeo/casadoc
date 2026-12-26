@@ -53,9 +53,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -427,7 +429,11 @@ private fun DocumentCard(d: DocumentSummary, where: String?, byCreation: Boolean
         Row(Modifier.padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 2.dp)) {
             if (selected == true) IconTile(Icons.Check, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
             else if (d.file != null) Thumbnail(FileEntry(d.file, false, d.size, d.changed), Modifier.size(44.dp), 24.dp)
-            else IconTile(kindIcon(d.kind), container, content)
+            else {
+                val picture = d.cover?.let { rememberPicture(it, 160).value?.bitmap }
+                if (picture != null) Image(picture, null, Modifier.size(44.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop)
+                else IconTile(kindIcon(d.kind), container, content)
+            }
             Column(Modifier.weight(1f).padding(start = 14.dp), Arrangement.spacedBy(3.dp)) {
                 Text(d.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(listOfNotNull(typeName(d), d.date?.let(::shortDate), d.file?.let { sizeText(d.size) }).joinToString(" · "), style = MaterialTheme.typography.bodyMedium,

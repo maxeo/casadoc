@@ -1,0 +1,267 @@
+package net.maxeo.casadoc.library
+
+import net.maxeo.casadoc.Samples
+import net.maxeo.casadoc.Samples.Entry
+import net.maxeo.casadoc.Samples.entry
+import net.maxeo.casadoc.Samples.manifest
+import net.maxeo.casadoc.StudioProjects
+import net.maxeo.casadoc.camera.takeFiles
+import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.format.CasadocException
+import net.maxeo.casadoc.format.CasadocFormat
+import net.maxeo.casadoc.format.CasadocReader
+import net.maxeo.casadoc.format.Json
+import net.maxeo.casadoc.video.*
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.concurrent.CancellationException
+import java.util.concurrent.TimeUnit
+
+class VideoDocumentsTest {
+    @get:Rule val temp = TemporaryFolder()
+    private val root by lazy { temp.newFolder("library") }
+    private val library by lazy { Library(root) }
+    private val none = Progress { _, _, _ -> }
+    private val cover: CoverMaker = { _, f -> f.writeBytes(Samples.JPEG) }
+
+    private fun file(name: String, data: ByteArray = Samples.MP4) = File(temp.root, name).apply { writeBytes(data) }
+
+    /** Due pezzi della stessa ripresa, con l'altra fotocamera, e tutto quello che l'editor sa fare. */
+    private fun project(a: File = file("a.mp4"), b: File = file("b.mp4", Samples.MP4 + 1), music: File = file("musica.mp3", Samples.MP3)): VideoProject {
+        val pair = SecondView(b, -42_700, PairLook(PairLayout.INSET, .7f, .3f, true, PairShape.CIRCLE, border = PairBorder.ACCENT, first = Framing(.4f, .5f, 2f)),
+            listOf(PairMove(900_000, PairLook(PairLayout.HALVES))))
+        return VideoProject("p", "Prova", listOf(
+            Clip("c1", a, 0, 2_000_000, second = pair, effects = listOf(Effect(EffectKind.SEPIA, 100_000, 900_000)), sound = ClipSound(-6.5f, clean = true)),
+            Clip("c2", a, 3_000_000, 4_000_000, second = pair, transition = Transition(TransitionKind.WIPE, 400_000),
+                framing = FramingTrack(Framing(), listOf(FramingMove(3_500_000, Framing(.2f, .3f, 1.5f))))),
+        ), listOf(Title("t", "Ciao «mare»", 0, 1_000_000, .1f, .9f)), listOf(Sound("s", music, 0, 0, 3_000_000, -12f, true)))
+    }
+
+    private fun create(p: VideoProject = project(), take: Boolean = false) = library.createVideo(p, "Prova", null, take, none, cover)
+    private fun leftovers() = File(root, ".temp").list().orEmpty().toList()
+    private fun json(id: String) = File(library.open(id).folder, CasadocFormat.VIDEO)
+    private fun text(file: File) = Json.compact(Json.parse(file.readText()))
+
+    /** Cambia un pezzo di `video.json`, che ci dev'essere. */
+    private fun change(id: String, from: String, to: String) = json(id).let {
+        assertTrue(from, from in text(it))
+        it.writeText(text(it).replace(from, to))
+    }
+
+    @Test fun everythingComesBackAndEachTakeIsStoredOnce() {
+        val p = project()
+        val id = create(p)
+        val d = library.open(id)
+        assertEquals("video", d.manifest.kind)
+        assertEquals(3, d.manifest.attachments.size)
+        assertFalse(temp.root.path in json(id).readText())
+        val video = library.video(id)!!
+        val names = d.manifest.attachments.associate { File(d.folder, it.file) to it.title }
+        val back = mapOf("a" to p.files[0], "b" to p.files[1], "musica" to p.files[2])
+        assertEquals(p, video.withFiles { back.getValue(names.getValue(it)) }.copy(id = "p", changed = 0))
+        assertArrayEquals(Samples.MP4, video.files.first().readBytes())
+        assertTrue(p.files.all { it.isFile })
+        assertNotNull(library.list().single().cover)
+        assertEquals(emptyList<String>(), leftovers())
+    }
+
+    @Test fun takesMoveOnlyIfAllGoesWell() {
+        val p = project()
+        assertThrows(CancellationException::class.java) {
+            library.createVideo(p, "Prova", null, true, Progress { _, _, _ -> if (!p.files[1].isFile) throw CancellationException() }, cover)
+        }
+        assertTrue(p.files.all { it.isFile })
+        assertTrue(library.list().isEmpty())
+        assertEquals(emptyList<String>(), leftovers())
+        create(p, take = true)
+        assertTrue(p.files.none { it.exists() })
+    }
+
+    @Test fun aFileOutsideTheLibraryLeavesTheTakesWhereTheyAre() {
+        val p = project()
+        val out = File(temp.root, "fuori.casadoc")
+        library.writeVideo(p, "Prova", out, Progress { _, _, _ -> assertTrue(p.files.all { it.isFile }) }, cover)
+        assertTrue(p.files.all { it.isFile })
+        assertTrue(library.list().isEmpty())
+        assertEquals(emptyList<String>(), leftovers())
+        val id = (library.import(out.inputStream()) as ImportResult.Added).id
+        assertEquals(2, library.video(id)!!.clips.size)
+    }
+
+    @Test fun savingKeepsTheTakesAndTidyingDropsWhatIsNotUsed() {
+        val id = create()
+        val before = library.video(id)!!
+        val music = before.sounds.single().file
+        val stamp = before.files.first().lastModified()
+        json(id).writeText(json(id).readText().replaceFirst("{", "{\"nuovo\":{\"x\":1},"))
+        val photo = file("mare.jpg", Samples.JPEG)
+        val next = before.copy(name = "Altro nome", clips = before.clips + Clip("c3", photo, 0, 3_000_000, still = true), sounds = emptyList())
+        val moved = library.saveVideo(next, emptyMap(), none)
+        assertTrue(music.isFile)
+        assertTrue("\"nuovo\"" in json(id).readText())
+        val saved = library.video(id)!!
+        assertEquals("Altro nome", saved.name)
+        assertEquals(moved.getValue(photo), saved.clips.last().file)
+        assertEquals(stamp, saved.files.first().lastModified())
+        assertTrue(photo.isFile)
+        // si annulla: la musica c'è ancora, e la foto non entra due volte rifacendo
+        library.saveVideo(before, moved, none)
+        assertEquals(music, library.video(id)!!.sounds.single().file)
+        library.saveVideo(next, moved, none)
+        assertEquals(4, library.open(id).manifest.attachments.size)
+        library.tidyVideo(id, cover)
+        assertFalse(music.exists())
+        assertEquals(3, library.open(id).manifest.attachments.size)
+        assertFalse("unused" in json(id).readText())
+        val out = File(temp.root, "x.casadoc").also { library.export(id, it) }
+        assertEquals(3, CasadocReader().read(out.inputStream()).manifest.attachments.size)
+        assertEquals(emptyList<String>(), leftovers())
+    }
+
+    @Test fun theEditorOpensDocumentsLikeProjects() {
+        val id = create()
+        val copying = ArrayList<Float?>()
+        val store = StudioProjects(File(temp.root, "video"), library, cover) { copying += it }
+        val own = store.create("Mio")
+        assertEquals(listOf(own.id), store.list().map { it.id })
+        val take = file("nuova.mp4", Samples.MP4 + 2)
+        assertEquals(3, store.append(id, Clip("n", take, 0, 1_000_000))!!.clips.size)
+        assertNull(copying.last())
+        assertEquals(File(library.open(id).folder, "attachments"), store.moved(id).getValue(take).parentFile)
+        store.finish(id)
+        assertTrue(store.moved(id).isEmpty())
+        assertEquals(3, store.load(id)!!.clips.size)
+    }
+
+    @Test fun trashRenameAndSharingWorkLikeOtherDocuments() {
+        val id = create()
+        library.rename(id, "Vacanza")
+        assertEquals("Vacanza", library.video(id)!!.name)
+        library.trash(id)
+        assertNull(library.video(id))
+        library.restore(id)
+        assertEquals("Vacanza", library.video(id)!!.name)
+    }
+
+    @Test fun aBrokenMontageStillShowsTheTakes() {
+        val id = create()
+        val good = text(json(id))
+        val e = library.open(id)
+        for (bad in listOf("{", "[]", good.replace("\"version\":1", "\"version\":2"), good.replace("\"start\":0,\"end\":2000000", "\"start\":5,\"end\":5"),
+            good.replace("\"c2\"", "\"c1\""), good.replaceFirst(Regex("\"source\":\"[^\"]+\""), "\"source\":\"../../x\""))) {
+            assertNotEquals(good, bad)
+            json(id).writeText(bad)
+            assertNull(library.open(id).video)
+            val out = File(temp.newFolder(), "rotto.casadoc").also { library.export(id, it) }
+            val other = Library(temp.newFolder())
+            val read = other.open((other.import(out.inputStream()) as ImportResult.Added).id)
+            assertNull(read.video)
+            assertEquals(e.manifest.attachments.size, read.manifest.attachments.size)
+            assertThrows(CasadocException::class.java) { other.saveText(read.id, "x") }
+        }
+        // in un'altra tipologia resta un errore
+        val wrong = Samples.archive(manifest(kind = "raccolta"), entry("testo.md", "x"), entry("video.json", "{"))
+        assertThrows(CasadocException::class.java) { CasadocReader().read(wrong.inputStream()) }
+    }
+
+    @Test fun missingFilesAndUnknownThingsAreSkipped() {
+        val id = create()
+        val first = library.video(id)!!.files.first()
+        change(id, "\"sepia\"", "\"hologram\"")
+        change(id, first.nameWithoutExtension, "sparito")
+        val video = library.video(id)!!
+        assertEquals(emptyList<Effect>(), video.clips.first().effects)
+        assertFalse(video.files.first().exists())
+        // tempi fuori da ogni misura: si lascia la scritta, non il video
+        change(id, "\"start\":0,\"end\":1000000,\"x\"", "\"start\":0,\"end\":9000000000000000000,\"x\"")
+        assertTrue(library.video(id)!!.titles.isEmpty())
+    }
+
+    /** Il lettore della 0.4.8.1 non conosce la tipologia, come questo con un nome inventato: le stesse voci passano dalla stessa strada. */
+    @Test fun olderAppsShowTextAndTakes() {
+        val id = create()
+        val folder = library.open(id).folder
+        val m = text(File(folder, "casadoc.json")).replace("\"tipologia\":\"video\"", "\"tipologia\":\"futura\"")
+        val entries = folder.walkTopDown().filter { it.isFile && it.name != "casadoc.json" }.map { Entry(it.relativeTo(folder).invariantSeparatorsPath, it.readBytes()) }
+        val data = Samples.archive(entry("casadoc.json", m), *entries.toList().toTypedArray())
+        val other = Library(temp.newFolder())
+        val old = other.open((other.import(data.inputStream()) as ImportResult.Added).id)
+        assertEquals("futura", old.manifest.kind)
+        assertTrue(old.text!!.startsWith("# Prova"))
+        assertEquals(3, old.manifest.attachments.size)
+        assertFalse(old.canEdit)
+        val out = File(temp.root, "o.casadoc").also { other.export(old.id, it) }
+        assertEquals(CasadocReader().read(data.inputStream()).digest, CasadocReader().read(out.inputStream()).digest)
+    }
+
+    @Test fun theToolChecksVideos() {
+        val tool = File(System.getProperty("casadoc.tool") ?: "")
+        fun verify(id: String): Pair<Int, String> {
+            val out = File(temp.root, "v.casadoc").also { library.export(id, it) }
+            val p = ProcessBuilder("node", tool.path, "verifica", out.path).redirectErrorStream(true).start()
+            val log = p.inputStream.readBytes().toString(Charsets.UTF_8)
+            assertTrue(p.waitFor(60, TimeUnit.SECONDS))
+            return p.exitValue() to log
+        }
+        assumeTrue(tool.isFile && runCatching { ProcessBuilder("node", "--version").start().waitFor() == 0 }.getOrDefault(false))
+        val id = create()
+        val (code, log) = verify(id)
+        assertEquals(log, 0, code)
+        assertTrue(log, "video, versione 1: 2 pezzi, 3.0 secondi, 1 scritte, 1 audio" in log)
+        assertFalse(log, "avviso" in log)
+        change(id, "\"sepia\"", "\"hologram\"")
+        assertEquals(1, verify(id).first)
+    }
+
+    @Test fun aPlainTakeNeedsNoExport() {
+        val f = File("a.mp4")
+        val plain = VideoProject("p", "x", listOf(Clip("1", f, 35_500, 2_000_000), Clip("2", f, 2_000_000, 3_000_000)))
+        assertEquals(f, plain.asRecorded)
+        assertNull(plain.copy(clips = plain.clips.reversed()).asRecorded)
+        assertNull(plain.copy(clips = plain.clips.map { it.copy(effects = listOf(Effect(EffectKind.GRAY, 0, 1_000_000))) }).asRecorded)
+        assertNull(plain.copy(clips = plain.clips.map { it.copy(second = SecondView(File("b.mp4"), 0)) }).asRecorded)
+        assertNull(plain.copy(clips = plain.clips.map { it.copy(file = File("${it.id}.mp4")) }).asRecorded)
+        assertNull(VideoProject("p", "x").asRecorded)
+    }
+
+    /** La seconda fotocamera accesa due volte: cinque pezzi di fila della prima ripresa e due file della seconda. */
+    @Test fun aTakeCanHaveManyPiecesAndFiles() {
+        val folder = temp.newFolder("shots")
+        fun shot(name: String, extra: Int) = File(folder, name).apply { writeBytes(Samples.MP4 + extra.toByte()) }
+        val main = shot("abc.mp4", 0)
+        val (one, two) = shot("abc-second.mp4", 1) to shot("abc-second-2.mp4", 2)
+        val seconds = listOf(null, one, null, two, null)
+        val clips = seconds.mapIndexed { i, f -> Clip("c$i", main, i * 1_000_000L, (i + 1) * 1_000_000L, second = f?.let { SecondView(it, -i * 1_000_000L) }) }
+        val p = VideoProject("p", "Prova", clips)
+        assertNull(p.asRecorded)
+        assertEquals(main, p.copy(clips = clips.map { it.copy(second = null) }).asRecorded)
+
+        val out = File(temp.root, "ripresa.casadoc")
+        library.writeVideo(p, "Prova", out, none, cover)
+        assertEquals(3, CasadocReader().read(out.inputStream()).manifest.attachments.size)
+        assertTrue(p.files.all { it.isFile })
+        // annullando prima dell'ultimo file tornano tutti
+        assertThrows(CancellationException::class.java) {
+            library.createVideo(p, "Prova", null, true, Progress { _, _, _ -> if (!one.isFile) throw CancellationException() }, cover)
+        }
+        assertTrue(p.files.all { it.isFile })
+        val video = library.video(create(p, take = true))!!
+        assertEquals(3, video.files.size)
+        assertEquals(clips.map { it.second?.offset }, video.clips.map { it.second?.offset })
+        assertEquals(1, video.clips.map { it.file }.distinct().size)
+        assertArrayEquals(Samples.MP4 + 2, video.clips[3].second!!.file.readBytes())
+        assertTrue(p.files.none { it.exists() })
+    }
+
+    @Test fun discardingATakeFindsAllItsFilesAndNoOthers() {
+        val folder = temp.newFolder("shots")
+        val own = listOf("abc.mp4", "abc.mp4.capture", "abc-second.mp4", "abc-second-2.mp4", "abc-second-2.mp4.capture")
+        (own + listOf("abcd.mp4", "x-abc.mp4", "altro.mp4")).forEach { File(folder, it).writeText("x") }
+        assertEquals(own.toSet(), takeFiles(File(folder, "abc.mp4")).map { it.name }.toSet())
+        assertTrue(takeFiles(File(temp.root, "manca/abc.mp4")).isEmpty())
+    }
+}

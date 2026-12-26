@@ -1,0 +1,80 @@
+package net.maxeo.casadoc.video
+
+import net.maxeo.casadoc.format.CasadocException
+import net.maxeo.casadoc.format.CasadocFormat
+import net.maxeo.casadoc.format.Json
+import net.maxeo.casadoc.format.JsonArray
+import net.maxeo.casadoc.format.JsonException
+import net.maxeo.casadoc.format.JsonNumber
+import net.maxeo.casadoc.format.JsonObject
+import net.maxeo.casadoc.format.JsonText
+import net.maxeo.casadoc.format.ManifestItem
+import net.maxeo.casadoc.format.text
+import java.io.File
+import java.util.UUID
+
+/** `video.json`, il montaggio di un Video CasaDoc (docs/casadoc-format.md, §8): i file si dicono con l'id del loro allegato. */
+object VideoDocument {
+    const val VERSION = 1
+    const val COVER = "images/cover.jpg"
+
+    /** Oltre cento giorni non è un video: i conti sui tempi restano lontani dal limite dei numeri. */
+    private const val LONGEST = 10_000_000_000_000L
+    private const val MAX_TEXT = 20_000
+
+    /**
+     * Il montaggio scritto in [data], di un casadoc estratto in [folder]; null se non si legge o non torna. Un pezzo che cita un allegato che
+     * non c'è resta, con un file che manca: l'editor lo mostra così.
+     */
+    fun read(data: ByteArray, id: String, name: String, folder: File, attachments: List<ManifestItem>): VideoProject? = try {
+        val files = attachments.associate { it.id to File(folder, it.file) }
+        val o = parse(data)
+        if ((o["version"] as? JsonNumber)?.double != VERSION.toDouble()) null
+        else VideoProjects.read(o.with("id", JsonText(id)).with("name", JsonText(name)).with("changed", JsonNumber(0L)),
+            Names({ it.name }, { x -> if (CasadocFormat.validItemId(x)) files[x] ?: File(folder, "attachments/$x") else throw JsonException("source") })).let(::checked)
+    } catch (e: JsonException) {
+        null
+    } catch (e: CasadocException) {
+        null
+    }
+
+    internal fun parse(data: ByteArray) = Json.parse(CasadocFormat.utf8(data, CasadocFormat.VIDEO)) as? JsonObject ?: throw JsonException("oggetto")
+
+    /** [project] da scrivere: [sources] dà l'id dell'allegato di ogni file; un file che non c'è più ha un id che non porta a niente. */
+    fun write(project: VideoProject, sources: Map<File, String>, unused: Collection<String>): JsonObject {
+        val o = VideoProjects.write(project, Names({ sources[it] ?: lost(it) }, ::File))
+        return o.without("id").without("name").without("changed").with("cover", JsonText(COVER))
+            .let { if (unused.isEmpty()) it else it.with("unused", JsonArray(unused.map(::JsonText))) }
+    }
+
+    /** Gli allegati che il montaggio ha smesso di usare, tenuti finché l'editor è aperto. */
+    internal fun unused(o: JsonObject) = (o["unused"] as? JsonArray)?.items.orEmpty().mapNotNull { it.text }
+
+    private fun lost(file: File) = file.name.takeIf(CasadocFormat::validItemId) ?: UUID.nameUUIDFromBytes(file.path.toByteArray()).toString()
+
+    private class Names(name: (File) -> String, file: (String) -> File) : ProjectNames("source", name, file) {
+        override fun word(value: Enum<*>) = value.name.lowercase()
+    }
+
+    private fun span(start: Long, end: Long) = start in 0 until end && end <= LONGEST
+
+    /**
+     * Quello che viene da un file non è fidato: tempi e misure devono stare dove l'editor li metterebbe. Un effetto, una scritta o un audio che
+     * non torna si lascia, un pezzo sbagliato invece cambierebbe tutto il video: allora il montaggio non si legge.
+     */
+    private fun checked(p: VideoProject): VideoProject {
+        if (p.clips.distinctBy { it.id }.size < p.clips.size) throw JsonException("clips")
+        return p.copy(
+            clips = p.clips.map { c ->
+                if (!span(c.start, c.end) || c.second?.let { it.offset in -LONGEST..LONGEST } == false) throw JsonException("clips")
+                c.copy(effects = c.effects.filter { span(it.start, it.end) }, transition = c.transition?.takeIf { it.length in 1..LONGEST },
+                    sound = c.sound.copy(gain = gain(c.sound.gain)))
+            },
+            titles = p.titles.filter { span(it.start, it.end) && it.text.length <= MAX_TEXT }.distinctBy { it.id }
+                .map { it.copy(x = it.x.coerceIn(0f, 1f), y = it.y.coerceIn(0f, 1f)) },
+            sounds = p.sounds.filter { span(it.start, it.end) && it.at in 0..LONGEST }.distinctBy { it.id }.map { it.copy(gain = gain(it.gain)) },
+        )
+    }
+
+    private fun gain(value: Float) = value.coerceIn(-60f, 24f)
+}

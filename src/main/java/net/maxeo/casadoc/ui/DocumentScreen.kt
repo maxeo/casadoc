@@ -112,6 +112,7 @@ import net.maxeo.casadoc.ui.retouch.retouchActions
 import net.maxeo.casadoc.ui.files.rememberFilePicker
 import net.maxeo.casadoc.ui.pdf.pdfToolActions
 import net.maxeo.casadoc.ui.guides.howTo
+import net.maxeo.casadoc.ui.studio.VideoDocumentScreen
 
 @Composable
 fun DocumentScreen(model: AppViewModel, session: DocumentSession) {
@@ -127,7 +128,9 @@ fun DocumentScreen(model: AppViewModel, session: DocumentSession) {
         }
         return
     }
-    if (open.document.visit != null) VisitScreen(model, session, open.document) else NotesScreen(model, session, open)
+    if (open.document.visit != null) VisitScreen(model, session, open.document)
+    else if (open.document.video != null) VideoDocumentScreen(model, open.document, open.document.video)
+    else NotesScreen(model, session, open)
 }
 
 /** La testata: indietro, titolo quando quello grande non si vede, azioni. */
@@ -376,6 +379,7 @@ private fun NotesContent(model: AppViewModel, session: DocumentSession, open: Op
 
 private fun readOnlyReason(d: Document): String? = when {
     d.manifest.unknownFeatures.isNotEmpty() -> tr(R.string.document_unknown_features, d.manifest.unknownFeatures.joinToString())
+    d.manifest.kind == CasadocFormat.KIND_VIDEO -> tr(R.string.videodoc_broken)
     d.manifest.kind != CasadocFormat.KIND_NOTES ->
         tr(if (d.text != null) R.string.document_unknown_kind_text else R.string.document_unknown_kind_files, d.manifest.kind)
     else -> null

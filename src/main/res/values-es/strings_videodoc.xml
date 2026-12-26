@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="videodoc_name">Vídeo CasaDoc</string>
+    <string name="videodoc_name_detail">Conserva las tomas enteras: efectos, disposición y montaje se pueden cambiar después</string>
+    <string name="videodoc_simple_detail">Un solo MP4, ya unido tal como se grabó. Las tomas separadas se descartan</string>
+    <string name="videodoc_save_as">Guardar como vídeo CasaDoc</string>
+    <string name="videodoc_save_as_detail">Un documento en Documentos con los archivos enteros dentro, que puedes seguir editando</string>
+    <string name="videodoc_saving">Guardando el vídeo CasaDoc</string>
+    <string name="videodoc_saved">Vídeo CasaDoc guardado en Documentos</string>
+    <string name="videodoc_close_note">Los cambios están guardados en el documento</string>
+    <string name="videodoc_take">Toma %1$d</string>
+    <string name="videodoc_cover">Portada</string>
+    <string name="videodoc_about">Este es un vídeo hecho con CasaDoc. Al abrirlo con una app que conoce este tipo de documento se ve montado, con efectos, disposición, textos y música.</string>
+    <string name="videodoc_about_takes">Las tomas enteras están entre los adjuntos: se pueden ver una a una con cualquier app.</string>
+    <string name="videodoc_broken">No se puede leer el montaje de este vídeo. Sus archivos siguen aquí, enteros, entre los adjuntos.</string>
+    <string name="videodoc_missing">Faltan archivos de este vídeo: esas partes quedan en negro.</string>
+    <string name="videodoc_empty">Todavía no hay nada en este vídeo: añade algo con «Editar».</string>
+</resources>

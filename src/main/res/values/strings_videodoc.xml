@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="videodoc_name">CasaDoc video</string>
+    <string name="videodoc_name_detail">Keeps the original takes: you can change effects, layout and edits later</string>
+    <string name="videodoc_simple_detail">One MP4, already put together as recorded. The separate takes are discarded</string>
+    <string name="videodoc_save_as">Save as CasaDoc video</string>
+    <string name="videodoc_save_as_detail">A document in Documents with the whole files inside, that you can keep editing</string>
+    <string name="videodoc_saving">Saving the CasaDoc video</string>
+    <string name="videodoc_saved">CasaDoc video saved in Documents</string>
+    <string name="videodoc_close_note">Changes are saved in the document</string>
+    <string name="videodoc_take">Take %1$d</string>
+    <string name="videodoc_cover">Cover</string>
+    <string name="videodoc_about">This is a video made with CasaDoc. Opening it with an app that knows this type of document you see it edited, with its effects, layout, texts and music.</string>
+    <string name="videodoc_about_takes">The whole original takes are among the attachments: you can watch them one by one with any app.</string>
+    <string name="videodoc_broken">The edit of this video can’t be read. Its files are still here, whole, among the attachments.</string>
+    <string name="videodoc_missing">Some of this video’s files are missing: those parts stay black.</string>
+    <string name="videodoc_empty">There is nothing in this video yet: add something with “Edit”.</string>
+</resources>
