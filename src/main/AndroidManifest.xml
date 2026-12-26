@@ -3,6 +3,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Fotocamera solo a schermata aperta. Il microfono serve anche per il livello prima della ripresa. -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- registrazione e ascolto a schermo spento -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -32,6 +34,8 @@
     <!-- lo sblocco con impronta o volto: a riconoscere è Android, l'app sa solo se è andata bene -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <queries>

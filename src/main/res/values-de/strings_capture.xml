@@ -1,0 +1,15 @@
+<resources>
+    <string name="capture_unavailable">Kamera für Full-HD-Aufnahmen nicht verfügbar</string>
+    <string name="capture_error">Aufnahme fehlgeschlagen</string>
+    <string name="capture_lost">Aufnahme beendet, weil die Kamera oder das Mikrofon nicht verfügbar ist</string>
+    <string name="capture_heat">Aufnahme wegen Überhitzung beendet</string>
+    <string name="capture_space">Nicht genug Speicherplatz, um die Aufnahme fortzusetzen</string>
+    <string name="capture_muted">Mikrofon aus. Das Video wird ohne Ton aufgenommen</string>
+    <string name="capture_single">Diese Kombination ist nicht verfügbar. Nur eine Kamera ist aktiv</string>
+    <string name="capture_hd">Qualität auf Full HD reduziert</string>
+    <string name="capture_saved">Aufnahme zum Projekt hinzugefügt</string>
+    <string name="capture_call">Aufnahme durch einen Anruf unterbrochen</string>
+    <string name="capture_project">Video vom %1$s</string>
+    <string name="capture_detached">Video in der Galerie gespeichert. Es konnte nicht zum Projekt hinzugefügt werden</string>
+    <string name="capture_storage">Erlaube den Speicherzugriff, um Videos in Movies/CasaDoc zu speichern.</string>
+</resources>

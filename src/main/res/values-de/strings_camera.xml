@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cam_swap">Aufnahmen tauschen</string>
+    <string name="cam_flip">Kamera wechseln</string>
+    <string name="cam_edit">Zum Editor</string>
+    <string name="cam_silent">Aufnahme ohne Ton. Mikrofon aktivieren</string>
+    <string name="cam_quality">Videoqualität</string>
+    <string name="cam_format">%1$s · %2$d</string>
+    <string name="cam_focus">Fokus</string>
+    <string name="cam_effects">Effekte</string>
+    <string name="cam_dual">Zwei Kameras</string>
+    <string name="cam_immediate">Sofort</string>
+    <string name="cam_zoom">Zoomdauer</string>
+    <string name="cam_new">Neues Projekt beginnen</string>
+    <string name="cam_append">Zu „%1$s“ hinzufügen</string>
+    <string name="cam_gray">Schwarz-Weiß</string>
+    <string name="cam_brighter">Hellere Nacht</string>
+    <string name="cam_vivid">Kräftige Farben</string>
+    <string name="cam_film">Film</string>
+    <string name="cam_blur">Unschärfe</string>
+    <string name="cam_usb">USB-Mikrofon</string>
+    <string name="cam_headset">Headset</string>
+    <string name="cam_together">Zwei Kameras gleichzeitig</string>
+    <string name="cam_while">Effekte bei der Aufnahme</string>
+    <string name="cam_both">Mit zwei Kameras aufnehmen</string>
+    <string name="cam_entire">Zwei vollständige Videos, eines pro Kamera</string>
+    <string name="cam_which">Kameras auswählen</string>
+    <string name="cam_back_front">Rück- und Frontkamera</string>
+    <string name="cam_wide_tele">Weitwinkel und Zoom</string>
+    <string name="cam_layout">Ansicht bei der Aufnahme</string>
+    <string name="cam_inset">Bild im Bild</string>
+    <string name="cam_halves">Geteilt</string>
+    <string name="cam_first">Nur die erste</string>
+    <string name="cam_second">Nur die zweite</string>
+    <string name="cam_later">Im Editor kannst du die Ansicht jederzeit ändern.</string>
+    <string name="cam_undo">Effekte lassen sich später entfernen</string>
+    <string name="cam_none">Keiner</string>
+</resources>

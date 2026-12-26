@@ -37,5 +37,6 @@
     <string name="intro_notifications">通知</string>
     <string name="intro_notifications_detail">显示复制和录音的进度。</string>
     <string name="intro_microphone">麦克风</string>
-    <string name="intro_microphone_detail">仅用于录音。</string>
+    <string name="intro_microphone_detail">用于录音、录制视频声音以及在相机预览中显示音量。</string>
+    <string name="intro_camera_detail">用于拍照和录制视频。打开相机时，CasaDoc 会请求权限。</string>
 </resources>

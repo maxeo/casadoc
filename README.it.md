@@ -7,6 +7,8 @@ apre lì. Non chiede account, non ha pubblicità né statistiche.
 
 - **Che cosa apre**: PDF (anche da compilare e firmare), documenti d'ufficio, libri, email, testi e codice, foto, video, audio, archivi,
   modelli 3D. I testi, il Markdown e i CSV si modificano.
+- **Riprese video** con una fotocamera o due sui telefoni compatibili. CasaDoc usa la fotocamera solo mentre la sua schermata è aperta.
+  Salva i video sul telefono in `Movies/CasaDoc` e non li invia a nessuno.
 - **Scanner**: i fogli diventano un PDF col testo da cercare, o immagini. Usa i servizi di Google del telefono; senza, bastano le foto.
 - **Libreria**: file, appunti con caselle, foto e registrazioni, in cartelle. Il formato `.casadoc` è [aperto](docs/casadoc-format.md).
 - **Server e cloud**: aggiungi i tuoi collegamenti e ne sfogli, apri, modifichi e copi i file come quelli del telefono.

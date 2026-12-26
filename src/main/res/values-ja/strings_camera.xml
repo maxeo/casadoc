@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cam_swap">撮影画面を入れ替える</string>
+    <string name="cam_flip">カメラを切り替える</string>
+    <string name="cam_edit">エディタへ</string>
+    <string name="cam_silent">音声なしで録画。マイクを有効にする</string>
+    <string name="cam_quality">動画の画質</string>
+    <string name="cam_format">%1$s · %2$d</string>
+    <string name="cam_focus">ピント</string>
+    <string name="cam_effects">エフェクト</string>
+    <string name="cam_dual">2つのカメラ</string>
+    <string name="cam_immediate">即時</string>
+    <string name="cam_zoom">ズーム時間</string>
+    <string name="cam_new">新しいプロジェクトを開始</string>
+    <string name="cam_append">「%1$s」に追加</string>
+    <string name="cam_gray">白黒</string>
+    <string name="cam_brighter">夜景を明るく</string>
+    <string name="cam_vivid">鮮やか</string>
+    <string name="cam_film">フィルム</string>
+    <string name="cam_blur">ぼかし</string>
+    <string name="cam_usb">USB マイク</string>
+    <string name="cam_headset">ヘッドセット</string>
+    <string name="cam_together">2つのカメラで同時に撮影</string>
+    <string name="cam_while">録画中のエフェクト</string>
+    <string name="cam_both">2つのカメラで録画</string>
+    <string name="cam_entire">カメラごとに動画を1本ずつ保存</string>
+    <string name="cam_which">カメラの選択</string>
+    <string name="cam_back_front">背面と前面</string>
+    <string name="cam_wide_tele">広角とズーム</string>
+    <string name="cam_layout">録画中の表示</string>
+    <string name="cam_inset">小窓</string>
+    <string name="cam_halves">二分割</string>
+    <string name="cam_first">1つ目のみ</string>
+    <string name="cam_second">2つ目のみ</string>
+    <string name="cam_later">このレイアウトは後でいつでもエディタで変更できます。</string>
+    <string name="cam_undo">後で削除できます</string>
+    <string name="cam_none">なし</string>
+</resources>

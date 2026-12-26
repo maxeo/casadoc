@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cam_swap">Scambia le riprese</string>
+    <string name="cam_flip">Cambia fotocamera</string>
+    <string name="cam_edit">Vai all’editor</string>
+    <string name="cam_silent">Registrazione senza audio. Attiva il microfono</string>
+    <string name="cam_quality">Qualità video</string>
+    <string name="cam_format">%1$s · %2$d</string>
+    <string name="cam_focus">Fuoco</string>
+    <string name="cam_effects">Effetti</string>
+    <string name="cam_dual">Due camere</string>
+    <string name="cam_immediate">Subito</string>
+    <string name="cam_zoom">Durata dello zoom</string>
+    <string name="cam_new">Comincia un progetto nuovo</string>
+    <string name="cam_append">Si aggiunge a «%1$s»</string>
+    <string name="cam_gray">Bianco e nero</string>
+    <string name="cam_brighter">Notte più chiara</string>
+    <string name="cam_vivid">Colori vivi</string>
+    <string name="cam_film">Pellicola</string>
+    <string name="cam_blur">Sfocato</string>
+    <string name="cam_usb">Microfono USB</string>
+    <string name="cam_headset">Cuffie</string>
+    <string name="cam_together">Due fotocamere insieme</string>
+    <string name="cam_while">Effetti mentre registri</string>
+    <string name="cam_both">Registra con due fotocamere</string>
+    <string name="cam_entire">Due video interi, uno per fotocamera</string>
+    <string name="cam_which">Quali</string>
+    <string name="cam_back_front">Dietro e davanti</string>
+    <string name="cam_wide_tele">Grandangolo e zoom</string>
+    <string name="cam_layout">Come le vedi mentre registri</string>
+    <string name="cam_inset">Riquadro</string>
+    <string name="cam_halves">Metà e metà</string>
+    <string name="cam_first">Solo la prima</string>
+    <string name="cam_second">Solo la seconda</string>
+    <string name="cam_later">È solo la partenza: nell’editor si cambia quando vuoi.</string>
+    <string name="cam_undo">Si possono togliere anche dopo</string>
+    <string name="cam_none">Nessuno</string>
+</resources>
