@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_backup">Make a backup</string>
+    <string name="guide_backup_detail">And bring documents back from one</string>
+    <string name="guide_backup_1">Choose a password for the backup, at least 8 characters.</string>
+    <string name="guide_backup_2">Type it again.</string>
+    <string name="guide_backup_3">Tap «%1$s»: the backup is made and checked. Then keep a copy on a computer or in the cloud too.</string>
+    <string name="guide_backup_4">To bring back the documents of a backup, scroll down to %1$s.</string>
+    <string name="guide_backup_5">Tap %1$s.</string>
+    <string name="guide_backup_6">Tap the backup file: here one from November, from another phone.</string>
+    <string name="guide_backup_7">Type the password chosen when it was made.</string>
+    <string name="guide_backup_8">Tap %1$s.</string>
+    <string name="guide_backup_end">CasaDoc tells you what it will add: tap %1$s. The documents you have stay, nothing is deleted.</string>
+</resources>

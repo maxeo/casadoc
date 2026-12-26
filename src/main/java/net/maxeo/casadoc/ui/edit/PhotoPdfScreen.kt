@@ -62,6 +62,7 @@ import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.pdf.PhotoPage
 import net.maxeo.casadoc.scan.GoogleScanner
 import net.maxeo.casadoc.ui.files.rememberFilePicker
+import net.maxeo.casadoc.ui.guides.HowToButton
 
 /** Le pagine da preparare, foto o scansioni: si aggiungono, si mettono in ordine, si girano, si tolgono. */
 @Composable
@@ -88,6 +89,7 @@ fun PhotoPdfScreen(model: AppViewModel) {
             Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp, end = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                 IconAction(Icons.Back, stringResource(R.string.common_close), onClick = leave)
                 Text(if (appending) stringResource(R.string.scan_add_pages) else making.name.orEmpty(), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (making.scan) HowToButton(model, "scan")
                 Button({ if (making.scan && !appending) saving = true else model.pages.save() }, Modifier.heightIn(min = 48.dp), enabled = making.photos.isNotEmpty() && !making.adding && model.work == null) { Text(stringResource(if (making.scan) R.string.common_save else R.string.edit_create_pdf)) }
             }
             if (making.scan) ScannerNotice(scanner) { if (making.photos.isEmpty()) making.close() }

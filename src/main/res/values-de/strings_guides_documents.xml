@@ -1,0 +1,34 @@
+<resources>
+    <string name="guide_note">Ein Dokument schreiben</string>
+    <string name="guide_note_detail">Notizen mit Kontrollkästchen, Fotos und Aufnahmen</string>
+    <string name="guide_note_1">Tippe in %1$s auf %2$s.</string>
+    <string name="guide_note_2">Wähle %1$s: Notizen, Fotos und Aufnahmen bleiben beisammen.</string>
+    <string name="guide_note_3">Der Titel mit dem Datum passt schon: Tippe auf %1$s.</string>
+    <string name="guide_note_4">Tippe über der Tastatur auf %1$s und schreib auf, was zu tun ist.</string>
+    <string name="guide_note_5">Tippe auf %1$s: Das Dokument speichert sich von selbst.</string>
+    <string name="guide_note_6">Für ein Foto tippe auf %1$s.</string>
+    <string name="guide_note_7">Wähle %1$s und mach das Foto: Es landet bei den Anhängen.</string>
+    <string name="guide_note_8">Für eine Sprachnotiz tippe auf %1$s.</string>
+    <string name="guide_note_end">Fertig: Wenn du fertig gesprochen hast, tippe auf %1$s, und die Aufnahme bleibt im Dokument.</string>
+
+    <string name="guide_template">Mit einer Vorlage beginnen</string>
+    <string name="guide_template_detail">Eine Kopie einer fertigen Datei, das Original bleibt, wie es ist</string>
+    <string name="guide_template_1">Tippe oben bei deinen Dokumenten auf %1$s.</string>
+    <string name="guide_template_2">Wähle die Vorlage, mit der du beginnen willst.</string>
+    <string name="guide_template_3">Ändere den Namen, wenn du willst, und tippe dann auf %1$s.</string>
+    <string name="guide_template_4">Jetzt gehört sie dir: Schreib oder hake ab, was du brauchst.</string>
+    <string name="guide_template_5">Tippe auf %1$s.</string>
+    <string name="guide_template_6">Tippe auf den Pfeil, %1$s: Du bist wieder bei deinen Dokumenten.</string>
+    <string name="guide_template_end">Fertig: Die Kopie ist bei deinen Dokumenten, und die Vorlage ist unverändert.</string>
+
+    <string name="guide_lock">Deine Dokumente schützen</string>
+    <string name="guide_lock_detail">Mit Fingerabdruck, Gesicht oder PIN des Handys</string>
+    <string name="guide_lock_1">Tippe auf das Zahnrad: %1$s.</string>
+    <string name="guide_lock_2">Öffne %1$s.</string>
+    <string name="guide_lock_3">Tippe auf %1$s.</string>
+    <string name="guide_lock_4">Wähle %1$s: Der Rest der App bleibt frei zugänglich.</string>
+    <string name="guide_lock_5">Das Handy will dich erkennen: Leg den Finger auf den Sensor.</string>
+    <string name="guide_lock_6">Wähle, wann wieder gesperrt wird, nachdem du die App verlassen hast, zum Beispiel „%1$s“.</string>
+    <string name="guide_lock_7">Auch das braucht deinen Finger.</string>
+    <string name="guide_lock_end">Fertig: Ab jetzt will CasaDoc dich erkennen, bevor es ein Dokument öffnet.</string>
+</resources>

@@ -1,0 +1,46 @@
+<resources>
+    <string name="guide_retouch">修饰照片</string>
+    <string name="guide_retouch_detail">裁剪照片，调整光线和颜色</string>
+    <string name="guide_retouch_1">在“%1$s”的“%2$s”下，点按“%3$s”。</string>
+    <string name="guide_retouch_2">选择照片。</string>
+    <string name="guide_retouch_3">拖动一个角，只保留一部分。1:1 等固定比例在下方。</string>
+    <string name="guide_retouch_4">点按“%1$s”。</string>
+    <string name="guide_retouch_5">把“%1$s”向右移动可调亮照片。其他滑块可调整对比度、颜色和色温。</string>
+    <string name="guide_retouch_6">按住“%1$s”可查看原来的样子。</string>
+    <string name="guide_retouch_7">点按“%1$s”。</string>
+    <string name="guide_retouch_8">点按“%1$s”：修饰后的照片是一个新副本。</string>
+    <string name="guide_retouch_end">完成：副本就在原照片旁边，原照片保持不变。</string>
+
+    <string name="guide_trim">裁剪视频</string>
+    <string name="guide_trim_detail">只保留需要的部分</string>
+    <string name="guide_trim_1">在“%1$s”的“%2$s”下，点按“%3$s”。</string>
+    <string name="guide_trim_2">选择视频。</string>
+    <string name="guide_trim_3">把左边缘拖到开始的位置。</string>
+    <string name="guide_trim_4">再把右边缘拖到结束的位置。</string>
+    <string name="guide_trim_5">要微调边缘，使用下方的按钮：每次移动十分之一秒或一帧。</string>
+    <string name="guide_trim_6">点按视频下方的按钮，回看要保留的部分。</string>
+    <string name="guide_trim_7">如果不需要声音，点按“%1$s”。</string>
+    <string name="guide_trim_8">点按“%1$s”。</string>
+    <string name="guide_trim_end">完成：裁剪后的视频是一个新副本，就在原视频旁边。</string>
+
+    <string name="guide_convert">转换文件</string>
+    <string name="guide_convert_detail">把同一个文件转成另一种格式</string>
+    <string name="guide_convert_1">在“%1$s”的“%2$s”下，选择要转换的类型：点按“%3$s”。</string>
+    <string name="guide_convert_2">选择照片。</string>
+    <string name="guide_convert_3">点按新格式：这里选 WebP，文件较小。</string>
+    <string name="guide_convert_4">想让文件更小，点按“%1$s”。</string>
+    <string name="guide_convert_5">在“%1$s”中可以把图片缩小。</string>
+    <string name="guide_convert_6">点按“%1$s”。</string>
+    <string name="guide_convert_end">完成：新文件就在原文件旁边，原文件保持不变。</string>
+
+    <string name="guide_model3d">测量和剖切 3D 模型</string>
+    <string name="guide_model3d_detail">适用于 STL、3MF 等打印文件</string>
+    <string name="guide_model3d_1">在文件夹中点按模型将其打开。</string>
+    <string name="guide_model3d_2">要测量，点按“%1$s”。</string>
+    <string name="guide_model3d_3">点按模型上的第一个点。</string>
+    <string name="guide_model3d_4">再点按第二个点：顶部会显示距离，以及宽度、深度和高度。</string>
+    <string name="guide_model3d_5">再次点按“%1$s”停止测量。</string>
+    <string name="guide_model3d_6">点按“%1$s”查看模型内部。</string>
+    <string name="guide_model3d_7">拖动滑块移动剖切面。方向在上方选择。</string>
+    <string name="guide_model3d_end">完成。单指旋转模型，双指移动和缩放。</string>
+</resources>

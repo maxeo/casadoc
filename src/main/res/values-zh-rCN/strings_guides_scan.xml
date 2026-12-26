@@ -1,0 +1,32 @@
+<resources>
+    <string name="guide_scan">扫描文档</string>
+    <string name="guide_scan_detail">多页合成一个 PDF，边缘端正</string>
+    <string name="guide_scan_1">在“%1$s”中，点按“%2$s”。</string>
+    <string name="guide_scan_2">对准纸张并拍摄。</string>
+    <string name="guide_scan_3">翻页后再拍一张：页面会依次排列。</string>
+    <string name="guide_scan_4">点按缩略图进行检查。</string>
+    <string name="guide_scan_5">如果某条边歪了，把角拖到纸张边缘。</string>
+    <string name="guide_scan_6">点按对勾：页面会传给 CasaDoc。</string>
+    <string name="guide_scan_7">点按“%1$s”。</string>
+    <string name="guide_scan_8">保留“%1$s”，设置名称，然后点按“%2$s”。</string>
+    <string name="guide_scan_end">完成：PDF 已在文档中，页面中的文字也可以搜索。</string>
+
+    <string name="guide_scantext">搜索并复制扫描件中的文字</string>
+    <string name="guide_scantext_detail">即使 PDF 只是一张图片</string>
+    <string name="guide_scantext_1">打开扫描的 PDF：CasaDoc 会自动识别其中的文字。</string>
+    <string name="guide_scantext_2">要查找某个词，点按“%1$s”。</string>
+    <string name="guide_scantext_3">输入这个词：它会在页面上突出显示。</string>
+    <string name="guide_scantext_4">点按箭头“%1$s”。</string>
+    <string name="guide_scantext_5">要获取全部文字，点按“%1$s”。</string>
+    <string name="guide_scantext_6">点按三个点“%1$s”。</string>
+    <string name="guide_scantext_7">点按“%1$s”。</string>
+    <string name="guide_scantext_end">完成：文字已在手机剪贴板中，可以直接粘贴。</string>
+
+    <string name="guide_phototext">从照片中提取文字</string>
+    <string name="guide_phototext_detail">便条、招牌、拍下的书页</string>
+    <string name="guide_phototext_1">在“%1$s”中，向下滚动到“%2$s”。</string>
+    <string name="guide_phototext_2">点按“%1$s”。</string>
+    <string name="guide_phototext_3">选择带文字的照片。</string>
+    <string name="guide_phototext_4">点按“%1$s”，或长按文字只选取一部分。</string>
+    <string name="guide_phototext_end">完成：文字已复制，照片保持原样。</string>
+</resources>

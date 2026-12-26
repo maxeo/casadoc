@@ -1,0 +1,46 @@
+<resources>
+    <string name="guide_retouch">Retouch a photo</string>
+    <string name="guide_retouch_detail">Crop it and change its light and colors</string>
+    <string name="guide_retouch_1">In %1$s, under %2$s, tap %3$s.</string>
+    <string name="guide_retouch_2">Pick the photo.</string>
+    <string name="guide_retouch_3">Drag a corner to keep only part of it. Fixed shapes like 1:1 are below.</string>
+    <string name="guide_retouch_4">Tap %1$s.</string>
+    <string name="guide_retouch_5">Move %1$s to the right to brighten it. The other sliders change contrast, colors and warmth.</string>
+    <string name="guide_retouch_6">Hold %1$s to see how it was.</string>
+    <string name="guide_retouch_7">Tap %1$s.</string>
+    <string name="guide_retouch_8">Tap %1$s: the retouched photo is a new copy.</string>
+    <string name="guide_retouch_end">Done: the copy is next to the photo, which is unchanged.</string>
+
+    <string name="guide_trim">Trim a video</string>
+    <string name="guide_trim_detail">Keep only the part you need</string>
+    <string name="guide_trim_1">In %1$s, under %2$s, tap %3$s.</string>
+    <string name="guide_trim_2">Pick the video.</string>
+    <string name="guide_trim_3">Drag the left edge to where it should start.</string>
+    <string name="guide_trim_4">And the right edge to where it should end.</string>
+    <string name="guide_trim_5">To move an edge a little, use the buttons below: a tenth of a second or one frame.</string>
+    <string name="guide_trim_6">Tap the button at the bottom of the video to watch the part you keep.</string>
+    <string name="guide_trim_7">If you don\'t want the sound, tap %1$s.</string>
+    <string name="guide_trim_8">Tap %1$s.</string>
+    <string name="guide_trim_end">Done: the trimmed video is a new copy, next to the original.</string>
+
+    <string name="guide_convert">Convert a file</string>
+    <string name="guide_convert_detail">The same file in another format</string>
+    <string name="guide_convert_1">In %1$s, under %2$s, choose what to convert: tap %3$s.</string>
+    <string name="guide_convert_2">Pick the photo.</string>
+    <string name="guide_convert_3">Tap the new format: here WebP, which is light.</string>
+    <string name="guide_convert_4">For an even lighter file, tap %1$s.</string>
+    <string name="guide_convert_5">Under %1$s you can make it smaller.</string>
+    <string name="guide_convert_6">Tap %1$s.</string>
+    <string name="guide_convert_end">Done: the new file is next to the original, which is unchanged.</string>
+
+    <string name="guide_model3d">Measure and cut a 3D model</string>
+    <string name="guide_model3d_detail">For files to print, like STL and 3MF</string>
+    <string name="guide_model3d_1">In a folder, tap the model to open it.</string>
+    <string name="guide_model3d_2">To measure, tap %1$s.</string>
+    <string name="guide_model3d_3">Tap the first point on the model.</string>
+    <string name="guide_model3d_4">Then the second: the distance is at the top, also as width, depth and height.</string>
+    <string name="guide_model3d_5">Tap %1$s again to stop.</string>
+    <string name="guide_model3d_6">Tap %1$s to see inside the model.</string>
+    <string name="guide_model3d_7">Drag the slider to move the cut. Choose the direction above it.</string>
+    <string name="guide_model3d_end">Done. One finger turns the model, two move and zoom it.</string>
+</resources>

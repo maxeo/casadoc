@@ -38,6 +38,7 @@ import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.ui.edit.baseName
 import net.maxeo.casadoc.ui.files.*
+import net.maxeo.casadoc.ui.guides.GuidesCard
 import java.io.File
 
 @Composable
@@ -112,6 +113,12 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
             }
         }
     }
+    LaunchedEffect(model.guides.pending) {
+        model.guides.pending?.let {
+            model.guides.pending = null
+            start(it)
+        }
+    }
     ToolList(model, model.tools.recent, rememberScrollState(), ::start)
 }
 
@@ -169,6 +176,7 @@ private fun ToolList(model: AppViewModel, recent: List<Tool>, scroll: androidx.c
             val width = maxOf(maxWidth / 5, 72.dp * scale)
             val columns = (maxWidth.value / (158 * scale)).toInt().coerceIn(1, 4)
             Column(Modifier.padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                GuidesCard(model)
                 if (recent.isNotEmpty()) {
                     Heading(R.string.tools_recent)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

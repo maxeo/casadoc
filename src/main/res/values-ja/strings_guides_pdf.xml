@@ -1,0 +1,49 @@
+<resources>
+    <string name="guide_fill">フォームに記入して署名する</string>
+    <string name="guide_fill_detail">欄に入力して、指で署名</string>
+    <string name="guide_fill_1">「%1$s」の「%2$s」でPDFを選びます。フォームをタップします。</string>
+    <string name="guide_fill_2">欄をタップして入力します。</string>
+    <string name="guide_fill_3">「%1$s」をタップします。文字がフォームに入ります。</string>
+    <string name="guide_fill_4">チェックボックスはタップするだけです。</string>
+    <string name="guide_fill_5">署名欄をタップします。</string>
+    <string name="guide_fill_6">端末が横向きになります。枠の中に指で署名します。</string>
+    <string name="guide_fill_7">「%1$s」をタップします。署名が所定の位置に入ります。</string>
+    <string name="guide_fill_8">「%1$s」をタップします。</string>
+    <string name="guide_fill_end">完了です。記入・署名済みのコピーができ、空のフォームは元のままです。</string>
+
+    <string name="guide_merge">複数のPDFを結合する</string>
+    <string name="guide_merge_detail">好きな順番で1つのファイルに</string>
+    <string name="guide_merge_1">「%1$s」の「%2$s」で「%3$s」をタップします。</string>
+    <string name="guide_merge_2">結合するPDFをタップします。</string>
+    <string name="guide_merge_3">ほかのフォルダからでも、いくつでも選べます。</string>
+    <string name="guide_merge_4">下のボタンをタップして追加します。</string>
+    <string name="guide_merge_5">順番を変えるには、つまみをドラッグします。</string>
+    <string name="guide_merge_6">「%1$s」をタップします。</string>
+    <string name="guide_merge_end">完了です。新しいPDFは最初に選んだPDFの隣にあります。</string>
+
+    <string name="guide_split">PDFを分割する</string>
+    <string name="guide_split_detail">必要なページだけを残す</string>
+    <string name="guide_split_1">「%1$s」の「%2$s」で「%3$s」をタップします。</string>
+    <string name="guide_split_2">分割するPDFを選びます。</string>
+    <string name="guide_split_3">残したいページをタップします。</string>
+    <string name="guide_split_4">ページ番号が上の欄に自動で入ります。</string>
+    <string name="guide_split_5">「%1$s」をタップします。</string>
+    <string name="guide_split_end">完了です。そのページだけの新しいPDFができ、元のファイルはそのままです。</string>
+
+    <string name="guide_compress">PDFを圧縮する</string>
+    <string name="guide_compress_detail">大きすぎて送れないときに</string>
+    <string name="guide_compress_1">「%1$s」の「%2$s」で「%3$s」をタップします。</string>
+    <string name="guide_compress_2">PDFを選びます。</string>
+    <string name="guide_compress_3">さらに小さくするには「%1$s」を選びます。</string>
+    <string name="guide_compress_4">「%1$s」をタップします。</string>
+    <string name="guide_compress_end">完了です。圧縮したコピーが元のファイルの隣にあり、元のファイルはそのままです。</string>
+
+    <string name="guide_password">PDFにパスワードをかける</string>
+    <string name="guide_password_detail">パスワードがないと開けません</string>
+    <string name="guide_password_1">「%1$s」の「%2$s」で「%3$s」をタップします。</string>
+    <string name="guide_password_2">保護するPDFを選びます。</string>
+    <string name="guide_password_3">パスワードを入力します。</string>
+    <string name="guide_password_4">同じパスワードをもう一度入力します。</string>
+    <string name="guide_password_5">「%1$s」をタップします。</string>
+    <string name="guide_password_end">完了です。保護されたコピーが元のファイルの隣にあります。パスワードは復元できないので、忘れないでください。</string>
+</resources>

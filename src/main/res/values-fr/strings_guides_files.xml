@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_search">Chercher aussi dans les fichiers</string>
+    <string name="guide_search_detail">Par nom, ou par les mots qu\'ils contiennent</string>
+    <string name="guide_search_1">Dans %1$s, appuyez sur la loupe en haut.</string>
+    <string name="guide_search_2">Tapez une partie du nom\u00A0: les fichiers apparaissent au fil de la saisie.</string>
+    <string name="guide_search_3">La croix efface ce que vous avez tapé.</string>
+    <string name="guide_search_4">Maintenant un mot qui n\'est que dans un fichier\u00A0: par nom, rien ne sort.</string>
+    <string name="guide_search_5">Activez %1$s.</string>
+    <string name="guide_search_6">La première fois, CasaDoc explique ce que cela fait. Appuyez sur %1$s.</string>
+    <string name="guide_search_end">C\'est fait\u00A0: sous «\u00A0%1$s\u00A0» se trouve le livre qui contient le mot. Le texte lu reste sur le téléphone\u00A0; dans %2$s, à «\u00A0%3$s\u00A0», vous pouvez le désactiver et l\'effacer.</string>
+
+    <string name="guide_zip">Compresser et extraire</string>
+    <string name="guide_zip_detail">Plusieurs fichiers dans une archive, et de nouveau dehors</string>
+    <string name="guide_zip_1">Maintenez appuyé le premier fichier à mettre dans l\'archive.</string>
+    <string name="guide_zip_2">Pour les autres, il suffit de les toucher.</string>
+    <string name="guide_zip_3">Appuyez sur Zip, dans la barre du bas\u00A0: l\'archive est créée dans ce dossier, avec son nom.</string>
+    <string name="guide_zip_4">Appuyez sur l\'archive pour voir ce qu\'elle contient.</string>
+    <string name="guide_zip_5">Appuyez sur %1$s, les trois points en haut.</string>
+    <string name="guide_zip_6">Choisissez %1$s.</string>
+    <string name="guide_zip_7">Appuyez sur %1$s.</string>
+    <string name="guide_zip_end">C\'est fait\u00A0: les fichiers sont dans Téléchargements, dans un dossier au nom de l\'archive. Vous pouvez aussi extraire sans l\'ouvrir\u00A0: maintenez-la appuyée et cherchez «\u00A0%1$s\u00A0» sous les trois points.</string>
+
+    <string name="guide_space">Libérer de l\'espace</string>
+    <string name="guide_space_detail">Ce qui remplit la mémoire, et quoi enlever</string>
+    <string name="guide_space_1">Faites défiler %1$s jusqu\'à %2$s.</string>
+    <string name="guide_space_2">Appuyez sur %1$s. C\'est aussi dans %2$s.</string>
+    <string name="guide_space_3">En haut, vous voyez ce qui remplit la mémoire. Faites défiler jusqu\'au cache des applis.</string>
+    <string name="guide_space_4">Appuyez sur %1$s\u00A0: Android demande de confirmer, puis CasaDoc indique combien d\'espace a été libéré.</string>
+    <string name="guide_space_5">Plus bas se trouvent les éléments à supprimer\u00A0: rien ne part tant que vous ne l\'avez pas décidé. Appuyez sur %1$s.</string>
+    <string name="guide_space_6">Appuyez sur %1$s\u00A0: de chaque groupe, la copie la plus ancienne reste.</string>
+    <string name="guide_space_7">Appuyez sur %1$s, dans la barre du bas.</string>
+    <string name="guide_space_8">Confirmez avec %1$s.</string>
+    <string name="guide_space_end">C\'est fait\u00A0: les copies sont dans la corbeille. Vous pouvez les y restaurer, et la vider libère l\'espace.</string>
+
+    <string name="guide_remote">Connecter un serveur ou un cloud</string>
+    <string name="guide_remote_detail">Un NAS, Nextcloud, Google Drive et d\'autres</string>
+    <string name="guide_remote_1">Dans %1$s, appuyez sur %2$s.</string>
+    <string name="guide_remote_2">Choisissez le service\u00A0: ici WebDAV, celui de Nextcloud et de nombreux NAS.</string>
+    <string name="guide_remote_3">Tapez l\'adresse du serveur.</string>
+    <string name="guide_remote_4">Puis votre nom d\'utilisateur…</string>
+    <string name="guide_remote_5">…et le mot de passe\u00A0: il reste sur ce téléphone, chiffré.</string>
+    <string name="guide_remote_6">Appuyez sur %1$s\u00A0: CasaDoc essaie la connexion et, si elle marche, l\'enregistre.</string>
+    <string name="guide_remote_7">Les dossiers du serveur s\'ouvrent comme ceux du téléphone.</string>
+    <string name="guide_remote_end">C\'est fait\u00A0: la connexion reste sur la première page de %1$s. Pour Google Drive, Dropbox et OneDrive, en revanche, on se connecte sur leur propre page, dans le navigateur.</string>
+</resources>

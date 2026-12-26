@@ -109,6 +109,7 @@ fun SettingsScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewMod
                         HomeItem.WIDGET -> widgets = true
                         HomeItem.BACKUP -> model.backups.show()
                         HomeItem.INTRO -> model.showIntro(IntroMode.AGAIN)
+                        HomeItem.GUIDES -> model.guides.showList()
                         HomeItem.PRIVACY -> open = PRIVACY
                         HomeItem.DEVELOPER -> open = DEVELOPER
                         // il caffè si offre nel browser, che la rete la usa lui

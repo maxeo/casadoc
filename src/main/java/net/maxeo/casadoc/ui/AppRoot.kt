@@ -64,6 +64,7 @@ import net.maxeo.casadoc.ui.files.ConvertScreen
 import net.maxeo.casadoc.ui.files.FileDialogs
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.files.Place
+import net.maxeo.casadoc.ui.guides.GuidesScreen
 import net.maxeo.casadoc.ui.intro.IntroMode
 import net.maxeo.casadoc.ui.intro.IntroScreen
 import net.maxeo.casadoc.ui.pdf.PdfToolsHost
@@ -160,6 +161,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             RetouchScreens(model)
             model.office.session?.let { OfficeEditorScreen(model, it) }
             if (model.backups.open) BackupScreen(model)
+            GuidesScreen(model)
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = raised.value + if (model.session == null) barSpace.value else 0.dp)) {
                 Snackbar(it, shape = MaterialTheme.shapes.medium)
             }

@@ -219,6 +219,7 @@ private fun HomeItem.icon() = when (this) {
     HomeItem.VIDEO -> Icons.Film
     HomeItem.BACKUP -> Icons.Save
     HomeItem.INTRO -> Icons.Info
+    HomeItem.GUIDES -> Icons.Play
     HomeItem.PRIVACY -> Icons.Notes
     HomeItem.COFFEE -> Icons.Coffee
     HomeItem.DEVELOPER -> Icons.Code

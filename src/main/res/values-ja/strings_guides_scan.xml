@@ -1,0 +1,32 @@
+<resources>
+    <string name="guide_scan">書類をスキャンする</string>
+    <string name="guide_scan_detail">複数ページを1つのPDFに、まっすぐな縁で</string>
+    <string name="guide_scan_1">「%1$s」で「%2$s」をタップします。</string>
+    <string name="guide_scan_2">紙を枠に収めて撮影します。</string>
+    <string name="guide_scan_3">ページをめくってもう一度撮影します。ページが順に並びます。</string>
+    <string name="guide_scan_4">サムネイルをタップして確認します。</string>
+    <string name="guide_scan_5">縁がずれていたら、角を紙の縁までドラッグします。</string>
+    <string name="guide_scan_6">チェックマークをタップします。ページがCasaDocに渡されます。</string>
+    <string name="guide_scan_7">「%1$s」をタップします。</string>
+    <string name="guide_scan_8">「%1$s」のまま名前を決めて、「%2$s」をタップします。</string>
+    <string name="guide_scan_end">完了です。PDFがドキュメントに加わり、ページの文字も検索できます。</string>
+
+    <string name="guide_scantext">スキャンした文字を検索してコピーする</string>
+    <string name="guide_scantext_detail">PDFが画像だけでも</string>
+    <string name="guide_scantext_1">スキャンしたPDFを開きます。CasaDocが自動で文字を認識します。</string>
+    <string name="guide_scantext_2">言葉を探すには「%1$s」をタップします。</string>
+    <string name="guide_scantext_3">言葉を入力すると、ページ上で強調表示されます。</string>
+    <string name="guide_scantext_4">矢印「%1$s」をタップします。</string>
+    <string name="guide_scantext_5">テキスト全体を見るには「%1$s」をタップします。</string>
+    <string name="guide_scantext_6">3つの点「%1$s」をタップします。</string>
+    <string name="guide_scantext_7">「%1$s」をタップします。</string>
+    <string name="guide_scantext_end">完了です。テキストが端末のクリップボードに入り、貼り付けられます。</string>
+
+    <string name="guide_phototext">写真から文字を取り出す</string>
+    <string name="guide_phototext_detail">メモ、看板、撮影したページなど</string>
+    <string name="guide_phototext_1">「%1$s」で「%2$s」までスクロールします。</string>
+    <string name="guide_phototext_2">「%1$s」をタップします。</string>
+    <string name="guide_phototext_3">文字が写った写真を選びます。</string>
+    <string name="guide_phototext_4">「%1$s」をタップします。一部だけ取り出すには文字を長押しします。</string>
+    <string name="guide_phototext_end">完了です。文字がコピーされ、写真は元のままです。</string>
+</resources>

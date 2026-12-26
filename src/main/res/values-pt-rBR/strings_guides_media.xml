@@ -1,0 +1,46 @@
+<resources>
+    <string name="guide_retouch">Retocar uma foto</string>
+    <string name="guide_retouch_detail">Cortar e mudar a luz e as cores</string>
+    <string name="guide_retouch_1">Em %1$s, em %2$s, toque em %3$s.</string>
+    <string name="guide_retouch_2">Escolha a foto.</string>
+    <string name="guide_retouch_3">Arraste um canto para manter só uma parte. As proporções fixas, como 1:1, ficam embaixo.</string>
+    <string name="guide_retouch_4">Toque em %1$s.</string>
+    <string name="guide_retouch_5">Mova %1$s para a direita para clarear. Os outros controles mudam contraste, cores e temperatura.</string>
+    <string name="guide_retouch_6">Segure %1$s para ver como era.</string>
+    <string name="guide_retouch_7">Toque em %1$s.</string>
+    <string name="guide_retouch_8">Toque em %1$s: a foto retocada é uma cópia nova.</string>
+    <string name="guide_retouch_end">Pronto: a cópia está ao lado da foto, que continua como era.</string>
+
+    <string name="guide_trim">Cortar um vídeo</string>
+    <string name="guide_trim_detail">Ficar só com a parte que você precisa</string>
+    <string name="guide_trim_1">Em %1$s, em %2$s, toque em %3$s.</string>
+    <string name="guide_trim_2">Escolha o vídeo.</string>
+    <string name="guide_trim_3">Arraste a borda esquerda até onde ele deve começar.</string>
+    <string name="guide_trim_4">E a direita até onde ele deve terminar.</string>
+    <string name="guide_trim_5">Para mover uma borda só um pouco, use os botões embaixo: um décimo de segundo ou um quadro.</string>
+    <string name="guide_trim_6">Toque no botão embaixo do vídeo para rever a parte que fica.</string>
+    <string name="guide_trim_7">Se não quiser o som, toque em %1$s.</string>
+    <string name="guide_trim_8">Toque em %1$s.</string>
+    <string name="guide_trim_end">Pronto: o vídeo cortado é uma cópia nova, ao lado do original.</string>
+
+    <string name="guide_convert">Converter um arquivo</string>
+    <string name="guide_convert_detail">O mesmo arquivo em outro formato</string>
+    <string name="guide_convert_1">Em %1$s, em %2$s, escolha o que converter: toque em %3$s.</string>
+    <string name="guide_convert_2">Escolha a foto.</string>
+    <string name="guide_convert_3">Toque no formato novo: aqui WebP, que é leve.</string>
+    <string name="guide_convert_4">Para um arquivo ainda mais leve, toque em %1$s.</string>
+    <string name="guide_convert_5">Em %1$s você pode deixar a imagem menor.</string>
+    <string name="guide_convert_6">Toque em %1$s.</string>
+    <string name="guide_convert_end">Pronto: o arquivo novo está ao lado do original, que continua igual.</string>
+
+    <string name="guide_model3d">Medir e cortar um modelo 3D</string>
+    <string name="guide_model3d_detail">Para arquivos de impressão, como STL e 3MF</string>
+    <string name="guide_model3d_1">Em uma pasta, toque no modelo para abri-lo.</string>
+    <string name="guide_model3d_2">Para medir, toque em %1$s.</string>
+    <string name="guide_model3d_3">Toque no primeiro ponto do modelo.</string>
+    <string name="guide_model3d_4">Depois no segundo: a distância aparece no alto, também em largura, profundidade e altura.</string>
+    <string name="guide_model3d_5">Toque de novo em %1$s para parar.</string>
+    <string name="guide_model3d_6">Toque em %1$s para ver o interior do modelo.</string>
+    <string name="guide_model3d_7">Arraste o controle para mover o corte. A direção você escolhe logo acima.</string>
+    <string name="guide_model3d_end">Pronto. Com um dedo você gira o modelo; com dois, move e amplia.</string>
+</resources>

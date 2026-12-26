@@ -1,0 +1,46 @@
+<resources>
+    <string name="guide_retouch">Ein Foto bearbeiten</string>
+    <string name="guide_retouch_detail">Zuschneiden und Licht und Farben ändern</string>
+    <string name="guide_retouch_1">Tippe in %1$s unter %2$s auf %3$s.</string>
+    <string name="guide_retouch_2">Wähle das Foto.</string>
+    <string name="guide_retouch_3">Zieh an einer Ecke, um nur einen Teil zu behalten. Feste Formate wie 1:1 findest du darunter.</string>
+    <string name="guide_retouch_4">Tippe auf %1$s.</string>
+    <string name="guide_retouch_5">Schieb %1$s nach rechts, um das Foto aufzuhellen. Die anderen Regler ändern Kontrast, Farben und Wärme.</string>
+    <string name="guide_retouch_6">Halte %1$s gedrückt, um zu sehen, wie es vorher war.</string>
+    <string name="guide_retouch_7">Tippe auf %1$s.</string>
+    <string name="guide_retouch_8">Tippe auf %1$s: Das bearbeitete Foto ist eine neue Kopie.</string>
+    <string name="guide_retouch_end">Fertig: Die Kopie liegt neben dem Foto, das unverändert bleibt.</string>
+
+    <string name="guide_trim">Ein Video kürzen</string>
+    <string name="guide_trim_detail">Nur den Teil behalten, den du brauchst</string>
+    <string name="guide_trim_1">Tippe in %1$s unter %2$s auf %3$s.</string>
+    <string name="guide_trim_2">Wähle das Video.</string>
+    <string name="guide_trim_3">Zieh den linken Rand dorthin, wo es beginnen soll.</string>
+    <string name="guide_trim_4">Und den rechten Rand dorthin, wo es enden soll.</string>
+    <string name="guide_trim_5">Um einen Rand ein wenig zu verschieben, nimm die Tasten darunter: eine Zehntelsekunde oder ein Bild.</string>
+    <string name="guide_trim_6">Tippe auf die Taste unten im Video, um dir den Teil anzusehen, den du behältst.</string>
+    <string name="guide_trim_7">Wenn du keinen Ton willst, tippe auf %1$s.</string>
+    <string name="guide_trim_8">Tippe auf %1$s.</string>
+    <string name="guide_trim_end">Fertig: Das gekürzte Video ist eine neue Kopie, neben dem Original.</string>
+
+    <string name="guide_convert">Eine Datei umwandeln</string>
+    <string name="guide_convert_detail">Dieselbe Datei in einem anderen Format</string>
+    <string name="guide_convert_1">Wähle in %1$s unter %2$s, was du umwandeln willst: Tippe auf %3$s.</string>
+    <string name="guide_convert_2">Wähle das Foto.</string>
+    <string name="guide_convert_3">Tippe auf das neue Format: hier WebP, das wenig Platz braucht.</string>
+    <string name="guide_convert_4">Für eine noch kleinere Datei tippe auf %1$s.</string>
+    <string name="guide_convert_5">Unter %1$s kannst du das Bild verkleinern.</string>
+    <string name="guide_convert_6">Tippe auf %1$s.</string>
+    <string name="guide_convert_end">Fertig: Die neue Datei liegt neben dem Original, das unverändert bleibt.</string>
+
+    <string name="guide_model3d">Ein 3D-Modell messen und schneiden</string>
+    <string name="guide_model3d_detail">Für Dateien zum Drucken, wie STL und 3MF</string>
+    <string name="guide_model3d_1">Tippe in einem Ordner auf das Modell, um es zu öffnen.</string>
+    <string name="guide_model3d_2">Zum Messen tippe auf %1$s.</string>
+    <string name="guide_model3d_3">Tippe auf den ersten Punkt am Modell.</string>
+    <string name="guide_model3d_4">Dann auf den zweiten: Oben steht der Abstand, auch als Breite, Tiefe und Höhe.</string>
+    <string name="guide_model3d_5">Tippe noch einmal auf %1$s, um aufzuhören.</string>
+    <string name="guide_model3d_6">Tippe auf %1$s, um ins Innere des Modells zu sehen.</string>
+    <string name="guide_model3d_7">Zieh den Regler, um den Schnitt zu verschieben. Darüber wählst du die Richtung.</string>
+    <string name="guide_model3d_end">Fertig. Mit einem Finger drehst du das Modell, mit zweien verschiebst und zoomst du es.</string>
+</resources>

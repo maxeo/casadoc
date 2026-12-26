@@ -99,6 +99,26 @@ in `view/word/model/`, spreadsheets the one in `view/sheet/`, presentations the 
 In the debug app, a connection whose address ends in `.trial.test` opens a folder in the app's `files/trial/` instead of a server, and a text
 file next to it causes delays and errors: see `src/debug/java/net/maxeo/casadoc/cloud/`.
 
+## Write a guide
+
+The animated guides (Tools → Guides) are fake CasaDoc screens with a finger that shows the way. The engine is plain JavaScript in
+`src/main/assets/guides/`, shown by the app in a sealed WebView and reused by the website (`node tools/guides/export.mjs`).
+
+1. A screen is `screens/<topic>.js`: `CasaGuides.screen(name, { start, draw, act })`. `start(k)` returns the state, `draw(s, k)` returns
+   HTML, each action changes the state. Draw what the real screen shows, with the app's names: `k.w('files_move')` and `k.n(key, count)` take
+   them from the resources, `k.top`, `k.row`, `k.nav`… are the parts every screen has, `k.d` the sample data of `tools/screenshots/texts.py`.
+   Elements that can be touched carry `data-a` (action), `data-v` (value), `data-h` (action on long press) and `data-t` (name for the steps).
+2. A guide is data, in `guides/<topic>.js`: `guide(id, { topic, screen, icon, steps })`, with 3 to 8 steps made with `tap`, `hold`, `type`,
+   `drag` and `scroll`: the target (`T(name)` or `A(action)`), the action and its value. `names` fills the placeholders of the sentence with
+   the names of buttons: a key, or `k => k.w(key, value)` for a name with a placeholder of its own; `endNames` does the same for the last one.
+3. The texts go in `strings_guides*.xml` in every language: `guide_<id>`, `guide_<id>_detail`, `guide_<id>_1`… one per step, `guide_<id>_end`.
+4. A line in `ui/guides/Guides.kt`, with where «Try it now» leads.
+5. `node tools/guides/build.mjs` updates icons, colors and texts in `data/`; `node tools/guides/check.mjs` runs every guide in every language
+   and checks that each target is there. `GuidesAssetsTest` runs both. Pictures and sample names come from `python tools/guides/media.py`.
+
+To watch a guide in the browser, serve `src/main/assets/guides/` and open `index.html?guide=move&lang=en` (`&dark=1`, `&still=1` without
+animations).
+
 ## Add a language
 
 1. Copy the `strings_*.xml` files of `src/main/res/values/` (English, the fallback) to `values-xx/`, except `strings_app.xml`.

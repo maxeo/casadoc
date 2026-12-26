@@ -1,0 +1,46 @@
+<resources>
+    <string name="guide_retouch">Ritoccare una foto</string>
+    <string name="guide_retouch_detail">Ritagliarla e cambiarne la luce e i colori</string>
+    <string name="guide_retouch_1">In %1$s, sotto %2$s, tocca %3$s.</string>
+    <string name="guide_retouch_2">Scegli la foto.</string>
+    <string name="guide_retouch_3">Trascina un angolo per tenere solo una parte. Sotto ci sono le forme fisse, come 1:1.</string>
+    <string name="guide_retouch_4">Tocca %1$s.</string>
+    <string name="guide_retouch_5">Sposta %1$s verso destra per schiarirla. Gli altri cursori cambiano contrasto, colori e calore.</string>
+    <string name="guide_retouch_6">Tieni premuto %1$s per vedere com\'era.</string>
+    <string name="guide_retouch_7">Tocca %1$s.</string>
+    <string name="guide_retouch_8">Tocca %1$s: la foto ritoccata è una copia nuova.</string>
+    <string name="guide_retouch_end">Fatto: la copia è accanto alla foto, che resta com\'era.</string>
+
+    <string name="guide_trim">Tagliare un video</string>
+    <string name="guide_trim_detail">Tenere solo la parte che serve</string>
+    <string name="guide_trim_1">In %1$s, sotto %2$s, tocca %3$s.</string>
+    <string name="guide_trim_2">Scegli il video.</string>
+    <string name="guide_trim_3">Trascina il bordo di sinistra fino a dove deve cominciare.</string>
+    <string name="guide_trim_4">E quello di destra fino a dove deve finire.</string>
+    <string name="guide_trim_5">Per spostare il bordo di poco usa i tasti sotto: un decimo di secondo o un fotogramma.</string>
+    <string name="guide_trim_6">Tocca il tasto in basso sul video per riguardare la parte che tieni.</string>
+    <string name="guide_trim_7">Se non vuoi l\'audio tocca %1$s.</string>
+    <string name="guide_trim_8">Tocca %1$s.</string>
+    <string name="guide_trim_end">Fatto: il video tagliato è una copia nuova, accanto all\'originale.</string>
+
+    <string name="guide_convert">Convertire un file</string>
+    <string name="guide_convert_detail">Lo stesso file in un altro formato</string>
+    <string name="guide_convert_1">In %1$s, sotto %2$s, scegli che cosa convertire: tocca %3$s.</string>
+    <string name="guide_convert_2">Scegli la foto.</string>
+    <string name="guide_convert_3">Tocca il formato nuovo: qui WebP, che pesa poco.</string>
+    <string name="guide_convert_4">Per un file ancora più leggero tocca %1$s.</string>
+    <string name="guide_convert_5">In %1$s puoi farla più piccola.</string>
+    <string name="guide_convert_6">Tocca %1$s.</string>
+    <string name="guide_convert_end">Fatto: il file nuovo è accanto all\'originale, che resta com\'è.</string>
+
+    <string name="guide_model3d">Misurare e tagliare un modello 3D</string>
+    <string name="guide_model3d_detail">Per i file da stampare, come STL e 3MF</string>
+    <string name="guide_model3d_1">In una cartella tocca il modello per aprirlo.</string>
+    <string name="guide_model3d_2">Per misurare tocca %1$s.</string>
+    <string name="guide_model3d_3">Tocca il primo punto sul modello.</string>
+    <string name="guide_model3d_4">Poi il secondo: in alto c\'è la distanza, anche in larghezza, profondità e altezza.</string>
+    <string name="guide_model3d_5">Tocca ancora %1$s per smettere.</string>
+    <string name="guide_model3d_6">Tocca %1$s per vedere il modello dentro.</string>
+    <string name="guide_model3d_7">Trascina il cursore per spostare il taglio. Sopra scegli la direzione.</string>
+    <string name="guide_model3d_end">Fatto. Con un dito il modello si gira, con due si sposta e si ingrandisce.</string>
+</resources>

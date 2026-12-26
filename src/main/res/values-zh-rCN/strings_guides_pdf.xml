@@ -1,0 +1,49 @@
+<resources>
+    <string name="guide_fill">填写并签署表格</string>
+    <string name="guide_fill_detail">在字段中输入，用手指签名</string>
+    <string name="guide_fill_1">在“%1$s”中，“%2$s”会让你选择 PDF：点按表格。</string>
+    <string name="guide_fill_2">点按一个字段并输入。</string>
+    <string name="guide_fill_3">点按“%1$s”：文字会填到表格上。</string>
+    <string name="guide_fill_4">复选框点按即可。</string>
+    <string name="guide_fill_5">点按签名处。</string>
+    <string name="guide_fill_6">手机会切换为横屏：在框内用手指签名。</string>
+    <string name="guide_fill_7">点按“%1$s”：签名会放到对应位置。</string>
+    <string name="guide_fill_8">点按“%1$s”。</string>
+    <string name="guide_fill_end">完成：已生成一份填好并签名的副本，空白表格保持不变。</string>
+
+    <string name="guide_merge">合并多个 PDF</string>
+    <string name="guide_merge_detail">按你想要的顺序合成一个文件</string>
+    <string name="guide_merge_1">在“%1$s”的“%2$s”下，点按“%3$s”。</string>
+    <string name="guide_merge_2">点按要合并的 PDF。</string>
+    <string name="guide_merge_3">想选几个就选几个，也可以来自其他文件夹。</string>
+    <string name="guide_merge_4">点按底部的按钮添加它们。</string>
+    <string name="guide_merge_5">要调整顺序，拖动它们的手柄。</string>
+    <string name="guide_merge_6">点按“%1$s”。</string>
+    <string name="guide_merge_end">完成：新的 PDF 就在你选的第一个文件旁边。</string>
+
+    <string name="guide_split">拆分 PDF</string>
+    <string name="guide_split_detail">只保留需要的页面</string>
+    <string name="guide_split_1">在“%1$s”的“%2$s”下，点按“%3$s”。</string>
+    <string name="guide_split_2">选择要拆分的 PDF。</string>
+    <string name="guide_split_3">点按要保留的页面。</string>
+    <string name="guide_split_4">页码会自动填入顶部的字段。</string>
+    <string name="guide_split_5">点按“%1$s”。</string>
+    <string name="guide_split_end">完成：已生成只含这些页面的新 PDF，原文件保持不变。</string>
+
+    <string name="guide_compress">压缩 PDF</string>
+    <string name="guide_compress_detail">文件太大、不便发送时</string>
+    <string name="guide_compress_1">在“%1$s”的“%2$s”下，点按“%3$s”。</string>
+    <string name="guide_compress_2">选择 PDF。</string>
+    <string name="guide_compress_3">想让文件更小，选择“%1$s”。</string>
+    <string name="guide_compress_4">点按“%1$s”。</string>
+    <string name="guide_compress_end">完成：压缩后的副本就在原文件旁边，原文件保持不变。</string>
+
+    <string name="guide_password">给 PDF 设置密码</string>
+    <string name="guide_password_detail">只有输入密码才能打开</string>
+    <string name="guide_password_1">在“%1$s”的“%2$s”下，点按“%3$s”。</string>
+    <string name="guide_password_2">选择要保护的 PDF。</string>
+    <string name="guide_password_3">输入密码。</string>
+    <string name="guide_password_4">再输入一次相同的密码。</string>
+    <string name="guide_password_5">点按“%1$s”。</string>
+    <string name="guide_password_end">完成：受保护的副本就在原文件旁边。请记住密码：密码无法找回。</string>
+</resources>

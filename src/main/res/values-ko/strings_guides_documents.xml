@@ -1,0 +1,34 @@
+<resources>
+    <string name="guide_note">문서 작성하기</string>
+    <string name="guide_note_detail">체크박스가 있는 메모, 사진, 녹음</string>
+    <string name="guide_note_1">%1$s 화면에서 %2$s 버튼을 탭하세요.</string>
+    <string name="guide_note_2">%1$s 항목을 고르세요. 메모, 사진, 녹음을 한곳에 모아 둘 수 있습니다.</string>
+    <string name="guide_note_3">날짜가 들어간 제목 그대로도 괜찮습니다. %1$s 버튼을 탭하세요.</string>
+    <string name="guide_note_4">키보드 위의 %1$s 버튼을 탭하고 할 일을 쓰세요.</string>
+    <string name="guide_note_5">%1$s 버튼을 탭하세요. 문서는 자동으로 저장됩니다.</string>
+    <string name="guide_note_6">사진을 넣으려면 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_note_7">%1$s 항목을 고르고 사진을 찍으세요. 사진은 첨부 파일에 들어갑니다.</string>
+    <string name="guide_note_8">음성 메모를 남기려면 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_note_end">완료: 말을 다 하면 %1$s 버튼을 탭하세요. 녹음이 문서에 남습니다.</string>
+
+    <string name="guide_template">템플릿으로 시작하기</string>
+    <string name="guide_template_detail">준비된 파일의 사본을 만들고, 원본은 그대로</string>
+    <string name="guide_template_1">문서 목록 위쪽에서 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_template_2">시작할 템플릿을 고르세요.</string>
+    <string name="guide_template_3">원하면 이름을 바꾸고 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_template_4">이제 내 문서입니다. 필요한 내용을 쓰거나 체크하세요.</string>
+    <string name="guide_template_5">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_template_6">화살표, %1$s 버튼을 탭하세요. 문서 목록으로 돌아갑니다.</string>
+    <string name="guide_template_end">완료: 사본이 문서 목록에 있고, 템플릿은 그대로입니다.</string>
+
+    <string name="guide_lock">문서 보호하기</string>
+    <string name="guide_lock_detail">휴대전화의 지문, 얼굴 또는 PIN으로</string>
+    <string name="guide_lock_1">톱니바퀴, %1$s 버튼을 탭하세요.</string>
+    <string name="guide_lock_2">%1$s 항목을 여세요.</string>
+    <string name="guide_lock_3">%1$s 항목을 탭하세요.</string>
+    <string name="guide_lock_4">%1$s 항목을 고르세요. 앱의 나머지 부분은 잠기지 않습니다.</string>
+    <string name="guide_lock_5">휴대전화가 본인 확인을 요청합니다. 센서에 손가락을 대세요.</string>
+    <string name="guide_lock_6">앱을 나간 뒤 언제 다시 잠글지 고르세요. 예: “%1$s”</string>
+    <string name="guide_lock_7">여기서도 손가락으로 확인합니다.</string>
+    <string name="guide_lock_end">완료: 이제부터 CasaDoc은 문서를 열기 전에 본인 확인을 요청합니다.</string>
+</resources>

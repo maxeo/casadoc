@@ -1,0 +1,32 @@
+<resources>
+    <string name="guide_scan">Escanear un documento</string>
+    <string name="guide_scan_detail">Varias páginas en un PDF, con los bordes rectos</string>
+    <string name="guide_scan_1">En %1$s, toca %2$s.</string>
+    <string name="guide_scan_2">Encuadra la hoja y haz la foto.</string>
+    <string name="guide_scan_3">Pasa la página y vuelve a disparar: las páginas se ponen en fila.</string>
+    <string name="guide_scan_4">Toca la miniatura para revisarlas.</string>
+    <string name="guide_scan_5">Si un borde ha salido torcido, arrastra la esquina hasta el borde de la hoja.</string>
+    <string name="guide_scan_6">Toca la marca de verificación: las páginas pasan a CasaDoc.</string>
+    <string name="guide_scan_7">Toca %1$s.</string>
+    <string name="guide_scan_8">Deja %1$s, elige el nombre y toca %2$s.</string>
+    <string name="guide_scan_end">Listo: el PDF está entre tus documentos, y el texto de sus páginas se puede buscar.</string>
+
+    <string name="guide_scantext">Buscar y copiar el texto de un escaneo</string>
+    <string name="guide_scantext_detail">Incluso cuando el PDF es solo una imagen</string>
+    <string name="guide_scantext_1">Abre el PDF escaneado: CasaDoc reconoce su texto por sí solo.</string>
+    <string name="guide_scantext_2">Para encontrar una palabra, toca %1$s.</string>
+    <string name="guide_scantext_3">Escríbela: se ilumina en la página.</string>
+    <string name="guide_scantext_4">Toca la flecha, %1$s.</string>
+    <string name="guide_scantext_5">Para tener todo el texto, toca %1$s.</string>
+    <string name="guide_scantext_6">Toca los tres puntos, %1$s.</string>
+    <string name="guide_scantext_7">Toca %1$s.</string>
+    <string name="guide_scantext_end">Listo: el texto está en el portapapeles del teléfono, listo para pegar.</string>
+
+    <string name="guide_phototext">Sacar el texto de una foto</string>
+    <string name="guide_phototext_detail">Una nota, un cartel, una página fotografiada</string>
+    <string name="guide_phototext_1">En %1$s, desplázate hasta «%2$s».</string>
+    <string name="guide_phototext_2">Toca %1$s.</string>
+    <string name="guide_phototext_3">Elige la foto con el texto.</string>
+    <string name="guide_phototext_4">Toca %1$s, o mantén pulsado el texto para coger solo una parte.</string>
+    <string name="guide_phototext_end">Listo: el texto está copiado, y la foto sigue como estaba.</string>
+</resources>
