@@ -147,7 +147,7 @@ internal fun pickLabel(r: PickRequest, count: Int): UiText = when {
     count < pickMinimum(r) -> UiText(R.string.files_pick_two)
     r.tool == Tool.MERGE -> UiText.plural(R.plurals.files_pick_merge, count, count)
     r.tool == Tool.PHOTO_PDF -> UiText.plural(R.plurals.files_pick_photo_pdf, count, count)
-    r.verb == PickVerb.CONVERT -> UiText.plural(R.plurals.files_pick_convert, count, count)
+    r.verb == PickVerb.CONVERT || r.tool == Tool.CONVERT -> UiText.plural(R.plurals.files_pick_convert, count, count)
     r.verb == PickVerb.UPLOAD -> UiText.plural(R.plurals.files_pick_upload, count, count)
     else -> UiText(R.string.library_add_count, count)
 }

@@ -23,7 +23,6 @@
     <string name="pdf_show_boxes">記入欄を表示</string>
     <string name="pdf_flip_sideways">横スクロール</string>
     <string name="pdf_scroll_down">縦スクロール</string>
-    <string name="pdf_info">PDFの情報</string>
     <string name="pdf_pages">ページ</string>
     <string name="pdf_text_only">テキストのみ</string>
     <string name="pdf_field">入力欄</string>
@@ -72,4 +71,7 @@
     <string name="pdf_what_to_write">入力する内容</string>
     <string name="pdf_characters_of">%1$d / %2$d文字</string>
     <string name="pdf_today">今日の日付を挿入</string>
+    <string name="pdf_write">書き込む</string>
+    <string name="pdf_fill_hint">青い枠をタップして記入します</string>
+    <string name="pdf_copy_in_documents">「ドキュメント」にコピーを保存しました。元のファイルは変わりません</string>
 </resources>

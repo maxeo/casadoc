@@ -41,7 +41,7 @@ private val NewFile.icon get() = when (this) {
     NewFile.TEXT -> Icons.Letter
     NewFile.MARKDOWN -> Icons.Heading
     NewFile.TABLE -> Icons.Grid
-    NewFile.SCAN -> ScanIcon
+    NewFile.SCAN -> Icons.Scan
     NewFile.PHOTO -> Icons.Photo
     NewFile.VIDEO -> Icons.Film
     NewFile.PDF -> Icons.Gallery
@@ -82,7 +82,7 @@ fun NewFileSheet(title: String, kinds: List<NewFile>, onDismiss: () -> Unit, pro
 }
 
 /** «Aggiungi pagine» nel menu di un PDF: un allegato del casadoc [document], o un file di Documenti col suo percorso in [item]. */
-fun addPagesAction(model: AppViewModel, file: File, document: String?, item: String) = MenuAction(ScanIcon, tr(R.string.scan_add_pages)) {
+fun addPagesAction(model: AppViewModel, file: File, document: String?, item: String) = MenuAction(Icons.Scan, tr(R.string.scan_add_pages)) {
     if (model.locks.of(file)?.open?.access?.edit == false) model.say(UiText(R.string.pdftools_owner_needed))
     else if (model.pdfFill?.changed == true) model.say(UiText(R.string.pdf_save_first)) else model.photoPdf.scan(PagesGoal.Append(document, item))
 }

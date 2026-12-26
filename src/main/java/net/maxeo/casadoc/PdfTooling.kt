@@ -42,8 +42,8 @@ enum class PdfTool { SPLIT, COMPRESS, LOCK, UNLOCK }
 
 enum class SplitMode { CHOSEN, EVERY, SINGLE }
 
-/** Il PDF aperto su cui si usa uno strumento. Le password stanno solo qui, in memoria: se Android chiude l'app si riscrivono. */
-class PdfToolUse(val file: File, val place: PdfPlace, name: String) {
+/** Il PDF aperto su cui si usa uno strumento; [addPages] ci aggiunge pagine con lo scanner, dove si può. Le password stanno solo qui, in memoria: se Android chiude l'app si riscrivono. */
+class PdfToolUse(val file: File, val place: PdfPlace, name: String, val addPages: (() -> Unit)? = null) {
     /** Il nome che si vede: negli allegati di un casadoc quello di [file] è solo un codice. */
     val name = if (name.endsWith(".pdf", true)) name else "$name.pdf"
 
@@ -125,8 +125,8 @@ class PdfTooling(private val model: AppViewModel, private val scope: CoroutineSc
     }
 
     /** Apre l'elenco degli strumenti per [file], che chi guarda conosce come [name]. */
-    fun start(file: File, place: PdfPlace, name: String, initial: PdfTool? = null) {
-        val u = PdfToolUse(file, place, name)
+    fun start(file: File, place: PdfPlace, name: String, initial: PdfTool? = null, addPages: (() -> Unit)? = null) {
+        val u = PdfToolUse(file, place, name, addPages)
         u.tool = initial
         use = u
         scope.launch {

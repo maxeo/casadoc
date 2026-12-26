@@ -23,7 +23,6 @@
     <string name="pdf_show_boxes">Ausfüllfelder einblenden</string>
     <string name="pdf_flip_sideways">Horizontal blättern</string>
     <string name="pdf_scroll_down">Vertikal scrollen</string>
-    <string name="pdf_info">Infos zum PDF</string>
     <string name="pdf_pages">Seiten</string>
     <string name="pdf_text_only">Nur Text</string>
     <string name="pdf_field">Feld</string>
@@ -72,4 +71,7 @@
     <string name="pdf_what_to_write">Was geschrieben werden soll</string>
     <string name="pdf_characters_of">%1$d von %2$d Zeichen</string>
     <string name="pdf_today">Heutiges Datum einfügen</string>
+    <string name="pdf_write">Schreiben</string>
+    <string name="pdf_fill_hint">Tippe auf ein blaues Feld, um es auszufüllen</string>
+    <string name="pdf_copy_in_documents">Kopie in Dokumente gespeichert: Das Original bleibt unverändert</string>
 </resources>

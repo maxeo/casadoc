@@ -15,6 +15,7 @@ class PickLabelTest {
         assertEquals(UiText.plural(R.plurals.files_pick_merge, 3, 3), pickLabel(request(Tool.MERGE), 3))
         assertEquals(UiText.plural(R.plurals.files_pick_photo_pdf, 5, 5), pickLabel(request(Tool.PHOTO_PDF), 5))
         assertEquals(UiText.plural(R.plurals.files_pick_convert, 1, 1), pickLabel(request(verb = PickVerb.CONVERT), 1))
+        assertEquals(UiText.plural(R.plurals.files_pick_convert, 3, 3), pickLabel(request(Tool.CONVERT), 3))
         assertEquals(UiText.plural(R.plurals.files_pick_upload, 2, 2), pickLabel(request(verb = PickVerb.UPLOAD), 2))
         assertEquals(UiText(R.string.library_add_count, 4), pickLabel(request(), 4))
     }

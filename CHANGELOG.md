@@ -68,6 +68,15 @@ The section of a version becomes the notes of its GitHub release.
 - “Go to folder” for favorites and recent files, and “Link an audiobook” for books, are in the three dots instead of behind a long press
 - The picker's button says what happens next: “Merge 3 PDFs”, “Create PDF from 5 photos”; when it's off, it says why
 - Clean up: the parts add up to the space used. Apps built into Android live outside it and are given apart
+- PDFs opened from Phone, an archive or another app can now be edited, filled in and signed too: a copy is saved in Documents and the
+  original stays as it is. “Edit” and “Signature” are in the bar at the bottom of every PDF
+- “Fill and sign” starts from “Signature” and “Write”; a form opens on its first field, with a short hint
+- One “Info” for PDFs, with the file and what is inside it; “Add pages” is among the PDF tools; “Read aloud” is in the menu, now in groups
+- New > Recording starts at once, and its name can be changed when you stop
+- Split, Merge and Retouch have icons of their own, and scanning has the same one everywhere. In German splitting a PDF is no longer called
+  like sharing
+- One “Convert” in Tools for files of any kind, several at once: the formats follow the files chosen, and with mixed files you pick which
+  ones to convert. Turning photos into a PDF opens “PDF from photos”, with order, crop and sheet
 
 ## 0.4.8.1
 

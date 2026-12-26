@@ -169,7 +169,7 @@ fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel,
     when (val a = ask) {
         is Ask.Rename -> NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), a.file.name, stringResource(R.string.common_rename), close, chosen = net.maxeo.casadoc.files.FileNames.split(a.file.name, a.file.isDirectory).first.length) { files.rename(a.file, it) }
         is Ask.Compress -> CompressDialog(files.archiveName(a.files), close) { name, format, level, password -> files.compress(a.files, name, format, level, password) }
-        is Ask.Info -> InfoSheet(a.files, model::say, close)
+        is Ask.Info -> InfoSheet(a.files, model::say, onDismiss = close)
         is Ask.Forever -> ConfirmDialog(if (a.items.size == 1) stringResource(R.string.files_forever_one_title) else pluralStringResource(R.plurals.files_forever_many_title, a.items.size, a.items.size),
             (if (a.items.size == 1) stringResource(R.string.files_forever_one_text, a.items[0].origin.name) else stringResource(R.string.files_forever_many_text)), stringResource(R.string.files_delete_forever), danger = true, close) { files.deleteForever(a.items) }
         Ask.Empty -> EmptyTrashDialog(files, close)

@@ -60,10 +60,10 @@ class Choosing(private val context: Context, private val saved: SavedStateHandle
 
     val categories = when (request.tool) {
         null -> kind.categories
-        Tool.PHOTOS, Tool.PHOTO_PDF, Tool.RETOUCH, Tool.OCR -> listOf(Category.PHOTOS)
-        Tool.TRIM, Tool.VIDEO -> listOf(Category.VIDEOS)
+        Tool.CONVERT -> kind.categories + Category.ARCHIVES
+        Tool.PHOTO_PDF, Tool.RETOUCH, Tool.OCR -> listOf(Category.PHOTOS)
+        Tool.TRIM, Tool.EDITOR -> listOf(Category.VIDEOS)
         Tool.AUDIO -> listOf(Category.AUDIO)
-        Tool.OTHER -> listOf(Category.ARCHIVES)
         else -> listOf(Category.DOCUMENTS)
     }
     private val last = if (request.save != null) "last-folder" else "last-$kind"

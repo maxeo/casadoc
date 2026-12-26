@@ -41,10 +41,10 @@ import net.maxeo.casadoc.ui.files.momentText
 import java.io.File
 import java.time.OffsetDateTime
 
-/** Le informazioni di uno o più documenti della libreria; ogni riga si tocca per copiarla. */
+/** Le informazioni di uno o più documenti della libreria, con in più [facts]; ogni riga si tocca per copiarla. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DocumentInfoSheet(model: AppViewModel, documents: List<DocumentSummary>, onDismiss: () -> Unit) {
+fun DocumentInfoSheet(model: AppViewModel, documents: List<DocumentSummary>, facts: List<Pair<String, String>> = emptyList(), onDismiss: () -> Unit) {
     val one = documents.singleOrNull()
     val inside by produceState<List<Pair<String, String>>?>(null, documents) {
         value = withContext(Dispatchers.IO) {
@@ -73,6 +73,7 @@ fun DocumentInfoSheet(model: AppViewModel, documents: List<DocumentSummary>, onD
                 documents.sumOf { it.attachmentCount }.let { if (it > 0) InfoLine(stringResource(R.string.common_attachments), "$it", model::say) }
             }
             for ((label, text) in inside ?: listOf(stringResource(R.string.common_size) to stringResource(R.string.common_counting))) InfoLine(label, text, model::say)
+            for ((label, text) in facts) InfoLine(label, text, model::say)
         }
     }
 }
