@@ -87,11 +87,11 @@ fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: Strin
             state.scrollToItem(0)
         }
     }
-    // arrivati tutti i file, chi era in cima ci resta: davanti possono essersi aggiunte le cartelle
-    var partial by remember(place) { mutableStateOf(files.partial) }
-    if (partial != files.partial) SideEffect {
-        if (partial && files.selected.isEmpty() && state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0)
-        partial = files.partial
+    // chi è in cima ci resta: quello che si aggiunge davanti, come una cartella appena creata, se no resterebbe nascosto sopra
+    var shown by remember(place) { mutableStateOf(entries) }
+    if (shown !== entries) SideEffect {
+        if (place !is Place.Search && files.selected.isEmpty() && state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0)
+        shown = entries
     }
     val selecting = files.selected.isNotEmpty()
     val list = @Composable {
