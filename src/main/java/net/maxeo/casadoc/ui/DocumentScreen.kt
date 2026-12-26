@@ -104,7 +104,6 @@ import net.maxeo.casadoc.edit.TextMode
 import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.ui.edit.CodeSwitch
 import net.maxeo.casadoc.ui.edit.TextBar
-import net.maxeo.casadoc.ui.edit.ScanIcon
 import net.maxeo.casadoc.ui.edit.TextEditor
 import net.maxeo.casadoc.ui.edit.addPagesAction
 import net.maxeo.casadoc.ui.edit.editActions
@@ -279,7 +278,7 @@ private fun NotesBar(model: AppViewModel, session: DocumentSession, d: Document,
     if (adding) ModalBottomSheet({ adding = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Text(stringResource(R.string.document_add_title), Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            SheetRow(ScanIcon, stringResource(R.string.scan_document), stringResource(R.string.scan_document_detail)) {
+            SheetRow(Icons.Scan, stringResource(R.string.scan_document), stringResource(R.string.scan_document_detail)) {
                 adding = false
                 model.photoPdf.scan(PagesGoal.Attach(d.id))
             }

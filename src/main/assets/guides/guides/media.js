@@ -5,7 +5,7 @@
   // dove stanno gli strumenti: Strumenti, sotto Foto e video
   const where = key => ({ names: ['tools_title', 'document_photos_videos', key] });
 
-  guide('retouch', { topic: 'media', screen: 'media-tools', icon: 'Edit', steps: [
+  guide('retouch', { topic: 'media', screen: 'media-tools', icon: 'Retouch', steps: [
     tap(T('retouch'), 'tool', 'retouch', where('tools_retouch')),
     tap(T('faro'), 'pick', 'faro'),
     drag(T('grip'), T('grip-to'), 'grip', .14, { from: 0 }),

@@ -75,7 +75,6 @@ import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.SheetRow
-import net.maxeo.casadoc.ui.edit.ScanIcon
 
 /** «Strumenti PDF» per il menu di un file aperto, con [pages] che ci aggiunge pagine, se si può; niente se non è un PDF. */
 fun pdfToolActions(model: AppViewModel, file: File, place: PdfPlace, name: String = file.name, pages: MenuAction? = null): List<MenuAction> =
@@ -85,7 +84,7 @@ fun pdfToolActions(model: AppViewModel, file: File, place: PdfPlace, name: Strin
 fun pdfMergeActions(model: AppViewModel, files: List<File?>, place: PdfPlace, onDone: () -> Unit): List<MenuAction> {
     val all = files.filterNotNull()
     if (files.size < 2 || all.size != files.size || all.any { FileTypes.of(it.name)?.kind != FileKind.PDF }) return emptyList()
-    return listOf(MenuAction(Icons.Tool, tr(R.string.pdftools_merge)) {
+    return listOf(MenuAction(Icons.Merge, tr(R.string.pdftools_merge)) {
         model.pdfTools.startMerge(all, place)
         onDone()
     })
@@ -138,8 +137,8 @@ private fun ToolSheet(u: PdfToolUse, onDismiss: () -> Unit, onPages: (() -> Unit
             Text(stringResource(R.string.pdftools_title), Modifier.padding(horizontal = 24.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.pdftools_original), Modifier.padding(horizontal = 24.dp, vertical = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             if (u.signed) Banner(Icons.Warning, stringResource(R.string.pdftools_signed), Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
-            if (onPages != null) SheetRow(ScanIcon, stringResource(R.string.scan_add_pages), stringResource(R.string.pdftools_add_pages_detail), onPages)
-            SheetRow(Icons.Grid, stringResource(R.string.pdftools_split), stringResource(R.string.pdftools_split_detail)) { onChoose(PdfTool.SPLIT) }
+            if (onPages != null) SheetRow(Icons.Scan, stringResource(R.string.scan_add_pages), stringResource(R.string.pdftools_add_pages_detail), onPages)
+            SheetRow(Icons.Split, stringResource(R.string.pdftools_split), stringResource(R.string.pdftools_split_detail)) { onChoose(PdfTool.SPLIT) }
             SheetRow(Icons.Archive, stringResource(R.string.pdftools_compress), stringResource(R.string.pdftools_compress_detail)) { onChoose(PdfTool.COMPRESS) }
             // finché non si è guardato il file non si sa quale delle due
             when (u.locked) {

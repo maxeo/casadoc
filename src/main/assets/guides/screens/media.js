@@ -11,9 +11,9 @@
   const TOOLS = {
     photoPdf: ['Gallery', 'edit_photo_pdf', 'p'], record: ['Mic', 'document_record', 'p'], recordVideo: ['Film', 'tools_record_video', 'p'],
     convert: ['Convert', 'convert_action', 't'],
-    fill: ['Sign', 'tools_fill', 'e'], merge: ['Add', 'pdftools_merge_action', 'e'], split: ['Copy', 'pdftools_split', 'e'],
+    fill: ['Sign', 'tools_fill', 'e'], merge: ['Merge', 'pdftools_merge_action', 'e'], split: ['Split', 'pdftools_split', 'e'],
     compress: ['Archive', 'pdftools_compress', 'e'], password: ['Lock', 'pdftools_password', 'e'],
-    retouch: ['Edit', 'tools_retouch', 's'], trim: ['Film', 'tools_trim', 's'], ocr: ['Letter', 'tools_ocr', 's'],
+    retouch: ['Retouch', 'tools_retouch', 's'], trim: ['Film', 'tools_trim', 's'], ocr: ['Letter', 'tools_ocr', 's'],
     books: ['Book', 'books_title', 'p'], read: ['Wave', 'viewer_read_aloud', 'p'], export: ['Save', 'tools_export', 'p'],
     clean: ['Weight', 'files_cleanup', 's'], similar: ['Gallery', 'similar_title', 's'], trash: ['Trash', 'common_trash', 's'], backup: ['Restore', 'backup_title', 's'],
   };
@@ -53,7 +53,7 @@
     const grid = ids => `<div class="md-tiles">${ids.map(id => tile(k, id)).join('')}</div>`;
     return k.status() + `<div class="top" style="padding-left:20px"><b style="font-size:28px;font-weight:400;padding:0">${k.w('tools_title')}</b>${k.btn('none', 'Settings', k.w('common_settings'))}</div>`
       + `<div class="list md-tools" data-scroll="tools"><div class="md-card g">${k.ico('Play')}<span><b>${k.w('guides_title')}</b><small>${k.w('guides_tools_detail')}</small></span>${k.ico('Right')}</div>`
-      + heading(k, 'common_create') + `<div class="md-card p">${k.ico('Photo')}<span><b>${k.w('tools_scan')}</b><small>${k.w('tools_detail')}</small></span></div>`
+      + heading(k, 'common_create') + `<div class="md-card p">${k.ico('Scan')}<span><b>${k.w('tools_scan')}</b><small>${k.w('tools_detail')}</small></span></div>`
       + grid(['photoPdf', 'record', 'recordVideo']) + convert
       + heading(k, 'widget_new_pdf') + grid(['fill', 'merge', 'split', 'compress', 'password']) + heading(k, 'document_photos_videos') + grid(['retouch', 'trim', 'ocr'])
       + heading(k, 'widget_listen') + grid(['books', 'read', 'export']) + heading(k, 'common_phone') + grid(['clean', 'similar', 'trash', 'backup']) + '</div>'

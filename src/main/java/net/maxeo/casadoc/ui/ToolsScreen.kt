@@ -158,7 +158,7 @@ internal fun ToolViewer(model: AppViewModel) {
 }
 
 private val Tool.icon: ImageVector get() = when (this) {
-    SCAN -> Icons.Photo
+    SCAN -> Icons.Scan
     PHOTO_PDF, SIMILAR -> Icons.Gallery
     RECORD -> Icons.Mic
     CONVERT -> Icons.Convert
@@ -166,11 +166,11 @@ private val Tool.icon: ImageVector get() = when (this) {
     RECORD_VIDEO, TRIM -> Icons.Film
     EDITOR -> net.maxeo.casadoc.ui.studio.EditorIcon
     FILL -> Icons.Sign
-    MERGE -> Icons.Add
-    SPLIT -> Icons.Copy
+    MERGE -> Icons.Merge
+    SPLIT -> Icons.Split
     COMPRESS -> Icons.Archive
     PASSWORD -> Icons.Lock
-    RETOUCH -> Icons.Edit
+    RETOUCH -> Icons.Retouch
     OCR -> Icons.Letter
     BOOKS -> net.maxeo.casadoc.ui.books.BookIcons.Book
     READ -> Icons.Wave

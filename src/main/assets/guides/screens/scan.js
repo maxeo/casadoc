@@ -60,7 +60,6 @@
   const scanName = k => k.w('scan_name', G.documents.today(k));
   /** La parola da cercare: l'ultima della riga della farina, nella lingua dei dati. */
   const word = k => recipe(k)[1].split(' ').pop();
-  const SCAN = () => G.documents.scanIco();
   const day = (k, d) => new Intl.DateTimeFormat(k.lang, { day: 'numeric', month: 'short' }).format(new Date(2026, 11, d));
   const mb = (k, n) => `${new Intl.NumberFormat(k.lang).format(n)} MB`;
 
@@ -69,7 +68,7 @@
     const tint = c => `style="background:color-mix(in srgb,var(--${c}) 13%,transparent);color:var(--${c})"`;
     const tile = (a, i, l, c, wide) => `<button class="sc-tile${wide ? ' wide' : ''}"${k.on(a, null, { t: a })}><div class="sc-badge" ${tint(c)}>${k.ico(i)}</div>${k.w(l)}</button>`;
     const list = `<button class="sc-card" style="background:var(--secondaryContainer);color:var(--onSecondaryContainer)" data-a="none">${k.ico('Play')}<span><b>${k.w('guides_title')}</b><small style="font-size:14px">${k.w('guides_tools_detail')}</small></span>${k.ico('Right', 22)}</button>`
-      + `<div class="sc-h">${k.w('common_create')}</div><button class="sc-card" style="background:var(--primary);color:var(--onPrimary)"${k.on('scan', null, { t: 'scan' })}>${k.ico('Photo')}<span><b>${k.w('tools_scan')}</b><small>${k.w('tools_detail')}</small></span></button>`
+      + `<div class="sc-h">${k.w('common_create')}</div><button class="sc-card" style="background:var(--primary);color:var(--onPrimary)"${k.on('scan', null, { t: 'scan' })}>${k.ico('Scan')}<span><b>${k.w('tools_scan')}</b><small>${k.w('tools_detail')}</small></span></button>`
       + `<div class="sc-tiles">${tile('none', 'Gallery', 'edit_photo_pdf', 'primary')}${tile('none', 'Mic', 'document_record', 'primary')}</div>`
       + `<button class="sc-tile conv" data-a="none"><div class="sc-badge" ${tint('tertiary')}>${k.ico('Convert')}</div><span>${k.w('convert_action')}<small>${k.w('convert_home_detail')}</small></span></button>`
       + `<div class="sc-h">${k.w('widget_new_pdf')}</div><div class="sc-tiles">${tile('none', 'Sign', 'tools_fill', 'error', 1)}${tile('none', 'Add', 'pdftools_merge_action', 'error')}${tile('none', 'Copy', 'pdftools_split', 'error')}${tile('none', 'Archive', 'pdftools_compress', 'error')}${tile('none', 'Lock', 'pdftools_password', 'error')}</div>`
@@ -121,7 +120,7 @@
       + `<small style="font-size:12px;color:var(--onSurfaceVariant)">${k.n('pages_count_size', s.shots, mb(k, 0.8))}</small></button>`;
     return `<div class="top" style="height:64px;gap:4px;padding-right:8px">${k.btn('none', 'Back', k.w('common_close'))}${title}<button class="btn"${k.on('save', null, { t: 'save' })}>${k.w('common_save')}</button></div>`
       + `<div class="sc-chips"><button class="chip" data-a="none">${k.w('pages_sheet')} · ${k.w('pages_fit_a4')}</button></div>`
-      + `<div class="sc-grid">${tiles}</div><div class="dc-bars"><div><button class="sc-bb" data-a="none">${SCAN()}${k.w('scan_scan')}</button><button class="sc-bb" data-a="none">${k.ico('Photo')}${k.w('edit_take')}</button>`
+      + `<div class="sc-grid">${tiles}</div><div class="dc-bars"><div><button class="sc-bb" data-a="none">${k.ico('Scan')}${k.w('scan_scan')}</button><button class="sc-bb" data-a="none">${k.ico('Photo')}${k.w('edit_take')}</button>`
       + `<button class="sc-bb" data-a="none">${k.ico('Gallery')}${k.w('edit_gallery')}</button></div></div>` + dialog;
   };
 

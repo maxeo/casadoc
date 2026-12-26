@@ -55,7 +55,7 @@ internal val FlipShapeIcon = Icons.stroke("FlipShape", "M4 9h7v11H4zM14 13h6v7h-
 
 /** «Ritocca» o «Taglia», per il menu di un visore. [volume] è la cima della memoria in cui sta il file. */
 fun retouchActions(model: AppViewModel, file: File, item: ManifestItem, kind: FileKind?, document: Document? = null, volume: File = file): List<MenuAction> = when (kind) {
-    FileKind.PHOTO -> listOf(MenuAction(CropIcon, tr(R.string.retouch_photo)) { model.retouching.open(RetouchTarget(file, item, document, volume), kind) })
+    FileKind.PHOTO -> listOf(MenuAction(Icons.Retouch, tr(R.string.retouch_photo)) { model.retouching.open(RetouchTarget(file, item, document, volume), kind) })
     FileKind.VIDEO -> listOf(
         MenuAction(CutIcon, tr(R.string.retouch_video)) { model.retouching.open(RetouchTarget(file, item, document, volume), kind) },
         MenuAction(net.maxeo.casadoc.ui.studio.EditorIcon, tr(R.string.studio_open_in_editor)) { model.videoEditor.openFile(file) },
