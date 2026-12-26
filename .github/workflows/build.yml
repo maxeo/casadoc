@@ -1,9 +1,9 @@
-# Every push and pull request: build and test, read-only and without secrets. Pull requests from forks run exactly this.
+# Every pull request and every push to main: build and test, read-only and without secrets. Pull requests from forks run exactly this.
 name: Build
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
 
 permissions:
