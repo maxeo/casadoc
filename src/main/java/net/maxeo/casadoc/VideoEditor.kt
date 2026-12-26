@@ -234,11 +234,12 @@ class VideoEditor(private val model: AppViewModel) {
     /** Esporta il progetto aperto come le altre operazioni sui file: va avanti anche uscendo dall'app, e si annulla. */
     fun export(context: android.content.Context, light: Boolean) {
         val project = session?.project ?: return
+        if (app.files.state.value != null) return model.say(UiText(R.string.files_busy))
         app.files.start(UiText(R.string.studio_exporting)) { progress ->
             val made = net.maxeo.casadoc.studio.MontageExport(app, net.maxeo.casadoc.studio.Sources(app), project, light).run(progress)
             net.maxeo.casadoc.ui.Notice(UiText(R.string.studio_exported), made)
         }
-        if (app.files.state.value != null) model.say(UiText(R.string.studio_export_started))
+        model.say(UiText(R.string.studio_export_started))
     }
 
     /** Un progetto nuovo col video [file], aperto nell'editor; il nome è quello del file. */

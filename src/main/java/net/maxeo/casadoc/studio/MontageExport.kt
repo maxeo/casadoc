@@ -36,11 +36,11 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 
-/** Il montaggio diventa un MP4 nuovo, in Film/Casadoc. Bloccante; a metà lancia [java.util.concurrent.CancellationException] se si annulla. */
+/** Il montaggio diventa un MP4 nuovo, in Film/CasaDoc. Bloccante; a metà lancia [java.util.concurrent.CancellationException] se si annulla. */
 class MontageExport(
     private val context: Context, private val sources: Sources, private val project: VideoProject, private val light: Boolean,
-    /** Dove va il video: Film/Casadoc nella memoria del telefono. */
-    private val folder: File = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "Casadoc"),
+    /** Dove va il video: Film/CasaDoc nella memoria del telefono. */
+    private val folder: File = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "CasaDoc"),
 ) {
     val plan = ExportPlan.of(project, sources::info, light) ?: throw FileProblem(UiText(R.string.studio_export_failed))
 
