@@ -132,7 +132,7 @@
   const templates = (s, k) => {
     const list = [[template(k), 'md', 'Heading'], [`${k.d.documents[1].title}.md`, 'md', 'Heading'], [`${k.d.names.recipe}.md`, 'md', 'Heading'], [`${k.d.names.costs}.csv`, 'csv', 'Grid']];
     const rows = list.map(([n, x, i], j) => `<button class="row"${k.on('pick', j, { t: 'tpl' + j })}><div class="ic${x == 'csv' ? ' g' : ''}" style="width:46px;height:46px">${k.ico(i)}</div><span><b>${k.esc(n.slice(0, -x.length - 1))}</b><small>${k.w('viewer_document')} .${x} · ${[310, 196, 240, 180][j]} byte</small></span></button>`).join('');
-    const guide = `<div class="dc-guide"><div><b>${k.w('edit_templates_guide_title')}</b>${k.btn('none', 'Close', k.w('edit_templates_guide_close'))}</div><p>${k.w('edit_templates_guide_text', 'Documents/Casadoc/Modelli')}</p><button class="tb" data-a="none">${k.w('files_open_folder')}</button></div>`;
+    const guide = `<div class="dc-guide"><div><b>${k.w('edit_templates_guide_title')}</b>${k.btn('none', 'Close', k.w('edit_templates_guide_close'))}</div><p>${k.w('edit_templates_guide_text', 'Documents/Casadoc/Modelli')}</p><button class="tb" data-a="none">${k.w('edit_templates_manage')}</button></div>`;
     return `<div class="top">${k.btn('home', 'Back', k.w('common_back'))}<b>${k.w('edit_from_template')}</b>${k.btn('none', 'More', k.w('common_more'))}</div><div class="list" data-scroll="templates">${guide}${rows}</div>`
       + (s.ask == 'tname' ? nameDialog(k, k.w('edit_new_file'), k.w('common_name'), k.esc(template(k)), k.esc(template(k)).length - 3, 'copy') : '');
   };

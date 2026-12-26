@@ -37,6 +37,7 @@ import net.maxeo.casadoc.backup.Backups
 import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
+import net.maxeo.casadoc.edit.SharedNote
 import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.delivery
 import net.maxeo.casadoc.edit.PagesGoal
@@ -421,6 +422,25 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         val s = show(id, editing = true)
         while (s.open == null && s.problem == null) delay(20)
         s.edit()
+    }
+
+    /** Un testo arrivato da un'altra app: diventa una nota nuova, che si apre. */
+    fun addNote(note: SharedNote) = task {
+        if (!lock.ask()) return@task
+        val id = withContext(Dispatchers.IO) {
+            library.create(note.title ?: tr(R.string.library_new_document_title, Formats.date(java.time.LocalDate.now()))).also {
+                try {
+                    library.saveText(it, note.text)
+                } catch (e: Exception) {
+                    // troppo lungo, o senza spazio: una nota vuota non serve
+                    library.delete(it)
+                    throw e
+                }
+            }
+        }
+        settingsOpen = false
+        inner.clear()
+        reopen(id)
     }
 
     /** I file di testo e le tabelle che si modificano. */

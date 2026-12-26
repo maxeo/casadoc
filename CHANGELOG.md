@@ -69,6 +69,7 @@ The section of a version becomes the notes of its GitHub release.
 - Leaving without saving always asks the same question and says what gets lost
 - Archive passwords can be shown while typing
 - Messages no longer cover the introduction
+- Text or a link shared to CasaDoc from another app becomes a new note, which opens right away
 
 ## 0.4.8.1
 
