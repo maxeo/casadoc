@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="videodoc_name">CasaDoc 视频</string>
+    <string name="videodoc_name_detail">保留完整的原始素材：效果、布局和剪辑以后仍可修改</string>
+    <string name="videodoc_simple_detail">一个 MP4 文件，按录制时的样子合成。单独的素材会被丢弃</string>
+    <string name="videodoc_save_as">另存为 CasaDoc 视频</string>
+    <string name="videodoc_save_as_detail">保存在“文档”中的文档，内含全部原始文件，可以继续编辑</string>
+    <string name="videodoc_saving">正在保存 CasaDoc 视频</string>
+    <string name="videodoc_saved">CasaDoc 视频已保存到“文档”</string>
+    <string name="videodoc_close_note">更改已保存在文档中</string>
+    <string name="videodoc_take">素材 %1$d</string>
+    <string name="videodoc_cover">封面</string>
+    <string name="videodoc_about">这是用 CasaDoc 制作的视频。用支持此类文档的应用打开时，会显示剪辑后的视频，包括效果、布局、文字和音乐。</string>
+    <string name="videodoc_about_takes">完整的原始素材都在附件中：可以用任何应用逐个观看。</string>
+    <string name="videodoc_broken">无法读取此视频的剪辑内容。它的文件仍完整保存在附件中。</string>
+    <string name="videodoc_missing">此视频缺少一些文件：相应部分会显示为黑色。</string>
+    <string name="videodoc_empty">此视频还没有内容：点“编辑”添加。</string>
+</resources>

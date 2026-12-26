@@ -18,8 +18,16 @@ import net.maxeo.casadoc.video.*
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
-internal data class Setup(val lenses: List<Lens>, val textures: List<SurfaceTexture>, val quality: Quality)
+/** Con due fotocamere, [on] dice se la seconda è accesa o soltanto pronta. [company] è la coppia possibile, anche se non si apre adesso. */
+internal data class Setup(
+    val lenses: List<Lens>, val textures: List<SurfaceTexture>, val quality: Quality, val on: Boolean = false, val company: List<Lens> = emptyList(),
+) {
+    val waiting get() = lenses.size > 1 && !on
+    fun alone() = copy(lenses = lenses.take(1), textures = textures.take(1), on = false)
+}
 internal data class Take(val project: String?, val effect: EffectKind?, val look: PairLook)
 
 /** Una coda per tutti i cambi di stato. Anche quando scompare la schermata la coda termina il salvataggio. */
@@ -32,10 +40,13 @@ internal class CameraEngine(
     private val onPhase: (Phase) -> Unit,
     private val onMeter: (Float, Int, List<AudioDeviceInfo>) -> Unit,
     private val onMessage: (Int) -> Unit,
-    private val onSaved: (VideoProject, Clip, Int?) -> Unit,
-    private val onRecorded: (Clip) -> Unit,
+    private val onSaved: (VideoProject, List<Clip>, Int?) -> Unit,
+    private val onRecorded: (List<Clip>) -> Unit,
     private val onUnavailable: () -> Unit,
     private val onFallback: (Boolean) -> Unit,
+    private val onSecond: (Second, List<Lens>) -> Unit,
+    private val onAlone: (List<Lens>) -> Unit,
+    private val onLimits: (List<Lens>, Set<Quality>) -> Unit,
 ) {
     private val app = context.applicationContext
     private val manager = app.getSystemService(CameraManager::class.java)
@@ -45,6 +56,11 @@ internal class CameraEngine(
     private val events = HandlerThread("Camera2").apply { start() }
     private val callbacks = Handler(events.looper)
     private val queue = Handler(worker.looper)
+    // Aprire e chiudere i filmati della seconda può durare: non deve far aspettare la prima.
+    private val aside = Executors.newSingleThreadExecutor()
+    private val second = SecondState()
+    private var secondSince = 0L
+    private val asked = mutableSetOf<List<Lens>>()
     private val main = Handler(Looper.getMainLooper())
     private val state = CaptureState()
     private val microphones = Microphones(app)
@@ -74,7 +90,7 @@ internal class CameraEngine(
     private fun sampleLook(look: PairLook) {
         if (state.phase != Phase.RECORDING) return
         val source = session ?: return
-        pairCapture?.sample(source.firstVideoNs, source.latestVideoNs, look)
+        pairCapture?.sample(source.firstNs(0), source.latestNs(0), look)
     }
 
     @Suppress("DEPRECATION")
@@ -83,7 +99,7 @@ internal class CameraEngine(
             addAction(Intent.ACTION_DEVICE_STORAGE_OK)
         })
         queue.post {
-            val plan = runCatching { manager.catalog(target is CameraTarget.Photo) }.getOrElse { CameraPlan(emptyList(), emptyList(), emptySet()) }
+            val plan = runCatching { catalogSource(manager, target is CameraTarget.Photo) }.getOrElse { CameraPlan(emptyList(), emptyList(), emptySet()) }
             val project = (target as? CameraTarget.Project)?.id?.let { projects.load(it) }
             main.post { onPlan(plan, project) }
         }
@@ -110,24 +126,71 @@ internal class CameraEngine(
     private fun openPreview() {
         val config = setup ?: return
         if (!move(Phase.OPENING)) return
-        try {
-            connect(config, emptyList())
-            session!!.update(controls, controls.locked || controls.point != null)
-            if (sound) microphones.start(mic)
-            move(Phase.PREVIEW)
-            if (target !is CameraTarget.Photo) queue.post(meter)
-        } catch (e: Exception) {
-            AppLog.warning("Camera2", LogEvent.RECORDER_START, e)
-            release()
-            if (config.lenses.size > 1) main.post { onFallback(false) }
+        if (!tryPreview(config)) {
+            if (config.waiting) {
+                val alone = config.alone()
+                setup = alone
+                if (move(Phase.OPENING) && tryPreview(alone)) {
+                    leftAlone(config)
+                    return
+                }
+            }
+            if (config.on) main.post { onFallback(false) }
             else if (target is CameraTarget.Project) message(R.string.capture_unavailable)
             else main.post(onUnavailable)
         }
     }
 
+    private fun leftAlone(config: Setup) {
+        main.post { onAlone(config.lenses) }
+        message(R.string.capture_second_unavailable)
+    }
+
+    private fun tryPreview(config: Setup): Boolean {
+        try {
+            connect(config, emptyList())
+            session!!.update(controls, controls.locked || controls.point != null)
+            if (sound) microphones.start(mic)
+            move(Phase.PREVIEW)
+            announce(config)
+            if (target !is CameraTarget.Photo) queue.post(meter)
+            queue.post { ask(config) }
+            return true
+        } catch (e: Exception) {
+            AppLog.warning("Camera2", LogEvent.RECORDER_START, e)
+            release()
+            return false
+        }
+    }
+
+    private fun announce(config: Setup) {
+        second.reset(if (config.lenses.size < 2) Second.GONE else if (config.on) Second.ON else Second.OFF)
+        val state = second.now
+        main.post { onSecond(state, config.lenses) }
+    }
+
+    private fun turn(next: Second): Boolean {
+        if (!second.move(next)) return false
+        val lenses = setup?.lenses.orEmpty()
+        main.post { onSecond(next, lenses) }
+        return true
+    }
+
+    /** Una volta sola per coppia, con la prima fotocamera già aperta: così si può chiedere anche di grandangolo e zoom. */
+    private fun ask(config: Setup) {
+        val company = config.company
+        if (company.size < 2 || state.phase != Phase.PREVIEW) return
+        val device = session?.device(company.first().id) ?: return
+        if (!asked.add(company)) return
+        val accepted = qualitiesFor(company).filterTo(mutableSetOf()) { manager.accepts(company, it, device) != false }
+        main.post { onLimits(company, accepted) }
+    }
+
     private fun connect(config: Setup, outputs: List<android.view.Surface>) {
         val token = ++generation
-        session = CameraSession(manager, callbacks, config.lenses, config.quality.fps) { interrupted(token) }
+        session = CameraSession(manager, callbacks, config.lenses, config.quality.fps, config.on) { secondOnly ->
+            if (secondOnly) secondFailed(token, gone = true) else interrupted(token)
+        }
         session!!.configure(config.textures, outputs)
     }
 
@@ -139,6 +202,88 @@ internal class CameraEngine(
                     release()
                     message(R.string.capture_lost)
                 }
+            }
+        }
+    }
+
+    fun second(on: Boolean) {
+        queue.post {
+            val live = session ?: return@post
+            when (state.phase) {
+                Phase.PREVIEW -> {
+                    if (!turn(if (on) Second.ON else Second.OFF)) return@post
+                    setup = setup?.copy(on = on)
+                    try {
+                        live.second(on, controls)
+                    } catch (_: Exception) {
+                        secondFailed(generation, gone = true)
+                    }
+                }
+                Phase.RECORDING -> if (on) startSecond(live) else stopSecond(live)
+                else -> Unit
+            }
+        }
+    }
+
+    private fun startSecond(live: CameraSession) {
+        if (!turn(Second.STARTING)) return
+        val token = generation
+        val recording = movie ?: return
+        aside.execute {
+            val error = runCatching { recording.startSecond() }.exceptionOrNull()
+            queue.post {
+                if (token != generation || second.now != Second.STARTING) return@post
+                if (error != null) {
+                    AppLog.warning("Camera2", LogEvent.RECORDER_START, error)
+                    turn(Second.OFF)
+                    message(R.string.capture_second_lost)
+                    return@post
+                }
+                try {
+                    live.second(true, controls)
+                    secondSince = SystemClock.elapsedRealtime()
+                    setup = setup?.copy(on = true)
+                    turn(Second.ON)
+                } catch (_: Exception) {
+                    secondFailed(token, gone = true)
+                }
+            }
+        }
+    }
+
+    /** Il suo filmato si chiude quando la fotocamera ha consegnato gli ultimi fotogrammi. Con [gone] non si può riaccendere. */
+    private fun stopSecond(live: CameraSession, gone: Boolean = false) {
+        if (!turn(Second.STOPPING)) return
+        val token = generation
+        val recording = movie ?: return
+        setup = setup?.copy(on = false)
+        runCatching { live.second(false, controls) }
+        aside.execute {
+            if (!gone) live.drain()
+            recording.stopSecond(live.firstNs(1), live.latestNs(1))
+            queue.post { if (token == generation) turn(if (gone) Second.GONE else Second.OFF) }
+        }
+    }
+
+    private fun secondFailed(token: Int, gone: Boolean) {
+        queue.post {
+            if (token != generation) return@post
+            if (state.phase == Phase.PREVIEW) {
+                val config = setup ?: return@post
+                release()
+                setup = config.alone()
+                openPreview()
+                if (state.phase == Phase.PREVIEW) leftAlone(config)
+                return@post
+            }
+            if (state.phase != Phase.RECORDING) return@post
+            when (second.now) {
+                Second.ON, Second.STARTING -> {
+                    message(R.string.capture_second_lost)
+                    session?.let { stopSecond(it, gone) }
+                }
+                Second.OFF -> if (gone) turn(Second.GONE)
+                Second.STOPPING, Second.GONE -> Unit
             }
         }
     }
@@ -193,7 +338,9 @@ internal class CameraEngine(
             }
             main.post { onMeter(level, elapsed, devices) }
             if (movie != null) {
-                val stalled = session?.stalled(since, SystemClock.elapsedRealtime()) == true
+                val now = SystemClock.elapsedRealtime()
+                val stalled = session?.stalled(0, since, now) == true
+                if (second.now == Second.ON && session?.stalled(1, secondSince, now) == true) secondFailed(generation, gone = true)
                 val why = reason() ?: R.string.capture_lost.takeIf { stalled }
                 if (why != null) {
                     val saved = save(why)
@@ -240,7 +387,15 @@ internal class CameraEngine(
             if (!move(Phase.STARTING)) return@post
             disconnect()
             if (start(config, rotation)) return@post
-            if (config.lenses.size > 1 && config.quality != fullHd && config.lenses.all { fullHd in it.qualities }) {
+            if (config.waiting) {
+                val alone = config.alone()
+                if (start(alone, rotation)) {
+                    setup = alone
+                    leftAlone(config)
+                    return@post
+                }
+            }
+            if (config.on && config.quality != fullHd && config.lenses.all { fullHd in it.qualities }) {
                 val reduced = config.copy(quality = fullHd)
                 if (start(reduced, rotation)) {
                     setup = reduced
@@ -249,7 +404,7 @@ internal class CameraEngine(
                 }
             }
             release()
-            if (config.lenses.size > 1) main.post { onFallback(false) }
+            if (config.on) main.post { onFallback(false) }
             else {
                 message(R.string.capture_error)
                 openPreview()
@@ -264,14 +419,16 @@ internal class CameraEngine(
                 Track(quality.width, quality.height, quality.fps, recordingRotation(lens.orientation, rotation, lens.front))
             }
             val token = generation + 1
-            val recording = Recording(app, tracks, sound, mic, output) { interrupted(token) }
+            val recording = Recording(app, tracks, sound, mic, output, config.on, { secondFailed(token, gone = false) }) { interrupted(token) }
             movie = recording
             connect(config, recording.surfaces)
             recording.start()
             pairCapture = if (tracks.size == 2) PairCapture(take.look) else null
             session!!.update(controls, controls.locked || controls.point != null)
             since = SystemClock.elapsedRealtime()
+            secondSince = since
             move(Phase.RECORDING)
+            announce(config)
             queue.post(meter)
             return true
         } catch (e: Exception) {
@@ -288,18 +445,21 @@ internal class CameraEngine(
         if (!move(Phase.SAVING)) return false
         val source = session!!
         movie!!.pause()
+        // Un'accensione o uno spegnimento cominciati finiscono prima di chiudere i file.
+        runCatching { aside.submit {}.get(10, TimeUnit.SECONDS) }
         disconnect()
         try {
-            val clip = movie!!.finish(source.firstNs, details.effect, details.look, pairCapture)
+            val seconds = if (second.now == Second.ON) source.firstNs(1) to source.latestNs(1) else 0L to 0L
+            val clips = movie!!.finish(source.firstNs(0), seconds, details.effect, details.look, pairCapture)
             if (target is CameraTarget.Video) {
-                main.post { onRecorded(clip) }
+                main.post { onRecorded(clips) }
                 why?.let(::message)
                 return true
             }
             try {
-                val project = details.project?.let { projects.append(it, clip) }
-                    ?: projects.create(tr(R.string.capture_project, DateFormat.getDateTimeInstance().format(Date())), listOf(clip))
-                main.post { onSaved(project, clip, why) }
+                val project = details.project?.let { projects.append(it, clips) }
+                    ?: projects.create(tr(R.string.capture_project, DateFormat.getDateTimeInstance().format(Date())), clips)
+                main.post { onSaved(project, clips, why) }
                 return true
             } catch (e: Exception) {
                 AppLog.error("Camera2", LogEvent.FILE_IO, e)
@@ -335,6 +495,7 @@ internal class CameraEngine(
         queue.post {
             if (state.phase == Phase.RECORDING) save()
             release()
+            aside.shutdown()
             events.quitSafely()
             worker.quitSafely()
         }

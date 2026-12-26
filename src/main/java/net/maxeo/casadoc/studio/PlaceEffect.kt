@@ -19,6 +19,9 @@ import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.PairRect
 import net.maxeo.casadoc.video.PairShape
 
+/** Quanto è spesso il bordo del riquadro: in proporzione, così il video esportato è come l'anteprima. */
+internal fun border(width: Int, height: Int) = 4f * minOf(width, height) / 720
+
 internal class PlaceEffect(
     private val sourceAspect: Float?,
     private val index: Int = 0,
@@ -76,6 +79,7 @@ private class PlaceProgram(
             program.setFloatUniform("uInset", if (inset && !sharp) 1f else 0f)
             program.setFloatUniform("uSharp", if (sharp) 1f else 0f)
             program.setFloatUniform("uBorder", if (border == PairBorder.NONE) 0f else 1f)
+            program.setFloatUniform("uThick", border(width, height))
             program.setFloatsUniform("uInk", if (border == PairBorder.ACCENT) ACCENT else WHITE)
             program.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -124,6 +128,7 @@ uniform float uRadius;
 uniform float uInset;
 uniform float uSharp;
 uniform float uBorder;
+uniform float uThick;
 uniform vec3 uInk;
 varying vec2 vPos;
 
@@ -147,7 +152,7 @@ void main() {
   if (mask <= 0.0) { gl_FragColor = vec4(0.0); return; }
   vec2 uv = mix(uUv.xy, uUv.zw, clamp((p - uRect.xy) / size, 0.0, 1.0));
   vec3 c = texture2D(uTexSampler, vec2(uv.x, 1.0 - uv.y)).rgb;
-  float stroke = uBorder * (uSharp > 0.5 ? 1.0 - step(d, -4.0) : smoothstep(-4.75, -3.25, d));
+  float stroke = uBorder * (uSharp > 0.5 ? 1.0 - step(d, -uThick) : smoothstep(-uThick - 0.75, -uThick + 0.75, d));
   gl_FragColor = vec4(mix(c, uInk, stroke), mask);
 }"""
     }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="videodoc_name">Vidéo CasaDoc</string>
+    <string name="videodoc_name_detail">Garde les prises entières : effets, disposition et montage restent modifiables</string>
+    <string name="videodoc_simple_detail">Un seul MP4, déjà assemblé tel qu’il a été filmé. Les prises séparées sont supprimées</string>
+    <string name="videodoc_save_as">Enregistrer comme vidéo CasaDoc</string>
+    <string name="videodoc_save_as_detail">Un document dans Documents avec les fichiers entiers à l’intérieur, toujours modifiable</string>
+    <string name="videodoc_saving">Enregistrement de la vidéo CasaDoc</string>
+    <string name="videodoc_saved">Vidéo CasaDoc enregistrée dans Documents</string>
+    <string name="videodoc_close_note">Les modifications sont enregistrées dans le document</string>
+    <string name="videodoc_take">Prise %1$d</string>
+    <string name="videodoc_cover">Couverture</string>
+    <string name="videodoc_about">Ceci est une vidéo faite avec CasaDoc. Ouverte avec une application qui connaît ce type de document, elle s’affiche montée, avec ses effets, sa disposition, ses textes et sa musique.</string>
+    <string name="videodoc_about_takes">Les prises entières sont parmi les pièces jointes : elles se regardent une par une avec n’importe quelle application.</string>
+    <string name="videodoc_broken">Le montage de cette vidéo est illisible. Ses fichiers sont toujours là, entiers, parmi les pièces jointes.</string>
+    <string name="videodoc_missing">Il manque des fichiers de cette vidéo : ces passages restent noirs.</string>
+    <string name="videodoc_empty">Il n’y a encore rien dans cette vidéo : ajoutez quelque chose avec « Modifier ».</string>
+</resources>

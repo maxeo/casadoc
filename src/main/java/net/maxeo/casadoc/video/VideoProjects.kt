@@ -16,15 +16,23 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
 
+/** Come si scrivono in un montaggio i file che usa, nel campo [field], e i nomi di effetti e disposizioni. */
+internal open class ProjectNames(val field: String, val name: (File) -> String, val file: (String) -> File) {
+    open fun word(value: Enum<*>) = value.name
+
+    /** Nei progetti dell'app: i percorsi del telefono. */
+    companion object PATHS : ProjectNames("file", File::getPath, ::File)
+}
+
 /** I video in lavorazione, un file per progetto in [folder]. Le riprese e i video di partenza stanno dov'erano. */
-class VideoProjects(private val folder: File, private val now: () -> Long = System::currentTimeMillis) {
+open class VideoProjects(private val folder: File, private val now: () -> Long = System::currentTimeMillis) {
     /** Dal più recente; quelli che non si leggono si saltano, senza toccarli. */
     @Synchronized fun list(): List<VideoProject> = folder.listFiles { f -> f.extension == "json" }.orEmpty().mapNotNull(::read).sortedByDescending { it.changed }
 
-    @Synchronized fun load(id: String): VideoProject? = read(file(id))
+    @Synchronized open fun load(id: String): VideoProject? = read(file(id))
 
     /** Scrive [project] e lo restituisce con la data di adesso. */
-    @Synchronized fun save(project: VideoProject): VideoProject {
+    @Synchronized open fun save(project: VideoProject): VideoProject {
         val saved = project.copy(changed = now())
         if (!folder.isDirectory && !folder.mkdirs()) throw IOException("cartella dei progetti")
         val aside = File(folder, "${project.id}.tmp")
@@ -39,7 +47,10 @@ class VideoProjects(private val folder: File, private val now: () -> Long = Syst
     fun create(name: String, clips: List<Clip> = emptyList()) = save(VideoProject(newId(), name, clips))
 
     /** Aggiunge un pezzo in fondo a un progetto; null se non c'è più. */
-    @Synchronized fun append(id: String, clip: Clip): VideoProject? = load(id)?.let { save(it.plus(clip)) }
+    @Synchronized fun append(id: String, clip: Clip): VideoProject? = append(id, listOf(clip))
+
+    /** I pezzi di una ripresa entrano insieme: è una modifica sola. */
+    @Synchronized fun append(id: String, clips: List<Clip>): VideoProject? = load(id)?.let { save(it.copy(clips = it.clips + clips)) }
 
     /** Toglie il progetto, non i video che usa. */
     @Synchronized fun delete(id: String) {
@@ -66,15 +77,15 @@ class VideoProjects(private val folder: File, private val now: () -> Long = Syst
 
         fun newId() = UUID.randomUUID().toString()
 
-        internal fun write(p: VideoProject) = JsonObject(
+        internal fun write(p: VideoProject, names: ProjectNames = ProjectNames) = JsonObject(
             "version" to JsonNumber(1L), "id" to JsonText(p.id), "name" to JsonText(p.name), "changed" to JsonNumber(p.changed),
             "clips" to JsonArray(p.clips.map { c ->
                 JsonObject(
-                    "id" to JsonText(c.id), "file" to path(c.file), "start" to JsonNumber(c.start), "end" to JsonNumber(c.end), "still" to flag(c.still),
+                    "id" to JsonText(c.id), names.field to JsonText(names.name(c.file)), "start" to JsonNumber(c.start), "end" to JsonNumber(c.end), "still" to flag(c.still),
                     "second" to c.second?.let {
-                        JsonObject(writeLook(it.look).fields + mapOf(
-                            "file" to path(it.file), "offset" to JsonNumber(it.offset),
-                            "moves" to JsonArray(it.moves.map { move -> JsonObject("at" to JsonNumber(move.at), "look" to writeLook(move.look)) }),
+                        JsonObject(writeLook(it.look, names).fields + mapOf(
+                            names.field to JsonText(names.name(it.file)), "offset" to JsonNumber(it.offset),
+                            "moves" to JsonArray(it.moves.map { move -> JsonObject("at" to JsonNumber(move.at), "look" to writeLook(move.look, names)) }),
                         ))
                     },
                     "framing" to c.framing?.let {
@@ -82,8 +93,8 @@ class VideoProjects(private val folder: File, private val now: () -> Long = Syst
                             JsonObject("at" to JsonNumber(move.at), "framing" to writeFraming(move.framing))
                         }))
                     },
-                    "effects" to JsonArray(c.effects.map { JsonObject("kind" to JsonText(it.kind.name), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end)) }),
-                    "transition" to c.transition?.let { JsonObject("kind" to JsonText(it.kind.name), "length" to JsonNumber(it.length)) },
+                    "effects" to JsonArray(c.effects.map { JsonObject("kind" to JsonText(names.word(it.kind)), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end)) }),
+                    "transition" to c.transition?.let { JsonObject("kind" to JsonText(names.word(it.kind)), "length" to JsonNumber(it.length)) },
                     "sound" to JsonObject("gain" to number(c.sound.gain), "muted" to flag(c.sound.muted), "clean" to flag(c.sound.clean), "voice" to flag(c.sound.voice)),
                 )
             }),
@@ -91,18 +102,18 @@ class VideoProjects(private val folder: File, private val now: () -> Long = Syst
                 JsonObject("id" to JsonText(it.id), "text" to JsonText(it.text), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end), "x" to number(it.x), "y" to number(it.y))
             }),
             "sounds" to JsonArray(p.sounds.map {
-                JsonObject("id" to JsonText(it.id), "file" to path(it.file), "at" to JsonNumber(it.at), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end), "gain" to number(it.gain), "duck" to flag(it.duck))
+                JsonObject("id" to JsonText(it.id), names.field to JsonText(names.name(it.file)), "at" to JsonNumber(it.at), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end), "gain" to number(it.gain), "duck" to flag(it.duck))
             }),
         )
 
         /** Quello che una versione più nuova sa fare e questa no (un effetto, una transizione) si salta. */
-        internal fun read(value: JsonValue): VideoProject {
+        internal fun read(value: JsonValue, names: ProjectNames = ProjectNames): VideoProject {
             val p = value as? JsonObject ?: throw JsonException("progetto")
             return VideoProject(p.string("id"), p.string("name"), p.list("clips").map { c ->
                 Clip(
-                    c.string("id"), File(c.string("file")), c.long("start"), c.long("end"), c.flag("still"),
+                    c.string("id"), names.file(c.string(names.field)), c.long("start"), c.long("end"), c.flag("still"),
                     (c["second"] as? JsonObject)?.let { s ->
-                        SecondView(File(s.string("file")), s.long("offset"), readLook(s), s.list("moves").mapNotNull { m ->
+                        SecondView(names.file(s.string(names.field)), s.long("offset"), readLook(s), s.list("moves").mapNotNull { m ->
                             (m["look"] as? JsonObject)?.let { PairMove(m.long("at"), readLook(it)) }
                         }.sortedBy { it.at }.distinctBy { it.at })
                     },
@@ -115,13 +126,17 @@ class VideoProjects(private val folder: File, private val now: () -> Long = Syst
                     },
                 ).also { if (it.length <= 0) throw JsonException("pezzo vuoto") }
             }, p.list("titles").map { Title(it.string("id"), it.string("text"), it.long("start"), it.long("end"), it.float("x"), it.float("y")) },
-                p.list("sounds").map { Sound(it.string("id"), File(it.string("file")), it.long("at"), it.long("start"), it.long("end"), it.float("gain"), it.flag("duck")) }, p.long("changed"))
+                p.list("sounds").map { Sound(it.string("id"), names.file(it.string(names.field)), it.long("at"), it.long("start"), it.long("end"), it.float("gain"), it.flag("duck")) }, p.long("changed"))
         }
 
-        private fun writeLook(look: PairLook) = JsonObject(
-            "layout" to JsonText(look.layout.name), "x" to number(look.x), "y" to number(look.y), "swapped" to flag(look.swapped),
-            "shape" to JsonText(look.shape.name), "size" to number(look.size), "corner" to number(look.corner),
-            "border" to JsonText(look.border.name), "first" to writeFraming(look.first), "other" to writeFraming(look.other),
+        internal fun encode(look: PairLook): String = Json.write(writeLook(look, ProjectNames))
+
+        internal fun decodeLook(text: String?): PairLook? = runCatching { readLook(Json.parse(text!!) as JsonObject) }.getOrNull()
+
+        private fun writeLook(look: PairLook, names: ProjectNames) = JsonObject(
+            "layout" to JsonText(names.word(look.layout)), "x" to number(look.x), "y" to number(look.y), "swapped" to flag(look.swapped),
+            "shape" to JsonText(names.word(look.shape)), "size" to number(look.size), "corner" to number(look.corner),
+            "border" to JsonText(names.word(look.border)), "first" to writeFraming(look.first), "other" to writeFraming(look.other),
         )
 
         private fun readLook(o: JsonObject) = PairLook(
@@ -139,8 +154,7 @@ class VideoProjects(private val folder: File, private val now: () -> Long = Syst
             return Framing(f.float("x", .5f).coerceIn(0f, 1f), f.float("y", .5f).coerceIn(0f, 1f), f.float("zoom", 1f).coerceIn(1f, 4f))
         }
 
-        private inline fun <reified T : Enum<T>> named(name: String?) = enumValues<T>().find { it.name == name }
-        private fun path(file: File) = JsonText(file.path)
+        private inline fun <reified T : Enum<T>> named(name: String?) = enumValues<T>().find { it.name.equals(name, ignoreCase = true) }
         private fun flag(on: Boolean) = JsonBool(on)
         private fun number(value: Float) = JsonNumber(value.toString())
         private fun JsonObject.string(name: String) = this[name].text ?: throw JsonException(name)

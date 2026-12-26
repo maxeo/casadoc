@@ -162,7 +162,7 @@ All'apertura un lettore deve controllare tutto prima di usare il contenuto, e ri
 - c'è una voce che non è un file normale o una cartella, una voce fuori da quelle del §3, o una voce ripetuta;
 - un'immagine o un audio non è davvero del tipo della sua estensione (si guardano i primi byte);
 - il manifesto non rispetta il §4, o gli elenchi non corrispondono ai file;
-- `testo.md` non è UTF-8 valido, o un `.json` non è JSON;
+- `testo.md` non è UTF-8 valido, o un `.json` non è JSON (tranne `video.json` di un [video](#video): lì si mostrano le riprese);
 - mancano `casadoc.json` o, per gli appunti, `testo.md`;
 - la versione è più alta di quella che il lettore conosce (§9).
 
@@ -189,7 +189,7 @@ Il formato cresce senza rompere i file di prima né i lettori di prima.
   sconosciuta il documento si apre in **sola lettura**, con un avviso, e le modifiche si rifiutano. Copiarlo o
   esportarlo si può sempre.
 
-Le funzioni definite oggi sono `caselle`, `audio` e `allegati`. Un'aggiunta nuova prende un nome nuovo, mette i
+Le funzioni definite oggi sono `caselle`, `audio`, `allegati` e `video` (solo in `usa`, per la tipologia `video`). Un'aggiunta nuova prende un nome nuovo, mette i
 suoi dati in `extensions/<nome>/` o in campi facoltativi, e si scrive in `richiede` solo se serve davvero.
 
 ## 8. Tipologie
@@ -201,6 +201,7 @@ radice dell'archivio.
 |---|---|---|
 | `appunti` | in uso, è quella predefinita | `testo.md` con caselle, registrazioni e allegati |
 | `visita` | in uso, per lo scambio | una visita registrata: dialogo trascritto con interlocutori e tempi, riassunto, appunti, cose da fare, sezioni libere, audio facoltativo |
+| `video` | in uso | un [video](#video) da montare: le riprese intere fra gli allegati, il montaggio in `video.json` |
 
 Una tipologia che il lettore non conosce si mostra come gli appunti, senza modificarla, se c'è `testo.md`; altrimenti
 come l'elenco dei suoi file.
@@ -369,6 +370,69 @@ persona, per chi legge gli interventi da soli. Con più registrazioni ci sono an
 inizio}]`) e, in ogni intervento, `audio` con l'`id` della sua. La versione in testo ha titolo, data e versione in testa,
 poi una riga `[mm:ss] Nome: testo` per intervento; con più registrazioni un pezzo per ognuna, sotto il suo titolo.
 
+### Video
+
+Un video con tutto quello che serve per rimontarlo. Chi conosce la tipologia lo mostra montato e lascia cambiare il montaggio; gli
+altri mostrano `testo.md` e gli allegati, da guardare uno per uno.
+
+- `casadoc.json`: `"tipologia": "video"`, `"usa": ["video"]`, e in `allegati` ogni ripresa, foto e musica: **intere**, una volta sola
+  anche se nel montaggio ne compaiono più pezzi.
+- `video.json`: il montaggio, coi nomi dei campi in inglese. I file si dicono con l'`id` del loro allegato, mai con un percorso.
+- `testo.md`: il titolo e due righe che dicono che cos'è, per chi non conosce la tipologia. Il montaggio vero è `video.json`.
+- `images/cover.jpg`: un fotogramma, l'immagine del documento. Può mancare.
+
+```json
+{
+  "version": 1,
+  "cover": "images/cover.jpg",
+  "clips": [
+    {
+      "id": "c1", "source": "take-1", "start": 0, "end": 4000000,
+      "second": {
+        "source": "take-2", "offset": -42700, "layout": "inset", "x": 0.78, "y": 0.28, "size": 0.32, "shape": "circle", "border": "white",
+        "moves": [{ "at": 2000000, "look": { "layout": "halves" } }]
+      },
+      "effects": [{ "kind": "sepia", "start": 1000000, "end": 2500000 }],
+      "sound": { "gain": -3.5, "voice": true }
+    },
+    { "id": "c2", "source": "take-1", "start": 6000000, "end": 9000000, "transition": { "kind": "dissolve", "length": 500000 },
+      "framing": { "initial": { "x": 0.5, "y": 0.5, "zoom": 1 }, "moves": [{ "at": 7000000, "framing": { "x": 0.4, "y": 0.5, "zoom": 1.8 } }] } },
+    { "id": "c3", "source": "photo-1", "start": 0, "end": 3000000, "still": true }
+  ],
+  "titles": [{ "id": "t1", "text": "La sala, prima e dopo", "start": 0, "end": 2000000, "x": 0.5, "y": 0.85 }],
+  "sounds": [{ "id": "s1", "source": "music-1", "at": 0, "start": 0, "end": 10000000, "gain": -12, "duck": true }]
+}
+```
+
+I tempi sono **microsecondi**, numeri interi fino a diecimila miliardi (10¹³). Un tratto va da `start` a `end`, con `end` maggiore di `start`
+e `start` da 0. Posizioni e misure sono parti dell'immagine, da 0 a 1.
+
+| Campo | Regola |
+|---|---|
+| `version` | obbligatorio: `1`, la versione di `video.json` |
+| `cover` | l'immagine del documento, in `images/` |
+| `clips` | obbligatorio: i pezzi, uno dopo l'altro: `{id, source, start, end, still?, second?, effects?, transition?, sound?, framing?}`. Il tratto è nei tempi del file; per una foto (`still`) conta solo quanto dura |
+| `clips[].second` | l'altra ripresa, senza audio: `{source, offset, moves?}` e una disposizione. L'istante t del file del pezzo è l'istante t + `offset` di questo. `moves` `{at, look}` la cambia dall'istante `at` del file del pezzo |
+| disposizione | `layout` `inset`, `halves`, `first` o `second`; `x`, `y` centro del riquadro; `size` da 0,18 a 0,6; `shape` `tall`, `square` o `circle`; `corner` gli angoli; `border` `none`, `white` o `accent`; `swapped` scambia le due; `first` e `other` le loro inquadrature |
+| inquadratura | `{x, y, zoom}`: il punto al centro e l'ingrandimento, da 1 a 4 |
+| `clips[].framing` | l'inquadratura del pezzo: `{initial, moves}`, con `moves` `{at, framing}` nei tempi del file |
+| `clips[].effects` | `{kind, start, end}` nei tempi del file: `gray`, `sepia`, `brighter`, `vivid`, `film`, `blur` |
+| `clips[].transition` | il passaggio dal pezzo prima, a cavallo del taglio: `{kind, length}`, `dissolve`, `black`, `wipe`, `streak`, `flash` o `blur` |
+| `clips[].sound` | `{gain, muted?, clean?, voice?}`: volume da −60 a 24 decibel, muto, meno rumore, voce più chiara |
+| `titles` | le scritte: `{id, text, start, end, x, y}`, nei tempi del montaggio, al più 20.000 caratteri; `x` e `y` sono il centro |
+| `sounds` | gli audio sotto il video: `{id, source, at, start, end, gain, duck?}`: il tratto è nei tempi del file, `at` è dove comincia nel montaggio; con `duck` si abbassa quando qualcuno parla |
+| `unused` | gli `id` degli allegati che il montaggio ha appena smesso di usare: servono ad annullare finché l'editor è aperto, poi si tolgono |
+
+Gli `id` di `clips`, `titles` e `sounds` sono unici nel loro elenco.
+
+**Chi legge.** I limiti sono quelli del §6: gli allegati, riprese comprese, non ne hanno; `video.json` sta in 1 MB. Un effetto o una
+transizione che non conosce si salta; un effetto, una scritta o un audio con tempi impossibili anche. Se un pezzo cita un allegato che non
+c'è, il suo tratto resta, senza immagine. Se `video.json` manca, non è JSON, è di un'altra versione o ha un pezzo sbagliato, il documento
+**si apre lo stesso** in sola lettura, col testo e le riprese fra gli allegati.
+
+**Chi scrive** conserva i campi sconosciuti di primo livello, non cita allegati che non ci sono e non lascia allegati che nessuno usa.
+`casadoc.mjs verifica` è più severo di chi legge: un `video.json` che non rispetta la tabella è un errore.
+
 ## 9. Versionamento
 
 - `versione` dice con quale versione del formato è scritto il manifesto. Questa è la **1**.
@@ -393,5 +457,5 @@ node tools/casadoc.mjs verifica domande.casadoc
 - Con `--tipologia visita` legge un `visit.json` in versione 2 e, con `--testo`, il suo `testo.md`: una visita senza registrazioni.
 - `verifica` applica le regole del §6 e avvisa di quello che si vedrà come testo semplice: righe con HTML,
   collegamenti non ammessi, immagini citate ma non nell'archivio. Di una visita controlla anche `visit.json` (§8), con le
-  stesse regole, e dice quanti interventi, appunti, cose da fare e sezioni contiene.
-- Le registrazioni si aggiungono dall'app.
+  stesse regole, e dice quanti interventi, appunti, cose da fare e sezioni contiene. Di un video controlla `video.json`.
+- Le registrazioni si aggiungono dall'app, che fa anche i video.

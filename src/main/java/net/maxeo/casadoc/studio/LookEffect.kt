@@ -21,10 +21,11 @@ import net.maxeo.casadoc.video.TransitionKind
 /**
  * Effetti e transizioni di un pezzo, in un solo passaggio GL. [local] porta il tempo del fotogramma all'istante dall'inizio del pezzo.
  * Dissolvenza e tendina mostrano il fotogramma fermo del bordo dell'altro pezzo: [before] è l'ultimo del pezzo prima, [after] il primo del seguente.
+ * Si leggono solo quando servono: in un montaggio con tanti tagli, tenerli tutti riempirebbe la memoria.
  * [photo]: Media3 porta le foto da sRGB alla curva dei video BT.709 e le scurisce; qui tornano com'erano (provato su Media3 1.9.5).
  * [part] divide il lavoro quando c'è una disposizione: i colori vanno prima, la dissolvenza sull'immagine già composta.
  */
-class LookEffect(private val looks: ClipLooks, private val before: Bitmap?, private val after: Bitmap?, internal val part: Part = Part.ALL, internal val photo: Boolean = false, private val local: (Long) -> Long) : GlEffect {
+class LookEffect(private val looks: ClipLooks, internal val before: (() -> Bitmap?)?, internal val after: (() -> Bitmap?)?, internal val part: Part = Part.ALL, internal val photo: Boolean = false, private val local: (Long) -> Long) : GlEffect {
     enum class Part { ALL, COLORS, CROSS }
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = LookProgram(this)
@@ -38,7 +39,6 @@ class LookEffect(private val looks: ClipLooks, private val before: Bitmap?, priv
             Part.CROSS -> if (look.transition?.usesStill == true) look.copy(effects = emptySet()) else Look(emptySet())
         }
     }
-    internal val stills get() = before to after
 
     /** Gli effetti del fotogramma fermo: quelli che ha il suo pezzo sul taglio. */
     internal fun otherEffects(look: Look) = if (look.incoming) looks.effectsBefore else looks.effectsAfter
@@ -56,6 +56,8 @@ private class LookProgram(private val effect: LookEffect) : BaseGlShaderProgram(
     private var height = 1
     private var before = 0
     private var after = 0
+    private var beforeRead = false
+    private var afterRead = false
 
     override fun configure(inputWidth: Int, inputHeight: Int): Size {
         width = inputWidth
@@ -68,11 +70,15 @@ private class LookProgram(private val effect: LookEffect) : BaseGlShaderProgram(
     override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
         try {
             val look = effect.lookAt(presentationTimeUs)
-            val (b, a) = effect.stills
-            if (before == 0 && b != null) before = texture(b)
-            if (after == 0 && a != null) after = texture(a)
-            program.use()
-            program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
+            if (look.transition?.usesStill == true) {
+                if (look.incoming && !beforeRead) {
+                    beforeRead = true
+                    before = texture(effect.before?.invoke())
+                } else if (!look.incoming && !afterRead) {
+                    afterRead = true
+                    after = texture(effect.after?.invoke())
+                }
+            }
             val other = if (look.incoming) before else after
             program.setSamplerTexIdUniform("uOther", if (other != 0) other else inputTexId, 1)
             program.setFloatUniform("uHasOther", if (other != 0) 1f else 0f)
@@ -85,7 +91,9 @@ private class LookProgram(private val effect: LookEffect) : BaseGlShaderProgram(
             var blur = if (EffectKind.BLUR in on) 0.019f else 0f
             if (t == TransitionKind.BLUR) blur = maxOf(blur, d * 0.056f)
             if (t == TransitionKind.STREAK) blur = maxOf(blur, 0.025f)
-            program.setFloatsUniform("uBlur", floatArrayOf(blur, blur * width / height.coerceAtLeast(1)))
+            val image = if (blur > 0) blurred(inputTexId, blur) else inputTexId
+            program.use()
+            program.setSamplerTexIdUniform("uTexSampler", image, 0)
             program.setFloatUniform("uKind", (t?.ordinal ?: -1).toFloat())
             program.setFloatUniform("uAmount", d)
             program.setFloatUniform("uIncoming", if (look.incoming) 1f else 0f)
@@ -101,6 +109,57 @@ private class LookProgram(private val effect: LookEffect) : BaseGlShaderProgram(
         }
     }
 
+    private var soft: GlProgram? = null
+    private val softTextures = IntArray(2)
+    private val softBuffers = IntArray(2)
+    private var softWidth = 0
+    private var softHeight = 0
+
+    /**
+     * L'immagine sfocata con raggio [radius], in frazione della larghezza: prima in orizzontale e poi in verticale, più piccola di quattro volte.
+     * In una passata sola i punti letti sarebbero troppo radi, e invece di sfocarsi righe e scritte si vedrebbero ripetute.
+     */
+    private fun blurred(image: Int, radius: Float): Int {
+        val target = IntArray(1)
+        GLES20.glGetIntegerv(GLES20.GL_FRAMEBUFFER_BINDING, target, 0)
+        val p = soft ?: GlProgram(VERTEX, SOFT).also {
+            it.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
+            soft = it
+        }
+        val w = (width / 4).coerceAtLeast(1)
+        val h = (height / 4).coerceAtLeast(1)
+        if (softWidth != w || softHeight != h) {
+            dropSoft()
+            for (i in softTextures.indices) {
+                softTextures[i] = GlUtil.createTexture(w, h, false)
+                softBuffers[i] = GlUtil.createFboForTexture(softTextures[i])
+            }
+            softWidth = w
+            softHeight = h
+        }
+        val steps = listOf(floatArrayOf(radius, 0f), floatArrayOf(0f, radius * width / height.coerceAtLeast(1)))
+        for ((i, step) in steps.withIndex()) {
+            GlUtil.focusFramebufferUsingCurrentContext(softBuffers[i], w, h)
+            GlUtil.clearFocusedBuffers()
+            p.use()
+            p.setSamplerTexIdUniform("uTexSampler", if (i == 0) image else softTextures[0], 0)
+            p.setFloatsUniform("uStep", step)
+            p.bindAttributesAndUniforms()
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        }
+        GlUtil.focusFramebufferUsingCurrentContext(target[0], width, height)
+        return softTextures[1]
+    }
+
+    private fun dropSoft() {
+        for (i in softTextures.indices) {
+            if (softBuffers[i] != 0) GlUtil.deleteFbo(softBuffers[i])
+            if (softTextures[i] != 0) GlUtil.deleteTexture(softTextures[i])
+            softBuffers[i] = 0
+            softTextures[i] = 0
+        }
+    }
+
     /** La matrice dei colori, da righe 4×5 a mat3 per colonne più lo spostamento. */
     private fun colors(color: String, shift: String, on: Set<EffectKind>) {
         val m = colorMatrix(on)
@@ -112,6 +171,8 @@ private class LookProgram(private val effect: LookEffect) : BaseGlShaderProgram(
         super.release()
         try {
             program.delete()
+            soft?.delete()
+            dropSoft()
             if (before != 0) GlUtil.deleteTexture(before)
             if (after != 0) GlUtil.deleteTexture(after)
         } catch (e: GlUtil.GlException) {
@@ -128,6 +189,23 @@ void main() {
   vTexSamplingCoord = vec2(aFramePosition.x * 0.5 + 0.5, aFramePosition.y * 0.5 + 0.5);
 }"""
 
+        const val SOFT = """
+precision highp float;
+uniform sampler2D uTexSampler;
+uniform vec2 uStep;
+varying vec2 vTexSamplingCoord;
+void main() {
+  vec4 sum = vec4(0.0);
+  float total = 0.0;
+  for (int i = -12; i <= 12; i++) {
+    float o = float(i) / 12.0;
+    float w = exp(-o * o * 2.0);
+    sum += texture2D(uTexSampler, clamp(vTexSamplingCoord + o * uStep, 0.0, 1.0)) * w;
+    total += w;
+  }
+  gl_FragColor = sum / total;
+}"""
+
         // l'ordine dei tipi è quello di TransitionKind: DISSOLVE, BLACK, WIPE, STREAK, FLASH, BLUR. Con la scia (3) l'immagine scivola via
         // allargandosi; con la tendina (2), prima del taglio il pezzo seguente entra da sinistra fino a metà, dopo quello di prima esce a destra
         // photoColor va dalla curva BT.709 alla luce, e da lì a sRGB
@@ -141,7 +219,6 @@ uniform mat3 uColor;
 uniform vec3 uShift;
 uniform mat3 uOtherColor;
 uniform vec3 uOtherShift;
-uniform vec2 uBlur;
 uniform float uKind;
 uniform float uAmount;
 uniform float uIncoming;
@@ -159,21 +236,6 @@ vec3 otherAt(vec2 uv) {
   return clamp(uOtherColor * texture2D(uOther, vec2(uv.x, 1.0 - uv.y)).rgb + uOtherShift, 0.0, 1.0);
 }
 
-vec4 sampleAt(vec2 uv) {
-  if (uBlur.x <= 0.0) return texture2D(uTexSampler, uv);
-  vec4 sum = vec4(0.0);
-  float total = 0.0;
-  for (int i = -3; i <= 3; i++) {
-    for (int j = -3; j <= 3; j++) {
-      vec2 o = vec2(float(i), float(j)) / 3.0;
-      float w = exp(-dot(o, o) * 2.0);
-      sum += texture2D(uTexSampler, clamp(uv + o * uBlur, 0.0, 1.0)) * w;
-      total += w;
-    }
-  }
-  return sum / total;
-}
-
 void main() {
   vec2 uv = vTexSamplingCoord;
   float k = uKind;
@@ -181,7 +243,7 @@ void main() {
     float dir = uIncoming > 0.5 ? 1.0 : -1.0;
     uv.x = (uv.x - 0.5 - dir * uAmount * 0.6) / (1.0 + 0.6 * uAmount) + 0.5;
   }
-  vec4 color = sampleAt(uv);
+  vec4 color = texture2D(uTexSampler, clamp(uv, 0.0, 1.0));
   vec3 c = uPhoto > 0.5 ? photoColor(color.rgb) : color.rgb;
   c = clamp(uColor * c + uShift, 0.0, 1.0);
   if (abs(k - 0.0) < 0.5 && uHasOther > 0.5) {

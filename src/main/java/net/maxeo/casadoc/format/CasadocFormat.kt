@@ -24,8 +24,10 @@ object CasadocFormat {
     const val MANIFEST = "casadoc.json"
     const val TEXT = "testo.md"
     const val VISIT = "visit.json"
+    const val VIDEO = "video.json"
     const val KIND_NOTES = "appunti"
     const val KIND_VISIT = "visita"
+    const val KIND_VIDEO = "video"
 
     /** «CASADOC» e uno zero. */
     val MAGIC: ByteArray = "CASADOC".toByteArray(Charsets.US_ASCII) + 0

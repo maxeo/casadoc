@@ -113,7 +113,11 @@
     <string name="studio_add_audio">Un audio</string>
     <string name="studio_add_audio_detail">Musica o una registrazione</string>
     <string name="studio_added">Aggiunto in fondo</string>
-    <string name="studio_cannot_use">«%1$s» non si può usare qui</string>
+    <string name="studio_tr_most">Qui al massimo %1$s: metà del pezzo più corto</string>
+    <string name="studio_cannot_use">«%1$s» non si riesce a leggere</string>
+    <string name="studio_no_audio">«%1$s» non ha un audio che si può usare</string>
+    <string name="studio_cannot_replace">«%1$s» non va bene: serve un file dello stesso tipo e lungo almeno altrettanto</string>
+    <string name="studio_cannot_separate">In questo tratto la seconda ripresa non c’è: non c’è niente da separare</string>
     <string name="studio_export_title">Esporta una copia</string>
     <string name="studio_quality">Qualità</string>
     <string name="studio_same">Come l’originale</string>

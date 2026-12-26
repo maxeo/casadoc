@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="videodoc_name">CasaDoc-Video</string>
+    <string name="videodoc_name_detail">Behält die ganzen Aufnahmen: Effekte, Anordnung und Schnitt lassen sich später noch ändern</string>
+    <string name="videodoc_simple_detail">Eine einzige MP4-Datei, fertig zusammengesetzt wie aufgenommen. Die einzelnen Aufnahmen werden verworfen</string>
+    <string name="videodoc_save_as">Als CasaDoc-Video speichern</string>
+    <string name="videodoc_save_as_detail">Ein Dokument unter „Dokumente“ mit den ganzen Dateien darin, das du weiter bearbeiten kannst</string>
+    <string name="videodoc_saving">CasaDoc-Video wird gespeichert</string>
+    <string name="videodoc_saved">CasaDoc-Video unter „Dokumente“ gespeichert</string>
+    <string name="videodoc_close_note">Die Änderungen sind im Dokument gespeichert</string>
+    <string name="videodoc_take">Aufnahme %1$d</string>
+    <string name="videodoc_cover">Titelbild</string>
+    <string name="videodoc_about">Dies ist ein mit CasaDoc erstelltes Video. Eine App, die diesen Dokumenttyp kennt, zeigt es fertig geschnitten, mit Effekten, Anordnung, Texten und Musik.</string>
+    <string name="videodoc_about_takes">Die ganzen Aufnahmen liegen bei den Anhängen: Du kannst sie einzeln mit jeder App ansehen.</string>
+    <string name="videodoc_broken">Der Schnitt dieses Videos ist nicht lesbar. Seine Dateien sind noch vollständig bei den Anhängen.</string>
+    <string name="videodoc_missing">Einige Dateien dieses Videos fehlen: Diese Stellen bleiben schwarz.</string>
+    <string name="videodoc_empty">Dieses Video ist noch leer: Füge mit „Bearbeiten“ etwas hinzu.</string>
+</resources>

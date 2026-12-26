@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.camera.Duo
 import net.maxeo.casadoc.camera.Quality
+import net.maxeo.casadoc.camera.size
 import net.maxeo.casadoc.ui.ChoiceSheet
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.PairLookOptions
@@ -59,11 +60,7 @@ import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.PairLayout
 
 @Composable
-internal fun Quality.label() = stringResource(R.string.cam_format, when (height) {
-    2160 -> "4K"
-    720 -> "HD"
-    else -> "Full HD"
-}, fps)
+internal fun Quality.label() = stringResource(R.string.cam_format, size(), fps)
 
 @Composable
 internal fun effectName(kind: EffectKind?, fallback: Int) = stringResource(when (kind) {
@@ -93,8 +90,19 @@ internal fun CameraOptionsSheet(sheet: CameraSheet, c: CameraController, view: T
                 }
             } else androidx.compose.runtime.LaunchedEffect(Unit) { dismiss() }
         }
-        CameraSheet.QUALITY -> ChoiceSheet(stringResource(R.string.cam_quality), c.qualities, c.quality, dismiss, c::choose) {
-            Text(it.label(), style = MaterialTheme.typography.bodyLarge)
+        CameraSheet.QUALITY -> {
+            val choices = c.choices
+            val two = choices.any { it.second != null }
+            ChoiceSheet(stringResource(R.string.cam_quality), choices, choices.firstOrNull { it.quality == c.quality }, dismiss, { c.choose(it!!.quality) }) {
+                val choice = it ?: return@ChoiceSheet
+                Text(choice.quality.label(), style = MaterialTheme.typography.bodyLarge)
+                val second = choice.second
+                if (two) Text(when {
+                    second == null -> stringResource(R.string.cam_quality_one)
+                    second.height == choice.quality.height -> stringResource(R.string.cam_quality_both)
+                    else -> stringResource(R.string.cam_quality_mix, choice.quality.size(), second.size())
+                }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         else -> ModalBottomSheet(
             dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -133,6 +141,7 @@ private fun PairOptions(c: CameraController) {
                 }
             }
         }
+        SwitchRow(stringResource(R.string.cam_ready), stringResource(R.string.cam_ready_detail), c.keepReady, onChange = c::ready)
     }
     Text(stringResource(R.string.cam_layout), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
     Grid(PairLayout.entries, 4, c.look.layout, {

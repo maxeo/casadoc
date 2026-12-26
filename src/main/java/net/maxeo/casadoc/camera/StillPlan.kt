@@ -28,7 +28,10 @@ internal enum class PhotoFormat(val width: Int, val height: Int) {
 internal fun recordingRotation(sensorDegrees: Int, displayDegrees: Int, front: Boolean): Int =
     (sensorDegrees + (if (front) displayDegrees else -displayDegrees) + 360) % 360
 
-internal data class SavedTake(val project: VideoProject, val clip: Clip, val reason: Int?)
+internal data class SavedTake(val project: VideoProject, val clips: List<Clip>, val reason: Int?) {
+    val file get() = clips.first().file
+    val videos get() = 1 + clips.mapNotNull { it.second?.file }.distinct().size
+}
 
 internal class ProjectExit(private val initial: String?) {
     private var recorded: String? = null

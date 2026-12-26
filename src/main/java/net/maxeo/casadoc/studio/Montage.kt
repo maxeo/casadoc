@@ -50,8 +50,6 @@ class Montage(
     private val stills: (File, Long) -> Bitmap?,
     private val clipAudio: (Clip) -> List<AudioProcessor>,
     private val musicAudio: (Sound) -> List<AudioProcessor>,
-    /** Un'immagine trasparente, per i tratti dove non c'è la seconda ripresa. */
-    private val blank: File,
     private val hdrToSdr: Boolean,
     /** Quanto dura tutto un file: l'anteprima lo vuole sapere prima. */
     private val lengthOf: (File) -> Long,
@@ -59,8 +57,8 @@ class Montage(
     private val aspectOf: (File) -> Float?,
     /** Come si passa da HDR a SDR, se serve: con OpenGL, oppure col decodificatore dove lo shader non c'è. */
     private val toneMap: Int = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL,
-    /** Per l'anteprima: la seconda ripresa la disegna [SecondEffect] sulla prima, invece di stare in una sequenza sua. */
-    private val flat: Boolean = false,
+    /** Per l'anteprima, che non può farsi aspettare; esportando invece non si salta niente. */
+    private val live: Boolean = false,
 ) {
     // un progetto salvato da una versione precedente può avere la musica più lunga del video
     private val project = Edits.fit(whole)
@@ -70,9 +68,6 @@ class Montage(
     fun build(): Composition {
         val sequences = ArrayList<EditedMediaItemSequence>()
         sequences += EditedMediaItemSequence.Builder(project.clips.mapIndexed(::main)).experimentalSetForceAudioTrack(true).build()
-        if (!flat && project.clips.any { it.second != null }) {
-            sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO)).addItems(project.clips.flatMapIndexed(::second)).build()
-        }
         for (s in project.sounds) {
             val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
             if (s.at > 0) b.addGap(s.at)
@@ -108,7 +103,7 @@ class Montage(
         else {
             video += LookEffect(looks, null, null, LookEffect.Part.COLORS, c.still, elapsed)
             video += place
-            if (flat && c.second != null) video += under(i, c, looks)
+            if (c.second != null) video += under(i, c, looks)
             if (looks.crosses) video += cross(i, looks, LookEffect.Part.CROSS)
         }
         titles(i, c)?.let { video += it }
@@ -119,10 +114,13 @@ class Montage(
 
     /** Dissolvenza e tendina: coi fotogrammi fermi dei bordi vicini, come si vedono nel montaggio. */
     private fun cross(i: Int, looks: ClipLooks, part: LookEffect.Part): LookEffect {
-        val before = if (looks.opening?.usesStill == true) project.clips[i - 1].let { pairStill.of(it, it.end - PairStill.FRAME) } else null
-        val after = if (looks.closing?.usesStill == true) project.clips[i + 1].let { pairStill.of(it, it.start) } else null
+        val before = if (looks.opening?.usesStill == true) project.clips[i - 1].let { still { pairStill.of(it, it.end - PairStill.FRAME) } } else null
+        val after = if (looks.closing?.usesStill == true) project.clips[i + 1].let { still { pairStill.of(it, it.start) } } else null
         return LookEffect(looks, before, after, part, part == LookEffect.Part.ALL && project.clips[i].still, local(i))
     }
+
+    /** L'anteprima prepara i fermi prima, per non fermarsi a leggerli; esportando si leggono al momento, e non restano in memoria. */
+    private fun still(read: () -> Bitmap?): () -> Bitmap? = if (live) read().let { { it } } else read
 
     /** La disposizione del pezzo a ogni istante del montaggio; dove la seconda ripresa manca si vede solo la prima. Null se è una ripresa sola. */
     private fun pairLook(i: Int, c: Clip): ((Long) -> PairLook)? {
@@ -136,54 +134,17 @@ class Montage(
         }
     }
 
-    /** La seconda ripresa disegnata sotto la prima; dove il suo file non arriva resta il fotogramma più vicino, come in [second]. */
+    /** La seconda ripresa disegnata sotto la prima; dove il suo file non arriva resta il fotogramma più vicino. */
     private fun under(i: Int, c: Clip, looks: ClipLooks): SecondEffect {
         val s = checkNotNull(c.second)
         val span = checkNotNull(SecondSpan.of(c, lengthOf(s.file)))
         val elapsed = local(i)
         val look = checkNotNull(pairLook(i, c))
         val geometry = PairGeometry(width.toFloat() / height)
-        return SecondEffect(s.file, aspectOf(s.file), listOf(LookEffect(looks, null, null, LookEffect.Part.COLORS, local = elapsed), PlaceEffect(aspectOf(s.file), 1, look))) { time ->
+        return SecondEffect(s.file, aspectOf(s.file), listOf(LookEffect(looks, null, null, LookEffect.Part.COLORS, local = elapsed), PlaceEffect(aspectOf(s.file), 1, look)), live) { time ->
             if (geometry.slot(look(time), 1) == null) null
             else (c.start + elapsed(time) + s.offset).coerceIn(span.from, maxOf(span.from, span.to - PairStill.FRAME))
         }
-    }
-
-    /** La seconda ripresa del pezzo: sempre lunga come lui, con un'immagine ferma dove il suo file non arriva. */
-    private fun second(i: Int, c: Clip): List<EditedMediaItem> {
-        val s = c.second
-        if (s == null) {
-            // niente seconda ripresa: un'immagine che non si vede, lunga come il pezzo
-            return listOf(picture(c.length, listOf(fit(), PlaceEffect(null))))
-        }
-        val span = checkNotNull(SecondSpan.of(c, lengthOf(s.file)))
-        val looks = ClipLooks(project, i)
-        fun effects(held: Bitmap? = null) = buildList<Effect> {
-            add(fit())
-            if (held != null) add(OverlayEffect(ImmutableList.of<androidx.media3.effect.TextureOverlay>(BitmapOverlay.createStaticBitmapOverlay(held))))
-            add(LookEffect(looks, null, null, LookEffect.Part.COLORS, local = local(i)))
-            add(PlaceEffect(aspectOf(s.file), 1, pairLook(i, c)))
-            if (looks.crosses) add(cross(i, looks, LookEffect.Part.CROSS))
-        }
-        // oltre questa misura la disposizione passa alla sola prima ripresa, e il fotogramma non si vede
-        fun still(length: Long, at: Long) = picture(length, effects(if (length <= SecondSpan.HOLD) stills(s.file, at) else null))
-        return buildList {
-            if (span.shown == 0L) {
-                add(still(c.length, 0))
-                return@buildList
-            }
-            if (span.lead > 0) add(still(span.lead, span.from))
-            val m = MediaItem.Builder().setUri(Uri.fromFile(s.file)).setClippingConfiguration(
-                MediaItem.ClippingConfiguration.Builder().setStartPositionUs(span.from).setEndPositionUs(span.to).build()).build()
-            add(EditedMediaItem.Builder(m).setDurationUs(lengthOf(s.file).coerceAtLeast(span.to)).setRemoveAudio(true).setEffects(Effects(emptyList(), effects())).build())
-            if (span.tail > 0) add(still(span.tail, span.to - PairStill.FRAME))
-        }
-    }
-
-    /** Un'immagine lunga [length] al posto di un video. */
-    private fun picture(length: Long, effects: List<Effect>): EditedMediaItem {
-        val m = MediaItem.Builder().setUri(Uri.fromFile(blank)).setImageDurationMs((length / 1000).coerceAtLeast(1)).build()
-        return EditedMediaItem.Builder(m).setDurationUs(length).setFrameRate(30).setRemoveAudio(true).setEffects(Effects(emptyList(), effects)).build()
     }
 
     /**
@@ -198,7 +159,7 @@ class Montage(
     private fun fit(): Presentation = Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT)
 
     /** I testi che si vedono durante il pezzo [i]. */
-    private fun titles(i: Int, c: Clip): OverlayEffect? {
+    private fun titles(i: Int, c: Clip): Effect? {
         val from = starts[i]
         val to = from + c.length
         val shown = project.titles.filter { it.end > from && it.start < to }

@@ -3,6 +3,10 @@
 package net.maxeo.casadoc.ui.studio
 
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import android.media.AudioManager
 import android.view.SurfaceView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +30,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,10 +41,12 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -131,7 +138,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     // i file che mancano: il pezzo si vede come mancante e non si esporta
     var missing by remember { mutableStateOf(emptySet<File>()) }
     LaunchedEffect(project) {
-        missing = withContext(Dispatchers.IO) { (project.clips.map { it.file } + project.clips.mapNotNull { it.second?.file } + project.sounds.map { it.file }).filterTo(HashSet()) { !it.isFile } }
+        missing = withContext(Dispatchers.IO) { project.files.filterTo(HashSet()) { !it.isFile } }
     }
     LaunchedEffect(project, missing) { preview.show(project, s.position, missing) }
     // la musica che si abbassa ha bisogno di ascoltare le voci: in disparte, senza fermare niente
@@ -175,6 +182,21 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             delay(40)
         }
     }
+    // guardando il montaggio lo schermo non si spegne
+    val view = LocalView.current
+    DisposableEffect(preview.playing) {
+        view.keepScreenOn = preview.playing
+        // cuffie staccate: si ferma, non parte dall'altoparlante
+        val noisy = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) = preview.pause()
+        }
+        if (preview.playing) ContextCompat.registerReceiver(app, noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED)
+        val listening = preview.playing
+        onDispose {
+            view.keepScreenOn = false
+            if (listening) app.unregisterReceiver(noisy)
+        }
+    }
     var lastTap by remember { mutableLongStateOf(0L) }
     fun say(text: UiText) = model.say(text)
     fun seek(to: Long) {
@@ -213,11 +235,11 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
                 Picking.FIND -> findFor?.let { old ->
                     val length = withContext(Dispatchers.IO) { sources.length(file) }
                     val good = withContext(Dispatchers.IO) { Edits.replaces(s.project, old, sources.info(file), length, Sources.isPhoto(file)) }
-                    if (good) s.step(Edits.relink(s.project, old, file, length)) else say(UiText(R.string.studio_cannot_use, file.name))
+                    if (good) s.step(Edits.relink(s.project, old, file, length)) else say(UiText(R.string.studio_cannot_replace, file.name))
                 }
                 Picking.AUDIO -> {
                     val length = withContext(Dispatchers.IO) { sources.length(file) }
-                    if (length <= 0 || withContext(Dispatchers.IO) { sources.info(file) }?.audio != true) return@launch say(UiText(R.string.studio_cannot_use, file.name))
+                    if (length <= 0 || withContext(Dispatchers.IO) { sources.info(file) }?.audio != true) return@launch say(UiText(R.string.studio_no_audio, file.name))
                     val at = s.position.coerceAtMost(maxOf(0, s.project.length - Edits.SHORTEST))
                     val sound = Sound(VideoProjects.newId(), file, at, 0, minOf(length, s.project.length - at).coerceAtLeast(Edits.SHORTEST))
                     s.step(Edits.addSound(s.project, sound))
@@ -250,7 +272,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         if (sheet != null) sheet = null
         else if (s.span != null || s.markStart != null) s.clear()
         else {
-            say(UiText(R.string.studio_close_note))
+            say(UiText(closeNote(s)))
             editor.close()
         }
     }
@@ -259,7 +281,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         // senza la tastiera: chi scrive sta nei fogli e nelle finestre, e qui sotto l'anteprima si restringerebbe per niente
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
-            TopBar(s, editor, preview, missing, onClose = { say(UiText(R.string.studio_close_note)) }, onRename = { renaming = true }, onExport = {
+            TopBar(s, editor, preview, missing, onClose = { say(UiText(closeNote(s))) }, onRename = { renaming = true }, onExport = {
                 preview.pause()
                 val gap = Edits.firstMissing(s.project, missing)
                 if (gap == null) sheet = Sheet.Export
@@ -269,6 +291,8 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
                     say(UiText(R.string.studio_missing_export))
                 }
             })
+            // un file nuovo entra nel documento: se è grande ci vuole un po'
+            model.studio.copying?.takeIf { s.document }?.let { LinearProgressIndicator({ it }, Modifier.fillMaxWidth()) }
             if (wide) Row(Modifier.weight(1f)) {
                 Box(Modifier.weight(1f).fillMaxHeight()) { Picture(s, preview, sources, missing, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxSize()) }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -301,6 +325,8 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     }
 }
 
+private fun closeNote(s: EditorSession) = if (s.document) R.string.videodoc_close_note else R.string.studio_close_note
+
 @Composable
 private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePreview, missing: Set<File>, onClose: () -> Unit, onRename: () -> Unit, onExport: () -> Unit) =
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp, end = 8.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
@@ -312,7 +338,7 @@ private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePrevie
         Column(Modifier.weight(1f).clickable(role = Role.Button, onClick = onRename).padding(vertical = 4.dp)) {
             Text(s.project.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(pluralStringResource(R.plurals.studio_clips, s.project.clips.size, s.project.clips.size) + " · " + stringResource(if (s.saved) R.string.studio_saved else R.string.studio_saving),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall.copy(hyphens = Hyphens.Auto), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
         IconAction(Icons.Undo, stringResource(R.string.document_undo), enabled = s.history.canUndo) { s.undo() }
         IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = s.history.canRedo) { s.redo() }
@@ -371,7 +397,7 @@ private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources,
 private fun MissingCard(s: EditorSession, file: File, find: (File) -> Unit) =
     Surface(Modifier.padding(16.dp), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.errorContainer) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.studio_missing, file.name), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.studio_missing, s.nameOf(file)), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ find(file) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.studio_find)) }
                 OutlinedButton({
@@ -406,6 +432,9 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
     // la durata dei file, per sapere fin dove si può riallungare un pezzo
     val lengths = remember { HashMap<File, Long>() }
     val context = LocalContext.current
+    LaunchedEffect(p.sounds.map { it.file }) {
+        for (m in p.sounds) if (m.file !in lengths) lengths[m.file] = withContext(Dispatchers.IO) { Sources(context).length(m.file) }
+    }
     LaunchedEffect(s.selected) {
         val c = p.clips.getOrNull(s.selected) ?: return@LaunchedEffect
         if (!c.still && c.file !in lengths) lengths[c.file] = withContext(Dispatchers.IO) { Sources(context).length(c.file) }.takeIf { it > 0 } ?: c.end
@@ -426,7 +455,7 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
                     val c = s.base.clips.getOrNull(i) ?: return@trim
                     // finché non si sa quanto dura il file si può solo accorciare
                     val length = if (c.still) 0 else lengths[c.file] ?: c.end
-                    s.live(Edits.trim(s.base, i, end, time, length))
+                    s.live(Edits.trim(s.base, i, end, time, length) { lengths[it] ?: 0 })
                 }
             },
             zoom = { s.zoom = it },

@@ -9,6 +9,8 @@ import android.view.SurfaceView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.transformer.Composition
@@ -30,6 +32,7 @@ import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.ExportPlan
 import net.maxeo.casadoc.video.VideoProject
 import java.io.File
+import java.util.concurrent.TimeoutException
 
 /**
  * L'anteprima del montaggio: lo stesso [Montage] dell'esportazione, suonato da [CompositionPlayer]. Ogni modifica ricostruisce la composizione e
@@ -50,7 +53,8 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     /** Dove si vuole andare, finché la composizione che si prepara non è installata. */
     private var requestedMs: Long? = null
     private var surface: SurfaceView? = null
-    private val stills = HashMap<Triple<File, Long, Int>, Bitmap?>()
+    /** I fermi dell'ultima composizione: quelli che non servono più si lasciano andare. */
+    @Volatile private var stills = emptyMap<Triple<File, Long, Int>, Bitmap?>()
     private val blank = File(context.cacheDir, "studio-blank.png")
 
     var playing by mutableStateOf(false)
@@ -70,7 +74,10 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     /** Le curve della musica che si abbassa, quando sono pronte. */
     var curves: DuckCurves = DuckCurves.NONE
 
-    private fun create(): CompositionPlayer = CompositionPlayer.Builder(context).build().also(::listen)
+    private fun create(): CompositionPlayer = CompositionPlayer.Builder(context)
+        // la musica di un'altra app si ferma, come col lettore
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+        .build().also(::listen)
 
     private fun listen(player: CompositionPlayer) {
         player.addListener(object : Player.Listener {
@@ -94,7 +101,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 AppLog.error("CasadocStudio", LogEvent.TRIM, error)
                 spent = true
                 // cambiando composizione il lettore può metterci troppo a chiudere quella di prima, e resta spento: si riparte con uno nuovo
-                if (error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT) {
+                if (error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT || generateSequence<Throwable>(error) { it.cause }.take(8).any { it is TimeoutException }) {
                     val play = player.playWhenReady
                     scope.launch {
                         if (spent && building?.isActive != true) {
@@ -165,8 +172,10 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 val w = (plan.width * scale / 2).toInt() * 2
                 val h = (plan.height * scale / 2).toInt() * 2
                 size = plan.width to plan.height
-                Montage(shown, w, h, { f, t -> stills.getOrPut(Triple(f, t, w)) { Sources.frame(f, t, w, h) } }, { listOf(ClipSoundProcessor(it.sound)) },
-                    { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, blank, true, sources::length, sources::aspect, flat = true).build()
+                val had = stills
+                val used = HashMap<Triple<File, Long, Int>, Bitmap?>()
+                Montage(shown, w, h, { f, t -> Triple(f, t, w).let { k -> used.getOrPut(k) { had[k] ?: Sources.frame(f, t, w, h) } } }, { listOf(ClipSoundProcessor(it.sound)) },
+                    { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, true, sources::length, sources::aspect, live = true).build().also { stills = used }
             } ?: return@launch
             ready = composition
             install(composition, requestedMs ?: shownAt(at, project.length), player.playWhenReady && player.playbackState != Player.STATE_ENDED)

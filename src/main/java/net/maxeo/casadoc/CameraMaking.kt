@@ -15,14 +15,23 @@ import net.maxeo.casadoc.camera.*
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.format.CasadocFormat
+import net.maxeo.casadoc.format.CasadocReader
 import net.maxeo.casadoc.format.Json
+import net.maxeo.casadoc.format.StorageException
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.library.createVideo
+import net.maxeo.casadoc.library.writeVideo
 import net.maxeo.casadoc.studio.MontageExport
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.*
 import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
+
+/** Che cosa diventa una ripresa finita. */
+internal enum class VideoResult { CASADOC, SIMPLE }
 
 /** Tiene insieme la destinazione, la conferma e la risposta anche quando Android ricrea l'attività. */
 class CameraMaking(private val model: AppViewModel, private val saved: SavedStateHandle) {
@@ -38,6 +47,8 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     internal var photoEffect by mutableStateOf(saved.get<String>(EFFECT)?.let(EffectKind::valueOf))
         private set
     internal val photoFormat get() = saved.get<String>(FORMAT)?.let(PhotoFormat::valueOf) ?: PhotoFormat.CLASSIC
+    /** Quella proposta è l'ultima usata. */
+    internal var videoResult by mutableStateOf(VideoResult.entries.firstOrNull { it.name == pending.getString(RESULT, null) } ?: VideoResult.CASADOC)
     internal var progress by mutableFloatStateOf(0f)
         private set
     internal var finishing by mutableStateOf(false)
@@ -67,11 +78,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     private fun discard(file: File, forget: Boolean = true) {
         file.delete()
         captureAside(file).delete()
-        val video = videoWork(file)
-        for (track in listOf(video, secondRecording(video))) {
-            track.delete()
-            captureAside(track).delete()
-        }
+        recordingFiles(videoWork(file)).forEach { it.delete() }
         if (forget && pending.getString(SHOT, null) == file.path) pending.edit().remove(SHOT).apply()
     }
 
@@ -144,10 +151,11 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         }
     }
 
-    internal fun recorded(clip: Clip) {
-        val current = request?.takeIf { it.step == CameraStep.LIVE && videoWork(it.file) == clip.file } ?: return
+    /** La ripresa finita: un pezzo, o più pezzi di fila se la seconda fotocamera si è accesa e spenta. */
+    internal fun recorded(clips: List<Clip>) {
+        val current = request?.takeIf { it.step == CameraStep.LIVE && videoWork(it.file) == clips.firstOrNull()?.file } ?: return
         val name = saved.get<String>(NAME).orEmpty().removeSuffix(".mp4")
-        val project = VideoProject(VideoProjects.newId(), name, listOf(clip))
+        val project = VideoProject(VideoProjects.newId(), name, clips)
         review = project
         saved[REVIEW] = Json.write(VideoProjects.write(project))
         remember(current.next(CameraStep.REVIEW))
@@ -180,24 +188,87 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         val project = review
         val format = photoFormat
         val effect = photoEffect
-        if (project == null && format == PhotoFormat.CLASSIC && effect == null) {
-            complete(current, true)
-            return
+        when {
+            project != null -> finishVideo(current, project, videoResult)
+            format == PhotoFormat.CLASSIC && effect == null -> complete(current, true)
+            else -> prepare(current) { finishPhoto(current.file, format, effect) }
         }
-        prepare(current) {
-            if (project != null) {
-                val clip = project.clips.single()
-                if (clip.effects.isEmpty() && clip.second == null) {
-                    it.step(0, 1, project.name)
-                    clip.file.copyTo(captureAside(current.file), overwrite = true)
-                    it.step(1, 1, project.name)
-                } else {
-                    MontageExport(app, Sources(app), project, false).writeTo(captureAside(current.file), it)
-                }
-            } else {
-                finishPhoto(current.file, format, effect)
+    }
+
+    /** Le riprese si buttano solo quando il risultato è al suo posto e controllato: fino ad allora, se va male, si torna alla conferma. */
+    private fun finishVideo(current: CameraRequest, project: VideoProject, result: VideoResult) = model.task {
+        val name = checkNotNull(saved.get<String>(NAME)).removeSuffix(".mp4")
+        val place = NewPlace.decode(checkNotNull(saved.get<ArrayList<String>>(PLACE)))
+        val made = working(current.file) { progress ->
+            if (project.files.any { it.length() == 0L }) throw FileProblem(UiText(R.string.library_camera_empty))
+            when (result) {
+                VideoResult.CASADOC -> casadoc(project, name, place, progress)
+                VideoResult.SIMPLE -> simple(project, name, place, progress, captureAside(current.file))
+            }
+        } ?: return@task
+        pending.edit().putString(RESULT, result.name).apply()
+        remember(null)
+        clearReview()
+        discard(current.file)
+        project.files.forEach { it.delete() }
+        when (made) {
+            is Made.Entry -> model.openEntry(made.id)
+            is Made.Phone -> {
+                model.editing.changed(made.file)
+                model.say(UiText(R.string.library_saved_as, made.file.name))
             }
         }
+    }
+
+    private sealed interface Made {
+        class Entry(val id: String) : Made
+        class Phone(val file: File) : Made
+    }
+
+    private fun casadoc(project: VideoProject, name: String, place: NewPlace, progress: Progress): Made = when (place) {
+        is NewPlace.Documents -> Made.Entry(app.library.createVideo(project, name, place.folder, take = true, progress, model.studio::cover))
+        is NewPlace.Phone -> Made.Phone(place.create(Library.fileName(name, CasadocFormat.EXTENSION), project.files.sumOf { it.length() } + MARGIN) { target ->
+            app.library.writeVideo(project, name, target, progress, model.studio::cover)
+        })
+    }
+
+    private fun simple(project: VideoProject, name: String, place: NewPlace, progress: Progress, aside: File): Made {
+        val file = Library.fileName(name, ".mp4")
+        project.asRecorded?.let { track ->
+            return when (place) {
+                is NewPlace.Documents -> Made.Entry(app.library.createFile(track, file, place.folder))
+                is NewPlace.Phone -> Made.Phone(place.create(file, track.length()) { target -> copy(track, target, progress, name) })
+            }
+        }
+        val export = MontageExport(app, Sources(app), project, false)
+        val size = export.plan.bytes * 13 / 10 + MARGIN
+        return when (place) {
+            is NewPlace.Documents -> {
+                if (app.filesDir.usableSpace < size) throw StorageException(UiText(CasadocReader.NO_SPACE))
+                export.writeTo(aside, progress)
+                Made.Entry(app.library.createFile(aside, file, place.folder))
+            }
+            is NewPlace.Phone -> Made.Phone(place.create(file, size) { export.writeTo(it, progress) })
+        }
+    }
+
+    private fun copy(from: File, to: File, progress: Progress, name: String) {
+        val size = from.length()
+        var done = 0L
+        from.inputStream().use { input ->
+            FileOutputStream(to).use { out ->
+                val buffer = ByteArray(1 shl 18)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    out.write(buffer, 0, n)
+                    done += n
+                    progress.step(done, size, name)
+                }
+                out.fd.sync()
+            }
+        }
+        if (to.length() != size) throw FileProblem(UiText(R.string.files_cannot_write_here))
     }
 
     internal fun edit() {
@@ -218,7 +289,6 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     }
 
     private fun publishProject(project: VideoProject): VideoProject {
-        val clips = project.clips.single()
         val place = NewPlace.Phone(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "CasaDoc"),
             Environment.getExternalStorageDirectory())
         val made = mutableListOf<File>()
@@ -227,9 +297,9 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
                 file.inputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
             }.also(made::add)
         return try {
-            val main = store(clips.file, project.name)
-            val second = clips.second?.let { it.copy(file = store(it.file, "${project.name} 2")) }
-            model.studio.projects.save(project.copy(clips = listOf(clips.copy(file = main, second = second))))
+            // da una ripresa possono venire più pezzi: ogni traccia si mette via una volta sola
+            val stored = project.files.withIndex().associate { (i, file) -> file to store(file, if (i == 0) project.name else "${project.name} ${i + 1}") }
+            model.studio.projects.save(project.withFiles(stored::getValue))
                 .also { MediaScannerConnection.scanFile(app, made.map { file -> file.path }.toTypedArray(), null, null) }
         } catch (e: Exception) {
             made.forEach { it.delete() }
@@ -238,26 +308,31 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     }
 
     private fun prepare(current: CameraRequest, write: (Progress) -> Unit) = model.task {
-        if (finishing) return@task
+        val done = working(current.file) {
+            write(it)
+            it.step(1, 1, "")
+            publishCapture(current.file)
+        }
+        if (done != null) complete(current, true)
+    }
+
+    /** Fa [block] con l'avanzamento e «Annulla»; null se si è annullato, e si torna alla conferma con gli originali. */
+    private suspend fun <T : Any> working(file: File, block: (Progress) -> T): T? {
+        if (finishing) return null
         finishing = true
         progress = 0f
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
         val next = Progress { done, total, _ -> handler.post { progress = done.toFloat() / total.coerceAtLeast(1) } }
         operation = next
-        val done = try {
-            withContext(Dispatchers.IO) { write(next) }
-            next.step(1, 1, "")
-            publishCapture(current.file)
-            true
+        return try {
+            withContext(Dispatchers.IO) { block(next) }
         } catch (_: CancellationException) {
-            // Si torna alla conferma con gli originali.
-            false
+            null
         } finally {
-            captureAside(current.file).delete()
+            captureAside(file).delete()
             finishing = false
             operation = null
         }
-        if (done) complete(current, true)
     }
 
     private fun clearReview() {
@@ -311,6 +386,8 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
 
     private companion object {
         const val SHOT = "cameraShot"
+        const val RESULT = "videoResult"
+        const val MARGIN = 8L shl 20
         const val REQUEST = "cameraRequest"
         const val REVIEW = "cameraReview"
         const val EFFECT = "cameraPhotoEffect"

@@ -50,6 +50,7 @@ class CasadocReader(
     private var text: ByteArray? = null
     private var visit: ByteArray? = null
     private var foreign: String? = null   // la prima voce che una visita non può avere
+    private var brokenVideo = false   // video.json non è JSON
     private var small = 0L
     private var total = 0L
 
@@ -138,7 +139,11 @@ class CasadocReader(
                 try {
                     Json.parse(CasadocFormat.utf8(data, tr(R.string.library_quoted, label)))
                 } catch (x: JsonException) {
-                    refuse(R.string.format_not_json, label)
+                    if (name != CasadocFormat.VIDEO) refuse(R.string.format_not_json, label)
+                    brokenVideo = true
+                } catch (x: CasadocException) {
+                    if (name != CasadocFormat.VIDEO) throw x
+                    brokenVideo = true
                 }
                 if (name == CasadocFormat.VISIT) visit = data else foreign = foreign ?: name
             }
@@ -198,6 +203,8 @@ class CasadocReader(
     private fun finish(): CasadocContent {
         val parsed = Manifest.parse(manifest ?: refuse(R.string.format_file_missing, CasadocFormat.MANIFEST))
         if (text == null && parsed.kind == CasadocFormat.KIND_NOTES) refuse(R.string.format_file_missing, CasadocFormat.TEXT)
+        // di un video col montaggio rovinato si vedono ancora le riprese
+        if (brokenVideo && parsed.kind != CasadocFormat.KIND_VIDEO) refuse(R.string.format_not_json, CasadocFormat.VIDEO)
         var visita: Visit? = null
         if (parsed.kind == CasadocFormat.KIND_VISIT) {
             foreign?.let { refuse(R.string.format_visit_only_files, CasadocFormat.short(it)) }

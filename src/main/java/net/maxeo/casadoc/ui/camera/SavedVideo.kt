@@ -26,16 +26,16 @@ import java.io.File
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TakeCard(take: SavedTake, play: () -> Unit, edit: () -> Unit, reveal: () -> Unit) {
-    val directory = take.clip.file.parentFile?.let { "${it.parentFile?.name}/${it.name}" }.orEmpty()
+    val directory = take.file.parentFile?.let { "${it.parentFile?.name}/${it.name}" }.orEmpty()
     Surface(Modifier.widthIn(max = 510.dp).fillMaxWidth().padding(4.dp), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                CaptureThumbnail(take.clip.file, 160, Modifier.size(64.dp, 52.dp))
+                CaptureThumbnail(take.file, 160, Modifier.size(64.dp, 52.dp))
                 Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) {
                     Text(stringResource(R.string.cam_take_saved), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-                    Text(longClock(take.clip.length / 1_000_000.0), style = MaterialTheme.typography.labelMedium)
-                    Text(stringResource(if (take.clip.second == null) R.string.cam_take_location else R.string.cam_take_location_two,
-                        directory, take.project.name), style = MaterialTheme.typography.bodySmall)
+                    Text(longClock(take.clips.sumOf { it.length } / 1_000_000.0), style = MaterialTheme.typography.labelMedium)
+                    Text(if (take.videos == 1) stringResource(R.string.cam_take_location, directory, take.project.name)
+                        else stringResource(R.string.cam_take_location_more, directory, take.project.name, take.videos), style = MaterialTheme.typography.bodySmall)
                     take.reason?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
                 }
             }

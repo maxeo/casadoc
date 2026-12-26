@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.video
 
-import net.maxeo.casadoc.camera.recordedClip
+import net.maxeo.casadoc.camera.SecondShot
+import net.maxeo.casadoc.camera.recordedClips
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -63,7 +64,8 @@ class EditorDefectsTest {
     private fun pair(offset: Long, start: Long = 0, end: Long = 5 * s) = Clip("c", a, start, end, second = SecondView(b, offset))
 
     @Test fun laSecondaRipresaDuraQuantoLaPrima() {
-        for (c in listOf(pair(0), pair(-300_000), pair(200_000), pair(-2 * s), pair(9 * s), pair(-9 * s), pair(0, 3 * s, 8 * s), recordedClip(listOf(a, b), 5 * s, listOf(2_000_000_000L, 2_300_000_000L), null, PairLayout.INSET, .7f, .3f, false))) {
+        for (c in listOf(pair(0), pair(-300_000), pair(200_000), pair(-2 * s), pair(9 * s), pair(-9 * s), pair(0, 3 * s, 8 * s), recordedClips(a, 5 * s, 2_000_000_000L, 0, null, PairLook(PairLayout.INSET, .7f, .3f), null,
+            listOf(SecondShot(b, 2_300_000_000L, 7_000_000_000L, 0, fromStart = true, toEnd = true))).single())) {
             for (length in listOf(0L, 2 * s, 5 * s, 20 * s)) {
                 val x = SecondSpan.of(c, length)!!
                 assertEquals("$c $length", c.length, x.lead + x.shown + x.tail)
@@ -148,5 +150,39 @@ class EditorDefectsTest {
         val a = File("/v/a.mp4")
         val p = VideoProject("p", "", listOf(Clip("c", a, 0, 5_000_000)))
         assertEquals(4_910_000L, Edits.relink(p, a, File("/v/b.mp4"), 4_910_000).clips[0].end)
+    }
+
+    @Test fun correggereUnTestoCortoNonLoCancella() {
+        val whole = VideoProject("p", "", listOf(Clip("c", a, 0, 10 * s)), listOf(Title("t", "Ciao", 4 * s, 7 * s)))
+        val p = Edits.trim(whole, 0, true, 4 * s + 400_000, 10 * s)
+        val t = Edits.editTitle(p, "t", "Ciao!", null).titles.single()
+        assertEquals("Ciao!" to 4 * s + 400_000, t.text to t.end)
+        assertEquals("la durata scelta conta", 6 * s, Edits.editTitle(whole, "t", "Ciao", 2 * s).titles.single().end)
+    }
+
+    @Test fun separandoGliEffettiRestanoAncheSullaSeconda() {
+        val p = VideoProject("p", "", listOf(Clip("c", a, 0, 4 * s, second = SecondView(b, 500_000), effects = listOf(Effect(EffectKind.GRAY, 1 * s, 2 * s)))))
+        assertEquals(listOf(Effect(EffectKind.GRAY, 1_500_000, 2_500_000)), Edits.separate(p, 0, 10 * s) { "n" }.clips[1].effects)
+    }
+
+    @Test fun unaPanoramicaNonSuperaIl4K() {
+        fun plan(w: Int, h: Int) = ExportPlan.of(VideoProject("p", "", listOf(Clip("f", File("/f.jpg"), 0, s, still = true))), { SourceInfo(w, h, 0, 8_000_000, false, false) }, false)!!
+        assertEquals(3840 to 800, plan(12000, 2500).let { it.width to it.height })
+        assertEquals(2880 to 2160, plan(4000, 3000).let { it.width to it.height })
+    }
+
+    @Test fun laMusicaCheFinivaColVideoSiRiallungaConLui() {
+        val m = File("/v/m.m4a")
+        val p = VideoProject("p", "", listOf(Clip("c", a, 0, 10 * s)), sounds = listOf(Sound("m", m, 0, 0, 10 * s)))
+        val short = Edits.trim(p, 0, true, 6 * s, 10 * s)
+        assertEquals(10 * s, Edits.trim(short, 0, true, 10 * s, 10 * s) { 30 * s }.sounds.single().end)
+        assertEquals("non oltre il suo file", 8 * s, Edits.trim(short, 0, true, 10 * s, 10 * s) { 8 * s }.sounds.single().end)
+        val early = p.copy(sounds = listOf(Sound("m", m, 0, 0, 3 * s)))
+        assertEquals("una che finiva prima resta com'è", 3 * s, Edits.trim(early, 0, true, 12 * s, 12 * s) { 30 * s }.sounds.single().end)
+    }
+
+    @Test fun togliendoIlPrimoPezzoLaCanzoneTieneIlSuoAttacco() {
+        val p = VideoProject("p", "", listOf(Clip("c", a, 0, 2 * s), Clip("d", b, 0, 8 * s)), sounds = listOf(Sound("m", File("/v/m.m4a"), 0, 0, 10 * s)))
+        assertEquals(listOf(0L, 0L, 8 * s), Edits.delete(p, 0, 2 * s)!!.sounds.single().let { listOf(it.at, it.start, it.end) })
     }
 }

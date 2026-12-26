@@ -99,7 +99,8 @@ object Edits {
                 end <= from -> s
                 s.at >= to -> s.copy(at = s.at - gone)
                 // il tratto tolto taglia anche la musica: resta la parte prima, poi quella dopo
-                s.at < from && end > to -> s.copy(end = s.end - gone)
+                // anche quando comincia proprio lì: togliendo il primo pezzo la canzone tiene il suo attacco
+                s.at <= from && end > to -> s.copy(end = s.end - gone)
                 s.at < from -> s.copy(end = s.start + (from - s.at))
                 else -> s.copy(at = from, start = s.start + (to - s.at))
             }
@@ -232,6 +233,10 @@ object Edits {
 
     fun changeTitle(p: VideoProject, id: String, change: (Title) -> Title): VideoProject = fit(p.copy(titles = p.titles.map { if (it.id == id) change(it) else it }))
 
+    /** Corregge un testo; la durata [length] cambia solo se la si è scelta: se no uno molto corto, arrotondato ai secondi, sparirebbe. */
+    fun editTitle(p: VideoProject, id: String, text: String, length: Long?): VideoProject =
+        changeTitle(p, id) { it.copy(text = text, end = if (length == null) it.end else minOf(p.length, it.start + length)) }
+
     fun removeTitle(p: VideoProject, id: String) = p.copy(titles = p.titles.filter { it.id != id })
 
     /** Cambia l'audio del tratto da [a] a [b]: i pezzi si dividono ai bordi, se serve. */
@@ -256,7 +261,8 @@ object Edits {
         val s = c.second ?: return p
         val span = SecondSpan.of(c, fileLength) ?: return p
         if (span.shown == 0L) return p
-        val other = Clip(newId(), s.file, span.from, span.to, sound = ClipSound(muted = true), framing = s.framingTrack(1, s.offset))
+        val other = Clip(newId(), s.file, span.from, span.to, sound = ClipSound(muted = true), framing = s.framingTrack(1, s.offset),
+            effects = c.effects.map { it.copy(start = it.start + s.offset, end = it.end + s.offset) }.within(span.from, span.to))
         val length = other.length
         val where = p.starts[index] + c.length
         return fit(p.copy(clips = p.clips.toMutableList().apply { set(index, c.copy(second = null, framing = s.framingTrack(0, 0))); add(index + 1, other) },
@@ -273,8 +279,9 @@ object Edits {
     /**
      * Sposta un bordo del pezzo [index] a [fileTime], coi tempi del suo file: accorcia o riallunga fin dove il file arriva ([fileLength]; per una
      * foto non c'è limite). I testi e gli audio che vengono dopo il bordo restano sulla loro immagine; quelli sul tratto tolto se ne vanno con lui.
+     * Una musica che arrivava in fondo al video ci arriva ancora, finché il suo file dura ([soundLength], 0 se non si sa).
      */
-    fun trim(p: VideoProject, index: Int, end: Boolean, fileTime: Long, fileLength: Long): VideoProject {
+    fun trim(p: VideoProject, index: Int, end: Boolean, fileTime: Long, fileLength: Long, soundLength: (java.io.File) -> Long = { 0 }): VideoProject {
         val c = p.clips.getOrNull(index) ?: return p
         val changed = if (c.still) {
             if (!end) return p
@@ -293,7 +300,11 @@ object Edits {
                 else if (it.start >= from) it.copy(start = it.start + moved, end = it.end + moved) else it
             },
             // una musica che comincia col pezzo resta lì anche se il pezzo comincia da un altro punto
-            sounds = p.sounds.map { if (it.at > from || end && it.at == from) it.copy(at = maxOf(from, it.at + moved)) else it }))
+            sounds = p.sounds.map {
+                if (it.at > from || end && it.at == from) it.copy(at = maxOf(from, it.at + moved))
+                else if (moved > 0 && it.at + it.end - it.start == p.length) it.copy(end = maxOf(it.end, minOf(it.end + moved, soundLength(it.file))))
+                else it
+            }))
     }
 
     /** Una foto ferma al massimo per così tanto. */

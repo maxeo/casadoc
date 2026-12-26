@@ -5,12 +5,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import net.maxeo.casadoc.camera.ProjectExit
 import net.maxeo.casadoc.camera.SavedTake
-import net.maxeo.casadoc.video.VideoProjects
+import net.maxeo.casadoc.studio.MontageCover
+import net.maxeo.casadoc.studio.Sources
+import net.maxeo.casadoc.video.VideoProject
 import java.io.File
 
 /** I video da montare: quale progetto è aperto nell'editor, e se sopra c'è la fotocamera. */
 class VideoStudio(app: CasadocApp) {
-    val projects = VideoProjects(File(app.filesDir, "video-projects"))
+    private val sources = Sources(app)
+
+    /** A che punto è la copia di un file nuovo dentro il documento che si monta; null se non se ne copia. */
+    var copying by mutableStateOf<Float?>(null)
+        private set
+    val projects = StudioProjects(File(app.filesDir, "video-projects"), app.library, ::cover) { copying = it }
+
+    internal fun cover(project: VideoProject, target: File) = MontageCover.write(sources, project, target)
 
     /** Il progetto aperto nell'editor. */
     var open by mutableStateOf<String?>(null)

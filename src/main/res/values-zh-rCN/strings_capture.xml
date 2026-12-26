@@ -12,4 +12,6 @@
     <string name="capture_project">%1$s的视频</string>
     <string name="capture_detached">视频已保存到图库，但无法添加到项目</string>
     <string name="capture_storage">请允许访问存储空间，以便将视频保存到 Movies/CasaDoc。</string>
+    <string name="capture_second_unavailable">第二个摄像头不可用。当前只启用一个</string>
+    <string name="capture_second_lost">第二个摄像头已停止。第一个摄像头继续录制</string>
 </resources>

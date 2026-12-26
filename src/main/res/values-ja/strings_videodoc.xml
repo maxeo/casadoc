@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="videodoc_name">CasaDocビデオ</string>
+    <string name="videodoc_name_detail">撮影した映像をそのまま残します。効果、配置、編集は後から変更できます</string>
+    <string name="videodoc_simple_detail">撮影したとおりにまとめた1つのMP4です。別々の映像は破棄されます</string>
+    <string name="videodoc_save_as">CasaDocビデオとして保存</string>
+    <string name="videodoc_save_as_detail">元のファイルをすべて含むドキュメントです。「ドキュメント」に保存され、後から編集できます</string>
+    <string name="videodoc_saving">CasaDocビデオを保存しています</string>
+    <string name="videodoc_saved">CasaDocビデオを「ドキュメント」に保存しました</string>
+    <string name="videodoc_close_note">変更はドキュメントに保存されています</string>
+    <string name="videodoc_take">映像 %1$d</string>
+    <string name="videodoc_cover">カバー</string>
+    <string name="videodoc_about">これはCasaDocで作成したビデオです。この種類のドキュメントに対応したアプリで開くと、効果、配置、テキスト、音楽を含む編集済みのビデオが表示されます。</string>
+    <string name="videodoc_about_takes">撮影した映像はすべて添付ファイルに入っています。どのアプリでも1つずつ見られます。</string>
+    <string name="videodoc_broken">このビデオの編集内容を読み取れません。元のファイルは添付ファイルにそのまま残っています。</string>
+    <string name="videodoc_missing">このビデオのファイルの一部が見つかりません。その部分は黒く表示されます。</string>
+    <string name="videodoc_empty">このビデオにはまだ何もありません。「編集」から追加してください。</string>
+</resources>

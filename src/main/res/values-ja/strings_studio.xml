@@ -113,7 +113,11 @@
     <string name="studio_add_audio">音声ファイル</string>
     <string name="studio_add_audio_detail">音楽や録音</string>
     <string name="studio_added">最後に追加しました</string>
-    <string name="studio_cannot_use">「%1$s」はここでは使えません</string>
+    <string name="studio_tr_most">ここでは最長%1$sです（短いほうのクリップの半分）</string>
+    <string name="studio_cannot_use">「%1$s」を読み取れません</string>
+    <string name="studio_no_audio">「%1$s」には使える音声がありません</string>
+    <string name="studio_cannot_replace">「%1$s」は使えません。同じ種類で、同じ長さ以上のファイルが必要です</string>
+    <string name="studio_cannot_separate">この区間には2つ目の映像がないため、分けるものがありません</string>
     <string name="studio_export_title">コピーを書き出す</string>
     <string name="studio_quality">画質</string>
     <string name="studio_same">元と同じ</string>

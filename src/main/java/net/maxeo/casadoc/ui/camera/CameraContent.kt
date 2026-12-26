@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,7 +55,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.camera.size
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.media.longClock
 import net.maxeo.casadoc.ui.Icons
@@ -94,6 +98,7 @@ internal fun CameraContent(controller: CameraController, saved: @Composable () -
                             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
+                            Notice(controller)
                             saved()
                             CameraOptions(controller) { sheet = it }
                         }
@@ -122,7 +127,9 @@ private fun CameraStatus(c: CameraController, show: (CameraSheet) -> Unit) {
         Pill(longClock(c.seconds.toDouble())) {
             if (c.recording) Spacer(Modifier.size(9.dp).background(Red, CircleShape))
         }
-        Pill(c.quality.label(), description = stringResource(R.string.cam_quality), enabled = !c.recording && c.qualities.isNotEmpty(),
+        val second = c.secondQuality.takeIf { c.pair != null && it?.height != c.quality.height }
+        val label = if (second == null) c.quality.label() else stringResource(R.string.cam_format, "${c.quality.size()} + ${second.size()}", c.quality.fps)
+        Pill(label, description = stringResource(R.string.cam_quality), enabled = !c.recording && c.choices.isNotEmpty(),
             onClick = { show(CameraSheet.QUALITY) })
     }
 }
@@ -132,10 +139,7 @@ private fun CameraOptions(c: CameraController, show: (CameraSheet) -> Unit) {
     Controls {
         Pill(stringResource(R.string.cam_focus), Icons.Lock, active = c.locked, onClick = { c.locked = !c.locked })
         Pill(effectName(c.effect, R.string.cam_effects), Spark, active = c.effect != null, onClick = { show(CameraSheet.EFFECTS) })
-        if (c.pairs.isNotEmpty()) {
-            Pill(stringResource(R.string.cam_dual), Two, active = c.pair != null, enabled = !c.recording || c.pair != null,
-                onClick = { show(CameraSheet.PAIR) })
-        }
+        if (c.pairs.isNotEmpty()) DualPill(c) { show(CameraSheet.PAIR) }
     }
     if (c.zoomButtons.isNotEmpty()) Controls {
         for (z in c.zoomButtons) {
@@ -156,6 +160,29 @@ private fun CameraOptions(c: CameraController, show: (CameraSheet) -> Unit) {
     }
 }
 
+@Composable
+private fun Notice(c: CameraController) {
+    val text = c.notice ?: return
+    LaunchedEffect(text) {
+        delay(7_000)
+        c.notice = null
+    }
+    Text(text, Modifier.widthIn(max = 510.dp).padding(4.dp).background(Color.Black.copy(alpha = .8f), MaterialTheme.shapes.medium).padding(14.dp)
+        .semantics { liveRegion = LiveRegionMode.Polite }, Color.White, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** Prima di registrare apre le scelte; mentre si registra accende e spegne la seconda, e le scelte si aprono tenendolo premuto. */
+@Composable
+private fun DualPill(c: CameraController, open: () -> Unit) {
+    val possible = c.secondButton == SecondButton.ON || c.secondButton == SecondButton.OFF
+    val name = stringResource(R.string.cam_dual)
+    if (!c.recording) Pill(name, Two, active = c.pair != null, onClick = open)
+    else Box(Modifier.alpha(if (possible) 1f else .55f)) {
+        Pill(name, Two, active = c.secondShown, description = stringResource(if (c.secondShown) R.string.cam_second_off else R.string.cam_second_on),
+            holdLabel = stringResource(R.string.cam_layout), onHold = open.takeIf { c.pair != null }, onClick = c::toggleSecond)
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Controls(content: @Composable () -> Unit) = FlowRow(
@@ -172,11 +199,13 @@ internal fun Pill(
     description: String? = null,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
+    holdLabel: String? = null,
+    onHold: (() -> Unit)? = null,
     extra: @Composable RowScope.() -> Unit = {},
 ) {
     val background = if (active != true) Shade else if (zoom) Color.White else MaterialTheme.colorScheme.primary
     val foreground = if (active != true) Color.White else if (zoom) Color.Black else MaterialTheme.colorScheme.onPrimary
-    val action = if (onClick == null) Modifier else Modifier.clickable(enabled, role = Role.Button, onClick = onClick)
+    val action = if (onClick == null) Modifier else Modifier.combinedClickable(enabled, role = Role.Button, onLongClickLabel = holdLabel.takeIf { onHold != null }, onLongClick = onHold, onClick = onClick)
     Box(Modifier.clip(CircleShape).then(action).semantics(mergeDescendants = true) {
         if (description != null) contentDescription = description
         if (active != null) selected = active

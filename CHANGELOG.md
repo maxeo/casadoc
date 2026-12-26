@@ -6,6 +6,9 @@ The section of a version becomes the notes of its GitHub release.
 
 - Reframe either camera with two fingers, customize the inset shape and border, and capture layout changes as editable movements. Camera originals stay untouched.
 - Take photos and record videos with CasaDoc from New and when attaching a photo. Capture several pages in a row when creating a PDF from photos. Cameras that only support HD video can record at 720p.
+- Tap “Dual camera” while recording to turn the second camera on and off, on phones that can use two at once, also from New → Video: the first
+  recording never stops, and the video gets one piece for each part, with the second camera only where it was on. “Keep second camera ready” in the two-camera options turns this off to save
+  battery. The video quality list says which choices work with two cameras.
 - A saved recording shows where the video is and offers playback, editing and a shortcut to its folder. Exported videos also offer playback and a folder shortcut. Leaving the camera after saving a take opens its project in the editor.
 - Guides: short animated demos on a sample phone, from Tools, from Settings and from «How to» in the tools that have one. Pause, go back, try it yourself on the sample phone, then «Try it now» opens the real tool. Swipe to change step. Without system animations the steps wait for you; with TalkBack each step is read aloud
 - Record video from Tools, with zoom, focus lock, microphone selection and removable effects. On compatible phones two cameras can record together. Original videos stay in Movies/CasaDoc.
@@ -59,6 +62,9 @@ The section of a version becomes the notes of its GitHub release.
   “like the original” or “lighter” (up to 1080p), in the background, cancellable; a single cut of one video is copied without re-encoding.
   Missing files are shown as such. Videos also have “Open in the editor” next to “Trim”. Two-camera takes stay in sync even when
   one starts later or ends sooner, music ends with the video, and an export can be followed and cancelled from the editor
+- CasaDoc videos: “New document → Video” asks how to keep a recording. “CasaDoc video” is a document with the whole takes and every setting
+  inside: it opens as the edited video, and “Edit” changes effects, layout, texts and music again, on this phone or another one with CasaDoc.
+  “Simple video” is one MP4, already put together. The last choice is proposed next time. The editor can also save any project as a CasaDoc video
 - Phone: files and folders have the same three dots as in Documents, with rename, move, copy, archive and favorites. Folders have a “New” button for folders and files
 - “Move” opens the folder picker, like “Copy to…”, with “Move here”; connections included. Moving by hand is still there as “Cut” and “Paste here”
 - A file opened from Phone can be renamed and moved without going back
