@@ -146,7 +146,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     }
     LaunchedEffect(project, missing) { preview.show(project, s.position, missing) }
     // la musica che si abbassa ha bisogno di ascoltare le voci: in disparte, senza fermare niente
-    LaunchedEffect(project.clips, project.sounds.map { it.duck }) {
+    LaunchedEffect(project.clips, project.overlays, project.mutedFirst, project.sounds.map { it.duck }) {
         if (project.sounds.none { it.duck }) return@LaunchedEffect
         delay(600)
         val curves = withContext(Dispatchers.IO) { runCatching { DuckCurves.compute(app, project) { } }.getOrNull() } ?: return@LaunchedEffect
@@ -332,7 +332,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             // gli avvisi stanno sopra la barra, non sui suoi pulsanti
             if (!watching) Column(Modifier.onSizeChanged { raised.value = with(density) { it.height.toDp() } }) {
                 job?.let { JobCard(it, model.app.files::cancel, Modifier) }
-                if (!pair.open) ToolBar(s, editor, pair, tools, ::say, ::seek) { preview.pause(); sheet = it }
+                if (!pair.open) ToolBar(s, editor, tools, ::say, ::seek) { preview.pause(); sheet = it }
             }
         }
         if (watching) WatchingControls(s.position, s.project.length, preview.playing, ::play, { preview.pause(); seek(it) }) { watching = false }
@@ -494,74 +494,74 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
     }
     val state = StripState(p, s.position, s.zoom, s.selected, s.span.takeIf { s.markEnd != null }, s.markStart.takeIf { s.markEnd == null }, missing, over = s.selectedOver, low = low)
     Box {
-    Timeline(
-        state, frames,
-        stringResource(R.string.studio_timeline),
-        StripActions(
-            scrub = { to, moving ->
-                preview.pause()
-                preview.scrubbing(moving)
-                seek(to)
-            },
-            select = { i -> if (s.markStart == null) {
-                s.selected = if (s.selected == i) -1 else i
-                s.selectedOver = null
-            } },
-            trim = trim@{ i, end, time, done ->
-                if (done) s.settle()
-                else {
-                    val c = s.base.clips.getOrNull(i) ?: return@trim
-                    // finché non si sa quanto dura il file si può solo accorciare
-                    val length = if (c.still) 0 else lengths[c.file] ?: c.end
-                    s.live(Edits.trim(s.base, i, end, time, length) { lengths[it] ?: 0 })
-                }
-            },
-            zoom = { s.zoom = it },
-            snap = { s.snap },
-            second = { at ->
-                preview.pause()
-                seek(at)
-                pair.enter()
-            },
-            selectOver = { id ->
-                if (s.markStart != null) return@StripActions
-                // il secondo tocco apre lo spazio delle due camere
-                if (s.selectedOver == id) pair.enter()
-                else {
-                    s.selected = -1
-                    s.selectedOver = id
-                }
-            },
-            trimOver = trim@{ id, end, time, done ->
-                if (done) s.settle()
-                else {
-                    val o = OverlayEdits.find(s.base, id) ?: return@trim
-                    s.live(OverlayEdits.trim(s.base, id, end, time, if (o.still) 0 else lengths[o.file] ?: o.end))
-                }
-            },
-            drop = { index, id, first, at ->
-                preview.pause()
-                tools.drop(index, id, first, at)
-            },
-            spoken = tools.spoken(),
-        ),
-        hint = stringResource(R.string.over_hint),
-    )
-    StripHeaders(state) { s.step(it) }
+        Timeline(
+            state, frames,
+            stringResource(R.string.studio_timeline),
+            StripActions(
+                scrub = { to, moving ->
+                    preview.pause()
+                    preview.scrubbing(moving)
+                    seek(to)
+                },
+                select = { i -> if (s.markStart == null) {
+                    s.selected = if (s.selected == i) -1 else i
+                    s.selectedOver = null
+                } },
+                trim = trim@{ i, end, time, done ->
+                    if (done) s.settle()
+                    else {
+                        val c = s.base.clips.getOrNull(i) ?: return@trim
+                        // finché non si sa quanto dura il file si può solo accorciare
+                        val length = if (c.still) 0 else lengths[c.file] ?: c.end
+                        s.live(Edits.trim(s.base, i, end, time, length) { lengths[it] ?: 0 })
+                    }
+                },
+                zoom = { s.zoom = it },
+                snap = { s.snap },
+                second = { at ->
+                    preview.pause()
+                    seek(at)
+                    pair.enter()
+                },
+                selectOver = { id ->
+                    if (s.markStart != null) return@StripActions
+                    // il secondo tocco apre lo spazio delle due camere
+                    if (s.selectedOver == id) tools.style(id)
+                    else {
+                        s.selected = -1
+                        s.selectedOver = id
+                    }
+                },
+                trimOver = trim@{ id, end, time, done ->
+                    if (done) s.settle()
+                    else {
+                        val o = OverlayEdits.find(s.base, id) ?: return@trim
+                        s.live(OverlayEdits.trim(s.base, id, end, time, if (o.still) 0 else lengths[o.file] ?: o.end))
+                    }
+                },
+                drop = { index, id, first, at ->
+                    preview.pause()
+                    tools.drop(index, id, first, at)
+                },
+                spoken = tools.spoken(),
+            ),
+            hint = stringResource(R.string.over_hint),
+        )
+        StripHeaders(state) { s.step(it) }
     }
     // che cosa c'è qui
     val here = Edits.here(p, s.position)
     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        val colors = MaterialTheme.colorScheme
-        for (h in here) when (h) {
-            is Edits.Here.Pair, is Edits.Here.Over -> HereChip(TwoIcon, stringResource(R.string.studio_two_views), colors.primaryContainer, colors.onPrimaryContainer) { pair.enter() }
-            is Edits.Here.Cut -> HereChip(TransIcon, h.transition?.kind?.let { stringResource(transitionName(it)) } ?: stringResource(R.string.studio_add_transition), colors.tertiaryContainer, colors.onTertiaryContainer) { open(Sheet.Cut(h.clip)) }
-            is Edits.Here.Look -> HereChip(SparkIcon, stringResource(effectName(h.run.kind)), colors.primaryContainer, colors.onPrimaryContainer) { open(Sheet.Effects(h.run)) }
-            is Edits.Here.Text -> HereChip(Icons.Letter, h.title.text, colors.secondaryContainer, colors.onSecondaryContainer) { open(Sheet.Text(h.title.id)) }
-            is Edits.Here.Music -> HereChip(Icons.Music, stringResource(R.string.studio_music), colors.secondaryContainer, colors.onSecondaryContainer) { open(Sheet.Music(h.sound.id)) }
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            val colors = MaterialTheme.colorScheme
+            for (h in here) when (h) {
+                is Edits.Here.Pair, is Edits.Here.Over -> HereChip(TwoIcon, stringResource(R.string.studio_two_views), colors.primaryContainer, colors.onPrimaryContainer) { pair.enter() }
+                is Edits.Here.Cut -> HereChip(TransIcon, h.transition?.kind?.let { stringResource(transitionName(it)) } ?: stringResource(R.string.studio_add_transition), colors.tertiaryContainer, colors.onTertiaryContainer) { open(Sheet.Cut(h.clip)) }
+                is Edits.Here.Look -> HereChip(SparkIcon, stringResource(effectName(h.run.kind)), colors.primaryContainer, colors.onPrimaryContainer) { open(Sheet.Effects(h.run)) }
+                is Edits.Here.Text -> HereChip(Icons.Letter, h.title.text, colors.secondaryContainer, colors.onSecondaryContainer) { open(Sheet.Text(h.title.id)) }
+                is Edits.Here.Music -> HereChip(Icons.Music, stringResource(R.string.studio_music), colors.secondaryContainer, colors.onSecondaryContainer) { open(Sheet.Music(h.sound.id)) }
+            }
         }
-    }
         val snapLabel = stringResource(R.string.studio_snap)
         IconToggleButton(s.snap, { s.snap = it }, Modifier.semantics { contentDescription = snapLabel }) {
             Icon(MagnetIcon, null, Modifier.alpha(if (s.snap) 1f else .45f), tint = if (s.snap) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -607,7 +607,7 @@ private fun HereChip(icon: ImageVector, label: String, container: Color, content
     }
 
 @Composable
-private fun ToolBar(s: EditorSession, editor: VideoEditor, pair: PairEditing, tools: OverlayTools, say: (UiText) -> Unit, seek: (Long) -> Unit, open: (Sheet) -> Unit) =
+private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, say: (UiText) -> Unit, seek: (Long) -> Unit, open: (Sheet) -> Unit) =
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         // i pulsanti si dividono la barra, sette quando c'è «Incolla»; con parole lunghe o caratteri grandi la barra scorre invece di tagliarle
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -616,10 +616,7 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, pair: PairEditing, to
             val active = s.markEnd != null || s.selected >= 0
             val over = OverlayEdits.find(s.project, s.selectedOver)
             if (over != null) {
-                ToolButton(TwoIcon, stringResource(R.string.studio_two_views)) {
-                    if (s.position !in over.at until over.until) seek(over.at)
-                    pair.enter()
-                }
+                ToolButton(TwoIcon, stringResource(R.string.studio_two_views)) { tools.style(over.id) }
                 ToolButton(ToFirstIcon, stringResource(R.string.over_to_first)) { tools.toFirst(over.id) }
                 ToolButton(SplitIcon, stringResource(R.string.studio_split)) {
                     val next = OverlayEdits.split(s.project, over.id, s.position) { VideoProjects.newId() }

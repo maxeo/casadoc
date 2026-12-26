@@ -73,6 +73,13 @@ internal class OverlayTools(private val s: EditorSession, private val pair: Pair
         say(UiText(R.string.over_moved_second))
     }
 
+    /** Lo spazio delle due camere sul pezzo [id] di B: se il cursore è altrove ci si va. */
+    fun style(id: String) {
+        val over = OverlayEdits.find(s.project, id) ?: return
+        if (s.position !in over.at until over.until) seek(over.at)
+        pair.enter()
+    }
+
     fun toFirst(id: String, at: Long? = null) {
         if (pair.open) pair.leave()
         s.step(OverlayEdits.toFirst(s.project, id, at))
