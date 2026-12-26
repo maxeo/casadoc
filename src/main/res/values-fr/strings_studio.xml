@@ -141,7 +141,6 @@
     <string name="over_to_second">Mettre sur B</string>
     <string name="over_to_first">Remettre sur A</string>
     <string name="over_to_first_detail">Il revient dans la bande principale</string>
-    <string name="over_moved_second">Il est maintenant au-dessus. Déplacez-le ou agrandissez-le du doigt.</string>
     <string name="over_moved_first">Il est revenu dans la bande A.</string>
     <string name="over_is_pair">Ce clip a déjà deux caméras. Séparez-les d’abord.</string>
     <string name="over_last">La bande A doit garder au moins un clip.</string>

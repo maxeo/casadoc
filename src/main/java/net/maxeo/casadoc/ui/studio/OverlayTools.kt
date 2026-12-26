@@ -70,7 +70,6 @@ internal class OverlayTools(private val s: EditorSession, private val pair: Pair
         // dal suo inizio: così forma e posizione valgono per tutto il pezzo
         seek(OverlayEdits.find(next, clip.id)?.at ?: 0)
         pair.enter()
-        say(UiText(R.string.over_moved_second))
     }
 
     /** Lo spazio delle due camere sul pezzo [id] di B: se il cursore è altrove ci si va. */

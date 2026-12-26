@@ -140,7 +140,6 @@
     <string name="over_to_second">Nach B</string>
     <string name="over_to_first">Zurück nach A</string>
     <string name="over_to_first_detail">Er kommt zurück in die Hauptspur</string>
-    <string name="over_moved_second">Er liegt jetzt darüber. Verschiebe oder vergrößere ihn mit dem Finger.</string>
     <string name="over_moved_first">Er ist wieder in Spur A.</string>
     <string name="over_is_pair">Dieser Clip hat schon zwei Kameras. Trenne sie zuerst.</string>
     <string name="over_last">In Spur A muss mindestens ein Clip bleiben.</string>

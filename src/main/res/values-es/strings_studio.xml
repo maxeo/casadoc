@@ -141,7 +141,6 @@
     <string name="over_to_second">Mover a B</string>
     <string name="over_to_first">Volver a A</string>
     <string name="over_to_first_detail">Vuelve a la banda principal</string>
-    <string name="over_moved_second">Ahora está encima. Muévelo o cambia su tamaño con el dedo.</string>
     <string name="over_moved_first">Ha vuelto a la banda A.</string>
     <string name="over_is_pair">Este fragmento ya tiene dos cámaras. Sepáralas primero.</string>
     <string name="over_last">En la banda A debe quedar al menos un fragmento.</string>

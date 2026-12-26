@@ -141,7 +141,6 @@
     <string name="over_to_second">Sposta su B</string>
     <string name="over_to_first">Riporta su A</string>
     <string name="over_to_first_detail">Torna nella striscia principale</string>
-    <string name="over_moved_second">Adesso sta sopra. Spostalo o ingrandiscilo col dito.</string>
     <string name="over_moved_first">È tornato nella striscia A.</string>
     <string name="over_is_pair">Questo pezzo ha già due camere. Prima separale.</string>
     <string name="over_last">Nella striscia A deve restare almeno un pezzo.</string>

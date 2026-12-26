@@ -139,7 +139,6 @@
     <string name="over_to_second">移到 B</string>
     <string name="over_to_first">移回 A</string>
     <string name="over_to_first_detail">它会回到主轨道</string>
-    <string name="over_moved_second">它现在叠在上面。用手指移动或缩放。</string>
     <string name="over_moved_first">它已回到轨道 A。</string>
     <string name="over_is_pair">此片段已有两个摄像头。请先拆分。</string>
     <string name="over_last">轨道 A 至少要保留一个片段。</string>

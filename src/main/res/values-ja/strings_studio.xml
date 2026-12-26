@@ -139,7 +139,6 @@
     <string name="over_to_second">Bに移動</string>
     <string name="over_to_first">Aに戻す</string>
     <string name="over_to_first_detail">メインのトラックに戻ります</string>
-    <string name="over_moved_second">上に重なりました。指で移動や拡大ができます。</string>
     <string name="over_moved_first">トラックAに戻りました。</string>
     <string name="over_is_pair">このクリップにはすでに2つのカメラがあります。先に分けてください。</string>
     <string name="over_last">トラックAには少なくとも1つのクリップが必要です。</string>

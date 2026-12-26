@@ -140,7 +140,6 @@
     <string name="over_to_second">Move to B</string>
     <string name="over_to_first">Back to A</string>
     <string name="over_to_first_detail">It goes back into the main strip</string>
-    <string name="over_moved_second">It’s on top now. Move it or resize it with your finger.</string>
     <string name="over_moved_first">It’s back in strip A.</string>
     <string name="over_is_pair">This clip already has two cameras. Separate them first.</string>
     <string name="over_last">Strip A needs at least one clip.</string>

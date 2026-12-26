@@ -141,7 +141,6 @@
     <string name="over_to_second">Mover para B</string>
     <string name="over_to_first">Voltar para A</string>
     <string name="over_to_first_detail">Ele volta para a faixa principal</string>
-    <string name="over_moved_second">Agora ele está por cima. Mova ou aumente com o dedo.</string>
     <string name="over_moved_first">Ele voltou para a faixa A.</string>
     <string name="over_is_pair">Este clipe já tem duas câmeras. Separe-as primeiro.</string>
     <string name="over_last">A faixa A precisa ter pelo menos um clipe.</string>
