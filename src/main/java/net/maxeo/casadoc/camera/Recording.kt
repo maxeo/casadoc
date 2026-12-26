@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.camera
 
 import android.content.ContentProviderOperation
+import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.media.AudioDeviceInfo
@@ -25,6 +26,30 @@ import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private fun pendingVideo(resolver: ContentResolver, name: String): Uri {
+    val values = ContentValues().apply {
+        put(Media.DISPLAY_NAME, name)
+        put(Media.MIME_TYPE, "video/mp4")
+        put(Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/CasaDoc/")
+        put(Media.IS_PENDING, 1)
+    }
+    return checkNotNull(resolver.insert(Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values))
+}
+
+/** Porta nella galleria una ripresa che non ha potuto entrare nel suo documento. */
+internal fun toGallery(context: Context, file: File) {
+    val resolver = context.contentResolver
+    val uri = pendingVideo(resolver, file.name)
+    try {
+        checkNotNull(resolver.openOutputStream(uri, "w")).use { out -> file.inputStream().use { it.copyTo(out) } }
+        resolver.update(uri, ContentValues().apply { put(Media.IS_PENDING, 0) }, null, null)
+    } catch (e: Exception) {
+        resolver.delete(uri, null, null)
+        throw e
+    }
+    file.delete()
+}
 
 internal data class Track(val width: Int, val height: Int, val fps: Int, val rotation: Int)
 
@@ -92,7 +117,7 @@ internal class Recording(
     /** Zero è la prima ripresa, poi le accensioni della seconda. */
     private fun newFilm(number: Int): Film = when {
         output != null -> Private(if (number == 0) output else secondRecording(output, number))
-        else -> Shared(pendingVideo(if (number == 0) "CasaDoc_$stamp.mp4" else "CasaDoc_${stamp}_${number + 1}.mp4"))
+        else -> Shared(pendingVideo(resolver, if (number == 0) "CasaDoc_$stamp.mp4" else "CasaDoc_${stamp}_${number + 1}.mp4"))
     }
 
     private fun MediaRecorder.prepareInto(film: Film) = when (film) {
@@ -147,16 +172,22 @@ internal class Recording(
         }
     }
 
-    /** Chiude il filmato della seconda e lo tiene se è abbastanza lungo e si legge. */
-    fun stopSecond(firstNs: Long, lastNs: Long, toEnd: Boolean = false) {
-        val current = shot ?: return
+    /** Alla fine la seconda era accesa ma il suo filmato non si è potuto tenere. */
+    var emptySecond = false
+        private set
+
+    /** Chiude il filmato della seconda e lo tiene se è abbastanza lungo e si legge; falso se non c'è rimasto. */
+    fun stopSecond(firstNs: Long, lastNs: Long, toEnd: Boolean = false): Boolean {
+        val current = shot ?: return true
         shot = null
         try {
             current.recorder.stop()
             check(longEnough(firstNs, lastNs))
             done += Done(current.film, duration(current.film), firstNs, lastNs, current.fromStart, toEnd)
+            return true
         } catch (_: Exception) {
             delete(current.film)
+            return false
         } finally {
             current.recorder.release()
         }
@@ -174,16 +205,6 @@ internal class Recording(
             is Shared -> runCatching { resolver.delete(film.uri, null, null) }
             is Private -> captureAside(film.file).delete()
         }
-    }
-
-    private fun pendingVideo(name: String): Uri {
-        val values = ContentValues().apply {
-            put(Media.DISPLAY_NAME, name)
-            put(Media.MIME_TYPE, "video/mp4")
-            put(Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/CasaDoc/")
-            put(Media.IS_PENDING, 1)
-        }
-        return checkNotNull(resolver.insert(Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values))
     }
 
     private fun prepare(track: Track, sound: Boolean, input: Surface? = null, output: (MediaRecorder) -> Unit): MediaRecorder {
@@ -260,7 +281,7 @@ internal class Recording(
     fun finish(firstNs: Long, secondNs: Pair<Long, Long>, effect: EffectKind?, look: PairLook, capture: PairCapture?): List<Clip> {
         try {
             recorder!!.stop()
-            stopSecond(secondNs.first, secondNs.second, toEnd = true)
+            emptySecond = !stopSecond(secondNs.first, secondNs.second, toEnd = true)
             release()
             val main = pending!!
             val length = duration(main)

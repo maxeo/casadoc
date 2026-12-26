@@ -17,12 +17,13 @@ import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.format.CasadocReader
-import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.StorageException
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.library.createVideo
 import net.maxeo.casadoc.library.writeVideo
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.studio.MontageExport
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.*
@@ -40,9 +41,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     private val work = File(app.filesDir, "shots/video")
     internal var request by mutableStateOf(saved.get<ArrayList<String>>(REQUEST)?.let(CameraRequest::decode))
         private set
-    internal var review by mutableStateOf(saved.get<String>(REVIEW)?.let {
-        runCatching { VideoProjects.read(Json.parse(it)) }.getOrNull()
-    })
+    internal var review by mutableStateOf<VideoProject?>(null)
         private set
     internal var photoEffect by mutableStateOf(saved.get<String>(EFFECT)?.let(EffectKind::valueOf))
         private set
@@ -60,6 +59,15 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     internal val lastPage get() = request?.lastPage
 
     init {
+        val kept = KeptCapture.find(work)
+        if (kept != null && request.let { it == null || it.file == kept.request.file }) {
+            saved[NAME] = kept.name
+            saved[PLACE] = ArrayList(kept.place)
+            review = kept.project
+            remember(kept.request)
+        } else if (request?.let { it.owner == CameraOwner.NEW_VIDEO && it.step == CameraStep.REVIEW && it.file.length() == 0L } == true) {
+            remember(null) // già salvata, e i filmati sono al loro posto
+        }
         val current = request
         pending.getString(SHOT, null)?.let(::File)?.takeIf { it != current?.file }?.let(::discard)
         if (current?.step == CameraStep.LIVE) {
@@ -78,6 +86,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     private fun discard(file: File, forget: Boolean = true) {
         file.delete()
         captureAside(file).delete()
+        KeptCapture.file(videoWork(file)).delete()
         recordingFiles(videoWork(file)).forEach { it.delete() }
         if (forget && pending.getString(SHOT, null) == file.path) pending.edit().remove(SHOT).apply()
     }
@@ -154,11 +163,13 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     /** La ripresa finita: un pezzo, o più pezzi di fila se la seconda fotocamera si è accesa e spenta. */
     internal fun recorded(clips: List<Clip>) {
         val current = request?.takeIf { it.step == CameraStep.LIVE && videoWork(it.file) == clips.firstOrNull()?.file } ?: return
-        val name = saved.get<String>(NAME).orEmpty().removeSuffix(".mp4")
-        val project = VideoProject(VideoProjects.newId(), name, clips)
+        val name = saved.get<String>(NAME).orEmpty()
+        val project = VideoProject(VideoProjects.newId(), name.removeSuffix(".mp4"), clips)
+        val next = checkNotNull(current.next(CameraStep.REVIEW))
+        runCatching { KeptCapture(next, name, saved.get<ArrayList<String>>(PLACE).orEmpty(), project).write(KeptCapture.file(videoWork(current.file))) }
+            .onFailure { AppLog.warning("Camera2", LogEvent.FILE_IO, it) }
         review = project
-        saved[REVIEW] = Json.write(VideoProjects.write(project))
-        remember(current.next(CameraStep.REVIEW))
+        remember(next)
     }
 
     internal fun changeEffect(effect: EffectKind?) {
@@ -195,8 +206,11 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         }
     }
 
-    /** Le riprese si buttano solo quando il risultato è al suo posto e controllato: fino ad allora, se va male, si torna alla conferma. */
-    private fun finishVideo(current: CameraRequest, project: VideoProject, result: VideoResult) = model.task {
+    /**
+     * Le riprese si buttano solo quando il risultato è al suo posto e controllato: fino ad allora, se va male, si torna alla conferma.
+     * Con [montage] il documento si apre nell'editor.
+     */
+    private fun finishVideo(current: CameraRequest, project: VideoProject, result: VideoResult, montage: Boolean = false) = model.task {
         val name = checkNotNull(saved.get<String>(NAME)).removeSuffix(".mp4")
         val place = NewPlace.decode(checkNotNull(saved.get<ArrayList<String>>(PLACE)))
         val made = working(current.file) { progress ->
@@ -206,13 +220,16 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
                 VideoResult.SIMPLE -> simple(project, name, place, progress, captureAside(current.file))
             }
         } ?: return@task
-        pending.edit().putString(RESULT, result.name).apply()
+        if (!montage) pending.edit().putString(RESULT, result.name).apply()
         remember(null)
         clearReview()
         discard(current.file)
         project.files.forEach { it.delete() }
         when (made) {
-            is Made.Entry -> model.openEntry(made.id)
+            is Made.Entry -> if (montage) {
+                app.changed()
+                model.studio.open = made.id
+            } else model.openEntry(made.id)
             is Made.Phone -> {
                 model.editing.changed(made.file)
                 model.say(UiText(R.string.library_saved_as, made.file.name))
@@ -274,6 +291,11 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     internal fun edit() {
         val current = request?.takeIf { it.step == CameraStep.REVIEW } ?: return
         val project = review ?: return
+        // in Documenti la ripresa resta un documento della sua cartella, che può essere protetta: non passa dalla galleria
+        if (saved.get<ArrayList<String>>(PLACE)?.let(NewPlace::decode) is NewPlace.Documents) {
+            finishVideo(current, project, VideoResult.CASADOC, montage = true)
+            return
+        }
         model.task {
             if (finishing) return@task
             finishing = true
@@ -322,10 +344,11 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         finishing = true
         progress = 0f
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
-        val next = Progress { done, total, _ -> handler.post { progress = done.toFloat() / total.coerceAtLeast(1) } }
-        operation = next
         return try {
-            withContext(Dispatchers.IO) { block(next) }
+            app.files.alongside(UiText(R.string.cam_saving), { done, total -> handler.post { progress = done.toFloat() / total.coerceAtLeast(1) } }) {
+                operation = it
+                withContext(Dispatchers.IO) { block(it) }
+            }
         } catch (_: CancellationException) {
             null
         } finally {
@@ -337,7 +360,6 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
 
     private fun clearReview() {
         review = null
-        saved[REVIEW] = null
         saved[FORMAT] = null
         changeEffect(null)
     }
@@ -376,8 +398,12 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
                             model.say(UiText(R.string.library_saved_as, landed.name))
                         }
                     }
-                } finally {
                     discard(file)
+                } catch (e: Exception) {
+                    // lo scatto si butta solo quando è al suo posto: se va male si torna alla conferma
+                    if (file.length() > 0) remember(current.copy(step = CameraStep.REVIEW)) else discard(file)
+                    throw e
+                } finally {
                     finishing = false
                 }
             }
@@ -389,7 +415,6 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         const val RESULT = "videoResult"
         const val MARGIN = 8L shl 20
         const val REQUEST = "cameraRequest"
-        const val REVIEW = "cameraReview"
         const val EFFECT = "cameraPhotoEffect"
         const val FORMAT = "cameraPhotoFormat"
         const val NAME = "cameraName"
