@@ -344,6 +344,8 @@
         f.classList.add('press');
         const hit = st.do != 'scroll' && p.body.querySelector(st.at);
         if (hit) hit.classList.add('hit');
+        // l'onda dice quando avviene il tocco: subito per chi tocca, alla fine dell'anello per chi tiene premuto; trascinando non c'è
+        if (st.do == 'tap' || st.do == 'type') f.classList.add('wave');
         if (st.do == 'hold') {
           f.classList.add('hold');
           const ring = f.querySelector('circle+circle');
@@ -360,7 +362,7 @@
           p.s.scroll[st.key] = l.scrollTop;
         } else await wait(380, o);
         f.classList.remove('press');
-        f.classList.add('wave');
+        if (st.do == 'hold') f.classList.add('wave');
         if (hit) hit.classList.remove('hit');
         // il dito si alza, e solo dopo si vede che cosa ha fatto
         if (st.do == 'tap' || st.do == 'type') await wait(160, o);
