@@ -2,6 +2,10 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.10
+
+- The Templates card uses the app's own colors, and a CasaDoc Video is listed as “Video project”, so it isn't mistaken for a video file
+
 ## 0.4.9
 
 - Reframe either camera with two fingers, customize the inset shape and border, and capture layout changes as editable movements. Camera originals stay untouched.
