@@ -248,6 +248,7 @@ internal class CameraEngine(
         if (!move(Phase.SAVING)) return
         val details = take
         val source = session!!
+        movie!!.pause()
         disconnect()
         try {
             val clip = movie!!.finish(source.firstNs, details.effect, details.layout, details.x, details.y, details.swapped)

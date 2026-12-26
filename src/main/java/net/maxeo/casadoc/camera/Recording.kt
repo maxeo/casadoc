@@ -160,6 +160,12 @@ internal class Recording(
 
     fun level(): Float = if (!audio) 0f else runCatching { amplitude(recorders.first().maxAmplitude) }.getOrDefault(0f)
 
+    // CameraDevice.close può attendere per secondi un buffer del sensore.
+    // Fermiamo subito anche il microfono, prima di sganciare le superfici.
+    fun pause() {
+        recorders.forEach { runCatching { it.pause() } }
+    }
+
     fun finish(firstNs: List<Long>, effect: EffectKind?, layout: PairLayout, x: Float, y: Float, swapped: Boolean): Clip {
         try {
             recorders.forEach { it.stop() }
