@@ -4,6 +4,7 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.9
 
+- Record video from Tools, with zoom, focus lock, microphone selection and removable effects. On compatible phones two cameras can record together. Original videos stay in Movies/CasaDoc.
 - Google Drive among the connections: browse, open, edit, copy and move its files, shared drives included. Google shows a notice because the app is not verified yet
 - Each kind of connection has its own icon
 - Added a Tools tab with file filters and shortcuts to the five most recently used tools.
@@ -25,6 +26,11 @@ The section of a version becomes the notes of its GitHub release.
 - Previews in the folders of connections, as for the phone's files: from the service when it makes them (Google Drive, Dropbox, OneDrive),
   otherwise from photos and PDFs up to 10 MB, never downloaded on a metered network. Kept in the phone's cache and shown at once on the next visit
 - Photoshop files show the preview saved inside them, read from the first megabytes only, also on the phone
+- Books: a shelf with the books in Documents and on the phone (epub, fb2, mobi, azw3 and m4b audiobooks), with covers, progress, filters and search. Open it from Tools or Phone
+- One reader to read and listen from the same place: tap a sentence to listen from there, with the phone's voice or a linked audiobook (an m4b, or a folder of audio files). With .lrc, .srt or .vtt timings the text follows the voice sentence by sentence
+- Bookmarks, text size and sepia or black paper in the reader. Reading places from earlier versions are kept
+- A new last step in the introduction offers a few sample files to try the app with (a note, a PDF form, photos, a book, a 3D model, a song,
+  a spreadsheet). They are downloaded from GitHub only if you ask, into a "Samples" folder in Documents; Settings has a "Sample files" row too
 - PDF from photos shows every page as it will be in the PDF, in a grid you reorder by dragging. Open a page to see it large and zoom into
   the real quality, then crop it on four free corners with perspective correction (or let the app find the sheet, also in screenshots with
   dark bands), choose its look (original, document with white paper and no shadows, greys, black and white), light and contrast, for one

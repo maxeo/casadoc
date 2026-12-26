@@ -63,6 +63,7 @@ import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.backup.BackupScreen
 import net.maxeo.casadoc.ui.edit.FileEditorScreen
 import net.maxeo.casadoc.ui.edit.OfficeEditorScreen
+import net.maxeo.casadoc.ui.camera.CameraScreen
 import net.maxeo.casadoc.ui.edit.CameraLauncher
 import net.maxeo.casadoc.ui.edit.LeftPagesDialog
 import net.maxeo.casadoc.ui.edit.PhotoPdfScreen
@@ -94,13 +95,24 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
         merge(model.messages.map { Notice(it) }, files.jobs.messages).collectLatest { n ->
             // andandoci si perderebbero le modifiche non ancora salvate
             val file = n.file?.takeIf { files.canVisit(it) && !model.busy }
+            val folder = n.folder?.takeIf { !model.busy }
             val text = n.text.toString()
-            val answer = snackbar.showSnackbar(text, if (file != null) tr(R.string.files_go_to_folder) else null, duration = if (file != null || text.length > 50) SnackbarDuration.Long else SnackbarDuration.Short)
-            if (file != null && answer == SnackbarResult.ActionPerformed) {
-                model.settingsOpen = false
-                model.inner.clear()
-                if (model.session != null) model.closeDocument()
-                files.visit(file)
+            val action = when {
+                file != null -> tr(R.string.files_go_to_folder)
+                folder != null -> tr(R.string.common_open)
+                n.retry != null -> tr(R.string.common_retry)
+                else -> null
+            }
+            val answer = snackbar.showSnackbar(text, action, duration = if (action != null || text.length > 50) SnackbarDuration.Long else SnackbarDuration.Short)
+            if (answer == SnackbarResult.ActionPerformed) when {
+                file != null -> {
+                    model.settingsOpen = false
+                    model.inner.clear()
+                    if (model.session != null) model.closeDocument()
+                    files.visit(file)
+                }
+                folder != null -> model.samples.open(folder)
+                else -> n.retry?.invoke()
             }
         }
     }
@@ -174,7 +186,9 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             RetouchScreens(model)
             model.office.session?.let { OfficeEditorScreen(model, it) }
             if (model.backups.open) BackupScreen(model)
+            net.maxeo.casadoc.ui.books.BooksHost(model)
             if (reporting) ReportPage { reporting = false }
+            model.studio.camera?.let { CameraScreen(model.studio, it) }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = raised.value + if (model.session == null) barSpace.value else 0.dp)) {
                 Snackbar(it, shape = MaterialTheme.shapes.medium)
             }

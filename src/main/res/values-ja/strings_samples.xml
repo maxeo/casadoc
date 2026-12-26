@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="samples_folder">サンプル</string>
+    <string name="samples_intro_title">サンプルファイルで試してみますか？</string>
+    <string name="samples_intro_text">写真・チェックボックス・録音つきのメモ、記入して署名できるPDFフォーム、写真2枚、短い物語、3Dモデル、曲、表計算シートです。</string>
+    <string name="samples_source">GitHubからダウンロードします（%1$s）</string>
+    <string name="samples_download">サンプルをダウンロード</string>
+    <string name="samples_start_without">サンプルなしで始める</string>
+    <string name="samples_downloading">サンプルをダウンロード中</string>
+    <string name="samples_go_on">先に進めます。ダウンロードはそのまま続きます。</string>
+    <string name="samples_present">サンプルは「ドキュメント」の「%1$s」フォルダにあります。</string>
+    <string name="samples_ready">サンプルを「%1$s」フォルダに用意しました</string>
+    <string name="samples_offline">接続がありません。オンラインになってからもう一度お試しください。</string>
+    <string name="samples_failed">サンプルをダウンロードできませんでした。後でもう一度お試しください。</string>
+    <string name="samples_mismatch">ダウンロードしたファイルが想定と違ったため、破棄しました。</string>
+    <string name="samples_title">サンプルファイル</string>
+    <string name="samples_row_detail">アプリを試すためのGitHubのファイル</string>
+    <string name="samples_row_offer">アプリを試すためのファイル、GitHubから（%1$s）</string>
+    <string name="samples_row_present">「ドキュメント」の「%1$s」フォルダ</string>
+    <string name="settings_keys_samples">サンプル 例 デモ 試す ダウンロード ファイル</string>
+</resources>

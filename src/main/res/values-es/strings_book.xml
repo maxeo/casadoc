@@ -17,8 +17,4 @@
     <string name="book_topaz">Este libro está en el antiguo formato Topaz y solo se abre con la aplicación Kindle.</string>
     <string name="book_palm_not_a_book">Este archivo para agendas Palm no contiene un libro que se pueda leer.</string>
     <string name="book_incomplete">El archivo está incompleto o dañado y no se puede leer.</string>
-    <string name="book_look_theme">Colores</string>
-    <string name="book_look_font">Letra</string>
-    <string name="book_look_serif">Con serifa</string>
-    <string name="book_look_sans">Sin serifa</string>
 </resources>

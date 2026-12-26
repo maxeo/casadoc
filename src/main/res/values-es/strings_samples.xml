@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="samples_folder">Ejemplos</string>
+    <string name="samples_intro_title">¿Quieres probar con unos archivos de ejemplo?</string>
+    <string name="samples_intro_text">Una nota con foto, casillas y grabación, un formulario PDF para rellenar y firmar, dos fotos, un relato, un modelo 3D, una canción y una hoja de cálculo.</string>
+    <string name="samples_source">Se descargan de GitHub, %1$s</string>
+    <string name="samples_download">Descargar los ejemplos</string>
+    <string name="samples_start_without">Empezar sin ejemplos</string>
+    <string name="samples_downloading">Descargando ejemplos</string>
+    <string name="samples_go_on">Puedes seguir: la descarga continúa sola.</string>
+    <string name="samples_present">Los ejemplos están en la carpeta «%1$s» de Documentos.</string>
+    <string name="samples_ready">Ejemplos listos en la carpeta «%1$s»</string>
+    <string name="samples_offline">Sin conexión. Vuelve a intentarlo cuando tengas red.</string>
+    <string name="samples_failed">No se pudieron descargar los ejemplos. Vuelve a intentarlo más tarde.</string>
+    <string name="samples_mismatch">Los archivos descargados no eran los esperados y se han descartado.</string>
+    <string name="samples_title">Archivos de ejemplo</string>
+    <string name="samples_row_detail">Algunos archivos de GitHub para probar la app</string>
+    <string name="samples_row_offer">Algunos archivos para probar la app, de GitHub (%1$s)</string>
+    <string name="samples_row_present">En la carpeta «%1$s» de Documentos</string>
+    <string name="settings_keys_samples">ejemplos muestra demo probar descargar archivos</string>
+</resources>

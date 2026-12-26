@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- La rete serve solo ai collegamenti aggiunti da chi usa l'app (cloud/): senza, non si connette a niente. -->
+<!-- La rete serve solo ai collegamenti aggiunti da chi usa l'app (cloud/) e ai file di esempio, se li chiede (samplefiles/): senza, non si connette a niente. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Fotocamera solo a schermata aperta. Il microfono serve anche per il livello prima della ripresa. -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- registrazione e ascolto a schermo spento -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -13,7 +15,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- i collegamenti a server e cloud. Le pagine dei visori restano senza rete (ui/SealedWeb.kt) -->
+    <!-- i collegamenti a server e cloud e i file di esempio. Le pagine dei visori restano senza rete (ui/SealedWeb.kt) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- sapere se la rete è a consumo: lì i file interi non si scaricano per farne anteprime -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -32,6 +34,8 @@
     <!-- lo sblocco con impronta o volto: a riconoscere è Android, l'app sa solo se è andata bene -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <queries>

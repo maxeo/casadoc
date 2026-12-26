@@ -37,5 +37,6 @@
     <string name="intro_notifications">알림</string>
     <string name="intro_notifications_detail">복사와 녹음의 진행 상황을 표시합니다.</string>
     <string name="intro_microphone">마이크</string>
-    <string name="intro_microphone_detail">녹음에만 사용합니다.</string>
+    <string name="intro_microphone_detail">녹음, 동영상 소리 녹음, 카메라 미리보기의 음량 표시에 사용합니다.</string>
+    <string name="intro_camera_detail">사진과 동영상을 촬영하는 데 사용합니다. 카메라를 열 때 권한을 요청합니다.</string>
 </resources>

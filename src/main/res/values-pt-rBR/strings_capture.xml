@@ -1,0 +1,15 @@
+<resources>
+    <string name="capture_unavailable">Câmera indisponível para gravação em Full HD</string>
+    <string name="capture_error">Falha na gravação</string>
+    <string name="capture_lost">Gravação interrompida porque a câmera ou o microfone está indisponível</string>
+    <string name="capture_heat">Gravação interrompida por superaquecimento</string>
+    <string name="capture_space">Espaço insuficiente para continuar gravando</string>
+    <string name="capture_muted">Microfone desativado. O vídeo será gravado sem som</string>
+    <string name="capture_single">Essa combinação não está disponível. Apenas uma câmera está ativa</string>
+    <string name="capture_hd">Qualidade reduzida para Full HD</string>
+    <string name="capture_saved">Gravação adicionada ao projeto</string>
+    <string name="capture_call">Uma chamada interrompeu a gravação</string>
+    <string name="capture_project">Vídeo de %1$s</string>
+    <string name="capture_detached">Vídeo salvo na galeria. Não foi possível adicioná-lo ao projeto</string>
+    <string name="capture_storage">Permita o acesso ao armazenamento para salvar os vídeos em Movies/CasaDoc.</string>
+</resources>
