@@ -30,9 +30,4 @@
     <string name="guide_phototext_4">Tippe auf %1$s, oder halte den Text gedrückt, um nur einen Teil zu nehmen.</string>
     <string name="guide_phototext_end">Fertig: Der Text ist kopiert, und das Foto bleibt, wie es war.</string>
 
-    <!-- Etichette del nuovo PDF da foto che fra le stringhe dell'app non ci sono ancora: da sostituire con le chiavi vere (pages_*) -->
-    <string name="guide_scan_ui_sheet">Blatt</string>
-    <string name="guide_scan_ui_fit_a4">A4</string>
-    <string name="guide_scan_ui_pages_size">%1$s, etwa %2$s</string>
-    <string name="guide_scan_ui_move">Seite %1$d verschieben</string>
 </resources>

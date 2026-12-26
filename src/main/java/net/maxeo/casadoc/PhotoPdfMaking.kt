@@ -25,9 +25,13 @@ import net.maxeo.casadoc.ocr.OcrEngine
 import net.maxeo.casadoc.ocr.OcrLayout
 import net.maxeo.casadoc.ocr.OcrLine
 import net.maxeo.casadoc.ocr.ScanTitle
+import net.maxeo.casadoc.pages.Corners
+import net.maxeo.casadoc.pages.DraftPage
+import net.maxeo.casadoc.pages.PageLook
+import net.maxeo.casadoc.pages.SheetFinder
+import net.maxeo.casadoc.pages.SheetSetup
 import net.maxeo.casadoc.pdf.PhotoPage
 import net.maxeo.casadoc.pdf.PhotoPdf
-import net.maxeo.casadoc.pdf.PhotoPlace
 import java.io.File
 import java.time.LocalDate
 import java.util.UUID
@@ -52,11 +56,20 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
     var adding by mutableStateOf(false)
         private set
 
+    /** Il foglio del PDF, uguale per tutte le pagine; l'ultimo scelto vale anche per il prossimo PDF. */
+    var sheet by mutableStateOf(SheetSetup())
+        private set
+
+    /** Aspetto, luce e contrasto valgono per tutte le pagine, anche per quelle che arrivano, finché resta acceso. */
+    var sameLook by mutableStateOf(false)
+        private set
+
     /** Quante pagine sono rimaste da quando l'app si è chiusa: si chiede che farne. */
     var left by mutableIntStateOf(0)
         private set
 
     private val draft = app.getSharedPreferences("pages", Context.MODE_PRIVATE)
+    private val remembered = app.getSharedPreferences("pages_sheet", Context.MODE_PRIVATE)
 
     // sotto shots/, dove la fotocamera può scrivere e Android non fa pulizia
     private val folder = File(app.filesDir, "shots/pages")
@@ -67,7 +80,7 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
 
     init {
         app.scope.launch(Dispatchers.IO) { work.listFiles()?.forEach { it.deleteRecursively() } }
-        val kept = lines(PHOTOS).map { PhotoPage(File(folder, it.substringAfter(' ')), it.substringBefore(' ').toInt()) }.filter { it.file.isFile }
+        val kept = keptPhotos()
         val coming = lines(ARRIVING)
         when {
             saved.get<Boolean>(OPEN) == true && draft.contains(NAME) -> resume()
@@ -78,13 +91,17 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
 
     private fun lines(key: String) = draft.getString(key, null).orEmpty().lines().filter { it.isNotEmpty() }
 
+    private fun keptPhotos() = lines(PHOTOS).mapNotNull(DraftPage::decode).map { PhotoPage(File(folder, it.name), it.turn, it.look) }.filter { it.file.isFile }
+
     /** Riprende le pagine rimaste. */
     fun resume() {
         left = 0
         scan = draft.getBoolean(SCAN, false)
         goal = PagesGoal.decode(draft.getString(GOAL, null)!!)
         photos.clear()
-        photos += lines(PHOTOS).map { PhotoPage(File(folder, it.substringAfter(' ')), it.substringBefore(' ').toInt()) }.filter { it.file.isFile }
+        photos += keptPhotos()
+        sheet = SheetSetup.decode(draft.getString(SHEET, null) ?: remembered.getString(SHEET, null))
+        sameLook = draft.getBoolean(SAME, false)
         name = draft.getString(NAME, null)
         saved[OPEN] = true
         add(lines(ARRIVING).map(Uri::parse))
@@ -95,6 +112,8 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
         this.goal = goal
         this.scan = scan
         this.name = name
+        sheet = SheetSetup.decode(remembered.getString(SHEET, null))
+        sameLook = false
         saved[OPEN] = true
         saved[SCAN] = scan
         keep()
@@ -122,8 +141,8 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
         app.scope.launch(Dispatchers.IO) { old.forEach { it.delete() } }
     }
 
-    private fun keep() = draft.edit().putString(NAME, name).putString(GOAL, goal.encoded()).putBoolean(SCAN, scan)
-        .putString(PHOTOS, photos.joinToString("\n") { "${it.turn} ${it.file.name}" }).putString(ARRIVING, arriving.joinToString("\n")).apply()
+    private fun keep() = draft.edit().putString(NAME, name).putString(GOAL, goal.encoded()).putBoolean(SCAN, scan).putString(SHEET, sheet.encoded()).putBoolean(SAME, sameLook)
+        .putString(PHOTOS, photos.joinToString("\n") { DraftPage(it.turn, it.file.name, it.look).encoded() }).putString(ARRIVING, arriving.joinToString("\n")).apply()
 
     private fun new(extension: String) = File(folder.also { it.mkdirs() }, "${UUID.randomUUID()}.$extension")
 
@@ -145,7 +164,7 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
                         copy?.delete()
                         break
                     }
-                    if (copy == null) lost++ else photos += PhotoPage(copy)
+                    if (copy == null) lost++ else photos += arrived(copy)
                     keep()
                     // la copia dello scanner non serve più a nessuno
                     if (copy != null && uri.scheme == "file") withContext(Dispatchers.IO) { File(uri.path!!).takeIf { it.startsWith(app.cacheDir) }?.delete() }
@@ -180,6 +199,12 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
         keep()
     }
 
+    fun rename(next: String) {
+        if (name == null || next.isBlank()) return
+        name = Library.cleanTitle(next)
+        keep()
+    }
+
     /** Il file in cui la fotocamera scrive il prossimo scatto. */
     fun shot(): File = new("jpg").also { saved[SHOT] = it.path }
 
@@ -187,7 +212,7 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
         val file = saved.get<String>(SHOT)?.let(::File) ?: return
         saved[SHOT] = null
         if (taken && file.length() > 0) {
-            photos += PhotoPage(file)
+            photos += arrived(file)
             keep()
         } else file.delete()
     }
@@ -207,10 +232,75 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
         keep()
     }
 
-    fun remove(photo: PhotoPage) {
+    // una pagina nuova prende l'aspetto comune, se vale per tutte; il ritaglio mai da solo
+    private fun arrived(file: File) = PhotoPage(file).let { p -> if (sameLook) photos.firstOrNull()?.let { p.copy(look = p.look.styledAs(it.look)) } ?: p else p }
+
+    /** Toglie la pagina; il file resta finché non si chiude, così si può rimettere con [restore]. */
+    fun remove(photo: PhotoPage): Int {
+        val at = photos.indexOf(photo)
         photos.remove(photo)
         keep()
-        photo.file.delete()
+        return at
+    }
+
+    fun restore(photo: PhotoPage, at: Int) {
+        if (!photo.file.isFile || photos.any { it.file == photo.file }) return
+        photos.add(at.coerceIn(0, photos.size), photo)
+        keep()
+    }
+
+    /** Sposta la pagina da [from] a [to], trascinandola. */
+    fun place(from: Int, to: Int) {
+        if (from !in photos.indices || to !in photos.indices || from == to) return
+        photos.add(to, photos.removeAt(from))
+        keep()
+    }
+
+    /** Le regolazioni nuove di [photo]; se l'aspetto vale per tutte, aspetto, luce e contrasto passano anche alle altre. */
+    fun adjust(photo: PhotoPage, look: PageLook) {
+        val at = photos.indexOfFirst { it.file == photo.file }
+        if (at < 0) return
+        val style = sameLook && !look.sameStyle(photos[at].look)
+        photos[at] = photos[at].copy(look = look)
+        if (style) for (i in photos.indices) if (i != at) photos[i] = photos[i].copy(look = photos[i].look.styledAs(look))
+        keep()
+    }
+
+    /** Accende o spegne «vale per tutte»: acceso, l'aspetto di [from] passa subito a tutte le pagine. */
+    fun shareLook(on: Boolean, from: PhotoPage?) {
+        sameLook = on
+        val look = from?.let { f -> photos.firstOrNull { it.file == f.file } }?.look
+        if (on && look != null) for (i in photos.indices) photos[i] = photos[i].copy(look = photos[i].look.styledAs(look))
+        keep()
+    }
+
+    fun chooseSheet(next: SheetSetup) {
+        sheet = next
+        remembered.edit().putString(SHEET, next.encoded()).apply()
+        keep()
+    }
+
+    /** Rimette le regolazioni di prima, per esempio dopo «Trova i fogli». */
+    fun putBack(before: List<PhotoPage>) {
+        val looks = before.associate { it.file to it.look }
+        for (i in photos.indices) looks[photos[i].file]?.let { photos[i] = photos[i].copy(look = it) }
+        keep()
+    }
+
+    /** Cerca il foglio in una foto; null se non è sicuro. Bloccante. */
+    fun findSheet(page: PhotoPage): Corners? = runCatching { SheetFinder.find(PhotoPdf.source(page.file, SheetFinder.SIDE)) }.getOrNull()
+
+    /** Cerca il foglio in tutte le pagine e ritaglia dove lo trova; dà le pagine com'erano prima e quante ha ritagliato. */
+    suspend fun findSheets(): Pair<List<PhotoPage>, Int> {
+        val before = photos.toList()
+        val found = withContext(Dispatchers.Default) { before.associate { it.file to findSheet(it) } }
+        var count = 0
+        for (i in photos.indices) found[photos[i].file]?.let { c ->
+            photos[i] = photos[i].copy(look = photos[i].look.copy(corners = c))
+            count++
+        }
+        keep()
+        return before to count
     }
 
     // ---------------------------------------------------------------- scrittura
@@ -230,13 +320,16 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
     fun <T> make(photos: List<PhotoPage>, progress: Progress, base: File? = null, password: String = "", keep: (File) -> T): T = working { work ->
         val pdf = File(work, "photos.pdf")
         val step = { i: Int -> progress.step(i.toLong(), photos.size.toLong(), "") }
+        val sheet = sheet
+        val place = { w: Int, h: Int -> sheet.place(scan, w, h) }
         if (scan) OcrEngine(app).use { ocr ->
             PhotoPdf.write(photos, pdf, work, { page ->
                 var lines = emptyList<OcrLine>()
-                val jpeg = PhotoPdf.jpeg(page, PhotoPdf.SCAN_SIDE, PhotoPdf.SCAN_QUALITY) { lines = OcrLayout.ordered(ocr.lines(it)) }
+                // il testo si cerca sulla pagina già regolata: cade nel punto giusto
+                val jpeg = PhotoPdf.jpeg(page, sheet.side(true), sheet.jpeg(true)) { lines = OcrLayout.ordered(ocr.lines(it)) }
                 PhotoPdf.Sheet(jpeg, lines)
-            }, PhotoPlace::scan, base, password, step)
-        } else PhotoPdf.write(photos, pdf, work, step = step)
+            }, place, base, password, step)
+        } else PhotoPdf.write(photos, pdf, work, { PhotoPdf.Sheet(PhotoPdf.jpeg(it, sheet.side(false), sheet.jpeg(false))) }, place, step = step)
         keep(pdf)
     }
 
@@ -244,9 +337,12 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
     fun <T> images(photos: List<PhotoPage>, progress: Progress, keep: (List<File>) -> T): T = working { work ->
         keep(photos.mapIndexed { i, page ->
             progress.step(i.toLong(), photos.size.toLong(), "")
-            File(work, "$i.jpg").also { if (page.turn == 0 && page.file.extension == "jpg") page.file.copyTo(it) else it.writeBytes(PhotoPdf.jpeg(page, 4096, 90).bytes) }
+            File(work, "$i.jpg").also { if (page.turn == 0 && page.look.plain && page.file.extension == "jpg") page.file.copyTo(it) else it.writeBytes(PhotoPdf.jpeg(page, 4096, 90).bytes) }
         })
     }
+
+    /** Quanto pesa davvero una pagina, fatta col foglio di adesso: per stimare il peso del PDF. Bloccante. */
+    fun sample(page: PhotoPage, sheet: SheetSetup): Long = PhotoPdf.jpeg(page, sheet.side(scan), sheet.jpeg(scan)).bytes.size.toLong()
 
     private companion object {
         const val OPEN = "photoPdfOpen"
@@ -256,5 +352,7 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
         const val SCAN = "scan"
         const val PHOTOS = "photos"
         const val ARRIVING = "arriving"
+        const val SHEET = "sheet"
+        const val SAME = "same"
     }
 }

@@ -32,6 +32,11 @@ The section of a version becomes the notes of its GitHub release.
 - Bookmarks, text size and sepia or black paper in the reader. Reading places from earlier versions are kept
 - A new last step in the introduction offers a few sample files to try the app with (a note, a PDF form, photos, a book, a 3D model, a song,
   a spreadsheet). They are downloaded from GitHub only if you ask, into a "Samples" folder in Documents; Settings has a "Sample files" row too
+- PDF from photos shows every page as it will be in the PDF, in a grid you reorder by dragging. Open a page to see it large and zoom into
+  the real quality, then crop it on four free corners with perspective correction (or let the app find the sheet, also in screenshots with
+  dark bands), choose its look (original, document with white paper and no shadows, greys, black and white), light and contrast, for one
+  page or all. The sheet of the PDF can be A4 or like the photo, with no, small or wide margin and light, normal or high quality, with the
+  estimated size. Untouched pages give the same PDF as before, and the original photos stay whole until you save
 - Saving always opens CasaDoc's own picker, connections included: copies of documents and attachments, backups, copies from the office
   editor, audio, PDFs and extracted archives can go to a phone folder or straight to Google Drive, Dropbox, OneDrive, WebDAV, SFTP, SMB or S3,
   and a new folder can be made on the spot. “Copy to phone” is now “Copy to…”. A file already there is never overwritten

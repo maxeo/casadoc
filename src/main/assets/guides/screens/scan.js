@@ -113,16 +113,16 @@
   const pages = (s, k) => {
     // la scansione è già ritagliata: riempie il foglio A4 senza margini
     const sheet = (n, i) => `<button class="sc-sheet" data-a="none" aria-label="${k.w('edit_page', i + 1)}"><div class="sc-paper" style="left:0;top:0;width:200%;height:200%;transform:scale(.5);transform-origin:0 0;font-size:11px;padding:20px 16px;box-shadow:none">${paper(k, n)}</div></button>`;
-    const tiles = Array.from({ length: s.shots }, (x, i) => `<div>${sheet(i + 1, i)}<div class="sc-cap"><span>${i + 1}</span><span class="ib" role="button" aria-label="${k.w('guide_scan_ui_move', i + 1)}">${GRIP}</span></div></div>`).join('')
+    const tiles = Array.from({ length: s.shots }, (x, i) => `<div>${sheet(i + 1, i)}<div class="sc-cap"><span>${i + 1}</span><span class="ib" role="button" aria-label="${k.w('pages_move', i + 1)}">${GRIP}</span></div></div>`).join('')
       + `<div><button class="sc-add" data-a="none">${k.ico('Add')}${k.w('common_add')}</button></div>`;
     const dialog = s.ask ? `<div class="dialog"><div><h4 style="font-size:23px;font-weight:400">${k.w('scan_save_title')}</h4><div class="dc-in"><i>${k.w('common_name')}</i>${scanName(k)}</div>`
       + `<div style="margin-top:8px">${[['scan_as_pdf', 'scan_as_pdf_detail', 1], ['scan_as_images', 'scan_as_images_detail', 0]].map(([t, d, on]) =>
         `<div class="sc-radio"><span class="dc-radio${on ? ' on' : ''}"></span><span><b style="font-weight:500">${k.w(t)}</b><small>${k.w(d)}</small></span></div>`).join('')}</div>`
       + `<div class="end"><button class="tb" data-a="cancel">${k.w('common_cancel')}</button><button class="tb"${k.on('store', null, { t: 'store' })}>${k.w('common_save')}</button></div></div></div>` : '';
     const title = `<button data-a="none" style="flex:1;min-width:0;padding:4px 6px;display:grid;gap:2px"><b style="font-size:16px;font-weight:500;padding:0;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${scanName(k)}</b>`
-      + `<small style="font-size:12px;color:var(--onSurfaceVariant)">${k.w('guide_scan_ui_pages_size', k.n('pdftools_pages', s.shots), mb(k, 0.8))}</small></button>`;
+      + `<small style="font-size:12px;color:var(--onSurfaceVariant)">${k.n('pages_count_size', s.shots, mb(k, 0.8))}</small></button>`;
     return `<div class="top" style="height:64px;gap:4px;padding-right:8px">${k.btn('none', 'Back', k.w('common_close'))}${title}<button class="btn"${k.on('save', null, { t: 'save' })}>${k.w('common_save')}</button></div>`
-      + `<div class="sc-chips"><button class="chip" data-a="none">${k.w('guide_scan_ui_sheet')} · ${k.w('guide_scan_ui_fit_a4')}</button></div>`
+      + `<div class="sc-chips"><button class="chip" data-a="none">${k.w('pages_sheet')} · ${k.w('pages_fit_a4')}</button></div>`
       + `<div class="sc-grid">${tiles}</div><div class="dc-bars"><div><button class="sc-bb" data-a="none">${SCAN()}${k.w('scan_scan')}</button><button class="sc-bb" data-a="none">${k.ico('Photo')}${k.w('edit_take')}</button>`
       + `<button class="sc-bb" data-a="none">${k.ico('Gallery')}${k.w('edit_gallery')}</button></div></div>` + dialog;
   };

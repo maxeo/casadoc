@@ -18,6 +18,9 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ocr.OcrLine
+import net.maxeo.casadoc.pages.PageLook
+import net.maxeo.casadoc.pages.PageRender
+import net.maxeo.casadoc.pages.Pixels
 import net.maxeo.casadoc.photo.Photos
 import net.maxeo.casadoc.photo.decode.PhotoException
 import java.io.ByteArrayOutputStream
@@ -52,8 +55,8 @@ class PhotoPlace(val pageWidth: Float, val pageHeight: Float, val x: Float, val 
     }
 }
 
-/** Una pagina da fare: una foto o una scansione, girata di [turn] gradi in senso orario. */
-data class PhotoPage(val file: File, val turn: Int = 0)
+/** Una pagina da fare: una foto o una scansione, girata di [turn] gradi in senso orario e regolata come dice [look]. */
+data class PhotoPage(val file: File, val turn: Int = 0, val look: PageLook = PageLook())
 
 /** Un PDF fatto di foto, una per pagina. Tutto bloccante. */
 object PhotoPdf {
@@ -104,15 +107,31 @@ object PhotoPdf {
         }
     }
 
-    /** L'immagine di [page], girata, al più [side] punti di lato; [look] la vede prima che si comprima. Già raddrizzata: Photos segue l'EXIF. */
-    fun jpeg(page: PhotoPage, side: Int = SIDE, quality: Int = QUALITY, look: (Bitmap) -> Unit = {}): Jpeg = try {
+    /** L'immagine di [page], girata e regolata, al più [side] punti di lato; [seen] la vede prima che si comprima. Già raddrizzata: Photos segue l'EXIF. */
+    fun jpeg(page: PhotoPage, side: Int = SIDE, quality: Int = QUALITY, seen: (Bitmap) -> Unit = {}): Jpeg = try {
+        val sheet = bitmap(page, side)
+        seen(sheet)
+        val out = ByteArrayOutputStream()
+        sheet.compress(Bitmap.CompressFormat.JPEG, quality, out)
+        Jpeg(out.toByteArray(), sheet.width, sheet.height).also { sheet.recycle() }
+    } catch (e: OutOfMemoryError) {
+        throw PhotoException(UiText(R.string.photo_too_large_memory))
+    }
+
+    /** La pagina come uscirà, prima della compressione. Senza regolazioni è proprio l'immagine di sempre. */
+    fun bitmap(page: PhotoPage, side: Int): Bitmap {
+        if (!page.look.plain) {
+            // il ritaglio prende una parte della foto: la si legge più grande, perché la parte basti
+            val wanted = (side / PageRender.share(page.look) * 1.25).toInt().coerceIn(side, side * 2)
+            return bitmap(PageRender.render(source(page.file, wanted), page.turn, page.look, side))
+        }
         // dimezzando soltanto si potrebbe scendere molto sotto la misura: si legge più grande e poi si riduce
         val photo = Photos.small(page.file, side * 2)
         val scale = minOf(1f, side.toFloat() / maxOf(photo.width, photo.height))
         val width = (photo.width * scale).roundToInt().coerceAtLeast(1)
         val height = (photo.height * scale).roundToInt().coerceAtLeast(1)
         val across = page.turn % 180 != 0
-        val soft = if (photo.config == Bitmap.Config.HARDWARE) photo.copy(Bitmap.Config.ARGB_8888, false).also { photo.recycle() } else photo
+        val soft = soft(photo)
         // il JPEG non ha trasparenze: sotto ci va il bianco del foglio
         val sheet = Bitmap.createBitmap(if (across) height else width, if (across) width else height, Bitmap.Config.ARGB_8888)
         Canvas(sheet).apply {
@@ -122,11 +141,28 @@ object PhotoPdf {
             drawBitmap(soft, null, RectF(-width / 2f, -height / 2f, width / 2f, height / 2f), Paint(Paint.FILTER_BITMAP_FLAG))
         }
         soft.recycle()
-        look(sheet)
-        val out = ByteArrayOutputStream()
-        sheet.compress(Bitmap.CompressFormat.JPEG, quality, out)
-        Jpeg(out.toByteArray(), sheet.width, sheet.height).also { sheet.recycle() }
-    } catch (e: OutOfMemoryError) {
-        throw PhotoException(UiText(R.string.photo_too_large_memory))
+        return sheet
     }
+
+    /** La foto, al più [side] punti di lato, come punti per il motore delle pagine; le trasparenze diventano bianco. */
+    fun source(file: File, side: Int): Pixels {
+        val photo = soft(Photos.small(file, side))
+        val pixels = Pixels(photo.width, photo.height)
+        photo.getPixels(pixels.argb, 0, photo.width, 0, 0, photo.width, photo.height)
+        if (photo.hasAlpha()) pixels.argb.let { a ->
+            for (i in a.indices) {
+                val p = a[i]
+                val alpha = p ushr 24
+                if (alpha == 255) continue
+                fun mix(v: Int) = (v * alpha + 255 * (255 - alpha) + 127) / 255
+                a[i] = -0x1000000 or (mix(p shr 16 and 255) shl 16) or (mix(p shr 8 and 255) shl 8) or mix(p and 255)
+            }
+        }
+        photo.recycle()
+        return pixels
+    }
+
+    fun bitmap(p: Pixels): Bitmap = Bitmap.createBitmap(p.argb, 0, p.width, p.width, p.height, Bitmap.Config.ARGB_8888)
+
+    private fun soft(photo: Bitmap) = if (photo.config == Bitmap.Config.HARDWARE) photo.copy(Bitmap.Config.ARGB_8888, false).also { photo.recycle() } else photo
 }
