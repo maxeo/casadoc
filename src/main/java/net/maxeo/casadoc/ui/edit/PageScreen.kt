@@ -188,9 +188,10 @@ internal fun PageScreen(model: AppViewModel, index: Int, onIndex: (Int) -> Unit,
             }
             // con poco spazio in altezza (telefono coricato) i comandi vanno di lato: la pagina resta grande
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val panel = minOf(420.dp, maxWidth / 2)
                 if (maxWidth > maxHeight && maxHeight < 560.dp) Row(Modifier.fillMaxSize()) {
                     pageArea(Modifier.weight(1f).fillMaxHeight())
-                    toolArea(Modifier.width(minOf(420.dp, maxWidth / 2)).fillMaxHeight(), true)
+                    toolArea(Modifier.width(panel).fillMaxHeight(), true)
                 } else Column(Modifier.fillMaxSize()) {
                     pageArea(Modifier.weight(1f).fillMaxWidth())
                     toolArea(Modifier.fillMaxWidth(), false)
