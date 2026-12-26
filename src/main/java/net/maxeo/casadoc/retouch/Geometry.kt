@@ -216,8 +216,8 @@ data class CropSight(val zoom: Double, val x: Double, val y: Double) {
         // si ingrandisce o si rimpicciolisce intorno al centro del ritaglio
         val (cx, cy) = (frame.left + frame.right) / 2 to (frame.top + frame.bottom) / 2
         fun along(at: Double, size: Double, from: Double, to: Double, low: Double, high: Double): Double {
-            if (size * z <= to - from) return (from + to - size * z) / 2
-            val o = at.coerceIn(to - size * z, from)
+            val o = if (size * z <= to - from) (from + to - size * z) / 2 else at.coerceIn(to - size * z, from)
+            // a foto inclinata il ritaglio può sporgere dalle misure della foto dritta: conta più lui
             return if (o + low * z < from) from - low * z else if (o + high * z > to) to - high * z else o
         }
         return CropSight(z, along(x + cx * (zoom - z), w, area.left, area.right, frame.left, frame.right), along(y + cy * (zoom - z), h, area.top, area.bottom, frame.top, frame.bottom))
