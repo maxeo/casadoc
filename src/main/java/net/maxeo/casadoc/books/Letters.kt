@@ -93,14 +93,18 @@ class Aligner(private val letters: Letters) {
     /** Cerca [text] da [cursor] in avanti, prima di [before]; se lo trova si sposta dopo. */
     fun find(text: String, before: Int = stream.length): Aligned {
         val own = IntArray(text.length) { -1 }
-        val wanted = StringBuilder()
-        val offsets = ArrayList<Int>()
-        for ((i, c) in text.withIndex()) if (!Letters.isSpace(c)) {
-            wanted.append(c.lowercaseChar())
-            offsets += i
-        }
+        var offsets = text.indices.filter { !Letters.isSpace(text[it]) }
+        fun letters() = buildString { for (i in offsets) append(text[i].lowercaseChar()) }
+        var wanted = letters()
         if (wanted.isEmpty()) return Aligned(own)
-        val (skip, start) = anchor(wanted, before) ?: return Aligned(own).also { lost += wanted.length }
+        var found = anchor(wanted, before)
+        if (found == null && ';' in wanted) {
+            // il punto e virgola fra le celle di una tabella lo mette la voce
+            offsets = offsets.filter { text[it] != ';' }
+            wanted = letters()
+            found = anchor(wanted, before)
+        }
+        val (skip, start) = found ?: return Aligned(own).also { lost += wanted.length }
         // l'inizio saltato si ritrova a ritroso, se c'è
         var back = start
         for (k in skip - 1 downTo 0) {
@@ -119,7 +123,7 @@ class Aligner(private val letters: Letters) {
                 j++
                 continue
             }
-            // il punto e virgola fra le celle di una tabella lo mette la voce
+            // anche qui può essere quello fra due celle
             if (wanted[i] == ';') {
                 i++
                 continue
@@ -152,26 +156,37 @@ class Aligner(private val letters: Letters) {
     }
 
     // da dove comincia: un pezzo all'inizio, poco più avanti nel pezzo se l'inizio non c'è (un «1.» davanti). [between] lettere vengono prima
-    private fun anchor(wanted: CharSequence, before: Int, between: Int = 0): Pair<Int, Int>? {
+    private fun anchor(wanted: String, before: Int, between: Int = 0): Pair<Int, Int>? {
+        if (wanted.isEmpty()) return null
+        val jumped = (minOf(lost, LOST) + between) * 2L
         // un pezzo corto si trova dappertutto: lo si cerca solo lì vicino
-        val limit = minOf(before.toLong(), cursor + wanted.length * 3L + minOf(WINDOW, 100 + wanted.length * 20) + (lost + between) * 2L).toInt()
+        fun window(more: Int) = stream.substring(cursor, minOf(before.toLong(), stream.length.toLong(), cursor + wanted.length * 3L + more + jumped).toInt().coerceAtLeast(cursor))
+        val near = window(minOf(WINDOW, 100 + wanted.length * 20))
+        var first: Pair<Int, Int>? = null
         for (skip in SKIPS) {
             val size = minOf(ANCHOR, wanted.length - skip)
             if (size < minOf(4, wanted.length)) break
-            for (at in cursor until minOf(limit, stream.length - size + 1)) if (same(wanted, skip, at, size)) return skip to at
+            val at = near.indexOf(wanted.substring(skip, skip + size))
+            if (at < 0) continue
+            first = skip to cursor + at
+            break
         }
-        return null
-    }
-
-    private fun same(wanted: CharSequence, from: Int, at: Int, size: Int): Boolean {
-        for (k in 0 until size) if (wanted[from + k] != stream[at + k]) return false
-        return true
+        if (first != null && lost == 0 && first.second - cursor <= CLOSE || wanted.length < ANCHOR) return first
+        // si è saltato qualcosa: un paragrafo che comincia uguale non basta, vince quello uguale per intero
+        val whole = window(WINDOW).indexOf(wanted)
+        return if (whole >= 0) 0 to cursor + whole else first
     }
 
     private companion object {
         const val ANCHOR = 12
         const val LOOK = 6
         const val WINDOW = 1500
+
+        /** Fin quanto lontano da [cursor] un pezzo segue di sicuro quello prima. */
+        const val CLOSE = 100
+
+        /** Quante lettere mancanti contano al massimo: di più, cercare in un testo lungo non finirebbe mai. */
+        const val LOST = 30_000
 
         /** Quanti pezzi più avanti si guarda per trovarne uno lungo. */
         const val NEXT = 12

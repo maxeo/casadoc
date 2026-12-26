@@ -373,7 +373,9 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
         if (pages != null && settings.pdfDown) {
             val edges = WindowInsets.safeDrawing.asPaddingValues()
             PdfScroll(pages, item.title, scroll, PaddingValues(top = edges.calculateTopPadding() + 56.dp, bottom = if (docked) 12.dp else maxOf(edges.calculateBottomPadding() + 72.dp, barHeight + 12.dp)), { above(it) }, ::hold) { i, at -> tap(i, at) }
-        } else if (pages != null) HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed) { i ->
+        } else if (pages != null) HorizontalPager(pager, Modifier.fillMaxSize()
+            // in lettura le barre restano: la pagina sta fra loro
+            .then(if (docked) Modifier.windowInsetsPadding(topInsets()).padding(top = 56.dp) else Modifier), userScrollEnabled = !zoomed) { i ->
             val current = pager.settledPage == i
             // quella che si guarda è molto più fitta, così ingrandendola resta nitida
             val picture by rememberPage(pages, i, if (current) 4000 else 1600)
