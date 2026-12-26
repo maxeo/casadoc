@@ -377,6 +377,7 @@ class SecondCameraTest {
         val before = app.library.list().map { it.id }.toSet()
         val take = newVideo()
         press(R.string.cam_simple_video)
+        press(R.string.common_save)
         val id = wait("il documento", 90) { app.library.list().map { it.id }.firstOrNull { it !in before } }
         val film = movie(app.library.file(id)!!)
         Log.i("SecondCamera", "video semplice: ${film.length / 1000} ms, ripresa ${take.length / 1000} ms")
@@ -443,6 +444,7 @@ class SecondCameraTest {
         assertEquals(450f, last.tilt, 25f)
         assertTrue(view.moves.minOf { it.look.split } < .4f)
         press(R.string.cam_simple_video)
+        press(R.string.common_save)
         val id = wait("il documento", 90) { app.library.list().map { it.id }.firstOrNull { it !in before } }
         app.library.file(id)!!.copyTo(File(app.getExternalFilesDir(null), "shots/line.mp4"), overwrite = true)
     }
