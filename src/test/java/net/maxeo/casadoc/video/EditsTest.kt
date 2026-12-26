@@ -109,10 +109,10 @@ class EditsTest {
         // e nel montaggio si vede come uno solo
         assertEquals(Edits.EffectRun(EffectKind.BLUR, 5 * s, 12 * s), Edits.effectRuns(p).single { it.kind == EffectKind.BLUR })
         // cambiarlo lo cambia tutto
-        val q = Edits.changeEffect(p, Edits.EffectRun(EffectKind.BLUR, 5 * s, 12 * s), EffectKind.VIVID)
+        val q = Edits.effect(Edits.removeEffect(p, 5 * s, 12 * s, EffectKind.BLUR), 5 * s, 12 * s, EffectKind.VIVID)
         assertEquals(Edits.EffectRun(EffectKind.VIVID, 5 * s, 12 * s), Edits.effectRuns(q).single { it.kind == EffectKind.VIVID })
         assertTrue(Edits.effectRuns(q).none { it.kind == EffectKind.BLUR })
-        val r = Edits.changeEffect(q, Edits.EffectRun(EffectKind.VIVID, 5 * s, 12 * s), null)
+        val r = Edits.removeEffect(q, 5 * s, 12 * s, EffectKind.VIVID)
         assertEquals(Edits.effectRuns(project()), Edits.effectRuns(r))
     }
 

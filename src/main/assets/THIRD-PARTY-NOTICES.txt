@@ -15,6 +15,7 @@ Apache License 2.0
   OkHttp, Okio                             Square, Inc.
   SMBJ, ASN-One                            Jeroen van Erp, SMBJ Contributors
   Mbed TLS (in libarchive-android)         The Mbed TLS Contributors; used under Apache-2.0
+  EffectCraft (formulas of video effects)  ArtCraft Team and the EffectCraft contributors; modified, used under Apache-2.0
 
 Other open source licenses
   libarchive, bzip2, LZ4, Zstandard        BSD-style (in libarchive-android)

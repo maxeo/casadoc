@@ -78,6 +78,7 @@ import net.maxeo.casadoc.ui.files.JobCard
 import net.maxeo.casadoc.ui.files.PickFiles
 import net.maxeo.casadoc.ui.files.PickRequest
 import net.maxeo.casadoc.video.Edits
+import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.VideoProjects
@@ -90,7 +91,6 @@ private enum class Picking { VIDEO, PHOTO, AUDIO, FIND }
 /** I fogli dal basso dell'editor. */
 internal sealed interface Sheet {
     data object Zoom : Sheet
-    data class Effects(val run: Edits.EffectRun?) : Sheet
     data class Cut(val clip: Int) : Sheet
     data class Text(val id: String?) : Sheet
     data object Audio : Sheet
@@ -133,6 +133,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     val frames = remember { FrameCache(96) }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     val pair = remember(s, preview) { PairEditing(s, preview) }
+    val effects = remember(s, preview) { EffectEditing(s, preview) }
     var renaming by remember { mutableStateOf(false) }
     val project = s.project
     LightSystemIcons()
@@ -282,6 +283,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         else if (watching) watching = false
         else if (pair.styling) pair.styling = false
         else if (pair.open) pair.leave()
+        else if (effects.open) effects.leave()
         else if (s.span != null || s.markStart != null || s.selectedOver != null) s.clear()
         else {
             say(UiText(closeNote(s)))
@@ -291,14 +293,17 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
 
     val window = androidx.compose.ui.platform.LocalConfiguration.current
     val wide = window.screenWidthDp > window.screenHeightDp && window.screenWidthDp >= 600
-    // lo spazio delle due camere sta di fianco al video anche sui tablet in piedi e sui telefoni piccoli coricati
     val low = window.screenHeightDp < 600
-    val beside = if (watching) false else if (pair.open) window.screenWidthDp >= 600 || window.screenWidthDp > window.screenHeightDp && window.screenWidthDp >= 536 else wide
+    // gli effetti e le due camere prendono il posto delle strisce e della barra, e il video resta intero
+    val space = pair.open || effects.open
+    // questo spazio sta di fianco al video anche sui tablet in piedi e sui telefoni piccoli coricati
+    val beside = if (watching) false else if (space) window.screenWidthDp >= 600 || window.screenWidthDp > window.screenHeightDp && window.screenWidthDp >= 536 else wide
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         // senza la tastiera: chi scrive sta nei fogli e nelle finestre, e qui sotto l'anteprima si restringerebbe per niente
         Column(if (watching) Modifier.fillMaxSize() else Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
             if (watching) WatchingWindow()
             else if (pair.open) PairBar(s, pair)
+            else if (effects.open) EffectBar(s, effects)
             else TopBar(s, editor, preview, missing, onClose = { say(UiText(closeNote(s))) }, onRename = { renaming = true }, onExport = {
                 preview.pause()
                 val gap = Edits.firstMissing(s.project, missing)
@@ -312,20 +317,21 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             // un file nuovo entra nel documento: se è grande ci vuole un po'
             model.studio.copying?.takeIf { s.document && !watching }?.let { LinearProgressIndicator({ it }, Modifier.fillMaxWidth()) }
             // il video resta la stessa vista cambiando disposizione: rifacendola si vedrebbe un lampo nero
-            EditorFrame(beside, pair.open, Modifier.weight(1f).fillMaxWidth(), {
+            EditorFrame(beside, space, Modifier.weight(1f).fillMaxWidth(), {
                 Column(Modifier.fillMaxSize()) {
-                    Picture(s, preview, sources, missing, pair, watching, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxWidth().weight(1f))
-                    if (beside && pair.open) Controls(s, preview, ::seek, ::play) { watching = true }
+                    Picture(s, preview, sources, missing, pair, effects, watching, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxWidth().weight(1f))
+                    if (beside && space) Controls(s, preview, ::seek, ::play) { watching = true }
                 }
             }) {
                 if (watching) return@EditorFrame
-                if (!(beside && pair.open)) Controls(s, preview, ::seek, ::play) { watching = true }
+                if (!(beside && space)) Controls(s, preview, ::seek, ::play) { watching = true }
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     if (pair.open) {
                         val place = pair.place
                         PairStripes(s, preview, frames, missing, PairStrip(place?.takeIf { !preview.playing }?.let { it.shown(it.span) }, if (low) 28 else 40), ::seek)
                         PairPanel(s, pair, sources, preview.playing, Edits.missingAt(s.project, s.position, missing) != null, ::say) { tools.toFirst(it) }
-                    } else Strip(s, editor, preview, frames, missing, pair, tools, low, ::seek) { sheet = it }
+                    } else if (effects.open) EffectPanel(s, effects, sources, missing, preview.size.let { (w, h) -> w.toFloat() / h.coerceAtLeast(1) }, preview.playing, ::seek)
+                    else Strip(s, editor, preview, frames, missing, pair, tools, low, { effects.enter(it, ::seek) }, ::seek) { sheet = it }
                 }
             }
             // l'esportazione in corso, da seguire e fermare senza uscire
@@ -333,7 +339,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             // gli avvisi stanno sopra la barra, non sui suoi pulsanti
             if (!watching) Column(Modifier.onSizeChanged { raised.value = with(density) { it.height.toDp() } }) {
                 job?.let { JobCard(it, model.app.files::cancel, Modifier) }
-                if (!pair.open) ToolBar(s, editor, tools, ::say, ::seek) { preview.pause(); sheet = it }
+                if (!space) ToolBar(s, editor, tools, ::say, ::seek, { effects.enter(null, ::seek) }) { preview.pause(); sheet = it }
             }
         }
         if (watching) WatchingControls(s.position, s.project.length, preview.playing, ::play, { preview.pause(); seek(it) }) { watching = false }
@@ -347,17 +353,17 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
 }
 
 /**
- * Il video e, sotto o di fianco, il resto. Sotto, il resto prende l'altezza che gli serve e al video ne resta almeno una parte; [pair] è lo spazio
- * delle due camere, dove il video conta di più.
+ * Il video e, sotto o di fianco, il resto. Sotto, il resto prende l'altezza che gli serve e al video ne resta almeno una parte; [space] è lo spazio
+ * delle due camere o degli effetti, dove il video conta di più.
  */
 @Composable
-private fun EditorFrame(beside: Boolean, pair: Boolean, modifier: Modifier, picture: @Composable () -> Unit, rest: @Composable ColumnScope.() -> Unit) =
+private fun EditorFrame(beside: Boolean, space: Boolean, modifier: Modifier, picture: @Composable () -> Unit, rest: @Composable ColumnScope.() -> Unit) =
     Layout({
         Box { picture() }
         Column(content = rest)
     }, modifier) { (video, others), c ->
         if (beside) {
-            val side = if (pair) (c.maxWidth * 45 / 100).coerceIn(256.dp.roundToPx(), 400.dp.roundToPx()) else c.maxWidth / 2
+            val side = if (space) (c.maxWidth * 45 / 100).coerceIn(256.dp.roundToPx(), 400.dp.roundToPx()) else c.maxWidth / 2
             val right = others.measure(Constraints(side, side, 0, c.maxHeight))
             val left = video.measure(Constraints.fixed(c.maxWidth - side, c.maxHeight))
             layout(c.maxWidth, c.maxHeight) {
@@ -365,7 +371,7 @@ private fun EditorFrame(beside: Boolean, pair: Boolean, modifier: Modifier, pict
                 right.place(c.maxWidth - side, 0)
             }
         } else {
-            val least = if (pair) maxOf(144.dp.roundToPx(), c.maxHeight * 2 / 5) else 160.dp.roundToPx()
+            val least = if (space) maxOf(144.dp.roundToPx(), c.maxHeight * 2 / 5) else 160.dp.roundToPx()
             val below = others.measure(Constraints(c.maxWidth, c.maxWidth, 0, maxOf(0, c.maxHeight - least)))
             val above = video.measure(Constraints.fixed(c.maxWidth, c.maxHeight - below.height))
             layout(c.maxWidth, c.maxHeight) {
@@ -397,7 +403,7 @@ private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePrevie
 
 /** L'anteprima: il video, e sopra i testi e il riquadro da trascinare. */
 @Composable
-private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources, missing: Set<File>, pair: PairEditing, watching: Boolean, find: (File) -> Unit, modifier: Modifier) =
+private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources, missing: Set<File>, pair: PairEditing, effects: EffectEditing, watching: Boolean, find: (File) -> Unit, modifier: Modifier) =
     BoxWithConstraints(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         val (w, h) = preview.size
         val ratio = w.toFloat() / h.coerceAtLeast(1)
@@ -413,11 +419,13 @@ private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources,
             val ph = with(density) { vh.toPx() }
             val place = pair.place
             val hidden = s.project.hiddenFirst || s.project.hiddenSecond
-            if (place != null && !watching && !hidden && !preview.playing && place.first !in missing && place.other !in missing) {
+            val keying = effects.current == EffectKind.KEY && effects.at(EffectKind.KEY) != null
+            if (keying && !watching && !preview.playing) KeyPicker(s, effects, sources, ratio)
+            if (place != null && !effects.open && !watching && !hidden && !preview.playing && place.first !in missing && place.other !in missing) {
                 key(place.id) { PairPreviewTouches(pair, place, sources, ratio) }
             }
-            // i testi, da spostare col dito; nello spazio delle due camere stanno fermi
-            for (t in s.project.titles) if (!pair.open && !watching && s.position >= t.start && s.position < t.end && !preview.playing) key(t.id) {
+            // i testi, da spostare col dito; negli altri spazi stanno fermi
+            for (t in s.project.titles) if (!pair.open && !effects.open && !watching && s.position >= t.start && s.position < t.end && !preview.playing) key(t.id) {
                 var drag by remember(t.id) { mutableStateOf<Pair<Float, Float>?>(null) }
                 val (x, y) = drag ?: (t.x to t.y)
                 val bw = vw * 0.6f
@@ -477,7 +485,7 @@ private fun Controls(s: EditorSession, preview: MontagePreview, seek: (Long) -> 
     }
 
 @Composable
-private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview, frames: FrameCache, missing: Set<File>, pair: PairEditing, tools: OverlayTools, low: Boolean, seek: (Long) -> Unit, open: (Sheet) -> Unit) {
+private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview, frames: FrameCache, missing: Set<File>, pair: PairEditing, tools: OverlayTools, low: Boolean, effects: (Edits.EffectRun) -> Unit, seek: (Long) -> Unit, open: (Sheet) -> Unit) {
     val p = s.project
     // la durata dei file, per sapere fin dove si può riallungare un pezzo
     val lengths = remember { HashMap<File, Long>() }
@@ -558,7 +566,7 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
             for (h in here) when (h) {
                 is Edits.Here.Pair, is Edits.Here.Over -> HereChip(TwoIcon, stringResource(R.string.studio_two_views), colors.primaryContainer, colors.onPrimaryContainer) { pair.enter() }
                 is Edits.Here.Cut -> HereChip(TransIcon, h.transition?.kind?.let { stringResource(transitionName(it)) } ?: stringResource(R.string.studio_add_transition), colors.tertiaryContainer, colors.onTertiaryContainer) { open(Sheet.Cut(h.clip)) }
-                is Edits.Here.Look -> HereChip(SparkIcon, stringResource(effectName(h.run.kind)), colors.primaryContainer, colors.onPrimaryContainer) { open(Sheet.Effects(h.run)) }
+                is Edits.Here.Look -> HereChip(SparkIcon, stringResource(effectName(h.run.kind)), colors.primaryContainer, colors.onPrimaryContainer, second = h.run.over != null) { effects(h.run) }
                 is Edits.Here.Text -> HereChip(Icons.Letter, h.title.text, colors.secondaryContainer, colors.onSecondaryContainer) { open(Sheet.Text(h.title.id)) }
                 is Edits.Here.Music -> HereChip(Icons.Music, stringResource(R.string.studio_music), colors.secondaryContainer, colors.onSecondaryContainer) { open(Sheet.Music(h.sound.id)) }
             }
@@ -608,25 +616,27 @@ private fun PairStripes(s: EditorSession, preview: MontagePreview, frames: Frame
 )
 
 @Composable
-private fun HereChip(icon: ImageVector, label: String, container: Color, content: Color, onClick: () -> Unit) =
+private fun HereChip(icon: ImageVector, label: String, container: Color, content: Color, /** È di un pezzo di B. */ second: Boolean = false, onClick: () -> Unit) =
     Surface(onClick, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(20.dp), color = container, contentColor = content) {
         Row(Modifier.padding(horizontal = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             Icon(icon, null, Modifier.size(16.dp))
+            if (second) ShotBadge(1)
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
         }
     }
 
 @Composable
-private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, say: (UiText) -> Unit, seek: (Long) -> Unit, open: (Sheet) -> Unit) =
+private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, say: (UiText) -> Unit, seek: (Long) -> Unit, effects: () -> Unit, open: (Sheet) -> Unit) =
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        // i pulsanti si dividono la barra, sette quando c'è «Incolla»; con parole lunghe o caratteri grandi la barra scorre invece di tagliarle
+        // i pulsanti si dividono la barra, sette quando c'è «Incolla» e otto per un pezzo di B; con parole lunghe o caratteri grandi la barra scorre invece di tagliarle
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-        CompositionLocalProvider(LocalToolWidth provides (maxWidth - 4.dp) / if (editor.clipboard != null || editor.overClipboard != null || s.selectedOver != null) 7 else 6) {
+        CompositionLocalProvider(LocalToolWidth provides (maxWidth - 4.dp) / if (s.selectedOver != null) 8 else if (editor.clipboard != null || editor.overClipboard != null) 7 else 6) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 2.dp)) {
             val active = s.markEnd != null || s.selected >= 0
             val over = OverlayEdits.find(s.project, s.selectedOver)
             if (over != null) {
                 ToolButton(TwoIcon, stringResource(R.string.studio_two_views)) { tools.style(over.id) }
+                ToolButton(SparkIcon, stringResource(R.string.studio_effects)) { effects() }
                 ToolButton(ToFirstIcon, stringResource(R.string.over_to_first)) { tools.toFirst(over.id) }
                 ToolButton(SplitIcon, stringResource(R.string.studio_split)) {
                     val next = OverlayEdits.split(s.project, over.id, s.position) { VideoProjects.newId() }
@@ -667,7 +677,7 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
                         say(UiText(R.string.studio_deleted, clock(r.last - r.first)))
                     }
                 }
-                ToolButton(SparkIcon, stringResource(R.string.studio_effects)) { open(Sheet.Effects(null)) }
+                ToolButton(SparkIcon, stringResource(R.string.studio_effects)) { effects() }
                 ToolButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.Audio) }
                 ToolButton(Icons.Close, stringResource(R.string.studio_leave)) { s.clear() }
             } else {
@@ -688,7 +698,7 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
                     else s.markEnd = s.position
                 }
                 ToolButton(Icons.Letter, stringResource(R.string.studio_text)) { open(Sheet.Text(null)) }
-                ToolButton(SparkIcon, stringResource(R.string.studio_effects)) { open(Sheet.Effects(null)) }
+                ToolButton(SparkIcon, stringResource(R.string.studio_effects)) { effects() }
                 ToolButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.Audio) }
                 val copied = editor.clipboard
                 if (copied != null) ToolButton(Icons.Copy, stringResource(R.string.studio_paste)) {
@@ -724,13 +734,21 @@ private fun ToolButton(icon: ImageVector, label: String, color: Color = Material
         Text(label, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, softWrap = false)
     }
 
-internal fun effectName(k: net.maxeo.casadoc.video.EffectKind) = when (k) {
-    net.maxeo.casadoc.video.EffectKind.GRAY -> R.string.studio_fx_gray
-    net.maxeo.casadoc.video.EffectKind.SEPIA -> R.string.studio_fx_sepia
-    net.maxeo.casadoc.video.EffectKind.BRIGHTER -> R.string.studio_fx_brighter
-    net.maxeo.casadoc.video.EffectKind.VIVID -> R.string.studio_fx_vivid
-    net.maxeo.casadoc.video.EffectKind.FILM -> R.string.studio_fx_film
-    net.maxeo.casadoc.video.EffectKind.BLUR -> R.string.studio_fx_blur
+internal fun effectName(k: EffectKind) = when (k) {
+    EffectKind.GRAY -> R.string.studio_fx_gray
+    EffectKind.SEPIA -> R.string.studio_fx_sepia
+    EffectKind.BRIGHTER -> R.string.studio_fx_brighter
+    EffectKind.VIVID -> R.string.studio_fx_vivid
+    EffectKind.FILM -> R.string.studio_fx_film
+    EffectKind.BLUR -> R.string.studio_fx_blur
+    EffectKind.COLOR -> R.string.studio_fx_color
+    EffectKind.SHARPEN -> R.string.studio_fx_sharpen
+    EffectKind.GLOW -> R.string.studio_fx_glow
+    EffectKind.VIGNETTE -> R.string.studio_fx_vignette
+    EffectKind.MOSAIC -> R.string.studio_fx_mosaic
+    EffectKind.GRAIN -> R.string.studio_fx_grain
+    EffectKind.SPLIT -> R.string.studio_fx_split
+    EffectKind.KEY -> R.string.studio_fx_key
 }
 
 internal fun transitionName(k: net.maxeo.casadoc.video.TransitionKind) = when (k) {

@@ -509,6 +509,8 @@ private fun DrawScope.lanes(s: StripState, primary: Color, secondary: Color, ter
     fun x(t: Long) = place(s, t)
     val line = 7.dp.toPx()
     for (r in Edits.effectRuns(p)) drawRoundRect(primary, Offset(x(r.start), top + 1.dp.toPx()), Size((r.end - r.start) / 1_000_000f * pps, line), CornerRadius(line / 2))
+    // quelli di B stanno sul bordo dei suoi pezzi: qui si confonderebbero con quelli di A
+    for (r in OverlayEdits.effectRuns(p)) drawRoundRect(primary, Offset(x(r.start), (s.under + s.row).dp.toPx() - line), Size((r.end - r.start) / 1_000_000f * pps, line), CornerRadius(line / 2))
     for (t in p.titles) drawRoundRect(secondary, Offset(x(t.start), top + 9.dp.toPx()), Size((t.end - t.start) / 1_000_000f * pps, line), CornerRadius(line / 2))
     for (m in p.sounds) drawRoundRect(tertiary, Offset(x(m.at), top + 17.dp.toPx()), Size((m.end - m.start) / 1_000_000f * pps, line), CornerRadius(line / 2))
     val mark = s.mark ?: s.markStart?.let { minOf(it, s.position)..maxOf(it, s.position) }

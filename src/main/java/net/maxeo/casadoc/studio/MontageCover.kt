@@ -4,9 +4,11 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
-import net.maxeo.casadoc.video.EffectColors
 import net.maxeo.casadoc.video.ExportPlan
 import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.ClipLooks
+import net.maxeo.casadoc.video.at
+import net.maxeo.casadoc.video.colorMatrix
 import net.maxeo.casadoc.video.flattened
 import net.maxeo.casadoc.video.visible
 import java.io.File
@@ -25,17 +27,11 @@ object MontageCover {
         val w = (plan.width * scale).toInt().coerceAtLeast(2)
         val h = (plan.height * scale).toInt().coerceAtLeast(2)
         val at = clip.start + minOf(AT, clip.length / 2)
-        val second = clip.second
-        val own = second?.effects
-        fun tinted(file: File, time: Long): Bitmap? {
-            val b = Sources.frame(file, time, w, h) ?: return null
-            val effects = if (own != null && file == second.file) own else clip.effects
-            val kind = effects.firstOrNull { at in it.start until it.end }?.kind ?: return b
-            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            Canvas(out).drawBitmap(b, 0f, 0f, Paint().apply { colorFilter = ColorMatrixColorFilter(EffectColors.matrix(kind)) })
-            return out
-        }
-        val out = checkNotNull(PairStill(w, h, ::tinted, sources::aspect, sources::length, project.hiddenFirst).of(clip, at))
+        val on = clip.effects.at(at)
+        val picture = checkNotNull(PairStill(w, h, { f, t -> Sources.frame(f, t, w, h) }, sources::aspect, sources::length, project.hiddenFirst).of(clip, at, on))
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        // con gli altri effetti il fotogramma li ha già tutti
+        Canvas(out).drawBitmap(picture, 0f, 0f, Paint().apply { if (on.isNotEmpty() && !ClipLooks.baked(clip, on)) colorFilter = ColorMatrixColorFilter(colorMatrix(on)) })
         target.outputStream().use { check(out.compress(Bitmap.CompressFormat.JPEG, 85, it)) }
     }
 }

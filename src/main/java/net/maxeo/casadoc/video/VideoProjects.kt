@@ -116,9 +116,9 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
         )
 
         private fun effects(all: List<Effect>, names: ProjectNames) =
-            JsonArray(all.map { JsonObject("kind" to JsonText(names.word(it.kind)), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end)) })
+            JsonArray(all.map { writeEffect(it, names) })
 
-        private fun readEffects(o: JsonObject) = o.list("effects").mapNotNull { e -> named<EffectKind>(e["kind"].text)?.let { Effect(it, e.long("start"), e.long("end")) } }
+        private fun readEffects(o: JsonObject) = o.list("effects").mapNotNull(::readEffect)
 
         private fun sound(s: ClipSound) = JsonObject("gain" to number(s.gain), "muted" to flag(s.muted), "clean" to flag(s.clean), "voice" to flag(s.voice))
 
@@ -149,6 +149,35 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                     Overlay(o.string("id"), names.file(o.string(names.field)), o.long("at"), o.long("start"), o.long("end"), o.flag("still"), readLook(o), readMoves(o), readSound(o), readEffects(o))
                 }.filter { it.length > 0 }, p.flag("hiddenFirst"), p.flag("hiddenSecond"), p.flag("mutedFirst"))
         }
+
+        /** Le regolazioni si scrivono solo dove servono: senza, il file è quello di prima. */
+        private fun writeEffect(e: Effect, names: ProjectNames) = JsonObject(
+            "kind" to JsonText(names.word(e.kind)), "start" to JsonNumber(e.start), "end" to JsonNumber(e.end),
+            "amount" to number(e.amount).takeIf { e.amount != 1f },
+            "tuning" to e.tuning.takeIf { e.kind == EffectKind.COLOR }?.let {
+                JsonObject("brightness" to number(it.brightness), "contrast" to number(it.contrast), "saturation" to number(it.saturation), "warmth" to number(it.warmth))
+            },
+            "key" to e.key.takeIf { e.kind == EffectKind.KEY }?.let {
+                JsonObject("color" to JsonText("#%06x".format(it.color)), "tolerance" to number(it.tolerance), "softness" to number(it.softness), "spill" to number(it.spill))
+            },
+        )
+
+        private fun readEffect(o: JsonObject): Effect? {
+            val kind = named<EffectKind>(o["kind"].text) ?: return null
+            val tuning = (o["tuning"] as? JsonObject)?.takeIf { kind == EffectKind.COLOR }?.let { t ->
+                fun part(name: String) = t.float(name, 0f).coerceIn(-1f, 1f)
+                ColorTuning(part("brightness"), part("contrast"), part("saturation"), part("warmth"))
+            }
+            val key = (o["key"] as? JsonObject)?.takeIf { kind == EffectKind.KEY }?.let { k ->
+                val plain = ColorKey()
+                fun part(name: String, fallback: Float) = k.float(name, fallback).coerceIn(0f, 1f)
+                ColorKey(k["color"].text?.takeIf(COLOR::matches)?.drop(1)?.toInt(16) ?: plain.color,
+                    part("tolerance", plain.tolerance), part("softness", plain.softness), part("spill", plain.spill))
+            }
+            return Effect(kind, o.long("start"), o.long("end"), o.float("amount", 1f).coerceIn(0f, 1f), tuning ?: ColorTuning(), key ?: ColorKey())
+        }
+
+        private val COLOR = Regex("#[0-9a-fA-F]{6}")
 
         internal fun encode(look: PairLook): String = Json.write(writeLook(look, ProjectNames))
 

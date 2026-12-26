@@ -142,6 +142,7 @@ class SourceTextsTest {
             "view/text/Languages.kt" to "del ",                       // le parole dei linguaggi di programmazione
             "ui/edit/TextPage.kt" to "«Fatto»",                       // una chiave: la frase cercata da web/src/casadoc-editor.ts
             "view/text/MarkdownInline.kt" to "<del>",                 // un tag HTML
+            "studio/RichLook.kt" to "vec2",                           // il codice per la scheda grafica
         )
         val JS_LITERAL = Regex("""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`""")
     }

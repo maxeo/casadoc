@@ -277,4 +277,71 @@ class OverlaysTest {
         val old = VideoProjects.write(project(clip("a", room, 0, s))).without("overlays").without("hiddenFirst").without("hiddenSecond").without("mutedFirst")
         assertEquals(project(clip("a", room, 0, s)), VideoProjects.read(old))
     }
+
+    @Test fun gliEffettiDiUnPezzoDiB() {
+        val a = clip("a", room, 0, 20 * s).copy(effects = listOf(Effect(EffectKind.GRAY, 0, 20 * s)))
+        val p = project(a, overlays = listOf(over("x", 2 * s, 4 * s, start = s)))
+        // solo il tratto che cade sul pezzo, coi tempi del suo file; A resta com'è
+        val q = OverlayEdits.effect(p, "x", s, 4 * s, Effect(EffectKind.GLOW, 0, 0, .4f))
+        assertEquals(listOf(Effect(EffectKind.GLOW, s, 3 * s, .4f)), q.overlays.single().effects)
+        assertEquals(p.clips, q.clips)
+        assertEquals(.4f, OverlayEdits.effectOver(q, "x", 2 * s, 4 * s, EffectKind.GLOW)!!.amount)
+        assertNull(OverlayEdits.effectOver(q, "x", 2 * s, 5 * s, EffectKind.GLOW))
+        // la stessa forza lì accanto si unisce, un'altra no
+        assertEquals(1, OverlayEdits.effect(q, "x", 4 * s, 6 * s, Effect(EffectKind.GLOW, 0, 0, .4f)).overlays[0].effects.size)
+        assertEquals(2, OverlayEdits.effect(q, "x", 3 * s, 6 * s, Effect(EffectKind.GLOW, 0, 0, .9f)).overlays[0].effects.size)
+        // un aspetto pronto prende il posto dell'altro
+        val sepia = OverlayEdits.choose(q, "x", 2 * s, 6 * s, Effect(EffectKind.SEPIA, 0, 0))
+        val vivid = OverlayEdits.choose(sepia, "x", 2 * s, 6 * s, Effect(EffectKind.VIVID, 0, 0, .5f))
+        assertEquals(setOf(EffectKind.GLOW, EffectKind.VIVID), vivid.overlays[0].effects.map { it.kind }.toSet())
+        assertEquals(q, OverlayEdits.removeEffect(vivid, "x", 2 * s, 6 * s, EffectKind.VIVID))
+        assertEquals(p, OverlayEdits.effect(p, "manca", s, 4 * s, Effect(EffectKind.GLOW, 0, 0)))
+    }
+
+    @Test fun trattiDegliEffettiDiB() {
+        val x = over("x", 2 * s, 10 * s, start = s).copy(effects = listOf(Effect(EffectKind.SEPIA, 2 * s, 9 * s)))
+        val p = project(clip("a", room, 0, 8 * s), overlays = listOf(x))
+        val run = OverlayEdits.effectRuns(p).single()
+        // si ferma dove finisce A
+        assertEquals(listOf(3 * s, 8 * s), listOf(run.start, run.end))
+        assertEquals("x", run.over)
+        assertTrue(Edits.effectRuns(p).isEmpty())
+        assertTrue(3 * s in Edits.points(p))
+        assertEquals(listOf(run), Edits.here(p, 4 * s).filterIsInstance<Edits.Here.Look>().map { it.run })
+        assertTrue(Edits.here(p, 2 * s).none { it is Edits.Here.Look })
+    }
+
+    @Test fun ilColoreSiToglieAChiStaDavanti() {
+        assertEquals(1, PairLook().front)
+        assertEquals(0, PairLook(swapped = true).front)
+        assertEquals(1, PairLook(PairLayout.SECOND, swapped = true).front)
+        assertNull(PairLook(PairLayout.FIRST).front)
+        assertNull(PairLook(PairLayout.HALVES).front)
+
+        val key = Effect(EffectKind.KEY, 0, 20 * s, key = ColorKey(0x00B140))
+        val gray = Effect(EffectKind.GRAY, 0, 20 * s)
+        val p = project(clip("a", room, 0, 20 * s).copy(effects = listOf(key, gray)), overlays = listOf(over("x", 2 * s, 4 * s).copy(effects = listOf(key.copy(end = 4 * s)))))
+        val under = p.flattened().single { it.over != null }.clip
+        // sotto B, ad A non si toglie niente
+        assertEquals(listOf(EffectKind.GRAY), under.effects.map { it.kind })
+        assertEquals(listOf(EffectKind.KEY), under.second!!.effects!!.map { it.kind })
+        assertTrue(ClipLooks.baked(under, under.effects))
+        assertFalse(ClipLooks.baked(p.clips[0], listOf(gray)))
+        // tornando su A non ha più niente sotto
+        assertTrue(OverlayEdits.toFirst(p, "x").clips.first { it.id == "x" }.effects.isEmpty())
+    }
+
+    @Test fun effettiDiBSiSalvanoInteri() {
+        val all = listOf(Effect(EffectKind.COLOR, 0, s, .7f, ColorTuning(-.2f, .3f, 1f, -1f)), Effect(EffectKind.KEY, s, 2 * s, key = ColorKey(0x0A00FF, .1f, .9f, 0f)), Effect(EffectKind.GRAIN, 0, s, .25f))
+        val p = project(clip("a", room, 0, 5 * s).copy(second = SecondView(face, 0, effects = all)), clip("c", room, 0, 9 * s), overlays = listOf(over("x", 6 * s, 4 * s).copy(effects = all)))
+        assertEquals(p, VideoProjects.read(Json.parse(Json.write(VideoProjects.write(p)))))
+    }
+
+    @Test fun annullaERifaiUnEffettoDiB() {
+        val p = project(clip("a", room, 0, 20 * s), overlays = listOf(over("x", 2 * s, 4 * s)))
+        val q = OverlayEdits.choose(p, "x", 2 * s, 6 * s, Effect(EffectKind.KEY, 0, 0))
+        val h = History(p).add(q)
+        assertEquals(p, h.undo().now)
+        assertEquals(q, h.undo().redo().now)
+    }
 }

@@ -27,9 +27,11 @@ internal class PlaceEffect(
     private val index: Int = 0,
     private val lookAt: ((Long) -> PairLook)? = null,
     private val framingAt: ((Long) -> Framing)? = null,
+    /** Quando nel riquadro c'è del trasparente: allora l'altra ripresa si disegna anche lì sotto. */
+    private val seeThrough: (Long) -> Boolean = { false },
 ) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
-        PlaceProgram(sourceAspect, index, lookAt, framingAt)
+        PlaceProgram(sourceAspect, index, lookAt, framingAt, seeThrough)
 }
 
 private class PlaceProgram(
@@ -37,6 +39,7 @@ private class PlaceProgram(
     private val index: Int,
     private val lookAt: ((Long) -> PairLook)?,
     private val framingAt: ((Long) -> Framing)?,
+    private val seeThrough: (Long) -> Boolean,
 ) : BaseGlShaderProgram(false, 1) {
     private val program = try {
         GlProgram(VERTEX, FRAGMENT).apply {
@@ -59,13 +62,15 @@ private class PlaceProgram(
 
     override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
         try {
-            val look = lookAt?.invoke(presentationTimeUs)
+            val clear = seeThrough(presentationTimeUs)
+            // attraverso la seconda a tutto schermo si vede la prima, anche lei intera
+            val look = lookAt?.invoke(presentationTimeUs)?.let { if (clear && index == 0 && it.layout == PairLayout.SECOND) it.copy(layout = PairLayout.FIRST) else it }
             val rect = if (look != null) geometry.slot(look, index) else PairRect.FULL.takeIf { framingAt != null }
             val framing = look?.framing(index) ?: framingAt?.invoke(presentationTimeUs) ?: Framing()
             val inset = look?.inset(index) == true
             val radius = if (look?.layout == PairLayout.INSET) geometry.radius(look) else 0f
             // Il bordo resta pulito qualunque sequenza Media3 registri per prima nel compositore.
-            val hole = if (look?.layout == PairLayout.INSET && !inset) geometry.inset(look) else null
+            val hole = if (look?.layout == PairLayout.INSET && !inset && !clear) geometry.inset(look) else null
             val uv = rect?.let { geometry.crop(it, sourceAspect ?: geometry.aspect, framing, framed = framingAt != null, fill = look?.layout == PairLayout.HALVES) } ?: PairRect.FULL
             val soft = look?.soft == true
             val border = if (inset && look?.feather == 0f) look.border else PairBorder.NONE
@@ -88,7 +93,8 @@ private class PlaceProgram(
             program.setFloatUniform("uThick", border(width, height))
             program.setFloatsUniform("uInk", if (border == PairBorder.ACCENT) ACCENT else WHITE)
             program.setFloatUniform("uSoft", if (!soft) 0f else if (line != null) 2f else 1f)
-            program.setFloatUniform("uUnder", index.toFloat())
+            // la seconda di solito sta sotto; se ha del trasparente va sopra, e la sfumatura la porta lei
+            program.setFloatUniform("uUnder", if (inset && clear) 0f else index.toFloat())
             program.setFloatsUniform("uMask", if (look == null) floatArrayOf(0f, 1f) else floatArrayOf(geometry.feather(look) * height, look.opacity))
             program.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -175,9 +181,9 @@ void main() {
   if (mask <= 0.0) { gl_FragColor = vec4(0.0); return; }
   vec2 at = (p - uRect.xy) / size;
   vec2 uv = clamp(mix(uUv.xy, uUv.zw, uSoft > 1.5 ? at : clamp(at, 0.0, 1.0)), 0.0, 1.0);
-  vec3 c = texture2D(uTexSampler, vec2(uv.x, 1.0 - uv.y)).rgb;
+  vec4 shot = texture2D(uTexSampler, vec2(uv.x, 1.0 - uv.y));
   float stroke = uBorder * (uSharp > 0.5 ? 1.0 - step(d, -uThick) : smoothstep(-uThick - 0.75, -uThick + 0.75, d));
-  gl_FragColor = vec4(mix(c, uInk, stroke), mask);
+  gl_FragColor = vec4(mix(shot.rgb, uInk, stroke), mask * max(shot.a, stroke));
 }"""
     }
 }

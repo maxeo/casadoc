@@ -71,6 +71,8 @@ internal fun effectName(kind: EffectKind?, fallback: Int) = stringResource(when 
     EffectKind.VIVID -> R.string.cam_vivid
     EffectKind.FILM -> R.string.cam_film
     EffectKind.BLUR -> R.string.cam_blur
+    // con la fotocamera gli altri non ci sono
+    else -> fallback
 })
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -177,7 +179,7 @@ private fun Effects(c: CameraController, view: TextureView?, dismiss: () -> Unit
     val frame = remember(view) {
         runCatching { view?.getBitmap(160, 160 * view.height / view.width.coerceAtLeast(1))?.asImageBitmap() }.getOrNull()
     }
-    val effects = listOf(null) + EffectKind.entries.filter { it != EffectKind.BLUR || Build.VERSION.SDK_INT >= 31 }
+    val effects = listOf(null) + EffectKind.CAMERA.filter { it != EffectKind.BLUR || Build.VERSION.SDK_INT >= 31 }
     Grid(effects, 3, c.effect, { c.effect = it; dismiss() }) { kind ->
         val tile = Modifier.fillMaxWidth().aspectRatio(1.6f).clip(MaterialTheme.shapes.small)
         val blur = if (kind == EffectKind.BLUR) Modifier.blur(EffectColors.BLUR_RADIUS.dp) else Modifier

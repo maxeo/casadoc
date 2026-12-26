@@ -54,6 +54,13 @@ data class PairLook(
     /** Se la ripresa [index] è quella nel riquadro. */
     fun inset(index: Int) = layout == PairLayout.INSET && (index == 0) == swapped
 
+    /** La ripresa davanti all'altra, l'unica a cui si può togliere un colore: quella nel riquadro, o la seconda a tutto schermo. Null se nessuna. */
+    val front get() = when (layout) {
+        PairLayout.INSET -> if (swapped) 0 else 1
+        PairLayout.SECOND -> 1
+        else -> null
+    }
+
     fun framing(index: Int) = if (index == 0) first else other
 
     fun withFraming(index: Int, framing: Framing) = if (index == 0) copy(first = framing) else copy(other = framing)

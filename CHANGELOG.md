@@ -10,6 +10,11 @@ The section of a version becomes the notes of its GitHub release.
 - Hide either strip, or mute the main one, from the buttons at its left. The exported video leaves them out too, and the export screen says so.
 - Insets can have a soft edge and be partly see-through, and so can the line between the two halves have a soft edge. Both can change during the video.
 - Watch your edit in full screen, turning the phone if you like.
+- Effects in the video editor have a space of their own, next to the picture: each one is shown on your own frame, and the video follows the sliders while you move them. A whole gesture is one undo
+- Every effect has an intensity, the ones you already had included. “Adjust colors” sets brightness, contrast, saturation and warmth
+- New effects: sharpen, glow, vignette, mosaic, film grain and split colors
+- Clips in strip B have effects of their own. With a range marked, choose whether they go to strip A or B
+- “Remove a color” for clips in strip B and for two-camera videos: touch the background, such as a green screen, and the shot below shows through
 - “Read aloud” reads on the file itself: Markdown, Word and other documents, web pages, mail, presentations and PDFs stay as they are, at the
   same point and zoom, with the listening controls below. The paragraph and the word being read are highlighted, the page follows the voice
   unless you scroll away, and a tap on the text reads from there. Links, search and selection keep working. “Text only” in the menu brings

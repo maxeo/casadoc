@@ -20,7 +20,8 @@ export const VERSIONE = 1;
 export const CONTAINER_VERSION = 1;
 const MAGIC = Buffer.from("CASADOC\0", "latin1");
 const VIDEO_WORDS = { layout: ["inset", "halves", "first", "second"], shape: ["tall", "square", "circle"], border: ["none", "white", "accent"],
-  effect: ["gray", "sepia", "brighter", "vivid", "film", "blur"], transition: ["dissolve", "black", "wipe", "streak", "flash", "blur"] };
+  effect: ["gray", "sepia", "brighter", "vivid", "film", "blur", "color", "sharpen", "glow", "vignette", "mosaic", "grain", "split", "key"],
+  transition: ["dissolve", "black", "wipe", "streak", "flash", "blur"] };
 const LONGEST = 10_000_000_000_000;   // microsecondi
 const KNOWN_FEATURES = ["caselle", "audio", "allegati"];
 // tetti solo per quello che si legge in memoria; audio, allegati e archivio non ne hanno
@@ -374,7 +375,20 @@ function checkVideo(m, others) {
     framing(x.first, `${where}.first`); framing(x.other, `${where}.other`);
   };
   const moves = (x, where) => list(x, where, (m, at) => { time(m.at, `${at}.at`, -LONGEST); look(m.look, `${at}.look`); });
-  const effects = (x, where) => list(x, where, (e, at) => { word(e.kind, `${at}.kind`, VIDEO_WORDS.effect, true); span(e, at); });
+  const effects = (x, where) => list(x, where, (e, at) => {
+    word(e.kind, `${at}.kind`, VIDEO_WORDS.effect, true);
+    span(e, at);
+    number(e.amount, `${at}.amount`, 0, 1);
+    if (e.tuning != null) {
+      object(e.tuning, `${at}.tuning`);
+      for (const n of ["brightness", "contrast", "saturation", "warmth"]) number(e.tuning[n], `${at}.tuning.${n}`, -1, 1);
+    }
+    if (e.key != null) {
+      object(e.key, `${at}.key`);
+      if (e.key.color != null && !/^#[0-9a-f]{6}$/i.test(e.key.color)) fail(`${at}.key.color: un colore come #00b140`);
+      for (const n of ["tolerance", "softness", "spill"]) number(e.key[n], `${at}.key.${n}`, 0, 1);
+    }
+  });
   const sound = (x, where) => {
     if (x == null) return;
     object(x, where);

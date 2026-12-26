@@ -30,6 +30,8 @@ import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.ClipLooks
 import net.maxeo.casadoc.video.ClipSound
 import net.maxeo.casadoc.video.Edits
+import net.maxeo.casadoc.video.Effect as ClipEffect
+import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.Overlay
 import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairLayout
@@ -41,7 +43,9 @@ import net.maxeo.casadoc.video.lookAt
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.Title
 import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.at
 import net.maxeo.casadoc.video.flattened
+import net.maxeo.casadoc.video.textured
 import net.maxeo.casadoc.video.visible
 import java.io.File
 import kotlin.math.roundToInt
@@ -70,6 +74,8 @@ class Montage(
     private val live: Boolean = false,
     /** La disposizione che si sta provando su un pezzo di A o di B, dal suo id: finché c'è si vede al posto della sua. */
     private val trial: (String) -> PairLook? = { null },
+    /** Come [trial], per gli effetti. */
+    private val effectsTrial: (String) -> List<ClipEffect>? = { null },
 ) {
     // un progetto salvato da una versione precedente può avere la musica più lunga del video
     private val project = Edits.fit(whole).visible()
@@ -84,12 +90,27 @@ class Montage(
 
     private fun tracks(p: VideoProject): Map<String, PairTrack> = (p.clips.mapNotNull { c -> c.second?.let { c.id to it } } + p.overlays.map { it.id to it }).toMap()
 
-    /** I fermi dei bordi, per l'anteprima: si rifanno se cambia la disposizione del loro pezzo. */
-    private inner class Edge(val clip: Clip, val at: Long) {
+    /** Anche gli effetti si cambiano senza rifare la composizione. */
+    @Volatile private var effects = effects(project)
+
+    private fun effects(p: VideoProject): Map<String, List<ClipEffect>> = (p.clips.map { it.id to it.effects } + p.overlays.map { it.id to it.effects }).toMap()
+
+    private fun effectsOf(c: Clip) = effectsTrial(c.id) ?: effects[c.id] ?: c.effects
+
+    private fun effectsOf(o: Overlay) = effectsTrial(o.id) ?: effects[o.id] ?: o.effects
+
+    /** I fermi dei bordi, per l'anteprima: si rifanno se cambiano la disposizione o gli effetti del loro pezzo. */
+    private inner class Edge(val clip: Clip, val at: Long, val on: () -> List<ClipEffect>) {
+        private var drawn = on()
         @Volatile var image = draw()
             private set
 
-        private fun draw() = pairStill.of(clip.copy(second = seconds[clip.id] as SecondView?), at)
+        val stale get() = clip.second != null || (drawn.textured || on().textured) && drawn != on()
+
+        private fun draw(): Bitmap? {
+            drawn = on()
+            return pairStill.of(clip.copy(second = seconds[clip.id] as SecondView?), at, drawn)
+        }
 
         fun renew() {
             image = draw()
@@ -99,15 +120,16 @@ class Montage(
     private val edges = ArrayList<Edge>()
     @Volatile private var edition = 0
 
-    /** Prende da [next], uguale a questo in tutto il resto, le disposizioni e i movimenti. I fermi restano quelli di prima fino a [renewEdges]. */
+    /** Prende da [next], uguale a questo in tutto il resto, le disposizioni, i movimenti e gli effetti. I fermi restano quelli di prima fino a [renewEdges]. */
     fun relook(next: VideoProject) {
         val changed = tracks(next.visible())
         seconds = seconds.mapValues { (id, track) -> changed[id]?.let { track.with(it.look, it.moves) } ?: track }
+        effects = effects(next)
     }
 
-    /** Rifà i fermi dei pezzi con due camere; false se non ce ne sono. Legge dai file: non sul thread principale. */
+    /** Rifà i fermi che possono essere cambiati; false se non ce ne sono. Legge dai file: non sul thread principale. */
     fun renewEdges(): Boolean {
-        val stale = edges.filter { it.clip.second != null }
+        val stale = edges.filter { it.stale }
         for (e in stale) e.renew()
         edition++
         return stale.isNotEmpty()
@@ -157,16 +179,17 @@ class Montage(
     /** Il pezzo [i], o la sua parte [piece] se sopra c'è [over]: quello che si vede di A non cambia, e B si disegna alla fine. */
     private fun main(i: Int, piece: Clip, over: Overlay?): EditedMediaItem {
         val c = project.clips[i]
-        val looks = ClipLooks(project, i)
+        val looks = ClipLooks(project, i, ::effectsOf)
         val video = ArrayList<Effect>()
         video += fit()
         val elapsed = local(i)
         val track = c.framing
-        val place = pairLook(i, c)?.let { PlaceEffect(aspectOf(c.file), 0, it) } ?: track?.let { PlaceEffect(aspectOf(c.file), framingAt = { t -> it.at(c.start + elapsed(t)) }) }
+        val pair = pairLook(i, c)
+        val place = pair?.let { PlaceEffect(aspectOf(c.file), 0, it, seeThrough = keyed(i, c, it)) } ?: track?.let { PlaceEffect(aspectOf(c.file), framingAt = { t -> it.at(c.start + elapsed(t)) }) }
         val hidden = project.hiddenFirst
         if (place == null && !hidden) video += cross(i, looks, LookEffect.Part.ALL)
         else {
-            video += LookEffect(looks, null, null, LookEffect.Part.COLORS, c.still, local = elapsed)
+            video += LookEffect(looks, null, null, LookEffect.Part.COLORS, c.still, aspect = aspectOf(c.file), onTop = { t -> pair?.invoke(t)?.front == 0 }, local = elapsed)
             if (hidden) video += Brightness(-1f)
             if (place != null) video += place
             if (c.second != null) video += under(i, c, looks)
@@ -175,7 +198,7 @@ class Montage(
         if (over != null) {
             val look = overLook(over)
             // l'immagine già inquadrata riempie il fotogramma, bande comprese
-            video += PlaceEffect(if (place == null) aspectOf(c.file) else null, 0, look)
+            video += PlaceEffect(if (place == null) aspectOf(c.file) else null, 0, look, seeThrough = keyed(over, look))
             video += over(over, look)
         }
         titles(i, starts[i] + piece.start - c.start, piece.length)?.let { video += it }
@@ -187,13 +210,13 @@ class Montage(
 
     /** Dissolvenza e tendina: coi fotogrammi fermi dei bordi vicini, come si vedono nel montaggio. */
     private fun cross(i: Int, looks: ClipLooks, part: LookEffect.Part): LookEffect {
-        val before = if (looks.opening?.usesStill == true) project.clips[i - 1].let { still(it, it.end - PairStill.FRAME) } else null
-        val after = if (looks.closing?.usesStill == true) project.clips[i + 1].let { still(it, it.start) } else null
-        return LookEffect(looks, before, after, part, part == LookEffect.Part.ALL && project.clips[i].still, { edition }, local(i))
+        val before = if (looks.opening?.usesStill == true) project.clips[i - 1].let { still(it, it.end - PairStill.FRAME, looks::effectsBefore) } else null
+        val after = if (looks.closing?.usesStill == true) project.clips[i + 1].let { still(it, it.start, looks::effectsAfter) } else null
+        return LookEffect(looks, before, after, part, part == LookEffect.Part.ALL && project.clips[i].still, { edition }, aspectOf(project.clips[i].file), local = local(i))
     }
 
     /** L'anteprima prepara i fermi prima, per non fermarsi a leggerli; esportando si leggono al momento, e non restano in memoria. */
-    private fun still(c: Clip, at: Long): () -> Bitmap? = if (live) Edge(c, at).also(edges::add).let { { it.image } } else ({ pairStill.of(c, at) })
+    private fun still(c: Clip, at: Long, on: () -> List<ClipEffect>): () -> Bitmap? = if (live) Edge(c, at, on).also(edges::add).let { { it.image } } else ({ pairStill.of(c, at, on()) })
 
     /** La disposizione del pezzo a ogni istante del montaggio; dove la seconda ripresa manca si vede solo la prima. Null se è una ripresa sola. */
     private fun pairLook(i: Int, c: Clip): ((Long) -> PairLook)? {
@@ -207,6 +230,19 @@ class Montage(
         }
     }
 
+    /** Quando alla ripresa davanti si toglie un colore, e da lì si vede l'altra. */
+    private fun keyed(i: Int, c: Clip, look: (Long) -> PairLook): (Long) -> Boolean {
+        val elapsed = local(i)
+        return { time ->
+            val front = look(time).front
+            front != null && (c.second?.effects.takeIf { front == 1 } ?: effectsOf(c)).keyed(c.start + elapsed(time))
+        }
+    }
+
+    private fun keyed(o: Overlay, look: (Long) -> PairLook): (Long) -> Boolean = { time -> look(time).front == 1 && effectsOf(o).keyed(o.start + time - o.at) }
+
+    private fun List<ClipEffect>.keyed(time: Long) = at(time).any { it.kind == EffectKind.KEY }
+
     /** La disposizione del pezzo [o] di B a ogni istante del montaggio; fuori dal suo tratto si vede solo A. */
     private fun overLook(o: Overlay): (Long) -> PairLook = { time ->
         val look = trial(o.id) ?: (seconds[o.id] ?: o).lookAt(o.start + time - o.at)
@@ -215,13 +251,17 @@ class Montage(
 
     /** Il pezzo [o] di B, coi suoi effetti: le transizioni di A non lo toccano. */
     private fun over(o: Overlay, look: (Long) -> PairLook): SecondEffect {
-        val own = ClipLooks(VideoProject("", "", listOf(Clip(o.id, o.file, o.start, o.end, effects = o.effects))), 0)
-        return second(o.file, own, { it - o.at }, look, o.still) { time -> (o.start + time - o.at).coerceIn(o.start, maxOf(o.start, o.end - PairStill.FRAME)) }
+        val own = ClipLooks(VideoProject("", "", listOf(Clip(o.id, o.file, o.start, o.end))), 0) { effectsOf(o) }
+        return second(o.file, own, { it - o.at }, look, o.still, keyed(o, look)) { time -> (o.start + time - o.at).coerceIn(o.start, maxOf(o.start, o.end - PairStill.FRAME)) }
     }
 
-    private fun second(file: File, looks: ClipLooks, elapsed: (Long) -> Long, look: (Long) -> PairLook, still: Boolean, timeAt: (Long) -> Long): SecondEffect {
+    /** Prima gli effetti, poi il posto con la forma, la sfumatura e l'opacità. */
+    private fun second(file: File, looks: ClipLooks, elapsed: (Long) -> Long, look: (Long) -> PairLook, still: Boolean, keyed: (Long) -> Boolean, timeAt: (Long) -> Long): SecondEffect {
         val geometry = PairGeometry(width.toFloat() / height)
-        return SecondEffect(file, aspectOf(file), listOf(LookEffect(looks, null, null, LookEffect.Part.COLORS, local = elapsed), PlaceEffect(aspectOf(file), 1, look)), live, still) { time ->
+        return SecondEffect(file, aspectOf(file), listOf(
+            LookEffect(looks, null, null, LookEffect.Part.COLORS, aspect = aspectOf(file), onTop = { t -> look(t).front == 1 }, local = elapsed),
+            PlaceEffect(aspectOf(file), 1, look, seeThrough = keyed),
+        ), live, still, over = { time -> look(time).front == 1 && keyed(time) }) { time ->
             if (geometry.slot(look(time), 1) == null) null else timeAt(time)
         }
     }
@@ -232,8 +272,8 @@ class Montage(
         val span = checkNotNull(SecondSpan.of(c, lengthOf(s.file)))
         val elapsed = local(i)
         val look = checkNotNull(pairLook(i, c))
-        val own = s.effects?.let { effects -> ClipLooks(project.copy(clips = project.clips.toMutableList().apply { set(i, c.copy(effects = effects)) }), i) } ?: looks
-        return second(s.file, own, elapsed, look, still = false) { time -> (c.start + elapsed(time) + s.offset).coerceIn(span.from, maxOf(span.from, span.to - PairStill.FRAME)) }
+        val own = s.effects?.let { effects -> ClipLooks(project, i) { if (it.id == c.id) effects else it.effects } } ?: looks
+        return second(s.file, own, elapsed, look, still = false, keyed(i, c, look)) { time -> (c.start + elapsed(time) + s.offset).coerceIn(span.from, maxOf(span.from, span.to - PairStill.FRAME)) }
     }
 
     /**

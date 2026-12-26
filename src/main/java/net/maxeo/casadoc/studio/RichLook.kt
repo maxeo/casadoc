@@ -1,0 +1,247 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
+package net.maxeo.casadoc.studio
+
+import android.opengl.GLES20
+import androidx.media3.common.util.GlProgram
+import androidx.media3.common.util.GlUtil
+import net.maxeo.casadoc.video.Effect
+import net.maxeo.casadoc.video.EffectKind
+import net.maxeo.casadoc.video.EffectShapes
+import kotlin.math.roundToInt
+
+/** Un rettangolo pieno, disegnato con [this]. */
+internal fun GlProgram.quad() {
+    bindAttributesAndUniforms()
+    GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+    GlUtil.checkGlError()
+}
+
+internal fun fullProgram(vertex: String, fragment: String) = GlProgram(vertex, fragment).apply {
+    setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
+}
+
+/** Una texture su cui si disegna, che cambia grandezza solo se serve. */
+internal class DrawTarget {
+    var texture = 0
+        private set
+    private var buffer = 0
+    private var width = 0
+    private var height = 0
+
+    fun focus(w: Int, h: Int) {
+        if (w != width || h != height) {
+            drop()
+            texture = GlUtil.createTexture(w, h, false)
+            buffer = GlUtil.createFboForTexture(texture)
+            width = w
+            height = h
+        }
+        GlUtil.focusFramebufferUsingCurrentContext(buffer, w, h)
+        GlUtil.clearFocusedBuffers()
+    }
+
+    fun drop() {
+        if (buffer != 0) GlUtil.deleteFbo(buffer)
+        if (texture != 0) GlUtil.deleteTexture(texture)
+        buffer = 0
+        texture = 0
+        width = 0
+        height = 0
+    }
+}
+
+/**
+ * La parte in più di [LookEffect] per gli effetti che non sono solo colori: tutti nello stesso passaggio dei colori, preceduto solo se servono da
+ * quelli piccoli, a un quarto della grandezza, dell'alone e dei quadretti.
+ *
+ * Le formule di nitidezza, bagliore e riflesso del colore tolto vengono da EffectCraft (`misc.rs`, `keying.rs`), Copyright (c) 2026 ArtCraft Team
+ * and the EffectCraft contributors, Apache License 2.0; qui sono riscritte per GLSL e semplificate.
+ */
+internal class RichLook(private val vertex: String) {
+    val program = fullProgram(vertex, LookShaders.RICH)
+    private var bright: GlProgram? = null
+    private var cells: GlProgram? = null
+    private val halo = List(2) { DrawTarget() }
+    private val tiles = DrawTarget()
+
+    /** Prepara quello che serve a [on] partendo da [image] e riempie il programma; restituisce la texture da cui leggere l'immagine. */
+    fun prepare(image: Int, on: List<Effect>, width: Int, height: Int, aspect: Float?, fileTime: Long, soften: (GlProgram, Int, DrawTarget, DrawTarget, Float) -> Unit): Int {
+        fun amount(kind: EffectKind) = on.find { it.kind == kind }?.amount ?: 0f
+        val frame = width.toFloat() / height.coerceAtLeast(1)
+        val picture = aspect ?: frame
+        val part = EffectShapes.part(picture, frame)
+        val glow = amount(EffectKind.GLOW)
+        if (glow > 0) soften(bright ?: fullProgram(vertex, LookShaders.BRIGHT).also { bright = it }, image, halo[0], halo[1], EffectShapes.GLOW)
+        val mosaic = amount(EffectKind.MOSAIC)
+        val count = if (mosaic > 0) EffectShapes.mosaic(picture, mosaic) else 0 to 0
+        var from = image
+        if (mosaic > 0) {
+            val p = cells ?: fullProgram(vertex, LookShaders.CELLS).also { cells = it }
+            tiles.focus(count.first, count.second)
+            p.use()
+            p.setSamplerTexIdUniform("uTexSampler", image, 0)
+            p.setFloatsUniform("uPart", part)
+            p.setFloatsUniform("uCell", floatArrayOf(1f / count.first, 1f / count.second))
+            p.quad()
+            from = tiles.texture
+        }
+        program.use()
+        program.setSamplerTexIdUniform("uGlowSampler", if (glow > 0) halo[1].texture else image, 2)
+        program.setFloatUniform("uGlow", glow)
+        program.setFloatsUniform("uPart", part)
+        program.setFloatsUniform("uCells", floatArrayOf(count.first.toFloat(), count.second.toFloat()))
+        val short = minOf((part[2] - part[0]) * width, (part[3] - part[1]) * height).coerceAtLeast(1f)
+        program.setFloatsUniform("uNear", floatArrayOf(short * EffectShapes.NEAR / width, short * EffectShapes.NEAR / height))
+        program.setFloatUniform("uSharpen", amount(EffectKind.SHARPEN) * 2.5f)
+        program.setFloatUniform("uSplit", amount(EffectKind.SPLIT) * .02f * short / width)
+        program.setFloatUniform("uVignette", amount(EffectKind.VIGNETTE))
+        val grains = EffectShapes.grain(picture)
+        program.setFloatUniform("uGrain", amount(EffectKind.GRAIN) * .3f)
+        program.setFloatsUniform("uGrains", floatArrayOf(grains.first.toFloat(), grains.second.toFloat()))
+        program.setFloatUniform("uPattern", EffectShapes.grainPattern(fileTime).toFloat())
+        val key = on.find { it.kind == EffectKind.KEY }
+        val color = key?.key?.color ?: 0
+        program.setFloatUniform("uKeyed", key?.amount ?: 0f)
+        program.setFloatsUniform("uKey", floatArrayOf((color shr 16 and 255) / 255f, (color shr 8 and 255) / 255f, (color and 255) / 255f))
+        program.setFloatsUniform("uKeyShape", key?.let { EffectShapes.key(it.key) } ?: FloatArray(4))
+        return from
+    }
+
+    fun release() {
+        program.delete()
+        bright?.delete()
+        cells?.delete()
+        halo.forEach(DrawTarget::drop)
+        tiles.drop()
+    }
+}
+
+internal object LookShaders {
+    /** Come lo sfocato, ma passa solo quello che è più chiaro della soglia: da lì nasce il bagliore. */
+    const val BRIGHT = """
+precision highp float;
+uniform sampler2D uTexSampler;
+uniform vec2 uStep;
+varying vec2 vTexSamplingCoord;
+void main() {
+  vec3 sum = vec3(0.0);
+  float total = 0.0;
+  for (int i = -12; i <= 12; i++) {
+    float o = float(i) / 12.0;
+    float w = exp(-o * o * 2.0);
+    vec3 c = texture2D(uTexSampler, clamp(vTexSamplingCoord + o * uStep, 0.0, 1.0)).rgb;
+    sum += clamp((c - 0.55) / 0.45, 0.0, 1.0) * w;
+    total += w;
+  }
+  gl_FragColor = vec4(sum / total, 1.0);
+}"""
+
+    /** Un punto per quadretto, con la media di sessantaquattro punti presi al suo interno. */
+    const val CELLS = """
+precision highp float;
+uniform sampler2D uTexSampler;
+uniform vec4 uPart;
+uniform vec2 uCell;
+varying vec2 vTexSamplingCoord;
+void main() {
+  vec3 sum = vec3(0.0);
+  for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) {
+    vec2 p = vTexSamplingCoord + (vec2(float(x), float(y)) - 3.5) / 8.0 * uCell;
+    sum += texture2D(uTexSampler, mix(uPart.xy, uPart.zw, p)).rgb;
+  }
+  gl_FragColor = vec4(sum / 64.0, 1.0);
+}"""
+
+    private const val HEAD = """
+uniform sampler2D uGlowSampler;
+uniform float uGlow;
+uniform vec4 uPart;
+uniform vec2 uCells;
+uniform vec2 uNear;
+uniform float uSharpen;
+uniform float uSplit;
+uniform float uVignette;
+uniform float uGrain;
+uniform vec2 uGrains;
+uniform float uPattern;
+uniform float uKeyed;
+uniform vec3 uKey;
+uniform vec4 uKeyShape;
+
+vec2 inPicture(vec2 p) {
+  return (p - uPart.xy) / (uPart.zw - uPart.xy);
+}
+
+// coi quadretti si legge il centro del proprio, dalla texture che ne ha uno per punto
+vec3 at(vec2 p) {
+  p = clamp(p, uPart.xy, uPart.zw);
+  if (uCells.x > 0.5) p = (min(floor(inPicture(p) * uCells), uCells - 1.0) + 0.5) / uCells;
+  return texture2D(uTexSampler, p).rgb;
+}
+
+// senza seno, che cambia da un telefono all'altro
+float random(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
+float grain(vec2 p) {
+  vec2 cell = floor(p);
+  vec2 f = p - cell;
+  f = f * f * (3.0 - 2.0 * f);
+  vec2 seed = vec2(mod(uPattern, 32.0) * 37.0, floor(uPattern / 32.0) * 53.0) + 7.0;
+  return mix(mix(random(cell + seed), random(cell + seed + vec2(1.0, 0.0)), f.x),
+      mix(random(cell + seed + vec2(0.0, 1.0)), random(cell + seed + vec2(1.0, 1.0)), f.x), f.y) - 0.5;
+}
+
+vec3 tint(vec3 c) {
+  return vec3(dot(c, vec3(-0.1146, -0.3854, 0.5)), dot(c, vec3(0.5, -0.4542, -0.0458)), dot(c, vec3(0.2126, 0.7152, 0.0722)) * uKeyShape.w);
+}
+
+vec3 withoutSpill(vec3 c) {
+  float grey = dot(c, vec3(1.0 / 3.0));
+  vec3 k = uKey - dot(uKey, vec3(1.0 / 3.0));
+  float n = length(k);
+  if (n < 0.05) return c;
+  return c - max(dot(c - grey, k / n), 0.0) * k / n * uKeyShape.z * uKeyed;
+}
+"""
+
+    private const val PIXELS = """
+  vec2 q = inPicture(uv);
+  bool inside = q.x >= 0.0 && q.y >= 0.0 && q.x <= 1.0 && q.y <= 1.0;
+  vec4 color = vec4(inside ? at(uv) : vec3(0.0), 1.0);
+  if (inside) {
+    vec3 plain = color.rgb;
+    if (uSplit > 0.0) color.rb = vec2(at(uv + vec2(uSplit, 0.0)).r, at(uv - vec2(uSplit, 0.0)).b);
+    if (uSharpen > 0.0) {
+      vec3 near = at(uv + uNear) + at(uv - uNear) + at(uv + vec2(uNear.x, -uNear.y)) + at(uv - vec2(uNear.x, -uNear.y));
+      color.rgb = clamp(color.rgb + (plain - near * 0.25) * uSharpen, 0.0, 1.0);
+    }
+  }
+  vec3 c = uPhoto > 0.5 ? photoColor(color.rgb) : color.rgb;
+  float alpha = 1.0;
+  if (inside && uKeyed > 0.0) {
+    alpha = mix(1.0, smoothstep(uKeyShape.x, uKeyShape.x + uKeyShape.y, distance(tint(c), tint(uKey))), uKeyed);
+    c = withoutSpill(c);
+  }
+  if (inside && uGlow > 0.0) c = 1.0 - (1.0 - c) * (1.0 - clamp(texture2D(uGlowSampler, uv).rgb * uGlow * 1.2, 0.0, 1.0));
+  c = clamp(uColor * c + uShift, 0.0, 1.0);
+  if (inside) {
+    c *= 1.0 - uVignette * 0.95 * smoothstep(0.25, 1.05, length(q * 2.0 - 1.0) / 1.4142);
+    // sul nero e sul bianco la pellicola ha meno grana che sui mezzi toni
+    float light = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    if (uGrain > 0.0) c = clamp(c + grain(q * uGrains) * uGrain * (1.0 - 0.6 * abs(2.0 * light - 1.0)), 0.0, 1.0);
+  }"""
+
+    /** Lo stesso disegno di sempre, transizioni comprese: cambia solo da dove viene il colore del punto. */
+    val RICH = PLAIN_LOOK.changed("\nvoid main() {", "$HEAD\nvoid main() {").changed(PLAIN_PIXELS, PIXELS)
+        .changed("uKeepAlpha > 0.5 ? color.a : 1.0", "uKeepAlpha > 0.5 ? color.a : alpha")
+
+    private fun String.changed(from: String, to: String): String {
+        check(split(from).size == 2)
+        return replace(from, to)
+    }
+}

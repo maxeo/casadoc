@@ -31,6 +31,7 @@ import net.maxeo.casadoc.studio.Montage
 import net.maxeo.casadoc.studio.MontageExport
 import net.maxeo.casadoc.studio.MusicProcessor
 import net.maxeo.casadoc.studio.Sources
+import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.ExportPlan
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.VideoProject
@@ -40,7 +41,7 @@ import java.util.concurrent.TimeoutException
 
 /**
  * L'anteprima del montaggio: lo stesso [Montage] dell'esportazione, suonato da [CompositionPlayer]. Ogni modifica ricostruisce la composizione e
- * riparte dallo stesso punto; se cambiano solo le disposizioni di due riprese basta ridisegnare il fotogramma.
+ * riparte dallo stesso punto; se cambiano solo gli effetti o le disposizioni di due riprese basta ridisegnare il fotogramma.
  */
 class MontagePreview(private val context: Context, private val sources: Sources, private val scope: CoroutineScope) {
     private var player = create()
@@ -61,6 +62,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
 
     /** La disposizione che si sta provando, con l'id del suo pezzo: la leggono gli effetti, sul thread di OpenGL. */
     @Volatile private var trial: Pair<String, PairLook>? = null
+
+    /** Lo stesso per gli effetti che si stanno provando, per id del pezzo. */
+    @Volatile private var effectsTrial: Map<String, List<Effect>>? = null
     /** Dove si vuole andare, finché la composizione che si prepara non è installata. */
     private var requestedMs: Long? = null
     private var surface: SurfaceView? = null
@@ -140,9 +144,15 @@ class MontagePreview(private val context: Context, private val sources: Sources,
         repaint()
     }
 
+    fun attempt(effects: Map<String, List<Effect>>) {
+        effectsTrial = effects
+        repaint()
+    }
+
     fun dropAttempt() {
-        if (trial == null) return
+        if (trial == null && effectsTrial == null) return
         trial = null
+        effectsTrial = null
         repaint()
     }
 
@@ -152,7 +162,10 @@ class MontagePreview(private val context: Context, private val sources: Sources,
         stale = true
         if (drawing?.isActive == true) return
         drawing = scope.launch {
-            while (stale && !player.playWhenReady) {
+            // se le richieste si accavallano Media3 resta indietro di un disegno: finita la raffica se ne fa un altro uguale
+            var last = false
+            while ((stale || !last) && !player.playWhenReady) {
+                last = !stale
                 stale = false
                 val done = CompletableDeferred<Unit>().also { drawn = it }
                 // una ricerca sul punto in cui si è già non ridisegna niente: il fotogramma, già decodificato, si ripassa agli effetti
@@ -209,6 +222,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             built = key
             now.relook(key)
             trial = null
+            effectsTrial = null
             repaint()
             edges?.cancel()
             // il fermo di dissolvenze e tendine si legge dai file: arriva subito dopo
@@ -216,6 +230,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             return
         }
         val tried = trial
+        val triedEffects = effectsTrial
         built = key
         without = missing
         building?.cancel()
@@ -244,12 +259,16 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                     trial = { id ->
                         drawn?.complete(Unit)
                         trial?.takeIf { it.first == id }?.second
+                    }, effectsTrial = { id ->
+                        drawn?.complete(Unit)
+                        effectsTrial?.get(id)
                     }).let { it to it.build() }.also { stills = used }
             } ?: return@launch
             ready = composition
             montage = made
             // la prova conclusa con questa modifica adesso è nel progetto
             if (trial === tried) trial = null
+            if (effectsTrial === triedEffects) effectsTrial = null
             install(composition, requestedMs ?: shownAt(at, project.length), player.playWhenReady && player.playbackState != Player.STATE_ENDED)
         }
     }
@@ -257,9 +276,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     private val reader = Dispatchers.IO.limitedParallelism(1)
     private var edges: Job? = null
 
-    /** Lo stesso montaggio senza le disposizioni: se è uguale, la composizione va ancora bene. */
-    private fun VideoProject.unlooked() = copy(clips = clips.map { c -> c.copy(second = c.second?.copy(look = PairLook(), moves = emptyList())) },
-        overlays = overlays.map { it.copy(look = PairLook(), moves = emptyList()) })
+    /** Lo stesso montaggio senza gli effetti e le disposizioni: se è uguale, la composizione va ancora bene. */
+    private fun VideoProject.unlooked() = copy(clips = clips.map { c -> c.copy(effects = emptyList(), second = c.second?.copy(look = PairLook(), moves = emptyList())) },
+        overlays = overlays.map { it.copy(look = PairLook(), moves = emptyList(), effects = emptyList()) })
 
     private fun install(composition: Composition, at: Long, play: Boolean) {
         requestedMs = null

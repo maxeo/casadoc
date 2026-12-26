@@ -82,10 +82,34 @@ object OverlayEdits {
     }
 
     /** Mette l'effetto [kind] sul pezzo [id] da [a] a [b], o con [on] falso lo toglie. */
-    fun effect(p: VideoProject, id: String, a: Long, b: Long, kind: EffectKind, on: Boolean = true) = change(p, id) { o ->
+    fun effect(p: VideoProject, id: String, a: Long, b: Long, kind: EffectKind, on: Boolean = true) =
+        if (on) effect(p, id, a, b, Effect(kind, 0, 0)) else removeEffect(p, id, a, b, kind)
+
+    /** Come [Edits.effect], sul pezzo [id]. */
+    fun effect(p: VideoProject, id: String, a: Long, b: Long, effect: Effect) = effects(p, id, a, b) { on, from, to -> Edits.merge(on.without(effect.kind, from, to) + effect.during(from, to)) }
+
+    fun removeEffect(p: VideoProject, id: String, a: Long, b: Long, kind: EffectKind) = effects(p, id, a, b) { on, from, to -> on.without(kind, from, to) }
+
+    /** Come [Edits.choose], sul pezzo [id]. */
+    fun choose(p: VideoProject, id: String, a: Long, b: Long, effect: Effect): VideoProject {
+        val others = if (effect.kind in EffectKind.PRESETS) EffectKind.PRESETS - effect.kind else emptyList()
+        return effect(others.fold(p) { q, kind -> removeEffect(q, id, a, b, kind) }, id, a, b, effect)
+    }
+
+    /** L'effetto [kind] che copre tutto il tratto da [a] a [b] del pezzo [id], sempre uguale; null se non c'è. */
+    fun effectOver(p: VideoProject, id: String, a: Long, b: Long, kind: EffectKind): Effect? = find(p, id)?.let { o ->
+        o.effects.find { it.kind == kind && it.start <= o.start + a - o.at + 1 && it.end >= o.start + b - o.at - 1 }?.during(0, 0)
+    }
+
+    /** Gli effetti dei pezzi di B, coi tempi del montaggio, fin dove si vedono. */
+    fun effectRuns(p: VideoProject): List<Edits.EffectRun> = p.overlays.flatMap { o ->
+        o.effects.map { Edits.EffectRun(it.kind, o.at + it.start - o.start, minOf(o.at + it.end - o.start, p.length), it.during(0, 0), o.id) }
+    }.filter { it.end > it.start }.sortedBy { it.start }
+
+    private fun effects(p: VideoProject, id: String, a: Long, b: Long, change: (List<Effect>, Long, Long) -> List<Effect>) = change(p, id) { o ->
         val from = o.start + (minOf(a, b) - o.at).coerceIn(0, o.length)
         val to = o.start + (maxOf(a, b) - o.at).coerceIn(0, o.length)
-        if (to <= from) o else o.copy(effects = if (on) Edits.merge(o.effects + Effect(kind, from, to)) else o.effects.without(kind, from, to))
+        if (to <= from) o else o.copy(effects = change(o.effects, from, to))
     }
 
     /** Il pezzo [index] di A passa su B: è lo stesso, con la sua inquadratura. */
@@ -94,10 +118,10 @@ object OverlayEdits {
         return Overlay(id, file, at, start, end, still, look, framing?.moves.orEmpty().map { PairMove(it.at, look.copy(other = it.framing)) }, sound, effects)
     }
 
-    /** Tornando su A tiene l'inquadratura; dove stava sopra l'altra non serve più. */
+    /** Tornando su A tiene l'inquadratura; dove stava sopra l'altra non serve più, né il colore tolto: sotto non c'è più niente. */
     private fun Overlay.clip(): Clip {
         val track = moves.map { FramingMove(it.at, it.look.other) }
-        return Clip(id, file, start, end, still, null, effects, null, sound,
+        return Clip(id, file, start, end, still, null, effects.filter { it.kind != EffectKind.KEY }, null, sound,
             if (look.other == Framing() && track.all { it.framing == look.other }) null else FramingTrack(look.other, track))
     }
 
@@ -260,7 +284,8 @@ fun VideoProject.flattened(): List<FlatClip> {
         if (above.isEmpty()) return@flatMapIndexed listOf(FlatClip(c, i))
         fun part(a: Long, b: Long, over: Overlay?): FlatClip {
             val piece = if (a == from && b == to) c else (c.start + a - from).let { s -> (c.start + b - from).let { e -> c.copy(start = s, end = e, effects = c.effects.within(s, e)) } }
-            return FlatClip(if (over == null) piece else piece.copy(second = over.under(c.start - from)), i, over)
+            // sotto un pezzo di B il colore si toglie a lui, non ad A
+            return FlatClip(if (over == null) piece else piece.copy(second = over.under(c.start - from), effects = piece.effects.filter { it.kind != EffectKind.KEY }), i, over)
         }
         buildList {
             var done = from
