@@ -16,7 +16,7 @@
     <string name="guide_merge_1">Tippe in %1$s unter %2$s auf %3$s.</string>
     <string name="guide_merge_2">Tippe auf die PDFs, die du verbinden willst.</string>
     <string name="guide_merge_3">Nimm so viele, wie du willst, auch aus anderen Ordnern.</string>
-    <string name="guide_merge_4">Tippe unten auf die Taste, um sie hinzuzufügen.</string>
+    <string name="guide_merge_4">Tippe unten auf die Taste, um fortzufahren.</string>
     <string name="guide_merge_5">Um die Reihenfolge zu ändern, zieh sie am Griff.</string>
     <string name="guide_merge_6">Tippe auf %1$s.</string>
     <string name="guide_merge_end">Fertig: Das neue PDF liegt neben dem ersten, das du gewählt hast.</string>

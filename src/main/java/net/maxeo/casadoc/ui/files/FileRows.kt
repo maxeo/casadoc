@@ -1,5 +1,9 @@
 package net.maxeo.casadoc.ui.files
 
+import net.maxeo.casadoc.ui.RowMenu
+import net.maxeo.casadoc.ui.MenuAction
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.MutableState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,9 +66,12 @@ fun open(model: AppViewModel, files: FilesViewModel, e: FileEntry, around: List<
     model.openFile(e.file, around.filter { it.category in group }.map { it.file }, files.inside?.wordFor(e))
 }
 
-/** Un elenco di file da aprire o da scegliere, a righe o a griglia; [where] scrive anche in che cartella sono. */
+/**
+ * Un elenco di file da aprire o da scegliere, a righe o a griglia; [where] scrive anche in che cartella sono, [menu] ha le voci dei tre
+ * puntini di ogni riga. [atTop] c'è se in basso sta un pulsante: gli si lascia il posto, e gli si dice se si è in cima.
+ */
 @Composable
-fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: String, where: Boolean, top: (@Composable () -> Unit)? = null, onOpen: (FileEntry) -> Unit) {
+fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: String, where: Boolean, top: (@Composable () -> Unit)? = null, menu: ((FileEntry) -> List<MenuAction>)? = null, end: (@Composable () -> Unit)? = null, atTop: MutableState<Boolean>? = null, onOpen: (FileEntry) -> Unit) {
     if (entries.isEmpty()) {
         if (top != null) Box(Modifier.padding(12.dp, 4.dp)) { top() }
         return Note(empty)
@@ -93,18 +100,26 @@ fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: Strin
         if (place !is Place.Search && files.selected.isEmpty() && state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0)
         shown = entries
     }
+    if (atTop != null) LaunchedEffect(state, atTop) {
+        try {
+            snapshotFlow { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset < 40 }.collect { atTop.value = it }
+        } finally {
+            atTop.value = true
+        }
+    }
+    val below = if (atTop != null) 88.dp else 24.dp
     val selecting = files.selected.isNotEmpty()
     val list = @Composable {
-        LazyVerticalGrid(if (grid) GridCells.Adaptive(108.dp) else GridCells.Adaptive(330.dp), Modifier.fillMaxSize(), state, PaddingValues(12.dp, 4.dp, 12.dp, 24.dp),
+        LazyVerticalGrid(if (grid) GridCells.Adaptive(108.dp) else GridCells.Adaptive(330.dp), Modifier.fillMaxSize(), state, PaddingValues(12.dp, 4.dp, 12.dp, below),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(if (grid) 8.dp else 4.dp)) {
             if (top != null) item(TOP, { GridItemSpan(maxLineSpan) }) { Box(Modifier.padding(bottom = 4.dp)) { top() } }
             // prima quelli trovati per nome, poi quelli per quello che contengono
             val named = if (found == null) entries.size else entries.indexOfFirst(found::isOnlyInside).let { if (it < 0) entries.size else it }
             val row: @Composable (FileEntry) -> Unit = { e ->
                 val selected = if (selecting && files.selectable(e)) e.path in files.selected else null
-                val select = { if (files.selectable(e)) files.toggle(e.path) else onOpen(e) }
-                if (grid) FileTile(e, selected, if (where) files.pathText(e) else null, Modifier, { onOpen(e) }, select)
-                else FileRow(e, selected, if (where) files.pathText(e) else null, Modifier, { onOpen(e) }, snippet = found?.snippet(e), onSelect = select)
+                val select = if (files.selectable(e)) ({ files.toggle(e.path) }) else null
+                if (grid) FileTile(e, selected, if (where) files.pathText(e) else null, Modifier, { onOpen(e) }, onSelect = select)
+                else FileRow(e, selected, if (where) files.pathText(e) else null, Modifier, { onOpen(e) }, snippet = found?.snippet(e), menu = menu?.let { { it(e) } }, onSelect = select)
             }
             items(entries.subList(0, named), { it.path }, contentType = { grid }) { row(it) }
             if (named < entries.size) {
@@ -119,12 +134,13 @@ fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: Strin
                     if (plain > 0) totalSize(entries)?.let { stringResource(R.string.files_count_and_size, pluralStringResource(R.plurals.files_plain_count, plain, plain), sizeText(it)) } ?: pluralStringResource(R.plurals.files_plain_count, plain, plain) else null).joinToString(" · "),
                     Modifier.fillMaxWidth().padding(12.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             }
+            if (end != null) item(END, { GridItemSpan(maxLineSpan) }) { end() }
         }
     }
     val mark = marks(files, entries)
     Box {
         if (files.canReload) Refreshable(files.refreshing, files::reload) { list() } else list()
-        FastScroller(state, Modifier.padding(top = 4.dp, bottom = 24.dp), if (top == null) 0 else 1, mark)
+        FastScroller(state, Modifier.padding(top = 4.dp, bottom = below), if (top == null) 0 else 1, mark)
     }
 }
 
@@ -160,14 +176,16 @@ private fun marks(files: FilesViewModel, entries: List<FileEntry>): (Int) -> Scr
 // un percorso comincia con «/»
 private const val INSIDE = "inside"
 private const val TOP = "top"
+private const val END = "end"
 
 @Composable
-fun FileRow(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifier, onOpen: () -> Unit, name: String = e.name, documents: Int? = null, tag: String? = null, snippet: Snippet? = null, onSelect: () -> Unit) =
+fun FileRow(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifier, onOpen: () -> Unit, name: String = e.name, documents: Int? = null, tag: String? = null, snippet: Snippet? = null, menu: (() -> List<MenuAction>)? = null, onSelect: (() -> Unit)?) =
     SelectablePanel(modifier.fillMaxWidth(), selected, onOpen, onSelect) {
-        Row(Modifier.heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        val more = menu?.takeIf { selected == null }
+        Row(Modifier.heightIn(min = 64.dp).padding(start = 12.dp, end = if (more != null) 2.dp else 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (selected == true) IconTile(Icons.Check, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, 46.dp)
             else Thumbnail(e, Modifier.size(46.dp), 25.dp)
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(name, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (tag != null) Text(tag, Modifier.alignByBaseline(), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
@@ -176,6 +194,7 @@ fun FileRow(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifier
                 if (snippet != null) SnippetText(snippet)
                 if (where != null) Text(where, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.StartEllipsis)
             }
+            if (more != null) RowMenu(stringResource(R.string.common_more_for, name), actions = more)
         }
     }
 
@@ -189,12 +208,13 @@ private fun dateText(e: FileEntry) = when {
 }
 
 @Composable
-fun FileTile(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifier, onOpen: () -> Unit, onSelect: () -> Unit) =
+fun FileTile(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifier, onOpen: () -> Unit, menu: (() -> List<MenuAction>)? = null, onSelect: (() -> Unit)?) =
     SelectablePanel(modifier.fillMaxWidth(), selected, onOpen, onSelect) {
         Column(Modifier.padding(6.dp), Arrangement.spacedBy(6.dp)) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
                 Thumbnail(e, Modifier.fillMaxSize(), 40.dp)
                 if (selected == true) Icon(Icons.Check, null, Modifier.align(Alignment.TopEnd).padding(6.dp).background(MaterialTheme.colorScheme.primary, CircleShape).padding(5.dp).size(18.dp), MaterialTheme.colorScheme.onPrimary)
+                else if (menu != null) RowMenu(stringResource(R.string.common_more_for, e.name), Modifier.align(Alignment.TopEnd), over = true, actions = menu)
             }
             Text(e.name, Modifier.fillMaxWidth().padding(horizontal = 2.dp), style = MaterialTheme.typography.labelLarge, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             if (where != null) Text(where, Modifier.fillMaxWidth().padding(horizontal = 2.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.StartEllipsis, textAlign = TextAlign.Center)

@@ -6,8 +6,8 @@
   guide('move', { topic: 'files', screen: 'files', icon: 'Move', steps: [
     hold(T('faro'), 'mark', 'faro'),
     tap(A('move'), 'move', null, { names: ['files_move'] }),
-    tap(T('foto'), 'open', 'foto'),
-    tap(A('paste'), 'paste', null, { names: ['files_paste_here'] }),
+    tap(T('foto'), 'into', 'foto'),
+    tap(A('here'), 'here', null, { names: ['files_move_here'] }),
   ] });
 
   guide('many', { topic: 'files', screen: 'files', icon: 'Todo', steps: [

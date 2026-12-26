@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="share_target">Ajouter à Documents</string>
+    <string name="share_target">Copier dans Documents</string>
     <string name="open_target">Ouvrir</string>
     <string name="library_document_date">Date du document</string>
     <string name="library_recordings_length">Durée des enregistrements</string>

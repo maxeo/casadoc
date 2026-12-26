@@ -70,7 +70,7 @@
       return k.row({ t: id, a: 'pick', v: id, on: s.sel.includes(id), title: name(k, id),
         sub: `${size(k, f.kb)} · ${day(k, f.day)}</small><small>${f.down ? k.w('files_downloads') : k.d.names.trip}`, icon: 'Document' });
     }).join('');
-    const add = n ? `<div class="pf-foot"><button class="btn wide"${k.on('add', null, { disabled: s.tool == 'merge' && n < 2 })}>${k.w('library_add_count', n)}</button></div>` : '';
+    const add = n ? `<div class="pf-foot"><button class="btn wide"${k.on('add', null, { disabled: s.tool == 'merge' && n < 2 })}>${s.tool == 'merge' ? n < 2 ? k.w('files_pick_two') : k.n('files_pick_merge', n) : k.w('library_add_count', n)}</button></div>` : '';
     return k.status() + top + `<div class="pf-chips">${chips}</div><div class="list pf-pick" data-scroll="pick">${rows}</div>` + add;
   }
 

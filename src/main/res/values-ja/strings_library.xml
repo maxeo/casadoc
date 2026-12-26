@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="share_target">ドキュメントに追加</string>
+    <string name="share_target">ドキュメントにコピー</string>
     <string name="open_target">開く</string>
     <string name="library_document_date">ドキュメントの日付</string>
     <string name="library_recordings_length">録音の長さ</string>

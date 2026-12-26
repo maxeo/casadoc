@@ -1,10 +1,12 @@
 package net.maxeo.casadoc.ui.books
 
+import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.ui.RowMenu
+import net.maxeo.casadoc.ui.MenuAction
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -221,24 +223,18 @@ private fun BookTile(book: ShelfBook, onLink: () -> Unit, onOpen: () -> Unit) {
         BookKind.LISTEN -> R.string.books_filter_listen
         BookKind.BOTH -> R.string.books_filter_both
     })
-    // tenendo premuto: collegare o cambiare l'audiolibro di un libro da leggere, senza far partire la voce
-    var menu by remember { mutableStateOf(false) }
-    val linkLabel = stringResource(if (book.kind == BookKind.BOTH) R.string.books_change_audio else R.string.books_link_audio)
-    val canLink = book.kind != BookKind.LISTEN
-    Box {
-    Column(Modifier.clip(RoundedCornerShape(8.dp)).combinedClickable(role = Role.Button, onLongClickLabel = linkLabel.takeIf { canLink }, onLongClick = { if (canLink) menu = true }, onClick = onOpen)
+    Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onOpen)
         .semantics(mergeDescendants = true) { contentDescription = listOf(book.title, book.author, kind, status).filter { it.isNotBlank() }.joinToString(", ") }) {
-        BookCover(book.title, book.author, book.cover, Modifier.fillMaxWidth(), badges = (book.kind != BookKind.LISTEN) to (book.kind != BookKind.READ))
+        Box {
+            BookCover(book.title, book.author, book.cover, Modifier.fillMaxWidth(), badges = (book.kind != BookKind.LISTEN) to (book.kind != BookKind.READ))
+            // collegare o cambiare l'audiolibro di un libro da leggere, senza far partire la voce; in basso, che in alto c'è il titolo
+            if (book.kind != BookKind.LISTEN) RowMenu(stringResource(R.string.common_more_for, book.title), Modifier.align(Alignment.BottomStart), over = true) {
+                listOf(MenuAction(BookIcons.Ear, tr(if (book.kind == BookKind.BOTH) R.string.books_change_audio else R.string.books_link_audio), run = onLink))
+            }
+        }
         LinearProgressIndicator({ book.progress.toFloat() }, Modifier.fillMaxWidth().padding(top = 6.dp).clearAndSetSemantics { }, drawStopIndicator = {})
         Text(book.title, Modifier.padding(top = 6.dp).clearAndSetSemantics { }, style = MaterialTheme.typography.labelLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
         Text(status, Modifier.clearAndSetSemantics { }, MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-    }
-    AppMenu(menu, { menu = false }) {
-        DropdownMenuItem({ Text(linkLabel) }, {
-            menu = false
-            onLink()
-        }, leadingIcon = { Icon(BookIcons.Ear, null) })
-    }
     }
 }
 

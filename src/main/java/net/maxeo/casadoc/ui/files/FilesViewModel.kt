@@ -337,7 +337,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
                 val top = volumeOf(p.file)
                 move(if (cleaning) Place.Cleanup else if (p.file == top || p.file.parentFile == null || !p.file.startsWith(top)) Place.Home else Place.Folder(p.file.parentFile!!))
             }
-            is Place.Search -> move(Place.Folder(p.root))
+            is Place.Search -> move(p.root?.let(Place::Folder) ?: Place.Home)
             is Place.Remote -> if (remote.query != null) searchRemote(null) else move(if (p.steps.size > 1) p.copy(steps = p.steps.dropLast(1)) else Place.Home)
             is Place.Connect -> if (remote.form?.back() != true) move(Place.Home)
             else -> move(if (cleaning) Place.Cleanup else Place.Home)
@@ -520,7 +520,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
                             viewModelScope.launch { if (finding === progress && looking != null) showSimilar(some.after(similar)) }
                         }
                     }.after(similar))
-                    is Place.Search -> find(p.root)
+                    is Place.Search -> find(rootsOf(p))
                     Place.Downloads -> entries = emptyList()
                     is Place.Remote -> try {
                         remote.load(p) { more ->
@@ -625,17 +625,19 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
 
     /** Rifà solo la ricerca dentro i file. */
     fun insideChanged() {
-        val root = (place as? Place.Search)?.root ?: return
+        val at = place as? Place.Search ?: return
         val asked = query
         insideFinding?.cancel()
         if (inside != null && asked.isNotBlank() && entries != null) insideFinding = viewModelScope.launch {
-            inside.find(root, asked, filter)
+            inside.find(rootsOf(at), asked, filter)
             // intanto si può aver scritto altro
-            if (query == asked && (place as? Place.Search)?.root == root) entries = entries?.let { inside.after(it.filterNot(inside::isOnlyInside), order) }
+            if (query == asked && place == at) entries = entries?.let { inside.after(it.filterNot(inside::isOnlyInside), order) }
         }
     }
 
-    private suspend fun find(root: File) {
+    private fun rootsOf(p: Place.Search) = p.root?.let(::listOf) ?: volumes.map { it.root }
+
+    private suspend fun find(roots: List<File>) {
         inside?.clear()
         if (query.isBlank() && filter == null) {
             entries = null
@@ -649,7 +651,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         var enough = false
         try {
             long { progress ->
-                FileSearch.find(root, query, filter, hidden, progress) {
+                for (root in roots) FileSearch.find(root, query, filter, hidden, progress) {
                     if (choice == null || choice.shows(it)) found += it
                     val now = System.nanoTime()
                     if (now - shown > 300_000_000) {
@@ -760,10 +762,12 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     }
 
     fun pick(from: RemotePick, mode: PasteMode) {
-        clipboard = Clipboard(from.entries.map { File(it.name.replace('/', '_')) }, mode, from)
+        clipboard = clipboardOf(from, mode)
         selected = emptySet()
         readPastePlaces()
     }
+
+    private fun clipboardOf(from: RemotePick, mode: PasteMode) = Clipboard(from.entries.map { File(it.name.replace('/', '_')) }, mode, from)
 
     /** Gli accessi rapidi sopra l'elenco mentre si incolla: gli stessi del selettore, così un collegamento è a un tocco. */
     var pastePlaces by mutableStateOf<List<QuickPlace>>(emptyList())
@@ -785,15 +789,59 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
 
     fun paste() {
         val c = clipboard ?: return
-        val to = place
-        if (!canPaste) return
-        if (jobs.state.value != null) return jobs.say(UiText(R.string.files_busy))
-        clipboard = null
-        if (c.from != null || to is Place.Remote) return remote.transfer(c, to)
-        val folder = (to as Place.Folder).file
-        if (c.mode == PasteMode.EXTRACT) return extract(c.files.first(), folder)
-        val move = c.mode == PasteMode.MOVE
+        if (canPaste && transfer(c, place)) clipboard = null
+    }
 
+    /** Quello che si sposta appena si è scelto dove, e che cosa fare allora. */
+    private class Moving(val what: Clipboard, val then: () -> Unit)
+
+    private var moving: Moving? = null
+
+    /** C'è da aprire il selettore per scegliere dove spostare: lo fa [MovePicker]. */
+    var movePicking by mutableStateOf(false)
+
+    /** Fa scegliere una cartella e ci sposta [files]; [then] quando si comincia. */
+    fun move(files: List<File>, then: () -> Unit = {}) = move(Moving(Clipboard(files, PasteMode.MOVE), then))
+
+    fun move(from: RemotePick) = move(Moving(clipboardOf(from, PasteMode.MOVE)) { })
+
+    private fun move(what: Moving) {
+        moving = what
+        // mentre si sceglie Android può chiudere l'app: i file del telefono si ritrovano dal percorso
+        saved[MOVING] = what.what.files.takeIf { what.what.from == null && it.size <= PickRequest.MAX_FILES }?.let { ArrayList(it.map(File::getPath)) }
+        movePicking = true
+    }
+
+    /** Si è scelto dove spostare; null se si è annullato. */
+    fun moveTo(to: SavePlace?) {
+        val m = moving ?: saved.get<ArrayList<String>>(MOVING)?.let { Moving(Clipboard(it.map(::File), PasteMode.MOVE)) { } }
+        moving = null
+        saved[MOVING] = null
+        if (to == null) return
+        if (m == null) return jobs.say(UiText(R.string.common_cancelled))
+        val place = if (to == SavePlace.Downloads) Place.Folder(File(storage.primary, android.os.Environment.DIRECTORY_DOWNLOADS)) else to.place()
+        if (!transfer(m.what, place)) return
+        selected = emptySet()
+        m.then()
+    }
+
+    /** Falso se non si comincia nemmeno; allora ha già detto perché. */
+    private fun transfer(c: Clipboard, to: Place): Boolean {
+        val folder = (to as? Place.Folder)?.file
+        val move = c.mode == PasteMode.MOVE
+        val refused = if (jobs.state.value != null) R.string.files_busy
+        else if (move && c.from == null && folder != null && c.files.all { it.parentFile == folder }) R.string.files_already_here else null
+        if (refused != null) {
+            jobs.say(UiText(refused))
+            return false
+        }
+        if (c.from != null || folder == null) remote.transfer(c, to)
+        else if (c.mode == PasteMode.EXTRACT) extract(c.files.first(), folder)
+        else transfer(c, folder, move)
+        return true
+    }
+
+    private fun transfer(c: Clipboard, folder: File, move: Boolean) {
         val count = c.files.size
         val label = if (count == 1) UiText(if (move) R.string.files_job_moving_named else R.string.files_job_copying_named, c.files[0].name.take(40))
         else UiText.plural(if (move) R.plurals.files_job_moving_many else R.plurals.files_job_copying_many, count, count)
@@ -827,10 +875,14 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         }
     }
 
-    fun rename(file: File, name: String) = quick {
+    /** [then] riceve il file col nome nuovo. */
+    fun rename(file: File, name: String, then: (File) -> Unit = {}) = quick {
         val new = operations.rename(file, name)
         storage.scan(listOf(file, new))
-        app.scope.launch { if (file.path in favorites) favorites(favorites.map { if (it == file.path) new.path else it }) }
+        app.scope.launch {
+            if (file.path in favorites) favorites(favorites.map { if (it == file.path) new.path else it })
+            then(new)
+        }
         null
     }
 
@@ -976,6 +1028,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
 
     private companion object {
         const val FOLDER = "folder"
+        const val MOVING = "moving"
         const val MAX_FOUND = 5_000
         val RESERVED = UiText(R.string.files_reserved)
 

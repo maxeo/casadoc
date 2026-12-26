@@ -38,7 +38,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -101,7 +100,7 @@ import net.maxeo.casadoc.ui.pdf.pdfMergeActions
 import net.maxeo.casadoc.ui.files.convertActions
 
 @Composable
-fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit) {
+fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onSearchPhone: (String) -> Unit) {
     val openFile = rememberFilePicker(PickKind.FILES, multiple = false, onPicked = model::openPicked)
     val addFiles = rememberFilePicker(PickKind.FILES) { model.import(it, model.folder) }
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -131,7 +130,7 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit) {
                 MenuAction(Icons.Trash, stringResource(R.string.common_trash), run = onTrash))
         }
     }
-    else DocumentGrid(model, documents, starting, onTrash, { ask = FolderAsk.Create }) { creating = true }
+    else DocumentGrid(model, documents, starting, onTrash, onSearchPhone, { ask = FolderAsk.Create }) { creating = true }
 
     if (ask != null) FolderDialogs(model, FolderAsk.Create, { ask = it }) { }
 
@@ -168,7 +167,7 @@ private fun ButtonContent(icon: androidx.compose.ui.graphics.vector.ImageVector,
 }
 
 @Composable
-private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, starting: List<MenuAction>, onTrash: () -> Unit, createFolder: () -> Unit, create: () -> Unit) {
+private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, starting: List<MenuAction>, onTrash: () -> Unit, onSearchPhone: (String) -> Unit, createFolder: () -> Unit, create: () -> Unit) {
     val found = model.found
     val tree = model.folders
     val here = tree[model.folder]
@@ -231,24 +230,26 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
     fun share(d: DocumentSummary) {
         if (d.file != null) model.shareFiles(listOf(d.file)) else sharing = ShareRequest(d.id, save = false)
     }
-    fun actionsOf(d: DocumentSummary) = buildList {
+    // [barred]: quelle che stanno già nella barra di scelta non si ripetono
+    fun actionsOf(d: DocumentSummary, barred: Boolean = false) = buildList {
+        if (d.canRename) add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { renaming = d.id })
         if (d.file != null) addAll(editActions(model, model.editing.targetOf(d.id, d.file, FileTypes.of(d.file.name)?.kind ?: FileKind.OTHER), d.title))
         if (d.kind.isNotEmpty()) {
-            add(MenuAction(Icons.Share, tr(R.string.common_share)) { share(d) })
+            if (!barred) add(MenuAction(Icons.Share, tr(R.string.common_share)) { share(d) })
             add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { if (d.file != null) save(d.id, ShareOptions.inner(d.file)) else sharing = ShareRequest(d.id, save = true) })
         }
         if (d.file != null) addAll(convertActions(model, listOf(d.file)) { picked = emptyList() })
-        if (d.canRename) add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { renaming = d.id })
-        add(MenuAction(Icons.Move, tr(R.string.library_move_to_folder)) { ask = FolderAsk.Move(listOf(d.id)) })
+        if (!barred) add(MenuAction(Icons.Move, tr(R.string.library_move_to_folder)) { ask = FolderAsk.Move(listOf(d.id)) })
         if (d.kind.isNotEmpty()) addAll(bundleActions(model, listOf(d.id), emptyList(), { picked = emptyList() }) { bundling = it })
         if (d.attachmentCount > 0) add(MenuAction(Icons.Open, tr(R.string.library_unpack)) { model.bundles.unpack(d.id) })
         add(MenuAction(Icons.Copy, tr(R.string.common_copy_path)) { copyPath(model, "${tree.path(d.folder)}/${d.title}") })
         add(MenuAction(Icons.Info, tr(R.string.common_info)) { informing = listOf(d.id) })
-        add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { deleting = d.id })
+        if (!barred) add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { deleting = d.id })
     }
-    fun actionsOf(f: LibraryFolder) = if (model.holdsClosed(f.id)) listOf(unlockAction(model)) else buildList {
-        addAll(folderActions(f) { ask = it })
-        addAll(size - 1, bundleActions(model, emptyList(), listOf(f.id), { picked = emptyList() }) { bundling = it } +
+    fun actionsOf(f: LibraryFolder, barred: Boolean = false) = if (model.holdsClosed(f.id)) listOf(unlockAction(model)) else buildList {
+        val own = folderActions(f) { ask = it }
+        addAll(if (barred) own.take(1) else own)
+        addAll(if (barred) size else size - 1, bundleActions(model, emptyList(), listOf(f.id), { picked = emptyList() }) { bundling = it } +
             MenuAction(Icons.Copy, tr(R.string.common_copy_path)) { copyPath(model, tree.path(f.id)) })
     }
     if (here != null) BackHandler { model.enter(here.parent) }
@@ -309,10 +310,10 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
                     style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             }
             if (shown.isEmpty() && found != null) item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(Modifier.fillMaxWidth().padding(vertical = 60.dp, horizontal = 24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-                    Icon(Icons.Search, null, Modifier.size(40.dp), MaterialTheme.colorScheme.outline)
-                    Text(stringResource(R.string.library_no_results, model.query.trim()), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                }
+                NothingFound(stringResource(R.string.library_no_results, model.query.trim()), stringResource(R.string.files_search_phone_too)) { onSearchPhone(model.query) }
+            }
+            if (shown.isNotEmpty() && found != null && !selecting) item("elsewhere", { GridItemSpan(maxLineSpan) }) {
+                SearchElsewhere(stringResource(R.string.files_search_phone_too), model.query) { onSearchPhone(model.query) }
             }
         } }
         val marks = remember(shown, model.sort) { ScrollMarks() }
@@ -340,16 +341,13 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
             IconAction(Icons.Move, stringResource(R.string.library_move_to_folder), onClick = move)
             IconAction(Icons.Trash, stringResource(R.string.common_delete), tint = MaterialTheme.colorScheme.error) { deletingChosen = true }
             OverflowMenu(stringResource(R.string.common_more), when {
-                count == 1 && chosen.isNotEmpty() -> actionsOf(documents.first { it.id in chosen })
-                count == 1 -> actionsOf(chosenFolders.first())
+                count == 1 && chosen.isNotEmpty() -> actionsOf(documents.first { it.id in chosen }, barred = true)
+                count == 1 -> actionsOf(chosenFolders.first(), barred = true)
                 else -> listOfNotNull(
-                    if (shared.isNotEmpty()) MenuAction(Icons.Share, stringResource(R.string.common_share), run = share) else null,
-                    MenuAction(Icons.Move, stringResource(R.string.library_move_to_folder), run = move),
                     *pdfMergeActions(model, shown.filter { it.id in chosen }.map { it.file } + chosenFolders.map { null }, PdfPlace.Folder(NewPlace.Documents(model.folder))) { picked = emptyList() }.toTypedArray(),
                     *convertActions(model, chosen.map { id -> documents.first { it.id == id }.file }.takeIf { chosenFolders.isEmpty() && null !in it }.orEmpty().filterNotNull()) { picked = emptyList() }.toTypedArray(),
                     *bundleActions(model, chosen.toList(), chosenFolders.map { it.id }, { picked = emptyList() }) { bundling = it }.toTypedArray(),
                     if (chosenFolders.isEmpty()) MenuAction(Icons.Info, stringResource(R.string.common_info)) { informing = chosen.toList() } else null,
-                    MenuAction(Icons.Trash, stringResource(R.string.common_delete), danger = true) { deletingChosen = true },
                 )
             })
         } else ExtendedFloatingActionButton(

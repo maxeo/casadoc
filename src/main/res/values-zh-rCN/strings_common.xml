@@ -59,7 +59,6 @@
     <string name="common_create">创建</string>
     <string name="common_open_file">打开文件</string>
     <string name="common_share">分享</string>
-    <string name="common_copy_to_phone">复制到手机</string>
     <string name="common_copy_to">复制到…</string>
     <string name="common_rename">重命名</string>
     <string name="common_copy_path">复制路径</string>

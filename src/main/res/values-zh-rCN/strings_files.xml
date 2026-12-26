@@ -106,7 +106,7 @@
     <string name="files_create_archive_menu">创建压缩包…</string>
     <string name="files_extract_here">解压到此处</string>
     <string name="files_extract_elsewhere">解压到其他文件夹</string>
-    <string name="files_add_to_documents">添加到“文档”</string>
+    <string name="files_add_to_documents">复制到“文档”</string>
     <string name="files_favorite_remove">从收藏中移除</string>
     <string name="files_favorite_add">添加到收藏</string>
     <string name="files_copy_paths">复制路径</string>
@@ -218,7 +218,6 @@
     <string name="files_artist">艺术家</string>
     <string name="files_album">专辑</string>
     <string name="files_bitrate">比特率</string>
-    <string name="files_search_internal">搜索内部存储空间</string>
     <string name="files_folders">文件夹</string>
     <string name="files_favorites">收藏</string>
     <string name="files_see_all">查看全部</string>
@@ -257,6 +256,7 @@
     <string name="files_space_service">服务文件</string>
     <string name="files_space_service_note">服务文件是除去其他各项后剩下的部分：Android 不提供其具体构成。</string>
     <string name="files_space_outside_note">在手机的标称存储空间中，另有约 %1$s 被 Android 的分区占用，未计入此处。</string>
+    <string name="files_space_built_in_note">Android 自带的应用在这些分区中占用 %1$s，因此也未计入此处。</string>
     <string name="files_space_hide_parts">隐藏“%1$s”的明细</string>
     <string name="files_space_show_parts">显示“%1$s”的明细</string>
     <string name="files_cache_title">应用缓存</string>
@@ -302,4 +302,32 @@
     <string name="files_pick_limit">最多可选择 %1$d 个。</string>
     <string name="files_pick_access_title">文件就在这里</string>
     <string name="files_pick_access_text">授予“所有文件访问权限”后，无需离开 CasaDoc 就能从最近的文件、照片和文件夹中选择。如果不想授予，请使用“其他应用…”。</string>
+
+    <!-- spostare e copiare, cercare altrove, il tasto del selettore -->
+    <string name="files_move_to">移动到…</string>
+    <string name="files_move_here">移动到此处</string>
+    <string name="files_copy_here">复制到此处</string>
+    <string name="files_cut">剪切</string>
+    <string name="files_pick_enter_folder">请先打开其中一个</string>
+    <string name="files_pick_two">请至少选择两个</string>
+    <string name="files_search_phone">搜索手机</string>
+    <string name="files_search_phone_too">同时搜索手机</string>
+    <string name="files_search_documents_too">同时搜索“文档”</string>
+    <string name="files_all_photos">所有照片</string>
+    <string name="files_all_videos">所有视频</string>
+    <string name="files_all_audio">所有音频</string>
+    <string name="files_all_documents">所有文档</string>
+    <string name="files_all_archives">所有压缩包</string>
+    <plurals name="files_pick_merge">
+        <item quantity="other">合并 %1$d 个 PDF</item>
+    </plurals>
+    <plurals name="files_pick_photo_pdf">
+        <item quantity="other">用 %1$d 张照片制作 PDF</item>
+    </plurals>
+    <plurals name="files_pick_convert">
+        <item quantity="other">转换 %1$d 个文件</item>
+    </plurals>
+    <plurals name="files_pick_upload">
+        <item quantity="other">上传 %1$d 个文件</item>
+    </plurals>
 </resources>

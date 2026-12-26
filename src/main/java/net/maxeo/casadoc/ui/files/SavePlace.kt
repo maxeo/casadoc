@@ -3,7 +3,7 @@ package net.maxeo.casadoc.ui.files
 import java.io.File
 
 /** Che cosa si fa nel posto che si sceglie: dà il nome al tasto in fondo al selettore. */
-enum class SaveAction { COPY, SAVE, EXTRACT }
+enum class SaveAction { COPY, MOVE, SAVE, EXTRACT }
 
 /**
  * Dove salvare, come risponde il selettore di CasaDoc: una cartella del telefono, la cartella Download quando manca l'accesso ai file

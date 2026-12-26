@@ -63,7 +63,6 @@
     <string name="common_create">Crear</string>
     <string name="common_open_file">Abrir un archivo</string>
     <string name="common_share">Compartir</string>
-    <string name="common_copy_to_phone">Copiar al teléfono</string>
     <string name="common_copy_to">Copiar en…</string>
     <string name="common_rename">Cambiar nombre</string>
     <string name="common_copy_path">Copiar la ruta</string>

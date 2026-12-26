@@ -16,7 +16,7 @@
     <string name="guide_merge_1">In %1$s, under %2$s, tap %3$s.</string>
     <string name="guide_merge_2">Tap the PDFs to merge.</string>
     <string name="guide_merge_3">Pick as many as you like, from other folders too.</string>
-    <string name="guide_merge_4">Tap the button at the bottom to add them.</string>
+    <string name="guide_merge_4">Tap the button at the bottom to continue.</string>
     <string name="guide_merge_5">To change the order, drag them by the handle.</string>
     <string name="guide_merge_6">Tap %1$s.</string>
     <string name="guide_merge_end">Done: the new PDF is next to the first one you picked.</string>
