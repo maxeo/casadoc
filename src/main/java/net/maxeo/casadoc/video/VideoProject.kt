@@ -51,6 +51,9 @@ data class SecondView(
 ) {
     constructor(file: File, offset: Long, layout: PairLayout, x: Float, y: Float, swapped: Boolean) :
         this(file, offset, PairLook(layout, x, y, swapped))
+
+    /** In qualche momento non si vede [alone] e basta. */
+    fun beyond(alone: PairLayout) = look.layout != alone || moves.any { it.look.layout != alone }
 }
 
 /** Da [start] a [end], coi tempi del file del pezzo. */

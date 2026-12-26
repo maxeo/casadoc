@@ -231,10 +231,10 @@ private fun DrawScope.draw(
                 k += 10.dp.toPx()
             }
         } else {
-            row(c.file, c.start, c.length, c.still, left, right, top, tall, second?.layout != PairLayout.SECOND)
+            row(c.file, c.start, c.length, c.still, left, right, top, tall, second == null || second.beyond(PairLayout.SECOND))
             if (second != null) {
                 val under = top + tall + 4.dp.toPx()
-                row(second.file, c.start + second.offset, c.length, false, left, right, under, SECOND.dp.toPx(), second.layout != PairLayout.FIRST)
+                row(second.file, c.start + second.offset, c.length, false, left, right, under, SECOND.dp.toPx(), second.beyond(PairLayout.FIRST))
                 drawRoundRect(if (i == s.selected) primary else Color.Black.copy(alpha = .35f), Offset(left, under), Size(right - left, SECOND.dp.toPx()), radius, style = Stroke(1.5f.dp.toPx()))
             }
         }
