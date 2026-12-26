@@ -37,5 +37,6 @@
     <string name="intro_notifications">Notifications</string>
     <string name="intro_notifications_detail">Elles montrent l\'avancement des copies et des enregistrements.</string>
     <string name="intro_microphone">Micro</string>
-    <string name="intro_microphone_detail">Uniquement pour les enregistrements.</string>
+    <string name="intro_microphone_detail">Pour les enregistrements audio, le son des vidéos et l’affichage du niveau sonore dans l’aperçu de l’appareil photo.</string>
+    <string name="intro_camera_detail">Pour les photos et vidéos. CasaDoc demande l’autorisation à l’ouverture de l’appareil photo.</string>
 </resources>

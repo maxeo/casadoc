@@ -56,6 +56,7 @@ import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.Note
 import net.maxeo.casadoc.ui.Panel
+import net.maxeo.casadoc.ui.rememberExternalCamera
 import net.maxeo.casadoc.ui.rememberPicture
 import net.maxeo.casadoc.edit.PagesGoal
 import net.maxeo.casadoc.files.PickKind
@@ -74,6 +75,9 @@ fun PhotoPdfScreen(model: AppViewModel) {
     val (scanner, scan) = rememberScanner(making)
     val gallery = rememberFilePicker(PickKind.PHOTOS, limit = 50) { making.add(it) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { making.addShot(it) }
+    val takePhoto = rememberExternalCamera(model, { making.addShot(false) }) {
+        camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", making.shot()))
+    }
     fun attempt(block: () -> Unit) = try {
         block()
     } catch (e: ActivityNotFoundException) {
@@ -103,7 +107,7 @@ fun PhotoPdfScreen(model: AppViewModel) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                 Row(Modifier.fillMaxWidth().navigationBarsPadding()) {
                     if (making.scan) BarButton(ScanIcon, stringResource(R.string.scan_scan), scanner.state !is GoogleScanner.State.Loading, onClick = scan)
-                    BarButton(Icons.Photo, stringResource(R.string.edit_take)) { attempt { camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", making.shot())) } }
+                    BarButton(Icons.Photo, stringResource(R.string.edit_take), onClick = takePhoto)
                     BarButton(Icons.Gallery, stringResource(R.string.edit_gallery)) { attempt(gallery) }
                 }
             }

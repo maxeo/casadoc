@@ -1,0 +1,187 @@
+package net.maxeo.casadoc.camera
+
+import android.annotation.SuppressLint
+import android.graphics.Rect
+import android.graphics.SurfaceTexture
+import android.hardware.camera2.*
+import android.hardware.camera2.CameraCharacteristics as C
+import android.hardware.camera2.CaptureRequest as Q
+import android.hardware.camera2.params.MeteringRectangle
+import android.hardware.camera2.params.OutputConfiguration
+import android.hardware.camera2.params.SessionConfiguration
+import android.os.Build
+import android.os.Handler
+import android.os.SystemClock
+import android.view.Surface
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLongArray
+
+internal data class Controls(val zoom: Float = 1f, val locked: Boolean = false, val point: Point? = null)
+internal data class Point(val index: Int, val x: Float, val y: Float)
+
+/** I callback usano un thread separato dalla coda che aspetta l'apertura e possiede le risorse. */
+internal class CameraSession(
+    private val manager: CameraManager,
+    private val callbacks: Handler,
+    private val lenses: List<Lens>,
+    private val fps: Int,
+    private val lost: () -> Unit,
+) : AutoCloseable {
+    private val executor = Executor { callbacks.post(it) }
+    private val characteristics = lenses.associate { it.id to manager.getCameraCharacteristics(it.id) }
+    private val devices = mutableMapOf<String, CameraDevice>()
+    private val sessions = mutableMapOf<String, CameraCaptureSession>()
+    private val targets = mutableListOf<List<Surface>>()
+    private val first = AtomicLongArray(lenses.size)
+    val firstNs get() = lenses.indices.map { first.get(it) }
+    private val last = AtomicLongArray(lenses.size)
+
+    // Alcuni dispositivi restano aperti anche quando la coda dei fotogrammi si blocca.
+    fun stalled(start: Long, now: Long) = lenses.indices.any { frameStalled(start, last.get(it), now) }
+    @Volatile private var closed = false
+    private var filming = false
+
+    @SuppressLint("MissingPermission")
+    private fun open(id: String): CameraDevice {
+        val future = CompletableFuture<CameraDevice>()
+        manager.openCamera(id, executor, object : CameraDevice.StateCallback() {
+            override fun onOpened(device: CameraDevice) {
+                if (!future.complete(device)) device.close()
+            }
+            override fun onError(device: CameraDevice, error: Int) = onDisconnected(device)
+            override fun onDisconnected(device: CameraDevice) {
+                device.close()
+                if (!future.completeExceptionally(IllegalStateException()) && !closed) lost()
+            }
+        })
+        try {
+            return future.get(8, TimeUnit.SECONDS)
+        } catch (e: Exception) {
+            if (!future.cancel(false) && !future.isCompletedExceptionally) future.getNow(null)?.close()
+            throw e
+        }
+    }
+
+    fun configure(textures: List<SurfaceTexture>, outputs: List<Surface>) {
+        filming = outputs.isNotEmpty()
+        lenses.forEachIndexed { i, lens ->
+            textures[i].setDefaultBufferSize(lens.previewWidth, lens.previewHeight)
+            targets.add(listOfNotNull(Surface(textures[i]), outputs.getOrNull(i)))
+            devices.getOrPut(lens.id) { open(lens.id) }
+        }
+        // Tutte le camere concorrenti devono essere aperte prima di configurare la prima.
+        val pending = devices.mapValues { (id, device) ->
+            val configs = indices(id).flatMap { i ->
+                targets[i].map { surface ->
+                    OutputConfiguration(surface).apply { lenses[i].physical?.let { setPhysicalCameraId(it) } }
+                }
+            }
+            val future = CompletableFuture<CameraCaptureSession>()
+            device.createCaptureSession(SessionConfiguration(SessionConfiguration.SESSION_REGULAR, configs, executor,
+                object : CameraCaptureSession.StateCallback() {
+                    override fun onConfigured(session: CameraCaptureSession) {
+                        if (closed || !future.complete(session)) session.close()
+                    }
+                    override fun onConfigureFailed(session: CameraCaptureSession) {
+                        future.completeExceptionally(IllegalStateException())
+                    }
+                }))
+            future
+        }
+        pending.forEach { (id, future) -> sessions[id] = future.get(8, TimeUnit.SECONDS) }
+    }
+
+    private fun indices(id: String) = lenses.indices.filter { lenses[it].id == id }
+
+    private val timestamps = object : CameraCaptureSession.CaptureCallback() {
+        private val missing = mutableSetOf<Pair<Long, Surface>>()
+        override fun onCaptureBufferLost(session: CameraCaptureSession, request: Q, target: Surface, frameNumber: Long) {
+            if (targets.any { it.last() == target }) missing.add(frameNumber to target)
+        }
+
+        @Suppress("DEPRECATION")
+        override fun onCaptureCompleted(session: CameraCaptureSession, request: Q, result: TotalCaptureResult) {
+            if (closed) return
+            for (i in lenses.indices) {
+                if (lenses[i].id != session.device.id || missing.remove(result.frameNumber to targets[i].last())) continue
+                last.set(i, SystemClock.elapsedRealtime())
+                if (first.get(i) != 0L) continue
+                val id = lenses[i].physical
+                val sensor = when {
+                    id == null -> result
+                    Build.VERSION.SDK_INT >= 31 -> result.physicalCameraTotalResults[id]
+                    else -> result.physicalCameraResults[id]
+                }
+                sensor?.get(CaptureResult.SENSOR_TIMESTAMP)?.let { first.compareAndSet(i, 0, it) }
+            }
+        }
+    }
+
+    fun update(controls: Controls, trigger: Boolean = false) {
+        for ((id, session) in sessions) {
+            val device = devices.getValue(id)
+            val camera = characteristics.getValue(id)
+            val request = device.createCaptureRequest(if (filming) CameraDevice.TEMPLATE_RECORD else CameraDevice.TEMPLATE_PREVIEW)
+            val streams = indices(id)
+            streams.forEach { i -> targets[i].forEach(request::addTarget) }
+            val local = controls.copy(zoom = if (0 in streams) controls.zoom else 1f,
+                point = controls.point?.takeIf { it.index in streams })
+            request.applyControls(camera, local, fps)
+            val callback = if (filming) timestamps else null
+            if (trigger && (local.point != null || local.locked) && camera.hasAf()) {
+                request.set(Q.CONTROL_AF_TRIGGER, Q.CONTROL_AF_TRIGGER_START)
+                session.capture(request.build(), callback, callbacks)
+                request.set(Q.CONTROL_AF_TRIGGER, Q.CONTROL_AF_TRIGGER_IDLE)
+            }
+            session.setRepeatingRequest(request.build(), callback, callbacks)
+        }
+    }
+
+    override fun close() {
+        closed = true
+        for (session in sessions.values) {
+            runCatching { session.stopRepeating() }
+            runCatching { session.close() }
+        }
+        devices.values.forEach { runCatching { it.close() } }
+        targets.forEach { it.first().release() }
+    }
+}
+
+private fun C.hasAf() = get(C.CONTROL_AF_AVAILABLE_MODES)?.contains(Q.CONTROL_AF_MODE_AUTO) == true
+
+private fun Q.Builder.applyControls(camera: C, controls: Controls, fps: Int) {
+    camera.get(C.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)?.filter { it.upper == fps }?.maxByOrNull { it.lower }
+        ?.let { set(Q.CONTROL_AE_TARGET_FPS_RANGE, it) }
+    if (camera.get(C.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES)?.contains(Q.CONTROL_VIDEO_STABILIZATION_MODE_ON) == true)
+        set(Q.CONTROL_VIDEO_STABILIZATION_MODE, Q.CONTROL_VIDEO_STABILIZATION_MODE_ON)
+    else if (camera.get(C.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)?.contains(Q.LENS_OPTICAL_STABILIZATION_MODE_ON) == true)
+        set(Q.LENS_OPTICAL_STABILIZATION_MODE, Q.LENS_OPTICAL_STABILIZATION_MODE_ON)
+    if (camera.get(C.CONTROL_AE_LOCK_AVAILABLE) == true) set(Q.CONTROL_AE_LOCK, controls.locked)
+    if (camera.hasAf() && (controls.locked || controls.point != null)) set(Q.CONTROL_AF_MODE, Q.CONTROL_AF_MODE_AUTO)
+    var area = camera.get(C.SENSOR_INFO_ACTIVE_ARRAY_SIZE) ?: return
+    if (Build.VERSION.SDK_INT >= 30 && camera.get(C.CONTROL_ZOOM_RATIO_RANGE) != null) {
+        set(Q.CONTROL_ZOOM_RATIO, camera.get(C.CONTROL_ZOOM_RATIO_RANGE)!!.clamp(controls.zoom))
+    } else {
+        val ratio = controls.zoom.coerceAtLeast(1f)
+        val w = (area.width() / (2 * ratio)).toInt()
+        val h = (area.height() / (2 * ratio)).toInt()
+        area = Rect(area.centerX() - w, area.centerY() - h, area.centerX() + w, area.centerY() + h)
+        set(Q.SCALER_CROP_REGION, area)
+    }
+    val point = controls.point ?: return
+    // Il flusso 16:9 usa la fascia centrale del sensore.
+    val height = minOf(area.height(), area.width() * 9 / 16)
+    val width = minOf(area.width(), area.height() * 16 / 9)
+    area = Rect(area.centerX() - width / 2, area.centerY() - height / 2,
+        area.centerX() + width / 2, area.centerY() + height / 2)
+    val size = minOf(area.width(), area.height()) / 8
+    val x = (area.left + point.x * area.width()).toInt() - size / 2
+    val y = (area.top + point.y * area.height()).toInt() - size / 2
+    val regions = arrayOf(MeteringRectangle(x.coerceIn(area.left, area.right - size),
+        y.coerceIn(area.top, area.bottom - size), size, size, MeteringRectangle.METERING_WEIGHT_MAX))
+    if ((camera.get(C.CONTROL_MAX_REGIONS_AF) ?: 0) > 0) set(Q.CONTROL_AF_REGIONS, regions)
+    if ((camera.get(C.CONTROL_MAX_REGIONS_AE) ?: 0) > 0) set(Q.CONTROL_AE_REGIONS, regions)
+}

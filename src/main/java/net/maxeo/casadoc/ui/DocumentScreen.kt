@@ -266,6 +266,9 @@ private fun NotesBar(model: AppViewModel, session: DocumentSession, d: Document,
     val files = rememberFilePicker(PickKind.FILES) { model.attach(d.id, it, photos = false) }
     val photos = rememberFilePicker(PickKind.MEDIA, limit = 30) { model.attach(d.id, it, photos = true) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { if (it) model.attachCamera(d.id) }
+    val takePhoto = rememberExternalCamera(model) {
+        camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", model.cameraFile().also { it.delete() }))
+    }
     val record = rememberMicrophone(model) { model.record(d.id) }
     fun attempt(block: () -> Unit) = try {
         block()
@@ -288,7 +291,7 @@ private fun NotesBar(model: AppViewModel, session: DocumentSession, d: Document,
             }
             SheetRow(Icons.Photo, stringResource(R.string.document_take_photo), stringResource(R.string.document_take_photo_detail)) {
                 adding = false
-                attempt { camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", model.cameraFile().also { it.delete() })) }
+                takePhoto()
             }
             SheetRow(Icons.Gallery, stringResource(R.string.document_photos_videos), stringResource(R.string.document_photos_videos_detail)) {
                 adding = false

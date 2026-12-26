@@ -37,5 +37,6 @@
     <string name="intro_notifications">通知</string>
     <string name="intro_notifications_detail">コピーや録音の進行状況を表示します。</string>
     <string name="intro_microphone">マイク</string>
-    <string name="intro_microphone_detail">録音にのみ使用します。</string>
+    <string name="intro_microphone_detail">録音、動画の音声の収録、カメラのプレビューでの音量表示に使います。</string>
+    <string name="intro_camera_detail">写真や動画の撮影に使います。カメラを開いたときに許可を求めます。</string>
 </resources>

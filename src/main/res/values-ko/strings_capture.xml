@@ -1,0 +1,15 @@
+<resources>
+    <string name="capture_unavailable">Full HD 촬영에 카메라를 사용할 수 없습니다</string>
+    <string name="capture_error">촬영에 실패했습니다</string>
+    <string name="capture_lost">카메라 또는 마이크를 사용할 수 없어 촬영을 중단했습니다</string>
+    <string name="capture_heat">기기가 과열되어 촬영을 중단했습니다</string>
+    <string name="capture_space">저장 공간이 부족해 촬영을 계속할 수 없습니다</string>
+    <string name="capture_muted">마이크가 꺼져 있습니다. 동영상이 소리 없이 녹화됩니다</string>
+    <string name="capture_single">이 조합은 사용할 수 없습니다. 카메라 한 대만 사용합니다</string>
+    <string name="capture_hd">화질을 Full HD로 낮췄습니다</string>
+    <string name="capture_saved">촬영한 동영상을 프로젝트에 추가했습니다</string>
+    <string name="capture_call">전화가 와서 촬영을 중단했습니다</string>
+    <string name="capture_project">%1$s 동영상</string>
+    <string name="capture_detached">갤러리에 동영상을 저장했습니다. 프로젝트에는 추가하지 못했습니다</string>
+    <string name="capture_storage">Movies/CasaDoc에 동영상을 저장하려면 저장소 접근을 허용하세요.</string>
+</resources>
