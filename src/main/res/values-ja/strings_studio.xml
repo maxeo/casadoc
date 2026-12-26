@@ -121,7 +121,7 @@
     <string name="studio_export_hdr">動画はHDRです。コピーは通常の色のSDRになります。</string>
     <string name="studio_exporting">動画を書き出しています</string>
     <string name="studio_export_started">動画を書き出しています。アプリを離れても続きます</string>
-    <string name="studio_exported">動画をMovies/Casadocに書き出しました</string>
+    <string name="studio_exported">動画をMovies/CasaDocに書き出しました</string>
     <string name="studio_export_failed">動画を書き出せませんでした</string>
     <string name="studio_missing_export">プロジェクトのファイルが見つかりません。探すか、クリップを削除してください</string>
     <string name="studio_missing">ファイル「%1$s」が見つかりません</string>

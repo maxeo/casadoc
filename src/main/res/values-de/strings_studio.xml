@@ -121,7 +121,7 @@
     <string name="studio_export_hdr">Das Video ist in HDR: Die Kopie wird in SDR sein, mit ganz normalen Farben.</string>
     <string name="studio_exporting">Video wird exportiert</string>
     <string name="studio_export_started">Video wird exportiert: Du kannst die App verlassen, es läuft weiter</string>
-    <string name="studio_exported">Video nach Movies/Casadoc exportiert</string>
+    <string name="studio_exported">Video nach Movies/CasaDoc exportiert</string>
     <string name="studio_export_failed">Das Video konnte nicht exportiert werden</string>
     <string name="studio_missing_export">Eine Datei des Projekts fehlt: Such sie oder lösch den Clip</string>
     <string name="studio_missing">Die Datei „%1$s“ fehlt</string>

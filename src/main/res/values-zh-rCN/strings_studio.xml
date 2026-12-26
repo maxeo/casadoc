@@ -121,7 +121,7 @@
     <string name="studio_export_hdr">视频是 HDR 格式：副本将为普通色彩的 SDR。</string>
     <string name="studio_exporting">正在导出视频</string>
     <string name="studio_export_started">正在导出视频：可以离开应用，导出会继续</string>
-    <string name="studio_exported">视频已导出到 Movies/Casadoc</string>
+    <string name="studio_exported">视频已导出到 Movies/CasaDoc</string>
     <string name="studio_export_failed">未能导出视频</string>
     <string name="studio_missing_export">项目缺少一个文件：请查找文件或删除该片段</string>
     <string name="studio_missing">缺少文件“%1$s”</string>
