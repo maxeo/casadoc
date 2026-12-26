@@ -15,7 +15,11 @@ class AudioSection(val file: Int, val start: Double, val end: Double, val title:
 }
 
 /** Un audiolibro pronto da sentire: i file, le parti e i tempi del testo di ogni file (vuoti se non ci sono). Si prepara con [load], fuori dal thread principale. */
-class AudioBook(val files: List<File>, val durations: List<Double>, val sections: List<AudioSection>, val cues: List<List<Cue>>) {
+class AudioBook(
+    val files: List<File>, val durations: List<Double>, val sections: List<AudioSection>, val cues: List<List<Cue>>,
+    /** Il capitolo di ogni parte, se lo dice il libro stesso; altrimenti si abbinano. */
+    val chapters: List<Int>? = null,
+) {
     /** Dove comincia ogni file, contando tutti quelli prima: un tempo unico per tutto l'audiolibro. */
     private val before = durations.runningFold(0.0) { sum, d -> sum + d }
 

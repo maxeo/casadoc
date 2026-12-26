@@ -11,10 +11,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonNumber
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
+import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
@@ -104,6 +106,9 @@ class BookSession(private val app: CasadocApp, val path: String, private val she
     var audio by mutableStateOf<AudioBook?>(null)
         private set
 
+    /** Il libro ha dentro il suo audio, coi tempi del testo. */
+    val narrated get() = page?.book?.narration != null
+
     /** I file dell'audiolibro collegato che non ci sono più. */
     var missing by mutableStateOf(emptyList<String>())
         private set
@@ -186,6 +191,26 @@ class BookSession(private val app: CasadocApp, val path: String, private val she
             val loaded = withContext(Dispatchers.IO) { runCatching { AudioBook.load(link) }.getOrNull() }
             if (record.audio == link) audio = loaded
         }
+    }
+
+    /** Prepara l'audio che sta dentro il libro, se non è già pronto; torna che cosa dire se non va. */
+    suspend fun prepareNarration(): UiText? {
+        val i = info ?: return UiText(R.string.common_file_damaged)
+        val narration = page?.book?.narration ?: return UiText(R.string.common_file_damaged)
+        val made = try {
+            withContext(Dispatchers.IO) { NarratedBook.load(narration, i.chapters.indices.map(i::name), File(app.cacheDir, "books-audio"), "${i.key}-${file.length()}-${file.lastModified()}") }
+        } catch (e: FileProblem) {
+            return e.text
+        } catch (e: IOException) {
+            null
+        } catch (e: RuntimeException) {
+            // il libro si è chiuso, o è rovinato
+            AppLog.warning(TAG, LogEvent.BOOK_OPEN, e)
+            null
+        } ?: return UiText(R.string.common_file_damaged)
+        // intanto si può aver collegato un altro audiolibro
+        if (record.audio == null) audio = made
+        return null
     }
 
     /** Collega [link] a questo libro, con l'abbinamento ai capitoli. */

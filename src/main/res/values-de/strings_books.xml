@@ -53,6 +53,7 @@
     <string name="books_paper_black">Schwarz</string>
     <string name="books_who_reads">Wer liest</string>
     <string name="books_no_audiobook">Kein Hörbuch verknüpft</string>
+    <string name="books_audio_inside">Im Buch enthalten, der Text läuft mit</string>
     <string name="books_one_file">Eine Datei</string>
     <string name="books_phone_voice_detail">Liest den Text des Buchs vor</string>
     <string name="books_link_audio">Hörbuch verknüpfen</string>

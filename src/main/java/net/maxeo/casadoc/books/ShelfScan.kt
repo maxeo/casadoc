@@ -40,6 +40,8 @@ import java.nio.file.attribute.BasicFileAttributes
 class Scanned(
     val path: String, val size: Long, val modified: Long, val key: String, val title: String, val author: String,
     val audio: Boolean, val cover: Boolean, val document: String? = null, val folder: String? = null,
+    /** Ha dentro anche l'audio. */
+    val narrated: Boolean = false,
 )
 
 /**
@@ -116,7 +118,7 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
             val r = records[s.key]
             val kind = when {
                 s.audio -> BookKind.LISTEN
-                r?.audio != null -> BookKind.BOTH
+                r?.audio != null || s.narrated -> BookKind.BOTH
                 else -> BookKind.READ
             }
             ShelfBook(s.key, s.title, s.author, s.path, kind, coverOf(s.key).takeIf { s.cover }?.path, r?.progress ?: 0.0, r?.opened ?: 0, s.document, s.folder, r?.chapterTitle.orEmpty())
@@ -148,7 +150,7 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
             if (size <= 0) continue
             val old = known[f.path]
             val read = if (old != null && old.size == size && old.modified == modified && (c.key == null || old.key == c.key)) old else read(c, size, modified).also { fresh++ }
-            out += Scanned(read.path, read.size, read.modified, read.key, read.title, read.author, read.audio, read.cover, c.document, c.folder)
+            out += Scanned(read.path, read.size, read.modified, read.key, read.title, read.author, read.audio, read.cover, c.document, c.folder, read.narrated)
             // i primi arrivano subito sullo schermo
             if (fresh > 0 && fresh % 25 == 0) {
                 scanned = out + scanned.filter { s -> out.none { it.path == s.path } }
@@ -191,7 +193,7 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
                 val book = (source as? BookPage)?.book ?: return@use unreadable(f, size, modified)
                 val key = BookStore.keyOf(book.id)
                 val bytes = book.cover?.removePrefix("res/")?.let { runCatching { source.resource(it)?.bytes }.getOrNull() }
-                Scanned(f.path, size, modified, key, book.title.ifBlank { f.nameWithoutExtension }, book.author, false, bytes?.let { writeCover(key, it) } == true)
+                Scanned(f.path, size, modified, key, book.title.ifBlank { f.nameWithoutExtension }, book.author, false, bytes?.let { writeCover(key, it) } == true, narrated = book.narration != null)
             }
         } catch (e: Exception) {
             unreadable(f, size, modified)
@@ -263,8 +265,10 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
         return items.mapNotNull { v ->
             val o = v as? JsonObject ?: return@mapNotNull null
             fun long(n: String) = (o[n] as? JsonNumber)?.let { runCatching { it.raw.toLong() }.getOrNull() }
-            Scanned(o["p"].text ?: return@mapNotNull null, long("s") ?: 0, long("m") ?: 0, o["k"].text ?: return@mapNotNull null, o["t"].text.orEmpty(), o["a"].text.orEmpty(),
-                (o["u"] as? JsonBool)?.value == true, (o["c"] as? JsonBool)?.value == true, o["d"].text, o["f"].text)
+            // la cache di prima non diceva se c'è l'audio dentro: quegli epub si rileggono
+            val path = o["p"].text ?: return@mapNotNull null
+            Scanned(path, if (o["n"] == null && FileTypes.extensionOf(path) == "epub") -1 else long("s") ?: 0, long("m") ?: 0, o["k"].text ?: return@mapNotNull null, o["t"].text.orEmpty(), o["a"].text.orEmpty(),
+                (o["u"] as? JsonBool)?.value == true, (o["c"] as? JsonBool)?.value == true, o["d"].text, o["f"].text, (o["n"] as? JsonBool)?.value == true)
         }
     }
 
@@ -274,7 +278,7 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
             val temp = File(cache.path + ".part")
             temp.writeText(Json.compact(JsonArray(list.map { s ->
                 JsonObject("p" to JsonText(s.path), "s" to JsonNumber(s.size), "m" to JsonNumber(s.modified), "k" to JsonText(s.key), "t" to JsonText(s.title), "a" to JsonText(s.author),
-                    "u" to JsonBool(s.audio), "c" to JsonBool(s.cover), "d" to s.document?.let(::JsonText), "f" to s.folder?.let(::JsonText))
+                    "u" to JsonBool(s.audio), "c" to JsonBool(s.cover), "d" to s.document?.let(::JsonText), "f" to s.folder?.let(::JsonText), "n" to JsonBool(s.narrated))
             })))
             temp.renameTo(cache)
         } catch (e: IOException) {

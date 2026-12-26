@@ -53,6 +53,7 @@
     <string name="books_paper_black">黑色</string>
     <string name="books_who_reads">朗读者</string>
     <string name="books_no_audiobook">未关联有声书</string>
+    <string name="books_audio_inside">书中自带，文字随声音同步</string>
     <string name="books_one_file">一个文件</string>
     <string name="books_phone_voice_detail">朗读图书的文本</string>
     <string name="books_link_audio">关联有声书</string>
