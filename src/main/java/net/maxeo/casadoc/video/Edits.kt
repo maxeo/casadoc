@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.video
 
+import net.maxeo.casadoc.video.OverlayEdits.pushed
+import net.maxeo.casadoc.video.OverlayEdits.withoutSpan
 import kotlin.math.abs
 
 /**
@@ -105,7 +107,7 @@ object Edits {
                 else -> s.copy(at = from, start = s.start + (to - s.at))
             }
         }.filter { it.end - it.start >= SHORTEST }
-        return fit(p.copy(clips = clips, titles = titles, sounds = sounds))
+        return fit(p.copy(clips = clips, titles = titles, sounds = sounds, overlays = p.overlays.withoutSpan(from, to, to >= p.length)))
     }
 
     /** I pezzi del tratto da [a] a [b], con i loro effetti e il loro audio; restano le transizioni dei tagli copiati. */
@@ -140,7 +142,8 @@ object Edits {
         if (place < list.size) list[place] = list[place].copy(transition = null)
         list.addAll(place, added)
         return fit(p.copy(clips = list, titles = p.titles.map { if (it.start >= where) it.copy(start = it.start + length, end = it.end + length) else it },
-            sounds = p.sounds.map { if (it.at >= where) it.copy(at = it.at + length) else it }))
+            sounds = p.sounds.map { if (it.at >= where) it.copy(at = it.at + length) else it },
+            overlays = p.overlays.pushed(where, length, added.any { it.second != null })))
     }
 
     /** Aggiunge in fondo, come fa la fotocamera. */
@@ -168,10 +171,7 @@ object Edits {
             val s = starts[i]
             val cutFrom = c.start + (from - s)
             val cutTo = c.start + (to - s)
-            c.copy(effects = c.effects.flatMap { x ->
-                if (x.kind != kind || x.end <= cutFrom || x.start >= cutTo) listOf(x)
-                else listOfNotNull(x.copy(end = cutFrom).takeIf { it.end > it.start }, x.copy(start = cutTo).takeIf { it.end > it.start })
-            })
+            c.copy(effects = c.effects.without(kind, cutFrom, cutTo))
         })
     }
 
@@ -222,7 +222,7 @@ object Edits {
             val most = length - s.at
             if (most < SHORTEST) null else if (s.end - s.start > most) s.copy(end = s.start + most) else s
         }
-        return p.copy(clips = clips, titles = titles, sounds = sounds)
+        return OverlayEdits.settle(p.copy(clips = clips, titles = titles, sounds = sounds))
     }
 
     /** Un testo nuovo da [at]; in fondo al video, dove resterebbe meno di un secondo, comincia prima per potersi leggere. */
@@ -262,12 +262,12 @@ object Edits {
         val span = SecondSpan.of(c, fileLength) ?: return p
         if (span.shown == 0L) return p
         val other = Clip(newId(), s.file, span.from, span.to, sound = ClipSound(muted = true), framing = s.framingTrack(1, s.offset),
-            effects = c.effects.map { it.copy(start = it.start + s.offset, end = it.end + s.offset) }.within(span.from, span.to))
+            effects = (s.effects ?: c.effects).map { it.copy(start = it.start + s.offset, end = it.end + s.offset) }.within(span.from, span.to))
         val length = other.length
         val where = p.starts[index] + c.length
         return fit(p.copy(clips = p.clips.toMutableList().apply { set(index, c.copy(second = null, framing = s.framingTrack(0, 0))); add(index + 1, other) },
             titles = p.titles.map { if (it.start >= where) it.copy(start = it.start + length, end = it.end + length) else it },
-            sounds = p.sounds.map { if (it.at >= where) it.copy(at = it.at + length) else it }))
+            sounds = p.sounds.map { if (it.at >= where) it.copy(at = it.at + length) else it }, overlays = p.overlays.pushed(where, length)))
     }
 
     private fun SecondView.framingTrack(index: Int, offset: Long): FramingTrack? {
@@ -304,7 +304,8 @@ object Edits {
                 if (it.at > from || end && it.at == from) it.copy(at = maxOf(from, it.at + moved))
                 else if (moved > 0 && it.at + it.end - it.start == p.length) it.copy(end = maxOf(it.end, minOf(it.end + moved, soundLength(it.file))))
                 else it
-            }))
+            },
+            overlays = if (moved < 0) p.overlays.withoutSpan(from, from - moved, from - moved >= p.length) else p.overlays.pushed(from, moved)))
     }
 
     /** Una foto ferma al massimo per così tanto. */
@@ -329,6 +330,7 @@ object Edits {
         return p.clips.filter { it.file == file }.all { if (it.still) photo else !photo && info.width > 0 && covers(it.end) } &&
             // la seconda ripresa può essere più corta: dove finisce resta la prima
             p.clips.none { it.second?.file == file && (photo || info.width <= 0) } &&
+            p.overlays.filter { it.file == file }.all { if (it.still) photo else !photo && info.width > 0 && covers(it.end) } &&
             p.sounds.filter { it.file == file }.all { info.audio && covers(it.end) }
     }
 
@@ -336,13 +338,14 @@ object Edits {
     fun firstMissing(p: VideoProject, missing: Set<java.io.File>): Long? {
         val starts = p.starts
         return (p.clips.indices.filter { p.clips[it].file in missing || p.clips[it].second?.file in missing }.map { starts[it] } +
-            p.sounds.filter { it.file in missing }.map { it.at }).minOrNull()
+            p.overlays.filter { it.file in missing }.map { it.at } + p.sounds.filter { it.file in missing }.map { it.at }).minOrNull()
     }
 
     /** Il file che manca all'istante [at]: del pezzo, della sua seconda ripresa o della musica. */
     fun missingAt(p: VideoProject, at: Long, missing: Set<java.io.File>): java.io.File? {
         val c = p.clips.getOrNull(clipAt(p, at))
         return c?.file?.takeIf { it in missing } ?: c?.second?.file?.takeIf { it in missing }
+            ?: OverlayEdits.at(p, at)?.file?.takeIf { it in missing }
             ?: p.sounds.firstOrNull { it.file in missing && at >= it.at && at < it.at + it.end - it.start }?.file
     }
 
@@ -353,7 +356,7 @@ object Edits {
         return when (file) {
             c?.file -> removeClip(p, i)
             c?.second?.file -> p.copy(clips = p.clips.map { if (it.second?.file == file) it.copy(second = null) else it })
-            else -> p.copy(sounds = p.sounds.filter { it.file != file })
+            else -> p.copy(sounds = p.sounds.filter { it.file != file }, overlays = p.overlays.filter { it.file != file })
         }
     }
 
@@ -364,6 +367,7 @@ object Edits {
             own.copy(effects = own.effects.within(own.start, own.end), second = c.second?.let { if (it.file == file) it.copy(file = to) else it })
         },
         sounds = p.sounds.map { if (it.file == file) it.copy(file = to, end = maxOf(it.start + 1, minOf(it.end, length))) else it },
+        overlays = p.overlays.map { if (it.file == file) it.copy(file = to, end = if (it.still) it.end else maxOf(it.start + 1, minOf(it.end, length))) else it },
     ))
 
     fun removeClip(p: VideoProject, index: Int): VideoProject? {
@@ -374,7 +378,8 @@ object Edits {
 
     /** Gli istanti dove cambia qualcosa: tagli, inizi e fini di effetti e testi. Per saltare da una modifica all'altra e per l'aggancio. */
     fun points(p: VideoProject): List<Long> = (listOf(0L, p.length) + p.starts + effectRuns(p).flatMap { listOf(it.start, it.end) } +
-        p.titles.flatMap { listOf(it.start, it.end) } + p.sounds.map { it.at }).filter { it in 0..p.length }.distinct().sorted()
+        p.titles.flatMap { listOf(it.start, it.end) } + p.sounds.map { it.at } +
+        p.overlays.flatMap { listOf(it.at, it.until) }).filter { it in 0..p.length }.distinct().sorted()
 
     /** La modifica prima di [at]; 0 se non ce ne sono. */
     fun previous(p: VideoProject, at: Long): Long = points(p).lastOrNull { it < at - STEP } ?: 0
@@ -390,6 +395,7 @@ object Edits {
     /** Che cosa c'è all'istante [at], per la riga sotto la striscia. */
     sealed interface Here {
         data class Pair(val clip: Int) : Here
+        data class Over(val overlay: Overlay) : Here
         data class Cut(val clip: Int, val transition: Transition?) : Here
         data class Look(val run: EffectRun) : Here
         data class Text(val title: Title) : Here
@@ -402,7 +408,7 @@ object Edits {
     fun here(p: VideoProject, at: Long): List<Here> = buildList {
         val i = clipAt(p, at)
         if (i < 0) return@buildList
-        if (p.clips[i].second != null) add(Here.Pair(i))
+        if (p.clips[i].second != null) add(Here.Pair(i)) else OverlayEdits.at(p, at)?.let { add(Here.Over(it)) }
         val starts = p.starts
         val cut = (1 until p.clips.size).minByOrNull { abs(starts[it] - at) }
         if (cut != null) {
@@ -417,14 +423,8 @@ object Edits {
     /** L'istante del file del pezzo [index] che si vede all'istante [at] del montaggio. */
     fun fileTime(p: VideoProject, index: Int, at: Long): Long = p.clips[index].start + (at - p.starts[index]).coerceIn(0, p.clips[index].length)
 
-    private fun List<Effect>.within(a: Long, b: Long) = mapNotNull { x ->
-        val s = maxOf(x.start, a)
-        val e = minOf(x.end, b)
-        if (e - s > 0) x.copy(start = s, end = e) else null
-    }
-
     /** Gli effetti dello stesso tipo che si toccano diventano uno. */
-    private fun merge(effects: List<Effect>): List<Effect> = effects.groupBy { it.kind }.flatMap { (_, same) ->
+    internal fun merge(effects: List<Effect>): List<Effect> = effects.groupBy { it.kind }.flatMap { (_, same) ->
         same.sortedBy { it.start }.fold(mutableListOf<Effect>()) { out, x ->
             val last = out.lastOrNull()
             if (last != null && x.start <= last.end) out[out.size - 1] = last.copy(end = maxOf(last.end, x.end)) else out += x

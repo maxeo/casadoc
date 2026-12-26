@@ -37,7 +37,14 @@ data class PairLook(
     val split: Float = .5f,
     /** Di quanti gradi è girata la linea, in senso orario: può fare più di un giro, e nei movimenti si vede. */
     val tilt: Float = 0f,
+    /** Quanto sfuma il bordo del riquadro, o la linea fra le due metà. */
+    val feather: Float = 0f,
+    /** Quanto copre il riquadro: a 0 non si vede. */
+    val opacity: Float = 1f,
 ) {
+    /** La maschera non è netta: le due riprese si mescolano. */
+    val soft get() = layout == PairLayout.HALVES && feather > 0 || layout == PairLayout.INSET && (feather > 0 || opacity < 1)
+
     /** Lasciando la linea quasi a metà o quasi dritta (o a 45°) ci va del tutto. */
     fun settled(): PairLook {
         val step = (tilt / 45).roundToInt() * 45f
@@ -63,6 +70,7 @@ data class PairLook(
         x = mix(x, to.x, part), y = mix(y, to.y, part), size = mix(size, to.size, part), corner = mix(corner, to.corner, part),
         first = first.interpolate(to.first, part), other = other.interpolate(to.other, part),
         split = mix(split, to.split, part), tilt = mix(tilt, to.tilt, part),
+        feather = mix(feather, to.feather, part), opacity = mix(opacity, to.opacity, part),
     )
 
     internal fun shifted(from: PairLook, to: PairLook) = copy(
@@ -76,11 +84,12 @@ data class PairLook(
         corner = (corner + (to.corner - from.corner)).coerceIn(0f, 1f),
         first = first.shifted(from.first, to.first), other = other.shifted(from.other, to.other),
         split = (split + (to.split - from.split)).coerceIn(MIN_SPLIT, 1 - MIN_SPLIT), tilt = tilt + (to.tilt - from.tilt),
+        feather = (feather + (to.feather - from.feather)).coerceIn(0f, 1f), opacity = (opacity + (to.opacity - from.opacity)).coerceIn(0f, 1f),
     )
 
     internal fun distance(to: PairLook) = maxOf(
         abs(x - to.x), abs(y - to.y), abs(size - to.size), abs(corner - to.corner),
-        abs(split - to.split), abs(tilt - to.tilt) / 180,
+        abs(split - to.split), abs(tilt - to.tilt) / 180, abs(feather - to.feather), abs(opacity - to.opacity),
         abs(first.x - to.first.x), abs(first.y - to.first.y), abs(first.zoom - to.first.zoom) / 3,
         abs(other.x - to.other.x), abs(other.y - to.other.y), abs(other.zoom - to.other.zoom) / 3,
     )
@@ -97,7 +106,7 @@ data class PairLook(
 /** Movimenti ordinati per istante del file della prima ripresa, in microsecondi. */
 data class PairMove(val at: Long, val look: PairLook)
 
-fun SecondView.lookAt(at: Long): PairLook = moves.sample(at, look, PairMove::at, PairMove::look, PairLook::interpolate)
+fun PairTrack.lookAt(at: Long): PairLook = moves.sample(at, look, PairMove::at, PairMove::look, PairLook::interpolate)
 
 /** Solo i movimenti fra [from] e [to], gli stessi istante per istante: un movimento a cavallo di un bordo si spezza lì. */
 fun SecondView.during(from: Long, to: Long): SecondView {
@@ -234,6 +243,33 @@ data class PairGeometry(val aspect: Float) {
     fun region(look: PairLook, index: Int) = line(look).region((index == 0) != look.swapped)
 
     fun radius(look: PairLook) = if (look.shape == PairShape.CIRCLE) 1f else look.corner
+
+    /** Quanto sfuma il bordo, in altezze del fotogramma: a 1 il riquadro sfuma fino al centro, e la linea per un quarto del lato corto. */
+    fun feather(look: PairLook): Float = look.feather * if (look.layout == PairLayout.HALVES) minOf(aspect, 1f) / 4
+        else inset(look).let { minOf(it.width * aspect, it.height) / 2 }
+
+    /** Quanto è fuori dal riquadro [point], in altezze del fotogramma; dentro è negativo. */
+    internal fun outside(look: PairLook, point: PairPoint): Float {
+        val rect = inset(look)
+        val halfWidth = rect.width * aspect / 2
+        val halfHeight = rect.height / 2
+        val radius = minOf(halfWidth, halfHeight) * radius(look)
+        val x = abs(point.x - rect.x) * aspect - halfWidth + radius
+        val y = abs(point.y - rect.y) - halfHeight + radius
+        return hypot(maxOf(x, 0f), maxOf(y, 0f)) + minOf(maxOf(x, y), 0f) - radius
+    }
+
+    /**
+     * Con la maschera sfumata, quanto si vede in [point] della ripresa nel riquadro, o fra le due metà della prima; [pixel] è un punto del video in
+     * altezze. È la stessa formula dello shader di PlaceEffect.
+     */
+    fun cover(look: PairLook, point: PairPoint, pixel: Float): Float {
+        val soft = feather(look)
+        if (look.layout == PairLayout.HALVES) return 1 - smooth(-soft, soft, line(look).side(point) * if (look.swapped) -1 else 1)
+        return look.opacity * (1 - smooth(-maxOf(soft, .75f * pixel), if (soft > 0) 0f else .75f * pixel, outside(look, point)))
+    }
+
+    private fun smooth(from: Float, to: Float, at: Float) = ((at - from) / (to - from)).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
 
     fun hitInset(look: PairLook, point: PairPoint): Boolean {
         if (look.layout != PairLayout.INSET) return false

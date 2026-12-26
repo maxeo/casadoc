@@ -50,7 +50,7 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
     @Synchronized fun append(id: String, clip: Clip): VideoProject? = append(id, listOf(clip))
 
     /** I pezzi di una ripresa entrano insieme: è una modifica sola. */
-    @Synchronized fun append(id: String, clips: List<Clip>): VideoProject? = load(id)?.let { save(it.copy(clips = it.clips + clips)) }
+    @Synchronized fun append(id: String, clips: List<Clip>): VideoProject? = load(id)?.let { save(OverlayEdits.settle(it.copy(clips = it.clips + clips))) }
 
     /** Toglie il progetto, non i video che usa. */
     @Synchronized fun delete(id: String) {
@@ -86,16 +86,16 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                         JsonObject(writeLook(it.look, names).fields + mapOf(
                             names.field to JsonText(names.name(it.file)), "offset" to JsonNumber(it.offset),
                             "moves" to JsonArray(it.moves.map { move -> JsonObject("at" to JsonNumber(move.at), "look" to writeLook(move.look, names)) }),
-                        ))
+                        ) + listOfNotNull(it.effects?.let { own -> "effects" to effects(own, names) }))
                     },
                     "framing" to c.framing?.let {
                         JsonObject("initial" to writeFraming(it.initial), "moves" to JsonArray(it.moves.map { move ->
                             JsonObject("at" to JsonNumber(move.at), "framing" to writeFraming(move.framing))
                         }))
                     },
-                    "effects" to JsonArray(c.effects.map { JsonObject("kind" to JsonText(names.word(it.kind)), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end)) }),
+                    "effects" to effects(c.effects, names),
                     "transition" to c.transition?.let { JsonObject("kind" to JsonText(names.word(it.kind)), "length" to JsonNumber(it.length)) },
-                    "sound" to JsonObject("gain" to number(c.sound.gain), "muted" to flag(c.sound.muted), "clean" to flag(c.sound.clean), "voice" to flag(c.sound.voice)),
+                    "sound" to sound(c.sound),
                 )
             }),
             "titles" to JsonArray(p.titles.map {
@@ -104,7 +104,27 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
             "sounds" to JsonArray(p.sounds.map {
                 JsonObject("id" to JsonText(it.id), names.field to JsonText(names.name(it.file)), "at" to JsonNumber(it.at), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end), "gain" to number(it.gain), "duck" to flag(it.duck))
             }),
+            // sempre, anche vuoti: salvando un documento quello che manca resterebbe com'era
+            "overlays" to JsonArray(p.overlays.map { o ->
+                JsonObject(writeLook(o.look, names).fields + mapOf(
+                    "id" to JsonText(o.id), names.field to JsonText(names.name(o.file)), "at" to JsonNumber(o.at), "start" to JsonNumber(o.start), "end" to JsonNumber(o.end),
+                    "still" to flag(o.still), "moves" to JsonArray(o.moves.map { JsonObject("at" to JsonNumber(it.at), "look" to writeLook(it.look, names)) }),
+                    "sound" to sound(o.sound), "effects" to effects(o.effects, names),
+                ))
+            }),
+            "hiddenFirst" to flag(p.hiddenFirst), "hiddenSecond" to flag(p.hiddenSecond), "mutedFirst" to flag(p.mutedFirst),
         )
+
+        private fun effects(all: List<Effect>, names: ProjectNames) =
+            JsonArray(all.map { JsonObject("kind" to JsonText(names.word(it.kind)), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end)) })
+
+        private fun readEffects(o: JsonObject) = o.list("effects").mapNotNull { e -> named<EffectKind>(e["kind"].text)?.let { Effect(it, e.long("start"), e.long("end")) } }
+
+        private fun sound(s: ClipSound) = JsonObject("gain" to number(s.gain), "muted" to flag(s.muted), "clean" to flag(s.clean), "voice" to flag(s.voice))
+
+        private fun readSound(o: JsonObject) = (o["sound"] as? JsonObject)?.let { ClipSound(it.float("gain"), it.flag("muted"), it.flag("clean"), it.flag("voice")) } ?: ClipSound()
+
+        private fun readMoves(o: JsonObject) = o.list("moves").mapNotNull { m -> (m["look"] as? JsonObject)?.let { PairMove(m.long("at"), readLook(it)) } }.sortedBy { it.at }.distinctBy { it.at }
 
         /** Quello che una versione più nuova sa fare e questa no (un effetto, una transizione) si salta. */
         internal fun read(value: JsonValue, names: ProjectNames = ProjectNames): VideoProject {
@@ -113,20 +133,21 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                 Clip(
                     c.string("id"), names.file(c.string(names.field)), c.long("start"), c.long("end"), c.flag("still"),
                     (c["second"] as? JsonObject)?.let { s ->
-                        SecondView(names.file(s.string(names.field)), s.long("offset"), readLook(s), s.list("moves").mapNotNull { m ->
-                            (m["look"] as? JsonObject)?.let { PairMove(m.long("at"), readLook(it)) }
-                        }.sortedBy { it.at }.distinctBy { it.at })
+                        SecondView(names.file(s.string(names.field)), s.long("offset"), readLook(s), readMoves(s), if (s["effects"] == null) null else readEffects(s))
                     },
-                    c.list("effects").mapNotNull { e -> named<EffectKind>(e["kind"].text)?.let { Effect(it, e.long("start"), e.long("end")) } },
+                    readEffects(c),
                     (c["transition"] as? JsonObject)?.let { t -> named<TransitionKind>(t["kind"].text)?.let { Transition(it, t.long("length")) } },
-                    (c["sound"] as? JsonObject)?.let { ClipSound(it.float("gain"), it.flag("muted"), it.flag("clean"), it.flag("voice")) } ?: ClipSound(),
+                    readSound(c),
                     (c["framing"] as? JsonObject)?.let { f ->
                         FramingTrack(readFraming(f["initial"]), f.list("moves").map { FramingMove(it.long("at"), readFraming(it["framing"])) }
                             .sortedBy { it.at }.distinctBy { it.at })
                     },
                 ).also { if (it.length <= 0) throw JsonException("pezzo vuoto") }
             }, p.list("titles").map { Title(it.string("id"), it.string("text"), it.long("start"), it.long("end"), it.float("x"), it.float("y")) },
-                p.list("sounds").map { Sound(it.string("id"), names.file(it.string(names.field)), it.long("at"), it.long("start"), it.long("end"), it.float("gain"), it.flag("duck")) }, p.long("changed"))
+                p.list("sounds").map { Sound(it.string("id"), names.file(it.string(names.field)), it.long("at"), it.long("start"), it.long("end"), it.float("gain"), it.flag("duck")) }, p.long("changed"),
+                p.list("overlays").map { o ->
+                    Overlay(o.string("id"), names.file(o.string(names.field)), o.long("at"), o.long("start"), o.long("end"), o.flag("still"), readLook(o), readMoves(o), readSound(o), readEffects(o))
+                }.filter { it.length > 0 }, p.flag("hiddenFirst"), p.flag("hiddenSecond"), p.flag("mutedFirst"))
         }
 
         internal fun encode(look: PairLook): String = Json.write(writeLook(look, ProjectNames))
@@ -138,6 +159,8 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
             "shape" to JsonText(names.word(look.shape)), "size" to number(look.size), "corner" to number(look.corner),
             "border" to JsonText(names.word(look.border)), "first" to writeFraming(look.first), "other" to writeFraming(look.other),
             "split" to number(look.split), "tilt" to number(look.tilt),
+            // solo se ci sono: coi movimenti registrati le disposizioni sono migliaia
+            "feather" to look.feather.takeIf { it != 0f }?.let(::number), "opacity" to look.opacity.takeIf { it != 1f }?.let(::number),
         )
 
         private fun readLook(o: JsonObject) = PairLook(
@@ -147,6 +170,7 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
             o.float("size", .32f).coerceIn(PairLook.MIN_SIZE, PairLook.MAX_SIZE),
             named<PairBorder>(o["border"].text) ?: PairBorder.WHITE, readFraming(o["first"]), readFraming(o["other"]),
             o.float("split", .5f).coerceIn(PairLook.MIN_SPLIT, 1 - PairLook.MIN_SPLIT), o.float("tilt", 0f),
+            o.float("feather", 0f).coerceIn(0f, 1f), o.float("opacity", 1f).coerceIn(0f, 1f),
         )
 
         private fun writeFraming(f: Framing) = JsonObject("x" to number(f.x), "y" to number(f.y), "zoom" to number(f.zoom))

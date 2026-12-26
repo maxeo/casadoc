@@ -17,7 +17,7 @@ object PairEdits {
     private fun PairLook.seen() = layout to (swapped && (layout == PairLayout.INSET || layout == PairLayout.HALVES))
 
     /** Il pezzo diviso dove cambia la vista. Forma, bordo e movimenti non dividono. */
-    fun views(second: SecondView, clip: PairSpan): List<PairView> = buildList {
+    fun views(second: PairTrack, clip: PairSpan): List<PairView> = buildList {
         var from = clip.start
         var look = second.lookAt(clip.start)
         for (move in second.moves) if (move.at > clip.start && move.at < clip.end && move.look.seen() != look.seen()) {
@@ -45,7 +45,7 @@ object PairEdits {
      * Cambia le disposizioni di [span] con [change]. Ai due bordi si scrivono due campioni a un microsecondo l'uno dall'altro: il salto resta lì
      * e i movimenti prima e dopo sono gli stessi, anche riallungando il pezzo.
      */
-    fun edit(second: SecondView, span: PairSpan, change: (PairLook) -> PairLook): SecondView {
+    fun <T : PairTrack> edit(second: T, span: PairSpan, change: (PairLook) -> PairLook): T {
         if (span.end <= span.start) return second
         val moves = second.moves
         val edges = listOf(span.start - 1, span.start, span.end - 1, span.end).filter { it >= 0 }
@@ -54,26 +54,27 @@ object PairEdits {
         val times = (edges + listOfNotNull(first?.let { it.at - 1 })).distinct().filter { time -> moves.binarySearch { it.at.compareTo(time) } < 0 }
         val all = (moves + times.map { PairMove(it, second.lookAt(it)) }).sortedBy { it.at }
         val next = all.map { if (it.at in span) it.copy(look = change(it.look)) else it }
-        return if (next == all) second else second.copy(moves = next)
+        @Suppress("UNCHECKED_CAST")
+        return if (next == all) second else second.with(second.look, next) as T
     }
 
     /** Quello che si è spostato da [from] a [to] si sposta di altrettanto in tutto [span]: i movimenti restano. */
-    fun shift(second: SecondView, span: PairSpan, from: PairLook, to: PairLook) =
+    fun <T : PairTrack> shift(second: T, span: PairSpan, from: PairLook, to: PairLook) =
         if (from == to) second else edit(second, span) { it.shifted(from, to) }
 
     /** In [span] si vede [layout]; con due riprese in vista l'ordine è quello di [shown], così non saltano fuori cambi nascosti. */
-    fun show(second: SecondView, span: PairSpan, layout: PairLayout, shown: PairLook) = edit(second, span) {
+    fun <T : PairTrack> show(second: T, span: PairSpan, layout: PairLayout, shown: PairLook) = edit(second, span) {
         val both = layout == PairLayout.INSET || layout == PairLayout.HALVES
         it.copy(layout = layout, swapped = if (both) shown.swapped else it.swapped)
     }
 
-    fun swap(second: SecondView, span: PairSpan) = edit(second, span) { it.copy(swapped = !it.swapped) }
+    fun <T : PairTrack> swap(second: T, span: PairSpan) = edit(second, span) { it.copy(swapped = !it.swapped) }
 
     /**
      * Riquadro o linea, quello che si vede con [layout], tornano al loro posto in [span]: così si ritrovano anche da fuori schermo. L'inquadratura torna intera solo se nel tratto sta
      * ferma: quella che segue un volto continua a seguirlo.
      */
-    fun reset(second: SecondView, span: PairSpan, layout: PairLayout): SecondView {
+    fun <T : PairTrack> reset(second: T, span: PairSpan, layout: PairLayout): T {
         val start = PairLook()
         val looks = second.moves.filter { it.at in span }.map { it.look } + second.lookAt(span.start) + second.lookAt(span.end - 1)
         val still = (0..1).map { i -> looks.all { it.framing(i) == looks.first().framing(i) } }

@@ -68,6 +68,31 @@ class VideoDocumentsTest {
         assertEquals(emptyList<String>(), leftovers())
     }
 
+    /** La striscia B: un video e una foto sopra i pezzi, e le strisce spente. */
+    private fun layered() = VideoProject("p", "Prova", listOf(Clip("c1", file("a.mp4"), 0, 2_000_000), Clip("c2", file("b.mp4", Samples.MP4 + 1), 0, 2_000_000)), overlays = listOf(
+        Overlay("o1", file("volto.mp4", Samples.MP4 + 3), 500_000, 1_000_000, 2_000_000, look = PairLook(shape = PairShape.CIRCLE, feather = .4f, opacity = .8f),
+            moves = listOf(PairMove(1_500_000, PairLook(PairLayout.HALVES, feather = .2f))), sound = ClipSound(-9f), effects = listOf(Effect(EffectKind.GRAY, 1_000_000, 1_400_000))),
+        Overlay("o2", file("foto.jpg", Samples.JPEG), 2_500_000, 0, 1_000_000, still = true),
+    ), hiddenSecond = true, mutedFirst = true)
+
+    @Test fun theSecondStripIsKeptWithItsFiles() {
+        val p = layered()
+        val id = create(p)
+        val d = library.open(id)
+        assertEquals(4, d.manifest.attachments.size)
+        val video = library.video(id)!!
+        val names = d.manifest.attachments.associate { File(d.folder, it.file) to it.title }
+        val back = p.files.associateBy { it.nameWithoutExtension }
+        assertEquals(p, video.withFiles { back.getValue(names.getValue(it)) }.copy(id = "p", changed = 0))
+        // tolta la striscia B, riordinando se ne vanno anche i suoi file, e le strisce tornano accese
+        library.saveVideo(video.copy(overlays = emptyList(), hiddenSecond = false, mutedFirst = false), emptyMap(), none)
+        library.tidyVideo(id, cover)
+        val plain = library.video(id)!!
+        assertEquals(emptyList<Overlay>(), plain.overlays)
+        assertFalse(plain.hiddenSecond || plain.mutedFirst)
+        assertEquals(2, library.open(id).manifest.attachments.size)
+    }
+
     @Test fun takesMoveOnlyIfAllGoesWell() {
         val p = project()
         assertThrows(CancellationException::class.java) {
@@ -212,6 +237,14 @@ class VideoDocumentsTest {
         assertEquals(log, 0, code)
         assertTrue(log, "video, versione 1: 2 pezzi, 3.0 secondi, 1 scritte, 1 audio" in log)
         assertFalse(log, "avviso" in log)
+        val two = create(layered())
+        verify(two).let { (code, log) ->
+            assertEquals(log, 0, code)
+            assertFalse(log, "avviso" in log)
+        }
+        // due pezzi uno sull'altro nella striscia B
+        change(two, "\"at\":2500000", "\"at\":1000000")
+        assertEquals(1, verify(two).first)
         change(id, "\"sepia\"", "\"hologram\"")
         assertEquals(1, verify(id).first)
     }
