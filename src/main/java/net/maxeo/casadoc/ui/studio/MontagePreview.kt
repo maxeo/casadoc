@@ -51,6 +51,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     var broken by mutableStateOf(false)
         private set
 
+    private var frameDue = false
+    private var frameAt = 0L
+
     /** Le curve della musica che si abbassa, quando sono pronte. */
     var curves: DuckCurves = DuckCurves.NONE
 
@@ -60,8 +63,19 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 playing = isPlaying
             }
 
+            override fun onPlaybackStateChanged(state: Int) {
+                // da fermo la composizione nuova non disegna niente finché non si salta, e il punto di partenza dato a setComposition
+                // non sempre viene tenuto (visto su Media3 1.9.5 dopo un cambio di configurazione): si salta al punto giusto
+                if (state == Player.STATE_READY && frameDue) {
+                    frameDue = false
+                    if (!player.playWhenReady || kotlin.math.abs(player.currentPosition - frameAt) > 300) player.seekTo(frameAt)
+                }
+            }
+
             override fun onPlayerError(error: PlaybackException) {
                 AppLog.error("CasadocStudio", LogEvent.TRIM, error)
+                // cambiando composizione il lettore vecchio può metterci troppo a chiudersi: quello nuovo va lo stesso
+                if (error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT) return
                 broken = true
             }
         })
@@ -95,7 +109,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             } ?: return@launch
             val wasPlaying = player.playWhenReady
             broken = false
-            player.setComposition(composition, at / 1000)
+            frameDue = true
+            frameAt = at / 1000
+            player.setComposition(composition, frameAt)
             if (player.playbackState == Player.STATE_IDLE) player.prepare()
             player.playWhenReady = wasPlaying
         }

@@ -107,7 +107,7 @@ private fun ProjectsScreen(model: AppViewModel) {
                 creating = false
                 picker.launch(PickRequest(PickKind.MEDIA, true, 50, Tool.EDITOR).into(Intent(context, FilePickerActivity::class.java)))
             }
-            SheetRow(Icons.Mic, stringResource(R.string.studio_record_now), stringResource(R.string.studio_record_detail)) {
+            SheetRow(Icons.Photo, stringResource(R.string.studio_record_now), stringResource(R.string.studio_record_detail)) {
                 creating = false
                 // la fotocamera crea il progetto quando c'è la prima ripresa
                 studio.camera = net.maxeo.casadoc.CameraTarget(null)

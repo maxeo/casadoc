@@ -55,7 +55,6 @@ import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.studio.DuckCurves
 import net.maxeo.casadoc.studio.Sources
-import net.maxeo.casadoc.ui.BarButton
 import net.maxeo.casadoc.ui.CasadocTheme
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
@@ -285,7 +284,7 @@ private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePrevie
         Column(Modifier.weight(1f).clickable(role = Role.Button, onClick = onRename).padding(vertical = 4.dp)) {
             Text(s.project.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(pluralStringResource(R.plurals.studio_clips, s.project.clips.size, s.project.clips.size) + " · " + stringResource(if (s.saved) R.string.studio_saved else R.string.studio_saving),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         IconAction(Icons.Undo, stringResource(R.string.document_undo), enabled = s.history.canUndo) { s.undo() }
         IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = s.history.canRedo) { s.redo() }
@@ -467,17 +466,20 @@ private fun HereChip(icon: ImageVector, label: String, container: Color, content
 @Composable
 private fun ToolBar(s: EditorSession, editor: VideoEditor, say: (UiText) -> Unit, seek: (Long) -> Unit, open: (Sheet) -> Unit) =
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
+        // ogni pulsante prende almeno un sesto della barra; con parole lunghe o caratteri grandi la barra scorre invece di tagliarle
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        CompositionLocalProvider(LocalToolWidth provides (maxWidth - 4.dp) / 6) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 2.dp)) {
             val active = s.markEnd != null || s.selected >= 0
             if (active) {
-                BarButton(Icons.Copy, stringResource(R.string.studio_copy)) {
-                    val r = s.span ?: return@BarButton
+                ToolButton(Icons.Copy, stringResource(R.string.studio_copy)) {
+                    val r = s.span ?: return@ToolButton
                     editor.clipboard = Edits.copy(s.project, r.first, r.last)
                     s.clear()
                     say(UiText(R.string.studio_copied))
                 }
-                BarButton(Icons.Trash, stringResource(R.string.studio_remove)) {
-                    val r = s.span ?: return@BarButton
+                ToolButton(Icons.Trash, stringResource(R.string.studio_remove)) {
+                    val r = s.span ?: return@ToolButton
                     val next = Edits.delete(s.project, r.first, r.last)
                     if (next == null) say(UiText(R.string.studio_delete_all))
                     else {
@@ -487,11 +489,11 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, say: (UiText) -> Unit
                         say(UiText(R.string.studio_deleted, clock(r.last - r.first)))
                     }
                 }
-                BarButton(SparkIcon, stringResource(R.string.studio_effects)) { open(Sheet.Effects(null)) }
-                BarButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.Audio) }
-                BarButton(Icons.Close, stringResource(R.string.studio_leave)) { s.clear() }
+                ToolButton(SparkIcon, stringResource(R.string.studio_effects)) { open(Sheet.Effects(null)) }
+                ToolButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.Audio) }
+                ToolButton(Icons.Close, stringResource(R.string.studio_leave)) { s.clear() }
             } else {
-                BarButton(SplitIcon, stringResource(R.string.studio_split)) {
+                ToolButton(SplitIcon, stringResource(R.string.studio_split)) {
                     val next = Edits.split(s.project, s.position) { VideoProjects.newId() }
                     if (next == null) say(UiText(R.string.studio_split_inside)) else {
                         s.step(next)
@@ -499,7 +501,7 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, say: (UiText) -> Unit
                     }
                 }
                 val marking = s.markStart != null
-                BarButton(RangeIcon, stringResource(if (marking) R.string.studio_mark_end else R.string.studio_mark), color = MaterialTheme.colorScheme.primary) {
+                ToolButton(RangeIcon, stringResource(if (marking) R.string.studio_mark_end else R.string.studio_mark), color = MaterialTheme.colorScheme.primary) {
                     val a = s.markStart
                     if (a == null) {
                         s.selected = -1
@@ -507,17 +509,32 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, say: (UiText) -> Unit
                     } else if (kotlin.math.abs(s.position - a) < Edits.SHORTEST) say(UiText(R.string.studio_mark_move))
                     else s.markEnd = s.position
                 }
-                BarButton(Icons.Letter, stringResource(R.string.studio_text)) { open(Sheet.Text(null)) }
-                BarButton(SparkIcon, stringResource(R.string.studio_effects)) { open(Sheet.Effects(null)) }
-                BarButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.Audio) }
+                ToolButton(Icons.Letter, stringResource(R.string.studio_text)) { open(Sheet.Text(null)) }
+                ToolButton(SparkIcon, stringResource(R.string.studio_effects)) { open(Sheet.Effects(null)) }
+                ToolButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.Audio) }
                 val copied = editor.clipboard
-                if (copied != null) BarButton(Icons.Add, stringResource(R.string.studio_paste)) {
+                if (copied != null) ToolButton(Icons.Add, stringResource(R.string.studio_paste)) {
                     s.step(Edits.paste(s.project, s.position, copied) { VideoProjects.newId() })
                     editor.clipboard = null
                     say(UiText(R.string.studio_pasted))
-                } else BarButton(Icons.Add, stringResource(R.string.studio_add)) { open(Sheet.Add) }
+                } else ToolButton(Icons.Add, stringResource(R.string.studio_add)) { open(Sheet.Add) }
             }
         }
+        }
+        }
+    }
+
+private val LocalToolWidth = compositionLocalOf { 64.dp }
+
+/** Un pulsante della barra dell'editor: icona sopra, etichetta intera sotto. */
+@Composable
+private fun ToolButton(icon: ImageVector, label: String, color: Color = MaterialTheme.colorScheme.primary, onClick: () -> Unit) =
+    Column(
+        Modifier.widthIn(min = LocalToolWidth.current).clickable(role = Role.Button, onClick = onClick).heightIn(min = 60.dp).padding(horizontal = 6.dp, vertical = 8.dp),
+        Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, null, Modifier.size(24.dp), color)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1, softWrap = false)
     }
 
 internal fun effectName(k: net.maxeo.casadoc.video.EffectKind) = when (k) {

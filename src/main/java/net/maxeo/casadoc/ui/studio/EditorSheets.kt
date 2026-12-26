@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -108,11 +109,15 @@ private fun Tile(label: String, on: Boolean, tint: Color, modifier: Modifier, on
     }
 
 @Composable
-private fun <T> Grid(all: List<T>, columns: Int, cell: @Composable (T, Modifier) -> Unit) =
-    Column(Modifier.padding(horizontal = 16.dp).selectableGroup(), Arrangement.spacedBy(8.dp)) {
-        for (row in all.chunked(columns)) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
-            for (x in row) cell(x, Modifier.weight(1f).fillMaxHeight())
-            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+private fun <T> Grid(all: List<T>, most: Int, cell: @Composable (T, Modifier) -> Unit) =
+    BoxWithConstraints(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+        // con caratteri grandi le caselle diventano meno per riga, così le parole lunghe non si spezzano
+        val columns = (maxWidth / (100.dp * LocalDensity.current.fontScale)).toInt().coerceIn(1, most)
+        Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
+            for (row in all.chunked(columns)) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
+                for (x in row) cell(x, Modifier.weight(1f).fillMaxHeight())
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 
@@ -294,7 +299,7 @@ private fun MusicSheet(id: String, s: EditorSession, close: () -> Unit) {
 @Composable
 private fun AddSheet(editor: VideoEditor, pick: (Int) -> Unit, close: () -> Unit) {
     Title(stringResource(R.string.studio_add))
-    SheetRow(Icons.Mic, stringResource(R.string.studio_record_now), stringResource(R.string.studio_record_detail)) {
+    SheetRow(Icons.Photo, stringResource(R.string.studio_record_now), stringResource(R.string.studio_record_detail)) {
         close()
         editor.record()
     }
