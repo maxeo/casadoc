@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -67,10 +69,8 @@ import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.SheetRow
-import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.ColorKey
 import net.maxeo.casadoc.video.ColorTuning
-import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.EffectShapes
@@ -96,28 +96,42 @@ private val PICTURE = listOf(EffectKind.BLUR, EffectKind.SHARPEN, EffectKind.GLO
 
 /** Gli effetti fra cui scegliere, sul proprio fotogramma, e i cursori di quello scelto. */
 @Composable
-internal fun EffectPanel(s: EditorSession, editing: EffectEditing, sources: Sources, missing: Set<File>, aspect: Float, playing: Boolean) {
+internal fun EffectPanel(s: EditorSession, editing: EffectEditing, sources: Sources, missing: Set<File>, aspect: Float, playing: Boolean, seek: (Long) -> Unit) {
     val target = editing.target ?: return
-    val project = s.project
-    val index = Edits.clipAt(project, s.position)
-    val clip = project.clips.getOrNull(index) ?: return
-    val whole = clip.file !in missing && clip.second?.file !in missing
-    val at = Edits.fileTime(project, index, s.position)
-    val samples by produceState<Samples?>(null, clip.id, clip.file, clip.second, if (playing) null else at, whole, aspect) {
+    val shots = Shots.of(s.project, s.position, editing.over) ?: return
+    val whole = shots.first !in missing && shots.second !in missing
+    val samples by produceState<Samples?>(null, if (playing) null else shots, whole, aspect) {
         if (playing || !whole) return@produceState
         // scorrendo non se ne legge uno per ogni istante
         if (value != null) delay(250)
-        value = withContext(Dispatchers.IO) { runCatching { samples(sources, clip, at, aspect) }.onFailure { AppLog.error("CasadocStudio", LogEvent.TRIM, it) }.getOrNull() } ?: value
+        value = withContext(Dispatchers.IO) { runCatching { samples(sources, shots, aspect) }.onFailure { AppLog.error("CasadocStudio", LogEvent.TRIM, it) }.getOrNull() } ?: value
     }
-    val keyed = clip.second != null
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-        Text(stringResource(R.string.studio_applies, "${clock(target.first)} – ${clock(target.last)}"), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Text(stringResource(R.string.studio_applies, "${clock(target.first)} – ${clock(target.last)}"), Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // c'è anche un pezzo di B: si dice a quale dei due
+            if (editing.upper != null) Row(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
+                Side(0, stringResource(R.string.over_choose_first), editing.over == null) { editing.turn(false, seek) }
+                Side(1, stringResource(R.string.over_choose_second), editing.over != null) { editing.turn(true, seek) }
+            }
+        }
         Group(R.string.studio_fx_colors, COLORS, editing, samples)
-        Group(R.string.studio_fx_picture, if (keyed) PICTURE + EffectKind.KEY else PICTURE, editing, samples)
+        Group(R.string.studio_fx_picture, if (shots.keyed) PICTURE + EffectKind.KEY else PICTURE, editing, samples)
         val kind = editing.current ?: return@Column
         val effect = editing.at(kind) ?: return@Column
-        Settings(effect, editing, keyed && KeyedShot.index(clip, at) != null)
+        Settings(effect, editing, if (shots.subject == 1) shots.front == 1 else shots.front != null)
+    }
+}
+
+/** La striscia su cui lavorano gli effetti. */
+@Composable
+private fun Side(index: Int, label: String, on: Boolean, choose: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    val colors = MaterialTheme.colorScheme
+    Surface(Modifier.size(56.dp, 48.dp).clip(shape).selectable(on, role = Role.RadioButton, onClick = choose).semantics { contentDescription = label }, shape,
+        if (on) colors.secondaryContainer else colors.surfaceContainerHigh, border = if (on) BorderStroke(2.dp, colors.onSurface) else null) {
+        Box(contentAlignment = Alignment.Center) { ShotBadge(index) }
     }
 }
 
@@ -126,19 +140,20 @@ private class Samples(val pictures: Map<EffectKind, ImageBitmap>, val background
 
 private const val SAMPLE = 256
 
-private fun samples(sources: Sources, clip: Clip, at: Long, aspect: Float): Samples? {
-    val picture = sources.aspect(clip.file) ?: aspect
-    val frame = KeyedShot.frame(sources, clip, at, 0, picture, SAMPLE) ?: return null
+private fun samples(sources: Sources, shots: Shots, aspect: Float): Samples? {
+    val picture = sources.aspect(shots.file(shots.subject)) ?: aspect
+    val at = shots.at(shots.subject)
+    val frame = shots.frame(sources, shots.subject, picture, SAMPLE) ?: return null
     val kinds = COLORS + PICTURE
     // piene, così si riconoscono anche in piccolo
     val made = LookPictures.render(frame, kinds.map { listOf(Effect(it, 0, 1)) }, picture, at)
     val all = kinds.zip(made.map { it.asImageBitmap() }).toMap()
-    val second = clip.second ?: return Samples(all, null)
-    val top = KeyedShot.index(clip, at) ?: 1
-    val shape = sources.aspect(if (top == 0) clip.file else second.file) ?: aspect
-    val upper = KeyedShot.frame(sources, clip, at, top, picture, SAMPLE) ?: return Samples(all, null)
-    val lower = KeyedShot.frame(sources, clip, at, 1 - top, picture, SAMPLE)
-    val color = KeyedShot.background(upper, shape)
+    if (!shots.keyed) return Samples(all, null)
+    val top = if (shots.subject == 1) 1 else shots.front ?: 1
+    val shape = sources.aspect(shots.file(top)) ?: aspect
+    val upper = shots.frame(sources, top, picture, SAMPLE) ?: return Samples(all, null)
+    val lower = shots.frame(sources, 1 - top, picture, SAMPLE)
+    val color = KeyColors.background(upper, shape)
     val cut = LookPictures.render(upper, listOf(Effect(EffectKind.KEY, 0, 1, key = ColorKey(color ?: ColorKey.GREEN))), shape, at)
     val both = (lower ?: frame).copy(android.graphics.Bitmap.Config.ARGB_8888, true).also { Canvas(it).drawBitmap(cut, 0f, 0f, null) }
     return Samples(all + (EffectKind.KEY to both.asImageBitmap()), color)
@@ -225,13 +240,11 @@ internal fun KeyPicker(s: EditorSession, editing: EffectEditing, sources: Source
     val hint = stringResource(R.string.studio_fx_pick)
     Box(Modifier.fillMaxSize().semantics { contentDescription = hint }.pointerInput(aspect) {
         detectTapGestures { tap ->
-            val project = s.project
-            val index = Edits.clipAt(project, s.position)
-            val clip = project.clips.getOrNull(index) ?: return@detectTapGestures
-            val at = Edits.fileTime(project, index, s.position)
+            // fuori dal tratto quello che si vede non cambierebbe
+            val shots = Shots.of(s.project, s.position, editing.over)?.takeIf { it.subject == 0 && editing.over == null || it.front == 1 && s.position in checkNotNull(editing.target) } ?: return@detectTapGestures
             val point = PairPoint(tap.x / size.width, tap.y / size.height)
             scope.launch {
-                val color = withContext(Dispatchers.IO) { KeyedShot.colorAt(sources, clip, at, aspect, point) } ?: return@launch
+                val color = withContext(Dispatchers.IO) { shots.colorAt(sources, aspect, point) } ?: return@launch
                 val effect = editing.at(EffectKind.KEY) ?: return@launch
                 editing.attempt(effect.copy(key = effect.key.copy(color = color)))
                 editing.settle(commit = true)

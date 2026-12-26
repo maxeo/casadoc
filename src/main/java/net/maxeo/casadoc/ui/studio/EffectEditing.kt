@@ -13,11 +13,14 @@ import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.EffectShapes
+import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.PairGeometry
+import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.PairPoint
 import net.maxeo.casadoc.video.SecondSpan
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.lookAt
+import java.io.File
 
 /** Lo spazio degli effetti nell'editor: il tratto su cui lavora, l'effetto di cui si vedono i cursori e quello che si sta provando. */
 @Stable
@@ -25,6 +28,14 @@ internal class EffectEditing(private val session: EditorSession, private val pre
     /** Il tratto del montaggio; null se lo spazio è chiuso. */
     var target by mutableStateOf<LongRange?>(null)
         private set
+
+    /** Il pezzo della striscia B su cui lavora; null se lavora su A. */
+    var over by mutableStateOf<String?>(null)
+        private set
+
+    /** Il tratto segnato con cui si è entrati: vale per tutte e due le strisce. */
+    private var marked by mutableStateOf<LongRange?>(null)
+
     val open get() = target != null
 
     var current by mutableStateOf<EffectKind?>(null)
@@ -36,19 +47,57 @@ internal class EffectEditing(private val session: EditorSession, private val pre
     private var from: VideoProject? = null
 
     fun enter(run: Edits.EffectRun?, seek: (Long) -> Unit) {
-        val span = run?.let { it.start..it.end } ?: session.target
+        val id = if (run != null) run.over else session.selectedOver
+        val mark = session.span?.takeIf { session.markEnd != null }
+        val span = run?.let { it.start..it.end } ?: if (id == null) session.target else spanOf(id) ?: return
         if (span.isEmpty() || span.first == span.last) return
         preview.pause()
         session.clear()
-        target = span
+        marked = mark
+        open(id, span, seek)
         current = run?.kind
+    }
+
+    private fun open(id: String?, span: LongRange, seek: (Long) -> Unit) {
+        over = id
+        target = span
         // da fuori dal tratto non si vedrebbe che cosa cambia
         val inside = session.position.coerceIn(span.first, maxOf(span.first, span.last - 100_000))
         if (inside != session.position) seek(inside)
     }
 
+    /** Fin dove si vede il pezzo [id] di B, nel tratto segnato se c'è. */
+    private fun spanOf(id: String): LongRange? {
+        val p = session.project
+        val o = OverlayEdits.find(p, id) ?: return null
+        val from = maxOf(o.at, marked?.first ?: 0)
+        val to = minOf(o.until, marked?.last ?: Long.MAX_VALUE, p.length)
+        return if (to > from) from..to else null
+    }
+
+    /** Il pezzo di B su cui si può passare: quello scelto, o quello sotto il cursore, o il primo del tratto segnato. Null se non ce n'è. */
+    val upper: String?
+        get() {
+            if (over != null) return over
+            val p = session.project
+            val here = OverlayEdits.at(p, session.position)?.id?.takeIf { spanOf(it) != null }
+            return here ?: marked?.let { p.overlays.firstOrNull { o -> spanOf(o.id) != null }?.id }
+        }
+
+    /** Passa agli effetti del pezzo di B, con [second], o di quello di A. */
+    fun turn(second: Boolean, seek: (Long) -> Unit) {
+        val id = if (second) upper ?: return else null
+        if (id == over) return
+        settle(commit = true)
+        val span = if (id == null) marked ?: session.target else spanOf(id) ?: return
+        open(id, span, seek)
+        current = null
+    }
+
     fun leave() {
         settle(commit = false)
+        over = null
+        marked = null
         target = null
         current = null
     }
@@ -56,14 +105,18 @@ internal class EffectEditing(private val session: EditorSession, private val pre
     /** Com'è [kind] in tutto il tratto, con la prova in corso; null se non c'è, o non dappertutto uguale. */
     fun at(kind: EffectKind): Effect? {
         val span = target ?: return null
-        return draft?.takeIf { it.kind == kind } ?: Edits.effectOver(session.project, span.first, span.last, kind)
+        return draft?.takeIf { it.kind == kind }
+            ?: over.let { if (it == null) Edits.effectOver(session.project, span.first, span.last, kind) else OverlayEdits.effectOver(session.project, it, span.first, span.last, kind) }
     }
+
+    private fun VideoProject.with(effect: Effect, span: LongRange) =
+        over.let { if (it == null) Edits.effect(this, span.first, span.last, effect) else OverlayEdits.effect(this, it, span.first, span.last, effect) }
 
     /** Se c'è già se ne vedono i cursori; se no si aggiunge, com'è [first]. */
     fun choose(kind: EffectKind, first: Effect = EffectShapes.first(kind)) {
         val span = target ?: return
         settle(commit = true)
-        if (at(kind) == null) session.step(Edits.choose(session.project, span.first, span.last, first))
+        if (at(kind) == null) session.step(over.let { if (it == null) Edits.choose(session.project, span.first, span.last, first) else OverlayEdits.choose(session.project, it, span.first, span.last, first) })
         current = kind
     }
 
@@ -72,7 +125,8 @@ internal class EffectEditing(private val session: EditorSession, private val pre
         val span = target ?: return
         val base = from ?: session.project.also { from = it }
         draft = to
-        preview.attempt(Edits.effect(base, span.first, span.last, to).clips.associate { it.id to it.effects })
+        val tried = base.with(to, span)
+        preview.attempt(tried.clips.associate { it.id to it.effects } + tried.overlays.associate { it.id to it.effects })
     }
 
     /** Finito il gesto la prova diventa una modifica sola, o si lascia perdere. */
@@ -82,16 +136,16 @@ internal class EffectEditing(private val session: EditorSession, private val pre
         val base = from
         draft = null
         from = null
-        val next = Edits.effect(session.project, span.first, span.last, to)
+        val next = session.project.with(to, span)
         // la prova resta sul video finché l'anteprima non prende il progetto nuovo
-        if (commit && base?.clips == session.project.clips && next != session.project) session.step(next) else preview.dropAttempt()
+        if (commit && base?.clips == session.project.clips && base.overlays == session.project.overlays && next != session.project) session.step(next) else preview.dropAttempt()
     }
 
     fun remove() {
         val span = target ?: return
         val kind = current ?: return
         settle(commit = false)
-        session.step(Edits.removeEffect(session.project, span.first, span.last, kind))
+        session.step(over.let { if (it == null) Edits.removeEffect(session.project, span.first, span.last, kind) else OverlayEdits.removeEffect(session.project, it, span.first, span.last, kind) })
         current = null
     }
 
@@ -111,40 +165,75 @@ internal class EffectEditing(private val session: EditorSession, private val pre
     /** Tornando indietro il video può essere più corto: il tratto resta al suo interno, o non c'è più. */
     private fun stay() {
         val span = target ?: return
+        val o = over?.let { OverlayEdits.find(session.project, it) ?: return leave() }
+        if (o != null) {
+            // annullando può essere tornato da un'altra parte
+            val from = maxOf(span.first, o.at)
+            val to = minOf(span.last, o.until, session.project.length)
+            target = if (to - from >= Edits.SHORTEST) from..to else o.at..minOf(o.until, session.project.length)
+            return
+        }
         val end = minOf(span.last, session.project.length)
         if (end - span.first < Edits.SHORTEST) leave() else target = span.first..end
     }
 }
 
-/** La ripresa nel riquadro sopra l'altra in un pezzo, e il suo fotogramma: è l'unica a cui si può togliere un colore. */
-internal object KeyedShot {
-    private const val SIDE = 640
+/** Quello che si vede a un istante del montaggio: le due riprese, o una sola, e quella su cui si lavora. */
+internal data class Shots(
+    val first: File, val firstAt: Long, val second: File?, val secondAt: Long,
+    /** Come stanno insieme; null se la ripresa è una sola. */
+    val look: PairLook?,
+    /** 0 se si lavora su A, o su tutte e due insieme; 1 se su un pezzo di B. */
+    val subject: Int,
+    /** Il pezzo a due camere, senza effetti: dice fin dove arriva la seconda. */
+    private val pair: Clip?,
+) {
+    /** Se si può togliere un colore: solo a una ripresa che ne ha sotto un'altra. */
+    val keyed get() = second != null
+    val front get() = look?.front
 
-    /** L'indice della ripresa che sta sopra all'istante [at] del file del pezzo; null se nessuna. */
-    fun index(clip: Clip, at: Long): Int? = clip.second?.lookAt(at)?.let { look -> listOf(0, 1).find(look::inset) }
+    fun file(index: Int) = if (index == 0 || second == null) first else second
+    fun at(index: Int) = if (index == 0) firstAt else secondAt
 
-    /** Il fotogramma della ripresa [index], nella forma [aspect] del montaggio con le bande nere. Bloccante. */
-    fun frame(sources: Sources, clip: Clip, at: Long, index: Int, aspect: Float, side: Int = SIDE): Bitmap? {
+    /** Il fotogramma della ripresa [index], nella forma [aspect] con le bande nere. Bloccante. */
+    fun frame(sources: Sources, index: Int, aspect: Float, side: Int = SIDE): Bitmap? {
         val w = if (aspect >= 1) side else (side * aspect).toInt().coerceAtLeast(1)
         val h = if (aspect >= 1) (side / aspect).toInt().coerceAtLeast(1) else side
-        val second = clip.second
-        if (index == 0 || second == null) return Sources.frame(clip.file, at, w, h)
-        val span = SecondSpan.of(clip, sources.length(second.file)) ?: return null
-        return Sources.frame(second.file, (at + second.offset).coerceIn(span.from, maxOf(span.from, span.to - 1)), w, h)
+        val at = if (index == 0 || pair == null || second == null) at(index)
+        else (SecondSpan.of(pair, sources.length(second)) ?: return null).let { secondAt.coerceIn(it.from, maxOf(it.from, it.to - 1)) }
+        return Sources.frame(file(index), at, w, h)
     }
 
-    /** Il colore sotto [point], da 0 a 1 sul video; null se lì il riquadro non c'è. Bloccante. */
-    fun colorAt(sources: Sources, clip: Clip, at: Long, aspect: Float, point: PairPoint): Int? {
-        val index = index(clip, at) ?: return null
-        val look = clip.second!!.lookAt(at)
+    /** Il colore sotto [point], da 0 a 1 sul video; null se lì la ripresa davanti non c'è. Bloccante. */
+    fun colorAt(sources: Sources, aspect: Float, point: PairPoint): Int? {
+        val index = front ?: return null
+        val look = checkNotNull(look)
         val geometry = PairGeometry(aspect)
         val rect = geometry.slot(look, index)?.takeIf { point in it } ?: return null
-        val file = if (index == 0) clip.file else clip.second.file
-        val part = geometry.crop(rect, sources.aspect(file) ?: aspect, look.framing(index), framed = false, fill = false)
-        val image = frame(sources, clip, at, index, aspect) ?: return null
-        return mean(image, part.left + part.width * (point.x - rect.left) / rect.width, part.top + part.height * (point.y - rect.top) / rect.height)
+        val part = geometry.crop(rect, sources.aspect(file(index)) ?: aspect, look.framing(index), framed = false, fill = false)
+        val image = frame(sources, index, aspect) ?: return null
+        return KeyColors.mean(image, part.left + part.width * (point.x - rect.left) / rect.width, part.top + part.height * (point.y - rect.top) / rect.height)
     }
 
+    companion object {
+        private const val SIDE = 640
+
+        /** All'istante [position]; con [over] il soggetto è quel pezzo di B, nel suo istante più vicino. Null se lì non c'è niente. */
+        fun of(p: VideoProject, position: Long, over: String?): Shots? {
+            val o = OverlayEdits.find(p, over)
+            val here = if (o == null) position else position.coerceIn(o.at, maxOf(o.at, minOf(o.until, p.length) - 1))
+            val index = Edits.clipAt(p, here)
+            val c = p.clips.getOrNull(index) ?: return null
+            val at = Edits.fileTime(p, index, here)
+            if (o != null) return (o.start + here - o.at).let { Shots(c.file, at, o.file, it, o.lookAt(it), 1, null) }
+            val s = c.second
+            return Shots(c.file, at, s?.file, at + (s?.offset ?: 0), s?.lookAt(at), 0, c.copy(effects = emptyList(), second = s?.copy(effects = null)).takeIf { s != null })
+        }
+    }
+}
+
+/** I colori letti da un fotogramma. */
+internal object KeyColors {
     /** Il colore dello sfondo, da cui si comincia: quello in alto ai lati, dove di solito non c'è nessuno; null se non è abbastanza vivo. */
     fun background(image: Bitmap, picture: Float): Int? {
         val part = EffectShapes.part(picture, image.width.toFloat() / image.height)
@@ -157,7 +246,7 @@ internal object KeyedShot {
     }
 
     /** La media di pochi punti attorno: uno solo può essere rumore. */
-    private fun mean(image: Bitmap, x: Float, y: Float): Int {
+    fun mean(image: Bitmap, x: Float, y: Float): Int {
         val cx = (x * image.width).toInt().coerceIn(0, image.width - 1)
         val cy = (y * image.height).toInt().coerceIn(0, image.height - 1)
         var r = 0

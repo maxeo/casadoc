@@ -55,7 +55,10 @@ class LookEffect(private val looks: ClipLooks, internal val before: (() -> Bitma
     internal fun fileTime(time: Long) = looks.fileTime(local(time))
 
     /** I colori del fotogramma fermo: quelli che ha il suo pezzo sul taglio, a meno che [PairStill] non li abbia già messi. */
-    internal fun otherEffects(look: Look) = (if (look.incoming) looks.effectsBefore else looks.effectsAfter).let { if (it.textured) emptyList() else it }
+    internal fun otherEffects(look: Look) = when {
+        look.incoming -> if (looks.bakedBefore) emptyList() else looks.effectsBefore
+        else -> if (looks.bakedAfter) emptyList() else looks.effectsAfter
+    }
 }
 
 private class LookProgram(private val effect: LookEffect) : BaseGlShaderProgram(false, 1) {

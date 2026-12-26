@@ -34,6 +34,10 @@ class ClipLooks(project: VideoProject, val index: Int, /** Gli effetti di un pez
     val effectsBefore get() = previous?.let { it.effectsAt(it.end - 1) }.orEmpty()
     val effectsAfter get() = next?.let { it.effectsAt(it.start) }.orEmpty()
 
+    /** I fermi che hanno già i loro colori (vedi PairStill): non si rimettono. */
+    val bakedBefore get() = baked(previous, effectsBefore)
+    val bakedAfter get() = baked(next, effectsAfter)
+
     /** L'istante del file del pezzo, per quello che cambia a ogni fotogramma. */
     fun fileTime(local: Long) = clip.start + local
 
@@ -57,6 +61,9 @@ class ClipLooks(project: VideoProject, val index: Int, /** Gli effetti di un pez
     private fun flash(montage: Long) = (montage * 12 / 1_000_000) % 2 == 1L
 
     companion object {
+        /** Se nel fermo di [clip] gli effetti [on] vanno messi ripresa per ripresa, prima di comporle. */
+        fun baked(clip: Clip?, on: List<Effect>) = on.textured || clip?.second?.effects != null
+
         /** Metà della durata vera di una transizione: mai più di metà del più corto dei due pezzi. */
         fun half(p: VideoProject, index: Int, t: Transition): Long = minOf(t.length, Edits.longestTransition(p, index)) / 2
 

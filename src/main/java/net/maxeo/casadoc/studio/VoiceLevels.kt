@@ -15,11 +15,17 @@ data class VoicePiece(val file: File, val start: Long, val end: Long, val muted:
 
 object VoiceLevels {
     /**
-     * Bloccante: decodifica l'audio dei [pieces] uno dopo l'altro, lo porta a mono, misura la voce e restituisce la curva per la musica
+     * Bloccante: per ognuna delle [tracks] decodifica l'audio dei pezzi uno dopo l'altro, lo porta a mono, misura la voce e restituisce la curva per la musica
      * di sottofondo, coi tempi del montaggio. Tiene in memoria solo i livelli (50 al secondo). [ensureActive] viene chiamata spesso
      * e, se lancia, si smette lì.
      */
-    fun duckCurve(context: Context, pieces: List<VoicePiece>, ensureActive: () -> Unit): DuckCurve {
+    fun duckCurve(context: Context, tracks: List<List<VoicePiece>>, ensureActive: () -> Unit): DuckCurve {
+        val levels = tracks.map { levels(context, it, ensureActive) }
+        // fra le strisce che suonano insieme conta la voce più forte
+        return Ducking.curve(FloatArray(levels.maxOf { it.size }) { i -> levels.maxOf { it.getOrElse(i) { VoiceMeter.SILENCE } } })
+    }
+
+    private fun levels(context: Context, pieces: List<VoicePiece>, ensureActive: () -> Unit): FloatArray {
         var levels = FloatArray(1024)
         var count = 0
         var at = 0L
@@ -60,6 +66,6 @@ object VoiceLevels {
             }
             while (count < want) levels[count++] = VoiceMeter.SILENCE
         }
-        return Ducking.curve(levels.copyOf(count))
+        return levels.copyOf(count)
     }
 }

@@ -28,4 +28,6 @@
     <string name="pair_right">Sposta a destra</string>
     <string name="pair_up">Sposta su</string>
     <string name="pair_down">Sposta giù</string>
+    <string name="pair_opacity">Opacità</string>
+    <string name="pair_feather">Sfumatura</string>
 </resources>

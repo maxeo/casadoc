@@ -14,6 +14,13 @@ data class VideoProject(
     val sounds: List<Sound> = emptyList(),
     /** L'ultima modifica, in millisecondi. */
     val changed: Long = 0,
+    /** La striscia B: pezzi liberi sopra gli altri, in ordine di tempo e mai uno sull'altro. */
+    val overlays: List<Overlay> = emptyList(),
+    /** Non si vede la striscia A, o la B; nemmeno esportando. */
+    val hiddenFirst: Boolean = false,
+    val hiddenSecond: Boolean = false,
+    /** Tutto l'audio della striscia A è spento. */
+    val mutedFirst: Boolean = false,
 ) {
     val length get() = clips.sumOf { it.length }
 
@@ -21,11 +28,11 @@ data class VideoProject(
     val starts get() = clips.runningFold(0L) { at, clip -> at + clip.length }.dropLast(1)
 
     /** I file che usa, ognuno una volta sola anche se ne vengono più pezzi. */
-    val files get() = (clips.flatMap { listOfNotNull(it.file, it.second?.file) } + sounds.map { it.file }).distinct()
+    val files get() = (clips.flatMap { listOfNotNull(it.file, it.second?.file) } + overlays.map { it.file } + sounds.map { it.file }).distinct()
 
     /** Il file da cui viene tutto, se una ripresa appena fatta è com'è stata registrata (il primo pezzo può cominciare qualche istante dopo); null se bisogna montarla. */
     val asRecorded: File? get() = clips.firstOrNull()?.file?.takeIf {
-        titles.isEmpty() && files.size == 1 && clips.all { c -> c == Clip(c.id, it, c.start, c.end) } && clips.zipWithNext().all { (a, b) -> a.end == b.start }
+        titles.isEmpty() && overlays.isEmpty() && !hiddenFirst && !mutedFirst && files.size == 1 && clips.all { c -> c == Clip(c.id, it, c.start, c.end) } && clips.zipWithNext().all { (a, b) -> a.end == b.start }
     }
 
     fun plus(clip: Clip) = copy(clips = clips + clip)
@@ -34,6 +41,7 @@ data class VideoProject(
     fun withFiles(to: (File) -> File) = copy(
         clips = clips.map { c -> c.copy(file = to(c.file), second = c.second?.let { it.copy(file = to(it.file)) }) },
         sounds = sounds.map { it.copy(file = to(it.file)) },
+        overlays = overlays.map { it.copy(file = to(it.file)) },
     )
 }
 
@@ -60,11 +68,47 @@ data class Clip(
 data class SecondView(
     val file: File,
     val offset: Long,
-    val look: PairLook = PairLook(),
-    val moves: List<PairMove> = emptyList(),
-) {
+    override val look: PairLook = PairLook(),
+    override val moves: List<PairMove> = emptyList(),
+    /** I suoi effetti, coi tempi del file del pezzo; null se ha quelli del pezzo. */
+    val effects: List<Effect>? = null,
+) : PairTrack {
     constructor(file: File, offset: Long, layout: PairLayout, x: Float, y: Float, swapped: Boolean) :
         this(file, offset, PairLook(layout, x, y, swapped))
+
+    override fun with(look: PairLook, moves: List<PairMove>) = copy(look = look, moves = moves)
+}
+
+/** Una ripresa sopra un'altra: come stanno insieme, istante per istante. Chi modifica le disposizioni non deve sapere da dove viene. */
+interface PairTrack {
+    val look: PairLook
+    val moves: List<PairMove>
+
+    fun with(look: PairLook, moves: List<PairMove>): PairTrack
+}
+
+/**
+ * Un pezzo della striscia B: da [start] a [end] di [file], a partire da [at] nel montaggio. Movimenti ed effetti hanno i tempi del suo file, così
+ * lo seguono dovunque lo si sposti. Può finire dopo la striscia A: quello che avanza non si vede, ma resta.
+ */
+data class Overlay(
+    val id: String,
+    val file: File,
+    val at: Long,
+    val start: Long,
+    val end: Long,
+    val still: Boolean = false,
+    override val look: PairLook = PairLook(),
+    override val moves: List<PairMove> = emptyList(),
+    val sound: ClipSound = ClipSound(),
+    val effects: List<Effect> = emptyList(),
+) : PairTrack {
+    val length get() = end - start
+
+    /** Dove finisce nel montaggio. */
+    val until get() = at + length
+
+    override fun with(look: PairLook, moves: List<PairMove>) = copy(look = look, moves = moves)
 }
 
 /** Da [start] a [end], coi tempi del file del pezzo. */

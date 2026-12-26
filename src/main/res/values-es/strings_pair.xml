@@ -28,4 +28,6 @@
     <string name="pair_right">Mover a la derecha</string>
     <string name="pair_up">Mover arriba</string>
     <string name="pair_down">Mover abajo</string>
+    <string name="pair_opacity">Opacidad</string>
+    <string name="pair_feather">Borde suave</string>
 </resources>

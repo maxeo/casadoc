@@ -20,6 +20,7 @@ import net.maxeo.casadoc.video.ColorTuning
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.ExportPlan
+import net.maxeo.casadoc.video.Overlay
 import net.maxeo.casadoc.video.PairBorder
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
@@ -28,6 +29,8 @@ import net.maxeo.casadoc.video.SecondView
 import net.maxeo.casadoc.video.Transition
 import net.maxeo.casadoc.video.TransitionKind
 import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.at
+import net.maxeo.casadoc.video.flattened
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -104,6 +107,43 @@ class EffectsDeviceTest {
             Clip("k", f("room.mp4"), 0, s / 2, second = SecondView(f("green.mp4"), 0, PairLook(size = .8f, x = .5f, y = .5f)), effects = listOf(Effect(EffectKind.KEY, 0, s, key = ColorKey(0x16A034)), Effect(EffectKind.GRAIN, 0, s)))
         val project = VideoProject("confronto", "confronto", clips)
         export("confronto", clips)
+        frames(project, "anteprima", clips.indices.map { it * 500L + 200 })
+    }
+
+    /**
+     * I pezzi della striscia B coi loro effetti, la sfumatura, l'opacità e un colore tolto: l'anteprima, l'esportazione e il fermo che serve alla
+     * copertina devono dare la stessa immagine. A ha i suoi effetti, e una dissolvenza a metà.
+     */
+    @Test fun suiPezziDiB() {
+        val look = PairLook(size = .8f, x = .5f, y = .5f, border = PairBorder.NONE)
+        val key = Effect(EffectKind.KEY, 0, s, key = ColorKey(0x16A034))
+        fun on(vararg all: EffectKind) = all.map { Effect(it, 0, s, .8f) }
+        val parts = listOf(
+            look.copy(feather = 1f, opacity = .5f) to on(EffectKind.SEPIA, EffectKind.MOSAIC),
+            look to listOf(key),
+            look.copy(layout = PairLayout.SECOND) to listOf(key),
+            look.copy(feather = .6f, opacity = .6f) to on(EffectKind.GLOW) + key,
+            look.copy(shape = PairShape.CIRCLE, border = PairBorder.WHITE) to listOf(key),
+            look.copy(shape = PairShape.CIRCLE, border = PairBorder.WHITE, opacity = .7f) to listOf(key),
+            look.copy(layout = PairLayout.HALVES, feather = .5f) to on(EffectKind.GRAY, EffectKind.VIGNETTE) + key,
+        )
+        val overlays = parts.mapIndexed { i, (l, effects) -> Overlay("o$i", f("green.mp4"), i * s / 2, 0, s / 2, look = l, effects = effects) }
+        val a = Clip("a", f("room.mp4"), 0, 2 * s, effects = listOf(Effect(EffectKind.VIGNETTE, 0, 2 * s)))
+        val project = VideoProject("striscia-b", "striscia-b", listOf(a, a.copy(id = "b", effects = emptyList(), transition = Transition(TransitionKind.DISSOLVE, s / 5))), overlays = overlays)
+        File(out, "striscia-b.mp4").delete()
+        MontageExport(context, sources, project, false, out).run(Progress { _, _, _ -> })
+        val plan = frames(project, "b-anteprima", List(8) { it * 500L + 250 })
+        val still = PairStill(plan.width, plan.height, { file, t -> Sources.frame(file, t, plan.width, plan.height) }, sources::aspect, sources::length)
+        for (part in project.flattened()) {
+            val i = overlays.indexOf(part.over ?: continue)
+            val at = part.clip.start + 250_000
+            val picture = still.of(part.clip, at, part.clip.effects.at(at))!!
+            File(out, "b-fermo-$i.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    /** Salva in PNG gli istanti [times], in millesimi, come li disegna il lettore dell'anteprima. */
+    private fun frames(project: VideoProject, name: String, times: List<Long>): ExportPlan {
         val plan = ExportPlan.of(project, sources::info, false)!!
         val reader = ImageReader.newInstance(plan.width, plan.height, PixelFormat.RGBA_8888, 3)
         val drawn = LinkedBlockingQueue<Bitmap>()
@@ -120,7 +160,7 @@ class EffectsDeviceTest {
         lateinit var player: CompositionPlayer
         val ready = CompletableFuture<Unit>()
         main.runOnMainSync {
-            val montage = Montage(project, plan.width, plan.height, { f, t -> Sources.frame(f, t, plan.width, plan.height) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, live = true)
+            val montage = Montage(project, plan.width, plan.height, { f, t -> Sources.frame(f, t, plan.width, plan.height) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, { sources.info(it)?.audio == true }, live = true)
             player = CompositionPlayer.Builder(context).build()
             player.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_READY) ready.complete(Unit) }
@@ -133,18 +173,18 @@ class EffectsDeviceTest {
         try {
             // un salto chiesto prima che sia pronto non disegna niente
             ready.get(90, TimeUnit.SECONDS)
-            clips.indices.forEach { i ->
-                val at = i * 500L + 200
+            times.forEachIndexed { i, at ->
                 drawn.clear()
                 main.runOnMainSync { player.seekTo(at) }
                 var last = drawn.poll(20, TimeUnit.SECONDS) ?: error("niente a $at")
                 while (true) last = drawn.poll(700, TimeUnit.MILLISECONDS) ?: break
-                File(out, "anteprima-$i.png").outputStream().use { last.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                File(out, "$name-$i.png").outputStream().use { last.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }
         } finally {
             main.runOnMainSync { player.release() }
             reader.close()
             worker.quitSafely()
         }
+        return plan
     }
 }

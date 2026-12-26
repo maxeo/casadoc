@@ -57,17 +57,7 @@ internal fun PairLookOptions(
 ) {
     if (look.layout == PairLayout.INSET) {
         PairHeading(R.string.pair_shape)
-        PairChoices(PairShape.entries, look.shape, { shape -> choose { it.copy(shape = shape) } }) { option ->
-            val corner = if (option == PairShape.CIRCLE) 50 else (look.corner * 50).roundToInt()
-            val shape = RoundedCornerShape(corner)
-            val h = if (option == PairShape.TALL) 36.dp else 30.dp
-            Box(Modifier.size(30.dp, h).clip(shape).background(MaterialTheme.colorScheme.primary))
-            ChoiceText(when (option) {
-                PairShape.TALL -> R.string.pair_tall
-                PairShape.SQUARE -> R.string.pair_square
-                PairShape.CIRCLE -> R.string.pair_circle
-            })
-        }
+        PairShapes(look, choose)
         if (look.shape != PairShape.CIRCLE) {
             PairSlider(R.string.pair_corners, look.corner, 0f..1f, { adjust(look.copy(corner = it)) }, finish)
         }
@@ -90,6 +80,9 @@ internal fun PairLookOptions(
             })
         }
     }
+    if (fine && look.layout == PairLayout.INSET) PairSlider(R.string.pair_opacity, look.opacity, 0f..1f, { adjust(look.copy(opacity = it)) }, finish, percent(look.opacity))
+    if (fine && (look.layout == PairLayout.INSET || look.layout == PairLayout.HALVES))
+        PairSlider(R.string.pair_feather, look.feather, 0f..1f, { adjust(look.copy(feather = it)) }, finish, percent(look.feather))
     if (look.layout == PairLayout.HALVES) {
         PairSlider(R.string.pair_split, look.split, PairLook.MIN_SPLIT..1 - PairLook.MIN_SPLIT, { adjust(look.copy(split = it).settled()) }, finish, if (fine) percent(look.split) else null)
         // i giri interi già fatti restano: qui si sceglie solo l'angolo
@@ -100,6 +93,21 @@ internal fun PairLookOptions(
         Text(stringResource(if (reset != null) R.string.pair_reset else R.string.pair_center))
     }
 }
+
+/** Le forme del riquadro, col suo nome sotto. */
+@Composable
+internal fun PairShapes(look: PairLook, choose: ((PairLook) -> PairLook) -> Unit) =
+    PairChoices(PairShape.entries, look.shape, { shape -> choose { it.copy(shape = shape) } }) { option ->
+        val corner = if (option == PairShape.CIRCLE) 50 else (look.corner * 50).roundToInt()
+        val shape = RoundedCornerShape(corner)
+        val h = if (option == PairShape.TALL) 36.dp else 30.dp
+        Box(Modifier.size(30.dp, h).clip(shape).background(MaterialTheme.colorScheme.primary))
+        ChoiceText(when (option) {
+            PairShape.TALL -> R.string.pair_tall
+            PairShape.SQUARE -> R.string.pair_square
+            PairShape.CIRCLE -> R.string.pair_circle
+        })
+    }
 
 private fun percent(value: Float) = "${(value * 100).roundToInt()} %"
 

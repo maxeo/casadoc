@@ -399,6 +399,10 @@ altri mostrano `testo.md` e gli allegati, da guardare uno per uno.
       "framing": { "initial": { "x": 0.5, "y": 0.5, "zoom": 1 }, "moves": [{ "at": 7000000, "framing": { "x": 0.4, "y": 0.5, "zoom": 1.8 } }] } },
     { "id": "c3", "source": "photo-1", "start": 0, "end": 3000000, "still": true }
   ],
+  "overlays": [
+    { "id": "o1", "source": "take-2", "at": 4500000, "start": 0, "end": 2000000, "layout": "inset", "x": 0.5, "y": 0.4, "size": 0.4, "shape": "circle",
+      "border": "none", "feather": 0.3, "opacity": 0.9, "sound": { "gain": -6 } }
+  ],
   "titles": [{ "id": "t1", "text": "La sala, prima e dopo", "start": 0, "end": 2000000, "x": 0.5, "y": 0.85 }],
   "sounds": [{ "id": "s1", "source": "music-1", "at": 0, "start": 0, "end": 10000000, "gain": -12, "duck": true }]
 }
@@ -412,20 +416,22 @@ e `start` da 0. Posizioni e misure sono parti dell'immagine, da 0 a 1.
 | `version` | obbligatorio: `1`, la versione di `video.json` |
 | `cover` | l'immagine del documento, in `images/` |
 | `clips` | obbligatorio: i pezzi, uno dopo l'altro: `{id, source, start, end, still?, second?, effects?, transition?, sound?, framing?}`. Il tratto è nei tempi del file; per una foto (`still`) conta solo quanto dura |
-| `clips[].second` | l'altra ripresa, senza audio: `{source, offset, moves?}` e una disposizione. L'istante t del file del pezzo è l'istante t + `offset` di questo. `moves` `{at, look}` la cambia dall'istante `at` del file del pezzo |
-| disposizione | `layout` `inset`, `halves`, `first` o `second`; `x`, `y` centro del riquadro, che può uscire dai bordi; `size` da 0,18 a 5; `shape` `tall`, `square` o `circle`; `corner` gli angoli; `border` `none`, `white` o `accent`; `swapped` scambia le due; `first` e `other` le loro inquadrature; con `halves`, `split` da 0,15 a 0,85 è dove passa la linea (0,5 a metà) lungo la sua perpendicolare, e `tilt` di quanti gradi è girata in senso orario, anche più di un giro |
+| `clips[].second` | l'altra ripresa, senza audio: `{source, offset, moves?, effects?}` e una disposizione. L'istante t del file del pezzo è l'istante t + `offset` di questo. `moves` `{at, look}` la cambia dall'istante `at` del file del pezzo. `effects` sono gli effetti di questa ripresa, nei tempi del file del pezzo; se manca valgono quelli del pezzo |
+| `overlays` | la striscia B, i pezzi sopra gli altri: `{id, source, at, start, end, still?, moves?, effects?, sound?}` e una disposizione. `at` è dove comincia nel montaggio; il tratto, `moves` ed `effects` sono nei tempi del suo file. Non si sovrappongono fra loro né alle riprese con `second`; quello che va oltre la fine dei `clips` non si vede |
+| `hiddenFirst`, `hiddenSecond`, `mutedFirst` | `true` se la striscia A, o la B, non si vede, e se non si sente l'audio di A: nell'editor e nel video esportato |
+| disposizione | `layout` `inset`, `halves`, `first` o `second`; `x`, `y` centro del riquadro, che può uscire dai bordi; `size` da 0,18 a 5; `shape` `tall`, `square` o `circle`; `corner` gli angoli; `border` `none`, `white` o `accent`; `swapped` scambia le due; `first` e `other` le loro inquadrature; con `halves`, `split` da 0,15 a 0,85 è dove passa la linea (0,5 a metà) lungo la sua perpendicolare, e `tilt` di quanti gradi è girata in senso orario, anche più di un giro; `feather` da 0 a 1 è quanto sfuma il bordo del riquadro, o la linea fra le due metà (0 netto; con la sfumatura il bordo colorato non si vede); `opacity` da 0 a 1 quanto è pieno il riquadro (1 del tutto) |
 | inquadratura | `{x, y, zoom}`: il punto al centro e l'ingrandimento, da 1 a 4 |
 | `clips[].framing` | l'inquadratura del pezzo: `{initial, moves}`, con `moves` `{at, framing}` nei tempi del file |
-| `clips[].effects` | `{kind, start, end, amount?, tuning?, key?}` nei tempi del file. `kind`: `gray`, `sepia`, `brighter`, `vivid`, `film`, `blur`, `color`, `sharpen`, `glow`, `vignette`, `mosaic`, `grain`, `split` (colori sdoppiati) o `key` (toglie un colore). `amount` è l'intensità, da 0 a 1; se manca, 1 |
+| `effects`, di un pezzo di `clips`, di `overlays` o di `second` | `{kind, start, end, amount?, tuning?, key?}` nei tempi del file. `kind`: `gray`, `sepia`, `brighter`, `vivid`, `film`, `blur`, `color`, `sharpen`, `glow`, `vignette`, `mosaic`, `grain`, `split` (colori sdoppiati) o `key` (toglie un colore). `amount` è l'intensità, da 0 a 1; se manca, 1 |
 | `effects[].tuning` | solo per `color`: `{brightness, contrast, saturation, warmth}`, da -1 a 1; quello che manca è 0, cioè com'era |
-| `effects[].key` | solo per `key`: `{color, tolerance, softness, spill}`: il colore `#rrggbb` che diventa trasparente, quanto gli si può essere lontani, quanto sfuma il bordo e quanto si toglie il riflesso, da 0 a 1. Vale per la ripresa nel riquadro sopra l'altra; altrove non fa niente |
+| `effects[].key` | solo per `key`: `{color, tolerance, softness, spill}`: il colore `#rrggbb` che diventa trasparente, quanto gli si può essere lontani, quanto sfuma il bordo e quanto si toglie il riflesso, da 0 a 1. Vale per la ripresa che sta davanti: quella nel riquadro, o l'altra ripresa con `second`; negli `overlays` toglie il colore solo da quel pezzo, quando è davanti. Sotto si vede la striscia A, o la prima ripresa. Altrove non fa niente |
 | `clips[].transition` | il passaggio dal pezzo prima, a cavallo del taglio: `{kind, length}`, `dissolve`, `black`, `wipe`, `streak`, `flash` o `blur` |
 | `clips[].sound` | `{gain, muted?, clean?, voice?}`: volume da −60 a 24 decibel, muto, meno rumore, voce più chiara |
 | `titles` | le scritte: `{id, text, start, end, x, y}`, nei tempi del montaggio, al più 20.000 caratteri; `x` e `y` sono il centro |
 | `sounds` | gli audio sotto il video: `{id, source, at, start, end, gain, duck?}`: il tratto è nei tempi del file, `at` è dove comincia nel montaggio; con `duck` si abbassa quando qualcuno parla |
 | `unused` | gli `id` degli allegati che il montaggio ha appena smesso di usare: servono ad annullare finché l'editor è aperto, poi si tolgono |
 
-Gli `id` di `clips`, `titles` e `sounds` sono unici nel loro elenco.
+Gli `id` di `clips`, `overlays`, `titles` e `sounds` sono unici nel loro elenco.
 
 **Chi legge.** I limiti sono quelli del §6: gli allegati, riprese comprese, non ne hanno; `video.json` sta in 1 MB. Un effetto o una
 transizione che non conosce si salta; un effetto, una scritta o un audio con tempi impossibili anche. Se un pezzo cita un allegato che non

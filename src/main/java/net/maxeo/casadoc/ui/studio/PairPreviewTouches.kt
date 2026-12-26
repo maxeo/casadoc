@@ -63,9 +63,9 @@ internal fun PairPreviewTouches(editing: PairEditing, place: PairPlace, sources:
     val look = editing.look ?: return
     var active by remember { mutableStateOf<PairTarget?>(null) }
     val geometry = remember(aspect) { PairGeometry(aspect) }
-    val aspects by produceState(listOf(aspect, aspect), place.clip.file, place.second.file, aspect) {
+    val aspects by produceState(listOf(aspect, aspect), place.first, place.other, aspect) {
         value = withContext(Dispatchers.IO) {
-            listOf(sources.aspect(place.clip.file) ?: aspect, sources.aspect(place.second.file) ?: aspect)
+            listOf(sources.aspect(place.first) ?: aspect, sources.aspect(place.other) ?: aspect)
         }
     }
     DisposableEffect(editing) { onDispose { editing.settle(commit = false) } }
@@ -124,7 +124,8 @@ internal fun PairPreviewTouches(editing: PairEditing, place: PairPlace, sources:
 internal fun ShotBadge(index: Int, modifier: Modifier = Modifier) =
     Box(modifier.size(22.dp).background(shotColor(index), RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
         // la lettera sta nel suo quadretto anche coi caratteri grandi
-        Text(shotLetter(index), color = onShotColor(index), fontWeight = FontWeight.Bold, fontSize = (14 / LocalDensity.current.fontScale).sp)
+        val scale = LocalDensity.current.fontScale
+        Text(shotLetter(index), color = onShotColor(index), fontWeight = FontWeight.Bold, fontSize = (14 / scale).sp, lineHeight = (18 / scale).sp)
     }
 
 /** Di quanto si sposta il riquadro con le azioni di TalkBack. */

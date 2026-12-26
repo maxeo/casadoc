@@ -28,4 +28,6 @@
     <string name="pair_right">Nach rechts</string>
     <string name="pair_up">Nach oben</string>
     <string name="pair_down">Nach unten</string>
+    <string name="pair_opacity">Deckkraft</string>
+    <string name="pair_feather">Weicher Rand</string>
 </resources>

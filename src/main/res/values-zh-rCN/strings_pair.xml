@@ -28,4 +28,6 @@
     <string name="pair_right">右移</string>
     <string name="pair_up">上移</string>
     <string name="pair_down">下移</string>
+    <string name="pair_opacity">不透明度</string>
+    <string name="pair_feather">羽化</string>
 </resources>
