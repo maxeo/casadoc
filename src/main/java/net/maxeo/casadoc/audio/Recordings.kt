@@ -40,6 +40,9 @@ data class RecordingState(
     fun elapsed(): Long = before + if (paused) 0 else SystemClock.elapsedRealtime() - since
 }
 
+/** Una registrazione appena diventata un file di Documenti, col nome proposto e quanto dura. */
+class NewRecording(val id: String, val name: String, val seconds: Double)
+
 /**
  * Le registrazioni. Il file è un Ogg Opus scritto man mano in files/recordings accanto a un piccolo JSON che dice di quale
  * documento è, o in che cartella di Documenti diventa un file: se l'app muore, al prossimo avvio [recover] taglia l'ultima pagina rimasta a metà e lo mette al suo posto.
@@ -48,6 +51,11 @@ class Recordings(private val app: CasadocApp) {
     private val folder = File(app.filesDir, "recordings")
     private val _state = MutableStateFlow<RecordingState?>(null)
     val state: StateFlow<RecordingState?> = _state.asStateFlow()
+
+    private val _unnamed = MutableStateFlow<NewRecording?>(null)
+    /** Quella fermata dall'app, a cui si può dare un nome: è già salvata, chi non risponde non la perde. */
+    val unnamed: StateFlow<NewRecording?> = _unnamed.asStateFlow()
+    @Volatile private var naming = false
 
     private val _messages = Channel<UiText>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
@@ -75,7 +83,16 @@ class Recordings(private val app: CasadocApp) {
     }
 
     fun togglePause() = send(RecordingService.PAUSE)
-    fun stop() = send(RecordingService.STOP)
+
+    /** Ferma e salva; con [ask] poi si propone di darle un nome (vedi [unnamed]). */
+    fun stop(ask: Boolean = false) {
+        naming = ask
+        send(RecordingService.STOP)
+    }
+
+    fun named() {
+        _unnamed.value = null
+    }
 
     private fun send(action: String) {
         if (_state.value != null) app.startService(Intent(app, RecordingService::class.java).setAction(action))
@@ -105,9 +122,17 @@ class Recordings(private val app: CasadocApp) {
     /** La registrazione è chiusa: il file va nel documento, o fra i documenti. */
     internal fun finished(files: Files) {
         _state.value = null
+        val ask = naming
+        naming = false
         app.scope.launch {
             val seconds = withContext(Dispatchers.IO) { runCatching { keep(files.audio) }.onFailure { AppLog.error(TAG, LogEvent.RECORDING_SAVE, it) } }
             app.changed()
+            val id = files.audio.name.removeSuffix(AUDIO)
+            val name = if (ask && seconds.getOrNull() != null) withContext(Dispatchers.IO) { app.library.file(id)?.name } else null
+            if (name != null) {
+                _unnamed.value = NewRecording(id, name, seconds.getOrThrow()!!)
+                return@launch
+            }
             say(when {
                 seconds.isFailure -> UiText(R.string.audio_recording_not_kept)
                 seconds.getOrNull() == null -> UiText(R.string.audio_recording_too_short)

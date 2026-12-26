@@ -62,6 +62,7 @@ The section of a version becomes the notes of its GitHub release.
   original stays as it is. “Edit” and “Signature” are in the bar at the bottom of every PDF
 - “Fill and sign” starts from “Signature” and “Write”; a form opens on its first field, with a short hint
 - One “Info” for PDFs, with the file and what is inside it; “Add pages” is among the PDF tools; “Read aloud” is in the menu, now in groups
+- New > Recording starts at once, and its name can be changed when you stop
 - Split, Merge and Retouch have icons of their own, and scanning has the same one everywhere. In German splitting a PDF is no longer called
   like sharing
 - One “Convert” in Tools for files of any kind, several at once: the formats follow the files chosen, and with mixed files you pick which

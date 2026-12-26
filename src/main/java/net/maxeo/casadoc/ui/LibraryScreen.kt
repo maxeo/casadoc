@@ -92,6 +92,7 @@ import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.ui.backup.BackupReminder
 import net.maxeo.casadoc.ui.lock.unlockAction
 import net.maxeo.casadoc.ui.edit.NewFileSheet
+import net.maxeo.casadoc.ui.edit.baseName
 import net.maxeo.casadoc.ui.edit.editActions
 import net.maxeo.casadoc.ui.files.Thumbnail
 import net.maxeo.casadoc.ui.files.rememberFilePicker
@@ -105,8 +106,7 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onTemplates: () -> U
     var creating by rememberSaveable { mutableStateOf(false) }
     var ask by remember { mutableStateOf<FolderAsk?>(null) }
     // il nome della registrazione, mentre Android chiede il microfono
-    var recording by rememberSaveable { mutableStateOf("") }
-    val microphone = rememberMicrophone(model) { model.create(NewFile.RECORDING, recording) }
+    val microphone = rememberMicrophone(model) { model.create(NewFile.RECORDING, baseName(NewFile.RECORDING)) }
     val raised = LocalRaised.current
     val documents = model.documents ?: return
     val empty = documents.isEmpty() && model.folders.all.isEmpty()
@@ -137,10 +137,7 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onTemplates: () -> U
     if (ask != null) FolderDialogs(model, FolderAsk.Create, { ask = it }) { }
 
     if (creating) NewFileSheet(stringResource(R.string.library_new_document), NewFile.entries, { creating = false }) { kind, name ->
-        if (kind == NewFile.RECORDING) {
-            recording = name
-            microphone()
-        } else model.create(kind, name)
+        if (kind == NewFile.RECORDING) microphone() else model.create(kind, name)
     }
 }
 
