@@ -37,5 +37,6 @@
     <string name="intro_notifications">Notifications</string>
     <string name="intro_notifications_detail">Show the progress of copies and recordings.</string>
     <string name="intro_microphone">Microphone</string>
-    <string name="intro_microphone_detail">Only for recordings.</string>
+    <string name="intro_microphone_detail">For audio recordings, video sound and the audio level in the camera preview.</string>
+    <string name="intro_camera_detail">For photos and videos. CasaDoc asks for access when you open the camera.</string>
 </resources>

@@ -9,4 +9,5 @@
     <string name="tools_trim">Video kürzen</string>
     <string name="tools_ocr">Text aus einem Bild</string>
     <string name="tools_export">Vorlesen als Audio speichern</string>
+    <string name="tools_record_video">Video aufnehmen</string>
 </resources>

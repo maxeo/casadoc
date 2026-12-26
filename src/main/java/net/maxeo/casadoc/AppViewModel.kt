@@ -430,6 +430,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val locks = PdfLocks(app, viewModelScope)
     val pages = PagesSaving(this)
     val retouching = Retouching(this)
+    val studio = VideoStudio(app)
     val widgets = WidgetRequests(this)
     val backups = Backups(this)
     val samples = SampleFiles(this)

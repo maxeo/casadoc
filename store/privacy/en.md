@@ -1,6 +1,6 @@
 # CasaDoc Privacy Policy
 
-Effective from 25 December 2026
+Effective from 26 December 2026
 
 This policy covers the Android app **CasaDoc**, published by **Maxeo**.
 
@@ -18,7 +18,8 @@ The app uses this data on your phone, for the features you choose to use.
 | Files you open or share from other apps | Showing them or adding them to your documents | When you open them with CasaDoc |
 | List of installed apps, with permissions and sizes | The Apps screen: viewing, uninstalling, extracting the APK | When you open Apps, Cleanup or an APK |
 | App usage data | Showing last use and space taken | Only if you grant access in Android settings |
-| Microphone | Recordings in your documents | Only while you are recording |
+| Camera | Taking photos and recording videos | Only while the camera screen is open |
+| Microphone | Recording sound and showing the audio level before filming | During audio recordings and while the CasaDoc camera is open, if you allow it |
 | Network | Connections to servers and cloud services, and knowing whether the connection is metered so that whole files are not downloaded just for previews; the sample files | Only for the connections you add, and for the samples when you ask for them |
 
 Photos taken for a document are taken by your phone's camera app. If you turn on the app lock, Android checks your fingerprint or face: CasaDoc only learns whether unlocking succeeded.
@@ -65,7 +66,8 @@ If you report a problem from the app, it opens GitHub in your browser with the t
 
 ## Where data is kept, and for how long
 
-- Library documents, notes and recordings are kept in the app's private storage, protected by Android. They are not included in Android backups.
+- Videos you make with “Record a video” stay on your phone in `Movies/CasaDoc`. They appear in your gallery and remain there even if you delete the project or uninstall the app. CasaDoc does not send them to anyone.
+- Documents, notes and recordings from your library are kept in the app's private storage, protected by Android. They are not included in Android backups.
 - If you make a backup from the app, the file goes where you choose. You can protect it with a password, which we do not know and cannot recover.
 - Widgets show titles and text on your home screen, only if you add them.
 - The app keeps its settings, your place in files and temporary copies, such as thumbnails, on your phone.

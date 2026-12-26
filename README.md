@@ -13,6 +13,8 @@ opens right there. No account, no ads and no analytics.
 - **Office, books and mail**: docx, xlsx, pptx, OpenDocument, rtf, the old doc, xls and ppt (read-only), epub, mobi, cbz, eml, msg.
 - **Text and data**: an editor for text, code, Markdown and CSV; JSON, XML, SQLite, logs, contacts, calendars, GPS tracks.
 - **Media**: photos (raw, psd, tiff, heic, svg…), video, audio, 3D models (stl, 3mf, step, gcode…).
+- **Video recording** with one camera or two on supported devices. CasaDoc uses the camera only while the camera screen is open.
+  It saves videos in `Movies/CasaDoc` on your phone and does not send them to anyone.
 - **Document scanner**: paper to PDF with searchable text, or to images; more pages can be added to an existing PDF. It needs Google Play
   services; without them, photos can be used.
 - **Text recognition and read aloud**. The reading can be saved as an audio file.
@@ -27,7 +29,7 @@ except emoji and scripts whose letters join, such as Arabic.
 
 ## Privacy
 
-CasaDoc does not collect your data, and uses the network only for the connections you add and, if you ask, to download the sample files from GitHub. Permissions for files, microphone, usage data and
+CasaDoc does not collect your data, and uses the network only for the connections you add and, if you ask, to download the sample files from GitHub. Permissions for files, camera, microphone, usage data and
 notifications are all optional: the app explains them at the first start and asks only when you tap. See the
 [privacy policy](store/privacy/en.md).
 

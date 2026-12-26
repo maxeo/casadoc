@@ -37,5 +37,6 @@
     <string name="intro_notifications">Benachrichtigungen</string>
     <string name="intro_notifications_detail">Zeigen den Fortschritt beim Kopieren und Aufnehmen.</string>
     <string name="intro_microphone">Mikrofon</string>
-    <string name="intro_microphone_detail">Nur für Aufnahmen.</string>
+    <string name="intro_microphone_detail">Für Tonaufnahmen, den Videoton und die Pegelanzeige in der Kameravorschau.</string>
+    <string name="intro_camera_detail">Für Fotos und Videos. CasaDoc fragt beim Öffnen der Kamera nach der Berechtigung.</string>
 </resources>
