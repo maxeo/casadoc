@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pages_undo">Rückgängig</string>
+    <string name="pages_sheet">Blatt</string>
+    <string name="pages_found_none">Kein Blatt sicher erkannt: Die Fotos bleiben ganz</string>
+    <string name="pages_finding">Blätter werden gesucht…</string>
+    <string name="pages_finding_one">Suche…</string>
+    <string name="pages_find_all">Blätter finden</string>
+    <string name="pages_rename">Name des PDFs</string>
+    <string name="pages_fit_a4">A4</string>
+    <string name="pages_fit_photo">Wie das Foto</string>
+    <string name="pages_add">Hinzufügen</string>
+    <string name="pages_open">Seite %1$d, zum Anpassen tippen</string>
+    <string name="pages_open_adjusted">Seite %1$d, angepasst, zum Anpassen tippen</string>
+    <string name="pages_number_adjusted">%1$d · angepasst</string>
+    <string name="pages_move">Seite %1$d verschieben</string>
+    <string name="pages_sheet_title">Blatt des PDFs</string>
+    <string name="pages_fit">Seite</string>
+    <string name="pages_margin">Rand</string>
+    <string name="pages_margin_none">Keiner</string>
+    <string name="pages_margin_small">Schmal</string>
+    <string name="pages_margin_wide">Breit</string>
+    <string name="pages_quality">Qualität</string>
+    <string name="pages_quality_light">Leicht</string>
+    <string name="pages_quality_normal">Normal</string>
+    <string name="pages_quality_high">Hoch</string>
+    <string name="pages_of">Seite %1$d von %2$d</string>
+    <string name="pages_previous">Vorherige Seite</string>
+    <string name="pages_next">Nächste Seite</string>
+    <string name="pages_hold_original">Gedrückt halten: Original</string>
+    <string name="pages_show_original">Original zeigen</string>
+    <string name="pages_show_result">Ergebnis zeigen</string>
+    <string name="pages_zoom">Vergrößern</string>
+    <string name="pages_whole_view">Ganze Seite</string>
+    <string name="pages_crop">Zuschneiden</string>
+    <string name="pages_look">Aussehen</string>
+    <string name="pages_light">Licht</string>
+    <string name="pages_contrast">Kontrast</string>
+    <string name="pages_turn">Drehen</string>
+    <string name="pages_remove">Entfernen</string>
+    <string name="pages_removed">Seite entfernt</string>
+    <string name="pages_page_preview">Seite %1$d, wie sie im PDF sein wird</string>
+    <string name="pages_all">Gilt für alle Seiten</string>
+    <string name="pages_look_original">Original</string>
+    <string name="pages_look_document">Dokument</string>
+    <string name="pages_look_grey">Graustufen</string>
+    <string name="pages_look_black_white">Schwarzweiß</string>
+    <string name="pages_corner_top_left">Ecke oben links</string>
+    <string name="pages_corner_top_right">Ecke oben rechts</string>
+    <string name="pages_corner_bottom_right">Ecke unten rechts</string>
+    <string name="pages_corner_bottom_left">Ecke unten links</string>
+    <string name="pages_corner_left">Nach links</string>
+    <string name="pages_corner_right">Nach rechts</string>
+    <string name="pages_corner_up">Nach oben</string>
+    <string name="pages_corner_down">Nach unten</string>
+    <string name="pages_crop_cancel">Zuschneiden abbrechen</string>
+    <string name="pages_crop_hint">Setze die Ecken auf das Blatt</string>
+    <string name="pages_bad_corners">Die Ecken ergeben kein Blatt: Zieh sie auseinander, ohne sie zu kreuzen</string>
+    <string name="pages_find">Blatt finden</string>
+    <string name="pages_whole">Ganzes Foto</string>
+    <string name="pages_sheet_found">Blatt gefunden</string>
+    <string name="pages_sheet_not_found">Kein Blatt sicher erkannt: Das ganze Foto bleibt</string>
+    <plurals name="pages_found">
+        <item quantity="one">Blatt auf %1$d Seite gefunden</item>
+        <item quantity="other">Blätter auf %1$d Seiten gefunden</item>
+    </plurals>
+    <plurals name="pages_count">
+        <item quantity="one">%1$d Seite</item>
+        <item quantity="other">%1$d Seiten</item>
+    </plurals>
+    <plurals name="pages_count_size">
+        <item quantity="one">%1$d Seite, etwa %2$s</item>
+        <item quantity="other">%1$d Seiten, etwa %2$s</item>
+    </plurals>
+</resources>

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pages_undo">元に戻す</string>
+    <string name="pages_sheet">用紙</string>
+    <string name="pages_found_none">用紙を確実に見つけられませんでした。写真はそのままです</string>
+    <string name="pages_finding">用紙を探しています…</string>
+    <string name="pages_finding_one">探しています…</string>
+    <string name="pages_find_all">用紙を探す</string>
+    <string name="pages_rename">PDFの名前</string>
+    <string name="pages_fit_a4">A4</string>
+    <string name="pages_fit_photo">写真と同じ</string>
+    <string name="pages_add">追加</string>
+    <string name="pages_open">%1$dページ目、タップして調整</string>
+    <string name="pages_open_adjusted">%1$dページ目、調整済み、タップして調整</string>
+    <string name="pages_number_adjusted">%1$d · 調整済み</string>
+    <string name="pages_move">%1$dページ目を移動</string>
+    <string name="pages_sheet_title">PDFの用紙</string>
+    <string name="pages_fit">ページ</string>
+    <string name="pages_margin">余白</string>
+    <string name="pages_margin_none">なし</string>
+    <string name="pages_margin_small">小</string>
+    <string name="pages_margin_wide">大</string>
+    <string name="pages_quality">画質</string>
+    <string name="pages_quality_light">軽量</string>
+    <string name="pages_quality_normal">標準</string>
+    <string name="pages_quality_high">高</string>
+    <string name="pages_of">%1$d / %2$dページ</string>
+    <string name="pages_previous">前のページ</string>
+    <string name="pages_next">次のページ</string>
+    <string name="pages_hold_original">長押しで元の写真</string>
+    <string name="pages_show_original">元の写真を表示</string>
+    <string name="pages_show_result">結果を表示</string>
+    <string name="pages_zoom">拡大</string>
+    <string name="pages_whole_view">ページ全体</string>
+    <string name="pages_crop">切り抜き</string>
+    <string name="pages_look">見た目</string>
+    <string name="pages_light">明るさ</string>
+    <string name="pages_contrast">コントラスト</string>
+    <string name="pages_turn">回転</string>
+    <string name="pages_remove">削除</string>
+    <string name="pages_removed">ページを削除しました</string>
+    <string name="pages_page_preview">PDFでの%1$dページ目</string>
+    <string name="pages_all">すべてのページに適用</string>
+    <string name="pages_look_original">元のまま</string>
+    <string name="pages_look_document">書類</string>
+    <string name="pages_look_grey">グレー</string>
+    <string name="pages_look_black_white">白黒</string>
+    <string name="pages_corner_top_left">左上の角</string>
+    <string name="pages_corner_top_right">右上の角</string>
+    <string name="pages_corner_bottom_right">右下の角</string>
+    <string name="pages_corner_bottom_left">左下の角</string>
+    <string name="pages_corner_left">左へ移動</string>
+    <string name="pages_corner_right">右へ移動</string>
+    <string name="pages_corner_up">上へ移動</string>
+    <string name="pages_corner_down">下へ移動</string>
+    <string name="pages_crop_cancel">切り抜きをキャンセル</string>
+    <string name="pages_crop_hint">角を用紙に合わせてください</string>
+    <string name="pages_bad_corners">角が用紙の形になっていません。交差させずに広げてください</string>
+    <string name="pages_find">用紙を探す</string>
+    <string name="pages_whole">写真全体</string>
+    <string name="pages_sheet_found">用紙が見つかりました</string>
+    <string name="pages_sheet_not_found">用紙を確実に見つけられませんでした。写真全体のままです</string>
+    <plurals name="pages_found">
+        <item quantity="other">%1$dページで用紙が見つかりました</item>
+    </plurals>
+    <plurals name="pages_count">
+        <item quantity="other">%1$dページ</item>
+    </plurals>
+    <plurals name="pages_count_size">
+        <item quantity="other">%1$dページ、約%2$s</item>
+    </plurals>
+</resources>
