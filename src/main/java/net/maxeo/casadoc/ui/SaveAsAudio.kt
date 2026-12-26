@@ -1,7 +1,6 @@
 package net.maxeo.casadoc.ui
 
 import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -42,6 +41,8 @@ import net.maxeo.casadoc.audio.SpokenDocument
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.ui.files.SaveAction
+import net.maxeo.casadoc.ui.files.rememberSavePlace
 
 /** «Salva come audio»: che cosa, poi dove; da lì lavora [SpeechExport], con la voce e la velocità che si stanno usando. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,21 +51,17 @@ fun SaveAsAudio(title: String, document: SpokenDocument, speech: SpeechReader, s
     val context = LocalContext.current
     val export = (context.applicationContext as CasadocApp).speechExport
     var range by remember { mutableStateOf<ExportRange?>(null) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")) { target ->
+    val pick = rememberSavePlace(SaveAction.SAVE) { target ->
         val chosen = range
         val voice = speech.voice
         val here = speech.here()
         if (target != null && chosen != null && voice != null && here != null) {
-            export.start(document, title, ExportPlan(chosen, here.section, here.place, document.sections), voice, speech.state.value.speed, target)
+            val name = Library.fileName(if (FileTypes.of(title) != null) title.substringBeforeLast('.') else title, ".m4a")
+            export.start(document, title, ExportPlan(chosen, here.section, here.place, document.sections), voice, speech.state.value.speed, target, name)
         }
         onDone()
     }
-    fun choosePlace() = try {
-        pick.launch(Library.fileName(if (FileTypes.of(title) != null) title.substringBeforeLast('.') else title, ".m4a"))
-    } catch (e: ActivityNotFoundException) {
-        say(UiText(R.string.common_no_file_picker))
-        onDone()
-    }
+    fun choosePlace() = pick()
     // la notifica dice a che punto è; senza permesso si salva lo stesso
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { choosePlace() }
     fun choose(which: ExportRange) {

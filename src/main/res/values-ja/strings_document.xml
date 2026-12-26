@@ -63,7 +63,6 @@
     <string name="document_signature_undo">最後の線を取り消す</string>
     <string name="document_signature_clear">消去</string>
     <string name="document_signature_box">署名欄</string>
-    <string name="document_folder_not_writable">そのフォルダには書き込めません。</string>
     <string name="document_image_unreadable">画像を読み込めません</string>
     <string name="document_from_documents_detail">CasaDoc内のファイルのコピー</string>
     <string name="document_camera_needed">写真や動画を撮影するには、カメラへのアクセスを許可してください。</string>

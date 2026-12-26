@@ -14,28 +14,17 @@ import androidx.compose.runtime.remember
 import net.maxeo.casadoc.files.PickKind
 
 /**
- * «Scegli un file» per tutta l'app: il selettore di Casadoc se c'è l'accesso ai file, se no quello di Android; la prima volta, senza
- * l'accesso, il nostro lo propone. La risposta è fatta allo stesso modo, da qualunque dei due arrivi. Annullando è vuota.
+ * «Scegli un file» per tutta l'app: sempre il selettore di Casadoc. Senza l'accesso ai file lo chiede; quello di Android si apre solo
+ * toccando «Altre app», e la risposta è fatta allo stesso modo. Annullando è vuota. Qui, e solo qui, l'app usa i selettori di Android.
  */
 class PickFiles(private val request: PickRequest) : ActivityResultContract<Unit, List<Uri>>() {
-    override fun createIntent(context: Context, input: Unit): Intent =
-        if (PhoneStorage(context).granted() || !offered(context)) request.into(Intent(context, FilePickerActivity::class.java)) else system(context, request)
+    override fun createIntent(context: Context, input: Unit): Intent = request.into(Intent(context, FilePickerActivity::class.java))
 
     override fun parseResult(resultCode: Int, intent: Intent?) = if (resultCode == Activity.RESULT_OK && intent != null) read(intent) else emptyList()
 
     companion object {
-        private const val OFFERED = "offered"
-
-        private fun settings(context: Context) = context.getSharedPreferences("pick", Context.MODE_PRIVATE)
-
-        /** L'accesso si propone una volta sola. */
-        fun offered(context: Context) = settings(context).getBoolean(OFFERED, false)
-
-        fun offer(context: Context) = settings(context).edit().putBoolean(OFFERED, true).apply()
-
-        /** La scelta di Android per [request]: per le foto quella delle foto. */
+        /** La scelta di Android per [request], da «Altre app»: per le foto quella delle foto. */
         fun system(context: Context, request: PickRequest): Intent {
-            request.copy?.let { return net.maxeo.casadoc.ui.SaveCopy().createIntent(context, it) }
             if (!request.kind.media) return documents(context, request)
             val type = if (request.kind == PickKind.PHOTOS) ActivityResultContracts.PickVisualMedia.ImageOnly else ActivityResultContracts.PickVisualMedia.ImageAndVideo
             return ActivityResultContracts.PickMultipleVisualMedia(request.limit).createIntent(context, PickVisualMediaRequest(type))
@@ -64,4 +53,18 @@ class PickFiles(private val request: PickRequest) : ActivityResultContract<Unit,
 fun rememberFilePicker(kind: PickKind, multiple: Boolean = true, limit: Int = PickRequest.MAX_FILES, onPicked: (List<Uri>) -> Unit): () -> Unit {
     val launcher = rememberLauncherForActivityResult(remember(kind, multiple, limit) { PickFiles(PickRequest(kind, multiple, limit)) }, onPicked)
     return { launcher.launch(Unit) }
+}
+
+/** «Scegli dove salvare» per tutta l'app: sempre il selettore di Casadoc, con le cartelle del telefono e i collegamenti. Annullando è null. */
+class ChooseSavePlace : ActivityResultContract<SaveAction, SavePlace?>() {
+    override fun createIntent(context: Context, input: SaveAction): Intent = PickRequest(PickKind.FILES, false, save = input).into(Intent(context, FilePickerActivity::class.java))
+
+    override fun parseResult(resultCode: Int, intent: Intent?) = if (resultCode == Activity.RESULT_OK) SavePlace.decode(intent?.getStringExtra(SavePlace.EXTRA)) else null
+}
+
+/** Quello che apre la scelta di dove salvare; [onChosen] riceve null annullando. Chi aspetta tiene quello che salva in uno stato che regge la chiusura dell'app. */
+@Composable
+fun rememberSavePlace(action: SaveAction, onChosen: (SavePlace?) -> Unit): () -> Unit {
+    val launcher = rememberLauncherForActivityResult(ChooseSavePlace(), onChosen)
+    return { launcher.launch(action) }
 }

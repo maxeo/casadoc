@@ -60,6 +60,7 @@
     <string name="files_conflict_merge_text">En «%1$s» ya existe «%2$s». Al combinarlas se conservan todos los archivos y se pregunta por los que tienen el mismo nombre.</string>
     <string name="files_conflict_kinds_text">En «%1$s» ya existe «%2$s». Uno es una carpeta y el otro un archivo.</string>
     <string name="files_conflict_compare">Nuevo: %1$s, %2$s\nAquí: %3$s, %4$s</string>
+    <string name="files_conflict_compare_dates">Nuevo: %1$s\nAquí: %2$s</string>
     <string name="files_same_for_all">Hacer lo mismo con los demás</string>
     <string name="files_keep_both_folders">Conservar ambas</string>
     <string name="files_merge">Combinar</string>
@@ -140,6 +141,10 @@
     </plurals>
     <string name="files_open_destination">Abre la carpeta de destino</string>
     <string name="files_paste_here">Pegar aquí</string>
+    <string name="files_save_here">Guardar aquí</string>
+    <string name="files_no_folders_here">Aquí no hay carpetas.</string>
+    <string name="files_downloads_note">Lo que guardes aquí va a la carpeta Descargas del teléfono.</string>
+    <string name="files_pick_more_access">Con el acceso a los archivos ves aquí todas las carpetas del teléfono. Sin él, puedes guardar en Descargas y en tus conexiones.</string>
     <string name="files_access_title">Los archivos del teléfono</string>
     <string name="files_access_text">Para mostrar y ordenar las carpetas del teléfono hace falta el «Acceso a todos los archivos».</string>
     <string name="files_access_missing">En este teléfono falta el ajuste para darlo.</string>
@@ -354,6 +359,5 @@
     <string name="files_pick_other_apps">Otras aplicaciones…</string>
     <string name="files_pick_limit">Puedes elegir %1$d como máximo.</string>
     <string name="files_pick_access_title">Tus archivos, aquí mismo</string>
-    <string name="files_pick_access_text">Con el «Acceso a todos los archivos» eliges entre los archivos recientes, las fotos y las carpetas sin salir de CasaDoc. Sin él se usa el selector de archivos de Android.</string>
-    <string name="files_pick_later">Ahora no</string>
+    <string name="files_pick_access_text">Con el «Acceso a todos los archivos» eliges entre los archivos recientes, las fotos y las carpetas sin salir de CasaDoc. Si prefieres no darlo, usa «Otras aplicaciones…».</string>
 </resources>

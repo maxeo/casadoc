@@ -240,7 +240,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
         if (d.file != null) addAll(editActions(model, model.editing.targetOf(d.id, d.file, FileTypes.of(d.file.name)?.kind ?: FileKind.OTHER), d.title))
         if (d.kind.isNotEmpty()) {
             add(MenuAction(Icons.Share, tr(R.string.common_share)) { share(d) })
-            add(MenuAction(Icons.Save, tr(R.string.common_copy_to_phone)) { if (d.file != null) save(d.id, ShareOptions.inner(d.file)) else sharing = ShareRequest(d.id, save = true) })
+            add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { if (d.file != null) save(d.id, ShareOptions.inner(d.file)) else sharing = ShareRequest(d.id, save = true) })
         }
         if (d.file != null) addAll(convertActions(model, listOf(d.file)) { picked = emptyList() })
         if (d.canRename) add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { renaming = d.id })

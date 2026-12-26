@@ -56,6 +56,7 @@
     <string name="files_conflict_merge_text">“%1$s”中已有“%2$s”。如果合并，所有文件都会保留，遇到同名文件时会询问如何处理。</string>
     <string name="files_conflict_kinds_text">“%1$s”中已有“%2$s”。其中一个是文件夹，另一个是文件。</string>
     <string name="files_conflict_compare">新文件：%1$s，%2$s\n现有文件：%3$s，%4$s</string>
+    <string name="files_conflict_compare_dates">新文件：%1$s\n现有文件：%2$s</string>
     <string name="files_same_for_all">对其余项执行相同操作</string>
     <string name="files_keep_both_folders">两个都保留</string>
     <string name="files_merge">合并</string>
@@ -120,6 +121,10 @@
     </plurals>
     <string name="files_open_destination">打开目标文件夹</string>
     <string name="files_paste_here">粘贴到此处</string>
+    <string name="files_save_here">保存到此处</string>
+    <string name="files_no_folders_here">这里没有文件夹。</string>
+    <string name="files_downloads_note">保存在这里的内容会放进手机的“下载”文件夹。</string>
+    <string name="files_pick_more_access">授予文件访问权限后，这里会显示手机上的所有文件夹。不授予时，可以保存到“下载”和你的连接中。</string>
     <string name="files_access_title">手机上的文件</string>
     <string name="files_access_text">要显示和整理手机上的文件夹，需要“所有文件访问权限”。</string>
     <string name="files_access_missing">此手机没有授予该权限的设置。</string>
@@ -296,6 +301,5 @@
     <string name="files_pick_other_apps">其他应用…</string>
     <string name="files_pick_limit">最多可选择 %1$d 个。</string>
     <string name="files_pick_access_title">文件就在这里</string>
-    <string name="files_pick_access_text">授予“所有文件访问权限”后，无需离开 CasaDoc 就能从最近的文件、照片和文件夹中选择。如果不授予，则使用 Android 自带的文件选择器。</string>
-    <string name="files_pick_later">以后再说</string>
+    <string name="files_pick_access_text">授予“所有文件访问权限”后，无需离开 CasaDoc 就能从最近的文件、照片和文件夹中选择。如果不想授予，请使用“其他应用…”。</string>
 </resources>

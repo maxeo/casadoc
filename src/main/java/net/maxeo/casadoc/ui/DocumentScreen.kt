@@ -156,7 +156,7 @@ fun DocumentActions(model: AppViewModel, d: Document) {
     var deleting by rememberSaveable { mutableStateOf(false) }
     IconAction(Icons.Share, stringResource(R.string.common_share)) { sharing = ShareRequest(d.id, save = false) }
     OverflowMenu(stringResource(R.string.common_more), buildList {
-        add(MenuAction(Icons.Save, stringResource(R.string.common_copy_to_phone)) { sharing = ShareRequest(d.id, save = true) })
+        add(MenuAction(Icons.Save, stringResource(R.string.common_copy_to)) { sharing = ShareRequest(d.id, save = true) })
         if (d.canRename) add(MenuAction(Icons.Edit, stringResource(R.string.common_rename)) { renaming = true })
         if (d.manifest.attachments.isNotEmpty()) add(MenuAction(Icons.Open, stringResource(R.string.library_unpack)) { model.bundles.unpack(d.id) })
         add(MenuAction(Icons.Info, stringResource(R.string.common_info)) { informing = true })
@@ -249,7 +249,7 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
             val save = LocalSave.current
             FileViewer(model, x.item, x.file, x.kind, buildList {
                 if (d.canEdit && session.editor == null) add(MenuAction(Icons.Clip, stringResource(R.string.document_add_to_attachments)) { model.attachInner(d.id, x) })
-                add(MenuAction(Icons.Save, stringResource(R.string.common_copy_to_phone)) { save(d.id, x.option) })
+                add(MenuAction(Icons.Save, stringResource(R.string.common_copy_to)) { save(d.id, x.option) })
                 if (ShareOptions.canOpen(x.item)) add(MenuAction(Icons.Open, stringResource(R.string.common_open_with_other_app)) { model.openWithOtherApp(x.option) })
             }, { model.share(x.option) }) { model.inner.remove(x) }
         }
@@ -438,7 +438,7 @@ private fun audioKey(document: String, a: ManifestItem) = "$document/${a.file}"
 
 private fun itemActions(model: AppViewModel, d: Document, list: Collection, a: ManifestItem, option: ShareOption, save: (String, ShareOption) -> Unit) = buildList {
     add(MenuAction(Icons.Share, tr(R.string.common_share)) { model.share(option) })
-    add(MenuAction(Icons.Save, tr(R.string.common_copy_to_phone)) { save(d.id, option) })
+    add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { save(d.id, option) })
     if (list == Collection.ATTACHMENTS) add(MenuAction(Icons.Document, tr(R.string.library_copy_out)) { model.bundles.copyOut(d.id, a.id) })
     if (d.canEdit) {
         add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { itemDialog.value = ItemDialog(list, a, rename = true) })
@@ -504,7 +504,7 @@ private fun attachmentActions(model: AppViewModel, session: DocumentSession, d: 
 private fun fileActions(model: AppViewModel, session: DocumentSession, d: Document, a: ManifestItem, option: ShareOption, save: (String, ShareOption) -> Unit) = buildList {
     if (session.editor == null) addAll(editActions(model, model.editing.targetOf(d, a, session.open?.attachments?.get(a.id)), option.name, a.type))
     if (d.canEdit && session.editor == null) addAll(pdfToolActions(model, d.file(a.file), PdfPlace.Attachments(d.id, a.folder), option.name))
-    add(MenuAction(Icons.Save, tr(R.string.common_copy_to_phone)) { save(d.id, option) })
+    add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { save(d.id, option) })
     add(MenuAction(Icons.Document, tr(R.string.library_copy_out)) { model.bundles.copyOut(d.id, a.id) })
     if (ShareOptions.canOpen(a)) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { model.openWithOtherApp(option) })
     if (d.canEdit && session.editor == null) {

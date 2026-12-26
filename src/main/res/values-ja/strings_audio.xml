@@ -66,8 +66,8 @@
     </plurals>
     <string name="audio_recording_recovered_title">復元した録音</string>
     <string name="audio_saved">音声を保存しました</string>
+    <string name="audio_saved_in_downloads">接続先が応答しませんでした。音声は「ダウンロード」にあります。</string>
     <string name="audio_no_words">ここには読み上げる文章がありません。</string>
-    <string name="audio_cannot_write_space">その場所に書き込めません。空き容量が足りない可能性があります。</string>
     <string name="audio_text_too_large">テキストが大きすぎて、端末のメモリに収まりません。</string>
     <string name="audio_text_unreadable_now">テキストを読み込めなくなりました。</string>
     <string name="audio_no_space">音声を保存する空き容量が端末にありません。</string>

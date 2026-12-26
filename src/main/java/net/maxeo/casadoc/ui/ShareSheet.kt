@@ -46,7 +46,7 @@ fun ShareSheet(model: AppViewModel, request: ShareRequest, onDismiss: () -> Unit
     }
     val list = options ?: return
     ModalBottomSheet(onDismiss, sheetState = state, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-        Text(if (request.save) stringResource(R.string.common_copy_to_phone) else stringResource(R.string.common_share), Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() },
+        Text(if (request.save) stringResource(R.string.common_copy_to) else stringResource(R.string.common_share), Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() },
             style = MaterialTheme.typography.titleLarge)
         LazyColumn {
             items(list, { it.id }) { o ->

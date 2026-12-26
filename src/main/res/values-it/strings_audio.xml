@@ -68,8 +68,8 @@
     </plurals>
     <string name="audio_recording_recovered_title">Registrazione recuperata</string>
     <string name="audio_saved">Audio salvato</string>
+    <string name="audio_saved_in_downloads">Il collegamento non ha risposto: l\'audio è in Download.</string>
     <string name="audio_no_words">Qui non ci sono parole da leggere ad alta voce.</string>
-    <string name="audio_cannot_write_space">Lì non si riesce a scrivere: forse manca lo spazio.</string>
     <string name="audio_text_too_large">Il testo è troppo grande per la memoria del telefono.</string>
     <string name="audio_text_unreadable_now">Il testo non si riesce più a leggere.</string>
     <string name="audio_no_space">Sul telefono non c\'è abbastanza spazio per l\'audio.</string>

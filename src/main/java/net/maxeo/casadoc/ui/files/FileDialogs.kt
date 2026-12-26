@@ -86,7 +86,9 @@ private fun ConflictDialog(q: Question, folder: String) {
                     !c.canReplace -> R.string.files_conflict_kinds_text
                     else -> R.string.files_conflict_text
                 }, folder, c.existing.name), style = MaterialTheme.typography.bodyLarge)
-                if (!c.folders && c.canReplace) Text(stringResource(R.string.files_conflict_compare, sizeText(new.size), relativeDay(new.modified), sizeText(old.size), relativeDay(old.modified)),
+                // una misura che il servizio non dice non si scrive
+                if (!c.folders && c.canReplace) Text(if (new.size < 0 || old.size < 0) stringResource(R.string.files_conflict_compare_dates, relativeDay(new.modified), relativeDay(old.modified))
+                    else stringResource(R.string.files_conflict_compare, sizeText(new.size), relativeDay(new.modified), sizeText(old.size), relativeDay(old.modified)),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (q.many) Row(Modifier.fillMaxWidth().toggleable(all, role = Role.Checkbox) { all = it }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(all, null, Modifier.padding(end = 12.dp))

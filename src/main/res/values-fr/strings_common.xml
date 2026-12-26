@@ -42,7 +42,6 @@
     <string name="common_app_file">application</string>
     <string name="common_cancel">Annuler</string>
     <string name="common_more">Plus</string>
-    <string name="common_no_file_picker">Il manque le sélecteur de fichiers sur ce téléphone.</string>
     <string name="common_sort_by">Trier\u00A0: %1$s</string>
     <string name="common_sort_chosen">Sélectionné, touchez pour inverser</string>
     <string name="common_select">Sélectionner</string>
@@ -65,6 +64,7 @@
     <string name="common_open_file">Ouvrir un fichier</string>
     <string name="common_share">Partager</string>
     <string name="common_copy_to_phone">Copier sur le téléphone</string>
+    <string name="common_copy_to">Copier vers…</string>
     <string name="common_rename">Renommer</string>
     <string name="common_copy_path">Copier le chemin</string>
     <string name="common_info">Informations</string>

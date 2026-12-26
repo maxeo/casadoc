@@ -58,6 +58,7 @@
     <string name="files_conflict_merge_text">“%2$s” already exists in “%1$s”. If you merge them, all files are kept and you\'re asked about those with the same name.</string>
     <string name="files_conflict_kinds_text">“%2$s” already exists in “%1$s”. One is a folder, the other a file.</string>
     <string name="files_conflict_compare">New: %1$s, %2$s\nHere: %3$s, %4$s</string>
+    <string name="files_conflict_compare_dates">New: %1$s\nHere: %2$s</string>
     <string name="files_same_for_all">Do the same for the others</string>
     <string name="files_keep_both_folders">Keep both</string>
     <string name="files_merge">Merge</string>
@@ -130,6 +131,10 @@
     </plurals>
     <string name="files_open_destination">Open the destination folder</string>
     <string name="files_paste_here">Paste here</string>
+    <string name="files_save_here">Save here</string>
+    <string name="files_no_folders_here">There are no folders here.</string>
+    <string name="files_downloads_note">What you save here goes to the phone\'s Downloads folder.</string>
+    <string name="files_pick_more_access">With files access you see all the phone\'s folders here. Without it, you can save to Downloads and to your connections.</string>
     <string name="files_access_title">Files on your phone</string>
     <string name="files_access_text">To show and organize your phone\'s folders, “All files access” is needed.</string>
     <string name="files_access_missing">This phone doesn\'t have the setting to allow it.</string>
@@ -325,6 +330,5 @@
     <string name="files_pick_other_apps">Other apps…</string>
     <string name="files_pick_limit">You can choose up to %1$d.</string>
     <string name="files_pick_access_title">Your files, right here</string>
-    <string name="files_pick_access_text">With “All files access” you choose from recent files, photos and folders without leaving CasaDoc. Without it, you use Android\'s own file picker.</string>
-    <string name="files_pick_later">Not now</string>
+    <string name="files_pick_access_text">With “All files access” you choose from recent files, photos and folders without leaving CasaDoc. If you\'d rather not give it, use “Other apps…”.</string>
 </resources>

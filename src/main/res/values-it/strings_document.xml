@@ -67,7 +67,6 @@
     <string name="document_signature_undo">Annulla l\'ultimo tratto</string>
     <string name="document_signature_clear">Cancella</string>
     <string name="document_signature_box">Riquadro della firma</string>
-    <string name="document_folder_not_writable">In quella cartella non si può scrivere.</string>
     <string name="document_image_unreadable">Immagine non leggibile</string>
     <string name="document_from_documents_detail">Una copia dei file che hai in CasaDoc</string>
     <string name="document_camera_needed">Per scattare foto o registrare video, consenti l’accesso alla fotocamera.</string>

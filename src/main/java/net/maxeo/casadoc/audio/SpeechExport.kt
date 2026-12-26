@@ -1,17 +1,18 @@
 package net.maxeo.casadoc.audio
 
 import android.content.Context
-import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
-import android.provider.DocumentsContract
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,7 +24,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.ui.files.Delivered
+import net.maxeo.casadoc.ui.files.FileJobs
+import net.maxeo.casadoc.ui.files.SavePlace
+import net.maxeo.casadoc.ui.files.delivery
 import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
@@ -58,24 +65,20 @@ class SpeechExport(private val context: Context, private val scope: CoroutineSco
 
     /** Il perché di un annullamento che non ha chiesto l'utente. */
     private var reason: UiText? = null
-    @Volatile private var writing = false
-
-    fun start(document: SpokenDocument, title: String, plan: ExportPlan, voice: Voice, speed: Float, target: Uri) {
+    /** Prepara l'audio e lo salva in [target] col nome [name]; se alla fine il collegamento non risponde, lo mette in Download e lo dice. */
+    fun start(document: SpokenDocument, title: String, plan: ExportPlan, voice: Voice, speed: Float, target: SavePlace, name: String) {
         if (job?.isActive == true) return
         outcome = null
         reason = null
-        writing = false
         _state.value = ExportState(title)
         val wake = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Casadoc:audio").apply { setReferenceCounted(false) }
         wake.acquire(MAX_HOURS * 3_600_000L)
         SpeechExportService.start(context)
         job = scope.launch {
             var message: UiText? = null
-            var saved = false
             try {
-                withContext(Dispatchers.IO) { save(document, title, plan, voice, speed, target) }
-                saved = true
-                message = UiText(R.string.audio_saved)
+                val delivered = save(document, title, plan, voice, speed, target, name)
+                message = UiText(if (delivered.rescued) R.string.audio_saved_in_downloads else R.string.audio_saved)
             } catch (e: ExportException) {
                 message = e.text
             } finally {
@@ -84,8 +87,6 @@ class SpeechExport(private val context: Context, private val scope: CoroutineSco
                     withContext(Dispatchers.IO) {
                         // i pezzi possono dire cose private: non restano mai
                         folder(context).deleteRecursively()
-                        // il file vuoto creato dal selettore; uno che c'era già resta, se non lo si è ancora toccato
-                        if (!saved && (writing || isEmpty(target))) runCatching { DocumentsContract.deleteDocument(context.contentResolver, target) }
                         document.close()
                     }
                     wake.release()
@@ -101,7 +102,36 @@ class SpeechExport(private val context: Context, private val scope: CoroutineSco
         job?.cancel()
     }
 
-    private suspend fun save(document: SpokenDocument, title: String, plan: ExportPlan, voice: Voice, speed: Float, target: Uri) {
+    private suspend fun save(document: SpokenDocument, title: String, plan: ExportPlan, voice: Voice, speed: Float, target: SavePlace, name: String): Delivered {
+        withContext(Dispatchers.IO) { make(document, title, plan, voice, speed) }
+        coroutineContext.ensureActive()
+        _state.value = ExportState(title, 1f)
+        val whole = File(folder(context), "audio.m4a")
+        // il posto si è scelto prima: l'esportazione è lunga e va avanti a schermo spento
+        val progress = Progress { done, total, _ -> if (total > 0) _state.value = ExportState(title, done.toFloat() / total) }
+        return try {
+            coroutineScope {
+                val watch = launch {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        progress.cancel()
+                    }
+                }
+                try {
+                    withContext(Dispatchers.IO) { (context.applicationContext as CasadocApp).delivery().deliverFile(whole, target, progress, name, rescue = true) }
+                } finally {
+                    watch.cancel()
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw failed(e, FileJobs.explain(e))
+        }
+    }
+
+    private suspend fun make(document: SpokenDocument, title: String, plan: ExportPlan, voice: Voice, speed: Float) {
         val folder = folder(context)
         folder.deleteRecursively()
         if (!folder.mkdirs()) throw ExportException(FULL)
@@ -148,30 +178,7 @@ class SpeechExport(private val context: Context, private val scope: CoroutineSco
         } catch (e: IllegalArgumentException) {
             throw failed(e, BROKEN)
         }
-        coroutineContext.ensureActive()
-        _state.value = ExportState(title, 1f)
-        try {
-            val job = coroutineContext
-            writing = true
-            (context.contentResolver.openOutputStream(target, "wt") ?: throw IOException()).use { output ->
-                whole.inputStream().use { input ->
-                    val block = ByteArray(1 shl 16)
-                    while (true) {
-                        job.ensureActive()
-                        val n = input.read(block)
-                        if (n < 0) break
-                        output.write(block, 0, n)
-                    }
-                }
-            }
-        } catch (e: IOException) {
-            throw failed(e, UiText(R.string.audio_cannot_write_space))
-        } catch (e: SecurityException) {
-            throw failed(e, UiText(R.string.common_cannot_write_there))
-        }
     }
-
-    private fun isEmpty(target: Uri) = runCatching { context.contentResolver.openFileDescriptor(target, "r")?.use { it.statSize == 0L } }.getOrNull() == true
 
     // nel registro solo che errore è: il messaggio potrebbe dire altro
     private fun failed(e: Exception, message: UiText): ExportException {

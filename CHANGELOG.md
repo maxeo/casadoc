@@ -32,6 +32,16 @@ The section of a version becomes the notes of its GitHub release.
 - Bookmarks, text size and sepia or black paper in the reader. Reading places from earlier versions are kept
 - A new last step in the introduction offers a few sample files to try the app with (a note, a PDF form, photos, a book, a 3D model, a song,
   a spreadsheet). They are downloaded from GitHub only if you ask, into a "Samples" folder in Documents; Settings has a "Sample files" row too
+- Saving always opens CasaDoc's own picker, connections included: copies of documents and attachments, backups, copies from the office
+  editor, audio, PDFs and extracted archives can go to a phone folder or straight to Google Drive, Dropbox, OneDrive, WebDAV, SFTP, SMB or S3,
+  and a new folder can be made on the spot. “Copy to phone” is now “Copy to…”. A file already there is never overwritten
+- Without files access the picker still opens: saving goes to Downloads or to a connection, and giving access shows every folder at once.
+  To open a file without access, “Other apps…” is on the request itself; Android's picker opens only from there
+- If a connection stops answering at the end of a long audio export, the audio is kept in Downloads instead of being lost
+- While copying or moving in Phone, the picker's shortcuts (storage, Downloads, favourites, connections) sit above the list, and a long name
+  in the paste bar is shortened in the middle, keeping its end and closing quote
+- Items whose size the service does not give, such as Google Docs, no longer show “0 bytes”: the size is left out, they go last when sorting
+  by size and the folder total does not count them as empty
 
 ## 0.4.8.1
 
