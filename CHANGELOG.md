@@ -27,6 +27,8 @@ The section of a version becomes the notes of its GitHub release.
 - Previews in the folders of connections, as for the phone's files: from the service when it makes them (Google Drive, Dropbox, OneDrive),
   otherwise from photos and PDFs up to 10 MB, never downloaded on a metered network. Kept in the phone's cache and shown at once on the next visit
 - Photoshop files show the preview saved inside them, read from the first megabytes only, also on the phone
+- A new last step in the introduction offers a few sample files to try the app with (a note, a PDF form, photos, a book, a 3D model, a song,
+  a spreadsheet). They are downloaded from GitHub only if you ask, into a "Samples" folder in Documents; Settings has a "Sample files" row too
 
 ## 0.4.8.1
 

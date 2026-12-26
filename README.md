@@ -29,7 +29,7 @@ except emoji and scripts whose letters join, such as Arabic.
 
 ## Privacy
 
-CasaDoc does not collect your data, and uses the network only for the connections you add. Permissions for files, camera, microphone, usage data and
+CasaDoc does not collect your data, and uses the network only for the connections you add and, if you ask, to download the sample files from GitHub. Permissions for files, camera, microphone, usage data and
 notifications are all optional: the app explains them at the first start and asks only when you tap. See the
 [privacy policy](store/privacy/en.md).
 

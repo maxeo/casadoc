@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="samples_folder">Exemples</string>
+    <string name="samples_intro_title">Envie d\'essayer avec des fichiers d\'exemple ?</string>
+    <string name="samples_intro_text">Une note avec photo, cases à cocher et enregistrement, un formulaire PDF à remplir et signer, deux photos, une courte histoire, un modèle 3D, un morceau de musique et une feuille de calcul.</string>
+    <string name="samples_source">Téléchargés depuis GitHub, %1$s</string>
+    <string name="samples_download">Télécharger les exemples</string>
+    <string name="samples_start_without">Commencer sans exemples</string>
+    <string name="samples_downloading">Chargement des exemples</string>
+    <string name="samples_go_on">Vous pouvez continuer : le téléchargement se poursuit tout seul.</string>
+    <string name="samples_present">Les exemples sont dans le dossier « %1$s » de Documents.</string>
+    <string name="samples_ready">Exemples prêts dans le dossier « %1$s »</string>
+    <string name="samples_offline">Pas de connexion. Réessayez une fois en ligne.</string>
+    <string name="samples_failed">Impossible de télécharger les exemples. Réessayez plus tard.</string>
+    <string name="samples_mismatch">Les fichiers téléchargés n\'étaient pas ceux attendus et ont été supprimés.</string>
+    <string name="samples_title">Fichiers d\'exemple</string>
+    <string name="samples_row_detail">Quelques fichiers de GitHub pour essayer l\'app</string>
+    <string name="samples_row_offer">Quelques fichiers pour essayer l\'app, depuis GitHub (%1$s)</string>
+    <string name="samples_row_present">Dans le dossier « %1$s » de Documents</string>
+    <string name="settings_keys_samples">exemples échantillons démo essayer tester télécharger fichiers</string>
+</resources>
