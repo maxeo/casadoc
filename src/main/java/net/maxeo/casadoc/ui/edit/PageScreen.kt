@@ -11,6 +11,8 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -31,6 +33,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -132,49 +135,65 @@ internal fun PageScreen(model: AppViewModel, index: Int, onIndex: (Int) -> Unit,
                 IconAction(Icons.PreviousPage, stringResource(R.string.pages_previous), enabled = index > 0) { scope.launch { pager.animateScrollToPage(index - 1) } }
                 IconAction(Icons.NextPage, stringResource(R.string.pages_next), enabled = index < count - 1) { scope.launch { pager.animateScrollToPage(index + 1) } }
             }
-            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
-                HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed, key = { making.photos.getOrNull(it)?.file?.name ?: it }) { i ->
-                    val p = making.photos.getOrNull(i) ?: return@HorizontalPager
-                    PageZoom(model, p, states.getOrPut(p.file.name) { ZoomState() }, i == pager.currentPage, comparing && i == index, sliding) { zoomed = it }
-                }
-                val showOriginal = stringResource(R.string.pages_show_original)
-                val showResult = stringResource(R.string.pages_show_result)
-                Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(10.dp), Arrangement.SpaceBetween) {
-                    Pill(stringResource(R.string.pages_hold_original), Modifier.pointerInput(Unit) {
-                        awaitEachGesture {
-                            awaitFirstDown()
-                            comparing = true
-                            waitForUpOrCancellation()
-                            comparing = false
-                        }
-                    }.semantics {
-                        role = Role.Button
-                        stateDescription = if (comparing) showOriginal else ""
-                        onClick(if (comparing) showResult else showOriginal) { comparing = !comparing; true }
-                    })
-                    Pill(stringResource(if (zoomed) R.string.pages_whole_view else R.string.pages_zoom), Modifier.clickable(role = Role.Button) {
-                        if (zoomed) zoom.reset() else zoom.toggle(Offset(zoom.size.width / 2f, zoom.size.height / 2f), scope)
-                    })
+            @Composable
+            fun pageArea(modifier: Modifier) {
+                Box(modifier.clipToBounds()) {
+                    HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed, key = { making.photos.getOrNull(it)?.file?.name ?: it }) { i ->
+                        val p = making.photos.getOrNull(i) ?: return@HorizontalPager
+                        PageZoom(model, p, states.getOrPut(p.file.name) { ZoomState() }, i == pager.currentPage, comparing && i == index, sliding) { zoomed = it }
+                    }
+                    val showOriginal = stringResource(R.string.pages_show_original)
+                    val showResult = stringResource(R.string.pages_show_result)
+                    Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(10.dp), Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
+                        Pill(stringResource(R.string.pages_hold_original), Modifier.pointerInput(Unit) {
+                            awaitEachGesture {
+                                awaitFirstDown()
+                                comparing = true
+                                waitForUpOrCancellation()
+                                comparing = false
+                            }
+                        }.semantics {
+                            role = Role.Button
+                            stateDescription = if (comparing) showOriginal else ""
+                            onClick(if (comparing) showResult else showOriginal) { comparing = !comparing; true }
+                        })
+                        Pill(stringResource(if (zoomed) R.string.pages_whole_view else R.string.pages_zoom), Modifier.clickable(role = Role.Button) {
+                            if (zoomed) zoom.reset() else zoom.toggle(Offset(zoom.size.width / 2f, zoom.size.height / 2f), scope)
+                        })
+                    }
                 }
             }
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                Column(Modifier.navigationBarsPadding()) {
-                    when (tool) {
-                        Tool.LOOK -> LookPanel(model, page)
-                        Tool.LIGHT -> LightPanel(model, page) { sliding = it }
-                        else -> {}
-                    }
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-                        ToolButton(PageIcons.Crop, stringResource(R.string.pages_crop), false) { tool = Tool.CROP }
-                        ToolButton(PageIcons.Look, stringResource(R.string.pages_look), tool == Tool.LOOK) { tool = if (tool == Tool.LOOK) Tool.NONE else Tool.LOOK }
-                        ToolButton(PageIcons.Light, stringResource(R.string.pages_light), tool == Tool.LIGHT) { tool = if (tool == Tool.LIGHT) Tool.NONE else Tool.LIGHT }
-                        ToolButton(Icons.Rotate, stringResource(R.string.pages_turn), false) { making.turn(page) }
-                        ToolButton(Icons.Trash, stringResource(R.string.pages_remove), false, MaterialTheme.colorScheme.error) {
-                            val at = making.remove(page)
-                            if (making.photos.isEmpty()) onClose() else onIndex(at.coerceAtMost(making.photos.size - 1))
-                            offer(context.getString(R.string.pages_removed)) { making.restore(page, at) }
+            @Composable
+            fun toolArea(modifier: Modifier, side: Boolean) {
+                Surface(modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Column(Modifier.navigationBarsPadding().then(if (side) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
+                        when (tool) {
+                            Tool.LOOK -> LookPanel(model, page)
+                            Tool.LIGHT -> LightPanel(model, page) { sliding = it }
+                            else -> {}
+                        }
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                            ToolButton(PageIcons.Crop, stringResource(R.string.pages_crop), false) { tool = Tool.CROP }
+                            ToolButton(PageIcons.Look, stringResource(R.string.pages_look), tool == Tool.LOOK) { tool = if (tool == Tool.LOOK) Tool.NONE else Tool.LOOK }
+                            ToolButton(PageIcons.Light, stringResource(R.string.pages_light), tool == Tool.LIGHT) { tool = if (tool == Tool.LIGHT) Tool.NONE else Tool.LIGHT }
+                            ToolButton(Icons.Rotate, stringResource(R.string.pages_turn), false) { making.turn(page) }
+                            ToolButton(Icons.Trash, stringResource(R.string.pages_remove), false, MaterialTheme.colorScheme.error) {
+                                val at = making.remove(page)
+                                if (making.photos.isEmpty()) onClose() else onIndex(at.coerceAtMost(making.photos.size - 1))
+                                offer(context.getString(R.string.pages_removed)) { making.restore(page, at) }
+                            }
                         }
                     }
+                }
+            }
+            // con poco spazio in altezza (telefono coricato) i comandi vanno di lato: la pagina resta grande
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                if (maxWidth > maxHeight && maxHeight < 560.dp) Row(Modifier.fillMaxSize()) {
+                    pageArea(Modifier.weight(1f).fillMaxHeight())
+                    toolArea(Modifier.width(minOf(420.dp, maxWidth / 2)).fillMaxHeight(), true)
+                } else Column(Modifier.fillMaxSize()) {
+                    pageArea(Modifier.weight(1f).fillMaxWidth())
+                    toolArea(Modifier.fillMaxWidth(), false)
                 }
             }
         }
@@ -182,8 +201,8 @@ internal fun PageScreen(model: AppViewModel, index: Int, onIndex: (Int) -> Unit,
 }
 
 @Composable
-private fun Pill(text: String, modifier: Modifier) = Box(
-    Modifier.widthIn(max = 220.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(Color.Black.copy(alpha = 0.72f)).then(modifier).padding(horizontal = 16.dp, vertical = 8.dp),
+private fun RowScope.Pill(text: String, modifier: Modifier) = Box(
+    Modifier.weight(1f, fill = false).heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(Color.Black.copy(alpha = 0.72f)).then(modifier).padding(horizontal = 16.dp, vertical = 8.dp),
     Alignment.Center,
 ) { Text(text, color = Color.White, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center) }
 
