@@ -9,6 +9,9 @@ import net.maxeo.casadoc.studio.MontageCover
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.VideoProject
 import java.io.File
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** I video da montare: quale progetto è aperto nell'editor, e se sopra c'è la fotocamera. */
 class VideoStudio(app: CasadocApp) {
@@ -20,6 +23,16 @@ class VideoStudio(app: CasadocApp) {
     val projects = StudioProjects(File(app.filesDir, "video-projects"), app.library, ::cover) { copying = it }
 
     internal fun cover(project: VideoProject, target: File) = MontageCover.write(sources, project, target)
+
+    private val takes = File(app.filesDir, "shots/document")
+
+    /** Dove registrare per il progetto [id]: null è la galleria. Per un documento, che può essere protetto, è una cartella nostra. */
+    internal fun recordingFile(id: String?): File? {
+        if (id == null || !projects.isDocument(id)) return null
+        takes.deleteRecursively()
+        takes.mkdirs()
+        return File(takes, "CasaDoc_${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss", Locale.ROOT))}.mp4")
+    }
 
     /** Il progetto aperto nell'editor. */
     var open by mutableStateOf<String?>(null)

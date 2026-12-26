@@ -347,6 +347,7 @@ class SecondCameraTest {
         SystemClock.sleep(1500)
         shot("video-review")
         press(R.string.cam_retake)
+        press(R.string.common_delete)
         find(R.string.document_record)
         assertTrue(first.files.none { it.exists() })
         instrumentation.runOnMainSync { model.camera.cancel() }
@@ -354,22 +355,38 @@ class SecondCameraTest {
         assertTrue(recordingFiles(first.files.first()).isEmpty())
     }
 
+    /** «Monta» lascia la ripresa nel suo documento, e anche quella aggiunta dall'editor ci entra senza passare dalla galleria. */
     @Test fun nuovoVideoMonta() {
-        // la copia va in Movies: senza accesso ai file l'editor non si apre
-        org.junit.Assume.assumeTrue(android.os.Environment.isExternalStorageManager())
+        // senza accesso ai file l'editor non si apre
+        assumeTrue(android.os.Environment.isExternalStorageManager())
+        val before = gallery()
         open(video = true)
         val take = newVideo()
         press(R.string.cam_edit_action)
-        val id = wait("l'editor", 20) { model.studio.open }
+        val id = wait("l'editor", 30) { model.studio.open }
         val project = model.studio.projects.load(id)!!
-        made += project.files
+        assertTrue(model.studio.projects.isDocument(id))
         check(project.clips, false, true, false, true)
         assertEquals(take.length, project.length)
-        assertTrue(project.files.all { it.path.contains("Movies/CasaDoc") } && take.files.none { it.exists() })
-        SystemClock.sleep(12000)
+        assertTrue(take.files.none { it.exists() })
+        SystemClock.sleep(8000)
         shot("video-editor")
-        model.studio.projects.delete(id)
-        instrumentation.runOnMainSync { model.studio.open = null }
+        instrumentation.runOnMainSync { model.videoEditor.record() }
+        find(R.string.document_record)
+        chooseHd()
+        record()
+        SystemClock.sleep(3000)
+        press(R.string.audio_recording_stop)
+        val longer = wait("la ripresa nel documento", 30) { model.studio.projects.load(id)?.takeIf { it.clips.size == project.clips.size + 1 } }
+        assertTrue(longer.files.all { app.library.ownerOf(it) == id })
+        wait("la ripresa di partenza si toglie") { true.takeIf { File(app.filesDir, "shots/document").list().isNullOrEmpty() } }
+        assertEquals(before, gallery())
+        instrumentation.runOnMainSync { model.studio.camera = null; model.studio.open = null }
+        app.library.delete(id)
+    }
+
+    private fun gallery() = app.contentResolver.query(videos, arrayOf(MediaStore.Video.Media.DATA), null, null, null)!!.use { c ->
+        buildSet { while (c.moveToNext()) add(c.getString(0)) }
     }
 
     @Test fun nuovoVideoSemplice() {
@@ -377,6 +394,7 @@ class SecondCameraTest {
         val before = app.library.list().map { it.id }.toSet()
         val take = newVideo()
         press(R.string.cam_simple_video)
+        press(R.string.common_save)
         val id = wait("il documento", 90) { app.library.list().map { it.id }.firstOrNull { it !in before } }
         val film = movie(app.library.file(id)!!)
         Log.i("SecondCamera", "video semplice: ${film.length / 1000} ms, ripresa ${take.length / 1000} ms")
@@ -443,6 +461,7 @@ class SecondCameraTest {
         assertEquals(450f, last.tilt, 25f)
         assertTrue(view.moves.minOf { it.look.split } < .4f)
         press(R.string.cam_simple_video)
+        press(R.string.common_save)
         val id = wait("il documento", 90) { app.library.list().map { it.id }.firstOrNull { it !in before } }
         app.library.file(id)!!.copyTo(File(app.getExternalFilesDir(null), "shots/line.mp4"), overwrite = true)
     }

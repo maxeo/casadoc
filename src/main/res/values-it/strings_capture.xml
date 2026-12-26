@@ -14,4 +14,7 @@
     <string name="capture_storage">Per salvare i video in Movies/CasaDoc, consenti l’accesso alla memoria.</string>
     <string name="capture_second_unavailable">La seconda fotocamera non è disponibile. Ne è attiva una sola</string>
     <string name="capture_second_lost">La seconda fotocamera si è fermata. La ripresa continua con la prima</string>
+    <string name="capture_second_empty">La seconda fotocamera non ha ripreso niente</string>
+    <string name="capture_drop_title">Eliminare la ripresa?</string>
+    <string name="capture_drop_text">Non è ancora salvata: poi non si può recuperare.</string>
 </resources>

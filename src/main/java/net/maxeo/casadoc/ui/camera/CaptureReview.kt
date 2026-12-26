@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -42,6 +43,7 @@ import net.maxeo.casadoc.media.longClock
 import net.maxeo.casadoc.photo.Photos
 import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.studio.Sources
+import net.maxeo.casadoc.ui.ConfirmDialog
 import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.studio.MontagePreview
 import net.maxeo.casadoc.video.EffectColors
@@ -51,8 +53,17 @@ import java.io.File
 @Composable
 internal fun CaptureReview(making: CameraMaking, request: CameraRequest) {
     LightSystemIcons()
-    BackHandler(onBack = making::cancel)
     val video = request.target is CameraTarget.Video
+    // un video buttato non si rifà: si chiede, e si fa solo dopo il sì
+    var drop by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val asking: (() -> Unit) -> Unit = { action -> if (video && !making.finishing) drop = action else action() }
+    BackHandler { asking(making::cancel) }
+    val view = LocalView.current
+    DisposableEffect(making.finishing) {
+        val previous = view.keepScreenOn
+        if (making.finishing) view.keepScreenOn = true
+        onDispose { view.keepScreenOn = previous }
+    }
     val clip = making.review
     var effects by remember { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = Color.Black, contentColor = Color.White) {
@@ -66,12 +77,16 @@ internal fun CaptureReview(making: CameraMaking, request: CameraRequest) {
             // in orizzontale su un telefono le scelte stanno accanto, se no non resta posto per l'immagine
             if (video && maxHeight < 480.dp && maxWidth > maxHeight) Row(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 still(Modifier.weight(2f).fillMaxHeight())
-                ReviewControls(making, true, Modifier.weight(3f)) { effects = true }
+                ReviewControls(making, true, Modifier.weight(3f), { asking(making::retake) }) { effects = true }
             } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 still(Modifier.weight(1f).fillMaxWidth())
-                ReviewControls(making, video, Modifier.heightIn(max = this@BoxWithConstraints.maxHeight * .75f)) { effects = true }
+                ReviewControls(making, video, Modifier.heightIn(max = this@BoxWithConstraints.maxHeight * .75f), { asking(making::retake) }) { effects = true }
             }
         }
+    }
+    drop?.let { action ->
+        ConfirmDialog(stringResource(R.string.capture_drop_title), stringResource(R.string.capture_drop_text), stringResource(R.string.common_delete),
+            danger = true, onDismiss = { drop = null }, onConfirm = action)
     }
     if (effects) PhotoEffects(making.photoEffect, { effects = false }, making::changeEffect)
 }
@@ -79,7 +94,7 @@ internal fun CaptureReview(making: CameraMaking, request: CameraRequest) {
 /** Sotto o accanto all'immagine: che cosa farne. I pulsanti si vedono sempre, le scelte se serve scorrono. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ReviewControls(making: CameraMaking, video: Boolean, modifier: Modifier, onEffects: () -> Unit) {
+private fun ReviewControls(making: CameraMaking, video: Boolean, modifier: Modifier, onRetake: () -> Unit, onEffects: () -> Unit) {
     val clip = making.review
     // mentre si salva resta alto uguale: l'anteprima è ferma, e cambiando misura si vedrebbe tagliata
     var height by remember { mutableStateOf(0.dp) }
@@ -92,15 +107,17 @@ private fun ReviewControls(making: CameraMaking, video: Boolean, modifier: Modif
         }
         if (making.finishing) {
             Text(stringResource(R.string.cam_saving))
+            // sul nero i colori del tema chiaro farebbero sembrare piena la parte che manca
+            val track = Color.White.copy(alpha = .25f)
             val bar = Modifier.widthIn(max = 432.dp).fillMaxWidth()
             if (making.canCancelFinish) {
-                LinearProgressIndicator({ making.progress }, bar)
-                TextButton(making::cancel, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.common_cancel)) }
-            } else LinearProgressIndicator(bar)
+                LinearProgressIndicator({ making.progress }, bar, Color.White, track)
+                TextButton(making::cancel, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.common_cancel), color = Color.White) }
+            } else LinearProgressIndicator(bar, Color.White, track)
         } else {
             if (video && clip != null) ResultChoice(making, Modifier.weight(1f, fill = false))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                OutlinedButton(making::retake, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cam_retake), color = Color.White) }
+                OutlinedButton(onRetake, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cam_retake), color = Color.White) }
                 if (video) OutlinedButton(making::edit, Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.cam_edit_action), color = Color.White)
                 } else OutlinedButton(onEffects, Modifier.heightIn(min = 48.dp)) {

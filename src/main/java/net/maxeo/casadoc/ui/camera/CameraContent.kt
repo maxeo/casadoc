@@ -48,6 +48,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -226,9 +230,17 @@ internal fun Pill(
 
 @Composable
 private fun Shutter(c: CameraController, wide: Boolean) {
+    val editLabel = stringResource(R.string.cam_edit)
     val controls: @Composable () -> Unit = {
-        if (c.projectMode) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Round(CutIcon, stringResource(R.string.cam_edit), c.canEdit && !c.recording, c::edit)
+        // anche la scritta si tocca
+        if (c.projectMode) Column(Modifier.clip(RoundedCornerShape(16.dp)).clickable(c.canEdit && !c.recording, role = Role.Button, onClick = c::edit)
+            .clearAndSetSemantics {
+                contentDescription = editLabel
+                role = Role.Button
+                if (!c.canEdit || c.recording) disabled()
+                onClick { c.edit(); true }
+            }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Round(CutIcon, editLabel, c.canEdit && !c.recording, c::edit)
             Text(stringResource(R.string.cam_edit_action), color = Color.White, style = MaterialTheme.typography.labelMedium)
         } else Round(Icons.Close, stringResource(R.string.common_close), true, c::back)
         val label = stringResource(if (c.recording) R.string.audio_recording_stop else R.string.document_record)

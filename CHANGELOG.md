@@ -70,6 +70,7 @@ The section of a version becomes the notes of its GitHub release.
   inside: it opens as the edited video, and “Edit” changes effects, layout, texts and music again, on this phone or another one with CasaDoc.
   “Simple video” is one MP4, already put together. The last choice is proposed next time. The editor can also save any project as a CasaDoc video
 - Phone: files and folders have the same three dots as in Documents, with rename, move, copy, archive and favorites. Folders have a “New” button for folders and files
+- A finished recording waits for you until you save it or delete it, even if Android closes the app in the meantime, and deleting it asks first. Saving goes on in the background, with its progress in a notification
 - “Move” opens the folder picker, like “Copy to…”, with “Move here”; connections included. Moving by hand is still there as “Cut” and “Paste here”
 - A file opened from Phone can be renamed and moved without going back
 - While selecting, the menu shows only what isn't already in the bar, with Rename first

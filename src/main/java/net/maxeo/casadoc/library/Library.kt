@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.library
 
+import android.system.ErrnoException
+import android.system.OsConstants
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.edit.TextFiles
 import net.maxeo.casadoc.files.FileNames
@@ -955,7 +957,8 @@ class Library(
             move(temp, target)
         } catch (e: IOException) {
             temp.delete()
-            throw StorageException(UiText(if (freeSpace() < CasadocReader.RESERVE) CasadocReader.NO_SPACE else R.string.library_changes_not_saved))
+            val full = freeSpace() < CasadocReader.RESERVE || generateSequence<Throwable>(e) { it.cause }.take(8).any { it is ErrnoException && it.errno == OsConstants.ENOSPC }
+            throw StorageException(UiText(if (full) CasadocReader.NO_SPACE else R.string.library_changes_not_saved))
         }
     }
 
