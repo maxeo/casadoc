@@ -78,15 +78,15 @@ fun MediaViewer(items: List<ManifestItem>, kinds: Map<String, FileKind>, first: 
 
 /** Sopra il nero le icone di sistema vanno chiare ([light] falso: di nuovo quelle del tema, sopra una schermata normale). */
 @Composable
-fun LightSystemIcons(light: Boolean = true) {
+fun LightSystemIcons(light: Boolean = true, navigation: Boolean = light) {
     val view = LocalView.current
     val dark = isSystemInDarkTheme()
-    DisposableEffect(light) {
+    DisposableEffect(light, navigation) {
         val window = (view.context as? Activity)?.window ?: return@DisposableEffect onDispose { }
         val control = WindowCompat.getInsetsController(window, view)
         val before = control.isAppearanceLightStatusBars
         control.isAppearanceLightStatusBars = !light && !dark
-        control.isAppearanceLightNavigationBars = !light && !dark
+        control.isAppearanceLightNavigationBars = !navigation && !dark
         onDispose {
             control.isAppearanceLightStatusBars = before
             control.isAppearanceLightNavigationBars = before

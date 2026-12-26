@@ -78,13 +78,19 @@ class SpeechReader(private val context: Context) : Listening {
     private val preferences = context.getSharedPreferences("speech", Context.MODE_PRIVATE)
     internal val bookmarks = Bookmarks(File(context.filesDir, "spoken.txt"))
     private var reading: Reading? = null
-    private var section = 0
+
+    /** La sezione di [paragraphs]: cambia insieme a loro. */
+    var section = 0
+        private set
 
     // cresce a ogni sezione chiesta; finché [loading] non ci si può muovere
     @Volatile private var opening = 0
     private var loading = false
     private var speech: TextToSpeech? = null
     private var ready = false
+
+    // oltre un certo punto la voce non accelera più: ci pensa lei
+    private var fast: FastVoice? = null
 
     // cresce a ogni ripartenza: le notizie di quello che si è interrotto non contano
     private var turn = 0
@@ -146,7 +152,7 @@ class SpeechReader(private val context: Context) : Listening {
         loading = true
         turn++
         said.clear()
-        speech?.stop()
+        hush()
         thread {
             var at = to
             var next: Reading? = null
@@ -241,6 +247,12 @@ class SpeechReader(private val context: Context) : Listening {
         if (document?.sections == 1 || by < 0 && section == 0) move { it.page(by) } else beside(by) { }
     }
 
+    /** Legge dal punto [mark], anche se era ferma. */
+    fun playFrom(mark: Mark) {
+        jump(mark)
+        if (!_state.value.playing) play()
+    }
+
     /** Al punto [mark], anche in un'altra sezione: chi ha già il suo segno (il lettore di libri) dice da dove si riprende. */
     fun jump(mark: Mark) {
         val from = document ?: return
@@ -248,6 +260,13 @@ class SpeechReader(private val context: Context) : Listening {
         started = true
         if (mark.section == section && reading != null) move { it.moveTo(mark.place) }
         else go(mark.section, 1, mark.place, none = ::back) { }
+    }
+
+    /** Sposta da dove si comincerà, se non si è ancora ascoltato niente: non è un punto da ricordare. */
+    fun aim(place: Place) {
+        if (started || loading) return
+        reading?.moveTo(place)
+        moved(null)
     }
 
     /** All'inizio della pagina [page], o della prima dopo che abbia del testo. */
@@ -321,6 +340,8 @@ class SpeechReader(private val context: Context) : Listening {
         main.removeCallbacksAndMessages(null)
         speech?.shutdown()
         speech = null
+        fast?.stop()
+        fast = null
         ready = false
         reading = null
         document = null
@@ -370,7 +391,7 @@ class SpeechReader(private val context: Context) : Listening {
         voice = best
         s.voice = best
         s.setAudioAttributes(attributes)
-        s.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+        val news = object : UtteranceProgressListener() {
             override fun onStart(id: String) = on(id) { p, _ -> begun(p) }
             override fun onRangeStart(id: String, start: Int, end: Int, frame: Int) = on(id) { p, u ->
                 val shown = u.shown(start, end)
@@ -380,13 +401,30 @@ class SpeechReader(private val context: Context) : Listening {
             override fun onDone(id: String) = on(id) { p, _ -> if (p == queued) ended() }
             @Deprecated("Vuole l'altra, ma va scritta") override fun onError(id: String) = onError(id, TextToSpeech.ERROR)
             override fun onError(id: String, code: Int) = on(id) { _, _ -> fail(SpeechExport.VOICE_STOPPED) }
+        }
+        val quick = FastVoice(context, attributes, news)
+        fast?.stop()
+        fast = quick
+        // quello che la voce scrive nei file per andare più veloce non si sente ancora: le sue notizie arrivano da [quick]
+        s.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(id: String) = news.onStart(id)
+            override fun onRangeStart(id: String, start: Int, end: Int, frame: Int) {
+                if (!quick.range(id, start, end, frame)) news.onRangeStart(id, start, end, frame)
+            }
+            override fun onDone(id: String) {
+                if (!quick.done(id)) news.onDone(id)
+            }
+            @Deprecated("Vuole l'altra, ma va scritta") override fun onError(id: String) = onError(id, TextToSpeech.ERROR)
+            override fun onError(id: String, code: Int) {
+                if (!quick.failed(id)) news.onError(id, code)
+            }
         })
         ready = true
         if (_state.value.waiting) start()
     }
 
     private fun on(id: String, block: (Int, Utterance) -> Unit) {
-        main.post { said[id]?.let { (p, u) -> block(p, u) } }
+        main.post { if (id == FastVoice.ERROR && _state.value.playing) fail(SpeechExport.VOICE_STOPPED) else said[id]?.let { (p, u) -> block(p, u) } }
     }
 
     private fun start() {
@@ -411,7 +449,7 @@ class SpeechReader(private val context: Context) : Listening {
         val place = reading?.place ?: return
         turn++
         said.clear()
-        speech?.setSpeechRate(_state.value.speed)
+        speech?.setSpeechRate(Stretch.engine(_state.value.speed))
         if (add(place, TextToSpeech.QUEUE_FLUSH)) addNext()
     }
 
@@ -420,7 +458,10 @@ class SpeechReader(private val context: Context) : Listening {
         val id = "$turn-${place.paragraph}"
         said[id] = place.paragraph to words
         queued = place.paragraph
-        if (speech?.speak(words.text, mode, null, id) == TextToSpeech.SUCCESS) return true
+        val s = speech
+        val rest = Stretch.rest(_state.value.speed)
+        if (mode == TextToSpeech.QUEUE_FLUSH) hush()
+        if (s != null && (if (rest > 1) fast?.speak(s, words.text, id, rest) else s.speak(words.text, mode, null, id)) == TextToSpeech.SUCCESS) return true
         fail(SpeechExport.VOICE_STOPPED)
         return false
     }
@@ -472,6 +513,11 @@ class SpeechReader(private val context: Context) : Listening {
         commands.publish()
     }
 
+    private fun hush() {
+        speech?.stop()
+        fast?.stop()
+    }
+
     private fun moved(word: IntRange?) {
         paragraph = reading?.place?.paragraph ?: -1
         this.word = word
@@ -483,7 +529,7 @@ class SpeechReader(private val context: Context) : Listening {
         val was = _state.value.playing
         turn++
         said.clear()
-        speech?.stop()
+        hush()
         if (listening) {
             context.unregisterReceiver(noisy)
             listening = false
@@ -501,6 +547,8 @@ class SpeechReader(private val context: Context) : Listening {
         ready = false
         speech?.shutdown()
         speech = null
+        fast?.stop()
+        fast = null
     }
 
     private fun focusChanged(change: Int) = when (change) {

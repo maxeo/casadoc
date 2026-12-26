@@ -15,6 +15,13 @@ The section of a version becomes the notes of its GitHub release.
 - New effects: sharpen, glow, vignette, mosaic, film grain and split colors
 - Clips in strip B have effects of their own. With a range marked, choose whether they go to strip A or B
 - “Remove a color” for clips in strip B and for two-camera videos: touch the background, such as a green screen, and the shot below shows through
+- “Read aloud” reads on the file itself: Markdown, Word and other documents, web pages, mail, presentations and PDFs stay as they are, at the
+  same point and zoom, with the listening controls below. The paragraph and the word being read are highlighted, the page follows the voice
+  unless you scroll away, and a tap on the text reads from there. Links, search and selection keep working. “Text only” in the menu brings
+  back the large plain text, and the choice is remembered. Web pages (HTML) can be read aloud too
+- Speeds up to 5× for reading aloud, books and audio files, with 2.5×, 3×, 3.5× and 4× in between, picked from large buttons. Above 4×, where
+  the phone's voice stops getting faster, CasaDoc speeds up its sound without changing the pitch, also when saving the reading as audio
+- The Templates card uses the app's own colors, and a CasaDoc Video is listed as “Video project”, so it isn't mistaken for a video file
 
 ## 0.4.9
 

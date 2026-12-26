@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="videodoc_name">Vidéo CasaDoc</string>
+    <string name="videodoc_kind">Projet vidéo</string>
     <string name="videodoc_name_detail">Garde les prises entières : effets, disposition et montage restent modifiables</string>
     <string name="videodoc_simple_detail">Un seul MP4, déjà assemblé tel qu’il a été filmé. Les prises séparées sont supprimées</string>
     <string name="videodoc_save_as">Enregistrer comme vidéo CasaDoc</string>

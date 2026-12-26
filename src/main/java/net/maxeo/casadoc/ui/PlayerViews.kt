@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -28,10 +30,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -161,24 +165,18 @@ fun PlayButton(playing: Boolean, size: Dp, waiting: Boolean = false, label: Stri
     }
 }
 
-/** La velocità, da scegliere da un elenco. */
+/** La velocità; toccandola si aprono tutte in un foglio, grandi, e cambiando si sente subito. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SpeedButton(speed: Float, onChange: (Float) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    fun label(x: Float) = "${if (x % 1f == 0f) x.toInt().toString() else x.toString().replace('.', ',')}×"
-    Box {
-        TextButton({ open = true }, Modifier.heightIn(min = 48.dp).widthIn(min = 60.dp).semantics { contentDescription = tr(R.string.audio_speed_value, label(speed)) }) {
-            Text(label(speed), style = MaterialTheme.typography.titleMedium)
-        }
-        AppMenu(open, { open = false }) {
-            for (x in AudioPlayer.SPEEDS) DropdownMenuItem(
-                text = { Text(label(x), fontWeight = if (x == speed) FontWeight.Bold else null, style = MaterialTheme.typography.bodyLarge) },
-                trailingIcon = { if (x == speed) Icon(Icons.Done, stringResource(R.string.common_chosen), Modifier.size(20.dp), MaterialTheme.colorScheme.primary) },
-                onClick = {
-                    open = false
-                    onChange(x)
-                },
-            )
+    TextButton({ open = true }, Modifier.heightIn(min = 48.dp).widthIn(min = 60.dp).semantics { contentDescription = tr(R.string.audio_speed_value, speedLabel(speed)) }) {
+        Text(speedLabel(speed), style = MaterialTheme.typography.titleMedium)
+    }
+    if (open) ModalBottomSheet({ open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
+            SheetTitle(stringResource(R.string.audio_speed))
+            SpeedChips(speed, AudioPlayer.SPEEDS, onChange)
         }
     }
 }

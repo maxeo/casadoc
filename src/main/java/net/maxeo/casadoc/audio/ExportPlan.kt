@@ -32,6 +32,25 @@ class ExportPlan(private val range: ExportRange, private val section: Int, priva
 /** Dove sono i campioni di un WAV a 16 bit, il formato in cui la voce del telefono scrive. */
 class Wave(val rate: Int, val channels: Int, val from: Long, val size: Long) {
     companion object {
+        /** I campioni di [file] a 16 bit su un canale solo, e quanti al secondo. */
+        fun mono(file: File): Pair<Int, ByteArray> {
+            val wave = read(file)
+            val all = ByteArray(wave.size.toInt())
+            RandomAccessFile(file, "r").use {
+                it.seek(wave.from)
+                it.readFully(all)
+            }
+            if (wave.channels == 1) return wave.rate to all
+            fun sample(at: Int) = (all[at].toInt() and 0xff or (all[at + 1].toInt() shl 8)).toShort().toInt()
+            val out = ByteArray(all.size / 4 * 2)
+            for (i in 0 until all.size / 4) {
+                val x = (sample(i * 4) + sample(i * 4 + 2)) / 2
+                out[i * 2] = x.toByte()
+                out[i * 2 + 1] = (x shr 8).toByte()
+            }
+            return wave.rate to out
+        }
+
         /** Legge l'intestazione di [file]; un formato diverso, o un file tagliato, è un errore. */
         fun read(file: File): Wave = RandomAccessFile(file, "r").use { f ->
             fun text() = String(ByteArray(4).also(f::readFully), Charsets.ISO_8859_1)

@@ -117,6 +117,7 @@
     <string name="audio_timer_in">Em %1$d minutos</string>
     <string name="audio_in_folder">Os áudios da pasta</string>
     <string name="audio_back_to_place">Voltar ao ponto</string>
+    <string name="audio_read_on_page">Ler no documento</string>
     <string name="audio_listen_from_here">Ouvir a partir daqui</string>
     <string name="audio_position">Posição no áudio</string>
     <plurals name="audio_skip_forward">

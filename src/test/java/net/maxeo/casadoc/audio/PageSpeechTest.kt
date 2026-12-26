@@ -132,7 +132,7 @@ class PageSpeechTest {
     }
 
     @Test fun `si leggono i testi, non codice, dati e fogli`() {
-        for (name in listOf("a.docx", "a.odt", "a.rtf", "a.doc", "a.epub", "a.fb2", "a.mobi", "a.eml", "a.msg", "a.txt", "a.md", "a.pptx", "a.odp", "a.ppt")) assertTrue(name, SpokenFile.supports(name, ""))
+        for (name in listOf("a.docx", "a.odt", "a.rtf", "a.doc", "a.epub", "a.fb2", "a.mobi", "a.eml", "a.msg", "a.txt", "a.md", "a.pptx", "a.odp", "a.ppt", "a.html", "a.mht")) assertTrue(name, SpokenFile.supports(name, ""))
         for (name in listOf("a.kt", "a.json", "a.log", "a.xlsx", "a.csv", "a.stl", "a.srt", "a.ini", "a.db", "a")) assertFalse(name, SpokenFile.supports(name, ""))
         assertTrue(SpokenFile.supports("senza nome", "text/plain"))
         assertThrows(UnreadableException::class.java) { read(file("finto.docx", "\u0000\u0001 non è un documento")) }
@@ -142,5 +142,14 @@ class PageSpeechTest {
         assertEquals(listOf("Uno", "Due"), spoken("</p></td><li><p>Uno<table><td><p>Due"))
         assertEquals("fondo", spoken("<div>".repeat(50_000) + "fondo" + "</b>".repeat(50_000)).single())
         assertNull(PageSpeech.read("").language)
+    }
+
+    @Test fun `di una pagina web si legge la pagina, non il suo codice`() {
+        val html = file("a.html", "<!DOCTYPE html><html lang=\"it\"><head><title>no</title><style>p{}</style></head><body><h1>Orari</h1><p>Aperto dalle <b>nove</b>.</p><script>var a = 1</script></body></html>")
+        read(html).use {
+            assertEquals(1, it.sections)
+            assertEquals(listOf("Orari", "Aperto dalle nove."), it.read(0).said())
+            assertEquals("it", it.language)
+        }
     }
 }

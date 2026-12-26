@@ -75,6 +75,17 @@ mark { color: inherit; }
 .editing .chosen { outline: 2px solid #1558b0; outline-offset: 2px; background: #1558b01a; }
 .editing .sky-docx-p { min-height: 1em; }
 
+/* quello che si sente leggere: il paragrafo e la parola (read.js). Nelle cornici i colori li mette letters.js */
+::highlight(read-sentence) { background-color: #4285f438; }
+::highlight(read-word) { background-color: #1558b0; color: #fff; }
+.read-cover { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.read-cover i { position: absolute; border-radius: 2px; }
+.read-cover .sentence { background: #4285f438; }
+.read-cover .word { background: #1558b059; }
+@media screen and (prefers-color-scheme: dark) {
+  .flow ::highlight(read-word), .flow::highlight(read-word) { background-color: #a8c7fa; color: #17181a; }
+}
+
 /* quando si misura tutta la pagina: page.js, measureAll */
 .whole :is(.part, .code, .log, .contact) { content-visibility: visible; }
 
@@ -83,4 +94,5 @@ mark { color: inherit; }
   #warnings, .switch { display: none; }
   #root { padding: 0 !important; }
   .slide { margin: 0; break-after: page; }
+  .read-cover { display: none; }
 }

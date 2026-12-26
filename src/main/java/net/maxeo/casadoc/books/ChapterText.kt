@@ -11,7 +11,11 @@ import net.maxeo.casadoc.format.JsonObject
 
 /** Un capitolo come lo legge la voce del telefono ([paragraphs]) e come lo conta la pagina ([letters]), coi paragrafi ritrovati nel testo. */
 class ChapterText(val letters: Letters, val paragraphs: List<Paragraph>) {
-    private val aligned: List<Aligned> = Aligner(letters).let { a -> paragraphs.map { p -> if (p.silent) Aligned(IntArray(0)) else a.find(p.text) } }
+    private val aligned: List<Aligned> = Aligner(letters).findAll(paragraphs.filter { !it.silent }.map { it.text }).iterator()
+        .let { found -> paragraphs.map { p -> if (p.silent) Aligned(IntArray(0)) else found.next() } }
+
+    /** Se almeno un paragrafo si è ritrovato, o non c'era niente da ritrovare. */
+    val placed get() = paragraphs.all { it.silent } || aligned.any { it.found > 0 }
 
     /** La lettera del carattere [place], o la prima ritrovata dopo nello stesso paragrafo; null se il paragrafo non si è ritrovato. */
     fun letterOf(place: Place): Int? {
@@ -35,7 +39,6 @@ class ChapterText(val letters: Letters, val paragraphs: List<Paragraph>) {
         return after ?: aligned.indices.lastOrNull { !paragraphs[it].silent && aligned[it].found > 0 }?.let { Place(it, 0) }
     }
 
-    /** Le lettere della frase in cui sta [place]. */
     /** Le parole della frase di [place], per i segnalibri messi ascoltando. */
     fun sentenceText(place: Place): String {
         val p = paragraphs.getOrNull(place.paragraph) ?: return ""
@@ -43,6 +46,7 @@ class ChapterText(val letters: Letters, val paragraphs: List<Paragraph>) {
         return p.text.substring(p.sentences.getOrElse(i) { 0 }.coerceIn(0, p.text.length), p.sentences.getOrElse(i + 1) { p.text.length }.coerceIn(0, p.text.length))
     }
 
+    /** Le lettere della frase in cui sta [place]. */
     fun sentence(place: Place): IntRange? {
         val p = paragraphs.getOrNull(place.paragraph) ?: return null
         val starts = p.sentences
@@ -54,6 +58,9 @@ class ChapterText(val letters: Letters, val paragraphs: List<Paragraph>) {
 
     /** Le lettere dei caratteri [chars] del paragrafo [paragraph]. */
     fun range(paragraph: Int, chars: IntRange): IntRange? = aligned.getOrNull(paragraph)?.range(chars.first, chars.last + 1)
+
+    /** Le lettere di tutto il paragrafo [paragraph]. */
+    fun range(paragraph: Int): IntRange? = aligned.getOrNull(paragraph)?.takeIf { it.found > 0 }?.let { it.first..it.last }
 
     /** L'inizio della frase in cui cade [letter]. */
     fun sentenceAt(letter: Int): Place? {
