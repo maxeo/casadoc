@@ -1,0 +1,206 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
+package net.maxeo.casadoc.studio
+
+import android.content.Context
+import android.opengl.GLES11Ext
+import android.opengl.GLES20
+import androidx.media3.common.VideoFrameProcessingException
+import androidx.media3.common.util.GlProgram
+import androidx.media3.common.util.GlUtil
+import androidx.media3.common.util.Size
+import androidx.media3.effect.BaseGlShaderProgram
+import androidx.media3.effect.GlEffect
+import androidx.media3.effect.GlShaderProgram
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
+import java.io.File
+
+/**
+ * Disegna la seconda ripresa sotto la prima, già messa al suo posto: serve all'anteprima. Con due sequenze il lettore di Media3 (1.9.5, e fino alla
+ * 1.11 il codice è lo stesso) si ferma ai tagli, perché le due si aspettano a vicenda. [timeAt] dà l'istante del file per un istante del montaggio,
+ * o null quando la seconda non si vede; [looks] sono i suoi effetti, gli stessi dell'esportazione.
+ */
+internal class SecondEffect(val file: File, val aspect: Float?, val looks: List<GlEffect>, val timeAt: (Long) -> Long?) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
+        SecondProgram(this, looks.map { it.toGlShaderProgram(context, useHdr) as BaseGlShaderProgram })
+}
+
+private class SecondProgram(private val effect: SecondEffect, private val looks: List<BaseGlShaderProgram>) : BaseGlShaderProgram(false, 1) {
+    private val source: GlProgram
+    private val blend: GlProgram
+    private var width = 1
+    private var height = 1
+
+    /** Texture e framebuffer: due d'appoggio, che i passaggi si alternano, e in fondo la copia dell'ultimo fotogramma decodificato. */
+    private val textures = IntArray(3)
+    private val buffers = IntArray(3)
+    private var copied = false
+
+    // il decodificatore nasce al primo fotogramma che serve: così al taglio quello del pezzo prima è già chiuso
+    private var frames: TakeFrames? = null
+    private var failed = false
+
+    init {
+        try {
+            source = GlProgram(VERTEX, SOURCE)
+            blend = GlProgram(VERTEX, BLEND)
+            for (p in listOf(source, blend)) p.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
+        } catch (e: GlUtil.GlException) {
+            throw VideoFrameProcessingException(e)
+        }
+    }
+
+    override fun configure(inputWidth: Int, inputHeight: Int): Size {
+        width = inputWidth
+        height = inputHeight
+        try {
+            dropBuffers()
+            copied = false
+            for (i in textures.indices) {
+                textures[i] = GlUtil.createTexture(width, height, false)
+                buffers[i] = GlUtil.createFboForTexture(textures[i])
+            }
+        } catch (e: GlUtil.GlException) {
+            throw VideoFrameProcessingException(e)
+        }
+        for (l in looks) l.configure(width, height)
+        return Size(width, height)
+    }
+
+    override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+        try {
+            val target = IntArray(1)
+            GLES20.glGetIntegerv(GLES20.GL_FRAMEBUFFER_BINDING, target, 0)
+            val second = effect.timeAt(presentationTimeUs)?.let { draw(it, presentationTimeUs) }
+            GlUtil.focusFramebufferUsingCurrentContext(target[0], width, height)
+            GlUtil.clearFocusedBuffers()
+            blend.use()
+            blend.setSamplerTexIdUniform("uFirst", inputTexId, 0)
+            blend.setSamplerTexIdUniform("uSecond", second ?: inputTexId, 1)
+            blend.setFloatUniform("uHasSecond", if (second != null) 1f else 0f)
+            quad(blend)
+        } catch (e: GlUtil.GlException) {
+            throw VideoFrameProcessingException(e, presentationTimeUs)
+        }
+    }
+
+    /** La texture con la seconda ripresa al suo posto; null se non si riesce a leggere, e allora si vede solo la prima. */
+    private fun draw(at: Long, time: Long): Int? {
+        if (!copy(at)) return null
+        var from = COPY
+        for ((i, l) in looks.withIndex()) {
+            GlUtil.focusFramebufferUsingCurrentContext(buffers[i % 2], width, height)
+            GlUtil.clearFocusedBuffers()
+            l.drawFrame(textures[from], time)
+            from = i % 2
+        }
+        return textures[from]
+    }
+
+    /** Porta nella copia il fotogramma di [at]; false se non c'è niente da mostrare. */
+    private fun copy(at: Long): Boolean {
+        if (failed) return false
+        val f = try {
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + UNIT)
+            val f = frames ?: TakeFrames(effect.file).also { frames = it }
+            val shown = f.show(at)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+            when (shown) {
+                TakeFrames.Shown.NOTHING -> return copied
+                TakeFrames.Shown.SAME -> if (copied) return true
+                TakeFrames.Shown.NEW -> Unit
+            }
+            f
+        } catch (e: Exception) {
+            failed = true
+            AppLog.error("CasadocStudio", LogEvent.TRIM, e)
+            return false
+        }
+        GlUtil.focusFramebufferUsingCurrentContext(buffers[COPY], width, height)
+        GLES20.glClearColor(0f, 0f, 0f, 1f)
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+        val frame = width.toFloat() / height
+        val aspect = effect.aspect ?: frame
+        source.use()
+        source.setSamplerTexIdUniform("uTexSampler", f.texture, UNIT)
+        source.setFloatsUniform("uMatrix", f.matrix)
+        // intera nel fotogramma, con le bande nere: come fa Presentation con la prima
+        source.setFloatsUniform("uFit", if (aspect > frame) floatArrayOf(1f, frame / aspect) else floatArrayOf(aspect / frame, 1f))
+        quad(source)
+        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, 0)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        copied = true
+        return true
+    }
+
+    private fun quad(p: GlProgram) {
+        p.bindAttributesAndUniforms()
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        GlUtil.checkGlError()
+    }
+
+    private fun dropBuffers() {
+        for (i in textures.indices) {
+            if (buffers[i] != 0) GlUtil.deleteFbo(buffers[i])
+            if (textures[i] != 0) GlUtil.deleteTexture(textures[i])
+            buffers[i] = 0
+            textures[i] = 0
+        }
+    }
+
+    override fun release() {
+        super.release()
+        frames?.release()
+        frames = null
+        for (l in looks) l.release()
+        try {
+            dropBuffers()
+            source.delete()
+            blend.delete()
+        } catch (e: GlUtil.GlException) {
+            throw VideoFrameProcessingException(e)
+        }
+    }
+
+    private companion object {
+        const val COPY = 2
+
+        /** L'unità di texture del decodificatore: sulla 0 lavora la prima ripresa, e a volte al suo posto si vedeva la seconda. */
+        const val UNIT = 7
+
+        const val VERTEX = """
+attribute vec4 aFramePosition;
+varying vec2 vPos;
+void main() {
+  gl_Position = aFramePosition;
+  vPos = aFramePosition.xy * 0.5 + 0.5;
+}"""
+
+        const val SOURCE = """
+#extension GL_OES_EGL_image_external : require
+precision highp float;
+uniform samplerExternalOES uTexSampler;
+uniform mat4 uMatrix;
+uniform vec2 uFit;
+varying vec2 vPos;
+void main() {
+  vec2 p = (vPos - 0.5) / uFit + 0.5;
+  vec2 inside = step(vec2(0.0), p) * step(p, vec2(1.0));
+  vec3 c = texture2D(uTexSampler, (uMatrix * vec4(clamp(p, 0.0, 1.0), 0.0, 1.0)).xy).rgb;
+  gl_FragColor = vec4(c * inside.x * inside.y, 1.0);
+}"""
+
+        const val BLEND = """
+precision highp float;
+uniform sampler2D uFirst;
+uniform sampler2D uSecond;
+uniform float uHasSecond;
+varying vec2 vPos;
+void main() {
+  vec4 a = texture2D(uFirst, vPos);
+  vec4 b = texture2D(uSecond, vPos);
+  gl_FragColor = vec4(a.rgb * a.a + b.rgb * b.a * uHasSecond * (1.0 - a.a), 1.0);
+}"""
+    }
+}

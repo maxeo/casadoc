@@ -250,14 +250,13 @@ object Edits {
     fun second(p: VideoProject, index: Int, change: (SecondView) -> SecondView): VideoProject =
         p.copy(clips = p.clips.mapIndexed { i, c -> if (i == index && c.second != null) c.copy(second = change(c.second)) else c })
 
-    /** Le due riprese diventano due pezzi: la seconda, muta, subito dopo. */
-    fun separate(p: VideoProject, index: Int, newId: () -> String): VideoProject {
+    /** Le due riprese diventano due pezzi: la seconda, muta, subito dopo, e solo per quanto dura il suo file ([fileLength], 0 se non si sa). */
+    fun separate(p: VideoProject, index: Int, fileLength: Long = 0, newId: () -> String): VideoProject {
         val c = p.clips.getOrNull(index) ?: return p
         val s = c.second ?: return p
-        val start = (c.start + s.offset).coerceAtLeast(0)
-        val end = c.end + s.offset
-        if (end <= start) return p
-        val other = Clip(newId(), s.file, start, end, sound = ClipSound(muted = true), framing = s.framingTrack(1, s.offset))
+        val span = SecondSpan.of(c, fileLength) ?: return p
+        if (span.shown == 0L) return p
+        val other = Clip(newId(), s.file, span.from, span.to, sound = ClipSound(muted = true), framing = s.framingTrack(1, s.offset))
         val length = other.length
         val where = p.starts[index] + c.length
         return fit(p.copy(clips = p.clips.toMutableList().apply { set(index, c.copy(second = null, framing = s.framingTrack(0, 0))); add(index + 1, other) },
@@ -347,11 +346,14 @@ object Edits {
         }
     }
 
-    /** Il pezzo [index] cambia file: per un video spostato o ritrovato. */
-    fun relink(p: VideoProject, file: java.io.File, to: java.io.File) = p.copy(
-        clips = p.clips.map { c -> c.copy(file = if (c.file == file) to else c.file, second = c.second?.let { if (it.file == file) it.copy(file = to) else it }) },
-        sounds = p.sounds.map { if (it.file == file) it.copy(file = to) else it },
-    )
+    /** [file] diventa [to], che dura [length]: se è un filo più corto (vedi [replaces]) i pezzi finiscono dove finisce lui. */
+    fun relink(p: VideoProject, file: java.io.File, to: java.io.File, length: Long = Long.MAX_VALUE) = fit(p.copy(
+        clips = p.clips.map { c ->
+            val own = if (c.file == file) c.copy(file = to, end = if (c.still) c.end else maxOf(c.start + 1, minOf(c.end, length))) else c
+            own.copy(effects = own.effects.within(own.start, own.end), second = c.second?.let { if (it.file == file) it.copy(file = to) else it })
+        },
+        sounds = p.sounds.map { if (it.file == file) it.copy(file = to, end = maxOf(it.start + 1, minOf(it.end, length))) else it },
+    ))
 
     fun removeClip(p: VideoProject, index: Int): VideoProject? {
         if (index !in p.clips.indices) return p

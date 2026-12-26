@@ -125,7 +125,7 @@
     <string name="studio_export_started">Exportation de la vidéo\u00A0: vous pouvez quitter l’appli, cela continue</string>
     <string name="studio_exported">Vidéo exportée dans Movies/CasaDoc</string>
     <string name="studio_export_failed">Impossible d’exporter la vidéo</string>
-    <string name="studio_missing_export">Il manque un fichier du projet\u00A0: cherchez-le ou supprimez le clip</string>
+    <string name="studio_missing_export">Il manque un fichier du projet\u00A0: cherchez-le ou retirez-le</string>
     <string name="studio_missing">Le fichier «\u00A0%1$s\u00A0» est introuvable</string>
     <string name="studio_find">Chercher le fichier</string>
     <string name="studio_broken">Impossible d’afficher l’aperçu</string>

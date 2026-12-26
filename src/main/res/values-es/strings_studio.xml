@@ -125,7 +125,7 @@
     <string name="studio_export_started">Exportando el vídeo: puedes salir de la app, sigue sola</string>
     <string name="studio_exported">Vídeo exportado a Movies/CasaDoc</string>
     <string name="studio_export_failed">No se ha podido exportar el vídeo</string>
-    <string name="studio_missing_export">Falta un archivo del proyecto: búscalo o elimina el fragmento</string>
+    <string name="studio_missing_export">Falta un archivo del proyecto: búscalo o quítalo</string>
     <string name="studio_missing">Falta el archivo «%1$s»</string>
     <string name="studio_find">Buscar el archivo</string>
     <string name="studio_broken">No puedo mostrar la vista previa</string>

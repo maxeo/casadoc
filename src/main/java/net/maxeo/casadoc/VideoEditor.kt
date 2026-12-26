@@ -98,6 +98,7 @@ class EditorSession(private val owner: VideoEditor, start: VideoProject, positio
         settle()
         history = history.redo()
         clear()
+        position = position.coerceIn(0, project.length)
         save()
     }
 

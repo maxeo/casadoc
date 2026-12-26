@@ -28,6 +28,7 @@ import com.google.common.collect.ImmutableList
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.ClipLooks
 import net.maxeo.casadoc.video.Edits
+import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.SecondSpan
@@ -58,6 +59,8 @@ class Montage(
     private val aspectOf: (File) -> Float?,
     /** Come si passa da HDR a SDR, se serve: con OpenGL, oppure col decodificatore dove lo shader non c'è. */
     private val toneMap: Int = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL,
+    /** Per l'anteprima: la seconda ripresa la disegna [SecondEffect] sulla prima, invece di stare in una sequenza sua. */
+    private val flat: Boolean = false,
 ) {
     // un progetto salvato da una versione precedente può avere la musica più lunga del video
     private val project = Edits.fit(whole)
@@ -67,7 +70,7 @@ class Montage(
     fun build(): Composition {
         val sequences = ArrayList<EditedMediaItemSequence>()
         sequences += EditedMediaItemSequence.Builder(project.clips.mapIndexed(::main)).experimentalSetForceAudioTrack(true).build()
-        if (project.clips.any { it.second != null }) {
+        if (!flat && project.clips.any { it.second != null }) {
             sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO)).addItems(project.clips.flatMapIndexed(::second)).build()
         }
         for (s in project.sounds) {
@@ -105,6 +108,7 @@ class Montage(
         else {
             video += LookEffect(looks, null, null, LookEffect.Part.COLORS, c.still, elapsed)
             video += place
+            if (flat && c.second != null) video += under(i, c, looks)
             if (looks.crosses) video += cross(i, looks, LookEffect.Part.CROSS)
         }
         titles(i, c)?.let { video += it }
@@ -129,6 +133,19 @@ class Montage(
             val at = elapsed(time)
             val look = s.lookAt(c.start + at)
             if (span.missing(at)) look.copy(layout = PairLayout.FIRST) else look
+        }
+    }
+
+    /** La seconda ripresa disegnata sotto la prima; dove il suo file non arriva resta il fotogramma più vicino, come in [second]. */
+    private fun under(i: Int, c: Clip, looks: ClipLooks): SecondEffect {
+        val s = checkNotNull(c.second)
+        val span = checkNotNull(SecondSpan.of(c, lengthOf(s.file)))
+        val elapsed = local(i)
+        val look = checkNotNull(pairLook(i, c))
+        val geometry = PairGeometry(width.toFloat() / height)
+        return SecondEffect(s.file, aspectOf(s.file), listOf(LookEffect(looks, null, null, LookEffect.Part.COLORS, local = elapsed), PlaceEffect(aspectOf(s.file), 1, look))) { time ->
+            if (geometry.slot(look(time), 1) == null) null
+            else (c.start + elapsed(time) + s.offset).coerceIn(span.from, maxOf(span.from, span.to - PairStill.FRAME))
         }
     }
 

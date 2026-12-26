@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -55,6 +56,7 @@ import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.studio.DuckCurves
 import net.maxeo.casadoc.studio.Sources
+import net.maxeo.casadoc.ui.LocalRaised
 import net.maxeo.casadoc.ui.CasadocTheme
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
@@ -116,13 +118,15 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     val scope = rememberCoroutineScope()
     val owner = LocalLifecycleOwner.current
     val sources = remember { Sources(context.applicationContext) }
-    val paired = s.project.clips.any { it.second != null }
-    val preview = remember(paired) { MontagePreview(context.applicationContext, sources, scope, paired) }
+    val preview = remember { MontagePreview(context.applicationContext, sources, scope) }
     val frames = remember { FrameCache(96) }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var renaming by remember { mutableStateOf(false) }
     val project = s.project
     LightSystemIcons()
+    val raised = LocalRaised.current
+    val density = LocalDensity.current
+    DisposableEffect(Unit) { onDispose { raised.value = 0.dp } }
 
     // i file che mancano: il pezzo si vede come mancante e non si esporta
     var missing by remember { mutableStateOf(emptySet<File>()) }
@@ -207,8 +211,9 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         scope.launch {
             when (what) {
                 Picking.FIND -> findFor?.let { old ->
-                    val good = withContext(Dispatchers.IO) { Edits.replaces(s.project, old, sources.info(file), sources.length(file), Sources.isPhoto(file)) }
-                    if (good) s.step(Edits.relink(s.project, old, file)) else say(UiText(R.string.studio_cannot_use, file.name))
+                    val length = withContext(Dispatchers.IO) { sources.length(file) }
+                    val good = withContext(Dispatchers.IO) { Edits.replaces(s.project, old, sources.info(file), length, Sources.isPhoto(file)) }
+                    if (good) s.step(Edits.relink(s.project, old, file, length)) else say(UiText(R.string.studio_cannot_use, file.name))
                 }
                 Picking.AUDIO -> {
                     val length = withContext(Dispatchers.IO) { sources.length(file) }
@@ -277,8 +282,11 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             }
             // l'esportazione in corso, da seguire e fermare senza uscire
             val job by model.app.files.state.collectAsState()
-            job?.let { JobCard(it, model.app.files::cancel, Modifier) }
-            ToolBar(s, editor, ::say, ::seek) { preview.pause(); sheet = it }
+            // gli avvisi stanno sopra la barra, non sui suoi pulsanti
+            Column(Modifier.onSizeChanged { raised.value = with(density) { it.height.toDp() } }) {
+                job?.let { JobCard(it, model.app.files::cancel, Modifier) }
+                ToolBar(s, editor, ::say, ::seek) { preview.pause(); sheet = it }
+            }
         }
     }
     sheet?.let { open ->
@@ -471,9 +479,9 @@ private fun HereChip(icon: ImageVector, label: String, container: Color, content
 @Composable
 private fun ToolBar(s: EditorSession, editor: VideoEditor, say: (UiText) -> Unit, seek: (Long) -> Unit, open: (Sheet) -> Unit) =
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        // ogni pulsante prende almeno un sesto della barra; con parole lunghe o caratteri grandi la barra scorre invece di tagliarle
+        // i pulsanti si dividono la barra, sette quando c'è «Incolla»; con parole lunghe o caratteri grandi la barra scorre invece di tagliarle
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-        CompositionLocalProvider(LocalToolWidth provides (maxWidth - 4.dp) / 6) {
+        CompositionLocalProvider(LocalToolWidth provides (maxWidth - 4.dp) / if (editor.clipboard != null) 7 else 6) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 2.dp)) {
             val active = s.markEnd != null || s.selected >= 0
             if (active) {

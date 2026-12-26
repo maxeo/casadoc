@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.EditorSession
 import net.maxeo.casadoc.R
@@ -65,7 +66,7 @@ internal fun EditorSheet(
             is Sheet.Effects -> EffectsSheet(sheet, s, close)
             is Sheet.Cut -> CutSheet(sheet.clip, s, say, close)
             is Sheet.Text -> TextSheet(sheet.id, s, say, close)
-            is Sheet.Pair -> PairSheet(sheet.clip, s, say, close)
+            is Sheet.Pair -> PairSheet(sheet.clip, s, sources, say, close)
             Sheet.Audio -> AudioSheet(s, open, pick)
             is Sheet.Music -> MusicSheet(sheet.id, s, sources, close)
             Sheet.Add -> AddSheet(editor, pick, close)
@@ -254,7 +255,8 @@ private fun TextSheet(id: String?, s: EditorSession, say: (UiText) -> Unit, clos
 }
 
 @Composable
-private fun PairSheet(clip: Int, s: EditorSession, say: (UiText) -> Unit, close: () -> Unit) {
+private fun PairSheet(clip: Int, s: EditorSession, sources: Sources, say: (UiText) -> Unit, close: () -> Unit) {
+    val scope = rememberCoroutineScope()
     val second = s.project.clips.getOrNull(clip)?.second ?: return
     val adjust = remember(s, clip) { PairAdjustment(s, clip) }
     val look = adjust.current ?: return
@@ -286,9 +288,17 @@ private fun PairSheet(clip: Int, s: EditorSession, say: (UiText) -> Unit, close:
         adjust.flip()
     }
     SheetRow(SplitIcon, stringResource(R.string.studio_separate), stringResource(R.string.studio_separate_detail)) {
-        s.step(Edits.separate(s.project, clip) { VideoProjects.newId() })
-        say(UiText(R.string.studio_separated))
-        close()
+        scope.launch {
+            val file = s.project.clips.getOrNull(clip)?.second?.file ?: return@launch
+            val length = withContext(Dispatchers.IO) { sources.length(file) }
+            val next = Edits.separate(s.project, clip, length) { VideoProjects.newId() }
+            if (next == s.project) say(UiText(R.string.studio_cannot_use, file.name))
+            else {
+                s.step(next)
+                say(UiText(R.string.studio_separated))
+            }
+            close()
+        }
     }
     Note(stringResource(R.string.studio_pair_split_note))
 }

@@ -125,7 +125,7 @@
     <string name="studio_export_started">동영상 내보내는 중: 앱을 나가도 계속됩니다</string>
     <string name="studio_exported">동영상을 Movies/CasaDoc에 내보냈습니다</string>
     <string name="studio_export_failed">동영상을 내보내지 못했습니다</string>
-    <string name="studio_missing_export">프로젝트 파일이 없습니다. 파일을 찾거나 클립을 삭제하세요</string>
+    <string name="studio_missing_export">프로젝트 파일이 없습니다. 파일을 찾거나 제거하세요</string>
     <string name="studio_missing">“%1$s” 파일이 없습니다</string>
     <string name="studio_find">파일 찾기</string>
     <string name="studio_broken">미리보기를 표시할 수 없습니다</string>

@@ -136,4 +136,17 @@ class EditorDefectsTest {
         // più corta del video: tutta, e basta
         assertEquals(Sound("m", b, 0, 0, 3 * s), Edits.placeSound(p, "m", 0, 3 * s).sounds.single())
     }
+
+    @Test fun separandoLaSecondaNonSuperaIlSuoFile() {
+        val c = Clip("c", File("/v/a.mp4"), 0, 4_000_000, second = SecondView(File("/v/b.mp4"), 0))
+        val p = VideoProject("p", "", listOf(c))
+        assertEquals(2_000_000L, Edits.separate(p, 0, 2_000_000) { "n" }.clips[1].end)
+        assertEquals("dove la seconda non c'è non si separa", p, Edits.separate(p.copy(clips = listOf(c.copy(start = 3_000_000))), 0, 2_000_000) { "n" }.copy(clips = p.clips))
+    }
+
+    @Test fun ilRicambioPiuCortoAccorciaIlPezzo() {
+        val a = File("/v/a.mp4")
+        val p = VideoProject("p", "", listOf(Clip("c", a, 0, 5_000_000)))
+        assertEquals(4_910_000L, Edits.relink(p, a, File("/v/b.mp4"), 4_910_000).clips[0].end)
+    }
 }

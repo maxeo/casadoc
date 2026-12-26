@@ -125,7 +125,7 @@
     <string name="studio_export_started">Exporting the video: you can leave the app, it carries on</string>
     <string name="studio_exported">Video exported to Movies/CasaDoc</string>
     <string name="studio_export_failed">Couldn’t export the video</string>
-    <string name="studio_missing_export">A project file is missing: find it or delete the clip</string>
+    <string name="studio_missing_export">A project file is missing: find it or remove it</string>
     <string name="studio_missing">The file “%1$s” is missing</string>
     <string name="studio_find">Find the file</string>
     <string name="studio_broken">I can’t show the preview</string>
