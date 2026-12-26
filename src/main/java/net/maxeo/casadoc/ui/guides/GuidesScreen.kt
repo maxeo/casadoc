@@ -3,6 +3,9 @@ package net.maxeo.casadoc.ui.guides
 import android.animation.ValueAnimator
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -17,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -36,6 +40,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.launch
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
@@ -47,6 +52,7 @@ import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.SearchField
 import net.maxeo.casadoc.ui.files.FilesTop
 import net.maxeo.casadoc.ui.settings.SettingsSearch
+import kotlin.math.abs
 
 /** «Come si fa» nel menu di uno strumento: apre la guida [id], e tornando indietro si è di nuovo lì. */
 fun howTo(model: AppViewModel, id: String): MenuAction? = Guides.of(id)?.let { g -> MenuAction(Icons.Info, tr(R.string.guides_how)) { model.guides.show(g) } }
@@ -161,7 +167,8 @@ private fun GuidePlayer(model: AppViewModel, guide: Guide) {
             val wide = maxWidth > maxHeight || maxWidth >= 600.dp
             val height = maxHeight
             val phone = @Composable { m: Modifier -> Phone(page, step, m) }
-            val panel = @Composable { m: Modifier -> Panel(model, guide, page, step, Modifier.swipeSteps(page, step).then(m)) }
+            val slide = remember(page) { Animatable(0f) }
+            val panel = @Composable { m: Modifier -> Panel(model, guide, page, step, slide, Modifier.swipeSteps(page, step, slide).then(m)) }
             if (wide) Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                 phone(Modifier.weight(1f).fillMaxHeight())
                 panel(Modifier.weight(1f).heightIn(max = height).verticalScroll(rememberScrollState()))
@@ -188,27 +195,35 @@ private fun Phone(page: GuidePage, step: GuideStep?, modifier: Modifier) {
 }
 
 /**
- * Col dito di lato si va al passo successivo (verso sinistra) o al precedente. Vale solo sulla frase e sui comandi: sul telefono finto il
- * dito serve a provare la guida.
+ * Col dito di lato si va al passo successivo (verso sinistra) o al precedente, con la frase che segue il dito. Sul telefono finto lo
+ * stesso gesto lo riconosce la pagina (assets/guides/app.js).
  */
 @Composable
-private fun Modifier.swipeSteps(page: GuidePage, step: GuideStep?): Modifier {
-    var moved by remember(page) { mutableFloatStateOf(0f) }
-    val (far, fast) = with(LocalDensity.current) { 56.dp.toPx() to 400.dp.toPx() }
-    return draggable(rememberDraggableState { moved += it }, Orientation.Horizontal, enabled = step != null, onDragStarted = { moved = 0f }, onDragStopped = { speed ->
+private fun Modifier.swipeSteps(page: GuidePage, step: GuideStep?, slide: Animatable<Float, AnimationVector1D>): Modifier {
+    val scope = rememberCoroutineScope()
+    val (far, fast) = with(LocalDensity.current) { 48.dp.toPx() to 400.dp.toPx() }
+    return draggable(rememberDraggableState { by -> scope.launch { slide.snapTo(slide.value + by) } }, Orientation.Horizontal, enabled = step != null, onDragStopped = { speed ->
+        val moved = slide.value
         val way = when {
             // un colpo veloce vale anche se corto, ma non se torna indietro
-            kotlin.math.abs(speed) > fast && speed * moved > 0 -> speed
-            kotlin.math.abs(moved) > far -> moved
+            abs(speed) > fast && speed * moved > 0 -> speed
+            abs(moved) > far -> moved
             else -> 0f
         }
-        if (step != null && way < 0 && step.n < step.total) page.command("next")
-        if (step != null && way > 0 && step.n > 0) page.command("prev")
+        val command = if (step == null) null else if (way < 0 && step.n < step.total) "next" else if (way > 0 && step.n > 0) "prev" else null
+        if (command != null) {
+            // la frase vecchia esce dalla parte del dito, la nuova entra dall'altra
+            val out = if (way < 0) -4 * far else 4 * far
+            slide.animateTo(out, tween(110))
+            page.command(command)
+            slide.snapTo(-out)
+        }
+        slide.animateTo(0f, tween(180))
     })
 }
 
 @Composable
-private fun Panel(model: AppViewModel, guide: Guide, page: GuidePage, step: GuideStep?, modifier: Modifier) {
+private fun Panel(model: AppViewModel, guide: Guide, page: GuidePage, step: GuideStep?, slide: Animatable<Float, AnimationVector1D>, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (step == null) return@Column
@@ -223,7 +238,11 @@ private fun Panel(model: AppViewModel, guide: Guide, page: GuidePage, step: Guid
             else -> null
         }
         if (!step.done) Text(stringResource(R.string.guides_step, step.n + 1, step.total), color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
-        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, horizontalAlignment = Alignment.CenterHorizontally) {
+        val following = Modifier.graphicsLayer {
+            translationX = slide.value
+            alpha = (1 - abs(slide.value) / 160.dp.toPx()).coerceIn(0f, 1f)
+        }
+        Column(following.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(main, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
             if (hint != null) Text(hint, Modifier.padding(top = 4.dp), colors.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
         }
