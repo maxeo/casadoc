@@ -106,7 +106,7 @@
     <string name="files_create_archive_menu">압축 파일 만들기…</string>
     <string name="files_extract_here">여기에 압축 풀기</string>
     <string name="files_extract_elsewhere">다른 폴더에 압축 풀기</string>
-    <string name="files_add_to_documents">문서에 추가</string>
+    <string name="files_add_to_documents">문서에 복사</string>
     <string name="files_favorite_remove">즐겨찾기에서 삭제</string>
     <string name="files_favorite_add">즐겨찾기에 추가</string>
     <string name="files_copy_paths">경로 복사</string>
@@ -218,7 +218,6 @@
     <string name="files_artist">아티스트</string>
     <string name="files_album">앨범</string>
     <string name="files_bitrate">비트 전송률</string>
-    <string name="files_search_internal">내부 저장소 검색</string>
     <string name="files_folders">폴더</string>
     <string name="files_favorites">즐겨찾기</string>
     <string name="files_see_all">모두 보기</string>
@@ -303,4 +302,32 @@
     <string name="files_pick_limit">최대 %1$d개까지 선택할 수 있습니다.</string>
     <string name="files_pick_access_title">내 파일을 바로 여기에서</string>
     <string name="files_pick_access_text">“모든 파일 액세스” 권한을 허용하면 CasaDoc을 벗어나지 않고 최근 파일, 사진, 폴더에서 선택할 수 있습니다. 허용하고 싶지 않으면 “다른 앱…”을 사용하세요.</string>
+
+    <!-- spostare e copiare, cercare altrove, il tasto del selettore -->
+    <string name="files_move_to">다음 위치로 이동…</string>
+    <string name="files_move_here">여기로 이동</string>
+    <string name="files_copy_here">여기에 복사</string>
+    <string name="files_cut">잘라내기</string>
+    <string name="files_pick_enter_folder">먼저 이 중 하나를 여세요</string>
+    <string name="files_pick_two">두 개 이상 선택하세요</string>
+    <string name="files_search_phone">휴대전화 검색</string>
+    <string name="files_search_phone_too">휴대전화에서도 검색</string>
+    <string name="files_search_documents_too">문서에서도 검색</string>
+    <string name="files_all_photos">모든 사진</string>
+    <string name="files_all_videos">모든 동영상</string>
+    <string name="files_all_audio">모든 오디오</string>
+    <string name="files_all_documents">모든 문서</string>
+    <string name="files_all_archives">모든 압축 파일</string>
+    <plurals name="files_pick_merge">
+        <item quantity="other">PDF %1$d개 병합</item>
+    </plurals>
+    <plurals name="files_pick_photo_pdf">
+        <item quantity="other">사진 %1$d장으로 PDF 만들기</item>
+    </plurals>
+    <plurals name="files_pick_convert">
+        <item quantity="other">파일 %1$d개 변환</item>
+    </plurals>
+    <plurals name="files_pick_upload">
+        <item quantity="other">파일 %1$d개 업로드</item>
+    </plurals>
 </resources>

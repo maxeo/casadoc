@@ -93,7 +93,7 @@ private sealed interface Ask {
 
 /** «Telefono»: il gestore di file. */
 @Composable
-fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, onUnused: () -> Unit, onApps: (AppSort) -> Unit) {
+fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, onUnused: () -> Unit, onSearchDocuments: (String) -> Unit, onApps: (AppSort) -> Unit) {
     LifecycleResumeEffect(Unit) {
         files.resumed()
         onPauseOrDispose { }
@@ -105,12 +105,14 @@ fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel,
     val raised = LocalRaised.current
     val selecting = files.selected.isNotEmpty()
     val clipboard = files.clipboard
-    LaunchedEffect(selecting, clipboard != null) { raised.value = if (selecting || clipboard != null) 68.dp else 0.dp }
+    val creating = canCreate(files)
+    LaunchedEffect(selecting, clipboard != null, creating) { raised.value = if (selecting || clipboard != null) 68.dp else if (creating) 76.dp else 0.dp }
     // il cestino si apre comunque: i documenti eliminati non chiedono l'accesso
     if (!files.granted && files.place != Place.Bin) return AccessScreen(stringResource(R.string.files_access_title), stringResource(R.string.files_access_text), model::say)
     BackHandler(files.place != Place.Home || selecting) { files.back() }
 
     var ask by remember { mutableStateOf<Ask?>(null) }
+    val menu = { e: FileEntry -> fileActions(model, files, listOf(e), barred = false) { ask = it } }
     val bars = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
     Column(Modifier.fillMaxSize().imePadding()) {
         val below = selecting || clipboard != null
@@ -124,21 +126,21 @@ fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel,
                     else SelectionBar(files.selected.size, if (files.partial || files.place == Place.Similar) 0 else here.size, files::back, { files.select(here.map { it.path }) }) {
                         val chosen = here.filter { it.path in files.selected }
                         // andando alla cartella di un file, quello è scelto prima che l'elenco arrivi
-                        if (chosen.isNotEmpty()) OverflowMenu(stringResource(R.string.common_more), moreActions(model, files, chosen) { ask = it })
+                        if (chosen.isNotEmpty()) OverflowMenu(stringResource(R.string.common_more), fileActions(model, files, chosen, barred = true) { ask = it })
                     }
                 }
                 Box(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                     when (val p = files.place) {
-                        Place.Home -> PhoneHomeScreen(model, files)
-                        is Place.Folder -> FolderScreen(model, files, p.file, selecting) { ask = Ask.Info(listOf(p.file)) }
-                        is Place.Search -> SearchScreen(files, p.root, selecting) { open(model, files, it, files.entries.orEmpty()) }
+                        Place.Home -> PhoneHomeScreen(model, files, menu)
+                        is Place.Folder -> FolderScreen(model, files, p.file, selecting, menu) { ask = Ask.Info(listOf(p.file)) }
+                        is Place.Search -> SearchScreen(files, p.root, selecting, menu = menu, onElsewhere = onSearchDocuments) { open(model, files, it, files.entries.orEmpty()) }
                         Place.Bin -> TrashScreen(files, selecting, if (files.granted) null else rememberAccessRequest(model::say)) { ask = Ask.Empty }
                         Place.Cleanup -> CleanupScreen(files, apps, onUnused, onApps)
                         Place.Similar -> SimilarScreen(model, files, selecting)
-                        Place.Same -> DuplicatesScreen(model, files, selecting)
+                        Place.Same -> DuplicatesScreen(model, files, selecting, menu)
                         is Place.Remote -> RemoteScreen(model, files, p, selecting)
                         is Place.Connect -> files.remote.form?.let { RemoteFormScreen(files, it) }
-                        else -> ListScreen(model, files, p, selecting)
+                        else -> ListScreen(model, files, p, selecting, menu)
                     }
                 }
             }
@@ -154,7 +156,7 @@ fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel,
                 else {
                     val chosen = files.chosen()
                     BarButton(Icons.Copy, stringResource(R.string.common_copy)) { files.pick(chosen.map { it.file }, PasteMode.COPY) }
-                    BarButton(Icons.Move, stringResource(R.string.files_move)) { files.pick(chosen.map { it.file }, PasteMode.MOVE) }
+                    BarButton(Icons.Move, stringResource(R.string.files_move)) { files.move(chosen.map { it.file }) }
                     BarButton(Icons.Archive, model.app.settings.quickFormat.extension.replaceFirstChar(Char::uppercase)) { files.compress(chosen.map { it.file }, model.app.settings.quickFormat) }
                     BarButton(Icons.Share, stringResource(R.string.common_share), chosen.none { it.folder }) { model.shareFiles(chosen.map { it.file }) }
                     BarButton(Icons.Trash, stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) { files.remove(chosen.map { it.file }) }
@@ -177,18 +179,21 @@ fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel,
 
 private fun FilesViewModel.chosen(): List<FileEntry> = (entries.orEmpty() + groups.orEmpty().flatMap { it.files }).filter { it.path in selected }
 
-private fun moreActions(model: AppViewModel, files: FilesViewModel, chosen: List<FileEntry>, ask: (Ask) -> Unit): List<MenuAction> {
+/** Le voci per i file scelti, senza quelle della barra in basso se c'è ([barred]); e tutte, dai tre puntini di una riga. */
+private fun fileActions(model: AppViewModel, files: FilesViewModel, chosen: List<FileEntry>, barred: Boolean, ask: (Ask) -> Unit): List<MenuAction> {
     val all = chosen.map { it.file }
     val one = chosen.singleOrNull()
     return buildList {
-        if (one != null && files.place !is Place.Folder) add(MenuAction(Icons.Folder, tr(R.string.files_go_to_folder)) { files.reveal(one.file) })
-        // le stesse della barra in basso, per chi le cerca qui
-        add(MenuAction(Icons.Copy, tr(R.string.common_copy)) { files.pick(all, PasteMode.COPY) })
-        add(MenuAction(Icons.Move, tr(R.string.files_move)) { files.pick(all, PasteMode.MOVE) })
-        if (chosen.none { it.folder }) add(MenuAction(Icons.Share, tr(R.string.common_share)) { model.shareFiles(all) })
-        add(MenuAction(Icons.Archive, tr(R.string.files_compress_to, model.app.settings.quickFormat.extension)) { files.compress(all, model.app.settings.quickFormat) })
-        addAll(pdfMergeActions(model, chosen.map { it.file.takeUnless { _ -> it.folder } }, PdfPlace.Folder(all.first().let { NewPlace.Phone(it.parentFile!!, files.volumeOf(it)) })) { files.select(emptyList()) })
         if (one != null) add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { ask(Ask.Rename(one.file)) })
+        if (one != null && files.place !is Place.Folder) add(MenuAction(Icons.Folder, tr(R.string.files_go_to_folder)) { files.reveal(one.file) })
+        if (!barred) {
+            if (chosen.none { it.folder }) add(MenuAction(Icons.Share, tr(R.string.common_share)) { model.shareFiles(all) })
+            add(MenuAction(Icons.Copy, tr(R.string.common_copy)) { files.pick(all, PasteMode.COPY) })
+            add(MenuAction(Icons.Move, tr(R.string.files_move_to)) { files.move(all) })
+        }
+        add(MenuAction(Icons.Cut, tr(R.string.files_cut)) { files.pick(all, PasteMode.MOVE) })
+        addAll(pdfMergeActions(model, chosen.map { it.file.takeUnless { _ -> it.folder } }, PdfPlace.Folder(all.first().let { NewPlace.Phone(it.parentFile!!, files.volumeOf(it)) })) { files.select(emptyList()) })
+        if (!barred) add(MenuAction(Icons.Archive, tr(R.string.files_compress_to, model.app.settings.quickFormat.extension)) { files.compress(all, model.app.settings.quickFormat) })
         add(MenuAction(Icons.Archive, tr(R.string.files_create_archive_menu)) { ask(Ask.Compress(all)) })
         addAll(convertActions(model, all) { files.select(emptyList()) })
         if (one?.category == Category.ARCHIVES) {
@@ -205,7 +210,7 @@ private fun moreActions(model: AppViewModel, files: FilesViewModel, chosen: List
             files.select(emptyList())
         })
         add(MenuAction(Icons.Info, tr(R.string.common_info)) { ask(Ask.Info(all)) })
-        add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { files.remove(all) })
+        if (!barred) add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { files.remove(all) })
     }
 }
 

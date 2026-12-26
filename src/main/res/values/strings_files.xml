@@ -114,7 +114,7 @@
     <string name="files_create_archive_menu">Create archive…</string>
     <string name="files_extract_here">Extract here</string>
     <string name="files_extract_elsewhere">Extract to another folder</string>
-    <string name="files_add_to_documents">Add to Documents</string>
+    <string name="files_add_to_documents">Copy to Documents</string>
     <string name="files_favorite_remove">Remove from favorites</string>
     <string name="files_favorite_add">Add to favorites</string>
     <string name="files_copy_paths">Copy paths</string>
@@ -241,7 +241,6 @@
     <string name="files_artist">Artist</string>
     <string name="files_album">Album</string>
     <string name="files_bitrate">Bitrate</string>
-    <string name="files_search_internal">Search internal storage</string>
     <string name="files_folders">Folders</string>
     <string name="files_favorites">Favorites</string>
     <string name="files_see_all">See all</string>
@@ -332,4 +331,36 @@
     <string name="files_pick_limit">You can choose up to %1$d.</string>
     <string name="files_pick_access_title">Your files, right here</string>
     <string name="files_pick_access_text">With “All files access” you choose from recent files, photos and folders without leaving CasaDoc. If you\'d rather not give it, use “Other apps…”.</string>
+
+    <!-- spostare e copiare, cercare altrove, il tasto del selettore -->
+    <string name="files_move_to">Move to…</string>
+    <string name="files_move_here">Move here</string>
+    <string name="files_copy_here">Copy here</string>
+    <string name="files_cut">Cut</string>
+    <string name="files_pick_enter_folder">Open one of these first</string>
+    <string name="files_pick_two">Choose at least two</string>
+    <string name="files_search_phone">Search the phone</string>
+    <string name="files_search_phone_too">Search the phone too</string>
+    <string name="files_search_documents_too">Search Documents too</string>
+    <string name="files_all_photos">All photos</string>
+    <string name="files_all_videos">All videos</string>
+    <string name="files_all_audio">All audio</string>
+    <string name="files_all_documents">All documents</string>
+    <string name="files_all_archives">All archives</string>
+    <plurals name="files_pick_merge">
+        <item quantity="one">Merge %1$d PDF</item>
+        <item quantity="other">Merge %1$d PDFs</item>
+    </plurals>
+    <plurals name="files_pick_photo_pdf">
+        <item quantity="one">Create PDF from %1$d photo</item>
+        <item quantity="other">Create PDF from %1$d photos</item>
+    </plurals>
+    <plurals name="files_pick_convert">
+        <item quantity="one">Convert %1$d file</item>
+        <item quantity="other">Convert %1$d files</item>
+    </plurals>
+    <plurals name="files_pick_upload">
+        <item quantity="one">Upload %1$d file</item>
+        <item quantity="other">Upload %1$d files</item>
+    </plurals>
 </resources>

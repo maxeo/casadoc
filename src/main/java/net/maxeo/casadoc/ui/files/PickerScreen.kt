@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.ui.files
 
+import net.maxeo.casadoc.Tool
+import androidx.compose.ui.text.style.TextAlign
 import android.os.Environment
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -92,31 +95,33 @@ fun PickerScreen(files: FilesViewModel, choice: Choosing, onClose: () -> Unit, o
         }
         Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .then(if (selecting || save != null) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)))) {
-            if (place is Place.Search) SearchScreen(files, place.root, selecting, if (request.tool == null) kind.searches else emptyList(), open)
+            if (place is Place.Search) SearchScreen(files, place.root, selecting, if (request.tool == null) kind.searches else emptyList(), onOpen = open)
             else {
-                if (!selecting) FilesTop(if (save != null) saveTitle(save, choice.places) else titleOf(request), { if (inside) files.back() else onClose() }) {
+                if (!selecting) FilesTop(if (save != null) saveTitle(save) else titleOf(request), { if (inside) files.back() else onClose() }) {
                     PickerActions(files, search, onOthers) { creating = true }
                 }
                 if (save != null && !files.granted) MoreAccess(files)
                 QuickPlaces(choice.places, place, files::enter)
                 when (place) {
-                    is Place.Folder -> FolderContent(files, place.file, stringResource(if (save != null) R.string.files_no_folders_here else if (kind == PickKind.FILES) R.string.common_folder_empty else R.string.files_none_here), open)
+                    is Place.Folder -> FolderContent(files, place.file, stringResource(if (save != null) R.string.files_no_folders_here else if (kind == PickKind.FILES) R.string.common_folder_empty else R.string.files_none_here), onOpen = open)
                     is Place.Remote -> RemoteContent(files, place, open)
                     Place.Downloads -> Note(stringResource(R.string.files_downloads_note))
-                    else -> ListContent(files, open)
+                    else -> ListContent(files, onOpen = open)
                 }
             }
         }
         if (save != null && place !is Place.Search) Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            val fits = SavePlace.of(place) != null
             Button(onHere, Modifier.fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                .padding(12.dp).heightIn(min = 48.dp), enabled = SavePlace.of(place) != null && files.problem == null) {
-                Text(stringResource(when (save) { SaveAction.COPY -> R.string.files_paste_here; SaveAction.SAVE -> R.string.files_save_here; SaveAction.EXTRACT -> R.string.files_extract_here }))
+                .padding(12.dp).heightIn(min = 48.dp), enabled = fits && files.problem == null, colors = readableOff()) {
+                // spento dice perché: l'elenco dei drive condivisi non è una cartella
+                Text(stringResource(if (!fits) R.string.files_pick_enter_folder else when (save) { SaveAction.COPY -> R.string.files_copy_here; SaveAction.MOVE -> R.string.files_move_here; SaveAction.SAVE -> R.string.files_save_here; SaveAction.EXTRACT -> R.string.files_extract_here }))
             }
         }
         if (selecting) Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-            Button({ onDone(selected.map(::File)) }, enabled = request.tool != net.maxeo.casadoc.Tool.MERGE || selected.size >= 2, modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                .padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 50.dp)) { Text(stringResource(R.string.library_add_count, selected.size), style = MaterialTheme.typography.titleMedium) }
+            Button({ onDone(selected.map(::File)) }, enabled = selected.size >= pickMinimum(request), modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 50.dp), colors = readableOff()) { Text(pickLabel(request, selected.size).toString(), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
         }
     }
     if (creating) NameDialog(stringResource(R.string.common_new_folder), stringResource(R.string.common_name), stringResource(R.string.common_new_folder), stringResource(R.string.common_create), { creating = false }) { name ->
@@ -127,10 +132,25 @@ fun PickerScreen(files: FilesViewModel, choice: Choosing, onClose: () -> Unit, o
     }
 }
 
-/** «Copia sul telefono» solo se non c'è altro che il telefono. */
 @Composable
-private fun saveTitle(save: SaveAction, places: List<QuickPlace>) =
-    stringResource(if (save == SaveAction.COPY && places.none { it.place is Place.Remote }) R.string.common_copy_to_phone else R.string.viewer_choose_where)
+private fun saveTitle(save: SaveAction) = stringResource(when (save) {
+    SaveAction.COPY -> R.string.common_copy
+    SaveAction.MOVE -> R.string.files_move
+    SaveAction.SAVE, SaveAction.EXTRACT -> R.string.viewer_choose_where
+})
+
+/** Quanti file servono almeno. */
+internal fun pickMinimum(r: PickRequest) = if (r.tool == Tool.MERGE) 2 else 1
+
+/** Il tasto in fondo dice che cosa succede a quelli scelti; se non bastano, quanti ne servono. */
+internal fun pickLabel(r: PickRequest, count: Int): UiText = when {
+    count < pickMinimum(r) -> UiText(R.string.files_pick_two)
+    r.tool == Tool.MERGE -> UiText.plural(R.plurals.files_pick_merge, count, count)
+    r.tool == Tool.PHOTO_PDF -> UiText.plural(R.plurals.files_pick_photo_pdf, count, count)
+    r.verb == PickVerb.CONVERT -> UiText.plural(R.plurals.files_pick_convert, count, count)
+    r.verb == PickVerb.UPLOAD -> UiText.plural(R.plurals.files_pick_upload, count, count)
+    else -> UiText(R.string.library_add_count, count)
+}
 
 /** Senza l'accesso ai file si salva in Download e nei collegamenti; con l'accesso si vedono tutte le cartelle. */
 @Composable
@@ -204,3 +224,7 @@ fun PickerAccess(say: (UiText) -> Unit, onOthers: () -> Unit) =
     AccessScreen(stringResource(R.string.files_pick_access_title), stringResource(R.string.files_pick_access_text), say) {
         TextButton(onOthers, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.files_pick_other_apps)) }
     }
+
+/** Il pulsante spento dice che cosa manca: si deve leggere. */
+@Composable
+private fun readableOff() = ButtonDefaults.buttonColors(disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant)

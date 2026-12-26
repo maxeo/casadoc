@@ -30,8 +30,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import net.maxeo.casadoc.archive.DamagedException
-import net.maxeo.casadoc.archive.PasswordException
 import net.maxeo.casadoc.backup.BackupHeader
 import net.maxeo.casadoc.backup.Backups
 import net.maxeo.casadoc.edit.EditTarget
@@ -41,7 +39,6 @@ import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.delivery
 import net.maxeo.casadoc.edit.PagesGoal
 import net.maxeo.casadoc.files.Category
-import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.format.CasadocCancelled
@@ -51,7 +48,6 @@ import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.DialogueVersion
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.ManifestItem
-import net.maxeo.casadoc.format.StorageException
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
@@ -863,6 +859,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             found.search = search
             inner += found
         }
+    }
+
+    /** [old], aperto in [x], adesso si chiama [new]: si riapre lì; con un'altra estensione il visore può non essere più quello, e si chiude. */
+    fun reopen(x: InnerFile, old: File, new: File) = viewModelScope.launch {
+        if (x !in inner) return@launch
+        if (FileTypes.extensionOf(old.name) == FileTypes.extensionOf(new.name)) openFile(new, x.siblings.map { if (it == old) new else it }, x.search).join()
+        inner.remove(x)
     }
 
     /** Copia nella libreria i file del telefono. */

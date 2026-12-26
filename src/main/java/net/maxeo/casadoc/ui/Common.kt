@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.TextStyle
@@ -210,12 +211,19 @@ fun SortMenu(choices: List<SortChoice>, chosen: Int, descending: Boolean, switch
 /** I tre puntini con le loro voci. */
 @Composable
 fun OverflowMenu(label: String, actions: List<MenuAction>, modifier: Modifier = Modifier) {
-    if (actions.isEmpty()) return
+    if (actions.isNotEmpty()) RowMenu(label, modifier) { actions }
+}
+
+/** I tre puntini di una riga di un elenco: le voci si preparano solo aprendoli. Su un'immagine ([over]) hanno sotto un fondo scuro. */
+@Composable
+fun RowMenu(label: String, modifier: Modifier = Modifier, over: Boolean = false, actions: () -> List<MenuAction>) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        IconAction(Icons.More, label) { open = true }
+        if (over) IconButton({ open = true }, Modifier.size(48.dp)) {
+            Box(Modifier.size(30.dp).background(Color.Black.copy(alpha = 0.6f), CircleShape), Alignment.Center) { Icon(Icons.More, label, Modifier.size(20.dp), Color.White) }
+        } else IconAction(Icons.More, label) { open = true }
         AppMenu(open, { open = false }) {
-            for (a in actions) {
+            for (a in actions()) {
                 val color = if (a.danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                 DropdownMenuItem(
                     text = { Text(a.label, style = MaterialTheme.typography.bodyLarge) },
@@ -274,16 +282,18 @@ fun Panel(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content:
     if (onClick == null) Surface(modifier, shape, color, content = content) else Surface(onClick, modifier, shape = shape, color = color, content = content)
 }
 
-/** Una scheda di un elenco dove tenendo premuto si comincia a scegliere; [selected] null se non si sta scegliendo. */
+/** Una scheda di un elenco dove tenendo premuto si comincia a scegliere; [selected] null se non si sta scegliendo, [onSelect] null dove non si sceglie. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SelectablePanel(modifier: Modifier, selected: Boolean?, onClick: () -> Unit, onSelect: () -> Unit, content: @Composable () -> Unit) {
+fun SelectablePanel(modifier: Modifier, selected: Boolean?, onClick: () -> Unit, onSelect: (() -> Unit)?, content: @Composable () -> Unit) {
     val shape = MaterialTheme.shapes.medium
     val touch = LocalHapticFeedback.current
-    Surface(modifier.clip(shape).combinedClickable(onLongClickLabel = stringResource(R.string.common_select), onLongClick = {
-        touch.performHapticFeedback(HapticFeedbackType.LongPress)
-        onSelect()
-    }, onClick = if (selected == null) onClick else onSelect).then(if (selected == null) Modifier else Modifier.semantics { this.selected = selected }),
+    Surface(modifier.clip(shape).combinedClickable(onLongClickLabel = if (onSelect != null) stringResource(R.string.common_select) else null, onLongClick = onSelect?.let { select ->
+        {
+            touch.performHapticFeedback(HapticFeedbackType.LongPress)
+            select()
+        }
+    }, onClick = if (selected == null || onSelect == null) onClick else onSelect).then(if (selected == null) Modifier else Modifier.semantics { this.selected = selected }),
         shape, if (selected == true) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow, content = content)
 }
 

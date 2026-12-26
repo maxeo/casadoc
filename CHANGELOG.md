@@ -58,6 +58,15 @@ The section of a version becomes the notes of its GitHub release.
   double tap on play to see two seconds around a point, and clip edges to drag. The preview and the export use the same effects. Export
   “like the original” or “lighter” (up to 1080p), in the background, cancellable; a single cut of one video is copied without re-encoding.
   Missing files are shown as such. Videos also have “Open in the editor” next to “Trim”
+- Phone: files and folders have the same three dots as in Documents, with rename, move, copy, archive and favorites. Folders have a “New” button for folders and files
+- “Move” opens the folder picker, like “Copy to…”, with “Move here”; connections included. Moving by hand is still there as “Cut” and “Paste here”
+- A file opened from Phone can be renamed and moved without going back
+- While selecting, the menu shows only what isn't already in the bar, with Rename first
+- One name for each copy: “Copy to…” with “Copy here”, and “Copy to Documents” everywhere
+- Search one place, then the other: the results in Documents offer to search the phone with the same words, and the other way round. Search from Phone covers every storage, SD card included
+- In Phone the lists by type are called “All photos”, “All documents”… and come before the folders; with large text the tiles get wider and long words are hyphenated
+- “Go to folder” for favorites and recent files, and “Link an audiobook” for books, are in the three dots instead of behind a long press
+- The picker's button says what happens next: “Merge 3 PDFs”, “Create PDF from 5 photos”; when it's off, it says why
 - Clean up: the parts add up to the space used. Apps built into Android live outside it and are given apart
 
 ## 0.4.8.1

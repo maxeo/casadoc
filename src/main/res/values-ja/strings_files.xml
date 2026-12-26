@@ -106,7 +106,7 @@
     <string name="files_create_archive_menu">圧縮ファイルを作成…</string>
     <string name="files_extract_here">ここに解凍</string>
     <string name="files_extract_elsewhere">別のフォルダに解凍</string>
-    <string name="files_add_to_documents">ドキュメントに追加</string>
+    <string name="files_add_to_documents">ドキュメントにコピー</string>
     <string name="files_favorite_remove">お気に入りから削除</string>
     <string name="files_favorite_add">お気に入りに追加</string>
     <string name="files_copy_paths">パスをコピー</string>
@@ -218,7 +218,6 @@
     <string name="files_artist">アーティスト</string>
     <string name="files_album">アルバム</string>
     <string name="files_bitrate">ビットレート</string>
-    <string name="files_search_internal">内部ストレージを検索</string>
     <string name="files_folders">フォルダ</string>
     <string name="files_favorites">お気に入り</string>
     <string name="files_see_all">すべて表示</string>
@@ -303,4 +302,32 @@
     <string name="files_pick_limit">選択できるのは%1$d個までです。</string>
     <string name="files_pick_access_title">ファイルをこの画面で選択</string>
     <string name="files_pick_access_text">「全ファイルへのアクセス」を許可すると、CasaDocから離れずに最近のファイル、写真、フォルダから選べます。許可したくない場合は「他のアプリ…」を使ってください。</string>
+
+    <!-- spostare e copiare, cercare altrove, il tasto del selettore -->
+    <string name="files_move_to">移動先…</string>
+    <string name="files_move_here">ここに移動</string>
+    <string name="files_copy_here">ここにコピー</string>
+    <string name="files_cut">切り取り</string>
+    <string name="files_pick_enter_folder">先にどれかを開いてください</string>
+    <string name="files_pick_two">2件以上選んでください</string>
+    <string name="files_search_phone">端末を検索</string>
+    <string name="files_search_phone_too">端末でも検索</string>
+    <string name="files_search_documents_too">ドキュメントでも検索</string>
+    <string name="files_all_photos">すべての写真</string>
+    <string name="files_all_videos">すべての動画</string>
+    <string name="files_all_audio">すべての音声</string>
+    <string name="files_all_documents">すべてのドキュメント</string>
+    <string name="files_all_archives">すべての圧縮ファイル</string>
+    <plurals name="files_pick_merge">
+        <item quantity="other">%1$d件のPDFを結合</item>
+    </plurals>
+    <plurals name="files_pick_photo_pdf">
+        <item quantity="other">%1$d枚の写真からPDFを作成</item>
+    </plurals>
+    <plurals name="files_pick_convert">
+        <item quantity="other">%1$d件のファイルを変換</item>
+    </plurals>
+    <plurals name="files_pick_upload">
+        <item quantity="other">%1$d件のファイルをアップロード</item>
+    </plurals>
 </resources>

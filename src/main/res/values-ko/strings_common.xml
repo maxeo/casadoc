@@ -59,7 +59,6 @@
     <string name="common_create">만들기</string>
     <string name="common_open_file">파일 열기</string>
     <string name="common_share">공유</string>
-    <string name="common_copy_to_phone">휴대전화에 복사</string>
     <string name="common_copy_to">다음 위치에 복사…</string>
     <string name="common_rename">이름 변경</string>
     <string name="common_copy_path">경로 복사</string>
