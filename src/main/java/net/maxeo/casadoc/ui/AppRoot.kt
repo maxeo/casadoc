@@ -186,6 +186,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             RetouchScreens(model)
             model.office.session?.let { OfficeEditorScreen(model, it) }
             if (model.backups.open) BackupScreen(model)
+            net.maxeo.casadoc.ui.books.BooksHost(model)
             if (reporting) ReportPage { reporting = false }
             model.studio.camera?.let { CameraScreen(model.studio, it) }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = raised.value + if (model.session == null) barSpace.value else 0.dp)) {

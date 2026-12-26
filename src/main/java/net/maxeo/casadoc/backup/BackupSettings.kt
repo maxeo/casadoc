@@ -52,6 +52,7 @@ object BackupSettings {
         }),
         "positions" to JsonArray(app.positions.lines().map(::JsonText)),
         "spoken" to JsonArray(app.speech.bookmarks.lines().map(::JsonText)),
+        "books" to JsonArray(app.books.store.lines().map(::JsonText)),
     )
 
     /** Dal thread principale: le posizioni si aggiungono sempre, le impostazioni prendono il posto di quelle di qui solo se lo si è chiesto. */
@@ -59,6 +60,7 @@ object BackupSettings {
         fun lines(name: String) = (extras[name] as? JsonArray)?.items.orEmpty().mapNotNull { it.text }.takeLast(1000)
         app.positions.add(lines("positions"))
         app.speech.bookmarks.add(lines("spoken"))
+        app.books.store.add(lines("books"))
         if (!settings) return
         for ((file, values) in valid(extras["settings"] as? JsonObject ?: return)) app.getSharedPreferences(file, Context.MODE_PRIVATE).edit().apply {
             for ((key, v) in values) when (v) {

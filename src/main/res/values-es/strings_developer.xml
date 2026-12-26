@@ -44,6 +44,8 @@
     <string name="dev_event_conversion">Error de conversión</string>
     <string name="dev_event_backup">Error de copia de seguridad</string>
     <string name="dev_event_backup_cleanup">No se pudo eliminar la copia de seguridad incompleta</string>
+    <string name="dev_event_book_open">No se pudo abrir el libro</string>
+    <string name="dev_event_book_shelf">No se pudo leer la estantería de libros</string>
     <string name="dev_event_seek_copy">No se pudo crear una copia para desplazarse por el audio</string>
     <string name="dev_event_javascript">Error de JavaScript</string>
     <string name="dev_event_file_io">Error de lectura o escritura</string>
