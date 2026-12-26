@@ -104,6 +104,8 @@
     <string name="studio_mute">Quitar el sonido</string>
     <string name="studio_mute_detail">El vídeo queda mudo</string>
     <string name="studio_music_duck">Baja cuando alguien habla</string>
+    <string name="studio_music_from_start">Que empiece desde el principio</string>
+    <string name="studio_music_from_here">Que empiece aquí</string>
     <string name="studio_music_remove">Quitar la música</string>
     <string name="studio_music_volume">Volumen de la música</string>
     <string name="studio_add_photo">Una foto</string>
@@ -123,7 +125,7 @@
     <string name="studio_export_started">Exportando el vídeo: puedes salir de la app, sigue sola</string>
     <string name="studio_exported">Vídeo exportado a Movies/CasaDoc</string>
     <string name="studio_export_failed">No se ha podido exportar el vídeo</string>
-    <string name="studio_missing_export">Falta un archivo del proyecto: búscalo o elimina el fragmento</string>
+    <string name="studio_missing_export">Falta un archivo del proyecto: búscalo o quítalo</string>
     <string name="studio_missing">Falta el archivo «%1$s»</string>
     <string name="studio_find">Buscar el archivo</string>
     <string name="studio_broken">No puedo mostrar la vista previa</string>
@@ -134,10 +136,5 @@
         <item quantity="one">%1$d fragmento</item>
         <item quantity="many">%1$d fragmentos</item>
         <item quantity="other">%1$d fragmentos</item>
-    </plurals>
-    <plurals name="studio_seconds_count">
-        <item quantity="one">%1$d segundo</item>
-        <item quantity="many">%1$d segundos</item>
-        <item quantity="other">%1$d segundos</item>
     </plurals>
 </resources>

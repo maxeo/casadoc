@@ -46,13 +46,11 @@ private class PlaceProgram(
     private var width = 1
     private var height = 1
     private var geometry = PairGeometry(1f)
-    private var content = PairRect.FULL
 
     override fun configure(inputWidth: Int, inputHeight: Int): Size {
         width = inputWidth
         height = inputHeight
         geometry = PairGeometry(width.toFloat() / height)
-        content = geometry.fit(sourceAspect ?: geometry.aspect)
         return Size(width, height)
     }
 
@@ -65,12 +63,7 @@ private class PlaceProgram(
             val radius = if (look?.layout == PairLayout.INSET) geometry.radius(look) else 0f
             // Il bordo resta pulito qualunque sequenza Media3 registri per prima nel compositore.
             val hole = if (rect == PairRect.FULL && look?.layout == PairLayout.INSET) geometry.inset(look) else null
-            val cover = rect != null && (rect != PairRect.FULL || framing != Framing() || framingAt != null)
-            val uv = if (cover) {
-                val window = geometry.window(checkNotNull(rect), sourceAspect ?: geometry.aspect, framing, keepCenter = framingAt != null)
-                PairRect(content.left + window.left * content.width, content.top + window.top * content.height,
-                    content.left + window.right * content.width, content.top + window.bottom * content.height)
-            } else PairRect.FULL
+            val uv = rect?.let { geometry.crop(it, sourceAspect ?: geometry.aspect, framing, framed = framingAt != null) } ?: PairRect.FULL
             val border = if (inset) checkNotNull(look).border else PairBorder.NONE
             program.use()
             program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)

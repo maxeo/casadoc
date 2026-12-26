@@ -63,7 +63,12 @@ enum class EffectKind { GRAY, SEPIA, BRIGHTER, VIVID, FILM, BLUR }
 
 data class Transition(val kind: TransitionKind, val length: Long)
 
-enum class TransitionKind { DISSOLVE, BLACK, WIPE, STREAK, FLASH, BLUR }
+enum class TransitionKind {
+    DISSOLVE, BLACK, WIPE, STREAK, FLASH, BLUR;
+
+    /** Mostra il fotogramma fermo del pezzo dall'altra parte del taglio. */
+    val usesStill get() = this == DISSOLVE || this == WIPE
+}
 
 /** Volume in decibel; [clean] riduce il rumore, [voice] fa risaltare chi parla. */
 data class ClipSound(val gain: Float = 0f, val muted: Boolean = false, val clean: Boolean = false, val voice: Boolean = false)

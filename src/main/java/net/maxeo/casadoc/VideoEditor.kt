@@ -69,6 +69,9 @@ class EditorSession(private val owner: VideoEditor, start: VideoProject, positio
     /** Un cambiamento continuo (un dito che trascina): si vede subito, e diventa un passo solo con [settle]. */
     private var before: VideoProject? = null
 
+    /** Il progetto com'era all'inizio del trascinamento: ogni movimento parte da qui, così tornando indietro col dito non si perde niente. */
+    val base get() = before ?: project
+
     fun live(next: VideoProject) {
         if (before == null) before = project
         history = history.replace(next)
@@ -79,6 +82,7 @@ class EditorSession(private val owner: VideoEditor, start: VideoProject, positio
         before = null
         val now = project
         history = history.replace(b).add(now)
+        position = position.coerceIn(0, now.length)
         save()
     }
 
@@ -94,6 +98,7 @@ class EditorSession(private val owner: VideoEditor, start: VideoProject, positio
         settle()
         history = history.redo()
         clear()
+        position = position.coerceIn(0, project.length)
         save()
     }
 

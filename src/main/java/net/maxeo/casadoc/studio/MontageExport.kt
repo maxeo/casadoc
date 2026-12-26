@@ -49,8 +49,7 @@ class MontageExport(
         val name = Library.fileName(project.name.ifBlank { "Video" }, ".mp4")
         val volume = if (folder.path.startsWith(context.filesDir.path)) context.filesDir else Environment.getExternalStorageDirectory()
         val made = NewPlace.Phone(folder, volume).create(name, plan.bytes * 13 / 10 + (8L shl 20)) { target ->
-            if (plan.plainCut) cut(target, progress) else encode(target, progress)
-            check(target)
+            write(target, progress)
         }
         MediaScannerConnection.scanFile(context, arrayOf(made.path), arrayOf("video/mp4"), null)
         return made
@@ -58,8 +57,20 @@ class MontageExport(
 
     /** Scrive il risultato per chi ha chiesto la ripresa, fuori dalla galleria. */
     internal fun writeTo(file: File, progress: Progress) {
-        if (plan.plainCut) cut(file, progress) else encode(file, progress)
-        check(file)
+        write(file, progress)
+    }
+
+    private fun write(target: File, progress: Progress) {
+        val copied = plan.plainCut && try {
+            cut(target, progress)
+            true
+        } catch (e: FileProblem) {
+            // un formato che non si può copiare (WebM, per esempio) si ricomprime
+            AppLog.info(TAG, LogEvent.TRIM, e)
+            false
+        }
+        if (!copied) encode(target, progress)
+        check(target)
     }
 
     /** Un tratto solo di un file: lo copia senza ricomprimerlo, se si può. */

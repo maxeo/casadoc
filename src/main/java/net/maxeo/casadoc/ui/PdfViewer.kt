@@ -344,7 +344,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
             if (problem == null) CircularProgressIndicator(color = Color.White)
             else Text(problem.toString(), color = Color.White, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         }
-        val bar = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.7f))
+        val bar = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.88f))
         CompositionLocalProvider(LocalContentColor provides Color.White) {
             if (panel == PdfPanel.SEARCH) {
                 val focus = remember { FocusRequester() }

@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.effect.MultipleInputVideoGraph
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
 import kotlinx.coroutines.CoroutineScope
@@ -36,16 +35,20 @@ import java.io.File
  * L'anteprima del montaggio: lo stesso [Montage] dell'esportazione, suonato da [CompositionPlayer]. Ogni modifica ricostruisce la composizione e
  * riparte dallo stesso punto.
  */
-class MontagePreview(private val context: Context, private val sources: Sources, private val scope: CoroutineScope, private val paired: Boolean) {
-    private val player = CompositionPlayer.Builder(context).apply {
-        if (paired) setVideoGraphFactory(MultipleInputVideoGraph.Factory())
-    }.build()
+class MontagePreview(private val context: Context, private val sources: Sources, private val scope: CoroutineScope) {
+    private var player = create()
+
+    /** Il lettore ha già avuto una composizione. */
+    private var used = false
+
+    /** Dopo un errore il lettore non è più affidabile. */
+    private var spent = false
     private var built: VideoProject? = null
+    private var without = emptySet<File>()
     private var building: Job? = null
     private var ready: Composition? = null
-    private var pendingSeek: Job? = null
+    /** Dove si vuole andare, finché la composizione che si prepara non è installata. */
     private var requestedMs: Long? = null
-    private var pairedScrubbing = false
     private var surface: SurfaceView? = null
     private val stills = HashMap<Triple<File, Long, Int>, Bitmap?>()
     private val blank = File(context.cacheDir, "studio-blank.png")
@@ -67,10 +70,14 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     /** Le curve della musica che si abbassa, quando sono pronte. */
     var curves: DuckCurves = DuckCurves.NONE
 
-    init {
+    private fun create(): CompositionPlayer = CompositionPlayer.Builder(context).build().also(::listen)
+
+    private fun listen(player: CompositionPlayer) {
         player.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                playing = isPlaying
+            // conta anche mentre carica: se no toccando Play in quel momento non ci si potrebbe fermare
+            override fun onEvents(from: Player, events: Player.Events) {
+                if (from !== this@MontagePreview.player) return
+                playing = from.playWhenReady && from.playbackState != Player.STATE_ENDED && from.playerError == null
             }
 
             override fun onPlaybackStateChanged(state: Int) {
@@ -83,10 +90,19 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                if (player !== this@MontagePreview.player) return
                 AppLog.error("CasadocStudio", LogEvent.TRIM, error)
-                // cambiando composizione il lettore vecchio può metterci troppo a chiudersi: quello nuovo va lo stesso
-                if (error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT) return
-                broken = true
+                spent = true
+                // cambiando composizione il lettore può metterci troppo a chiudere quella di prima, e resta spento: si riparte con uno nuovo
+                if (error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT) {
+                    val play = player.playWhenReady
+                    scope.launch {
+                        if (spent && building?.isActive != true) {
+                            requestedMs = requestedMs ?: frameAt
+                            restart(play)
+                        }
+                    }
+                } else broken = true
             }
         })
     }
@@ -101,7 +117,8 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             redraw?.cancel()
             redraw = scope.launch {
                 delay(150)
-                if (!paired && !player.playWhenReady && player.playbackState != Player.STATE_IDLE) seek(position)
+                // se una composizione è in arrivo ci pensa lei: questo punto è ancora quello di prima
+                if (building?.isActive != true && !player.playWhenReady && player.playbackState != Player.STATE_IDLE) seek(position)
             }
         }
 
@@ -126,17 +143,22 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     /** Mostra [project] all'istante [at]; se è uguale a quello già pronto non fa niente. */
     fun show(project: VideoProject, at: Long, missing: Set<File>) {
         val key = project.copy(changed = 0, name = "")
-        if (key == built) return
+        if (key == built && missing == without) return
         built = key
+        without = missing
         building?.cancel()
-        pendingSeek?.cancel()
         building = scope.launch {
             // le modifiche che arrivano a raffica si mettono insieme
             delay(120)
             val composition = withContext(Dispatchers.IO) {
                 MontageExport.writeBlank(blank)
-                val shown = project.copy(clips = project.clips.map { if (it.file in missing) it.copy(file = blank, still = true, second = null, start = 0, end = it.length) else it })
-                val plan = ExportPlan.of(shown, sources::info, light = true) ?: return@withContext null
+                // un pezzo che manca è nero, una seconda ripresa o una musica che manca non c'è
+                val shown = project.copy(clips = project.clips.map { c ->
+                    if (c.file in missing) c.copy(file = blank, still = true, second = null, framing = null, start = 0, end = c.length)
+                    else if (c.second?.file in missing) c.copy(second = null) else c
+                }, sounds = project.sounds.filter { it.file !in missing })
+                // la misura la danno i file che ci sono, non l'immagine vuota
+                val plan = ExportPlan.of(shown.copy(clips = shown.clips.filter { it.file != blank }.ifEmpty { shown.clips }), sources::info, light = true) ?: return@withContext null
                 // l'anteprima non serve grande: basta il lato corto di 720
                 val short = minOf(plan.width, plan.height)
                 val scale = if (short > 720) 720f / short else 1f
@@ -144,21 +166,31 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 val h = (plan.height * scale / 2).toInt() * 2
                 size = plan.width to plan.height
                 Montage(shown, w, h, { f, t -> stills.getOrPut(Triple(f, t, w)) { Sources.frame(f, t, w, h) } }, { listOf(ClipSoundProcessor(it.sound)) },
-                    { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, blank, true, sources::length, sources::aspect).build()
+                    { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, blank, true, sources::length, sources::aspect, flat = true).build()
             } ?: return@launch
             ready = composition
-            install(composition, requestedMs ?: shownAt(at, project.length), player.playWhenReady)
+            install(composition, requestedMs ?: shownAt(at, project.length), player.playWhenReady && player.playbackState != Player.STATE_ENDED)
         }
     }
 
     private fun install(composition: Composition, at: Long, play: Boolean) {
         requestedMs = null
+        if (spent) renew()
+        spent = false
+        used = true
         broken = false
-        frameDue = !paired
+        frameDue = true
         frameAt = at
         player.setComposition(composition, at)
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
         player.playWhenReady = play
+    }
+
+    private fun renew() {
+        surface?.let(player::clearVideoSurfaceView)
+        player.release()
+        player = create()
+        surface?.let(player::setVideoSurfaceView)
     }
 
     /** Rifà la composizione anche se il progetto è uguale: per esempio quando sono pronte le curve della musica. */
@@ -171,24 +203,25 @@ class MontagePreview(private val context: Context, private val sources: Sources,
 
     fun seek(at: Long) {
         val ms = shownAt(at, built?.length ?: Long.MAX_VALUE)
-        if (!paired) {
+        if (!used) {
+            // appena aperto non c'è ancora niente da spostare: si partirà da qui
+            requestedMs = ms
+            return
+        }
+        if (!spent) {
+            // una composizione in preparazione, o appena messa, deve partire da qui e non da dove si era
+            if (building?.isActive == true) requestedMs = ms
+            frameAt = ms
             player.seekTo(ms)
             return
         }
-        // Il grafo a più ingressi di Media3 1.9.5 può tenere il vecchio fotogramma dopo seekTo.
-        // Gli passiamo una composizione con il nuovo punto di partenza quando la striscia si ferma.
         requestedMs = ms
-        pendingSeek?.cancel()
-        pendingSeek = scope.launch {
-            delay(if (pairedScrubbing) 250 else 80)
-            if (building?.isActive != true) restartPair(player.playWhenReady)
-        }
+        if (building?.isActive != true) restart(false)
     }
 
-    private fun restartPair(play: Boolean): Boolean {
+    private fun restart(play: Boolean): Boolean {
         val composition = ready ?: return false
         val ms = requestedMs ?: return false
-        pendingSeek?.cancel()
         install(composition, ms, play)
         return true
     }
@@ -200,20 +233,19 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     private fun shownAt(at: Long, length: Long) = ((at + 999) / 1000).coerceAtMost(length / 1000 - 40).coerceAtLeast(0)
 
     fun scrubbing(on: Boolean) {
-        if (paired) pairedScrubbing = on
-        else if (player.isScrubbingModeEnabled != on) player.setScrubbingModeEnabled(on)
+        if (player.isScrubbingModeEnabled != on) player.setScrubbingModeEnabled(on)
     }
 
     fun play() {
         if (player.playbackState == Player.STATE_ENDED) seek(0)
-        if (!paired || building?.isActive == true || !restartPair(true)) player.play()
+        if (spent && requestedMs == null) requestedMs = frameAt
+        if (!spent || building?.isActive == true || !restart(true)) player.play()
     }
 
     fun pause() = player.pause()
 
     fun release() {
         building?.cancel()
-        pendingSeek?.cancel()
         surface?.let(::detach)
         player.release()
     }

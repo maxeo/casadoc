@@ -14,6 +14,9 @@ data class ExportPlan(val width: Int, val height: Int, val bitrate: Long, val by
         /** Un video «più leggero» non supera questo lato corto. */
         const val LIGHT_SHORT_SIDE = 1080
 
+        /** Una foto come primo pezzo non chiede un video più grande del 4K: i telefoni non lo sanno comprimere. */
+        private const val PHOTO_SHORT_SIDE = 2160
+
         private const val AUDIO_BITRATE = 128_000L
 
         /**
@@ -25,9 +28,10 @@ data class ExportPlan(val width: Int, val height: Int, val bitrate: Long, val by
             val main = info(first.file) ?: p.clips.firstNotNullOfOrNull { info(it.file) } ?: return null
             var (w, h) = main.shown
             val short = minOf(w, h)
-            if (light && short > LIGHT_SHORT_SIDE) {
-                w = even(w.toLong() * LIGHT_SHORT_SIDE / short)
-                h = even(h.toLong() * LIGHT_SHORT_SIDE / short)
+            val most = if (light) LIGHT_SHORT_SIDE else if (first.still) PHOTO_SHORT_SIDE else short
+            if (short > most) {
+                w = even(w.toLong() * most / short)
+                h = even(h.toLong() * most / short)
             }
             val area = w.toLong() * h
             val mainArea = main.shown.let { it.first.toLong() * it.second }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -83,7 +84,7 @@ fun Timeline(state: StripState, frames: FrameCache, label: String, actions: Stri
     val tick = TextStyle(color = colors.onSurfaceVariant, fontSize = 10.sp)
     val revision = frames.revision.intValue
     Canvas(
-        modifier.fillMaxWidth().height((126 + state.extra).dp).systemGestureExclusion()
+        modifier.fillMaxWidth().height((126 + state.extra).dp).clipToBounds().systemGestureExclusion()
             .semantics {
                 contentDescription = label
                 stateDescription = clock(state.position)
@@ -223,18 +224,20 @@ private fun DrawScope.draw(
         val missing = c.file in s.missing
         // con «solo questa» l'altra ripresa c'è ancora, ma nel video non si vede: è più scura
         val second = c.second
-        if (missing) clipRect(left, top, right, top + tall) {
-            drawRect(errorBack, Offset(left, top), Size(right - left, tall))
-            var k = left - tall
+        fun gone(at: Float, h: Float) = clipRect(left, at, right, at + h) {
+            drawRect(errorBack, Offset(left, at), Size(right - left, h))
+            var k = left - h
             while (k < right) {
-                drawLine(error.copy(alpha = .4f), Offset(k, top + tall), Offset(k + tall, top), 2.dp.toPx())
+                drawLine(error.copy(alpha = .4f), Offset(k, at + h), Offset(k + h, at), 2.dp.toPx())
                 k += 10.dp.toPx()
             }
-        } else {
+        }
+        if (missing) gone(top, tall) else {
             row(c.file, c.start, c.length, c.still, left, right, top, tall, second == null || second.beyond(PairLayout.SECOND))
             if (second != null) {
                 val under = top + tall + 4.dp.toPx()
-                row(second.file, c.start + second.offset, c.length, false, left, right, under, SECOND.dp.toPx(), second.beyond(PairLayout.FIRST))
+                if (second.file in s.missing) gone(under, SECOND.dp.toPx())
+                else row(second.file, c.start + second.offset, c.length, false, left, right, under, SECOND.dp.toPx(), second.beyond(PairLayout.FIRST))
                 drawRoundRect(if (i == s.selected) primary else Color.Black.copy(alpha = .35f), Offset(left, under), Size(right - left, SECOND.dp.toPx()), radius, style = Stroke(1.5f.dp.toPx()))
             }
         }

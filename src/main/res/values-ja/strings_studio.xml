@@ -104,6 +104,8 @@
     <string name="studio_mute">音声を消す</string>
     <string name="studio_mute_detail">動画は無音になります</string>
     <string name="studio_music_duck">話し声が入ると小さくなります</string>
+    <string name="studio_music_from_start">最初から流す</string>
+    <string name="studio_music_from_here">ここから流す</string>
     <string name="studio_music_remove">音楽を外す</string>
     <string name="studio_music_volume">音楽の音量</string>
     <string name="studio_add_photo">写真</string>
@@ -123,7 +125,7 @@
     <string name="studio_export_started">動画を書き出しています。アプリを離れても続きます</string>
     <string name="studio_exported">動画をMovies/CasaDocに書き出しました</string>
     <string name="studio_export_failed">動画を書き出せませんでした</string>
-    <string name="studio_missing_export">プロジェクトのファイルが見つかりません。探すか、クリップを削除してください</string>
+    <string name="studio_missing_export">プロジェクトのファイルが見つかりません。探すか、取り除いてください</string>
     <string name="studio_missing">ファイル「%1$s」が見つかりません</string>
     <string name="studio_find">ファイルを探す</string>
     <string name="studio_broken">プレビューを表示できません</string>
@@ -132,8 +134,5 @@
     <string name="studio_trim_edges">端をドラッグして短くしたり長くしたりできます</string>
     <plurals name="studio_clips">
         <item quantity="other">クリップ%1$d個</item>
-    </plurals>
-    <plurals name="studio_seconds_count">
-        <item quantity="other">%1$d秒</item>
     </plurals>
 </resources>

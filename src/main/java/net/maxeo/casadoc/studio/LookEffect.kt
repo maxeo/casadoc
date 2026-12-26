@@ -21,13 +21,23 @@ import net.maxeo.casadoc.video.TransitionKind
 /**
  * Effetti e transizioni di un pezzo, in un solo passaggio GL. [local] porta il tempo del fotogramma all'istante dall'inizio del pezzo.
  * Dissolvenza e tendina mostrano il fotogramma fermo del bordo dell'altro pezzo: [before] è l'ultimo del pezzo prima, [after] il primo del seguente.
+ * [photo]: Media3 porta le foto da sRGB alla curva dei video BT.709 e le scurisce; qui tornano com'erano (provato su Media3 1.9.5).
+ * [part] divide il lavoro quando c'è una disposizione: i colori vanno prima, la dissolvenza sull'immagine già composta.
  */
-class LookEffect(private val looks: ClipLooks, private val before: Bitmap?, private val after: Bitmap?, private val local: (Long) -> Long) : GlEffect {
+class LookEffect(private val looks: ClipLooks, private val before: Bitmap?, private val after: Bitmap?, internal val part: Part = Part.ALL, internal val photo: Boolean = false, private val local: (Long) -> Long) : GlEffect {
+    enum class Part { ALL, COLORS, CROSS }
+
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = LookProgram(this)
 
     override fun isNoOp(inputWidth: Int, inputHeight: Int) = false
 
-    internal fun lookAt(time: Long): Look = looks.at(local(time))
+    internal fun lookAt(time: Long): Look = looks.at(local(time)).let { look ->
+        when (part) {
+            Part.ALL -> look
+            Part.COLORS -> if (look.transition?.usesStill == true) Look(look.effects) else look
+            Part.CROSS -> if (look.transition?.usesStill == true) look.copy(effects = emptySet()) else Look(emptySet())
+        }
+    }
     internal val stills get() = before to after
 
     /** Gli effetti del fotogramma fermo: quelli che ha il suo pezzo sul taglio. */
@@ -80,6 +90,9 @@ private class LookProgram(private val effect: LookEffect) : BaseGlShaderProgram(
             program.setFloatUniform("uAmount", d)
             program.setFloatUniform("uIncoming", if (look.incoming) 1f else 0f)
             program.setFloatUniform("uFlash", if (look.flash) 1f else 0f)
+            // sull'immagine composta il contorno del riquadro resta trasparente; prima invece le bande devono coprire
+            program.setFloatUniform("uPhoto", if (effect.photo) 1f else 0f)
+            program.setFloatUniform("uKeepAlpha", if (effect.part == LookEffect.Part.CROSS) 1f else 0f)
             program.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             GlUtil.checkGlError()
@@ -117,6 +130,7 @@ void main() {
 
         // l'ordine dei tipi è quello di TransitionKind: DISSOLVE, BLACK, WIPE, STREAK, FLASH, BLUR. Con la scia (3) l'immagine scivola via
         // allargandosi; con la tendina (2), prima del taglio il pezzo seguente entra da sinistra fino a metà, dopo quello di prima esce a destra
+        // photoColor va dalla curva BT.709 alla luce, e da lì a sRGB
         // otherAt legge il fotogramma fermo, che viene da una Bitmap e ha la prima riga in alto: al contrario di quelli del video
         const val FRAGMENT = """
 precision highp float;
@@ -132,7 +146,14 @@ uniform float uKind;
 uniform float uAmount;
 uniform float uIncoming;
 uniform float uFlash;
+uniform float uKeepAlpha;
+uniform float uPhoto;
 varying vec2 vTexSamplingCoord;
+
+vec3 photoColor(vec3 v) {
+  vec3 light = mix(v / 4.5, pow((v + 0.099) / 1.099, vec3(1.0 / 0.45)), step(0.081, v));
+  return mix(light * 12.92, 1.055 * pow(max(light, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, light));
+}
 
 vec3 otherAt(vec2 uv) {
   return clamp(uOtherColor * texture2D(uOther, vec2(uv.x, 1.0 - uv.y)).rgb + uOtherShift, 0.0, 1.0);
@@ -161,7 +182,7 @@ void main() {
     uv.x = (uv.x - 0.5 - dir * uAmount * 0.6) / (1.0 + 0.6 * uAmount) + 0.5;
   }
   vec4 color = sampleAt(uv);
-  vec3 c = color.rgb;
+  vec3 c = uPhoto > 0.5 ? photoColor(color.rgb) : color.rgb;
   c = clamp(uColor * c + uShift, 0.0, 1.0);
   if (abs(k - 0.0) < 0.5 && uHasOther > 0.5) {
     c = mix(c, otherAt(vTexSamplingCoord), uAmount * 0.5);
@@ -174,7 +195,7 @@ void main() {
   } else if (abs(k - 4.0) < 0.5) {
     c = mix(c, vec3(1.0), uFlash * uAmount);
   }
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(c, uKeepAlpha > 0.5 ? color.a : 1.0);
 }"""
     }
 }

@@ -40,7 +40,7 @@
     <string name="studio_zoom_normal">Normal</string>
     <string name="studio_zoom_close">Aus der Nähe</string>
     <string name="studio_zoom_hint">Oder zieh die Leiste mit zwei Fingern zusammen und auseinander.</string>
-    <string name="studio_split">Teilen</string>
+    <string name="studio_split">Aufteilen</string>
     <string name="studio_mark">Abschnitt</string>
     <string name="studio_mark_end">Ende</string>
     <string name="studio_text">Text</string>
@@ -92,7 +92,7 @@
     <string name="studio_swap_detail">Die im kleinen Bild wird zur Hauptaufnahme</string>
     <string name="studio_separate">In zwei Videos trennen</string>
     <string name="studio_separate_detail">Um jede für sich zu schneiden</string>
-    <string name="studio_pair_split_note">Gilt für diesen Clip. Um mittendrin zu wechseln, nutze „Teilen“ und wähle eine andere Anordnung.</string>
+    <string name="studio_pair_split_note">Gilt für diesen Clip. Um mittendrin zu wechseln, nutze „Aufteilen“ und wähle eine andere Anordnung.</string>
     <string name="studio_separated">Aus den zwei Aufnahmen sind zwei Clips geworden</string>
     <string name="studio_volume">Lautstärke</string>
     <string name="studio_db">%1$s dB</string>
@@ -104,6 +104,8 @@
     <string name="studio_mute">Ton entfernen</string>
     <string name="studio_mute_detail">Das Video bleibt stumm</string>
     <string name="studio_music_duck">Wird leiser, wenn jemand spricht</string>
+    <string name="studio_music_from_start">Am Anfang beginnen lassen</string>
+    <string name="studio_music_from_here">Hier beginnen lassen</string>
     <string name="studio_music_remove">Musik entfernen</string>
     <string name="studio_music_volume">Lautstärke der Musik</string>
     <string name="studio_add_photo">Ein Foto</string>
@@ -123,7 +125,7 @@
     <string name="studio_export_started">Video wird exportiert: Du kannst die App verlassen, es läuft weiter</string>
     <string name="studio_exported">Video nach Movies/CasaDoc exportiert</string>
     <string name="studio_export_failed">Das Video konnte nicht exportiert werden</string>
-    <string name="studio_missing_export">Eine Datei des Projekts fehlt: Such sie oder lösch den Clip</string>
+    <string name="studio_missing_export">Eine Datei des Projekts fehlt: Such sie oder entfern sie</string>
     <string name="studio_missing">Die Datei „%1$s“ fehlt</string>
     <string name="studio_find">Datei suchen</string>
     <string name="studio_broken">Die Vorschau kann nicht angezeigt werden</string>
@@ -133,9 +135,5 @@
     <plurals name="studio_clips">
         <item quantity="one">%1$d Clip</item>
         <item quantity="other">%1$d Clips</item>
-    </plurals>
-    <plurals name="studio_seconds_count">
-        <item quantity="one">%1$d Sekunde</item>
-        <item quantity="other">%1$d Sekunden</item>
     </plurals>
 </resources>

@@ -57,7 +57,8 @@ The section of a version becomes the notes of its GitHub release.
   music that gets quieter when someone speaks. Undo and redo, snapping, zoom with two fingers, jumps to the previous and next edit, a
   double tap on play to see two seconds around a point, and clip edges to drag. The preview and the export use the same effects. Export
   “like the original” or “lighter” (up to 1080p), in the background, cancellable; a single cut of one video is copied without re-encoding.
-  Missing files are shown as such. Videos also have “Open in the editor” next to “Trim”
+  Missing files are shown as such. Videos also have “Open in the editor” next to “Trim”. Two-camera takes stay in sync even when
+  one starts later or ends sooner, music ends with the video, and an export can be followed and cancelled from the editor
 - Phone: files and folders have the same three dots as in Documents, with rename, move, copy, archive and favorites. Folders have a “New” button for folders and files
 - “Move” opens the folder picker, like “Copy to…”, with “Move here”; connections included. Moving by hand is still there as “Cut” and “Paste here”
 - A file opened from Phone can be renamed and moved without going back

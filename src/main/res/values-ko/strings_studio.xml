@@ -104,6 +104,8 @@
     <string name="studio_mute">소리 제거</string>
     <string name="studio_mute_detail">동영상에 소리가 없어집니다</string>
     <string name="studio_music_duck">누가 말하면 작아집니다</string>
+    <string name="studio_music_from_start">처음부터 재생</string>
+    <string name="studio_music_from_here">여기부터 재생</string>
     <string name="studio_music_remove">음악 제거</string>
     <string name="studio_music_volume">음악 볼륨</string>
     <string name="studio_add_photo">사진</string>
@@ -123,7 +125,7 @@
     <string name="studio_export_started">동영상 내보내는 중: 앱을 나가도 계속됩니다</string>
     <string name="studio_exported">동영상을 Movies/CasaDoc에 내보냈습니다</string>
     <string name="studio_export_failed">동영상을 내보내지 못했습니다</string>
-    <string name="studio_missing_export">프로젝트 파일이 없습니다. 파일을 찾거나 클립을 삭제하세요</string>
+    <string name="studio_missing_export">프로젝트 파일이 없습니다. 파일을 찾거나 제거하세요</string>
     <string name="studio_missing">“%1$s” 파일이 없습니다</string>
     <string name="studio_find">파일 찾기</string>
     <string name="studio_broken">미리보기를 표시할 수 없습니다</string>
@@ -132,8 +134,5 @@
     <string name="studio_trim_edges">가장자리를 드래그해 줄이거나 늘리세요</string>
     <plurals name="studio_clips">
         <item quantity="other">클립 %1$d개</item>
-    </plurals>
-    <plurals name="studio_seconds_count">
-        <item quantity="other">%1$d초</item>
     </plurals>
 </resources>

@@ -164,7 +164,7 @@ class EditsTest {
 
     @Test fun separareLeDueRiprese() {
         val p = project().copy(clips = project().clips.mapIndexed { i, c -> if (i == 1) c.copy(second = SecondView(File("/v/c.mp4"), 500_000)) else c })
-        val q = Edits.separate(p, 1, id)
+        val q = Edits.separate(p, 1, newId = id)
         assertEquals(4, q.clips.size)
         assertNull(q.clips[1].second)
         assertEquals(Clip("n0", File("/v/c.mp4"), 500_000, 5_500_000, sound = ClipSound(muted = true)), q.clips[2])

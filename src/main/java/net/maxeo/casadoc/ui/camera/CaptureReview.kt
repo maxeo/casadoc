@@ -97,7 +97,7 @@ private fun PhotoStill(making: CameraMaking, file: File) {
 private fun VideoStill(project: VideoProject) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    val preview = remember(project) { MontagePreview(context, Sources(context), scope, project.clips.any { it.second != null }) }
+    val preview = remember(project) { MontagePreview(context, Sources(context), scope) }
     LaunchedEffect(preview) { preview.show(project, 0, emptySet()) }
     DisposableEffect(preview) { onDispose { preview.release() } }
     val (width, height) = preview.size

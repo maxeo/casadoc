@@ -104,6 +104,8 @@
     <string name="studio_mute">Remove the sound</string>
     <string name="studio_mute_detail">The video stays silent</string>
     <string name="studio_music_duck">Gets quieter when someone speaks</string>
+    <string name="studio_music_from_start">Start it from the beginning</string>
+    <string name="studio_music_from_here">Start it from here</string>
     <string name="studio_music_remove">Remove the music</string>
     <string name="studio_music_volume">Music volume</string>
     <string name="studio_add_photo">A photo</string>
@@ -123,7 +125,7 @@
     <string name="studio_export_started">Exporting the video: you can leave the app, it carries on</string>
     <string name="studio_exported">Video exported to Movies/CasaDoc</string>
     <string name="studio_export_failed">Couldn’t export the video</string>
-    <string name="studio_missing_export">A project file is missing: find it or delete the clip</string>
+    <string name="studio_missing_export">A project file is missing: find it or remove it</string>
     <string name="studio_missing">The file “%1$s” is missing</string>
     <string name="studio_find">Find the file</string>
     <string name="studio_broken">I can’t show the preview</string>
@@ -133,9 +135,5 @@
     <plurals name="studio_clips">
         <item quantity="one">%1$d clip</item>
         <item quantity="other">%1$d clips</item>
-    </plurals>
-    <plurals name="studio_seconds_count">
-        <item quantity="one">%1$d second</item>
-        <item quantity="other">%1$d seconds</item>
     </plurals>
 </resources>

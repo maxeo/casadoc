@@ -179,6 +179,17 @@ data class PairGeometry(val aspect: Float) {
         return PairRect((1 - w) / 2, (1 - h) / 2, (1 + w) / 2, (1 + h) / 2)
     }
 
+    /**
+     * Che parte dell'immagine già adattata al montaggio va in [rect]. Senza inquadratura ([framed]) e a tutto schermo resta com'è, con le sue bande.
+     */
+    fun crop(rect: PairRect, sourceAspect: Float, framing: Framing, framed: Boolean): PairRect {
+        if (rect == PairRect.FULL && framing == Framing() && !framed) return PairRect.FULL
+        val content = fit(sourceAspect)
+        val window = window(rect, sourceAspect, framing, keepCenter = framed)
+        return PairRect(content.left + window.left * content.width, content.top + window.top * content.height,
+            content.left + window.right * content.width, content.top + window.bottom * content.height)
+    }
+
     fun moveInset(look: PairLook, dx: Float, dy: Float, scale: Float = 1f): PairLook {
         val previous = inset(look)
         val moved = look.copy(x = previous.x + dx, y = previous.y + dy, size = (look.size * scale).coerceIn(PairLook.MIN_SIZE, PairLook.MAX_SIZE))
