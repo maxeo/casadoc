@@ -46,18 +46,21 @@ internal object LookPictures {
             val from = GlUtil.createTexture(picture)
             val to = GlUtil.createTexture(w, h, false)
             val buffer = GlUtil.createFboForTexture(to)
-            return looks.map { look ->
-                val clip = Clip("", File(""), fileTime, fileTime + 1, effects = look.map { it.during(fileTime, fileTime + 1) })
-                val program = LookEffect(ClipLooks(VideoProject("", "", listOf(clip)), 0), null, null, LookEffect.Part.COLORS, aspect = aspect, onTop = { true }) { it }.program()
-                try {
-                    program.configure(w, h)
+            // un programma solo per tutte: compilarlo è la parte più lenta
+            var on = emptyList<Effect>()
+            val project = VideoProject("", "", listOf(Clip("", File(""), fileTime, fileTime + 1)))
+            val program = LookEffect(ClipLooks(project, 0) { on }, null, null, LookEffect.Part.COLORS, aspect = aspect, onTop = { true }) { it }.program()
+            try {
+                program.configure(w, h)
+                return looks.map { look ->
+                    on = look.map { it.during(fileTime, fileTime + 1) }
                     GlUtil.focusFramebufferUsingCurrentContext(buffer, w, h)
                     GlUtil.clearFocusedBuffers()
                     program.drawFrame(from, 0)
                     read(w, h, look.any { it.kind == EffectKind.KEY })
-                } finally {
-                    program.release()
                 }
+            } finally {
+                program.release()
             }
         } finally {
             // con il contesto se ne vanno anche texture e framebuffer
