@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.ui.edit
 
 import android.graphics.BitmapFactory
+import android.media.ExifInterface
 import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -42,15 +43,30 @@ internal object PagePreviews {
         }
     }
 
-    /** Una pagina da disegnare, [width] × [height]; [whole] se la foto era più piccola della copia (non solo di qualche punto per gli arrotondamenti), e quindi queste sono le misure vere. */
-    class Shown(val image: ImageBitmap, val width: Int, val height: Int, val whole: Boolean)
+    /** Le misure vere della foto, già raddrizzate secondo l'EXIF; null se non si sanno senza leggerla tutta. */
+    private val sizes = LruCache<String, IntArray>(256)
+
+    fun size(file: File): IntArray? {
+        sizes.get(file.path)?.let { return it.takeIf { s -> s[0] > 0 } }
+        val found = runCatching {
+            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.path, o)
+            val turned = runCatching { ExifInterface(file.path).rotationDegrees % 180 != 0 }.getOrDefault(false)
+            if (o.outWidth <= 0 || o.outHeight <= 0) intArrayOf(0, 0) else if (turned) intArrayOf(o.outHeight, o.outWidth) else intArrayOf(o.outWidth, o.outHeight)
+        }.getOrDefault(intArrayOf(0, 0))
+        sizes.put(file.path, found)
+        return found.takeIf { it[0] > 0 }
+    }
+
+    /** Una pagina da disegnare, [width] × [height]; [photo] sono le misure vere della foto, se si sanno, per sapere quanto sarà grande nel PDF. */
+    class Shown(val image: ImageBitmap, val width: Int, val height: Int, val photo: IntArray?, val turn: Int, val look: PageLook)
 
     /** La pagina dalla copia di lato [side], al più [out] punti di lato. */
     fun render(page: PhotoPage, side: Int, look: PageLook = page.look, turn: Int = page.turn, out: Int = side): Shown? {
         val source = source(page.file, side) ?: return null
         return try {
             val made = PageRender.render(source, turn, look, out)
-            Shown(PhotoPdf.bitmap(made).asImageBitmap(), made.width, made.height, maxOf(source.width, source.height) < side * 0.97)
+            Shown(PhotoPdf.bitmap(made).asImageBitmap(), made.width, made.height, size(page.file), turn, look)
         } catch (e: OutOfMemoryError) {
             null
         }

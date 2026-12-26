@@ -104,6 +104,7 @@ import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.pages.Margin
 import net.maxeo.casadoc.pages.PageFit
+import net.maxeo.casadoc.pages.PageRender
 import net.maxeo.casadoc.pages.Quality
 import net.maxeo.casadoc.pages.SheetSetup
 import net.maxeo.casadoc.pdf.PhotoPage
@@ -374,14 +375,12 @@ private fun PageTile(model: AppViewModel, page: PhotoPage, index: Int, count: In
 /** Dove sta la pagina nel riquadro e dove sta l'immagine sulla pagina, in punti dello schermo. */
 internal class PaperLayout(val paper: Rect, val image: Rect)
 
-/**
- * La pagina nel riquadro [box]: il foglio con le sue proporzioni e l'immagine al suo posto, coi margini. Le misure vere dell'immagine nel PDF
- * vengono dalla copia ridotta: se la foto è più piccola della copia sono le sue, altrimenti si suppone che arrivi al lato della qualità.
- */
+/** La pagina nel riquadro [box]: il foglio con le sue proporzioni e l'immagine al suo posto, coi margini, come nel PDF. */
 internal fun placeOf(shown: PagePreviews.Shown, setup: SheetSetup, scan: Boolean): PhotoPlace {
-    val side = setup.side(scan).toFloat()
-    val long = maxOf(shown.width, shown.height).toFloat()
-    val grow = if (shown.whole) 1f else side / long
+    val photo = shown.photo
+    if (photo != null) return PageRender.size(photo[0], photo[1], shown.turn, shown.look, setup.side(scan)).let { (w, h) -> setup.place(scan, w, h) }
+    // misure che non si sanno: si suppone che la foto arrivi al lato della qualità
+    val grow = setup.side(scan).toFloat() / maxOf(shown.width, shown.height)
     return setup.place(scan, (shown.width * grow).roundToInt().coerceAtLeast(1), (shown.height * grow).roundToInt().coerceAtLeast(1))
 }
 
