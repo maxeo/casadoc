@@ -4,6 +4,9 @@ import android.animation.ValueAnimator
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -16,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -157,7 +161,7 @@ private fun GuidePlayer(model: AppViewModel, guide: Guide) {
             val wide = maxWidth > maxHeight || maxWidth >= 600.dp
             val height = maxHeight
             val phone = @Composable { m: Modifier -> Phone(page, step, m) }
-            val panel = @Composable { m: Modifier -> Panel(model, guide, page, step, m) }
+            val panel = @Composable { m: Modifier -> Panel(model, guide, page, step, Modifier.swipeSteps(page, step).then(m)) }
             if (wide) Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                 phone(Modifier.weight(1f).fillMaxHeight())
                 panel(Modifier.weight(1f).heightIn(max = height).verticalScroll(rememberScrollState()))
@@ -181,6 +185,26 @@ private fun Phone(page: GuidePage, step: GuideStep?, modifier: Modifier) {
         if (step == null) Loading()
         AndroidView({ context -> FrameLayout(context).also(page::attach) }, Modifier.fillMaxSize(), onRelease = { page.detach(it) })
     }
+}
+
+/**
+ * Col dito di lato si va al passo successivo (verso sinistra) o al precedente. Vale solo sulla frase e sui comandi: sul telefono finto il
+ * dito serve a provare la guida.
+ */
+@Composable
+private fun Modifier.swipeSteps(page: GuidePage, step: GuideStep?): Modifier {
+    var moved by remember(page) { mutableFloatStateOf(0f) }
+    val (far, fast) = with(LocalDensity.current) { 56.dp.toPx() to 400.dp.toPx() }
+    return draggable(rememberDraggableState { moved += it }, Orientation.Horizontal, enabled = step != null, onDragStarted = { moved = 0f }, onDragStopped = { speed ->
+        val way = when {
+            // un colpo veloce vale anche se corto, ma non se torna indietro
+            kotlin.math.abs(speed) > fast && speed * moved > 0 -> speed
+            kotlin.math.abs(moved) > far -> moved
+            else -> 0f
+        }
+        if (step != null && way < 0 && step.n < step.total) page.command("next")
+        if (step != null && way > 0 && step.n > 0) page.command("prev")
+    })
 }
 
 @Composable
