@@ -56,6 +56,7 @@ import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.media.longClock
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.retouch.CutIcon
+import net.maxeo.casadoc.video.PairLayout
 
 private val Flip = Icons.stroke("Flip", "M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5")
 private val Two = Icons.stroke("Two", "M4 4h16v16H4zM12 12h5v5h-5z")
@@ -72,30 +73,34 @@ internal fun CameraContent(controller: CameraController) {
     var sheet by remember { mutableStateOf<CameraSheet?>(null) }
     val border = if (controller.recording) Modifier.border(4.dp, Red, RoundedCornerShape(26.dp)) else Modifier
     Box(Modifier.fillMaxSize().background(Color.Black).then(border)) {
-        Viewfinder(controller, views)
-        // i comandi si leggono anche su un'immagine chiara
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.45f).background(Brush.verticalGradient(listOf(Color.Transparent, Shade))))
-        if (controller.canRetry) {
-            Button(controller::retry, Modifier.align(Alignment.Center)) { Text(stringResource(R.string.common_retry)) }
-        }
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(10.dp)) {
-            val wide = maxWidth > maxHeight && maxHeight >= 200.dp
-            val rail = if (wide) 90.dp else 0.dp
-            Column(Modifier.fillMaxSize().padding(end = rail), horizontalAlignment = Alignment.CenterHorizontally) {
-                CameraStatus(controller) { sheet = it }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
-                    Column(
-                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        CameraOptions(controller) { sheet = it }
-                    }
-                }
-                if (!wide) Shutter(controller, false)
+        Viewfinder(controller, views) {
+            val opacity = if (controller.arranging) .20f else 1f
+            // i comandi si leggono anche su un'immagine chiara
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.45f).alpha(opacity).background(Brush.verticalGradient(listOf(Color.Transparent, Shade))))
+            if (controller.canRetry) {
+                Button(controller::retry, Modifier.align(Alignment.Center)) { Text(stringResource(R.string.common_retry)) }
             }
-            if (wide) Box(Modifier.align(Alignment.CenterEnd)) { Shutter(controller, true) }
+            BoxWithConstraints(Modifier.fillMaxSize().alpha(opacity).safeDrawingPadding().padding(10.dp)) {
+                val wide = maxWidth > maxHeight && maxHeight >= 200.dp
+                val rail = if (wide) 90.dp else 0.dp
+                Column(Modifier.fillMaxSize().padding(end = rail), horizontalAlignment = Alignment.CenterHorizontally) {
+                    CameraStatus(controller) { sheet = it }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
+                        Column(
+                            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            CameraOptions(controller) { sheet = it }
+                        }
+                    }
+                    if (!wide) Shutter(controller, false)
+                }
+                if (wide) Box(Modifier.align(Alignment.CenterEnd)) { Shutter(controller, true) }
+            }
         }
-        sheet?.let { CameraOptionsSheet(it, controller, views[if (controller.swapped && controller.pair != null) 1 else 0]) { sheet = null } }
+        val visible = if (controller.pair != null && (controller.look.layout == PairLayout.SECOND ||
+                controller.look.swapped && controller.look.layout != PairLayout.FIRST)) 1 else 0
+        sheet?.let { CameraOptionsSheet(it, controller, views[visible]) { sheet = null } }
     }
 }
 

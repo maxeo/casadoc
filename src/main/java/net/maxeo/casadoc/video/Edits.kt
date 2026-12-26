@@ -249,12 +249,21 @@ object Edits {
     fun separate(p: VideoProject, index: Int, newId: () -> String): VideoProject {
         val c = p.clips.getOrNull(index) ?: return p
         val s = c.second ?: return p
-        val other = Clip(newId(), s.file, (c.start + s.offset).coerceAtLeast(0), c.end + s.offset, sound = ClipSound(muted = true))
+        val start = (c.start + s.offset).coerceAtLeast(0)
+        val end = c.end + s.offset
+        if (end <= start) return p
+        val other = Clip(newId(), s.file, start, end, sound = ClipSound(muted = true), framing = s.framingTrack(1, s.offset))
         val length = other.length
         val where = p.starts[index] + c.length
-        return fit(p.copy(clips = p.clips.toMutableList().apply { set(index, c.copy(second = null)); add(index + 1, other) },
+        return fit(p.copy(clips = p.clips.toMutableList().apply { set(index, c.copy(second = null, framing = s.framingTrack(0, 0))); add(index + 1, other) },
             titles = p.titles.map { if (it.start >= where) it.copy(start = it.start + length, end = it.end + length) else it },
             sounds = p.sounds.map { if (it.at >= where) it.copy(at = it.at + length) else it }))
+    }
+
+    private fun SecondView.framingTrack(index: Int, offset: Long): FramingTrack? {
+        val initial = look.framing(index)
+        val track = moves.map { FramingMove(it.at + offset, it.look.framing(index)) }
+        return if (initial == Framing() && track.all { it.framing == initial }) null else FramingTrack(initial, track)
     }
 
     /**

@@ -18,7 +18,7 @@ import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLongArray
 
-internal data class Controls(val zoom: Float = 1f, val locked: Boolean = false, val point: Point? = null)
+internal data class Controls(val zoom: Float = 1f, val locked: Boolean = false, val point: Point? = null, val zoomIndex: Int = 0)
 internal data class Point(val index: Int, val x: Float, val y: Float)
 
 /** I callback usano un thread separato dalla coda che aspetta l'apertura e possiede le risorse. */
@@ -36,6 +36,9 @@ internal class CameraSession(
     private val targets = mutableListOf<List<Surface>>()
     private val first = AtomicLongArray(lenses.size)
     val firstNs get() = lenses.indices.map { first.get(it) }
+    val firstVideoNs get() = first.get(0)
+    val latestVideoNs get() = latest.get(0)
+    private val latest = AtomicLongArray(lenses.size)
     private val last = AtomicLongArray(lenses.size)
 
     // Alcuni dispositivi restano aperti anche quando la coda dei fotogrammi si blocca.
@@ -107,14 +110,17 @@ internal class CameraSession(
             for (i in lenses.indices) {
                 if (lenses[i].id != session.device.id || missing.remove(result.frameNumber to targets[i].last())) continue
                 last.set(i, SystemClock.elapsedRealtime())
-                if (first.get(i) != 0L) continue
                 val id = lenses[i].physical
                 val sensor = when {
                     id == null -> result
                     Build.VERSION.SDK_INT >= 31 -> result.physicalCameraTotalResults[id]
                     else -> result.physicalCameraResults[id]
                 }
-                sensor?.get(CaptureResult.SENSOR_TIMESTAMP)?.let { first.compareAndSet(i, 0, it) }
+                val stamp = sensor?.get(CaptureResult.SENSOR_TIMESTAMP) ?: result.get(CaptureResult.SENSOR_TIMESTAMP)
+                stamp?.let {
+                    first.compareAndSet(i, 0, it)
+                    latest.set(i, it)
+                }
             }
         }
     }
@@ -126,7 +132,7 @@ internal class CameraSession(
             val request = device.createCaptureRequest(if (filming) CameraDevice.TEMPLATE_RECORD else CameraDevice.TEMPLATE_PREVIEW)
             val streams = indices(id)
             streams.forEach { i -> targets[i].forEach(request::addTarget) }
-            val local = controls.copy(zoom = if (0 in streams) controls.zoom else 1f,
+            val local = controls.copy(zoom = if (controls.zoomIndex in streams) controls.zoom else 1f,
                 point = controls.point?.takeIf { it.index in streams })
             request.applyControls(camera, local, fps)
             val callback = if (filming) timestamps else null

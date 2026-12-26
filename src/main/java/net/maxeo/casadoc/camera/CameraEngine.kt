@@ -18,7 +18,7 @@ import java.text.DateFormat
 import java.util.Date
 
 internal data class Setup(val lenses: List<Lens>, val textures: List<SurfaceTexture>, val quality: Quality)
-internal data class Take(val project: String?, val effect: EffectKind?, val layout: PairLayout, val x: Float, val y: Float, val swapped: Boolean)
+internal data class Take(val project: String?, val effect: EffectKind?, val look: PairLook)
 
 /** Una coda per tutti i cambi di stato. Anche quando scompare la schermata la coda termina il salvataggio. */
 internal class CameraEngine(
@@ -58,7 +58,18 @@ internal class CameraEngine(
     }
     private var since = 0L
     private var generation = 0
-    @Volatile var take = Take(null, null, PairLayout.INSET, .78f, .28f, false)
+    @Volatile var take = Take(null, null, PairLook())
+    private var pairCapture: PairCapture? = null
+
+    fun pairLook(look: PairLook) {
+        queue.post { sampleLook(look) }
+    }
+
+    private fun sampleLook(look: PairLook) {
+        if (state.phase != Phase.RECORDING) return
+        val source = session ?: return
+        pairCapture?.sample(source.firstVideoNs, source.latestVideoNs, look)
+    }
 
     @Suppress("DEPRECATION")
     fun load(id: String?) {
@@ -187,10 +198,11 @@ internal class CameraEngine(
     }
 
     fun record(rotation: Int) {
+        val requested = take
         queue.post {
             val config = setup ?: return@post
             if (state.phase == Phase.RECORDING) {
-                save()
+                save(details = requested)
                 openPreview()
                 return@post
             }
@@ -230,6 +242,7 @@ internal class CameraEngine(
             movie = recording
             connect(config, recording.surfaces)
             recording.start()
+            pairCapture = if (tracks.size == 2) PairCapture(take.look) else null
             session!!.update(controls, controls.locked || controls.point != null)
             since = SystemClock.elapsedRealtime()
             move(Phase.RECORDING)
@@ -244,14 +257,14 @@ internal class CameraEngine(
         }
     }
 
-    private fun save(why: Int? = null) {
+    private fun save(why: Int? = null, details: Take = take) {
+        sampleLook(details.look)
         if (!move(Phase.SAVING)) return
-        val details = take
         val source = session!!
         movie!!.pause()
         disconnect()
         try {
-            val clip = movie!!.finish(source.firstNs, details.effect, details.layout, details.x, details.y, details.swapped)
+            val clip = movie!!.finish(source.firstNs, details.effect, details.look, pairCapture)
             try {
                 val project = details.project?.let { projects.append(it, clip) }
                     ?: projects.create(tr(R.string.capture_project, DateFormat.getDateTimeInstance().format(Date())), listOf(clip))
@@ -281,6 +294,7 @@ internal class CameraEngine(
         disconnect()
         movie?.close()
         movie = null
+        pairCapture = null
         move(Phase.CLOSED)
     }
 

@@ -25,6 +25,7 @@ import net.maxeo.casadoc.camera.*
 import net.maxeo.casadoc.ui.CameraPermission
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.PairLayout
+import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.VideoProject
 
 @Composable
@@ -108,11 +109,12 @@ internal class CameraController(private val context: Context, private val studio
     var zoom by mutableFloatStateOf(1f)
         private set
     var newProject by mutableStateOf(true)
-    var swapped by mutableStateOf(false)
+    var look by mutableStateOf(PairLook())
+        private set
+    var arranging by mutableStateOf(false)
+    var recordingDegrees by mutableStateOf<Int?>(null)
+        private set
     var effect by mutableStateOf<EffectKind?>(null)
-    var layout by mutableStateOf(PairLayout.INSET)
-    var x by mutableFloatStateOf(.78f)
-    var y by mutableFloatStateOf(.28f)
     var zoomSeconds by mutableIntStateOf(3)
     private var lock by mutableStateOf(false)
     var locked: Boolean
@@ -126,7 +128,8 @@ internal class CameraController(private val context: Context, private val studio
     val ready get() = phase == Phase.PREVIEW || recording
     val recording get() = phase == Phase.RECORDING
     val qualities get() = if (lenses.isEmpty()) emptyList() else qualitiesFor(lenses)
-    val zoomButtons get() = lenses.firstOrNull()?.zoomButtons.orEmpty()
+    private val zoomIndex get() = if (pair != null && look.layout == PairLayout.SECOND) 1 else 0
+    val zoomButtons get() = lenses.getOrNull(zoomIndex)?.zoomButtons.orEmpty()
     val canFlip get() = pair != null || plan?.singles?.any { it.front != lenses.firstOrNull()?.front } == true
     val projectName get() = project?.name
     val canEdit get() = project != null && phase == Phase.PREVIEW
@@ -140,7 +143,10 @@ internal class CameraController(private val context: Context, private val studio
             say(R.string.capture_unavailable)
             if (!closed) studio.camera = null
         } else select(listOf(catalog.singles.first()))
-    }, { phase = it }, { peak, elapsed, inputs ->
+    }, {
+        phase = it
+        if (it == Phase.PREVIEW || it == Phase.CLOSED) recordingDegrees = null
+    }, { peak, elapsed, inputs ->
         level = peak
         seconds = elapsed
         devices = inputs
@@ -170,7 +176,20 @@ internal class CameraController(private val context: Context, private val studio
         if (canRetry) preview()
     }
 
-    fun details() = Take(if (newProject) null else project?.id, effect, layout, x, y, swapped)
+    fun details() = Take(if (newProject) null else project?.id, effect, look)
+
+    fun changeLook(next: PairLook) {
+        if (next == look) return
+        val index = zoomIndex
+        look = next
+        syncTake()
+        if (recording) engine.pairLook(next)
+        if (index != zoomIndex) {
+            animation?.cancel()
+            zoom = 1f
+            adjust()
+        }
+    }
 
     fun syncTake() {
         engine.take = details()
@@ -217,7 +236,7 @@ internal class CameraController(private val context: Context, private val studio
         if (index < lenses.size) preview()
     }
 
-    private fun controls() = Controls(zoom, locked, point)
+    private fun controls() = Controls(zoom, locked, point, zoomIndex)
     private fun preview() {
         if (!active || closed || lenses.isEmpty()) return
         failed = false
@@ -231,7 +250,7 @@ internal class CameraController(private val context: Context, private val studio
         point = null
         lock = false
         zoom = 1f
-        swapped = false
+        look = look.copy(swapped = false)
         lenses = selected
         if (quality !in qualities) quality = qualities.first()
         preview()
@@ -247,7 +266,7 @@ internal class CameraController(private val context: Context, private val studio
 
     fun flip() {
         if (!ready) return
-        if (pair != null) swapped = !swapped
+        if (pair != null) changeLook(look.flipped())
         else if (!recording) plan?.singles?.firstOrNull { it.front != lenses.first().front }?.let { select(listOf(it)) }
     }
 
@@ -263,7 +282,9 @@ internal class CameraController(private val context: Context, private val studio
         if (!audio && !recording) say(R.string.capture_muted)
         syncTake()
         phase = if (recording) Phase.SAVING else Phase.STARTING
-        engine.record((view.display?.rotation ?: 0) * 90)
+        val degrees = (view.display?.rotation ?: 0) * 90
+        if (phase == Phase.STARTING) recordingDegrees = degrees
+        engine.record(degrees)
     }
 
     fun edit() {
@@ -289,7 +310,7 @@ internal class CameraController(private val context: Context, private val studio
     private fun adjust(trigger: Boolean = false) = engine.adjust(controls(), trigger)
     fun pinch(factor: Float) {
         animation?.cancel()
-        val limits = lenses.firstOrNull()?.zoomRange ?: return
+        val limits = lenses.getOrNull(zoomIndex)?.zoomRange ?: return
         zoom = (zoom * factor).coerceIn(limits)
         adjust()
     }
