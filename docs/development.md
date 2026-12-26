@@ -60,6 +60,8 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `view/` | the readers: from a file to a page |
 | `cloud/` | remote folders: the `RemoteStore` contract and one folder per service (WebDAV, S3, SFTP, SMB) |
 | `media/`, `audio/`, `photo/`, `pdf/`, `ocr/` | video, sound and read aloud, image decoders, PDF, text recognition |
+| `camera/` | Camera2 sessions, recording with MediaRecorder, microphone levels and publishing videos to MediaStore |
+| `ui/camera/` | viewfinder, camera controls and lifecycle |
 | `retouch/` | cropping and adjusting photos, trimming videos, without UI: geometry, colors, EXIF, JPEG and PNG written in strips |
 | `convert/` | conversions between formats: `Converters.kt` is the list, `mp3/` a Kotlin MP3 encoder |
 | `scan/` | opens Google's document scanner ([measurements and limits](scanner.md), in Italian) |

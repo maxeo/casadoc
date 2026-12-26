@@ -1,0 +1,204 @@
+package net.maxeo.casadoc.ui.camera
+
+import android.view.TextureView
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.l10n.Formats
+import net.maxeo.casadoc.media.longClock
+import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.retouch.CutIcon
+
+private val Flip = Icons.stroke("Flip", "M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5")
+private val Two = Icons.stroke("Two", "M4 4h16v16H4zM12 12h5v5h-5z")
+private val Spark = Icons.stroke("Spark", "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4")
+private val Muted = Icons.stroke("Muted", "M3 3l18 18M9 9v3a3 3 0 0 0 5 2M9 5a3 3 0 0 1 6 1v5M5 11a7 7 0 0 0 12 5M19 11v2M12 18v3")
+private val Red = Color(0xFFE5382C)
+private val Shade = Color.Black.copy(alpha = .64f)
+
+internal enum class CameraSheet { MIC, QUALITY, EFFECTS, PAIR }
+
+@Composable
+internal fun CameraContent(controller: CameraController) {
+    val views = remember(controller) { arrayOfNulls<TextureView>(2) }
+    var sheet by remember { mutableStateOf<CameraSheet?>(null) }
+    val border = if (controller.recording) Modifier.border(4.dp, Red, RoundedCornerShape(26.dp)) else Modifier
+    Box(Modifier.fillMaxSize().background(Color.Black).then(border)) {
+        Viewfinder(controller, views)
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(10.dp)) {
+            val wide = maxWidth > maxHeight && maxHeight >= 200.dp
+            val rail = if (wide) 90.dp else 0.dp
+            Column(Modifier.fillMaxSize().padding(end = rail), horizontalAlignment = Alignment.CenterHorizontally) {
+                CameraStatus(controller) { sheet = it }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
+                    Column(
+                        Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Shade)))
+                            .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        CameraOptions(controller) { sheet = it }
+                    }
+                }
+                if (!wide) Shutter(controller, false)
+            }
+            if (wide) Box(Modifier.align(Alignment.CenterEnd)) { Shutter(controller, true) }
+        }
+        sheet?.let { CameraOptionsSheet(it, controller, views[if (controller.swapped && controller.pair != null) 1 else 0]) { sheet = null } }
+    }
+}
+
+@Composable
+private fun CameraStatus(c: CameraController, show: (CameraSheet) -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Pill(icon = if (c.audio) Icons.Mic else Muted, description = stringResource(if (c.audio) R.string.intro_microphone else R.string.cam_silent),
+            enabled = !c.recording, onClick = { if (c.audio) show(CameraSheet.MIC) else c.microphone(null) }) {
+            if (c.audio) Box(Modifier.size(34.dp, 6.dp).clip(CircleShape).background(Color.White.copy(alpha = .25f))) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(c.level.coerceIn(0f, 1f)).background(Color(0xFF6DE789)))
+            }
+        }
+        Pill(longClock(c.seconds.toDouble())) {
+            if (c.recording) Spacer(Modifier.size(9.dp).background(Red, CircleShape))
+        }
+        Pill(c.quality.label(), description = stringResource(R.string.cam_quality), enabled = !c.recording && c.qualities.isNotEmpty(),
+            onClick = { show(CameraSheet.QUALITY) })
+    }
+}
+
+@Composable
+private fun CameraOptions(c: CameraController, show: (CameraSheet) -> Unit) {
+    Controls {
+        Pill(stringResource(R.string.cam_focus), Icons.Lock, active = c.locked, onClick = { c.locked = !c.locked })
+        Pill(effectName(c.effect, R.string.cam_effects), Spark, active = c.effect != null, onClick = { show(CameraSheet.EFFECTS) })
+        if (c.pairs.isNotEmpty()) {
+            Pill(stringResource(R.string.cam_dual), Two, active = c.pair != null, enabled = !c.recording || c.pair != null,
+                onClick = { show(CameraSheet.PAIR) })
+        }
+    }
+    if (c.zoomButtons.isNotEmpty()) Controls {
+        for (z in c.zoomButtons) {
+            val label = Formats.number(z.toDouble(), if (z < 1f) 1 else 0) + "×"
+            Pill(label, active = z == c.zoom, zoom = true, onClick = { c.zoomTo(z) })
+        }
+        val duration = if (c.zoomSeconds == 0) stringResource(R.string.cam_immediate) else Formats.duration(c.zoomSeconds.toLong())
+        Pill(duration, Icons.Clock, description = stringResource(R.string.cam_zoom), onClick = {
+            c.zoomSeconds = when (c.zoomSeconds) { 0 -> 1; 1 -> 3; 3 -> 5; else -> 0 }
+        })
+    }
+    val name = c.projectName
+    val create = c.newProject || name == null
+    Controls {
+        Pill(if (create) stringResource(R.string.cam_new) else stringResource(R.string.cam_append, name.orEmpty()),
+            if (create) Icons.Add else Icons.Film, enabled = !c.recording && name != null, onClick = { c.newProject = !c.newProject })
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Controls(content: @Composable () -> Unit) = FlowRow(
+    Modifier.fillMaxWidth().padding(vertical = 3.dp), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    itemVerticalAlignment = Alignment.CenterVertically,
+) { content() }
+
+@Composable
+private fun Pill(
+    text: String? = null,
+    icon: ImageVector? = null,
+    active: Boolean? = null,
+    zoom: Boolean = false,
+    description: String? = null,
+    enabled: Boolean = true,
+    onClick: (() -> Unit)? = null,
+    extra: @Composable RowScope.() -> Unit = {},
+) {
+    val background = if (active != true) Shade else if (zoom) Color.White else MaterialTheme.colorScheme.primary
+    val foreground = if (active != true) Color.White else if (zoom) Color.Black else MaterialTheme.colorScheme.onPrimary
+    val action = if (onClick == null) Modifier else Modifier.clickable(enabled, role = Role.Button, onClick = onClick)
+    Box(Modifier.clip(CircleShape).then(action).semantics(mergeDescendants = true) {
+        if (description != null) contentDescription = description
+        if (active != null) selected = active
+    }.sizeIn(minWidth = 48.dp, minHeight = 48.dp), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.background(background, CircleShape).sizeIn(minHeight = if (zoom) 44.dp else 40.dp, minWidth = if (zoom) 44.dp else 0.dp)
+                .padding(horizontal = if (zoom) 7.dp else 12.dp, vertical = 4.dp),
+            Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+        ) {
+            if (icon != null) Icon(icon, null, Modifier.size(18.dp), foreground)
+            extra()
+            if (text != null) Text(text, color = foreground, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        }
+    }
+}
+
+@Composable
+private fun Shutter(c: CameraController, wide: Boolean) {
+    val controls: @Composable () -> Unit = {
+        Round(CutIcon, stringResource(R.string.cam_edit), c.canEdit && !c.recording, c::edit)
+        val label = stringResource(if (c.recording) R.string.audio_recording_stop else R.string.document_record)
+        val ready = c.ready || c.recording
+        val size by animateDpAsState(if (c.recording) 30.dp else 58.dp)
+        val radius by animateDpAsState(if (c.recording) 8.dp else 29.dp)
+        Box(
+            Modifier.size(76.dp).alpha(if (ready) 1f else .55f).clip(CircleShape).border(4.dp, Color.White, CircleShape)
+                .semantics { contentDescription = label }.clickable(ready, role = Role.Button, onClick = c::record),
+            contentAlignment = Alignment.Center,
+        ) { Spacer(Modifier.size(size).background(Red, RoundedCornerShape(radius))) }
+        Round(Flip, stringResource(if (c.pair == null) R.string.cam_flip else R.string.cam_swap),
+            c.pair != null || (c.canFlip && !c.recording), c::flip)
+    }
+    if (wide) Column(Modifier.fillMaxHeight(), Arrangement.SpaceBetween, Alignment.CenterHorizontally) { controls() }
+    else Row(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(vertical = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { controls() }
+}
+
+@Composable
+private fun Round(icon: ImageVector, label: String, enabled: Boolean, click: () -> Unit) =
+    Box(Modifier.size(54.dp).clip(CircleShape).background(Shade).clickable(enabled, role = Role.Button, onClick = click),
+        contentAlignment = Alignment.Center) {
+        Icon(icon, label, tint = Color.White.copy(alpha = if (enabled) 1f else .55f))
+    }

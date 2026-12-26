@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cam_swap">Inverser les prises de vue</string>
+    <string name="cam_flip">Changer de caméra</string>
+    <string name="cam_edit">Ouvrir l’éditeur</string>
+    <string name="cam_silent">Enregistrement sans son. Activer le micro</string>
+    <string name="cam_quality">Qualité vidéo</string>
+    <string name="cam_format">%1$s · %2$d</string>
+    <string name="cam_focus">Mise au point</string>
+    <string name="cam_effects">Effets</string>
+    <string name="cam_dual">Deux caméras</string>
+    <string name="cam_immediate">Immédiat</string>
+    <string name="cam_zoom">Durée du zoom</string>
+    <string name="cam_new">Commencer un nouveau projet</string>
+    <string name="cam_append">Ajouter à « %1$s »</string>
+    <string name="cam_gray">Noir et blanc</string>
+    <string name="cam_brighter">Nuit plus claire</string>
+    <string name="cam_vivid">Couleurs vives</string>
+    <string name="cam_film">Pellicule</string>
+    <string name="cam_blur">Flou</string>
+    <string name="cam_usb">Micro USB</string>
+    <string name="cam_headset">Casque</string>
+    <string name="cam_together">Deux caméras à la fois</string>
+    <string name="cam_while">Effets pendant l’enregistrement</string>
+    <string name="cam_both">Filmer avec deux caméras</string>
+    <string name="cam_entire">Deux vidéos complètes, une par caméra</string>
+    <string name="cam_which">Choisir les caméras</string>
+    <string name="cam_back_front">Arrière et avant</string>
+    <string name="cam_wide_tele">Grand-angle et zoom</string>
+    <string name="cam_layout">Affichage pendant l’enregistrement</string>
+    <string name="cam_inset">Incrustation</string>
+    <string name="cam_halves">Moitié-moitié</string>
+    <string name="cam_first">La première seule</string>
+    <string name="cam_second">La seconde seule</string>
+    <string name="cam_later">Vous pouvez changer cette disposition à tout moment dans l’éditeur.</string>
+    <string name="cam_undo">Vous pourrez les retirer plus tard</string>
+    <string name="cam_none">Aucun</string>
+</resources>

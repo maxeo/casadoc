@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cam_swap">촬영 화면 바꾸기</string>
+    <string name="cam_flip">카메라 전환</string>
+    <string name="cam_edit">편집기로 이동</string>
+    <string name="cam_silent">무음 녹화 중. 마이크 켜기</string>
+    <string name="cam_quality">동영상 화질</string>
+    <string name="cam_format">%1$s · %2$d</string>
+    <string name="cam_focus">초점</string>
+    <string name="cam_effects">효과</string>
+    <string name="cam_dual">듀얼 카메라</string>
+    <string name="cam_immediate">즉시</string>
+    <string name="cam_zoom">확대/축소 시간</string>
+    <string name="cam_new">새 프로젝트 시작</string>
+    <string name="cam_append">‘%1$s’에 추가</string>
+    <string name="cam_gray">흑백</string>
+    <string name="cam_brighter">밝은 야경</string>
+    <string name="cam_vivid">선명한 색상</string>
+    <string name="cam_film">필름</string>
+    <string name="cam_blur">흐림</string>
+    <string name="cam_usb">USB 마이크</string>
+    <string name="cam_headset">헤드셋</string>
+    <string name="cam_together">두 카메라 동시 촬영</string>
+    <string name="cam_while">녹화 중 효과</string>
+    <string name="cam_both">두 카메라로 녹화</string>
+    <string name="cam_entire">카메라별로 전체 동영상 하나씩 저장</string>
+    <string name="cam_which">카메라 선택</string>
+    <string name="cam_back_front">후면 및 전면</string>
+    <string name="cam_wide_tele">광각 및 줌</string>
+    <string name="cam_layout">녹화 중 화면 배치</string>
+    <string name="cam_inset">작은 화면</string>
+    <string name="cam_halves">반반</string>
+    <string name="cam_first">첫 번째만</string>
+    <string name="cam_second">두 번째만</string>
+    <string name="cam_later">나중에 편집기에서 언제든지 화면 배치를 바꿀 수 있습니다.</string>
+    <string name="cam_undo">나중에 효과를 제거할 수 있습니다</string>
+    <string name="cam_none">없음</string>
+</resources>

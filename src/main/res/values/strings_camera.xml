@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cam_swap">Swap cameras</string>
+    <string name="cam_flip">Switch camera</string>
+    <string name="cam_edit">Go to editor</string>
+    <string name="cam_silent">Recording without sound. Enable microphone</string>
+    <string name="cam_quality">Video quality</string>
+    <string name="cam_format">%1$s · %2$d</string>
+    <string name="cam_focus">Focus</string>
+    <string name="cam_effects">Effects</string>
+    <string name="cam_dual">Dual camera</string>
+    <string name="cam_immediate">Instant</string>
+    <string name="cam_zoom">Zoom duration</string>
+    <string name="cam_new">Start a new project</string>
+    <string name="cam_append">Add to “%1$s”</string>
+    <string name="cam_gray">Black and white</string>
+    <string name="cam_brighter">Brighter night</string>
+    <string name="cam_vivid">Vivid colors</string>
+    <string name="cam_film">Film</string>
+    <string name="cam_blur">Blur</string>
+    <string name="cam_usb">USB microphone</string>
+    <string name="cam_headset">Headset</string>
+    <string name="cam_together">Two cameras at once</string>
+    <string name="cam_while">Effects while recording</string>
+    <string name="cam_both">Record with two cameras</string>
+    <string name="cam_entire">Two full videos, one per camera</string>
+    <string name="cam_which">Choose cameras</string>
+    <string name="cam_back_front">Back and front</string>
+    <string name="cam_wide_tele">Wide angle and zoom</string>
+    <string name="cam_layout">View while recording</string>
+    <string name="cam_inset">Inset</string>
+    <string name="cam_halves">Half and half</string>
+    <string name="cam_first">First only</string>
+    <string name="cam_second">Second only</string>
+    <string name="cam_later">You can change this layout anytime in the editor.</string>
+    <string name="cam_undo">You can remove effects later</string>
+    <string name="cam_none">None</string>
+</resources>
