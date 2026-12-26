@@ -131,9 +131,9 @@
     <string name="studio_inset_drag">작은 화면: 원하는 곳으로 드래그하세요</string>
     <string name="studio_trim_edges">가장자리를 드래그해 줄이거나 늘리세요</string>
     <plurals name="studio_clips">
-        <item quantity="other">클립 %d개</item>
+        <item quantity="other">클립 %1$d개</item>
     </plurals>
     <plurals name="studio_seconds_count">
-        <item quantity="other">%d초</item>
+        <item quantity="other">%1$d초</item>
     </plurals>
 </resources>

@@ -131,9 +131,9 @@
     <string name="studio_inset_drag">小窗：可拖到任意位置</string>
     <string name="studio_trim_edges">拖动两端可缩短或延长</string>
     <plurals name="studio_clips">
-        <item quantity="other">%d 个片段</item>
+        <item quantity="other">%1$d 个片段</item>
     </plurals>
     <plurals name="studio_seconds_count">
-        <item quantity="other">%d 秒</item>
+        <item quantity="other">%1$d 秒</item>
     </plurals>
 </resources>

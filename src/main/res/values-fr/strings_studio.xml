@@ -131,13 +131,13 @@
     <string name="studio_inset_drag">Incrustation\u00A0: faites-la glisser où vous voulez</string>
     <string name="studio_trim_edges">Faites glisser les bords pour raccourcir ou allonger</string>
     <plurals name="studio_clips">
-        <item quantity="one">%d clip</item>
-        <item quantity="many">%d clips</item>
-        <item quantity="other">%d clips</item>
+        <item quantity="one">%1$d clip</item>
+        <item quantity="many">%1$d clips</item>
+        <item quantity="other">%1$d clips</item>
     </plurals>
     <plurals name="studio_seconds_count">
-        <item quantity="one">%d seconde</item>
-        <item quantity="many">%d secondes</item>
-        <item quantity="other">%d secondes</item>
+        <item quantity="one">%1$d seconde</item>
+        <item quantity="many">%1$d secondes</item>
+        <item quantity="other">%1$d secondes</item>
     </plurals>
 </resources>

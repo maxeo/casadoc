@@ -131,9 +131,9 @@
     <string name="studio_inset_drag">小窓：好きな位置にドラッグ</string>
     <string name="studio_trim_edges">端をドラッグして短くしたり長くしたりできます</string>
     <plurals name="studio_clips">
-        <item quantity="other">クリップ%d個</item>
+        <item quantity="other">クリップ%1$d個</item>
     </plurals>
     <plurals name="studio_seconds_count">
-        <item quantity="other">%d秒</item>
+        <item quantity="other">%1$d秒</item>
     </plurals>
 </resources>

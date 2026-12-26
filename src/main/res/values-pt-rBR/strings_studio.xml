@@ -131,13 +131,13 @@
     <string name="studio_inset_drag">Quadro menor: arraste para onde quiser</string>
     <string name="studio_trim_edges">Arraste as bordas para encurtar ou alongar</string>
     <plurals name="studio_clips">
-        <item quantity="one">%d clipe</item>
-        <item quantity="many">%d clipes</item>
-        <item quantity="other">%d clipes</item>
+        <item quantity="one">%1$d clipe</item>
+        <item quantity="many">%1$d clipes</item>
+        <item quantity="other">%1$d clipes</item>
     </plurals>
     <plurals name="studio_seconds_count">
-        <item quantity="one">%d segundo</item>
-        <item quantity="many">%d segundos</item>
-        <item quantity="other">%d segundos</item>
+        <item quantity="one">%1$d segundo</item>
+        <item quantity="many">%1$d segundos</item>
+        <item quantity="other">%1$d segundos</item>
     </plurals>
 </resources>

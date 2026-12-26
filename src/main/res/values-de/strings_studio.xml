@@ -131,11 +131,11 @@
     <string name="studio_inset_drag">Bild im Bild: Zieh es, wohin du willst</string>
     <string name="studio_trim_edges">Zieh an den Rändern, um zu kürzen oder zu verlängern</string>
     <plurals name="studio_clips">
-        <item quantity="one">%d Clip</item>
-        <item quantity="other">%d Clips</item>
+        <item quantity="one">%1$d Clip</item>
+        <item quantity="other">%1$d Clips</item>
     </plurals>
     <plurals name="studio_seconds_count">
-        <item quantity="one">%d Sekunde</item>
-        <item quantity="other">%d Sekunden</item>
+        <item quantity="one">%1$d Sekunde</item>
+        <item quantity="other">%1$d Sekunden</item>
     </plurals>
 </resources>

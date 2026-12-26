@@ -131,11 +131,11 @@
     <string name="studio_inset_drag">Inset: drag it where you like</string>
     <string name="studio_trim_edges">Drag the edges to shorten or lengthen</string>
     <plurals name="studio_clips">
-        <item quantity="one">%d clip</item>
-        <item quantity="other">%d clips</item>
+        <item quantity="one">%1$d clip</item>
+        <item quantity="other">%1$d clips</item>
     </plurals>
     <plurals name="studio_seconds_count">
-        <item quantity="one">%d second</item>
-        <item quantity="other">%d seconds</item>
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
     </plurals>
 </resources>

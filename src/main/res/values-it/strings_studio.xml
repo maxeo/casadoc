@@ -131,11 +131,13 @@
     <string name="studio_inset_drag">Riquadro: trascinalo dove vuoi</string>
     <string name="studio_trim_edges">Trascina i bordi per accorciare o allungare</string>
     <plurals name="studio_clips">
-        <item quantity="one">%d pezzo</item>
-        <item quantity="other">%d pezzi</item>
+        <item quantity="one">%1$d pezzo</item>
+        <item quantity="many">%1$d pezzi</item>
+        <item quantity="other">%1$d pezzi</item>
     </plurals>
     <plurals name="studio_seconds_count">
-        <item quantity="one">%d secondo</item>
-        <item quantity="other">%d secondi</item>
+        <item quantity="one">%1$d secondo</item>
+        <item quantity="many">%1$d secondi</item>
+        <item quantity="other">%1$d secondi</item>
     </plurals>
 </resources>

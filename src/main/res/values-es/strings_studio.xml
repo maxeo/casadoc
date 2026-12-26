@@ -131,13 +131,13 @@
     <string name="studio_inset_drag">Recuadro: arrástralo donde quieras</string>
     <string name="studio_trim_edges">Arrastra los bordes para acortar o alargar</string>
     <plurals name="studio_clips">
-        <item quantity="one">%d fragmento</item>
-        <item quantity="many">%d fragmentos</item>
-        <item quantity="other">%d fragmentos</item>
+        <item quantity="one">%1$d fragmento</item>
+        <item quantity="many">%1$d fragmentos</item>
+        <item quantity="other">%1$d fragmentos</item>
     </plurals>
     <plurals name="studio_seconds_count">
-        <item quantity="one">%d segundo</item>
-        <item quantity="many">%d segundos</item>
-        <item quantity="other">%d segundos</item>
+        <item quantity="one">%1$d segundo</item>
+        <item quantity="many">%1$d segundos</item>
+        <item quantity="other">%1$d segundos</item>
     </plurals>
 </resources>

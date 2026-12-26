@@ -107,7 +107,8 @@ void main() {
   vTexSamplingCoord = vec2(aFramePosition.x * 0.5 + 0.5, aFramePosition.y * 0.5 + 0.5);
 }"""
 
-        // l'ordine dei tipi è quello di TransitionKind: DISSOLVE, BLACK, WIPE, STREAK, FLASH, BLUR
+        // l'ordine dei tipi è quello di TransitionKind: DISSOLVE, BLACK, WIPE, STREAK, FLASH, BLUR. Con la scia (3) l'immagine scivola via
+        // allargandosi; con la tendina (2), prima del taglio il pezzo seguente entra da sinistra fino a metà, dopo quello di prima esce a destra
         const val FRAGMENT = """
 precision highp float;
 uniform sampler2D uTexSampler;
@@ -141,7 +142,6 @@ void main() {
   vec2 uv = vTexSamplingCoord;
   float k = uKind;
   if (abs(k - 3.0) < 0.5) {
-    // scia: l'immagine scivola via allargandosi
     float dir = uIncoming > 0.5 ? 1.0 : -1.0;
     uv.x = (uv.x - 0.5 - dir * uAmount * 0.6) / (1.0 + 0.6 * uAmount) + 0.5;
   }
@@ -153,7 +153,6 @@ void main() {
   } else if (abs(k - 1.0) < 0.5) {
     c = mix(c, vec3(0.0), uAmount);
   } else if (abs(k - 2.0) < 0.5 && uHasOther > 0.5) {
-    // tendina: prima del taglio il pezzo seguente entra da sinistra fino a metà, dopo quello di prima esce a destra
     float p = uIncoming > 0.5 ? 1.0 - uAmount * 0.5 : uAmount * 0.5;
     bool other = uIncoming > 0.5 ? vTexSamplingCoord.x > p : vTexSamplingCoord.x < p;
     if (other) c = texture2D(uOther, vTexSamplingCoord).rgb;
@@ -231,7 +230,7 @@ void main() {
   vPos = vec2(aFramePosition.x * 0.5 + 0.5, 0.5 - aFramePosition.y * 0.5);
 }"""
 
-        // vPos ha l'origine in alto a sinistra, come i rettangoli
+        // vPos ha l'origine in alto a sinistra, come i rettangoli; la ripresa riempie il rettangolo, tagliando al centro quello che avanza
         const val FRAGMENT = """
 precision highp float;
 uniform sampler2D uTexSampler;
@@ -250,7 +249,6 @@ void main() {
   if (!within(p, uRect) || within(p, uHole)) { gl_FragColor = vec4(0.0); return; }
   vec2 size = vec2(uRect.z - uRect.x, uRect.w - uRect.y);
   vec2 q = (p - uRect.xy) / size;
-  // riempie il rettangolo tagliando quello che avanza della ripresa, al centro
   float boxAspect = size.x * uFrame / size.y;
   float srcAspect = uSource.x * uFrame / uSource.y;
   vec2 scale = boxAspect > srcAspect ? vec2(1.0, srcAspect / boxAspect) : vec2(boxAspect / srcAspect, 1.0);
