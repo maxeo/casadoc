@@ -40,7 +40,7 @@
     <string name="studio_zoom_normal">Normal</string>
     <string name="studio_zoom_close">Aus der Nähe</string>
     <string name="studio_zoom_hint">Oder zieh die Leiste mit zwei Fingern zusammen und auseinander.</string>
-    <string name="studio_split">Teilen</string>
+    <string name="studio_split">Aufteilen</string>
     <string name="studio_mark">Abschnitt</string>
     <string name="studio_mark_end">Ende</string>
     <string name="studio_text">Text</string>
@@ -92,7 +92,7 @@
     <string name="studio_swap_detail">Die im kleinen Bild wird zur Hauptaufnahme</string>
     <string name="studio_separate">In zwei Videos trennen</string>
     <string name="studio_separate_detail">Um jede für sich zu schneiden</string>
-    <string name="studio_pair_split_note">Gilt für diesen Clip. Um mittendrin zu wechseln, nutze „Teilen“ und wähle eine andere Anordnung.</string>
+    <string name="studio_pair_split_note">Gilt für diesen Clip. Um mittendrin zu wechseln, nutze „Aufteilen“ und wähle eine andere Anordnung.</string>
     <string name="studio_separated">Aus den zwei Aufnahmen sind zwei Clips geworden</string>
     <string name="studio_volume">Lautstärke</string>
     <string name="studio_db">%1$s dB</string>
