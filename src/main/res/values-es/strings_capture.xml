@@ -1,0 +1,14 @@
+<resources>
+    <string name="capture_unavailable">Cámara no disponible para grabar en Full HD</string>
+    <string name="capture_error">No se pudo grabar</string>
+    <string name="capture_lost">Se ha interrumpido la grabación porque la cámara o el micrófono no están disponibles</string>
+    <string name="capture_heat">Se ha interrumpido la grabación por sobrecalentamiento</string>
+    <string name="capture_space">No hay espacio suficiente para seguir grabando</string>
+    <string name="capture_muted">Micrófono desactivado. El vídeo se grabará sin sonido</string>
+    <string name="capture_single">Esta combinación no está disponible. Solo hay una cámara activa</string>
+    <string name="capture_hd">Se ha reducido la calidad a Full HD</string>
+    <string name="capture_saved">Grabación añadida al proyecto</string>
+    <string name="capture_call">Una llamada ha interrumpido la grabación</string>
+    <string name="capture_project">Vídeo del %1$s</string>
+    <string name="capture_detached">Vídeo guardado en la galería. No se ha podido añadir al proyecto</string>
+</resources>

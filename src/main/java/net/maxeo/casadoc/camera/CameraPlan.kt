@@ -1,0 +1,87 @@
+package net.maxeo.casadoc.camera
+
+internal data class Quality(val width: Int, val height: Int, val fps: Int)
+
+internal val fullHd = Quality(1920, 1080, 30)
+internal enum class Duo { BACK_FRONT, WIDE_TELE }
+
+internal data class Lens(
+    val id: String,
+    val physical: String?,
+    val front: Boolean,
+    val orientation: Int,
+    val previewWidth: Int,
+    val previewHeight: Int,
+    val qualities: List<Quality>,
+    val zoomRange: ClosedFloatingPointRange<Float>,
+    val focal: Float,
+) {
+    val zoomButtons get() = listOf(.5f, 1f, 2f, 5f).filter { it in zoomRange }
+}
+
+internal class CameraPlan(val singles: List<Lens>, physical: List<Lens>, concurrent: Set<Set<String>>) {
+    val pairs = buildMap {
+        val backs = singles.filter { !it.front && fullHd in it.qualities }
+        val fronts = singles.filter { it.front && fullHd in it.qualities }
+        for (back in backs) {
+            val front = fronts.firstOrNull { f -> concurrent.any { back.id in it && f.id in it } }
+            if (front != null) {
+                put(Duo.BACK_FRONT, listOf(back, front))
+                break
+            }
+        }
+        for (back in backs) {
+            val lenses = physical.filter { it.id == back.id && fullHd in it.qualities }.sortedBy { it.focal }
+            if (lenses.size >= 2 && lenses.first().focal < lenses.last().focal) {
+                put(Duo.WIDE_TELE, listOf(lenses.first(), lenses.last()))
+                break
+            }
+        }
+    }
+}
+
+// Il secondo flusso può essere Full HD anche se il primo è 4K.
+internal fun qualitiesFor(lenses: List<Lens>) = lenses.first().qualities.filter { quality ->
+    lenses.drop(1).all { quality in it.qualities || fullHd.copy(fps = quality.fps) in it.qualities }
+}
+
+internal fun tracksFor(lenses: List<Lens>, quality: Quality) = lenses.map {
+    if (quality in it.qualities) quality else fullHd.copy(fps = quality.fps)
+}
+
+internal fun supportedQualities(
+    sizes: Set<Pair<Int, Int>>,
+    rates: Set<Int>,
+    profile: (Int) -> Boolean,
+    minDuration: (Int, Int) -> Long,
+    encoder: (Int, Int, Int) -> Boolean,
+) = buildList {
+    for ((w, h) in listOf(1920 to 1080, 3840 to 2160)) {
+        if ((w to h) !in sizes || !profile(h)) continue
+        val nanos = minDuration(w, h)
+        for (fps in listOf(30, 60)) {
+            if (fps !in rates || (fps == 60 && nanos == 0L) || nanos * fps > 1_010_000_000L) continue
+            if (encoder(w, h, fps)) add(Quality(w, h, fps))
+        }
+    }
+}
+
+internal enum class Phase { CLOSED, OPENING, PREVIEW, STARTING, RECORDING, SAVING }
+
+internal class CaptureState {
+    var phase = Phase.CLOSED
+        private set
+
+    fun move(next: Phase): Boolean {
+        val allowed = when (next) {
+            Phase.CLOSED -> phase != Phase.RECORDING
+            Phase.OPENING -> phase == Phase.CLOSED || phase == Phase.PREVIEW
+            Phase.PREVIEW -> phase == Phase.OPENING
+            Phase.STARTING -> phase == Phase.PREVIEW
+            Phase.RECORDING -> phase == Phase.STARTING
+            Phase.SAVING -> phase == Phase.RECORDING
+        }
+        if (allowed) phase = next
+        return allowed
+    }
+}

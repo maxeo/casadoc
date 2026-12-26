@@ -1,0 +1,256 @@
+package net.maxeo.casadoc.camera
+
+import android.content.Context
+import android.graphics.SurfaceTexture
+import android.hardware.camera2.CameraManager
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.*
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.video.*
+import java.text.DateFormat
+import java.util.Date
+
+internal data class Setup(val lenses: List<Lens>, val textures: List<SurfaceTexture>, val quality: Quality)
+internal data class Take(val project: String?, val effect: EffectKind?, val layout: PairLayout, val x: Float, val y: Float, val swapped: Boolean)
+
+/** Una coda per tutti i cambi di stato. Anche quando scompare la schermata la coda termina il salvataggio. */
+internal class CameraEngine(
+    context: Context,
+    private val projects: VideoProjects,
+    private val onPlan: (CameraPlan, VideoProject?) -> Unit,
+    private val onPhase: (Phase) -> Unit,
+    private val onMeter: (Float, Int, List<AudioDeviceInfo>) -> Unit,
+    private val onMessage: (Int) -> Unit,
+    private val onSaved: (VideoProject) -> Unit,
+    private val onFallback: (Boolean) -> Unit,
+) {
+    private val app = context.applicationContext
+    private val manager = app.getSystemService(CameraManager::class.java)
+    private val audioManager = app.getSystemService(AudioManager::class.java)
+    private val power = app.getSystemService(PowerManager::class.java)
+    private val worker = HandlerThread("Camera").apply { start() }
+    private val events = HandlerThread("Camera2").apply { start() }
+    private val callbacks = Handler(events.looper)
+    private val queue = Handler(worker.looper)
+    private val main = Handler(Looper.getMainLooper())
+    private val state = CaptureState()
+    private val microphones = Microphones(app)
+    private var setup: Setup? = null
+    private var session: CameraSession? = null
+    private var movie: Recording? = null
+    private var controls = Controls()
+    private var mic: AudioDeviceInfo? = null
+    private var sound = false
+    private var since = 0L
+    private var generation = 0
+    @Volatile var take = Take(null, null, PairLayout.INSET, .78f, .28f, false)
+
+    fun load(id: String?) {
+        queue.post {
+            val plan = runCatching { manager.catalog() }.getOrElse { CameraPlan(emptyList(), emptyList(), emptySet()) }
+            val project = id?.let { projects.load(it) }
+            main.post { onPlan(plan, project) }
+        }
+    }
+
+    private fun message(id: Int) { main.post { onMessage(id) } }
+
+    private fun move(phase: Phase): Boolean {
+        if (!state.move(phase)) return false
+        main.post { onPhase(phase) }
+        return true
+    }
+
+    fun preview(config: Setup?, settings: Controls) {
+        queue.post {
+            if (state.phase == Phase.RECORDING) save()
+            release()
+            setup = config
+            controls = settings
+            if (config != null) openPreview()
+        }
+    }
+
+    private fun openPreview() {
+        val config = setup ?: return
+        if (!move(Phase.OPENING)) return
+        try {
+            connect(config, emptyList())
+            session!!.update(controls, controls.locked || controls.point != null)
+            if (sound) microphones.start(mic)
+            move(Phase.PREVIEW)
+            queue.post(meter)
+        } catch (_: Exception) {
+            release()
+            if (config.lenses.size > 1) main.post { onFallback(false) } else message(R.string.capture_unavailable)
+        }
+    }
+
+    private fun connect(config: Setup, outputs: List<android.view.Surface>) {
+        val token = ++generation
+        session = CameraSession(manager, callbacks, config.lenses, config.quality.fps) { interrupted(token) }
+        session!!.configure(config.textures, outputs)
+    }
+
+    private fun interrupted(token: Int) {
+        queue.post {
+            if (token == generation) {
+                if (state.phase == Phase.RECORDING) save(R.string.capture_lost)
+                else {
+                    release()
+                    message(R.string.capture_lost)
+                }
+            }
+        }
+    }
+
+    fun audio(enabled: Boolean, device: AudioDeviceInfo?) {
+        queue.post {
+            sound = enabled
+            mic = device
+            if (state.phase == Phase.PREVIEW && sound) microphones.start(mic) else microphones.stop()
+        }
+    }
+
+    fun adjust(settings: Controls, trigger: Boolean) {
+        queue.post {
+            controls = settings
+            try {
+                session?.update(settings, trigger)
+            } catch (_: Exception) {
+                interrupted(generation)
+            }
+        }
+    }
+
+    private fun reason(): Int? = when {
+        power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE -> R.string.capture_heat
+        audioManager.mode in listOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION, AudioManager.MODE_RINGTONE) -> R.string.capture_call
+        Environment.getExternalStorageDirectory().usableSpace < 128L * 1024 * 1024 -> R.string.capture_space
+        else -> null
+    }
+
+    private val meter = object : Runnable {
+        override fun run() {
+            if (state.phase != Phase.PREVIEW && state.phase != Phase.RECORDING) return
+            val elapsed = if (movie == null) 0 else ((SystemClock.elapsedRealtime() - since) / 1000).toInt()
+            val level = runCatching { movie?.level() ?: microphones.level() }.getOrDefault(0f)
+            val devices = runCatching { microphones.devices() }.getOrDefault(emptyList())
+            main.post { onMeter(level, elapsed, devices) }
+            if (movie != null) {
+                val why = reason()
+                if (why != null) {
+                    save(why)
+                    openPreview()
+                    return
+                }
+            }
+            queue.postDelayed(this, 160)
+        }
+    }
+
+    fun record(rotation: Int) {
+        queue.post {
+            val config = setup ?: return@post
+            if (state.phase == Phase.RECORDING) {
+                save()
+                openPreview()
+                return@post
+            }
+            reason()?.let {
+                message(it)
+                main.post { onPhase(Phase.PREVIEW) }
+                return@post
+            }
+            if (!move(Phase.STARTING)) return@post
+            disconnect()
+            if (start(config, rotation)) return@post
+            if (config.lenses.size > 1 && config.quality != fullHd && config.lenses.all { fullHd in it.qualities }) {
+                val reduced = config.copy(quality = fullHd)
+                if (start(reduced, rotation)) {
+                    setup = reduced
+                    main.post { onFallback(true) }
+                    return@post
+                }
+            }
+            release()
+            if (config.lenses.size > 1) main.post { onFallback(false) }
+            else {
+                message(R.string.capture_error)
+                openPreview()
+            }
+        }
+    }
+
+    private fun start(config: Setup, rotation: Int): Boolean {
+        try {
+            val tracks = tracksFor(config.lenses, config.quality).mapIndexed { i, quality ->
+                val lens = config.lenses[i]
+                Track(quality.width, quality.height, quality.fps, recordingRotation(lens.orientation, rotation, lens.front))
+            }
+            val token = generation + 1
+            val recording = Recording(app, tracks, sound, mic) { interrupted(token) }
+            movie = recording
+            connect(config, recording.surfaces)
+            recording.start()
+            session!!.update(controls, controls.locked || controls.point != null)
+            since = SystemClock.elapsedRealtime()
+            move(Phase.RECORDING)
+            queue.post(meter)
+            return true
+        } catch (_: Exception) {
+            disconnect()
+            movie?.close()
+            movie = null
+            return false
+        }
+    }
+
+    private fun save(why: Int? = null) {
+        if (!move(Phase.SAVING)) return
+        val details = take
+        val source = session!!
+        disconnect()
+        try {
+            val clip = movie!!.finish(source.firstNs, details.effect, details.layout, details.x, details.y, details.swapped)
+            try {
+                val project = details.project?.let { projects.append(it, clip) }
+                    ?: projects.create(tr(R.string.capture_project, DateFormat.getDateTimeInstance().format(Date())), listOf(clip))
+                main.post { onSaved(project) }
+                message(why ?: R.string.capture_saved)
+            } catch (_: Exception) {
+                message(R.string.capture_detached)
+            }
+        } catch (_: Exception) {
+            message(R.string.capture_error)
+        } finally {
+            release()
+        }
+    }
+
+    private fun disconnect() {
+        generation++
+        queue.removeCallbacks(meter)
+        microphones.stop()
+        session?.close()
+        session = null
+    }
+
+    private fun release() {
+        disconnect()
+        movie?.close()
+        movie = null
+        move(Phase.CLOSED)
+    }
+
+    fun close() {
+        queue.post {
+            if (state.phase == Phase.RECORDING) save()
+            release()
+            events.quitSafely()
+            worker.quitSafely()
+        }
+    }
+}

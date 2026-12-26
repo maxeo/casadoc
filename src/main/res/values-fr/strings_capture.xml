@@ -1,0 +1,14 @@
+<resources>
+    <string name="capture_unavailable">Appareil photo indisponible pour l’enregistrement en Full HD</string>
+    <string name="capture_error">Échec de l’enregistrement</string>
+    <string name="capture_lost">Enregistrement interrompu, car l’appareil photo ou le micro est indisponible</string>
+    <string name="capture_heat">Enregistrement interrompu en raison d’une surchauffe</string>
+    <string name="capture_space">Espace insuffisant pour poursuivre l’enregistrement</string>
+    <string name="capture_muted">Micro désactivé. La vidéo sera enregistrée sans son</string>
+    <string name="capture_single">Cette combinaison est indisponible. Une seule caméra est active</string>
+    <string name="capture_hd">Qualité réduite à la Full HD</string>
+    <string name="capture_saved">Enregistrement ajouté au projet</string>
+    <string name="capture_call">Un appel a interrompu l’enregistrement</string>
+    <string name="capture_project">Vidéo du %1$s</string>
+    <string name="capture_detached">Vidéo enregistrée dans la galerie. Impossible de l’ajouter au projet</string>
+</resources>

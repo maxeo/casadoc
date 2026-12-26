@@ -1,0 +1,14 @@
+<resources>
+    <string name="capture_unavailable">相机无法用于录制全高清视频</string>
+    <string name="capture_error">录制失败</string>
+    <string name="capture_lost">相机或麦克风不可用，录制已停止</string>
+    <string name="capture_heat">设备过热，录制已停止</string>
+    <string name="capture_space">存储空间不足，无法继续录制</string>
+    <string name="capture_muted">麦克风已关闭。录制的视频将没有声音</string>
+    <string name="capture_single">无法使用此组合。当前只启用一个摄像头</string>
+    <string name="capture_hd">画质已降至全高清</string>
+    <string name="capture_saved">已将录制的视频添加到项目</string>
+    <string name="capture_call">来电中断了录制</string>
+    <string name="capture_project">%1$s的视频</string>
+    <string name="capture_detached">视频已保存到图库，但无法添加到项目</string>
+</resources>
