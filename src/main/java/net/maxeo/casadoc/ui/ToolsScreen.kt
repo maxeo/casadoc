@@ -39,6 +39,7 @@ import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.ui.edit.baseName
 import net.maxeo.casadoc.ui.files.*
 import net.maxeo.casadoc.ui.guides.GuidesCard
+import net.maxeo.casadoc.ui.guides.howTo
 import java.io.File
 
 @Composable
@@ -141,7 +142,7 @@ internal fun ToolViewer(model: AppViewModel) {
                 model.pdfEdit, { model.pdfEdit = it }, { model.saveEdit(null, item, file, it) },
                 model.pdfFill, { model.pdfFill = it }, { model.saveFill(null, item, file, it) }, close, model.copiedSignature,
                 reading = if (active == FILL) null else active == EXPORT)
-        } else SpokenFilePanel(file, item, 0, 0.0, model::say, active == EXPORT, close)
+        } else SpokenFilePanel(file, item, 0, 0.0, model::say, active == EXPORT, howTo(model, if (active == EXPORT) "audio" else "read"), close)
     }
 }
 

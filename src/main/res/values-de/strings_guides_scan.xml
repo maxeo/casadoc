@@ -6,8 +6,8 @@
     <string name="guide_scan_3">Blättere um und fotografiere noch einmal: Die Seiten reihen sich aneinander.</string>
     <string name="guide_scan_4">Tippe auf die Miniatur, um sie zu prüfen.</string>
     <string name="guide_scan_5">Ist ein Rand schief geworden, zieh die Ecke auf den Rand des Blatts.</string>
-    <string name="guide_scan_6">Tippe auf das Häkchen: Die Seiten gehen an CasaDoc.</string>
-    <string name="guide_scan_7">Tippe auf %1$s.</string>
+    <string name="guide_scan_6">Tippe auf das Häkchen: In CasaDoc siehst du die Seiten so, wie sie im PDF herauskommen.</string>
+    <string name="guide_scan_7">Prüfe sie, ziehe eine an den Punkten, um die Reihenfolge zu ändern, und tippe dann auf %1$s.</string>
     <string name="guide_scan_8">Lass %1$s ausgewählt, wähle den Namen und tippe auf %2$s.</string>
     <string name="guide_scan_end">Fertig: Das PDF ist bei deinen Dokumenten, und der Text seiner Seiten lässt sich durchsuchen.</string>
 
@@ -29,4 +29,10 @@
     <string name="guide_phototext_3">Wähle das Foto mit der Schrift.</string>
     <string name="guide_phototext_4">Tippe auf %1$s, oder halte den Text gedrückt, um nur einen Teil zu nehmen.</string>
     <string name="guide_phototext_end">Fertig: Der Text ist kopiert, und das Foto bleibt, wie es war.</string>
+
+    <!-- Etichette del nuovo PDF da foto che fra le stringhe dell'app non ci sono ancora: da sostituire con le chiavi vere (pages_*) -->
+    <string name="guide_scan_ui_sheet">Blatt</string>
+    <string name="guide_scan_ui_fit_a4">A4</string>
+    <string name="guide_scan_ui_pages_size">%1$s, etwa %2$s</string>
+    <string name="guide_scan_ui_move">Seite %1$d verschieben</string>
 </resources>

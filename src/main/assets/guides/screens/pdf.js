@@ -15,7 +15,7 @@
     fill: ['Sign', 'tools_fill', 'e'], merge: ['Add', 'pdftools_merge_action', 'e'], split: ['Copy', 'pdftools_split', 'e'],
     compress: ['Archive', 'pdftools_compress', 'e'], password: ['Lock', 'pdftools_password', 'e'],
     retouch: ['Edit', 'tools_retouch', 's'], trim: ['Film', 'tools_trim', 's'], ocr: ['Letter', 'tools_ocr', 's'],
-    read: ['Wave', 'viewer_read_aloud', 'p'], export: ['Save', 'tools_export', 'p'],
+    books: ['Book', 'books_title', 'p'], read: ['Wave', 'viewer_read_aloud', 'p'], export: ['Save', 'tools_export', 'p'],
     clean: ['Weight', 'files_cleanup', 's'], similar: ['Gallery', 'similar_title', 's'], trash: ['Trash', 'common_trash', 's'], backup: ['Restore', 'backup_title', 's'],
   };
   const PDF_TOOLS = ['fill', 'merge', 'split', 'compress', 'password'];
@@ -55,7 +55,7 @@
       + heading(k, 'common_create') + `<div class="pf-card p">${k.ico('Photo')}<span><b>${k.w('tools_scan')}</b><small>${k.w('tools_detail')}</small></span></div>`
       + grid(['photoPdf', 'record']) + heading(k, 'convert_action') + `<div class="pf-strip">${convert}</div>`
       + heading(k, 'widget_new_pdf') + grid(PDF_TOOLS) + heading(k, 'document_photos_videos') + grid(['retouch', 'trim', 'ocr'])
-      + heading(k, 'widget_listen') + grid(['read', 'export']) + heading(k, 'common_phone') + grid(['clean', 'similar', 'trash', 'backup']) + '</div>'
+      + heading(k, 'widget_listen') + grid(['books', 'read', 'export']) + heading(k, 'common_phone') + grid(['clean', 'similar', 'trash', 'backup']) + '</div>'
       + k.toast(s) + k.nav(3);
   }
 

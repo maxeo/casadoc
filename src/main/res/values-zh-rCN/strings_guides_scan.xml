@@ -6,8 +6,8 @@
     <string name="guide_scan_3">翻页后再拍一张：页面会依次排列。</string>
     <string name="guide_scan_4">点按缩略图进行检查。</string>
     <string name="guide_scan_5">如果某条边歪了，把角拖到纸张边缘。</string>
-    <string name="guide_scan_6">点按对勾：页面会传给 CasaDoc。</string>
-    <string name="guide_scan_7">点按“%1$s”。</string>
+    <string name="guide_scan_6">点按对勾：在 CasaDoc 中，页面会按照 PDF 中的样子显示。</string>
+    <string name="guide_scan_7">检查页面，拖动圆点可以调整顺序，然后点按“%1$s”。</string>
     <string name="guide_scan_8">保留“%1$s”，设置名称，然后点按“%2$s”。</string>
     <string name="guide_scan_end">完成：PDF 已在文档中，页面中的文字也可以搜索。</string>
 
@@ -29,4 +29,10 @@
     <string name="guide_phototext_3">选择带文字的照片。</string>
     <string name="guide_phototext_4">点按“%1$s”，或长按文字只选取一部分。</string>
     <string name="guide_phototext_end">完成：文字已复制，照片保持原样。</string>
+
+    <!-- Etichette del nuovo PDF da foto che fra le stringhe dell'app non ci sono ancora: da sostituire con le chiavi vere (pages_*) -->
+    <string name="guide_scan_ui_sheet">纸张</string>
+    <string name="guide_scan_ui_fit_a4">A4</string>
+    <string name="guide_scan_ui_pages_size">%1$s，约 %2$s</string>
+    <string name="guide_scan_ui_move">移动第 %1$d 页</string>
 </resources>

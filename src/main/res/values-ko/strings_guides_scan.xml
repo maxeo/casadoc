@@ -6,8 +6,8 @@
     <string name="guide_scan_3">페이지를 넘기고 다시 촬영하세요. 페이지가 차례로 쌓입니다.</string>
     <string name="guide_scan_4">썸네일을 탭해 확인하세요.</string>
     <string name="guide_scan_5">테두리가 비뚤어졌다면 모서리를 종이 가장자리로 드래그하세요.</string>
-    <string name="guide_scan_6">체크 표시를 탭하세요. 페이지가 CasaDoc으로 넘어갑니다.</string>
-    <string name="guide_scan_7">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_scan_6">체크 표시를 탭하세요. CasaDoc에서 PDF에 나올 모습 그대로 페이지가 보입니다.</string>
+    <string name="guide_scan_7">페이지를 확인하고, 순서를 바꾸려면 점 부분을 끌어 옮긴 다음 %1$s 버튼을 탭하세요.</string>
     <string name="guide_scan_8">%1$s 형식은 그대로 두고 이름을 정한 뒤 %2$s 버튼을 탭하세요.</string>
     <string name="guide_scan_end">완료: PDF가 문서 목록에 있고, 페이지의 텍스트도 검색할 수 있습니다.</string>
 
@@ -29,4 +29,10 @@
     <string name="guide_phototext_3">글자가 있는 사진을 고르세요.</string>
     <string name="guide_phototext_4">%1$s 버튼을 탭하거나, 일부만 가져오려면 텍스트를 길게 누르세요.</string>
     <string name="guide_phototext_end">완료: 텍스트가 복사되었고, 사진은 그대로입니다.</string>
+
+    <!-- Etichette del nuovo PDF da foto che fra le stringhe dell'app non ci sono ancora: da sostituire con le chiavi vere (pages_*) -->
+    <string name="guide_scan_ui_sheet">용지</string>
+    <string name="guide_scan_ui_fit_a4">A4</string>
+    <string name="guide_scan_ui_pages_size">%1$s, 약 %2$s</string>
+    <string name="guide_scan_ui_move">%1$d페이지 이동</string>
 </resources>

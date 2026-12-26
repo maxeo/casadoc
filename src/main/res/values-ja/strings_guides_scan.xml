@@ -6,8 +6,8 @@
     <string name="guide_scan_3">ページをめくってもう一度撮影します。ページが順に並びます。</string>
     <string name="guide_scan_4">サムネイルをタップして確認します。</string>
     <string name="guide_scan_5">縁がずれていたら、角を紙の縁までドラッグします。</string>
-    <string name="guide_scan_6">チェックマークをタップします。ページがCasaDocに渡されます。</string>
-    <string name="guide_scan_7">「%1$s」をタップします。</string>
+    <string name="guide_scan_6">チェックマークをタップします。CasaDoc で、PDF に出力されるとおりのページが表示されます。</string>
+    <string name="guide_scan_7">ページを確認し、順番を変えるには点の部分をドラッグして、「%1$s」をタップします。</string>
     <string name="guide_scan_8">「%1$s」のまま名前を決めて、「%2$s」をタップします。</string>
     <string name="guide_scan_end">完了です。PDFがドキュメントに加わり、ページの文字も検索できます。</string>
 
@@ -29,4 +29,10 @@
     <string name="guide_phototext_3">文字が写った写真を選びます。</string>
     <string name="guide_phototext_4">「%1$s」をタップします。一部だけ取り出すには文字を長押しします。</string>
     <string name="guide_phototext_end">完了です。文字がコピーされ、写真は元のままです。</string>
+
+    <!-- Etichette del nuovo PDF da foto che fra le stringhe dell'app non ci sono ancora: da sostituire con le chiavi vere (pages_*) -->
+    <string name="guide_scan_ui_sheet">用紙</string>
+    <string name="guide_scan_ui_fit_a4">A4</string>
+    <string name="guide_scan_ui_pages_size">%1$s、約 %2$s</string>
+    <string name="guide_scan_ui_move">%1$d ページ目を移動</string>
 </resources>

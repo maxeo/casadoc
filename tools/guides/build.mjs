@@ -12,11 +12,11 @@ const src = join(root, 'src', 'main');
 const out = join(src, 'assets', 'guides');
 const kotlin = join(src, 'java', 'net', 'maxeo', 'casadoc', 'ui');
 
-/** Le icone: per ognuna tratto o pieno, il disegno e lo spessore. */
+/** Le icone di Icons.kt e di BookIcons.kt: per ognuna tratto o pieno, il disegno e lo spessore. */
 export function icons() {
-  const text = readFileSync(join(kotlin, 'Icons.kt'), 'utf8');
+  const text = ['Icons.kt', 'books/BookIcons.kt'].map(f => readFileSync(join(kotlin, f), 'utf8')).join('\n');
   const all = {};
-  for (const m of text.matchAll(/val (\w+) = (stroke|solid)\("\w+", ((?:"[^"]*"\s*\+?\s*)+)(?:, ([\d.]+)f)?\)/g))
+  for (const m of text.matchAll(/val (\w+) = (?:Icons\.)?(stroke|solid)\("\w+", ((?:"[^"]*"\s*\+?\s*)+)(?:, ([\d.]+)f)?\)/g))
     all[m[1]] = [m[2], [...m[3].matchAll(/"([^"]*)"/g)].map(x => x[1]).join(''), Number(m[4] || 1.9)];
   return all;
 }

@@ -1,6 +1,6 @@
 /*
- * «Scansioni e testo»: Strumenti (ui/ToolsScreen.kt), lo scanner del telefono, le pagine da salvare (ui/edit/PhotoPdfScreen.kt,
- * ui/edit/ScanViews.kt), il PDF col testo riconosciuto (ui/PdfViewer.kt, ui/PdfReading.kt, ui/OcrPanel.kt) e il testo di una foto
+ * «Scansioni e testo»: Strumenti (ui/ToolsScreen.kt), lo scanner del telefono, le pagine da salvare (ui/edit/PhotoPdfScreen.kt col
+ * nuovo aspetto del prototipo mockups/photo-pdf.html, ui/edit/ScanViews.kt), il PDF col testo riconosciuto (ui/PdfViewer.kt, ui/PdfReading.kt, ui/OcrPanel.kt) e il testo di una foto
  * (PhotoTextSheet). Lo scanner è quello dei servizi di Google: qui è disegnato semplice, senza marchi, e i suoi tasti non hanno nomi.
  * I fogli fotografati sono la ricetta e le spese dei dati di prova.
  */
@@ -29,9 +29,11 @@
 .sc-handle{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#8ab4f8;border:3px solid #fff;z-index:2}
 .sc-spot{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px}
 .sc-tools{display:flex;justify-content:space-around;align-items:center;padding:14px 10px 34px;flex:none}.sc-tools .ib{color:#fff}
-.sc-rows{flex:1;overflow-y:auto;padding:4px 12px 24px;display:grid;gap:8px;align-content:start;min-height:0}
-.sc-prow{display:flex;align-items:center;gap:4px;padding:10px;border-radius:16px;background:var(--surfaceContainerLow)}.sc-prow>span{flex:1}.sc-prow b{display:block;padding-left:12px;font-weight:500;font-size:16px}
-.sc-prow>div:first-child{width:84px;height:84px;border-radius:8px;background:var(--surfaceContainerHigh);position:relative;overflow:hidden;flex:none}.sc-prow .ib{width:44px}
+.sc-chips{display:flex;gap:8px;padding:2px 12px 8px;flex:none}.sc-chips .chip{min-height:34px;border-radius:8px!important;font-weight:500}
+.sc-grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:6px 14px 24px;align-content:start;min-height:0;scrollbar-width:none}.sc-grid::-webkit-scrollbar{display:none}
+.sc-sheet{display:block!important;width:100%;aspect-ratio:210/297;border-radius:6px!important;overflow:hidden;position:relative;background:#fff!important}
+.sc-cap{display:flex;align-items:center;justify-content:space-between;padding-left:6px;color:var(--onSurfaceVariant);font-size:14px}.sc-cap .ib{color:var(--onSurfaceVariant)}
+.sc-add{display:grid!important;place-content:center;justify-items:center;gap:6px;width:100%;aspect-ratio:210/297;border:2px solid var(--outlineVariant)!important;border-radius:8px!important;color:var(--primary);font-size:14px;font-weight:500}
 .sc-bb{flex:1;display:grid!important;justify-items:center;gap:4px;padding:8px 2px!important;color:var(--primary)!important;font-size:12px;font-weight:500;text-align:center!important}
 .sc-radio{display:flex;align-items:center;gap:12px;min-height:56px}.sc-radio>span:last-child{display:grid}.sc-radio small{font-size:13.5px;color:var(--onSurfaceVariant)}
 .sc-pdf{flex:1;background:#202124;color:#fff;display:flex;flex-direction:column;min-height:0;position:relative}.sc-pdf .top{background:#000b}.sc-pdf .top b{font-size:16px;font-weight:500}
@@ -55,8 +57,6 @@
   };
   const paper = (k, n, q) => n == 1 ? `<h5>${mark(recipe(k)[0], q, k)}</h5>${recipe(k).slice(1).map(x => `<p>${mark(x, q, k)}</p>`).join('')}`
     : `<h5>${k.d.names.costs}</h5><table>${costs(k).map(r => `<tr>${r.map(c => `<td>${k.esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
-  // una pagina rimpicciolita, per le miniature
-  const mini = (k, n, w, h) => `<div class="sc-paper" style="left:0;top:0;width:${w * 3}px;height:${h * 3}px;transform:scale(.3333);transform-origin:0 0;font-size:9px">${paper(k, n)}</div>`;
   const scanName = k => k.w('scan_name', G.documents.today(k));
   /** La parola da cercare: l'ultima della riga della farina, nella lingua dei dati. */
   const word = k => recipe(k)[1].split(' ').pop();
@@ -108,17 +108,22 @@
       + `<button class="sc-ok"${k.on('keep', null, { t: 'keep' })} aria-label="${k.w('common_done')}">${k.ico('Check')}</button></div></div>`;
   };
 
-  // le pagine tornate dallo scanner, da salvare
+  // le pagine tornate dallo scanner, da salvare: come in PDF da foto (prototipo mockups/photo-pdf.html), ognuna grande come uscirà nel PDF
+  const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6h.1M15 6h.1M9 12h.1M15 12h.1M9 18h.1M15 18h.1"/></svg>';
   const pages = (s, k) => {
-    const rows = Array.from({ length: s.shots }, (x, i) => `<div class="sc-prow"><div>${mini(k, i + 1, 84, 84)}</div><span><b>${k.w('edit_page', i + 1)}</b><span style="display:flex;justify-content:space-between">`
-      + `${k.btn('none', 'Up', k.w('edit_page_earlier', i + 1), null, { disabled: i == 0 })}${k.btn('none', 'Down', k.w('edit_page_later', i + 1), null, { disabled: i == s.shots - 1 })}`
-      + `${k.btn('none', 'Rotate', k.w('scan_turn', i + 1))}<button class="ib" style="color:var(--error)" data-a="none" aria-label="${k.w('edit_page_remove', i + 1)}">${k.ico('Trash')}</button></span></span></div>`).join('');
+    // la scansione è già ritagliata: riempie il foglio A4 senza margini
+    const sheet = (n, i) => `<button class="sc-sheet" data-a="none" aria-label="${k.w('edit_page', i + 1)}"><div class="sc-paper" style="left:0;top:0;width:200%;height:200%;transform:scale(.5);transform-origin:0 0;font-size:11px;padding:20px 16px;box-shadow:none">${paper(k, n)}</div></button>`;
+    const tiles = Array.from({ length: s.shots }, (x, i) => `<div>${sheet(i + 1, i)}<div class="sc-cap"><span>${i + 1}</span><span class="ib" role="button" aria-label="${k.w('guide_scan_ui_move', i + 1)}">${GRIP}</span></div></div>`).join('')
+      + `<div><button class="sc-add" data-a="none">${k.ico('Add')}${k.w('common_add')}</button></div>`;
     const dialog = s.ask ? `<div class="dialog"><div><h4 style="font-size:23px;font-weight:400">${k.w('scan_save_title')}</h4><div class="dc-in"><i>${k.w('common_name')}</i>${scanName(k)}</div>`
       + `<div style="margin-top:8px">${[['scan_as_pdf', 'scan_as_pdf_detail', 1], ['scan_as_images', 'scan_as_images_detail', 0]].map(([t, d, on]) =>
         `<div class="sc-radio"><span class="dc-radio${on ? ' on' : ''}"></span><span><b style="font-weight:500">${k.w(t)}</b><small>${k.w(d)}</small></span></div>`).join('')}</div>`
       + `<div class="end"><button class="tb" data-a="cancel">${k.w('common_cancel')}</button><button class="tb"${k.on('store', null, { t: 'store' })}>${k.w('common_save')}</button></div></div></div>` : '';
-    return `<div class="top">${k.btn('none', 'Back', k.w('common_close'))}<b style="font-size:16px;font-weight:500">${scanName(k)}</b><button class="btn" style="margin-right:8px"${k.on('save', null, { t: 'save' })}>${k.w('common_save')}</button></div>`
-      + `<div class="sc-rows">${rows}</div><div class="dc-bars"><div><button class="sc-bb" data-a="none">${SCAN()}${k.w('scan_scan')}</button><button class="sc-bb" data-a="none">${k.ico('Photo')}${k.w('edit_take')}</button>`
+    const title = `<button data-a="none" style="flex:1;min-width:0;padding:4px 6px;display:grid;gap:2px"><b style="font-size:16px;font-weight:500;padding:0;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${scanName(k)}</b>`
+      + `<small style="font-size:12px;color:var(--onSurfaceVariant)">${k.w('guide_scan_ui_pages_size', k.n('pdftools_pages', s.shots), mb(k, 0.8))}</small></button>`;
+    return `<div class="top" style="height:64px;gap:4px;padding-right:8px">${k.btn('none', 'Back', k.w('common_close'))}${title}<button class="btn"${k.on('save', null, { t: 'save' })}>${k.w('common_save')}</button></div>`
+      + `<div class="sc-chips"><button class="chip" data-a="none">${k.w('guide_scan_ui_sheet')} · ${k.w('guide_scan_ui_fit_a4')}</button></div>`
+      + `<div class="sc-grid">${tiles}</div><div class="dc-bars"><div><button class="sc-bb" data-a="none">${SCAN()}${k.w('scan_scan')}</button><button class="sc-bb" data-a="none">${k.ico('Photo')}${k.w('edit_take')}</button>`
       + `<button class="sc-bb" data-a="none">${k.ico('Gallery')}${k.w('edit_gallery')}</button></div></div>` + dialog;
   };
 

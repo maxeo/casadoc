@@ -6,8 +6,8 @@
     <string name="guide_scan_3">Vire a página e fotografe de novo: as páginas entram em sequência.</string>
     <string name="guide_scan_4">Toque na miniatura para conferir.</string>
     <string name="guide_scan_5">Se uma borda saiu torta, arraste o canto até a borda da folha.</string>
-    <string name="guide_scan_6">Toque no sinal de confirmação: as páginas vão para o CasaDoc.</string>
-    <string name="guide_scan_7">Toque em %1$s.</string>
+    <string name="guide_scan_6">Toque na marca de seleção: no CasaDoc você vê as páginas como vão sair no PDF.</string>
+    <string name="guide_scan_7">Confira, arraste uma pelos pontinhos para mudar a ordem e depois toque em %1$s.</string>
     <string name="guide_scan_8">Deixe %1$s, escolha o nome e toque em %2$s.</string>
     <string name="guide_scan_end">Pronto: o PDF está nos seus documentos, e dá para buscar o texto das páginas.</string>
 
@@ -29,4 +29,10 @@
     <string name="guide_phototext_3">Escolha a foto com o texto.</string>
     <string name="guide_phototext_4">Toque em %1$s, ou toque e segure o texto para pegar só uma parte.</string>
     <string name="guide_phototext_end">Pronto: o texto foi copiado, e a foto continua como era.</string>
+
+    <!-- Etichette del nuovo PDF da foto che fra le stringhe dell'app non ci sono ancora: da sostituire con le chiavi vere (pages_*) -->
+    <string name="guide_scan_ui_sheet">Folha</string>
+    <string name="guide_scan_ui_fit_a4">A4</string>
+    <string name="guide_scan_ui_pages_size">%1$s, cerca de %2$s</string>
+    <string name="guide_scan_ui_move">Mover a página %1$d</string>
 </resources>

@@ -9,6 +9,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
 import net.maxeo.casadoc.Tool
 import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.books.BookIcons
 
 /*
  * Le guide animate: qui l'elenco, che l'app mostra da sé; i passi e i telefoni finti sono in src/main/assets/guides (vedi
@@ -62,6 +63,9 @@ object Guides {
         Guide("trim", GuideTopic.MEDIA, Icons.Film, R.string.guide_trim, R.string.guide_trim_detail, TryIt.Open(Tool.TRIM)),
         Guide("convert", GuideTopic.MEDIA, Icons.Convert, R.string.guide_convert, R.string.guide_convert_detail, TryIt.Open(Tool.PHOTOS)),
         Guide("model3d", GuideTopic.MEDIA, Icons.Tool, R.string.guide_model3d, R.string.guide_model3d_detail, PHONE),
+        Guide("listen", GuideTopic.LISTEN, BookIcons.Ear, R.string.guide_listen, R.string.guide_listen_detail, TryIt.Open(Tool.BOOKS)),
+        Guide("read", GuideTopic.LISTEN, Icons.Wave, R.string.guide_read, R.string.guide_read_detail, TryIt.Open(Tool.READ)),
+        Guide("audio", GuideTopic.LISTEN, Icons.Music, R.string.guide_audio, R.string.guide_audio_detail, TryIt.Open(Tool.EXPORT)),
         Guide("backup", GuideTopic.DATA, Icons.Save, R.string.guide_backup, R.string.guide_backup_detail, TryIt.Open(Tool.BACKUP)),
     )
 
