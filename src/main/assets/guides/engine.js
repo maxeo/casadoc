@@ -96,17 +96,21 @@
     return k;
   };
 
+  /** Il nome del gesto, scritto accanto al dito: senza, un tocco si confonde col dito che si sposta. */
+  const GESTURES = { tap: 'guides_do_tap', type: 'guides_do_tap', hold: 'guides_do_hold', drag: 'guides_do_drag', scroll: 'guides_do_scroll' };
+
   /** Il telefono finto: uno stato, un disegno e le azioni dello schermo [screen]. Lo toccano il dito delle guide e le dita vere. */
   class Phone {
     constructor(host, screen, k, o = {}) {
       this.def = G.screens[screen];
       if (!this.def) throw Error('manca lo schermo ' + screen);
       Object.assign(this, { k, onTouch: o.onTouch, onDo: o.onDo });
-      host.innerHTML = '<div class="cg-frame"><div class="cg-fit"><div class="cg-scr"><div data-body></div><div class="finger"><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle cx="32" cy="32" r="29" pathLength="100"/></svg></div></div></div></div>';
+      host.innerHTML = '<div class="cg-frame"><div class="cg-fit"><div class="cg-scr"><div data-body></div><div class="finger"><i class="dot"></i><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle cx="32" cy="32" r="29" pathLength="100"/></svg></div><div class="tip" aria-hidden="true"></div></div></div></div>';
       this.fit = host.querySelector('.cg-fit');
       this.el = host.querySelector('.cg-scr');
       this.body = this.el.firstChild;
-      this.f = this.el.lastChild;
+      this.f = this.el.querySelector('.finger');
+      this.tip = this.el.lastChild;
       this.resize(o.width || 288);
       this.reset();
       this.draw();
@@ -164,6 +168,31 @@
       if (!t) throw Error('manca il bersaglio ' + q);
       const r = t.getBoundingClientRect(), o = this.el.getBoundingClientRect(), z = o.width / 360;
       return [(r.left + Math.min(r.width / 2, 130 * z) - o.left) / z, (r.top + r.height * (low ? 0.75 : 0.5) - o.top) / z];
+    }
+
+    /** Mette il dito in [x, y]; l'etichetta gli sta sopra, o sotto quando in alto non c'è posto, senza uscire dallo schermo. */
+    point([x, y]) {
+      this.at = [x, y];
+      this.f.style.transform = `translate(${x}px,${y}px)`;
+      const half = this.tip.offsetWidth / 2 + 8, h = this.tip.offsetHeight;
+      this.tip.style.transform = `translate(${Math.min(360 - half, Math.max(half, x))}px,${y < h + 70 ? y + 42 : y - h - 42}px) translateX(-50%)`;
+    }
+
+    /** L'etichetta del gesto [gesture]; senza, la toglie. */
+    label(gesture) {
+      if (gesture) {
+        this.tip.textContent = G.plain(this.k.w(GESTURES[gesture]));
+        this.point(this.at);
+      }
+      this.tip.classList.toggle('on', !!gesture);
+    }
+
+    /** Il dito sparisce, con la sua etichetta. */
+    lift() {
+      this.body.querySelector('.hit')?.classList.remove('hit');
+      this.f.className = 'finger';
+      this.f.style.opacity = 0;
+      this.label();
     }
 
     // le dita vere: toccare, tenere premuto (o il tasto del menu, col mouse il destro), trascinare, scrivere
@@ -275,8 +304,7 @@
       p.s.toast = '';
       p.s.fresh = [];
       p.draw();
-      p.f.className = 'finger';
-      p.f.style.opacity = 0;
+      p.lift();
       this.play(o).catch(e => { if (e != 'stop') throw e; });
     }
 
@@ -285,8 +313,9 @@
       if (this.still) {
         // senza animazioni il dito aspetta già sul punto del passo
         if (this.n < this.N) {
-          const st = this.g.steps[this.n], [x, y] = p.where(st.at, st.do == 'scroll');
-          f.style.transform = `translate(${x}px,${y}px)`;
+          const st = this.g.steps[this.n];
+          p.point(p.where(st.at, st.do == 'scroll'));
+          p.label(st.do);
           f.style.opacity = 1;
         } else this.done = 1;
         return this.show(this);
@@ -296,7 +325,7 @@
         const from = at;
         o.tick = t => {
           const e = ease(t);
-          f.style.transform = `translate(${from[0] + (to[0] - from[0]) * e}px,${from[1] + (to[1] - from[1]) * e}px)`;
+          p.point([from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e]);
           live?.(e);
         };
         await wait(ms, o);
@@ -309,8 +338,12 @@
         await wait(700, o);
         f.style.opacity = 1;
         await go(p.where(st.at, st.do == 'scroll'), 850);
-        await wait(250, o);
+        // arriva, dice che gesto fa, preme: tre momenti staccati, così il tocco non si perde nel movimento
+        p.label(st.do);
+        await wait(450, o);
         f.classList.add('press');
+        const hit = st.do != 'scroll' && p.body.querySelector(st.at);
+        if (hit) hit.classList.add('hit');
         if (st.do == 'hold') {
           f.classList.add('hold');
           const ring = f.querySelector('circle+circle');
@@ -325,23 +358,28 @@
           const l = p.body.querySelector(st.at), start = l.scrollTop, to = [at[0], at[1] - Math.min(Math.abs(v), l.clientHeight * .5) * Math.sign(v)];
           await go(to, 900, e => { l.scrollTop = start + v * e; });
           p.s.scroll[st.key] = l.scrollTop;
-        } else await wait(170, o);
+        } else await wait(380, o);
         f.classList.remove('press');
         f.classList.add('wave');
+        if (hit) hit.classList.remove('hit');
+        // il dito si alza, e solo dopo si vede che cosa ha fatto
+        if (st.do == 'tap' || st.do == 'type') await wait(160, o);
         if (st.do == 'type') {
           p.do(st.act, '');
           await wait(450, o);
-          f.style.opacity = 0;
+          p.lift();
           for (let i = 1; i <= v.length; i++) {
             p.do(st.act, v.slice(0, i));
             await wait(110, o);
           }
           await wait(500, o);
         } else if (st.act) p.do(st.act, v);
-        await wait(1100, o);
+        await wait(500, o);
+        p.label();
+        await wait(600, o);
         f.classList.remove('wave');
       }
-      f.style.opacity = 0;
+      p.lift();
       this.done = 1;
       this.show(this);
     }
@@ -353,7 +391,7 @@
       if (this.mine) return;
       this.mine = 1;
       this.o.dead = 1;
-      this.p.f.style.opacity = 0;
+      this.p.lift();
       this.show(this);
     }
 

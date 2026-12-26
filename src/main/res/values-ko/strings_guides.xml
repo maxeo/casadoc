@@ -16,6 +16,10 @@
     <string name="guides_next">다음 단계</string>
     <string name="guides_step">%2$d단계 중 %1$d단계</string>
     <string name="guides_phone">예시 휴대전화. %1$s</string>
+    <string name="guides_do_tap">탭</string>
+    <string name="guides_do_hold">길게 누르기</string>
+    <string name="guides_do_drag">드래그</string>
+    <string name="guides_do_scroll">스크롤</string>
     <string name="guides_search">가이드 검색</string>
     <string name="guides_none">“%1$s”에 대한 가이드가 없습니다.</string>
     <string name="guides_topic_files">파일</string>

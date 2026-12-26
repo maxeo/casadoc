@@ -16,6 +16,10 @@
     <string name="guides_next">Próximo passo</string>
     <string name="guides_step">Passo %1$d de %2$d</string>
     <string name="guides_phone">Celular de exemplo. %1$s</string>
+    <string name="guides_do_tap">Toque</string>
+    <string name="guides_do_hold">Toque e segure</string>
+    <string name="guides_do_drag">Arraste</string>
+    <string name="guides_do_scroll">Role</string>
     <string name="guides_search">Buscar um guia</string>
     <string name="guides_none">Nenhum guia para “%1$s”.</string>
     <string name="guides_topic_files">Arquivos</string>

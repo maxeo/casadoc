@@ -16,6 +16,10 @@
     <string name="guides_next">次の手順</string>
     <string name="guides_step">手順 %1$d/%2$d</string>
     <string name="guides_phone">サンプルの端末。%1$s</string>
+    <string name="guides_do_tap">タップ</string>
+    <string name="guides_do_hold">長押し</string>
+    <string name="guides_do_drag">ドラッグ</string>
+    <string name="guides_do_scroll">スクロール</string>
     <string name="guides_search">ガイドを検索</string>
     <string name="guides_none">「%1$s」のガイドはありません。</string>
     <string name="guides_topic_files">ファイル</string>
