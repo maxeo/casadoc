@@ -162,4 +162,6 @@
     <string name="common_video">Video</string>
     <string name="common_one_app">App</string>
     <string name="common_sort">Ordina</string>
+    <string name="common_password_show">Mostra la password</string>
+    <string name="common_password_hide">Nascondi la password</string>
 </resources>

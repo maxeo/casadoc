@@ -8,7 +8,7 @@
     <string name="intro_page">Page %1$d sur %2$d\u00A0: %3$s</string>
     <string name="intro_about_title">Voici CasaDoc</string>
     <string name="intro_about_text">Un gestionnaire de fichiers, une visionneuse pour presque tous les fichiers et un espace pour vos documents, dans une seule application.</string>
-    <string name="intro_sections_title">Trois parties</string>
+    <string name="intro_sections_title">Les parties de l\'application</string>
     <string name="intro_sections_text">Vous les trouvez dans la barre de l\'application.</string>
     <string name="intro_documents_detail">Rangez vos documents dans des dossiers, ouvrez-les, modifiez-les et créez-en de nouveaux.</string>
     <string name="intro_phone_detail">Parcourez les fichiers du téléphone\u00A0: ouvrez-les, déplacez-les, compressez-les et libérez de l\'espace.</string>

@@ -70,6 +70,7 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.pdf.tools.PdfTools
 import net.maxeo.casadoc.pdf.tools.ShrinkLevel
+import net.maxeo.casadoc.ui.SecretField
 import net.maxeo.casadoc.ui.Banner
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
@@ -225,23 +226,4 @@ internal fun PasswordDialog(name: String, password: String, onChange: (String) -
         if (busy) if (fraction == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth())
         LaunchedEffect(Unit) { focus.requestFocus() }
     }
-}
-
-@Composable
-private fun SecretField(value: String, label: String, problem: String?, modifier: Modifier = Modifier, onDone: () -> Unit = {}, onChange: (String) -> Unit) {
-    var shown by remember { mutableStateOf(false) }
-    // ruotando il telefono il cursore resta dov'era; quello che si è scritto sta in chi chiama, e qui non si salva
-    var from by rememberSaveable { mutableIntStateOf(value.length) }
-    var to by rememberSaveable { mutableIntStateOf(value.length) }
-    var composition by remember { mutableStateOf<TextRange?>(null) }
-    OutlinedTextField(TextFieldValue(value, TextRange(from, to), composition), {
-        from = it.selection.start
-        to = it.selection.end
-        composition = it.composition
-        onChange(it.text)
-    }, modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, shape = MaterialTheme.shapes.small,
-        visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
-        isError = problem != null, supportingText = problem?.let { { Text(it) } },
-        trailingIcon = { IconAction(Icons.Eye, stringResource(if (shown) R.string.pdftools_password_hide else R.string.pdftools_password_show), tint = if (shown) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) { shown = !shown } },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), keyboardActions = KeyboardActions { onDone() })
 }

@@ -7,9 +7,6 @@
     <string name="audio_play">재생</string>
     <string name="audio_resume">계속</string>
     <string name="audio_sleep_off">안 함</string>
-    <string name="audio_sleep_15">15분 후</string>
-    <string name="audio_sleep_30">30분 후</string>
-    <string name="audio_sleep_60">60분 후</string>
     <string name="audio_stops_in">%1$d분 후 중지</string>
     <string name="audio_page">페이지</string>
     <string name="audio_page_number">%1$d페이지</string>
@@ -89,7 +86,6 @@
     <string name="audio_voice_preparing">음성을 준비하고 있습니다. 잠시 후 다시 시도하세요.</string>
     <string name="audio_copy_all">모든 텍스트 복사</string>
     <string name="audio_copy_this">이 텍스트 복사</string>
-    <string name="audio_stop_reading">읽기 중지</string>
     <string name="audio_voice">음성</string>
     <string name="audio_index">목차</string>
     <string name="audio_voice_country">음성 %1$d · %2$s</string>
@@ -115,8 +111,6 @@
     <string name="audio_chapters">챕터</string>
     <string name="audio_queue">재생목록</string>
     <string name="audio_speed">속도</string>
-    <string name="audio_stop_playing">재생 중지</string>
-    <string name="audio_timer_remove">타이머 해제</string>
     <string name="audio_timer_at_end">이 오디오가 끝나면</string>
     <string name="audio_timer_in">%1$d분 후</string>
     <string name="audio_in_folder">폴더의 오디오</string>

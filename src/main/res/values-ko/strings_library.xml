@@ -17,11 +17,11 @@
     </plurals>
     <string name="library_opening_one_of">%1$s 여는 중(%2$d/%3$d)</string>
     <plurals name="library_documents_added">
-        <item quantity="other">문서 %1$d개가 라이브러리에 추가됨</item>
+        <item quantity="other">문서 %1$d개 추가됨</item>
     </plurals>
     <string name="library_not_a_file">열 수 있는 파일의 주소가 아닙니다.</string>
     <string name="library_already_there_edited">이미 있는 문서입니다. 수정한 사본을 열었습니다</string>
-    <string name="library_already_there">이미 라이브러리에 있는 문서입니다</string>
+    <string name="library_already_there">이미 문서에 있습니다</string>
     <string name="library_quoted">“%1$s”</string>
     <string name="library_adding_file">파일 추가 중</string>
     <string name="library_adding_one_of">추가 중(%1$d/%2$d)</string>
@@ -81,7 +81,7 @@
     <string name="library_kind_notes">메모</string>
     <string name="library_kind_visit">방문</string>
     <string name="library_conflict_title">이미 있지만 내용이 다름</string>
-    <string name="library_conflict">“%1$s” 문서가 이미 라이브러리에 있으며, 내용이 이 파일과 다릅니다.</string>
+    <string name="library_conflict">“%1$s” 파일이 이미 문서에 있으며, 내용이 이 파일과 다릅니다.</string>
     <string name="library_conflict_edited">여기에서 수정한 내용이 있습니다. 바꾸면 수정한 내용이 삭제됩니다.</string>
     <plurals name="library_cannot_open_files">
         <item quantity="other">파일 %1$d개를 열 수 없습니다</item>

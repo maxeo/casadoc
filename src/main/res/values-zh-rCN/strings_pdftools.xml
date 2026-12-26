@@ -27,8 +27,6 @@
     <string name="pdftools_password_different">两次输入的密码不一致。</string>
     <string name="pdftools_password_too_long">密码太长。</string>
     <string name="pdftools_password_forget">如果忘记密码，文件将无法再打开：任何人都无法找回密码。</string>
-    <string name="pdftools_password_show">显示密码</string>
-    <string name="pdftools_password_hide">隐藏密码</string>
     <string name="pdftools_same_password">新文件会使用相同的密码。</string>
     <string name="pdftools_continue">继续</string>
     <string name="pdftools_light">轻度</string>

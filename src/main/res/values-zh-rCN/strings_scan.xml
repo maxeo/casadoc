@@ -14,7 +14,6 @@
     <string name="scan_as_images_detail">每页一张 JPEG</string>
     <string name="scan_saving">正在识别文字并保存…</string>
     <string name="scan_saving_images">正在保存图片…</string>
-    <string name="scan_leave_title">要舍弃扫描件吗？</string>
     <string name="scan_leave_text">此处添加的页面将会丢失。</string>
     <string name="scan_left_title">要继续处理之前的页面吗？</string>
     <string name="scan_left_resume">继续</string>

@@ -91,7 +91,7 @@ internal fun SwitchRow(title: String, detail: String?, on: Boolean, modifier: Mo
 
 @Composable
 internal fun LeaveDialog(onDismiss: () -> Unit, onLeave: () -> Unit) =
-    ConfirmDialog(stringResource(R.string.retouch_leave_title), stringResource(R.string.retouch_leave_text), stringResource(R.string.retouch_leave), danger = true, onDismiss, onLeave)
+    ConfirmDialog(stringResource(R.string.common_leave_title), stringResource(R.string.retouch_leave_text), stringResource(R.string.common_leave), danger = true, onDismiss, onLeave)
 
 /** L'attesa mentre si scrive la copia: va avanti anche uscendo dall'app. */
 @Composable

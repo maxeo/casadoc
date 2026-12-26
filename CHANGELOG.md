@@ -64,6 +64,11 @@ The section of a version becomes the notes of its GitHub release.
 - Shorter menus in Documents and Phone: no more entries that repeat a button next to them. The templates folder opens from the templates screen, with “Manage files”
 - Share is a button for photos and videos too, and a photo inside a casadoc can be copied to the phone
 - After turning a photo in the viewer, “Save like this” opens the editor with the photo already turned
+- One sleep timer, with the same choices, for music, reading aloud and books
+- Notes show highlighted, underlined and struck text instead of its marks, also in the widgets
+- Leaving without saving always asks the same question and says what gets lost
+- Archive passwords can be shown while typing
+- Messages no longer cover the introduction
 
 ## 0.4.8.1
 

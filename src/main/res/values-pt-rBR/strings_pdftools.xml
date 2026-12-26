@@ -27,8 +27,6 @@
     <string name="pdftools_password_different">As duas senhas são diferentes.</string>
     <string name="pdftools_password_too_long">A senha é longa demais.</string>
     <string name="pdftools_password_forget">Se você esquecer, o arquivo não abre mais: ninguém consegue recuperar a senha.</string>
-    <string name="pdftools_password_show">Mostrar a senha</string>
-    <string name="pdftools_password_hide">Ocultar a senha</string>
     <string name="pdftools_same_password">Os arquivos novos terão a mesma senha.</string>
     <string name="pdftools_continue">Continuar</string>
     <string name="pdftools_light">Leve</string>

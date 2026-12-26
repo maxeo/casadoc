@@ -297,9 +297,7 @@ private fun PasswordDialog(wrong: Boolean, onDismiss: () -> Unit, onConfirm: (St
     AlertDialog(onDismiss,
         title = { Text(stringResource(R.string.archive_password_title), style = MaterialTheme.typography.headlineSmall) },
         text = {
-            OutlinedTextField(value, { value = it }, Modifier.fillMaxWidth().focusRequester(focus), label = { Text(stringResource(R.string.archive_password)) }, singleLine = true, shape = MaterialTheme.shapes.small,
-                isError = wrong && value.isEmpty(), supportingText = if (wrong) ({ Text(stringResource(R.string.archive_password_was_wrong)) }) else null, visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { if (value.isNotEmpty()) onConfirm(value) })
+            SecretField(value, stringResource(R.string.archive_password), if (wrong && value.isEmpty()) stringResource(R.string.archive_password_was_wrong) else null, Modifier.focusRequester(focus), { if (value.isNotEmpty()) onConfirm(value) }) { value = it }
             LaunchedEffect(Unit) { focus.requestFocus() }
         },
         confirmButton = { TextButton({ onConfirm(value) }, enabled = value.isNotEmpty()) { Text(stringResource(R.string.common_open)) } },

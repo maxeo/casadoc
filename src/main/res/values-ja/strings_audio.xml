@@ -7,9 +7,6 @@
     <string name="audio_play">再生</string>
     <string name="audio_resume">再開</string>
     <string name="audio_sleep_off">停止しない</string>
-    <string name="audio_sleep_15">15分後</string>
-    <string name="audio_sleep_30">30分後</string>
-    <string name="audio_sleep_60">60分後</string>
     <string name="audio_stops_in">あと%1$d分で停止</string>
     <string name="audio_page">ページ</string>
     <string name="audio_page_number">%1$dページ</string>
@@ -89,7 +86,6 @@
     <string name="audio_voice_preparing">音声を準備しています。しばらくしてからもう一度お試しください。</string>
     <string name="audio_copy_all">すべてのテキストをコピー</string>
     <string name="audio_copy_this">このテキストをコピー</string>
-    <string name="audio_stop_reading">読み上げを停止</string>
     <string name="audio_voice">音声</string>
     <string name="audio_index">目次</string>
     <string name="audio_voice_country">音声%1$d · %2$s</string>
@@ -115,8 +111,6 @@
     <string name="audio_chapters">チャプター</string>
     <string name="audio_queue">再生キュー</string>
     <string name="audio_speed">速度</string>
-    <string name="audio_stop_playing">再生を停止</string>
-    <string name="audio_timer_remove">タイマーを解除</string>
     <string name="audio_timer_at_end">この音声の終わり</string>
     <string name="audio_timer_in">%1$d分後</string>
     <string name="audio_in_folder">フォルダ内の音声</string>

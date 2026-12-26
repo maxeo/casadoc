@@ -213,13 +213,14 @@ object Markdown {
     // ---------------------------------------------------------------- in linea
 
     sealed interface Inline {
-        data class Text(val text: String, val bold: Boolean = false, val italic: Boolean = false, val link: String? = null) : Inline
+        data class Text(val text: String, val bold: Boolean = false, val italic: Boolean = false, val link: String? = null,
+                        val underline: Boolean = false, val strike: Boolean = false, val highlight: Boolean = false) : Inline
 
         /** Un'immagine dell'archivio; [name] senza «images/». */
         data class Image(val name: String, val alt: String) : Inline
     }
 
-    private const val ESCAPABLE = "\\`*_[]()#!>+.-"
+    private const val ESCAPABLE = "\\`*_[]()#!>+.~=-"
     private const val MAX_INLINE = 8
 
     /** Il testo di un blocco in pezzi con lo stesso stile. [images]: i nomi dei file di images/ che ci sono davvero. */
@@ -261,9 +262,14 @@ object Markdown {
                 i = link.end
                 continue
             }
-            val strong = if (c == '*' && nest) closing(s, i, 2) else -1
+            val strong = if (c in "*+~=" && nest) closing(s, i, 2) else -1
             if (strong > 0) {
-                inside(s.substring(i + 2, strong), style.copy(bold = true), inLink)
+                inside(s.substring(i + 2, strong), when (c) {
+                    '*' -> style.copy(bold = true)
+                    '+' -> style.copy(underline = true)
+                    '~' -> style.copy(strike = true)
+                    else -> style.copy(highlight = true)
+                }, inLink)
                 i = strong + 2
                 continue
             }
@@ -298,15 +304,16 @@ object Markdown {
         return Target(s.substring(at + 1, close), s.substring(close + 2, end), end + 1)
     }
 
-    // dove si chiude il grassetto (n = 2) o il corsivo (n = 1) che si apre in at; -1 se non si apre o non si chiude
+    // dove si chiude il segno che si apre in at, ripetuto n volte: il corsivo una, gli altri due; -1 se non si apre o non si chiude
     private fun closing(s: String, at: Int, n: Int): Int {
-        if (n == 2 && !s.startsWith("**", at)) return -1
+        val c = s[at]
+        if (n == 2 && s.getOrNull(at + 1) != c) return -1
         val first = s.getOrNull(at + n) ?: return -1
-        if (first.isWhitespace() || n == 1 && first == '*') return -1
+        if (first.isWhitespace() || n == 1 && first == c) return -1
         for (j in at + n + 1..s.length - n) {
-            if (s[j] != '*' || n == 2 && s[j + 1] != '*') continue
+            if (s[j] != c || n == 2 && s[j + 1] != c) continue
             val before = s[j - 1]
-            if (!before.isWhitespace() && (n == 2 || before != '*')) return j
+            if (!before.isWhitespace() && (n == 2 || before != c)) return j
         }
         return -1
     }

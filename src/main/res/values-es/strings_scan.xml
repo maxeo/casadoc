@@ -14,7 +14,6 @@
     <string name="scan_as_images_detail">Un JPEG por página</string>
     <string name="scan_saving">Reconociendo el texto y guardando…</string>
     <string name="scan_saving_images">Guardando las imágenes…</string>
-    <string name="scan_leave_title">¿Descartar el escaneo?</string>
     <string name="scan_leave_text">Las páginas añadidas aquí se perderán.</string>
     <string name="scan_left_title">¿Seguir con las páginas de antes?</string>
     <string name="scan_left_resume">Seguir</string>

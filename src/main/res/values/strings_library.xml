@@ -19,11 +19,11 @@
     <string name="library_opening_one_of">Opening %1$s (%2$d of %3$d)</string>
     <plurals name="library_documents_added">
         <item quantity="one">Document added</item>
-        <item quantity="other">%1$d documents ready in your library</item>
+        <item quantity="other">%1$d documents added</item>
     </plurals>
     <string name="library_not_a_file">This address isn\'t a file that can be opened.</string>
     <string name="library_already_there_edited">Already there: opened the copy with your changes</string>
-    <string name="library_already_there">It was already in your library</string>
+    <string name="library_already_there">It was already in Documents</string>
     <string name="library_quoted">“%1$s”</string>
     <string name="library_adding_file">Adding the file</string>
     <string name="library_adding_one_of">Adding %1$d of %2$d</string>
@@ -85,7 +85,7 @@
     <string name="library_kind_notes">Notes</string>
     <string name="library_kind_visit">Visit</string>
     <string name="library_conflict_title">Already there, but different</string>
-    <string name="library_conflict">“%1$s” is already in your library, with content different from this file.</string>
+    <string name="library_conflict">“%1$s” is already in Documents, with content different from this file.</string>
     <string name="library_conflict_edited">It has changes made here: replacing it will discard them.</string>
     <plurals name="library_cannot_open_files">
         <item quantity="one">The file can\'t be opened</item>

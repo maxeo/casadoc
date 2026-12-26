@@ -14,7 +14,6 @@
     <string name="scan_as_images_detail">페이지마다 JPEG 한 장</string>
     <string name="scan_saving">텍스트를 인식하고 저장하는 중…</string>
     <string name="scan_saving_images">이미지를 저장하는 중…</string>
-    <string name="scan_leave_title">스캔을 삭제할까요?</string>
     <string name="scan_leave_text">여기에 추가한 페이지가 사라집니다.</string>
     <string name="scan_left_title">이전 페이지를 계속할까요?</string>
     <string name="scan_left_resume">계속</string>

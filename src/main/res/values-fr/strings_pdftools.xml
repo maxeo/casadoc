@@ -27,8 +27,6 @@
     <string name="pdftools_password_different">Les deux mots de passe sont différents.</string>
     <string name="pdftools_password_too_long">Le mot de passe est trop long.</string>
     <string name="pdftools_password_forget">Si vous l\'oubliez, le fichier ne s\'ouvrira plus\u00A0: personne ne peut retrouver le mot de passe.</string>
-    <string name="pdftools_password_show">Afficher le mot de passe</string>
-    <string name="pdftools_password_hide">Masquer le mot de passe</string>
     <string name="pdftools_same_password">Les nouveaux fichiers auront le même mot de passe.</string>
     <string name="pdftools_continue">Continuer</string>
     <string name="pdftools_light">Légère</string>

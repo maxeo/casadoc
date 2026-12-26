@@ -14,7 +14,6 @@
     <string name="scan_as_images_detail">Ein JPEG pro Seite</string>
     <string name="scan_saving">Text wird erkannt und gespeichert…</string>
     <string name="scan_saving_images">Bilder werden gespeichert…</string>
-    <string name="scan_leave_title">Scan verwerfen?</string>
     <string name="scan_leave_text">Die hier hinzugefügten Seiten gehen verloren.</string>
     <string name="scan_left_title">Mit den vorigen Seiten weitermachen?</string>
     <string name="scan_left_resume">Weitermachen</string>

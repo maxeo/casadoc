@@ -37,10 +37,8 @@
     <string name="edit_back_to_text">Zurück zum Text</string>
     <string name="edit_add_row">Zeile hinzufügen</string>
     <string name="edit_add_column">Spalte hinzufügen</string>
-    <string name="edit_save_title">Änderungen speichern?</string>
-    <string name="edit_save_text">„%1$s“ enthält nicht gespeicherte Änderungen.</string>
+    <string name="edit_save_text">Die letzten Änderungen an „%1$s“ gehen verloren.</string>
     <string name="edit_continue">Weiter</string>
-    <string name="edit_discard">Nicht speichern</string>
     <string name="edit_clash_title">Die Datei wurde geändert</string>
     <string name="edit_clash_text">Während du „%1$s“ bearbeitet hast, wurde die Datei geändert, verschoben oder gelöscht. Beim Speichern bleibt an ihrer Stelle nur das, was du hier geschrieben hast.</string>
     <string name="edit_save_anyway">Trotzdem speichern</string>
@@ -48,7 +46,6 @@
     <string name="edit_add_photos">Füge Fotos hinzu: Jedes wird zu einer Seite.</string>
     <string name="edit_take">Aufnehmen</string>
     <string name="edit_gallery">Galerie</string>
-    <string name="edit_leave_pdf_title">PDF verwerfen?</string>
     <string name="edit_leave_pdf_text">Die hier ausgewählten Fotos werden entfernt; die in der Galerie bleiben, wo sie sind.</string>
     <string name="edit_leave_pdf">Verwerfen</string>
     <string name="edit_photo_unreadable">Foto nicht lesbar</string>

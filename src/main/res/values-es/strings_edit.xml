@@ -38,10 +38,8 @@
     <string name="edit_back_to_text">Volver al texto</string>
     <string name="edit_add_row">Añadir fila</string>
     <string name="edit_add_column">Añadir columna</string>
-    <string name="edit_save_title">¿Guardar los cambios?</string>
-    <string name="edit_save_text">«%1$s» tiene cambios sin guardar.</string>
+    <string name="edit_save_text">Los últimos cambios de «%1$s» se perderán.</string>
     <string name="edit_continue">Seguir</string>
-    <string name="edit_discard">No guardar</string>
     <string name="edit_clash_title">El archivo ha cambiado</string>
     <string name="edit_clash_text">Mientras lo editabas, «%1$s» se ha cambiado, movido o eliminado. Si guardas, en su lugar solo quedará lo que has escrito aquí.</string>
     <string name="edit_save_anyway">Guardar igualmente</string>
@@ -49,7 +47,6 @@
     <string name="edit_add_photos">Añade las fotos: cada una será una página.</string>
     <string name="edit_take">Hacer foto</string>
     <string name="edit_gallery">Galería</string>
-    <string name="edit_leave_pdf_title">¿Descartar el PDF?</string>
     <string name="edit_leave_pdf_text">Las fotos elegidas aquí se quitan; las de la galería se quedan donde están.</string>
     <string name="edit_leave_pdf">Descartar</string>
     <string name="edit_photo_unreadable">Foto ilegible</string>

@@ -17,11 +17,11 @@
     </plurals>
     <string name="library_opening_one_of">%1$sを開いています（%2$d / %3$d）</string>
     <plurals name="library_documents_added">
-        <item quantity="other">ドキュメント%1$d件をライブラリに追加しました</item>
+        <item quantity="other">ドキュメント%1$d件を追加しました</item>
     </plurals>
     <string name="library_not_a_file">このアドレスは開けるファイルではありません。</string>
     <string name="library_already_there_edited">すでにあるため、変更済みのコピーを開きました</string>
-    <string name="library_already_there">すでにライブラリにあります</string>
+    <string name="library_already_there">すでに「ドキュメント」にあります</string>
     <string name="library_quoted">「%1$s」</string>
     <string name="library_adding_file">ファイルを追加中</string>
     <string name="library_adding_one_of">追加中（%1$d / %2$d）</string>
@@ -81,7 +81,7 @@
     <string name="library_kind_notes">メモ</string>
     <string name="library_kind_visit">訪問</string>
     <string name="library_conflict_title">内容の異なるものがあります</string>
-    <string name="library_conflict">「%1$s」はすでにライブラリにありますが、内容がこのファイルと異なります。</string>
+    <string name="library_conflict">「%1$s」はすでに「ドキュメント」にありますが、内容がこのファイルと異なります。</string>
     <string name="library_conflict_edited">ここで加えた変更があります。置き換えると失われます。</string>
     <plurals name="library_cannot_open_files">
         <item quantity="other">%1$d個のファイルを開けません</item>

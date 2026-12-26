@@ -38,10 +38,8 @@
     <string name="edit_back_to_text">Retour au texte</string>
     <string name="edit_add_row">Ajouter une ligne</string>
     <string name="edit_add_column">Ajouter une colonne</string>
-    <string name="edit_save_title">Enregistrer les modifications\u00A0?</string>
-    <string name="edit_save_text">«\u00A0%1$s\u00A0» contient des modifications non enregistrées.</string>
+    <string name="edit_save_text">Les dernières modifications de «\u00A0%1$s\u00A0» seront perdues.</string>
     <string name="edit_continue">Continuer</string>
-    <string name="edit_discard">Ne pas enregistrer</string>
     <string name="edit_clash_title">Le fichier a changé</string>
     <string name="edit_clash_text">Pendant que vous le modifiiez, «\u00A0%1$s\u00A0» a été changé, déplacé ou supprimé. Si vous enregistrez, il ne restera à sa place que ce que vous avez écrit ici.</string>
     <string name="edit_save_anyway">Enregistrer quand même</string>
@@ -49,7 +47,6 @@
     <string name="edit_add_photos">Ajoutez des photos\u00A0: chacune devient une page.</string>
     <string name="edit_take">Photographier</string>
     <string name="edit_gallery">Galerie</string>
-    <string name="edit_leave_pdf_title">Abandonner le PDF\u00A0?</string>
     <string name="edit_leave_pdf_text">Les photos choisies ici sont retirées\u00A0; celles de la galerie restent où elles sont.</string>
     <string name="edit_leave_pdf">Abandonner</string>
     <string name="edit_photo_unreadable">Photo illisible</string>

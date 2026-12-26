@@ -14,7 +14,6 @@
     <string name="scan_as_images_detail">One JPEG per page</string>
     <string name="scan_saving">Recognizing text and saving…</string>
     <string name="scan_saving_images">Saving the images…</string>
-    <string name="scan_leave_title">Discard the scan?</string>
     <string name="scan_leave_text">The pages added here will be lost.</string>
     <string name="scan_left_title">Go back to your pages?</string>
     <string name="scan_left_resume">Continue</string>

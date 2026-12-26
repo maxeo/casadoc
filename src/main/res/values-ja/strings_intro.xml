@@ -8,7 +8,7 @@
     <string name="intro_page">%1$d / %2$dページ：%3$s</string>
     <string name="intro_about_title">CasaDocへようこそ</string>
     <string name="intro_about_text">ファイルマネージャー、ほぼすべてのファイルに対応するビューア、ドキュメントの保管場所が1つになったアプリです。</string>
-    <string name="intro_sections_title">3つのセクション</string>
+    <string name="intro_sections_title">アプリの構成</string>
     <string name="intro_sections_text">アプリのバーから切り替えられます。</string>
     <string name="intro_documents_detail">ドキュメントをフォルダで管理し、開いて編集したり、新しく作成したりできます。</string>
     <string name="intro_phone_detail">端末のファイルを表示し、開く、移動する、圧縮する、空き容量を増やすことができます。</string>

@@ -37,10 +37,8 @@
     <string name="edit_back_to_text">Back to text</string>
     <string name="edit_add_row">Add row</string>
     <string name="edit_add_column">Add column</string>
-    <string name="edit_save_title">Save changes?</string>
-    <string name="edit_save_text">“%1$s” has unsaved changes.</string>
+    <string name="edit_save_text">The latest changes to “%1$s” will be lost.</string>
     <string name="edit_continue">Keep editing</string>
-    <string name="edit_discard">Don\'t save</string>
     <string name="edit_clash_title">The file has changed</string>
     <string name="edit_clash_text">While you were editing, “%1$s” was changed, moved or deleted. If you save, only what you wrote here will remain in its place.</string>
     <string name="edit_save_anyway">Save anyway</string>
@@ -48,7 +46,6 @@
     <string name="edit_add_photos">Add photos: each one becomes a page.</string>
     <string name="edit_take">Take photo</string>
     <string name="edit_gallery">Gallery</string>
-    <string name="edit_leave_pdf_title">Discard the PDF?</string>
     <string name="edit_leave_pdf_text">The photos chosen here are removed; those in the gallery stay where they are.</string>
     <string name="edit_leave_pdf">Discard</string>
     <string name="edit_photo_unreadable">Unreadable photo</string>
