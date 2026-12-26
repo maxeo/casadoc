@@ -142,9 +142,27 @@ class Geometry(private val width: Int, private val height: Int, private val r: R
         return from.toward(wanted, good)
     }
 
+    /** Il ritaglio più piccolo che si può fare. */
+    private val least = (min(w, h) / 20).coerceIn(1.0, 64.0)
+
+    /** Un ritaglio di [width] × [height] col centro a ([x], [y]) dal centro della foto: rimpicciolito se non ci sta, e spostato quanto basta perché non prenda vuoti. */
+    fun covered(x: Double, y: Double, width: Double, height: Double): Box {
+        val a = r.angle * PI / 180
+        val (c, s) = cos(a) to sin(a)
+        val edge = if (straight) 0.0 else 1.0
+        // quanto prende, da una parte e dall'altra del centro, nei versi della foto
+        val (hx, hy) = (width * abs(c) + height * abs(s)) / 2 to (width * abs(s) + height * abs(c)) / 2
+        val (roomX, roomY) = w / 2 - edge to h / 2 - edge
+        val fit = maxOf(1.0, least / width, least / height).let { minOf(it, roomX / hx, roomY / hy) }
+        val (mx, my) = (roomX - hx * fit).coerceAtLeast(0.0) to (roomY - hy * fit).coerceAtLeast(0.0)
+        val px = (c * x + s * y).coerceIn(-mx, mx)
+        val py = (c * y - s * x).coerceIn(-my, my)
+        val (cx, cy) = w / 2 + c * px - s * py to h / 2 + s * px + c * py
+        return Box(cx - width * fit / 2, cy - height * fit / 2, cx + width * fit / 2, cy + height * fit / 2)
+    }
+
     /** Il ritaglio dopo aver trascinato [grip] di ([dx], [dy]) punti a partire da [start], che era quello mostrato. */
     fun dragged(start: Box, grip: Grip, dx: Double, dy: Double): Box {
-        val least = (min(w, h) / 20).coerceIn(1.0, 64.0)
         val ratio = ratio
         if (grip == Grip.WHOLE) {
             val x = dx.coerceIn(minOf(0.0, -start.left), maxOf(0.0, w - start.right))
@@ -176,6 +194,56 @@ class Geometry(private val width: Int, private val height: Int, private val r: R
         val top = when (grip.y) { -1 -> start.bottom - height; 1 -> start.top; else -> (start.top + start.bottom - height) / 2 }
         return held(start, Box(left, top, left + width, top + height))
     }
+}
+
+/** Come si guarda la foto girata mentre la si ritaglia: [zoom] punti dello schermo per ogni suo punto, a partire da ([x], [y]). */
+data class CropSight(val zoom: Double, val x: Double, val y: Double) {
+    fun toScreen(b: Box) = Box(b.left * zoom + x, b.top * zoom + y, b.right * zoom + x, b.bottom * zoom + y)
+    fun toward(o: CropSight, t: Double) = CropSight(zoom + (o.zoom - zoom) * t, x + (o.x - x) * t, y + (o.y - y) * t)
+
+    companion object {
+        /** La foto di [w] × [h] punti tutta dentro [area], al centro. */
+        fun whole(area: Box, w: Double, h: Double): CropSight {
+            val zoom = min(area.width / w, area.height / h).coerceAtLeast(1e-4)
+            return CropSight(zoom, (area.left + area.right - w * zoom) / 2, (area.top + area.bottom - h * zoom) / 2)
+        }
+    }
+
+    /** Questa vista rimessa a posto: tutto il ritaglio [frame] sta dentro [area]; se ci riesce non è più piccola della foto intera e non lascia vuoti ai lati. */
+    fun rested(area: Box, w: Double, h: Double, frame: Box): CropSight {
+        val z = minOf(maxOf(zoom, whole(area, w, h).zoom), area.width / frame.width, area.height / frame.height)
+        // si ingrandisce o si rimpicciolisce intorno al centro del ritaglio
+        val (cx, cy) = (frame.left + frame.right) / 2 to (frame.top + frame.bottom) / 2
+        fun along(at: Double, size: Double, from: Double, to: Double, low: Double, high: Double): Double {
+            val o = if (size * z <= to - from) (from + to - size * z) / 2 else at.coerceIn(to - size * z, from)
+            // a foto inclinata il ritaglio può sporgere dalle misure della foto dritta: conta più lui
+            return if (o + low * z < from) from - low * z else if (o + high * z > to) to - high * z else o
+        }
+        return CropSight(z, along(x + cx * (zoom - z), w, area.left, area.right, frame.left, frame.right), along(y + cy * (zoom - z), h, area.top, area.bottom, frame.top, frame.bottom))
+    }
+}
+
+/** Quello che hanno fatto due dita da quando si sono appoggiate: il punto in mezzo da ([fromX], [fromY]) a ([toX], [toY]), quanto si sono allargate, di quanti gradi hanno girato. */
+data class Pinch(val fromX: Double, val fromY: Double, val toX: Double, val toY: Double, val zoom: Double, val degrees: Double)
+
+/**
+ * La foto mossa da due dita sotto il ritaglio, che sullo schermo resta fermo: si allarga, si sposta e si raddrizza insieme. [sight] è la vista
+ * di quando le dita si sono appoggiate, questo le modifiche di allora. La foto copre sempre tutto il ritaglio: dove finirebbe si ferma.
+ */
+fun Retouch.pinched(width: Int, height: Int, sight: CropSight, by: Pinch): Pair<Retouch, CropSight> {
+    val g = Geometry(width, height, this)
+    val shown = sight.toScreen(g.frame)
+    val next = (((angle + by.degrees) * 10).roundToInt() / 10.0).coerceIn(-45.0, 45.0).let { if (abs(it) < 1) 0.0 else it }
+    val zoom = sight.zoom * by.zoom
+    // la foto si raddrizza intorno al suo centro: basta sapere dove lo portano le dita
+    val middle = Affine.move(-by.fromX, -by.fromY).then(Affine.scale(by.zoom)).then(Affine.turn(next - angle, 0.0, 0.0)).then(Affine.move(by.toX, by.toY))
+    val (sx, sy) = sight.x + g.w / 2 * sight.zoom to sight.y + g.h / 2 * sight.zoom
+    val x = ((shown.left + shown.right) / 2 - middle.x(sx, sy)) / zoom
+    val y = ((shown.top + shown.bottom) / 2 - middle.y(sx, sy)) / zoom
+    val crop = Geometry(width, height, copy(angle = next)).covered(x, y, shown.width / zoom, shown.height / zoom)
+    val at = shown.width / crop.width
+    val all = crop.left < 1e-6 && crop.top < 1e-6 && crop.right > g.w - 1e-6 && crop.bottom > g.h - 1e-6
+    return copy(angle = next, crop = crop.takeUnless { all }) to CropSight(at, shown.left - crop.left * at, shown.top - crop.top * at)
 }
 
 /** La foto, com'è adesso, girata di un quarto in senso orario. */
