@@ -98,6 +98,7 @@ import net.maxeo.casadoc.format.longDay
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.Document
+import net.maxeo.casadoc.library.trashItem
 import net.maxeo.casadoc.library.Library.Collection
 import net.maxeo.casadoc.edit.PagesGoal
 import net.maxeo.casadoc.edit.TextMode
@@ -419,10 +420,10 @@ private fun ItemDialogs(session: DocumentSession) {
     DisposableEffect(session) { onDispose { itemDialog.value = null } }
     if (x.rename) NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), x.item.title, stringResource(R.string.common_rename), { itemDialog.value = null }) { name ->
         session.change { app.library.renameItem(session.id, x.list, x.item.id, name) }
-    } else ConfirmDialog(if (x.list == Collection.AUDIO) stringResource(R.string.document_delete_recording) else stringResource(R.string.document_delete_attachment),
-        stringResource(R.string.document_delete_item_text, x.item.title), stringResource(R.string.common_delete), danger = true, { itemDialog.value = null }) {
+    } else TrashDialog(app.settings, if (x.list == Collection.AUDIO) stringResource(R.string.document_delete_recording) else stringResource(R.string.document_delete_attachment),
+        pluralStringResource(R.plurals.library_delete_one, app.settings.keepTrash, app.settings.keepTrash, x.item.title), { itemDialog.value = null }) {
         if (app.player.state.value.key == audioKey(session.id, x.item)) app.player.stop()
-        session.change(UiText(R.string.document_item_deleted, x.item.title.take(40))) { app.library.deleteItem(session.id, x.list, x.item.id) }
+        session.change(UiText(R.string.library_named_in_trash, x.item.title.take(40))) { app.library.trashItem(session.id, x.list, x.item.id) }
     }
 }
 

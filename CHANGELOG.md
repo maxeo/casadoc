@@ -58,6 +58,8 @@ The section of a version becomes the notes of its GitHub release.
   double tap on play to see two seconds around a point, and clip edges to drag. The preview and the export use the same effects. Export
   “like the original” or “lighter” (up to 1080p), in the background, cancellable; a single cut of one video is copied without re-encoding.
   Missing files are shown as such. Videos also have “Open in the editor” next to “Trim”
+- Recordings and attachments deleted from a casadoc go to the trash, with the name of their document. Restored, they go back to their place in it,
+  or become a file in Documents if the document is gone
 
 ## 0.4.8.1
 

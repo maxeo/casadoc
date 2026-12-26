@@ -23,8 +23,6 @@
     <string name="document_no_text">文档没有文本。</string>
     <string name="document_delete_recording">删除录音？</string>
     <string name="document_delete_attachment">删除附件？</string>
-    <string name="document_delete_item_text">“%1$s”将从文档中移除，且无法找回。</string>
-    <string name="document_item_deleted">“%1$s”已删除</string>
     <string name="document_unsafe_file">为了安全起见，无法从这里打开此类文件：可以保存一份副本。</string>
     <string name="document_problem">问题</string>
     <string name="document_edited_on_phone">在此手机上的编辑时间</string>

@@ -88,7 +88,7 @@ fun TrashFoldersDialog(model: AppViewModel, folders: List<LibraryFolder>, docume
     val count = if (all == 0) stringResource(R.string.library_no_documents_inside) else pluralStringResource(R.plurals.library_documents_count, all, all)
     val single = folders.singleOrNull()?.takeIf { documents.isEmpty() }
     val chosen = folders.size + documents.size
-    TrashDialog(model, pluralStringResource(if (documents.isEmpty()) R.plurals.library_delete_folders_title else R.plurals.files_delete_many_title, chosen, chosen),
+    TrashDialog(model.app.settings, pluralStringResource(if (documents.isEmpty()) R.plurals.library_delete_folders_title else R.plurals.files_delete_many_title, chosen, chosen),
         if (single != null) pluralStringResource(R.plurals.library_trash_folder_text, days, days, single.name, count)
         else pluralStringResource(R.plurals.library_trash_folders_text, days, days, count), onDismiss, onConfirm)
 }

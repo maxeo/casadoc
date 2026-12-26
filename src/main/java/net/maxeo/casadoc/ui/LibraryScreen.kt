@@ -71,6 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.flow.first
+import net.maxeo.casadoc.AppSettings
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.DocumentSort
 import net.maxeo.casadoc.PdfPlace
@@ -386,8 +387,8 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
 
 /** La conferma prima di mandare qualcosa nel cestino; chi nelle impostazioni l'ha tolta non la vede. */
 @Composable
-fun TrashDialog(model: AppViewModel, title: String, text: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    if (!model.app.settings.confirmTrash) return LaunchedEffect(Unit) {
+fun TrashDialog(settings: AppSettings, title: String, text: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    if (!settings.confirmTrash) return LaunchedEffect(Unit) {
         onDismiss()
         onConfirm()
     }
@@ -397,7 +398,7 @@ fun TrashDialog(model: AppViewModel, title: String, text: String, onDismiss: () 
 @Composable
 fun TrashDocumentsDialog(model: AppViewModel, count: Int, title: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     val settings = model.app.settings
-    TrashDialog(model, pluralStringResource(R.plurals.library_delete_title, count, count),
+    TrashDialog(settings, pluralStringResource(R.plurals.library_delete_title, count, count),
         if (count == 1) pluralStringResource(R.plurals.library_delete_one, settings.keepTrash, settings.keepTrash, title)
         else pluralStringResource(R.plurals.library_delete_many, settings.keepTrash, settings.keepTrash), onDismiss, onConfirm)
 }
