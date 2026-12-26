@@ -13,6 +13,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,7 +26,12 @@ import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.video.Clip
+import net.maxeo.casadoc.video.PairLayout
+import net.maxeo.casadoc.video.PairLook
+import net.maxeo.casadoc.video.PairShape
 import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.VideoProjects
+import net.maxeo.casadoc.video.lookAt
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
@@ -376,6 +383,80 @@ class SecondCameraTest {
         assertTrue(abs(film.length - take.length) < 200_000)
         wait("le riprese si cancellano") { true.takeIf { take.files.none { it.exists() } } }
         app.library.file(id)!!.copyTo(File(app.getExternalFilesDir(null), "shots/simple.mp4"), overwrite = true)
+    }
+
+    /** Le dita sullo schermo, in parti della finestra: [points] sono le posizioni a ogni passo, un elenco per dito. */
+    private fun touch(points: List<List<Pair<Float, Float>>>, held: () -> Unit = {}) {
+        val metrics = activity.windowManager.currentWindowMetrics.bounds
+        val start = SystemClock.uptimeMillis()
+        fun send(action: Int, step: Int, fingers: Int) {
+            val properties = Array(fingers) { MotionEvent.PointerProperties().apply { id = it; toolType = MotionEvent.TOOL_TYPE_FINGER } }
+            val places = Array(fingers) { MotionEvent.PointerCoords().apply {
+                x = points[it][step].first * metrics.width(); y = points[it][step].second * metrics.height(); pressure = 1f; size = 1f
+            } }
+            val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, fingers, properties, places, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0)
+            instrumentation.uiAutomation.injectInputEvent(event, true)
+            event.recycle()
+        }
+        val second = MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+        send(MotionEvent.ACTION_DOWN, 0, 1)
+        SystemClock.sleep(300)
+        held()
+        if (points.size > 1) send(second, 0, 2)
+        for (step in points.first().indices) {
+            send(MotionEvent.ACTION_MOVE, step, points.size)
+            SystemClock.sleep(30)
+        }
+        if (points.size > 1) send(MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), points.first().lastIndex, 2)
+        send(MotionEvent.ACTION_UP, points.first().lastIndex, 1)
+        SystemClock.sleep(400)
+    }
+
+    /** La linea si trascina e si gira mentre si registra, e il video finito la mostra così. */
+    @Test fun laLineaSiMuoveMentreSiRegistra() {
+        app.getSharedPreferences("camera_controls", 0).edit().putString("pair_look", VideoProjects.encode(PairLook(layout = PairLayout.HALVES))).commit()
+        open(video = true)
+        val before = app.library.list().map { it.id }.toSet()
+        twoFromSheet()
+        SystemClock.sleep(1000)
+        shot("line")
+        record()
+        SystemClock.sleep(1000)
+        touch(listOf(List(20) { .5f to .5f - it * .008f })) { shot("line-held") }
+        shot("line-moved")
+        SystemClock.sleep(700)
+        val bounds = activity.windowManager.currentWindowMetrics.bounds
+        val tall = bounds.height().toFloat() / bounds.width()
+        // il primo dito sulla linea, l'altro gli gira attorno per un giro e un quarto
+        val at = .5f to .5f - 19 * .008f
+        touch(listOf(List(60) { at }, List(60) { step ->
+            val angle = Math.toRadians(step * 450.0 / 59)
+            at.first + .3f * Math.cos(angle).toFloat() to at.second + .3f / tall * Math.sin(angle).toFloat()
+        }))
+        shot("line-turned")
+        SystemClock.sleep(1200)
+        press(R.string.audio_recording_stop)
+        val project = wait("la conferma", 20) { model.camera.review }
+        val view = project.clips.single().second!!
+        val last = view.lookAt(project.clips.single().end)
+        Log.i("SecondCamera", "linea: ${view.moves.size} movimenti, prima ${view.look.split}, alla fine ${last.split} e ${last.tilt} gradi")
+        assertEquals(450f, last.tilt, 25f)
+        assertTrue(view.moves.minOf { it.look.split } < .4f)
+        press(R.string.cam_simple_video)
+        val id = wait("il documento", 90) { app.library.list().map { it.id }.firstOrNull { it !in before } }
+        app.library.file(id)!!.copyTo(File(app.getExternalFilesDir(null), "shots/line.mp4"), overwrite = true)
+    }
+
+    /** Il cerchio cresce oltre i bordi e resta il riquadro. */
+    @Test fun ilCerchioEsceDalloSchermo() {
+        app.getSharedPreferences("camera_controls", 0).edit()
+            .putString("pair_look", VideoProjects.encode(PairLook(shape = PairShape.CIRCLE, x = .8f, y = .4f, size = 1.6f))).commit()
+        open(video = true)
+        twoFromSheet()
+        SystemClock.sleep(1000)
+        shot("circle")
+        touch(listOf(List(20) { .7f to .45f + it * .02f }))
+        shot("circle-moved")
     }
 
     /** Un tocco mentre la seconda si sta accendendo non si perde. */

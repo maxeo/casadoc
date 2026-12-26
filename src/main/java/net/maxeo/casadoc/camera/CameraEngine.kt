@@ -47,6 +47,7 @@ internal class CameraEngine(
     private val onSecond: (Second, List<Lens>) -> Unit,
     private val onAlone: (List<Lens>) -> Unit,
     private val onLimits: (List<Lens>, Set<Quality>) -> Unit,
+    private val onFace: (Lens, PairPoint) -> Unit = { _, _ -> },
 ) {
     private val app = context.applicationContext
     private val manager = app.getSystemService(CameraManager::class.java)
@@ -188,7 +189,8 @@ internal class CameraEngine(
 
     private fun connect(config: Setup, outputs: List<android.view.Surface>) {
         val token = ++generation
-        session = CameraSession(manager, callbacks, config.lenses, config.quality.fps, config.on) { secondOnly ->
+        session = CameraSession(manager, callbacks, config.lenses, config.quality.fps, config.on,
+            { index, face -> main.post { onFace(config.lenses[index], face) } }) { secondOnly ->
             if (secondOnly) secondFailed(token, gone = true) else interrupted(token)
         }
         session!!.configure(config.textures, outputs)

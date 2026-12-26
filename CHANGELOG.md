@@ -6,6 +6,7 @@ The section of a version becomes the notes of its GitHub release.
 
 - Reframe either camera with two fingers, customize the inset shape and border, and capture layout changes as editable movements. Camera originals stay untouched.
 - With two cameras side by side, drag the line between them to give one more room, and add a second finger to turn it to any angle, even full turns. It lights up while you hold it, and the movement is recorded.
+- With two cameras, the front one follows your face and keeps it centered in the inset or in its half. On by default, with a switch in the two-camera options; the movement is recorded and can be edited.
 - The inset can grow until it covers the whole picture, and go past its edges.
 - A light button in the video camera, usable while recording, on cameras with a flash.
 - Take photos and record videos with CasaDoc from New and when attaching a photo. Capture several pages in a row when creating a PDF from photos. Cameras that only support HD video can record at 720p.

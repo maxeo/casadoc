@@ -59,6 +59,8 @@
     <string name="cam_square">1:1</string>
     <string name="cam_second_on">Accendi la seconda fotocamera</string>
     <string name="cam_second_off">Spegni la seconda fotocamera</string>
+    <string name="cam_follow">Segui il volto</string>
+    <string name="cam_follow_detail">Tiene al centro la faccia ripresa dalla fotocamera davanti, nel riquadro o nella sua metà</string>
     <string name="cam_ready">Seconda fotocamera pronta</string>
     <string name="cam_ready_detail">Per accenderla mentre registri. Tiene pronte due fotocamere e consuma un po’ di più</string>
     <string name="cam_second_not_ready">Per accenderla mentre registri, attiva prima «Seconda fotocamera pronta» in «Due camere»</string>

@@ -59,6 +59,8 @@
     <string name="cam_square">1:1</string>
     <string name="cam_second_on">Encender la segunda cámara</string>
     <string name="cam_second_off">Apagar la segunda cámara</string>
+    <string name="cam_follow">Seguir la cara</string>
+    <string name="cam_follow_detail">Mantiene centrada la cara de la cámara frontal, en el recuadro o en su mitad</string>
     <string name="cam_ready">Segunda cámara preparada</string>
     <string name="cam_ready_detail">Para encenderla mientras grabas. Mantiene dos cámaras preparadas y consume un poco más</string>
     <string name="cam_second_not_ready">Para encenderla mientras grabas, activa antes «Segunda cámara preparada» en «Dos cámaras»</string>

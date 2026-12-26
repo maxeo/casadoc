@@ -59,6 +59,8 @@
     <string name="cam_square">1:1</string>
     <string name="cam_second_on">2つ目のカメラをオンにする</string>
     <string name="cam_second_off">2つ目のカメラをオフにする</string>
+    <string name="cam_follow">顔を追いかける</string>
+    <string name="cam_follow_detail">前面カメラの顔を、小画面または半分の画面の中央に保ちます</string>
     <string name="cam_ready">2つ目のカメラを待機させる</string>
     <string name="cam_ready_detail">録画中にオンにできます。2つのカメラを待機させるため、電池の消費が少し増えます</string>
     <string name="cam_second_not_ready">録画中にオンにするには、先に「2つのカメラ」で「2つ目のカメラを待機させる」をオンにしてください</string>

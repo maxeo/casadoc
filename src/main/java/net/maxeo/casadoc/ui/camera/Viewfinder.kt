@@ -314,5 +314,5 @@ private fun Modifier.placed(left: Dp, top: Dp, width: Dp, height: Dp) = layout {
     layout(constraints.maxWidth, constraints.maxHeight) { child.place(left.roundToPx(), top.roundToPx()) }
 }
 
-private fun Lens.recordingAspect(degrees: Int) =
+internal fun Lens.recordingAspect(degrees: Int) =
     if (recordingRotation(orientation, degrees, front) % 180 == 0) 16f / 9 else 9f / 16
