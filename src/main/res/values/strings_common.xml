@@ -41,7 +41,6 @@
     <string name="common_app_file">app</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_more">More</string>
-    <string name="common_no_file_picker">This phone has no file picker.</string>
     <string name="common_sort_by">Sort by: %1$s</string>
     <string name="common_sort_chosen">Selected, tap to reverse</string>
     <string name="common_select">Select</string>
@@ -63,6 +62,7 @@
     <string name="common_open_file">Open a file</string>
     <string name="common_share">Share</string>
     <string name="common_copy_to_phone">Copy to phone</string>
+    <string name="common_copy_to">Copy to…</string>
     <string name="common_rename">Rename</string>
     <string name="common_copy_path">Copy path</string>
     <string name="common_info">Info</string>

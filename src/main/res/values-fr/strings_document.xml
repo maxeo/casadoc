@@ -67,7 +67,6 @@
     <string name="document_signature_undo">Annuler le dernier trait</string>
     <string name="document_signature_clear">Effacer</string>
     <string name="document_signature_box">Cadre de la signature</string>
-    <string name="document_folder_not_writable">Impossible d\'écrire dans ce dossier.</string>
     <string name="document_image_unreadable">Image illisible</string>
     <string name="document_from_documents_detail">Une copie des fichiers que vous avez dans CasaDoc</string>
 </resources>

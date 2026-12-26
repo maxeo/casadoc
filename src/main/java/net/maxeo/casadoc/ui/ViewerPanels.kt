@@ -1,9 +1,5 @@
 package net.maxeo.casadoc.ui
 
-import android.content.ActivityNotFoundException
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,20 +45,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.InnerFile
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.files.SaveAction
+import net.maxeo.casadoc.ui.files.SavePlace
+import net.maxeo.casadoc.ui.files.rememberSavePlace
 import net.maxeo.casadoc.ShareOptions
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.ManifestItem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.library.Library
 import java.io.File
-import java.io.IOException
 import java.util.UUID
 
 /** Mentre il lettore lavora; dopo un secondo dice che cosa sta aprendo e si può lasciar perdere. */
@@ -130,7 +126,7 @@ fun SaveAsPdf(model: AppViewModel, page: ViewerPage, item: ManifestItem, onDone:
     var attach by rememberSaveable { mutableStateOf(if (document == null) false else null) }
     // il PDF pronto, mentre si sceglie dove salvarlo
     var ready by rememberSaveable { mutableStateOf<String?>(null) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { target ->
+    val pick = rememberSavePlace(SaveAction.SAVE) { target ->
         ready?.let { copyPdf(model, File(it), target) }
         onDone()
     }
@@ -156,12 +152,7 @@ fun SaveAsPdf(model: AppViewModel, page: ViewerPage, item: ManifestItem, onDone:
                     onDone()
                 } else {
                     ready = target.path
-                    try {
-                        pick.launch(target.name)
-                    } catch (e: ActivityNotFoundException) {
-                        model.say(UiText(R.string.common_no_file_picker))
-                        onDone()
-                    }
+                    pick()
                 }
             }
             onDispose {
@@ -188,22 +179,7 @@ private fun pdfTarget(model: AppViewModel, title: String): File {
 }
 
 /** Copia il PDF nel posto scelto, anche se intanto si chiude la schermata; [target] null: si è lasciato perdere. */
-private fun copyPdf(model: AppViewModel, file: File, target: Uri?) {
-    model.app.scope.launch {
-        val message = withContext(Dispatchers.IO) {
-            try {
-                if (target == null) return@withContext null
-                val output = model.app.contentResolver.openOutputStream(target, "wt") ?: throw IOException()
-                output.use { out -> file.inputStream().use { it.copyTo(out) } }
-                UiText(R.string.viewer_pdf_saved)
-            } catch (e: IOException) {
-                UiText(R.string.common_cannot_write_there)
-            } catch (e: SecurityException) {
-                UiText(R.string.common_cannot_write_there)
-            } finally {
-                file.parentFile?.deleteRecursively()
-            }
-        }
-        message?.let(model::say)
-    }
+private fun copyPdf(model: AppViewModel, file: File, target: SavePlace?) {
+    if (target == null) file.parentFile?.deleteRecursively()
+    else model.copyTo(file, target, done = UiText(R.string.viewer_pdf_saved)) { file.parentFile?.deleteRecursively() }
 }

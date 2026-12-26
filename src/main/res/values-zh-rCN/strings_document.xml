@@ -63,7 +63,6 @@
     <string name="document_signature_undo">撤消上一笔</string>
     <string name="document_signature_clear">清除</string>
     <string name="document_signature_box">签名框</string>
-    <string name="document_folder_not_writable">无法写入该文件夹。</string>
     <string name="document_image_unreadable">无法读取图片</string>
     <string name="document_from_documents_detail">复制 CasaDoc 中已有的文件</string>
 </resources>

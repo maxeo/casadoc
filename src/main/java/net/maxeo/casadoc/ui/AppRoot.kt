@@ -2,8 +2,6 @@ package net.maxeo.casadoc.ui
 
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -64,6 +62,8 @@ import net.maxeo.casadoc.ui.files.ConvertScreen
 import net.maxeo.casadoc.ui.files.FileDialogs
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.files.Place
+import net.maxeo.casadoc.ui.files.SaveAction
+import net.maxeo.casadoc.ui.files.rememberSavePlace
 import net.maxeo.casadoc.ui.intro.IntroMode
 import net.maxeo.casadoc.ui.intro.IntroScreen
 import net.maxeo.casadoc.ui.pdf.PdfToolsHost
@@ -106,7 +106,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             }
         }
     }
-    val save = rememberLauncherForActivityResult(SaveCopy()) { model.saveTo(it) }
+    val save = rememberSavePlace(SaveAction.COPY) { model.saveTo(it) }
     CameraLauncher(model)
     LaunchedEffect(Unit) {
         delay(5000)
@@ -116,11 +116,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     androidx.compose.runtime.CompositionLocalProvider(
         LocalSave provides { document, option ->
             model.rememberSave(document, option)
-            try {
-                save.launch(option.name to option.mime)
-            } catch (e: ActivityNotFoundException) {
-                model.say(UiText(R.string.common_no_file_picker))
-            }
+            save()
         },
         LocalRaised provides raised,
         LocalCovered provides (model.retouching.video != null),
@@ -172,14 +168,6 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
 
 /** Quanto è alta la barra in basso della schermata mostrata. */
 val LocalRaised = compositionLocalOf { mutableStateOf(0.dp) }
-
-/** «Crea documento» di Android col tipo giusto per ogni file. */
-internal class SaveCopy : androidx.activity.result.contract.ActivityResultContract<Pair<String, String>, android.net.Uri?>() {
-    private val base = ActivityResultContracts.CreateDocument("*/*")
-    override fun createIntent(context: android.content.Context, input: Pair<String, String>) =
-        base.createIntent(context, input.first).setType(input.second)
-    override fun parseResult(resultCode: Int, intent: android.content.Intent?) = base.parseResult(resultCode, intent)
-}
 
 @Composable
 private fun Dialogs(model: AppViewModel) {

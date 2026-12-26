@@ -116,7 +116,7 @@ fun FileCollection(files: FilesViewModel, entries: List<FileEntry>, empty: Strin
                 val plain = entries.size - folders
                 Text(if (files.partial) stringResource(R.string.files_more_coming) else listOfNotNull(
                     if (folders > 0) pluralStringResource(R.plurals.library_folders_count, folders, folders) else null,
-                    if (plain > 0) stringResource(R.string.files_count_and_size, pluralStringResource(R.plurals.files_plain_count, plain, plain), sizeText(entries.sumOf { it.size })) else null).joinToString(" · "),
+                    if (plain > 0) totalSize(entries)?.let { stringResource(R.string.files_count_and_size, pluralStringResource(R.plurals.files_plain_count, plain, plain), sizeText(it)) } ?: pluralStringResource(R.plurals.files_plain_count, plain, plain) else null).joinToString(" · "),
                     Modifier.fillMaxWidth().padding(12.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             }
         }
@@ -149,7 +149,7 @@ private fun marks(files: FilesViewModel, entries: List<FileEntry>): (Int) -> Scr
                     SortBy.DATE -> marks.date(e.modified)
                     SortBy.CREATED -> marks.date(e.created)
                     SortBy.ADDED -> marks.date(if (e.added > 0) e.added else e.modified)
-                    SortBy.SIZE -> marks.size(e.size)
+                    SortBy.SIZE -> e.size.takeIf { it >= 0 }?.let(marks::size)
                     SortBy.TYPE -> FileTypes.extensionOf(e.name).takeIf { it.isNotEmpty() }?.let(marks::plain)
                 }
             }
@@ -172,7 +172,7 @@ fun FileRow(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifier
                     Text(name, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (tag != null) Text(tag, Modifier.alignByBaseline(), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                 }
-                Text(listOfNotNull(if (e.folder) stringResource(R.string.common_folder) else null, documents?.let { pluralStringResource(R.plurals.library_documents_count, it, it) }, if (!e.folder || e.size > 0) sizeText(e.size) else null, dateText(e)).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(listOfNotNull(if (e.folder) stringResource(R.string.common_folder) else null, documents?.let { pluralStringResource(R.plurals.library_documents_count, it, it) }, shownSize(e)?.let(::sizeText), dateText(e)).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (snippet != null) SnippetText(snippet)
                 if (where != null) Text(where, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.StartEllipsis)
             }
@@ -200,3 +200,9 @@ fun FileTile(e: FileEntry, selected: Boolean?, where: String?, modifier: Modifie
             if (where != null) Text(where, Modifier.fillMaxWidth().padding(horizontal = 2.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.StartEllipsis, textAlign = TextAlign.Center)
         }
     }
+
+/** La misura da scrivere nella riga: un file vuoto dice «0 byte», una che il servizio non dice ([FileEntry.UNKNOWN]) non si scrive. */
+internal fun shownSize(e: FileEntry): Long? = if (e.size > 0 || !e.folder && e.size == 0L) e.size else null
+
+/** Quanto occupano i file di [entries]; null se di qualcuno non si sa: non conta come zero. */
+internal fun totalSize(entries: List<FileEntry>): Long? = entries.filter { !it.folder }.let { files -> if (files.any { it.size < 0 }) null else files.sumOf { it.size } }

@@ -63,28 +63,24 @@ class FilePickerActivity : ComponentActivity() {
                     choice.notice?.let(::say)
                     choice.notice = null
                 }
-                WindowGate(application as CasadocApp) { if (files.granted) PickerScreen(files, choice, ::finish, { attempt { others.launch(PickFiles.documents(this, request)) } }, ::choose)
+                // per salvare si sceglie sempre qui, anche senza l'accesso ai file; per aprire, senza, lo si chiede, o si sceglie con un'altra app
+                WindowGate(application as CasadocApp) { if (files.granted || request.save != null) PickerScreen(files, choice, ::finish, { attempt { others.launch(PickFiles.documents(this, request)) } }, ::choose, ::chooseHere)
                 else if (request.tool != null) AccessScreen(getString(net.maxeo.casadoc.R.string.files_access_title), getString(net.maxeo.casadoc.R.string.files_access_text), ::say)
-                else {
-                    LaunchedEffect(Unit) { PickFiles.offer(this@FilePickerActivity) }
-                    PickerAccess(::say) {
-                        attempt {
-                            startActivity(PickFiles.system(this, request).addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT))
-                            finish()
-                        }
-                    }
-                } }
+                else PickerAccess(::say) { attempt { others.launch(PickFiles.system(this, request)) } } }
             }
         }
     }
 
+    /** Per salvare: il posto in cui ci si trova. */
+    private fun chooseHere() {
+        val place = files.place
+        val chosen = SavePlace.of(place) ?: return
+        if (chosen is SavePlace.Phone && !chosen.folder.isDirectory) return say(UiText(R.string.files_target_gone))
+        files.choice?.remember(place)
+        finish(Intent().putExtra(SavePlace.EXTRA, chosen.encode()))
+    }
+
     private fun choose(chosen: List<File>) {
-        if (request.copy != null) {
-            val folder = chosen.single()
-            if (!folder.isDirectory) return say(UiText(R.string.files_target_gone))
-            files.choice?.remember(files.place)
-            return finish(Intent().putExtra("folder", folder.path))
-        }
         val there = chosen.filter { it.isFile }
         if (there.isEmpty()) return say(UiText(R.string.common_file_gone))
         if (request.tool == null) files.choice?.remember(files.place)

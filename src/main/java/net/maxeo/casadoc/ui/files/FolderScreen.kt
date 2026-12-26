@@ -101,6 +101,7 @@ fun FolderScreen(model: AppViewModel, files: FilesViewModel, folder: File, selec
                 add(settingsAction(model))
             })
         }
+        PastePlaces(files)
         FolderContent(files, folder, stringResource(R.string.common_folder_empty)) { open(model, files, it, files.entries.orEmpty()) }
     }
     // si torna prima in quella di sopra: questa sta per cambiare nome

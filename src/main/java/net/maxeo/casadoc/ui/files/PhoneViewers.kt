@@ -1,8 +1,5 @@
 package net.maxeo.casadoc.ui.files
 
-import android.app.Activity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
@@ -16,7 +13,6 @@ import net.maxeo.casadoc.PdfPlace
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.ShareOptions
 import net.maxeo.casadoc.edit.NewPlace
-import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.tr
@@ -38,23 +34,14 @@ fun PhoneViewers(model: AppViewModel, files: FilesViewModel) {
     var info by remember { mutableStateOf<File?>(null) }
     // Android può ricreare la schermata mentre si sceglie dove
     var copying by rememberSaveable { mutableStateOf<String?>(null) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+    val pick = rememberSavePlace(SaveAction.COPY) { place ->
         val source = copying?.let(::File)
-        val data = result.data
-        if (source != null && result.resultCode == Activity.RESULT_OK && data != null) {
-            val uri = data.data
-            if (uri != null) model.copyTo(source, uri)
-            else data.getStringExtra("folder")?.let {
-                val folder = File(it)
-                model.copyTo(source, NewPlace.Phone(folder, files.volumeOf(folder)))
-            }
-        }
+        if (source != null && place != null) model.copyTo(source, place)
         copying = null
     }
     val copy = { file: File ->
         copying = file.path
-        val request = PickRequest(PickKind.FILES, false, copy = file.name to ShareOptions.inner(file).mime)
-        pick.launch(PickFiles(request).createIntent(model.app, Unit))
+        pick()
     }
     for (x in model.inner) key(x.option.id) {
         val close: () -> Unit = { model.inner.remove(x) }
@@ -98,7 +85,7 @@ private fun actions(model: AppViewModel, files: FilesViewModel, file: File, kind
     if (own) addAll(retouchActions(model, file, model.itemOf(file), kind, volume = files.volumeOf(file)))
     if (ShareOptions.canOpen(model.itemOf(file))) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { model.openWithOtherApp(ShareOptions.inner(file)) })
     add(MenuAction(Icons.Document, tr(R.string.files_add_to_documents)) { model.addFiles(listOf(file)) })
-    add(MenuAction(Icons.Save, tr(R.string.common_copy_to_phone)) { onCopy(file) })
+    add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { onCopy(file) })
     addAll(convertActions(model, listOf(file)))
     add(MenuAction(Icons.Info, tr(R.string.common_info)) { onInfo(file) })
     if (own) add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { files.remove(listOf(file), onGone) })

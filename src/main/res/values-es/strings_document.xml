@@ -67,7 +67,6 @@
     <string name="document_signature_undo">Deshacer el último trazo</string>
     <string name="document_signature_clear">Borrar</string>
     <string name="document_signature_box">Recuadro de la firma</string>
-    <string name="document_folder_not_writable">En esa carpeta no se puede escribir.</string>
     <string name="document_image_unreadable">Imagen no legible</string>
     <string name="document_from_documents_detail">Una copia de los archivos que tienes en CasaDoc</string>
 </resources>

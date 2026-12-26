@@ -67,8 +67,8 @@
     </plurals>
     <string name="audio_recording_recovered_title">Wiederhergestellte Aufnahme</string>
     <string name="audio_saved">Audio gespeichert</string>
+    <string name="audio_saved_in_downloads">Die Verbindung hat nicht geantwortet: Das Audio liegt in „Downloads“.</string>
     <string name="audio_no_words">Hier gibt es keine Wörter zum Vorlesen.</string>
-    <string name="audio_cannot_write_space">Dort kann nicht geschrieben werden: Vielleicht fehlt Speicherplatz.</string>
     <string name="audio_text_too_large">Der Text ist zu groß für den Arbeitsspeicher des Smartphones.</string>
     <string name="audio_text_unreadable_now">Der Text lässt sich nicht mehr lesen.</string>
     <string name="audio_no_space">Auf dem Smartphone ist nicht genug Platz für die Audiodatei.</string>

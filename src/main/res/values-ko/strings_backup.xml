@@ -58,7 +58,6 @@
     <string name="backup_ready_settings">설정도 복원</string>
     <string name="backup_nothing_new">이 백업의 모든 항목이 이미 있습니다</string>
     <string name="backup_from_settings">백업은 설정의 “백업”에서 복원합니다</string>
-    <string name="backup_file_exists">같은 이름의 파일이 이미 있습니다. 다시 시도하세요</string>
     <string name="backup_no_space">공간이 부족합니다. %1$s가 필요합니다</string>
     <string name="backup_file_name">CasaDoc 백업 %1$s</string>
     <string name="backup_making">백업 만드는 중</string>
