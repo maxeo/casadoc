@@ -2,7 +2,7 @@
 
 The section of a version becomes the notes of its GitHub release.
 
-## 0.4.10
+## 0.4.10.1
 
 - The video editor has as many video and audio tracks as you like. Move a clip to a track above the main one, with “Move to…” or by holding it and dragging it down, and it plays on top of what is below. It
   starts as an inset you can place and resize with your finger, in any of the two-camera layouts. Clips and photos on these tracks stay where you leave them, and have their own volume.
