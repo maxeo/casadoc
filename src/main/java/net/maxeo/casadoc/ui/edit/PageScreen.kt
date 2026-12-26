@@ -218,13 +218,15 @@ private fun PageZoom(model: AppViewModel, page: PhotoPage, state: ZoomState, cur
         state.shape = Size(at.pageWidth, at.pageHeight)
         val o = original
         ZoomBox(state, stringResource(R.string.pages_page_preview, making.photos.indexOf(page) + 1), current, onZoomed, {}, {
+            // qui si disegna nelle misure della pagina, non in quelle dello schermo
+            val box = state.shape
             if (comparing && o != null) {
-                val scale = minOf(size.width / o.width, size.height / o.height)
+                val scale = minOf(box.width / o.width, box.height / o.height)
                 val w = o.width * scale
                 val h = o.height * scale
-                drawImage(o.image, IntOffset.Zero, IntSize(o.image.width, o.image.height), IntOffset(((size.width - w) / 2).roundToInt(), ((size.height - h) / 2).roundToInt()), IntSize(w.roundToInt(), h.roundToInt()), filterQuality = FilterQuality.Medium)
+                drawImage(o.image, IntOffset.Zero, IntSize(o.image.width, o.image.height), IntOffset(((box.width - w) / 2).roundToInt(), ((box.height - h) / 2).roundToInt()), IntSize(w.roundToInt(), h.roundToInt()), filterQuality = FilterQuality.Medium)
             } else {
-                val layout = paperLayout(s, making.sheet, making.scan, size)
+                val layout = paperLayout(s, making.sheet, making.scan, box)
                 val e = exact
                 if (e != null) {
                     drawRect(Color.White, layout.paper.topLeft, layout.paper.size)
