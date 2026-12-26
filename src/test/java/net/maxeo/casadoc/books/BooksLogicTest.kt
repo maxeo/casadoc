@@ -99,6 +99,15 @@ class BooksLogicTest {
         assertTrue(Letters.of(chapter).text.substring(text.letter(place.at)).startsWith("catasta"))
     }
 
+    @Test fun `con tutti e due i punti di prima vince la pagina e la voce resta come segnalibro`() {
+        val page = BookPlace(2, 0.40)
+        assertEquals(page to BookPlace(3, 0.1), LegacyPlaces.merge(page, BookPlace(3, 0.1)))
+        // la voce quasi allo stesso punto non serve
+        assertEquals(page to null, LegacyPlaces.merge(page, BookPlace(2, 0.41)))
+        assertEquals(BookPlace(3, 0.1) to null, LegacyPlaces.merge(null, BookPlace(3, 0.1)))
+        assertEquals(page to null, LegacyPlaces.merge(page, null))
+    }
+
     // ---------------------------------------------------------------- abbinamento dei capitoli
 
     private fun chapters(vararg titles: Pair<String, Long>) = titles.map { (t, s) -> TextChapter(t, s) }

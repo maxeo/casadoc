@@ -292,14 +292,16 @@ class BookSession(private val app: CasadocApp, val path: String, private val she
         val key = info?.key ?: return "{}"
         var at = store[key]?.place
         if (at == null) {
-            at = migrate(legacy)
-            if (at != null) {
-                val found = at
-                store.change(key) { it.copy(place = found, progress = info?.progress(found) ?: 0.0) }
+            val (found, mark) = migrate(legacy)
+            at = found
+            if (found != null) {
+                fun moved(r: BookRecord) = r.copy(place = found, progress = info?.progress(found) ?: 0.0,
+                    bookmarks = mark?.let { Bookmarks.toggle(r.bookmarks, it.place, it.place.at, it.place.at, it.text) } ?: r.bookmarks)
+                store.change(key, ::moved)
                 main.post {
                     if (record.place == null) {
                         place = found
-                        record = record.copy(place = found)
+                        record = moved(record)
                     }
                 }
             }
@@ -308,15 +310,19 @@ class BookSession(private val app: CasadocApp, val path: String, private val she
         return Json.compact(JsonObject("part" to JsonNumber(shown.chapter.toLong()), "at" to JsonNumber(shown.at), "size" to JsonNumber(look.size.toLong()), "theme" to JsonText(look.theme)))
     }
 
-    private fun migrate(legacy: String): BookPlace? {
-        val text = spoken ?: return null
+    /** I punti della versione di prima: il segno, e il punto della voce come segnalibro se era altrove. */
+    private fun migrate(legacy: String): Pair<BookPlace?, Bookmark?> {
+        val text = spoken ?: return null to null
         val fromPage = legacy.takeIf { it.length > 2 }?.let { LegacyPlaces.fromPage(it, text::html) }
-        if (fromPage != null) return fromPage
         // il punto della voce del telefono, che si riconosceva dal contenuto del file
-        val mark = app.speech.bookmarks[text.key]?.takeIf { it.section < text.sections } ?: return null
-        val chapter = runCatching { text.text(mark.section) }.getOrNull() ?: return null
-        val letter = chapter.letterOf(mark.place) ?: return BookPlace(mark.section)
-        return BookPlace(mark.section, chapter.fraction(letter))
+        var said = ""
+        val voice = app.speech.bookmarks[text.key]?.takeIf { it.section < text.sections }?.let { mark ->
+            val chapter = runCatching { text.text(mark.section) }.getOrNull() ?: return@let null
+            said = chapter.sentenceText(mark.place)
+            chapter.letterOf(mark.place)?.let { BookPlace(mark.section, chapter.fraction(it)) } ?: BookPlace(mark.section)
+        }
+        val (place, mark) = LegacyPlaces.merge(fromPage, voice)
+        return place to mark?.let { Bookmark(it, said) }
     }
 
     fun close() {

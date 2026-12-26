@@ -79,6 +79,18 @@ object Fractions {
  * passato (`{part, block, at}`, book.js); la voce del telefono capitolo, paragrafo e carattere.
  */
 object LegacyPlaces {
+    /**
+     * Dai due punti di prima, quello della pagina e quello della voce, il segno unico e un segnalibro: vince la pagina, e la voce,
+     * se era altrove, resta come segnalibro per non perderla.
+     */
+    fun merge(page: BookPlace?, voice: BookPlace?): Pair<BookPlace?, BookPlace?> = when {
+        page == null -> voice to null
+        voice == null || voice.chapter == page.chapter && kotlin.math.abs(voice.at - page.at) < NEAR -> page to null
+        else -> page to voice
+    }
+
+    private const val NEAR = 0.02
+
     private val BLOCKS = setOf("p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "dt", "dd", "pre", "tr", "img", "hr")
     private val VOID = setOf("img", "hr", "br")
 
