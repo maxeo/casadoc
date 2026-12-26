@@ -33,8 +33,13 @@ DOCUMENTI E LIBRI
 FOTO, VIDEO E AUDIO
 • Foto anche RAW, PSD, TIFF, HEIC, AVIF e SVG, con i dati di scatto
 • Ritocca una foto e taglia un video, sempre in una copia
+• Fa un PDF dalle foto, raddrizzando i fogli
 • Video con velocità regolabile, sottotitoli, tracce audio e finestra piccola
 • Audio con copertina, capitoli, testi e timer di spegnimento, anche a schermo spento
+
+VIDEOCAMERA ED EDITOR VIDEO
+• Registra con zoom, fuoco bloccato e microfono a scelta; sui telefoni compatibili anche con due fotocamere insieme
+• Monta più video: tagli, effetti, transizioni, testi, musica e riduzione del rumore, tutto sul telefono
 
 MODELLI 3D
 • STL, 3MF, OBJ, PLY, GLB, GCODE, STEP e DXF, con misure, volume e sezione
@@ -57,7 +62,8 @@ PERMESSI, CHIESTI SOLO QUANDO SERVONO
 • Accesso a tutti i file: per il gestore di file. Se non lo dai, puoi comunque aprire i file da altre app e usare la tua libreria
 • Elenco delle app installate e dati di utilizzo: per la schermata Applicazioni e per calcolare lo spazio
 • Installazione di pacchetti: per installare un APK che apri tu
-• Microfono: solo per le registrazioni che avvii tu
+• Fotocamera: solo mentre la schermata per registrare i video è aperta
+• Microfono: per le registrazioni e i video che avvii tu, e per il livello dell'audio nella schermata della fotocamera
 • Notifiche: per i comandi dell'audio e l'avanzamento delle operazioni
 
 Niente di quello che apri, scrivi o registri arriva a noi. I file escono dal telefono solo se li condividi o li copi tu su un server che hai collegato.
