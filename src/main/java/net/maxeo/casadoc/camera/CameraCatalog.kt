@@ -9,6 +9,9 @@ import android.media.MediaRecorder
 import android.os.Build
 import android.util.Size
 
+/** Le prove sull'emulatore la cambiano per mettere insieme due fotocamere che lui non dichiara compatibili. */
+internal var catalogSource: (CameraManager, Boolean) -> CameraPlan = CameraManager::catalog
+
 internal fun CameraManager.catalog(still: Boolean = false): CameraPlan {
     val singles = mutableListOf<Lens>()
     val physical = mutableListOf<Lens>()

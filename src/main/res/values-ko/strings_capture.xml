@@ -12,4 +12,6 @@
     <string name="capture_project">%1$s 동영상</string>
     <string name="capture_detached">갤러리에 동영상을 저장했습니다. 프로젝트에는 추가하지 못했습니다</string>
     <string name="capture_storage">Movies/CasaDoc에 동영상을 저장하려면 저장소 접근을 허용하세요.</string>
+    <string name="capture_second_unavailable">두 번째 카메라를 사용할 수 없습니다. 한 대만 사용합니다</string>
+    <string name="capture_second_lost">두 번째 카메라가 멈췄습니다. 첫 번째 카메라로 계속 녹화합니다</string>
 </resources>

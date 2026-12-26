@@ -29,6 +29,7 @@ import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.VideoProjects
 import java.io.File
 import kotlinx.coroutines.delay
 
@@ -84,9 +85,9 @@ internal fun CameraScreen(studio: VideoStudio, target: CameraTarget, making: Cam
         if (photo) PhotoCameraContent(controller, making!!)
         else CameraContent(controller) {
             studio.lastTake?.let { take ->
-                TakeCard(take, { studio.playback = take.clip.file }, controller::edit, {
+                TakeCard(take, { studio.playback = take.file }, controller::edit, {
                     studio.camera = null
-                    reveal(take.clip.file)
+                    reveal(take.file)
                 })
             }
         }
@@ -95,6 +96,8 @@ internal fun CameraScreen(studio: VideoStudio, target: CameraTarget, making: Cam
 }
 
 private fun Context.hasMicPermission() = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+internal enum class SecondButton { NONE, OFF, ON, LIMITED }
 
 internal class CameraController(
     private val context: Context,
@@ -141,7 +144,16 @@ internal class CameraController(
         private set
     var pairs by mutableStateOf(emptyList<Duo>())
         private set
+    /** La coppia che si sta usando; null con una fotocamera sola, anche se la seconda è pronta. */
     var pair by mutableStateOf<Duo?>(null)
+        private set
+    /** La coppia di cui si può accendere la seconda, e le sue fotocamere: la prima è quella di adesso. */
+    private var duo by mutableStateOf<Duo?>(null)
+    private var company by mutableStateOf(emptyList<Lens>())
+    private var second by mutableStateOf(Second.GONE)
+    private val limits = mutableStateMapOf<List<Lens>, Set<Quality>>()
+    private val unready = mutableSetOf<Duo>()
+    var keepReady by mutableStateOf(preferences.getBoolean("second_ready", true))
         private set
     var seconds by mutableIntStateOf(0)
         private set
@@ -158,7 +170,7 @@ internal class CameraController(
     var zoom by mutableFloatStateOf(1f)
         private set
     var newProject by mutableStateOf(true)
-    var look by mutableStateOf(PairLook())
+    var look by mutableStateOf((VideoProjects.decodeLook(preferences.getString("pair_look", null)) ?: PairLook()).copy(swapped = false))
         private set
     var arranging by mutableStateOf(false)
     var recordingDegrees by mutableStateOf<Int?>(null)
@@ -176,7 +188,17 @@ internal class CameraController(
     val canRetry get() = active && failed && phase == Phase.CLOSED && lenses.isNotEmpty()
     val ready get() = phase == Phase.PREVIEW || recording
     val recording get() = phase == Phase.RECORDING
-    val qualities get() = if (lenses.isEmpty()) emptyList() else qualitiesFor(lenses)
+    val choices get() = lenses.firstOrNull()?.let { qualityChoices(it, company, limits[company]) }.orEmpty()
+    private val twoAllowed get() = choices.any { it.quality == quality && it.second != null }
+    val secondQuality get() = choices.firstOrNull { it.quality == quality }?.second
+    val secondBusy get() = second == Second.STARTING || second == Second.STOPPING
+    val secondButton get() = when {
+        !projectMode || duo == null || choices.none { it.second != null } -> SecondButton.NONE
+        pair != null -> SecondButton.ON
+        !twoAllowed -> SecondButton.LIMITED
+        recording && (lenses.size < 2 || second == Second.GONE) -> SecondButton.NONE
+        else -> SecondButton.OFF
+    }
     private val zoomIndex get() = if (pair != null && look.layout == PairLayout.SECOND) 1 else 0
     val zoomButtons get() = lenses.getOrNull(zoomIndex)?.zoomButtons.orEmpty()
     val canFlip get() = pair != null || plan?.singles?.any { it.front != lenses.firstOrNull()?.front } == true
@@ -194,7 +216,7 @@ internal class CameraController(
                 say(R.string.capture_unavailable)
                 studio.camera = null
             } else unavailable()
-        } else select(listOf(catalog.singles.first()))
+        } else select(catalog.singles.first())
     }, { next ->
         phase = next
         if (next == Phase.PREVIEW || next == Phase.CLOSED) recordingDegrees = null
@@ -207,23 +229,69 @@ internal class CameraController(
         seconds = elapsed
         devices = inputs
         if (mic != null && inputs.none { it.id == mic?.id }) mic = null
-    }, ::say, { saved, clip, reason ->
+    }, ::say, { saved, clips, reason ->
         project = saved
         newProject = false
         exit?.saved(saved.id)
-        studio.lastTake = SavedTake(saved, clip, reason)
+        studio.lastTake = SavedTake(saved, clips, reason)
         syncTake()
     }, { making?.recorded(it) }, ::unavailable, { reduced ->
         if (reduced) {
             quality = fullHd
             say(R.string.capture_hd)
         } else {
-            pairs = pairs - listOfNotNull(pair).toSet()
+            refuse()
             phase = Phase.CLOSED
-            dual(null)
+            plan?.let { select(it.singles.first()) }
             say(R.string.capture_single)
         }
+    }, { state, opened -> if (opened == lenses) secondNow(state) }, { opened ->
+        if (opened == lenses) {
+            lenses = opened.take(1)
+            duo?.let(unready::add)
+            duo = null
+            company = emptyList()
+            secondNow(Second.GONE)
+        }
+    }, { asked, accepted ->
+        limits[asked] = accepted
+        if (asked == company && !twoAllowed) {
+            if (pair != null) say(R.string.capture_single)
+            if (accepted.isEmpty()) refuse()
+            if (phase == Phase.PREVIEW && lenses.size > 1) {
+                pair = null
+                preview()
+            }
+        }
     })
+
+    /** Questa coppia non va: se è quella del foglio «Due camere» sparisce anche da lì. */
+    private fun refuse() {
+        val refused = duo ?: return
+        unready += refused
+        if (company == plan?.pairs?.get(refused)) pairs = pairs - refused
+        duo = null
+        company = emptyList()
+    }
+
+    private fun secondNow(state: Second) {
+        second = state
+        val shown = duo.takeIf { state == Second.ON }
+        if (state == Second.STARTING || shown == pair) return
+        val index = zoomIndex
+        pair = shown
+        if (shown == null) {
+            if (point?.index == 1) point = null
+            rememberLook()
+        }
+        if (index != zoomIndex) {
+            animation?.cancel()
+            zoom = 1f
+        }
+        if (phase == Phase.PREVIEW || recording) adjust()
+    }
+
+    private fun rememberLook() = preferences.edit().putString("pair_look", VideoProjects.encode(look)).apply()
 
     private fun unavailable() {
         if (!closed && active) making?.fallback()
@@ -231,8 +299,12 @@ internal class CameraController(
 
     private fun say(text: Int) {
         if (text == R.string.capture_lost || text == R.string.capture_unavailable) failed = true
-        Toast.makeText(context.applicationContext, context.getString(text), Toast.LENGTH_LONG).show()
+        if (text == R.string.capture_second_lost || text == R.string.capture_second_unavailable) notice = context.getString(text)
+        else Toast.makeText(context.applicationContext, context.getString(text), Toast.LENGTH_LONG).show()
     }
+
+    /** Quello che riguarda la seconda fotocamera si legge nella schermata: un avviso di Android taglia dopo due righe. */
+    var notice by mutableStateOf<String?>(null)
 
     fun retry() {
         if (canRetry) preview()
@@ -272,6 +344,7 @@ internal class CameraController(
         active = false
         counting = 0
         animation?.cancel()
+        rememberLook()
         engine.preview(null, Controls())
     }
 
@@ -305,39 +378,84 @@ internal class CameraController(
     private fun preview() {
         if (!active || closed || lenses.isEmpty()) return
         failed = false
+        val main = lenses.first()
+        // Per accenderla mentre si registra, la seconda va aperta adesso.
+        lenses = if (pair != null || projectMode && keepReady && twoAllowed) company else listOf(main)
         val surfaces = textures.take(lenses.size).filterNotNull()
-        val config = if (surfaces.size == lenses.size) Setup(lenses, surfaces, quality) else null
+        val config = if (surfaces.size == lenses.size) Setup(lenses, surfaces, quality, pair != null, company) else null
         engine.preview(config, controls())
     }
 
-    private fun select(selected: List<Lens>) {
+    /** Con [with] si accendono subito tutte e due; senza, la seconda resta pronta se si può. */
+    private fun select(main: Lens, with: Pair<Duo, List<Lens>>? = null) {
+        val next = with ?: if (projectMode) plan?.standby(main, duo, unready + (Duo.entries - pairs.toSet())) else null
         animation?.cancel()
         point = null
         lock = false
         zoom = 1f
         look = look.copy(swapped = false)
-        lenses = selected
-        if (!photo && quality !in qualities) quality = qualities.first()
+        duo = next?.first
+        company = next?.second.orEmpty()
+        pair = with?.first
+        second = Second.GONE
+        lenses = listOf(main)
+        if (!photo && quality !in main.qualities) quality = main.qualities.first()
+        if (with != null && !twoAllowed) {
+            quality = choices.firstOrNull { it.second != null }?.quality ?: quality
+            notice = context.getString(R.string.cam_quality_now, quality.size())
+        }
         preview()
     }
 
     fun dual(value: Duo?) {
         if (recording || phase == Phase.STARTING || phase == Phase.SAVING) return
         val catalog = plan ?: return
-        if (value != null && value !in pairs) return
-        pair = value
-        select(catalog.pairs[value] ?: listOf(catalog.singles.first()))
+        if (value != null && value !in pairs || value == pair) return
+        val waiting = lenses.size == 2 && lenses.first().physical == null
+        val wanted = catalog.pairs[value]
+        when {
+            value == null -> if (waiting) toggleSecond() else select(catalog.singles.first())
+            waiting && value == duo && lenses.toSet() == wanted?.toSet() -> toggleSecond()
+            wanted != null -> select(wanted.first(), value to wanted)
+        }
+    }
+
+    /** Il pulsante con «+» e «−»: se la seconda è già pronta cambia solo lei, anche mentre si registra. */
+    fun toggleSecond() {
+        if (!ready || secondBusy) return
+        when (secondButton) {
+            SecondButton.NONE -> return
+            SecondButton.LIMITED -> {
+                val best = bestForTwo(choices, quality) ?: return
+                val (now, other) = qualityNames(quality, best)
+                notice = context.getString(R.string.cam_second_limit, now, other)
+                return
+            }
+            SecondButton.OFF -> if (look.layout == PairLayout.FIRST || look.layout == PairLayout.SECOND || look.swapped) {
+                changeLook(look.copy(layout = if (look.layout == PairLayout.HALVES) PairLayout.HALVES else PairLayout.INSET, swapped = false))
+            }
+            SecondButton.ON -> Unit
+        }
+        if (lenses.size == 2) engine.second(pair == null)
+        else duo?.let { select(lenses.first(), it to company) }
+    }
+
+    fun ready(keep: Boolean) {
+        keepReady = keep
+        preferences.edit().putBoolean("second_ready", keep).apply()
+        if (phase == Phase.PREVIEW && pair == null) preview()
     }
 
     fun flip() {
         if (!ready || counting > 0) return
         if (pair != null) changeLook(look.flipped())
-        else if (!recording) plan?.singles?.firstOrNull { it.front != lenses.first().front }?.let { select(listOf(it)) }
+        else if (!recording) plan?.singles?.firstOrNull { it.front != lenses.first().front }?.let { select(it) }
     }
 
     fun choose(value: Quality) {
-        if (phase == Phase.PREVIEW && value in qualities && value != quality) {
+        if (phase == Phase.PREVIEW && value in choices.map { it.quality } && value != quality) {
             quality = value
+            if (!twoAllowed) pair = null
             preview()
         }
     }

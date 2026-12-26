@@ -32,6 +32,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,7 +54,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.camera.size
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.media.longClock
 import net.maxeo.casadoc.ui.Icons
@@ -62,6 +65,10 @@ import net.maxeo.casadoc.video.PairLayout
 
 internal val Flip = Icons.stroke("Flip", "M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5")
 private val Two = Icons.stroke("Two", "M4 4h16v16H4zM12 12h5v5h-5z")
+private val InsetOn = Icons.stroke("InsetOn", "M3 3h18v18H3zM13 13h5v5h-5zM9 6v6M6 9h6")
+private val InsetOff = Icons.stroke("InsetOff", "M3 3h18v18H3zM13 13h5v5h-5zM6 9h6")
+private val HalvesOn = Icons.stroke("HalvesOn", "M3 3h18v18H3zM3 14h18M12 5.5v6M9 8.5h6")
+private val HalvesOff = Icons.stroke("HalvesOff", "M3 3h18v18H3zM3 14h18M9 8.5h6")
 internal val Spark = Icons.stroke("Spark", "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4")
 private val Muted = Icons.stroke("Muted", "M3 3l18 18M9 9v3a3 3 0 0 0 5 2M9 5a3 3 0 0 1 6 1v5M5 11a7 7 0 0 0 12 5M19 11v2M12 18v3")
 private val Red = Color(0xFFE5382C)
@@ -94,6 +101,7 @@ internal fun CameraContent(controller: CameraController, saved: @Composable () -
                             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
+                            Notice(controller)
                             saved()
                             CameraOptions(controller) { sheet = it }
                         }
@@ -122,7 +130,9 @@ private fun CameraStatus(c: CameraController, show: (CameraSheet) -> Unit) {
         Pill(longClock(c.seconds.toDouble())) {
             if (c.recording) Spacer(Modifier.size(9.dp).background(Red, CircleShape))
         }
-        Pill(c.quality.label(), description = stringResource(R.string.cam_quality), enabled = !c.recording && c.qualities.isNotEmpty(),
+        val second = c.secondQuality.takeIf { c.pair != null && it?.height != c.quality.height }
+        val label = if (second == null) c.quality.label() else stringResource(R.string.cam_format, "${c.quality.size()} + ${second.size()}", c.quality.fps)
+        Pill(label, description = stringResource(R.string.cam_quality), enabled = !c.recording && c.choices.isNotEmpty(),
             onClick = { show(CameraSheet.QUALITY) })
     }
 }
@@ -136,6 +146,7 @@ private fun CameraOptions(c: CameraController, show: (CameraSheet) -> Unit) {
             Pill(stringResource(R.string.cam_dual), Two, active = c.pair != null, enabled = !c.recording || c.pair != null,
                 onClick = { show(CameraSheet.PAIR) })
         }
+        SecondSwitch(c)
     }
     if (c.zoomButtons.isNotEmpty()) Controls {
         for (z in c.zoomButtons) {
@@ -153,6 +164,29 @@ private fun CameraOptions(c: CameraController, show: (CameraSheet) -> Unit) {
     Controls {
         Pill(if (create) stringResource(R.string.cam_new) else stringResource(R.string.cam_append, name.orEmpty()),
             if (create) Icons.Add else Icons.Film, enabled = !c.recording && name != null, onClick = { c.newProject = !c.newProject })
+    }
+}
+
+@Composable
+private fun Notice(c: CameraController) {
+    val text = c.notice ?: return
+    LaunchedEffect(text) {
+        delay(7_000)
+        c.notice = null
+    }
+    Text(text, Modifier.widthIn(max = 510.dp).padding(4.dp).background(Color.Black.copy(alpha = .8f), MaterialTheme.shapes.medium).padding(14.dp)
+        .semantics { liveRegion = LiveRegionMode.Polite }, Color.White, style = MaterialTheme.typography.bodyMedium)
+}
+
+@Composable
+private fun SecondSwitch(c: CameraController) {
+    val button = c.secondButton
+    if (button == SecondButton.NONE) return
+    val on = button == SecondButton.ON
+    val halves = c.look.layout == PairLayout.HALVES
+    Box(Modifier.alpha(if (button == SecondButton.LIMITED || c.secondBusy) .55f else 1f)) {
+        Pill(icon = if (halves) (if (on) HalvesOff else HalvesOn) else if (on) InsetOff else InsetOn,
+            description = stringResource(if (on) R.string.cam_second_off else R.string.cam_second_on), enabled = !c.secondBusy, onClick = c::toggleSecond)
     }
 }
 

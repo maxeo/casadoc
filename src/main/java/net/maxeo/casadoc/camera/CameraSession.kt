@@ -30,25 +30,33 @@ internal class CameraSession(
     private val callbacks: Handler,
     private val lenses: List<Lens>,
     private val fps: Int,
-    private val lost: () -> Unit,
+    both: Boolean,
+    private val lost: (second: Boolean) -> Unit,
 ) : AutoCloseable {
+    @Volatile private var both = both
     private val executor = Executor { callbacks.post(it) }
     private val characteristics = lenses.associate { it.id to manager.getCameraCharacteristics(it.id) }
     private val devices = mutableMapOf<String, CameraDevice>()
     private val sessions = mutableMapOf<String, CameraCaptureSession>()
     private val targets = mutableListOf<List<Surface>>()
     private val first = AtomicLongArray(lenses.size)
-    val firstNs get() = lenses.indices.map { first.get(it) }
-    val firstVideoNs get() = first.get(0)
-    val latestVideoNs get() = latest.get(0)
+    fun firstNs(index: Int) = if (index < lenses.size) first.get(index) else 0
+    fun latestNs(index: Int) = if (index < lenses.size) latest.get(index) else 0
     private val latest = AtomicLongArray(lenses.size)
     private val last = AtomicLongArray(lenses.size)
 
     // Alcuni dispositivi restano aperti anche quando la coda dei fotogrammi si blocca.
-    fun stalled(start: Long, now: Long) = lenses.indices.any { frameStalled(start, last.get(it), now) }
+    fun stalled(index: Int, start: Long, now: Long) = frameStalled(start, last.get(index), now)
     @Volatile private var closed = false
     private var filming = false
     private var still: StillCapture? = null
+
+    // Ogni accensione della seconda ha il suo numero: i risultati rimasti indietro da quella prima non contano.
+    @Volatile private var epoch = if (both) 1 else 0
+    @Volatile private var secondSequence = -1
+    @Volatile private var drained = CompletableFuture<Unit>()
+
+    fun device(id: String) = devices[id]
 
     @SuppressLint("MissingPermission")
     private fun open(id: String): CameraDevice {
@@ -60,7 +68,7 @@ internal class CameraSession(
             override fun onError(device: CameraDevice, error: Int) = onDisconnected(device)
             override fun onDisconnected(device: CameraDevice) {
                 device.close()
-                if (!future.completeExceptionally(IllegalStateException()) && !closed) lost()
+                if (!future.completeExceptionally(IllegalStateException()) && !closed) lost(id != lenses.first().id)
             }
         })
         try {
@@ -104,6 +112,13 @@ internal class CameraSession(
     private fun indices(id: String) = lenses.indices.filter { lenses[it].id == id }
 
     private val timestamps = object : CameraCaptureSession.CaptureCallback() {
+        override fun onCaptureSequenceCompleted(session: CameraCaptureSession, sequenceId: Int, frameNumber: Long) =
+            ended(session, sequenceId)
+        override fun onCaptureSequenceAborted(session: CameraCaptureSession, sequenceId: Int) = ended(session, sequenceId)
+        private fun ended(session: CameraCaptureSession, sequence: Int) {
+            if (!both && session.device.id == lenses.last().id && sequence == secondSequence) drained.complete(Unit)
+        }
+
         private val missing = mutableSetOf<Pair<Long, Surface>>()
         override fun onCaptureBufferLost(session: CameraCaptureSession, request: Q, target: Surface, frameNumber: Long) {
             if (targets.any { it.last() == target }) missing.add(frameNumber to target)
@@ -113,7 +128,7 @@ internal class CameraSession(
         override fun onCaptureCompleted(session: CameraCaptureSession, request: Q, result: TotalCaptureResult) {
             if (closed) return
             for (i in lenses.indices) {
-                if (lenses[i].id != session.device.id || missing.remove(result.frameNumber to targets[i].last())) continue
+                if (lenses[i].id != session.device.id || i == 1 && request.tag != epoch || missing.remove(result.frameNumber to targets[i].last())) continue
                 last.set(i, SystemClock.elapsedRealtime())
                 val id = lenses[i].physical
                 val sensor = when {
@@ -131,24 +146,52 @@ internal class CameraSession(
     }
 
     fun update(controls: Controls, trigger: Boolean = false) {
-        for ((id, session) in sessions) {
-            val device = devices.getValue(id)
-            val camera = characteristics.getValue(id)
-            val request = device.createCaptureRequest(if (filming) CameraDevice.TEMPLATE_RECORD else CameraDevice.TEMPLATE_PREVIEW)
-            val streams = indices(id)
-            streams.forEach { i -> targets[i].forEach(request::addTarget) }
-            val local = controls.copy(zoom = if (controls.zoomIndex in streams) controls.zoom else 1f,
-                point = controls.point?.takeIf { it.index in streams })
-            request.applyControls(camera, local, lenses[streams.first()], fps.takeIf { still == null })
-            if (still != null) request.requestedFlash(camera, controls.flash)
-            val callback = if (filming) timestamps else null
-            if (trigger && (local.point != null || local.locked) && camera.hasAf()) {
-                request.set(Q.CONTROL_AF_TRIGGER, Q.CONTROL_AF_TRIGGER_START)
-                session.capture(request.build(), callback, callbacks)
-                request.set(Q.CONTROL_AF_TRIGGER, Q.CONTROL_AF_TRIGGER_IDLE)
-            }
-            session.setRepeatingRequest(request.build(), callback, callbacks)
+        for (id in sessions.keys) {
+            // La seconda può sparire prima che arrivi il suo avviso: la prima non deve accorgersene.
+            if (id == lenses.first().id) send(id, controls, trigger) else runCatching { send(id, controls, trigger) }
         }
+    }
+
+    private fun send(id: String, controls: Controls, trigger: Boolean = false) {
+        val streams = indices(id).filter { it == 0 || both }
+        if (streams.isEmpty()) return
+        val session = sessions.getValue(id)
+        val camera = characteristics.getValue(id)
+        val request = devices.getValue(id).createCaptureRequest(if (filming) CameraDevice.TEMPLATE_RECORD else CameraDevice.TEMPLATE_PREVIEW)
+        streams.forEach { i -> targets[i].forEach(request::addTarget) }
+        request.setTag(if (1 in streams) epoch else 0)
+        val local = controls.copy(zoom = if (controls.zoomIndex in streams) controls.zoom else 1f,
+            point = controls.point?.takeIf { it.index in streams })
+        request.applyControls(camera, local, lenses[streams.first()], fps.takeIf { still == null })
+        if (still != null) request.requestedFlash(camera, controls.flash)
+        val callback = if (filming) timestamps else null
+        if (trigger && (local.point != null || local.locked) && camera.hasAf()) {
+            request.set(Q.CONTROL_AF_TRIGGER, Q.CONTROL_AF_TRIGGER_START)
+            session.capture(request.build(), callback, callbacks)
+            request.set(Q.CONTROL_AF_TRIGGER, Q.CONTROL_AF_TRIGGER_IDLE)
+        }
+        val sequence = session.setRepeatingRequest(request.build(), callback, callbacks)
+        if (1 in streams) secondSequence = sequence
+    }
+
+    /** Accende o spegne la seconda cambiando solo le richieste: le sessioni restano quelle. */
+    fun second(on: Boolean, controls: Controls) {
+        val id = lenses[1].id
+        if (on) {
+            listOf(first, latest, last).forEach { it.set(1, 0) }
+            drained = CompletableFuture()
+            epoch++
+            both = true
+            send(id, controls)
+        } else {
+            both = false
+            if (id == lenses.first().id) send(id, controls) else sessions.getValue(id).stopRepeating()
+        }
+    }
+
+    /** Aspetta gli ultimi fotogrammi della seconda appena spenta: chiudendo prima il suo filmato, resterebbero in coda. */
+    fun drain() {
+        runCatching { drained.get(1500, TimeUnit.MILLISECONDS) }
     }
 
     fun shoot(controls: Controls, rotation: Int, file: File) {

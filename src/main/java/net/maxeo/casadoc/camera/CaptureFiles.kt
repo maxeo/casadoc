@@ -15,7 +15,6 @@ import java.nio.file.StandardCopyOption
 import kotlin.math.roundToInt
 
 internal fun captureAside(file: File) = File(file.parentFile, "${file.name}.capture")
-internal fun secondRecording(file: File) = File(file.parentFile, "${file.nameWithoutExtension}-second.mp4")
 
 internal fun publishCapture(file: File) {
     Files.move(captureAside(file).toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)

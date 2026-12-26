@@ -78,6 +78,19 @@ data class PairMove(val at: Long, val look: PairLook)
 
 fun SecondView.lookAt(at: Long): PairLook = moves.sample(at, look, PairMove::at, PairMove::look, PairLook::interpolate)
 
+/** Solo i movimenti fra [from] e [to], gli stessi istante per istante: un movimento a cavallo di un bordo si spezza lì. */
+fun SecondView.during(from: Long, to: Long): SecondView {
+    val inside = moves.filter { it.at > from && it.at < to }
+    val before = moves.any { it.at <= from }
+    val kept = buildList {
+        if (before) add(PairMove(from, lookAt(from)))
+        addAll(inside)
+        if (isNotEmpty() && moves.any { it.at >= to }) add(PairMove(to, lookAt(to)))
+    }
+    val initial = if (before) lookAt(from) else look
+    return copy(look = initial, moves = if (kept.all { it.look == initial }) emptyList() else kept)
+}
+
 fun SecondView.flipViews() = copy(look = look.flipped(), moves = moves.map { it.copy(look = it.look.flipped()) })
 
 fun SecondView.shiftLook(from: PairLook, to: PairLook): SecondView {

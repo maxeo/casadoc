@@ -51,13 +51,22 @@
     <string name="cam_reveal">ファイルを表示</string>
     <string name="cam_take_saved">撮影を保存しました</string>
     <string name="cam_take_location">%1$s · プロジェクト「%2$s」</string>
-    <string name="cam_take_location_two">%1$s に動画2本 · プロジェクト「%2$s」</string>
     <string name="cam_exported_to">動画を %1$s に書き出しました</string>
     <string name="cam_saving">保存中…</string>
     <string name="cam_photo_lock">フォーカスと露出を固定</string>
     <string name="cam_four_three">4:3</string>
     <string name="cam_widescreen">16:9</string>
     <string name="cam_square">1:1</string>
+    <string name="cam_second_on">2つ目のカメラをオンにする</string>
+    <string name="cam_second_off">2つ目のカメラをオフにする</string>
+    <string name="cam_ready">2つ目のカメラを待機させる</string>
+    <string name="cam_ready_detail">録画中にオンにできます。2つのカメラを待機させるため、電池の消費が少し増えます</string>
+    <string name="cam_quality_both">2つのカメラでも使用可</string>
+    <string name="cam_quality_one">カメラ1つのみ</string>
+    <string name="cam_quality_mix">2つのカメラでも使用可: %1$s + %2$s</string>
+    <string name="cam_second_limit">このスマートフォンでは%1$sで使えるカメラは1つだけです。2つ使うには%2$sを選んでください</string>
+    <string name="cam_quality_now">2つのカメラでの画質: %1$s</string>
+    <string name="cam_take_location_more">%1$s に動画%3$d本 · プロジェクト「%2$s」</string>
     <plurals name="cam_pages_taken">
         <item quantity="other">%1$d ページを撮影</item>
     </plurals>

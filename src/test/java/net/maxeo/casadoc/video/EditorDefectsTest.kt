@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.video
 
-import net.maxeo.casadoc.camera.recordedClip
+import net.maxeo.casadoc.camera.SecondShot
+import net.maxeo.casadoc.camera.recordedClips
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -63,7 +64,8 @@ class EditorDefectsTest {
     private fun pair(offset: Long, start: Long = 0, end: Long = 5 * s) = Clip("c", a, start, end, second = SecondView(b, offset))
 
     @Test fun laSecondaRipresaDuraQuantoLaPrima() {
-        for (c in listOf(pair(0), pair(-300_000), pair(200_000), pair(-2 * s), pair(9 * s), pair(-9 * s), pair(0, 3 * s, 8 * s), recordedClip(listOf(a, b), 5 * s, listOf(2_000_000_000L, 2_300_000_000L), null, PairLayout.INSET, .7f, .3f, false))) {
+        for (c in listOf(pair(0), pair(-300_000), pair(200_000), pair(-2 * s), pair(9 * s), pair(-9 * s), pair(0, 3 * s, 8 * s), recordedClips(a, 5 * s, 2_000_000_000L, 0, null, PairLook(PairLayout.INSET, .7f, .3f), null,
+            listOf(SecondShot(b, 2_300_000_000L, 7_000_000_000L, 0, fromStart = true, toEnd = true))).single())) {
             for (length in listOf(0L, 2 * s, 5 * s, 20 * s)) {
                 val x = SecondSpan.of(c, length)!!
                 assertEquals("$c $length", c.length, x.lead + x.shown + x.tail)

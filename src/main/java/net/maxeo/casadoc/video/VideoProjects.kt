@@ -39,7 +39,10 @@ class VideoProjects(private val folder: File, private val now: () -> Long = Syst
     fun create(name: String, clips: List<Clip> = emptyList()) = save(VideoProject(newId(), name, clips))
 
     /** Aggiunge un pezzo in fondo a un progetto; null se non c'è più. */
-    @Synchronized fun append(id: String, clip: Clip): VideoProject? = load(id)?.let { save(it.plus(clip)) }
+    @Synchronized fun append(id: String, clip: Clip): VideoProject? = append(id, listOf(clip))
+
+    /** I pezzi di una ripresa entrano insieme: è una modifica sola. */
+    @Synchronized fun append(id: String, clips: List<Clip>): VideoProject? = load(id)?.let { save(it.copy(clips = it.clips + clips)) }
 
     /** Toglie il progetto, non i video che usa. */
     @Synchronized fun delete(id: String) {
@@ -117,6 +120,10 @@ class VideoProjects(private val folder: File, private val now: () -> Long = Syst
             }, p.list("titles").map { Title(it.string("id"), it.string("text"), it.long("start"), it.long("end"), it.float("x"), it.float("y")) },
                 p.list("sounds").map { Sound(it.string("id"), File(it.string("file")), it.long("at"), it.long("start"), it.long("end"), it.float("gain"), it.flag("duck")) }, p.long("changed"))
         }
+
+        internal fun encode(look: PairLook): String = Json.write(writeLook(look))
+
+        internal fun decodeLook(text: String?): PairLook? = runCatching { readLook(Json.parse(text!!) as JsonObject) }.getOrNull()
 
         private fun writeLook(look: PairLook) = JsonObject(
             "layout" to JsonText(look.layout.name), "x" to number(look.x), "y" to number(look.y), "swapped" to flag(look.swapped),

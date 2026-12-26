@@ -68,10 +68,8 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         file.delete()
         captureAside(file).delete()
         val video = videoWork(file)
-        for (track in listOf(video, secondRecording(video))) {
-            track.delete()
-            captureAside(track).delete()
-        }
+        video.delete()
+        captureAside(video).delete()
         if (forget && pending.getString(SHOT, null) == file.path) pending.edit().remove(SHOT).apply()
     }
 
