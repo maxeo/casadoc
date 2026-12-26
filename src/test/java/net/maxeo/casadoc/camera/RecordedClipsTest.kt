@@ -93,6 +93,14 @@ class RecordedClipsTest {
         assertNull(clips.last().second)
     }
 
+    @Test fun seLEncoderEraIndietroIlPezzoFinisceColSuoFile() {
+        val late = shot(b, 2 * s, 5 * s, start = 10_000).copy(length = 2_410_000)
+        check(take(late), 0, 2 * s, 4_400_000)
+        // alla fine della ripresa un ritardo breve resta fermo sull'ultimo fotogramma
+        check(take(shot(b, 6 * s, 9_950_000, toEnd = true).copy(length = 3_700_000)), 0, 6 * s)
+        check(take(shot(b, 6 * s, 9_950_000, toEnd = true).copy(length = 3_000_000)), 0, 6 * s, 9 * s)
+    }
+
     @Test fun nienteRitagliInvisibiliTraUnAccensioneELAltra() {
         val clips = take(shot(b, 50_000, 3 * s), shot(c, 3_060_000, 9_950_000))
         check(clips, 0, 3_060_000)

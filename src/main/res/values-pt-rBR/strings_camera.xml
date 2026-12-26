@@ -61,6 +61,7 @@
     <string name="cam_second_off">Desligar a segunda câmera</string>
     <string name="cam_ready">Segunda câmera pronta</string>
     <string name="cam_ready_detail">Para ligá-la durante a gravação. Mantém duas câmeras prontas e gasta um pouco mais de bateria</string>
+    <string name="cam_second_not_ready">Para ligá-la durante a gravação, ative antes “Segunda câmera pronta” em “Duas câmeras”</string>
     <string name="cam_quality_both">Também com duas câmeras</string>
     <string name="cam_quality_one">Só com uma câmera</string>
     <string name="cam_quality_mix">Também com duas câmeras: %1$s + %2$s</string>

@@ -61,6 +61,7 @@
     <string name="cam_second_off">Spegni la seconda fotocamera</string>
     <string name="cam_ready">Seconda fotocamera pronta</string>
     <string name="cam_ready_detail">Per accenderla mentre registri. Tiene pronte due fotocamere e consuma un po’ di più</string>
+    <string name="cam_second_not_ready">Per accenderla mentre registri, attiva prima «Seconda fotocamera pronta» in «Due camere»</string>
     <string name="cam_quality_both">Anche con due fotocamere</string>
     <string name="cam_quality_one">Solo con una fotocamera</string>
     <string name="cam_quality_mix">Anche con due fotocamere: %1$s + %2$s</string>

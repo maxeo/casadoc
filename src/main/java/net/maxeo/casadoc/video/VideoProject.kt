@@ -20,7 +20,16 @@ data class VideoProject(
     /** Dove comincia ogni pezzo. */
     val starts get() = clips.runningFold(0L) { at, clip -> at + clip.length }.dropLast(1)
 
+    /** I file che usa, ognuno una volta sola anche se ne vengono più pezzi. */
+    val files get() = (clips.flatMap { listOfNotNull(it.file, it.second?.file) } + sounds.map { it.file }).distinct()
+
     fun plus(clip: Clip) = copy(clips = clips + clip)
+
+    /** Lo stesso montaggio, coi file che dà [to]. */
+    fun withFiles(to: (File) -> File) = copy(
+        clips = clips.map { c -> c.copy(file = to(c.file), second = c.second?.let { it.copy(file = to(it.file)) }) },
+        sounds = sounds.map { it.copy(file = to(it.file)) },
+    )
 }
 
 /** Da [start] a [end] di [file]; per una foto ([still]) contano solo come durata. */

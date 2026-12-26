@@ -67,9 +67,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     private fun discard(file: File, forget: Boolean = true) {
         file.delete()
         captureAside(file).delete()
-        val video = videoWork(file)
-        video.delete()
-        captureAside(video).delete()
+        recordingFiles(videoWork(file)).forEach { it.delete() }
         if (forget && pending.getString(SHOT, null) == file.path) pending.edit().remove(SHOT).apply()
     }
 
@@ -142,10 +140,10 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         }
     }
 
-    internal fun recorded(clip: Clip) {
-        val current = request?.takeIf { it.step == CameraStep.LIVE && videoWork(it.file) == clip.file } ?: return
+    internal fun recorded(clips: List<Clip>) {
+        val current = request?.takeIf { it.step == CameraStep.LIVE && videoWork(it.file) == clips.first().file } ?: return
         val name = saved.get<String>(NAME).orEmpty().removeSuffix(".mp4")
-        val project = VideoProject(VideoProjects.newId(), name, listOf(clip))
+        val project = VideoProject(VideoProjects.newId(), name, clips)
         review = project
         saved[REVIEW] = Json.write(VideoProjects.write(project))
         remember(current.next(CameraStep.REVIEW))
@@ -184,8 +182,8 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         }
         prepare(current) {
             if (project != null) {
-                val clip = project.clips.single()
-                if (clip.effects.isEmpty() && clip.second == null) {
+                val clip = project.clips.first()
+                if (project.clips.size == 1 && clip.effects.isEmpty() && clip.second == null) {
                     it.step(0, 1, project.name)
                     clip.file.copyTo(captureAside(current.file), overwrite = true)
                     it.step(1, 1, project.name)
@@ -216,7 +214,6 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     }
 
     private fun publishProject(project: VideoProject): VideoProject {
-        val clips = project.clips.single()
         val place = NewPlace.Phone(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "CasaDoc"),
             Environment.getExternalStorageDirectory())
         val made = mutableListOf<File>()
@@ -225,9 +222,9 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
                 file.inputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
             }.also(made::add)
         return try {
-            val main = store(clips.file, project.name)
-            val second = clips.second?.let { it.copy(file = store(it.file, "${project.name} 2")) }
-            model.studio.projects.save(project.copy(clips = listOf(clips.copy(file = main, second = second))))
+            // da una ripresa possono venire più pezzi: ogni traccia si mette via una volta sola
+            val stored = project.files.withIndex().associate { (i, file) -> file to store(file, if (i == 0) project.name else "${project.name} ${i + 1}") }
+            model.studio.projects.save(project.withFiles(stored::getValue))
                 .also { MediaScannerConnection.scanFile(app, made.map { file -> file.path }.toTypedArray(), null, null) }
         } catch (e: Exception) {
             made.forEach { it.delete() }

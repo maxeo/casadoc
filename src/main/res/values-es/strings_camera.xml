@@ -61,6 +61,7 @@
     <string name="cam_second_off">Apagar la segunda cámara</string>
     <string name="cam_ready">Segunda cámara preparada</string>
     <string name="cam_ready_detail">Para encenderla mientras grabas. Mantiene dos cámaras preparadas y consume un poco más</string>
+    <string name="cam_second_not_ready">Para encenderla mientras grabas, activa antes «Segunda cámara preparada» en «Dos cámaras»</string>
     <string name="cam_quality_both">También con dos cámaras</string>
     <string name="cam_quality_one">Solo con una cámara</string>
     <string name="cam_quality_mix">También con dos cámaras: %1$s + %2$s</string>

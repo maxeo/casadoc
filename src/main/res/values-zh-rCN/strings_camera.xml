@@ -61,6 +61,7 @@
     <string name="cam_second_off">关闭第二个摄像头</string>
     <string name="cam_ready">第二个摄像头待命</string>
     <string name="cam_ready_detail">可在录制时开启。两个摄像头同时待命，耗电会略有增加</string>
+    <string name="cam_second_not_ready">如需在录制时开启，请先在“双摄”中打开“第二个摄像头待命”</string>
     <string name="cam_quality_both">也支持双摄</string>
     <string name="cam_quality_one">仅支持一个摄像头</string>
     <string name="cam_quality_mix">也支持双摄：%1$s + %2$s</string>

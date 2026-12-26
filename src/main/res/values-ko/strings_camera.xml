@@ -61,6 +61,7 @@
     <string name="cam_second_off">두 번째 카메라 끄기</string>
     <string name="cam_ready">두 번째 카메라 준비</string>
     <string name="cam_ready_detail">녹화 중에 켤 수 있습니다. 카메라 두 대를 준비해 두므로 배터리를 조금 더 씁니다</string>
+    <string name="cam_second_not_ready">녹화 중에 켜려면 먼저 “듀얼 카메라”에서 “두 번째 카메라 준비”를 켜세요</string>
     <string name="cam_quality_both">카메라 두 대로도 가능</string>
     <string name="cam_quality_one">카메라 한 대만 가능</string>
     <string name="cam_quality_mix">카메라 두 대로도 가능: %1$s + %2$s</string>

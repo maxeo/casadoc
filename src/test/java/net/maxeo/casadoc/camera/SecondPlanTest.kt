@@ -1,7 +1,10 @@
 package net.maxeo.casadoc.camera
 
+import net.maxeo.casadoc.CameraTarget
 import org.junit.Assert.*
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
 
 class SecondPlanTest {
     private val uhd = Quality(3840, 2160, 30)
@@ -75,5 +78,28 @@ class SecondPlanTest {
         state.reset(Second.OFF)
         assertTrue(state.move(Second.ON))
         assertTrue(state.move(Second.OFF))
+    }
+
+    @Test fun dueFotocamereDovunqueSiRegistraUnVideo() {
+        assertTrue(CameraTarget.Project(null).twoCameras)
+        assertTrue(CameraTarget.Project("p").twoCameras)
+        assertTrue(CameraTarget.Video(File("v.mp4")).twoCameras)
+        assertFalse(CameraTarget.Photo(File("f.jpg")).twoCameras)
+        assertEquals(listOf(CameraOwner.NEW_VIDEO), CameraOwner.entries.filter { CameraRequest(it, File("x")).target.twoCameras })
+    }
+
+    @Test fun diUnaRipresaSiRitrovanoTuttiIFilmatiENientAltro() {
+        val folder = Files.createTempDirectory("riprese").toFile()
+        try {
+            val main = File(folder, "a.b.mp4")
+            assertEquals(listOf("a.b-second.mp4", "a.b-second-2.mp4"), (1..2).map { secondRecording(main, it).name })
+            val mine = listOf(main, captureAside(main), secondRecording(main), secondRecording(main, 2), captureAside(secondRecording(main, 3)))
+            val others = listOf("a.b2.mp4", "axb-second.mp4", "a.b-second-x.mp4", "a.b.jpg").map { File(folder, it) }
+            (mine + others).forEach { it.writeText("x") }
+            assertEquals(mine.toSet(), recordingFiles(main).toSet())
+            assertTrue(recordingFiles(File(folder, "manca/a.mp4")).isEmpty())
+        } finally {
+            folder.deleteRecursively()
+        }
     }
 }

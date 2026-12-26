@@ -56,13 +56,17 @@ internal class Recording(
     private val onSecondError: () -> Unit = {},
     private val onError: () -> Unit,
 ) : AutoCloseable {
-    private class Shot(val uri: Uri, val recorder: MediaRecorder, val fromStart: Boolean)
-    private class Done(val uri: Uri, val firstNs: Long, val lastNs: Long, val fromStart: Boolean, val toEnd: Boolean)
+    /** Dove finisce un filmato: una riga di MediaStore in sospeso, o un file privato che prima della pubblicazione sta accanto. */
+    private sealed interface Film
+    private data class Shared(val uri: Uri) : Film
+    private data class Private(val file: File) : Film
+    private class Shot(val film: Film, val recorder: MediaRecorder, val fromStart: Boolean)
+    private class Done(val film: Film, val length: Long, val firstNs: Long, val lastNs: Long, val fromStart: Boolean, val toEnd: Boolean)
 
     private val resolver = context.contentResolver
     private val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS", Locale.ROOT))
     private val secondTrack = tracks.getOrNull(1)
-    private var pending: Uri? = null
+    private var pending: Film? = null
     private var recorder: MediaRecorder? = null
     /** Resta la stessa per tutta la ripresa: a cambiare è il registratore che la legge. */
     private var secondInput: Surface? = null
@@ -72,11 +76,10 @@ internal class Recording(
     val surfaces: List<Surface>
 
     init {
-        require(tracks.size in 1..2 && (output == null || tracks.size == 1))
+        require(tracks.size in 1..2)
         try {
             val main = prepare(tracks.first(), audio) {
-                if (output == null) it.prepareInto(pending ?: pendingVideo("CasaDoc_$stamp.mp4").also { uri -> pending = uri })
-                else it.prepareInto(captureAside(output))
+                it.prepareInto(pending ?: newFilm(0).also { film -> pending = film })
             }
             recorder = main
             surfaces = listOfNotNull(main.surface, secondTrack?.let { openInput(it, secondOn) })
@@ -84,6 +87,17 @@ internal class Recording(
             close()
             throw e
         }
+    }
+
+    /** Zero è la prima ripresa, poi le accensioni della seconda. */
+    private fun newFilm(number: Int): Film = when {
+        output != null -> Private(if (number == 0) output else secondRecording(output, number))
+        else -> Shared(pendingVideo(if (number == 0) "CasaDoc_$stamp.mp4" else "CasaDoc_${stamp}_${number + 1}.mp4"))
+    }
+
+    private fun MediaRecorder.prepareInto(film: Film) = when (film) {
+        is Shared -> prepareInto(film.uri)
+        is Private -> prepareInto(captureAside(film.file))
     }
 
     // Il descrittore deve restare aperto finché il registratore non è pronto.
@@ -113,11 +127,11 @@ internal class Recording(
     }
 
     private fun prepareSecond(fromStart: Boolean) {
-        val uri = pendingVideo("CasaDoc_${stamp}_${++shots + 1}.mp4")
+        val film = newFilm(++shots)
         try {
-            shot = Shot(uri, prepare(checkNotNull(secondTrack), false, secondInput) { it.prepareInto(uri) }, fromStart)
+            shot = Shot(film, prepare(checkNotNull(secondTrack), false, secondInput) { it.prepareInto(film) }, fromStart)
         } catch (e: Exception) {
-            delete(uri)
+            delete(film)
             throw e
         }
     }
@@ -140,10 +154,9 @@ internal class Recording(
         try {
             current.recorder.stop()
             check(longEnough(firstNs, lastNs))
-            duration(current.uri)
-            done += Done(current.uri, firstNs, lastNs, current.fromStart, toEnd)
+            done += Done(current.film, duration(current.film), firstNs, lastNs, current.fromStart, toEnd)
         } catch (_: Exception) {
-            delete(current.uri)
+            delete(current.film)
         } finally {
             current.recorder.release()
         }
@@ -153,11 +166,14 @@ internal class Recording(
         val current = shot ?: return
         shot = null
         runCatching { current.recorder.release() }
-        delete(current.uri)
+        delete(current.film)
     }
 
-    private fun delete(uri: Uri) {
-        runCatching { resolver.delete(uri, null, null) }
+    private fun delete(film: Film) {
+        when (film) {
+            is Shared -> runCatching { resolver.delete(film.uri, null, null) }
+            is Private -> captureAside(film.file).delete()
+        }
     }
 
     private fun pendingVideo(name: String): Uri {
@@ -246,16 +262,11 @@ internal class Recording(
             recorder!!.stop()
             stopSecond(secondNs.first, secondNs.second, toEnd = true)
             release()
-            if (output != null) return finishPrivate(output, firstNs, effect, look)
             val main = pending!!
             val length = duration(main)
-            val publish = (listOf(main) + done.map { it.uri }).mapTo(ArrayList()) {
-                ContentProviderOperation.newUpdate(it).withValue(Media.IS_PENDING, 0).withExpectedCount(1).build()
-            }
-            resolver.applyBatch(MediaStore.AUTHORITY, publish)
-            // MediaStore può cambiare il nome alla pubblicazione, per esempio se il nome esiste già.
-            val file = path(main)
-            val seconds = done.map { path(it.uri).let { f -> SecondShot(f, it.firstNs, it.lastNs, firstFrame(f), it.fromStart, it.toEnd) } }
+            val films = publish(listOf(main) + done.map { it.film })
+            val file = films.first()
+            val seconds = done.zip(films.drop(1)) { it, f -> SecondShot(f, it.firstNs, it.lastNs, firstFrame(f), it.fromStart, it.toEnd, it.length) }
             val clips = recordedClips(file, length, firstNs, firstFrame(file), effect, look, capture, seconds)
             pending = null
             done.clear()
@@ -267,15 +278,29 @@ internal class Recording(
 
     private fun firstFrame(file: File) = VideoSource.frames(context, file, 0).firstOrNull() ?: 0
 
-    private fun finishPrivate(file: File, firstNs: Long, effect: EffectKind?, look: PairLook): List<Clip> {
-        val length = duration { setDataSource(captureAside(file).path) }
-        try {
-            publishCapture(file)
-            return recordedClips(file, length, firstNs, firstFrame(file), effect, look, null, emptyList())
+    /** Tutti i filmati insieme, o nessuno. */
+    private fun publish(films: List<Film>): List<File> {
+        val rows = films.filterIsInstance<Shared>()
+        if (rows.isNotEmpty()) resolver.applyBatch(MediaStore.AUTHORITY, rows.mapTo(ArrayList()) {
+            ContentProviderOperation.newUpdate(it.uri).withValue(Media.IS_PENDING, 0).withExpectedCount(1).build()
+        })
+        return try {
+            films.map { film ->
+                when (film) {
+                    // MediaStore può cambiare il nome alla pubblicazione, per esempio se il nome esiste già.
+                    is Shared -> path(film.uri)
+                    is Private -> film.file.also(::publishCapture)
+                }
+            }
         } catch (e: Exception) {
-            file.delete()
+            films.filterIsInstance<Private>().forEach { it.file.delete() }
             throw e
         }
+    }
+
+    private fun duration(film: Film) = when (film) {
+        is Shared -> duration(film.uri)
+        is Private -> duration { setDataSource(captureAside(film.file).path) }
     }
 
     private fun duration(uri: Uri) = duration {
@@ -313,9 +338,8 @@ internal class Recording(
 
     override fun close() {
         release()
-        (listOfNotNull(pending) + done.map { it.uri }).forEach(::delete)
+        (listOfNotNull(pending) + done.map { it.film }).forEach(::delete)
         pending = null
         done.clear()
-        output?.let { captureAside(it).delete() }
     }
 }

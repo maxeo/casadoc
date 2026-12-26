@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.camera
 
+import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
@@ -21,6 +22,9 @@ import net.maxeo.casadoc.CameraTarget
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.edit.NewPlace
+import net.maxeo.casadoc.video.Clip
+import net.maxeo.casadoc.video.VideoProject
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
@@ -56,6 +60,7 @@ class SecondCameraTest {
         catalogSource = CameraManager::catalog
         if (::activity.isInitialized) instrumentation.runOnMainSync {
             model.studio.camera = null
+            model.camera.cancel()
             activity.finish()
         }
         made.forEach { file ->
@@ -69,7 +74,7 @@ class SecondCameraTest {
      * Le due fotocamere dell'emulatore come se il telefono le dichiarasse compatibili. Quella di dietro in Full HD non registra: lo dice
      * anche il telefono finto, quando glielo si chiede, e per usarne due bisogna scegliere HD.
      */
-    private fun open(small: Boolean = true, change: (List<Lens>) -> List<Lens> = { it }) {
+    private fun open(small: Boolean = true, video: Boolean = false, change: (List<Lens>) -> List<Lens> = { it }) {
         catalogSource = { m, still ->
             val lenses = change(m.catalog(still).singles.map { it.copy(qualities = listOf(hd, fullHd)) })
             CameraPlan(lenses, emptyList(), setOf(lenses.map { it.id }.toSet()))
@@ -78,20 +83,42 @@ class SecondCameraTest {
         activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
         instrumentation.runOnMainSync {
             model = ViewModelProvider(activity)[AppViewModel::class.java]
-            model.studio.camera = CameraTarget.Project(null)
+            if (video) model.camera.start(true, "Prova", NewPlace.Documents(null)) else model.studio.camera = CameraTarget.Project(null)
         }
         find(R.string.document_record)
-        if (small) {
-            press(R.string.cam_quality)
-            choose(activity.getString(R.string.cam_format, "HD", 30))
-        }
+        if (small) chooseHd()
     }
+
+    private fun chooseHd() {
+        press(R.string.cam_quality)
+        choose(activity.getString(R.string.cam_format, "HD", 30))
+    }
+
+    /** Prima di registrare «Due camere» apre il foglio. */
+    private fun twoFromSheet() {
+        press(R.string.cam_dual)
+        SystemClock.sleep(700)
+        press(R.string.cam_both)
+        SystemClock.sleep(1000)
+        shot("options")
+        instrumentation.uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        wait("il foglio si chiude") { true.takeIf { seen(R.string.cam_both) == null } }
+    }
+
+    private fun turnOn() { press(R.string.cam_second_on); wait("la seconda accesa") { true.takeIf { seen(R.string.cam_second_off) != null } } }
+    private fun turnOff() { press(R.string.cam_second_off); find(R.string.cam_second_on) }
 
     private fun choose(name: String) {
         SystemClock.sleep(500)
-        var row = wait(name) { nodes(instrumentation.uiAutomation.rootInActiveWindow).lastOrNull { it.text?.startsWith(name) == true } }
-        while (!row.isClickable) row = row.parent
-        row.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        // mentre il foglio si muove un nodo letto prima può non valere più: si riprova finché il tocco arriva
+        wait(name) {
+            fresh()
+            var row = nodes(instrumentation.uiAutomation.rootInActiveWindow).lastOrNull { it.text?.startsWith(name) == true }
+            // la voce già scelta non si può premere: basta chiudere il foglio
+            while (row != null && !row.isClickable && !row.isChecked) row = row.parent
+            if (row?.isClickable == false) true.takeIf { instrumentation.uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) } else
+            true.takeIf { row?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true }
+        }
         SystemClock.sleep(1500)
     }
 
@@ -101,10 +128,14 @@ class SecondCameraTest {
         for (i in 0 until from.childCount) yieldAll(nodes(from.getChild(i)))
     }
 
+    /** La copia dello schermo tenuta da UiAutomation può restare indietro. */
+    private fun fresh() {
+        if (android.os.Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
+    }
+
     private fun seen(text: Int): AccessibilityNodeInfo? {
         val wanted = activity.getString(text)
-        // la copia tenuta da UiAutomation può restare indietro
-        if (android.os.Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
+        fresh()
         return nodes(instrumentation.uiAutomation.rootInActiveWindow).firstOrNull {
             it.isEnabled && (it.contentDescription?.toString() == wanted || it.text?.toString() == wanted)
         }
@@ -171,12 +202,12 @@ class SecondCameraTest {
         }
     }
 
-    private fun check(take: SavedTake, vararg seconds: Boolean) {
-        val clips = take.clips
-        val main = movie(take.file)
+    private fun check(clips: List<Clip>, vararg seconds: Boolean) {
+        val file = clips.first().file
+        val main = movie(file)
         Log.i("SecondCamera", "prima: ${main.frames.size} fotogrammi, ${main.length / 1000} ms, salti ${main.gaps}, tagli ${clips.map { it.start / 1000 }}")
         assertEquals(seconds.toList(), clips.map { it.second != null })
-        assertTrue(clips.all { it.file == take.file })
+        assertTrue(clips.all { it.file == file })
         assertEquals(clips.drop(1).map { it.start }, clips.dropLast(1).map { it.end })
         assertEquals(main.length, clips.last().end)
         for (clip in clips) {
@@ -188,7 +219,14 @@ class SecondCameraTest {
             // il taglio cade sul primo fotogramma dell'altro file, salvo quando le due cominciano insieme
             if (clip != clips.first()) assertTrue("$from ${film.frames.first()}", abs(from - film.frames.first()) < 2_000)
             assertTrue(clip.end + second.offset <= film.length + 500_000)
+            // un fotogramma rimasto dall'accensione di prima allungherebbe il file
+            assertTrue(film.length - (clip.end + second.offset) < 500_000)
         }
+    }
+
+    private fun check(take: SavedTake, vararg seconds: Boolean) {
+        val clips = take.clips
+        check(clips, *seconds)
         assertEquals(clips, app.let { model.studio.projects.load(take.project.id)!!.clips.takeLast(clips.size) })
         app.contentResolver.query(videos, arrayOf(MediaStore.Video.Media.DATA), "${MediaStore.Video.Media.DATA} LIKE ?",
             arrayOf("${take.file.path.removeSuffix(".mp4")}%"), null)!!.use { assertEquals("niente file in più", take.videos, it.count) }
@@ -196,7 +234,6 @@ class SecondCameraTest {
 
     @Test fun accesaDueVolteMentreSiRegistra() {
         open()
-        find(R.string.cam_second_on)
         shot("ready")
         record()
         SystemClock.sleep(1500)
@@ -217,8 +254,7 @@ class SecondCameraTest {
 
     @Test fun partitaConDueESpenta() {
         open()
-        press(R.string.cam_second_on)
-        find(R.string.cam_second_off)
+        twoFromSheet()
         shot("preview-two")
         record()
         SystemClock.sleep(2000)
@@ -248,7 +284,8 @@ class SecondCameraTest {
         SystemClock.sleep(1000)
         press(R.string.cam_second_on)
         find(R.string.cam_second_off)
-        SystemClock.sleep(1500)
+        // il pulsante si accende al tocco, i fotogrammi arrivano dopo
+        SystemClock.sleep(4000)
         // riaprirla la toglie a chi la stava usando
         var thief: CameraDevice? = null
         manager.openCamera(manager.cameraIdList[1], object : CameraDevice.StateCallback() {
@@ -266,28 +303,125 @@ class SecondCameraTest {
 
     @Test fun seLaCoppiaNonSiApreNeRestaUna() {
         open { lenses -> lenses.map { if (it.front) it.copy(id = "99") else it } }
-        assertNull(seen(R.string.cam_second_on))
         shot("alone")
         record()
-        SystemClock.sleep(1500)
+        SystemClock.sleep(1000)
+        press(R.string.cam_second_on)
+        find(R.string.capture_second_unavailable)
+        assertNotNull(seen(R.string.cam_second_on))
+        SystemClock.sleep(500)
         check(stop(), false)
     }
 
+    /** Nuovo → Video, registra, e «Due camere» toccato tre volte: accesa, spenta, accesa. */
+    private fun newVideo(): VideoProject {
+        SystemClock.sleep(500)
+        record()
+        SystemClock.sleep(1000)
+        turnOn()
+        SystemClock.sleep(3000)
+        shot("video-two")
+        turnOff()
+        SystemClock.sleep(1000)
+        turnOn()
+        SystemClock.sleep(3000)
+        press(R.string.audio_recording_stop)
+        val project = wait("la conferma", 20) { model.camera.review }
+        check(project.clips, false, true, false, true)
+        assertEquals(3, project.files.size)
+        assertEquals(project.files.toSet(), recordingFiles(project.files.first()).toSet())
+        find(R.string.cam_retake)
+        return project
+    }
+
+    @Test fun nuovoVideoRifai() {
+        open(video = true)
+        val first = newVideo()
+        SystemClock.sleep(1500)
+        shot("video-review")
+        press(R.string.cam_retake)
+        find(R.string.document_record)
+        assertTrue(first.files.none { it.exists() })
+        instrumentation.runOnMainSync { model.camera.cancel() }
+        wait("la fotocamera si chiude") { true.takeIf { model.camera.request == null } }
+        assertTrue(recordingFiles(first.files.first()).isEmpty())
+    }
+
+    @Test fun nuovoVideoMonta() {
+        // la copia va in Movies: senza accesso ai file l'editor non si apre
+        org.junit.Assume.assumeTrue(android.os.Environment.isExternalStorageManager())
+        open(video = true)
+        val take = newVideo()
+        press(R.string.cam_edit_action)
+        val id = wait("l'editor", 20) { model.studio.open }
+        val project = model.studio.projects.load(id)!!
+        made += project.files
+        check(project.clips, false, true, false, true)
+        assertEquals(take.length, project.length)
+        assertTrue(project.files.all { it.path.contains("Movies/CasaDoc") } && take.files.none { it.exists() })
+        SystemClock.sleep(12000)
+        shot("video-editor")
+        model.studio.projects.delete(id)
+        instrumentation.runOnMainSync { model.studio.open = null }
+    }
+
+    @Test fun nuovoVideoSemplice() {
+        open(video = true)
+        val before = app.library.list().map { it.id }.toSet()
+        val take = newVideo()
+        press(R.string.cam_simple_video)
+        val id = wait("il documento", 90) { app.library.list().map { it.id }.firstOrNull { it !in before } }
+        val film = movie(app.library.file(id)!!)
+        Log.i("SecondCamera", "video semplice: ${film.length / 1000} ms, ripresa ${take.length / 1000} ms")
+        assertTrue(abs(film.length - take.length) < 200_000)
+        wait("le riprese si cancellano") { true.takeIf { take.files.none { it.exists() } } }
+        app.library.file(id)!!.copyTo(File(app.getExternalFilesDir(null), "shots/simple.mp4"), overwrite = true)
+    }
+
+    /** Un tocco mentre la seconda si sta accendendo non si perde. */
+    @Test fun toccatoDueVolteDiSeguitoRestaSpenta() {
+        open()
+        record()
+        SystemClock.sleep(1000)
+        val pill = find(R.string.cam_second_on).let { var n: AccessibilityNodeInfo = it; while (!n.isClickable) n = n.parent; n }
+        repeat(2) { pill.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
+        SystemClock.sleep(2500)
+        assertNotNull(seen(R.string.cam_second_on))
+        val take = stop()
+        if (take.videos == 1) check(take, false) else check(take, false, true, false)
+    }
+
     @Test fun iLimitiSiVedonoPrima() {
-        open(small = false) { lenses -> lenses.map { if (it.front) it else it.copy(qualities = it.qualities + uhd) } }
+        // quella che registra in Full HD fa da prima: con l'altra insieme il telefono finto dice di no
+        open(small = false) { lenses ->
+            lenses.sortedByDescending { it.front }.map { it.copy(front = !it.front, qualities = if (it.front) it.qualities + uhd else it.qualities) }
+        }
         SystemClock.sleep(1500)
         press(R.string.cam_quality)
         find(R.string.cam_quality_one)
         find(R.string.cam_quality_both)
         SystemClock.sleep(700)
         shot("quality")
-        choose(activity.getString(R.string.cam_format, "4K", 30))
+        choose(activity.getString(R.string.cam_format, "Full HD", 30))
+        record()
+        SystemClock.sleep(1000)
         press(R.string.cam_second_on)
-        SystemClock.sleep(700)
+        val (now, other) = qualityNames(fullHd, hd)
+        val why = activity.getString(R.string.cam_second_limit, now, other)
+        wait(why) { nodes(instrumentation.uiAutomation.rootInActiveWindow).firstOrNull { it.text?.toString() == why } }
         shot("limited")
         assertNull(seen(R.string.cam_second_off))
-        press(R.string.cam_dual)
-        SystemClock.sleep(900)
-        shot("options")
+        check(stop(), false)
+    }
+
+    @Test fun senzaTenerlaProntaLoSpiega() {
+        app.getSharedPreferences("camera_controls", 0).edit().putBoolean("second_ready", false).commit()
+        open()
+        record()
+        SystemClock.sleep(1000)
+        press(R.string.cam_second_on)
+        find(R.string.cam_second_not_ready)
+        shot("not-ready")
+        check(stop(), false)
     }
 }

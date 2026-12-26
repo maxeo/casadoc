@@ -41,7 +41,7 @@ internal class CameraEngine(
     private val onMeter: (Float, Int, List<AudioDeviceInfo>) -> Unit,
     private val onMessage: (Int) -> Unit,
     private val onSaved: (VideoProject, List<Clip>, Int?) -> Unit,
-    private val onRecorded: (Clip) -> Unit,
+    private val onRecorded: (List<Clip>) -> Unit,
     private val onUnavailable: () -> Unit,
     private val onFallback: (Boolean) -> Unit,
     private val onSecond: (Second, List<Lens>) -> Unit,
@@ -452,7 +452,7 @@ internal class CameraEngine(
             val seconds = if (second.now == Second.ON) source.firstNs(1) to source.latestNs(1) else 0L to 0L
             val clips = movie!!.finish(source.firstNs(0), seconds, details.effect, details.look, pairCapture)
             if (target is CameraTarget.Video) {
-                main.post { onRecorded(clips.first()) }
+                main.post { onRecorded(clips) }
                 why?.let(::message)
                 return true
             }

@@ -61,6 +61,7 @@
     <string name="cam_second_off">Turn off the second camera</string>
     <string name="cam_ready">Keep second camera ready</string>
     <string name="cam_ready_detail">Turn it on while recording. Keeps two cameras ready and uses a bit more battery</string>
+    <string name="cam_second_not_ready">To turn it on while recording, enable “Keep second camera ready” in “Dual camera” first</string>
     <string name="cam_quality_both">Also with two cameras</string>
     <string name="cam_quality_one">Only with one camera</string>
     <string name="cam_quality_mix">Also with two cameras: %1$s + %2$s</string>

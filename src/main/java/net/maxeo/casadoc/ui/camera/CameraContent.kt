@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,10 +66,6 @@ import net.maxeo.casadoc.video.PairLayout
 
 internal val Flip = Icons.stroke("Flip", "M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5")
 private val Two = Icons.stroke("Two", "M4 4h16v16H4zM12 12h5v5h-5z")
-private val InsetOn = Icons.stroke("InsetOn", "M3 3h18v18H3zM13 13h5v5h-5zM9 6v6M6 9h6")
-private val InsetOff = Icons.stroke("InsetOff", "M3 3h18v18H3zM13 13h5v5h-5zM6 9h6")
-private val HalvesOn = Icons.stroke("HalvesOn", "M3 3h18v18H3zM3 14h18M12 5.5v6M9 8.5h6")
-private val HalvesOff = Icons.stroke("HalvesOff", "M3 3h18v18H3zM3 14h18M9 8.5h6")
 internal val Spark = Icons.stroke("Spark", "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4")
 private val Muted = Icons.stroke("Muted", "M3 3l18 18M9 9v3a3 3 0 0 0 5 2M9 5a3 3 0 0 1 6 1v5M5 11a7 7 0 0 0 12 5M19 11v2M12 18v3")
 private val Red = Color(0xFFE5382C)
@@ -142,11 +139,7 @@ private fun CameraOptions(c: CameraController, show: (CameraSheet) -> Unit) {
     Controls {
         Pill(stringResource(R.string.cam_focus), Icons.Lock, active = c.locked, onClick = { c.locked = !c.locked })
         Pill(effectName(c.effect, R.string.cam_effects), Spark, active = c.effect != null, onClick = { show(CameraSheet.EFFECTS) })
-        if (c.pairs.isNotEmpty()) {
-            Pill(stringResource(R.string.cam_dual), Two, active = c.pair != null, enabled = !c.recording || c.pair != null,
-                onClick = { show(CameraSheet.PAIR) })
-        }
-        SecondSwitch(c)
+        if (c.pairs.isNotEmpty()) DualPill(c) { show(CameraSheet.PAIR) }
     }
     if (c.zoomButtons.isNotEmpty()) Controls {
         for (z in c.zoomButtons) {
@@ -178,15 +171,15 @@ private fun Notice(c: CameraController) {
         .semantics { liveRegion = LiveRegionMode.Polite }, Color.White, style = MaterialTheme.typography.bodyMedium)
 }
 
+/** Prima di registrare apre le scelte; mentre si registra accende e spegne la seconda, e le scelte si aprono tenendolo premuto. */
 @Composable
-private fun SecondSwitch(c: CameraController) {
-    val button = c.secondButton
-    if (button == SecondButton.NONE) return
-    val on = button == SecondButton.ON
-    val halves = c.look.layout == PairLayout.HALVES
-    Box(Modifier.alpha(if (button == SecondButton.LIMITED || c.secondBusy) .55f else 1f)) {
-        Pill(icon = if (halves) (if (on) HalvesOff else HalvesOn) else if (on) InsetOff else InsetOn,
-            description = stringResource(if (on) R.string.cam_second_off else R.string.cam_second_on), enabled = !c.secondBusy, onClick = c::toggleSecond)
+private fun DualPill(c: CameraController, open: () -> Unit) {
+    val possible = c.secondButton == SecondButton.ON || c.secondButton == SecondButton.OFF
+    val name = stringResource(R.string.cam_dual)
+    if (!c.recording) Pill(name, Two, active = c.pair != null, onClick = open)
+    else Box(Modifier.alpha(if (possible) 1f else .55f)) {
+        Pill(name, Two, active = c.secondShown, description = stringResource(if (c.secondShown) R.string.cam_second_off else R.string.cam_second_on),
+            holdLabel = stringResource(R.string.cam_layout), onHold = open.takeIf { c.pair != null }, onClick = c::toggleSecond)
     }
 }
 
@@ -206,11 +199,13 @@ internal fun Pill(
     description: String? = null,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
+    holdLabel: String? = null,
+    onHold: (() -> Unit)? = null,
     extra: @Composable RowScope.() -> Unit = {},
 ) {
     val background = if (active != true) Shade else if (zoom) Color.White else MaterialTheme.colorScheme.primary
     val foreground = if (active != true) Color.White else if (zoom) Color.Black else MaterialTheme.colorScheme.onPrimary
-    val action = if (onClick == null) Modifier else Modifier.clickable(enabled, role = Role.Button, onClick = onClick)
+    val action = if (onClick == null) Modifier else Modifier.combinedClickable(enabled, role = Role.Button, onLongClickLabel = holdLabel.takeIf { onHold != null }, onLongClick = onHold, onClick = onClick)
     Box(Modifier.clip(CircleShape).then(action).semantics(mergeDescendants = true) {
         if (description != null) contentDescription = description
         if (active != null) selected = active

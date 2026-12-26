@@ -61,6 +61,7 @@
     <string name="cam_second_off">Désactiver la deuxième caméra</string>
     <string name="cam_ready">Deuxième caméra prête</string>
     <string name="cam_ready_detail">Pour l’activer pendant l’enregistrement. Garde deux caméras prêtes et consomme un peu plus</string>
+    <string name="cam_second_not_ready">Pour l’activer pendant l’enregistrement, activez d’abord « Deuxième caméra prête » dans « Deux caméras »</string>
     <string name="cam_quality_both">Aussi avec deux caméras</string>
     <string name="cam_quality_one">Avec une seule caméra</string>
     <string name="cam_quality_mix">Aussi avec deux caméras : %1$s + %2$s</string>

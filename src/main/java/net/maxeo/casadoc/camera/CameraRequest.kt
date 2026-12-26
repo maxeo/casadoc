@@ -3,6 +3,9 @@ package net.maxeo.casadoc.camera
 import net.maxeo.casadoc.CameraTarget
 import java.io.File
 
+/** Dove si possono usare due fotocamere: la seconda si sceglie prima e si accende e spegne anche mentre si registra. */
+internal val CameraTarget.twoCameras get() = this !is CameraTarget.Photo
+
 internal enum class CameraOwner { NEW_PHOTO, NEW_VIDEO, ATTACHMENT, PAGES }
 internal enum class CameraStep { LIVE, REVIEW, FALLBACK, EXTERNAL }
 

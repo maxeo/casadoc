@@ -61,6 +61,7 @@
     <string name="cam_second_off">Zweite Kamera ausschalten</string>
     <string name="cam_ready">Zweite Kamera bereithalten</string>
     <string name="cam_ready_detail">Zum Einschalten während der Aufnahme. Hält zwei Kameras bereit und verbraucht etwas mehr Akku</string>
+    <string name="cam_second_not_ready">Um sie während der Aufnahme einzuschalten, aktiviere vorher „Zweite Kamera bereithalten“ unter „Zwei Kameras“</string>
     <string name="cam_quality_both">Auch mit zwei Kameras</string>
     <string name="cam_quality_one">Nur mit einer Kamera</string>
     <string name="cam_quality_mix">Auch mit zwei Kameras: %1$s + %2$s</string>

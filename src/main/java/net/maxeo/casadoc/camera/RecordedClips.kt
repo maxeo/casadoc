@@ -21,10 +21,11 @@ internal fun secondOffset(firstNs: Long, secondNs: Long, starts: List<Long> = em
 
 /**
  * Un'accensione della seconda fotocamera, col primo e l'ultimo fotogramma sull'orologio del sensore. [start] è dove cade il primo nel suo
- * file; [fromStart] e [toEnd] dicono se era accesa quando la ripresa è cominciata e quando è finita.
+ * file e [length] quanto dura: se l'encoder era indietro, gli ultimi fotogrammi non ci sono. [fromStart] e [toEnd] dicono se era accesa quando la ripresa è cominciata e quando è finita.
  */
 internal data class SecondShot(
     val file: File, val firstNs: Long, val lastNs: Long, val start: Long = 0, val fromStart: Boolean = false, val toEnd: Boolean = false,
+    val length: Long = Long.MAX_VALUE,
 )
 
 internal const val SHORTEST_SHOT_NS = 500_000_000L
@@ -50,7 +51,8 @@ internal fun recordedClips(
         fun at(ns: Long) = begin + (ns - firstNs) / 1_000
         // Le due fotocamere non partono e non si fermano mai insieme: ai bordi della ripresa il suo fotogramma resta fermo.
         val from = at(shot.firstNs).takeIf { it - begin >= if (shot.fromStart) SecondSpan.HOLD else Edits.SHORTEST } ?: begin
-        val to = at(shot.lastNs).takeIf { end - it >= if (shot.toEnd) SecondSpan.HOLD else Edits.SHORTEST } ?: end
+        val last = minOf(at(shot.lastNs), at(shot.firstNs) + (shot.length - shot.start).coerceAtMost(end))
+        val to = last.takeIf { end - it >= if (shot.toEnd) SecondSpan.HOLD else Edits.SHORTEST } ?: end
         if (to - from < Edits.SHORTEST) continue
         spans.lastOrNull()?.let { if (from - it.to < Edits.SHORTEST) it.to = from }
         spans += Span(from, to, shot)

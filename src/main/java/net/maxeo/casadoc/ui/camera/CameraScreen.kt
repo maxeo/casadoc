@@ -97,7 +97,7 @@ internal fun CameraScreen(studio: VideoStudio, target: CameraTarget, making: Cam
 
 private fun Context.hasMicPermission() = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-internal enum class SecondButton { NONE, OFF, ON, LIMITED }
+internal enum class SecondButton { OFF, ON, LIMITED, NOT_READY, UNAVAILABLE }
 
 internal class CameraController(
     private val context: Context,
@@ -109,6 +109,7 @@ internal class CameraController(
     private val exit = studio.cameraExit
     val projectMode = target is CameraTarget.Project
     val photo = target is CameraTarget.Photo
+    private val twoCameras = target.twoCameras
     val burst = making?.request?.burst == true
     private val preferences = context.getSharedPreferences("camera_controls", Context.MODE_PRIVATE)
     var flash by mutableStateOf(Flash.valueOf(preferences.getString("flash", Flash.AUTO.name) ?: Flash.AUTO.name))
@@ -191,12 +192,15 @@ internal class CameraController(
     val choices get() = lenses.firstOrNull()?.let { qualityChoices(it, company, limits[company]) }.orEmpty()
     private val twoAllowed get() = choices.any { it.quality == quality && it.second != null }
     val secondQuality get() = choices.firstOrNull { it.quality == quality }?.second
-    val secondBusy get() = second == Second.STARTING || second == Second.STOPPING
+    /** Un tocco arrivato mentre la seconda si accende o si spegne vale appena ha finito. */
+    private var wanted by mutableStateOf<Boolean?>(null)
+    val secondShown get() = wanted ?: (pair != null || second == Second.STARTING)
     val secondButton get() = when {
-        !projectMode || duo == null || choices.none { it.second != null } -> SecondButton.NONE
         pair != null -> SecondButton.ON
+        duo == null || choices.none { it.second != null } -> SecondButton.UNAVAILABLE
         !twoAllowed -> SecondButton.LIMITED
-        recording && (lenses.size < 2 || second == Second.GONE) -> SecondButton.NONE
+        recording && second == Second.GONE && lenses.size == 2 -> SecondButton.UNAVAILABLE
+        recording && lenses.size < 2 -> SecondButton.NOT_READY
         else -> SecondButton.OFF
     }
     private val zoomIndex get() = if (pair != null && look.layout == PairLayout.SECOND) 1 else 0
@@ -210,7 +214,7 @@ internal class CameraController(
         plan = catalog
         project = exit?.newest?.let { studio.projects.load(it) } ?: existing
         newProject = project == null
-        pairs = catalog.pairs.keys.toList()
+        pairs = if (twoCameras) catalog.pairs.keys.toList() else emptyList()
         if (catalog.singles.isEmpty()) {
             if (projectMode) {
                 say(R.string.capture_unavailable)
@@ -277,6 +281,11 @@ internal class CameraController(
     private fun secondNow(state: Second) {
         second = state
         val shown = duo.takeIf { state == Second.ON }
+        val wish = wanted.takeIf { state == Second.ON || state == Second.OFF || state == Second.GONE }
+        if (wish != null) {
+            wanted = null
+            if (recording && state != Second.GONE && wish != (state == Second.ON)) engine.second(wish)
+        }
         if (state == Second.STARTING || shown == pair) return
         val index = zoomIndex
         pair = shown
@@ -380,7 +389,7 @@ internal class CameraController(
         failed = false
         val main = lenses.first()
         // Per accenderla mentre si registra, la seconda va aperta adesso.
-        lenses = if (pair != null || projectMode && keepReady && twoAllowed) company else listOf(main)
+        lenses = if (pair != null || twoCameras && keepReady && twoAllowed) company else listOf(main)
         val surfaces = textures.take(lenses.size).filterNotNull()
         val config = if (surfaces.size == lenses.size) Setup(lenses, surfaces, quality, pair != null, company) else null
         engine.preview(config, controls())
@@ -388,7 +397,7 @@ internal class CameraController(
 
     /** Con [with] si accendono subito tutte e due; senza, la seconda resta pronta se si può. */
     private fun select(main: Lens, with: Pair<Duo, List<Lens>>? = null) {
-        val next = with ?: if (projectMode) plan?.standby(main, duo, unready + (Duo.entries - pairs.toSet())) else null
+        val next = with ?: if (twoCameras) plan?.standby(main, duo, unready + (Duo.entries - pairs.toSet())) else null
         animation?.cancel()
         point = null
         lock = false
@@ -398,6 +407,7 @@ internal class CameraController(
         company = next?.second.orEmpty()
         pair = with?.first
         second = Second.GONE
+        wanted = null
         lenses = listOf(main)
         if (!photo && quality !in main.qualities) quality = main.qualities.first()
         if (with != null && !twoAllowed) {
@@ -420,11 +430,22 @@ internal class CameraController(
         }
     }
 
-    /** Il pulsante con «+» e «−»: se la seconda è già pronta cambia solo lei, anche mentre si registra. */
+    /** Se la seconda è già pronta cambia solo lei, anche mentre si registra; se non si può lo dice. */
     fun toggleSecond() {
-        if (!ready || secondBusy) return
+        if (!ready) return
+        if (second == Second.STARTING || second == Second.STOPPING) {
+            wanted = !secondShown
+            return
+        }
         when (secondButton) {
-            SecondButton.NONE -> return
+            SecondButton.UNAVAILABLE -> {
+                notice = context.getString(R.string.capture_second_unavailable)
+                return
+            }
+            SecondButton.NOT_READY -> {
+                notice = context.getString(R.string.cam_second_not_ready)
+                return
+            }
             SecondButton.LIMITED -> {
                 val best = bestForTwo(choices, quality) ?: return
                 val (now, other) = qualityNames(quality, best)

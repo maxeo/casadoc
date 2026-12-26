@@ -61,6 +61,7 @@
     <string name="cam_second_off">2つ目のカメラをオフにする</string>
     <string name="cam_ready">2つ目のカメラを待機させる</string>
     <string name="cam_ready_detail">録画中にオンにできます。2つのカメラを待機させるため、電池の消費が少し増えます</string>
+    <string name="cam_second_not_ready">録画中にオンにするには、先に「2つのカメラ」で「2つ目のカメラを待機させる」をオンにしてください</string>
     <string name="cam_quality_both">2つのカメラでも使用可</string>
     <string name="cam_quality_one">カメラ1つのみ</string>
     <string name="cam_quality_mix">2つのカメラでも使用可: %1$s + %2$s</string>
