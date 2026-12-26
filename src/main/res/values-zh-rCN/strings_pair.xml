@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pair_shape">小窗口形状</string>
+    <string name="pair_tall">矩形</string>
+    <string name="pair_square">正方形</string>
+    <string name="pair_circle">圆形</string>
+    <string name="pair_corners">圆角</string>
+    <string name="pair_size">小窗口大小</string>
+    <string name="pair_border">边框</string>
+    <string name="pair_border_none">无</string>
+    <string name="pair_border_white">白色</string>
+    <string name="pair_border_accent">强调色</string>
+    <string name="pair_center">将取景移回中心</string>
+    <string name="pair_recorded_moves">录制的移动</string>
+    <string name="pair_remove_moves">移除</string>
+</resources>

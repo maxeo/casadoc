@@ -35,17 +35,26 @@ data class Clip(
     /** Il passaggio dal pezzo prima a questo, a cavallo del taglio: la durata del video non cambia. */
     val transition: Transition? = null,
     val sound: ClipSound = ClipSound(),
+    val framing: FramingTrack? = null,
 ) {
     val length get() = end - start
 }
 
 /**
  * La ripresa dell'altra fotocamera, intera anche lei e senza audio: l'istante t del file del pezzo è l'istante t + [offset] di questo.
- * [x] e [y] sono il centro del riquadro, da 0 a 1; con [swapped] le due riprese si scambiano di posto.
  */
-data class SecondView(val file: File, val offset: Long, val layout: PairLayout = PairLayout.INSET, val x: Float = .78f, val y: Float = .28f, val swapped: Boolean = false)
+data class SecondView(
+    val file: File,
+    val offset: Long,
+    val look: PairLook = PairLook(),
+    val moves: List<PairMove> = emptyList(),
+) {
+    constructor(file: File, offset: Long, layout: PairLayout, x: Float, y: Float, swapped: Boolean) :
+        this(file, offset, PairLook(layout, x, y, swapped))
 
-enum class PairLayout { INSET, HALVES, FIRST, SECOND }
+    /** In qualche momento non si vede [alone] e basta. */
+    fun beyond(alone: PairLayout) = look.layout != alone || moves.any { it.look.layout != alone }
+}
 
 /** Da [start] a [end], coi tempi del file del pezzo. */
 data class Effect(val kind: EffectKind, val start: Long, val end: Long)

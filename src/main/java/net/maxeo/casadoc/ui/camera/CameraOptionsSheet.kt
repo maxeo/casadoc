@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -51,6 +52,7 @@ import net.maxeo.casadoc.camera.Duo
 import net.maxeo.casadoc.camera.Quality
 import net.maxeo.casadoc.ui.ChoiceSheet
 import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.PairLookOptions
 import net.maxeo.casadoc.ui.retouch.SwitchRow
 import net.maxeo.casadoc.video.EffectColors
 import net.maxeo.casadoc.video.EffectKind
@@ -99,7 +101,8 @@ internal fun CameraOptionsSheet(sheet: CameraSheet, c: CameraController, view: T
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ) {
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
+                Modifier.fillMaxWidth().then(if (sheet == CameraSheet.PAIR) Modifier.fillMaxHeight(.60f) else Modifier)
+                    .verticalScroll(rememberScrollState()).navigationBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -132,8 +135,8 @@ private fun PairOptions(c: CameraController) {
         }
     }
     Text(stringResource(R.string.cam_layout), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-    Grid(PairLayout.entries, 4, c.layout, {
-        c.layout = it
+    Grid(PairLayout.entries, 4, c.look.layout, {
+        c.changeLook(c.look.copy(layout = it))
         if (c.pair == null && !c.recording) c.dual(pair)
     }) { layout ->
         val shape = MaterialTheme.shapes.small
@@ -153,6 +156,7 @@ private fun PairOptions(c: CameraController) {
             PairLayout.SECOND -> R.string.cam_second
         }), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
     }
+    if (c.pair != null) PairLookOptions(c.look, c::changeLook)
     Text(stringResource(R.string.cam_later), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

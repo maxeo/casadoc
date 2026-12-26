@@ -19,7 +19,9 @@ import net.maxeo.casadoc.retouch.VideoSource
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
+import net.maxeo.casadoc.video.PairCapture
 import net.maxeo.casadoc.video.PairLayout
+import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.SecondView
 import net.maxeo.casadoc.video.VideoProjects
 import java.io.File
@@ -39,13 +41,18 @@ internal fun secondOffset(firstNs: Long, secondNs: Long, starts: List<Long> = em
 internal fun recordedClip(
     files: List<File>, end: Long, firstNs: List<Long>, effect: EffectKind?, layout: PairLayout, x: Float, y: Float, swapped: Boolean,
     starts: List<Long> = emptyList(),
+): Clip = recordedClip(files, end, firstNs, effect, PairLook(layout, x, y, swapped), starts)
+
+internal fun recordedClip(
+    files: List<File>, end: Long, firstNs: List<Long>, effect: EffectKind?, look: PairLook,
+    starts: List<Long>, capture: PairCapture? = null,
 ): Clip {
+    // Prima del suo primo fotogramma il video sarebbe nero.
+    val start = starts.firstOrNull()?.takeIf { it in 0 until end } ?: 0
     val second = files.getOrNull(1)?.let {
         val offset = secondOffset(firstNs.getOrElse(0) { 0L }, firstNs.getOrElse(1) { 0L }, starts)
-        SecondView(it, offset, layout, x, y, swapped)
+        SecondView(it, offset, capture?.initial ?: look, capture?.moves(start, end).orEmpty())
     }
-    // prima del suo primo fotogramma il video sarebbe nero
-    val start = starts.firstOrNull()?.takeIf { it in 0 until end } ?: 0
     return Clip(VideoProjects.newId(), files.first(), start, end, second = second,
         effects = if (effect == null) emptyList() else listOf(Effect(effect, 0, end)))
 }
@@ -189,11 +196,11 @@ internal class Recording(
         recorders.forEach { runCatching { it.pause() } }
     }
 
-    fun finish(firstNs: List<Long>, effect: EffectKind?, layout: PairLayout, x: Float, y: Float, swapped: Boolean): Clip {
+    fun finish(firstNs: List<Long>, effect: EffectKind?, look: PairLook, capture: PairCapture?): Clip {
         try {
             recorders.forEach { it.stop() }
             release()
-            if (privateFiles.isNotEmpty()) return finishPrivate(firstNs, effect, layout, x, y, swapped)
+            if (privateFiles.isNotEmpty()) return finishPrivate(firstNs, effect, look, capture)
             val durations = pending.map { uri -> duration {
                 checkNotNull(resolver.openFileDescriptor(uri, "r")).use { setDataSource(it.fileDescriptor) }
             } }
@@ -203,8 +210,8 @@ internal class Recording(
             resolver.applyBatch(MediaStore.AUTHORITY, publish)
             // MediaStore può cambiare il nome alla pubblicazione, per esempio se il nome esiste già.
             val files = pending.map { path(it) }
-            val clip = recordedClip(files, durations.first(), firstNs, effect, layout, x, y, swapped,
-                files.map { VideoSource.frames(context, it, 0).firstOrNull() ?: 0 })
+            val clip = recordedClip(files, durations.first(), firstNs, effect, look,
+                files.map { VideoSource.frames(context, it, 0).firstOrNull() ?: 0 }, capture)
             pending.clear()
             return clip
         } finally {
@@ -212,12 +219,12 @@ internal class Recording(
         }
     }
 
-    private fun finishPrivate(firstNs: List<Long>, effect: EffectKind?, layout: PairLayout, x: Float, y: Float, swapped: Boolean): Clip {
+    private fun finishPrivate(firstNs: List<Long>, effect: EffectKind?, look: PairLook, capture: PairCapture?): Clip {
         val durations = privateFiles.map { file -> duration { setDataSource(captureAside(file).path) } }
         try {
             privateFiles.forEach(::publishCapture)
-            return recordedClip(privateFiles, durations.first(), firstNs, effect, layout, x, y, swapped,
-                privateFiles.map { VideoSource.frames(context, it, 0).firstOrNull() ?: 0 })
+            return recordedClip(privateFiles, durations.first(), firstNs, effect, look,
+                privateFiles.map { VideoSource.frames(context, it, 0).firstOrNull() ?: 0 }, capture)
         } catch (e: Exception) {
             privateFiles.forEach { it.delete() }
             throw e

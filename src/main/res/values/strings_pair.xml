@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pair_shape">Inset shape</string>
+    <string name="pair_tall">Rectangle</string>
+    <string name="pair_square">Square</string>
+    <string name="pair_circle">Circle</string>
+    <string name="pair_corners">Rounded corners</string>
+    <string name="pair_size">Inset size</string>
+    <string name="pair_border">Border</string>
+    <string name="pair_border_none">None</string>
+    <string name="pair_border_white">White</string>
+    <string name="pair_border_accent">Accent color</string>
+    <string name="pair_center">Recenter framing</string>
+    <string name="pair_recorded_moves">Recorded movements</string>
+    <string name="pair_remove_moves">Remove</string>
+</resources>

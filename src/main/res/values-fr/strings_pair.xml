@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pair_shape">Forme de l’incrustation</string>
+    <string name="pair_tall">Rectangle</string>
+    <string name="pair_square">Carré</string>
+    <string name="pair_circle">Cercle</string>
+    <string name="pair_corners">Coins arrondis</string>
+    <string name="pair_size">Taille de l’incrustation</string>
+    <string name="pair_border">Bordure</string>
+    <string name="pair_border_none">Aucune</string>
+    <string name="pair_border_white">Blanche</string>
+    <string name="pair_border_accent">Couleur d’accentuation</string>
+    <string name="pair_center">Recentrer les cadrages</string>
+    <string name="pair_recorded_moves">Mouvements enregistrés</string>
+    <string name="pair_remove_moves">Retirer</string>
+</resources>

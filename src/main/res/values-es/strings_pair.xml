@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pair_shape">Forma del recuadro</string>
+    <string name="pair_tall">Rectángulo</string>
+    <string name="pair_square">Cuadrado</string>
+    <string name="pair_circle">Círculo</string>
+    <string name="pair_corners">Esquinas redondeadas</string>
+    <string name="pair_size">Tamaño del recuadro</string>
+    <string name="pair_border">Borde</string>
+    <string name="pair_border_none">Ninguno</string>
+    <string name="pair_border_white">Blanco</string>
+    <string name="pair_border_accent">Color de acento</string>
+    <string name="pair_center">Volver a centrar</string>
+    <string name="pair_recorded_moves">Movimientos grabados</string>
+    <string name="pair_remove_moves">Quitar</string>
+</resources>

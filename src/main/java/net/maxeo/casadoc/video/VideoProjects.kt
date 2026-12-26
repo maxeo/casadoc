@@ -72,7 +72,15 @@ class VideoProjects(private val folder: File, private val now: () -> Long = Syst
                 JsonObject(
                     "id" to JsonText(c.id), "file" to path(c.file), "start" to JsonNumber(c.start), "end" to JsonNumber(c.end), "still" to flag(c.still),
                     "second" to c.second?.let {
-                        JsonObject("file" to path(it.file), "offset" to JsonNumber(it.offset), "layout" to JsonText(it.layout.name), "x" to number(it.x), "y" to number(it.y), "swapped" to flag(it.swapped))
+                        JsonObject(writeLook(it.look).fields + mapOf(
+                            "file" to path(it.file), "offset" to JsonNumber(it.offset),
+                            "moves" to JsonArray(it.moves.map { move -> JsonObject("at" to JsonNumber(move.at), "look" to writeLook(move.look)) }),
+                        ))
+                    },
+                    "framing" to c.framing?.let {
+                        JsonObject("initial" to writeFraming(it.initial), "moves" to JsonArray(it.moves.map { move ->
+                            JsonObject("at" to JsonNumber(move.at), "framing" to writeFraming(move.framing))
+                        }))
                     },
                     "effects" to JsonArray(c.effects.map { JsonObject("kind" to JsonText(it.kind.name), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end)) }),
                     "transition" to c.transition?.let { JsonObject("kind" to JsonText(it.kind.name), "length" to JsonNumber(it.length)) },
@@ -94,14 +102,41 @@ class VideoProjects(private val folder: File, private val now: () -> Long = Syst
                 Clip(
                     c.string("id"), File(c.string("file")), c.long("start"), c.long("end"), c.flag("still"),
                     (c["second"] as? JsonObject)?.let { s ->
-                        SecondView(File(s.string("file")), s.long("offset"), named<PairLayout>(s["layout"].text) ?: PairLayout.INSET, s.float("x"), s.float("y"), s.flag("swapped"))
+                        SecondView(File(s.string("file")), s.long("offset"), readLook(s), s.list("moves").mapNotNull { m ->
+                            (m["look"] as? JsonObject)?.let { PairMove(m.long("at"), readLook(it)) }
+                        }.sortedBy { it.at }.distinctBy { it.at })
                     },
                     c.list("effects").mapNotNull { e -> named<EffectKind>(e["kind"].text)?.let { Effect(it, e.long("start"), e.long("end")) } },
                     (c["transition"] as? JsonObject)?.let { t -> named<TransitionKind>(t["kind"].text)?.let { Transition(it, t.long("length")) } },
                     (c["sound"] as? JsonObject)?.let { ClipSound(it.float("gain"), it.flag("muted"), it.flag("clean"), it.flag("voice")) } ?: ClipSound(),
+                    (c["framing"] as? JsonObject)?.let { f ->
+                        FramingTrack(readFraming(f["initial"]), f.list("moves").map { FramingMove(it.long("at"), readFraming(it["framing"])) }
+                            .sortedBy { it.at }.distinctBy { it.at })
+                    },
                 ).also { if (it.length <= 0) throw JsonException("pezzo vuoto") }
             }, p.list("titles").map { Title(it.string("id"), it.string("text"), it.long("start"), it.long("end"), it.float("x"), it.float("y")) },
                 p.list("sounds").map { Sound(it.string("id"), File(it.string("file")), it.long("at"), it.long("start"), it.long("end"), it.float("gain"), it.flag("duck")) }, p.long("changed"))
+        }
+
+        private fun writeLook(look: PairLook) = JsonObject(
+            "layout" to JsonText(look.layout.name), "x" to number(look.x), "y" to number(look.y), "swapped" to flag(look.swapped),
+            "shape" to JsonText(look.shape.name), "size" to number(look.size), "corner" to number(look.corner),
+            "border" to JsonText(look.border.name), "first" to writeFraming(look.first), "other" to writeFraming(look.other),
+        )
+
+        private fun readLook(o: JsonObject) = PairLook(
+            named<PairLayout>(o["layout"].text) ?: PairLayout.INSET,
+            o.float("x", .78f).coerceIn(0f, 1f), o.float("y", .28f).coerceIn(0f, 1f), o.flag("swapped"),
+            named<PairShape>(o["shape"].text) ?: PairShape.TALL, o.float("corner", 0f).coerceIn(0f, 1f),
+            o.float("size", .32f).coerceIn(PairLook.MIN_SIZE, PairLook.MAX_SIZE),
+            named<PairBorder>(o["border"].text) ?: PairBorder.WHITE, readFraming(o["first"]), readFraming(o["other"]),
+        )
+
+        private fun writeFraming(f: Framing) = JsonObject("x" to number(f.x), "y" to number(f.y), "zoom" to number(f.zoom))
+
+        private fun readFraming(value: JsonValue?): Framing {
+            val f = value as? JsonObject ?: return Framing()
+            return Framing(f.float("x", .5f).coerceIn(0f, 1f), f.float("y", .5f).coerceIn(0f, 1f), f.float("zoom", 1f).coerceIn(1f, 4f))
         }
 
         private inline fun <reified T : Enum<T>> named(name: String?) = enumValues<T>().find { it.name == name }
@@ -111,6 +146,7 @@ class VideoProjects(private val folder: File, private val now: () -> Long = Syst
         private fun JsonObject.string(name: String) = this[name].text ?: throw JsonException(name)
         private fun JsonObject.long(name: String) = (this[name] as? JsonNumber)?.raw?.toLongOrNull() ?: throw JsonException(name)
         private fun JsonObject.float(name: String) = (this[name] as? JsonNumber)?.double?.toFloat()?.takeIf { it.isFinite() } ?: throw JsonException(name)
+        private fun JsonObject.float(name: String, fallback: Float) = if (this[name] == null) fallback else float(name)
         private fun JsonObject.flag(name: String) = (this[name] as? JsonBool)?.value ?: false
         private fun JsonObject.list(name: String) = (this[name] as? JsonArray)?.items.orEmpty().filterIsInstance<JsonObject>()
     }
