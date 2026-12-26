@@ -37,6 +37,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -91,28 +94,32 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     // e quello della barra «Documenti / Telefono / Applicazioni»
     val barSpace = remember { mutableStateOf(0.dp) }
 
-    LaunchedEffect(Unit) {
-        merge(model.messages.map { Notice(it) }, files.jobs.messages).collectLatest { n ->
-            // andandoci si perderebbero le modifiche non ancora salvate
-            val file = n.file?.takeIf { files.canVisit(it) && !model.busy }
-            val folder = n.folder?.takeIf { !model.busy }
-            val text = n.text.toString()
-            val action = when {
-                file != null -> tr(R.string.files_go_to_folder)
-                folder != null -> tr(R.string.common_open)
-                n.retry != null -> tr(R.string.common_retry)
-                else -> null
-            }
-            val answer = snackbar.showSnackbar(text, action, duration = if (action != null || text.length > 50) SnackbarDuration.Long else SnackbarDuration.Short)
-            if (answer == SnackbarResult.ActionPerformed) when {
-                file != null -> {
-                    model.settingsOpen = false
-                    model.inner.clear()
-                    if (model.session != null) model.closeDocument()
-                    files.visit(file)
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) {
+        // solo quando si vede: mentre si sceglie un posto gli avvisi li mostra il selettore
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            merge(model.messages.map { Notice(it) }, files.jobs.messages).collectLatest { n ->
+                // andandoci si perderebbero le modifiche non ancora salvate
+                val file = n.file?.takeIf { files.canVisit(it) && !model.busy }
+                val folder = n.folder?.takeIf { !model.busy }
+                val text = n.text.toString()
+                val action = when {
+                    file != null -> tr(R.string.files_go_to_folder)
+                    folder != null -> tr(R.string.common_open)
+                    n.retry != null -> tr(R.string.common_retry)
+                    else -> null
                 }
-                folder != null -> model.samples.open(folder)
-                else -> n.retry?.invoke()
+                val answer = snackbar.showSnackbar(text, action, duration = if (action != null || text.length > 50) SnackbarDuration.Long else SnackbarDuration.Short)
+                if (answer == SnackbarResult.ActionPerformed) when {
+                    file != null -> {
+                        model.settingsOpen = false
+                        model.inner.clear()
+                        if (model.session != null) model.closeDocument()
+                        files.visit(file)
+                    }
+                    folder != null -> model.samples.open(folder)
+                    else -> n.retry?.invoke()
+                }
             }
         }
     }

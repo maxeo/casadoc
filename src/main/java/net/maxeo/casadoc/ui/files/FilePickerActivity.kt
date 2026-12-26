@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.ui.files
 
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.Lifecycle
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -63,6 +65,8 @@ class FilePickerActivity : ComponentActivity() {
                     choice.notice?.let(::say)
                     choice.notice = null
                 }
+                // gli avvisi delle operazioni fatte da qui, come una cartella nuova che non si può creare
+                LaunchedEffect(Unit) { repeatOnLifecycle(Lifecycle.State.STARTED) { files.jobs.messages.collect { say(it.text) } } }
                 // per salvare si sceglie sempre qui, anche senza l'accesso ai file; per aprire, senza, lo si chiede, o si sceglie con un'altra app
                 WindowGate(application as CasadocApp) { if (files.granted || request.save != null) PickerScreen(files, choice, ::finish, { attempt { others.launch(PickFiles.documents(this, request)) } }, ::choose, ::chooseHere)
                 else if (request.tool != null) AccessScreen(getString(net.maxeo.casadoc.R.string.files_access_title), getString(net.maxeo.casadoc.R.string.files_access_text), ::say)
