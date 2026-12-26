@@ -7,6 +7,7 @@ enum class PickKind(val categories: List<Category>, val mimes: List<String>) {
     FILES(listOf(Category.PHOTOS, Category.VIDEOS, Category.AUDIO, Category.DOCUMENTS), listOf("*/*")),
     MEDIA(listOf(Category.PHOTOS, Category.VIDEOS), listOf("image/*", "video/*")),
     PHOTOS(listOf(Category.PHOTOS), listOf("image/*")),
+    AUDIO(listOf(Category.AUDIO), listOf("audio/*")),
     // i gestori di file danno ai sottotitoli tipi di ogni genere
     SUBTITLES(emptyList(), listOf("*/*"));
 
@@ -14,11 +15,11 @@ enum class PickKind(val categories: List<Category>, val mimes: List<String>) {
     val media get() = this == MEDIA || this == PHOTOS
 
     /** Come si può restringere la ricerca. */
-    val searches: List<Category> get() = when (this) { FILES -> Category.entries; MEDIA -> categories; PHOTOS, SUBTITLES -> emptyList() }
+    val searches: List<Category> get() = when (this) { FILES -> Category.entries; MEDIA -> categories; PHOTOS, AUDIO, SUBTITLES -> emptyList() }
 
     fun accepts(name: String) = when (this) {
         FILES -> true
-        MEDIA, PHOTOS -> Category.of(name) in categories
+        MEDIA, PHOTOS, AUDIO -> Category.of(name) in categories
         SUBTITLES -> Subtitles.isSubtitles(name)
     }
 

@@ -11,6 +11,7 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
@@ -19,6 +20,8 @@ internal enum class LogEvent(val label: Int) {
     ANR(R.string.dev_event_anr),
     AUDIO_READ(R.string.dev_event_audio_read),
     AUDIO_SAVE(R.string.dev_event_audio_save),
+    BOOK_OPEN(R.string.dev_event_book_open),
+    BOOK_SHELF(R.string.dev_event_book_shelf),
     FOLDER_WATCH(R.string.dev_event_folder_watch),
     CONNECTED(R.string.dev_event_connected),
     CONNECTION(R.string.dev_event_connection),
@@ -118,13 +121,36 @@ internal class LogFiles(private val dir: File, private val limit: Int = 1024 * 1
     }
 }
 
+/** Il segno di una chiusura improvvisa, per avvisare alla riapertura: lo lascia solo una chiusura scritta nel registro, e vale una volta. */
+internal class CrashMark(private val read: () -> Long, private val write: (Long) -> Unit) {
+    fun crashed(time: Long) = write(time)
+
+    /** C'è stata una chiusura da dire: il segno si toglie comunque, e col registro spento non si dice niente. */
+    fun take(kept: Boolean): Boolean {
+        if (read() == 0L) return false
+        write(0)
+        return kept
+    }
+}
+
 internal object AppLog {
     private val worker = ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, ArrayBlockingQueue(128),
         { task -> Thread(task, "CasaDoc-log") }, ThreadPoolExecutor.DiscardPolicy())
     private lateinit var files: LogFiles
-    private lateinit var preferences: android.content.SharedPreferences
+    // interna per le prove, che ne usano una finta
+    internal lateinit var preferences: android.content.SharedPreferences
 
-    internal fun enabled(level: Level) = preferences.getBoolean(level.name, level != Level.INFO)
+    // la quiete dopo il controllo delle uscite precedenti, che può lasciare il segno di una chiusura
+    private val ready = CountDownLatch(1)
+    private lateinit var mark: CrashMark
+
+    /** Il registro si scrive: l'interruttore che vedono tutti. Spento, le righe già scritte restano finché non si svuota. */
+    internal fun kept() = preferences.getBoolean("keep", true)
+    internal fun keep(on: Boolean) = preferences.edit().putBoolean("keep", on).apply()
+
+    /** Il tipo scelto nelle opzioni sviluppatore, a registro acceso. */
+    internal fun wanted(level: Level) = preferences.getBoolean(level.name, level != Level.INFO)
+    internal fun enabled(level: Level) = kept() && wanted(level)
     internal fun enable(level: Level, on: Boolean) = preferences.edit().putBoolean(level.name, on).apply()
     internal fun read() = runCatching { files.read() }.getOrDefault(emptyList())
     internal fun size() = runCatching { files.size() }.getOrDefault(0L)
@@ -133,11 +159,16 @@ internal object AppLog {
     fun start(context: Context) {
         preferences = context.getSharedPreferences("developer", Context.MODE_PRIVATE)
         files = LogFiles(File(context.filesDir, "diagnostics"))
+        mark = CrashMark({ preferences.getLong("crashed", 0) }) { preferences.edit().putLong("crashed", it).commit() }
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
                 runCatching {
-                    if (enabled(Level.CRASH)) write(Entry(System.currentTimeMillis(), Level.CRASH, "CasaDoc", LogEvent.UNCAUGHT, safeTrace(error)))
+                    if (enabled(Level.CRASH)) {
+                        val time = System.currentTimeMillis()
+                        write(Entry(time, Level.CRASH, "CasaDoc", LogEvent.UNCAUGHT, safeTrace(error)))
+                        mark.crashed(time)
+                    }
                 }
             } finally {
                 previous?.uncaughtException(thread, error)
@@ -155,13 +186,24 @@ internal object AppLog {
                         ApplicationExitInfo.REASON_LOW_MEMORY -> LogEvent.LOW_MEMORY
                         else -> continue
                     }
-                    if (enabled(Level.CRASH)) write(Entry(exit.timestamp, Level.CRASH, "Android", reason))
+                    if (enabled(Level.CRASH)) {
+                        write(Entry(exit.timestamp, Level.CRASH, "Android", reason))
+                        // ANR e memoria finita li decide il sistema: non si avvisa
+                        if (reason == LogEvent.NATIVE_CRASH) mark.crashed(exit.timestamp)
+                    }
                 }
                 exits.lastOrNull()?.let { preferences.edit().putLong("lastExit", it.timestamp).commit() }
             }
-        }
+            ready.countDown()
+        } else ready.countDown()
         info("CasaDoc", LogEvent.STARTED)
     }
+
+    /** Alla riapertura: l'app si era chiusa per un errore, e lo si dice una volta sola. Da chiamare fuori dal thread principale. */
+    internal fun takeCrash(): Boolean = runCatching {
+        ready.await(5, TimeUnit.SECONDS)
+        mark.take(kept())
+    }.getOrDefault(false)
 
     // Solo argomenti e messaggi costanti, mai valori forniti dall'utente o dalle librerie.
     fun error(topic: String, message: LogEvent, exception: Throwable? = null) = submit(Level.ERROR, topic, message, exception)

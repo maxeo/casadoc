@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="problems_title">Problemi e registro</string>
+    <string name="problems_detail">Registro e segnalazioni</string>
+    <string name="settings_keys_problems">registro log errori chiusure bug problema segnala segnalazione github diagnostica</string>
+    <string name="problems_summary_on">Registro acceso</string>
+    <string name="problems_summary_off">Registro spento</string>
+    <string name="problems_keep">Conserva il registro sul telefono</string>
+    <string name="problems_keep_detail">Chiusure, errori e avvisi. Spento, non si scrive più niente, e le righe già scritte restano finché non lo svuoti.</string>
+    <string name="problems_read">Leggi il registro</string>
+    <string name="problems_report">Segnala un problema</string>
+    <string name="problems_report_detail">Prepara una segnalazione su GitHub, che invii tu</string>
+    <string name="problems_privacy">Il registro resta sul telefono e CasaDoc non lo manda a nessuno: lo condividi tu, se vuoi, anche in una segnalazione. Non contiene nomi o testi dei tuoi file, indirizzi dei server né password.</string>
+    <string name="problems_crashed">CasaDoc si è chiusa per un errore</string>
+    <string name="problems_see">Vedi</string>
+    <string name="report_what">Che cosa è successo?</string>
+    <string name="report_what_hint">Facoltativo. Che cosa stavi facendo e che cosa ti aspettavi. Le segnalazioni sono pubbliche: non scrivere dati personali.</string>
+    <string name="report_public">Le segnalazioni su GitHub sono pubbliche. CasaDoc non manda niente: si apre GitHub con il testo già scritto, e lo invii tu.</string>
+    <string name="report_account">Serve un account GitHub. Se non ce l\'hai, usa Condividi.</string>
+    <string name="report_include_log">Includi il registro</string>
+    <string name="report_include_log_detail">Le ultime righe, prima chiusure ed errori</string>
+    <string name="report_preview">Che cosa conterrà la segnalazione</string>
+    <string name="report_shortened">Il registro è stato accorciato per stare nell\'indirizzo. Aprendo GitHub, il testo intero va negli appunti.</string>
+    <string name="report_in_clipboard">Il registro intero è negli appunti: incollalo se serve.</string>
+    <string name="report_open">Apri su GitHub</string>
+    <string name="report_share">Condividi</string>
+    <string name="report_no_browser">Nessun browser può aprire GitHub. Il testo è negli appunti.</string>
+    <string name="report_preparing">Preparo la segnalazione…</string>
+</resources>

@@ -61,6 +61,9 @@ class CasadocApp : Application() {
     /** La voce che legge i testi. */
     val speech by lazy { SpeechReader(this).also(widgets::follow) }
 
+    /** Lo scaffale, il libro aperto nel lettore e il suo ascolto. */
+    val books by lazy { net.maxeo.casadoc.books.Books(this) }
+
     /** Le operazioni lunghe sui file del telefono. */
     val files by lazy { FileJobs(this).also { widgets.follow(it.revision) } }
 

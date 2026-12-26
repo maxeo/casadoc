@@ -52,7 +52,7 @@ The content is a sequence of records, each starting with one byte:
 | 2 file | path length (2), path, size (8), the bytes, SHA-256 of the bytes (32) |
 | 3 end of item | nothing |
 | 4 folders | JSON, like `folders.json` of the library |
-| 5 extras | JSON: positions, bookmarks and settings |
+| 5 extras | JSON: positions, bookmarks, books (reading place, bookmarks and linked audiobook of each book) and settings |
 | 6 end | JSON: `items` and `files`, how many there were. Nothing can follow |
 
 JSON is preceded by its length in 4 bytes, at most 64 MiB. Files are only inside an item, and their paths start from its folder: `content/…`

@@ -17,8 +17,4 @@
     <string name="book_topaz">Questo libro è nel vecchio formato Topaz e si apre solo con l\'app Kindle.</string>
     <string name="book_palm_not_a_book">Questo file per palmari non contiene un libro che si possa leggere.</string>
     <string name="book_incomplete">Il file è incompleto o danneggiato e non si può leggere.</string>
-    <string name="book_look_theme">Colori</string>
-    <string name="book_look_font">Carattere</string>
-    <string name="book_look_serif">Con grazie</string>
-    <string name="book_look_sans">Senza</string>
 </resources>

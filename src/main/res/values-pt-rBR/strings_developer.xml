@@ -14,7 +14,10 @@
     <string name="dev_errors_hint">As operações que falharam e o motivo</string>
     <string name="dev_warnings_hint">Problemas que não interromperam o app</string>
     <string name="dev_info_hint">Inicialização do app, conversões e conexões concluídas</string>
-    <string name="dev_privacy">O registro fica no celular, a menos que você decida compartilhá-lo. Ele não contém nomes nem conteúdo de arquivos, endereços de servidores ou senhas.</string>
+    <string name="dev_detail_home">Detalhes técnicos e o que registrar</string>
+    <string name="dev_details">Detalhes técnicos</string>
+    <string name="dev_copied">Copiado</string>
+    <string name="dev_log_off">O registro está desativado: ative em Problemas e registro.</string>
     <string name="dev_hide">Ocultar opções do desenvolvedor</string>
     <string name="dev_all">Todos</string>
     <string name="dev_search">Pesquisar no registro</string>
@@ -41,6 +44,8 @@
     <string name="dev_event_conversion">Falha na conversão</string>
     <string name="dev_event_backup">Falha no backup</string>
     <string name="dev_event_backup_cleanup">Não foi possível remover o backup incompleto</string>
+    <string name="dev_event_book_open">Não foi possível abrir o livro</string>
+    <string name="dev_event_book_shelf">Não foi possível ler a estante de livros</string>
     <string name="dev_event_seek_copy">Não foi possível criar uma cópia para navegar pelo áudio</string>
     <string name="dev_event_javascript">Erro de JavaScript</string>
     <string name="dev_event_file_io">Falha na leitura ou gravação</string>

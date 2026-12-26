@@ -9,22 +9,8 @@
         <item quantity="many">%1$d diapositivas</item>
         <item quantity="other">%1$d diapositivas</item>
     </plurals>
-    <string name="page_book_leading">Interlineado</string>
-    <string name="page_book_leading_narrow">Estrecho</string>
-    <string name="page_book_leading_medium">Medio</string>
-    <string name="page_book_leading_wide">Amplio</string>
-    <string name="page_book_margins">Márgenes</string>
-    <string name="page_book_margins_narrow">Estrechos</string>
-    <string name="page_book_margins_medium">Medios</string>
-    <string name="page_book_margins_wide">Anchos</string>
-    <string name="page_book_sepia">Sepia</string>
     <string name="page_book_back">↩ Volver</string>
     <string name="page_book_back_label">Volver a donde estabas</string>
-    <string name="page_book_look">Aspecto del texto</string>
-    <string name="page_book_close_contents">Cerrar el índice</string>
-    <string name="page_book_size">Tamaño</string>
-    <string name="page_book_smaller">Texto más pequeño</string>
-    <string name="page_book_larger">Texto más grande</string>
     <string name="page_model_first_point">Toca el primer punto.</string>
     <string name="page_model_second_point">Toca el segundo punto.</string>
     <string name="page_model_no_point">Aquí no hay nada: toca un punto del modelo.</string>

@@ -14,7 +14,10 @@
     <string name="dev_errors_hint">Failed operations and why they failed</string>
     <string name="dev_warnings_hint">Problems that let the app keep running</string>
     <string name="dev_info_hint">App startup, completed conversions and connections</string>
-    <string name="dev_privacy">The log stays on your phone unless you share it. It contains no file names, file contents, server addresses or passwords.</string>
+    <string name="dev_detail_home">Technical details and what to log</string>
+    <string name="dev_details">Technical details</string>
+    <string name="dev_copied">Copied</string>
+    <string name="dev_log_off">The log is off: turn it on in Problems and log.</string>
     <string name="dev_hide">Hide developer options</string>
     <string name="dev_all">All</string>
     <string name="dev_search">Search the log</string>
@@ -41,6 +44,8 @@
     <string name="dev_event_conversion">Conversion failed</string>
     <string name="dev_event_backup">Backup failed</string>
     <string name="dev_event_backup_cleanup">Could not remove incomplete backup</string>
+    <string name="dev_event_book_open">Could not open the book</string>
+    <string name="dev_event_book_shelf">Could not read the bookshelf</string>
     <string name="dev_event_seek_copy">Could not create a copy for seeking</string>
     <string name="dev_event_javascript">JavaScript error</string>
     <string name="dev_event_file_io">Read or write failed</string>
