@@ -67,8 +67,9 @@ private class PlaceProgram(
             // Il bordo resta pulito qualunque sequenza Media3 registri per prima nel compositore.
             val hole = if (look?.layout == PairLayout.INSET && !inset) geometry.inset(look) else null
             val uv = rect?.let { geometry.crop(it, sourceAspect ?: geometry.aspect, framing, framed = framingAt != null, fill = look?.layout == PairLayout.HALVES) } ?: PairRect.FULL
-            val border = if (inset) checkNotNull(look).border else PairBorder.NONE
-            val line = look?.takeIf { it.layout == PairLayout.HALVES }?.let(geometry::line)?.takeIf { !it.straight }
+            val soft = look?.soft == true
+            val border = if (inset && look?.feather == 0f) look.border else PairBorder.NONE
+            val line = look?.takeIf { it.layout == PairLayout.HALVES }?.let(geometry::line)?.takeIf { !it.straight || soft }
             val side = if ((index == 0) != (look?.swapped == true)) 1f else -1f
             program.use()
             program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
@@ -78,14 +79,17 @@ private class PlaceProgram(
             program.setFloatsUniform("uPixels", floatArrayOf(width.toFloat(), height.toFloat()))
             // la seconda sta sotto e passa di un pixel e mezzo oltre la linea: sul bordo sfumato della prima non si vede il nero
             program.setFloatsUniform("uLine", if (line == null) floatArrayOf(0f, 0f, 1f) else floatArrayOf(line.x * side, line.y * side,
-                line.reach * height * side + if (index == 0) 0f else 1.5f))
+                line.reach * height * side + if (index == 0 || soft) 0f else 1.5f))
             program.setFloatUniform("uRadius", radius)
-            val sharp = look?.shape == PairShape.TALL && look.corner == 0f && look.size == .32f && look.border == PairBorder.WHITE
+            val sharp = look?.shape == PairShape.TALL && look.corner == 0f && look.size == .32f && look.border == PairBorder.WHITE && !soft
             program.setFloatUniform("uInset", if (inset && !sharp) 1f else 0f)
             program.setFloatUniform("uSharp", if (sharp) 1f else 0f)
             program.setFloatUniform("uBorder", if (border == PairBorder.NONE) 0f else 1f)
             program.setFloatUniform("uThick", border(width, height))
             program.setFloatsUniform("uInk", if (border == PairBorder.ACCENT) ACCENT else WHITE)
+            program.setFloatUniform("uSoft", if (!soft) 0f else if (line != null) 2f else 1f)
+            program.setFloatUniform("uUnder", index.toFloat())
+            program.setFloatsUniform("uMask", if (look == null) floatArrayOf(0f, 1f) else floatArrayOf(geometry.feather(look) * height, look.opacity))
             program.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             GlUtil.checkGlError()
@@ -136,6 +140,9 @@ uniform float uSharp;
 uniform float uBorder;
 uniform float uThick;
 uniform vec3 uInk;
+uniform float uSoft;
+uniform float uUnder;
+uniform vec2 uMask;
 varying vec2 vPos;
 
 float edge(vec2 p, vec4 r) {
@@ -143,6 +150,12 @@ float edge(vec2 p, vec4 r) {
   float radius = min(halfSize.x, halfSize.y) * uRadius;
   vec2 d = abs((p - (r.xy + r.zw) * 0.5) * uPixels) - halfSize + radius;
   return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - radius;
+}
+
+// quanto copre il riquadro r: la stessa formula di PairGeometry.cover
+float cover(vec2 p, vec4 r) {
+  float soft = max(uMask.x, 0.75);
+  return uMask.y * (1.0 - smoothstep(-soft, uMask.x > 0.0 ? 0.0 : 0.75, edge(p, r)));
 }
 
 void main() {
@@ -156,8 +169,12 @@ void main() {
   mask *= 1.0 - smoothstep(-0.75, 0.75, dot(p * uPixels, uLine.xy) - uLine.z);
   float hole = edge(p, uHole);
   mask *= uSharp > 0.5 ? 1.0 - step(hole, 0.0) : smoothstep(-1.5, 0.0, hole);
+  // sfumando, la prima ha la sua parte di ogni punto e la seconda, che sta sotto, c'è tutta
+  if (uSoft > 1.5) mask = uUnder > 0.5 ? 1.0 : 1.0 - smoothstep(-uMask.x, uMask.x, dot(p * uPixels, uLine.xy) - uLine.z);
+  else if (uSoft > 0.5) mask = uInset > 0.5 ? (uUnder > 0.5 ? step(d, 0.75) : cover(p, uRect)) : (uUnder > 0.5 ? 1.0 : 1.0 - cover(p, uHole));
   if (mask <= 0.0) { gl_FragColor = vec4(0.0); return; }
-  vec2 uv = mix(uUv.xy, uUv.zw, clamp((p - uRect.xy) / size, 0.0, 1.0));
+  vec2 at = (p - uRect.xy) / size;
+  vec2 uv = clamp(mix(uUv.xy, uUv.zw, uSoft > 1.5 ? at : clamp(at, 0.0, 1.0)), 0.0, 1.0);
   vec3 c = texture2D(uTexSampler, vec2(uv.x, 1.0 - uv.y)).rgb;
   float stroke = uBorder * (uSharp > 0.5 ? 1.0 - step(d, -uThick) : smoothstep(-uThick - 0.75, -uThick + 0.75, d));
   gl_FragColor = vec4(mix(c, uInk, stroke), mask);

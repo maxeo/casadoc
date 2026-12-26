@@ -24,8 +24,16 @@ class DuckCurves(private val curve: DuckCurve?) {
         /** Bloccante: ascolta tutto il montaggio. Se non c'è musica che si abbassa non fa niente. */
         fun compute(context: Context, project: VideoProject, check: () -> Unit): DuckCurves {
             if (project.sounds.none { it.duck }) return NONE
-            val pieces = project.clips.map { VoicePiece(it.file, it.start, it.end, it.still || it.sound.muted) }
-            return DuckCurves(VoiceLevels.duckCurve(context, pieces, check))
+            val pieces = project.clips.map { VoicePiece(it.file, it.start, it.end, it.still || it.sound.muted || project.mutedFirst) }
+            // la striscia B, coi suoi vuoti
+            var at = 0L
+            val over = ArrayList<VoicePiece>()
+            for (o in project.overlays) {
+                if (o.at > at) over += VoicePiece(o.file, 0, o.at - at, muted = true)
+                over += VoicePiece(o.file, o.start, minOf(o.end, o.start + maxOf(0, project.length - o.at)), o.still || o.sound.muted)
+                at = o.until
+            }
+            return DuckCurves(VoiceLevels.duckCurve(context, listOf(pieces, over), check))
         }
 
         fun compute(context: Context, project: VideoProject, progress: Progress) = compute(context, project) { progress.step(2, 100, project.name) }

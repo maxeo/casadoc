@@ -17,6 +17,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.OverlaySettings
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.Brightness
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.StaticOverlaySettings
@@ -27,15 +28,21 @@ import androidx.media3.transformer.Effects
 import com.google.common.collect.ImmutableList
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.ClipLooks
+import net.maxeo.casadoc.video.ClipSound
 import net.maxeo.casadoc.video.Edits
+import net.maxeo.casadoc.video.Overlay
 import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
+import net.maxeo.casadoc.video.PairTrack
 import net.maxeo.casadoc.video.SecondSpan
+import net.maxeo.casadoc.video.SecondView
 import net.maxeo.casadoc.video.lookAt
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.Title
 import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.flattened
+import net.maxeo.casadoc.video.visible
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -55,27 +62,34 @@ class Montage(
     private val lengthOf: (File) -> Long,
     /** La forma di un file come si vede, larghezza su altezza; null se non si sa. */
     private val aspectOf: (File) -> Float?,
+    /** Se un file ha l'audio. */
+    private val hasAudio: (File) -> Boolean,
     /** Come si passa da HDR a SDR, se serve: con OpenGL, oppure col decodificatore dove lo shader non c'è. */
     private val toneMap: Int = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL,
     /** Per l'anteprima, che non può farsi aspettare; esportando invece non si salta niente. */
     private val live: Boolean = false,
-    /** La disposizione che si sta provando su un pezzo, dal suo id: finché c'è si vede al posto della sua. */
+    /** La disposizione che si sta provando su un pezzo di A o di B, dal suo id: finché c'è si vede al posto della sua. */
     private val trial: (String) -> PairLook? = { null },
 ) {
     // un progetto salvato da una versione precedente può avere la musica più lunga del video
-    private val project = Edits.fit(whole)
+    private val project = Edits.fit(whole).visible()
     private val starts = project.starts
-    private val pairStill = PairStill(width, height, stills, aspectOf, lengthOf)
+    private val pairStill = PairStill(width, height, stills, aspectOf, lengthOf, project.hiddenFirst)
+
+    /** I pezzi di A, tagliati dove comincia e finisce quello che hanno sopra. */
+    private val pieces = project.flattened()
 
     /** Le seconde riprese, per id del pezzo: cambiando solo disposizioni e movimenti la composizione resta questa (vedi [relook]). */
-    @Volatile private var seconds = project.clips.mapNotNull { c -> c.second?.let { c.id to it } }.toMap()
+    @Volatile private var seconds = tracks(project)
+
+    private fun tracks(p: VideoProject): Map<String, PairTrack> = (p.clips.mapNotNull { c -> c.second?.let { c.id to it } } + p.overlays.map { it.id to it }).toMap()
 
     /** I fermi dei bordi, per l'anteprima: si rifanno se cambia la disposizione del loro pezzo. */
     private inner class Edge(val clip: Clip, val at: Long) {
         @Volatile var image = draw()
             private set
 
-        private fun draw() = pairStill.of(clip.copy(second = seconds[clip.id]), at)
+        private fun draw() = pairStill.of(clip.copy(second = seconds[clip.id] as SecondView?), at)
 
         fun renew() {
             image = draw()
@@ -87,8 +101,8 @@ class Montage(
 
     /** Prende da [next], uguale a questo in tutto il resto, le disposizioni e i movimenti. I fermi restano quelli di prima fino a [renewEdges]. */
     fun relook(next: VideoProject) {
-        val changed = next.clips.associate { it.id to it.second }
-        seconds = seconds.mapValues { (id, second) -> changed[id]?.copy(file = second.file) ?: second }
+        val changed = tracks(next.visible())
+        seconds = seconds.mapValues { (id, track) -> changed[id]?.let { track.with(it.look, it.moves) } ?: track }
     }
 
     /** Rifà i fermi dei pezzi con due camere; false se non ce ne sono. Legge dai file: non sul thread principale. */
@@ -101,18 +115,32 @@ class Montage(
 
     fun build(): Composition {
         val sequences = ArrayList<EditedMediaItemSequence>()
-        sequences += EditedMediaItemSequence.Builder(project.clips.mapIndexed(::main)).experimentalSetForceAudioTrack(true).build()
-        for (s in project.sounds) {
-            val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
-            if (s.at > 0) b.addGap(s.at)
-            val item = MediaItem.Builder().setUri(Uri.fromFile(s.file))
-                .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(s.start).setEndPositionUs(s.end).build()).build()
-            b.addItem(EditedMediaItem.Builder(item).setDurationUs(lengthOf(s.file).coerceAtLeast(s.end)).setRemoveVideo(true).setEffects(Effects(musicAudio(s), emptyList())).build())
-            sequences += b.build()
+        sequences += EditedMediaItemSequence.Builder(pieces.map { main(it.index, it.clip, it.over) }).experimentalSetForceAudioTrack(true).build()
+        project.clips.forEachIndexed { i, c -> if (apart(i)) sequences += audio(c.file, starts[i], c.start, c.end, clipAudio(c)) }
+        for (o in project.overlays) if (!o.still && !o.sound.muted && hasAudio(o.file)) {
+            // quello che avanza oltre la fine di A non si sente
+            sequences += audio(o.file, o.at, o.start, minOf(o.end, o.start + project.length - o.at), clipAudio(Clip(o.id, o.file, o.start, o.end, sound = o.sound)))
         }
+        for (s in project.sounds) sequences += audio(s.file, s.at, s.start, s.end, musicAudio(s))
         return Composition.Builder(sequences).apply {
             if (hdrToSdr) setHdrMode(toneMap)
         }.build()
+    }
+
+    /**
+     * L'audio del pezzo [i] sta in una traccia sua: il pezzo è tagliato per quello che ha sopra, ma il suono si lavora di seguito, se no al taglio
+     * la riduzione del rumore ripartirebbe da capo.
+     */
+    private fun apart(i: Int) = project.clips[i].let { it.sound != ClipSound() && !it.sound.muted && !it.still && pieces.count { p -> p.index == i } > 1 && hasAudio(it.file) }
+
+    /** Un audio da solo, da [at] nel montaggio. */
+    private fun audio(file: File, at: Long, start: Long, end: Long, processors: List<AudioProcessor>): EditedMediaItemSequence {
+        val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+        if (at > 0) b.addGap(at)
+        val item = MediaItem.Builder().setUri(Uri.fromFile(file))
+            .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(start).setEndPositionUs(end).build()).build()
+        b.addItem(EditedMediaItem.Builder(item).setDurationUs(lengthOf(file).coerceAtLeast(end)).setRemoveVideo(true).setEffects(Effects(processors, emptyList())).build())
+        return b.build()
     }
 
     private fun item(c: Clip, file: File, start: Long, end: Long): EditedMediaItem.Builder {
@@ -126,22 +154,33 @@ class Montage(
         }
     }
 
-    private fun main(i: Int, c: Clip): EditedMediaItem {
+    /** Il pezzo [i], o la sua parte [piece] se sopra c'è [over]: quello che si vede di A non cambia, e B si disegna alla fine. */
+    private fun main(i: Int, piece: Clip, over: Overlay?): EditedMediaItem {
+        val c = project.clips[i]
         val looks = ClipLooks(project, i)
         val video = ArrayList<Effect>()
         video += fit()
         val elapsed = local(i)
         val track = c.framing
         val place = pairLook(i, c)?.let { PlaceEffect(aspectOf(c.file), 0, it) } ?: track?.let { PlaceEffect(aspectOf(c.file), framingAt = { t -> it.at(c.start + elapsed(t)) }) }
-        if (place == null) video += cross(i, looks, LookEffect.Part.ALL)
+        val hidden = project.hiddenFirst
+        if (place == null && !hidden) video += cross(i, looks, LookEffect.Part.ALL)
         else {
             video += LookEffect(looks, null, null, LookEffect.Part.COLORS, c.still, local = elapsed)
-            video += place
+            if (hidden) video += Brightness(-1f)
+            if (place != null) video += place
             if (c.second != null) video += under(i, c, looks)
             if (looks.crosses) video += cross(i, looks, LookEffect.Part.CROSS)
         }
-        titles(i, c)?.let { video += it }
-        return item(c, c.file, c.start, c.end).setEffects(Effects(clipAudio(c), video)).build()
+        if (over != null) {
+            val look = overLook(over)
+            // l'immagine già inquadrata riempie il fotogramma, bande comprese
+            video += PlaceEffect(if (place == null) aspectOf(c.file) else null, 0, look)
+            video += over(over, look)
+        }
+        titles(i, starts[i] + piece.start - c.start, piece.length)?.let { video += it }
+        val sound = if (apart(i)) piece.copy(sound = ClipSound(muted = true)) else piece
+        return item(piece, piece.file, piece.start, piece.end).setEffects(Effects(clipAudio(sound), video)).build()
     }
 
     private val ClipLooks.crosses get() = opening?.usesStill == true || closing?.usesStill == true
@@ -168,17 +207,33 @@ class Montage(
         }
     }
 
+    /** La disposizione del pezzo [o] di B a ogni istante del montaggio; fuori dal suo tratto si vede solo A. */
+    private fun overLook(o: Overlay): (Long) -> PairLook = { time ->
+        val look = trial(o.id) ?: (seconds[o.id] ?: o).lookAt(o.start + time - o.at)
+        if (time in o.at until o.until) look else look.copy(layout = PairLayout.FIRST)
+    }
+
+    /** Il pezzo [o] di B, coi suoi effetti: le transizioni di A non lo toccano. */
+    private fun over(o: Overlay, look: (Long) -> PairLook): SecondEffect {
+        val own = ClipLooks(VideoProject("", "", listOf(Clip(o.id, o.file, o.start, o.end, effects = o.effects))), 0)
+        return second(o.file, own, { it - o.at }, look, o.still) { time -> (o.start + time - o.at).coerceIn(o.start, maxOf(o.start, o.end - PairStill.FRAME)) }
+    }
+
+    private fun second(file: File, looks: ClipLooks, elapsed: (Long) -> Long, look: (Long) -> PairLook, still: Boolean, timeAt: (Long) -> Long): SecondEffect {
+        val geometry = PairGeometry(width.toFloat() / height)
+        return SecondEffect(file, aspectOf(file), listOf(LookEffect(looks, null, null, LookEffect.Part.COLORS, local = elapsed), PlaceEffect(aspectOf(file), 1, look)), live, still) { time ->
+            if (geometry.slot(look(time), 1) == null) null else timeAt(time)
+        }
+    }
+
     /** La seconda ripresa disegnata sotto la prima; dove il suo file non arriva resta il fotogramma più vicino. */
     private fun under(i: Int, c: Clip, looks: ClipLooks): SecondEffect {
         val s = checkNotNull(c.second)
         val span = checkNotNull(SecondSpan.of(c, lengthOf(s.file)))
         val elapsed = local(i)
         val look = checkNotNull(pairLook(i, c))
-        val geometry = PairGeometry(width.toFloat() / height)
-        return SecondEffect(s.file, aspectOf(s.file), listOf(LookEffect(looks, null, null, LookEffect.Part.COLORS, local = elapsed), PlaceEffect(aspectOf(s.file), 1, look)), live) { time ->
-            if (geometry.slot(look(time), 1) == null) null
-            else (c.start + elapsed(time) + s.offset).coerceIn(span.from, maxOf(span.from, span.to - PairStill.FRAME))
-        }
+        val own = s.effects?.let { effects -> ClipLooks(project.copy(clips = project.clips.toMutableList().apply { set(i, c.copy(effects = effects)) }), i) } ?: looks
+        return second(s.file, own, elapsed, look, still = false) { time -> (c.start + elapsed(time) + s.offset).coerceIn(span.from, maxOf(span.from, span.to - PairStill.FRAME)) }
     }
 
     /**
@@ -192,13 +247,12 @@ class Montage(
 
     private fun fit(): Presentation = Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT)
 
-    /** I testi che si vedono durante il pezzo [i]. */
-    private fun titles(i: Int, c: Clip): Effect? {
-        val from = starts[i]
-        val to = from + c.length
+    /** I testi che si vedono da [from], per [length], nel pezzo [i]. */
+    private fun titles(i: Int, from: Long, length: Long): Effect? {
+        val to = from + length
         val shown = project.titles.filter { it.end > from && it.start < to }
         if (shown.isEmpty()) return null
-        return OverlayEffect(ImmutableList.copyOf<androidx.media3.effect.TextureOverlay>(shown.map { TitleOverlay(it, from, width, height, local(i)) }))
+        return OverlayEffect(ImmutableList.copyOf<androidx.media3.effect.TextureOverlay>(shown.map { TitleOverlay(it, starts[i], width, height, local(i)) }))
     }
 
 }

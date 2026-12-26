@@ -33,6 +33,8 @@ class Sources(private val context: Context) {
     /** La forma del file come si vede, larghezza su altezza; null se non si legge. */
     fun aspect(file: File): Float? = info(file)?.shown?.let { (w, h) -> if (h > 0) w.toFloat() / h else null }
 
+    fun audio(file: File) = info(file)?.audio == true
+
     private fun read(file: File): SourceInfo {
         if (isPhoto(file)) {
             val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
