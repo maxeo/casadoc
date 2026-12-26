@@ -2,6 +2,7 @@ package net.maxeo.casadoc.library
 
 import android.system.ErrnoException
 import android.system.OsConstants
+import net.maxeo.casadoc.developer.requireDisk
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.edit.TextFiles
 import net.maxeo.casadoc.files.FileNames
@@ -950,6 +951,7 @@ class Library(
     internal fun write(target: File, data: ByteArray) {
         val temp = temporary()
         try {
+            requireDisk()
             FileOutputStream(temp).use {
                 it.write(data)
                 it.fd.sync()

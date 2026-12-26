@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.files
 
+import net.maxeo.casadoc.developer.requireDisk
+import net.maxeo.casadoc.developer.roomLeft
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.UiText
 import java.io.File
@@ -56,7 +58,7 @@ class FileOperations(
     /** La cima della memoria in cui sta un file. */
     private val volumeOf: (File) -> File,
     private val rename: (File, File) -> Boolean = Renames::rename,
-    private val freeSpace: (File) -> Long = { it.usableSpace },
+    private val freeSpace: (File) -> Long = File::roomLeft,
 ) {
     /** [ask] decide sui nomi già presenti; null annulla tutto. */
     fun transfer(sources: List<File>, folder: File, move: Boolean, progress: Progress, ask: (Conflict) -> Answer?): Outcome {
@@ -261,6 +263,7 @@ class FileOperations(
     fun create(folder: File, name: String, isFolder: Boolean, replacing: Boolean = false, write: (File) -> Unit): File = try {
         lateinit var target: File
         stage(folder) { temp ->
+            requireDisk()
             if (isFolder && !temp.mkdir()) throw IOException("mkdir")
             write(temp)
             target = synchronized(Renames) { (if (replacing) File(folder, name) else FileNames.free(folder, name, isFolder)).takeIf { rename(temp, it) } } ?: throw IOException("rename")
@@ -275,6 +278,7 @@ class FileOperations(
         lateinit var made: List<File>
         stage(folder) { temp ->
             try {
+                requireDisk()
                 if (!temp.mkdir()) throw IOException("mkdir")
                 write(temp)
                 val files = temp.listFiles().orEmpty().sortedBy { it.name }
