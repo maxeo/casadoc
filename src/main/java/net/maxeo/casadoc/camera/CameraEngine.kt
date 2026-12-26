@@ -35,7 +35,8 @@ internal class CameraEngine(
     context: Context,
     private val projects: VideoProjects,
     private val target: CameraTarget,
-    private val output: File?,
+    /** Dove registrare, dato il progetto a cui si aggiunge; null è la galleria. */
+    private val output: (String?) -> File?,
     private val onPlan: (CameraPlan, VideoProject?) -> Unit,
     private val onPhase: (Phase) -> Unit,
     private val onMeter: (Float, Int, List<AudioDeviceInfo>) -> Unit,
@@ -60,7 +61,9 @@ internal class CameraEngine(
     // Aprire e chiudere i filmati della seconda può durare: non deve far aspettare la prima.
     private val aside = Executors.newSingleThreadExecutor()
     private val second = SecondState()
-    private var secondSince = 0L
+    @Volatile private var secondSince = 0L
+    /** Dove va la ripresa in corso, se non nella galleria. */
+    private var own: File? = null
     private val asked = mutableSetOf<List<Lens>>()
     private val main = Handler(Looper.getMainLooper())
     private val state = CaptureState()
@@ -262,7 +265,8 @@ internal class CameraEngine(
         runCatching { live.second(false, controls) }
         aside.execute {
             if (!gone) live.drain()
-            recording.stopSecond(live.firstNs(1), live.latestNs(1))
+            val on = SystemClock.elapsedRealtime() - secondSince
+            if (!recording.stopSecond(live.firstNs(1), live.latestNs(1)) && !gone && on > BRIEF) message(R.string.capture_second_empty)
             queue.post { if (token == generation) turn(if (gone) Second.GONE else Second.OFF) }
         }
     }
@@ -312,6 +316,9 @@ internal class CameraEngine(
     }
 
     private val zoomUpdates = Any()
+
+    /** Sotto questo tempo (ms) un'accensione della seconda è un tocco per sbaglio: se non lascia niente non si dice. */
+    private val BRIEF = 1500
 
     private fun reason(): Int? {
         val hot = power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE
@@ -420,8 +427,9 @@ internal class CameraEngine(
                 val lens = config.lenses[i]
                 Track(quality.width, quality.height, quality.fps, recordingRotation(lens.orientation, rotation, lens.front))
             }
+            own = output(take.project)
             val token = generation + 1
-            val recording = Recording(app, tracks, sound, mic, output, config.on, { secondFailed(token, gone = false) }) { interrupted(token) }
+            val recording = Recording(app, tracks, sound, mic, own, config.on, { secondFailed(token, gone = false) }) { interrupted(token) }
             movie = recording
             connect(config, recording.surfaces)
             recording.start()
@@ -453,18 +461,22 @@ internal class CameraEngine(
         try {
             val seconds = if (second.now == Second.ON) source.firstNs(1) to source.latestNs(1) else 0L to 0L
             val clips = movie!!.finish(source.firstNs(0), seconds, details.effect, details.look, pairCapture)
+            val empty = movie!!.emptySecond && SystemClock.elapsedRealtime() - secondSince > BRIEF
             if (target is CameraTarget.Video) {
                 main.post { onRecorded(clips) }
-                why?.let(::message)
+                (why ?: R.string.capture_second_empty.takeIf { empty })?.let(::message)
                 return true
             }
             try {
                 val project = details.project?.let { projects.append(it, clips) }
-                    ?: projects.create(tr(R.string.capture_project, DateFormat.getDateTimeInstance().format(Date())), clips)
-                main.post { onSaved(project, clips, why) }
+                    ?: if (own != null) error("document") else projects.create(tr(R.string.capture_project, DateFormat.getDateTimeInstance().format(Date())), clips)
+                // in un documento i filmati sono stati copiati: i suoi sono gli ultimi pezzi, e quelli di partenza non servono più
+                if (own != null) clips.flatMap { listOfNotNull(it.file, it.second?.file) }.filterNot { it in project.files }.forEach { it.delete() }
+                main.post { onSaved(project, project.clips.takeLast(clips.size), why) }
                 return true
             } catch (e: Exception) {
                 AppLog.error("Camera2", LogEvent.FILE_IO, e)
+                if (own != null) clips.flatMap { listOfNotNull(it.file, it.second?.file) }.distinct().forEach { toGallery(app, it) }
                 message(R.string.capture_detached)
             }
         } catch (e: Exception) {

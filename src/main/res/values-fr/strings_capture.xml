@@ -14,4 +14,7 @@
     <string name="capture_storage">Autorisez l’accès au stockage pour enregistrer les vidéos dans Movies/CasaDoc.</string>
     <string name="capture_second_unavailable">La deuxième caméra est indisponible. Une seule est active</string>
     <string name="capture_second_lost">La deuxième caméra s’est arrêtée. L’enregistrement continue avec la première</string>
+    <string name="capture_second_empty">La deuxième caméra n’a rien enregistré</string>
+    <string name="capture_drop_title">Supprimer l’enregistrement ?</string>
+    <string name="capture_drop_text">Il n’est pas encore sauvegardé et ne pourra pas être récupéré.</string>
 </resources>

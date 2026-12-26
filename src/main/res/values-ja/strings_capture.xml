@@ -14,4 +14,7 @@
     <string name="capture_storage">動画を Movies/CasaDoc に保存するには、ストレージへのアクセスを許可してください。</string>
     <string name="capture_second_unavailable">2つ目のカメラを使用できません。1つだけ使用します</string>
     <string name="capture_second_lost">2つ目のカメラが停止しました。1つ目のカメラで録画を続けます</string>
+    <string name="capture_second_empty">2つ目のカメラでは何も録画されませんでした</string>
+    <string name="capture_drop_title">録画を削除しますか？</string>
+    <string name="capture_drop_text">まだ保存されていないため、削除すると元に戻せません。</string>
 </resources>

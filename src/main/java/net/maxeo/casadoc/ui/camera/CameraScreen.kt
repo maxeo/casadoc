@@ -219,7 +219,7 @@ internal class CameraController(
     val projectName get() = project?.name
     val canEdit get() = projectMode && project != null && (phase == Phase.PREVIEW || phase == Phase.CLOSED)
 
-    private val engine = CameraEngine(context, studio.projects, target, (target as? CameraTarget.Video)?.let { making?.recordingFile() }, { catalog, existing ->
+    private val engine = CameraEngine(context, studio.projects, target, if (target is CameraTarget.Video) ({ making?.recordingFile() }) else studio::recordingFile, { catalog, existing ->
         if (closed) return@CameraEngine
         plan = catalog
         project = exit?.newest?.let { studio.projects.load(it) } ?: existing

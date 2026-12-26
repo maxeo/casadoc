@@ -130,7 +130,8 @@ private class SecondProgram(private val effect: SecondEffect, private val looks:
             return 0
         }
         held = if (held == COPY) COPY + 1 else COPY
-        times[held] = at
+        // un fotogramma arrivato in ritardo non è quello giusto: la prossima volta si va avanti a cercarlo
+        times[held] = if (f.late) NONE else at
         GlUtil.focusFramebufferUsingCurrentContext(buffers[held], width, height)
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
