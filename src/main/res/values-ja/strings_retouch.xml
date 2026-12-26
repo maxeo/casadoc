@@ -31,9 +31,7 @@
     <string name="retouch_keep_place_detail">写真を撮影した場所</string>
     <string name="retouch_hdr_lost">コピーではHDRの明るさが失われます。</string>
     <string name="retouch_motion_lost">コピーは動画部分のない静止画になります。</string>
-    <string name="retouch_leave_title">変更を破棄しますか？</string>
-    <string name="retouch_leave_text">まだ何も保存されていません。</string>
-    <string name="retouch_leave">破棄</string>
+    <string name="retouch_leave_text">ここで加えた変更は失われます。元のファイルはそのまま残ります。</string>
     <string name="retouch_raw">RAW写真はここでは閲覧のみできます。</string>
     <string name="retouch_animated">動く画像はここでは編集できません。</string>
     <string name="retouch_many_pages">複数ページの画像はここでは編集できません。</string>

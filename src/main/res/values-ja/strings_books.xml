@@ -40,7 +40,6 @@
     <string name="books_audio_preparing">オーディオブックを準備しています…</string>
     <string name="books_audio_linked">オーディオブックを各章に関連付けました。</string>
     <string name="books_whole_audio">オーディオブック全体</string>
-    <string name="books_sleep">再生を停止</string>
     <string name="books_you_are_here">現在の位置</string>
     <string name="books_chapter_done">章の終わり</string>
     <string name="books_bookmarks">しおり</string>

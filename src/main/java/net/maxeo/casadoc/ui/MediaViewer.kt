@@ -55,7 +55,7 @@ fun MediaViewer(items: List<ManifestItem>, kinds: Map<String, FileKind>, first: 
         HorizontalPager(pager, Modifier.fillMaxSize(), key = { items.getOrNull(it)?.id ?: it }, userScrollEnabled = !zoomed) { i ->
             val item = items.getOrNull(i) ?: return@HorizontalPager
             if (kinds[item.id] == FileKind.VIDEO) VideoPlayer(file(item), item.title, pager.settledPage == i && !LocalCovered.current, bars, { bars = it }, { zoomed = it }, actions(item).firstOrNull { it.icon == Icons.Open })
-            else PhotoPage(file(item), item.title, pager.settledPage == i, bars, { zoomed = it }) { bars = !bars }
+            else PhotoPage(file(item), item.title, pager.settledPage == i, bars, { zoomed = it }, actions(item).firstNotNullOfOrNull { it.turned }) { bars = !bars }
         }
         val item = items.getOrNull(pager.currentPage)
         if (bars && item != null) Row(
@@ -67,7 +67,9 @@ fun MediaViewer(items: List<ManifestItem>, kinds: Map<String, FileKind>, first: 
             if (items.size > 1) Text(stringResource(R.string.common_position, pager.currentPage + 1, items.size), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
                 val read = if (kinds[item.id] == FileKind.PHOTO) listOf(MenuAction(Icons.Letter, stringResource(R.string.common_recognize_text)) { reading = item }) else emptyList()
-                OverflowMenu(stringResource(R.string.common_more), read + actions(item))
+                val (share, others) = actions(item).partition { it.icon == Icons.Share }
+                share.forEach { IconAction(it.icon, it.label, onClick = it.run) }
+                if (read.isNotEmpty() || others.isNotEmpty()) OverflowMenu(stringResource(R.string.common_more), read + others)
             }
         }
     }

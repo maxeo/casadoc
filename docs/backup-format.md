@@ -68,6 +68,7 @@ control characters, or appear twice in the same item. Nothing is compressed, so 
 
 Nothing in the library is ever replaced or deleted. An item with the same content as one already there is skipped; one that differs is
 added next to it, with another id and name if those are taken. Trash entries start their 30 days again.
+A recording or an attachment deleted from a casadoc is a `file/<name>` entry whose `info.json` says which document it comes from.
 
 ## Writing elsewhere
 

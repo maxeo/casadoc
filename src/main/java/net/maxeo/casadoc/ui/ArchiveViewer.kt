@@ -17,12 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,9 +45,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -297,9 +291,7 @@ private fun PasswordDialog(wrong: Boolean, onDismiss: () -> Unit, onConfirm: (St
     AlertDialog(onDismiss,
         title = { Text(stringResource(R.string.archive_password_title), style = MaterialTheme.typography.headlineSmall) },
         text = {
-            OutlinedTextField(value, { value = it }, Modifier.fillMaxWidth().focusRequester(focus), label = { Text(stringResource(R.string.archive_password)) }, singleLine = true, shape = MaterialTheme.shapes.small,
-                isError = wrong && value.isEmpty(), supportingText = if (wrong) ({ Text(stringResource(R.string.archive_password_was_wrong)) }) else null, visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { if (value.isNotEmpty()) onConfirm(value) })
+            SecretField(value, stringResource(R.string.archive_password), if (wrong && value.isEmpty()) stringResource(R.string.archive_password_was_wrong) else null, Modifier.focusRequester(focus), { if (value.isNotEmpty()) onConfirm(value) }) { value = it }
             LaunchedEffect(Unit) { focus.requestFocus() }
         },
         confirmButton = { TextButton({ onConfirm(value) }, enabled = value.isNotEmpty()) { Text(stringResource(R.string.common_open)) } },

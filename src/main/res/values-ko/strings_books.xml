@@ -40,7 +40,6 @@
     <string name="books_audio_preparing">오디오북을 준비하는 중…</string>
     <string name="books_audio_linked">오디오북이 챕터에 연결되었습니다.</string>
     <string name="books_whole_audio">오디오북 전체</string>
-    <string name="books_sleep">재생 중지</string>
     <string name="books_you_are_here">현재 위치</string>
     <string name="books_chapter_done">챕터 끝</string>
     <string name="books_bookmarks">책갈피</string>

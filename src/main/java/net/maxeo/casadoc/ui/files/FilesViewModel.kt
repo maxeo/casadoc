@@ -563,7 +563,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     private fun bin() = (if (storage.granted()) volumes.flatMap { Trash(it.root).list() } + storage.trashed() else emptyList()) + getApplication<CasadocApp>().library.trashed().map { d ->
         val folder = d.documents != null
         val file = File(File(d.from), d.title.replace('/', '-') + if (folder || d.file) "" else ".casadoc")
-        TrashItem(File("documents", d.id), file, file, d.deleted, document = d.id, entry = FileEntry(file, folder, d.size, d.deleted), documents = d.documents, locked = app.lock.isLocked(d.id))
+        TrashItem(File("documents", d.id), file, file, d.deleted, document = d.id, entry = FileEntry(file, folder, d.size, d.deleted), documents = d.documents, locked = app.lock.isLocked(d.id), inside = d.document)
     }
 
     // un elenco non dice quanto pesano le cartelle; quelle dei documenti si sanno già
@@ -939,12 +939,14 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         val library = getApplication<CasadocApp>().library
         val back = ArrayList<File>()
         var documents = 0
+        val into = HashSet<String>()
         var cancelled = false
         try {
-            for (i in items) {
+            // prima i casadoc: le loro registrazioni e i loro allegati ci tornano dentro
+            for (i in items.sortedBy { it.inside != null }) {
                 progress.step((back.size + documents).toLong(), items.size.toLong(), i.origin.name)
                 if (i.document != null) {
-                    library.restore(i.document)
+                    library.restore(i.document)?.let(into::add)
                     documents++
                 } else back += if (i.uri != null) storage.untrash(i) else trashOf(i).restore(i)
             }
@@ -957,7 +959,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         val total = back.size + documents
         when {
             cancelled -> UiText.plural(R.plurals.files_restore_stopped, total, total)
-            documents == items.size && (documents == 1 || items.all { it.documents == null }) -> UiText.plural(R.plurals.files_documents_restored, documents, documents)
+            into.size == 1 && items.all { it.inside != null } -> UiText(R.string.files_restored_in, into.first().take(40))
+            documents == items.size && into.isEmpty() && (documents == 1 || items.all { it.documents == null }) -> UiText.plural(R.plurals.files_documents_restored, documents, documents)
             items.size == 1 -> UiText(R.string.files_restored_in, back[0].parentFile?.let { if (it == volumeOf(it)) volumeName(it) else it.name }.orEmpty())
             else -> UiText.plural(R.plurals.files_restored_many, total, total)
         }

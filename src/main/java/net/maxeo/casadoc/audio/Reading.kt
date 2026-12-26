@@ -1,6 +1,5 @@
 package net.maxeo.casadoc.audio
 
-import androidx.annotation.StringRes
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.UiText
 import java.io.File
@@ -149,10 +148,8 @@ class Bookmarks(private val file: File) {
     }
 }
 
-/** Quando smettere di leggere da soli. */
-enum class Sleep(@StringRes val label: Int, val minutes: Int = 0) {
-    OFF(R.string.audio_sleep_off), QUARTER(R.string.audio_sleep_15, 15), HALF(R.string.audio_sleep_30, 30), HOUR(R.string.audio_sleep_60, 60), PAGE(R.string.audio_page_end)
-}
+/** Quando smettere da soli, uguale per musica, lettura e libri; [END] è la fine della pagina, del capitolo o dell'audio che si ascolta. */
+enum class Sleep(val minutes: Int = 0) { OFF, FIVE(5), QUARTER(15), HALF(30), THREE_QUARTERS(45), HOUR(60), HOUR_AND_HALF(90), END }
 
 /** Il timer di spegnimento; [now] sono i millisecondi di un orologio che va solo avanti. */
 class SleepTimer(private val now: () -> Long) {
@@ -169,8 +166,8 @@ class SleepTimer(private val now: () -> Long) {
     val left: Long? get() = if (choice.minutes == 0) null else (until - now()).coerceAtLeast(0)
 
     /** Finita la pagina [page] non si passa a [next]. */
-    fun stops(page: Int, next: Int) = choice == Sleep.PAGE && next != page
+    fun stops(page: Int, next: Int) = choice == Sleep.END && next != page
 
     /** Come si dice mentre si ascolta una pagina, un capitolo…; null se è spento. */
-    fun label(unit: SpokenUnit = SpokenUnit.PAGE): UiText? = left?.let { UiText(R.string.audio_stops_in, (it + 59_999) / 60_000) } ?: if (choice == Sleep.PAGE) UiText(unit.stops) else null
+    fun label(unit: SpokenUnit = SpokenUnit.PAGE): UiText? = left?.let { UiText(R.string.audio_stops_in, (it + 59_999) / 60_000) } ?: if (choice == Sleep.END) UiText(unit.stops) else null
 }

@@ -23,8 +23,6 @@
     <string name="document_no_text">El documento no tiene texto.</string>
     <string name="document_delete_recording">¿Eliminar la grabación?</string>
     <string name="document_delete_attachment">¿Eliminar el adjunto?</string>
-    <string name="document_delete_item_text">«%1$s» desaparece del documento y no se puede recuperar.</string>
-    <string name="document_item_deleted">«%1$s» eliminado</string>
     <string name="document_unsafe_file">Por seguridad, los archivos de este tipo no se abren desde aquí: puedes guardar una copia.</string>
     <string name="document_problem">Problema</string>
     <string name="document_edited_on_phone">Modificado en este teléfono</string>

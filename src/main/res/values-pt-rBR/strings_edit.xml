@@ -38,10 +38,8 @@
     <string name="edit_back_to_text">Voltar ao texto</string>
     <string name="edit_add_row">Adicionar linha</string>
     <string name="edit_add_column">Adicionar coluna</string>
-    <string name="edit_save_title">Salvar as alterações?</string>
-    <string name="edit_save_text">“%1$s” tem alterações não salvas.</string>
+    <string name="edit_save_text">As últimas alterações em “%1$s” serão perdidas.</string>
     <string name="edit_continue">Continuar</string>
-    <string name="edit_discard">Não salvar</string>
     <string name="edit_clash_title">O arquivo mudou</string>
     <string name="edit_clash_text">Enquanto você editava, “%1$s” foi alterado, movido ou excluído. Ao salvar, no lugar dele fica só o que você escreveu aqui.</string>
     <string name="edit_save_anyway">Salvar mesmo assim</string>
@@ -49,7 +47,6 @@
     <string name="edit_add_photos">Adicione as fotos: cada uma vira uma página.</string>
     <string name="edit_take">Tirar foto</string>
     <string name="edit_gallery">Galeria</string>
-    <string name="edit_leave_pdf_title">Descartar o PDF?</string>
     <string name="edit_leave_pdf_text">As fotos escolhidas aqui são removidas; as da galeria ficam onde estão.</string>
     <string name="edit_leave_pdf">Descartar</string>
     <string name="edit_photo_unreadable">Foto ilegível</string>
@@ -135,6 +132,7 @@
     <string name="edit_template_gone">O modelo não existe mais.</string>
     <string name="edit_templates_folder_failed">Não foi possível criar a pasta dos modelos.</string>
     <string name="edit_templates_restore">Restaurar os modelos básicos</string>
+    <string name="edit_templates_manage">Gerenciar arquivos</string>
     <string name="edit_templates_access_title">Estes são os modelos básicos</string>
     <string name="edit_templates_access_text">Para adicionar os seus, na pasta %1$s, é preciso o “Acesso a todos os arquivos”.</string>
     <string name="edit_templates_guide_title">O que é um modelo</string>

@@ -14,7 +14,6 @@
     <string name="scan_as_images_detail">1ページにつきJPEG 1枚</string>
     <string name="scan_saving">文字を認識して保存しています…</string>
     <string name="scan_saving_images">画像を保存しています…</string>
-    <string name="scan_leave_title">スキャンを破棄しますか？</string>
     <string name="scan_leave_text">ここに追加したページは失われます。</string>
     <string name="scan_left_title">前回のページに戻りますか？</string>
     <string name="scan_left_resume">続ける</string>

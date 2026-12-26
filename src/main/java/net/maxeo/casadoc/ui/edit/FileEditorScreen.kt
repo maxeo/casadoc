@@ -119,7 +119,7 @@ fun FileEditorScreen(model: AppViewModel, session: FileEditSession) {
 @Composable
 internal fun LeaveDialog(name: String, onStay: () -> Unit, onSave: () -> Unit, onDiscard: () -> Unit) = AlertDialog(
     onDismissRequest = onStay,
-    title = { Text(stringResource(R.string.edit_save_title), style = MaterialTheme.typography.headlineSmall) },
+    title = { Text(stringResource(R.string.common_leave_title), style = MaterialTheme.typography.headlineSmall) },
     text = { Text(stringResource(R.string.edit_save_text, name), style = MaterialTheme.typography.bodyLarge) },
     confirmButton = {
         TextButton({
@@ -132,7 +132,7 @@ internal fun LeaveDialog(name: String, onStay: () -> Unit, onSave: () -> Unit, o
         TextButton({
             onStay()
             onDiscard()
-        }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.edit_discard)) }
+        }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.common_leave)) }
     },
 )
 

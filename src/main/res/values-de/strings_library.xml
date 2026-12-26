@@ -19,11 +19,11 @@
     <string name="library_opening_one_of">%1$s wird geöffnet (%2$d von %3$d)</string>
     <plurals name="library_documents_added">
         <item quantity="one">Ein Dokument hinzugefügt</item>
-        <item quantity="other">%1$d Dokumente in der Bibliothek</item>
+        <item quantity="other">%1$d Dokumente hinzugefügt</item>
     </plurals>
     <string name="library_not_a_file">Diese Adresse ist keine Datei, die sich öffnen lässt.</string>
     <string name="library_already_there_edited">Schon vorhanden: Die Kopie mit deinen Änderungen ist geöffnet</string>
-    <string name="library_already_there">Schon in der Bibliothek</string>
+    <string name="library_already_there">Schon in „Dokumente“</string>
     <string name="library_quoted">„%1$s“</string>
     <string name="library_adding_file">Datei wird hinzugefügt</string>
     <string name="library_adding_one_of">%1$d von %2$d wird hinzugefügt</string>
@@ -85,7 +85,7 @@
     <string name="library_kind_notes">Notizen</string>
     <string name="library_kind_visit">Termin</string>
     <string name="library_conflict_title">Schon vorhanden, aber anders</string>
-    <string name="library_conflict">„%1$s“ ist schon in der Bibliothek, aber mit anderem Inhalt als diese Datei.</string>
+    <string name="library_conflict">„%1$s“ ist schon in „Dokumente“, aber mit anderem Inhalt als diese Datei.</string>
     <string name="library_conflict_edited">Es enthält hier gemachte Änderungen: Beim Ersetzen gehen sie verloren.</string>
     <plurals name="library_cannot_open_files">
         <item quantity="one">Die Datei kann nicht geöffnet werden</item>
@@ -120,7 +120,7 @@
     <string name="library_delete_folder">Ordner löschen</string>
     <string name="library_delete_folder_title">Ordner löschen?</string>
     <string name="library_outside_folders">Außerhalb der Ordner</string>
-    <string name="library_no_other_folders">Es gibt keine weiteren Ordner: Erstelle einen mit der Schaltfläche oben.</string>
+    <string name="library_move_new_folder">Neuer Ordner…</string>
     <plurals name="library_folders_count">
         <item quantity="one">%1$d Ordner</item>
         <item quantity="other">%1$d Ordner</item>
@@ -178,7 +178,6 @@
     <string name="library_bundle_too_many">Zu viele Dateien für ein einzelnes CasaDoc (%1$d): Verteile sie auf mehrere Casadocs oder komprimiere sie.</string>
     <string name="library_nothing_to_compress">Es gibt nichts mehr zu komprimieren.</string>
     <string name="library_no_attachments">Das CasaDoc hat keine Anhänge.</string>
-    <string name="library_open_templates">Vorlagenordner öffnen</string>
     <string name="library_templates">Vorlagen</string>
     <plurals name="library_templates_count">
         <item quantity="one">%1$d Vorlage</item>

@@ -8,7 +8,7 @@
     <string name="intro_page">%1$d/%2$d페이지: %3$s</string>
     <string name="intro_about_title">CasaDoc을 소개합니다</string>
     <string name="intro_about_text">파일 관리자, 거의 모든 파일을 여는 뷰어, 내 문서 보관함을 앱 하나에 담았습니다.</string>
-    <string name="intro_sections_title">세 가지 섹션</string>
+    <string name="intro_sections_title">앱의 구성</string>
     <string name="intro_sections_text">앱의 메뉴 바에서 찾을 수 있습니다.</string>
     <string name="intro_documents_detail">문서를 폴더에 보관하고, 열고, 수정하고, 새로 만듭니다.</string>
     <string name="intro_phone_detail">휴대전화의 파일을 둘러보며 열고, 이동하고, 압축하고, 공간을 확보합니다.</string>

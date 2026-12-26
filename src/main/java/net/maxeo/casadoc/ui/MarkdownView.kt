@@ -155,7 +155,8 @@ fun CheckMark(done: Boolean) {
 private fun RichText(d: Document?, text: String, style: TextStyle, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val linkColor = MaterialTheme.colorScheme.primary
-    val parts = remember(text, d?.images, linkColor) {
+    val marker = SpanStyle(MaterialTheme.colorScheme.onTertiaryContainer, background = MaterialTheme.colorScheme.tertiaryContainer)
+    val parts = remember(text, d?.images, linkColor, marker) {
         val out = ArrayList<Any>()   // AnnotatedString o Inline.Image
         for (piece in if (text.length > CHUNK) chunks(text) else listOf(text)) {
             var run = ArrayList<Inline.Text>()
@@ -164,11 +165,11 @@ private fun RichText(d: Document?, text: String, style: TextStyle, modifier: Mod
                     run += x
                     continue
                 }
-                if (run.any { it.text.isNotBlank() }) out += annotated(run, linkColor, context)
+                if (run.any { it.text.isNotBlank() }) out += annotated(run, linkColor, marker, context)
                 run = ArrayList()
                 out += x
             }
-            if (run.any { it.text.isNotBlank() }) out += annotated(run, linkColor, context)
+            if (run.any { it.text.isNotBlank() }) out += annotated(run, linkColor, marker, context)
         }
         out
     }
@@ -177,12 +178,14 @@ private fun RichText(d: Document?, text: String, style: TextStyle, modifier: Mod
     }
 }
 
-private fun annotated(parts: List<Inline.Text>, linkColor: Color, context: Context) = buildAnnotatedString {
+private fun annotated(parts: List<Inline.Text>, linkColor: Color, marker: SpanStyle, context: Context) = buildAnnotatedString {
     for (x in parts) {
-        val style = SpanStyle(fontWeight = if (x.bold) FontWeight.Bold else null, fontStyle = if (x.italic) FontStyle.Italic else null)
+        val lines = listOfNotNull(TextDecoration.Underline.takeIf { x.underline || x.link != null }, TextDecoration.LineThrough.takeIf { x.strike })
+        val style = (if (x.highlight) marker else SpanStyle()).merge(SpanStyle(fontWeight = if (x.bold) FontWeight.Bold else null, fontStyle = if (x.italic) FontStyle.Italic else null,
+            textDecoration = if (lines.isEmpty()) null else TextDecoration.combine(lines)))
         val link = x.link
         if (link == null) withStyle(style) { append(x.text) }
-        else withLink(LinkAnnotation.Clickable(link, TextLinkStyles(style.copy(color = linkColor, textDecoration = TextDecoration.Underline))) { openLink(context, link) }) { append(x.text) }
+        else withLink(LinkAnnotation.Clickable(link, TextLinkStyles(style.copy(color = linkColor))) { openLink(context, link) }) { append(x.text) }
     }
 }
 

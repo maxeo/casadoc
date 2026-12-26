@@ -31,9 +31,7 @@
     <string name="retouch_keep_place_detail">照片的拍摄地点</string>
     <string name="retouch_hdr_lost">副本不会保留 HDR 的额外亮度。</string>
     <string name="retouch_motion_lost">副本将是静态照片，不含其中的视频。</string>
-    <string name="retouch_leave_title">放弃更改？</string>
-    <string name="retouch_leave_text">尚未保存任何内容。</string>
-    <string name="retouch_leave">放弃</string>
+    <string name="retouch_leave_text">此处所做的更改会丢失；原文件保持不变。</string>
     <string name="retouch_raw">RAW 照片在此仅供查看。</string>
     <string name="retouch_animated">无法在此编辑动态图片。</string>
     <string name="retouch_many_pages">无法在此编辑多页图片。</string>

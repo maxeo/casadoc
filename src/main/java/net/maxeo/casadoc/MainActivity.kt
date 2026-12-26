@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.content.IntentCompat
 import net.maxeo.casadoc.l10n.AppLanguage
+import net.maxeo.casadoc.edit.SharedNote
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ui.AppRoot
 import net.maxeo.casadoc.ui.CasadocTheme
@@ -67,7 +68,9 @@ class MainActivity : ComponentActivity() {
         // chi apre un file vuole vedere quello: la presentazione resta per la prossima volta
         model.closeIntro()
         val some = uris.distinct().take(MAX_FILES)
+        val note = if (some.isEmpty() && intent.action == Intent.ACTION_SEND) SharedNote.of(intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: intent.getStringExtra(Intent.EXTRA_TITLE), intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()) else null
         when {
+            note != null -> model.addNote(note)
             some.isEmpty() -> model.say(UiText(R.string.library_no_file_received))
             intent.component?.className == ShareOptions.OPENER || intent.action == Intent.ACTION_VIEW && !model.app.settings.keepOpened -> model.view(some)
             else -> model.import(some)

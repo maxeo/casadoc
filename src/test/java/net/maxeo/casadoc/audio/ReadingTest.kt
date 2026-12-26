@@ -106,7 +106,7 @@ class ReadingTest {
     @Test fun `alla fine della pagina non si passa alla prossima`() {
         val timer = SleepTimer { 0 }
         assertFalse(timer.stops(0, 1))
-        timer.set(Sleep.PAGE)
+        timer.set(Sleep.END)
         assertFalse(timer.stops(0, 0))
         assertTrue(timer.stops(0, 1))
         assertNull(timer.left)

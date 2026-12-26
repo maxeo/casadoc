@@ -151,4 +151,6 @@
     <string name="common_video">동영상</string>
     <string name="common_one_app">앱</string>
     <string name="common_sort">정렬</string>
+    <string name="common_password_show">비밀번호 표시</string>
+    <string name="common_password_hide">비밀번호 숨기기</string>
 </resources>

@@ -6,9 +6,11 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.style.BackgroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
+import android.text.style.UnderlineSpan
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
@@ -63,6 +65,10 @@ class WidgetRows(private val context: Context, private val content: WidgetConten
             append(x.text)
             if (x.bold) setSpan(StyleSpan(Typeface.BOLD), from, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             if (x.italic) setSpan(StyleSpan(Typeface.ITALIC), from, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (x.underline) setSpan(UnderlineSpan(), from, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (x.strike) setSpan(StrikethroughSpan(), from, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            // mezzo trasparente: va bene sul chiaro e sullo scuro
+            if (x.highlight) setSpan(BackgroundColorSpan(0x55FFC400), from, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         if (b is Markdown.Block.Heading) {
             setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

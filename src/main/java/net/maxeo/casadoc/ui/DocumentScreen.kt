@@ -98,6 +98,7 @@ import net.maxeo.casadoc.format.longDay
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.Document
+import net.maxeo.casadoc.library.trashItem
 import net.maxeo.casadoc.library.Library.Collection
 import net.maxeo.casadoc.edit.PagesGoal
 import net.maxeo.casadoc.edit.TextMode
@@ -220,6 +221,7 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
         val media = d.manifest.attachments.filter { open.attachments[it.id]?.media == true && it.folder == around }
         val pdf = d.manifest.attachments.firstOrNull { it.id == shown && open.attachments[it.id] == FileKind.PDF }
         val other = d.manifest.attachments.firstOrNull { it.id == shown && (open.attachments[it.id] ?: FileKind.OTHER) !in setOf(FileKind.PDF, FileKind.OTHER) && it !in media }
+        val save = LocalSave.current
         LaunchedEffect(shown) { if (shown == null) model.inner.clear() }
         LaunchedEffect(model.pendingView, d) {
             val wanted = model.pendingView
@@ -239,10 +241,9 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
         } else if (shown != null) {
             if (media.none { it.id == shown }) viewing = null
             // la copia ritoccata si apre al posto dell'originale
-            else key(shown) { MediaViewer(media, open.attachments, shown, { d.file(it.file) }, { attachmentActions(model, session, d, it) }) { viewing = null } }
+            else key(shown) { MediaViewer(media, open.attachments, shown, { d.file(it.file) }, { attachmentActions(model, session, d, it, save) }) { viewing = null } }
         }
         for (x in model.inner) key(x.option.id) {
-            val save = LocalSave.current
             FileViewer(model, x.item, x.file, x.kind, buildList {
                 if (d.canEdit && session.editor == null) add(MenuAction(Icons.Clip, stringResource(R.string.document_add_to_attachments)) { model.attachInner(d.id, x) })
                 add(MenuAction(Icons.Save, stringResource(R.string.common_copy_to)) { save(d.id, x.option) })
@@ -418,10 +419,10 @@ private fun ItemDialogs(session: DocumentSession) {
     DisposableEffect(session) { onDispose { itemDialog.value = null } }
     if (x.rename) NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), x.item.title, stringResource(R.string.common_rename), { itemDialog.value = null }) { name ->
         session.change { app.library.renameItem(session.id, x.list, x.item.id, name) }
-    } else ConfirmDialog(if (x.list == Collection.AUDIO) stringResource(R.string.document_delete_recording) else stringResource(R.string.document_delete_attachment),
-        stringResource(R.string.document_delete_item_text, x.item.title), stringResource(R.string.common_delete), danger = true, { itemDialog.value = null }) {
+    } else TrashDialog(app.settings, if (x.list == Collection.AUDIO) stringResource(R.string.document_delete_recording) else stringResource(R.string.document_delete_attachment),
+        pluralStringResource(R.plurals.library_delete_one, app.settings.keepTrash, app.settings.keepTrash, x.item.title), { itemDialog.value = null }) {
         if (app.player.state.value.key == audioKey(session.id, x.item)) app.player.stop()
-        session.change(UiText(R.string.document_item_deleted, x.item.title.take(40))) { app.library.deleteItem(session.id, x.list, x.item.id) }
+        session.change(UiText(R.string.library_named_in_trash, x.item.title.take(40))) { app.library.trashItem(session.id, x.list, x.item.id) }
     }
 }
 
@@ -478,10 +479,11 @@ private fun MediaTile(d: Document, a: ManifestItem, video: Boolean, modifier: Mo
     }
 }
 
-private fun attachmentActions(model: AppViewModel, session: DocumentSession, d: Document, a: ManifestItem): List<MenuAction> {
+private fun attachmentActions(model: AppViewModel, session: DocumentSession, d: Document, a: ManifestItem, save: (String, ShareOption) -> Unit): List<MenuAction> {
     val option = ShareOptions.attachment(d, a)
     return buildList {
         add(MenuAction(Icons.Share, tr(R.string.common_share)) { model.share(option) })
+        add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { save(d.id, option) })
         add(MenuAction(Icons.Document, tr(R.string.library_copy_out)) { model.bundles.copyOut(d.id, a.id) })
         if (ShareOptions.canOpen(a)) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { model.openWithOtherApp(option) })
         if (d.canEdit && session.editor == null) {

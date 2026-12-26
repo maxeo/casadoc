@@ -40,7 +40,6 @@
     <string name="books_audio_preparing">正在准备有声书…</string>
     <string name="books_audio_linked">有声书已关联到各章节。</string>
     <string name="books_whole_audio">整本有声书</string>
-    <string name="books_sleep">停止播放</string>
     <string name="books_you_are_here">当前位置</string>
     <string name="books_chapter_done">本章结束</string>
     <string name="books_bookmarks">书签</string>

@@ -20,4 +20,5 @@
     <string name="photo_tiff_old_jpeg">This TIFF is compressed with an old JPEG that can\'t be read.</string>
     <string name="photo_motion_unreadable">The video in this photo can\'t be read</string>
     <string name="photo_rotate">Rotate</string>
+    <string name="photo_keep_turned">Save like this</string>
 </resources>

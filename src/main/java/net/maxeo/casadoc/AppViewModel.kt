@@ -35,6 +35,7 @@ import net.maxeo.casadoc.backup.Backups
 import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
+import net.maxeo.casadoc.edit.SharedNote
 import net.maxeo.casadoc.ui.files.AppOutside
 import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.delivery
@@ -409,13 +410,36 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun documentsIn(chosen: Set<String>): Set<String> = documents.orEmpty().filter { d -> folders.way(d.folder).any { it.id in chosen } }.map { it.id }.toSet()
 
     fun moveTo(target: String?, documents: List<String>, moved: List<String> = emptyList()) =
-        task(UiText(R.string.library_moved_to, (folders[target]?.name ?: "CasaDoc").take(55))) { withContext(Dispatchers.IO) { library.moveTo(target, documents, moved) } }
+        task(UiText(R.string.library_moved_to, (folders[target]?.name ?: tr(R.string.common_documents)).take(55))) { withContext(Dispatchers.IO) { library.moveTo(target, documents, moved) } }
+
+    /** Lo stesso, in una cartella che nasce ora in [parent]. */
+    fun moveToNew(name: String, parent: String?, documents: List<String>, moved: List<String>) =
+        task(UiText(R.string.library_moved_to, name.take(55))) { withContext(Dispatchers.IO) { library.moveTo(library.createFolder(name, parent), documents, moved) } }
 
     fun create(title: String) = task {
         val id = withContext(Dispatchers.IO) { library.create(title, folder) }
         val s = show(id, editing = true)
         while (s.open == null && s.problem == null) delay(20)
         s.edit()
+    }
+
+    /** Un testo arrivato da un'altra app: diventa una nota nuova, che si apre. */
+    fun addNote(note: SharedNote) = task {
+        if (!lock.ask()) return@task
+        val id = withContext(Dispatchers.IO) {
+            library.create(note.title ?: tr(R.string.library_new_document_title, Formats.numericDate(java.time.LocalDate.now()))).also {
+                try {
+                    library.saveText(it, note.text)
+                } catch (e: Exception) {
+                    // troppo lungo, o senza spazio: una nota vuota non serve
+                    library.delete(it)
+                    throw e
+                }
+            }
+        }
+        settingsOpen = false
+        inner.clear()
+        reopen(id)
     }
 
     /** I file di testo e le tabelle che si modificano. */

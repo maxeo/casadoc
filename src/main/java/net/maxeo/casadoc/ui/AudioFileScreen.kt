@@ -64,6 +64,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.audio.Sleep
 import net.maxeo.casadoc.audio.FileAudioPlayer
 import net.maxeo.casadoc.audio.FileAudioState
 import net.maxeo.casadoc.audio.RepeatMode
@@ -197,7 +198,8 @@ private fun SoundScreen(player: FileAudioPlayer, item: ManifestItem, file: File,
             }
         }
     }
-    sheet?.let { SoundSheets(player, state, it, extras.chapters, position) { sheet = null } }
+    if (sheet == SoundSheet.TIMER) SleepSheet(state.sleep, stringResource(R.string.audio_timer_at_end), { sheet = null }, player::sleep)
+    else sheet?.let { SoundSheets(player, state, it, extras.chapters, position) { sheet = null } }
 }
 
 private fun decodeCover(b: ByteArray): ImageBitmap? {
@@ -250,8 +252,8 @@ private fun SoundControls(player: FileAudioPlayer, state: FileAudioState, positi
             color = if (repeat == RepeatMode.OFF) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary) {
             player.setRepeat(when (repeat) { RepeatMode.OFF -> RepeatMode.ONE; RepeatMode.ONE -> if (state.queue.size > 1) RepeatMode.ALL else RepeatMode.OFF; RepeatMode.ALL -> RepeatMode.OFF })
         }
-        val timed = state.sleepAt != null || state.sleepAtEnd
-        BarButton(PlayerIcons.Timer, left?.let { longClock(it.toDouble()) } ?: if (state.sleepAtEnd) stringResource(R.string.audio_timer_end) else stringResource(R.string.audio_timer), color = if (timed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) { onSheet(SoundSheet.TIMER) }
+        val timed = state.sleep != Sleep.OFF
+        BarButton(PlayerIcons.Timer, left?.let { longClock(it.toDouble()) } ?: if (state.sleep == Sleep.END) stringResource(R.string.audio_timer_end) else stringResource(R.string.audio_timer), color = if (timed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) { onSheet(SoundSheet.TIMER) }
         if (chapters.isNotEmpty()) BarButton(Icons.List, stringResource(R.string.audio_chapters), color = MaterialTheme.colorScheme.onSurfaceVariant) { onSheet(SoundSheet.CHAPTERS) }
         if (state.queue.size > 1) BarButton(PlayerIcons.Queue, stringResource(R.string.audio_queue), color = MaterialTheme.colorScheme.onSurfaceVariant) { onSheet(SoundSheet.QUEUE) }
     }
@@ -282,12 +284,7 @@ private fun SoundSheets(player: FileAudioPlayer, state: FileAudioState, sheet: S
                     SheetTitle(stringResource(R.string.audio_speed))
                     SpeedChips(state.speed, player::setSpeed)
                 }
-                SoundSheet.TIMER -> item {
-                    SheetTitle(stringResource(R.string.audio_stop_playing))
-                    if (state.sleepAt != null || state.sleepAtEnd) SheetRow(Icons.Close, stringResource(R.string.audio_timer_remove)) { player.sleepIn(null); onClose() }
-                    SheetRow(PlayerIcons.Timer, stringResource(R.string.audio_timer_at_end)) { player.sleepAtEnd(); onClose() }
-                    for (m in listOf(5, 15, 30, 45, 60, 90)) SheetRow(PlayerIcons.Timer, stringResource(R.string.audio_timer_in, m)) { player.sleepIn(m); onClose() }
-                }
+                SoundSheet.TIMER -> Unit
                 SoundSheet.CHAPTERS -> {
                     item { SheetTitle(stringResource(R.string.audio_chapters)) }
                     val now = chapters.indexOfLast { it.start <= position + 0.05 }

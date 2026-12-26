@@ -163,7 +163,7 @@
       + `<div class="end"><button class="tb" data-a="cancel">${k.w('common_cancel')}</button><button class="tb" data-a="shrink">${k.w('pdftools_compress')}</button></div></div></div></div>`;
     if (s.ask != 'lock') return '';
     const ready = s.pw && s.pw == s.pw2, wrong = s.pw2 && !s.pw.startsWith(s.pw2);
-    const secret = (key, v, label, focus, bad) => `<div class="pf-of${focus ? ' on' : ''}${bad ? ' bad' : ''}"><label>${k.w(label)}</label><input data-in="${key}" type="password" value="${k.esc(v)}" data-t="${key}">${k.btn('none', 'Eye', k.w('pdftools_password_show'))}</div>${bad ? `<div class="pf-bad">${k.w('pdftools_password_different')}</div>` : ''}`;
+    const secret = (key, v, label, focus, bad) => `<div class="pf-of${focus ? ' on' : ''}${bad ? ' bad' : ''}"><label>${k.w(label)}</label><input data-in="${key}" type="password" value="${k.esc(v)}" data-t="${key}">${k.btn('none', 'Eye', k.w('common_password_show'))}</div>${bad ? `<div class="pf-bad">${k.w('pdftools_password_different')}</div>` : ''}`;
     return `<div class="pf-dlg"><div class="pf-mid"><div class="pf-box2"><h4>${k.w('pdftools_lock')}</h4>${secret('pw', s.pw, 'pdftools_password', !s.pw2, false)}${secret('pw2', s.pw2, 'pdftools_password_repeat', !!s.pw2, wrong)}`
       + `<div class="pf-banner">${k.ico('Warning', 22)}<span>${k.w('pdftools_password_forget')}</span></div>`
       + `<div class="end"><button class="tb" data-a="cancel">${k.w('common_cancel')}</button><button class="tb"${k.on('lock', null, { disabled: !ready })}>${k.w('pdftools_lock')}</button></div></div></div>${k.keyboard()}</div>`;

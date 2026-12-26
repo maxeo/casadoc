@@ -23,8 +23,6 @@
     <string name="document_no_text">Le document ne contient pas de texte.</string>
     <string name="document_delete_recording">Supprimer l\'enregistrement\u00A0?</string>
     <string name="document_delete_attachment">Supprimer la pièce jointe\u00A0?</string>
-    <string name="document_delete_item_text">«\u00A0%1$s\u00A0» disparaît du document et ne peut pas être récupéré.</string>
-    <string name="document_item_deleted">«\u00A0%1$s\u00A0» supprimé</string>
     <string name="document_unsafe_file">Par sécurité, les fichiers de ce type ne s\'ouvrent pas d\'ici\u00A0: vous pouvez en enregistrer une copie.</string>
     <string name="document_problem">Problème</string>
     <string name="document_edited_on_phone">Modifié sur ce téléphone</string>

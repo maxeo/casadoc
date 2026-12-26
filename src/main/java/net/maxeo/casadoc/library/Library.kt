@@ -68,6 +68,8 @@ class TrashedEntry(
     val id: String, val title: String, val size: Long, val deleted: Long, val from: String, val documents: Int? = null,
     /** Vero se non è un casadoc: il titolo allora è il nome del file. */
     val file: Boolean = false,
+    /** Il titolo del casadoc da cui viene, per una registrazione o un allegato: sta anche in fondo a [from]. */
+    val document: String? = null,
 )
 
 /** Un documento aperto: il manifesto, il testo e i dati della visita; i file stanno in [folder]. */
@@ -114,7 +116,8 @@ class PendingImport internal constructor(
  * sta, le impronte dei file da cui viene o che ne sono usciti) e poi `content/` se è un casadoc (l'archivio estratto, la fonte vera),
  * o `file/` se è un file qualsiasi, che ci sta da solo, com'è e col suo nome vero;
  * le cartelle sono in `folders.json`, i documenti eliminati in `trash/<id>/`. Una cartella eliminata è una voce sola del
- * cestino: `trash/<id nuovo>/` con `folder.json` (lei e le sue sottocartelle) e i suoi documenti in `documents/<id>/`. Si scrive sempre
+ * cestino: `trash/<id nuovo>/` con `folder.json` (lei e le sue sottocartelle) e i suoi documenti in `documents/<id>/`. Una registrazione o un
+ * allegato eliminati da un casadoc ci stanno come un file qualsiasi, e `info.json` dice da dove vengono (ItemTrash.kt). Si scrive sempre
  * in un temporaneo dello stesso disco e poi si rinomina: se l'app muore resta la versione di prima o quella nuova, mai una a
  * metà. Un ripristino da una copia (Restored.kt) aspetta intero in `restored/`: se c'è, si finisce di metterlo a posto. Tutto bloccante: si chiama fuori dal thread dell'interfaccia. Senza dipendenze da Android, per i test.
  */
@@ -142,6 +145,7 @@ class Library(
         }
         temporaries.listFiles().orEmpty().forEach(dispose)
         ready = true
+        for (home in trash.listFiles().orEmpty()) runCatching { finishItem(home) }
         // se non si riesce la libreria si apre lo stesso, e si riprova la prossima volta
         runCatching { finishRestore() }
     }
@@ -345,7 +349,11 @@ class Library(
             val (gone, parent) = trashedFolders(home)
             return@locked if (gone.all.isEmpty()) null else above(parent)?.plus(gone.all.map { it.id })
         }
-        above((readInfo(File(home, INFO)) ?: return@locked null).folder)
+        val info = readInfo(File(home, INFO)) ?: return@locked null
+        // quello che viene da un casadoc è protetto quanto lui, anche se intanto ha cambiato cartella
+        val from = info.item?.let(ItemOrigin::of)?.document
+        val document = from?.let { if (present(it)) home(it) else File(trash, it) }
+        above((document?.let { readInfo(File(it, INFO)) } ?: info).folder)
     }
 
     /** I nomi dei file già presi in ogni cartella, senza contare quelli di [except]: due file uguali di nome nella stessa non ci stanno. */
@@ -499,17 +507,19 @@ class Library(
                 return@map TrashedEntry(home.name, inside.inside(null).firstOrNull()?.name ?: tr(R.string.library_folder_unreadable),
                     all.sumOf(::weight), deleted(home), tree.path(tree[parent]?.id), all.size)
             }
+            val info = readInfo(File(home, INFO))
+            info?.item?.let(ItemOrigin::of)?.let { return@map trashedItem(home, it, info.folder, tree) }
             val file = File(home, FILE).isDirectory
             val title = if (file) plain(home)?.name ?: tr(R.string.library_file_unreadable)
             else runCatching { Manifest.parse(File(home, "$CONTENT/${CasadocFormat.MANIFEST}").readBytes()).title }.getOrDefault(tr(R.string.library_document_unreadable))
-            TrashedEntry(home.name, title, weight(home), deleted(home), tree.path(tree[readInfo(File(home, INFO))?.folder]?.id), file = file)
+            TrashedEntry(home.name, title, weight(home), deleted(home), tree.path(tree[info?.folder]?.id), file = file)
         }.sortedByDescending { it.deleted }
     }
 
     // senza le cose dell'app
-    private fun weight(home: File) = listOf(CONTENT, FILE).sumOf { x -> File(home, x).walkTopDown().filter { it.isFile }.sumOf { it.length() } }
+    internal fun weight(home: File) = listOf(CONTENT, FILE).sumOf { x -> File(home, x).walkTopDown().filter { it.isFile }.sumOf { it.length() } }
 
-    private fun deleted(home: File) = runCatching { File(home, DELETED).readText().toLong() }.getOrDefault(home.lastModified())
+    internal fun deleted(home: File) = runCatching { File(home, DELETED).readText().toLong() }.getOrDefault(home.lastModified())
 
     internal fun isFolder(home: File) = File(home, DOCUMENTS).isDirectory
 
@@ -519,14 +529,23 @@ class Library(
         FolderTree.parse(text) to (Json.parse(text) as JsonObject)["parent"].text
     }.getOrDefault(FolderTree() to null)
 
-    /** Rimette il documento, o la cartella con tutto quello che ha, nella cartella in cui stava, o in cima se intanto non c'è più. */
-    fun restore(id: String) = locked {
+    /**
+     * Rimette il documento, o la cartella con tutto quello che ha, nella cartella in cui stava, o in cima se intanto non c'è più. Una
+     * registrazione o un allegato tornano nel loro casadoc, e se ne dà il titolo; se non c'è più diventano un file come gli altri.
+     */
+    fun restore(id: String, step: () -> Unit = {}): String? = locked {
         val home = File(trash, id)
         if (!home.isDirectory) throw CasadocException(UiText(R.string.library_not_in_trash))
-        if (isFolder(home)) return@locked restoreFolder(home)
+        if (isFolder(home)) {
+            restoreFolder(home)
+            return@locked null
+        }
+        restoreItem(home, step)?.let { return@locked it }
+        step()
         move(home, home(id))
         File(home(id), DELETED).delete()
         settle(listOf(id))
+        null
     }
 
     private fun restoreFolder(home: File) {
@@ -873,6 +892,7 @@ class Library(
         })))
     }
 
+    /** Per sempre, senza passare dal cestino: vedi [trashItem]. */
     fun deleteItem(id: String, list: Collection, item: String) = locked {
         val m = editable(id)
         val gone: ManifestItem = (if (list == Collection.AUDIO) m.audio else m.attachments).firstOrNull { it.id == item } ?: return@locked
@@ -884,11 +904,11 @@ class Library(
 
     // ---------------------------------------------------------------- aiuti
 
-    private fun items(m: JsonObject, field: String): List<JsonValue> = (m[field] as? JsonArray)?.items.orEmpty()
+    internal fun items(m: JsonObject, field: String): List<JsonValue> = (m[field] as? JsonArray)?.items.orEmpty()
 
-    private fun manifest(id: String) = Manifest.parse(File(content(id), CasadocFormat.MANIFEST).readBytes())
+    internal fun manifest(id: String) = Manifest.parse(File(content(id), CasadocFormat.MANIFEST).readBytes())
 
-    private fun editable(id: String): Manifest {
+    internal fun editable(id: String): Manifest {
         if (!content(id).isDirectory) throw CasadocException(UiText(R.string.library_document_gone))
         val m = manifest(id)
         if (m.kind != CasadocFormat.KIND_NOTES || m.unknownFeatures.isNotEmpty()) throw CasadocException(READ_ONLY)
@@ -900,10 +920,13 @@ class Library(
     private fun touch(id: String) = save(id, manifest(id).raw)
 
     /** Scrive il manifesto con «modificato» di adesso e segna il documento come cambiato. */
-    private fun save(id: String, m: JsonObject) {
-        write(File(content(id), CasadocFormat.MANIFEST), limited(Manifest.of(m.with("modificato", JsonText(stamp()))).raw))
+    internal fun save(id: String, m: JsonObject) {
+        write(File(content(id), CasadocFormat.MANIFEST), checked(m))
         write(File(home(id), INFO), info(id).copy(changed = now().toInstant().toEpochMilli(), edited = true, touched = true).bytes())
     }
+
+    /** Il manifesto [m] come si scrive, modificato adesso; lancia se non va bene. */
+    internal fun checked(m: JsonObject): ByteArray = limited(Manifest.of(m.with("modificato", JsonText(stamp()))).raw)
 
     internal fun limited(m: JsonObject): ByteArray = jsonBytes(m).also { if (it.size > CasadocFormat.MAX_JSON_BYTES) throw CasadocException(UiText(R.string.library_too_many_entries)) }
 
@@ -940,10 +963,11 @@ class Library(
         write(File(home, INFO), Info(born, digests, edited = digests.isEmpty(), touched = digests.isEmpty(), folder, born).bytes())
     }
 
-    // edited: diverso dall'ultima copia importata o esportata; touched: diverso da come è arrivato; created: quando è nato qui, dalla 0.4.9
-    private data class Info(val changed: Long, val digests: List<String>, val edited: Boolean, val touched: Boolean, val folder: String? = null, val created: Long? = null) {
+    // edited: diverso dall'ultima copia importata o esportata; touched: diverso da come è arrivato; created: quando è nato qui, dalla 0.4.9;
+    // item: solo nel cestino, da quale casadoc viene (ItemTrash.kt). Sta qui e non in un file suo: chi non lo conosce, come una versione di prima, vede un file normale
+    internal data class Info(val changed: Long, val digests: List<String>, val edited: Boolean, val touched: Boolean, val folder: String? = null, val created: Long? = null, val item: JsonObject? = null) {
         fun bytes() = Json.write(JsonObject("changed" to JsonNumber(changed), "digests" to JsonArray(digests.map(::JsonText)),
-            "edited" to JsonBool(edited), "touched" to JsonBool(touched), "folder" to folder?.let(::JsonText), "created" to created?.let { JsonNumber(it) })).toByteArray()
+            "edited" to JsonBool(edited), "touched" to JsonBool(touched), "folder" to folder?.let(::JsonText), "created" to created?.let { JsonNumber(it) }, "item" to item)).toByteArray()
     }
 
     /** La cartella scritta in `info.json` di [home], anche se non c'è più; null se è in cima, o se il file non si legge e allora [broken]. */
@@ -957,10 +981,10 @@ class Library(
 
     private fun info(id: String): Info = readInfo(File(home(id), INFO)) ?: Info(home(id).lastModified(), emptyList(), edited = true, touched = true)
 
-    private fun readInfo(file: File): Info? = try {
+    internal fun readInfo(file: File): Info? = try {
         val o = Json.parse(file.readText()) as JsonObject
         Info((o["changed"] as JsonNumber).raw.toLong(), (o["digests"] as JsonArray).items.mapNotNull { it.text }, (o["edited"] as JsonBool).value, (o["touched"] as JsonBool).value, o["folder"].text,
-            (o["created"] as? JsonNumber)?.raw?.toLongOrNull())
+            (o["created"] as? JsonNumber)?.raw?.toLongOrNull(), o["item"] as? JsonObject)
     } catch (e: Exception) {
         null
     }
@@ -977,7 +1001,7 @@ class Library(
         private const val MAX_DIGESTS = 50
         // «pdf:» anche per gli altri tipi: così i documenti nati prima da un PDF si riconoscono ancora
         private const val FILE_DIGEST = "pdf:"
-        private val GONE = UiText(R.string.common_file_gone)
+        internal val GONE = UiText(R.string.common_file_gone)
         private const val MAX_SEARCHED = 1024L * 1024
         // il disco ne accetta 255: resta posto per un « (2)» e per il «(firmato)» di una copia
         private const val MAX_NAME = 200

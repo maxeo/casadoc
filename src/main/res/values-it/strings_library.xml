@@ -20,12 +20,12 @@
     <string name="library_opening_one_of">Apro %1$s (%2$d di %3$d)</string>
     <plurals name="library_documents_added">
         <item quantity="one">Un documento aggiunto</item>
-        <item quantity="many">%1$d documenti pronti nella libreria</item>
-        <item quantity="other">%1$d documenti pronti nella libreria</item>
+        <item quantity="many">%1$d documenti aggiunti</item>
+        <item quantity="other">%1$d documenti aggiunti</item>
     </plurals>
     <string name="library_not_a_file">Questo indirizzo non è un file che si può aprire.</string>
     <string name="library_already_there_edited">C\'era già: è aperta la copia con le tue modifiche</string>
-    <string name="library_already_there">Era già nella libreria</string>
+    <string name="library_already_there">Era già in Documenti</string>
     <string name="library_quoted">«%1$s»</string>
     <string name="library_adding_file">Aggiungo il file</string>
     <string name="library_adding_one_of">Aggiungo %1$d di %2$d</string>
@@ -89,7 +89,7 @@
     <string name="library_kind_notes">Appunti</string>
     <string name="library_kind_visit">Visita</string>
     <string name="library_conflict_title">C\'è già, ma è diverso</string>
-    <string name="library_conflict">«%1$s» è già nella libreria, con un contenuto diverso da questo file.</string>
+    <string name="library_conflict">«%1$s» è già in Documenti, con un contenuto diverso da questo file.</string>
     <string name="library_conflict_edited">Ha modifiche fatte qui: sostituendolo si perdono.</string>
     <plurals name="library_cannot_open_files">
         <item quantity="one">Il file non si può aprire</item>
@@ -128,7 +128,7 @@
     <string name="library_delete_folder">Elimina la cartella</string>
     <string name="library_delete_folder_title">Eliminare la cartella?</string>
     <string name="library_outside_folders">Fuori dalle cartelle</string>
-    <string name="library_no_other_folders">Non ci sono altre cartelle: creane una col pulsante in alto.</string>
+    <string name="library_move_new_folder">Nuova cartella…</string>
     <plurals name="library_folders_count">
         <item quantity="one">%1$d cartella</item>
         <item quantity="many">%1$d cartelle</item>
@@ -193,7 +193,6 @@
     <string name="library_bundle_too_many">Sono troppi file per un casadoc solo (%1$d): dividili in più casadoc, o usa «Comprimi».</string>
     <string name="library_nothing_to_compress">Non c\'è più niente da comprimere.</string>
     <string name="library_no_attachments">Nel casadoc non ci sono allegati.</string>
-    <string name="library_open_templates">Apri la cartella dei modelli</string>
     <string name="library_templates">Modelli</string>
     <plurals name="library_templates_count">
         <item quantity="one">%1$d modello</item>

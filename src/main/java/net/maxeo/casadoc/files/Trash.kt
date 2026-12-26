@@ -20,6 +20,8 @@ class TrashItem(
     val entry: FileEntry = FileEntry.of(file), val documents: Int? = null,
     /** Fra i documenti protetti dal blocco (lock/AppLock.kt). */
     val locked: Boolean = false,
+    /** Il titolo del casadoc da cui viene, per una registrazione o un allegato. */
+    val inside: String? = null,
 ) {
     val id: String get() = home.path
 }

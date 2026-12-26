@@ -149,6 +149,8 @@ fun IconAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, 
 }
 
 class MenuAction(val icon: ImageVector, val label: String, val danger: Boolean = false, val run: () -> Unit) {
+    /** Solo per il ritocco di una foto: come [run], partendo già girata di quei quarti in senso orario. */
+    var turned: ((Int) -> Unit)? = null
     /** Comincia un gruppo: sopra ci va una riga (vedi [menuGroups]). */
     var starts = false
         internal set
@@ -156,7 +158,7 @@ class MenuAction(val icon: ImageVector, val label: String, val danger: Boolean =
 
 /** Le voci una dopo l'altra, con una riga fra un gruppo e l'altro; quelli vuoti non contano. */
 fun menuGroups(vararg groups: List<MenuAction>): List<MenuAction> =
-    groups.filter { it.isNotEmpty() }.flatMap { g -> listOf(g[0].let { MenuAction(it.icon, it.label, it.danger, it.run).apply { starts = true } }) + g.drop(1) }
+    groups.filter { it.isNotEmpty() }.flatMap { g -> listOf(g[0].let { MenuAction(it.icon, it.label, it.danger, it.run).apply { starts = true; turned = it.turned } }) + g.drop(1) }
 
 /**
  * Un menu a comparsa che si chiude toccando fuori solo quando si alza il dito. Il gesto per vedere le altre app comincia come un

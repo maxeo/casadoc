@@ -7,6 +7,7 @@ import net.maxeo.casadoc.format.StorageException
 import net.maxeo.casadoc.library.FolderTree
 import net.maxeo.casadoc.library.ImportResult
 import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.library.trashItem
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator
 import org.bouncycastle.crypto.params.Argon2Parameters
 import org.junit.Assert.assertArrayEquals
@@ -142,6 +143,19 @@ class BackupTest {
         late.bring(from.copy())
         for (t in late.trashed()) late.restore(t.id)
         assertEquals(2, late.list().count { it.title.startsWith("Dentro") })
+    }
+
+    /** Una registrazione nel cestino passa per la copia e torna ancora nel suo casadoc. */
+    @Test fun trashedItemsKeepTheirDocument() {
+        val from = library().fill()
+        val document = from.list().first { d -> d.file == null && d.audioCount > 0 }
+        val item = from.open(document.id).manifest.audio.first()
+        from.trashItem(document.id, Library.Collection.AUDIO, item.id)
+        val to = library()
+        to.bring(from.copy())
+        assertEquals(from.view(), to.view())
+        assertEquals(document.title, to.restore(to.trashed().single { it.document != null }.id))
+        assertEquals(item.raw.toString(), to.open(document.id).manifest.audio.first().raw.toString())
     }
 
     @Test fun foldersMeetByName() {

@@ -8,7 +8,7 @@
     <string name="intro_page">第 %1$d 页，共 %2$d 页：%3$s</string>
     <string name="intro_about_title">这就是 CasaDoc</string>
     <string name="intro_about_text">管理文件、查看几乎所有类型的文件、存放自己的文档，一个应用全部搞定。</string>
-    <string name="intro_sections_title">三个部分</string>
+    <string name="intro_sections_title">应用的各个部分</string>
     <string name="intro_sections_text">都在应用的导航栏中。</string>
     <string name="intro_documents_detail">用文件夹整理文档，打开、编辑或新建文档。</string>
     <string name="intro_phone_detail">浏览手机上的文件：打开、移动或压缩，还能释放空间。</string>

@@ -40,7 +40,6 @@
     <string name="books_audio_preparing">Preparing the audiobook…</string>
     <string name="books_audio_linked">Audiobook linked to the chapters.</string>
     <string name="books_whole_audio">Whole audiobook</string>
-    <string name="books_sleep">Stop playback</string>
     <string name="books_you_are_here">You are here</string>
     <string name="books_chapter_done">Chapter finished</string>
     <string name="books_bookmarks">Bookmarks</string>

@@ -61,11 +61,11 @@ import kotlin.math.ceil
 import net.maxeo.casadoc.audio.AudioPlayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.audio.Sleep
 import net.maxeo.casadoc.books.BookListening
 import net.maxeo.casadoc.books.ChapterMatch
 import net.maxeo.casadoc.books.TextChapter
 import net.maxeo.casadoc.books.BookSession
-import net.maxeo.casadoc.books.BookSleep
 import net.maxeo.casadoc.books.Books
 import net.maxeo.casadoc.books.Look
 import net.maxeo.casadoc.books.Narrator
@@ -271,7 +271,7 @@ private fun Active(session: BookSession, listening: BookListening, onSheet: (Rea
             SkipButton(false) { listening.skip(-AudioPlayer.SKIP) }
             PlayButton(listening.playing, if (low) 48.dp else 58.dp, waiting = listening.waiting, onClick = listening::toggle)
             SkipButton(true) { listening.skip(AudioPlayer.SKIP) }
-            IconAction(Icons.Timer, stringResource(R.string.audio_sleep_timer), tint = if (listening.sleep == BookSleep.OFF) colors.onSurface else colors.primary) { onSheet(ReaderSheet.TIMER) }
+            IconAction(Icons.Timer, stringResource(R.string.audio_sleep_timer), tint = if (listening.sleep == Sleep.OFF) colors.onSurface else colors.primary) { onSheet(ReaderSheet.TIMER) }
             if (low) narrator()
         }
         if (listening.byChapter && !low) Text(stringResource(R.string.books_by_chapter), color = colors.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)

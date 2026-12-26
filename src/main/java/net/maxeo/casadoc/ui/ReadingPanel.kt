@@ -159,10 +159,7 @@ fun ReadingPanel(title: String, document: SpokenDocument?, page: Int, at: Double
     }
     val close = { if (export && choice == Choice.AUDIO) onClose() else choice = Choice.NONE }
     if (document != null) when (choice) {
-        Choice.TIMER -> ChoiceDialog(stringResource(R.string.audio_stop_reading), Sleep.entries.filter { it != Sleep.PAGE || document.titles.size > 1 }.map { it.name to stringResource(if (it == Sleep.PAGE) document.unit.end else it.label) }, speech.sleeping.name, close) {
-            speech.setTimer(Sleep.valueOf(it))
-            close()
-        }
+        Choice.TIMER -> SleepSheet(speech.sleeping, if (document.titles.size > 1) stringResource(document.unit.end) else null, close, speech::setTimer)
         Choice.VOICE -> ChoiceDialog(stringResource(R.string.audio_voice), voiceNames(speech), speech.voice?.name.orEmpty(), close) { name ->
             speech.voices.firstOrNull { it.name == name }?.let(speech::choose)
             close()

@@ -20,12 +20,12 @@
     <string name="library_opening_one_of">Ouverture de %1$s (%2$d sur %3$d)</string>
     <plurals name="library_documents_added">
         <item quantity="one">Un document ajouté</item>
-        <item quantity="many">%1$d documents prêts dans la bibliothèque</item>
-        <item quantity="other">%1$d documents prêts dans la bibliothèque</item>
+        <item quantity="many">%1$d documents ajoutés</item>
+        <item quantity="other">%1$d documents ajoutés</item>
     </plurals>
     <string name="library_not_a_file">Cette adresse ne correspond pas à un fichier qui peut être ouvert.</string>
     <string name="library_already_there_edited">Déjà présent\u00A0: la copie avec vos modifications est ouverte</string>
-    <string name="library_already_there">Déjà dans la bibliothèque</string>
+    <string name="library_already_there">Déjà dans Documents</string>
     <string name="library_quoted">«\u00A0%1$s\u00A0»</string>
     <string name="library_adding_file">Ajout du fichier</string>
     <string name="library_adding_one_of">Ajout %1$d sur %2$d</string>
@@ -89,7 +89,7 @@
     <string name="library_kind_notes">Notes</string>
     <string name="library_kind_visit">Visite</string>
     <string name="library_conflict_title">Déjà présent, mais différent</string>
-    <string name="library_conflict">«\u00A0%1$s\u00A0» est déjà dans la bibliothèque, avec un contenu différent de celui de ce fichier.</string>
+    <string name="library_conflict">«\u00A0%1$s\u00A0» est déjà dans Documents, avec un contenu différent de celui de ce fichier.</string>
     <string name="library_conflict_edited">Il contient des modifications faites ici\u00A0: elles seront perdues si vous le remplacez.</string>
     <plurals name="library_cannot_open_files">
         <item quantity="one">Impossible d\'ouvrir le fichier</item>
@@ -128,7 +128,7 @@
     <string name="library_delete_folder">Supprimer le dossier</string>
     <string name="library_delete_folder_title">Supprimer le dossier\u00A0?</string>
     <string name="library_outside_folders">Hors des dossiers</string>
-    <string name="library_no_other_folders">Il n\'y a pas d\'autres dossiers\u00A0: créez-en un avec le bouton en haut.</string>
+    <string name="library_move_new_folder">Nouveau dossier…</string>
     <plurals name="library_folders_count">
         <item quantity="one">%1$d dossier</item>
         <item quantity="many">%1$d dossiers</item>
@@ -193,7 +193,6 @@
     <string name="library_bundle_too_many">Trop de fichiers pour un seul casadoc (%1$d)\u00A0: répartissez-les dans plusieurs casadocs, ou utilisez «\u00A0Compresser\u00A0».</string>
     <string name="library_nothing_to_compress">Il n\'y a plus rien à compresser.</string>
     <string name="library_no_attachments">Le casadoc n\'a pas de pièces jointes.</string>
-    <string name="library_open_templates">Ouvrir le dossier des modèles</string>
     <string name="library_templates">Modèles</string>
     <plurals name="library_templates_count">
         <item quantity="one">%1$d modèle</item>

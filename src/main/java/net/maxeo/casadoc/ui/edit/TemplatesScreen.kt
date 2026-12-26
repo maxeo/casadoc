@@ -75,7 +75,7 @@ fun TemplatesScreen(model: AppViewModel, onFolder: () -> Unit) {
             FilesTop(templates.inside?.name ?: stringResource(R.string.edit_from_template), templates::back) {
                 HowToButton(model, "template")
                 if (templates.granted) OverflowMenu(stringResource(R.string.common_more), listOf(
-                    MenuAction(Icons.Folder, stringResource(R.string.files_open_folder), run = onFolder),
+                    MenuAction(Icons.Folder, stringResource(R.string.edit_templates_manage), run = onFolder),
                     MenuAction(Icons.Restore, stringResource(R.string.edit_templates_restore)) { templates.restore() },
                 ))
             }
@@ -85,7 +85,7 @@ fun TemplatesScreen(model: AppViewModel, onFolder: () -> Unit) {
                 if (!templates.granted) item("access") {
                     Guide(stringResource(R.string.edit_templates_access_title), stringResource(R.string.edit_templates_access_text, Templates.PATH), stringResource(R.string.common_give_access), access)
                 } else if (templates.guide) item("guide") {
-                    Guide(stringResource(R.string.edit_templates_guide_title), stringResource(R.string.edit_templates_guide_text, Templates.PATH), stringResource(R.string.files_open_folder), onFolder, templates::closeGuide)
+                    Guide(stringResource(R.string.edit_templates_guide_title), stringResource(R.string.edit_templates_guide_text, Templates.PATH), stringResource(R.string.edit_templates_manage), onFolder, templates::closeGuide)
                 }
                 items(entries, { it.entry.path }) { t -> TemplateRow(t) { if (t.entry.folder) templates.enter(t.entry.file) else chosen = t } }
                 if (entries.isEmpty()) item("empty") {

@@ -35,8 +35,8 @@
   // come SpeedButton: la virgola sempre, e ×
   const speed = x => String(x).replace('.', ',') + '×';
   const SPEEDS = [.75, 1, 1.25, 1.5, 1.75, 2];
-  // il timer dei libri (BookSleep) e le voci che il telefono ha per la lingua
-  const SLEEP = [['off', 'audio_sleep_off'], ['quarter', 'audio_sleep_15'], ['half', 'audio_sleep_30'], ['chapter', 'audio_chapter_end']];
+  // il timer dei libri (ui/SleepSheet.kt) e le voci che il telefono ha per la lingua
+  const SLEEP = [['off', 'audio_sleep_off'], ...[5, 15, 30, 45, 60, 90].map(m => [m, 'audio_timer_in', m]), ['chapter', 'audio_chapter_end']];
   const VOICES = 3;
   // il libro letto è a metà del secondo capitolo
   const AT = 1, DONE = .4;
@@ -121,7 +121,7 @@
       + `<button class="ls-who" data-a="none">${k.ico('Wave', 16)}${k.w('books_narrator_change', G.plain(k.w('books_phone_voice')))}</button></div>`;
     const menu = s.menu && `<div class="ls-menu">${SPEEDS.map(x => `<button${k.on('setSpeed', x, { t: 'sp-' + x })}><span${x == s.speed ? ' style="font-weight:700"' : ''}>${speed(x)}</span>`
       + `${x == s.speed ? k.ico('Done', 20) : ''}</button>`).join('')}</div>`;
-    const sheet = s.sheet == 'sleep' && `<div class="sheet"><div><div class="ls-st">${k.w('books_sleep')}</div>${SLEEP.map(([v, l]) => radio(k, 'sleep', v, k.w(l), s.sleep == v)).join('')}</div></div>`;
+    const sheet = s.sheet == 'sleep' && `<div class="sheet"><div><div class="ls-st">${k.w('audio_sleep_timer')}</div>${SLEEP.map(([v, l, m]) => radio(k, 'sleep', v, k.w(l, m), s.sleep == v)).join('')}</div></div>`;
     return k.status() + top + `<div class="ls-paper">${text}</div>` + dock + (menu || '') + (sheet || '') + k.toast(s);
   }
 
