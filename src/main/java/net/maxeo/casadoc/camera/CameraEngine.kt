@@ -174,10 +174,11 @@ internal class CameraEngine(
             }
             main.post { onMeter(level, elapsed, devices) }
             if (movie != null) {
-                val why = reason()
+                val stalled = session?.stalled(since, SystemClock.elapsedRealtime()) == true
+                val why = reason() ?: R.string.capture_lost.takeIf { stalled }
                 if (why != null) {
                     save(why)
-                    openPreview()
+                    if (!stalled) openPreview()
                     return
                 }
             }

@@ -66,6 +66,9 @@ internal fun supportedQualities(
     }
 }
 
+internal fun frameStalled(start: Long, last: Long, now: Long): Boolean =
+    if (last == 0L) now - start >= 5000 else now - last >= 2500
+
 internal enum class Interruption { HEAT, CALL, SPACE }
 
 // Margine per svuotare gli encoder e chiudere entrambi i contenitori MP4.

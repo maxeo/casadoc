@@ -87,6 +87,13 @@ class CameraPlanTest {
         assertTrue(state.move(Phase.CLOSED))
     }
 
+    @Test fun distingueAvvioLentoDaFotogrammiBloccati() {
+        assertFalse(frameStalled(900, 0, 5899))
+        assertTrue(frameStalled(900, 0, 5900))
+        assertFalse(frameStalled(900, 5900, 8399))
+        assertTrue(frameStalled(900, 5900, 8400))
+    }
+
     @Test fun fermaPrimaDiEsaurireLoSpazio() {
         val reserve = 128L * 1024 * 1024
         assertNull(interruption(false, false, reserve))
