@@ -78,4 +78,5 @@
     <plurals name="pdftools_created">
         <item quantity="other">PDF %1$d개를 만들었습니다</item>
     </plurals>
+    <string name="pdftools_add_pages_detail">카메라로 스캔해 마지막 페이지 뒤에 추가</string>
 </resources>

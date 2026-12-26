@@ -70,10 +70,10 @@ import java.util.Locale
 
 fun copyText(context: Context, text: String) = context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("CasaDoc", text))
 
-/** Le informazioni di un file, di una cartella o di più cose insieme; ogni riga si tocca per copiarla. */
+/** Le informazioni di un file, di una cartella o di più cose insieme, con in più [facts]; ogni riga si tocca per copiarla. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun InfoSheet(files: List<File>,say: (UiText) -> Unit, onDismiss: () -> Unit) {
+fun InfoSheet(files: List<File>, say: (UiText) -> Unit, facts: List<Pair<String, String>> = emptyList(), onDismiss: () -> Unit) {
     val one = files.singleOrNull()
     val basic by produceState(emptyList<Pair<String, String>>(), files) { value = withContext(Dispatchers.IO) { if (one != null) basics(one) else emptyList() } }
     val details by produceState(emptyList<Pair<String, String>>(), files) { value = withContext(Dispatchers.IO) { if (one != null && one.isFile) media(one) else emptyList() } }
@@ -93,7 +93,7 @@ fun InfoSheet(files: List<File>,say: (UiText) -> Unit, onDismiss: () -> Unit) {
                 InfoLine(stringResource(R.string.files_content), if (c == null) stringResource(R.string.common_counting) else stringResource(R.string.files_count_and_size, pluralStringResource(R.plurals.files_plain_count, c.files, c.files), pluralStringResource(R.plurals.library_folders_count, c.folders, c.folders)), say)
                 InfoLine(stringResource(R.string.common_size), if (c == null) "…" else exactSize(c.bytes), say)
             }
-            for ((label, text) in details) InfoLine(label, text, say)
+            for ((label, text) in details + facts) InfoLine(label, text, say)
             if (one?.isFile == true) Hashes(one, say)
         }
     }

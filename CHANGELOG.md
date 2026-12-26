@@ -58,6 +58,10 @@ The section of a version becomes the notes of its GitHub release.
   double tap on play to see two seconds around a point, and clip edges to drag. The preview and the export use the same effects. Export
   “like the original” or “lighter” (up to 1080p), in the background, cancellable; a single cut of one video is copied without re-encoding.
   Missing files are shown as such. Videos also have “Open in the editor” next to “Trim”
+- PDFs opened from Phone, an archive or another app can now be edited, filled in and signed too: a copy is saved in Documents and the
+  original stays as it is. “Edit” and “Signature” are in the bar at the bottom of every PDF
+- “Fill and sign” starts from “Signature” and “Write”; a form opens on its first field, with a short hint
+- One “Info” for PDFs, with the file and what is inside it; “Add pages” is among the PDF tools; “Read aloud” is in the menu, now in groups
 
 ## 0.4.8.1
 

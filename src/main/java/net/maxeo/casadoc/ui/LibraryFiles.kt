@@ -46,18 +46,27 @@ fun LibraryViewer(model: AppViewModel, x: InnerFile, onCopy: (File) -> Unit, onC
 
     fun actions(file: File, kind: FileKind): List<MenuAction> {
         val id = model.app.library.idOf(file) ?: return emptyList()
+        val delete = MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { deleting = id }
+        val rename = MenuAction(Icons.Edit, tr(R.string.common_rename)) { renaming = id }
+        // «Informazioni» le mette il visore, con quelle del PDF
+        if (kind == FileKind.PDF) return menuGroups(
+            pdfToolActions(model, file, PdfPlace.Folder(NewPlace.Documents(model.app.library.folderOf(id))), pages = addPagesAction(model, file, null, file.path)) + convertActions(model, listOf(file)),
+            buildList {
+                add(rename)
+                add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { onCopy(file) })
+                addAll(bundleActions(model, listOf(id), emptyList()) { bundling = it })
+                if (ShareOptions.canOpen(model.itemOf(file))) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { model.openWithOtherApp(ShareOptions.inner(file)) })
+            }, listOf(delete))
         return buildList {
             addAll(editActions(model, model.editing.targetOf(id, file, kind), file.name))
-            addAll(pdfToolActions(model, file, PdfPlace.Folder(NewPlace.Documents(model.app.library.folderOf(id)))))
-            if (kind == FileKind.PDF) add(addPagesAction(model, file, null, file.path))
             addAll(retouchActions(model, file, model.itemOf(file), kind))
             if (ShareOptions.canOpen(model.itemOf(file))) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { model.openWithOtherApp(ShareOptions.inner(file)) })
             add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { onCopy(file) })
             addAll(convertActions(model, listOf(file)))
-            add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { renaming = id })
+            add(rename)
             addAll(bundleActions(model, listOf(id), emptyList()) { bundling = it })
             add(MenuAction(Icons.Info, tr(R.string.common_info)) { informing = id })
-            add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { deleting = id })
+            add(delete)
         }
     }
 
@@ -73,7 +82,8 @@ fun LibraryViewer(model: AppViewModel, x: InnerFile, onCopy: (File) -> Unit, onC
         }, onClose)
     } else if (x.kind == FileKind.PDF) PdfViewer(model.locks, x.item, x.file, actions(x.file, x.kind), share, model::say, true,
         model.pdfEdit?.takeIf { it.item == x.item.id }, { model.pdfEdit = it }, { model.saveEdit(null, x.item, x.file, it) },
-        model.pdfFill?.takeIf { it.item == x.item.id }, { model.pdfFill = it }, { model.saveFill(null, x.item, x.file, it) }, onClose, model.copiedSignature)
+        model.pdfFill?.takeIf { it.item == x.item.id }, { model.pdfFill = it }, { model.saveFill(null, x.item, x.file, it) }, onClose, model.copiedSignature,
+        info = { facts, close -> model.documents.orEmpty().firstOrNull { it.id == model.app.library.idOf(x.file) }?.let { DocumentInfoSheet(model, listOf(it), facts, close) } })
     else FileViewer(model, x.item, x.file, x.kind, actions(x.file, x.kind), share, x.siblings.ifEmpty { listOf(x.file) }, onClose = onClose)
 
     fun of(id: String?) = model.documents.orEmpty().firstOrNull { it.id == id }

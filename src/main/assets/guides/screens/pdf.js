@@ -101,7 +101,8 @@
     const bar = l => `<button data-a="none">${k.ico(l[0])}${k.w(l[1])}</button>`;
     return `<div class="pf-view">${k.status()}<div class="top">${k.btn('vback', 'Back', k.w('common_back'))}<b style="font-size:16px">${k.esc(s.title)}</b>`
       + (s.dirty ? `<button class="btn" data-a="save" style="margin-right:4px">${k.w('common_save')}</button>` : k.btn('none', 'Share', k.w('common_share'))) + k.btn('none', 'More', k.w('common_more')) + '</div>'
-      + `<div class="pf-stage">${page(s, k)}</div><div class="pf-vbar">${[['Grid', 'pdf_pages'], ['Search', 'common_search'], ['Letter', 'pdf_text_only']].map(bar).join('')}</div></div>`
+      + `<div class="pf-stage">${page(s, k)}</div><div class="pf-vbar">${[['Sign', 'pdf_signature'], ['Letter', 'pdf_write'], ['Search', 'common_search']].map(bar).join('')}</div>`
+      + (s.dirty ? '' : `<div class="pf-hint">${k.ico('Edit')}${k.w('pdf_fill_hint')}</div>`) + '</div>'
       + k.toast(s) + (ask || '');
   }
 
@@ -184,6 +185,7 @@
 .pf-view{flex:1;display:flex;flex-direction:column;background:#202124;color:#fff;position:relative;min-height:0}.pf-view .st{color:#ddd}
 .pf-view .top{background:#000b}.pf-stage{flex:1;display:flex;align-items:center;min-height:0}
 .pf-vbar{display:flex;background:#000b;padding:6px 0 24px}.pf-vbar button{flex:1;display:grid;justify-items:center;gap:3px;font-size:12px;text-align:center}
+.pf-hint{position:absolute;left:16px;right:16px;bottom:88px;margin:auto;width:fit-content;display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:16px;background:var(--primaryContainer);color:var(--onPrimaryContainer);font-size:14px;pointer-events:none}.pf-hint svg{width:20px;height:20px;flex:none}
 .pf-sheet{width:360px;position:relative;overflow:hidden;background:#fff}
 .pf-page{position:absolute;left:0;top:0;width:794px;height:1123px;transform-origin:0 0;font:16px "Segoe UI",Roboto,sans-serif;color:#22303a;background:#fff}
 .pf-page *{margin:0}.pf-page header{height:176px;background:linear-gradient(100deg,#17394a,#2c6f86);color:#fff;padding:44px 64px}

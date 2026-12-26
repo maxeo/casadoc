@@ -82,4 +82,5 @@
         <item quantity="one">%1$d PDF erstellt</item>
         <item quantity="other">%1$d PDFs erstellt</item>
     </plurals>
+    <string name="pdftools_add_pages_detail">Mit der Kamera scannen, nach der letzten Seite</string>
 </resources>

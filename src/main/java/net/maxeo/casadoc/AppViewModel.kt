@@ -907,7 +907,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         saveCopy(document, item, file, if (signatures.isEmpty()) tr(R.string.library_suffix_filled) else tr(R.string.library_suffix_signed)) { target, folder -> PdfForm.fill(file, target, values, signatures, folder, locks.of(file)?.open?.password.orEmpty()) }
     }
 
-    internal fun saveCopy(d: Document?, item: ManifestItem, file: File, done: String, onSaved: () -> Unit = {}, write: (File, File) -> Unit) = task(UiText(R.string.library_copy_saved_original_kept)) {
+    internal fun saveCopy(d: Document?, item: ManifestItem, file: File, done: String, onSaved: () -> Unit = {}, write: (File, File) -> Unit) =
+        task(UiText(if (d == null && library.idOf(file) == null) R.string.pdf_copy_in_documents else R.string.library_copy_saved_original_kept)) {
         work = Work(UiText(R.string.library_saving_pdf), null, false)
         val lock = locks.of(file)
         val folder = File(lock?.folder ?: app.cacheDir, "pdf-edit/${UUID.randomUUID()}")

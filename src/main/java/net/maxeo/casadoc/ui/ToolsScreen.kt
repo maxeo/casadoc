@@ -152,7 +152,8 @@ internal fun ToolViewer(model: AppViewModel) {
             PdfViewer(model.locks, item, file, emptyList(), { model.shareFiles(listOf(file)) }, model::say, active == FILL,
                 model.pdfEdit, { model.pdfEdit = it }, { model.saveEdit(null, item, file, it) },
                 model.pdfFill, { model.pdfFill = it }, { model.saveFill(null, item, file, it) }, close, model.copiedSignature,
-                reading = if (active == FILL) null else active == EXPORT)
+                reading = if (active == FILL) null else active == EXPORT, guided = active == FILL,
+                info = { facts, done -> InfoSheet(listOf(file), model::say, facts, done) })
         } else SpokenFilePanel(file, item, 0, 0.0, model::say, active == EXPORT, howTo(model, if (active == EXPORT) "audio" else "read"), close)
     }
 }
