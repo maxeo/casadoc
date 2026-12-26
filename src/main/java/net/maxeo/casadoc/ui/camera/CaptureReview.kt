@@ -3,10 +3,15 @@ package net.maxeo.casadoc.ui.camera
 import android.graphics.Bitmap
 import android.view.SurfaceView
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,6 +24,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -28,6 +34,7 @@ import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.CameraMaking
 import net.maxeo.casadoc.CameraTarget
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.VideoResult
 import net.maxeo.casadoc.camera.CameraRequest
 import net.maxeo.casadoc.media.longClock
 import net.maxeo.casadoc.photo.Photos
@@ -64,20 +71,45 @@ internal fun CaptureReview(making: CameraMaking, request: CameraRequest) {
                     LinearProgressIndicator({ making.progress }, bar)
                     TextButton(making::cancel, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.common_cancel)) }
                 } else LinearProgressIndicator(bar)
-            } else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                OutlinedButton(making::retake, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cam_retake), color = Color.White) }
-                if (video) OutlinedButton(making::edit, Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.cam_edit_action), color = Color.White)
-                } else OutlinedButton({ effects = true }, Modifier.heightIn(min = 48.dp)) {
-                    Text(effectName(making.photoEffect, R.string.cam_effects), color = Color.White)
-                }
-                Button(making::use, Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(if (video) R.string.cam_simple_video else R.string.cam_use))
-                }
+            } else {
+                if (video && clip != null) ResultChoice(making)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                    OutlinedButton(making::retake, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cam_retake), color = Color.White) }
+                    if (video) OutlinedButton(making::edit, Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.cam_edit_action), color = Color.White)
+                    } else OutlinedButton({ effects = true }, Modifier.heightIn(min = 48.dp)) {
+                        Text(effectName(making.photoEffect, R.string.cam_effects), color = Color.White)
+                    }
+                    Button(making::use, Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(if (video) R.string.common_save else R.string.cam_use))
+                    }
+            }
             }
         }
     }
     if (effects) PhotoEffects(making.photoEffect, { effects = false }, making::changeEffect)
+}
+
+/** Che cosa tenere della ripresa: il documento con tutte le tracce o un MP4 solo. */
+@Composable
+private fun ResultChoice(making: CameraMaking) = Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(bottom = 8.dp).heightIn(max = 260.dp)
+    .verticalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(8.dp)) {
+    for ((result, title, detail) in listOf(
+        Triple(VideoResult.CASADOC, R.string.videodoc_name, R.string.videodoc_name_detail),
+        Triple(VideoResult.SIMPLE, R.string.cam_simple_video, R.string.videodoc_simple_detail),
+    )) {
+        val on = making.videoResult == result
+        Surface(Modifier.fillMaxWidth().selectable(on, role = Role.RadioButton) { making.videoResult = result }, MaterialTheme.shapes.medium,
+            Color.White.copy(alpha = if (on) .18f else .08f), Color.White, border = BorderStroke(if (on) 2.dp else 1.dp, Color.White.copy(alpha = if (on) 1f else .3f))) {
+            Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                RadioButton(on, null, colors = RadioButtonDefaults.colors(Color.White, Color.White.copy(alpha = .7f)))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = .85f))
+                }
+            }
+        }
+    }
 }
 
 @Composable

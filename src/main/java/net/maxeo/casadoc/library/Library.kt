@@ -36,6 +36,8 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+import net.maxeo.casadoc.video.VideoDocument
+import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.view.text.TextFile
 
 /** Una riga dell'elenco. */
@@ -61,6 +63,8 @@ data class DocumentSummary(
     val file: File? = null,
     /** Quando è nato nella libreria, in millisecondi; null se non si sa. */
     val created: Long? = null,
+    /** L'immagine di un Video CasaDoc, se c'è. */
+    val cover: File? = null,
 )
 
 /** Un documento o una cartella nel cestino; [from] è la cartella da cui viene, [deleted] in millisecondi, [documents] quanti ne ha una cartella e null per un documento. */
@@ -80,6 +84,8 @@ class Document(
     val text: String?,
     val visit: Visit?,
     val images: Set<String>,
+    /** Il montaggio di un Video CasaDoc; null anche se non si legge, e allora restano le riprese fra gli allegati. */
+    val video: VideoProject? = null,
 ) {
     val canEdit: Boolean get() = manifest.kind == CasadocFormat.KIND_NOTES && manifest.unknownFeatures.isEmpty()
     val canRename: Boolean get() = canRename(manifest)
@@ -88,7 +94,7 @@ class Document(
 
     companion object {
         fun canRename(m: Manifest) = m.unknownFeatures.isEmpty() &&
-            (m.kind == CasadocFormat.KIND_NOTES || m.kind == CasadocFormat.KIND_VISIT)
+            (m.kind == CasadocFormat.KIND_NOTES || m.kind == CasadocFormat.KIND_VISIT || m.kind == CasadocFormat.KIND_VIDEO)
     }
 }
 
@@ -161,7 +167,7 @@ class Library(
     internal fun free(): Long = freeSpace()
 
     internal fun home(id: String) = File(documents, id)
-    private fun content(id: String) = File(home(id), CONTENT)
+    internal fun content(id: String) = File(home(id), CONTENT)
     internal fun temporary() = File(temporaries, UUID.randomUUID().toString())
 
     // un casadoc o un file: anche rovinato si deve vedere, per poterlo eliminare
@@ -198,7 +204,9 @@ class Library(
                 ?.let { f -> f.inputStream().use { String(readUpTo(it, 8 * 1024)) } }.orEmpty()
             DocumentSummary(id, m.title, m.kind, m.date, changed, touched, m.audio.sumOf { it.duration }, m.audio.size, m.attachments.size,
                 (m.audio.map { it.file } + m.attachments.map { it.file } + CasadocFormat.TEXT).sumOf { File(content(id), it).length() },
-                Markdown.preview(text.replace("\uFFFD", ""), 160), Document.canRename(m), folder, created = born(info, m))
+                // il testo di un video è uguale per tutti: dice solo che cos'è
+                if (m.kind == CasadocFormat.KIND_VIDEO) "" else Markdown.preview(text.replace("\uFFFD", ""), 160), Document.canRename(m), folder, created = born(info, m),
+                cover = if (m.kind == CasadocFormat.KIND_VIDEO) File(content(id), VideoDocument.COVER).takeIf { it.isFile } else null)
         } catch (e: Exception) {
             // non dovrebbe succedere: si vede comunque nell'elenco, così si può eliminare
             DocumentSummary(id, tr(R.string.library_document_unreadable), "", null, changed, touched, 0.0, 0, 0, 0, "", false, folder, created = born(info, null))
@@ -239,7 +247,7 @@ class Library(
         val m = manifest(id)
         val text = File(folder, CasadocFormat.TEXT).takeIf { it.isFile }?.let { CasadocFormat.utf8(it.readBytes(), CasadocFormat.TEXT) }
         val visit = if (m.kind == CasadocFormat.KIND_VISIT) Visit.parse(File(folder, CasadocFormat.VISIT).readBytes(), m) else null
-        Document(id, folder, m, text, visit, File(folder, "images").list().orEmpty().toSet())
+        Document(id, folder, m, text, visit, File(folder, "images").list().orEmpty().toSet(), videoOf(id, m))
     }
 
     /** Il file di una voce che non è un casadoc, o null. */
@@ -265,6 +273,7 @@ class Library(
                 v.sections.flatMap { it.words() } + v.people.map { it.name } +
                 v.turns.flatMap { listOf(it.clean, it.verbatim) }).filterNotNull().joinToString("\n")
         }
+        if (m.kind == CasadocFormat.KIND_VIDEO) return@locked (listOf(m.title) + videoOf(id, m)?.titles.orEmpty().map { it.text }).joinToString("\n")
         val text = File(folder, CasadocFormat.TEXT)
         if (text.isFile) "${m.title}\n${text.readText()}" else m.title
     }
@@ -589,10 +598,10 @@ class Library(
     }
 
     /** Il manifesto [m] col titolo [name]; lo cambia anche nel testo che sta in [folder], se lì c'è. */
-    private fun titled(folder: File, m: Manifest, name: String): JsonObject {
+    internal fun titled(folder: File, m: Manifest, name: String): JsonObject {
         val file = File(folder, CasadocFormat.TEXT)
-        if (m.kind == CasadocFormat.KIND_VISIT && file.isFile) {
-            // testo.md di una visita comincia col titolo: si tiene uguale, se è quello del manifesto
+        if ((m.kind == CasadocFormat.KIND_VISIT || m.kind == CasadocFormat.KIND_VIDEO) && file.isFile) {
+            // testo.md di una visita o di un video comincia col titolo: si tiene uguale, se è quello del manifesto
             val text = file.readText()
             val old = "# ${VisitText.inline(m.title)}\n"
             if (text.startsWith(old)) write(file, ("# ${VisitText.inline(name)}\n" + text.removePrefix(old)).toByteArray())

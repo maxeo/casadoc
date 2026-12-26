@@ -172,7 +172,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         is PagesGoal.Append -> g.document ?: library.idOf(File(g.item))
     }) + inner.flatMap { x -> (listOf(x.file) + x.siblings).mapNotNull(library::idOf) } + converting.files.orEmpty().mapNotNull(library::idOf) +
         // il libro aperto nel lettore, se sta in Documenti
-        listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) })
+        listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id)
 
     /** Sullo schermo c'è altro di Documenti: foto da mettere in una sua cartella, una copia di sicurezza, la domanda su un documento che c'è già. */
     val showsMore get() = conflict != null || backups.open || toolViewer?.first == Tool.FILL && closed(null) || photoPdf.name != null && ((photoPdf.goal as? PagesGoal.New)?.place as? NewPlace.Documents)?.let { closed(it.folder) } == true
@@ -186,6 +186,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         backups.open = false
         converting.close()
         inner.clear()
+        if (videoEditor.session?.document == true) videoEditor.close()
         if (session != null) closeDocument()
     }
 
@@ -732,6 +733,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                         true -> {
                             // niente deve scrivere nel documento che sta per essere sostituito
                             withContext(Dispatchers.Main) { if (session?.id == result.pending.existing.id) closeDocument() }
+                            videoEditor.leave(result.pending.existing.id)
                             library.replace(result.pending)
                         }
                         false -> library.keepBoth(result.pending)

@@ -232,7 +232,11 @@ class WidgetReader(private val library: Library, private val granted: () -> Bool
     }
 
     private fun row(d: DocumentSummary) = WidgetRow(WidgetTarget.OfLibrary(d.id).key, d.title, "${typeName(d)} · ${day(d.changed)}",
-        d.file?.let { iconOf(it.name) } ?: if (d.kind == CasadocFormat.KIND_VISIT) R.drawable.ic_widget_visit else R.drawable.ic_widget_document)
+        d.file?.let { iconOf(it.name) } ?: when (d.kind) {
+            CasadocFormat.KIND_VISIT -> R.drawable.ic_widget_visit
+            CasadocFormat.KIND_VIDEO -> R.drawable.ic_widget_film
+            else -> R.drawable.ic_widget_document
+        })
 
     companion object {
         /** Le righe di un elenco: oltre, in un widget non si scorre, e tutte insieme devono passare alla schermata iniziale. */

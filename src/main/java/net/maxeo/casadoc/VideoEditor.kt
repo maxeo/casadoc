@@ -9,7 +9,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.library.createVideo
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.History
@@ -18,7 +21,11 @@ import net.maxeo.casadoc.video.VideoProjects
 import java.io.File
 
 /** Il progetto aperto nell'editor: i passi fatti, dove si è, che cosa è scelto. Si salva da solo a ogni modifica. */
-class EditorSession(private val owner: VideoEditor, start: VideoProject, position: Long) {
+class EditorSession(
+    private val owner: VideoEditor, start: VideoProject, position: Long,
+    /** È un Video CasaDoc: le modifiche si salvano nel documento. */
+    val document: Boolean,
+) {
     var history by mutableStateOf(History(start))
         private set
     val project get() = history.now
@@ -36,6 +43,11 @@ class EditorSession(private val owner: VideoEditor, start: VideoProject, positio
     /** Pixel per secondo della striscia, in dp. */
     var zoom by mutableStateOf(NORMAL)
     var snap by mutableStateOf(true)
+
+    internal var names by mutableStateOf(emptyMap<File, String>())
+
+    /** Il nome da mostrare di [file]. */
+    fun nameOf(file: File) = names[file] ?: file.name
 
     /** Salvato su disco l'ultimo passo. */
     var saved by mutableStateOf(true)
@@ -113,6 +125,14 @@ class EditorSession(private val owner: VideoEditor, start: VideoProject, positio
         owner.save(this, project)
     }
 
+    /** I file nuovi adesso stanno nel documento: i passi fatti li usano da lì, anche se gli originali poi spariscono. */
+    internal fun moved(files: Map<File, File>) {
+        fun inside(p: VideoProject) = if (p.files.none { it in files }) p else p.withFiles { files[it] ?: it }
+        if (files.isEmpty()) return
+        history = history.map(::inside)
+        before = before?.let(::inside)
+    }
+
     internal fun savedNow(p: VideoProject) {
         if (p.id == project.id && p.copy(changed = 0) == project.copy(changed = 0)) saved = true
     }
@@ -163,7 +183,7 @@ class VideoEditor(private val model: AppViewModel) {
         if (session?.project?.id == id) return
         opening = true
         try {
-            val p = withContext(Dispatchers.IO) { studio.projects.load(id) }
+            val (p, document, names) = withContext(Dispatchers.IO) { Triple(studio.projects.load(id), studio.projects.isDocument(id), studio.projects.names(id)) }
             if (p == null) {
                 studio.open = null
                 prefs.edit().remove(OPEN).apply()
@@ -171,7 +191,10 @@ class VideoEditor(private val model: AppViewModel) {
             }
             val at = if (prefs.getString(OPEN, null) == id) prefs.getLong(POSITION, 0) else 0
             prefs.edit().putString(OPEN, id).apply()
-            session = EditorSession(this, p, at).also(::selectRecorded)
+            session = EditorSession(this, p, at, document).also {
+                it.names = names
+                selectRecorded(it)
+            }
         } finally {
             opening = false
         }
@@ -203,9 +226,14 @@ class VideoEditor(private val model: AppViewModel) {
         val previous = saving
         saving = app.scope.launch(writer) {
             previous?.join()
-            val saved = runCatching { studio.projects.save(project) }.getOrNull()
+            val saved = runCatching { studio.projects.save(project) }
+            val names = if (session.document) studio.projects.names(project.id) else emptyMap()
             withContext(Dispatchers.Main) {
-                if (saved != null) session.savedNow(saved) else model.say(UiText(R.string.studio_not_saved))
+                saved.onSuccess {
+                    session.names = names
+                    session.moved(studio.projects.moved(project.id))
+                    session.savedNow(it)
+                }.onFailure { model.say((it as? ShownProblem)?.text ?: UiText(R.string.studio_not_saved)) }
             }
         }
     }
@@ -220,8 +248,34 @@ class VideoEditor(private val model: AppViewModel) {
         session?.let { remember(it.position) }
         app.scope.launch(Dispatchers.Main) {
             flush()
+            val id = session?.takeIf { it.document }?.project?.id
+            if (id != null) {
+                withContext(Dispatchers.IO) { runCatching { studio.projects.finish(id) } }
+                // il pezzo copiato userebbe le riprese dentro il documento, che può sparire o essere protetto
+                if (clipboard.orEmpty().any { c -> listOfNotNull(c.file, c.second?.file).any { app.library.ownerOf(it) == id } }) clipboard = null
+                app.changed()
+            }
             studio.open = null
         }
+    }
+
+    /** Il progetto aperto diventa un Video CasaDoc in Documenti, con dentro una copia dei suoi file; il progetto resta. */
+    fun saveAsDocument() {
+        val project = session?.project ?: return
+        val folder = model.folder.takeIf { !model.closed(it) }
+        app.files.start(UiText(R.string.videodoc_saving)) { progress ->
+            app.library.createVideo(project, project.name.ifBlank { tr(R.string.common_video) }, folder, take = false, progress, studio::cover)
+            app.changed()
+            net.maxeo.casadoc.ui.Notice(UiText(R.string.videodoc_saved))
+        }
+    }
+
+    /** Smette di modificare il documento [id], se è quello aperto: sta per essere sostituito. */
+    suspend fun leave(id: String) = withContext(Dispatchers.Main) {
+        if (studio.open != id) return@withContext
+        flush()
+        session = null
+        studio.open = null
     }
 
     /** Apre la fotocamera per aggiungere in fondo; prima salva. */
@@ -248,7 +302,7 @@ class VideoEditor(private val model: AppViewModel) {
     fun export(context: android.content.Context, light: Boolean) {
         val project = session?.project ?: return
         if (app.files.state.value != null) return model.say(UiText(R.string.files_busy))
-        app.files.start(UiText(R.string.studio_exporting)) { progress ->
+        app.files.start(UiText(R.string.studio_exporting), secret = session?.document == true) { progress ->
             val made = net.maxeo.casadoc.studio.MontageExport(app, net.maxeo.casadoc.studio.Sources(app), project, light).run(progress)
             val folder = made.parentFile?.let { "${it.parentFile?.name}/${it.name}" }.orEmpty()
             net.maxeo.casadoc.ui.Notice(UiText(R.string.cam_exported_to, folder), made, videoExport = true)

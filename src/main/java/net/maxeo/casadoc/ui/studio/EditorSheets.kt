@@ -341,14 +341,14 @@ private fun AudioSheet(s: EditorSession, open: (Sheet) -> Unit, pick: (Int) -> U
     Switch(stringResource(R.string.studio_mute), stringResource(R.string.studio_mute_detail), sound.muted) { on -> change { it.copy(muted = on) } }
     val music = s.project.sounds
     if (music.isEmpty()) SheetRow(Icons.Music, stringResource(R.string.studio_music), stringResource(R.string.studio_music_detail)) { pick(2) }
-    else for (m in music) SheetRow(Icons.Music, stringResource(R.string.studio_music), m.file.name) { open(Sheet.Music(m.id)) }
+    else for (m in music) SheetRow(Icons.Music, stringResource(R.string.studio_music), s.nameOf(m.file)) { open(Sheet.Music(m.id)) }
 }
 
 @Composable
 private fun MusicSheet(id: String, s: EditorSession, sources: Sources, close: () -> Unit) {
     val m = s.project.sounds.find { it.id == id } ?: return
     Title(stringResource(R.string.studio_music))
-    Note(m.file.name + " · " + range(m.at..m.at + m.end - m.start))
+    Note(s.nameOf(m.file) + " · " + range(m.at..m.at + m.end - m.start))
     var gain by remember(id) { mutableFloatStateOf(m.gain) }
     val db = gain.roundToInt()
     Text(stringResource(R.string.studio_music_volume) + "  " + stringResource(R.string.studio_db, (if (db > 0) "+" else "") + db), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
@@ -397,5 +397,9 @@ private fun ExportSheet(s: EditorSession, editor: VideoEditor, sources: Sources,
             close()
             editor.export(context, light)
         }, Modifier.heightIn(min = 48.dp), enabled = p != null) { Text(stringResource(R.string.studio_export)) }
+    }
+    if (!s.document) SheetRow(Icons.Document, stringResource(R.string.videodoc_save_as), stringResource(R.string.videodoc_save_as_detail)) {
+        close()
+        editor.saveAsDocument()
     }
 }

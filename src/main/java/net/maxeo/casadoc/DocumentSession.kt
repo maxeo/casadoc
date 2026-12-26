@@ -64,7 +64,7 @@ class DocumentSession(val id: String, private val app: CasadocApp, private val s
                     }.getOrDefault(FileKind.OTHER)
                 }
                 // solo per una tipologia che non si sa mostrare: l'elenco dei suoi file
-                val files = if (d.text != null || d.visit != null) emptyList()
+                val files = if (d.text != null || d.visit != null || d.video != null) emptyList()
                 else d.folder.walkTopDown().filter { it.isFile }.map { it.relativeTo(d.folder).path to it.length() }.sortedBy { it.first }.toList()
                 OpenDocument(d, kinds, files)
             }

@@ -9,7 +9,7 @@
 //
 // verifica applica le regole della specifica (firma, contenitore, voci ammesse, manifesto, versione) e in più avvisa delle
 // cose che si vedranno come testo semplice (HTML, collegamenti non ammessi, immagini che mancano). Di una visita
-// controlla anche visit.json. crea fa i testi e, con --tipologia visita, una visita senza audio da un visit.json versione 2.
+// controlla anche visit.json, di un video video.json. crea fa i testi e, con --tipologia visita, una visita senza audio da un visit.json versione 2.
 import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
@@ -19,6 +19,9 @@ import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
 export const VERSIONE = 1;
 export const CONTAINER_VERSION = 1;
 const MAGIC = Buffer.from("CASADOC\0", "latin1");
+const VIDEO_WORDS = { layout: ["inset", "halves", "first", "second"], shape: ["tall", "square", "circle"], border: ["none", "white", "accent"],
+  effect: ["gray", "sepia", "brighter", "vivid", "film", "blur"], transition: ["dissolve", "black", "wipe", "streak", "flash", "blur"] };
+const LONGEST = 10_000_000_000_000;   // microsecondi
 const KNOWN_FEATURES = ["caselle", "audio", "allegati"];
 // tetti solo per quello che si legge in memoria; audio, allegati e archivio non ne hanno
 export const LIMITI = { totale: 20 * 1024 * 1024, testo: 1024 * 1024, json: 1024 * 1024, titolo: 200 };
@@ -137,8 +140,8 @@ function utf8(data, name) {
 }
 
 // apre e controlla un casadoc (Buffer): { manifesto, testo (null se la tipologia non lo ha), immagini, audio, allegati: Map
-// nome → Buffer, altri: Map nome → Buffer (JSON della tipologia ed extensions/), visita: visit.json letto, solo per le
-// visite }; un errore col motivo
+// nome → Buffer, altri: Map nome → Buffer (JSON della tipologia ed extensions/), visita e video: visit.json e
+// video.json letti, solo per la loro tipologia }; un errore col motivo
 export function apri(b) {
   if (b.length < 9 || !b.subarray(0, 8).equals(MAGIC)) throw new Error("mancano i primi byte «CASADOC» (un casadoc comincia con la firma, non è un archivio ZIP)");
   if (b[8] !== CONTAINER_VERSION) throw new Error(`contenitore versione ${b[8]}: si legge solo la versione ${CONTAINER_VERSION}`);
@@ -187,9 +190,10 @@ export function apri(b) {
   const m = controllaManifesto(manifesto);
   if (!testo && (m.tipologia ?? "appunti") === "appunti") throw new Error("manca testo.md");
   const visita = m.tipologia === "visita" ? checkVisit(m, altri, immagini, allegati) : null;
+  const video = m.tipologia === "video" ? checkVideo(m, altri) : null;
   concordi("audio", "audio", [...(m.audio ?? []), ...Object.values(visita?.listening ?? {}).map((file) => ({ file }))], audio);
   concordi("allegati", "attachments", m.allegati ?? [], allegati);
-  return { manifesto: m, testo: testo && utf8(testo, "testo.md").replace(/^\uFEFF/, ""), immagini, audio, allegati, altri, visita };
+  return { manifesto: m, testo: testo && utf8(testo, "testo.md").replace(/^\uFEFF/, ""), immagini, audio, allegati, altri, visita, video };
 }
 
 // visit.json con le regole del §8
@@ -325,6 +329,101 @@ function checkVisit(m, others, images, attachments) {
     files.add(file.toLowerCase());
   }
   return v;
+}
+
+// video.json con le regole del §8
+function checkVideo(m, others) {
+  const fail = (text) => { throw new Error(`video.json: ${text}`); };
+  if (!others.has("video.json")) throw new Error("manca video.json");
+  const v = JSON.parse(utf8(others.get("video.json"), "video.json"));
+  const attachments = new Set((m.allegati ?? []).map((x) => x.id));
+  const object = (x, where) => { if (!x || typeof x !== "object" || Array.isArray(x)) fail(`${where}: un oggetto`); };
+  const time = (x, where, from = 0) => { if (!Number.isInteger(x) || x < from || x > LONGEST) fail(`${where}: microsecondi, un numero intero`); };
+  const span = (x, where) => { time(x.start, `${where}.start`); time(x.end, `${where}.end`); if (x.end <= x.start) fail(`${where}: end dopo start`); };
+  const number = (x, where, min, max, required = false) => {
+    if (x == null && !required) return;
+    if (typeof x !== "number" || !(x >= min && x <= max)) fail(`${where}: un numero da ${min} a ${max}`);
+  };
+  const word = (x, where, all, required = false) => { if ((x != null || required) && !all.includes(x)) fail(`${where}: uno fra ${all.join(", ")}`); };
+  const flags = (x, where, ...names) => { for (const n of names) if (x[n] != null && typeof x[n] !== "boolean") fail(`${where}.${n}: true o false`); };
+  const source = (x, where) => { if (!attachments.has(x)) fail(`${where}: l'id di un allegato del manifesto`); };
+  const list = (x, where, check, ids = false) => {
+    if (x == null) return;
+    if (!Array.isArray(x)) fail(`${where}: un elenco`);
+    const seen = new Set();
+    x.forEach((item, i) => {
+      const at = `${where}.${i + 1}`;
+      object(item, at);
+      if (ids && (typeof item.id !== "string" || !item.id || seen.has(item.id))) fail(`${at}: id mancante o ripetuto`);
+      seen.add(item.id);
+      check(item, at);
+    });
+  };
+  const framing = (x, where) => {
+    if (x == null) return;
+    object(x, where);
+    number(x.x, `${where}.x`, 0, 1); number(x.y, `${where}.y`, 0, 1); number(x.zoom, `${where}.zoom`, 1, 4);
+  };
+  const look = (x, where) => {
+    object(x, where);
+    word(x.layout, `${where}.layout`, VIDEO_WORDS.layout); word(x.shape, `${where}.shape`, VIDEO_WORDS.shape); word(x.border, `${where}.border`, VIDEO_WORDS.border);
+    number(x.x, `${where}.x`, 0, 1); number(x.y, `${where}.y`, 0, 1); number(x.corner, `${where}.corner`, 0, 1); number(x.size, `${where}.size`, 0.18, 0.6);
+    flags(x, where, "swapped");
+    framing(x.first, `${where}.first`); framing(x.other, `${where}.other`);
+  };
+  object(v, "il montaggio");
+  if (v.version !== 1) fail(`version ${JSON.stringify(v.version)}: si legge la versione 1`);
+  if (v.cover != null && !(typeof v.cover === "string" && v.cover.startsWith("images/") && NOME_IMMAGINE.test(v.cover.slice(7)))) fail("cover: un'immagine di images/");
+  if (!Array.isArray(v.clips)) fail("clips: un elenco");
+  list(v.clips, "clips", (c, w) => {
+    source(c.source, `${w}.source`);
+    span(c, w);
+    flags(c, w, "still");
+    if (c.second != null) {
+      look(c.second, `${w}.second`);
+      source(c.second.source, `${w}.second.source`);
+      time(c.second.offset, `${w}.second.offset`, -LONGEST);
+      list(c.second.moves, `${w}.second.moves`, (x, at) => { time(x.at, `${at}.at`, -LONGEST); look(x.look, `${at}.look`); });
+    }
+    if (c.framing != null) {
+      object(c.framing, `${w}.framing`);
+      framing(c.framing.initial, `${w}.framing.initial`);
+      list(c.framing.moves, `${w}.framing.moves`, (x, at) => { time(x.at, `${at}.at`, -LONGEST); framing(x.framing, `${at}.framing`); });
+    }
+    list(c.effects, `${w}.effects`, (x, at) => { word(x.kind, `${at}.kind`, VIDEO_WORDS.effect, true); span(x, at); });
+    if (c.transition != null) {
+      object(c.transition, `${w}.transition`);
+      word(c.transition.kind, `${w}.transition.kind`, VIDEO_WORDS.transition, true);
+      time(c.transition.length, `${w}.transition.length`, 1);
+    }
+    if (c.sound != null) {
+      object(c.sound, `${w}.sound`);
+      number(c.sound.gain, `${w}.sound.gain`, -60, 24, true);
+      flags(c.sound, `${w}.sound`, "muted", "clean", "voice");
+    }
+  }, true);
+  list(v.titles, "titles", (x, w) => {
+    if (typeof x.text !== "string" || x.text.length > 20000) fail(`${w}.text: un testo di al più 20000 caratteri`);
+    span(x, w);
+    number(x.x, `${w}.x`, 0, 1, true); number(x.y, `${w}.y`, 0, 1, true);
+  }, true);
+  list(v.sounds, "sounds", (x, w) => {
+    source(x.source, `${w}.source`);
+    time(x.at, `${w}.at`);
+    span(x, w);
+    number(x.gain, `${w}.gain`, -60, 24, true);
+    flags(x, w, "duck");
+  }, true);
+  if (v.unused != null && !(Array.isArray(v.unused) && v.unused.every((x) => typeof x === "string"))) fail("unused: un elenco di id di allegati");
+  return v;
+}
+
+// allegati che il montaggio non usa e immagine che manca: si accettano, ma chi scrive non deve lasciarli
+export function videoWarnings(video, attachments, images) {
+  const used = new Set([...video.clips.flatMap((c) => [c.source, c.second?.source]), ...(video.sounds ?? []).map((x) => x.source)]);
+  const out = attachments.filter((x) => !used.has(x.id)).map((x) => `«${corto(x.titolo)}» non è nel montaggio`);
+  if (video.cover && !images.has(video.cover.slice("images/".length))) out.push(`${video.cover} non è nell'archivio`);
+  return out;
 }
 
 // collegamenti all'audio che si accettano ma chi scrive non deve fare: chi legge li ignora, in tutto o in parte
@@ -496,6 +595,11 @@ function principale(lista) {
       const sections = c.visita.version === 1 ? ["medicines", "vaccinations", "works"].filter(n).length : n("sections");
       console.log(`visita, versione ${c.visita.version}: ${n("turns")} interventi di ${n("people")} persone, ${n("notes")} appunti, ${n("todos")} cose da fare, ${sections} sezioni, `
         + `${Object.keys(c.visita.listening ?? {}).length} copie per l'ascolto`);
+    }
+    if (c.video) {
+      for (const a of videoWarnings(c.video, m.allegati ?? [], c.immagini)) console.warn(`avviso: video.json: ${a}`);
+      const length = c.video.clips.reduce((n, x) => n + x.end - x.start, 0) / 1e6;
+      console.log(`video, versione ${c.video.version}: ${c.video.clips.length} pezzi, ${length.toFixed(1)} secondi, ${c.video.titles?.length ?? 0} scritte, ${c.video.sounds?.length ?? 0} audio`);
     }
     return 0;
   }

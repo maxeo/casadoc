@@ -69,7 +69,7 @@ private class Watched(input: InputStream, private val passed: (Int) -> Unit) : F
     override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) passed(it) }
 }
 
-private class Meter(private val total: Long, private val progress: Progress) {
+internal class Meter(private val total: Long, private val progress: Progress) {
     private var done = 0L
 
     fun through(input: InputStream, name: String): InputStream = Watched(input) { n ->
@@ -79,7 +79,7 @@ private class Meter(private val total: Long, private val progress: Progress) {
     }
 }
 
-private fun Library.requireSpace(size: Long) {
+internal fun Library.requireSpace(size: Long) {
     if (size > free() - CasadocReader.RESERVE) throw StorageException(UiText(R.string.common_no_space_on_phone))
 }
 

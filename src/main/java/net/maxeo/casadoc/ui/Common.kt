@@ -260,12 +260,14 @@ fun IconTile(icon: ImageVector, container: Color, content: Color, size: Dp = 44.
 fun kindColors(kind: String): Pair<Color, Color> = when (kind) {
     CasadocFormat.KIND_NOTES -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
     CasadocFormat.KIND_VISIT -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+    CasadocFormat.KIND_VIDEO -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
     else -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
 }
 
 fun kindIcon(kind: String) = when (kind) {
     CasadocFormat.KIND_NOTES -> Icons.Document
     CasadocFormat.KIND_VISIT -> Icons.Visit
+    CasadocFormat.KIND_VIDEO -> Icons.Film
     else -> Icons.File
 }
 
@@ -274,6 +276,7 @@ fun kindName(kind: String) = when (kind) {
     "" -> tr(R.string.library_kind_damaged)
     CasadocFormat.KIND_NOTES -> tr(R.string.library_kind_notes)
     CasadocFormat.KIND_VISIT -> tr(R.string.library_kind_visit)
+    CasadocFormat.KIND_VIDEO -> tr(R.string.common_video)
     else -> kind.replaceFirstChar { it.uppercase() }.replace('-', ' ')
 }
 

@@ -131,7 +131,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     // i file che mancano: il pezzo si vede come mancante e non si esporta
     var missing by remember { mutableStateOf(emptySet<File>()) }
     LaunchedEffect(project) {
-        missing = withContext(Dispatchers.IO) { (project.clips.map { it.file } + project.clips.mapNotNull { it.second?.file } + project.sounds.map { it.file }).filterTo(HashSet()) { !it.isFile } }
+        missing = withContext(Dispatchers.IO) { project.files.filterTo(HashSet()) { !it.isFile } }
     }
     LaunchedEffect(project, missing) { preview.show(project, s.position, missing) }
     // la musica che si abbassa ha bisogno di ascoltare le voci: in disparte, senza fermare niente
@@ -250,7 +250,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         if (sheet != null) sheet = null
         else if (s.span != null || s.markStart != null) s.clear()
         else {
-            say(UiText(R.string.studio_close_note))
+            say(UiText(closeNote(s)))
             editor.close()
         }
     }
@@ -259,7 +259,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         // senza la tastiera: chi scrive sta nei fogli e nelle finestre, e qui sotto l'anteprima si restringerebbe per niente
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
-            TopBar(s, editor, preview, missing, onClose = { say(UiText(R.string.studio_close_note)) }, onRename = { renaming = true }, onExport = {
+            TopBar(s, editor, preview, missing, onClose = { say(UiText(closeNote(s))) }, onRename = { renaming = true }, onExport = {
                 preview.pause()
                 val gap = Edits.firstMissing(s.project, missing)
                 if (gap == null) sheet = Sheet.Export
@@ -269,6 +269,8 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
                     say(UiText(R.string.studio_missing_export))
                 }
             })
+            // un file nuovo entra nel documento: se è grande ci vuole un po'
+            model.studio.copying?.takeIf { s.document }?.let { LinearProgressIndicator({ it }, Modifier.fillMaxWidth()) }
             if (wide) Row(Modifier.weight(1f)) {
                 Box(Modifier.weight(1f).fillMaxHeight()) { Picture(s, preview, sources, missing, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxSize()) }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -300,6 +302,8 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         s.step(s.project.copy(name = it))
     }
 }
+
+private fun closeNote(s: EditorSession) = if (s.document) R.string.videodoc_close_note else R.string.studio_close_note
 
 @Composable
 private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePreview, missing: Set<File>, onClose: () -> Unit, onRename: () -> Unit, onExport: () -> Unit) =
@@ -371,7 +375,7 @@ private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources,
 private fun MissingCard(s: EditorSession, file: File, find: (File) -> Unit) =
     Surface(Modifier.padding(16.dp), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.errorContainer) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.studio_missing, file.name), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.studio_missing, s.nameOf(file)), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ find(file) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.studio_find)) }
                 OutlinedButton({

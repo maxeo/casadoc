@@ -15,6 +15,9 @@ data class History(val now: VideoProject, val past: List<VideoProject> = emptyLi
     /** Cambia il presente senza farne un passo: per un salvataggio che aggiorna la data. */
     fun replace(next: VideoProject) = copy(now = next)
 
+    /** Tutti i passi cambiati allo stesso modo. */
+    fun map(change: (VideoProject) -> VideoProject) = History(change(now), past.map(change), future.map(change))
+
     private companion object {
         const val LIMIT = 100
     }
