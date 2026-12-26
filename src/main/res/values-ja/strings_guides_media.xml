@@ -25,12 +25,13 @@
 
     <string name="guide_convert">ファイルを変換する</string>
     <string name="guide_convert_detail">同じファイルを別の形式に</string>
-    <string name="guide_convert_1">「%1$s」の「%2$s」で変換するものを選びます。「%3$s」をタップします。</string>
-    <string name="guide_convert_2">写真を選びます。</string>
-    <string name="guide_convert_3">新しい形式をタップします。ここでは軽いWebPです。</string>
-    <string name="guide_convert_4">さらに軽くするには「%1$s」をタップします。</string>
-    <string name="guide_convert_5">「%1$s」で画像を小さくできます。</string>
-    <string name="guide_convert_6">「%1$s」をタップします。</string>
+    <string name="guide_convert_1">「%1$s」で「%2$s」をタップします。</string>
+    <string name="guide_convert_2">写真をタップします。複数のファイルをまとめて選べます。</string>
+    <string name="guide_convert_3">下のボタンをタップします。</string>
+    <string name="guide_convert_4">新しい形式をタップします。ここでは軽いWebPです。</string>
+    <string name="guide_convert_5">さらに軽くするには「%1$s」をタップします。</string>
+    <string name="guide_convert_6">「%1$s」で画像を小さくできます。</string>
+    <string name="guide_convert_7">「%1$s」をタップします。</string>
     <string name="guide_convert_end">完了です。新しいファイルが元のファイルの隣にあり、元のファイルはそのままです。</string>
 
     <string name="guide_model3d">3Dモデルを計測・切断する</string>

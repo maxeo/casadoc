@@ -45,7 +45,7 @@
     <string name="convert_where_documents">The new file goes in Documents. The original stays as it is.</string>
     <string name="convert_where_downloads">The new file goes in the Download folder.</string>
     <string name="convert_impossible">This file can\'t be converted.</string>
-    <string name="convert_no_common">There\'s no format that works for all these files. Choose files of the same kind.</string>
+    <string name="convert_no_common">There\'s no format that works for all these files. Which ones do you want to convert now?</string>
     <plurals name="convert_files">
         <item quantity="one">%1$d file</item>
         <item quantity="other">%1$d files</item>
@@ -83,4 +83,6 @@
     <string name="convert_xml_bad">This XML has errors.</string>
     <string name="convert_xml_bad_line">This XML has errors (line %1$d).</string>
     <string name="convert_avif_too_large">This phone can\'t make an AVIF this large: choose a smaller longest side.</string>
+    <string name="convert_group">%1$s (%2$d)</string>
+    <string name="convert_photos_to_pdf">Next you choose the order, the crop and the sheet: the photos go into a single PDF.</string>
 </resources>

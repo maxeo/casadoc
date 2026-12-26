@@ -211,7 +211,7 @@ fun PhotoPdfScreen(model: AppViewModel) {
                 }
                 Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                     Row(Modifier.fillMaxWidth().navigationBarsPadding()) {
-                        if (making.scan) BarButton(ScanIcon, stringResource(R.string.scan_scan), scanner.state !is GoogleScanner.State.Loading, onClick = scan)
+                        if (making.scan) BarButton(Icons.Scan, stringResource(R.string.scan_scan), scanner.state !is GoogleScanner.State.Loading, onClick = scan)
                         BarButton(Icons.Photo, stringResource(R.string.edit_take), onClick = model.camera::pages)
                         BarButton(Icons.Gallery, stringResource(R.string.edit_gallery), onClick = addPhotos)
                     }

@@ -23,7 +23,6 @@
     <string name="pdf_show_boxes">Mostrar os campos a preencher</string>
     <string name="pdf_flip_sideways">Rolagem horizontal</string>
     <string name="pdf_scroll_down">Rolagem vertical</string>
-    <string name="pdf_info">Informações do PDF</string>
     <string name="pdf_pages">Páginas</string>
     <string name="pdf_text_only">Só texto</string>
     <string name="pdf_field">Campo</string>
@@ -72,4 +71,7 @@
     <string name="pdf_what_to_write">O que escrever</string>
     <string name="pdf_characters_of">%1$d de %2$d caracteres</string>
     <string name="pdf_today">Colocar a data de hoje</string>
+    <string name="pdf_write">Escrever</string>
+    <string name="pdf_fill_hint">Toque em um quadro azul para preenchê-lo</string>
+    <string name="pdf_copy_in_documents">Cópia salva em Documentos: o original continua como estava</string>
 </resources>

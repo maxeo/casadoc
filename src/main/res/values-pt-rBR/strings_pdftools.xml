@@ -86,4 +86,5 @@
         <item quantity="many">%1$d PDFs criados</item>
         <item quantity="other">%1$d PDFs criados</item>
     </plurals>
+    <string name="pdftools_add_pages_detail">Digitalizadas com a câmera, depois da última</string>
 </resources>

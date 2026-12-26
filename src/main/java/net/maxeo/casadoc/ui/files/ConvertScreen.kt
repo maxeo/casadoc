@@ -29,6 +29,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,6 +40,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,6 +58,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.convert.ConvertGroups
 import net.maxeo.casadoc.convert.ConvertOptions
 import net.maxeo.casadoc.convert.Converted
 import net.maxeo.casadoc.convert.Converters
@@ -129,9 +132,13 @@ private fun Choices(model: AppViewModel, files: List<File>) {
     val start = TimeText.parse(from)
     val end = TimeText.parse(to)
     val timed = target in TIMED && files.size == 1
+    val photos = extensions.all { FileTypes.of("a.$it")?.kind == FileKind.PHOTO }
+    // le foto vanno in un PDF solo, con ordine, ritaglio e foglio; un TIFF ha dentro più pagine, e quelle le sa solo il convertitore
+    val album = target == Target.PDF && photos && extensions.none { it == "tif" || it == "tiff" }
     val ready = !timed || start != null && end != null && (end == 0L || end > start)
     fun go() {
         val t = target ?: return
+        if (album) return model.photosToPdf(files)
         making.convert(t, ConvertOptions(quality, longest, if (timed) start!! else 0, if (timed) end!! else 0, null, details))
     }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { go() }
@@ -140,15 +147,23 @@ private fun Choices(model: AppViewModel, files: List<File>) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.spacedBy(14.dp)) {
             Chosen(files)
             val shown = targets
-            if (shown != null && shown.isEmpty()) Note(stringResource(if (files.size > 1) R.string.convert_no_common else R.string.convert_impossible))
+            if (shown != null && shown.isEmpty()) {
+                val groups = remember(files) { ConvertGroups.of(files) }
+                if (groups.size < 2) Note(stringResource(R.string.convert_impossible))
+                else {
+                    Banner(Icons.Info, stringResource(R.string.convert_no_common))
+                    FlowRow(Modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp)) {
+                        for (g in groups) OutlinedButton({ making.start(g) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.convert_group, nameOf(g, groups), g.size)) }
+                    }
+                }
+            }
             if (!shown.isNullOrEmpty()) {
                 Chips(R.string.convert_to, shown.map { it to labelOf(it) }, target) {
                     if (it != target) longest = 0
                     target = it
                 }
                 target?.let { t ->
-                    val photos = extensions.all { FileTypes.of("a.$it")?.kind == FileKind.PHOTO }
-                    if (t == Target.JPEG || t == Target.WEBP || t == Target.AVIF || t in SOUNDS || t == Target.PDF && photos) Chips(R.string.convert_quality,
+                    if (t == Target.JPEG || t == Target.WEBP || t == Target.AVIF || t in SOUNDS || t == Target.PDF && photos && !album) Chips(R.string.convert_quality,
                         listOf(60 to stringResource(R.string.convert_quality_light), 85 to stringResource(R.string.convert_quality_good), 95 to stringResource(R.string.convert_quality_best)), quality) { quality = it }
                     sidesOf(t, photos, extensions == listOf("pdf"))?.let { sides ->
                         Chips(R.string.convert_side, sides.map { it to if (it == 0) stringResource(R.string.convert_side_same) else stringResource(R.string.convert_side_pixels, it) }, longest) { longest = it }
@@ -165,8 +180,8 @@ private fun Choices(model: AppViewModel, files: List<File>) {
                         Moment(R.string.convert_end, to, end == null || start != null && end != 0L && end <= start, Modifier.weight(1f)) { to = it }
                     }
                     val lost = extensions.flatMap { Losses.of(it, t) }.distinct()
-                    if (lost.isNotEmpty()) Banner(Icons.Info, lost.map { stringResource(it) }.joinToString("\n"))
-                    Text(stringResource(whereOf(model, files)), Modifier.padding(horizontal = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                    if (lost.isNotEmpty() && !album) Banner(Icons.Info, lost.map { stringResource(it) }.joinToString("\n"))
+                    Text(stringResource(if (album) R.string.convert_photos_to_pdf else whereOf(model, files)), Modifier.padding(horizontal = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -174,8 +189,8 @@ private fun Choices(model: AppViewModel, files: List<File>) {
             val job by model.app.files.state.collectAsState()
             val running = job
             if (making.running && running != null) JobCard(running, model.app.files::cancel, Modifier)
-            else Button({ if (askNotifications(context)) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else go() }, Modifier.fillMaxWidth().padding(16.dp, 10.dp).heightIn(min = 52.dp),
-                enabled = target != null && ready && !making.running) { Text(stringResource(R.string.convert_action), style = MaterialTheme.typography.titleMedium) }
+            else Button({ if (!album && askNotifications(context)) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else go() }, Modifier.fillMaxWidth().padding(16.dp, 10.dp).heightIn(min = 52.dp),
+                enabled = target != null && ready && !making.running) { Text(stringResource(if (album) R.string.edit_photo_pdf else R.string.convert_action), style = MaterialTheme.typography.titleMedium) }
         }
     }
 }
@@ -205,6 +220,14 @@ private fun <T> Chips(title: Int, choices: List<Pair<T, String>>, chosen: T?, on
 @Composable
 private fun Moment(label: Int, value: String, wrong: Boolean, modifier: Modifier, onChange: (String) -> Unit) = OutlinedTextField(value, { if (it.length <= 12) onChange(it) }, modifier, label = { Text(stringResource(label)) },
     placeholder = { Text(stringResource(R.string.convert_moment_hint)) }, isError = wrong, singleLine = true, shape = MaterialTheme.shapes.small, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii))
+
+/** Come si chiama un gruppo di [ConvertGroups]: il genere, o l'estensione se sono tutti dello stesso. */
+@Composable
+private fun nameOf(group: List<File>, all: List<List<File>>): String {
+    val category = Category.of(group[0].name)
+    return if (all.count { Category.of(it[0].name) == category } > 1) group[0].extension.uppercase()
+    else stringResource(category?.label ?: R.string.common_more)
+}
 
 private fun labelOf(t: Target) = when (t) {
     Target.MARKDOWN -> "Markdown"

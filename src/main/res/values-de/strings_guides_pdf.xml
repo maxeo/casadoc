@@ -21,10 +21,10 @@
     <string name="guide_merge_6">Tippe auf %1$s.</string>
     <string name="guide_merge_end">Fertig: Das neue PDF liegt neben dem ersten, das du gewählt hast.</string>
 
-    <string name="guide_split">Ein PDF teilen</string>
+    <string name="guide_split">Ein PDF aufteilen</string>
     <string name="guide_split_detail">Nur die Seiten behalten, die du brauchst</string>
     <string name="guide_split_1">Tippe in %1$s unter %2$s auf %3$s.</string>
-    <string name="guide_split_2">Wähle das PDF, das du teilen willst.</string>
+    <string name="guide_split_2">Wähle das PDF, das du aufteilen willst.</string>
     <string name="guide_split_3">Tippe auf die Seiten, die du behalten willst.</string>
     <string name="guide_split_4">Ihre Nummern erscheinen von selbst im Feld oben.</string>
     <string name="guide_split_5">Tippe auf %1$s.</string>

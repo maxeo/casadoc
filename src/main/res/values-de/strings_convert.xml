@@ -45,7 +45,7 @@
     <string name="convert_where_documents">Die neue Datei kommt in „Dokumente“. Das Original bleibt unverändert.</string>
     <string name="convert_where_downloads">Die neue Datei kommt in den Ordner „Download“.</string>
     <string name="convert_impossible">Diese Datei kann nicht umgewandelt werden.</string>
-    <string name="convert_no_common">Kein Format passt zu allen diesen Dateien. Wähle Dateien der gleichen Art.</string>
+    <string name="convert_no_common">Kein Format passt zu allen diesen Dateien. Welche willst du jetzt umwandeln?</string>
     <plurals name="convert_files">
         <item quantity="one">%1$d Datei</item>
         <item quantity="other">%1$d Dateien</item>
@@ -83,4 +83,6 @@
     <string name="convert_xml_bad">Dieses XML ist fehlerhaft.</string>
     <string name="convert_xml_bad_line">Dieses XML ist fehlerhaft (Zeile %1$d).</string>
     <string name="convert_avif_too_large">Dieses Handy kann kein so großes AVIF erstellen: Wähle eine kleinere Seitenlänge.</string>
+    <string name="convert_group">%1$s (%2$d)</string>
+    <string name="convert_photos_to_pdf">Danach wählst du Reihenfolge, Zuschnitt und Blatt: Die Fotos kommen in ein einziges PDF.</string>
 </resources>

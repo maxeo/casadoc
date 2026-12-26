@@ -23,7 +23,6 @@
     <string name="pdf_show_boxes">Mostra i riquadri da compilare</string>
     <string name="pdf_flip_sideways">Sfoglia di lato</string>
     <string name="pdf_scroll_down">Scorri dall\'alto in basso</string>
-    <string name="pdf_info">Informazioni sul PDF</string>
     <string name="pdf_pages">Pagine</string>
     <string name="pdf_text_only">Solo testo</string>
     <string name="pdf_field">Campo</string>
@@ -72,4 +71,7 @@
     <string name="pdf_what_to_write">Che cosa scrivere</string>
     <string name="pdf_characters_of">%1$d di %2$d caratteri</string>
     <string name="pdf_today">Metti la data di oggi</string>
+    <string name="pdf_write">Scrivi</string>
+    <string name="pdf_fill_hint">Tocca un riquadro azzurro per compilarlo</string>
+    <string name="pdf_copy_in_documents">Copia salvata in Documenti: l\'originale resta com\'era</string>
 </resources>

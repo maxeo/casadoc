@@ -118,6 +118,9 @@ class PdfEdit(val item: String, count: Int, page: Int) {
 
     /** Si è entrati per firmare: il riquadro si mette da sé. */
     var signFirst = false
+
+    /** Si è entrati per scrivere: il testo si chiede subito. */
+    var writeFirst = false
     private var next = 0
 
     val leaf get() = leaves[at]
@@ -237,6 +240,10 @@ fun PdfEditor(pages: PdfPages, edit: PdfEdit, copied: MutableState<CopiedSignatu
         if (bitmap != null && edit.signFirst) {
             edit.signFirst = false
             putSignature()
+        }
+        if (bitmap != null && edit.writeFirst) {
+            edit.writeFirst = false
+            typing = TextRequest(null)
         }
     }
 

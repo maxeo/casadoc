@@ -6,8 +6,6 @@
 'use strict';
 (() => {
   const G = CasaGuides;
-  // l'icona delle scansioni è in ui/edit/ScanViews.kt, non fra quelle di Icons.kt
-  const scanIco = () => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5q0-1 1-1h3M16 4h3q1 0 1 1v3M20 16v3q0 1-1 1h-3M8 20H5q-1 0-1-1v-3M8 9h8M8 12h8M8 15h5"/></svg>';
   const CSS = `<style>
 .dc-head{display:flex;align-items:center;padding:8px 4px 0 16px;flex:none}.dc-head b{flex:1;font-size:30px;font-weight:400}
 .dc-search{display:flex;align-items:center;gap:10px;margin:8px 16px 10px;height:52px;border-radius:28px;background:var(--surfaceContainerHigh);padding:0 16px;color:var(--onSurfaceVariant);flex:none}
@@ -85,13 +83,13 @@
 
   // le scelte di «Nuovo documento», con le icone di ui/edit/NewFileSheet.kt
   const KINDS = [['notes', 'Document', 'edit_casadoc', 'edit_casadoc_detail'], ['text', 'Letter', 'edit_text_file', 'edit_text_file_detail'], ['md', 'Heading', 'edit_markdown', 'edit_markdown_detail'],
-    ['table', 'Grid', 'edit_table', 'edit_table_detail'], ['scan', null, 'scan_document', 'scan_document_detail'], ['photo', 'Photo', 'common_photo', 'edit_photo_detail'],
+    ['table', 'Grid', 'edit_table', 'edit_table_detail'], ['scan', 'Scan', 'scan_document', 'scan_document_detail'], ['photo', 'Photo', 'common_photo', 'edit_photo_detail'],
     ['video', 'Film', 'common_video', 'edit_video_detail'], ['pdf', 'Gallery', 'edit_photo_pdf', 'edit_photo_pdf_detail'], ['rec', 'Mic', 'common_recording', 'edit_recording_detail'],
     ['tpl', 'Copy', 'edit_from_template', 'edit_from_template_detail']];
-  const ADD = [['scan', null, 'scan_document', 'scan_document_detail'], ['camera', 'Photo', 'document_take_photo', 'document_take_photo_detail'],
+  const ADD = [['scan', 'Scan', 'scan_document', 'scan_document_detail'], ['camera', 'Photo', 'document_take_photo', 'document_take_photo_detail'],
     ['gallery', 'Gallery', 'document_photos_videos', 'document_photos_videos_detail'], ['docs', 'Document', 'library_from_documents', 'document_from_documents_detail'], ['file', 'File', 'common_file', 'document_file_detail']];
   const sheet = (k, title, rows, act) => `<div class="sheet"><div><h4 style="margin-left:24px">${title}</h4>${rows.map(([v, i, t, d]) =>
-    `<button class="dc-row"${k.on(act, v, { t: v })}>${i ? k.ico(i) : scanIco()}<span><b>${k.w(t)}</b><small>${k.w(d)}</small></span></button>`).join('')}</div></div>`;
+    `<button class="dc-row"${k.on(act, v, { t: v })}>${k.ico(i)}<span><b>${k.w(t)}</b><small>${k.w(d)}</small></span></button>`).join('')}</div></div>`;
   const nameDialog = (k, title, label, value, chosen, act) => `<div class="dialog"><div><h4 style="font-size:23px;font-weight:400">${title}</h4><div class="dc-in"><i>${label}</i><span class="sel">${value.slice(0, chosen)}</span>${value.slice(chosen)}</div>`
     + `<div class="end"><button class="tb" data-a="cancel">${k.w('common_cancel')}</button><button class="tb"${k.on(act, null, { t: 'create' })}>${k.w('common_create')}</button></div></div></div>`;
 
@@ -215,5 +213,5 @@
       return CSS + k.status() + html;
     },
   });
-  G.documents = { library, today, todo, scanIco, css: CSS };
+  G.documents = { library, today, todo, css: CSS };
 })();
