@@ -27,6 +27,13 @@ class RecordingTest {
         assertEquals(listOf(Effect(EffectKind.GRAY, 0, clip.end)), clip.effects)
     }
 
+    @Test fun laudioCominciaPrimaDelleImmagini() {
+        val files = listOf(File("video.mp4"), File("video_2.mp4"))
+        val clip = recordedClip(files, 5_000_000, listOf(2_000_000_000L, 2_042_700_000L), null, PairLayout.INSET, .27f, .29f, false, listOf(142_500, 0))
+        assertEquals(142_500L, clip.start)
+        assertEquals(-185_200L, clip.second!!.offset)
+    }
+
     @Test fun laSecondaPartePrimaOSenzaMisura() {
         assertEquals(29_500L, secondOffset(9_000_029_500_000L, 9_000_000_000_000L))
         assertEquals(0L, secondOffset(10_000L, 10_000L))

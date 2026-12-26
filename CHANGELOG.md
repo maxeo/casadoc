@@ -5,7 +5,6 @@ The section of a version becomes the notes of its GitHub release.
 ## 0.4.9
 
 - Record video from Tools, with zoom, focus lock, microphone selection and removable effects. On compatible phones two cameras can record together. Original videos stay in Movies/CasaDoc.
-
 - Google Drive among the connections: browse, open, edit, copy and move its files, shared drives included. Google shows a notice because the app is not verified yet
 - Each kind of connection has its own icon
 - Added a Tools tab with file filters and shortcuts to the five most recently used tools.

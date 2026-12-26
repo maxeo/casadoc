@@ -15,6 +15,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.provider.MediaStore.Video.Media
 import android.view.Surface
+import net.maxeo.casadoc.retouch.VideoSource
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
@@ -32,18 +33,24 @@ internal data class Track(val width: Int, val height: Int, val fps: Int, val rot
 internal fun recordingRotation(sensorDegrees: Int, displayDegrees: Int, front: Boolean): Int =
     (sensorDegrees + (if (front) displayDegrees else -displayDegrees) + 360) % 360
 
-/** Nel secondo video cerchiamo t + offset: se è partito dopo, l'offset è negativo. */
-internal fun secondOffset(firstNs: Long, secondNs: Long): Long =
-    if (firstNs > 0 && secondNs > 0) (firstNs - secondNs) / 1_000 else 0
+/**
+ * Nel secondo video cerchiamo t + offset: se è partito dopo, l'offset è negativo. [starts] dice dove cade il primo fotogramma in ognuno dei
+ * due file: nel primo c'è anche l'audio, che comincia un po' prima delle immagini.
+ */
+internal fun secondOffset(firstNs: Long, secondNs: Long, starts: List<Long> = emptyList()): Long =
+    (if (firstNs > 0 && secondNs > 0) (firstNs - secondNs) / 1_000 else 0) + starts.getOrElse(1) { 0L } - starts.getOrElse(0) { 0L }
 
 internal fun recordedClip(
     files: List<File>, end: Long, firstNs: List<Long>, effect: EffectKind?, layout: PairLayout, x: Float, y: Float, swapped: Boolean,
+    starts: List<Long> = emptyList(),
 ): Clip {
     val second = files.getOrNull(1)?.let {
-        val offset = secondOffset(firstNs.getOrElse(0) { 0L }, firstNs.getOrElse(1) { 0L })
+        val offset = secondOffset(firstNs.getOrElse(0) { 0L }, firstNs.getOrElse(1) { 0L }, starts)
         SecondView(it, offset, layout, x, y, swapped)
     }
-    return Clip(VideoProjects.newId(), files.first(), 0, end, second = second,
+    // prima del suo primo fotogramma il video sarebbe nero
+    val start = starts.firstOrNull()?.takeIf { it in 0 until end } ?: 0
+    return Clip(VideoProjects.newId(), files.first(), start, end, second = second,
         effects = if (effect == null) emptyList() else listOf(Effect(effect, 0, end)))
 }
 
@@ -177,7 +184,8 @@ internal class Recording(
             resolver.applyBatch(MediaStore.AUTHORITY, publish)
             // MediaStore può cambiare il nome alla pubblicazione, per esempio se il nome esiste già.
             val files = pending.map { path(it) }
-            val clip = recordedClip(files, durations.first(), firstNs, effect, layout, x, y, swapped)
+            val clip = recordedClip(files, durations.first(), firstNs, effect, layout, x, y, swapped,
+                files.map { VideoSource.frames(context, it, 0).firstOrNull() ?: 0 })
             pending.clear()
             return clip
         } finally {
