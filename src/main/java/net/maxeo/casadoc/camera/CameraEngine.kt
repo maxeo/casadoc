@@ -1,6 +1,9 @@
 package net.maxeo.casadoc.camera
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.SurfaceTexture
 import android.hardware.camera2.CameraManager
 import android.media.AudioDeviceInfo
@@ -45,11 +48,23 @@ internal class CameraEngine(
     private var controls = Controls()
     private var mic: AudioDeviceInfo? = null
     private var sound = false
+    // Android può chiedere di liberare spazio prima della soglia per chiudere gli MP4.
+    @Volatile private var lowStorage = false
+    @Suppress("DEPRECATION")
+    private val storage = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            lowStorage = intent.action == Intent.ACTION_DEVICE_STORAGE_LOW
+        }
+    }
     private var since = 0L
     private var generation = 0
     @Volatile var take = Take(null, null, PairLayout.INSET, .78f, .28f, false)
 
+    @Suppress("DEPRECATION")
     fun load(id: String?) {
+        app.registerReceiver(storage, IntentFilter(Intent.ACTION_DEVICE_STORAGE_LOW).apply {
+            addAction(Intent.ACTION_DEVICE_STORAGE_OK)
+        })
         queue.post {
             val plan = runCatching { manager.catalog() }.getOrElse { CameraPlan(emptyList(), emptyList(), emptySet()) }
             val project = id?.let { projects.load(it) }
@@ -138,7 +153,8 @@ internal class CameraEngine(
             AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION, AudioManager.MODE_RINGTONE -> true
             else -> false
         }
-        return when (interruption(hot, call, Environment.getExternalStorageDirectory().usableSpace)) {
+        val free = if (lowStorage) 0L else Environment.getExternalStorageDirectory().usableSpace
+        return when (interruption(hot, call, free)) {
             Interruption.HEAT -> R.string.capture_heat
             Interruption.CALL -> R.string.capture_call
             Interruption.SPACE -> R.string.capture_space
@@ -267,6 +283,7 @@ internal class CameraEngine(
     }
 
     fun close() {
+        runCatching { app.unregisterReceiver(storage) }
         queue.post {
             if (state.phase == Phase.RECORDING) save()
             release()
