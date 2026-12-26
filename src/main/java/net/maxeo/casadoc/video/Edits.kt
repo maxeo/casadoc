@@ -219,8 +219,9 @@ object Edits {
         return p.copy(clips = clips, titles = titles)
     }
 
+    /** Un testo nuovo da [at]; in fondo al video, dove resterebbe meno di un secondo, comincia prima per potersi leggere. */
     fun addTitle(p: VideoProject, id: String, text: String, at: Long, length: Long): VideoProject {
-        val start = at.coerceIn(0, maxOf(0, p.length - SHORTEST))
+        val start = if (p.length - at < 1_000_000) maxOf(0, p.length - length) else maxOf(0, at)
         return p.copy(titles = p.titles + Title(id, text, start, minOf(p.length, start + length)))
     }
 

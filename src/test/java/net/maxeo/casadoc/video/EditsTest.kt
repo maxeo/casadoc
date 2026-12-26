@@ -196,6 +196,15 @@ class EditsTest {
         assertTrue(Edits.here(p, 9 * s).isEmpty())
     }
 
+    @Test fun unTestoInFondoSiLegge() {
+        val p = project()
+        fun added(at: Long) = Edits.addTitle(p, "x", "Fine", at, 3 * s).titles.last().let { it.start to it.end }
+        assertEquals(p.length - 3 * s to p.length, added(p.length))
+        // con almeno un secondo davanti resta dov'è il segno
+        assertEquals(p.length - 2 * s to p.length, added(p.length - 2 * s))
+        assertEquals(4 * s to 7 * s, added(4 * s))
+    }
+
     @Test fun cambiareFileANelProgetto() {
         val p = Edits.relink(project(), a, File("/nuovo/a.mp4"))
         assertEquals(listOf("/nuovo/a.mp4", "/v/b.mp4", "/nuovo/a.mp4"), p.clips.map { it.file.path.replace('\\', '/') })

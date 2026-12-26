@@ -110,7 +110,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             val wasPlaying = player.playWhenReady
             broken = false
             frameDue = true
-            frameAt = at / 1000
+            frameAt = shownAt(at, project.length)
             player.setComposition(composition, frameAt)
             if (player.playbackState == Player.STATE_IDLE) player.prepare()
             player.playWhenReady = wasPlaying
@@ -125,7 +125,13 @@ class MontagePreview(private val context: Context, private val sources: Sources,
 
     val position get() = player.currentPosition * 1000
 
-    fun seek(at: Long) = player.seekTo(at / 1000)
+    fun seek(at: Long) = player.seekTo(shownAt(at, built?.length ?: Long.MAX_VALUE))
+
+    /**
+     * I millisecondi a cui saltare per vedere l'istante [at]: su un taglio si arrotonda in su, se no si vede ancora la clip di prima, e in fondo ci
+     * si ferma appena prima, dove c'è ancora un fotogramma da mostrare.
+     */
+    private fun shownAt(at: Long, length: Long) = ((at + 999) / 1000).coerceAtMost(length / 1000 - 40).coerceAtLeast(0)
 
     fun scrubbing(on: Boolean) {
         if (player.isScrubbingModeEnabled != on) player.setScrubbingModeEnabled(on)
