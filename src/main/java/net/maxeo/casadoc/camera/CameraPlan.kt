@@ -2,6 +2,7 @@ package net.maxeo.casadoc.camera
 
 internal data class Quality(val width: Int, val height: Int, val fps: Int)
 
+internal val hd = Quality(1280, 720, 30)
 internal val fullHd = Quality(1920, 1080, 30)
 internal enum class Duo { BACK_FRONT, WIDE_TELE }
 
@@ -15,6 +16,8 @@ internal data class Lens(
     val qualities: List<Quality>,
     val zoomRange: ClosedFloatingPointRange<Float>,
     val focal: Float,
+    val jpeg: FrameSize? = null,
+    val flash: Boolean = false,
 ) {
     val zoomButtons get() = listOf(.5f, 1f, 2f, 5f).filter { it in zoomRange }
 }
@@ -64,6 +67,9 @@ internal fun supportedQualities(
             if (encoder(w, h, fps)) add(Quality(w, h, fps))
         }
     }
+    // Una camera che offre solo HD può comunque registrare una ripresa.
+    if (isEmpty() && (hd.width to hd.height) in sizes && hd.fps in rates &&
+        minDuration(hd.width, hd.height) * hd.fps <= 1_010_000_000L && encoder(hd.width, hd.height, hd.fps)) add(hd)
 }
 
 internal fun frameStalled(start: Long, last: Long, now: Long): Boolean =
@@ -79,7 +85,7 @@ internal fun interruption(hot: Boolean, call: Boolean, freeBytes: Long): Interru
     else -> null
 }
 
-internal enum class Phase { CLOSED, OPENING, PREVIEW, STARTING, RECORDING, SAVING }
+internal enum class Phase { CLOSED, OPENING, PREVIEW, STARTING, RECORDING, SAVING, SHOOTING }
 
 internal class CaptureState {
     var phase = Phase.CLOSED
@@ -89,10 +95,11 @@ internal class CaptureState {
         val allowed = when (next) {
             Phase.CLOSED -> phase != Phase.RECORDING
             Phase.OPENING -> phase == Phase.CLOSED || phase == Phase.PREVIEW
-            Phase.PREVIEW -> phase == Phase.OPENING
+            Phase.PREVIEW -> phase == Phase.OPENING || phase == Phase.SHOOTING
             Phase.STARTING -> phase == Phase.PREVIEW
             Phase.RECORDING -> phase == Phase.STARTING
             Phase.SAVING -> phase == Phase.RECORDING
+            Phase.SHOOTING -> phase == Phase.PREVIEW
         }
         if (allowed) phase = next
         return allowed

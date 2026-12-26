@@ -1,8 +1,6 @@
 package net.maxeo.casadoc.ui.edit
 
 import android.content.ActivityNotFoundException
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -77,8 +75,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -92,7 +90,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -118,7 +115,6 @@ import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.NameDialog
 import net.maxeo.casadoc.ui.Note
 import net.maxeo.casadoc.ui.SheetTitle
-import net.maxeo.casadoc.ui.rememberExternalCamera
 import net.maxeo.casadoc.ui.files.rememberFilePicker
 import net.maxeo.casadoc.ui.sizeText
 import kotlin.math.roundToInt
@@ -142,10 +138,6 @@ fun PhotoPdfScreen(model: AppViewModel) {
     val appending = making.goal is PagesGoal.Append
     val (scanner, scan) = rememberScanner(making)
     val gallery = rememberFilePicker(PickKind.PHOTOS, limit = 50) { making.add(it) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { making.addShot(it) }
-    val takePhoto = rememberExternalCamera(model, { making.addShot(false) }) {
-        camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", making.shot()))
-    }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val undoLabel = stringResource(R.string.pages_undo)
@@ -220,7 +212,7 @@ fun PhotoPdfScreen(model: AppViewModel) {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                     Row(Modifier.fillMaxWidth().navigationBarsPadding()) {
                         if (making.scan) BarButton(ScanIcon, stringResource(R.string.scan_scan), scanner.state !is GoogleScanner.State.Loading, onClick = scan)
-                        BarButton(Icons.Photo, stringResource(R.string.edit_take), onClick = takePhoto)
+                        BarButton(Icons.Photo, stringResource(R.string.edit_take), onClick = model.camera::pages)
                         BarButton(Icons.Gallery, stringResource(R.string.edit_gallery), onClick = addPhotos)
                     }
                 }

@@ -27,7 +27,7 @@ import androidx.media3.transformer.Effects
 import com.google.common.collect.ImmutableList
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.ClipLooks
-import net.maxeo.casadoc.video.PairLayout
+import net.maxeo.casadoc.video.lookAt
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.Title
 import net.maxeo.casadoc.video.VideoProject
@@ -94,7 +94,12 @@ class Montage(
         val video = ArrayList<Effect>()
         video += fit()
         video += LookEffect(looks, before, after, local(i))
-        c.second?.let { s -> place(c, s, main = true)?.let { video += it } ?: video.add(PlaceEffect(null, null, 1f, false)) }
+        val elapsed = local(i)
+        c.second?.let { s ->
+            video += PlaceEffect(aspectOf(c.file), 0, { s.lookAt(c.start + elapsed(it)) })
+        } ?: c.framing?.let { track ->
+            video += PlaceEffect(aspectOf(c.file), framingAt = { track.at(c.start + elapsed(it)) })
+        }
         titles(i, c)?.let { video += it }
         return item(c, c.file, c.start, c.end).setEffects(Effects(clipAudio(c), video)).build()
     }
@@ -105,9 +110,11 @@ class Montage(
             // niente seconda ripresa: un'immagine che non si vede, lunga come il pezzo
             val m = MediaItem.Builder().setUri(Uri.fromFile(blank)).setImageDurationMs(c.length / 1000).build()
             return EditedMediaItem.Builder(m).setDurationUs(c.length).setFrameRate(30).setRemoveAudio(true)
-                .setEffects(Effects(emptyList(), listOf(fit(), PlaceEffect(null, null, 1f, false)))).build()
+                .setEffects(Effects(emptyList(), listOf(fit(), PlaceEffect(null)))).build()
         }
-        val effects = listOf(fit(), LookEffect(ClipLooks(project, i), null, null, local(i)), place(c, s, main = false) ?: PlaceEffect(null, null, 1f, false))
+        val elapsed = local(i)
+        val effects = listOf(fit(), LookEffect(ClipLooks(project, i), null, null, elapsed),
+            PlaceEffect(aspectOf(s.file), 1, { s.lookAt(c.start + elapsed(it)) }))
         val m = MediaItem.Builder().setUri(Uri.fromFile(s.file)).setClippingConfiguration(
             MediaItem.ClippingConfiguration.Builder().setStartPositionUs((c.start + s.offset).coerceAtLeast(0)).setEndPositionUs((c.end + s.offset).coerceAtLeast(1)).build()).build()
         return EditedMediaItem.Builder(m).setDurationUs(lengthOf(s.file).coerceAtLeast(c.end + s.offset)).setRemoveAudio(true).setEffects(Effects(emptyList(), effects)).build()
@@ -124,36 +131,6 @@ class Montage(
 
     private fun fit(): Presentation = Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT)
 
-    /** Dove va una delle due riprese di un pezzo; null se in quella disposizione non si vede. */
-    private fun place(c: Clip, s: net.maxeo.casadoc.video.SecondView, main: Boolean): PlaceEffect? {
-        // a tutto schermo la ripresa resta intera, con le bande come gli altri pezzi; nelle metà e nel riquadro si ritaglia
-        val frame = width.toFloat() / height
-        val aspect = aspectOf(if (main) c.file else s.file) ?: frame
-        val big = main != s.swapped
-        return when (s.layout) {
-            PairLayout.FIRST -> if (main) PlaceEffect(FULL, null, frame, false) else null
-            PairLayout.SECOND -> if (main) null else PlaceEffect(FULL, null, frame, false)
-            PairLayout.HALVES -> {
-                val wide = width >= height
-                val first = if (wide) floatArrayOf(0f, 0f, .5f, 1f) else floatArrayOf(0f, 0f, 1f, .5f)
-                val other = if (wide) floatArrayOf(.5f, 0f, 1f, 1f) else floatArrayOf(0f, .5f, 1f, 1f)
-                PlaceEffect(if (big) first else other, null, aspect, false)
-            }
-            PairLayout.INSET -> {
-                val inset = insetRect(s.x, s.y)
-                if (big) PlaceEffect(FULL, inset, frame, false) else PlaceEffect(inset, null, aspect, true)
-            }
-        }
-    }
-
-    private fun insetRect(x: Float, y: Float): FloatArray {
-        val w = INSET
-        val h = INSET
-        val cx = x.coerceIn(w / 2, 1 - w / 2)
-        val cy = y.coerceIn(h / 2, 1 - h / 2)
-        return floatArrayOf(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
-    }
-
     /** I testi che si vedono durante il pezzo [i]. */
     private fun titles(i: Int, c: Clip): OverlayEffect? {
         val from = starts[i]
@@ -164,8 +141,6 @@ class Montage(
     }
 
     companion object {
-        private val FULL = floatArrayOf(0f, 0f, 1f, 1f)
-        private const val INSET = 0.32f
         private const val FRAME = 34_000L
 
 

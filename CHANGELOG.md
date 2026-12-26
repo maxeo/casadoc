@@ -4,6 +4,9 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.9
 
+- Reframe either camera with two fingers, customize the inset shape and border, and capture layout changes as editable movements. Camera originals stay untouched.
+- Take photos and record videos with CasaDoc from New and when attaching a photo. Capture several pages in a row when creating a PDF from photos. Cameras that only support HD video can record at 720p.
+- A saved recording shows where the video is and offers playback, editing and a shortcut to its folder. Exported videos also offer playback and a folder shortcut. Leaving the camera after saving a take opens its project in the editor.
 - Guides: short animated demos on a sample phone, from Tools, from Settings and from «How to» in the tools that have one. Pause, go back, try it yourself on the sample phone, then «Try it now» opens the real tool. Swipe to change step. Without system animations the steps wait for you; with TalkBack each step is read aloud
 - Record video from Tools, with zoom, focus lock, microphone selection and removable effects. On compatible phones two cameras can record together. Original videos stay in Movies/CasaDoc.
 - Google Drive among the connections: browse, open, edit, copy and move its files, shared drives included. Google shows a notice because the app is not verified yet
@@ -26,6 +29,7 @@ The section of a version becomes the notes of its GitHub release.
 - Going to the folder of a selected file no longer closes the app
 - Previews in the folders of connections, as for the phone's files: from the service when it makes them (Google Drive, Dropbox, OneDrive),
   otherwise from photos and PDFs up to 10 MB, never downloaded on a metered network. Kept in the phone's cache and shown at once on the next visit
+- Cropping a photo, two fingers zoom, move and turn it under the frame, always covering it
 - Photoshop files show the preview saved inside them, read from the first megabytes only, also on the phone
 - Books: a shelf with the books in Documents and on the phone (epub, fb2, mobi, azw3 and m4b audiobooks), with covers, progress, filters and search. Open it from Tools or Phone
 - One reader to read and listen from the same place: tap a sentence to listen from there, with the phone's voice or a linked audiobook (an m4b, or a folder of audio files). With .lrc, .srt or .vtt timings the text follows the voice sentence by sentence

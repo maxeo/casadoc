@@ -36,6 +36,7 @@ import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.PairLookOptions
 import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.Edits
@@ -51,7 +52,8 @@ internal fun EditorSheet(
     sheet: Sheet, s: EditorSession, editor: VideoEditor, preview: MontagePreview, sources: Sources, say: (UiText) -> Unit, seek: (Long) -> Unit,
     open: (Sheet) -> Unit, pick: (Int) -> Unit, close: () -> Unit,
 ) = ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-    Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
+    Column(Modifier.then(if (sheet is Sheet.Pair) Modifier.fillMaxHeight(.60f) else Modifier)
+        .verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
         when (sheet) {
             Sheet.Zoom -> ZoomSheet(s, close)
             is Sheet.Effects -> EffectsSheet(sheet, s, close)
@@ -235,16 +237,34 @@ private fun TextSheet(id: String?, s: EditorSession, say: (UiText) -> Unit, clos
 @Composable
 private fun PairSheet(clip: Int, s: EditorSession, say: (UiText) -> Unit, close: () -> Unit) {
     val second = s.project.clips.getOrNull(clip)?.second ?: return
+    val adjust = remember(s, clip) { PairAdjustment(s, clip) }
+    val look = adjust.current ?: return
+    DisposableEffect(adjust) { onDispose { adjust.finish() } }
     Title(stringResource(R.string.studio_two_views))
+    if (second.moves.isNotEmpty()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Text(stringResource(R.string.pair_recorded_moves), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+            TextButton(
+                onClick = {
+                    adjust.finish()
+                    s.step(Edits.second(s.project, clip) { it.copy(look = look, moves = emptyList()) })
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.pair_remove_moves)) }
+        }
+    }
     Note(stringResource(R.string.studio_pair_note))
     val names = mapOf(PairLayout.INSET to R.string.studio_pair_inset, PairLayout.HALVES to R.string.studio_pair_halves, PairLayout.FIRST to R.string.studio_pair_first, PairLayout.SECOND to R.string.studio_pair_second)
     Grid(PairLayout.entries, 4) { l, m ->
-        Tile(stringResource(names.getValue(l)), second.layout == l, MaterialTheme.colorScheme.primary.copy(alpha = .5f), m) {
-            s.step(Edits.second(s.project, clip) { it.copy(layout = l) })
+        Tile(stringResource(names.getValue(l)), look.layout == l, MaterialTheme.colorScheme.primary.copy(alpha = .5f), m) {
+            adjust.apply(look.copy(layout = l))
         }
     }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        PairLookOptions(look, { adjust.apply(it) }, { adjust.apply(it, live = true) }, { adjust.finish() })
+    }
     SheetRow(FlipIcon, stringResource(R.string.studio_swap), stringResource(R.string.studio_swap_detail)) {
-        s.step(Edits.second(s.project, clip) { it.copy(swapped = !it.swapped) })
+        adjust.flip()
     }
     SheetRow(SplitIcon, stringResource(R.string.studio_separate), stringResource(R.string.studio_separate_detail)) {
         s.step(Edits.separate(s.project, clip) { VideoProjects.newId() })

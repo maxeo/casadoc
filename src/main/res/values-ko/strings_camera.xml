@@ -35,4 +35,30 @@
     <string name="cam_later">나중에 편집기에서 언제든지 화면 배치를 바꿀 수 있습니다.</string>
     <string name="cam_undo">나중에 효과를 제거할 수 있습니다</string>
     <string name="cam_none">없음</string>
+    <string name="cam_photo_error">사진을 찍을 수 없습니다</string>
+    <string name="cam_flash_auto">자동 플래시</string>
+    <string name="cam_flash_on">플래시 켜기</string>
+    <string name="cam_flash_off">플래시 끄기</string>
+    <string name="cam_grid">격자</string>
+    <string name="cam_photo_format">사진 비율</string>
+    <string name="cam_timer">타이머</string>
+    <string name="cam_retake">다시 촬영</string>
+    <string name="cam_use">사용</string>
+    <string name="cam_simple_video">일반 동영상</string>
+    <string name="cam_photo_preview">사진 미리보기</string>
+    <string name="cam_edit_action">편집</string>
+    <string name="cam_watch">보기</string>
+    <string name="cam_reveal">파일 표시</string>
+    <string name="cam_take_saved">녹화를 저장했습니다</string>
+    <string name="cam_take_location">%1$s · 프로젝트 “%2$s”</string>
+    <string name="cam_take_location_two">%1$s에 동영상 2개 · 프로젝트 “%2$s”</string>
+    <string name="cam_exported_to">동영상을 %1$s에 내보냈습니다</string>
+    <string name="cam_saving">저장 중…</string>
+    <string name="cam_photo_lock">초점 및 노출 잠금</string>
+    <string name="cam_four_three">4:3</string>
+    <string name="cam_widescreen">16:9</string>
+    <string name="cam_square">1:1</string>
+    <plurals name="cam_pages_taken">
+        <item quantity="other">%1$d페이지 촬영됨</item>
+    </plurals>
 </resources>

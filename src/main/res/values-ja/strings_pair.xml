@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pair_shape">小画面の形</string>
+    <string name="pair_tall">長方形</string>
+    <string name="pair_square">正方形</string>
+    <string name="pair_circle">円</string>
+    <string name="pair_corners">角の丸み</string>
+    <string name="pair_size">小画面の大きさ</string>
+    <string name="pair_border">枠線</string>
+    <string name="pair_border_none">なし</string>
+    <string name="pair_border_white">白</string>
+    <string name="pair_border_accent">アクセントカラー</string>
+    <string name="pair_center">画角を中央に戻す</string>
+    <string name="pair_recorded_moves">記録した動き</string>
+    <string name="pair_remove_moves">削除</string>
+</resources>

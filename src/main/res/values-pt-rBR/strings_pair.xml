@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pair_shape">Forma da janela</string>
+    <string name="pair_tall">Retângulo</string>
+    <string name="pair_square">Quadrado</string>
+    <string name="pair_circle">Círculo</string>
+    <string name="pair_corners">Cantos arredondados</string>
+    <string name="pair_size">Tamanho da janela</string>
+    <string name="pair_border">Borda</string>
+    <string name="pair_border_none">Nenhuma</string>
+    <string name="pair_border_white">Branca</string>
+    <string name="pair_border_accent">Cor de destaque</string>
+    <string name="pair_center">Centralizar enquadramentos</string>
+    <string name="pair_recorded_moves">Movimentos gravados</string>
+    <string name="pair_remove_moves">Remover</string>
+</resources>

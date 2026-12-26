@@ -66,7 +66,6 @@ import net.maxeo.casadoc.ui.files.PickFiles
 import net.maxeo.casadoc.ui.files.PickRequest
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Edits
-import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.VideoProjects
 import java.io.File
@@ -117,7 +116,8 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     val scope = rememberCoroutineScope()
     val owner = LocalLifecycleOwner.current
     val sources = remember { Sources(context.applicationContext) }
-    val preview = remember { MontagePreview(context.applicationContext, sources, scope) }
+    val paired = s.project.clips.any { it.second != null }
+    val preview = remember(paired) { MontagePreview(context.applicationContext, sources, scope, paired) }
     val frames = remember { FrameCache(96) }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var renaming by remember { mutableStateOf(false) }
@@ -138,7 +138,8 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         preview.curves = curves
         preview.rebuild(s.project, s.position, missing)
     }
-    DisposableEffect(owner) {
+    DisposableEffect(frames) { onDispose(frames::close) }
+    DisposableEffect(owner, preview) {
         val watch = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_STOP) {
                 preview.pause()
@@ -150,7 +151,6 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             owner.lifecycle.removeObserver(watch)
             editor.remember(s.position)
             preview.release()
-            frames.close()
         }
     }
 
@@ -253,13 +253,13 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
             TopBar(s, editor, preview, missing, onClose = { say(UiText(R.string.studio_close_note)) }, onRename = { renaming = true }, onExport = { preview.pause(); sheet = Sheet.Export })
             if (wide) Row(Modifier.weight(1f)) {
-                Box(Modifier.weight(1f).fillMaxHeight()) { Picture(s, preview, missing, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxSize()) }
+                Box(Modifier.weight(1f).fillMaxHeight()) { Picture(s, preview, sources, missing, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxSize()) }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     Controls(s, preview, ::seek, ::play)
                     Strip(s, editor, preview, frames, missing, ::seek) { sheet = it }
                 }
             } else {
-                Picture(s, preview, missing, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxWidth().weight(1f).heightIn(min = 160.dp))
+                Picture(s, preview, sources, missing, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxWidth().weight(1f).heightIn(min = 160.dp))
                 Controls(s, preview, ::seek, ::play)
                 Strip(s, editor, preview, frames, missing, ::seek) { sheet = it }
             }
@@ -267,6 +267,10 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         }
     }
     sheet?.let { open ->
+        if (open is Sheet.Pair) LaunchedEffect(open) {
+            preview.pause()
+            if (Edits.clipAt(s.project, s.position) != open.clip) s.project.starts.getOrNull(open.clip)?.let(::seek)
+        }
         EditorSheet(open, s, editor, preview, sources, ::say, ::seek, { sheet = it }, { pick(it.let { w -> when (w) { 0 -> Picking.VIDEO; 1 -> Picking.PHOTO; else -> Picking.AUDIO } }) }) { sheet = null }
     }
     if (renaming) NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), s.project.name, stringResource(R.string.common_rename), { renaming = false }) {
@@ -294,7 +298,7 @@ private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePrevie
 
 /** L'anteprima: il video, e sopra i testi e il riquadro da trascinare. */
 @Composable
-private fun Picture(s: EditorSession, preview: MontagePreview, missing: Set<File>, find: (File) -> Unit, modifier: Modifier) =
+private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources, missing: Set<File>, find: (File) -> Unit, modifier: Modifier) =
     BoxWithConstraints(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         val (w, h) = preview.size
         val ratio = w.toFloat() / h.coerceAtLeast(1)
@@ -302,30 +306,16 @@ private fun Picture(s: EditorSession, preview: MontagePreview, missing: Set<File
         val vw = if (ratio > boxRatio) maxWidth else maxHeight * ratio
         val vh = if (ratio > boxRatio) maxWidth / ratio else maxHeight
         Box(Modifier.size(vw, vh)) {
-            AndroidView({ SurfaceView(it).also(preview::attach) }, Modifier.fillMaxSize(), onRelease = preview::detach)
+            key(preview) {
+                AndroidView({ SurfaceView(it).also(preview::attach) }, Modifier.fillMaxSize(), onRelease = preview::detach)
+            }
             val i = Edits.clipAt(s.project, s.position)
             val clip = s.project.clips.getOrNull(i)
             val density = LocalDensity.current
             val pw = with(density) { vw.toPx() }
             val ph = with(density) { vh.toPx() }
-            // il riquadro della seconda ripresa
-            clip?.second?.takeIf { it.layout == PairLayout.INSET && !preview.playing }?.let { second ->
-                var drag by remember(i) { mutableStateOf<Pair<Float, Float>?>(null) }
-                val (x, y) = drag ?: (second.x to second.y)
-                val size = 0.32f
-                Box(Modifier.offset { IntOffset(((x.coerceIn(size / 2, 1 - size / 2) - size / 2) * pw).roundToInt(), ((y.coerceIn(size / 2, 1 - size / 2) - size / 2) * ph).roundToInt()) }
-                    .size(vw * size, vh * size).border(if (drag != null) 3.dp else 0.dp, if (drag != null) Color.White else Color.Transparent, RoundedCornerShape(4.dp))
-                    .semantics { contentDescription = "" }
-                    .pointerInput(i, second) {
-                        detectDragGestures(onDragEnd = {
-                            drag?.let { (dx, dy) -> s.step(Edits.second(s.project, i) { it.copy(x = dx.coerceIn(size / 2, 1 - size / 2), y = dy.coerceIn(size / 2, 1 - size / 2)) }) }
-                            drag = null
-                        }, onDragCancel = { drag = null }) { change, amount ->
-                            change.consume()
-                            val (ox, oy) = drag ?: (second.x to second.y)
-                            drag = (ox + amount.x / pw).coerceIn(0f, 1f) to (oy + amount.y / ph).coerceIn(0f, 1f)
-                        }
-                    })
+            if (clip?.second != null && !preview.playing && clip.file !in missing && clip.second.file !in missing) {
+                key(clip.id) { PairPreviewTouches(s, i, sources, ratio) }
             }
             // i testi, da spostare col dito
             for (t in s.project.titles) if (s.position >= t.start && s.position < t.end && !preview.playing) key(t.id) {

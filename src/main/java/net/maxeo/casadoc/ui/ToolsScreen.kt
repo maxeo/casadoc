@@ -107,7 +107,7 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
                 used(tool)
             }
             RECORD_VIDEO -> {
-                model.studio.camera = CameraTarget(null)
+                model.studio.camera = CameraTarget.Project(null)
                 used(tool)
             }
             BOOKS -> {

@@ -56,6 +56,12 @@ class MontageExport(
         return made
     }
 
+    /** Scrive il risultato per chi ha chiesto la ripresa, fuori dalla galleria. */
+    internal fun writeTo(file: File, progress: Progress) {
+        if (plan.plainCut) cut(file, progress) else encode(file, progress)
+        check(file)
+    }
+
     /** Un tratto solo di un file: lo copia senza ricomprimerlo, se si può. */
     private fun cut(target: File, progress: Progress) {
         val c = project.clips.single()

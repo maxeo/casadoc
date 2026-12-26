@@ -1,0 +1,81 @@
+package net.maxeo.casadoc.ui.camera
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.camera.SavedTake
+import net.maxeo.casadoc.media.longClock
+import net.maxeo.casadoc.ui.IconAction
+import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.LightSystemIcons
+import net.maxeo.casadoc.ui.VideoPlayer
+import java.io.File
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TakeCard(take: SavedTake, play: () -> Unit, edit: () -> Unit, reveal: () -> Unit) {
+    val directory = take.clip.file.parentFile?.let { "${it.parentFile?.name}/${it.name}" }.orEmpty()
+    Surface(Modifier.widthIn(max = 510.dp).fillMaxWidth().padding(4.dp), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                CaptureThumbnail(take.clip.file, 160, Modifier.size(64.dp, 52.dp))
+                Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) {
+                    Text(stringResource(R.string.cam_take_saved), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+                    Text(longClock(take.clip.length / 1_000_000.0), style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(if (take.clip.second == null) R.string.cam_take_location else R.string.cam_take_location_two,
+                        directory, take.project.name), style = MaterialTheme.typography.bodySmall)
+                    take.reason?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(play, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cam_watch)) }
+                TextButton(edit, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cam_edit_action)) }
+                TextButton(reveal, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cam_reveal)) }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ExportedVideo(file: File, close: () -> Unit, play: () -> Unit, reveal: () -> Unit) {
+    val directory = file.parentFile?.let { "${it.parentFile?.name}/${it.name}" }.orEmpty()
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(stringResource(R.string.cam_exported_to, directory), Modifier.semantics { heading() }) },
+        text = { Text(file.name) },
+        confirmButton = {
+            FlowRow(horizontalArrangement = Arrangement.End) {
+                TextButton(close, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.common_close)) }
+                TextButton(play, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cam_watch)) }
+                TextButton(reveal, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cam_reveal)) }
+            }
+        },
+    )
+}
+
+@Composable
+internal fun SavedVideoPlayer(file: File, close: () -> Unit) {
+    BackHandler(onBack = close)
+    LightSystemIcons()
+    var bars by rememberSaveable(file.path) { mutableStateOf(true) }
+    Surface(Modifier.fillMaxSize(), color = Color.Black) {
+        Box {
+            VideoPlayer(file, file.name, true, bars, { bars = it })
+            if (bars) IconAction(Icons.Back, stringResource(R.string.common_back),
+                Modifier.align(Alignment.TopStart).statusBarsPadding(), tint = Color.White, onClick = close)
+        }
+    }
+}

@@ -48,7 +48,7 @@ data class ExportPlan(val width: Int, val height: Int, val bitrate: Long, val by
         /** Solo un tratto di un file, senza nient'altro: si può copiare senza ricomprimere. */
         fun plainCut(p: VideoProject): Boolean {
             val c = p.clips.singleOrNull() ?: return false
-            return !c.still && c.second == null && c.effects.isEmpty() && c.sound == ClipSound() && p.titles.isEmpty() && p.sounds.isEmpty()
+            return !c.still && c.second == null && c.framing == null && c.effects.isEmpty() && c.sound == ClipSound() && p.titles.isEmpty() && p.sounds.isEmpty()
         }
 
         private fun even(n: Long) = ((n + 1) / 2 * 2).toInt()

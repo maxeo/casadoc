@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pair_shape">Form des kleinen Bildes</string>
+    <string name="pair_tall">Rechteck</string>
+    <string name="pair_square">Quadrat</string>
+    <string name="pair_circle">Kreis</string>
+    <string name="pair_corners">Abgerundete Ecken</string>
+    <string name="pair_size">Größe des kleinen Bildes</string>
+    <string name="pair_border">Rahmen</string>
+    <string name="pair_border_none">Keiner</string>
+    <string name="pair_border_white">Weiß</string>
+    <string name="pair_border_accent">Akzentfarbe</string>
+    <string name="pair_center">Bildausschnitte zentrieren</string>
+    <string name="pair_recorded_moves">Aufgezeichnete Bewegungen</string>
+    <string name="pair_remove_moves">Entfernen</string>
+</resources>

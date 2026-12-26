@@ -1,89 +1,320 @@
 package net.maxeo.casadoc
 
 import android.content.Context
-import android.net.Uri
+import android.media.MediaScannerConnection
+import android.os.Environment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.camera.*
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.FileProblem
+import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.studio.MontageExport
+import net.maxeo.casadoc.studio.Sources
+import net.maxeo.casadoc.video.*
 import java.io.File
 import java.util.UUID
 
-/** Una foto o un video nuovi, fatti con la fotocamera del telefono: il file nasce sulla memoria in cui resterà, così poi basta spostarlo. */
+/** Tiene insieme la destinazione, la conferma e la risposta anche quando Android ricrea l'attività. */
 class CameraMaking(private val model: AppViewModel, private val saved: SavedStateHandle) {
-    /** Lo scatto da chiedere alla fotocamera. */
-    class Shot(val uri: Uri, val video: Boolean)
-
-    private val _shots = Channel<Shot>(Channel.CONFLATED)
-    val shots = _shots.receiveAsFlow()
-
-    // resta scritto anche se lo stato della schermata si perde: serve a non lasciare in giro un file che nessuno aspetta più
-    private val pending = model.app.getSharedPreferences("camera", Context.MODE_PRIVATE)
+    private val app = model.app
+    private val pending = app.getSharedPreferences("camera", Context.MODE_PRIVATE)
+    private val work = File(app.filesDir, "shots/video")
+    internal var request by mutableStateOf(saved.get<ArrayList<String>>(REQUEST)?.let(CameraRequest::decode))
+        private set
+    internal var review by mutableStateOf(saved.get<String>(REVIEW)?.let {
+        runCatching { VideoProjects.read(Json.parse(it)) }.getOrNull()
+    })
+        private set
+    internal var photoEffect by mutableStateOf(saved.get<String>(EFFECT)?.let(EffectKind::valueOf))
+        private set
+    internal val photoFormat get() = saved.get<String>(FORMAT)?.let(PhotoFormat::valueOf) ?: PhotoFormat.CLASSIC
+    internal var progress by mutableFloatStateOf(0f)
+        private set
+    internal var finishing by mutableStateOf(false)
+        private set
+    private var operation: Progress? = null
+    internal val canCancelFinish get() = operation != null
+    private var preparing = false
+    internal val burstCount get() = request?.pagesTaken ?: 0
+    internal val lastPage get() = request?.lastPage
 
     init {
-        if (saved.get<String>(SHOT) == null) model.app.scope.launch { withContext(Dispatchers.IO) { discard(pending.getString(SHOT, null)) } }
-    }
-
-    private fun discard(path: String?) {
-        if (path == null) return
-        File(path).delete()
-        if (pending.getString(SHOT, null) == path) pending.edit().remove(SHOT).commit()
-    }
-
-    /** Apre la fotocamera; [name] è il nome di quello che nascerà in [place]. */
-    fun start(video: Boolean, name: String, place: NewPlace) = model.task {
-        val extension = if (video) "mp4" else "jpg"
-        val file = withContext(Dispatchers.IO) {
-            discard(pending.getString(SHOT, null))
-            val file = when (place) {
-                is NewPlace.Phone -> place.shot(extension)
-                is NewPlace.Documents -> File(File(model.app.filesDir, "shots").also { it.mkdirs() }, "${UUID.randomUUID()}.$extension")
-            }
-            pending.edit().putString(SHOT, file.path).commit()
-            file
+        val current = request
+        pending.getString(SHOT, null)?.let(::File)?.takeIf { it != current?.file }?.let(::discard)
+        if (current?.step == CameraStep.LIVE) {
+            if (current.burst && current.file.isFile && model.photoPdf.name != null) {
+                model.photoPdf.addShot(current.file, true)
+                remember(current.withPage(model.photoPdf.shot()))
+            } else discard(current.file, forget = false)
         }
-        saved[SHOT] = file.path
-        saved[NAME] = Library.fileName(name, ".$extension")
-        saved[PLACE] = place.encoded()
-        _shots.send(Shot(ShareOptions.uri(model.app, file, file.name), video))
     }
 
-    /** La fotocamera si è chiusa; [done] falso se si è annullato, e allora non resta niente. */
-    fun finish(done: Boolean) {
-        val path = saved.get<String>(SHOT) ?: return
-        val name = saved.get<String>(NAME)!!
-        val place = NewPlace.decode(saved.get<ArrayList<String>>(PLACE)!!)
-        saved[SHOT] = null
-        model.task {
-            val shot = File(path)
-            try {
-                if (!done) return@task
-                if (withContext(Dispatchers.IO) { shot.length() } == 0L) throw FileProblem(UiText(R.string.library_camera_empty))
-                when (place) {
-                    is NewPlace.Documents -> {
-                        val id = withContext(Dispatchers.IO) { model.app.library.createFile(shot, name, place.folder) }
-                        model.openEntry(id)
-                    }
-                    is NewPlace.Phone -> {
-                        val file = withContext(Dispatchers.IO) { place.land(shot, name) }
-                        model.editing.changed(file)
-                        model.say(UiText(R.string.library_saved_as, file.name))
-                    }
+    private fun remember(next: CameraRequest?) {
+        saved[REQUEST] = next?.encode()
+        request = next
+    }
+
+    private fun discard(file: File, forget: Boolean = true) {
+        file.delete()
+        captureAside(file).delete()
+        val video = videoWork(file)
+        for (track in listOf(video, secondRecording(video))) {
+            track.delete()
+            captureAside(track).delete()
+        }
+        if (forget && pending.getString(SHOT, null) == file.path) pending.edit().remove(SHOT).apply()
+    }
+
+    private fun videoWork(file: File) = File(work, file.name)
+
+    internal fun recordingFile(): File? = request?.file?.let {
+        work.mkdirs()
+        videoWork(it)
+    }
+
+    fun start(video: Boolean, name: String, place: NewPlace) = model.task {
+        if (request != null || finishing || preparing) return@task
+        preparing = true
+        try {
+            val extension = if (video) "mp4" else "jpg"
+            val file = withContext(Dispatchers.IO) {
+                val made = when (place) {
+                    is NewPlace.Phone -> place.shot(extension)
+                    is NewPlace.Documents -> File(File(app.filesDir, "shots").also { it.mkdirs() }, "${UUID.randomUUID()}.$extension")
                 }
+                pending.edit().putString(SHOT, made.path).commit()
+                made
+            }
+            saved[NAME] = Library.fileName(name, ".$extension")
+            saved[PLACE] = place.encoded()
+            remember(CameraRequest(if (video) CameraOwner.NEW_VIDEO else CameraOwner.NEW_PHOTO, file))
+        } finally {
+            preparing = false
+        }
+    }
+
+    internal fun attach(document: String) {
+        if (request != null || finishing || preparing) return
+        val file = model.cameraFile()
+        pending.edit().putString(SHOT, file.path).apply()
+        remember(CameraRequest(CameraOwner.ATTACHMENT, file, document))
+    }
+
+    internal fun pages() {
+        if (request != null || finishing || preparing) return
+        val making = model.photoPdf
+        remember(CameraRequest(CameraOwner.PAGES, making.shot()))
+    }
+
+    internal fun fallback() {
+        request?.next(CameraStep.FALLBACK)?.let(::remember)
+    }
+
+    internal fun launchFallback(): CameraRequest? =
+        request?.next(CameraStep.EXTERNAL)?.also(::remember)
+
+    internal fun externalResult(done: Boolean) {
+        val current = request ?: return
+        if (current.step == CameraStep.EXTERNAL || current.step == CameraStep.FALLBACK) complete(current, current.result(done))
+    }
+
+    internal fun photographed(file: File, format: PhotoFormat, effect: EffectKind?) {
+        val current = request?.takeIf { it.captured(file) }
+        if (current == null) {
+            if (model.photoPdf.photos.none { it.file == file }) file.delete()
+            return
+        }
+        if (current.burst) {
+            model.photoPdf.addShot(file, true)
+            remember(current.withPage(model.photoPdf.shot()))
+        } else {
+            saved[FORMAT] = format.name
+            changeEffect(effect)
+            remember(current.next(CameraStep.REVIEW))
+        }
+    }
+
+    internal fun recorded(clip: Clip) {
+        val current = request?.takeIf { it.step == CameraStep.LIVE && videoWork(it.file) == clip.file } ?: return
+        val name = saved.get<String>(NAME).orEmpty().removeSuffix(".mp4")
+        val project = VideoProject(VideoProjects.newId(), name, listOf(clip))
+        review = project
+        saved[REVIEW] = Json.write(VideoProjects.write(project))
+        remember(current.next(CameraStep.REVIEW))
+    }
+
+    internal fun changeEffect(effect: EffectKind?) {
+        saved[EFFECT] = effect?.name
+        photoEffect = effect
+    }
+
+    internal fun retake() {
+        if (finishing) return
+        val current = request ?: return
+        val next = current.next(CameraStep.LIVE) ?: return
+        discard(current.file, forget = false)
+        clearReview()
+        remember(next)
+    }
+
+    internal fun cancel() {
+        if (finishing) {
+            operation?.cancel()
+            return
+        }
+        request?.let { complete(it, false) }
+    }
+
+    internal fun use() {
+        val current = request?.takeIf { it.result(true) } ?: return
+        val project = review
+        val format = photoFormat
+        val effect = photoEffect
+        if (project == null && format == PhotoFormat.CLASSIC && effect == null) {
+            complete(current, true)
+            return
+        }
+        prepare(current) {
+            if (project != null) {
+                val clip = project.clips.single()
+                if (clip.effects.isEmpty() && clip.second == null) {
+                    it.step(0, 1, project.name)
+                    clip.file.copyTo(captureAside(current.file), overwrite = true)
+                    it.step(1, 1, project.name)
+                } else {
+                    MontageExport(app, Sources(app), project, false).writeTo(captureAside(current.file), it)
+                }
+            } else {
+                finishPhoto(current.file, format, effect)
+            }
+        }
+    }
+
+    internal fun edit() {
+        val current = request?.takeIf { it.step == CameraStep.REVIEW } ?: return
+        val project = review ?: return
+        model.task {
+            if (finishing) return@task
+            finishing = true
+            try {
+                val editorProject = withContext(Dispatchers.IO) { publishProject(project) }
+                complete(current, false)
+                model.studio.capturedProject = editorProject.id
+                model.studio.open = editorProject.id
             } finally {
-                model.app.scope.launch { withContext(Dispatchers.IO) { discard(path) } }
+                finishing = false
+            }
+        }
+    }
+
+    private fun publishProject(project: VideoProject): VideoProject {
+        val clips = project.clips.single()
+        val place = NewPlace.Phone(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "CasaDoc"),
+            Environment.getExternalStorageDirectory())
+        val made = mutableListOf<File>()
+        fun store(file: File, title: String): File =
+            place.create(Library.fileName(title, ".mp4"), file.length()) { target ->
+                file.inputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
+            }.also(made::add)
+        return try {
+            val main = store(clips.file, project.name)
+            val second = clips.second?.let { it.copy(file = store(it.file, "${project.name} 2")) }
+            model.studio.projects.save(project.copy(clips = listOf(clips.copy(file = main, second = second))))
+                .also { MediaScannerConnection.scanFile(app, made.map { file -> file.path }.toTypedArray(), null, null) }
+        } catch (e: Exception) {
+            made.forEach { it.delete() }
+            throw e
+        }
+    }
+
+    private fun prepare(current: CameraRequest, write: (Progress) -> Unit) = model.task {
+        if (finishing) return@task
+        finishing = true
+        progress = 0f
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        val next = Progress { done, total, _ -> handler.post { progress = done.toFloat() / total.coerceAtLeast(1) } }
+        operation = next
+        val done = try {
+            withContext(Dispatchers.IO) { write(next) }
+            next.step(1, 1, "")
+            publishCapture(current.file)
+            true
+        } catch (_: CancellationException) {
+            // Si torna alla conferma con gli originali.
+            false
+        } finally {
+            captureAside(current.file).delete()
+            finishing = false
+            operation = null
+        }
+        if (done) complete(current, true)
+    }
+
+    private fun clearReview() {
+        review = null
+        saved[REVIEW] = null
+        saved[FORMAT] = null
+        changeEffect(null)
+    }
+
+    private fun complete(current: CameraRequest, done: Boolean) {
+        if (request != current) return
+        remember(null)
+        clearReview()
+        val file = current.file
+        if (current.burst) {
+            model.photoPdf.addShot(file, done)
+            captureAside(file).delete()
+        } else if (!done) {
+            discard(file)
+        } else if (current.owner == CameraOwner.ATTACHMENT) {
+            finishing = true
+            model.attachCamera(checkNotNull(current.document), file).invokeOnCompletion {
+                discard(file)
+                finishing = false
+            }
+        } else {
+            val name = checkNotNull(saved.get<String>(NAME))
+            val place = NewPlace.decode(checkNotNull(saved.get<ArrayList<String>>(PLACE)))
+            finishing = true
+            model.task {
+                try {
+                    if (withContext(Dispatchers.IO) { file.length() } == 0L) throw FileProblem(UiText(R.string.library_camera_empty))
+                    when (place) {
+                        is NewPlace.Documents -> {
+                            val id = withContext(Dispatchers.IO) { app.library.createFile(file, name, place.folder) }
+                            model.openEntry(id)
+                        }
+                        is NewPlace.Phone -> {
+                            val landed = withContext(Dispatchers.IO) { place.land(file, name) }
+                            model.editing.changed(landed)
+                            model.say(UiText(R.string.library_saved_as, landed.name))
+                        }
+                    }
+                } finally {
+                    discard(file)
+                    finishing = false
+                }
             }
         }
     }
 
     private companion object {
         const val SHOT = "cameraShot"
+        const val REQUEST = "cameraRequest"
+        const val REVIEW = "cameraReview"
+        const val EFFECT = "cameraPhotoEffect"
+        const val FORMAT = "cameraPhotoFormat"
         const val NAME = "cameraName"
         const val PLACE = "cameraPlace"
     }
