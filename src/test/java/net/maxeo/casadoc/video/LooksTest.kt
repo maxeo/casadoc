@@ -16,7 +16,7 @@ class LooksTest {
     @Test fun effettiNeiTempiDelFile() {
         val l = ClipLooks(project(null), 0)
         assertTrue(l.at(0).plain)
-        assertEquals(setOf(EffectKind.GRAY), l.at(1_500_000).effects)
+        assertEquals(setOf(EffectKind.GRAY), l.at(1_500_000).effects.map { it.kind }.toSet())
         assertTrue(l.at(2 * s).plain)
     }
 
@@ -49,8 +49,8 @@ class LooksTest {
             Clip("c0", a, 10 * s, 14 * s, effects = listOf(Effect(EffectKind.GRAY, 11 * s, 14 * s))),
             Clip("c1", a, 0, 2 * s, effects = listOf(Effect(EffectKind.SEPIA, 0, s)), transition = Transition(TransitionKind.WIPE, s)),
         ))
-        assertEquals(setOf(EffectKind.SEPIA), ClipLooks(p, 0).effectsAfter)
-        assertEquals(setOf(EffectKind.GRAY), ClipLooks(p, 1).effectsBefore)
+        assertEquals(setOf(EffectKind.SEPIA), ClipLooks(p, 0).effectsAfter.map { it.kind }.toSet())
+        assertEquals(setOf(EffectKind.GRAY), ClipLooks(p, 1).effectsBefore.map { it.kind }.toSet())
         assertTrue(ClipLooks(p, 0).effectsBefore.isEmpty())
         assertTrue(ClipLooks(p, 1).effectsAfter.isEmpty())
     }
@@ -87,9 +87,9 @@ class LooksTest {
     @Test
     fun coloriDegliEffetti() {
         // senza effetti non cambia niente; un effetto solo è la sua matrice; due si fanno uno dopo l'altro
-        assertArrayEquals(EffectColors.matrix(EffectKind.BLUR), colorMatrix(emptySet()), 0f)
-        assertArrayEquals(EffectColors.matrix(EffectKind.SEPIA), colorMatrix(setOf(EffectKind.SEPIA, EffectKind.BLUR)), 1e-6f)
-        val m = colorMatrix(setOf(EffectKind.BRIGHTER, EffectKind.GRAY))
+        assertArrayEquals(EffectColors.matrix(EffectKind.BLUR), colorMatrix(emptyList()), 0f)
+        assertArrayEquals(EffectColors.matrix(EffectKind.SEPIA), colorMatrix(listOf(Effect(EffectKind.SEPIA, 0, 1), Effect(EffectKind.BLUR, 0, 1))), 1e-6f)
+        val m = colorMatrix(listOf(Effect(EffectKind.BRIGHTER, 0, 1), Effect(EffectKind.GRAY, 0, 1)))
         fun apply(m: FloatArray, c: FloatArray) = FloatArray(3) { i -> (0 until 3).sumOf { (m[i * 5 + it] * c[it]).toDouble() }.toFloat() + m[i * 5 + 4] }
         val c = floatArrayOf(200f, 40f, 90f)
         assertArrayEquals(apply(EffectColors.matrix(EffectKind.BRIGHTER), apply(EffectColors.matrix(EffectKind.GRAY), c)), apply(m, c), 1e-3f)

@@ -20,9 +20,9 @@ import java.io.File
  * Disegna la seconda ripresa sotto la prima, già messa al suo posto. Con due sequenze il lettore di Media3 (1.9.5, e fino alla 1.11 il codice è lo
  * stesso) si ferma ai tagli, perché le due si aspettano a vicenda, ed esportando ai tagli escono fotogrammi neri o mescolati. [timeAt] dà l'istante del file per un istante del montaggio,
  * o null quando la seconda non si vede; [looks] sono i suoi effetti; [live] se si sta guardando,
- * e allora un fotogramma in ritardo si salta.
+ * e allora un fotogramma in ritardo si salta. [over] dice quando va sopra la prima: di solito non importa, perché si toccano e basta.
  */
-internal class SecondEffect(val file: File, val aspect: Float?, val looks: List<GlEffect>, val live: Boolean, val timeAt: (Long) -> Long?) : GlEffect {
+internal class SecondEffect(val file: File, val aspect: Float?, val looks: List<GlEffect>, val live: Boolean, val over: (Long) -> Boolean = { false }, val timeAt: (Long) -> Long?) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
         SecondProgram(this, looks.map { it.toGlShaderProgram(context, useHdr) as BaseGlShaderProgram })
 }
@@ -80,6 +80,7 @@ private class SecondProgram(private val effect: SecondEffect, private val looks:
             blend.setSamplerTexIdUniform("uFirst", inputTexId, 0)
             blend.setSamplerTexIdUniform("uSecond", second ?: inputTexId, 1)
             blend.setFloatUniform("uHasSecond", if (second != null) 1f else 0f)
+            blend.setFloatUniform("uOver", if (effect.over(presentationTimeUs)) 1f else 0f)
             quad(blend)
         } catch (e: GlUtil.GlException) {
             throw VideoFrameProcessingException(e, presentationTimeUs)
@@ -199,11 +200,13 @@ precision highp float;
 uniform sampler2D uFirst;
 uniform sampler2D uSecond;
 uniform float uHasSecond;
+uniform float uOver;
 varying vec2 vPos;
 void main() {
   vec4 a = texture2D(uFirst, vPos);
   vec4 b = texture2D(uSecond, vPos);
-  gl_FragColor = vec4(a.rgb * a.a + b.rgb * b.a * uHasSecond * (1.0 - a.a), 1.0);
+  if (uOver > 0.5) gl_FragColor = vec4(mix(a.rgb * a.a, b.rgb, b.a * uHasSecond), 1.0);
+  else gl_FragColor = vec4(a.rgb * a.a + b.rgb * b.a * uHasSecond * (1.0 - a.a), 1.0);
 }"""
     }
 }

@@ -68,9 +68,47 @@ data class SecondView(
 }
 
 /** Da [start] a [end], coi tempi del file del pezzo. */
-data class Effect(val kind: EffectKind, val start: Long, val end: Long)
+data class Effect(
+    val kind: EffectKind, val start: Long, val end: Long,
+    /** L'intensità, da 0 a 1. */
+    val amount: Float = 1f,
+    /** Solo per [EffectKind.COLOR]. */
+    val tuning: ColorTuning = ColorTuning(),
+    /** Solo per [EffectKind.KEY]. */
+    val key: ColorKey = ColorKey(),
+) {
+    /** Lo stesso effetto, coi tempi di un altro. */
+    fun during(start: Long, end: Long) = copy(start = start, end = end)
 
-enum class EffectKind { GRAY, SEPIA, BRIGHTER, VIVID, FILM, BLUR }
+    fun sameStyle(to: Effect) = to.during(start, end) == this
+}
+
+/** L'ordine è quello in cui i colori si combinano: i nuovi vanno in fondo. */
+enum class EffectKind {
+    GRAY, SEPIA, BRIGHTER, VIVID, FILM, BLUR,
+    COLOR, SHARPEN, GLOW, VIGNETTE, MOSAIC, GRAIN, SPLIT, KEY;
+
+    /** Lavora sui pixel vicini o sulla posizione: non basta una matrice dei colori. */
+    val textured get() = this >= SHARPEN
+
+    companion object {
+        /** Quelli che si possono usare già filmando. */
+        val CAMERA = listOf(GRAY, SEPIA, BRIGHTER, VIVID, FILM, BLUR)
+
+        /** Gli aspetti già pronti: scegliendone uno prende il posto dell'altro. */
+        val PRESETS = listOf(GRAY, SEPIA, BRIGHTER, VIVID, FILM)
+    }
+}
+
+/** Le regolazioni del colore, da -1 a 1; a 0 non cambiano niente. */
+data class ColorTuning(val brightness: Float = 0f, val contrast: Float = 0f, val saturation: Float = 0f, val warmth: Float = 0f)
+
+/** Il colore [color] (0xRRGGBB) che diventa trasparente. [spill] è quanto si toglie il suo riflesso da quello che resta. Tutti da 0 a 1. */
+data class ColorKey(val color: Int = GREEN, val tolerance: Float = .4f, val softness: Float = .2f, val spill: Float = .6f) {
+    companion object {
+        const val GREEN = 0x00B140
+    }
+}
 
 data class Transition(val kind: TransitionKind, val length: Long)
 

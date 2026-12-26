@@ -20,7 +20,8 @@ export const VERSIONE = 1;
 export const CONTAINER_VERSION = 1;
 const MAGIC = Buffer.from("CASADOC\0", "latin1");
 const VIDEO_WORDS = { layout: ["inset", "halves", "first", "second"], shape: ["tall", "square", "circle"], border: ["none", "white", "accent"],
-  effect: ["gray", "sepia", "brighter", "vivid", "film", "blur"], transition: ["dissolve", "black", "wipe", "streak", "flash", "blur"] };
+  effect: ["gray", "sepia", "brighter", "vivid", "film", "blur", "color", "sharpen", "glow", "vignette", "mosaic", "grain", "split", "key"],
+  transition: ["dissolve", "black", "wipe", "streak", "flash", "blur"] };
 const LONGEST = 10_000_000_000_000;   // microsecondi
 const KNOWN_FEATURES = ["caselle", "audio", "allegati"];
 // tetti solo per quello che si legge in memoria; audio, allegati e archivio non ne hanno
@@ -391,7 +392,18 @@ function checkVideo(m, others) {
       framing(c.framing.initial, `${w}.framing.initial`);
       list(c.framing.moves, `${w}.framing.moves`, (x, at) => { time(x.at, `${at}.at`, -LONGEST); framing(x.framing, `${at}.framing`); });
     }
-    list(c.effects, `${w}.effects`, (x, at) => { word(x.kind, `${at}.kind`, VIDEO_WORDS.effect, true); span(x, at); });
+    list(c.effects, `${w}.effects`, (x, at) => { word(x.kind, `${at}.kind`, VIDEO_WORDS.effect, true); span(x, at);
+      number(x.amount, `${at}.amount`, 0, 1);
+      if (x.tuning != null) {
+        object(x.tuning, `${at}.tuning`);
+        for (const n of ["brightness", "contrast", "saturation", "warmth"]) number(x.tuning[n], `${at}.tuning.${n}`, -1, 1);
+      }
+      if (x.key != null) {
+        object(x.key, `${at}.key`);
+        if (x.key.color != null && !/^#[0-9a-f]{6}$/i.test(x.key.color)) fail(`${at}.key.color: un colore come #00b140`);
+        for (const n of ["tolerance", "softness", "spill"]) number(x.key[n], `${at}.key.${n}`, 0, 1);
+      }
+    });
     if (c.transition != null) {
       object(c.transition, `${w}.transition`);
       word(c.transition.kind, `${w}.transition.kind`, VIDEO_WORDS.transition, true);

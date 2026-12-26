@@ -2,6 +2,13 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.10
+
+- Effects in the video editor have a space of their own, next to the picture: each one is shown on your own frame, and the video follows the sliders while you move them. A whole gesture is one undo
+- Every effect has an intensity, the ones you already had included. “Adjust colors” sets brightness, contrast, saturation and warmth
+- New effects: sharpen, glow, vignette, mosaic, film grain and split colors
+- “Remove a color” for two-camera videos: touch the background of the inset, such as a green screen, and the other shot shows through
+
 ## 0.4.9
 
 - Reframe either camera with two fingers, customize the inset shape and border, and capture layout changes as editable movements. Camera originals stay untouched.

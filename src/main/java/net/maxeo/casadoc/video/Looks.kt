@@ -5,7 +5,7 @@ package net.maxeo.casadoc.video
  * vedono la stessa cosa.
  */
 data class Look(
-    val effects: Set<EffectKind> = emptySet(),
+    val effects: List<Effect> = emptyList(),
     val transition: TransitionKind? = null,
     /** Da 0, dove la transizione comincia o finisce, a 1 sul taglio. */
     val amount: Float = 0f,
@@ -18,7 +18,7 @@ data class Look(
 }
 
 /** I tempi di un pezzo nel montaggio, e le transizioni ai suoi due tagli. */
-class ClipLooks(project: VideoProject, val index: Int) {
+class ClipLooks(project: VideoProject, val index: Int, /** Gli effetti di un pezzo, che si possono cambiare mentre si guarda. */ private val effectsOf: (Clip) -> List<Effect> = Clip::effects) {
     private val clip = project.clips[index]
     private val start = project.starts[index]
     val length = clip.length
@@ -29,8 +29,13 @@ class ClipLooks(project: VideoProject, val index: Int) {
     val closing get() = tail?.first
 
     /** Gli effetti accesi sul bordo degli altri due pezzi: l'ultimo istante di quello prima e il primo del seguente. */
-    val effectsBefore = project.clips.getOrNull(index - 1)?.let { c -> c.effectsAt(c.end - 1) }.orEmpty()
-    val effectsAfter = project.clips.getOrNull(index + 1)?.let { c -> c.effectsAt(c.start) }.orEmpty()
+    private val previous = project.clips.getOrNull(index - 1)
+    private val next = project.clips.getOrNull(index + 1)
+    val effectsBefore get() = previous?.let { it.effectsAt(it.end - 1) }.orEmpty()
+    val effectsAfter get() = next?.let { it.effectsAt(it.start) }.orEmpty()
+
+    /** L'istante del file del pezzo, per quello che cambia a ogni fotogramma. */
+    fun fileTime(local: Long) = clip.start + local
 
     /** All'istante [local] dall'inizio del pezzo. */
     fun at(local: Long): Look {
@@ -47,7 +52,7 @@ class ClipLooks(project: VideoProject, val index: Int) {
     }
 
     /** Gli effetti accesi all'istante [time] del file. */
-    private fun Clip.effectsAt(time: Long): Set<EffectKind> = effects.filter { time >= it.start && time < it.end }.mapTo(LinkedHashSet()) { it.kind }
+    private fun Clip.effectsAt(time: Long): List<Effect> = effectsOf(this).at(time)
 
     private fun flash(montage: Long) = (montage * 12 / 1_000_000) % 2 == 1L
 
@@ -66,13 +71,19 @@ class ClipLooks(project: VideoProject, val index: Int) {
     }
 }
 
+/** Quelli accesi all'istante [time] del file, uno per tipo. */
+fun List<Effect>.at(time: Long): List<Effect> = filter { time >= it.start && time < it.end && it.amount > 0 }.distinctBy { it.kind }
+
+/** Ce n'è almeno uno che non è solo un colore o una sfocatura. */
+val List<Effect>.textured get() = any { it.kind.textured }
+
 /**
  * I colori degli effetti accesi messi insieme in una sola matrice 4×5 (ultima colonna in unità 0–255), nell'ordine di [EffectKind]:
  * sono le stesse matrici dell'anteprima della fotocamera, così il montaggio dà gli stessi colori.
  */
-fun colorMatrix(effects: Set<EffectKind>): FloatArray {
+fun colorMatrix(effects: List<Effect>): FloatArray {
     var m = EffectColors.matrix(EffectKind.BLUR) // quella che non cambia niente
-    for (kind in EffectKind.entries) if (kind in effects && kind != EffectKind.BLUR) m = combine(EffectColors.matrix(kind), m)
+    for (effect in effects.sortedBy { it.kind }) if (effect.kind != EffectKind.BLUR && !effect.kind.textured) m = combine(EffectColors.matrix(effect), m)
     return m
 }
 

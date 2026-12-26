@@ -416,7 +416,9 @@ e `start` da 0. Posizioni e misure sono parti dell'immagine, da 0 a 1.
 | disposizione | `layout` `inset`, `halves`, `first` o `second`; `x`, `y` centro del riquadro, che può uscire dai bordi; `size` da 0,18 a 5; `shape` `tall`, `square` o `circle`; `corner` gli angoli; `border` `none`, `white` o `accent`; `swapped` scambia le due; `first` e `other` le loro inquadrature; con `halves`, `split` da 0,15 a 0,85 è dove passa la linea (0,5 a metà) lungo la sua perpendicolare, e `tilt` di quanti gradi è girata in senso orario, anche più di un giro |
 | inquadratura | `{x, y, zoom}`: il punto al centro e l'ingrandimento, da 1 a 4 |
 | `clips[].framing` | l'inquadratura del pezzo: `{initial, moves}`, con `moves` `{at, framing}` nei tempi del file |
-| `clips[].effects` | `{kind, start, end}` nei tempi del file: `gray`, `sepia`, `brighter`, `vivid`, `film`, `blur` |
+| `clips[].effects` | `{kind, start, end, amount?, tuning?, key?}` nei tempi del file. `kind`: `gray`, `sepia`, `brighter`, `vivid`, `film`, `blur`, `color`, `sharpen`, `glow`, `vignette`, `mosaic`, `grain`, `split` (colori sdoppiati) o `key` (toglie un colore). `amount` è l'intensità, da 0 a 1; se manca, 1 |
+| `effects[].tuning` | solo per `color`: `{brightness, contrast, saturation, warmth}`, da -1 a 1; quello che manca è 0, cioè com'era |
+| `effects[].key` | solo per `key`: `{color, tolerance, softness, spill}`: il colore `#rrggbb` che diventa trasparente, quanto gli si può essere lontani, quanto sfuma il bordo e quanto si toglie il riflesso, da 0 a 1. Vale per la ripresa nel riquadro sopra l'altra; altrove non fa niente |
 | `clips[].transition` | il passaggio dal pezzo prima, a cavallo del taglio: `{kind, length}`, `dissolve`, `black`, `wipe`, `streak`, `flash` o `blur` |
 | `clips[].sound` | `{gain, muted?, clean?, voice?}`: volume da −60 a 24 decibel, muto, meno rumore, voce più chiara |
 | `titles` | le scritte: `{id, text, start, end, x, y}`, nei tempi del montaggio, al più 20.000 caratteri; `x` e `y` sono il centro |

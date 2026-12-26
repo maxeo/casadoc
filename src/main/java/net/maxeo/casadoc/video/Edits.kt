@@ -146,18 +146,31 @@ object Edits {
     /** Aggiunge in fondo, come fa la fotocamera. */
     fun append(p: VideoProject, clip: Clip): VideoProject = fit(p.plus(clip))
 
-    /** Mette l'effetto [kind] da [a] a [b]: in ogni pezzo che il tratto tocca. Dove c'era già, non si ripete. */
-    fun effect(p: VideoProject, a: Long, b: Long, kind: EffectKind): VideoProject {
+    fun effect(p: VideoProject, a: Long, b: Long, kind: EffectKind) = effect(p, a, b, Effect(kind, 0, 0))
+
+    /** Mette [effect] da [a] a [b], in ogni pezzo che il tratto tocca; i suoi tempi non contano. Dove c'era già lo stesso tipo prende il suo posto. */
+    fun effect(p: VideoProject, a: Long, b: Long, effect: Effect): VideoProject {
         val (from, to) = minOf(a, b) to maxOf(a, b)
+        val clean = removeEffect(p, from, to, effect.kind)
         val starts = p.starts
-        return p.copy(clips = p.clips.mapIndexed { i, c ->
+        return clean.copy(clips = clean.clips.mapIndexed { i, c ->
             val s = starts[i]
             val e = s + c.length
             if (e <= from || s >= to) return@mapIndexed c
             val start = c.start + (maxOf(from, s) - s)
             val end = c.start + (minOf(to, e) - s)
-            if (end <= start) c else c.copy(effects = merge(c.effects + Effect(kind, start, end)))
+            if (end <= start) c else c.copy(effects = merge(c.effects + effect.during(start, end)))
         })
+    }
+
+    /** L'effetto [kind] che copre tutto il tratto da [a] a [b], sempre uguale; null se non c'è. */
+    fun effectOver(p: VideoProject, a: Long, b: Long, kind: EffectKind): Effect? =
+        effectRuns(p).find { it.kind == kind && it.start <= a + 1 && it.end >= b - 1 }?.style
+
+    /** Come [effect]; se è un aspetto già pronto, gli altri nel tratto se ne vanno. */
+    fun choose(p: VideoProject, a: Long, b: Long, effect: Effect): VideoProject {
+        val others = if (effect.kind in EffectKind.PRESETS) EffectKind.PRESETS - effect.kind else emptyList()
+        return effect(others.fold(p) { q, kind -> removeEffect(q, a, b, kind) }, a, b, effect)
     }
 
     /** Toglie l'effetto [kind] da [a] a [b]. */
@@ -176,7 +189,7 @@ object Edits {
     }
 
     /** Un effetto visto nel montaggio: un tratto continuo, anche se passa da un pezzo all'altro. */
-    data class EffectRun(val kind: EffectKind, val start: Long, val end: Long)
+    data class EffectRun(val kind: EffectKind, val start: Long, val end: Long, val style: Effect = Effect(kind, 0, 0))
 
     /** Gli effetti nel montaggio, uniti dove passano da un pezzo al seguente senza interrompersi. */
     fun effectRuns(p: VideoProject): List<EffectRun> {
@@ -187,17 +200,11 @@ object Edits {
                 val a = starts[i] + (x.start - c.start).coerceAtLeast(0)
                 val b = starts[i] + (x.end - c.start).coerceAtMost(c.length)
                 if (b <= a) continue
-                val joined = runs.indexOfLast { it.kind == x.kind && abs(it.end - a) <= 1 }
-                if (joined >= 0) runs[joined] = runs[joined].copy(end = b) else runs += EffectRun(x.kind, a, b)
+                val joined = runs.indexOfLast { abs(it.end - a) <= 1 && it.style.sameStyle(x) }
+                if (joined >= 0) runs[joined] = runs[joined].copy(end = b) else runs += EffectRun(x.kind, a, b, x.during(0, 0))
             }
         }
         return runs.sortedBy { it.start }
-    }
-
-    /** Cambia il tipo di un effetto in tutto il suo tratto, o lo toglie con [to] null. */
-    fun changeEffect(p: VideoProject, run: EffectRun, to: EffectKind?): VideoProject {
-        val clean = removeEffect(p, run.start, run.end, run.kind)
-        return if (to == null) clean else effect(clean, run.start, run.end, to)
     }
 
     /** La transizione del taglio prima del pezzo [index]: lunga al massimo metà del più corto dei due. Null la toglie. */
@@ -261,11 +268,13 @@ object Edits {
         val s = c.second ?: return p
         val span = SecondSpan.of(c, fileLength) ?: return p
         if (span.shown == 0L) return p
+        // senza un'altra ripresa sotto non c'è più niente da far vedere al posto del colore tolto
+        val plain = c.effects.filter { it.kind != EffectKind.KEY }
         val other = Clip(newId(), s.file, span.from, span.to, sound = ClipSound(muted = true), framing = s.framingTrack(1, s.offset),
-            effects = c.effects.map { it.copy(start = it.start + s.offset, end = it.end + s.offset) }.within(span.from, span.to))
+            effects = plain.map { it.copy(start = it.start + s.offset, end = it.end + s.offset) }.within(span.from, span.to))
         val length = other.length
         val where = p.starts[index] + c.length
-        return fit(p.copy(clips = p.clips.toMutableList().apply { set(index, c.copy(second = null, framing = s.framingTrack(0, 0))); add(index + 1, other) },
+        return fit(p.copy(clips = p.clips.toMutableList().apply { set(index, c.copy(second = null, framing = s.framingTrack(0, 0), effects = plain)); add(index + 1, other) },
             titles = p.titles.map { if (it.start >= where) it.copy(start = it.start + length, end = it.end + length) else it },
             sounds = p.sounds.map { if (it.at >= where) it.copy(at = it.at + length) else it }))
     }
@@ -423,8 +432,8 @@ object Edits {
         if (e - s > 0) x.copy(start = s, end = e) else null
     }
 
-    /** Gli effetti dello stesso tipo che si toccano diventano uno. */
-    private fun merge(effects: List<Effect>): List<Effect> = effects.groupBy { it.kind }.flatMap { (_, same) ->
+    /** Gli effetti uguali che si toccano diventano uno. */
+    private fun merge(effects: List<Effect>): List<Effect> = effects.groupBy { it.during(0, 0) }.flatMap { (_, same) ->
         same.sortedBy { it.start }.fold(mutableListOf<Effect>()) { out, x ->
             val last = out.lastOrNull()
             if (last != null && x.start <= last.end) out[out.size - 1] = last.copy(end = maxOf(last.end, x.end)) else out += x

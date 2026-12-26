@@ -8,6 +8,8 @@ import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import net.maxeo.casadoc.video.Clip
+import net.maxeo.casadoc.video.Effect
+import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.Framing
 import net.maxeo.casadoc.video.PairBorder
 import net.maxeo.casadoc.video.PairGeometry
@@ -17,6 +19,7 @@ import net.maxeo.casadoc.video.PairPoint
 import net.maxeo.casadoc.video.PairRect
 import net.maxeo.casadoc.video.SecondSpan
 import net.maxeo.casadoc.video.lookAt
+import net.maxeo.casadoc.video.textured
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -30,9 +33,18 @@ internal class PairStill(
 ) {
     private val geometry = PairGeometry(width.toFloat() / height)
 
-    /** All'istante [at] del file di [c]. */
-    fun of(c: Clip, at: Long): Bitmap? {
-        val first = frame(c.file, at)
+    /**
+     * All'istante [at] del file di [c], dove sono accesi gli effetti [on]. I soli colori li mette chi disegna il fermo; se c'è dell'altro qui si
+     * mettono tutti, su ogni ripresa prima di comporle, come nel video.
+     */
+    fun of(c: Clip, at: Long, on: List<Effect> = emptyList()): Bitmap? {
+        fun picture(file: File, time: Long, top: Boolean): Bitmap? {
+            val look = if (top) on else on.filter { it.kind != EffectKind.KEY }
+            val plain = frame(file, time)
+            return if (plain == null || !on.textured) plain else LookPictures.render(plain, look, aspectOf(file), at)
+        }
+        val inset = c.second?.lookAt(at)?.let { look -> listOf(0, 1).find(look::inset) }
+        val first = picture(c.file, at, inset == 0)
         val second = c.second
         val track = c.framing
         if (second == null && track == null) return first
@@ -45,15 +57,15 @@ internal class PairStill(
         }
         val span = checkNotNull(SecondSpan.of(c, lengthOf(second.file)))
         val look = second.lookAt(at).let { if (span.missing(at - c.start)) it.copy(layout = PairLayout.FIRST) else it }
-        val other = if (geometry.slot(look, 1) == null) null else frame(second.file, (at + second.offset).coerceIn(span.from, maxOf(span.from, span.to - FRAME)))
+        val other = if (geometry.slot(look, 1) == null) null else picture(second.file, (at + second.offset).coerceIn(span.from, maxOf(span.from, span.to - FRAME)), inset == 1)
         // il riquadro va sopra, qualunque delle due sia
-        val inset = if (look.layout == PairLayout.INSET && look.swapped) 0 else 1
-        for (i in listOf(1 - inset, inset)) {
+        val upper = if (look.layout == PairLayout.INSET && look.swapped) 0 else 1
+        for (i in listOf(1 - upper, upper)) {
             val rect = geometry.slot(look, i) ?: continue
             // delle due metà basta tagliare quella disegnata sopra
             val halves = look.layout == PairLayout.HALVES
             draw(canvas, if (i == 0) first else other, if (i == 0) c.file else second.file, rect, look.framing(i),
-                look.takeIf { it.layout == PairLayout.INSET && i == inset }, halves, geometry.region(look, i).takeIf { halves && i == inset })
+                look.takeIf { it.layout == PairLayout.INSET && i == upper }, halves, geometry.region(look, i).takeIf { halves && i == upper })
         }
         return out
     }

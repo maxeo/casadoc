@@ -39,7 +39,6 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.SheetRow
-import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.ExportPlan
 import net.maxeo.casadoc.video.TransitionKind
@@ -56,7 +55,6 @@ internal fun EditorSheet(
     Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
         when (sheet) {
             Sheet.Zoom -> ZoomSheet(s, close)
-            is Sheet.Effects -> EffectsSheet(sheet, s, close)
             is Sheet.Cut -> CutSheet(sheet.clip, s, say, close)
             is Sheet.Text -> TextSheet(sheet.id, s, say, close)
             Sheet.Audio -> AudioSheet(s, open, pick)
@@ -150,39 +148,6 @@ private fun ZoomSheet(s: EditorSession, close: () -> Unit) {
 }
 
 private fun range(r: LongRange) = "${clock(r.first)} – ${clock(r.last)}"
-
-/** Un colore che ricorda l'effetto, per la casella. */
-private fun EffectKind.tint() = when (this) {
-    EffectKind.GRAY -> Color(0xFF8A8A8A)
-    EffectKind.SEPIA -> Color(0xFFA9845A)
-    EffectKind.BRIGHTER -> Color(0xFFE9E1B8)
-    EffectKind.VIVID -> Color(0xFF2FA86B)
-    EffectKind.FILM -> Color(0xFF8D7B62)
-    EffectKind.BLUR -> Color(0xFF9CB7C9)
-}
-
-@Composable
-private fun EffectsSheet(sheet: Sheet.Effects, s: EditorSession, close: () -> Unit) {
-    val run = sheet.run
-    val target = run?.let { it.start..it.end } ?: s.target
-    Title(stringResource(R.string.studio_effects))
-    Note(stringResource(R.string.studio_applies, range(target)))
-    Grid(EffectKind.entries, 3) { k, m ->
-        Tile(stringResource(effectName(k)), run?.kind == k, k.tint(), m) {
-            if (run != null) s.step(Edits.changeEffect(s.project, run, k))
-            else {
-                s.step(Edits.effect(s.project, target.first, target.last, k))
-                s.position = s.position.coerceIn(target.first, maxOf(target.first, target.last - 100_000))
-            }
-            s.clear()
-            close()
-        }
-    }
-    if (run != null) SheetRow(Icons.Trash, stringResource(R.string.studio_fx_remove)) {
-        s.step(Edits.changeEffect(s.project, run, null))
-        close()
-    }
-}
 
 private fun TransitionKind.tint() = when (this) {
     TransitionKind.DISSOLVE -> Color(0xFF7FA7C9)
