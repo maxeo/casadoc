@@ -123,7 +123,7 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onSearchPhone: (Stri
     )
 
     if (empty) Box(Modifier.fillMaxSize()) {
-        EmptyLibrary(openFile) { creating = true }
+        EmptyLibrary(model, openFile) { creating = true }
         Row(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, end = 16.dp)) {
             SettingsButton(model)
             OverflowMenu(stringResource(R.string.common_more), starting.drop(1) + MenuAction(Icons.NewFolder, stringResource(R.string.common_new_folder)) { ask = FolderAsk.Create } +
@@ -140,7 +140,7 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onSearchPhone: (Stri
 }
 
 @Composable
-private fun EmptyLibrary(openFile: () -> Unit, create: () -> Unit) {
+private fun EmptyLibrary(model: AppViewModel, openFile: () -> Unit, create: () -> Unit) {
     Column(
         Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(28.dp),
         Arrangement.Center, Alignment.CenterHorizontally,
@@ -155,6 +155,7 @@ private fun EmptyLibrary(openFile: () -> Unit, create: () -> Unit) {
         Column(Modifier.widthIn(max = 340.dp).fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
             Button(openFile, Modifier.fillMaxWidth().heightIn(min = 54.dp)) { ButtonContent(Icons.Open, stringResource(R.string.common_open_file)) }
             OutlinedButton(create, Modifier.fillMaxWidth().heightIn(min = 54.dp)) { ButtonContent(Icons.Add, stringResource(R.string.library_new_document)) }
+            TemplatesCard(model.templates.count, Modifier, true) { model.templates.start(NewPlace.Documents(null)) }
         }
     }
 }
@@ -189,7 +190,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
         }
     val inside = if (found == null) tree.inside(here?.id) else emptyList()
     // la cartella «Modelli», prima delle altre; non conta fra le cartelle e non si sceglie
-    val templates = templatesShown(empty = false, here?.id, found != null, model.closed(null))
+    val templates = templatesShown(here?.id, found != null, model.closed(null))
     val opening = model.templates.place != null
     if (templates) LifecycleResumeEffect(opening) {
         if (!opening) model.templates.recount()

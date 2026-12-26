@@ -22,10 +22,10 @@ import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.R
 
 /**
- * La cartella «Modelli» si vede solo nella pagina principale dei documenti, e solo quando c'è qualcosa: a libreria vuota resta il
- * benvenuto. Non si vede nelle sottocartelle, cercando, né a documenti chiusi.
+ * La cartella «Modelli» si vede nella pagina principale dei documenti, anche a libreria vuota (lì sta sotto il benvenuto). Non si vede nelle
+ * sottocartelle, cercando, né a documenti chiusi.
  */
-internal fun templatesShown(empty: Boolean, folder: String?, searching: Boolean, closed: Boolean) = !empty && folder == null && !searching && !closed
+internal fun templatesShown(folder: String?, searching: Boolean, closed: Boolean) = folder == null && !searching && !closed
 
 /**
  * La cartella «Modelli»: non è una cartella vera, apre la schermata dei modelli. Non si sceglie e non ha menu; mentre si scelgono
