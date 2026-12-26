@@ -17,6 +17,7 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.video.VideoDocument
 import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.VideoProjects
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.CancellationException
@@ -86,7 +87,7 @@ private fun <T> Library.prepared(project: VideoProject, title: String, tracks: T
         write(File(content, CasadocFormat.VIDEO), limited(VideoDocument.write(project, entries.mapValues { it.value["id"].text!! }, emptyList())))
         val drawn = draw(project, File(content, VideoDocument.COVER), cover)
         write(File(content, CasadocFormat.TEXT), about(clean, drawn).toByteArray())
-        val m = newManifest(clean).with("tipologia", JsonText(CasadocFormat.KIND_VIDEO)).with("usa", JsonArray(listOf(JsonText("video")))).with("allegati", JsonArray(entries.values.toList()))
+        val m = requiring(newManifest(clean).with("tipologia", JsonText(CasadocFormat.KIND_VIDEO)).with("usa", JsonArray(listOf(JsonText("video")))).with("allegati", JsonArray(entries.values.toList())), project)
         write(File(content, CasadocFormat.MANIFEST), limited(Manifest.of(m).raw))
         File(content, "attachments").mkdirs()
         val meter = Meter(size, progress)
@@ -106,6 +107,13 @@ private fun <T> Library.prepared(project: VideoProject, title: String, tracks: T
         if (!kept) for ((from, to) in moved) to.renameTo(from)
         temp.deleteRecursively()
     }
+}
+
+/** Il manifesto con «tracce» fra le funzioni richieste solo se [project] ne ha bisogno; le altre restano. */
+private fun Library.requiring(raw: JsonObject, project: VideoProject): JsonObject {
+    val others = items(raw, "richiede").filter { it.text != CasadocFormat.TRACKS }
+    val all = if (VideoDocument.requires(project)) others + JsonText(CasadocFormat.TRACKS) else others
+    return if (all.isNotEmpty()) raw.with("richiede", JsonArray(all)) else if (others.size == items(raw, "richiede").size) raw else raw.without("richiede")
 }
 
 // le riprese della fotocamera si chiamano col loro id: nel documento diventano «Ripresa 1», «Ripresa 2»…
@@ -170,8 +178,9 @@ fun Library.saveVideo(project: VideoProject, moved: Map<File, File>, progress: P
             val old = videoOf(id, m)?.files.orEmpty().mapNotNull { ids[it] } + VideoDocument.unused(before)
             val json = VideoDocument.write(now, ids, old.distinct() - used)
             // i campi che l'app non conosce si conservano
-            write(file, limited(JsonObject(before.without("unused").fields + json.fields)))
-            save(id, raw)
+            val kept = VideoProjects.OPTIONAL.fold(before.without("unused")) { o, field -> o.without(field) }
+            write(file, limited(JsonObject(kept.fields + json.fields)))
+            save(id, requiring(raw, now))
             moved + placed
         }
     } finally {

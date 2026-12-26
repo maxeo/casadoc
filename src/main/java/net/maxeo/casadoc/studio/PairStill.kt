@@ -15,6 +15,7 @@ import net.maxeo.casadoc.video.ClipLooks
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.Framing
+import net.maxeo.casadoc.video.Overlay
 import net.maxeo.casadoc.video.PairBorder
 import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairLayout
@@ -24,6 +25,7 @@ import net.maxeo.casadoc.video.PairRect
 import net.maxeo.casadoc.video.SecondSpan
 import net.maxeo.casadoc.video.at
 import net.maxeo.casadoc.video.lookAt
+import net.maxeo.casadoc.video.under
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -78,6 +80,16 @@ internal class PairStill(
                 look.takeIf { it.layout == PairLayout.INSET && i == upper }, halves, geometry.region(look, i).takeIf { halves && i == upper })
         }
         return out
+    }
+
+    /**
+     * Il pezzo [o] sopra [below], che è già tutto il video, a [time] del suo file: come [of], con quello che c'è sotto al posto della prima ripresa.
+     * [aspect] è la forma di quello che c'è sotto, senza le bande nere; null se il fotogramma è pieno.
+     */
+    fun above(below: Bitmap?, o: Overlay, time: Long, aspect: Float? = null): Bitmap? {
+        // le foto non hanno una durata: valgono quanto il pezzo
+        val still = PairStill(width, height, { file, t -> if (file == BELOW) below else frame(file, t) }, { if (it == BELOW) aspect else aspectOf(it) }, { if (o.still) o.end else lengthOf(it) })
+        return still.of(Clip(o.id, BELOW, o.start, o.end, second = o.under(o.start - o.at)), time)
     }
 
     /** Con la maschera sfumata le due riprese si mescolano punto per punto, con la formula dello shader. */
@@ -154,5 +166,7 @@ internal class PairStill(
     companion object {
         /** Poco più di un fotogramma: quanto prima della fine si prende l'ultimo. */
         const val FRAME = 34_000L
+
+        private val BELOW = File("")
     }
 }

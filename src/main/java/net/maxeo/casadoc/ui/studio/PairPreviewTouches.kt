@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -41,18 +42,28 @@ import net.maxeo.casadoc.video.PairEdits
 import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairTarget
+import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.drag
 import net.maxeo.casadoc.video.target
 import kotlin.math.roundToInt
 
-/** I colori delle due riprese nell'editor: uguali nelle strisce, nei pulsanti e nel bordo mentre si tocca. Nel video non ci sono. */
+/** I colori delle tracce video nell'editor: uguali nelle strisce, nei pulsanti e nel bordo mentre si tocca. Nel video non ci sono. */
 @Composable
-internal fun shotColor(index: Int) = if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+internal fun shotColor(index: Int) = when (index) {
+    0 -> MaterialTheme.colorScheme.primary
+    1 -> MaterialTheme.colorScheme.tertiary
+    // girando di un angolo aureo due vicine non si somigliano mai, quante che siano
+    else -> Color.hsl((95 + (index - 2) * 137.5f) % 360, .7f, .72f)
+}
 
 @Composable
-internal fun onShotColor(index: Int) = if (index == 0) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onTertiary
+internal fun onShotColor(index: Int) = when (index) {
+    0 -> MaterialTheme.colorScheme.onPrimary
+    1 -> MaterialTheme.colorScheme.onTertiary
+    else -> Color.Black
+}
 
-internal fun shotLetter(index: Int) = if (index == 0) "A" else "B"
+internal fun shotLetter(index: Int) = Tracks.letter(index)
 
 /**
  * Le due camere sotto le dita, coi gesti della fotocamera. Fuori dal loro spazio si toccano solo il riquadro e la linea, e lo aprono; dentro, il
@@ -63,9 +74,9 @@ internal fun PairPreviewTouches(editing: PairEditing, place: PairPlace, sources:
     val look = editing.look ?: return
     var active by remember { mutableStateOf<PairTarget?>(null) }
     val geometry = remember(aspect) { PairGeometry(aspect) }
-    val aspects by produceState(listOf(aspect, aspect), place.first, place.other, aspect) {
+    val aspects by produceState(listOf(aspect, aspect), place.first, place.other, place.composed, aspect) {
         value = withContext(Dispatchers.IO) {
-            listOf(sources.aspect(place.first) ?: aspect, sources.aspect(place.other) ?: aspect)
+            listOf(sources.aspect(place.first).takeIf { !place.composed } ?: aspect, sources.aspect(place.other) ?: aspect)
         }
     }
     DisposableEffect(editing) { onDispose { editing.settle(commit = false) } }
@@ -113,8 +124,8 @@ internal fun PairPreviewTouches(editing: PairEditing, place: PairPlace, sources:
         val rounding = if (target == PairTarget.Inset) (geometry.radius(look) * 50).roundToInt() else 0
         // il riquadro può essere più grande del video: la misura non si riduce, e quello che esce si taglia
         Box(Modifier.absoluteOffset(maxWidth * (rect.x - .5f), maxHeight * (rect.y - .5f)).align(Alignment.Center)
-            .requiredSize(maxWidth * rect.width, maxHeight * rect.height).border(2.dp, shotColor(index), RoundedCornerShape(rounding)))
-        ShotBadge(index, Modifier.absoluteOffset((maxWidth * rect.left + 6.dp).coerceIn(6.dp, maxOf(6.dp, maxWidth - 28.dp)),
+            .requiredSize(maxWidth * rect.width, maxHeight * rect.height).border(2.dp, shotColor(place.shot(index)), RoundedCornerShape(rounding)))
+        ShotBadge(place.shot(index), Modifier.absoluteOffset((maxWidth * rect.left + 6.dp).coerceIn(6.dp, maxOf(6.dp, maxWidth - 28.dp)),
             (maxHeight * rect.top + 6.dp).coerceIn(6.dp, maxOf(6.dp, maxHeight - 28.dp))))
     }
 }

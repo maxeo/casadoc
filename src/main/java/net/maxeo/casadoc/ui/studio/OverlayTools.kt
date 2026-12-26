@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +20,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -35,12 +41,19 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -54,29 +67,42 @@ import net.maxeo.casadoc.ui.PlayButton
 import net.maxeo.casadoc.ui.SeekBar
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.OverlayEdits
+import net.maxeo.casadoc.video.SoundEdits
+import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
 
-/** I passaggi fra le due strisce, col dito o coi pulsanti: ognuno è un passo solo da annullare. */
-internal class OverlayTools(private val s: EditorSession, private val pair: PairEditing, private val say: (UiText) -> Unit, private val seek: (Long) -> Unit) {
-    /** Il pezzo [index] di A passa su B, e si apre lo spazio delle due camere per dire come sta sopra. */
-    fun toSecond(index: Int, at: Long? = null) {
+/** I passaggi fra le tracce, col dito o coi pulsanti: ognuno è un passo solo da annullare. */
+internal class OverlayTools(private val s: EditorSession, private val pair: PairEditing, private val say: (UiText) -> Unit, private val seek: (Long) -> Unit, private val open: (Sheet) -> Unit) {
+    /** Il pezzo [index] di A passa sulla traccia [track], e si apre lo spazio delle due camere per dire come sta sopra. */
+    private fun raise(index: Int, track: Int, at: Long? = null) {
         val clip = s.project.clips.getOrNull(index) ?: return
-        val next = OverlayEdits.toSecond(s.project, index, at) ?: return say(UiText(when {
-            clip.second != null -> R.string.over_is_pair
-            s.project.clips.size < 2 -> R.string.over_last
-            else -> R.string.over_no_room
-        }))
+        if (!movable(index)) return
+        val next = OverlayEdits.toSecond(s.project, index, at, track) ?: return say(UiText(R.string.over_no_room, shotLetter(track)))
         s.step(next)
-        // dal suo inizio: così forma e posizione valgono per tutto il pezzo
-        seek(OverlayEdits.find(next, clip.id)?.at ?: 0)
-        pair.enter()
+        style(clip.id, start = true)
     }
 
-    /** Lo spazio delle due camere sul pezzo [id] di B: se il cursore è altrove ci si va. */
-    fun style(id: String) {
+    /** Se il pezzo di A può passare su un'altra traccia; se no dice perché. */
+    private fun movable(index: Int): Boolean {
+        if (OverlayEdits.movable(s.project, index)) return true
+        say(UiText(if (s.project.clips.getOrNull(index)?.second != null) R.string.over_is_pair else R.string.over_last))
+        return false
+    }
+
+    /** Il foglio con le tracce dove può andare quello che è scelto. */
+    fun choose() {
+        val held = held() ?: return
+        if (held.id == null && !movable(held.index)) return
+        open(Sheet.Move(held))
+    }
+
+    private fun held() = s.selectedSound?.let { Held(-1, it, true) } ?: s.selectedOver?.let { Held(-1, it) } ?: s.selected.takeIf { it >= 0 && s.markEnd == null }?.let { Held(it, null) }
+
+    /** Lo spazio delle due camere sul pezzo [id]: se il cursore è altrove ci si va; con [start] sempre, così forma e posizione valgono per tutto il pezzo. */
+    fun style(id: String, start: Boolean = false) {
         val over = OverlayEdits.find(s.project, id) ?: return
-        if (s.position !in over.at until over.until) seek(over.at)
-        pair.enter()
+        if (start || s.position !in over.at until over.until) seek(over.at)
+        pair.enter(over.track)
     }
 
     fun toFirst(id: String, at: Long? = null) {
@@ -85,57 +111,123 @@ internal class OverlayTools(private val s: EditorSession, private val pair: Pair
         s.clear()
         s.selected = s.project.clips.indexOfFirst { it.id == id }
         s.project.starts.getOrNull(s.selected)?.let(seek)
-        say(UiText(R.string.over_moved_first))
+        say(UiText(R.string.over_moved, shotLetter(0)))
     }
 
-    fun drop(index: Int, id: String?, first: Boolean, at: Long) {
-        if (id != null) if (first) toFirst(id, at) else s.step(OverlayEdits.move(s.project, id, at))
-        else if (!first) toSecond(index, at)
-        else {
-            val clip = s.project.clips.getOrNull(index)?.id
-            val next = OverlayEdits.reorder(s.project, index, at)
-            if (next == s.project) return
+    fun move(held: Held, track: Int) = move(held, track, null)
+
+    /** [held] passa sulla traccia [track], 0 la A, restando dov'è o andando ad [at]. */
+    fun move(held: Held, track: Int, at: Long?) {
+        val p = s.project
+        val id = held.id
+        if (held.sound) {
+            val sound = SoundEdits.find(p, id) ?: return
+            if (SoundEdits.room(p, sound.id, track, at ?: sound.at) == null) return say(UiText(R.string.over_no_room_sound, track))
+            s.step(SoundEdits.move(p, sound.id, track, at ?: sound.at))
+            val now = SoundEdits.find(s.project, id)?.track ?: return
+            if (now != sound.track) say(UiText(R.string.over_moved_sound, now))
+        } else if (id == null) {
+            if (track > 0) return raise(held.index, track, at)
+            val next = OverlayEdits.reorder(p, held.index, at ?: return)
+            if (next == p) return
+            val clip = p.clips.getOrNull(held.index)?.id
             s.step(next)
             s.clear()
             s.selected = next.clips.indexOfFirst { it.id == clip }
+        } else if (track == 0) toFirst(id, at) else {
+            val over = OverlayEdits.find(p, id) ?: return
+            if (OverlayEdits.room(p, over.length, at ?: over.at, id, track) == null) return say(UiText(R.string.over_no_room, shotLetter(track)))
+            s.step(OverlayEdits.move(p, id, at ?: over.at, track))
+            val now = OverlayEdits.find(s.project, id)?.track ?: return
+            if (now != over.track) say(UiText(R.string.over_moved, shotLetter(now)))
         }
     }
 
     /** Quello che TalkBack può fare all'istante dove si è, senza toccare la striscia nel punto giusto. */
     @Composable
     fun spoken(): List<Pair<String, () -> Unit>> {
-        val index = Edits.clipAt(s.project, s.position)
-        val over = OverlayEdits.at(s.project, s.position)
+        val p = s.project
+        val index = Edits.clipAt(p, s.position)
         return buildList {
-            if (index >= 0) add(stringResource(R.string.over_choose_first) to { s.clear(); s.selected = index })
-            if (OverlayEdits.movable(s.project, index)) add(stringResource(R.string.over_to_second) to { toSecond(index) })
-            if (over != null) {
-                add(stringResource(R.string.over_choose_second) to { s.clear(); s.selectedOver = over.id })
-                add(stringResource(R.string.over_to_first) to { toFirst(over.id) })
+            if (index >= 0) add(stringResource(R.string.over_choose, shotLetter(0)) to { s.clear(); s.selected = index })
+            for (o in OverlayEdits.all(p, s.position)) add(stringResource(R.string.over_choose, shotLetter(o.track)) to { s.clear(); s.selectedOver = o.id })
+            for (m in p.sounds) if (s.position >= m.at && s.position < m.until) add(stringResource(R.string.over_choose_sound, m.track) to { s.clear(); s.selectedSound = m.id })
+            if (held() != null) add(stringResource(R.string.over_move) to ::choose)
+        }
+    }
+}
+
+/**
+ * A sinistra delle strisce: la lettera e l'occhio di ogni traccia, e gli altoparlanti. Restano fermi mentre il video scorre, e vanno su e giù con le
+ * tracce.
+ */
+@Composable
+internal fun StripHeaders(state: StripState, hold: StripHold, change: (VideoProject) -> Unit) {
+    val p = state.project
+    Box(Modifier.offset(y = TOP.dp).width(HEADER.dp).height((state.height - TOP).dp).verticalScroll(hold.scroll)) {
+        Box(Modifier.width(HEADER.dp).height((state.rows.bottom - TOP).dp)) {
+            for (row in state.rows.all) if (!row.fresh) key(row.kind, row.track) {
+                val place = Modifier.offset(y = (row.top - TOP).dp).size(HEADER.dp, row.height.dp)
+                when (row.kind) {
+                    StripRows.Kind.VIDEO -> if (row.track == 0) Header(place, p.hiddenFirst, EyeOffIcon, Icons.Eye, stringResource(R.string.over_show, shotLetter(0)), 0) { change(p.copy(hiddenFirst = it)) }
+                        else TrackHeader(place, p, row.track, change)
+                    StripRows.Kind.FIRST_SOUND -> Header(place, p.mutedFirst, SpeakerOffIcon, SpeakerIcon, stringResource(R.string.over_hear, shotLetter(0)), null) { change(p.copy(mutedFirst = it)) }
+                    StripRows.Kind.SOUND -> (row.track in p.mutedSounds).let { muted ->
+                        Header(place, muted, SpeakerOffIcon, Icons.Music, stringResource(R.string.over_hear_sound, row.track), null, "${row.track}") { change(Tracks.muteSound(p, row.track, it)) }
+                    }
+                    StripRows.Kind.LANES -> Unit
+                }
             }
         }
     }
 }
 
-/** A sinistra delle strisce: la lettera e l'occhio di A e di B, e l'altoparlante di A. Restano fermi mentre la striscia scorre. */
+/** Un interruttore: [off] è spento, e allora l'icona è [offIcon]. */
 @Composable
-internal fun StripHeaders(state: StripState, change: (VideoProject) -> Unit) {
-    val p = state.project
-    Box(Modifier.width(HEADER.dp).height(state.height.dp)) {
-        Header(TOP, state.row, 0, if (p.hiddenFirst) EyeOffIcon else Icons.Eye, stringResource(R.string.over_show_first), !p.hiddenFirst) { change(p.copy(hiddenFirst = !it)) }
-        Header(state.under, state.row, 1, if (p.hiddenSecond) EyeOffIcon else Icons.Eye, stringResource(R.string.over_show_second), !p.hiddenSecond) { change(p.copy(hiddenSecond = !it)) }
-        Header(state.soundTop, state.sound, null, if (p.mutedFirst) SpeakerOffIcon else SpeakerIcon, stringResource(R.string.over_hear_first), !p.mutedFirst) { change(p.copy(mutedFirst = !it)) }
+private fun Header(modifier: Modifier, off: Boolean, offIcon: ImageVector, onIcon: ImageVector, label: String, shot: Int?, number: String? = null, change: (Boolean) -> Unit) =
+    HeaderBox(modifier.headerBack().toggleable(!off, role = Role.Switch) { change(!it) }.semantics { contentDescription = label }) {
+        if (shot != null) ShotBadge(shot, Modifier.alpha(if (off) .5f else 1f))
+        if (number != null) Text(number, fontWeight = FontWeight.Bold, fontSize = (14 / LocalDensity.current.fontScale).sp, color = headerInk(!off))
+        Icon(if (off) offIcon else onIcon, null, Modifier.size(20.dp), headerInk(!off))
+    }
+
+/** Una traccia sopra la A: toccandola si dice se si vede e se si sente. */
+@Composable
+private fun TrackHeader(modifier: Modifier, p: VideoProject, track: Int, change: (VideoProject) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val letter = shotLetter(track)
+    val hidden = p.hidden(track)
+    val muted = track in p.mutedTracks
+    val label = stringResource(R.string.over_track, letter)
+    val state = listOfNotNull(stringResource(R.string.over_hidden).takeIf { hidden }, stringResource(R.string.over_muted).takeIf { muted }).joinToString(", ")
+    Box(modifier) {
+        HeaderBox(Modifier.fillMaxSize().headerBack().clickable(role = Role.Button) { open = true }.semantics {
+            contentDescription = label
+            if (state.isNotEmpty()) stateDescription = state
+        }) {
+            ShotBadge(track, Modifier.alpha(if (hidden) .5f else 1f))
+            Icon(if (hidden) EyeOffIcon else if (muted) SpeakerOffIcon else Icons.Eye, null, Modifier.size(20.dp), headerInk(!hidden && !muted))
+        }
+        DropdownMenu(open, { open = false }) {
+            @Composable fun choice(name: Int, on: Boolean, next: (Boolean) -> VideoProject) = DropdownMenuItem({ Text(stringResource(name, letter)) }, { change(next(on)) },
+                Modifier.semantics {
+                    role = Role.Checkbox
+                    toggleableState = ToggleableState(on)
+                }, { Checkbox(on, null) })
+            choice(R.string.over_show, !hidden) { Tracks.hide(p, track, it) }
+            choice(R.string.over_hear, !muted) { Tracks.mute(p, track, it) }
+        }
     }
 }
 
 @Composable
-private fun Header(top: Int, height: Int, shot: Int?, icon: ImageVector, label: String, on: Boolean, change: (Boolean) -> Unit) =
-    Row(Modifier.offset(y = top.dp).size(HEADER.dp, height.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .88f), RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp))
-        .toggleable(on, role = Role.Switch, onValueChange = change).semantics { contentDescription = label },
-        Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-        if (shot != null) ShotBadge(shot, Modifier.alpha(if (on) 1f else .5f))
-        Icon(icon, null, Modifier.size(20.dp), if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+private fun Modifier.headerBack() = background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .88f), RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp))
+
+@Composable
+private fun headerInk(on: Boolean) = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+
+@Composable
+private fun HeaderBox(modifier: Modifier, content: @Composable RowScope.() -> Unit) = Row(modifier, Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally), Alignment.CenterVertically, content)
 
 /** Finché si guarda a schermo intero: niente barre di Android, e girando il telefono si gira anche se la rotazione è bloccata. */
 @Composable
@@ -187,5 +279,5 @@ private val EyeOffIcon = Icons.stroke("EyeOff", "M2 12q4-7 10-7t10 7q-4 7-10 7T2
 private val SpeakerIcon = Icons.stroke("Speaker", "M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12")
 private val SpeakerOffIcon = Icons.stroke("SpeakerOff", "M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6")
 internal val FullIcon = Icons.stroke("Full", "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5")
-internal val ToSecondIcon = Icons.stroke("ToSecond", "M4 4h16v6H4zM4 15h9M12 12v8M8 17l4 4 4-4")
+internal val MoveIcon = Icons.stroke("MoveTrack", "M4 4h16v6H4zM4 15h9M12 12v8M8 17l4 4 4-4")
 internal val ToFirstIcon = Icons.stroke("ToFirst", "M4 14h16v6H4zM12 12V4M8 8l4-4 4 4")

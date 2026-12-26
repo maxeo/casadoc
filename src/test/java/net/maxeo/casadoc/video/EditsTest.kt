@@ -175,7 +175,7 @@ class EditsTest {
     @Test fun puntiDiModificaESalti() {
         val p = project()
         val points = Edits.points(p)
-        assertEquals(listOf(0L, 4 * s, 6 * s, 11 * s, 12 * s, 13 * s, 14 * s, 17 * s), points)
+        assertEquals(listOf(0L, 4 * s, 6 * s, 11 * s, 12 * s, 13 * s, 14 * s, 16 * s, 17 * s), points)
         assertEquals(4 * s, Edits.next(p, 0))
         assertEquals(6 * s, Edits.next(p, 4 * s))
         assertEquals(4 * s, Edits.previous(p, 6 * s))

@@ -2,19 +2,23 @@
 
 The section of a version becomes the notes of its GitHub release.
 
-## 0.4.10
+## 0.4.10.1
 
-- The video editor has a second strip, always in view: move a clip there, with “Move to B” or by holding it and dragging it down, and it plays on top of the others. It starts as an inset you can place
-  and resize with your finger, in any of the two-camera layouts. Clips and photos in strip B stay where you leave them, and have their own volume.
+- The video editor has as many video and audio tracks as you like. Move a clip to a track above the main one, with “Move to…” or by holding it and dragging it down, and it plays on top of what is below. It
+  starts as an inset you can place and resize with your finger, in any of the two-camera layouts. Clips and photos on these tracks stay where you leave them, and have their own volume.
+- Each track has its own letter and color. Drop a clip below the last one, or choose “New track”, to make another; empty tracks go away by themselves. When they don't all fit, scroll them up and down: the
+  picture keeps its size.
+- Audio clips have tracks of their own too: drag them, trim them, split them, and add as many as you like at the same time. When they are too loud together the volume is lowered instead of crackling.
+- If a phone can't keep up with many videos at once, the preview holds some of them still and says so. The exported video always has them all.
 - Hold a clip to lift it and drop it elsewhere, also to change the order of the main strip.
-- Hide either strip, or mute the main one, from the buttons at its left. The exported video leaves them out too, and the export screen says so.
+- Hide or mute any track from the buttons at its left. The exported video leaves them out too, and the export screen says so.
 - Insets can have a soft edge and be partly see-through, and so can the line between the two halves have a soft edge. Both can change during the video.
 - Watch your edit in full screen, turning the phone if you like.
 - Effects in the video editor have a space of their own, next to the picture: each one is shown on your own frame, and the video follows the sliders while you move them. A whole gesture is one undo
 - Every effect has an intensity, the ones you already had included. “Adjust colors” sets brightness, contrast, saturation and warmth
 - New effects: sharpen, glow, vignette, mosaic, film grain and split colors
-- Clips in strip B have effects of their own. With a range marked, choose whether they go to strip A or B
-- “Remove a color” for clips in strip B and for two-camera videos: touch the background, such as a green screen, and the shot below shows through
+- Clips on the tracks above have effects of their own. With a range marked, choose whether they go to the clip on top or to the one below
+- “Remove a color” for clips on the tracks above and for two-camera videos: touch the background, such as a green screen, and what is below shows through
 - “Read aloud” reads on the file itself: Markdown, Word and other documents, web pages, mail, presentations and PDFs stay as they are, at the
   same point and zoom, with the listening controls below. The paragraph and the word being read are highlighted, the page follows the voice
   unless you scroll away, and a tap on the text reads from there. Links, search and selection keep working. “Text only” in the menu brings
