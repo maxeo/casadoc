@@ -44,6 +44,8 @@
     <string name="dev_event_conversion">변환 실패</string>
     <string name="dev_event_backup">백업 실패</string>
     <string name="dev_event_backup_cleanup">완료되지 않은 백업을 삭제할 수 없습니다</string>
+    <string name="dev_event_book_open">책을 열 수 없음</string>
+    <string name="dev_event_book_shelf">책장을 읽을 수 없음</string>
     <string name="dev_event_seek_copy">재생 위치 이동에 필요한 사본을 만들 수 없습니다</string>
     <string name="dev_event_javascript">JavaScript 오류</string>
     <string name="dev_event_file_io">읽기 또는 쓰기 실패</string>

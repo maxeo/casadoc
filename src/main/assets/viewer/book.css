@@ -2,9 +2,9 @@
 .book { --paper: #fff; --ink: #202124; --soft: #5f6368; --line: #dadce0; --accent: #1558b0; color-scheme: light; }
 .book[data-theme=sepia] { --paper: #f6ecd9; --ink: #43361f; --soft: #7a6a4c; --line: #dccdb0; --accent: #8a4b12; }
 .book[data-theme=dark] { --paper: #17181a; --ink: #cfd1d4; --soft: #9aa0a6; --line: #3c4043; --accent: #a8c7fa; color-scheme: dark; }
+.book[data-theme=black] { --paper: #000; --ink: #c9d3d8; --soft: #8f989d; --line: #2a2f33; --accent: #a8c7fa; color-scheme: dark; }
 .book, .book body { background: var(--paper); color: var(--ink); }
-.book #root { max-width: 42em; margin: 0 auto; padding: 16px var(--margin, 22px) 72px; font: var(--size, 18px)/var(--leading, 1.6) sans-serif; }
-.book[data-face=serif] #root { font-family: serif; }
+.book #root { max-width: 42em; margin: 0 auto; padding: 16px 22px 48px; font: var(--size, 18px)/1.6 serif; }
 
 /* un capitolo lontano non si disegna: la sua altezza prevista la mette book.js */
 .book .part { content-visibility: auto; padding: 1.2em 0 2em; }
@@ -70,30 +70,18 @@
 .book-title { margin: 0 0 .2em; font-size: 1.6em; font-weight: bold; line-height: 1.2; text-wrap: balance; }
 .book-author { margin: 0; color: var(--soft); }
 
-/* la barra in fondo e i suoi due pannelli */
-#reading { position: fixed; inset: auto 0 0; display: flex; align-items: center; height: 48px; padding: 0 4px; background: var(--paper); border-top: 1px solid var(--line); color: var(--soft); font: 14px sans-serif; }
-#reading button, .panel button { min-width: 48px; height: 48px; padding: 0 12px; border: 0; background: none; color: var(--ink); font: 16px sans-serif; }
-#reading .where { flex: 1; min-width: 0; padding: 0 8px; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
-#reading .percent { padding: 0 8px; font-variant-numeric: tabular-nums; }
-#reading .back { color: var(--accent); }
-.panel { position: fixed; z-index: 2; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font: 16px sans-serif; }
-.panel[hidden], #reading [hidden] { display: none; }
-.panel header { display: flex; align-items: center; justify-content: space-between; padding-left: 20px; border-bottom: 1px solid var(--line); font-weight: bold; }
-.contents { inset: 0; }
-.contents ol { flex: 1; margin: 0; padding: 8px 0 24px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
-.contents ol button { display: block; width: 100%; height: auto; min-height: 48px; padding: 10px 20px 10px calc(20px + var(--level) * 18px); text-align: start; line-height: 1.35; overflow-wrap: anywhere; }
-.contents ol [aria-current] { color: var(--accent); font-weight: bold; }
-.settings { inset: auto 0 0; max-height: 80vh; overflow-y: auto; border-top: 1px solid var(--line); box-shadow: 0 -4px 24px #0004; }
-.settings .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px 6px 20px; }
-.settings .row div { display: flex; }
-.settings .row button { padding: 0 10px; font-size: 15px; }
-.settings [aria-pressed=true] { color: var(--accent); font-weight: bold; box-shadow: inset 0 -2px var(--accent); }
-.settings .size { min-width: 3em; align-self: center; text-align: center; color: var(--soft); }
+/* quello che si sente: la frase e la parola (book.js) */
+::highlight(book-sentence) { background-color: color-mix(in srgb, var(--accent) 22%, transparent); }
+::highlight(book-word) { background-color: var(--accent); color: var(--paper); }
+
+/* dopo un collegamento dentro il libro, per tornare dov'eri */
+.back { position: fixed; right: 12px; bottom: 12px; z-index: 2; min-height: 48px; padding: 0 18px; border: 1px solid var(--line); border-radius: 24px; background: var(--paper); color: var(--accent); font: 15px sans-serif; box-shadow: 0 2px 12px #0003; }
+.back[hidden] { display: none; }
 
 @media print {
   .book { --paper: #fff !important; --ink: #000 !important; --soft: #444 !important; --line: #dadce0 !important; --accent: #1558b0 !important; color-scheme: light !important; }
   .book .chapter img { filter: none !important; }
   .book .part { content-visibility: visible; break-before: page; border: 0 !important; }
   .book .part:first-child { break-before: auto; }
-  #reading, .panel { display: none !important; }
+  .back { display: none !important; }
 }

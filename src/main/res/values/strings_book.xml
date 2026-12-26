@@ -17,8 +17,4 @@
     <string name="book_topaz">This book is in the old Topaz format and only opens in the Kindle app.</string>
     <string name="book_palm_not_a_book">This Palm file doesn\'t contain a book that can be read.</string>
     <string name="book_incomplete">The file is incomplete or damaged and can\'t be read.</string>
-    <string name="book_look_theme">Colors</string>
-    <string name="book_look_font">Font</string>
-    <string name="book_look_serif">Serif</string>
-    <string name="book_look_sans">Sans</string>
 </resources>

@@ -98,6 +98,10 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
                 }
             }
             RECORD -> microphone()
+            BOOKS -> {
+                app.books.openShelf()
+                used(tool)
+            }
             CLEAN, SIMILAR, TRASH -> {
                 phone(when (tool) {
                     CLEAN -> Place.Cleanup
@@ -149,6 +153,7 @@ private val Tool.icon: ImageVector get() = when (this) {
     PASSWORD -> Icons.Lock
     RETOUCH -> Icons.Edit
     OCR -> Icons.Letter
+    BOOKS -> net.maxeo.casadoc.ui.books.BookIcons.Book
     READ -> Icons.Wave
     EXPORT -> Icons.Save
     CLEAN -> Icons.Weight
@@ -208,7 +213,7 @@ private fun ToolList(model: AppViewModel, recent: List<Tool>, scroll: androidx.c
                 Heading(R.string.document_photos_videos)
                 Tiles(listOf(RETOUCH, TRIM, OCR), columns, start)
                 Heading(R.string.widget_listen)
-                Tiles(listOf(READ, EXPORT), columns, start)
+                Tiles(listOf(BOOKS, READ, EXPORT), columns, start)
                 Heading(R.string.common_phone)
                 Tiles(listOf(CLEAN, SIMILAR, TRASH, BACKUP), columns, start)
             }

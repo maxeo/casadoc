@@ -60,7 +60,9 @@ class OpenedPage(json: JSONObject) {
 @SuppressLint("SetJavaScriptEnabled")
 class ViewerPage(private val context: Context, file: File, type: String, private val model: AppViewModel, @Volatile private var place: String,
     /** Da dove si legge, se non basta aprire [file]: mentre lo si modifica. */
-    private val source: () -> PageSource = { Readers.open(file, file.name, type) }) {
+    private val source: () -> PageSource = { Readers.open(file, file.name, type) },
+    /** Un'altra interfaccia per la pagina, `reader`: quella del lettore di libri. */
+    reader: Any? = null) {
     var opened by mutableStateOf<OpenedPage?>(null)
         private set
 
@@ -141,6 +143,7 @@ class ViewerPage(private val context: Context, file: File, type: String, private
             }
             SealedWeb.seal(this)
             addJavascriptInterface(Host(), "host")
+            if (reader != null) addJavascriptInterface(reader, "reader")
             webViewClient = Client()
             webChromeClient = object : WebChromeClient() {
                 override fun onConsoleMessage(message: ConsoleMessage): Boolean {

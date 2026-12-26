@@ -17,8 +17,4 @@
     <string name="book_topaz">此书采用旧的 Topaz 格式，只能在 Kindle 应用中打开。</string>
     <string name="book_palm_not_a_book">此 Palm 文件中没有可读取的图书。</string>
     <string name="book_incomplete">文件不完整或已损坏，无法读取。</string>
-    <string name="book_look_theme">颜色</string>
-    <string name="book_look_font">字体</string>
-    <string name="book_look_serif">衬线</string>
-    <string name="book_look_sans">无衬线</string>
 </resources>

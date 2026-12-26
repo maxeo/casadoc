@@ -7,22 +7,8 @@
     <plurals name="page_slides">
         <item quantity="other">슬라이드 %1$d장</item>
     </plurals>
-    <string name="page_book_leading">줄 간격</string>
-    <string name="page_book_leading_narrow">좁게</string>
-    <string name="page_book_leading_medium">보통</string>
-    <string name="page_book_leading_wide">넓게</string>
-    <string name="page_book_margins">여백</string>
-    <string name="page_book_margins_narrow">좁게</string>
-    <string name="page_book_margins_medium">보통</string>
-    <string name="page_book_margins_wide">넓게</string>
-    <string name="page_book_sepia">세피아</string>
     <string name="page_book_back">↩ 뒤로</string>
     <string name="page_book_back_label">읽던 곳으로 돌아가기</string>
-    <string name="page_book_look">텍스트 모양</string>
-    <string name="page_book_close_contents">목차 닫기</string>
-    <string name="page_book_size">크기</string>
-    <string name="page_book_smaller">텍스트 작게</string>
-    <string name="page_book_larger">텍스트 크게</string>
     <string name="page_model_first_point">첫 번째 점을 탭하세요.</string>
     <string name="page_model_second_point">두 번째 점을 탭하세요.</string>
     <string name="page_model_no_point">여기에는 아무것도 없습니다. 모델 위의 점을 탭하세요.</string>

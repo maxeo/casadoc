@@ -9,22 +9,8 @@
         <item quantity="many">%1$d slides</item>
         <item quantity="other">%1$d slides</item>
     </plurals>
-    <string name="page_book_leading">Entrelinha</string>
-    <string name="page_book_leading_narrow">Estreita</string>
-    <string name="page_book_leading_medium">Média</string>
-    <string name="page_book_leading_wide">Ampla</string>
-    <string name="page_book_margins">Margens</string>
-    <string name="page_book_margins_narrow">Estreitas</string>
-    <string name="page_book_margins_medium">Médias</string>
-    <string name="page_book_margins_wide">Largas</string>
-    <string name="page_book_sepia">Sépia</string>
     <string name="page_book_back">↩ Voltar</string>
     <string name="page_book_back_label">Voltar para onde você estava</string>
-    <string name="page_book_look">Aparência do texto</string>
-    <string name="page_book_close_contents">Fechar o sumário</string>
-    <string name="page_book_size">Tamanho</string>
-    <string name="page_book_smaller">Texto menor</string>
-    <string name="page_book_larger">Texto maior</string>
     <string name="page_model_first_point">Toque no primeiro ponto.</string>
     <string name="page_model_second_point">Toque no segundo ponto.</string>
     <string name="page_model_no_point">Não há nada aqui: toque em um ponto do modelo.</string>

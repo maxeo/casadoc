@@ -44,6 +44,8 @@
     <string name="dev_event_conversion">Falha na conversão</string>
     <string name="dev_event_backup">Falha no backup</string>
     <string name="dev_event_backup_cleanup">Não foi possível remover o backup incompleto</string>
+    <string name="dev_event_book_open">Não foi possível abrir o livro</string>
+    <string name="dev_event_book_shelf">Não foi possível ler a estante de livros</string>
     <string name="dev_event_seek_copy">Não foi possível criar uma cópia para navegar pelo áudio</string>
     <string name="dev_event_javascript">Erro de JavaScript</string>
     <string name="dev_event_file_io">Falha na leitura ou gravação</string>

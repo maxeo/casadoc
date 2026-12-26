@@ -167,7 +167,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         is PagesGoal.New -> null
         is PagesGoal.Attach -> g.document
         is PagesGoal.Append -> g.document ?: library.idOf(File(g.item))
-    }) + inner.flatMap { x -> (listOf(x.file) + x.siblings).mapNotNull(library::idOf) } + converting.files.orEmpty().mapNotNull(library::idOf)
+    }) + inner.flatMap { x -> (listOf(x.file) + x.siblings).mapNotNull(library::idOf) } + converting.files.orEmpty().mapNotNull(library::idOf) +
+        // il libro aperto nel lettore, se sta in Documenti
+        listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) })
 
     /** Sullo schermo c'è altro di Documenti: foto da mettere in una sua cartella, una copia di sicurezza, la domanda su un documento che c'è già. */
     val showsMore get() = conflict != null || backups.open || toolViewer?.first == Tool.FILL && closed(null) || photoPdf.name != null && ((photoPdf.goal as? PagesGoal.New)?.place as? NewPlace.Documents)?.let { closed(it.folder) } == true
