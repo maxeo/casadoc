@@ -28,9 +28,12 @@
     if (host) host.state(JSON.stringify(s));
     else console.log('guida', JSON.stringify(s));
   };
+  // la WebView può cambiare misura dopo il primo disegno (girando lo schermo, anche solo in altezza): si segue la finestra
+  addEventListener('resize', () => phone.resize(width()));
+  // la guida (e il testo del passo nell'app) parte quando il telefono si vede già
+  await frame();
+  await frame();
   guide = new G.Guide(phone, cfg.guide, send, cfg.still);
-  // la WebView può cambiare misura dopo il primo disegno: si segue il corpo della pagina
-  new ResizeObserver(() => phone.resize(width())).observe(document.body);
   // fermata dall'app quando non si vede: ritornando riparte solo se andava
   let held = false;
   window.app = {

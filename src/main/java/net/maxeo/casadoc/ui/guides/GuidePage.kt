@@ -74,12 +74,18 @@ class GuidePage(context: Context, private val guide: String, private val lang: S
         SealedWeb.load(this, "${SealedWeb.ORIGIN}/index.html")
     }
 
-    fun attach(context: Context) {
-        base.baseContext = context
+    /** La pagina dentro [box], la cornice della schermata che la mostra, tolta da quella di prima. */
+    fun attach(box: ViewGroup) {
+        (view.parent as? ViewGroup)?.removeView(view)
+        base.baseContext = box.context
+        box.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
-    fun detach() {
-        (view.parent as? ViewGroup)?.removeView(view)
+    /** Via da [box]: girando lo schermo la schermata nuova può averla già presa, e allora resta lì. */
+    fun detach(box: ViewGroup? = null) {
+        val parent = view.parent as? ViewGroup ?: return
+        if (box != null && parent !== box) return
+        parent.removeView(view)
         base.baseContext = base.baseContext.applicationContext
     }
 

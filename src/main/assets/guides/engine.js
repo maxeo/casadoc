@@ -386,13 +386,15 @@
   };
 
   /** Carica i moduli di schermi e guide (data/base.js li elenca), uno dopo l'altro. */
-  G.load = () => G.parts.reduce((p, part) => p.then(() => new Promise((ok, no) => {
+  // si scaricano tutti insieme; async = false li fa eseguire comunque nell'ordine dell'elenco
+  G.load = () => Promise.all(G.parts.map(part => new Promise((ok, no) => {
     const s = document.createElement('script');
     s.src = G.base + part;
+    s.async = false;
     s.onload = ok;
     s.onerror = () => no(Error('non si carica ' + part));
     document.head.append(s);
-  })), Promise.resolve());
+  })));
 
   /** I testi e i dati di prova di una lingua: i dati ci sono in italiano e in inglese. */
   G.words = async lang => {

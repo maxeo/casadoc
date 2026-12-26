@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.ui.guides
 
 import android.animation.ValueAnimator
+import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -175,11 +176,7 @@ private fun Phone(page: GuidePage, step: GuideStep?, modifier: Modifier) {
         contentDescription = description
         role = Role.Image
     }) {
-        AndroidView({ context ->
-            page.attach(context)
-            (page.view.parent as? android.view.ViewGroup)?.removeView(page.view)
-            page.view
-        }, Modifier.fillMaxSize(), onRelease = { page.detach() })
+        AndroidView({ context -> FrameLayout(context).also(page::attach) }, Modifier.fillMaxSize(), onRelease = { page.detach(it) })
     }
 }
 
