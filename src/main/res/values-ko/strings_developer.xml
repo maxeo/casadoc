@@ -14,7 +14,10 @@
     <string name="dev_errors_hint">실패한 작업과 그 원인</string>
     <string name="dev_warnings_hint">앱을 중단시키지 않은 문제</string>
     <string name="dev_info_hint">앱 시작, 변환 완료 및 연결 성공</string>
-    <string name="dev_privacy">직접 공유하지 않는 한 로그는 휴대전화에만 저장됩니다. 파일 이름과 내용, 서버 주소, 비밀번호는 포함되지 않습니다.</string>
+    <string name="dev_detail_home">기술 세부 정보 및 기록할 항목</string>
+    <string name="dev_details">기술 세부 정보</string>
+    <string name="dev_copied">복사됨</string>
+    <string name="dev_log_off">로그가 꺼져 있습니다. 문제 및 로그에서 켤 수 있습니다.</string>
     <string name="dev_hide">개발자 옵션 숨기기</string>
     <string name="dev_all">전체</string>
     <string name="dev_search">로그 검색</string>
@@ -41,6 +44,8 @@
     <string name="dev_event_conversion">변환 실패</string>
     <string name="dev_event_backup">백업 실패</string>
     <string name="dev_event_backup_cleanup">완료되지 않은 백업을 삭제할 수 없습니다</string>
+    <string name="dev_event_book_open">책을 열 수 없음</string>
+    <string name="dev_event_book_shelf">책장을 읽을 수 없음</string>
     <string name="dev_event_seek_copy">재생 위치 이동에 필요한 사본을 만들 수 없습니다</string>
     <string name="dev_event_javascript">JavaScript 오류</string>
     <string name="dev_event_file_io">읽기 또는 쓰기 실패</string>

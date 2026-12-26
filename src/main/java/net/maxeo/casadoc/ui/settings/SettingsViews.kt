@@ -40,6 +40,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -73,6 +74,7 @@ import net.maxeo.casadoc.files.Trash
 import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.l10n.inSentence
 import net.maxeo.casadoc.lock.AppLock
+import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.ocr.OcrScript
 import net.maxeo.casadoc.ui.Choice
@@ -85,6 +87,7 @@ import net.maxeo.casadoc.ui.SectionTitle
 import net.maxeo.casadoc.ui.SettingMark
 import net.maxeo.casadoc.ui.SettingsDivider
 import net.maxeo.casadoc.ui.Toggle
+import net.maxeo.casadoc.ui.sizeText
 import net.maxeo.casadoc.ui.Version
 import net.maxeo.casadoc.ui.apps.AppSort
 import net.maxeo.casadoc.ui.apps.AppsViewModel
@@ -219,7 +222,9 @@ private fun HomeItem.icon() = when (this) {
     HomeItem.VIDEO -> Icons.Film
     HomeItem.BACKUP -> Icons.Save
     HomeItem.INTRO -> Icons.Info
+    HomeItem.SAMPLES -> Icons.Folder
     HomeItem.PRIVACY -> Icons.Notes
+    HomeItem.PROBLEMS -> Icons.Warning
     HomeItem.COFFEE -> Icons.Coffee
     HomeItem.DEVELOPER -> Icons.Code
 }
@@ -257,6 +262,15 @@ private fun summary(item: HomeItem, model: AppViewModel, files: FilesViewModel, 
         HomeItem.APPS -> stringResource(apps.sort.label) + " · " + pluralStringResource(R.plurals.settings_summary_unused, settings.unusedDays, settings.unusedDays)
         HomeItem.PDF -> stringResource(if (settings.pdfDown) R.string.settings_pdf_down else R.string.settings_pdf_side)
         HomeItem.VIDEO -> pluralStringResource(R.plurals.settings_summary_jump, settings.videoJump, settings.videoJump)
+        HomeItem.PROBLEMS -> stringResource(if (AppLog.kept()) R.string.problems_summary_on else R.string.problems_summary_off)
+        HomeItem.SAMPLES -> model.samples.let { s ->
+            val folder = s.folder
+            when {
+                folder != null -> stringResource(R.string.samples_row_present, folder.name)
+                s.running -> stringResource(R.string.samples_downloading) + (model.app.files.state.collectAsState().value?.fraction?.let { " · ${(it * 100).toInt()}%" } ?: "")
+                else -> s.failure?.toString() ?: stringResource(R.string.samples_row_offer, sizeText(s.pack.size))
+            }
+        }
         else -> stringResource(item.detail!!)
     }
 }

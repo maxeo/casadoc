@@ -1,11 +1,15 @@
 package net.maxeo.casadoc.ui.developer
 
+import android.app.ActivityManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
+import android.webkit.WebView
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -21,7 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
@@ -79,37 +83,39 @@ private val Level.title get() = when (this) {
     Level.INFO -> R.string.dev_info
 }
 
+/** Le opzioni per chi sviluppa: che cosa registrare e i dettagli tecnici. Il registro si legge da «Problemi e registro». */
 @Composable
 internal fun DeveloperScreen(settings: AppSettings, close: () -> Unit) {
-    var log by rememberSaveable { mutableStateOf(false) }
-    val back = { if (log) log = false else close() }
-    BackHandler(onBack = back)
+    BackHandler(onBack = close)
+    val context = LocalContext.current
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.navigationBarsPadding()) {
-            if (log) LogScreen(back) else {
-                FilesTop(stringResource(R.string.dev_options), back)
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(12.dp)) {
-                    val summary by produceState<Pair<Int, Long>?>(null) {
-                        value = withContext(Dispatchers.IO) { AppLog.read().size to AppLog.size() }
+            FilesTop(stringResource(R.string.dev_options), close)
+            PageColumn {
+                SectionTitle(stringResource(R.string.dev_kinds))
+                if (!AppLog.kept()) Text(stringResource(R.string.dev_log_off), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                Panel(Modifier.fillMaxWidth()) {
+                    Column {
+                        Setting(Level.CRASH, R.string.dev_crash_hint)
+                        Setting(Level.ERROR, R.string.dev_errors_hint)
+                        Setting(Level.WARNING, R.string.dev_warnings_hint)
+                        Setting(Level.INFO, R.string.dev_info_hint)
                     }
-                    Panel(Modifier.fillMaxWidth()) {
-                        SheetRow(Icons.List, stringResource(R.string.dev_log), summary?.let { (count, bytes) ->
-                            stringResource(if (count == 1) R.string.dev_summary_one else R.string.dev_summary, count, sizeText(bytes))
-                        }) { log = true }
+                }
+                val details = remember { techDetails(context) }
+                SectionTitle(stringResource(R.string.dev_details), Modifier.padding(top = 8.dp))
+                Panel(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(details, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                        TextButton(onClick = {
+                            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("CasaDoc", details))
+                            // da Android 13 lo dice il sistema
+                            if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, R.string.dev_copied, Toast.LENGTH_SHORT).show()
+                        }) { Text(stringResource(R.string.dev_copy)) }
                     }
-                    SectionTitle(stringResource(R.string.dev_kinds))
-                    Panel(Modifier.fillMaxWidth()) {
-                        Column {
-                            Setting(Level.CRASH, R.string.dev_crash_hint)
-                            Setting(Level.ERROR, R.string.dev_errors_hint)
-                            Setting(Level.WARNING, R.string.dev_warnings_hint)
-                            Setting(Level.INFO, R.string.dev_info_hint)
-                        }
-                    }
-                    Text(stringResource(R.string.dev_privacy), style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { settings.showDeveloper(false); close() }) {
-                        Text(stringResource(R.string.dev_hide), color = MaterialTheme.colorScheme.error)
-                    }
+                }
+                TextButton(onClick = { settings.showDeveloper(false); close() }) {
+                    Text(stringResource(R.string.dev_hide), color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -118,12 +124,34 @@ internal fun DeveloperScreen(settings: AppSettings, close: () -> Unit) {
 
 @Composable
 private fun Setting(level: Level, hint: Int) {
-    var on by remember { mutableStateOf(AppLog.enabled(level)) }
+    var on by remember { mutableStateOf(AppLog.wanted(level)) }
     Toggle(stringResource(level.title), stringResource(hint), on) { on = it; AppLog.enable(level, it) }
 }
 
+/**
+ * Quello che serve a chi sviluppa per capire su che cosa gira l'app. Niente della persona: dei permessi solo i nomi di quelli concessi, della
+ * memoria solo quanta ne usa l'app.
+ */
+internal fun techDetails(context: Context): String = buildString {
+    appendLine("CasaDoc ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), ${BuildConfig.BUILD_TYPE}")
+    appendLine("Device: ${deviceModel()}")
+    appendLine("Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+    appendLine("WebView: ${runCatching { WebView.getCurrentWebViewPackage()?.versionName }.getOrNull() ?: "-"}")
+    appendLine("Language: ${context.resources.configuration.locales[0].toLanguageTag()}")
+    val runtime = Runtime.getRuntime()
+    val mb = 1024 * 1024
+    val heap = context.getSystemService(ActivityManager::class.java).memoryClass
+    appendLine("Memory: ${(runtime.totalMemory() - runtime.freeMemory()) / mb} MB used, ${runtime.maxMemory() / mb} MB max, class $heap MB")
+    @Suppress("DEPRECATION")
+    val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+    val names = info.requestedPermissions.orEmpty()
+    val flags = info.requestedPermissionsFlags ?: IntArray(0)
+    val granted = names.filterIndexed { i, _ -> i < flags.size && flags[i] and PackageInfo.REQUESTED_PERMISSION_GRANTED != 0 }
+    append("Permissions: ${granted.joinToString(", ") { it.removePrefix("android.permission.") }.ifEmpty { "-" }}")
+}
+
 @Composable
-private fun LogScreen(back: () -> Unit) {
+internal fun LogScreen(back: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var entries by remember { mutableStateOf<List<Entry>?>(null) }

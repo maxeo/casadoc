@@ -14,7 +14,10 @@
     <string name="dev_errors_hint">Les opérations qui ont échoué et pourquoi</string>
     <string name="dev_warnings_hint">Les problèmes qui n’ont pas interrompu l’application</string>
     <string name="dev_info_hint">Démarrage de l’application, conversions et connexions terminées</string>
-    <string name="dev_privacy">Le journal reste sur votre téléphone, sauf si vous décidez de le partager. Il ne contient ni noms ni contenus de fichiers, ni adresses de serveurs, ni mots de passe.</string>
+    <string name="dev_detail_home">Détails techniques et ce qu’il faut journaliser</string>
+    <string name="dev_details">Détails techniques</string>
+    <string name="dev_copied">Copié</string>
+    <string name="dev_log_off">Le journal est désactivé : activez-le dans Problèmes et journal.</string>
     <string name="dev_hide">Masquer les options pour les développeurs</string>
     <string name="dev_all">Tout</string>
     <string name="dev_search">Rechercher dans le journal</string>
@@ -41,6 +44,8 @@
     <string name="dev_event_conversion">Échec de la conversion</string>
     <string name="dev_event_backup">Échec de la sauvegarde</string>
     <string name="dev_event_backup_cleanup">Impossible de supprimer la sauvegarde incomplète</string>
+    <string name="dev_event_book_open">Impossible d\'ouvrir le livre</string>
+    <string name="dev_event_book_shelf">Impossible de lire la bibliothèque de livres</string>
     <string name="dev_event_seek_copy">Impossible de créer une copie pour naviguer dans l’audio</string>
     <string name="dev_event_javascript">Erreur JavaScript</string>
     <string name="dev_event_file_io">Échec de la lecture ou de l’écriture</string>

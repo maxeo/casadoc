@@ -8,7 +8,10 @@ The section of a version becomes the notes of its GitHub release.
 - Each kind of connection has its own icon
 - Added a Tools tab with file filters and shortcuts to the five most recently used tools.
 - Video trimming fills the timeline progressively and lets you drag the selection without changing its duration. Viewers now use the CasaDoc folder picker to copy files to the phone.
-- Tap the app version seven times in Settings to unlock developer options and view, search, share or clear the local error log
+- Problems and log, in Settings for everyone: keep the local error log or turn it off, read, search, share or clear it, and prepare a
+  problem report on GitHub with the device and the latest log lines already written. CasaDoc sends nothing: the browser opens the report
+  and you send it, or share the same text another way. After a crash, the app says so once when it opens again
+- Tap the app version seven times in Settings to unlock developer options: what to log and technical details to copy
 - Three more languages: Japanese, Korean and Simplified Chinese
 - Text recognition also in Chinese, Japanese and Korean: on by itself for the languages in use, the others in the settings
 - Text added to a PDF and values in forms can be Chinese, Japanese, Korean, Greek or Cyrillic, drawn with the phone's own fonts and still searchable
@@ -22,6 +25,11 @@ The section of a version becomes the notes of its GitHub release.
 - Previews in the folders of connections, as for the phone's files: from the service when it makes them (Google Drive, Dropbox, OneDrive),
   otherwise from photos and PDFs up to 10 MB, never downloaded on a metered network. Kept in the phone's cache and shown at once on the next visit
 - Photoshop files show the preview saved inside them, read from the first megabytes only, also on the phone
+- Books: a shelf with the books in Documents and on the phone (epub, fb2, mobi, azw3 and m4b audiobooks), with covers, progress, filters and search. Open it from Tools or Phone
+- One reader to read and listen from the same place: tap a sentence to listen from there, with the phone's voice or a linked audiobook (an m4b, or a folder of audio files). With .lrc, .srt or .vtt timings the text follows the voice sentence by sentence
+- Bookmarks, text size and sepia or black paper in the reader. Reading places from earlier versions are kept
+- A new last step in the introduction offers a few sample files to try the app with (a note, a PDF form, photos, a book, a 3D model, a song,
+  a spreadsheet). They are downloaded from GitHub only if you ask, into a "Samples" folder in Documents; Settings has a "Sample files" row too
 - Saving always opens CasaDoc's own picker, connections included: copies of documents and attachments, backups, copies from the office
   editor, audio, PDFs and extracted archives can go to a phone folder or straight to Google Drive, Dropbox, OneDrive, WebDAV, SFTP, SMB or S3,
   and a new folder can be made on the spot. “Copy to phone” is now “Copy to…”. A file already there is never overwritten

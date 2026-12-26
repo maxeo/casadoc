@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="problems_title">Probleme und Protokoll</string>
+    <string name="problems_detail">Protokoll und Problemberichte</string>
+    <string name="settings_keys_problems">protokoll log fehler absturz bug problem melden bericht github diagnose feedback</string>
+    <string name="problems_summary_on">Protokoll an</string>
+    <string name="problems_summary_off">Protokoll aus</string>
+    <string name="problems_keep">Protokoll auf dem Gerät behalten</string>
+    <string name="problems_keep_detail">Abstürze, Fehler und Warnungen. Ausgeschaltet wird nichts Neues mehr geschrieben, und was schon da ist, bleibt, bis du es leerst.</string>
+    <string name="problems_read">Protokoll lesen</string>
+    <string name="problems_report">Problem melden</string>
+    <string name="problems_report_detail">Einen Bericht auf GitHub vorbereiten, den du selbst sendest</string>
+    <string name="problems_privacy">Das Protokoll bleibt auf deinem Gerät, und CasaDoc sendet es an niemanden: Du teilst es, wenn du willst, auch in einem Bericht. Es enthält keine Dateinamen, Dateiinhalte, Serveradressen oder Passwörter.</string>
+    <string name="problems_crashed">CasaDoc wurde wegen eines Fehlers beendet</string>
+    <string name="problems_see">Ansehen</string>
+    <string name="report_what">Was ist passiert?</string>
+    <string name="report_what_hint">Optional. Was du gerade getan hast und was du erwartet hast. Berichte sind öffentlich: Schreib keine persönlichen Daten.</string>
+    <string name="report_public">Berichte auf GitHub sind öffentlich. CasaDoc sendet nichts: GitHub öffnet sich mit dem fertigen Text, und du sendest ihn ab.</string>
+    <string name="report_account">Du brauchst ein GitHub-Konto. Wenn du keins hast, nutze „Teilen“.</string>
+    <string name="report_include_log">Protokoll anhängen</string>
+    <string name="report_include_log_detail">Die letzten Zeilen, Abstürze und Fehler zuerst</string>
+    <string name="report_preview">Was der Bericht enthalten wird</string>
+    <string name="report_shortened">Das Protokoll wurde gekürzt, damit es in den Link passt. Beim Öffnen von GitHub kommt der ganze Text in die Zwischenablage.</string>
+    <string name="report_in_clipboard">Das ganze Protokoll ist in der Zwischenablage: Füge es ein, wenn nötig.</string>
+    <string name="report_open">Auf GitHub öffnen</string>
+    <string name="report_share">Teilen</string>
+    <string name="report_no_browser">Kein Browser kann GitHub öffnen. Der Text ist in der Zwischenablage.</string>
+    <string name="report_preparing">Bericht wird vorbereitet…</string>
+</resources>

@@ -14,7 +14,10 @@
     <string name="dev_errors_hint">Le operazioni non riuscite, col motivo</string>
     <string name="dev_warnings_hint">Quello che è andato storto senza fermare niente</string>
     <string name="dev_info_hint">Avvio, conversioni e collegamenti finiti</string>
-    <string name="dev_privacy">Il registro resta sul telefono e lo mandi tu, se vuoi. Non contiene nomi o testi dei tuoi file, indirizzi dei server né password.</string>
+    <string name="dev_detail_home">Dettagli tecnici e che cosa registrare</string>
+    <string name="dev_details">Dettagli tecnici</string>
+    <string name="dev_copied">Copiato</string>
+    <string name="dev_log_off">Il registro è spento: si accende in Problemi e registro.</string>
     <string name="dev_hide">Nascondi le opzioni sviluppatore</string>
     <string name="dev_all">Tutti</string>
     <string name="dev_search">Cerca nel registro</string>
@@ -41,6 +44,8 @@
     <string name="dev_event_conversion">Conversione non riuscita</string>
     <string name="dev_event_backup">Copia di sicurezza non riuscita</string>
     <string name="dev_event_backup_cleanup">Copia di sicurezza incompleta non rimossa</string>
+    <string name="dev_event_book_open">Impossibile aprire il libro</string>
+    <string name="dev_event_book_shelf">Impossibile leggere lo scaffale dei libri</string>
     <string name="dev_event_seek_copy">Copia per spostarsi nell’audio non riuscita</string>
     <string name="dev_event_javascript">Errore JavaScript</string>
     <string name="dev_event_file_io">Lettura o scrittura non riuscita</string>

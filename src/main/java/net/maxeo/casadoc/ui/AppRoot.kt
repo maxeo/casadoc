@@ -32,6 +32,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -41,15 +44,19 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.ShareOption
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.ui.developer.ReportPage
 import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.backup.BackupScreen
 import net.maxeo.casadoc.ui.edit.FileEditorScreen
@@ -87,15 +94,33 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
         merge(model.messages.map { Notice(it) }, files.jobs.messages).collectLatest { n ->
             // andandoci si perderebbero le modifiche non ancora salvate
             val file = n.file?.takeIf { files.canVisit(it) && !model.busy }
+            val folder = n.folder?.takeIf { !model.busy }
             val text = n.text.toString()
-            val answer = snackbar.showSnackbar(text, if (file != null) tr(R.string.files_go_to_folder) else null, duration = if (file != null || text.length > 50) SnackbarDuration.Long else SnackbarDuration.Short)
-            if (file != null && answer == SnackbarResult.ActionPerformed) {
-                model.settingsOpen = false
-                model.inner.clear()
-                if (model.session != null) model.closeDocument()
-                files.visit(file)
+            val action = when {
+                file != null -> tr(R.string.files_go_to_folder)
+                folder != null -> tr(R.string.common_open)
+                n.retry != null -> tr(R.string.common_retry)
+                else -> null
+            }
+            val answer = snackbar.showSnackbar(text, action, duration = if (action != null || text.length > 50) SnackbarDuration.Long else SnackbarDuration.Short)
+            if (answer == SnackbarResult.ActionPerformed) when {
+                file != null -> {
+                    model.settingsOpen = false
+                    model.inner.clear()
+                    if (model.session != null) model.closeDocument()
+                    files.visit(file)
+                }
+                folder != null -> model.samples.open(folder)
+                else -> n.retry?.invoke()
             }
         }
+    }
+    // dopo una chiusura improvvisa, alla riapertura: un avviso discreto, una volta sola
+    var reporting by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (withContext(Dispatchers.IO) { AppLog.takeCrash() } &&
+            snackbar.showSnackbar(tr(R.string.problems_crashed), tr(R.string.problems_see), duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed
+        ) reporting = true
     }
     LaunchedEffect(Unit) {
         model.launches.collect {
@@ -156,6 +181,8 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             RetouchScreens(model)
             model.office.session?.let { OfficeEditorScreen(model, it) }
             if (model.backups.open) BackupScreen(model)
+            net.maxeo.casadoc.ui.books.BooksHost(model)
+            if (reporting) ReportPage { reporting = false }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = raised.value + if (model.session == null) barSpace.value else 0.dp)) {
                 Snackbar(it, shape = MaterialTheme.shapes.medium)
             }

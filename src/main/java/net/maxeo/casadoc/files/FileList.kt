@@ -99,8 +99,8 @@ object FileList {
     }
 
     /** Come li ordina una persona: «Foto 2» prima di «Foto 10», accenti e maiuscole non contano. */
-    private class NameOrder : Comparator<String> {
-        private val collator = Collator.getInstance(Formats.locale).apply { strength = Collator.SECONDARY }
+    internal class NameOrder(locale: java.util.Locale = Formats.locale) : Comparator<String> {
+        private val collator = Collator.getInstance(locale).apply { strength = Collator.SECONDARY }
         private val parts = HashMap<String, List<String>>()
 
         private fun partsOf(s: String) = parts.getOrPut(s) { PART.findAll(s).map { it.value }.toList() }

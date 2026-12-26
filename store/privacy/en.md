@@ -6,7 +6,7 @@ This policy covers the Android app **CasaDoc**, published by **Maxeo**.
 
 ## In short
 
-CasaDoc does not send us any data. What you open, write or record stays on your phone unless you decide to move it elsewhere. The app connects only to the servers and cloud services you add, and it does so directly, without going through us. There are no CasaDoc accounts, ads, usage statistics or tracking tools.
+CasaDoc does not send us any data. What you open, write or record stays on your phone unless you decide to move it elsewhere. The app connects only to the servers and cloud services you add, and it does so directly, without going through us; and to GitHub, if you ask to download the sample files. There are no CasaDoc accounts, ads, usage statistics or tracking tools.
 
 ## What the app accesses, and why
 
@@ -19,7 +19,7 @@ The app uses this data on your phone, for the features you choose to use.
 | List of installed apps, with permissions and sizes | The Apps screen: viewing, uninstalling, extracting the APK | When you open Apps, Cleanup or an APK |
 | App usage data | Showing last use and space taken | Only if you grant access in Android settings |
 | Microphone | Recordings in your documents | Only while you are recording |
-| Network | Connections to servers and cloud services, and knowing whether the connection is metered so that whole files are not downloaded just for previews | Only for the connections you add |
+| Network | Connections to servers and cloud services, and knowing whether the connection is metered so that whole files are not downloaded just for previews; the sample files | Only for the connections you add, and for the samples when you ask for them |
 
 Photos taken for a document are taken by your phone's camera app. If you turn on the app lock, Android checks your fingerprint or face: CasaDoc only learns whether unlocking succeeded.
 
@@ -39,6 +39,12 @@ The server or service you chose handles data under its own privacy policy.
 
 **Google Drive.** CasaDoc uses data received from Google Drive only to show and manage your files, when you ask it to. It does not transfer that data to others except at your request, does not use it for advertising or to train artificial intelligence models, and no person reads it. CasaDoc's use of information received from Google APIs will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
 
+## Sample files
+
+In the introduction and in the settings, the app offers a few sample files to try it with. They are downloaded only if you tap “Download the samples” in the introduction or “Sample files” in the settings: otherwise the app never asks for them.
+
+The files come from GitHub, where they are published together with the app's source code. Like any website, GitHub sees your phone's IP address and handles data under its own privacy policy. The app sends nothing else: no data about you, your phone or your files, only the request for the sample files. They go into the “Samples” folder in Documents, and deleting that folder removes them.
+
 ## Document scanner
 
 The scanner is a Google component that belongs to Google Play services, not to CasaDoc: it uses the camera itself and hands the finished pages to CasaDoc. Pages are processed on the phone. Google Play services downloads it on first use and may collect technical data about how it works, under Google's own policy. If you prefer not to use it, you can make a PDF from photos.
@@ -54,6 +60,8 @@ Read aloud passes the text to the speech engine installed on your phone. CasaDoc
 ## Who data is shared with
 
 Nobody, on our part. A file leaves the app only when you decide so: when you share it, open it with another app, print it, save it to a folder other apps can access, or put it on a server or cloud service. If you tap a link or an address, it opens in the browser or app you have chosen, which follows its own rules.
+
+If you report a problem from the app, it opens GitHub in your browser with the text already written, which you can read first: nothing is sent until you send it yourself, and reports on GitHub are public. Without a GitHub account you can share the same text however you like.
 
 ## Where data is kept, and for how long
 

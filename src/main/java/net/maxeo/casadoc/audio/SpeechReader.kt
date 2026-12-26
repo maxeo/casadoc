@@ -110,16 +110,19 @@ class SpeechReader(private val context: Context) : Listening {
      * Prepara un testo (se non è già quello) senza cominciare a leggerlo, e da qui lo chiude lui. Riparte da dove si era rimasti o,
      * la prima volta, dalla pagina [page], al punto [at] fra 0 e 1.
      */
-    fun load(document: SpokenDocument, title: String, page: Int = 0, at: Double = 0.0) {
+    fun load(document: SpokenDocument, title: String, page: Int = 0, at: Double = 0.0, start: Mark? = null, play: Boolean = false) {
         val old = this.document
         if (old?.key == document.key) {
             if (old !== document) thread { document.close() }
+            start?.let(::jump)
+            if (play && !_state.value.playing) play()
             return
         }
         stop()
+        playOnArrive = play
         this.document = document
         _state.value = PlayerState(title = title, speed = preferences.getFloat(SPEED, 1f))
-        val saved = bookmarks[document.key]?.takeIf { it.section < document.sections }
+        val saved = (start ?: bookmarks[document.key])?.takeIf { it.section < document.sections }
         started = saved != null
         go(saved?.section ?: document.sectionOf(page), 1, saved?.place, {
             // non c'è niente da dire: si vede quello che c'è
@@ -175,8 +178,13 @@ class SpeechReader(private val context: Context) : Listening {
         if (started) keep()
         if (speech == null) prepare()
         if (_state.value.playing) say()
+        else if (playOnArrive) play()
+        playOnArrive = false
         commands.publish()
     }
+
+    // il testo si legge in un altro thread: «play» aspetta che arrivi
+    private var playOnArrive = false
 
     // una sezione rovinata non ferma le altre
     private fun read(from: SpokenDocument, section: Int): List<Paragraph> = try {
@@ -231,6 +239,15 @@ class SpeechReader(private val context: Context) : Listening {
     /** All'inizio della pagina dopo o di quella prima. */
     fun page(by: Int) {
         if (document?.sections == 1 || by < 0 && section == 0) move { it.page(by) } else beside(by) { }
+    }
+
+    /** Al punto [mark], anche in un'altra sezione: chi ha già il suo segno (il lettore di libri) dice da dove si riprende. */
+    fun jump(mark: Mark) {
+        val from = document ?: return
+        if (mark.section !in 0 until from.sections) return
+        started = true
+        if (mark.section == section && reading != null) move { it.moveTo(mark.place) }
+        else go(mark.section, 1, mark.place, none = ::back) { }
     }
 
     /** All'inizio della pagina [page], o della prima dopo che abbia del testo. */

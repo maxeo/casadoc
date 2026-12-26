@@ -54,6 +54,7 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.developer.DeveloperScreen
+import net.maxeo.casadoc.ui.developer.ProblemsScreen
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.intro.IntroMode
 import net.maxeo.casadoc.ui.settings.HomeItem
@@ -74,6 +75,7 @@ fun settingsAction(model: AppViewModel) = MenuAction(Icons.Settings, tr(R.string
 // le pagine aperte oltre a quelle di SettingsPage
 private const val PRIVACY = "privacy"
 private const val DEVELOPER = "developer"
+private const val PROBLEMS = "problems"
 
 /**
  * Le impostazioni: la prima pagina con la ricerca e i gruppi, poi una pagina per argomento. Pagina, ricerca e scorrimento restano anche girando
@@ -100,6 +102,7 @@ fun SettingsScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewMod
             when {
                 open == PRIVACY -> PrivacyPage(back)
                 open == DEVELOPER -> DeveloperScreen(model.app.settings, back)
+                open == PROBLEMS -> ProblemsScreen(back)
                 page != null -> SettingsPageView(page, model, files, apps, Setting.entries.firstOrNull { it.name == flash }, back) { flash = null }
                 else -> SettingsHome(model, files, apps, query, { query = it }, home, { model.settingsOpen = false }, onSetting = { s ->
                     open = s.page.name
@@ -109,8 +112,10 @@ fun SettingsScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewMod
                         HomeItem.WIDGET -> widgets = true
                         HomeItem.BACKUP -> model.backups.show()
                         HomeItem.INTRO -> model.showIntro(IntroMode.AGAIN)
+                        HomeItem.SAMPLES -> model.samples.offer()
                         HomeItem.PRIVACY -> open = PRIVACY
                         HomeItem.DEVELOPER -> open = DEVELOPER
+                        HomeItem.PROBLEMS -> open = PROBLEMS
                         // il caffè si offre nel browser, che la rete la usa lui
                         HomeItem.COFFEE -> try {
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/maxeo")))
