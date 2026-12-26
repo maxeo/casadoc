@@ -34,6 +34,30 @@
   await frame();
   await frame();
   guide = new G.Guide(phone, cfg.guide, send, cfg.still);
+  // col dito di lato si cambia passo anche qui, col telefono che lo segue; dove di lato si trascina davvero il gesto resta di quello
+  const css = document.createElement('style');
+  css.textContent = 'body,#phone *{touch-action:pan-y}#phone .dc-tb,#phone .dc-tb *{touch-action:auto}#phone [data-slide],#phone [data-drag]{touch-action:none}';
+  document.head.append(css);
+  let from = null, swiped = 0;
+  const across = e => { const x = e.clientX - from.x, y = e.clientY - from.y; return Math.abs(x) > 12 && Math.abs(x) > 1.5 * Math.abs(y) ? x : 0; };
+  const back = () => { from = null; el.style.transition = 'transform .2s'; el.style.transform = ''; };
+  addEventListener('pointerdown', e => {
+    if (!e.isPrimary) return from && back();
+    from = e.target.closest?.('[data-slide],[data-drag],[data-track],.dc-tb,input,textarea') ? null : { x: e.clientX, y: e.clientY };
+    el.style.transition = 'none';
+  }, true);
+  addEventListener('pointermove', e => { if (from && e.isPrimary) el.style.transform = `translateX(${across(e) * .5}px)`; });
+  addEventListener('pointerup', e => {
+    if (!from || !e.isPrimary) return;
+    const x = across(e);
+    back();
+    if (Math.abs(x) < 48) return;
+    swiped = performance.now();
+    guide.cmd(x < 0 ? 'next' : 'prev');
+  });
+  addEventListener('pointercancel', () => from && back());
+  // alla fine dello swipe il dito non ha toccato niente
+  addEventListener('click', e => { if (performance.now() - swiped < 80) { e.stopPropagation(); e.preventDefault(); } }, true);
   // fermata dall'app quando non si vede: ritornando riparte solo se andava
   let held = false;
   window.app = {
