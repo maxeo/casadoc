@@ -19,5 +19,8 @@
         <domain includeSubdomains="true">sharepoint.com</domain>
         <domain includeSubdomains="true">1drv.com</domain>
         <domain includeSubdomains="true">amazonaws.com</domain>
+        <!-- i file di esempio (samplefiles/) -->
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
     </domain-config>
 </network-security-config>

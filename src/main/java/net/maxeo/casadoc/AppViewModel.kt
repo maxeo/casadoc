@@ -71,6 +71,7 @@ import net.maxeo.casadoc.pdf.tools.PdfTools
 import net.maxeo.casadoc.ui.CopiedSignature
 import net.maxeo.casadoc.ui.PdfEdit
 import net.maxeo.casadoc.ui.PdfFill
+import net.maxeo.casadoc.samplefiles.SampleFiles
 import net.maxeo.casadoc.ui.intro.IntroMode
 import net.maxeo.casadoc.widget.WidgetRequests
 import java.io.File
@@ -429,6 +430,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val retouching = Retouching(this)
     val widgets = WidgetRequests(this)
     val backups = Backups(this)
+    val samples = SampleFiles(this)
 
     /** Si sta modificando o preparando qualcosa che andando altrove si perderebbe. */
     val busy get() = pdfEdit != null || pdfFill != null || editing.session != null || office.session != null || photoPdf.name != null || templates.place != null || converting.files != null

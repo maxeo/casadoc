@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="samples_folder">示例</string>
+    <string name="samples_intro_title">想用示例文件试一试吗？</string>
+    <string name="samples_intro_text">一篇带照片、复选框和录音的笔记，一份可填写并签名的 PDF 表单，两张照片，一个短篇故事，一个 3D 模型，一首曲子和一张电子表格。</string>
+    <string name="samples_source">从 GitHub 下载，%1$s</string>
+    <string name="samples_download">下载示例</string>
+    <string name="samples_start_without">不用示例，直接开始</string>
+    <string name="samples_downloading">正在下载示例</string>
+    <string name="samples_go_on">可以继续：下载会自动进行。</string>
+    <string name="samples_present">示例在“文档”的“%1$s”文件夹中。</string>
+    <string name="samples_ready">示例已放在“%1$s”文件夹中</string>
+    <string name="samples_offline">没有网络连接。联网后请重试。</string>
+    <string name="samples_failed">无法下载示例。请稍后重试。</string>
+    <string name="samples_mismatch">下载的文件与预期不符，已丢弃。</string>
+    <string name="samples_title">示例文件</string>
+    <string name="samples_row_detail">来自 GitHub 的几个文件，用来试用应用</string>
+    <string name="samples_row_offer">几个用来试用应用的文件，来自 GitHub（%1$s）</string>
+    <string name="samples_row_present">在“文档”的“%1$s”文件夹中</string>
+    <string name="settings_keys_samples">示例 样例 演示 试用 下载 文件</string>
+</resources>

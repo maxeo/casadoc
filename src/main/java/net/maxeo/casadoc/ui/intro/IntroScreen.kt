@@ -60,10 +60,11 @@ import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.icon
 
 private enum class IntroPage(@StringRes val title: Int) {
-    ABOUT(R.string.intro_about_title), SECTIONS(R.string.intro_sections_title), CASADOC(R.string.intro_casadoc_title), PERMISSIONS(R.string.intro_permissions_title)
+    ABOUT(R.string.intro_about_title), SECTIONS(R.string.intro_sections_title), CASADOC(R.string.intro_casadoc_title), PERMISSIONS(R.string.intro_permissions_title),
+    SAMPLES(R.string.samples_intro_title)
 }
 
-/** Che cos'è l'app e che permessi le servono, in quattro pagine da sfogliare. */
+/** Che cos'è l'app, che permessi le servono e i file di esempio, in cinque pagine da sfogliare. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun IntroScreen(model: AppViewModel, apps: AppsViewModel, mode: IntroMode) {
@@ -93,6 +94,10 @@ fun IntroScreen(model: AppViewModel, apps: AppsViewModel, mode: IntroMode) {
                                 Title(IntroPage.PERMISSIONS, R.string.intro_permissions_text)
                                 IntroPermissions(model, apps)
                             }
+                            IntroPage.SAMPLES -> {
+                                Title(IntroPage.SAMPLES, R.string.samples_intro_text)
+                                IntroSamples(model)
+                            }
                         }
                     }
                 }
@@ -101,9 +106,11 @@ fun IntroScreen(model: AppViewModel, apps: AppsViewModel, mode: IntroMode) {
             // coi caratteri grandi, se non ci stanno, i pulsanti vanno uno sotto l'altro
             FlowRow(Modifier.widthIn(max = 608.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), Arrangement.SpaceBetween) {
                 if (page < pages.lastIndex) {
-                    TextButton({ go(pages.lastIndex) }, Modifier.heightIn(min = 52.dp)) { Text(stringResource(R.string.intro_skip), style = MaterialTheme.typography.titleMedium) }
+                    // «Salta» porta ai permessi, che contano; da lì agli esempi
+                    TextButton({ go(if (page < IntroPage.PERMISSIONS.ordinal) IntroPage.PERMISSIONS.ordinal else pages.lastIndex) }, Modifier.heightIn(min = 52.dp)) { Text(stringResource(R.string.intro_skip), style = MaterialTheme.typography.titleMedium) }
                     Button({ go(page + 1) }, Modifier.heightIn(min = 52.dp)) { Text(stringResource(R.string.intro_next), style = MaterialTheme.typography.titleMedium) }
-                } else Button(model::finishIntro, Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                } else if (pages[page] == IntroPage.SAMPLES && model.samplesUndecided) SampleChoices(model, mode)
+                else Button(model::finishIntro, Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(stringResource(if (mode == IntroMode.FIRST) R.string.intro_start else R.string.common_close), style = MaterialTheme.typography.titleMedium)
                 }
             }
