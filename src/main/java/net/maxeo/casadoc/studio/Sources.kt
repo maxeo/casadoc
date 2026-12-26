@@ -30,6 +30,9 @@ class Sources(private val context: Context) {
 
     fun forget() = known.clear()
 
+    /** La forma del file come si vede, larghezza su altezza; null se non si legge. */
+    fun aspect(file: File): Float? = info(file)?.shown?.let { (w, h) -> if (h > 0) w.toFloat() / h else null }
+
     private fun read(file: File): SourceInfo {
         if (isPhoto(file)) {
             val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -51,9 +54,12 @@ class Sources(private val context: Context) {
             r.setDataSource(file.path)
             fun number(key: Int) = r.extractMetadata(key)?.toLongOrNull() ?: 0
             val length = number(MediaMetadataRetriever.METADATA_KEY_DURATION) * 1000
-            val w = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH).toInt()
-            val h = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT).toInt()
-            val rotation = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION).toInt()
+            // la misura dal formato della traccia; il lettore dei metadati a volte dà 0
+            fun key(name: String) = if (video.containsKey(name)) video.getInteger(name) else 0
+            val w = key(MediaFormat.KEY_WIDTH).takeIf { it > 0 } ?: number(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH).toInt()
+            val h = key(MediaFormat.KEY_HEIGHT).takeIf { it > 0 } ?: number(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT).toInt()
+            val rotation = if (video.containsKey(MediaFormat.KEY_ROTATION)) key(MediaFormat.KEY_ROTATION) else number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION).toInt()
+            require(w > 0 && h > 0)
             val transfer = if (video.containsKey(MediaFormat.KEY_COLOR_TRANSFER)) video.getInteger(MediaFormat.KEY_COLOR_TRANSFER) else 0
             val bits = if (length > 0) file.length() * 8_000_000 / length else 8_000_000
             return SourceInfo(w, h, rotation, (bits - if (audio) 128_000 else 0).coerceIn(300_000, 200_000_000), transfer == MediaFormat.COLOR_TRANSFER_HLG || transfer == MediaFormat.COLOR_TRANSFER_ST2084, audio)

@@ -68,10 +68,27 @@ class MontageExport(
         val stills = HashMap<Pair<File, Long>, Bitmap?>()
         val blank = File(context.cacheDir, "studio-blank.png").also(::writeBlank)
         val curves = DuckCurves.compute(context, project, progress)
-        val composition = Montage(project, plan.width, plan.height, { f, t -> stills.getOrPut(f to t) { Sources.frame(f, t, plan.width, plan.height) } },
-            { listOf(ClipSoundProcessor(it.sound)) }, { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, blank, plan.losesHdr, sources::length).build()
-        transform(composition, target, progress)
+        fun composition(toneMap: Int) = Montage(project, plan.width, plan.height, { f, t -> stills.getOrPut(f to t) { Sources.frame(f, t, plan.width, plan.height) } },
+            { listOf(ClipSoundProcessor(it.sound)) }, { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, blank, plan.losesHdr, sources::length, sources::aspect, toneMap).build()
+        // la conversione da HDR a SDR con OpenGL non c'è su tutti i telefoni: allora la fa il decodificatore; se non c'è nemmeno quella,
+        // i colori si prendono come SDR (un po' spenti) piuttosto che non esportare
+        val modes = if (plan.losesHdr) listOf(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL, Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC,
+            Composition.HDR_MODE_EXPERIMENTAL_FORCE_INTERPRET_HDR_AS_SDR)
+        else listOf(Composition.HDR_MODE_KEEP_HDR)
+        for ((i, mode) in modes.withIndex()) {
+            failure = null
+            try {
+                transform(composition(mode), target, progress)
+                return
+            } catch (e: FileProblem) {
+                if (i == modes.lastIndex || failure !is ExportException || (failure as ExportException).errorCode == ExportException.ERROR_CODE_MUXING_FAILED) throw e
+                AppLog.info(TAG, LogEvent.TRIM, failure)
+            }
+        }
     }
+
+    /** L'ultimo errore dell'esportazione, per decidere se riprovare in un altro modo. */
+    private var failure: Exception? = null
 
     private fun transform(composition: Composition, target: File, progress: Progress): ExportResult {
         val thread = HandlerThread("montage").apply { start() }
@@ -124,6 +141,7 @@ class MontageExport(
             thread.quitSafely()
         }
         error?.let {
+            failure = it
             AppLog.error(TAG, LogEvent.TRIM, it)
             if ((it as? ExportException)?.errorCode == ExportException.ERROR_CODE_MUXING_FAILED && target.parentFile!!.usableSpace < (64L shl 20)) throw FileProblem(net.maxeo.casadoc.files.FileOperations.NO_SPACE)
             throw FileProblem(UiText(R.string.studio_export_failed))

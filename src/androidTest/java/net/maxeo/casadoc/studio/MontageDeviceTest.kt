@@ -32,7 +32,8 @@ import kotlin.math.abs
 @RunWith(AndroidJUnit4::class)
 class MontageDeviceTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val samples = File("/data/local/tmp/studio")
+    // i campioni vanno copiati qui (run-as): da /data/local/tmp il lettore dei metadati di sistema non può leggerli
+    private val samples = File(context.filesDir, "studio-samples")
     private val out = File(context.filesDir, "studio-out").also { it.mkdirs() }
     private val sources = Sources(context)
     private val s = 1_000_000L
@@ -76,7 +77,8 @@ class MontageDeviceTest {
     }
 
     @Test fun soloUnTaglioNonRicomprime() {
-        val made = export("taglio4k", VideoProject("k", "", listOf(clip("k4.mp4", 500_000, 2_500_000))))
+        // col 1080p: per il 4K il taglio ricodifica il primo gruppo di fotogrammi, e il codificatore dell'emulatore non arriva al 4K
+        val made = export("taglio", VideoProject("k", "", listOf(clip("land.mp4", 500_000, 2_500_000))))
         assertTrue(made.length() > 0)
     }
 
@@ -96,6 +98,8 @@ class MontageDeviceTest {
         val p = VideoProject("a", "", listOf(clip("talk.mp4", 0, 10 * s, sound = ClipSound(clean = true))), sounds = listOf(Sound("m", f("music.m4a"), 0, 0, 10 * s, 0f, true)))
         export("audio", p)
         export("audio-sporco", p.copy(clips = listOf(clip("talk.mp4", 0, 10 * s)), sounds = emptyList()))
+        // la musica parte a 4 s dal suo secondo 1: deve abbassarsi solo col parlato fra 5 e 7 s
+        export("audio-tardi", p.copy(clips = listOf(clip("talk.mp4", 0, 10 * s)), sounds = listOf(Sound("m", f("music.m4a"), 4 * s, s, 7 * s, 0f, true))))
         export("audio-voce", p.copy(clips = listOf(clip("talk.mp4", 0, 10 * s, sound = ClipSound(gain = -6f, voice = true))), sounds = emptyList()))
     }
 

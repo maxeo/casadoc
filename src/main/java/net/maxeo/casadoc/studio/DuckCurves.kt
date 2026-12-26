@@ -8,16 +8,14 @@ import net.maxeo.casadoc.video.sound.DuckCurve
 
 /** Quanto si abbassa la musica di sottofondo, nel tempo del montaggio: una curva sola, dalla voce di tutti i pezzi. */
 class DuckCurves(private val curve: DuckCurve?) {
-    /** Per la musica [s]: il fattore a un istante dall'inizio del suo audio. */
+    /**
+     * Per la musica [s]: il fattore a un istante dall'inizio del suo tratto nel montaggio. Media3 dà ai processori dell'audio il tempo da
+     * dove comincia il tratto, non la posizione nel file (provato su Media3 1.9.5 con una musica che parte a metà).
+     */
     fun of(s: Sound): (Long) -> Float {
         val c = curve
         if (!s.duck || c == null) return { 1f }
-        var told = false
-        return { t ->
-            if (!told) android.util.Log.i("StudioDuck", "primo tempo della musica: $t")
-            told = true
-            c.gainAt(s.at + t - s.start)
-        }
+        return { t -> c.gainAt(s.at + t) }
     }
 
     companion object {

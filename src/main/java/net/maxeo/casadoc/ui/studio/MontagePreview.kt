@@ -91,7 +91,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 val h = (plan.height * scale / 2).toInt() * 2
                 size = plan.width to plan.height
                 Montage(shown, w, h, { f, t -> stills.getOrPut(Triple(f, t, w)) { Sources.frame(f, t, w, h) } }, { listOf(ClipSoundProcessor(it.sound)) },
-                    { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, blank, true, sources::length).build()
+                    { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, blank, true, sources::length, sources::aspect).build()
             } ?: return@launch
             val wasPlaying = player.playWhenReady
             broken = false

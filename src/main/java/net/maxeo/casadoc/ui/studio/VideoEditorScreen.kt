@@ -106,6 +106,8 @@ fun VideoEditorScreen(model: AppViewModel) {
     }
     val session = editor.session ?: return
     if (studio.open != session.project.id) return
+    // con la fotocamera sopra l'anteprima si chiude, così lascia liberi i decodificatori; si riapre nello stesso punto
+    if (studio.camera != null) return
     CasadocTheme(dark = true) { Editor(model, editor, session) }
 }
 

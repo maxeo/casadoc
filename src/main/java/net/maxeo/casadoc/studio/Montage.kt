@@ -50,6 +50,10 @@ class Montage(
     private val hdrToSdr: Boolean,
     /** Quanto dura tutto un file: l'anteprima lo vuole sapere prima. */
     private val lengthOf: (File) -> Long,
+    /** La forma di un file come si vede, larghezza su altezza; null se non si sa. */
+    private val aspectOf: (File) -> Float?,
+    /** Come si passa da HDR a SDR, se serve: con OpenGL, oppure col decodificatore dove lo shader non c'è. */
+    private val toneMap: Int = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL,
 ) {
     private val starts = project.starts
 
@@ -68,7 +72,7 @@ class Montage(
             sequences += b.build()
         }
         return Composition.Builder(sequences).apply {
-            if (hdrToSdr) setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+            if (hdrToSdr) setHdrMode(toneMap)
         }.build()
     }
 
@@ -90,7 +94,7 @@ class Montage(
         val video = ArrayList<Effect>()
         video += fit()
         video += LookEffect(looks, before, after, local(i))
-        c.second?.let { s -> place(s, main = true)?.let { video += it } ?: video.add(PlaceEffect(null, null, 1f, false)) }
+        c.second?.let { s -> place(c, s, main = true)?.let { video += it } ?: video.add(PlaceEffect(null, null, 1f, false)) }
         titles(i, c)?.let { video += it }
         return item(c, c.file, c.start, c.end).setEffects(Effects(clipAudio(c), video)).build()
     }
@@ -103,7 +107,7 @@ class Montage(
             return EditedMediaItem.Builder(m).setDurationUs(c.length).setFrameRate(30).setRemoveAudio(true)
                 .setEffects(Effects(emptyList(), listOf(fit(), PlaceEffect(null, null, 1f, false)))).build()
         }
-        val effects = listOf(fit(), LookEffect(ClipLooks(project, i), null, null, local(i)), place(s, main = false) ?: PlaceEffect(null, null, 1f, false))
+        val effects = listOf(fit(), LookEffect(ClipLooks(project, i), null, null, local(i)), place(c, s, main = false) ?: PlaceEffect(null, null, 1f, false))
         val m = MediaItem.Builder().setUri(Uri.fromFile(s.file)).setClippingConfiguration(
             MediaItem.ClippingConfiguration.Builder().setStartPositionUs((c.start + s.offset).coerceAtLeast(0)).setEndPositionUs((c.end + s.offset).coerceAtLeast(1)).build()).build()
         return EditedMediaItem.Builder(m).setDurationUs(lengthOf(s.file).coerceAtLeast(c.end + s.offset)).setRemoveAudio(true).setEffects(Effects(emptyList(), effects)).build()
@@ -121,12 +125,14 @@ class Montage(
     private fun fit(): Presentation = Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT)
 
     /** Dove va una delle due riprese di un pezzo; null se in quella disposizione non si vede. */
-    private fun place(s: net.maxeo.casadoc.video.SecondView, main: Boolean): PlaceEffect? {
-        val aspect = sourceAspect(main)
+    private fun place(c: Clip, s: net.maxeo.casadoc.video.SecondView, main: Boolean): PlaceEffect? {
+        // a tutto schermo la ripresa resta intera, con le bande come gli altri pezzi; nelle metà e nel riquadro si ritaglia
+        val frame = width.toFloat() / height
+        val aspect = aspectOf(if (main) c.file else s.file) ?: frame
         val big = main != s.swapped
         return when (s.layout) {
-            PairLayout.FIRST -> if (main) PlaceEffect(FULL, null, aspect, false) else null
-            PairLayout.SECOND -> if (main) null else PlaceEffect(FULL, null, aspect, false)
+            PairLayout.FIRST -> if (main) PlaceEffect(FULL, null, frame, false) else null
+            PairLayout.SECOND -> if (main) null else PlaceEffect(FULL, null, frame, false)
             PairLayout.HALVES -> {
                 val wide = width >= height
                 val first = if (wide) floatArrayOf(0f, 0f, .5f, 1f) else floatArrayOf(0f, 0f, 1f, .5f)
@@ -135,13 +141,10 @@ class Montage(
             }
             PairLayout.INSET -> {
                 val inset = insetRect(s.x, s.y)
-                if (big) PlaceEffect(FULL, inset, aspect, false) else PlaceEffect(inset, null, aspect, true)
+                if (big) PlaceEffect(FULL, inset, frame, false) else PlaceEffect(inset, null, aspect, true)
             }
         }
     }
-
-    // la forma vera si conosce solo dal file: la riquadratura la ritaglia comunque, basta che non deformi
-    private fun sourceAspect(main: Boolean) = width.toFloat() / height
 
     private fun insetRect(x: Float, y: Float): FloatArray {
         val w = INSET
