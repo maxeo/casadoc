@@ -16,7 +16,7 @@
     <string name="guide_merge_1">Dans %1$s, sous %2$s, appuyez sur %3$s.</string>
     <string name="guide_merge_2">Appuyez sur les PDF à fusionner.</string>
     <string name="guide_merge_3">Prenez-en autant que vous voulez, même dans d\'autres dossiers.</string>
-    <string name="guide_merge_4">Appuyez sur le bouton en bas pour les ajouter.</string>
+    <string name="guide_merge_4">Appuyez sur le bouton en bas pour continuer.</string>
     <string name="guide_merge_5">Pour changer l\'ordre, faites-les glisser par la poignée.</string>
     <string name="guide_merge_6">Appuyez sur %1$s.</string>
     <string name="guide_merge_end">C\'est fait\u00A0: le nouveau PDF est à côté du premier que vous avez choisi.</string>

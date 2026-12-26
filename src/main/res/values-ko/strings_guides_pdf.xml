@@ -16,7 +16,7 @@
     <string name="guide_merge_1">%1$s 화면의 %2$s 아래에서 %3$s 항목을 탭하세요.</string>
     <string name="guide_merge_2">병합할 PDF를 탭하세요.</string>
     <string name="guide_merge_3">다른 폴더에서도 원하는 만큼 고를 수 있습니다.</string>
-    <string name="guide_merge_4">아래쪽 버튼을 탭해 추가하세요.</string>
+    <string name="guide_merge_4">아래쪽 버튼을 탭해 계속하세요.</string>
     <string name="guide_merge_5">순서를 바꾸려면 손잡이를 잡고 드래그하세요.</string>
     <string name="guide_merge_6">%1$s 버튼을 탭하세요.</string>
     <string name="guide_merge_end">완료: 새 PDF가 처음 고른 PDF 옆에 있습니다.</string>

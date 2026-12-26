@@ -16,7 +16,7 @@
     <string name="guide_merge_1">In %1$s, sotto %2$s, tocca %3$s.</string>
     <string name="guide_merge_2">Tocca i PDF da unire.</string>
     <string name="guide_merge_3">Puoi sceglierne quanti ne vuoi, anche da altre cartelle.</string>
-    <string name="guide_merge_4">Tocca il tasto in basso per aggiungerli.</string>
+    <string name="guide_merge_4">Tocca il tasto in basso per continuare.</string>
     <string name="guide_merge_5">Per cambiare l\'ordine trascinali dalla maniglia.</string>
     <string name="guide_merge_6">Tocca %1$s.</string>
     <string name="guide_merge_end">Fatto: il PDF nuovo è accanto al primo che hai scelto.</string>

@@ -163,6 +163,10 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
                         Section.DOCUMENTS -> LibraryScreen(model, {
                             files.openTrash(null)
                             tab = Section.PHONE
+                        }, { text ->
+                            files.go(Place.Search(null))
+                            files.search(text, null)
+                            tab = Section.PHONE
                         }) {
                             model.templates.openFolder {
                                 files.go(Place.Folder(it))
@@ -183,6 +187,10 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
                             FilesScreen(model, files, apps, {
                                 apps.showUnused()
                                 leave()
+                            }, { text ->
+                                model.enter(null)
+                                model.search(text)
+                                tab = Section.DOCUMENTS
                             }) { by ->
                                 apps.showLargest(by)
                                 leave()

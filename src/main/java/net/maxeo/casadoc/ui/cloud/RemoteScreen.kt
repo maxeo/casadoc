@@ -1,5 +1,8 @@
 package net.maxeo.casadoc.ui.cloud
 
+import net.maxeo.casadoc.files.FileEntry
+import net.maxeo.casadoc.ui.files.RemotePick
+import net.maxeo.casadoc.ui.files.PickVerb
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,9 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -144,7 +145,21 @@ fun RemoteScreen(model: AppViewModel, files: FilesViewModel, place: Place.Remote
     var creating by rememberSaveable { mutableStateOf(false) }
     val sorting = remember { mutableStateOf(false) }
     val remote = files.remote
-    val upload = rememberFilePicker(PickKind.FILES) { remote.upload(it, place) }
+    val upload = rememberFilePicker(PickKind.FILES, verb = PickVerb.UPLOAD) { remote.upload(it, place) }
+    var renaming by remember { mutableStateOf<RemoteEntry?>(null) }
+    var deleting by remember { mutableStateOf<List<RemoteEntry>?>(null) }
+    // nell'elenco dei posti condivisi non c'è niente da spostare o rinominare
+    val menu: ((FileEntry) -> List<MenuAction>)? = if (place.isShared) null else { row ->
+        remote.entryOf(row)?.let { e ->
+            val pick = RemotePick(place.account, listOf(e))
+            listOf(
+                MenuAction(Icons.Edit, tr(R.string.common_rename)) { renaming = e },
+                MenuAction(Icons.Copy, tr(R.string.common_copy)) { files.pick(pick, PasteMode.COPY) },
+                MenuAction(Icons.Move, tr(R.string.files_move_to)) { files.move(pick) },
+                MenuAction(Icons.Cut, tr(R.string.files_cut)) { files.pick(pick, PasteMode.MOVE) },
+                MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { deleting = listOf(e) })
+        }.orEmpty()
+    }
     val entries = files.entries
     val problem = files.problem
     Column(Modifier.fillMaxSize()) {
@@ -184,7 +199,7 @@ fun RemoteScreen(model: AppViewModel, files: FilesViewModel, place: Place.Remote
             entries == null -> Loading()
             // una serie nuova per ogni cartella: uscendo, quello che si stava scaricando si ferma
             else -> CompositionLocalProvider(LocalThumbnailSource provides remember(place) { remote.previews(place) }) {
-                FileCollection(files, entries, stringResource(if (remote.query.isNullOrBlank()) R.string.common_folder_empty else R.string.files_search_none), where = false, top = sharedCard(files, place, !selecting)) { e ->
+                FileCollection(files, entries, stringResource(if (remote.query.isNullOrBlank()) R.string.common_folder_empty else R.string.files_search_none), where = false, top = sharedCard(files, place, !selecting), menu = menu) { e ->
                     val id = if (e.folder) remote.entriesOf(setOf(e.path)).firstOrNull() else null
                     if (id != null) files.go(place.copy(steps = place.steps + Step(id.id, id.name))) else remote.open(model, place, e)
                 }
@@ -192,6 +207,8 @@ fun RemoteScreen(model: AppViewModel, files: FilesViewModel, place: Place.Remote
         }
     }
     if (creating) NameDialog(stringResource(R.string.common_new_folder), stringResource(R.string.common_name), stringResource(R.string.common_new_folder), stringResource(R.string.common_create), { creating = false }) { remote.newFolder(place, it) }
+    renaming?.let { RenameDialog(files, it) { renaming = null } }
+    deleting?.let { DeleteDialog(files, it) { deleting = null } }
 }
 
 /** «Drive condivisi», sopra quello che c'è nella radice; null se non ce ne sono. */
@@ -239,7 +256,7 @@ private fun FilesViewModel.remotePlace() = place as Place.Remote
 fun RowScope.RemoteSelectionBar(files: FilesViewModel) {
     var deleting by remember { mutableStateOf<List<RemoteEntry>?>(null) }
     BarButton(Icons.Copy, stringResource(R.string.common_copy)) { files.pick(files.remote.pickOf(files.remotePlace(), files.selected), PasteMode.COPY) }
-    BarButton(Icons.Move, stringResource(R.string.files_move)) { files.pick(files.remote.pickOf(files.remotePlace(), files.selected), PasteMode.MOVE) }
+    BarButton(Icons.Move, stringResource(R.string.files_move)) { files.move(files.remote.pickOf(files.remotePlace(), files.selected)) }
     BarButton(Icons.Trash, stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) { deleting = files.remote.entriesOf(files.selected) }
     deleting?.let { DeleteDialog(files, it) { deleting = null } }
 }
@@ -247,22 +264,20 @@ fun RowScope.RemoteSelectionBar(files: FilesViewModel) {
 @Composable
 fun RemoteSelectionMenu(files: FilesViewModel) {
     var renaming by remember { mutableStateOf<RemoteEntry?>(null) }
-    var deleting by remember { mutableStateOf<List<RemoteEntry>?>(null) }
     val chosen = files.remote.entriesOf(files.selected)
     OverflowMenu(stringResource(R.string.common_more), buildList {
-        add(MenuAction(Icons.Copy, stringResource(R.string.common_copy)) { files.pick(files.remote.pickOf(files.remotePlace(), files.selected), PasteMode.COPY) })
-        add(MenuAction(Icons.Move, stringResource(R.string.files_move)) { files.pick(files.remote.pickOf(files.remotePlace(), files.selected), PasteMode.MOVE) })
         chosen.singleOrNull()?.let { one -> add(MenuAction(Icons.Edit, stringResource(R.string.common_rename)) { renaming = one }) }
-        add(MenuAction(Icons.Trash, stringResource(R.string.common_delete), danger = true) { deleting = chosen })
+        add(MenuAction(Icons.Cut, stringResource(R.string.files_cut)) { files.pick(files.remote.pickOf(files.remotePlace(), files.selected), PasteMode.MOVE) })
     })
-    renaming?.let { e ->
-        NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), e.name, stringResource(R.string.common_rename), { renaming = null }, chosen = FileNames.split(e.name, e.folder).first.length) {
-            files.select(emptyList())
-            files.remote.rename(files.remotePlace(), e, it)
-        }
-    }
-    deleting?.let { DeleteDialog(files, it) { deleting = null } }
+    renaming?.let { RenameDialog(files, it) { renaming = null } }
 }
+
+@Composable
+private fun RenameDialog(files: FilesViewModel, e: RemoteEntry, onDismiss: () -> Unit) =
+    NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), e.name, stringResource(R.string.common_rename), onDismiss, chosen = FileNames.split(e.name, e.folder).first.length) {
+        files.select(emptyList())
+        files.remote.rename(files.remotePlace(), e, it)
+    }
 
 /** Qui si chiede sempre: dice che cosa va via, e se si può riavere. */
 @Composable

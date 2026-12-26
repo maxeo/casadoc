@@ -122,7 +122,7 @@
     <string name="files_create_archive_menu">Créer une archive…</string>
     <string name="files_extract_here">Extraire ici</string>
     <string name="files_extract_elsewhere">Extraire dans un autre dossier</string>
-    <string name="files_add_to_documents">Ajouter à Documents</string>
+    <string name="files_add_to_documents">Copier dans Documents</string>
     <string name="files_favorite_remove">Retirer des favoris</string>
     <string name="files_favorite_add">Ajouter aux favoris</string>
     <string name="files_copy_paths">Copier les chemins</string>
@@ -264,7 +264,6 @@
     <string name="files_artist">Artiste</string>
     <string name="files_album">Album</string>
     <string name="files_bitrate">Débit</string>
-    <string name="files_search_internal">Rechercher dans la mémoire interne</string>
     <string name="files_folders">Dossiers</string>
     <string name="files_favorites">Favoris</string>
     <string name="files_see_all">Tout voir</string>
@@ -305,6 +304,7 @@
     <string name="files_space_service">Fichiers de service</string>
     <string name="files_space_service_note">Les fichiers de service sont ce qui reste une fois tout le reste déduit\u00A0: Android ne dit pas de quoi ils sont faits.</string>
     <string name="files_space_outside_note">Environ %1$s de plus de la mémoire annoncée du téléphone sont pris par les partitions d\'Android et ne sont pas comptés ici.</string>
+    <string name="files_space_built_in_note">Les applications intégrées à Android occupent %1$s dans ces partitions et ne sont donc pas comptées ici non plus.</string>
     <string name="files_space_hide_parts">Masquer le détail de %1$s</string>
     <string name="files_space_show_parts">Voir de quoi c\'est fait\u00A0: %1$s</string>
     <string name="files_cache_title">Cache des applications</string>
@@ -360,4 +360,40 @@
     <string name="files_pick_limit">%1$d au maximum.</string>
     <string name="files_pick_access_title">Vos fichiers, directement ici</string>
     <string name="files_pick_access_text">Avec l\'«\u00A0Accès à tous les fichiers\u00A0», vous choisissez parmi les fichiers récents, les photos et les dossiers sans quitter CasaDoc. Si vous préférez ne pas le donner, utilisez «\u00A0Autres applications…\u00A0».</string>
+
+    <!-- spostare e copiare, cercare altrove, il tasto del selettore -->
+    <string name="files_move_to">Déplacer vers…</string>
+    <string name="files_move_here">Déplacer ici</string>
+    <string name="files_copy_here">Copier ici</string>
+    <string name="files_cut">Couper</string>
+    <string name="files_pick_enter_folder">Ouvrez d\'abord l\'un d\'eux</string>
+    <string name="files_pick_two">Choisissez-en au moins deux</string>
+    <string name="files_search_phone">Rechercher dans le téléphone</string>
+    <string name="files_search_phone_too">Rechercher aussi dans le téléphone</string>
+    <string name="files_search_documents_too">Rechercher aussi dans Documents</string>
+    <string name="files_all_photos">Toutes les photos</string>
+    <string name="files_all_videos">Toutes les vidéos</string>
+    <string name="files_all_audio">Tous les audios</string>
+    <string name="files_all_documents">Tous les documents</string>
+    <string name="files_all_archives">Toutes les archives</string>
+    <plurals name="files_pick_merge">
+        <item quantity="one">Fusionner %1$d PDF</item>
+        <item quantity="many">Fusionner %1$d PDF</item>
+        <item quantity="other">Fusionner %1$d PDF</item>
+    </plurals>
+    <plurals name="files_pick_photo_pdf">
+        <item quantity="one">Créer un PDF avec %1$d photo</item>
+        <item quantity="many">Créer un PDF avec %1$d photos</item>
+        <item quantity="other">Créer un PDF avec %1$d photos</item>
+    </plurals>
+    <plurals name="files_pick_convert">
+        <item quantity="one">Convertir %1$d fichier</item>
+        <item quantity="many">Convertir %1$d fichiers</item>
+        <item quantity="other">Convertir %1$d fichiers</item>
+    </plurals>
+    <plurals name="files_pick_upload">
+        <item quantity="one">Envoyer %1$d fichier</item>
+        <item quantity="many">Envoyer %1$d fichiers</item>
+        <item quantity="other">Envoyer %1$d fichiers</item>
+    </plurals>
 </resources>

@@ -21,9 +21,12 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ui.Icons
 import java.io.File
 
+/** Che cosa succede ai file scelti insieme: dà il nome al tasto in fondo al selettore. Agli strumenti lo dà [Tool]. */
+enum class PickVerb { ADD, CONVERT, UPLOAD }
+
 /** Che cosa ha chiesto chi apre il selettore: che file, se più d'uno e al massimo quanti; con [save] si sceglie invece dove salvare. */
-class PickRequest(val kind: PickKind, val multiple: Boolean, val limit: Int = MAX_FILES, val tool: Tool? = null, val save: SaveAction? = null) {
-    fun into(intent: Intent): Intent = intent.putExtra(KIND, kind.name).putExtra(MULTIPLE, multiple).putExtra(LIMIT, limit).putExtra("tool", tool?.name).putExtra(SAVE, save?.name)
+class PickRequest(val kind: PickKind, val multiple: Boolean, val limit: Int = MAX_FILES, val tool: Tool? = null, val save: SaveAction? = null, val verb: PickVerb = PickVerb.ADD) {
+    fun into(intent: Intent): Intent = intent.putExtra(KIND, kind.name).putExtra(MULTIPLE, multiple).putExtra(LIMIT, limit).putExtra("tool", tool?.name).putExtra(SAVE, save?.name).putExtra(VERB, verb.name)
 
     companion object {
         /** Quanti ne passano fra due schermate senza superare quello che Android accetta. */
@@ -32,10 +35,11 @@ class PickRequest(val kind: PickKind, val multiple: Boolean, val limit: Int = MA
         private const val MULTIPLE = "multiple"
         private const val LIMIT = "limit"
         private const val SAVE = "save"
+        private const val VERB = "verb"
 
         fun of(intent: Intent) = PickRequest(PickKind.entries.firstOrNull { it.name == intent.getStringExtra(KIND) } ?: PickKind.FILES,
             intent.getBooleanExtra(MULTIPLE, false), intent.getIntExtra(LIMIT, MAX_FILES), Tool.entries.find { it.name == intent.getStringExtra("tool") },
-            SaveAction.entries.find { it.name == intent.getStringExtra(SAVE) })
+            SaveAction.entries.find { it.name == intent.getStringExtra(SAVE) }, PickVerb.entries.find { it.name == intent.getStringExtra(VERB) } ?: PickVerb.ADD)
     }
 }
 

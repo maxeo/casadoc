@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class InstalledAppTest {
     private val day = 86_400_000L
@@ -41,6 +42,16 @@ class InstalledAppTest {
         assertNull(AppSpace.of(emptyList()))
         // Android può dare anche un numero sotto zero
         assertEquals(0, AppUsage(1, -5, 3, null).let { it.own + it.cache })
+    }
+
+    @Test fun appsBuiltIntoAndroidDoNotFillTheStorage() {
+        // quella del test sta fuori da /data, come le app di serie
+        val apk = File.createTempFile("app", ".apk").apply { writeBytes(ByteArray(50)); deleteOnExit() }
+        fun app(usage: AppUsage?) = InstalledApp("a.b", "App", "1", true, true, listOf(apk), 0, 0, usage)
+        assertEquals(listOf(50L, 50L, 0L), app(null).let { listOf(it.size, it.builtIn, it.stored) })
+        val all = listOf(app(null), app(AppUsage(8, 20, 5, null)))
+        assertEquals(28, all.sumOf { it.stored })
+        assertEquals(28, AppSpace.of(all) { it.stored }!!.let { it.code + it.data + it.cache })
     }
 
     @Test fun cacheSaysHowMuchGoesAtOnce() {

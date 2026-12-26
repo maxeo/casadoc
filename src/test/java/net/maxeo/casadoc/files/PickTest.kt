@@ -41,6 +41,7 @@ class PickTest {
         folder.delete()
         assertNull(PickTrail.decode(text, PickKind.PHOTOS))
         assertNull(PickTrail.encode(Place.Search(folder)))
+        assertNull(PickTrail.encode(Place.Search(null)))
         assertNull(PickTrail.decode(null, PickKind.FILES))
     }
 

@@ -56,6 +56,7 @@ object Icons {
     val Split = stroke("Split", "M12 3v5M12 8q-6 1-6 8v5M12 8q6 1 6 8v5M3 18l3 3 3-3M15 18l3 3 3-3")
     val Retouch = stroke("Retouch", "M4 20 14 10M11.500 7.500l5 5M18 2v5M15.500 4.500h5M20.500 14v4M18.500 16h4M7 4v4M5 6h4")
     val Copy = stroke("Copy", "M9 8h9q1 0 1 1v11q0 1-1 1H9q-1 0-1-1V9q0-1 1-1zM5 16V4q0-1 1-1h9")
+    val Cut = stroke("Cut", "M9 6.500a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 17.500a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8.500 8.200 20 18M8.500 15.800 20 6")
     val Right = stroke("Right", "m9 6 6 6-6 6")
     val PreviousPage = stroke("PreviousPage", "m12 6-6 6 6 6M18 6l-6 6 6 6")
     val NextPage = stroke("NextPage", "m12 6 6 6-6 6M6 6l6 6-6 6")

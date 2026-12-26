@@ -16,7 +16,7 @@
     <string name="guide_merge_1">在“%1$s”的“%2$s”下，点按“%3$s”。</string>
     <string name="guide_merge_2">点按要合并的 PDF。</string>
     <string name="guide_merge_3">想选几个就选几个，也可以来自其他文件夹。</string>
-    <string name="guide_merge_4">点按底部的按钮添加它们。</string>
+    <string name="guide_merge_4">点按底部的按钮继续。</string>
     <string name="guide_merge_5">要调整顺序，拖动它们的手柄。</string>
     <string name="guide_merge_6">点按“%1$s”。</string>
     <string name="guide_merge_end">完成：新的 PDF 就在你选的第一个文件旁边。</string>

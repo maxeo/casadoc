@@ -16,7 +16,7 @@
     <string name="guide_merge_1">Em %1$s, em %2$s, toque em %3$s.</string>
     <string name="guide_merge_2">Toque nos PDFs que quer juntar.</string>
     <string name="guide_merge_3">Escolha quantos quiser, também de outras pastas.</string>
-    <string name="guide_merge_4">Toque no botão de baixo para adicioná-los.</string>
+    <string name="guide_merge_4">Toque no botão de baixo para continuar.</string>
     <string name="guide_merge_5">Para mudar a ordem, arraste-os pela alça.</string>
     <string name="guide_merge_6">Toque em %1$s.</string>
     <string name="guide_merge_end">Pronto: o PDF novo está ao lado do primeiro que você escolheu.</string>

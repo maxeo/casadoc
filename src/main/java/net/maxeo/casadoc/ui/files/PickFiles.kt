@@ -50,8 +50,8 @@ class PickFiles(private val request: PickRequest) : ActivityResultContract<Unit,
 
 /** Quello che apre la scelta di [kind]; [onPicked] riceve anche una scelta vuota. */
 @Composable
-fun rememberFilePicker(kind: PickKind, multiple: Boolean = true, limit: Int = PickRequest.MAX_FILES, onPicked: (List<Uri>) -> Unit): () -> Unit {
-    val launcher = rememberLauncherForActivityResult(remember(kind, multiple, limit) { PickFiles(PickRequest(kind, multiple, limit)) }, onPicked)
+fun rememberFilePicker(kind: PickKind, multiple: Boolean = true, limit: Int = PickRequest.MAX_FILES, verb: PickVerb = PickVerb.ADD, onPicked: (List<Uri>) -> Unit): () -> Unit {
+    val launcher = rememberLauncherForActivityResult(remember(kind, multiple, limit, verb) { PickFiles(PickRequest(kind, multiple, limit, verb = verb)) }, onPicked)
     return { launcher.launch(Unit) }
 }
 

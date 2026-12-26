@@ -1,5 +1,8 @@
 package net.maxeo.casadoc.ui.files
 
+import net.maxeo.casadoc.ui.NothingFound
+import net.maxeo.casadoc.ui.SearchElsewhere
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import net.maxeo.casadoc.CasadocApp
@@ -16,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -39,7 +41,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,10 +75,11 @@ import java.io.File
 
 /** Una cartella: il percorso da toccare, i suoi file, come ordinarli e mostrarli. */
 @Composable
-fun FolderScreen(model: AppViewModel, files: FilesViewModel, folder: File, selecting: Boolean, onInfo: () -> Unit) {
+fun FolderScreen(model: AppViewModel, files: FilesViewModel, folder: File, selecting: Boolean, menu: (FileEntry) -> List<MenuAction>, onInfo: () -> Unit) {
     var renaming by rememberSaveable { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val atTop = remember(folder) { mutableStateOf(true) }
     var creating by rememberSaveable { mutableStateOf(false) }
-    var creatingFile by rememberSaveable { mutableStateOf(false) }
     val sorting = remember { mutableStateOf(false) }
     val top = files.volumeOf(folder)
     Column(Modifier.fillMaxSize()) {
@@ -85,8 +87,6 @@ fun FolderScreen(model: AppViewModel, files: FilesViewModel, folder: File, selec
             IconAction(Icons.Search, stringResource(R.string.files_search_here)) { files.go(Place.Search(folder)) }
             FileSortMenu(files, sorting)
             OverflowMenu(stringResource(R.string.common_more), buildList {
-                add(MenuAction(Icons.NewFolder, stringResource(R.string.common_new_folder)) { creating = true })
-                add(MenuAction(Icons.Add, stringResource(R.string.edit_new_file)) { creatingFile = true })
                 files.entries?.takeIf { it.isNotEmpty() && !files.partial }?.let { all -> add(MenuAction(Icons.Todo, stringResource(R.string.files_select_all)) { files.select(all.map { it.path }) }) }
                 add(MenuAction(Icons.Sort, stringResource(R.string.common_sort)) { sorting.value = true })
                 add(MenuAction(if (files.grid) Icons.List else Icons.Grid, if (files.grid) stringResource(R.string.files_show_list) else stringResource(R.string.settings_grid), run = files::toggleGrid))
@@ -102,7 +102,14 @@ fun FolderScreen(model: AppViewModel, files: FilesViewModel, folder: File, selec
             })
         }
         PastePlaces(files)
-        FolderContent(files, folder, stringResource(R.string.common_folder_empty)) { open(model, files, it, files.entries.orEmpty()) }
+        Box(Modifier.weight(1f)) {
+            val creates = canCreate(files)
+            FolderContent(files, folder, stringResource(R.string.common_folder_empty), menu, if (creates) atTop else null) { open(model, files, it, files.entries.orEmpty()) }
+            if (creates) ExtendedFloatingActionButton(onClick = { choosing = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), expanded = atTop.value,
+                icon = { Icon(Icons.Add, stringResource(R.string.library_new), Modifier.size(24.dp)) },
+                text = { Text(stringResource(R.string.library_new), style = MaterialTheme.typography.titleMedium) },
+                containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
+        }
     }
     // si torna prima in quella di sopra: questa sta per cambiare nome
     if (renaming) NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), folder.name, stringResource(R.string.common_rename), { renaming = false }) {
@@ -110,12 +117,15 @@ fun FolderScreen(model: AppViewModel, files: FilesViewModel, folder: File, selec
         files.rename(folder, it)
     }
     if (creating) NameDialog(stringResource(R.string.common_new_folder), stringResource(R.string.common_name), stringResource(R.string.common_new_folder), stringResource(R.string.common_create), { creating = false }) { files.newFolder(it) }
-    if (creatingFile) NewFileSheet(stringResource(R.string.edit_new_file), NewFile.FILES, { creatingFile = false }, { FileNames.free(folder, it, false).name }) { kind, name -> model.create(kind, name, NewPlace.Phone(folder, top)) }
+    if (choosing) NewFileSheet(stringResource(R.string.library_new), NewFile.FILES, { choosing = false }, { FileNames.free(folder, it, false).name }, onFolder = { creating = true }) { kind, name -> model.create(kind, name, NewPlace.Phone(folder, top)) }
 }
 
-/** Il percorso e i file di [folder]; [empty] è che cosa dire se non ce ne sono. */
+/** In una cartella del telefono si crea col pulsante «Nuovo», come in Documenti; non mentre si sceglie o si incolla. */
+internal fun canCreate(files: FilesViewModel) = files.place is Place.Folder && files.selected.isEmpty() && files.clipboard == null && files.problem == null
+
+/** Il percorso e i file di [folder]; [empty] è che cosa dire se non ce ne sono, [menu] le voci di ogni riga, [atTop] c'è se in basso sta un pulsante. */
 @Composable
-internal fun FolderContent(files: FilesViewModel, folder: File, empty: String, onOpen: (FileEntry) -> Unit) {
+internal fun FolderContent(files: FilesViewModel, folder: File, empty: String, menu: ((FileEntry) -> List<MenuAction>)? = null, atTop: MutableState<Boolean>? = null, onOpen: (FileEntry) -> Unit) = Column(Modifier.fillMaxSize()) {
     PathBar(files, folder, files.volumeOf(folder))
     if (files.partial || files.weighing) LinearProgressIndicator(Modifier.fillMaxWidth())
     val entries = files.entries
@@ -124,7 +134,7 @@ internal fun FolderContent(files: FilesViewModel, folder: File, empty: String, o
         problem != null -> Note(problem.toString())
         entries == null -> Loading()
         entries.isEmpty() && files.covered > 0 -> OnlyHidden(files.covered, files::uncover)
-        else -> FileCollection(files, entries, empty, where = false, onOpen = onOpen)
+        else -> FileCollection(files, entries, empty, where = false, menu = menu, atTop = atTop, onOpen = onOpen)
     }
 }
 
@@ -158,12 +168,12 @@ internal fun FileSortMenu(files: FilesViewModel, open: MutableState<Boolean> = r
     SortSwitch(stringResource(R.string.files_hidden), files.hiddenShown, files::toggleHiddenHere),
 ), open)
 
-/** La ricerca in una cartella e in tutte quelle sotto; [categories] sono i tipi a cui si può restringere. */
+/** La ricerca in una cartella e in tutte quelle sotto, o ([root] null) in tutto il telefono; [categories] sono i tipi a cui si può restringere, [onElsewhere] cerca le stesse parole in Documenti. */
 @Composable
-fun SearchScreen(files: FilesViewModel, root: File, selecting: Boolean, categories: List<Category> = Category.entries, onOpen: (FileEntry) -> Unit) {
+fun SearchScreen(files: FilesViewModel, root: File?, selecting: Boolean, categories: List<Category> = Category.entries, menu: ((FileEntry) -> List<MenuAction>)? = null, onElsewhere: ((String) -> Unit)? = null, onOpen: (FileEntry) -> Unit) {
     val focus = remember { FocusRequester() }
     Column(Modifier.fillMaxSize()) {
-        if (!selecting) FilesTop(stringResource(R.string.files_search_in, if (root == files.volumeOf(root)) files.volumeName(root) else root.name), files::back) { FileSortMenu(files) }
+        if (!selecting) FilesTop(if (root == null) stringResource(R.string.files_search_phone) else stringResource(R.string.files_search_in, if (root == files.volumeOf(root)) files.volumeName(root) else root.name), files::back) { FileSortMenu(files) }
         SearchField(files.query, { files.search(it) }, stringResource(R.string.files_search_name), Modifier.padding(horizontal = 16.dp).focusRequester(focus))
         LaunchedEffect(root) { if (files.query.isEmpty() && files.filter == null) focus.requestFocus() }
         if (categories.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
@@ -173,7 +183,12 @@ fun SearchScreen(files: FilesViewModel, root: File, selecting: Boolean, categori
         Looking(files)
         val entries = files.entries
         if (entries == null) Note(stringResource(R.string.files_search_hint))
-        else if (entries.isNotEmpty() || files.looking == null) FileCollection(files, entries, stringResource(R.string.files_search_none), where = true, onOpen = onOpen)
+        else {
+            val elsewhere = onElsewhere?.takeIf { files.query.isNotBlank() && !selecting }
+            val label = stringResource(R.string.files_search_documents_too)
+            if (entries.isNotEmpty()) FileCollection(files, entries, "", where = true, menu = menu, end = elsewhere?.let { go -> { SearchElsewhere(label, files.query) { go(files.query) } } }, onOpen = onOpen)
+            else if (files.looking == null) NothingFound(stringResource(R.string.files_search_none), label.takeIf { elsewhere != null }) { elsewhere?.invoke(files.query) }
+        }
     }
 }
 
@@ -191,26 +206,26 @@ internal fun Looking(files: FilesViewModel) {
 
 /** Categorie, recenti e file più grandi: elenchi di file da tutto il telefono. */
 @Composable
-fun ListScreen(model: AppViewModel, files: FilesViewModel, place: Place, selecting: Boolean) = Column(Modifier.fillMaxSize()) {
+fun ListScreen(model: AppViewModel, files: FilesViewModel, place: Place, selecting: Boolean, menu: (FileEntry) -> List<MenuAction>) = Column(Modifier.fillMaxSize()) {
     val title = when (place) {
-        is Place.Kind -> stringResource(place.category.label)
+        is Place.Kind -> stringResource(place.category.all)
         is Place.Old -> stringResource(place.kind.label)
         Place.Recent -> stringResource(R.string.files_recent)
         else -> stringResource(R.string.files_largest)
     }
     if (!selecting) FilesTop(title, files::back) { if (files.place != Place.Largest) IconAction(if (files.grid) Icons.List else Icons.Grid, if (files.grid) stringResource(R.string.files_show_list) else stringResource(R.string.settings_grid), onClick = files::toggleGrid) }
-    ListContent(files) { open(model, files, it, files.entries.orEmpty()) }
+    ListContent(files, menu) { open(model, files, it, files.entries.orEmpty()) }
 }
 
 @Composable
-internal fun ListContent(files: FilesViewModel, onOpen: (FileEntry) -> Unit) {
+internal fun ListContent(files: FilesViewModel, menu: ((FileEntry) -> List<MenuAction>)? = null, onOpen: (FileEntry) -> Unit) {
     Looking(files)
     val entries = files.entries
-    if (entries == null) { if (files.looking == null) Loading() } else FileCollection(files, entries, stringResource(R.string.files_none_here), where = true, onOpen = onOpen)
+    if (entries == null) { if (files.looking == null) Loading() } else FileCollection(files, entries, stringResource(R.string.files_none_here), where = true, menu = menu, onOpen = onOpen)
 }
 
 @Composable
-fun DuplicatesScreen(model: AppViewModel, files: FilesViewModel, selecting: Boolean) = Column(Modifier.fillMaxSize()) {
+fun DuplicatesScreen(model: AppViewModel, files: FilesViewModel, selecting: Boolean, menu: (FileEntry) -> List<MenuAction>) = Column(Modifier.fillMaxSize()) {
     val groups = files.groups
     if (!selecting) FilesTop(stringResource(R.string.files_duplicates), files::back) {
         // il più vecchio di ogni gruppo resta
@@ -224,7 +239,7 @@ fun DuplicatesScreen(model: AppViewModel, files: FilesViewModel, selecting: Bool
             item { Text(stringResource(R.string.files_duplicates_total, sizeText(groups.sumOf { it.waste })), Modifier.padding(horizontal = 4.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyLarge) }
             for (g in groups) {
                 item(g.sha256) { SectionTitle(pluralStringResource(R.plurals.files_same_count, g.files.size, g.files.size), Modifier.padding(start = 4.dp, top = 14.dp, bottom = 4.dp), stringResource(R.string.files_size_each, sizeText(g.files.first().size))) }
-                items(g.files, { it.path }) { e -> FileRow(e, if (selecting) e.path in files.selected else null, files.pathText(e), Modifier, { open(model, files, e, emptyList()) }) { files.toggle(e.path) } }
+                items(g.files, { it.path }) { e -> FileRow(e, if (selecting) e.path in files.selected else null, files.pathText(e), Modifier, { open(model, files, e, emptyList()) }, menu = { menu(e) }) { files.toggle(e.path) } }
             }
         }
     }

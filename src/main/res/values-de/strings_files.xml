@@ -114,7 +114,7 @@
     <string name="files_create_archive_menu">Archiv erstellen…</string>
     <string name="files_extract_here">Hier entpacken</string>
     <string name="files_extract_elsewhere">In anderen Ordner entpacken</string>
-    <string name="files_add_to_documents">Zu „Dokumente“ hinzufügen</string>
+    <string name="files_add_to_documents">In „Dokumente“ kopieren</string>
     <string name="files_favorite_remove">Aus Favoriten entfernen</string>
     <string name="files_favorite_add">Zu Favoriten hinzufügen</string>
     <string name="files_copy_paths">Pfade kopieren</string>
@@ -241,7 +241,6 @@
     <string name="files_artist">Interpret</string>
     <string name="files_album">Album</string>
     <string name="files_bitrate">Bitrate</string>
-    <string name="files_search_internal">Internen Speicher durchsuchen</string>
     <string name="files_folders">Ordner</string>
     <string name="files_favorites">Favoriten</string>
     <string name="files_see_all">Alle anzeigen</string>
@@ -281,6 +280,7 @@
     <string name="files_space_service">Systemdateien</string>
     <string name="files_space_service_note">Systemdateien sind das, was nach Abzug aller anderen Einträge übrig bleibt: Android verrät nicht, woraus sie bestehen.</string>
     <string name="files_space_outside_note">Etwa %1$s des angegebenen Speichers belegen zusätzlich die Android-Partitionen; sie sind hier nicht mitgezählt.</string>
+    <string name="files_space_built_in_note">Die in Android enthaltenen Apps belegen %1$s in diesen Partitionen und sind hier deshalb auch nicht mitgezählt.</string>
     <string name="files_space_hide_parts">Details ausblenden: %1$s</string>
     <string name="files_space_show_parts">Zusammensetzung anzeigen: %1$s</string>
     <string name="files_cache_title">App-Cache</string>
@@ -331,4 +331,36 @@
     <string name="files_pick_limit">Höchstens %1$d auf einmal.</string>
     <string name="files_pick_access_title">Deine Dateien, direkt hier</string>
     <string name="files_pick_access_text">Mit dem „Zugriff auf alle Dateien“ wählst du aus zuletzt verwendeten Dateien, Fotos und Ordnern, ohne CasaDoc zu verlassen. Wenn du ihn nicht geben möchtest, nimm „Andere Apps …“.</string>
+
+    <!-- spostare e copiare, cercare altrove, il tasto del selettore -->
+    <string name="files_move_to">Verschieben nach …</string>
+    <string name="files_move_here">Hierher verschieben</string>
+    <string name="files_copy_here">Hierher kopieren</string>
+    <string name="files_cut">Ausschneiden</string>
+    <string name="files_pick_enter_folder">Öffne zuerst eine davon</string>
+    <string name="files_pick_two">Wähle mindestens zwei</string>
+    <string name="files_search_phone">Smartphone durchsuchen</string>
+    <string name="files_search_phone_too">Auch auf dem Smartphone suchen</string>
+    <string name="files_search_documents_too">Auch in „Dokumente“ suchen</string>
+    <string name="files_all_photos">Alle Fotos</string>
+    <string name="files_all_videos">Alle Videos</string>
+    <string name="files_all_audio">Alle Audiodateien</string>
+    <string name="files_all_documents">Alle Dokumente</string>
+    <string name="files_all_archives">Alle Archive</string>
+    <plurals name="files_pick_merge">
+        <item quantity="one">%1$d PDF verbinden</item>
+        <item quantity="other">%1$d PDFs verbinden</item>
+    </plurals>
+    <plurals name="files_pick_photo_pdf">
+        <item quantity="one">PDF aus %1$d Foto erstellen</item>
+        <item quantity="other">PDF aus %1$d Fotos erstellen</item>
+    </plurals>
+    <plurals name="files_pick_convert">
+        <item quantity="one">%1$d Datei umwandeln</item>
+        <item quantity="other">%1$d Dateien umwandeln</item>
+    </plurals>
+    <plurals name="files_pick_upload">
+        <item quantity="one">%1$d Datei hochladen</item>
+        <item quantity="other">%1$d Dateien hochladen</item>
+    </plurals>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="share_target">문서에 추가</string>
+    <string name="share_target">문서에 복사</string>
     <string name="open_target">열기</string>
     <string name="library_document_date">문서 날짜</string>
     <string name="library_recordings_length">녹음 길이</string>

@@ -52,18 +52,18 @@
     const recent = ['lighthouse', 'lake', 'dunes', 'aurora'].map(n => `<div style="width:112px;flex:none;padding:6px;border-radius:16px;background:var(--surfaceContainerLow);text-align:center;font-size:13.5px;font-weight:500">
       <img src="${k.img(n)}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block"><div style="height:36px;overflow:hidden;margin-top:6px">${k.esc(k.d.names[n])}.jpg</div></div>`).join('');
     return `${css}${k.status()}<div class="list" data-scroll="home" style="padding:0 16px 24px">
-      <div class="fx-head"><b>${k.w('common_phone')}</b>${k.btn(o.search, 'Search', k.w('files_search_internal'), null, { t: 'search' })}${k.btn(null, 'Settings', k.w('common_settings'))}${k.btn(null, 'More', k.w('common_more'))}</div>
+      <div class="fx-head"><b>${k.w('common_phone')}</b>${k.btn(o.search, 'Search', k.w('files_search_phone'), null, { t: 'search' })}${k.btn(null, 'Settings', k.w('common_settings'))}${k.btn(null, 'More', k.w('common_more'))}</div>
       <div class="fx-pan" style="display:flex;gap:14px;align-items:center;padding:16px"><div class="ic">${k.ico('Phone')}</div><div style="flex:1">
         <div style="font-size:16px;font-weight:500">${k.w('files_internal_storage')}</div><div class="fx-meter"><i style="width:41%"></i></div>
         <div class="fx-mute">${k.w('files_space_used', size(k, 52.6), size(k, 128))}</div></div></div>
       ${o.remotes || ''}${line(k, k.on(o.add, null, { t: 'add' }), 'Add', k.w('cloud_add'), k.w('cloud_add_detail'))}
+      <div class="fx-sec">${k.w('files_categories')}</div>
+      <div class="fx-grid" style="margin-bottom:8px">${tile('Gallery', k.w('files_all_photos'), ' a')}${tile('Film', k.w('files_all_videos'), ' a')}${tile('Music', k.w('files_all_audio'), ' g')}${tile('Document', k.w('files_all_documents'))}${tile('Archive', k.w('files_all_archives'), ' a')}${tile('App', k.w('files_installers'), ' g')}</div>
+      ${line(k, '', 'Convert', k.w('convert_action'), k.w('convert_home_detail'))}
       <div class="fx-sec">${k.w('files_folders')}</div>
       <div class="fx-grid">${tile('Save', k.w('files_downloads'))}${tile('Photo', k.w('common_photos'))}${tile('Gallery', k.w('files_pictures'))}${tile('Document', k.w('common_documents'))}${tile('Film', k.w('common_videos'))}${tile('Music', k.w('files_music'))}</div>
       <div style="display:flex;align-items:center;margin-top:14px"><div class="fx-sec" style="flex:1;margin:0 4px">${k.w('files_recent')}</div><button class="tb">${k.w('files_see_all')}</button></div>
       <div style="display:flex;gap:8px;overflow:hidden">${recent}</div>
-      <div class="fx-sec">${k.w('files_categories')}</div>
-      <div class="fx-grid" style="margin-bottom:8px">${tile('Gallery', k.w('common_photos'), ' a')}${tile('Film', k.w('common_videos'), ' a')}${tile('Music', k.w('common_audio'), ' g')}${tile('Document', k.w('common_documents'))}${tile('Archive', k.w('common_archives'), ' a')}${tile('App', k.w('common_app'), ' g')}</div>
-      ${line(k, '', 'Convert', k.w('convert_action'), k.w('convert_home_detail'))}
       <div class="fx-sec">${k.w('files_space')}</div>
       ${line(k, k.on(o.clean, null, { t: 'clean' }), 'Weight', k.w('files_cleanup'), k.w('files_cleanup_detail'))}
       ${line(k, '', 'Trash', k.w('common_trash'), k.w('files_trash_empty_short'))}
@@ -117,7 +117,7 @@
           : `<div class="fx-mute" style="padding:24px;text-align:center;font-size:16px">${k.w('files_search_none')}</div>`;
       const ask = s.ask && `<div class="dialog"><div><h4>${k.w('search_inside')}</h4><div style="color:var(--onSurfaceVariant);font-size:14px;white-space:pre-line">${k.w('search_explain')}</div>
         <div class="end"><button class="tb" data-a="cancel">${k.w('common_cancel')}</button><button class="tb" data-a="turnOn">${k.w('search_turn_on')}</button></div></div></div>`;
-      return css + k.status() + k.top('back', k.w('files_search_in', k.w('files_internal_storage')), k.btn(null, 'Sort', k.w('common_sort')))
+      return css + k.status() + k.top('back', k.w('files_search_phone'), k.btn(null, 'Sort', k.w('common_sort')))
         + `<div class="field" style="margin:0 16px 4px">${k.ico('Search')}<input data-in="query" data-t="query" value="${k.esc(s.q)}" placeholder="${k.w('files_search_name')}" aria-label="${k.w('files_search_name')}">${s.q ? k.btn('clear', 'Close', k.w('common_clear_search')) : ''}</div>`
         + `<div class="fx-chips">${chips}</div>` + toggle(k.on('inside'), k.w('search_inside'), s.inside, null, 'inside')
         + `<div style="flex:1;min-height:0;display:flex;flex-direction:column">${results}</div>` + k.nav(1) + (ask || '');

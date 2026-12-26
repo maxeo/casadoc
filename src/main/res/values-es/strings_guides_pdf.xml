@@ -16,7 +16,7 @@
     <string name="guide_merge_1">En %1$s, en %2$s, toca %3$s.</string>
     <string name="guide_merge_2">Toca los PDF que quieres unir.</string>
     <string name="guide_merge_3">Elige todos los que quieras, también de otras carpetas.</string>
-    <string name="guide_merge_4">Toca el botón de abajo para añadirlos.</string>
+    <string name="guide_merge_4">Toca el botón de abajo para continuar.</string>
     <string name="guide_merge_5">Para cambiar el orden, arrástralos por el asa.</string>
     <string name="guide_merge_6">Toca %1$s.</string>
     <string name="guide_merge_end">Listo: el PDF nuevo está junto al primero que elegiste.</string>
