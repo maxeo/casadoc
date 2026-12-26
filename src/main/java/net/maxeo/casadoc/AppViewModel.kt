@@ -71,6 +71,7 @@ import net.maxeo.casadoc.pdf.PdfEditing
 import net.maxeo.casadoc.pdf.PdfForm
 import net.maxeo.casadoc.pdf.tools.PdfTools
 import net.maxeo.casadoc.ui.CopiedSignature
+import net.maxeo.casadoc.ui.guides.GuidesState
 import net.maxeo.casadoc.ui.PdfEdit
 import net.maxeo.casadoc.ui.PdfFill
 import net.maxeo.casadoc.samplefiles.SampleFiles
@@ -435,6 +436,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val studio = VideoStudio(app)
     val widgets = WidgetRequests(this)
     val backups = Backups(this)
+    val guides = GuidesState()
     val samples = SampleFiles(this)
 
     /** Si sta modificando o preparando qualcosa che andando altrove si perderebbe. */

@@ -1,0 +1,30 @@
+<resources>
+    <string name="guide_listen">Écouter un livre</string>
+    <string name="guide_listen_detail">Le faire lire par la voix du téléphone et reprendre où vous en étiez</string>
+    <string name="guide_listen_1">Dans %1$s, sous %2$s, appuyez sur %3$s : on y trouve les livres de Documents et du téléphone.</string>
+    <string name="guide_listen_2">Dans %1$s, appuyez sur %2$s : la voix reprend où vous en étiez et marque la phrase qu\'elle lit.</string>
+    <string name="guide_listen_3">Pour changer la vitesse, appuyez sur le nombre à gauche.</string>
+    <string name="guide_listen_4">Choisissez %1$s.</string>
+    <string name="guide_listen_5">Pour vous endormir en écoutant, appuyez sur %1$s.</string>
+    <string name="guide_listen_6">Choisissez %1$s : la voix s\'arrête toute seule.</string>
+    <string name="guide_listen_7">Appuyez sur %1$s pour vous arrêter quand vous voulez.</string>
+    <string name="guide_listen_end">C\'est fait : le livre garde votre place. La prochaine fois, vous le retrouvez dans %1$s, à écouter ou à lire.</string>
+
+    <string name="guide_read">Écouter un document</string>
+    <string name="guide_read_detail">Un texte, une recette ou un fichier Word lus à voix haute</string>
+    <string name="guide_read_1">Dans %1$s, sous %2$s, appuyez sur %3$s.</string>
+    <string name="guide_read_2">Choisissez le fichier : un texte, un document Word, une présentation, un PDF.</string>
+    <string name="guide_read_3">Appuyez sur le passage par lequel commencer : la voix part de là et marque le mot qu\'elle dit.</string>
+    <string name="guide_read_4">Pour entendre une autre voix, appuyez sur %1$s.</string>
+    <string name="guide_read_5">Choisissez-en une : ce sont les voix que le téléphone a pour cette langue.</string>
+    <string name="guide_read_6">Appuyez sur %1$s pour vous arrêter.</string>
+    <string name="guide_read_end">C\'est fait : en rouvrant le fichier, la lecture reprend là où elle s\'était arrêtée.</string>
+
+    <string name="guide_audio">Enregistrer la lecture en audio</string>
+    <string name="guide_audio_detail">Un fichier à écouter même sans CasaDoc</string>
+    <string name="guide_audio_1">Dans %1$s, sous %2$s, appuyez sur %3$s.</string>
+    <string name="guide_audio_2">Choisissez le livre ou le document.</string>
+    <string name="guide_audio_3">Appuyez sur %1$s. Vous pouvez aussi enregistrer à partir d\'où vous êtes, ou un seul chapitre.</string>
+    <string name="guide_audio_4">Android demande où le mettre : choisissez le dossier et appuyez sur %1$s.</string>
+    <string name="guide_audio_end">C\'est fait : l\'audio s\'enregistre même écran éteint, avec la voix et la vitesse que vous utilisiez. Pendant l\'écoute d\'un texte, il est aussi dans le menu : %1$s.</string>
+</resources>

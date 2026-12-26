@@ -1,0 +1,49 @@
+<resources>
+    <string name="guide_fill">Fill in and sign a form</string>
+    <string name="guide_fill_detail">Type in the fields and sign with your finger</string>
+    <string name="guide_fill_1">In %1$s, %2$s asks for the PDF: tap the form.</string>
+    <string name="guide_fill_2">Tap a field and type.</string>
+    <string name="guide_fill_3">Tap %1$s: the text goes on the form.</string>
+    <string name="guide_fill_4">Check boxes just need a tap.</string>
+    <string name="guide_fill_5">Tap the space for the signature.</string>
+    <string name="guide_fill_6">The phone turns sideways: sign with your finger in the box.</string>
+    <string name="guide_fill_7">Tap %1$s: the signature goes in its place.</string>
+    <string name="guide_fill_8">Tap %1$s.</string>
+    <string name="guide_fill_end">Done: there is a filled-in, signed copy, and the blank form is unchanged.</string>
+
+    <string name="guide_merge">Merge several PDFs</string>
+    <string name="guide_merge_detail">Into one file, in the order you want</string>
+    <string name="guide_merge_1">In %1$s, under %2$s, tap %3$s.</string>
+    <string name="guide_merge_2">Tap the PDFs to merge.</string>
+    <string name="guide_merge_3">Pick as many as you like, from other folders too.</string>
+    <string name="guide_merge_4">Tap the button at the bottom to add them.</string>
+    <string name="guide_merge_5">To change the order, drag them by the handle.</string>
+    <string name="guide_merge_6">Tap %1$s.</string>
+    <string name="guide_merge_end">Done: the new PDF is next to the first one you picked.</string>
+
+    <string name="guide_split">Split a PDF</string>
+    <string name="guide_split_detail">Keep only the pages you need</string>
+    <string name="guide_split_1">In %1$s, under %2$s, tap %3$s.</string>
+    <string name="guide_split_2">Pick the PDF to split.</string>
+    <string name="guide_split_3">Tap the pages you want to keep.</string>
+    <string name="guide_split_4">Their numbers fill in the field at the top.</string>
+    <string name="guide_split_5">Tap %1$s.</string>
+    <string name="guide_split_end">Done: there is a new PDF with those pages, and the original is unchanged.</string>
+
+    <string name="guide_compress">Compress a PDF</string>
+    <string name="guide_compress_detail">To send it when it is too big</string>
+    <string name="guide_compress_1">In %1$s, under %2$s, tap %3$s.</string>
+    <string name="guide_compress_2">Pick the PDF.</string>
+    <string name="guide_compress_3">For an even smaller file, choose %1$s.</string>
+    <string name="guide_compress_4">Tap %1$s.</string>
+    <string name="guide_compress_end">Done: the compressed copy is next to the original, which is unchanged.</string>
+
+    <string name="guide_password">Put a password on a PDF</string>
+    <string name="guide_password_detail">It opens only with the password</string>
+    <string name="guide_password_1">In %1$s, under %2$s, tap %3$s.</string>
+    <string name="guide_password_2">Pick the PDF to protect.</string>
+    <string name="guide_password_3">Type the password.</string>
+    <string name="guide_password_4">Type it again, the same.</string>
+    <string name="guide_password_5">Tap %1$s.</string>
+    <string name="guide_password_end">Done: the protected copy is next to the original. Remember the password: it cannot be recovered.</string>
+</resources>

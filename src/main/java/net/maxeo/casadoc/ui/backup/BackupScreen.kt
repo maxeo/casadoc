@@ -63,6 +63,7 @@ import net.maxeo.casadoc.ui.files.rememberFilePicker
 import net.maxeo.casadoc.ui.relativeDay
 import net.maxeo.casadoc.ui.shortDate
 import net.maxeo.casadoc.ui.sizeText
+import net.maxeo.casadoc.ui.guides.HowToButton
 
 /** Fare una copia di Documenti in un file solo, e rimetterla. */
 @Composable
@@ -74,7 +75,7 @@ fun BackupScreen(model: AppViewModel) {
     val pick = rememberFilePicker(PickKind.FILES, multiple = false) { uris -> uris.firstOrNull()?.let { backups.check(it, null) } }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().imePadding()) {
-            FilesTop(stringResource(R.string.backup_title), close)
+            FilesTop(stringResource(R.string.backup_title), close) { HowToButton(model, "backup") }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.backup_about), Modifier.padding(horizontal = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
                 // senza documenti si è qui per ripristinare; l'ordine poi non cambia sotto le dita

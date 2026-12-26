@@ -1,0 +1,34 @@
+<resources>
+    <string name="guide_note">Escrever um documento</string>
+    <string name="guide_note_detail">Anotações com caixas de seleção, fotos e gravações</string>
+    <string name="guide_note_1">Em %1$s, toque em %2$s.</string>
+    <string name="guide_note_2">Escolha %1$s: anotações, fotos e gravações ficam juntas.</string>
+    <string name="guide_note_3">O título com a data já serve: toque em %1$s.</string>
+    <string name="guide_note_4">Toque em %1$s acima do teclado e escreva o que fazer.</string>
+    <string name="guide_note_5">Toque em %1$s: o documento se salva sozinho.</string>
+    <string name="guide_note_6">Para uma foto, toque em %1$s.</string>
+    <string name="guide_note_7">Escolha %1$s e tire a foto: ela vai para os anexos.</string>
+    <string name="guide_note_8">Para uma nota de voz, toque em %1$s.</string>
+    <string name="guide_note_end">Pronto: quando terminar de falar, toque em %1$s, e a gravação fica no documento.</string>
+
+    <string name="guide_template">Começar de um modelo</string>
+    <string name="guide_template_detail">Uma cópia de um arquivo pronto, sem mexer no original</string>
+    <string name="guide_template_1">No alto dos seus documentos, toque em %1$s.</string>
+    <string name="guide_template_2">Escolha o modelo de partida.</string>
+    <string name="guide_template_3">Mude o nome se quiser e toque em %1$s.</string>
+    <string name="guide_template_4">Agora é seu: escreva ou marque o que precisar.</string>
+    <string name="guide_template_5">Toque em %1$s.</string>
+    <string name="guide_template_6">Toque na seta, %1$s: você volta para os seus documentos.</string>
+    <string name="guide_template_end">Pronto: a cópia está nos seus documentos, e o modelo continua como era.</string>
+
+    <string name="guide_lock">Proteger seus documentos</string>
+    <string name="guide_lock_detail">Com a digital, o rosto ou o PIN do celular</string>
+    <string name="guide_lock_1">Toque na engrenagem: %1$s.</string>
+    <string name="guide_lock_2">Abra %1$s.</string>
+    <string name="guide_lock_3">Toque em %1$s.</string>
+    <string name="guide_lock_4">Escolha %1$s: o resto do app continua livre.</string>
+    <string name="guide_lock_5">O celular pede para você se identificar: encoste o dedo no sensor.</string>
+    <string name="guide_lock_6">Escolha quando bloquear de novo depois que você sair, por exemplo “%1$s”.</string>
+    <string name="guide_lock_7">Aqui também é preciso o dedo.</string>
+    <string name="guide_lock_end">Pronto: a partir de agora, o CasaDoc pede para você se identificar antes de abrir um documento.</string>
+</resources>

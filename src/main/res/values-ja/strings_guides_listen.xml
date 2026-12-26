@@ -1,0 +1,30 @@
+<resources>
+    <string name="guide_listen">本を聞く</string>
+    <string name="guide_listen_detail">スマートフォンの音声で読み上げ、続きから再開する</string>
+    <string name="guide_listen_1">「%1$s」の「%2$s」で「%3$s」をタップします。「ドキュメント」とスマートフォンの本が並んでいます。</string>
+    <string name="guide_listen_2">「%1$s」で「%2$s」をタップします。前回の位置から読み上げが始まり、読んでいる文に印が付きます。</string>
+    <string name="guide_listen_3">速度を変えるには、左の数字をタップします。</string>
+    <string name="guide_listen_4">「%1$s」を選びます。</string>
+    <string name="guide_listen_5">聞きながら眠るなら「%1$s」をタップします。</string>
+    <string name="guide_listen_6">「%1$s」を選びます。音声は自動で止まります。</string>
+    <string name="guide_listen_7">いつでも「%1$s」をタップして止められます。</string>
+    <string name="guide_listen_end">完了です。本は読んだ位置を覚えています。次回は「%1$s」から、聞くことも読むこともできます。</string>
+
+    <string name="guide_read">ドキュメントを聞く</string>
+    <string name="guide_read_detail">テキストやレシピ、Word ファイルを読み上げる</string>
+    <string name="guide_read_1">「%1$s」の「%2$s」で「%3$s」をタップします。</string>
+    <string name="guide_read_2">ファイルを選びます。テキスト、Word 文書、プレゼンテーション、PDF などです。</string>
+    <string name="guide_read_3">始めたい部分をタップします。そこから読み上げが始まり、読んでいる単語に印が付きます。</string>
+    <string name="guide_read_4">別の音声を聞くには「%1$s」をタップします。</string>
+    <string name="guide_read_5">音声を選びます。この言語でスマートフォンが使える音声です。</string>
+    <string name="guide_read_6">「%1$s」をタップして止めます。</string>
+    <string name="guide_read_end">完了です。ファイルを開き直すと、止めた所から読み上げが続きます。</string>
+
+    <string name="guide_audio">読み上げを音声として保存する</string>
+    <string name="guide_audio_detail">CasaDoc がなくても聞けるファイル</string>
+    <string name="guide_audio_1">「%1$s」の「%2$s」で「%3$s」をタップします。</string>
+    <string name="guide_audio_2">本かドキュメントを選びます。</string>
+    <string name="guide_audio_3">「%1$s」をタップします。今の位置からや、1 章だけを保存することもできます。</string>
+    <string name="guide_audio_4">保存先を Android が尋ねます。フォルダを選んで「%1$s」をタップします。</string>
+    <string name="guide_audio_end">完了です。画面を消していても、使っていた音声と速度で保存されます。テキストを聞いているときはメニューの「%1$s」からも保存できます。</string>
+</resources>

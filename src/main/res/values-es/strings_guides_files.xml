@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_search">Buscar también dentro de los archivos</string>
+    <string name="guide_search_detail">Por nombre o por las palabras que contienen</string>
+    <string name="guide_search_1">En %1$s, toca la lupa de arriba.</string>
+    <string name="guide_search_2">Escribe parte del nombre: los archivos aparecen mientras escribes.</string>
+    <string name="guide_search_3">Con la X borras lo que has escrito.</string>
+    <string name="guide_search_4">Ahora una palabra que solo está dentro de un archivo: por nombre no aparece nada.</string>
+    <string name="guide_search_5">Activa %1$s.</string>
+    <string name="guide_search_6">La primera vez, CasaDoc explica lo que hace. Toca %1$s.</string>
+    <string name="guide_search_end">Listo: en «%1$s» está el libro que contiene la palabra. El texto leído se queda en el teléfono; en %2$s, en «%3$s», puedes desactivarlo y borrarlo.</string>
+
+    <string name="guide_zip">Comprimir y extraer</string>
+    <string name="guide_zip_detail">Varios archivos en un archivo comprimido, y de vuelta</string>
+    <string name="guide_zip_1">Mantén pulsado el primer archivo que quieres comprimir.</string>
+    <string name="guide_zip_2">Los demás, basta con tocarlos.</string>
+    <string name="guide_zip_3">Toca Zip, en la barra de abajo: el archivo comprimido se crea en esta carpeta, con su nombre.</string>
+    <string name="guide_zip_4">Toca el archivo comprimido para ver lo que hay dentro.</string>
+    <string name="guide_zip_5">Toca %1$s, los tres puntos de arriba.</string>
+    <string name="guide_zip_6">Elige %1$s.</string>
+    <string name="guide_zip_7">Toca %1$s.</string>
+    <string name="guide_zip_end">Listo: los archivos están en Descargas, en una carpeta con el nombre del archivo comprimido. También puedes extraer sin abrirlo: mantenlo pulsado y busca «%1$s» en los tres puntos.</string>
+
+    <string name="guide_space">Liberar espacio</string>
+    <string name="guide_space_detail">Qué ocupa la memoria y qué quitar</string>
+    <string name="guide_space_1">Desplaza %1$s hasta %2$s.</string>
+    <string name="guide_space_2">Toca %1$s. También está en %2$s.</string>
+    <string name="guide_space_3">Arriba ves qué ocupa la memoria. Desplázate hasta la caché de las aplicaciones.</string>
+    <string name="guide_space_4">Toca %1$s: Android te pide que lo confirmes y luego CasaDoc te dice cuánto espacio se ha liberado.</string>
+    <string name="guide_space_5">Más abajo están las cosas que se pueden eliminar: no se quita nada hasta que tú lo decidas. Toca %1$s.</string>
+    <string name="guide_space_6">Toca %1$s: de cada grupo se queda la copia más antigua.</string>
+    <string name="guide_space_7">Toca %1$s, en la barra de abajo.</string>
+    <string name="guide_space_8">Confirma con %1$s.</string>
+    <string name="guide_space_end">Listo: las copias están en la papelera. Desde ahí puedes restaurarlas, y al vaciarla se libera el espacio.</string>
+
+    <string name="guide_remote">Conectar un servidor o una nube</string>
+    <string name="guide_remote_detail">Un NAS, Nextcloud, Google Drive y otros</string>
+    <string name="guide_remote_1">En %1$s, toca %2$s.</string>
+    <string name="guide_remote_2">Elige el servicio: aquí WebDAV, el de Nextcloud y de muchos NAS.</string>
+    <string name="guide_remote_3">Escribe la dirección del servidor.</string>
+    <string name="guide_remote_4">Luego tu usuario…</string>
+    <string name="guide_remote_5">…y la contraseña: se queda en este teléfono, cifrada.</string>
+    <string name="guide_remote_6">Toca %1$s: CasaDoc prueba la conexión y, si funciona, la guarda.</string>
+    <string name="guide_remote_7">Las carpetas del servidor se abren como las del teléfono.</string>
+    <string name="guide_remote_end">Listo: la conexión se queda en la primera página de %1$s. Con Google Drive, Dropbox y OneDrive, en cambio, inicias sesión en su propia página, en el navegador.</string>
+</resources>

@@ -59,6 +59,7 @@ import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.PanelScreen
 import net.maxeo.casadoc.ui.edit.TopBackHandler
 import net.maxeo.casadoc.ui.rememberPage
+import net.maxeo.casadoc.ui.guides.HowToButton
 
 /** Come dividere un PDF, con quanti file ne usciranno. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -77,6 +78,7 @@ fun PdfSplitScreen(model: AppViewModel, u: PdfToolUse) {
         onDispose { open?.close() }
     }
     PanelScreen(stringResource(R.string.pdftools_split), tools::close, stringResource(R.string.common_close), {
+        HowToButton(model, "split")
         Button({ tools.run(u) }, Modifier.heightIn(min = 48.dp).padding(end = 8.dp), enabled = groups != null) { Text(stringResource(R.string.pdftools_split)) }
     }) {
         val chosen = remember(u.pages, count) { PageRanges.parse(u.pages, count)?.toSet() }

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_search">Cercare anche dentro i file</string>
+    <string name="guide_search_detail">Per nome, o per le parole che contengono</string>
+    <string name="guide_search_1">In %1$s tocca la lente, in alto.</string>
+    <string name="guide_search_2">Scrivi un pezzo del nome: i file si trovano mentre scrivi.</string>
+    <string name="guide_search_3">Con la X cancelli quello che hai scritto.</string>
+    <string name="guide_search_4">Ora una parola che sta solo dentro un file: per nome non si trova niente.</string>
+    <string name="guide_search_5">Accendi %1$s.</string>
+    <string name="guide_search_6">La prima volta CasaDoc spiega che cosa fa. Tocca %1$s.</string>
+    <string name="guide_search_end">Fatto: sotto «%1$s» c\'è il libro che contiene la parola. Il testo letto resta sul telefono; nelle %2$s, alla voce «%3$s», si spegne e si cancella.</string>
+
+    <string name="guide_zip">Comprimere ed estrarre</string>
+    <string name="guide_zip_detail">Più file in un archivio, e di nuovo fuori</string>
+    <string name="guide_zip_1">Tieni premuto il primo file da mettere nell\'archivio.</string>
+    <string name="guide_zip_2">Gli altri basta toccarli.</string>
+    <string name="guide_zip_3">Tocca Zip, nella barra in basso: l\'archivio si crea in questa cartella, col suo nome.</string>
+    <string name="guide_zip_4">Tocca l\'archivio per vedere che cosa c\'è dentro.</string>
+    <string name="guide_zip_5">Tocca %1$s, i tre puntini in alto.</string>
+    <string name="guide_zip_6">Scegli %1$s.</string>
+    <string name="guide_zip_7">Tocca %1$s.</string>
+    <string name="guide_zip_end">Fatto: i file sono in Download, in una cartella col nome dell\'archivio. Si estrae anche senza aprirlo: tienilo premuto e cerca «%1$s» fra i tre puntini.</string>
+
+    <string name="guide_space">Liberare spazio</string>
+    <string name="guide_space_detail">Che cosa occupa la memoria, e che cosa togliere</string>
+    <string name="guide_space_1">Scorri %1$s fino a %2$s.</string>
+    <string name="guide_space_2">Tocca %1$s. C\'è anche fra gli %2$s.</string>
+    <string name="guide_space_3">In cima vedi che cosa occupa la memoria. Scorri fino alla cache delle app.</string>
+    <string name="guide_space_4">Tocca %1$s: Android chiede di confermare, poi CasaDoc dice quanto si è liberato.</string>
+    <string name="guide_space_5">Più giù ci sono le cose da eliminare: non si toglie niente finché non lo decidi tu. Tocca %1$s.</string>
+    <string name="guide_space_6">Tocca %1$s: di ogni gruppo resta la copia più vecchia.</string>
+    <string name="guide_space_7">Tocca %1$s, nella barra in basso.</string>
+    <string name="guide_space_8">Conferma con %1$s.</string>
+    <string name="guide_space_end">Fatto: le copie sono nel cestino. Da lì si possono ripristinare, e svuotandolo lo spazio si libera.</string>
+
+    <string name="guide_remote">Collegare un server o un cloud</string>
+    <string name="guide_remote_detail">Un NAS, Nextcloud, Google Drive e altri</string>
+    <string name="guide_remote_1">In %1$s tocca %2$s.</string>
+    <string name="guide_remote_2">Scegli il servizio: qui WebDAV, quello di Nextcloud e di molti NAS.</string>
+    <string name="guide_remote_3">Scrivi l\'indirizzo del server.</string>
+    <string name="guide_remote_4">Poi il tuo utente…</string>
+    <string name="guide_remote_5">…e la password: resta su questo telefono, cifrata.</string>
+    <string name="guide_remote_6">Tocca %1$s: CasaDoc prova il collegamento e, se va, lo salva.</string>
+    <string name="guide_remote_7">Le cartelle del server si aprono come quelle del telefono.</string>
+    <string name="guide_remote_end">Fatto: il collegamento resta nella prima pagina di %1$s. Con Google Drive, Dropbox e OneDrive invece si entra dalla pagina del servizio, nel browser.</string>
+</resources>

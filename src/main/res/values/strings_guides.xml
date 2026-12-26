@@ -1,0 +1,52 @@
+<resources>
+    <string name="guides_title">Guides</string>
+    <string name="guides_tools_detail">How to do things, step by step, on a sample phone</string>
+    <string name="guides_settings_detail">How to do things, step by step</string>
+    <string name="settings_keys_guides">guides help how to tutorial instructions examples</string>
+    <string name="guides_how">How to</string>
+    <string name="guides_try_now">Try it now</string>
+    <string name="guides_your_turn">Now you try.</string>
+    <string name="guides_resume_hint">Tap ▶ to resume the guide.</string>
+    <string name="guides_try_hint">Touch the phone to try it yourself.</string>
+    <string name="guides_still_hint">Animations are off: move on with the arrows.</string>
+    <string name="guides_pause">Pause</string>
+    <string name="guides_resume">Resume</string>
+    <string name="guides_replay">Watch again</string>
+    <string name="guides_previous">Previous step</string>
+    <string name="guides_next">Next step</string>
+    <string name="guides_step">Step %1$d of %2$d</string>
+    <string name="guides_phone">Sample phone. %1$s</string>
+    <string name="guides_search">Search the guides</string>
+    <string name="guides_none">No guide for “%1$s”.</string>
+    <string name="guides_topic_files">Files</string>
+    <string name="guides_topic_documents">Documents</string>
+    <string name="guides_topic_scan">Scans and text</string>
+    <string name="guides_topic_pdf">PDF</string>
+    <string name="guides_topic_media">Photos, videos and more</string>
+    <string name="guides_topic_listen">Listening</string>
+    <string name="guides_topic_data">Data</string>
+
+    <string name="guide_move">Move a file</string>
+    <string name="guide_move_detail">From one folder to another</string>
+    <string name="guide_move_1">Touch and hold the file to move.</string>
+    <string name="guide_move_2">Tap %1$s, in the bar at the bottom.</string>
+    <string name="guide_move_3">Open the folder where it should go.</string>
+    <string name="guide_move_4">Tap %1$s.</string>
+    <string name="guide_move_end">Done: the file is now in the other folder.</string>
+
+    <string name="guide_many">Pick several files</string>
+    <string name="guide_many_detail">To copy or delete them together</string>
+    <string name="guide_many_1">Touch and hold the first file.</string>
+    <string name="guide_many_2">For the others, just tap them.</string>
+    <string name="guide_many_3">Add as many as you like.</string>
+    <string name="guide_many_4">Choose what to do with them: here, %1$s.</string>
+    <string name="guide_many_5">Confirm with %1$s.</string>
+    <string name="guide_many_end">Done: the files are in the trash, and you can restore them from there.</string>
+
+    <string name="guide_photo">Look at a photo</string>
+    <string name="guide_photo_detail">It opens right there, no other apps</string>
+    <string name="guide_photo_1">Open the folder with the photos.</string>
+    <string name="guide_photo_2">Tap the photo.</string>
+    <string name="guide_photo_3">The arrow takes you back to the folder.</string>
+    <string name="guide_photo_end">Done: back in the folder, where you were.</string>
+</resources>

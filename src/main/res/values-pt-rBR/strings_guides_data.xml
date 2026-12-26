@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_backup">Fazer uma cópia de segurança</string>
+    <string name="guide_backup_detail">E trazer de volta os documentos de uma cópia</string>
+    <string name="guide_backup_1">Escolha uma senha para a cópia, com pelo menos 8 caracteres.</string>
+    <string name="guide_backup_2">Digite de novo.</string>
+    <string name="guide_backup_3">Toque em “%1$s”: a cópia é feita e verificada. Depois guarde uma também em um computador ou na nuvem.</string>
+    <string name="guide_backup_4">Para trazer de volta os documentos de uma cópia, role até %1$s.</string>
+    <string name="guide_backup_5">Toque em %1$s.</string>
+    <string name="guide_backup_6">Toque no arquivo da cópia: aqui uma de novembro, de outro celular.</string>
+    <string name="guide_backup_7">Digite a senha escolhida quando ela foi feita.</string>
+    <string name="guide_backup_8">Toque em %1$s.</string>
+    <string name="guide_backup_end">O CasaDoc diz o que vai adicionar: toque em %1$s. Os documentos que você tem ficam, nada é apagado.</string>
+</resources>

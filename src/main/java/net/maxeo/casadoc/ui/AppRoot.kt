@@ -73,6 +73,7 @@ import net.maxeo.casadoc.ui.files.ConvertScreen
 import net.maxeo.casadoc.ui.files.FileDialogs
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.files.Place
+import net.maxeo.casadoc.ui.guides.GuidesScreen
 import net.maxeo.casadoc.ui.files.SaveAction
 import net.maxeo.casadoc.ui.files.rememberSavePlace
 import net.maxeo.casadoc.ui.intro.IntroMode
@@ -190,6 +191,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             model.office.session?.let { OfficeEditorScreen(model, it) }
             if (model.backups.open) BackupScreen(model)
             net.maxeo.casadoc.ui.books.BooksHost(model)
+            GuidesScreen(model)
             if (reporting) ReportPage { reporting = false }
             model.studio.camera?.let { CameraScreen(model.studio, it) }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = raised.value + if (model.session == null) barSpace.value else 0.dp)) {

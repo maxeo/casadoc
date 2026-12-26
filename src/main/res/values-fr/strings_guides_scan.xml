@@ -1,0 +1,38 @@
+<resources>
+    <string name="guide_scan">Numériser un document</string>
+    <string name="guide_scan_detail">Plusieurs pages dans un PDF, avec des bords droits</string>
+    <string name="guide_scan_1">Dans %1$s, appuyez sur %2$s.</string>
+    <string name="guide_scan_2">Cadrez la feuille et prenez la photo.</string>
+    <string name="guide_scan_3">Tournez la page et reprenez une photo\u00A0: les pages se mettent à la suite.</string>
+    <string name="guide_scan_4">Appuyez sur la miniature pour les vérifier.</string>
+    <string name="guide_scan_5">Si un bord est de travers, faites glisser le coin sur le bord de la feuille.</string>
+    <string name="guide_scan_6">Appuyez sur la coche\u00A0: dans CasaDoc, vous voyez les pages telles qu\'elles sortiront dans le PDF.</string>
+    <string name="guide_scan_7">Vérifiez-les, faites glisser une page par ses points pour changer l\'ordre, puis appuyez sur %1$s.</string>
+    <string name="guide_scan_8">Laissez %1$s, choisissez le nom et appuyez sur %2$s.</string>
+    <string name="guide_scan_end">C\'est fait\u00A0: le PDF est parmi vos documents, et le texte de ses pages peut être recherché.</string>
+
+    <string name="guide_scantext">Chercher et copier le texte d\'un document numérisé</string>
+    <string name="guide_scantext_detail">Même quand le PDF n\'est qu\'une image</string>
+    <string name="guide_scantext_1">Ouvrez le PDF numérisé\u00A0: CasaDoc en reconnaît le texte tout seul.</string>
+    <string name="guide_scantext_2">Pour trouver un mot, appuyez sur %1$s.</string>
+    <string name="guide_scantext_3">Tapez-le\u00A0: il s\'allume sur la page.</string>
+    <string name="guide_scantext_4">Appuyez sur la flèche, %1$s.</string>
+    <string name="guide_scantext_5">Pour avoir tout le texte, appuyez sur %1$s.</string>
+    <string name="guide_scantext_6">Appuyez sur les trois points, %1$s.</string>
+    <string name="guide_scantext_7">Appuyez sur %1$s.</string>
+    <string name="guide_scantext_end">C\'est fait\u00A0: le texte est dans le presse-papiers du téléphone, prêt à être collé.</string>
+
+    <string name="guide_phototext">Récupérer le texte d\'une photo</string>
+    <string name="guide_phototext_detail">Un mot, un panneau, une page photographiée</string>
+    <string name="guide_phototext_1">Dans %1$s, faites défiler jusqu\'à «\u00A0%2$s\u00A0».</string>
+    <string name="guide_phototext_2">Appuyez sur %1$s.</string>
+    <string name="guide_phototext_3">Choisissez la photo avec le texte.</string>
+    <string name="guide_phototext_4">Appuyez sur %1$s, ou maintenez le texte appuyé pour n\'en prendre qu\'une partie.</string>
+    <string name="guide_phototext_end">C\'est fait\u00A0: le texte est copié, et la photo est restée telle quelle.</string>
+
+    <!-- Etichette del nuovo PDF da foto che fra le stringhe dell'app non ci sono ancora: da sostituire con le chiavi vere (pages_*) -->
+    <string name="guide_scan_ui_sheet">Feuille</string>
+    <string name="guide_scan_ui_fit_a4">A4</string>
+    <string name="guide_scan_ui_pages_size">%1$s, environ %2$s</string>
+    <string name="guide_scan_ui_move">Déplacer la page %1$d</string>
+</resources>

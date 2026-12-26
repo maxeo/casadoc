@@ -114,6 +114,7 @@ import net.maxeo.casadoc.ui.edit.editActions
 import net.maxeo.casadoc.ui.retouch.retouchActions
 import net.maxeo.casadoc.ui.files.rememberFilePicker
 import net.maxeo.casadoc.ui.pdf.pdfToolActions
+import net.maxeo.casadoc.ui.guides.howTo
 
 @Composable
 fun DocumentScreen(model: AppViewModel, session: DocumentSession) {
@@ -159,6 +160,7 @@ fun DocumentActions(model: AppViewModel, d: Document) {
         if (d.canRename) add(MenuAction(Icons.Edit, stringResource(R.string.common_rename)) { renaming = true })
         if (d.manifest.attachments.isNotEmpty()) add(MenuAction(Icons.Open, stringResource(R.string.library_unpack)) { model.bundles.unpack(d.id) })
         add(MenuAction(Icons.Info, stringResource(R.string.common_info)) { informing = true })
+        howTo(model, "note")?.let(::add)
         add(MenuAction(Icons.Trash, stringResource(R.string.common_delete), danger = true) { deleting = true })
     })
     sharing?.let { ShareSheet(model, it) { sharing = null } }

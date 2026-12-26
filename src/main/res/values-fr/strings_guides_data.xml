@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_backup">Faire une sauvegarde</string>
+    <string name="guide_backup_detail">Et récupérer les documents d\'une sauvegarde</string>
+    <string name="guide_backup_1">Choisissez un mot de passe pour la sauvegarde, d\'au moins 8 caractères.</string>
+    <string name="guide_backup_2">Tapez-le une seconde fois.</string>
+    <string name="guide_backup_3">Appuyez sur «\u00A0%1$s\u00A0»\u00A0: la sauvegarde est créée et vérifiée. Gardez-en ensuite une copie sur un ordinateur ou dans le cloud.</string>
+    <string name="guide_backup_4">Pour récupérer les documents d\'une sauvegarde, faites défiler jusqu\'à %1$s.</string>
+    <string name="guide_backup_5">Appuyez sur %1$s.</string>
+    <string name="guide_backup_6">Appuyez sur le fichier de sauvegarde\u00A0: ici une de novembre, d\'un autre téléphone.</string>
+    <string name="guide_backup_7">Tapez le mot de passe choisi lors de sa création.</string>
+    <string name="guide_backup_8">Appuyez sur %1$s.</string>
+    <string name="guide_backup_end">CasaDoc vous dit ce qu\'il va ajouter\u00A0: appuyez sur %1$s. Vos documents restent, rien n\'est effacé.</string>
+</resources>
