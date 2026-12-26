@@ -14,4 +14,7 @@
     <string name="capture_storage">请允许访问存储空间，以便将视频保存到 Movies/CasaDoc。</string>
     <string name="capture_second_unavailable">第二个摄像头不可用。当前只启用一个</string>
     <string name="capture_second_lost">第二个摄像头已停止。第一个摄像头继续录制</string>
+    <string name="capture_second_empty">第二个摄像头没有录到内容</string>
+    <string name="capture_drop_title">要删除这段录制吗？</string>
+    <string name="capture_drop_text">它还没有保存，删除后无法恢复。</string>
 </resources>
