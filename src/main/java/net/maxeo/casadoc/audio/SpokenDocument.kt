@@ -76,12 +76,15 @@ class SpokenFile(override val file: File, private val type: String) : SpokenDocu
     @Volatile override var language: String? = null
         private set
 
+    // una pagina web si legge com'è impaginata: le parti del visore sono il suo codice
+    private val web = FileTypes.readerOf(file.name, type) == Reader.WEB
+
     init {
         val info = source().info
-        titles = info.parts
+        titles = if (web) listOf("") else info.parts
         val reader = FileTypes.readerOf(file.name, type)
-        // un file che non è quello che dice il nome si vede come byte: non è un testo
-        if ((info.style == "text") != (reader == Reader.TEXT)) {
+        // un file che non è quello che dice il nome si vede come byte: non è un testo; di una pagina web enorme c'è solo il codice
+        if (if (web) source().resource(PAGE) == null else (info.style == "text") != (reader == Reader.TEXT)) {
             close()
             throw UnreadableException(tr(R.string.audio_text_unreadable))
         }
@@ -97,7 +100,8 @@ class SpokenFile(override val file: File, private val type: String) : SpokenDocu
 
     @Synchronized override fun read(section: Int): List<Paragraph> {
         val from = source()
-        val spoken = PageSpeech.read(from.html(section), section) { address -> from.resource(address.removePrefix("res/"))?.let { String(it.bytes) } }
+        val html = if (web) from.resource(PAGE)?.let { String(it.bytes) }.orEmpty() else from.html(section)
+        val spoken = PageSpeech.read(html, section) { address -> from.resource(address.removePrefix("res/"))?.let { String(it.bytes) } }
         if (language == null) language = spoken.language
         // un documento Word intero in memoria c'è già nella pagina
         if (sections == 1) close()
@@ -111,7 +115,8 @@ class SpokenFile(override val file: File, private val type: String) : SpokenDocu
     }
 
     companion object {
-        private val READERS = setOf(Reader.WORD, Reader.ODT, Reader.RTF, Reader.DOC, Reader.EPUB, Reader.FB2, Reader.MOBI, Reader.MAIL, Reader.POWERPOINT, Reader.ODP, Reader.PPT)
+        private const val PAGE = "page.html"
+        private val READERS = setOf(Reader.WEB, Reader.WORD, Reader.ODT, Reader.RTF, Reader.DOC, Reader.EPUB, Reader.FB2, Reader.MOBI, Reader.MAIL, Reader.POWERPOINT, Reader.ODP, Reader.PPT)
         private val TEXTS = setOf("txt", "text", "md", "markdown")
 
         /** Se è un testo da ascoltare: non codice, dati, fogli e modelli. */

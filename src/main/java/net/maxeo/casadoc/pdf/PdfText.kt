@@ -20,7 +20,8 @@ class PageText(val text: String, val boxes: FloatArray) {
             .map { areas(it, it + wanted.length) }.filter { it.isNotEmpty() }.toList()
     }
 
-    private fun areas(from: Int, to: Int): List<Area> {
+    /** I rettangoli dei caratteri da [from] a [to] escluso, uno per riga. */
+    fun areas(from: Int, to: Int): List<Area> {
         val found = mutableListOf<Area>()
         for (i in from until to) {
             val a = Area(boxes[i * 4], boxes[i * 4 + 1], boxes[i * 4 + 2], boxes[i * 4 + 3])
@@ -33,6 +34,9 @@ class PageText(val text: String, val boxes: FloatArray) {
         }
         return found
     }
+
+    /** Se si sa dove stanno i suoi caratteri. */
+    val placed get() = boxes.any { it != 0f }
 
     private fun fold(c: Char) = if (c.isWhitespace() || c == '\u00a0') ' ' else Normalizer.normalize(c.toString(), Normalizer.Form.NFD)[0].lowercaseChar()
 }

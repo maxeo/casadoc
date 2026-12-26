@@ -102,6 +102,10 @@ class AppSettings(private val context: Context) {
     var markdownCode by mutableStateOf(saved.getBoolean("markdownCode", false))
         private set
 
+    /** Quello che si legge ad alta voce si vede come solo testo, invece che sul documento. */
+    var readAsText by mutableStateOf(saved.getBoolean("readAsText", false))
+        private set
+
     /** Nel codice le righe lunghe vanno a capo. */
     var wrapCode by mutableStateOf(saved.getBoolean("wrapCode", true))
         private set
@@ -191,6 +195,11 @@ class AppSettings(private val context: Context) {
     fun markdownCode(x: Boolean) {
         markdownCode = x
         saved.edit().putBoolean("markdownCode", x).apply()
+    }
+
+    fun readAsText(x: Boolean) {
+        readAsText = x
+        saved.edit().putBoolean("readAsText", x).apply()
     }
 
     fun wrapCode(x: Boolean) {

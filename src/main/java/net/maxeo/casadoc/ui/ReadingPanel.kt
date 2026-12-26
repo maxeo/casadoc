@@ -9,7 +9,7 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +52,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.CasadocApp
@@ -70,18 +77,16 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 
-private enum class Choice { NONE, VOICE, TIMER, PAGES, AUDIO }
-
 /** Il testo di un file del visore a pagine, o perché non si legge. */
-private class OpenedText(val document: SpokenFile?, val problem: String?)
+class OpenedText(val document: SpokenFile?, val problem: String?)
 
-/** Il testo di un file del visore a pagine, da leggere e ascoltare a partire da quello che si guardava: la parte [part], al punto [at]. */
+/** Apre il testo di [file]; null finché ci lavora. */
 @Composable
-fun SpokenFilePanel(file: File, item: ManifestItem, part: Int, at: Double, say: (UiText) -> Unit, export: Boolean = false, howTo: MenuAction? = null, onClose: () -> Unit) {
+fun rememberSpokenFile(file: File, type: String): OpenedText? {
     val opened by produceState<OpenedText?>(null, file) {
         value = withContext(Dispatchers.IO) {
             try {
-                OpenedText(SpokenFile(file, item.type), null)
+                OpenedText(SpokenFile(file, type), null)
             } catch (e: UnreadableException) {
                 OpenedText(null, e.message)
             } catch (e: IOException) {
@@ -93,8 +98,28 @@ fun SpokenFilePanel(file: File, item: ManifestItem, part: Int, at: Double, say: 
             }
         }
     }
+    return opened
+}
+
+/** Il testo di un file del visore a pagine, da leggere, ascoltare e salvare come audio. */
+@Composable
+fun SpokenFilePanel(file: File, item: ManifestItem, say: (UiText) -> Unit, export: Boolean = false, howTo: MenuAction? = null, onClose: () -> Unit) {
+    val opened = rememberSpokenFile(file, item.type)
+    opened?.document?.let { SpeechSession(it, item.title, 0, 0.0) }
     val problem = opened?.problem
-    ReadingPanel(item.title, opened?.document, part, at, say, onClose, export = export, howTo = howTo, instead = if (problem != null) ({ Note(problem) }) else null)
+    ReadingPanel(item.title, opened?.document, 0, say, onClose, export = export, howTo = howTo, instead = if (problem != null) ({ Note(problem) }) else null)
+}
+
+/** Dà alla voce [document] finché la schermata c'è, a partire dalla pagina [page], al punto [at] fra 0 e 1, o da dove si era rimasti. */
+@Composable
+fun SpeechSession(document: SpokenDocument, title: String, page: Int, at: Double) {
+    val context = LocalContext.current
+    val app = context.applicationContext as CasadocApp
+    DisposableEffect(document) {
+        app.speech.load(document, title, page, at)
+        // se la schermata si ricrea, per esempio per il tema scuro, si continua
+        onDispose { if ((context as? Activity)?.isChangingConfigurations != true && !app.lock.covering) app.speech.stop() }
+    }
 }
 
 /** A che punto del testo della parte [part] si era, da 0 a 1, nella nota di page.js. */
@@ -103,45 +128,77 @@ fun partAt(place: String, part: Int): Double {
     return if (json.optInt("part") == part) json.optDouble("read", json.optDouble("at", 0.0)).coerceIn(0.0, 1.0) else 0.0
 }
 
-/**
- * Un testo da leggere, copiare e ascoltare, aperto alla pagina [page], al punto [at] fra 0 e 1. Finché c'è, si vede [instead]. [copy] dà il testo
- * da copiare, altrimenti quello sullo schermo; [above] sta sopra il testo e [abovePage] sopra ogni pagina.
- */
-@Composable
-fun ReadingPanel(title: String, document: SpokenDocument?, page: Int, at: Double, say: (UiText) -> Unit, onClose: () -> Unit, copy: (() -> String)? = null, instead: (@Composable () -> Unit)? = null,
-                 export: Boolean = false, howTo: MenuAction? = null, above: @Composable () -> Unit = {}, abovePage: @Composable (Int) -> Unit = {}) {
-    val context = LocalContext.current
-    val app = context.applicationContext as CasadocApp
-    val speech = app.speech
-    var choice by remember { mutableStateOf(Choice.NONE) }
-    if (document != null) DisposableEffect(document) {
-        speech.load(document, title, page, at)
-        // se la schermata si ricrea, per esempio per il tema scuro, si continua
-        onDispose { if ((context as? Activity)?.isChangingConfigurations != true && !app.lock.covering) speech.stop() }
+/** Le scelte sull'ascolto, uguali sul documento e come solo testo: i pulsanti in alto, le voci del menu e i fogli che si aprono. */
+class SpeechMenu(private val title: String, private val document: SpokenDocument?, private val speech: SpeechReader, private val say: (UiText) -> Unit, private val copy: (() -> String)? = null) {
+    private enum class Choice { NONE, VOICE, TIMER, PAGES, AUDIO }
+
+    private var choice by mutableStateOf(Choice.NONE)
+    private val ready get() = document != null && speech.paragraph >= 0
+
+    @Composable
+    fun Buttons() {
+        if (!ready) return
+        IconAction(Icons.Timer, stringResource(R.string.audio_sleep_timer), tint = if (speech.sleeping == Sleep.OFF) LocalContentColor.current else MaterialTheme.colorScheme.let { if (LocalContentColor.current == Color.White) it.inversePrimary else it.primary }) { choice = Choice.TIMER }
+        if (speech.voices.size > 1) IconAction(Icons.Person, stringResource(R.string.audio_choose_voice)) { choice = Choice.VOICE }
     }
-    val paragraphs = if (document == null) null else speech.paragraphs
-    PanelScreen(title, onClose, action = {
-        if (document != null && speech.paragraph >= 0) {
-            val tint = if (speech.sleeping == Sleep.OFF) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
-            IconAction(Icons.Timer, stringResource(R.string.audio_sleep_timer), tint = tint) { choice = Choice.TIMER }
-            if (speech.voices.size > 1) IconAction(Icons.Person, stringResource(R.string.audio_choose_voice)) { choice = Choice.VOICE }
-        }
-        fun copyText() {
-            try {
-                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(title, copy?.invoke() ?: paragraphs.orEmpty().joinToString("\n\n") { it.text }))
-                say(UiText(R.string.audio_text_copied))
-            } catch (e: RuntimeException) {
-                // oltre circa un megabyte gli appunti di Android non lo accettano
-                say(UiText(R.string.audio_text_too_long))
-            }
-        }
-        OverflowMenu(stringResource(R.string.common_more), buildList {
-            if (document != null && speech.paragraph >= 0) add(MenuAction(Icons.Save, stringResource(R.string.audio_save_as)) {
+
+    @Composable
+    fun actions(): List<MenuAction> {
+        val context = LocalContext.current
+        val paragraphs = speech.paragraphs.takeIf { document != null }
+        return buildList {
+            if (ready) add(MenuAction(Icons.Save, stringResource(R.string.audio_save_as)) {
                 if (speech.voice != null) choice = Choice.AUDIO else say(speech.missing ?: UiText(R.string.audio_voice_preparing))
             })
-            if (copy != null || !paragraphs.isNullOrEmpty()) add(MenuAction(Icons.Copy, if (copy != null || document?.sections == 1) stringResource(R.string.audio_copy_all) else stringResource(R.string.audio_copy_this), run = ::copyText))
-            howTo?.let(::add)
-        })
+            if (copy != null || !paragraphs.isNullOrEmpty()) add(MenuAction(Icons.Copy, if (copy != null || document?.sections == 1) stringResource(R.string.audio_copy_all) else stringResource(R.string.audio_copy_this)) {
+                try {
+                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(title, copy?.invoke() ?: paragraphs.orEmpty().joinToString("\n\n") { it.text }))
+                    say(UiText(R.string.audio_text_copied))
+                } catch (e: RuntimeException) {
+                    // oltre circa un megabyte gli appunti di Android non lo accettano
+                    say(UiText(R.string.audio_text_too_long))
+                }
+            })
+        }
+    }
+
+    fun openPages() {
+        choice = Choice.PAGES
+    }
+
+    /** I fogli aperti; con [onExport] si apre da sé «Salva come audio», e chiuso quello si va via. */
+    @Composable
+    fun Sheets(onExport: (() -> Unit)? = null) {
+        if (onExport != null && ready && speech.voice != null) LaunchedEffect(document) { choice = Choice.AUDIO }
+        val close = { if (onExport != null && choice == Choice.AUDIO) onExport() else choice = Choice.NONE }
+        if (document != null) when (choice) {
+            Choice.TIMER -> SleepSheet(speech.sleeping, if (document.titles.size > 1) stringResource(document.unit.end) else null, close, speech::setTimer)
+            Choice.VOICE -> ChoiceDialog(stringResource(R.string.audio_voice), voiceNames(speech), speech.voice?.name.orEmpty(), close) { name ->
+                speech.voices.firstOrNull { it.name == name }?.let(speech::choose)
+                close()
+            }
+            Choice.PAGES -> IndexSheet(stringResource(R.string.audio_index), document.titles.indices.map(document::name), speech.paragraphs?.getOrNull(speech.paragraph)?.page ?: 0, close, speech::toPage)
+            Choice.AUDIO -> SaveAsAudio(title, document, speech, say, close)
+            Choice.NONE -> Unit
+        }
+        AudioExportProgress((LocalContext.current.applicationContext as CasadocApp).speechExport, say)
+    }
+}
+
+/**
+ * Un testo da leggere, copiare e ascoltare, aperto alla pagina [page]; la voce lo ha già da [SpeechSession]. Finché c'è, si vede [instead].
+ * [copy] dà il testo da copiare, altrimenti quello sullo schermo; [above] sta sopra il testo e [abovePage] sopra ogni pagina. Con [onPage] il
+ * menu porta a leggerlo sul documento.
+ */
+@Composable
+fun ReadingPanel(title: String, document: SpokenDocument?, page: Int, say: (UiText) -> Unit, onClose: () -> Unit, copy: (() -> String)? = null, instead: (@Composable () -> Unit)? = null,
+                 export: Boolean = false, howTo: MenuAction? = null, onPage: (() -> Unit)? = null, above: @Composable () -> Unit = {}, abovePage: @Composable (Int) -> Unit = {}) {
+    val speech = (LocalContext.current.applicationContext as CasadocApp).speech
+    val menu = remember(document, title) { SpeechMenu(title, document, speech, say, copy) }
+    val paragraphs = if (document == null) null else speech.paragraphs
+    PanelScreen(title, onClose, action = {
+        menu.Buttons()
+        OverflowMenu(stringResource(R.string.common_more), listOfNotNull(onPage?.let { MenuAction(Icons.Document, stringResource(R.string.audio_read_on_page), run = it) }) + menu.actions() + listOfNotNull(howTo))
         // in basso ci arriva il riquadro dei comandi
     }, insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)) {
         when {
@@ -150,25 +207,11 @@ fun ReadingPanel(title: String, document: SpokenDocument?, page: Int, at: Double
             else -> Column {
                 if (export) speech.missing?.let { VoiceProblem(it.toString()) }
                 above()
-                ReadableText(document, paragraphs, page, speech, abovePage) { choice = Choice.PAGES }
+                ReadableText(document, paragraphs, page, speech, abovePage, menu::openPages)
             }
         }
     }
-    if (export && document != null && speech.voice != null && speech.paragraph >= 0) {
-        androidx.compose.runtime.LaunchedEffect(document) { choice = Choice.AUDIO }
-    }
-    val close = { if (export && choice == Choice.AUDIO) onClose() else choice = Choice.NONE }
-    if (document != null) when (choice) {
-        Choice.TIMER -> SleepSheet(speech.sleeping, if (document.titles.size > 1) stringResource(document.unit.end) else null, close, speech::setTimer)
-        Choice.VOICE -> ChoiceDialog(stringResource(R.string.audio_voice), voiceNames(speech), speech.voice?.name.orEmpty(), close) { name ->
-            speech.voices.firstOrNull { it.name == name }?.let(speech::choose)
-            close()
-        }
-        Choice.PAGES -> IndexSheet(stringResource(R.string.audio_index), document.titles.indices.map(document::name), paragraphs?.getOrNull(speech.paragraph)?.page ?: 0, close, speech::toPage)
-        Choice.AUDIO -> SaveAsAudio(title, document, speech, say, close)
-        Choice.NONE -> Unit
-    }
-    AudioExportProgress(app.speechExport, say)
+    menu.Sheets(if (export) onClose else null)
 }
 
 // Android dà alle voci solo una sigla: si distinguono ascoltandole
@@ -181,42 +224,70 @@ private fun voiceNames(speech: SpeechReader): List<Pair<String, String>> {
 @Composable
 private fun ReadableText(document: SpokenDocument, paragraphs: List<Paragraph>, page: Int, speech: SpeechReader, abovePage: @Composable (Int) -> Unit, onPages: () -> Unit) {
     val state by speech.state.collectAsState()
-    val pages = document.titles.size
+    Column {
+        // un capitolo nuovo è un altro elenco, dall'inizio
+        SelectionContainer(Modifier.weight(1f)) { key(paragraphs) { Paragraphs(document, paragraphs, page, state.playing, speech, abovePage) } }
+        if (state.key == null) Text(stringResource(R.string.audio_no_words), Modifier.navigationBarsPadding().padding(20.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+        else SpeechDock(document, speech, onPages = onPages)
+    }
+}
+
+/** I comandi dell'ascolto in fondo allo schermo, sotto al testo o al documento. */
+@Composable
+fun SpeechDock(document: SpokenDocument, speech: SpeechReader, flat: Boolean = false, onPages: () -> Unit) {
+    val state by speech.state.collectAsState()
     val raised = LocalRaised.current
     val density = LocalDensity.current
     DisposableEffect(Unit) { onDispose { raised.value = 0.dp } }
-
-    BoxWithConstraints {
-        val low = maxHeight < 420.dp
-        val roomy = maxWidth >= 840.dp
-        Column {
-            // un capitolo nuovo è un altro elenco, dall'inizio
-            SelectionContainer(Modifier.weight(1f)) { key(paragraphs) { Paragraphs(document, paragraphs, page, state.playing, speech, abovePage) } }
-            if (state.key == null) Text(stringResource(R.string.audio_no_words), Modifier.navigationBarsPadding().padding(20.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
-            else PlayerPanel(low, Modifier.onSizeChanged { raised.value = with(density) { it.height.toDp() } }, { Spacer(Modifier.navigationBarsPadding()) }) {
-                val position by rememberPosition(speech, state.key)
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    speech.problem?.let { VoiceProblem(it.toString()) }
-                    PlayerControls(speech, state, position, compact = low || roomy)
-                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        val unit = document.unit
-                        if (pages > 1) IconAction(Icons.PreviousPage, stringResource(unit.previous)) { speech.page(-1) }
-                        IconAction(Icons.Left, stringResource(R.string.audio_sentence_previous)) { speech.sentence(-1) }
-                        // riletto a ogni passo della posizione: i minuti che mancano scendono
-                        val sleeping = position.let { speech.sleeping; speech.timer.label(unit) }
-                        val at = paragraphs.getOrNull(speech.paragraph)?.page ?: 0
-                        val where = if (pages > 1) stringResource(unit.of, at + 1, pages) else null
-                        // le pagine di un PDF non hanno titoli: si scorrono e basta
-                        val listed = pages > 1 && document.sections > 1
-                        Text(listOfNotNull(where, sleeping).joinToString("\n"),
-                            Modifier.weight(1f).then(if (listed) Modifier.heightIn(min = 48.dp).clickable(onClickLabel = stringResource(R.string.audio_open_index), role = Role.Button, onClick = onPages).wrapContentHeight() else Modifier),
-                            if (listed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
-                        IconAction(Icons.Right, stringResource(R.string.audio_sentence_next)) { speech.sentence(1) }
-                        if (pages > 1) IconAction(Icons.NextPage, stringResource(unit.next)) { speech.page(1) }
-                    }
+    val pages = document.titles.size
+    val unit = document.unit
+    val screen = LocalConfiguration.current
+    val low = screen.screenHeightDp < 480
+    // di traverso su un telefono i comandi stanno su una riga sola: il posto serve a quello che si legge
+    val slim = low && screen.screenWidthDp >= 600 && density.fontScale < 1.6f
+    PlayerPanel(low, Modifier.onSizeChanged { raised.value = with(density) { it.height.toDp() } }, flat, { Spacer(Modifier.navigationBarsPadding()) }) {
+        val position by rememberPosition(speech, state.key)
+        val back = @Composable {
+            if (pages > 1) IconAction(Icons.PreviousPage, stringResource(unit.previous)) { speech.page(-1) }
+            IconAction(Icons.Left, stringResource(R.string.audio_sentence_previous)) { speech.sentence(-1) }
+        }
+        val forward = @Composable {
+            IconAction(Icons.Right, stringResource(R.string.audio_sentence_next)) { speech.sentence(1) }
+            if (pages > 1) IconAction(Icons.NextPage, stringResource(unit.next)) { speech.page(1) }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            speech.problem?.let { VoiceProblem(it.toString()) }
+            if (slim) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                back()
+                Box(Modifier.weight(1f)) { PlayerControls(speech, state, position, compact = true) }
+                forward()
+            } else {
+                PlayerControls(speech, state, position, compact = low || screen.screenWidthDp >= 840)
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    back()
+                    // riletto a ogni passo della posizione: i minuti che mancano scendono
+                    val sleeping = position.let { speech.sleeping; speech.timer.label(unit) }
+                    val at = speech.paragraphs?.getOrNull(speech.paragraph)?.page ?: 0
+                    val where = if (pages > 1) stringResource(unit.of, at + 1, pages) else null
+                    // le pagine di un PDF non hanno titoli: si scorrono e basta
+                    val listed = pages > 1 && document.sections > 1
+                    Text(listOfNotNull(where, sleeping).joinToString("\n"),
+                        Modifier.weight(1f).then(if (listed) Modifier.heightIn(min = 48.dp).clickable(onClickLabel = stringResource(R.string.audio_open_index), role = Role.Button, onClick = onPages).wrapContentHeight() else Modifier),
+                        if (listed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
+                    forward()
                 }
             }
         }
+    }
+}
+
+/** Al posto dei comandi finché non si può ascoltare: che cosa si aspetta, o perché no. */
+@Composable
+fun WaitingDock(text: String?, content: (@Composable () -> Unit)? = null) = PlayerPanel(false, flat = true, below = { Spacer(Modifier.navigationBarsPadding()) }) {
+    if (content != null) content()
+    else Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+        if (text == null) CircularProgressIndicator(Modifier.size(28.dp).semantics { contentDescription = tr(R.string.audio_preparing) }, strokeWidth = 3.dp)
+        else Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

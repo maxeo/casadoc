@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import net.maxeo.casadoc.AppViewModel
+import net.maxeo.casadoc.books.Books
 import net.maxeo.casadoc.CameraTarget
 import net.maxeo.casadoc.PdfPlace
 import net.maxeo.casadoc.PdfTool
@@ -153,7 +154,12 @@ internal fun ToolViewer(model: AppViewModel) {
                 model.pdfFill, { model.pdfFill = it }, { model.saveFill(null, item, file, it) }, close, model.copiedSignature,
                 reading = if (active == FILL) null else active == EXPORT, guided = active == FILL,
                 info = { facts, done -> InfoSheet(listOf(file), model::say, facts, done) })
-        } else SpokenFilePanel(file, item, 0, 0.0, model::say, active == EXPORT, howTo(model, if (active == EXPORT) "audio" else "read"), close)
+        } else if (active == EXPORT) SpokenFilePanel(file, item, model::say, true, howTo(model, "audio"), close)
+        // un libro ha già il suo lettore, che si ascolta
+        else if (Books.isText(file.name)) LaunchedEffect(file) {
+            close()
+            model.app.books.read(file.absolutePath, item.title, listen = true)
+        } else PageViewer(model, item, file, emptyList(), { model.shareFiles(listOf(file)) }, close, listen = true, howTo = howTo(model, "read"))
     }
 }
 

@@ -10,6 +10,12 @@ The section of a version becomes the notes of its GitHub release.
 - Hide either strip, or mute the main one, from the buttons at its left. The exported video leaves them out too, and the export screen says so.
 - Insets can have a soft edge and be partly see-through, and so can the line between the two halves have a soft edge. Both can change during the video.
 - Watch your edit in full screen, turning the phone if you like.
+- “Read aloud” reads on the file itself: Markdown, Word and other documents, web pages, mail, presentations and PDFs stay as they are, at the
+  same point and zoom, with the listening controls below. The paragraph and the word being read are highlighted, the page follows the voice
+  unless you scroll away, and a tap on the text reads from there. Links, search and selection keep working. “Text only” in the menu brings
+  back the large plain text, and the choice is remembered. Web pages (HTML) can be read aloud too
+- Speeds up to 5× for reading aloud, books and audio files, with 2.5×, 3×, 3.5× and 4× in between, picked from large buttons. Above 4×, where
+  the phone's voice stops getting faster, CasaDoc speeds up its sound without changing the pitch, also when saving the reading as audio
 - The Templates card uses the app's own colors, and a CasaDoc Video is listed as “Video project”, so it isn't mistaken for a video file
 
 ## 0.4.9

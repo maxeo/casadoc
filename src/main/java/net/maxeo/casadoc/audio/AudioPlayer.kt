@@ -328,6 +328,6 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
     companion object {
         private const val TAG = "CasadocPlayer"
         const val SKIP = 15.0
-        val SPEEDS = listOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+        val SPEEDS = listOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 3.5f, 4f, 5f)
     }
 }

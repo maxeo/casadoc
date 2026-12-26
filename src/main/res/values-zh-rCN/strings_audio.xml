@@ -115,6 +115,7 @@
     <string name="audio_timer_in">%1$d 分钟后</string>
     <string name="audio_in_folder">文件夹中的音频</string>
     <string name="audio_back_to_place">回到朗读位置</string>
+    <string name="audio_read_on_page">在文档上朗读</string>
     <string name="audio_listen_from_here">从这里开始听</string>
     <string name="audio_position">音频播放位置</string>
     <plurals name="audio_skip_forward">
