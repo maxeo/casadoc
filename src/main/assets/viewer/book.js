@@ -1,11 +1,12 @@
 // La lettura dei libri dentro il lettore dell'app (ui/books): qui solo il testo. Indice, segnalibri, aspetto e ascolto stanno nell'app,
 // che parla con la pagina con «reader» (BookBridge.kt) e la comanda con window.book. Un punto del libro è il capitolo e quanto se n'è
-// passato, contato sui caratteri che non sono spazi (books/Letters.kt li conta allo stesso modo: gli spazi devono essere gli stessi).
+// passato, contato sui caratteri che non sono spazi (letters.js; books/Letters.kt li conta allo stesso modo).
+import {lettersOf, paint, rectOf} from './letters.js';
 import texts from './texts.js';
 
 const html = document.documentElement;
 const EDGE = 12;
-const SPACES = new Set(' \t\n\r\f\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u200b\u2028\u2029\u202f\u205f\u3000\ufeff');
+const {letters, point, letterOf, letterBelow, rangeOf} = lettersOf();
 // senza l'app (l'anteprima sul PC) si legge e basta
 const reader = window.reader ?? {start: () => '{}', place() {}, tapped() {}};
 
@@ -56,88 +57,6 @@ function look(size, theme) {
     section.style.containIntrinsicSize = `auto ${Math.round(200 + (book.sizes[i] ?? 0) / line * size * 1.6)}px`;
   });
   if (place && !moving) go(place.part, place.at);
-}
-
-// ---------------------------------------------------------------- lettere
-
-const counted = new WeakMap();
-
-/** I nodi di testo di un capitolo e quante lettere ci sono prima di ognuno. */
-function letters(section) {
-  let known = counted.get(section);
-  if (known && (!known.nodes.length || known.nodes[0].isConnected)) return known;
-  const nodes = [], starts = [];
-  let total = 0;
-  const walk = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    const k = count(n.data, n.data.length);
-    if (!k) continue;
-    nodes.push(n);
-    starts.push(total);
-    total += k;
-  }
-  known = {nodes, starts, total};
-  // un capitolo non ancora disegnato non si ricorda
-  if (section.childElementCount) counted.set(section, known);
-  return known;
-}
-
-function count(text, end) {
-  let k = 0;
-  for (let i = 0; i < end; i++) if (!SPACES.has(text[i])) k++;
-  return k;
-}
-
-/** La lettera [letter] del capitolo: il nodo e il carattere. */
-function point(section, letter) {
-  const {nodes, starts} = letters(section);
-  if (!nodes.length) return null;
-  let low = 0, high = nodes.length - 1;
-  while (low < high) {
-    const middle = low + high + 1 >> 1;
-    if (starts[middle] <= letter) low = middle;
-    else high = middle - 1;
-  }
-  const node = nodes[low];
-  let left = letter - starts[low];
-  for (let i = 0; i < node.data.length; i++) if (!SPACES.has(node.data[i]) && left-- === 0) return {node, offset: i};
-  return {node, offset: node.data.length};
-}
-
-function letterOf(section, node, offset) {
-  const {nodes, starts} = letters(section);
-  const i = nodes.indexOf(node);
-  if (i >= 0) return starts[i] + count(node.data, offset);
-  // fra due nodi: il primo dopo
-  const after = nodes.findIndex(n => node.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING);
-  return after < 0 ? Math.max(0, letters(section).total - 1) : starts[after];
-}
-
-const rectOf = (node, from, to) => {
-  const range = document.createRange();
-  range.setStart(node, from);
-  range.setEnd(node, to);
-  return range.getBoundingClientRect();
-};
-
-/** La prima lettera che si vede sotto la riga [y]. */
-function letterBelow(section, y) {
-  const {nodes, starts, total} = letters(section);
-  if (!nodes.length) return 0;
-  let low = 0, high = nodes.length - 1;
-  while (low < high) {
-    const middle = low + high >> 1;
-    if (rectOf(nodes[middle], 0, nodes[middle].data.length).bottom > y) high = middle;
-    else low = middle + 1;
-  }
-  const node = nodes[low];
-  let a = 0, b = node.data.length;
-  while (a < b) {
-    const middle = a + b >> 1;
-    if (rectOf(node, middle, middle + 1).bottom > y) b = middle;
-    else a = middle + 1;
-  }
-  return Math.min(total - 1, starts[low] + count(node.data, a));
 }
 
 // ---------------------------------------------------------------- dove si è
@@ -265,26 +184,13 @@ function goBack() {
 
 // ---------------------------------------------------------------- quello che si sente
 
-const highlights = globalThis.CSS?.highlights;
-
-function rangeOf(section, from, to) {
-  const a = point(section, from), b = point(section, to);
-  if (!a || !b) return null;
-  const range = document.createRange();
-  range.setStart(a.node, a.offset);
-  range.setEnd(b.node, Math.min(b.node.data.length, b.offset + 1));
-  return range;
-}
-
 /**
  * Segna la frase (lettere da [from] a [to]) e la parola ([wordFrom]…[wordTo]) che si sentono nel capitolo [part]; -1 per niente.
  * Con [follow] le porta in vista, se chi legge non sta scorrendo da sé.
  */
 async function mark(part, from, to, wordFrom = -1, wordTo = -1, follow = false) {
   marked = part < 0 ? null : [part, from, to, wordFrom, wordTo, false];
-  if (!highlights) return;
-  highlights.delete('book-sentence');
-  highlights.delete('book-word');
+  paint('book', null, null);
   const section = root.children[part];
   if (!section || from < 0) return;
   if (!section.childElementCount) {
@@ -294,9 +200,8 @@ async function mark(part, from, to, wordFrom = -1, wordTo = -1, follow = false) 
   }
   const sentence = rangeOf(section, from, to);
   if (!sentence) return;
-  highlights.set('book-sentence', new Highlight(sentence));
   const word = wordFrom >= 0 ? rangeOf(section, wordFrom, wordTo) : null;
-  if (word) highlights.set('book-word', new Highlight(word));
+  paint('book', sentence, word);
   if (!follow || moving || performance.now() - touched < 5000) return;
   const box = (word ?? sentence).getBoundingClientRect();
   if (box.top < EDGE || box.bottom > innerHeight * 0.85) scrollBy({top: box.top - innerHeight * 0.3, behavior: 'smooth'});

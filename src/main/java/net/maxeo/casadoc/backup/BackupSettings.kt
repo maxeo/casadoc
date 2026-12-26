@@ -25,7 +25,7 @@ object BackupSettings {
     private val known: Map<String, Map<String, (JsonValue) -> Any?>> = mapOf(
         "settings" to mapOf("theme" to word, "start" to word, "confirmTrash" to flag, "keepTrash" to number(AppSettings.TRASH_DAYS), "keepOpened" to flag, "unusedDays" to number(AppSettings.UNUSED_DAYS),
             "quickFormat" to word, "pdfDown" to flag, "readScans" to flag, "resumeVideo" to flag, "videoJump" to number(AppSettings.JUMPS),
-            "holdSpeed" to { v -> (v as? JsonNumber)?.raw?.toFloatOrNull()?.takeIf { it in AppSettings.HOLD_SPEEDS } }, "markdownCode" to flag, "wrapCode" to flag),
+            "holdSpeed" to { v -> (v as? JsonNumber)?.raw?.toFloatOrNull()?.takeIf { it in AppSettings.HOLD_SPEEDS } }, "markdownCode" to flag, "wrapCode" to flag, "readAsText" to flag),
         "library" to mapOf("sort" to word, "descending" to flag),
         "files" to mapOf("order" to word, "descending" to flag, "foldersFirst" to flag, "grid" to flag, "hidden" to flag),
         "apps" to mapOf("sort" to word, "descending" to flag),

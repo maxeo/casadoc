@@ -2,6 +2,15 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.10
+
+- “Read aloud” reads on the file itself: Markdown, Word and other documents, web pages, mail, presentations and PDFs stay as they are, at the
+  same point and zoom, with the listening controls below. The paragraph and the word being read are highlighted, the page follows the voice
+  unless you scroll away, and a tap on the text reads from there. Links, search and selection keep working. “Text only” in the menu brings
+  back the large plain text, and the choice is remembered. Web pages (HTML) can be read aloud too
+- Speeds up to 5× for reading aloud, books and audio files, with 2.5×, 3×, 3.5× and 4× in between, picked from large buttons. Above 4×, where
+  the phone's voice stops getting faster, CasaDoc speeds up its sound without changing the pitch, also when saving the reading as audio
+
 ## 0.4.9
 
 - Reframe either camera with two fingers, customize the inset shape and border, and capture layout changes as editable movements. Camera originals stay untouched.

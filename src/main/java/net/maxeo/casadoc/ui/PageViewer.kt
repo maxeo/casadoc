@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -57,6 +59,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.delay
 import net.maxeo.casadoc.AppViewModel
+import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.audio.SpokenFile
 import net.maxeo.casadoc.format.ManifestItem
@@ -66,11 +69,13 @@ import java.io.File
 
 private val BACKDROP = Color(0xFF202124)
 
-private enum class PagePanel { NONE, SEARCH, INDEX, TEXT_SIZE, CELL, PDF, SPEECH }
+private enum class PagePanel { NONE, SEARCH, INDEX, TEXT_SIZE, CELL, PDF }
 
-/** Un file da leggere come pagina: lo legge il suo lettore (view/Readers.kt) e lo mostra una WebView senza rete ([ViewerPage]). Con [search] si apre già cercandolo. */
+/** Un file da leggere come pagina: lo legge il suo lettore (view/Readers.kt) e lo mostra una WebView senza rete ([ViewerPage]). Con [search] si apre già cercandolo; con
+ *  [listen] si è qui per ascoltarlo: chiusa la lettura si va via. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: List<MenuAction>, onShare: () -> Unit, onClose: () -> Unit, search: String? = null) {
+fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: List<MenuAction>, onShare: () -> Unit, onClose: () -> Unit, search: String? = null, listen: Boolean = false, howTo: MenuAction? = null) {
     val context = LocalContext.current
     var place by rememberSaveable { mutableStateOf(ReadingPlaces[file]) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -87,6 +92,24 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: Lis
     val layout = opened?.layout
     val index = remember(opened) { opened?.takeUnless { it.ownReading }?.let { indexEntries(it.layout, it.parts) }.orEmpty() }
     val searching = panel == PagePanel.SEARCH
+    // si legge ad alta voce: sulla pagina o, se si è scelto così o lì il testo non si ritrova, come solo testo
+    val app = context.applicationContext as CasadocApp
+    var aloud by rememberSaveable { mutableStateOf(listen) }
+    var unplaced by rememberSaveable { mutableStateOf(false) }
+    var there by rememberSaveable { mutableStateOf(false) }
+    val spoken = if (aloud && opened != null) rememberSpokenFile(file, item.type) else null
+    val document = spoken?.document
+    val textOnly = aloud && (app.settings.readAsText || unplaced || spoken?.problem != null)
+    val inPlace = aloud && !textOnly
+    if (document != null) SpeechSession(document, item.title, page.part, partAt(place, page.part))
+    val menu = remember(document) { SpeechMenu(item.title, document, app.speech, model::say) }
+    // mentre si scrive il posto serve alla tastiera
+    val docked = inPlace && opened != null && !WindowInsets.isImeVisible
+    fun silence() {
+        if (listen) onClose()
+        aloud = false
+        unplaced = false
+    }
     page.onTap = { if (!searching) bars = !bars }
     page.onPlace = {
         place = it
@@ -99,10 +122,11 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: Lis
     page.onPick = { show(ViewerMode.SCROLL, it) }
     val close = { panel = PagePanel.NONE }
 
-    LightSystemIcons(panel != PagePanel.SPEECH)
+    LightSystemIcons(!textOnly, !textOnly && !docked)
     BackHandler {
         when {
-            searching || panel == PagePanel.SPEECH -> close()
+            searching -> close()
+            aloud -> silence()
             page.panel -> page.closePanel()
             mode != ViewerMode.SCROLL -> show(ViewerMode.SCROLL)
             else -> onClose()
@@ -134,6 +158,20 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: Lis
                     IconAction(Icons.Back, stringResource(R.string.viewer_back_to_slides)) { show(ViewerMode.SCROLL) }
                     Text(pluralStringResource(R.plurals.page_slides, index.size, index.size), style = MaterialTheme.typography.titleMedium)
                 }
+                inPlace && opened != null -> if (bars) Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconAction(Icons.Back, stringResource(R.string.pdf_back_to_page), onClick = ::silence)
+                    Text(item.title, Modifier.weight(1f).padding(horizontal = 4.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    IconAction(Icons.Search, stringResource(R.string.common_search)) { panel = PagePanel.SEARCH }
+                    menu.Buttons()
+                    OverflowMenu(stringResource(R.string.common_more), buildList {
+                        add(MenuAction(Icons.Letter, stringResource(R.string.pdf_text_only)) { app.settings.readAsText(true) })
+                        addAll(menu.actions())
+                        if (index.isNotEmpty()) add(MenuAction(Icons.List, stringResource(R.string.audio_index)) { panel = PagePanel.INDEX })
+                        if (layout == "flow") add(MenuAction(Icons.Letter, stringResource(R.string.viewer_text_size)) { panel = PagePanel.TEXT_SIZE })
+                        if (layout == "paper") add(MenuAction(if (page.fluid) Icons.Document else Icons.Letter, if (page.fluid) stringResource(R.string.viewer_as_pages) else stringResource(R.string.viewer_fluid)) { page.fluid(!page.fluid) })
+                        howTo?.let(::add)
+                    })
+                }
                 bars || opened == null -> Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconAction(Icons.Back, stringResource(R.string.common_back), onClick = onClose)
                     Text(item.title, Modifier.weight(1f).padding(horizontal = 4.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -143,7 +181,10 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: Lis
                     if (layout != null && layout != "canvas") IconAction(Icons.Search, stringResource(R.string.common_search)) { panel = PagePanel.SEARCH }
                     IconAction(Icons.Share, stringResource(R.string.common_share), onClick = onShare)
                     OverflowMenu(stringResource(R.string.common_more), buildList {
-                        if (opened != null && SpokenFile.supports(file.name, item.type)) add(MenuAction(Icons.Wave, stringResource(R.string.viewer_read_aloud)) { panel = PagePanel.SPEECH })
+                        if (opened != null && SpokenFile.supports(file.name, item.type)) add(MenuAction(Icons.Wave, stringResource(R.string.viewer_read_aloud)) {
+                            there = false
+                            aloud = true
+                        })
                         if (layout == "flow" && !opened.ownReading) add(MenuAction(Icons.Letter, stringResource(R.string.viewer_text_size)) { panel = PagePanel.TEXT_SIZE })
                         if (opened?.printable == true) {
                             add(MenuAction(Icons.Print, stringResource(R.string.common_print)) { page.print(item.title) })
@@ -161,11 +202,24 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: Lis
                     key(page) { AndroidView({ page.view }, Modifier.fillMaxSize()) }
                     if (opened == null) Opening(item.title, onClose)
                     else if (layout != "sheet" && !opened.ownReading && opened.parts.size > 1 && mode == ViewerMode.SCROLL) Position(page, opened.parts.size, Modifier.align(Alignment.TopCenter))
+                    if (inPlace) BackToPlace(page.away, Modifier.align(Alignment.BottomCenter), page::backToReading)
                 }
             }
-            if (opened != null && !presenting) Tools(page, opened, index, searching, query, bars && mode == ViewerMode.SCROLL, { panel = PagePanel.INDEX }, ::show)
+            if (opened != null && !presenting) Tools(page, opened, index, searching, query, bars && mode == ViewerMode.SCROLL && !aloud, !docked, { panel = PagePanel.INDEX }, ::show)
+        }
+        if (docked) when {
+            document == null || app.speech.paragraphs == null -> WaitingDock(null)
+            app.speech.paragraph < 0 -> WaitingDock(stringResource(R.string.audio_no_words))
+            else -> SpeechDock(document, app.speech, flat = true, menu::openPages)
         }
     }
+    if (inPlace && document != null) ReadOnPage(page, document, app.speech, there) { unplaced = true }
+    if (inPlace) menu.Sheets()
+    if (textOnly) ReadingPanel(item.title, document, page.part, model::say, ::silence, howTo = howTo, instead = spoken?.problem?.let { { Note(it) } },
+        onPage = if (unplaced || spoken?.problem != null) null else ({
+            there = true
+            app.settings.readAsText(false)
+        }))
     if (opened != null) when (panel) {
         PagePanel.INDEX -> IndexSheet(if (layout == "sheet") stringResource(R.string.viewer_sheets) else stringResource(R.string.audio_index), index.ifEmpty { opened.parts }, page.part, close) {
             page.run(if (layout == "sheet") "viewer.sheet($it)" else "viewer.part($it)")
@@ -178,14 +232,13 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: Lis
             if (CellName.typed(text) == null) model.say(UiText(R.string.viewer_cell_invalid, text.take(20))) else page.locate(text)
         }
         PagePanel.PDF -> SaveAsPdf(model, page, item, close)
-        PagePanel.SPEECH -> SpokenFilePanel(file, item, page.part, partAt(place, page.part), model::say, onClose = close)
         else -> Unit
     }
 }
 
-/** Quello che sta sotto la pagina: i comandi delle slide, i fogli, i risultati della ricerca. */
+/** Quello che sta sotto la pagina: i comandi delle slide, i fogli, i risultati della ricerca. Con [bottom] arriva in fondo allo schermo. */
 @Composable
-private fun ColumnScope.Tools(page: ViewerPage, opened: OpenedPage, index: List<String>, searching: Boolean, query: String, bars: Boolean, onIndex: () -> Unit, show: (ViewerMode, Int) -> Unit) {
+private fun ColumnScope.Tools(page: ViewerPage, opened: OpenedPage, index: List<String>, searching: Boolean, query: String, bars: Boolean, bottom: Boolean, onIndex: () -> Unit, show: (ViewerMode, Int) -> Unit) {
     if (opened.layout == "slides" && bars && !searching) Row(Modifier.fillMaxWidth()) {
         if (index.isNotEmpty()) {
             BarButton(Icons.List, stringResource(R.string.audio_index), color = Color.White, onClick = onIndex)
@@ -207,7 +260,7 @@ private fun ColumnScope.Tools(page: ViewerPage, opened: OpenedPage, index: List<
             IconAction(Icons.Down, stringResource(R.string.common_result_next)) { page.step(1) }
         }
     }
-    Box(Modifier.navigationBarsPadding().imePadding())
+    if (bottom) Box(Modifier.navigationBarsPadding().imePadding())
 }
 
 /** «3 di 12», solo mentre si scorre. */

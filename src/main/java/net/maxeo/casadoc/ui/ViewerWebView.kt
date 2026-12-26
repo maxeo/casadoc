@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.ui
 
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -23,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CompletableDeferred
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.format.CasadocException
@@ -97,6 +100,16 @@ class ViewerPage(private val context: Context, file: File, type: String, private
     var onPick: (Int) -> Unit = {}
     var onPlace: (String) -> Unit = {}
 
+    /** Leggendo ad alta voce, quello che si sente è fuori dallo schermo e non lo si sta seguendo. */
+    var away by mutableStateOf(false)
+        private set
+
+    /** Il punto toccato mentre si legge ad alta voce: la parte e la lettera. */
+    var onReading: (Int, Int) -> Unit = { _, _ -> }
+
+    // le parti di cui si aspettano le lettere
+    private val asked = HashMap<Int, CompletableDeferred<PartLetters>>()
+
     /** Il paragrafo o la cella toccati mentre si modifica. */
     var onEdit: (String) -> Unit = {}
 
@@ -165,11 +178,38 @@ class ViewerPage(private val context: Context, file: File, type: String, private
         when {
             byReader -> run("viewer.find(${JSONObject.quote(text)})")
             text.isEmpty() -> if (!closed) view.clearMatches()
-            else -> drawn { view.findAllAsync(text) }
+            else -> drawn {
+                run("viewer.leave()")
+                view.findAllAsync(text)
+            }
         }
     }
 
-    fun step(by: Int) = if (byReader) run("viewer.step($by)") else view.findNext(by > 0)
+    /** Le lettere della parte [part], per ritrovarci quello che si legge ad alta voce (read.js). */
+    suspend fun letters(part: Int): PartLetters {
+        val answer = asked.getOrPut(part) { CompletableDeferred() }
+        run("viewer.read('letters', $part)")
+        return answer.await()
+    }
+
+    /** Segna quello che si sente: nella parte [part] le lettere del paragrafo e, se si sa, della parola. */
+    fun mark(part: Int, paragraph: IntRange, word: IntRange?, playing: Boolean) =
+        run("viewer.read('mark', $part, ${paragraph.first}, ${paragraph.last}, ${word?.first ?: -1}, ${word?.last ?: -1}, $playing)")
+
+    fun unmark() = run("viewer.read('mark', -1, 0, 0, -1, -1, false)")
+
+    /** Torna su quello che si sente, e da lì lo segue. */
+    fun backToReading() = run("viewer.read('back')")
+
+    fun stopReading() {
+        away = false
+        run("viewer.read('stop')")
+    }
+
+    fun step(by: Int) = if (byReader) run("viewer.step($by)") else {
+        run("viewer.leave()")
+        view.findNext(by > 0)
+    }
 
     fun locate(reference: String) = run("viewer.locate(${JSONObject.quote(reference)})")
 
@@ -301,6 +341,18 @@ class ViewerPage(private val context: Context, file: File, type: String, private
             }, 100)
         }
 
+        @JavascriptInterface fun letters(part: Int, text: String, top: Int) = onMain { asked.remove(part)?.complete(PartLetters(text, top)) }
+
+        @JavascriptInterface fun away(on: Boolean) = onMain { away = on }
+
+        @JavascriptInterface fun reading(part: Int, letter: Int) = onMain { onReading(part, letter) }
+
+        /** Scorre una pagina ingrandita, che da sola muoverebbe solo quello che c'è sotto; in pixel della pagina. */
+        @JavascriptInterface fun scroll(left: Float, top: Float) = onMain {
+            @Suppress("DEPRECATION") val scale = view.scale
+            ObjectAnimator.ofPropertyValuesHolder(view, PropertyValuesHolder.ofInt("scrollX", (left * scale).toInt()), PropertyValuesHolder.ofInt("scrollY", (top * scale).toInt())).setDuration(300).start()
+        }
+
         @JavascriptInterface fun drawn() = onMain {
             val then = whenDrawn
             whenDrawn = null
@@ -355,6 +407,9 @@ class ViewerPage(private val context: Context, file: File, type: String, private
         const val TEXT_SIZE = "textSize"
     }
 }
+
+/** Le lettere di una parte della pagina e, di queste, la prima che si vede; -1 se la parte è già passata. */
+class PartLetters(val text: String, val top: Int)
 
 /** Come si guardano le slide; [script] è il nome in page.js. */
 enum class ViewerMode(val script: String) { SCROLL(""), OVERVIEW("overview"), PRESENTING("presenting") }

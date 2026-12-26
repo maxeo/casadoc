@@ -8,7 +8,6 @@ import android.media.MediaMuxer
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
-import java.io.RandomAccessFile
 
 /** Un m4a (AAC, un canale) scritto un pezzo alla volta. La frequenza è quella del primo pezzo: la voce è la stessa per tutti. */
 class SpeechFile(private val file: File) : Closeable {
@@ -22,21 +21,18 @@ class SpeechFile(private val file: File) : Closeable {
     /** Quanto è lungo finora. */
     val seconds get() = if (rate == 0) 0.0 else frames.toDouble() / rate
 
-    fun add(piece: File, check: () -> Unit) {
-        val wave = Wave.read(piece)
-        if (codec == null) open(wave.rate)
-        if (wave.rate != rate) throw IOException("La voce ha cambiato frequenza")
-        RandomAccessFile(piece, "r").use { f ->
-            f.seek(wave.from)
-            val block = ByteArray(BLOCK * wave.channels)
-            var left = wave.size
-            while (left > 0) {
-                check()
-                val n = minOf(left, block.size.toLong()).toInt()
-                f.readFully(block, 0, n)
-                encode(if (wave.channels == 1) block else mono(block, n), n / wave.channels)
-                left -= n
-            }
+    /** Aggiunge [piece], [by] volte più veloce. */
+    fun add(piece: File, by: Float = 1f, check: () -> Unit) {
+        val (rate, whole) = Wave.mono(piece)
+        if (codec == null) open(rate)
+        if (rate != this.rate) throw IOException("La voce ha cambiato frequenza")
+        val pcm = Stretch.apply(whole, rate, by)
+        val block = ByteArray(BLOCK)
+        for (at in pcm.indices step BLOCK) {
+            check()
+            val n = minOf(BLOCK, pcm.size - at)
+            pcm.copyInto(block, 0, at, at + n)
+            encode(block, n)
         }
     }
 
@@ -129,17 +125,6 @@ class SpeechFile(private val file: File) : Closeable {
                 }
             }
         }
-    }
-
-    private fun mono(b: ByteArray, size: Int): ByteArray {
-        fun sample(at: Int) = (b[at].toInt() and 0xff or (b[at + 1].toInt() shl 8)).toShort().toInt()
-        val out = ByteArray(size / 2)
-        for (i in 0 until size / 4) {
-            val x = (sample(i * 4) + sample(i * 4 + 2)) / 2
-            out[i * 2] = x.toByte()
-            out[i * 2 + 1] = (x shr 8).toByte()
-        }
-        return out
     }
 
     companion object {

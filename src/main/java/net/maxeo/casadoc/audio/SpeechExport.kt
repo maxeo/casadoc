@@ -158,7 +158,7 @@ class SpeechExport(private val context: Context, private val scope: CoroutineSco
                             val file = File(folder, "piece.wav")
                             synth.write(piece, file)
                             val job = coroutineContext
-                            out.add(file) { job.ensureActive() }
+                            out.add(file, Stretch.rest(speed)) { job.ensureActive() }
                             file.delete()
                             out.silence(BETWEEN)
                             done += piece.length
@@ -243,7 +243,7 @@ class SpeechExport(private val context: Context, private val scope: CoroutineSco
             if (withTimeoutOrNull(PATIENCE) { ready.await() } != TextToSpeech.SUCCESS) return null
             // senza questa il telefono potrebbe usarne una in rete
             if (s.setVoice(voice) != TextToSpeech.SUCCESS) return null
-            s.setSpeechRate(speed)
+            s.setSpeechRate(Stretch.engine(speed))
             s.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String) {}
                 override fun onDone(id: String) = ended(id, true)

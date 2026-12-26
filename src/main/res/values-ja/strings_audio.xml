@@ -115,6 +115,7 @@
     <string name="audio_timer_in">%1$d分後</string>
     <string name="audio_in_folder">フォルダ内の音声</string>
     <string name="audio_back_to_place">元の位置に戻る</string>
+    <string name="audio_read_on_page">文書上で読む</string>
     <string name="audio_listen_from_here">ここから聴く</string>
     <string name="audio_position">音声の再生位置</string>
     <plurals name="audio_skip_forward">

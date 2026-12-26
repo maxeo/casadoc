@@ -115,6 +115,7 @@
     <string name="audio_timer_in">%1$d분 후</string>
     <string name="audio_in_folder">폴더의 오디오</string>
     <string name="audio_back_to_place">읽던 곳으로</string>
+    <string name="audio_read_on_page">문서에서 읽기</string>
     <string name="audio_listen_from_here">여기부터 듣기</string>
     <string name="audio_position">오디오 재생 위치</string>
     <plurals name="audio_skip_forward">

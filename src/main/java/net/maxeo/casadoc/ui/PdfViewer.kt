@@ -17,9 +17,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -60,6 +64,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -118,8 +123,9 @@ private class Hit(val page: Int, val areas: List<Area>)
 /** Un PDF a schermo intero, una pagina alla volta. Le modifiche ([edit]) si aprono dalla barra in basso; i campi di un modulo ([fill])
  *  si compilano subito, toccandoli. Le une e gli altri solo se [canEdit]. Con [search] si apre già cercandolo; con [guided] si è qui per
  *  compilare e firmare: la barra comincia da lì, e un modulo si apre sul primo campo. [info] mostra le informazioni del file, con in più
- *  quelle del PDF.
+ *  quelle del PDF. Con [reading] si è qui per ascoltarlo o, se è vero, per salvarlo come audio: chiusa la lettura si va via.
  *  Se è protetto si chiede la password, e da lì in poi si guarda la copia in chiaro che ne tiene [locks]: fuori di qui va sempre [file]. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<MenuAction>, onShare: () -> Unit, say: (UiText) -> Unit, canEdit: Boolean,
               edit: PdfEdit?, onEdit: (PdfEdit?) -> Unit, onSave: (PdfEdit) -> Unit,
@@ -177,14 +183,20 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
     }
 
     var bars by rememberSaveable { mutableStateOf(true) }
-    var panel by rememberSaveable { mutableStateOf(if (reading != null) PdfPanel.TEXT else if (search == null) PdfPanel.NONE else PdfPanel.SEARCH) }
+    var panel by rememberSaveable { mutableStateOf(if (reading == true) PdfPanel.TEXT else if (search == null) PdfPanel.NONE else PdfPanel.SEARCH) }
+    // si legge ad alta voce: sulle pagine o, se si è scelto così o lì non si può, come solo testo
+    var aloud by rememberSaveable { mutableStateOf(reading == false) }
+    var there by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf(search.orEmpty()) }
     var at by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    val settings = (context.applicationContext as CasadocApp).settings
+    val app = context.applicationContext as CasadocApp
+    val settings = app.settings
     val pager = rememberPagerState { pages?.count ?: 0 }
     val list = rememberLazyListState()
     val scroll = remember(list) { PdfScrollState(list) }
+    val sideways = rememberPagerSight(pager)
+    val sight = if (settings.pdfDown) scroll else sideways
     val page = if (settings.pdfDown) scroll.page else pager.currentPage
     suspend fun goTo(index: Int) = if (settings.pdfDown) list.scrollToItem(index) else pager.scrollToPage(index)
     var boxes by rememberSaveable { mutableStateOf(true) }
@@ -199,7 +211,17 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
             onClose()
         }
     }
-    BackHandler { if (panel == PdfPanel.NONE || reading != null) close() else panel = PdfPanel.NONE }
+    fun silence() = if (reading != null) close() else {
+        aloud = false
+        if (panel == PdfPanel.TEXT) panel = PdfPanel.NONE else Unit
+    }
+    BackHandler {
+        when {
+            panel != PdfPanel.NONE && panel != PdfPanel.TEXT -> panel = PdfPanel.NONE
+            aloud || panel == PdfPanel.TEXT -> silence()
+            else -> close()
+        }
+    }
 
     val signing = asking?.takeIf { it.kind == FieldKind.SIGNATURE }
     if (signing != null) {
@@ -264,11 +286,9 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
         hint = true
         show(FormSteps.first(f.boxes))
     }
-    LightSystemIcons(panel == PdfPanel.NONE || panel == PdfPanel.SEARCH || panel == PdfPanel.INFO)
-
     // il testo si legge a pagina già aperta, subito se serve
     var wantsText by rememberSaveable { mutableStateOf(false) }
-    if (panel == PdfPanel.SEARCH || panel == PdfPanel.TEXT || panel == PdfPanel.INFO) wantsText = true
+    if (panel == PdfPanel.SEARCH || panel == PdfPanel.TEXT || panel == PdfPanel.INFO || aloud) wantsText = true
     LaunchedEffect(pages) {
         if (pages == null || !settings.readScans) return@LaunchedEffect
         delay(500)
@@ -292,6 +312,18 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
     // le scansioni si riconoscono da sole, a meno che non lo si sia fermato
     var stopped by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(ocr, ocr?.ready) { if (ocr != null && ocr.ready && !stopped && settings.readScans) ocr.start(page) }
+    val scanning = scanning(read?.text, ocr)
+    val spoken = if (aloud || panel == PdfPanel.TEXT) rememberSpokenPdf(file, lock != null, read?.text, scanning) else null
+    if (spoken != null) SpeechSession(spoken.document, item.title, page, 0.0)
+    // sulle pagine si legge solo un testo di cui si sa dov'è; intanto che lo si prepara si aspetta lì
+    val unplaced = read != null && (read.text == null || (if (scanning) ocr?.progress == null else read.text?.pages?.none { it.placed } != false))
+    val textOnly = panel == PdfPanel.TEXT || aloud && (settings.readAsText || unplaced)
+    val inPlace = aloud && !textOnly && pages != null
+    val listening = rememberPdfListening(spoken.takeIf { inPlace }, app.speech, sight, there)
+    val menu = remember(spoken) { SpeechMenu(item.title, spoken?.document, app.speech, say) }
+    val typing = WindowInsets.isImeVisible
+    val docked = inPlace && !typing
+    LightSystemIcons(!textOnly && panel != PdfPanel.PAGES, !textOnly && panel != PdfPanel.PAGES && !docked)
     // aumenta quando la pagina deve andare al risultato
     var jump by remember { mutableIntStateOf(0) }
     var searched by remember { mutableStateOf("") }
@@ -310,9 +342,13 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
         if (old == null) jump++
     }
     val hit = hits?.getOrNull(at)
-    LaunchedEffect(jump) { if (hit != null && hit.page != page) goTo(hit.page) }
+    LaunchedEffect(jump) {
+        if (hit == null) return@LaunchedEffect
+        listening?.leave()
+        if (hit.page != page) goTo(hit.page)
+    }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF202124)).clickable(remember { MutableInteractionSource() }, null) { }) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF202124)).clickable(remember { MutableInteractionSource() }, null) { }) { Box(Modifier.weight(1f).fillMaxWidth().then(if (docked) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) {
         var zoomed by remember { mutableStateOf(false) }
         // la barra in basso può andare su due righe
         var barHeight by remember { mutableStateOf(0.dp) }
@@ -320,6 +356,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
         fun DrawScope.above(i: Int) {
             for (h in hits.orEmpty()) if (h.page == i) for (a in h.areas) drawRect(if (h === hit) Color(0xFFFF9F40) else Color(0xFFFFE850),
                 Offset(a.left * size.width, a.top * size.height), Size((a.right - a.left) * size.width, (a.bottom - a.top) * size.height), blendMode = BlendMode.Multiply)
+            listening?.apply { draw(i) }
             form?.let { drawForm(it, i, fill, boxes, size) }
         }
         fun hold(i: Int, at: Offset) {
@@ -327,18 +364,27 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
             if (open?.access?.fill == false) return
             if (signatureIn(field) != null || copied.value != null) held = field
         }
+        // i gesti tengono la prima funzione che ricevono: l'ascolto comincia dopo
+        val heard by rememberUpdatedState(listening)
+        fun tap(i: Int?, at: Offset) {
+            if (i != null && (boxes && touch(i, at) || heard?.tapped(i, at) == true)) return
+            bars = !bars
+        }
         if (pages != null && settings.pdfDown) {
             val edges = WindowInsets.safeDrawing.asPaddingValues()
-            PdfScroll(pages, item.title, scroll, PaddingValues(top = edges.calculateTopPadding() + 56.dp, bottom = maxOf(edges.calculateBottomPadding() + 72.dp, barHeight + 12.dp)), { above(it) }, ::hold) { i, at ->
-                if (!boxes || i == null || !touch(i, at)) bars = !bars
-            }
+            PdfScroll(pages, item.title, scroll, PaddingValues(top = edges.calculateTopPadding() + 56.dp, bottom = if (docked) 12.dp else maxOf(edges.calculateBottomPadding() + 72.dp, barHeight + 12.dp)), { above(it) }, ::hold) { i, at -> tap(i, at) }
         } else if (pages != null) HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed) { i ->
             val current = pager.settledPage == i
             // quella che si guarda è molto più fitta, così ingrandendola resta nitida
             val picture by rememberPage(pages, i, if (current) 4000 else 1600)
+            val zoom = remember { ZoomState() }
+            DisposableEffect(i) {
+                sideways.zooms[i] = zoom
+                onDispose { sideways.zooms.remove(i, zoom) }
+            }
             ZoomablePicture(picture, stringResource(R.string.pdf_page_named, i + 1, item.title), stringResource(R.string.pdf_page_unreadable), current, { zoomed = it }, { size ->
                 withSize(size) { above(i) }
-            }, { point -> if (point != null) hold(i, point) }) { point -> if (!boxes || point == null || !touch(i, point)) bars = !bars }
+            }, { point -> if (point != null) hold(i, point) }, zoom) { point -> tap(if (point == null) null else i, point ?: Offset.Zero) }
         } else Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) {
             val problem = lock?.failed ?: opened?.problem
             if (problem == null) CircularProgressIndicator(color = Color.White)
@@ -379,7 +425,15 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
                     }
                 }
             } else {
-                if (bars || pages == null) Row(bar.windowInsetsPadding(topInsets()).padding(4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                if (inPlace) {
+                    if (bars) Row(bar.windowInsetsPadding(topInsets()).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconAction(Icons.Back, stringResource(R.string.pdf_back_to_page), onClick = ::silence)
+                        Text(item.title, Modifier.weight(1f).padding(horizontal = 4.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        IconAction(Icons.Search, stringResource(R.string.common_search)) { panel = PdfPanel.SEARCH }
+                        menu.Buttons()
+                        OverflowMenu(stringResource(R.string.common_more), listOf(MenuAction(Icons.Letter, stringResource(R.string.pdf_text_only)) { settings.readAsText(true) }) + menu.actions())
+                    }
+                } else if (bars || pages == null) Row(bar.windowInsetsPadding(topInsets()).padding(4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                     IconAction(Icons.Back, stringResource(R.string.common_back), onClick = ::close)
                     Text(item.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (pages != null && pages.count > 1) Text(stringResource(R.string.common_position, page + 1, pages.count), style = MaterialTheme.typography.labelLarge)
@@ -387,7 +441,10 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
                     else IconAction(Icons.Share, stringResource(R.string.common_share), onClick = onShare)
                     OverflowMenu(stringResource(R.string.common_more), menuGroups(buildList {
                         if (pages != null) {
-                            add(MenuAction(Icons.Wave, stringResource(R.string.viewer_read_aloud)) { panel = PdfPanel.TEXT })
+                            add(MenuAction(Icons.Wave, stringResource(R.string.viewer_read_aloud)) {
+                                there = false
+                                aloud = true
+                            })
                             // nella barra di chi compila non c'è posto
                             if (guided) {
                                 add(MenuAction(Icons.Letter, stringResource(R.string.pdf_text_only)) { panel = PdfPanel.TEXT })
@@ -403,12 +460,12 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
                         }
                     }, actions.filter { !it.danger }, listOf(MenuAction(Icons.Info, stringResource(R.string.common_info)) { panel = PdfPanel.INFO }) + actions.filter { it.danger }))
                 }
-                if (pages != null && ocr != null) OcrPill(ocr, Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = barHeight + 12.dp)) {
+                if (pages != null && ocr != null && !inPlace) OcrPill(ocr, Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = barHeight + 12.dp)) {
                     stopped = true
                     ocr.cancel()
                 }
-                if (hint && bars && !filling && pages != null) FillHint(Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = barHeight + 12.dp))
-                if (bars && pages != null) ViewerBar(buildList {
+                if (hint && bars && !filling && pages != null && !inPlace) FillHint(Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = barHeight + 12.dp))
+                if (bars && pages != null && !inPlace) ViewerBar(buildList {
                     val signing = MenuAction(Icons.Sign, stringResource(R.string.pdf_signature)) { sign() }
                     if (guided) {
                         add(signing)
@@ -426,7 +483,16 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
                 }, bar.align(Alignment.BottomCenter).onSizeChanged { barHeight = with(density) { it.height.toDp() } }.navigationBarsPadding())
             }
         }
+        if (listening != null) PdfBackToPlace(listening, sight, app.speech, Modifier.align(Alignment.BottomCenter)) { scope.launch { listening.back(sight) } }
     }
+        if (docked) when {
+            ocr?.progress != null && scanning -> WaitingDock(null) { OcrProgress(ocr) }
+            spoken == null || app.speech.paragraphs == null -> WaitingDock(null)
+            app.speech.paragraph < 0 -> WaitingDock(stringResource(R.string.audio_no_words))
+            else -> SpeechDock(spoken.document, app.speech, flat = true, menu::openPages)
+        }
+    }
+    if (inPlace) menu.Sheets()
     if (lock != null && open == null && !lock.known && lock.failed == null)
         PasswordDialog(item.title, lock.password, { lock.password = it }, lock.problem, lock.fraction != null, ::close, lock.fraction) { locks.open(file) }
     held?.let { field ->
@@ -451,12 +517,15 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, file: File, actions: List<Men
         onFill(null)
         onClose()
     }
+    if (textOnly) TextPanel(item.title, spoken, read, ocr, page, say, reading == true, if (!aloud || unplaced) null else { {
+        there = true
+        settings.readAsText(false)
+    } }, ::silence)
     when (panel) {
         PdfPanel.PAGES -> if (pages != null) PagesPanel(pages, page, { panel = PdfPanel.NONE }) {
             panel = PdfPanel.NONE
             scope.launch { goTo(it) }
         }
-        PdfPanel.TEXT -> TextPanel(item.title, file, lock != null, read, ocr, page, say, reading == true) { if (reading != null) close() else panel = PdfPanel.NONE }
         PdfPanel.INFO -> {
             val facts = pdfFacts(pages?.count, read)
             if (info != null) info(facts) { panel = PdfPanel.NONE } else InfoDialog(item, file, facts) { panel = PdfPanel.NONE }

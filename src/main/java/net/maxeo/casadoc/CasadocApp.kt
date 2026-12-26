@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.audio.AudioPlayer
+import net.maxeo.casadoc.audio.FastVoice
 import net.maxeo.casadoc.audio.FileAudioPlayer
 import net.maxeo.casadoc.audio.Recordings
 import net.maxeo.casadoc.audio.SpeechExport
@@ -116,6 +117,7 @@ class CasadocApp : Application() {
                 remoteWork().deleteRecursively()
                 // i pezzi di un audio che si stava salvando quando l'app è caduta
                 SpeechExport.folder(this@CasadocApp).deleteRecursively()
+                FastVoice.folder(this@CasadocApp).deleteRecursively()
                 PdfTooling.folder(this@CasadocApp).deleteRecursively()
                 PdfLocks.folder(this@CasadocApp).deleteRecursively()
                 Retouching.folder(this@CasadocApp).deleteRecursively()

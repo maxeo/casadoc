@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import net.maxeo.casadoc.pdf.Area
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -62,7 +63,11 @@ class ZoomState {
     /** Quarti di giro in senso orario: gira la vista, non il file. */
     var quarters by mutableIntStateOf(0)
         private set
-    private var moving: Job? = null
+    private var moving by mutableStateOf<Job?>(null)
+
+    /** Quante volte l'ha mossa chi guarda, e se la sta muovendo adesso. */
+    var drags by mutableIntStateOf(0)
+    var busy by mutableStateOf(false)
 
     private val turned get() = if (quarters % 2 == 0) shape else Size(shape.height, shape.width)
 
@@ -71,6 +76,37 @@ class ZoomState {
 
     // fin dove si vede ogni punto dell'immagine grande quanto quattro dello schermo
     private val top get() = maxOf(6f, 4 / fit)
+
+    // dove cade sullo schermo un punto dell'immagine, da 0 a 1 per lato
+    private fun onScreen(x: Float, y: Float) = Offset(size.width / 2f, size.height / 2f) + offset + Offset((x - 0.5f) * shape.width, (y - 0.5f) * shape.height) * (fit * scale)
+
+    /** Se [area] si vede; di una più larga dello schermo basta l'inizio. Vale per le immagini non girate. */
+    fun sees(area: Area): Boolean {
+        if (scale < 1.01f) return true
+        val from = onScreen(area.left, area.top)
+        val to = onScreen(area.right, area.bottom)
+        return from.y >= -1 && to.y <= size.height + 1 && from.x >= -1 && (to.x <= size.width + 1 || to.x - from.x > size.width)
+    }
+
+    /** Porta [area] in alto sullo schermo, senza cambiare l'ingrandimento. */
+    suspend fun show(area: Area) {
+        if (sees(area)) return
+        val from = onScreen(area.left, area.top)
+        val to = onScreen(area.right, area.bottom)
+        val x = if (from.x < 0 || to.x > size.width) size.width * 0.1f - from.x else 0f
+        var last = 0f
+        Animatable(0f).animateTo(1f) {
+            move(scale, Offset(x, size.height * 0.2f - from.y) * (value - last), Offset.Zero)
+            last = value
+        }
+    }
+
+    /** Il riquadro ha cambiato altezza: se è largo uguale l'ingrandimento resta. */
+    fun resize(next: IntSize) {
+        val same = size.width == next.width && scale > 1.01f
+        size = next
+        if (same) move(scale, Offset.Zero, Offset(next.width / 2f, next.height / 2f)) else reset()
+    }
 
     fun reset() {
         stop()
@@ -147,8 +183,7 @@ fun ZoomBox(state: ZoomState, title: String, current: Boolean, onZoomed: (Boolea
             contentDescription = title
             role = Role.Image
         }.onSizeChanged {
-            state.size = it
-            state.reset()
+            state.resize(it)
         }.pointerInput(state, onHold == null) { detectTapGestures(onDoubleTap = { state.toggle(it, scope) }, onLongPress = if (onHold == null) null else { { held?.invoke(state.pointOf(it)) } }, onTap = { tapped(state.pointOf(it)) }) }
             .pointerInput(state) {
                 awaitEachGesture {
@@ -174,7 +209,10 @@ fun ZoomBox(state: ZoomState, title: String, current: Boolean, onZoomed: (Boolea
                                 event.changes.forEach { if (it.positionChanged()) it.consume() }
                             }
                         }
+                        state.busy = travelled > viewConfiguration.touchSlop
                     } while (event.changes.any { it.pressed })
+                    if (state.busy) state.drags++
+                    state.busy = false
                     if (fingers == 1 && travelled > viewConfiguration.touchSlop && state.scale > 1.01f) speed.calculateVelocity().let { state.fling(Offset(it.x, it.y), scope) }
                 }
             }
@@ -193,8 +231,7 @@ fun ZoomBox(state: ZoomState, title: String, current: Boolean, onZoomed: (Boolea
 /** Un'immagine da ingrandire; [failed] si scrive se non si riesce a leggere. [overlay] disegna sopra l'immagine, nelle misure che ha sullo
  *  schermo senza ingrandimento; [onTap] e [onHold] (tenendo premuto) ricevono il punto toccato in parti dell'immagine, null se era fuori. */
 @Composable
-fun ZoomablePicture(picture: Picture?, title: String, failed: String, current: Boolean, onZoomed: (Boolean) -> Unit, overlay: (DrawScope.(Size) -> Unit)? = null, onHold: ((Offset?) -> Unit)? = null, onTap: (Offset?) -> Unit) {
-    val state = remember { ZoomState() }
+fun ZoomablePicture(picture: Picture?, title: String, failed: String, current: Boolean, onZoomed: (Boolean) -> Unit, overlay: (DrawScope.(Size) -> Unit)? = null, onHold: ((Offset?) -> Unit)? = null, state: ZoomState = remember { ZoomState() }, onTap: (Offset?) -> Unit) {
     val bitmap = picture?.bitmap
     if (bitmap != null) state.shape = Size(bitmap.width.toFloat(), bitmap.height.toFloat())
     ZoomBox(state, title, current, onZoomed, onTap, {

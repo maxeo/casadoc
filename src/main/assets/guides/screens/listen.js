@@ -1,7 +1,7 @@
 /*
  * Ascolto: la parte «Strumenti» (ui/ToolsScreen.kt), lo scaffale dei libri (ui/books/ShelfScreen.kt), il lettore che ascolta
  * (ui/books/ReaderScreen.kt, ReaderSheets.kt), la scelta del file (ui/files/PickerScreen.kt), il testo letto ad alta voce
- * (ui/ReadingPanel.kt, ListeningViews.kt, PlayerViews.kt) e «Salva come audio» (ui/SaveAsAudio.kt).
+ * (ui/PageViewer.kt, PageReading.kt, ReadingPanel.kt, PlayerViews.kt) e «Salva come audio» (ui/SaveAsAudio.kt).
  */
 'use strict';
 (() => {
@@ -32,9 +32,9 @@
   const day = (k, d) => new Intl.DateTimeFormat(k.lang, { day: 'numeric', month: 'short' }).format(new Date(2026, 11, d));
   const size = f => f.b ? `${f.b} byte` : `${f.kb} kB`;
   const percent = (k, x) => new Intl.NumberFormat(k.lang, { style: 'percent' }).format(x);
-  // come SpeedButton: la virgola sempre, e ×
-  const speed = x => String(x).replace('.', ',') + '×';
-  const SPEEDS = [.75, 1, 1.25, 1.5, 1.75, 2];
+  // come speedLabel: i decimali della lingua, e ×
+  const speed = (k, x) => new Intl.NumberFormat(k.lang).format(x) + '×';
+  const SPEEDS = [.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.5, 4, 5];
   // il timer dei libri (ui/SleepSheet.kt) e le voci che il telefono ha per la lingua
   const SLEEP = [['off', 'audio_sleep_off'], ...[5, 15, 30, 45, 60, 90].map(m => [m, 'audio_timer_in', m]), ['chapter', 'audio_chapter_end']];
   const VOICES = 3;
@@ -115,12 +115,12 @@
     const sleep = s.sleep != 'off';
     const dock = `<div class="ls-dock"><div class="ls-seek"><i style="width:${s.playing ? 21 : 20}%"></i><b style="left:${s.playing ? 21 : 20}%"></b></div>`
       + `<div class="ls-times"><span>0:48</span><span>−3:02</span></div><div class="ls-ctl">`
-      + `<button class="ls-speed"${k.on('speed', null, { t: 'speed' })} aria-label="${k.w('audio_speed_value', speed(s.speed))}">${speed(s.speed)}</button>${skip(k, 0)}`
+      + `<button class="ls-speed"${k.on('speed', null, { t: 'speed' })} aria-label="${k.w('audio_speed_value', speed(k, s.speed))}">${speed(k, s.speed)}</button>${skip(k, 0)}`
       + `<button class="ls-play" style="width:58px;height:58px"${k.on('play', null, { t: 'play' })} aria-label="${k.w(s.playing ? 'audio_pause' : 'audio_play')}">${k.ico(s.playing ? 'Pause' : 'Play', 27)}</button>`
       + `${skip(k, 1)}<button class="ib${sleep ? ' ls-on' : ''}"${k.on('timer', null, { t: 'timer' })} aria-label="${k.w('audio_sleep_timer')}">${k.ico('Timer')}</button></div>`
       + `<button class="ls-who" data-a="none">${k.ico('Wave', 16)}${k.w('books_narrator_change', G.plain(k.w('books_phone_voice')))}</button></div>`;
-    const menu = s.menu && `<div class="ls-menu">${SPEEDS.map(x => `<button${k.on('setSpeed', x, { t: 'sp-' + x })}><span${x == s.speed ? ' style="font-weight:700"' : ''}>${speed(x)}</span>`
-      + `${x == s.speed ? k.ico('Done', 20) : ''}</button>`).join('')}</div>`;
+    const menu = s.menu && `<div class="sheet"><div><div class="ls-st">${k.w('audio_speed')}</div><div class="ls-chosen">${SPEEDS.map(x => `<button class="${x == s.speed ? 'on' : ''}"`
+      + `${k.on('setSpeed', x, { t: 'sp-' + x })}>${speed(k, x)}</button>`).join('')}</div></div></div>`;
     const sheet = s.sheet == 'sleep' && `<div class="sheet"><div><div class="ls-st">${k.w('audio_sleep_timer')}</div>${SLEEP.map(([v, l, m]) => radio(k, 'sleep', v, k.w(l, m), s.sleep == v)).join('')}</div></div>`;
     return k.status() + top + `<div class="ls-paper">${text}</div>` + dock + (menu || '') + (sheet || '') + k.toast(s);
   }
@@ -133,23 +133,26 @@
 
   /** I pezzi del testo come li legge SpokenFile: per un libro i capitoli, per un testo le righe senza i segni del Markdown. */
   const pieces = (k, doc) => doc == 'book' ? k.d.chapters.flatMap((c, p) => c.text.map((t, i) => ({ t, p, head: i == 0 && c.title })))
-    : k.d.recipe.split('\n').filter(l => l.trim()).map(l => ({ t: l.replace(/^(#+|-) /, ''), p: 0 }));
+    : k.d.recipe.split('\n').filter(l => l.trim()).map(l => ({ t: l.replace(/^(#+|-) /, ''), p: 0, as: l[0] == '#' ? 'title' : l[0] == '-' ? 'item' : '' }));
 
   function panel(s, k) {
     const doc = s.doc, list = pieces(k, doc), started = s.cur >= 0, pages = doc == 'book' ? k.d.chapters.length : 1;
+    // un file si legge com'è impaginato; quello da salvare come audio si vede come solo testo
+    const page = s.tool == 'read';
     const rows = list.map((x, i) => {
       const on = i == s.cur;
       const words = x.t.split(' ');
       const text = on && s.playing ? words.map((w, j) => j == 1 ? `<em>${k.esc(w)}</em>` : k.esc(w)).join(' ') : k.esc(x.t);
+      if (page) return `<button class="ls-pg ${x.as}"${k.on('from', i, { t: 'p-' + i })}>${on ? `<span class="ls-said">${text}</span>` : text}</button>`;
       return `<button class="ls-lr${on ? ' on' : ''}"${k.on('from', i, { t: 'p-' + i })}><i></i><span>${x.head ? `<small>${k.esc(x.head)}</small>` : ''}${text}</span></button>`;
     }).join('');
-    const top = `<div class="top">${k.btn('none', 'Back', k.w('pdf_back_to_page'))}<b style="font-weight:400;font-size:22px">${k.esc(FILES[doc].n(k))}</b>`
-      + k.btn('none', 'Timer', k.w('audio_sleep_timer')) + k.btn('voice', 'Person', k.w('audio_choose_voice'), null, { t: 'voice' }) + k.btn('none', 'More', k.w('common_more')) + '</div>';
+    const top = `<div class="top${page ? ' ls-dark' : ''}">${k.btn('none', 'Back', k.w('pdf_back_to_page'))}<b style="font-weight:400;font-size:${page ? 16 : 22}px">${k.esc(FILES[doc].n(k))}</b>`
+      + (page ? k.btn('none', 'Search', k.w('common_search')) : '') + k.btn('none', 'Timer', k.w('audio_sleep_timer')) + k.btn('voice', 'Person', k.w('audio_choose_voice'), null, { t: 'voice' }) + k.btn('none', 'More', k.w('common_more')) + '</div>';
     const at = started ? 26 : 0;
     const where = pages > 1 ? k.w('audio_chapter_of', 1, pages) : '';
     const controls = `<div class="ls-pp"><div class="ls-seek"><i style="width:${at}%"></i><b style="left:${at}%"></b></div><div class="ls-pc"><span class="ls-pt">${started ? '0:21' : '0:00'}<br>${doc == 'book' ? '9:40' : '0:48'}</span>`
       + `<span class="ls-mid">${skip(k, 0)}<button class="ls-play" style="width:58px;height:58px"${k.on('play', null, { t: 'play' })} aria-label="${k.w(s.playing ? 'audio_pause' : 'audio_play')}">${k.ico(s.playing ? 'Pause' : 'Play', 27)}</button>${skip(k, 1)}</span>`
-      + `<button class="ls-speed" data-a="none" style="margin-left:auto">${speed(1)}</button></div><div class="ls-pr">${pages > 1 ? k.btn('none', 'PreviousPage', k.w('audio_chapter_previous')) : ''}`
+      + `<button class="ls-speed" data-a="none" style="margin-left:auto">${speed(k, 1)}</button></div><div class="ls-pr">${pages > 1 ? k.btn('none', 'PreviousPage', k.w('audio_chapter_previous')) : ''}`
       + `${k.btn('none', 'Left', k.w('audio_sentence_previous'))}<span${pages > 1 ? ' class="ls-link"' : ''}>${where}</span>${k.btn('none', 'Right', k.w('audio_sentence_next'))}`
       + `${pages > 1 ? k.btn('none', 'NextPage', k.w('audio_chapter_next')) : ''}</div></div>`;
     const voices = s.dialog == 'voice' && `<div class="dialog"><div><h4 style="font-size:24px;font-weight:400">${k.w('audio_voice')}</h4>`
@@ -161,7 +164,7 @@
       + '</div></div>';
     const busy = s.dialog == 'saving' && `<div class="dialog"><div><div class="ls-busy"><b>${k.w('audio_saving')}</b><span>${k.esc(k.d.chapters[0].title)}</span><i class="ls-bar"><i style="width:8%"></i></i>`
       + `<small>${k.w('audio_export_hint')}</small></div><div class="end"><button class="tb" data-a="none">${k.w('common_cancel')}</button></div></div></div>`;
-    return k.status() + top + `<div class="list ls-read" data-scroll="read">${rows}</div>` + controls + (voices || '') + (save || '') + (busy || '') + k.toast(s);
+    return k.status() + top + `<div class="list ${page ? 'ls-page' : 'ls-read'}" data-scroll="read">${rows}</div>` + controls + (voices || '') + (save || '') + (busy || '') + k.toast(s);
   }
 
   // la scelta di Android su dove salvare (CreateDocument): non è di CasaDoc, se ne disegna solo il necessario
@@ -233,7 +236,7 @@
 .ls-rt{flex:1;min-width:0;padding:0 4px}.ls-rt>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ls-rt b{font-size:16px;font-weight:500}.ls-rt small{font-size:12px;color:var(--onSurfaceVariant)}
 .ls-paper{flex:1;min-height:0;overflow:hidden;background:var(--surfaceContainerLowest);color:var(--onSurface);padding:16px 22px;font:17px/1.6 Georgia,serif;hyphens:auto}
 .ls-paper h2{font-size:1.35em;line-height:1.25;margin:0 0 .7em}.ls-paper p{margin:0 0 .7em}
-.ls-said{background:color-mix(in srgb,var(--primary) 22%,transparent)}.ls-said em,.ls-lr em{font-style:normal;background:var(--primary);color:var(--surfaceContainerLowest)}
+.ls-said{background:color-mix(in srgb,var(--primary) 22%,transparent)}.ls-said em,.ls-lr em,.ls-pg em{font-style:normal;background:var(--primary);color:var(--surfaceContainerLowest)}
 .ls-dock{background:var(--surfaceContainer);border-top:1px solid var(--outlineVariant);padding:6px 14px 24px;flex:none;display:flex;flex-direction:column;align-items:center}
 .ls-seek{position:relative;width:100%;height:6px;border-radius:3px;background:var(--surfaceContainerHighest);margin:16px 0 14px}.ls-seek>i{display:block;height:100%;border-radius:3px;background:var(--primary)}
 .ls-seek>b{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 2px var(--surfaceContainer)}
@@ -244,8 +247,10 @@
 .ls-play{border-radius:50%;background:var(--primary)!important;color:var(--onPrimary)!important;display:grid!important;place-items:center;flex:none}
 .ls-on{color:var(--primary)!important}
 .ls-who{display:flex!important;align-items:center;gap:6px;height:48px;padding:0 12px!important;color:var(--onSurfaceVariant)!important;font-size:14px}
-.ls-menu{position:absolute;left:14px;bottom:150px;min-width:150px;background:var(--surfaceContainer);border-radius:4px;box-shadow:0 6px 20px #0004;padding:8px 0;z-index:4;animation:cg-fade .15s}
-.ls-menu button{display:flex;width:100%;align-items:center;justify-content:space-between;height:48px;padding:0 16px;font-size:16px}.ls-menu svg{color:var(--primary)}
+.ls-chosen{display:flex;flex-wrap:wrap;gap:4px 10px;padding:0 24px 12px}.ls-chosen button{min-width:56px;height:44px;padding:0 14px!important;border-radius:8px!important;border:1px solid var(--outlineVariant)!important;font-size:16px!important;font-weight:500;text-align:center!important}
+.ls-chosen .on{background:var(--secondaryContainer)!important;color:var(--onSecondaryContainer)!important;border-color:transparent!important}
+.ls-dark{background:#202124;color:#fff}.ls-page{padding:18px 20px;background:var(--surfaceContainerLowest);color:var(--onSurface)}
+.ls-pg{display:block!important;width:100%;font-size:16px!important;line-height:1.55;padding:6px 0!important}.ls-pg.title{font-size:23px!important;font-weight:600;line-height:1.25}.ls-pg.item{padding-left:22px!important;position:relative}.ls-pg.item:before{content:"•";position:absolute;left:6px}
 .ls-st{margin:4px 24px 8px;font-size:22px}
 .ls-radio{display:flex!important;width:100%;align-items:center;gap:16px;min-height:56px;padding:6px 24px!important}.ls-radio>i{width:20px;height:20px;border-radius:50%;border:2px solid var(--onSurfaceVariant);flex:none;display:grid;place-items:center}
 .ls-radio>i.on{border-color:var(--primary)}.ls-radio>i.on:after{content:"";width:10px;height:10px;border-radius:50%;background:var(--primary)}.ls-radio b{font-weight:400;font-size:16px;display:block}.ls-radio small{display:block;font-size:14px;color:var(--onSurfaceVariant)}

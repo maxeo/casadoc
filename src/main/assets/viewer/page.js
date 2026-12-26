@@ -418,7 +418,7 @@ addEventListener('touchend', e => {
 
 // ---------------------------------------------------------------- comandi dell'app
 
-let hits = 0, hit = 0, editing;
+let hits = 0, hit = 0, editing, reading, reader;
 
 window.viewer = {
   async sheet(index) {
@@ -434,6 +434,7 @@ window.viewer = {
   /** Porta in vista una parte: un capitolo o una slide. */
   async part(index) {
     aimed = index;
+    reader?.leave();
     const part = root.children[index];
     if (part?.dataset.index) await draw(part);
     part?.scrollIntoView();
@@ -476,6 +477,24 @@ window.viewer = {
   },
   choose: async id => (await editing)?.choose(id),
   refresh: async () => (await editing)?.refresh(),
+  /** Un comando per la lettura ad alta voce sulla pagina: read.js. */
+  read(command, ...values) {
+    if (command === 'stop') {
+      reading?.then(r => r.stop());
+      return reading = reader = undefined;
+    }
+    if (!reading) {
+      const mine = reading = import('./read.js').then(module => {
+        const started = module.startReading(root, info, host, {draw, frame});
+        // intanto si può aver già smesso
+        if (reading === mine) reader = started;
+        return started;
+      });
+    }
+    reading.then(r => r[command](...values));
+  },
+  /** Ci si sposta per cercare: la lettura ad alta voce non deve riportare indietro. */
+  leave: () => reader?.leave(),
   /** Il testo sta per cambiare grandezza: resta in vista quello che si leggeva. */
   hold: () => hold(),
   /** Il tasto Indietro, quando il modulo del formato ha detto con host.panel che c'è un suo pannello aperto. */
@@ -490,6 +509,7 @@ function tapped(e) {
   if (mode === 'presenting') return e.target.closest?.('a') ? undefined : turn(e.clientX < html.clientWidth / 4 ? -1 : 1);
   const attachment = e.target.closest?.('[data-attachment]');
   if (attachment) host.attachment(+attachment.dataset.attachment);
+  else if (reader && !e.target.closest?.('a, button, summary, input, select') && reader.tapped(e)) return;
   else if (info && (info.layout === 'flow' || info.layout === 'paper' || info.layout === 'slides') && !e.target.closest?.('a, button, summary, input, select') && getSelection().isCollapsed) host.tap();
 }
 addEventListener('click', tapped);
