@@ -162,7 +162,10 @@ class MontagePreview(private val context: Context, private val sources: Sources,
         stale = true
         if (drawing?.isActive == true) return
         drawing = scope.launch {
-            while (stale && !player.playWhenReady) {
+            // se le richieste si accavallano Media3 resta indietro di un disegno: finita la raffica se ne fa un altro uguale
+            var last = false
+            while ((stale || !last) && !player.playWhenReady) {
+                last = !stale
                 stale = false
                 val done = CompletableDeferred<Unit>().also { drawn = it }
                 // una ricerca sul punto in cui si è già non ridisegna niente: il fotogramma, già decodificato, si ripassa agli effetti
