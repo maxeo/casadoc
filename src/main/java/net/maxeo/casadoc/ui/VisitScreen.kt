@@ -200,7 +200,7 @@ fun VisitScreen(model: AppViewModel, session: DocumentSession, d: Document) {
 
             if (audio.isNotEmpty() && !typing) {
                 val density = LocalDensity.current
-                PlayerPanel(low, Modifier.onSizeChanged { raised.value = with(density) { it.height.toDp() } }, { Spacer(Modifier.navigationBarsPadding()) }) {
+                PlayerPanel(low, Modifier.onSizeChanged { raised.value = with(density) { it.height.toDp() } }, below = { Spacer(Modifier.navigationBarsPadding()) }) {
                     // in un dialogo lungo i colori si impasterebbero: la barra resta semplice
                     val segments = remember(turns, people) { if (turns.size > 150) emptyList() else turns.map { t -> Segment(t.start, maxOf(t.end, t.start), people[t.person]!!.color) } }
                     PlayerControls(player, state, position, segments, compact = low || roomy)

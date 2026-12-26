@@ -39,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -68,14 +69,18 @@ fun FollowingList(list: LazyListState, current: Int, playing: Boolean, listenabl
         LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(12.dp, 4.dp, 12.dp, 84.dp), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             items { following = true }
         }
-        AnimatedVisibility(!following && playing, Modifier.align(Alignment.BottomCenter).padding(14.dp)) {
-            ExtendedFloatingActionButton({ following = true }, shape = CircleShape, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-                Icon(Icons.Wave, null, Modifier.size(22.dp))
-                Spacer(Modifier.width(10.dp))
-                // dove il testo si seleziona, il pulsante no
-                DisableSelection { Text(stringResource(R.string.audio_back_to_place), style = MaterialTheme.typography.titleMedium) }
-            }
-        }
+        BackToPlace(!following && playing, Modifier.align(Alignment.BottomCenter)) { following = true }
+    }
+}
+
+/** «Torna al punto»: compare se quello che si legge è fuori dallo schermo. */
+@Composable
+fun BackToPlace(visible: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) = AnimatedVisibility(visible, modifier.padding(14.dp)) {
+    ExtendedFloatingActionButton(onClick, shape = CircleShape, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
+        Icon(Icons.Wave, null, Modifier.size(22.dp))
+        Spacer(Modifier.width(10.dp))
+        // dove il testo si seleziona, il pulsante no
+        DisableSelection { Text(stringResource(R.string.audio_back_to_place), style = MaterialTheme.typography.titleMedium) }
     }
 }
 
@@ -92,8 +97,8 @@ fun ListeningRow(color: Color, current: Boolean, listenable: Boolean, onListen: 
 
 /** Il riquadro in basso con i comandi; [below] sta fra quelli e il bordo dello schermo. */
 @Composable
-fun PlayerPanel(low: Boolean, modifier: Modifier = Modifier, below: @Composable () -> Unit = {}, content: @Composable () -> Unit) =
-    Surface(Modifier.fillMaxWidth(), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp), MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
+fun PlayerPanel(low: Boolean, modifier: Modifier = Modifier, flat: Boolean = false, below: @Composable () -> Unit = {}, content: @Composable () -> Unit) =
+    Surface(Modifier.fillMaxWidth(), if (flat) RectangleShape else RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp), MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.widthIn(max = 900.dp).then(modifier).padding(horizontal = 18.dp, vertical = if (low) 4.dp else 8.dp)) { content() }
             below()

@@ -9,7 +9,7 @@
     tap(T('books'), 'tool', 'books', where('books_title')),
     tap(T('listen'), 'listen', null, { names: ['books_continue', 'books_listen'] }),
     tap(T('speed'), 'speed'),
-    tap(T('sp-1.25'), 'setSpeed', 1.25, { names: [() => '1,25×'] }),
+    tap(T('sp-1.25'), 'setSpeed', 1.25, { names: [k => new Intl.NumberFormat(k.lang).format(1.25) + '×'] }),
     tap(T('timer'), 'timer', null, { names: ['audio_sleep_timer'] }),
     tap(T('sleep-chapter'), 'sleep', 'chapter', { names: ['audio_chapter_end'] }),
     tap(T('play'), 'play', null, { names: ['audio_pause'] }),

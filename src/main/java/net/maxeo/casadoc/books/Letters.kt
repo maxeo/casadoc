@@ -4,9 +4,9 @@ import net.maxeo.casadoc.view.book.Markup
 import net.maxeo.casadoc.view.book.Tag
 
 /**
- * Il testo di un capitolo come lo conta la pagina (book.js): uno dopo l'altro i caratteri che non sono spazi. Un punto del capitolo è
+ * Il testo di un capitolo come lo conta la pagina (letters.js): uno dopo l'altro i caratteri che non sono spazi. Un punto del capitolo è
  * l'indice di uno di questi; così lettura, voce del telefono e audiolibro parlano dello stesso punto. Gli spazi sono gli stessi di
- * `SPACES` in book.js: se ne cambia uno, va cambiato anche là.
+ * `SPACES` in letters.js: se ne cambia uno, va cambiato anche là.
  */
 class Letters private constructor(
     /** I caratteri, in minuscolo: servono solo a confrontare. */
@@ -31,7 +31,7 @@ class Letters private constructor(
             return Letters(out.toString())
         }
 
-        /** Per le prove: quelli di un testo qualunque. */
+        /** Quelli di un testo qualunque: la pagina di un PDF, o una parte di pagina come la dà read.js. */
         fun plain(text: String) = Letters(buildString { for (c in text) if (!isSpace(c)) append(c.lowercaseChar()) })
     }
 }
@@ -76,17 +76,35 @@ class Aligner(private val letters: Letters) {
     var cursor = 0
         private set
 
-    /** Cerca [text] da [cursor] in avanti; se lo trova si sposta dopo. */
-    fun find(text: String): Aligned {
-        val own = IntArray(text.length) { -1 }
-        val wanted = StringBuilder()
-        val offsets = ArrayList<Int>()
-        for ((i, c) in text.withIndex()) if (!Letters.isSpace(c)) {
-            wanted.append(c.lowercaseChar())
-            offsets += i
+    // quante lettere avevano i pezzi non trovati da [cursor]: quello dopo sta più avanti di altrettanto
+    private var lost = 0
+
+    /** Cerca i pezzi uno dopo l'altro: quello che non si trova si salta, e non fa perdere quelli che seguono. */
+    fun findAll(texts: List<String>): List<Aligned> {
+        val plain = texts.map { Letters.plain(it).text }
+        return texts.mapIndexed { i, text ->
+            // un pezzo corto («12», «sì») si trova dappertutto: deve stare prima del pezzo lungo che lo segue
+            val before = if (plain[i].length >= ANCHOR) null else (i + 1..minOf(i + NEXT, plain.lastIndex)).firstOrNull { plain[it].length >= ANCHOR }
+                ?.let { next -> anchor(plain[next], stream.length, plain.subList(i, next).sumOf { it.length })?.second }
+            find(text, before ?: stream.length)
         }
+    }
+
+    /** Cerca [text] da [cursor] in avanti, prima di [before]; se lo trova si sposta dopo. */
+    fun find(text: String, before: Int = stream.length): Aligned {
+        val own = IntArray(text.length) { -1 }
+        var offsets = text.indices.filter { !Letters.isSpace(text[it]) }
+        fun letters() = buildString { for (i in offsets) append(text[i].lowercaseChar()) }
+        var wanted = letters()
         if (wanted.isEmpty()) return Aligned(own)
-        val (skip, start) = anchor(wanted) ?: return Aligned(own)
+        var found = anchor(wanted, before)
+        if (found == null && ';' in wanted) {
+            // il punto e virgola fra le celle di una tabella lo mette la voce
+            offsets = offsets.filter { text[it] != ';' }
+            wanted = letters()
+            found = anchor(wanted, before)
+        }
+        val (skip, start) = found ?: return Aligned(own).also { lost += wanted.length }
         // l'inizio saltato si ritrova a ritroso, se c'è
         var back = start
         for (k in skip - 1 downTo 0) {
@@ -105,6 +123,11 @@ class Aligner(private val letters: Letters) {
                 j++
                 continue
             }
+            // anche qui può essere quello fra due celle
+            if (wanted[i] == ';') {
+                i++
+                continue
+            }
             // nel capitolo c'è qualcosa in più (il numero di una nota), o nel pezzo (il numero di una voce d'elenco)
             val extra = (1..LOOK).firstOrNull { k -> j + k < stream.length && same(wanted, i, j + k) }
             val missing = (1..LOOK).firstOrNull { k -> i + k < wanted.length && same(wanted, i + k, j) }
@@ -119,8 +142,9 @@ class Aligner(private val letters: Letters) {
         }
         val aligned = Aligned(own)
         // un pezzo riconosciuto per poco non è quello
-        if (aligned.found * 10 < wanted.length * 6) return Aligned(IntArray(text.length) { -1 })
+        if (aligned.found * 10 < wanted.length * 6) return Aligned(IntArray(text.length) { -1 }).also { lost += wanted.length }
         cursor = end
+        lost = 0
         return aligned
     }
 
@@ -131,23 +155,41 @@ class Aligner(private val letters: Letters) {
         return true
     }
 
-    // da dove comincia: un pezzo all'inizio, poco più avanti nel pezzo se l'inizio non c'è (un «1.» davanti)
-    private fun anchor(wanted: CharSequence): Pair<Int, Int>? {
+    // da dove comincia: un pezzo all'inizio, poco più avanti nel pezzo se l'inizio non c'è (un «1.» davanti). [between] lettere vengono prima
+    private fun anchor(wanted: String, before: Int, between: Int = 0): Pair<Int, Int>? {
+        if (wanted.isEmpty()) return null
+        val jumped = (minOf(lost, LOST) + between) * 2L
         // un pezzo corto si trova dappertutto: lo si cerca solo lì vicino
-        val limit = minOf(stream.length, cursor + wanted.length * 3 + minOf(WINDOW, 100 + wanted.length * 20))
-        for (skip in listOf(0, 1, 2, 3, 4, 6, 8)) {
+        fun window(more: Int) = stream.substring(cursor, minOf(before.toLong(), stream.length.toLong(), cursor + wanted.length * 3L + more + jumped).toInt().coerceAtLeast(cursor))
+        val near = window(minOf(WINDOW, 100 + wanted.length * 20))
+        var first: Pair<Int, Int>? = null
+        for (skip in SKIPS) {
             val size = minOf(ANCHOR, wanted.length - skip)
             if (size < minOf(4, wanted.length)) break
-            val piece = wanted.substring(skip, skip + size)
-            val at = stream.indexOf(piece, cursor)
-            if (at in 0 until limit) return skip to at
+            val at = near.indexOf(wanted.substring(skip, skip + size))
+            if (at < 0) continue
+            first = skip to cursor + at
+            break
         }
-        return null
+        if (first != null && lost == 0 && first.second - cursor <= CLOSE || wanted.length < ANCHOR) return first
+        // si è saltato qualcosa: un paragrafo che comincia uguale non basta, vince quello uguale per intero
+        val whole = window(WINDOW).indexOf(wanted)
+        return if (whole >= 0) 0 to cursor + whole else first
     }
 
     private companion object {
         const val ANCHOR = 12
         const val LOOK = 6
         const val WINDOW = 1500
+
+        /** Fin quanto lontano da [cursor] un pezzo segue di sicuro quello prima. */
+        const val CLOSE = 100
+
+        /** Quante lettere mancanti contano al massimo: di più, cercare in un testo lungo non finirebbe mai. */
+        const val LOST = 30_000
+
+        /** Quanti pezzi più avanti si guarda per trovarne uno lungo. */
+        const val NEXT = 12
+        val SKIPS = intArrayOf(0, 1, 2, 3, 4, 6, 8)
     }
 }

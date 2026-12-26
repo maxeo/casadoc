@@ -5,6 +5,7 @@ import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.splineBasedDecay
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -30,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -58,23 +60,60 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.pdf.Area
 import net.maxeo.casadoc.pdf.PdfPages
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Dove si è in un PDF che scorre dall'alto in basso: la riga delle pagine, quanto è ingrandita e quanto è spostata di lato. */
-class PdfScrollState(val list: LazyListState) {
+class PdfScrollState(val list: LazyListState) : PdfSight {
     var scale by mutableFloatStateOf(1f)
         internal set
     internal var side by mutableFloatStateOf(0f)
     internal var width = 1
     internal var moving: Job? = null
+
+    /** Quanto è alta ogni pagina rispetto alla larghezza, per sapere quanto spazio prende anche quella che non si vede. */
+    internal var shapes: List<Float> = emptyList()
+
+    // finché un dito trascina o le pagine vanno da sé dopo che lo si è tolto
+    internal var held by mutableStateOf(false)
+    override var moves by mutableIntStateOf(0)
+        internal set
+    override val idle get() = !held && !list.isScrollInProgress
+    override val top get() = list.layoutInfo.visibleItemsInfo.firstOrNull { it.offset + it.size > 0 }?.let { it.index to (-it.offset.toFloat() / it.size).coerceAtLeast(0f) } ?: (page to 0f)
+
+    // le barre sopra e sotto non contano: lo spazio che si vede comincia dopo la prima
+    private fun across(x: Float) = width / 2f + side + (x - 0.5f) * width * scale
+
+    override fun sees(page: Int, area: Area): Boolean {
+        val info = list.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.index == page } ?: return false
+        val low = item.offset + item.size * area.bottom
+        return item.offset + item.size * area.top >= -1 && low <= info.viewportEndOffset + 1 && (scale < 1.01f || across(area.left) >= -1 && across(area.right).let { it <= width + 1 || area.right - area.left > 1 / scale })
+    }
+
+    override suspend fun show(page: Int, area: Area, whole: Area) = coroutineScope {
+        val job = launch {
+            val height = list.layoutInfo.viewportEndOffset
+            val item = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == page }
+            val size = item?.size?.toFloat() ?: (width * scale * (shapes.getOrNull(page) ?: 1.414f))
+            val y = (if ((whole.bottom - whole.top) * size < height * 0.65f) whole.top else area.top) * size - height * 0.2f
+            if (scale > 1.01f && !(across(area.left) >= 0 && across(area.right) <= width)) shift(width * 0.1f - across(area.left))
+            if (item == null) list.scrollToItem(page, y.roundToInt()) else list.animateScrollBy(item.offset + y)
+        }
+        // un dito sullo schermo lo ferma
+        moving = job
+        job.join()
+    }
 
     /** La pagina che sta in mezzo allo schermo. */
     val page by derivedStateOf {
@@ -130,12 +169,14 @@ fun PdfScroll(pages: PdfPages, title: String, state: PdfScrollState, bars: Paddi
     }
     val tapped by rememberUpdatedState(onTap)
     val held by rememberUpdatedState(onHold)
+    state.shapes = shapes
     if (shapes.isEmpty()) return@BoxWithConstraints Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = Color.White) }
 
     fun toggle(at: Offset) {
         val from = state.scale
         val to = if (from > 1.01f) 1f else 2.5f
         state.moving?.cancel()
+        state.moves++
         state.moving = scope.launch { Animatable(from).animateTo(to) { state.zoom(value, at) } }
     }
     LazyColumn(
@@ -159,7 +200,10 @@ fun PdfScroll(pages: PdfPages, title: String, state: PdfScrollState, bars: Paddi
                         if (pressed == 1) event.changes.first { it.pressed }.let(speed::addPointerInputChange)
                         val pan = event.calculatePan()
                         gone += pan
-                        if (pressed > 1 || gone.getDistance() > viewConfiguration.touchSlop) dragging = true
+                        if (!dragging && (pressed > 1 || gone.getDistance() > viewConfiguration.touchSlop)) {
+                            dragging = true
+                            state.held = true
+                        }
                         if (dragging && pressed > 0) {
                             if (pressed > 1) event.calculateCentroid(useCurrent = false).takeIf { it != Offset.Unspecified }?.let { state.zoom(state.scale * event.calculateZoom(), it) }
                             state.shift(pan.x)
@@ -167,9 +211,12 @@ fun PdfScroll(pages: PdfPages, title: String, state: PdfScrollState, bars: Paddi
                         }
                         if (dragging) event.changes.forEach { it.consume() }
                     } while (event.changes.any { it.pressed })
-                    if (dragging && fingers == 1) {
+                    if (!dragging) return@awaitEachGesture
+                    state.moves++
+                    state.held = false
+                    if (fingers == 1) {
                         val v = speed.calculateVelocity()
-                        state.moving = scope.launch {
+                        state.moving = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                             if (state.scale > 1.01f) launch {
                                 var last = 0f
                                 AnimationState(0f, v.x).animateDecay(splineBasedDecay(density)) {

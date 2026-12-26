@@ -66,6 +66,7 @@ import net.maxeo.casadoc.ui.files.rememberFilePicker
 /** I fogli che escono dal basso. */
 enum class VideoSheet { SPEED, TRACKS, MORE }
 
+/** Per i video; per quello che si ascolta e basta ci sono anche quelle di AudioPlayer.SPEEDS. */
 val PLAYER_SPEEDS = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
 
 fun speedLabel(x: Float) = "${if (x % 1f == 0f) x.toInt().toString() else x.toString().replace('.', DecimalFormatSymbols.getInstance(Formats.locale).decimalSeparator)}×"
@@ -179,7 +180,7 @@ fun VideoSheets(video: VideoState, sheet: VideoSheet, onSheet: (VideoSheet?) -> 
             when (sheet) {
                 VideoSheet.SPEED -> {
                     SheetTitle(stringResource(R.string.audio_speed))
-                    SpeedChips(video.speed, video::changeSpeed)
+                    SpeedChips(video.speed, onChange = video::changeSpeed)
                 }
                 VideoSheet.TRACKS -> {
                     if (video.audio.isNotEmpty()) SheetTitle(stringResource(R.string.common_audio))
@@ -213,8 +214,8 @@ fun SheetTitle(text: String) = Text(text, Modifier.padding(horizontal = 24.dp, v
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SpeedChips(speed: Float, onChange: (Float) -> Unit) = FlowRow(Modifier.padding(horizontal = 24.dp), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(4.dp)) {
-    for (x in PLAYER_SPEEDS) FilterChip(x == speed, { onChange(x) }, { Text(speedLabel(x), Modifier.padding(vertical = 10.dp, horizontal = 4.dp), style = MaterialTheme.typography.titleMedium) })
+fun SpeedChips(speed: Float, speeds: List<Float> = PLAYER_SPEEDS, onChange: (Float) -> Unit) = FlowRow(Modifier.padding(horizontal = 24.dp), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(4.dp)) {
+    for (x in speeds) FilterChip(x == speed, { onChange(x) }, { Text(speedLabel(x), Modifier.padding(vertical = 10.dp, horizontal = 4.dp), style = MaterialTheme.typography.titleMedium) })
 }
 
 @Composable
