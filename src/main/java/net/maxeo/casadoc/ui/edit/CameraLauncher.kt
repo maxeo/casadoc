@@ -1,36 +1,27 @@
 package net.maxeo.casadoc.ui.edit
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import net.maxeo.casadoc.AppViewModel
+import net.maxeo.casadoc.CameraTarget
+import net.maxeo.casadoc.ShareOptions
+import net.maxeo.casadoc.camera.CameraStep
 import net.maxeo.casadoc.ui.rememberExternalCamera
 
-/** Apre la fotocamera per «Foto» e «Video». Sta sempre nella schermata: se intanto Android chiude l'app, è qui che arriva la risposta. */
+/** I risultati della fotocamera di sistema seguono la richiesta salvata, da qualsiasi schermata. */
 @Composable
-fun CameraLauncher(model: AppViewModel) {
-    val photo = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { model.camera.finish(it) }
-    val video = rememberLauncherForActivityResult(ActivityResultContracts.CaptureVideo()) { model.camera.finish(it) }
-    var uri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var recording by rememberSaveable { mutableStateOf(false) }
-    val open = rememberExternalCamera(model, {
-        uri = null
-        model.camera.finish(false)
-    }) {
-        uri?.let { (if (recording) video else photo).launch(it) }
-        uri = null
-    }
-    LaunchedEffect(Unit) {
-        model.camera.shots.collect {
-            uri = it.uri
-            recording = it.video
-            open()
+internal fun CameraLauncher(model: AppViewModel) {
+    val making = model.camera
+    val photo = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), making::externalResult)
+    val video = rememberLauncherForActivityResult(ActivityResultContracts.CaptureVideo(), making::externalResult)
+    val open = rememberExternalCamera(model, { making.externalResult(false) }) {
+        making.launchFallback()?.let { request ->
+            val uri = ShareOptions.uri(model.app, request.file, request.file.name)
+            (if (request.target is CameraTarget.Video) video else photo).launch(uri)
         }
     }
+    val step = making.request?.step
+    LaunchedEffect(step) { if (step == CameraStep.FALLBACK) open() }
 }

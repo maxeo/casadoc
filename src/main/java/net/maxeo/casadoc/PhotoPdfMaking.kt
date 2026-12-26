@@ -208,10 +208,10 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
     /** Il file in cui la fotocamera scrive il prossimo scatto. */
     fun shot(): File = new("jpg").also { saved[SHOT] = it.path }
 
-    fun addShot(taken: Boolean) {
-        val file = saved.get<String>(SHOT)?.let(::File) ?: return
-        saved[SHOT] = null
-        if (taken && file.length() > 0) {
+    internal fun addShot(file: File, taken: Boolean) {
+        if (saved.get<String>(SHOT) == file.path) saved[SHOT] = null
+        if (photos.any { it.file == file }) return
+        if (taken && name != null && file.length() > 0) {
             photos += arrived(file)
             keep()
         } else file.delete()

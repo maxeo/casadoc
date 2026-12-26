@@ -35,4 +35,31 @@
     <string name="cam_later">Im Editor kannst du die Ansicht jederzeit ändern.</string>
     <string name="cam_undo">Effekte lassen sich später entfernen</string>
     <string name="cam_none">Keiner</string>
+    <string name="cam_photo_error">Das Foto konnte nicht aufgenommen werden</string>
+    <string name="cam_flash_auto">Blitzautomatik</string>
+    <string name="cam_flash_on">Blitz an</string>
+    <string name="cam_flash_off">Blitz aus</string>
+    <string name="cam_grid">Raster</string>
+    <string name="cam_photo_format">Fotoformat</string>
+    <string name="cam_timer">Selbstauslöser</string>
+    <string name="cam_retake">Neu aufnehmen</string>
+    <string name="cam_use">Verwenden</string>
+    <string name="cam_simple_video">Einfaches Video</string>
+    <string name="cam_photo_preview">Fotovorschau</string>
+    <string name="cam_edit_action">Bearbeiten</string>
+    <string name="cam_watch">Ansehen</string>
+    <string name="cam_reveal">Datei anzeigen</string>
+    <string name="cam_take_saved">Aufnahme gespeichert</string>
+    <string name="cam_take_location">In %1$s · Projekt „%2$s“</string>
+    <string name="cam_take_location_two">2 Videos in %1$s · Projekt „%2$s“</string>
+    <string name="cam_exported_to">Video nach %1$s exportiert</string>
+    <string name="cam_saving">Wird gespeichert…</string>
+    <string name="cam_photo_lock">Fokus und Belichtung sperren</string>
+    <string name="cam_four_three">4:3</string>
+    <string name="cam_widescreen">16:9</string>
+    <string name="cam_square">1:1</string>
+    <plurals name="cam_pages_taken">
+        <item quantity="one">%1$d Seite aufgenommen</item>
+        <item quantity="other">%1$d Seiten aufgenommen</item>
+    </plurals>
 </resources>

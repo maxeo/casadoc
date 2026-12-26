@@ -70,7 +70,7 @@ private fun ProjectsScreen(model: AppViewModel) {
     var projects by remember { mutableStateOf<List<VideoProject>?>(null) }
     var revision by remember { mutableIntStateOf(0) }
     // si rilegge anche tornando dall'editor
-    LaunchedEffect(revision, studio.open) { if (studio.open == null) projects = withContext(Dispatchers.IO) { studio.projects.list() } }
+    LaunchedEffect(revision, studio.open, studio.camera) { if (studio.open == null && studio.camera == null) projects = withContext(Dispatchers.IO) { studio.projects.list() } }
     var creating by rememberSaveable { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<VideoProject?>(null) }
     var deleting by remember { mutableStateOf<VideoProject?>(null) }
@@ -110,7 +110,7 @@ private fun ProjectsScreen(model: AppViewModel) {
             SheetRow(Icons.Photo, stringResource(R.string.studio_record_now), stringResource(R.string.studio_record_detail)) {
                 creating = false
                 // la fotocamera crea il progetto quando c'è la prima ripresa
-                studio.camera = net.maxeo.casadoc.CameraTarget(null)
+                studio.camera = net.maxeo.casadoc.CameraTarget.Project(null)
             }
         }
     }

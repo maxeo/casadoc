@@ -57,7 +57,11 @@ import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.PairLayout
 
 @Composable
-internal fun Quality.label() = stringResource(R.string.cam_format, if (height == 2160) "4K" else "Full HD", fps)
+internal fun Quality.label() = stringResource(R.string.cam_format, when (height) {
+    2160 -> "4K"
+    720 -> "HD"
+    else -> "Full HD"
+}, fps)
 
 @Composable
 internal fun effectName(kind: EffectKind?, fallback: Int) = stringResource(when (kind) {

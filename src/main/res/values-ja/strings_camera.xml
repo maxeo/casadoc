@@ -35,4 +35,30 @@
     <string name="cam_later">このレイアウトは後でいつでもエディタで変更できます。</string>
     <string name="cam_undo">後で削除できます</string>
     <string name="cam_none">なし</string>
+    <string name="cam_photo_error">写真を撮影できませんでした</string>
+    <string name="cam_flash_auto">フラッシュ自動</string>
+    <string name="cam_flash_on">フラッシュオン</string>
+    <string name="cam_flash_off">フラッシュオフ</string>
+    <string name="cam_grid">グリッド</string>
+    <string name="cam_photo_format">写真の縦横比</string>
+    <string name="cam_timer">セルフタイマー</string>
+    <string name="cam_retake">撮り直す</string>
+    <string name="cam_use">使用</string>
+    <string name="cam_simple_video">シンプルな動画</string>
+    <string name="cam_photo_preview">写真のプレビュー</string>
+    <string name="cam_edit_action">編集</string>
+    <string name="cam_watch">再生</string>
+    <string name="cam_reveal">ファイルを表示</string>
+    <string name="cam_take_saved">撮影を保存しました</string>
+    <string name="cam_take_location">%1$s · プロジェクト「%2$s」</string>
+    <string name="cam_take_location_two">%1$s に動画2本 · プロジェクト「%2$s」</string>
+    <string name="cam_exported_to">動画を %1$s に書き出しました</string>
+    <string name="cam_saving">保存中…</string>
+    <string name="cam_photo_lock">フォーカスと露出を固定</string>
+    <string name="cam_four_three">4:3</string>
+    <string name="cam_widescreen">16:9</string>
+    <string name="cam_square">1:1</string>
+    <plurals name="cam_pages_taken">
+        <item quantity="other">%1$d ページを撮影</item>
+    </plurals>
 </resources>

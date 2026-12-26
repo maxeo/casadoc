@@ -1,5 +1,5 @@
 <resources>
-    <string name="capture_unavailable">相机无法用于录制全高清视频</string>
+    <string name="capture_unavailable">没有可用于录像的相机</string>
     <string name="capture_error">录制失败</string>
     <string name="capture_lost">相机或麦克风不可用，录制已停止</string>
     <string name="capture_heat">设备过热，录制已停止</string>

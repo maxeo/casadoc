@@ -1,5 +1,5 @@
 <resources>
-    <string name="capture_unavailable">フルHDでの撮影にカメラを使用できません</string>
+    <string name="capture_unavailable">動画を撮影できるカメラがありません</string>
     <string name="capture_error">撮影に失敗しました</string>
     <string name="capture_lost">カメラまたはマイクが使用できないため、撮影を停止しました</string>
     <string name="capture_heat">端末が熱くなったため、撮影を停止しました</string>
