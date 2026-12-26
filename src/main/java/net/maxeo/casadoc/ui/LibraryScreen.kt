@@ -139,8 +139,19 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onSearchPhone: (Stri
     }
 }
 
+/** Riconta i modelli ogni volta che si torna qui, anche dalla loro schermata. */
+@Composable
+private fun CountTemplates(model: AppViewModel) {
+    val opening = model.templates.place != null
+    LifecycleResumeEffect(opening) {
+        if (!opening) model.templates.recount()
+        onPauseOrDispose { }
+    }
+}
+
 @Composable
 private fun EmptyLibrary(model: AppViewModel, openFile: () -> Unit, create: () -> Unit) {
+    CountTemplates(model)
     Column(
         Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(28.dp),
         Arrangement.Center, Alignment.CenterHorizontally,
@@ -191,11 +202,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
     val inside = if (found == null) tree.inside(here?.id) else emptyList()
     // la cartella «Modelli», prima delle altre; non conta fra le cartelle e non si sceglie
     val templates = templatesShown(here?.id, found != null, model.closed(null))
-    val opening = model.templates.place != null
-    if (templates) LifecycleResumeEffect(opening) {
-        if (!opening) model.templates.recount()
-        onPauseOrDispose { }
-    }
+    if (templates) CountTemplates(model)
     val grid = model.grid
     val top by remember(grid) { derivedStateOf { grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset < 40 } }
     var sharing by remember { mutableStateOf<ShareRequest?>(null) }
