@@ -159,12 +159,13 @@ private fun NarratorChoice(session: BookSession, books: Books, onLinkAudio: () -
     SheetTitle(stringResource(R.string.books_who_reads))
     Column(Modifier.selectableGroup().navigationBarsPadding().padding(bottom = 16.dp)) {
         val audioDetail = when {
+            link == null && session.narrated -> stringResource(R.string.books_audio_inside)
             link == null -> stringResource(R.string.books_no_audiobook)
             session.missing.isNotEmpty() -> stringResource(R.string.books_audio_missing)
             link.files.size == 1 -> stringResource(R.string.books_one_file)
             else -> pluralStringResource(R.plurals.books_files_linked, link.files.size, link.files.size)
         }
-        Option(stringResource(R.string.books_audiobook), audioDetail, listening.narrator == Narrator.AUDIO, enabled = link != null && session.missing.isEmpty()) {
+        Option(stringResource(R.string.books_audiobook), audioDetail, listening.narrator == Narrator.AUDIO, enabled = (link != null || session.narrated) && session.missing.isEmpty()) {
             onClose()
             listening.switch(session, Narrator.AUDIO)
         }

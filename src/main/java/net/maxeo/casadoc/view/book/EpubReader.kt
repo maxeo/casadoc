@@ -13,7 +13,7 @@ import java.io.File
 /** Libri EPUB, versione 2 e 3. */
 object EpubReader {
     fun open(file: File, name: String): PageSource {
-        val pack = OfficePackage.open(file)
+        val pack = OfficePackage.open(file) { it.substringAfterLast('.').lowercase() in AUDIO }
         try {
             return BookPage(EpubBook(pack).read(name))
         } catch (e: Throwable) {
@@ -21,10 +21,12 @@ object EpubReader {
             throw e
         }
     }
+
+    private val AUDIO = setOf("mp3", "m4a", "m4b", "mp4", "aac", "ogg", "oga", "opus", "wav")
 }
 
 private class EpubBook(private val pack: OfficePackage) {
-    private class Item(val name: String, val type: String, val properties: String)
+    private class Item(val name: String, val type: String, val properties: String, val overlay: String?)
 
     private val images = PackageImages(pack)
     private val sheets = HashMap<String, BookStyles>()
@@ -37,7 +39,7 @@ private class EpubBook(private val pack: OfficePackage) {
         val opf = pack.xml(opfName)!!
         val folder = opfName.substringBeforeLast('/', "")
         val items = LinkedHashMap<String, Item>()
-        for (n in opf.child("manifest")?.children("item").orEmpty()) items[n["id"].orEmpty()] = Item(OfficePackage.resolve(folder, decoded(n["href"].orEmpty())), n["media-type"].orEmpty(), n["properties"].orEmpty())
+        for (n in opf.child("manifest")?.children("item").orEmpty()) items[n["id"].orEmpty()] = Item(OfficePackage.resolve(folder, decoded(n["href"].orEmpty())), n["media-type"].orEmpty(), n["properties"].orEmpty(), n["media-overlay"])
 
         val spine = opf.child("spine")
         val listed = spine?.children("itemref").orEmpty().mapNotNull { items[it["idref"]] }.distinctBy { it.name }
@@ -69,7 +71,30 @@ private class EpubBook(private val pack: OfficePackage) {
                 override fun close() = pack.close()
             },
             warnings = warnings,
+            narration = narration(chapters, items),
         )
+    }
+
+    // ---------------------------------------------------------------- audio
+
+    // ogni capitolo letto dice qual è il suo documento SMIL; lì ogni pezzo di testo ha il suo pezzo d'audio
+    private fun narration(chapters: List<Item>, items: Map<String, Item>): BookNarration? {
+        val overlays = chapters.mapNotNull { items[it.overlay]?.name }.distinct().filter(pack::has)
+        if (overlays.isEmpty()) return null
+        return object : BookNarration {
+            override fun texts(): List<NarratedText> {
+                val pairs = overlays.flatMap { o ->
+                    val folder = o.substringBeforeLast('/', "")
+                    Smil.read(text(o, MAX_CHAPTER)).mapNotNull { p -> parts[name(folder, p.text).lowercase()]?.let { Triple(it, name(folder, p.audio), p) } }
+                }
+                fun id(p: Smil.Pair) = decoded(p.text.substringAfter('#', ""))
+                val said = pairs.groupBy { it.first }.mapValues { (part, all) -> TextById.read(text(chapters[part].name, MAX_CHAPTER), all.mapTo(HashSet()) { id(it.third) }) }
+                return pairs.map { (part, audio, p) -> NarratedText(part, audio, p.start, p.end, said[part]?.get(id(p)).orEmpty()) }
+            }
+
+            override fun size(audio: String) = pack.size(audio)
+            override fun open(audio: String) = pack.open(audio)
+        }
     }
 
     private fun chapter(part: Int, item: Item): String {

@@ -53,6 +53,7 @@
     <string name="books_paper_black">검정</string>
     <string name="books_who_reads">읽어 주는 목소리</string>
     <string name="books_no_audiobook">연결된 오디오북 없음</string>
+    <string name="books_audio_inside">책에 포함됨, 음성에 맞춰 본문이 따라갑니다</string>
     <string name="books_one_file">파일 1개</string>
     <string name="books_phone_voice_detail">책의 텍스트를 소리 내어 읽습니다</string>
     <string name="books_link_audio">오디오북 연결</string>
