@@ -44,6 +44,7 @@ import net.maxeo.casadoc.archive.CompressionLevel
 import net.maxeo.casadoc.files.Answer
 import net.maxeo.casadoc.files.Choice
 import net.maxeo.casadoc.ui.ConfirmDialog
+import net.maxeo.casadoc.ui.SecretField
 import net.maxeo.casadoc.ui.relativeDay
 import net.maxeo.casadoc.ui.sizeText
 

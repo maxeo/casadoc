@@ -428,7 +428,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun addNote(note: SharedNote) = task {
         if (!lock.ask()) return@task
         val id = withContext(Dispatchers.IO) {
-            library.create(note.title ?: tr(R.string.library_new_document_title, Formats.date(java.time.LocalDate.now()))).also {
+            library.create(note.title ?: tr(R.string.library_new_document_title, Formats.numericDate(java.time.LocalDate.now()))).also {
                 try {
                     library.saveText(it, note.text)
                 } catch (e: Exception) {
