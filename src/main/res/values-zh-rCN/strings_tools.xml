@@ -9,4 +9,5 @@
     <string name="tools_trim">裁剪视频</string>
     <string name="tools_ocr">提取图片文字</string>
     <string name="tools_export">将朗读保存为音频</string>
+    <string name="tools_record_video">录制视频</string>
 </resources>

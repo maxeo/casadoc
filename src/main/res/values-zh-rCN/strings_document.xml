@@ -66,4 +66,5 @@
     <string name="document_folder_not_writable">无法写入该文件夹。</string>
     <string name="document_image_unreadable">无法读取图片</string>
     <string name="document_from_documents_detail">复制 CasaDoc 中已有的文件</string>
+    <string name="document_camera_needed">请允许访问相机，以便拍照或录制视频。</string>
 </resources>

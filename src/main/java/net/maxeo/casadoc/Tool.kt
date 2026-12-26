@@ -10,6 +10,7 @@ import net.maxeo.casadoc.format.FileTypes
 
 enum class Tool(val label: Int) {
     SCAN(R.string.tools_scan), PHOTO_PDF(R.string.edit_photo_pdf), RECORD(R.string.document_record),
+    RECORD_VIDEO(R.string.tools_record_video),
     PHOTOS(R.string.common_photos), DOCUMENTS(R.string.common_documents), AUDIO(R.string.common_audio),
     VIDEO(R.string.common_video), OTHER(R.string.common_more),
     FILL(R.string.tools_fill), MERGE(R.string.pdftools_merge_action), SPLIT(R.string.pdftools_split),

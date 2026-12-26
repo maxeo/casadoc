@@ -9,4 +9,5 @@
     <string name="tools_trim">動画をトリミング</string>
     <string name="tools_ocr">画像からテキストを抽出</string>
     <string name="tools_export">読み上げを音声として保存</string>
+    <string name="tools_record_video">動画を撮影</string>
 </resources>

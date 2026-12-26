@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.ui
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import net.maxeo.casadoc.AppViewModel
+import net.maxeo.casadoc.CameraTarget
 import net.maxeo.casadoc.PdfPlace
 import net.maxeo.casadoc.PdfTool
 import net.maxeo.casadoc.R
@@ -98,6 +100,10 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
                 }
             }
             RECORD -> microphone()
+            RECORD_VIDEO -> {
+                model.studio.camera = CameraTarget(null)
+                used(tool)
+            }
             CLEAN, SIMILAR, TRASH -> {
                 phone(when (tool) {
                     CLEAN -> Place.Cleanup
@@ -112,7 +118,8 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
             }
         }
     }
-    ToolList(model, model.tools.recent, rememberScrollState(), ::start)
+    val camera = remember { app.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
+    ToolList(model, model.tools.recent.filter { camera || it != RECORD_VIDEO }, camera, rememberScrollState(), ::start)
 }
 
 @Composable
@@ -140,7 +147,7 @@ private val Tool.icon: ImageVector get() = when (this) {
     RECORD -> Icons.Mic
     DOCUMENTS -> Icons.Document
     AUDIO -> Icons.Music
-    VIDEO, TRIM -> Icons.Film
+    RECORD_VIDEO, VIDEO, TRIM -> Icons.Film
     OTHER -> Icons.More
     FILL -> Icons.Sign
     MERGE -> Icons.Add
@@ -157,7 +164,7 @@ private val Tool.icon: ImageVector get() = when (this) {
 }
 
 @Composable
-private fun ToolList(model: AppViewModel, recent: List<Tool>, scroll: androidx.compose.foundation.ScrollState, start: (Tool) -> Unit) {
+private fun ToolList(model: AppViewModel, recent: List<Tool>, camera: Boolean, scroll: androidx.compose.foundation.ScrollState, start: (Tool) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -189,7 +196,7 @@ private fun ToolList(model: AppViewModel, recent: List<Tool>, scroll: androidx.c
                         }
                     }
                 }
-                Tiles(listOf(PHOTO_PDF, RECORD), columns, start)
+                Tiles(if (camera) listOf(PHOTO_PDF, RECORD, RECORD_VIDEO) else listOf(PHOTO_PDF, RECORD), columns, start)
                 Heading(R.string.convert_action)
                 Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainer) {
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
