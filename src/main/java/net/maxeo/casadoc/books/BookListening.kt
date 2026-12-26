@@ -22,11 +22,6 @@ import net.maxeo.casadoc.audio.Place
 import net.maxeo.casadoc.audio.Sleep
 import net.maxeo.casadoc.l10n.UiText
 
-/** Quando smettere da soli. */
-enum class BookSleep(val label: Int, val minutes: Int = 0) {
-    OFF(R.string.audio_sleep_off), QUARTER(R.string.audio_sleep_15, 15), HALF(R.string.audio_sleep_30, 30), CHAPTER(R.string.audio_chapter_end)
-}
-
 /**
  * L'ascolto di un libro aperto: con la voce del telefono ([net.maxeo.casadoc.audio.SpeechReader]) o con l'audiolibro collegato
  * ([net.maxeo.casadoc.audio.FileAudioPlayer]), sempre dal segno unico del libro. Mentre si ascolta, il segno e quello che si vede
@@ -54,7 +49,7 @@ class BookListening(private val app: CasadocApp, private val say: (UiText) -> Un
         private set
     var speed by mutableFloatStateOf(1f)
         private set
-    var sleep by mutableStateOf(BookSleep.OFF)
+    var sleep by mutableStateOf(Sleep.OFF)
         private set
 
     /** L'audiolibro non ha i tempi del testo: si va avanti per capitoli. */
@@ -254,12 +249,7 @@ class BookListening(private val app: CasadocApp, private val say: (UiText) -> Un
         position = speech.position()
         duration = state.duration
         speed = state.speed
-        sleep = when (speech.sleeping) {
-            Sleep.QUARTER -> BookSleep.QUARTER
-            Sleep.HALF -> BookSleep.HALF
-            Sleep.PAGE -> BookSleep.CHAPTER
-            else -> BookSleep.OFF
-        }
+        sleep = speech.sleeping
         val spoken = s.spoken ?: return
         if (speech.document !== spoken) return
         val section = speech.paragraphs?.firstOrNull()?.page ?: return
@@ -284,11 +274,11 @@ class BookListening(private val app: CasadocApp, private val say: (UiText) -> Un
         val section = book.sections[index]
         position = (seconds - section.start).coerceAtLeast(0.0)
         duration = section.length
-        if (sleep == BookSleep.CHAPTER && sleepSection >= 0 && index != sleepSection && playing) {
+        if (sleep == Sleep.END && sleepSection >= 0 && index != sleepSection && playing) {
             app.fileAudio.pause()
-            chooseSleep(BookSleep.OFF)
+            chooseSleep(Sleep.OFF)
         }
-        if (sleep != BookSleep.CHAPTER && sleep != BookSleep.OFF && state.sleepAt == null) sleep = BookSleep.OFF
+        if (sleep != Sleep.END && sleep != Sleep.OFF && state.sleepAt == null) sleep = Sleep.OFF
         if (s.info?.text != true) {
             s.heard(BookPlace(index, if (duration > 0) position / duration else 0.0, true))
             return
@@ -361,21 +351,17 @@ class BookListening(private val app: CasadocApp, private val say: (UiText) -> Un
         app.fileAudio.setSpeed(value)
     }
 
-    fun chooseSleep(choice: BookSleep) {
+    fun chooseSleep(choice: Sleep) {
         sleep = choice
         when (narrator) {
-            Narrator.VOICE -> app.speech.setTimer(when (choice) {
-                BookSleep.OFF -> Sleep.OFF
-                BookSleep.QUARTER -> Sleep.QUARTER
-                BookSleep.HALF -> Sleep.HALF
-                BookSleep.CHAPTER -> Sleep.PAGE
-            })
+            Narrator.VOICE -> app.speech.setTimer(choice)
             Narrator.AUDIO -> {
-                app.fileAudio.sleepIn(choice.minutes.takeIf { it > 0 })
+                // la fine del capitolo si guarda qui: un file può averne tanti
+                app.fileAudio.sleep(if (choice == Sleep.END) Sleep.OFF else choice)
                 val book = mapped
                 val state = app.fileAudio.state.value
                 val file = book?.files?.indexOfFirst { it.path == state.file?.path } ?: -1
-                sleepSection = if (choice == BookSleep.CHAPTER && book != null && file >= 0) book.sectionAt(file, app.fileAudio.position()) else -1
+                sleepSection = if (choice == Sleep.END && book != null && file >= 0) book.sectionAt(file, app.fileAudio.position()) else -1
             }
             null -> Unit
         }
@@ -434,7 +420,7 @@ class BookListening(private val app: CasadocApp, private val say: (UiText) -> Un
         playing = false
         shown = null
         mapped = null
-        sleep = BookSleep.OFF
+        sleep = Sleep.OFF
         sleepSection = -1
         session = null
     }

@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
@@ -26,7 +24,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,10 +34,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,11 +44,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -70,8 +59,8 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.pdf.tools.PdfTools
 import net.maxeo.casadoc.pdf.tools.ShrinkLevel
+import net.maxeo.casadoc.ui.SecretField
 import net.maxeo.casadoc.ui.Banner
-import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.SheetRow
@@ -231,23 +220,4 @@ internal fun PasswordDialog(name: String, password: String, onChange: (String) -
         if (busy) if (fraction == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth())
         LaunchedEffect(Unit) { focus.requestFocus() }
     }
-}
-
-@Composable
-private fun SecretField(value: String, label: String, problem: String?, modifier: Modifier = Modifier, onDone: () -> Unit = {}, onChange: (String) -> Unit) {
-    var shown by remember { mutableStateOf(false) }
-    // ruotando il telefono il cursore resta dov'era; quello che si è scritto sta in chi chiama, e qui non si salva
-    var from by rememberSaveable { mutableIntStateOf(value.length) }
-    var to by rememberSaveable { mutableIntStateOf(value.length) }
-    var composition by remember { mutableStateOf<TextRange?>(null) }
-    OutlinedTextField(TextFieldValue(value, TextRange(from, to), composition), {
-        from = it.selection.start
-        to = it.selection.end
-        composition = it.composition
-        onChange(it.text)
-    }, modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, shape = MaterialTheme.shapes.small,
-        visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
-        isError = problem != null, supportingText = problem?.let { { Text(it) } },
-        trailingIcon = { IconAction(Icons.Eye, stringResource(if (shown) R.string.pdftools_password_hide else R.string.pdftools_password_show), tint = if (shown) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) { shown = !shown } },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), keyboardActions = KeyboardActions { onDone() })
 }

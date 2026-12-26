@@ -23,8 +23,6 @@
     <string name="document_no_text">ドキュメントにテキストがありません。</string>
     <string name="document_delete_recording">録音を削除しますか？</string>
     <string name="document_delete_attachment">添付ファイルを削除しますか？</string>
-    <string name="document_delete_item_text">「%1$s」はドキュメントから削除され、元に戻せません。</string>
-    <string name="document_item_deleted">「%1$s」を削除しました</string>
     <string name="document_unsafe_file">安全のため、この種類のファイルはここから開けません。コピーを保存できます。</string>
     <string name="document_problem">問題</string>
     <string name="document_edited_on_phone">この端末で編集</string>

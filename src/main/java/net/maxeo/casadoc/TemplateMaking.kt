@@ -83,15 +83,6 @@ class TemplateMaking(private val model: AppViewModel, private val saved: SavedSt
         this.place = place
     }
 
-    /** «Apri la cartella dei modelli»: quando c'è, la apre [show]. Senza l'accesso ai file c'è la schermata dei modelli, che lo spiega. */
-    fun openFolder(show: (File) -> Unit) {
-        if (!storage.granted()) return start(NewPlace.Documents(model.folder))
-        model.task {
-            withContext(Dispatchers.IO) { scan(templates.prepare(language)) }
-            show(folder)
-        }
-    }
-
     fun close() {
         saved[PLACE] = null
         place = null

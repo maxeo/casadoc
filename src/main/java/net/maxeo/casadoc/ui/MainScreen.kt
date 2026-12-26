@@ -167,12 +167,7 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
                             files.go(Place.Search(null))
                             files.search(text, null)
                             tab = Section.PHONE
-                        }) {
-                            model.templates.openFolder {
-                                files.go(Place.Folder(it))
-                                files.arriving = true
-                            }
-                        }
+                        })
                         Section.TOOLS -> ToolsScreen(model, files) { destination ->
                             files.go(Place.Home)
                             if (destination == Place.Bin) files.openTrash(null) else files.go(destination)

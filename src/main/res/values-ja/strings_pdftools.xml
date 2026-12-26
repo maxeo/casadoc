@@ -27,8 +27,6 @@
     <string name="pdftools_password_different">パスワードが一致しません。</string>
     <string name="pdftools_password_too_long">パスワードが長すぎます。</string>
     <string name="pdftools_password_forget">忘れるとファイルを開けなくなります。パスワードは誰にも復元できません。</string>
-    <string name="pdftools_password_show">パスワードを表示</string>
-    <string name="pdftools_password_hide">パスワードを隠す</string>
     <string name="pdftools_same_password">新しいファイルにも同じパスワードが設定されます。</string>
     <string name="pdftools_continue">続ける</string>
     <string name="pdftools_light">軽め</string>

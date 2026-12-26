@@ -36,10 +36,8 @@
     <string name="edit_back_to_text">返回文本</string>
     <string name="edit_add_row">添加行</string>
     <string name="edit_add_column">添加列</string>
-    <string name="edit_save_title">保存更改？</string>
-    <string name="edit_save_text">“%1$s”有未保存的更改。</string>
+    <string name="edit_save_text">对“%1$s”的最新更改会丢失。</string>
     <string name="edit_continue">继续编辑</string>
-    <string name="edit_discard">不保存</string>
     <string name="edit_clash_title">文件已发生变化</string>
     <string name="edit_clash_text">在编辑期间，“%1$s”被更改、移动或删除。如果保存，原位置将只保留此处输入的内容。</string>
     <string name="edit_save_anyway">仍然保存</string>
@@ -47,7 +45,6 @@
     <string name="edit_add_photos">添加照片：每张照片为一页。</string>
     <string name="edit_take">拍照</string>
     <string name="edit_gallery">图库</string>
-    <string name="edit_leave_pdf_title">舍弃 PDF？</string>
     <string name="edit_leave_pdf_text">此处选择的照片会被移除；图库中的照片不受影响。</string>
     <string name="edit_leave_pdf">舍弃</string>
     <string name="edit_photo_unreadable">无法读取的照片</string>
@@ -131,6 +128,7 @@
     <string name="edit_template_gone">模板已不存在。</string>
     <string name="edit_templates_folder_failed">无法创建模板文件夹。</string>
     <string name="edit_templates_restore">恢复基本模板</string>
+    <string name="edit_templates_manage">管理文件</string>
     <string name="edit_templates_access_title">这些是基本模板</string>
     <string name="edit_templates_access_text">要在“%1$s”文件夹中添加自己的模板，需要“所有文件访问权限”。</string>
     <string name="edit_templates_guide_title">什么是模板</string>

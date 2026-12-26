@@ -36,10 +36,8 @@
     <string name="edit_back_to_text">텍스트로 돌아가기</string>
     <string name="edit_add_row">행 추가</string>
     <string name="edit_add_column">열 추가</string>
-    <string name="edit_save_title">변경사항을 저장하시겠습니까?</string>
-    <string name="edit_save_text">“%1$s” 파일에 저장하지 않은 변경사항이 있습니다.</string>
+    <string name="edit_save_text">“%1$s” 파일의 최근 변경사항이 사라집니다.</string>
     <string name="edit_continue">계속 수정</string>
-    <string name="edit_discard">저장 안 함</string>
     <string name="edit_clash_title">파일이 변경됨</string>
     <string name="edit_clash_text">수정하는 동안 “%1$s” 파일이 변경, 이동 또는 삭제되었습니다. 저장하면 여기에서 작성한 내용만 남습니다.</string>
     <string name="edit_save_anyway">그래도 저장</string>
@@ -47,7 +45,6 @@
     <string name="edit_add_photos">사진을 추가하세요. 사진마다 한 페이지가 됩니다.</string>
     <string name="edit_take">사진 촬영</string>
     <string name="edit_gallery">갤러리</string>
-    <string name="edit_leave_pdf_title">PDF를 삭제하시겠습니까?</string>
     <string name="edit_leave_pdf_text">여기에서 선택한 사진이 삭제됩니다. 갤러리의 사진은 그대로 유지됩니다.</string>
     <string name="edit_leave_pdf">삭제</string>
     <string name="edit_photo_unreadable">읽을 수 없는 사진</string>
@@ -131,6 +128,7 @@
     <string name="edit_template_gone">템플릿이 더 이상 없습니다.</string>
     <string name="edit_templates_folder_failed">템플릿 폴더를 만들 수 없습니다.</string>
     <string name="edit_templates_restore">기본 템플릿 복원</string>
+    <string name="edit_templates_manage">파일 관리</string>
     <string name="edit_templates_access_title">기본 템플릿입니다</string>
     <string name="edit_templates_access_text">%1$s 폴더에 내 템플릿을 추가하려면 “모든 파일 액세스” 권한이 필요합니다.</string>
     <string name="edit_templates_guide_title">템플릿이란?</string>

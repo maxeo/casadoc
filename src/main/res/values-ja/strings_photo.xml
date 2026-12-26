@@ -20,4 +20,5 @@
     <string name="photo_tiff_old_jpeg">このTIFFは、対応していない古いJPEG方式で圧縮されています。</string>
     <string name="photo_motion_unreadable">この写真の動画を読み込めません</string>
     <string name="photo_rotate">回転</string>
+    <string name="photo_keep_turned">この向きで保存</string>
 </resources>

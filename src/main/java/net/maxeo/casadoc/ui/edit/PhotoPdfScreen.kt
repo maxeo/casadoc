@@ -226,7 +226,7 @@ fun PhotoPdfScreen(model: AppViewModel) {
         making.rename(it)
     }
     if (saving) SaveScanDialog(making.name.orEmpty(), { saving = false }) { name, images -> model.pages.save(name, images) }
-    if (leaving) ConfirmDialog(stringResource(if (making.scan) R.string.scan_leave_title else R.string.edit_leave_pdf_title), stringResource(if (making.scan) R.string.scan_leave_text else R.string.edit_leave_pdf_text), stringResource(R.string.edit_leave_pdf), danger = true, { leaving = false }) { making.close() }
+    if (leaving) ConfirmDialog(stringResource(R.string.common_leave_title), stringResource(if (making.scan) R.string.scan_leave_text else R.string.edit_leave_pdf_text), stringResource(R.string.common_leave), danger = true, { leaving = false }) { making.close() }
 }
 
 /** Quanto pesa davvero la prima pagina col foglio di adesso: la stima del PDF viene da lì. */

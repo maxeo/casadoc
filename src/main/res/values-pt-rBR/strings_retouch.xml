@@ -31,9 +31,7 @@
     <string name="retouch_keep_place_detail">O lugar onde a foto foi tirada</string>
     <string name="retouch_hdr_lost">A cópia não terá o brilho extra do HDR.</string>
     <string name="retouch_motion_lost">A cópia será uma foto parada, sem o vídeo.</string>
-    <string name="retouch_leave_title">Descartar as alterações?</string>
-    <string name="retouch_leave_text">Nada foi salvo ainda.</string>
-    <string name="retouch_leave">Descartar</string>
+    <string name="retouch_leave_text">As alterações feitas aqui serão perdidas; o original fica como está.</string>
     <string name="retouch_raw">Fotos raw aqui só podem ser vistas.</string>
     <string name="retouch_animated">Imagens em movimento não podem ser retocadas aqui.</string>
     <string name="retouch_many_pages">Imagens com mais de uma página não podem ser retocadas aqui.</string>

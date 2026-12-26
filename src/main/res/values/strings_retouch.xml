@@ -31,9 +31,7 @@
     <string name="retouch_keep_place_detail">Where the photo was taken</string>
     <string name="retouch_hdr_lost">The copy won\'t have the extra HDR brightness.</string>
     <string name="retouch_motion_lost">The copy will be a still photo, without its video.</string>
-    <string name="retouch_leave_title">Discard your changes?</string>
-    <string name="retouch_leave_text">Nothing has been saved yet.</string>
-    <string name="retouch_leave">Discard</string>
+    <string name="retouch_leave_text">The changes made here will be lost; the original stays as it is.</string>
     <string name="retouch_raw">Raw photos can only be viewed here.</string>
     <string name="retouch_animated">Moving images can\'t be edited here.</string>
     <string name="retouch_many_pages">Images with more than one page can\'t be edited here.</string>

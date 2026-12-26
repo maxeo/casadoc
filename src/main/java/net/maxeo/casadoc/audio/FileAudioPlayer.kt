@@ -59,7 +59,7 @@ data class FileAudioState(
     val problem: UiText? = null,
     /** Quando si ferma da solo ([SystemClock.elapsedRealtime]). */
     val sleepAt: Long? = null,
-    val sleepAtEnd: Boolean = false,
+    val sleep: Sleep = Sleep.OFF,
 )
 
 /**
@@ -186,24 +186,18 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
         player?.repeatMode = when (mode) { RepeatMode.OFF -> Player.REPEAT_MODE_OFF; RepeatMode.ONE -> Player.REPEAT_MODE_ONE; RepeatMode.ALL -> Player.REPEAT_MODE_ALL }
     }
 
-    /** Si ferma da solo fra [minutes] minuti; null per non fermarsi. */
-    fun sleepIn(minutes: Int?) {
+    /** Quando fermarsi da solo. */
+    fun sleep(choice: Sleep) {
         sleeping?.cancel()
-        player?.pauseAtEndOfMediaItems = false
-        val at = minutes?.let { SystemClock.elapsedRealtime() + it * 60_000L }
-        _state.value = _state.value.copy(sleepAt = at, sleepAtEnd = false)
+        player?.pauseAtEndOfMediaItems = choice == Sleep.END
+        val at = choice.minutes.takeIf { it > 0 }?.let { SystemClock.elapsedRealtime() + it * 60_000L }
+        _state.value = _state.value.copy(sleepAt = at, sleep = choice)
         sleeping = if (at == null) null else scope.launch {
             // finché suona il telefono resta sveglio e il conto non si ferma
             while (SystemClock.elapsedRealtime() < at) delay(minOf(1_000, (at - SystemClock.elapsedRealtime()).coerceAtLeast(1)))
             pause()
-            _state.value = _state.value.copy(sleepAt = null)
+            _state.value = _state.value.copy(sleepAt = null, sleep = Sleep.OFF)
         }
-    }
-
-    fun sleepAtEnd() {
-        sleepIn(null)
-        player?.pauseAtEndOfMediaItems = true
-        _state.value = _state.value.copy(sleepAtEnd = true)
     }
 
     /** Si esce dall'ascolto: si libera tutto, notifica compresa. */
@@ -237,7 +231,7 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
     }
 
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-        if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) sleepIn(null)
+        if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) sleep(Sleep.OFF)
     }
 
     override fun onMediaItemTransition(item: MediaItem?, reason: Int) {

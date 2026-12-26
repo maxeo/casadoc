@@ -48,10 +48,10 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.books.BookPlace
 import net.maxeo.casadoc.books.BookSession
-import net.maxeo.casadoc.books.BookSleep
 import net.maxeo.casadoc.books.Books
 import net.maxeo.casadoc.books.Narrator
 import net.maxeo.casadoc.format.clock
+import net.maxeo.casadoc.ui.SleepSheet
 import net.maxeo.casadoc.ui.ChoiceSheet
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
@@ -66,9 +66,7 @@ fun ReaderSheets(model: AppViewModel, books: Books, session: BookSession, sheet:
                  onLinkAudio: () -> Unit, onSheet: (ReaderSheet) -> Unit, onClose: () -> Unit) {
     val listening = books.listening
     when (sheet) {
-        ReaderSheet.TIMER -> ChoiceSheet(stringResource(R.string.books_sleep), BookSleep.entries, listening.sleep, onClose, listening::chooseSleep) {
-            Text(stringResource(it.label), style = MaterialTheme.typography.bodyLarge)
-        }
+        ReaderSheet.TIMER -> SleepSheet(listening.sleep, stringResource(R.string.audio_chapter_end), onClose, listening::chooseSleep)
         else -> ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = sheet != ReaderSheet.LOOK), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
             when (sheet) {
                 ReaderSheet.CONTENTS -> Contents(session, books, onClose)

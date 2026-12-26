@@ -20,4 +20,5 @@
     <string name="photo_tiff_old_jpeg">此 TIFF 采用旧式 JPEG 压缩，无法读取。</string>
     <string name="photo_motion_unreadable">无法读取此照片中的视频</string>
     <string name="photo_rotate">旋转</string>
+    <string name="photo_keep_turned">按此方向保存</string>
 </resources>

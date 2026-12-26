@@ -31,9 +31,7 @@
     <string name="retouch_keep_place_detail">Wo das Foto aufgenommen wurde</string>
     <string name="retouch_hdr_lost">Die Kopie hat die zusätzliche HDR-Helligkeit nicht.</string>
     <string name="retouch_motion_lost">Die Kopie ist ein unbewegtes Foto ohne das Video.</string>
-    <string name="retouch_leave_title">Änderungen verwerfen?</string>
-    <string name="retouch_leave_text">Es wurde noch nichts gespeichert.</string>
-    <string name="retouch_leave">Verwerfen</string>
+    <string name="retouch_leave_text">Die Änderungen von hier gehen verloren; das Original bleibt, wie es ist.</string>
     <string name="retouch_raw">Raw-Fotos kann man hier nur ansehen.</string>
     <string name="retouch_animated">Bewegte Bilder lassen sich hier nicht bearbeiten.</string>
     <string name="retouch_many_pages">Bilder mit mehreren Seiten lassen sich hier nicht bearbeiten.</string>

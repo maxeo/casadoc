@@ -8,7 +8,7 @@
     <string name="intro_page">Página %1$d de %2$d: %3$s</string>
     <string name="intro_about_title">Esto es CasaDoc</string>
     <string name="intro_about_text">Un gestor de archivos, un visor para casi cualquier archivo y una colección de tus documentos, en una sola aplicación.</string>
-    <string name="intro_sections_title">Tres partes</string>
+    <string name="intro_sections_title">Las partes de la aplicación</string>
     <string name="intro_sections_text">Las encuentras en la barra de la aplicación.</string>
     <string name="intro_documents_detail">Guarda tus documentos en carpetas, ábrelos, edítalos y crea otros nuevos.</string>
     <string name="intro_phone_detail">Explora los archivos del teléfono: ábrelos, muévelos, comprímelos y libera espacio.</string>

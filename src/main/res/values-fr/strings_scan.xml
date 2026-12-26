@@ -14,7 +14,6 @@
     <string name="scan_as_images_detail">Un JPEG par page</string>
     <string name="scan_saving">Reconnaissance du texte et enregistrement…</string>
     <string name="scan_saving_images">Enregistrement des images…</string>
-    <string name="scan_leave_title">Abandonner la numérisation\u00A0?</string>
     <string name="scan_leave_text">Les pages ajoutées ici seront perdues.</string>
     <string name="scan_left_title">Reprendre les pages précédentes\u00A0?</string>
     <string name="scan_left_resume">Reprendre</string>

@@ -74,13 +74,17 @@ class TextTest {
         assertEquals(listOf(Inline.Text("foto")), t("![foto](https://esempio.it/a.webp)"))
         assertEquals(listOf(Inline.Text("*no* <script> [x")), t("\\*no\\* <script> \\[x"))
         assertEquals(listOf(Inline.Text("2 * 3 * 4")), t("2 * 3 * 4"))
+        assertEquals(listOf(Inline.Text("a "), Inline.Text("b c", highlight = true), Inline.Text(".")), t("a ==b c==."))
+        assertEquals(listOf(Inline.Text("a", underline = true), Inline.Text("b", strike = true), Inline.Text("c", bold = true, highlight = true)), t("++a++~~b~~**==c==**"))
+        assertEquals(listOf(Inline.Text("a == b == c, x+=1, ==")), t("a == b == c, x+=1, =="))
+        assertEquals(listOf(Inline.Text("==a==")), t("\\=\\=a\\=\\="))
     }
 
     @Test(timeout = 5000) fun hostileTextIsFast() {
         val million = 1_000_000
         for (s in listOf("#".repeat(million), "# " + "#".repeat(million) + "x", "- ".repeat(million / 2), "> ".repeat(million / 2), "\n".repeat(million),
             "1. x\n".repeat(million / 5), "- [ ] x\n".repeat(million / 8))) Markdown.parse(s)
-        for (s in listOf("*", "**a", "[", "![", "*a", "[a](", "\\")) Markdown.inline(s.repeat(4000 / s.length))
+        for (s in listOf("*", "**a", "==a", "++", "~~a", "[", "![", "*a", "[a](", "\\")) Markdown.inline(s.repeat(4000 / s.length))
         Markdown.preview("*".repeat(million), 160)
     }
 

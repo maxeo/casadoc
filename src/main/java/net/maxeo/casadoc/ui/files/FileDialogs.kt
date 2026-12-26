@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -37,8 +35,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -48,6 +44,7 @@ import net.maxeo.casadoc.archive.CompressionLevel
 import net.maxeo.casadoc.files.Answer
 import net.maxeo.casadoc.files.Choice
 import net.maxeo.casadoc.ui.ConfirmDialog
+import net.maxeo.casadoc.ui.SecretField
 import net.maxeo.casadoc.ui.relativeDay
 import net.maxeo.casadoc.ui.sizeText
 
@@ -109,11 +106,6 @@ private fun ConflictDialog(q: Question, folder: String) {
 }
 
 @Composable
-private fun Password(value: String, label: String, modifier: Modifier = Modifier, onDone: (() -> Unit)? = null, onChange: (String) -> Unit) = OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
-    shape = MaterialTheme.shapes.small, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-    keyboardActions = KeyboardActions(onDone = onDone?.let { done -> { done() } }))
-
-@Composable
 internal fun PasswordDialog(archive: String, wrong: Boolean, action: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var password by remember(archive, wrong) { mutableStateOf("") }
     val focus = remember { FocusRequester() }
@@ -122,7 +114,7 @@ internal fun PasswordDialog(archive: String, wrong: Boolean, action: String, onD
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.files_archive_locked, archive), style = MaterialTheme.typography.bodyLarge)
-                Password(password, stringResource(R.string.files_password), Modifier.focusRequester(focus), { if (password.isNotEmpty()) onConfirm(password) }) { password = it }
+                SecretField(password, stringResource(R.string.files_password), null, Modifier.focusRequester(focus), { if (password.isNotEmpty()) onConfirm(password) }) { password = it }
                 LaunchedEffect(Unit) { focus.requestFocus() }
             }
         },
@@ -156,7 +148,7 @@ fun CompressDialog(proposed: String, onDismiss: () -> Unit, onConfirm: (String, 
                         for (l in CompressionLevel.entries) if (l != CompressionLevel.STORE || !tarred) FilterChip(chosen == l, { level = l }, { Text(stringResource(l.label)) })
                     }
                 }
-                if (lockable) Password(password, stringResource(R.string.files_password_optional)) { password = it }
+                if (lockable) SecretField(password, stringResource(R.string.files_password_optional), null) { password = it }
             }
         },
         confirmButton = {

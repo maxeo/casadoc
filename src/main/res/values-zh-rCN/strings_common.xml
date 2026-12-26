@@ -151,4 +151,6 @@
     <string name="common_video">视频</string>
     <string name="common_one_app">应用</string>
     <string name="common_sort">排序</string>
+    <string name="common_password_show">显示密码</string>
+    <string name="common_password_hide">隐藏密码</string>
 </resources>

@@ -69,6 +69,18 @@ The section of a version becomes the notes of its GitHub release.
 - “Go to folder” for favorites and recent files, and “Link an audiobook” for books, are in the three dots instead of behind a long press
 - The picker's button says what happens next: “Merge 3 PDFs”, “Create PDF from 5 photos”; when it's off, it says why
 - Clean up: the parts add up to the space used. Apps built into Android live outside it and are given apart
+- Recordings and attachments deleted from a casadoc go to the trash, with the name of their document. Restored, they go back to their place in it,
+  or become a file in Documents if the document is gone
+- “Move to” can create the folder it moves things into, and is always offered. The place outside folders is called Documents
+- Shorter menus in Documents and Phone: no more entries that repeat a button next to them. The templates folder opens from the templates screen, with “Manage files”
+- Share is a button for photos and videos too, and a photo inside a casadoc can be copied to the phone
+- After turning a photo in the viewer, “Save like this” opens the editor with the photo already turned
+- One sleep timer, with the same choices, for music, reading aloud and books
+- Notes show highlighted, underlined and struck text instead of its marks, also in the widgets
+- Leaving without saving always asks the same question and says what gets lost
+- Archive passwords can be shown while typing
+- Messages no longer cover the introduction
+- Text or a link shared to CasaDoc from another app becomes a new note, which opens right away
 - PDFs opened from Phone, an archive or another app can now be edited, filled in and signed too: a copy is saved in Documents and the
   original stays as it is. “Edit” and “Signature” are in the bar at the bottom of every PDF
 - “Fill and sign” starts from “Signature” and “Write”; a form opens on its first field, with a short hint

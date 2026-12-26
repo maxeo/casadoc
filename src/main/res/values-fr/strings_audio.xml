@@ -7,9 +7,6 @@
     <string name="audio_play">Écouter</string>
     <string name="audio_resume">Reprendre</string>
     <string name="audio_sleep_off">Jamais</string>
-    <string name="audio_sleep_15">Dans 15 minutes</string>
-    <string name="audio_sleep_30">Dans 30 minutes</string>
-    <string name="audio_sleep_60">Dans 60 minutes</string>
     <string name="audio_stops_in">s\'arrête dans %1$d min</string>
     <string name="audio_page">Page</string>
     <string name="audio_page_number">Page %1$d</string>
@@ -91,7 +88,6 @@
     <string name="audio_voice_preparing">La voix se prépare\u00A0: réessayez dans un instant.</string>
     <string name="audio_copy_all">Copier tout le texte</string>
     <string name="audio_copy_this">Copier ce texte</string>
-    <string name="audio_stop_reading">Arrêter la lecture</string>
     <string name="audio_voice">Voix</string>
     <string name="audio_index">Sommaire</string>
     <string name="audio_voice_country">Voix %1$d · %2$s</string>
@@ -117,8 +113,6 @@
     <string name="audio_chapters">Chapitres</string>
     <string name="audio_queue">File</string>
     <string name="audio_speed">Vitesse</string>
-    <string name="audio_stop_playing">Arrêter la lecture</string>
-    <string name="audio_timer_remove">Retirer la minuterie</string>
     <string name="audio_timer_at_end">À la fin de cet audio</string>
     <string name="audio_timer_in">Dans %1$d minutes</string>
     <string name="audio_in_folder">Les fichiers audio du dossier</string>

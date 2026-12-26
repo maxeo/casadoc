@@ -446,7 +446,7 @@ class SpeechReader(private val context: Context) : Listening {
     private fun ended() {
         val r = reading ?: return
         val next = r.after(queued)
-        val stopping = next != null || timer.choice == Sleep.PAGE
+        val stopping = next != null || timer.choice == Sleep.END
         if (stopping) {
             arm(Sleep.OFF)
             pause()

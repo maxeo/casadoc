@@ -40,7 +40,6 @@
     <string name="books_audio_preparing">Préparation du livre audio…</string>
     <string name="books_audio_linked">Livre audio associé aux chapitres.</string>
     <string name="books_whole_audio">Livre audio entier</string>
-    <string name="books_sleep">Arrêter la lecture</string>
     <string name="books_you_are_here">Vous êtes ici</string>
     <string name="books_chapter_done">Chapitre terminé</string>
     <string name="books_bookmarks">Signets</string>
