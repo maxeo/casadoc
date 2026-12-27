@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.ui
 
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -159,6 +160,8 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     }
     val save = rememberSavePlace(SaveAction.COPY) { model.saveTo(it) }
     CameraLauncher(model)
+    // aprendo un file da un'altra app si vede quello: la modifica rimasta a metà aspetta
+    LaunchedEffect(Unit) { if ((context as? android.app.Activity)?.intent?.action in listOf(null, Intent.ACTION_MAIN)) model.photoEditor.restore() }
     val camera = model.camera.request?.takeIf { it.step == CameraStep.LIVE || it.step == CameraStep.REVIEW }
     val projectCamera = model.studio.camera
     val playback = model.studio.playback
@@ -175,7 +178,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             save()
         },
         LocalRaised provides raised,
-        LocalCovered provides (covered || model.retouching.video != null || model.studio.open != null),
+        LocalCovered provides (covered || model.retouching.video != null || model.studio.open != null || model.photoEditor.session != null),
     ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Box(Modifier.fillMaxSize().then(if (covered) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier)) {

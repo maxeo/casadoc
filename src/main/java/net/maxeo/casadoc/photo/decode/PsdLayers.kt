@@ -4,7 +4,8 @@ import java.util.zip.InflaterInputStream
 
 /** Un livello di Photoshop; [channels]: numero del canale (-1 la trasparenza) → dove comincia. */
 internal class PsdLayer(val top: Int, val left: Int, val height: Int, val width: Int, val opacity: Int, val channels: Map<Int, Pair<Long, Long>>) {
-    fun planes(f: Input, large: Boolean, depth: Int): Map<Int, PsdPlane> = channels.filter { it.value.second > 2 && it.key >= -1 }.mapValues { (_, place) ->
+    /** [all]: anche le maschere. */
+    fun planes(f: Input, large: Boolean, depth: Int, all: Boolean = false): Map<Int, PsdPlane> = channels.filter { it.value.second > 2 && (all || it.key >= -1) }.mapValues { (_, place) ->
         val at = place.first
         val kind = f.u16(at)
         val table = at + 2
@@ -26,7 +27,8 @@ internal class PsdLayers(private val f: Input, private val large: Boolean, priva
     /** Quanti livelli dice il file; negativo se il primo canale in più dell'immagine composita è la trasparenza. */
     fun count(): Int = start()?.let(f::s16) ?: 0
 
-    private fun start(): Long? {
+    /** Dove comincia l'elenco dei livelli. */
+    fun start(): Long? {
         if (end - at <= wide * 2) return null
         val size = long(at + wide)
         if (size >= 2) return at + wide * 2
@@ -101,7 +103,8 @@ internal class PsdLayers(private val f: Input, private val large: Boolean, priva
         return shown.asReversed()
     }
 
-    private companion object {
+    companion object {
+        /** I blocchi che nei PSB hanno la lunghezza in otto byte. */
         val LONG = setOf("LMsk", "Lr16", "Lr32", "Layr", "Mt16", "Mt32", "Mtrn", "Alph", "FMsk", "lnk2", "FEid", "FXid", "PxSD")
     }
 }

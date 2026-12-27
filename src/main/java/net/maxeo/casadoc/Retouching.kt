@@ -25,6 +25,7 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.CopyName
 import net.maxeo.casadoc.library.Document
 import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.photoedit.SaveFormat
 import net.maxeo.casadoc.retouch.LookPreview
 import net.maxeo.casadoc.retouch.Retouch
 import net.maxeo.casadoc.retouch.RetouchPhoto
@@ -106,6 +107,8 @@ class Retouching(private val model: AppViewModel) {
     /** [quarters]: di quanti quarti in senso orario una foto è già girata. */
     fun open(target: RetouchTarget, kind: FileKind, quarters: Int = 0) {
         if (opening?.isActive == true || photo != null || video != null) return
+        // coi livelli c'è solo l'editor avanzato
+        if (kind == FileKind.PHOTO && SaveFormat.ofLayers(target.file) != null) return model.photoEditor.open(target)
         opening = model.task {
             model.waiting(UiText(R.string.retouch_opening)) {
                 if (!target.file.isFile) throw FileProblem(UiText(R.string.common_file_gone))
@@ -124,7 +127,7 @@ class Retouching(private val model: AppViewModel) {
         e.settle()
         val now = e.now
         save(e.target, UiText(R.string.retouch_saving_photo)) { progress ->
-            put(e.target, tr(R.string.retouch_suffix), e.photo.extension, e.photo.mime, e.photo.weight(now)) { e.photo.write(app, now, it, keepPlace, progress) } to UiText(R.string.library_copy_saved_original_kept)
+            put(e.target, tr(R.string.retouch_suffix), e.photo.extension, e.photo.mime, e.photo.weight(now)) { e.photo.write(app, now, it, keepPlace, progress) } to UiText(if (passing(e.target)) R.string.photoedit_saved_documents else R.string.library_copy_saved_original_kept)
         }
     }
 
@@ -153,27 +156,36 @@ class Retouching(private val model: AppViewModel) {
         }
     }
 
-    /** Mette la copia accanto all'originale: dà il file del telefono, o l'id nella libreria o fra gli allegati. */
-    private fun put(t: RetouchTarget, word: String, extension: String, mime: String, size: Long, write: (File) -> Unit): Any {
-        val original = library.idOf(t.file)
-        val name = CopyName.base(t.item.title).take(CasadocFormat.MAX_TITLE - 25)
+    private fun put(t: RetouchTarget, word: String, extension: String, mime: String, size: Long, write: (File) -> Unit) =
+        place(t.file, if (t.document != null) t.item.id else library.idOf(t.file), t.document?.id, t.volume, t.item.title, word, extension, mime, size, passing(t), write)
+
+    /** Un file arrivato da un'altra app, da un archivio o da un'email: qui ce n'è solo una copia di passaggio. */
+    internal fun passing(t: RetouchTarget) = t.document == null && net.maxeo.casadoc.convert.ConvertRun.passing(app.cacheDir, t.file)
+
+    /**
+     * Mette una copia accanto all'originale, che è [file] del telefono, la voce [item] di Documenti o l'allegato [item] di [document]; con [documents]
+     * quella di un file del telefono va in Documenti. Dà il file del telefono, o l'id nella libreria o fra gli allegati.
+     */
+    internal fun place(file: File?, item: String?, document: String?, volume: File?, title: String, word: String, extension: String, mime: String, size: Long, documents: Boolean = false, write: (File) -> Unit): Any {
+        val name = CopyName.base(title).take(CasadocFormat.MAX_TITLE - 25)
         fun free(taken: (String) -> Boolean) = generateSequence(1) { it + 1 }.map { if (it == 1) "$name ($word)" else "$name ($word $it)" }.first { !taken(it) }
-        if (t.document == null && original == null) {
-            val folder = t.file.parentFile!!
-            return NewPlace.Phone(folder, t.volume).create(Library.fileName(free { File(folder, "$it.$extension").exists() }, ".$extension"), size, write)
+        if (document == null && item == null && !documents) {
+            val folder = file!!.parentFile!!
+            return NewPlace.Phone(folder, volume!!).create(Library.fileName(free { File(folder, "$it.$extension").exists() }, ".$extension"), size, write)
         }
         val work = folder(app)
         // un allegato si copia dentro il suo documento: per un momento ce ne sono due
-        if (app.cacheDir.roomLeft() < size * (if (t.document != null) 2 else 1) + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
+        if (app.cacheDir.roomLeft() < size * (if (document != null) 2 else 1) + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
         val temp = File(work, UUID.randomUUID().toString())
         try {
             if (!work.isDirectory && !work.mkdirs()) throw FileProblem(FileOperations.NO_SPACE)
             write(temp)
-            if (t.document != null) {
-                val taken = library.open(t.document.id).manifest.attachments.map { it.title }.toSet()
-                return temp.inputStream().use { library.addAttachment(t.document.id, it, free(taken::contains) + ".$extension", mime, t.item.folder) }
+            if (document != null) {
+                val all = library.open(document).manifest.attachments
+                val inside = all.firstOrNull { it.id == item }?.folder
+                return temp.inputStream().use { library.addAttachment(document, it, free(all.map { x -> x.title }.toSet()::contains) + ".$extension", mime, inside) }
             }
-            val place = library.folderOf(original!!)
+            val place = if (item != null) library.folderOf(item) else model.folder.takeIf { !model.closed(it) }
             val taken = library.list().filter { it.folder == place }.mapNotNull { it.file?.name }.toSet()
             return library.createFile(temp, free { "$it.$extension" in taken } + ".$extension", place)
         } finally {
