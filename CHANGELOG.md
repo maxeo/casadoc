@@ -31,6 +31,7 @@ The section of a version becomes the notes of its GitHub release.
 - Times in the video editor use the decimal separator of your language
 - The sample book has a new story, also in the guides
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
+- When you uninstall CasaDoc, Android can ask whether to keep its data, so your documents are there if you install it again
 
 ## 0.4.11
 
