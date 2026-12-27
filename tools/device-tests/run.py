@@ -107,13 +107,13 @@ class Device(Phone):
         self.tests = self.listing()
 
     def remove(self):
-        for name in (PACKAGE + ".test", PACKAGE): self.adb("uninstall", name, check=False)
+        for name in (PACKAGE + ".test", PACKAGE): self.adb("uninstall", name, check=False, timeout=300)
 
     def restore(self):
         if self.before is None: return
         self.shell(f"am force-stop {PACKAGE}; rm -f {CHROME}; am clear-debug-app; am force-stop com.android.chrome")
-        self.remove()
         self.put(self.before)
+        self.remove()
         now = self.look()
         wrong = [k for k in now if k != "boot" and now[k] != self.before[k]]
         if wrong: print(f"ATTENZIONE, {self.serial} non è tornato com'era: {wrong}. Lo stato di prima è in {self.memo}", flush=True)
