@@ -10,6 +10,12 @@ The section of a version becomes the notes of its GitHub release.
 - Inspect documents from Chrome on a computer, after a warning; it turns off when the app closes
 - Simulate no network for the cloud, full storage and low memory: a strip at the bottom says so, and turns them off from any screen. Cause a crash or a freeze to try the log, and see the introduction again
 - Everything is off by default, and hiding the developer options turns it all off. The settings search finds these tools only when the options are unlocked
+- The camera explains itself: every control has its name and its current choice under the icon, and each change is spelled out in the middle of the picture for a moment. “More” holds the rest, each with a line
+  that says what it does, and shows only what your phone can do. What changes the result stays written on the picture: tap it to remove it
+- Switch between photo and video without leaving the camera, when you open it from “New”. The volume keys take the photo, and start and stop the recording
+- Pause a recording and go on in the same video, also with two cameras
+- Tap a spot to focus, then drag the sun next to it to brighten or darken. The zoom buttons are the lenses your phone really has, and show the current zoom
+- Grid and level in photos and videos, a timer for videos too, mirrored selfies, and stabilization off, on or strong. A new guide, “Use the camera”, shows how
 
 ## 0.4.10.1
 

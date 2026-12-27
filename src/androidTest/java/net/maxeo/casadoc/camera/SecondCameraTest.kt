@@ -524,4 +524,101 @@ class SecondCameraTest {
         shot("not-ready")
         check(stop(), false)
     }
+
+    /** Due pause con le due fotocamere: il tempo fermo non c'è in nessuno dei due file, e si sovrappongono ancora. */
+    @Test fun inPausaIDueFilmatiRestanoAllineati() {
+        open()
+        twoFromSheet()
+        record()
+        SystemClock.sleep(2000)
+        repeat(2) {
+            press(R.string.audio_pause)
+            find(R.string.audio_resume)
+            SystemClock.sleep(3000)
+            if (it == 0) shot("paused")
+            press(R.string.audio_resume)
+            find(R.string.audio_pause)
+            SystemClock.sleep(2000)
+        }
+        val take = stop()
+        val length = take.clips.sumOf { it.length } / 1000
+        Log.i("SecondCamera", "con due pause di 3 s: $length ms, salti ${movie(take.file).gaps}")
+        assertTrue("$length", length in 5000..9500)
+        check(take, *BooleanArray(take.clips.size) { true })
+        assertTrue(movie(take.file).gaps.all { it.second < 1500 })
+    }
+
+    /** Toccata in pausa, la seconda si accende quando si riprende. */
+    @Test fun accesaInPausaParteAllaRipresa() {
+        open()
+        record()
+        SystemClock.sleep(2000)
+        press(R.string.audio_pause)
+        find(R.string.audio_resume)
+        press(R.string.cam_second_on)
+        SystemClock.sleep(1500)
+        press(R.string.audio_resume)
+        SystemClock.sleep(3500)
+        check(stop(), false, true)
+    }
+
+    @Test fun fermataInPausaSiSalva() {
+        open(video = true)
+        record()
+        SystemClock.sleep(2500)
+        press(R.string.audio_pause)
+        find(R.string.audio_resume)
+        SystemClock.sleep(2500)
+        press(R.string.audio_recording_stop)
+        val project = wait("la conferma", 20) { model.camera.review }
+        assertTrue("${project.length}", project.length in 1_000_000..4_000_000)
+    }
+
+    /** Da foto a video e ritorno, senza che le due fotocamere si pestino i piedi; poi i tasti del volume registrano e fermano. */
+    @Test fun daFotoAVideoEITastiDelVolume() {
+        open(video = true)
+        repeat(3) {
+            press(R.string.common_photo)
+            find(R.string.document_take_photo)
+            press(R.string.common_video)
+            find(R.string.document_record)
+        }
+        assertTrue(model.camera.request!!.file.name.endsWith(".mp4"))
+        volume()
+        find(R.string.audio_recording_stop)
+        SystemClock.sleep(2000)
+        volume()
+        wait("la conferma", 20) { model.camera.review }
+    }
+
+    @Test fun laFotoDavantiEsceSpecchiata() {
+        val pictures = listOf(false, true).map { mirror ->
+            app.getSharedPreferences("camera_controls", 0).edit().putBoolean("mirror", mirror).commit()
+            open(video = true)
+            press(R.string.common_photo)
+            find(R.string.document_take_photo)
+            press(R.string.cam_flip)
+            SystemClock.sleep(2000)
+            assertEquals(mirror, nodes(instrumentation.uiAutomation.rootInActiveWindow).any { it.contentDescription == activity.getString(R.string.cam_remove, activity.getString(R.string.cam_mirror)) })
+            volume()
+            val file = wait("la foto", 20) { model.camera.request?.takeIf { it.step == CameraStep.REVIEW }?.file }
+            android.graphics.BitmapFactory.decodeFile(file.path).also {
+                instrumentation.runOnMainSync { model.camera.cancel(); activity.finish() }
+                SystemClock.sleep(1500)
+            }
+        }
+        val (plain, mirrored) = pictures.map { Bitmap.createScaledBitmap(it, 24, 24, true) }
+        fun distance(flip: Boolean) = (0 until 24 * 24).sumOf { i ->
+            val a = plain.getPixel(i % 24, i / 24)
+            val b = mirrored.getPixel(if (flip) 23 - i % 24 else i % 24, i / 24)
+            abs((a and 255) - (b and 255)) + abs((a shr 8 and 255) - (b shr 8 and 255))
+        }
+        Log.i("SecondCamera", "specchio: dritta ${distance(false)}, girata ${distance(true)}")
+        assertTrue(distance(true) < distance(false))
+    }
+
+    private fun volume() {
+        instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_VOLUME_UP)
+        SystemClock.sleep(500)
+    }
 }
