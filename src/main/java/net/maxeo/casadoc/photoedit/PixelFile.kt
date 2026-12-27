@@ -208,10 +208,13 @@ class PixelStore(val folder: File) : Closeable {
         val work = { i: Int ->
             val (x, y) = places[i]
             val tw = minOf(s, pw - x * s)
-            val pixels = tile(p, level, x, y, tw, minOf(s, ph - y * s))
             val from = maxOf(l, x * s)
             val to = minOf(r, x * s + tw)
-            for (row in maxOf(t, y * s) until minOf(b, y * s + s)) System.arraycopy(pixels, (row - y * s) * tw + from - x * s, into, (row - top) * w + from - left, to - from)
+            val rows = maxOf(t, y * s) until minOf(b, y * s + s)
+            val whole = p.tile(level, x, y)
+            // un riquadro di un colore solo non serve costruirlo: nelle maschere lo sono quasi tutti
+            if (whole.size == 0) for (row in rows) ((row - top) * w - left).let { into.fill(whole.at.toInt(), it + from, it + to) }
+            else tile(p, level, x, y, tw, minOf(s, ph - y * s)).let { pixels -> for (row in rows) System.arraycopy(pixels, (row - y * s) * tw + from - x * s, into, (row - top) * w + from - left, to - from) }
         }
         if (places.size == 1) work(0) else IntStream.range(0, places.size).parallel().forEach(work)
         return into
