@@ -31,6 +31,8 @@ The section of a version becomes the notes of its GitHub release.
   recognized again
 - The introduction has a button to allow the camera too, as for the other permissions
 - Documents shows how much space CasaDoc documents and video projects take too, as for the other files
+- Open projects made with other video editors: Final Cut Pro 7 XML (DaVinci Resolve, Premiere Pro), FCPXML (Final Cut Pro) and OpenTimelineIO, also inside a ZIP with their videos. Tap “New” in the video editor, or open the file from the phone,
+  Documents or another app. Cuts, tracks, positions, volumes, dissolves and texts become a new project; you are told what is different here, and files that are missing can be found from the editor
 - Times in the video editor use the decimal separator of your language
 - Video projects with many clips, dissolves or files open much sooner, dragging the strip is lighter, and closing the editor frees the memory it used
 - The sample book has a new story, also in the guides

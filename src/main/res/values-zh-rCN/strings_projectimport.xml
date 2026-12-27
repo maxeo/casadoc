@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projectimport_pick">其他软件的项目</string>
+    <string name="projectimport_pick_detail">Final Cut Pro 7 XML、FCPXML 或 OpenTimelineIO，放在 ZIP 里也可以</string>
+    <string name="projectimport_choose">选择视频项目</string>
+    <string name="projectimport_title">其他视频编辑器的项目</string>
+    <plurals name="projectimport_inside">
+        <item quantity="other">ZIP 中有 %1$d 个文件，%2$s</item>
+    </plurals>
+    <string name="projectimport_where">它们会复制到 %1$s，删除项目后仍会保留。</string>
+    <plurals name="projectimport_absent">
+        <item quantity="other">缺少 %1$d 个文件：稍后可在编辑器中查找</item>
+    </plurals>
+    <string name="projectimport_make">创建项目</string>
+    <string name="projectimport_look">查看文件</string>
+    <string name="projectimport_making">正在创建“%1$s”</string>
+    <string name="projectimport_made">“%1$s”已在视频编辑器中</string>
+    <string name="projectimport_notes">这里有哪些不同</string>
+    <string name="projectimport_missing">需要查找的文件</string>
+    <string name="projectimport_missing_text">在编辑器中缺少文件的位置点按“%1$s”。</string>
+    <string name="projectimport_unreadable">此手机无法读取的文件</string>
+    <string name="projectimport_unreadable_text">它们在 %1$s 中。可在编辑器中用“%2$s”替换。</string>
+    <string name="projectimport_times">%1$s（%2$d）</string>
+    <string name="projectimport_note_effects">效果和调色不会保留</string>
+    <string name="projectimport_note_speed">慢动作、加速和定格会以正常速度播放</string>
+    <string name="projectimport_note_animation">随时间变化的数值只保留第一个</string>
+    <string name="projectimport_note_position">部分位置、旋转或裁剪在这里无法完全一致</string>
+    <string name="projectimport_note_transitions">已改为叠化或已移除的转场</string>
+    <string name="projectimport_note_compound">嵌套项目和多机位片段会变成黑色画面</string>
+    <string name="projectimport_note_generators">生成的背景、彩条等不会包含在内</string>
+    <string name="projectimport_note_audio_fades">音频淡入淡出不会保留</string>
+    <string name="projectimport_note_markers">标记不会保留</string>
+    <string name="projectimport_note_more_timelines">文件中还有其他时间线：只打开第一个</string>
+    <string name="projectimport_note_frame_shape">视频采用第一个片段的画面比例，而不是项目的比例</string>
+    <string name="projectimport_note_too_short">过短的片段已略去</string>
+    <string name="projectimport_note_unknown">CasaDoc 无法识别的内容</string>
+</resources>

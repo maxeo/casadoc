@@ -23,6 +23,9 @@ import java.util.zip.ZipFile
 /** Un file che il progetto usa: [name] si può dare a un file. [inside] dice se è nello ZIP, e allora [bytes] è quanto pesa. */
 class ImportFile internal constructor(val name: String, internal val entry: String?, val bytes: Long, internal val media: List<InMedia>) {
     val inside get() = entry != null
+
+    /** Il progetto dice dov'era: un titolo o uno sfondo generato non è un file da ritrovare. */
+    val real get() = inside || media.any { it.path.isNotEmpty() }
 }
 
 /** Il montaggio nuovo, che cosa non si è capito e i file che mancano: nel montaggio ci sono, e si ritrovano con «Trova il file». */
@@ -48,6 +51,7 @@ class ProjectImport private constructor(private val source: File, val format: Ex
                 zip.getInputStream(e).use { input ->
                     val buffer = ByteArray(1 shl 16)
                     var done = 0L
+                    val crc = CRC32()
                     while (true) {
                         val n = try {
                             input.read(buffer)
@@ -58,9 +62,12 @@ class ProjectImport private constructor(private val source: File, val format: Ex
                         done += n
                         // non più di quanto ha detto: il posto si è contato su quello
                         if (done > file.bytes) throw UnreadableException(tr(R.string.common_file_damaged))
+                        crc.update(buffer, 0, n)
                         out.write(buffer, 0, n)
                         progress(done)
                     }
+                    // ZipFile non lo controlla: un video rovinato passerebbe per buono
+                    if (done != file.bytes || e.crc >= 0 && e.crc != crc.value) throw UnreadableException(tr(R.string.common_file_damaged))
                 }
             }
         }
@@ -92,6 +99,22 @@ class ProjectImport private constructor(private val source: File, val format: Ex
 
         /** Le estensioni che si possono aprire, oltre a `zip`. */
         val EXTENSIONS = ExchangeFormat.entries.map { it.extension }
+
+        /**
+         * Se [file] è di sicuro un progetto di un altro editor, dal nome e da come comincia: gli altri XML e ZIP restano quello che sono. In uno ZIP il progetto
+         * dev'essere in cima, o in una cartella sola: più in fondo è un archivio che ne contiene uno. Bloccante, non lancia niente.
+         */
+        fun recognizes(file: File): Boolean = try {
+            when (file.extension.lowercase()) {
+                in EXTENSIONS -> file.inputStream().use(::startsRight)
+                "zip" -> ZipDirectory.read(file.content())?.takeIf { it.plain }?.let { d -> ZipFile(file, d.charset).use { zip -> projects(zip, d).any { (parts, e) -> parts.size <= 2 && zip.getInputStream(e).use(::startsRight) } } } == true
+                else -> false
+            }
+        } catch (e: IOException) {
+            false
+        } catch (e: IllegalArgumentException) {
+            false
+        }
 
         /** Legge il progetto in [file]; [UnreadableException], con le parole per chi usa l'app, se non si può. */
         fun open(file: File): ProjectImport = reading {
@@ -148,18 +171,33 @@ class ProjectImport private constructor(private val source: File, val format: Ex
             if (!directory.plain) throw UnreadableException(tr(R.string.common_unreadable_way))
             ZipFile(file, directory.charset).use { zip ->
                 if (zip.size() > MAX_ENTRIES) throw UnreadableException(tr(R.string.office_too_many_parts))
-                // collegamenti e nomi che escono dalla cartella non si usano: è come se non ci fossero
-                val entries = zip.entries().asSequence().filter { !it.isDirectory && it.name !in directory.special }.mapNotNull { e ->
-                    Names.split(e.name)?.takeIf { it.joinToString("/") == e.name.removePrefix("./") }?.let { it to e }
-                }.toList()
-                for ((parts, e) in entries.filter { it.first.last().substringAfterLast('.').lowercase() in EXTENSIONS }.sortedBy { it.first.size }.take(20)) {
-                    if (zip.getInputStream(e).use { ByteArray(4096).let { b -> b.copyOf(maxOf(0, it.read(b))) } }.let(::looksRight)) {
+                val entries = entries(zip, directory)
+                for ((parts, e) in projects(zip, directory)) {
+                    if (zip.getInputStream(e).use(::startsRight)) {
                         val (format, t) = parse(zip.getInputStream(e).use(::bounded))
                         return ProjectImport(file, format, t, files(t, parts.dropLast(1).joinToString("/"), entries.associate { it.first.joinToString("/") to it.second }))
                     }
                 }
                 throw UnreadableException(tr(R.string.common_unreadable_way))
             }
+        }
+
+        /** Collegamenti e nomi che escono dalla cartella non si usano: è come se non ci fossero. */
+        private fun entries(zip: ZipFile, directory: ZipDirectory) = zip.entries().asSequence().filter { !it.isDirectory && it.name !in directory.special }.mapNotNull { e ->
+            Names.split(e.name)?.takeIf { it.joinToString("/") == e.name.removePrefix("./") }?.let { it to e }
+        }.toList()
+
+        /** I file dello ZIP che potrebbero essere un progetto, da quello più in cima. */
+        private fun projects(zip: ZipFile, directory: ZipDirectory) =
+            if (zip.size() > MAX_ENTRIES) emptyList() else entries(zip, directory).filter { it.first.last().substringAfterLast('.').lowercase() in EXTENSIONS }.sortedBy { it.first.size }.take(20)
+
+        private fun startsRight(input: InputStream) = looksRight(input.readUpTo(4096))
+
+        private fun InputStream.readUpTo(most: Int): ByteArray {
+            val b = ByteArray(most)
+            var n = 0
+            while (n < most) n += read(b, n, most - n).also { if (it < 0) return b.copyOf(n) }
+            return b
         }
 
         /** Uno ZIP può avere dentro altri XML che non c'entrano. */

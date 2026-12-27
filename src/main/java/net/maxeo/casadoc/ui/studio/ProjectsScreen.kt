@@ -53,6 +53,7 @@ import net.maxeo.casadoc.ui.files.FilePickerActivity
 import net.maxeo.casadoc.ui.files.JobCard
 import net.maxeo.casadoc.ui.files.PickFiles
 import net.maxeo.casadoc.ui.files.PickRequest
+import net.maxeo.casadoc.ui.files.rememberFilePicker
 import net.maxeo.casadoc.ui.relativeDay
 import net.maxeo.casadoc.ui.rememberPicture
 import net.maxeo.casadoc.video.CopyName
@@ -70,6 +71,7 @@ fun StudioScreens(model: AppViewModel) {
     LaunchedEffect(Unit) { model.videoEditor.restore() }
     if (model.videoEditor.listOpen) ProjectsScreen(model)
     if (model.studio.open != null) VideoEditorScreen(model)
+    ProjectImportSheets(model)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -119,6 +121,7 @@ private fun ProjectsScreen(model: AppViewModel) {
         if (files.isEmpty()) return@rememberLauncherForActivityResult
         editor.create(files.first().nameWithoutExtension, files) { sources.length(it) }
     }
+    val importer = rememberFilePicker(PickKind.VIDEO_PROJECTS, multiple = false) { uris -> uris.firstOrNull()?.let(model.projectImporting::pick) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp, end = 12.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
@@ -152,6 +155,10 @@ private fun ProjectsScreen(model: AppViewModel) {
                 creating = false
                 // la fotocamera crea il progetto quando c'è la prima ripresa
                 studio.camera = net.maxeo.casadoc.CameraTarget.Project(null)
+            }
+            SheetRow(Icons.Open, stringResource(R.string.projectimport_pick), stringResource(R.string.projectimport_pick_detail)) {
+                creating = false
+                importer()
             }
         }
     }
