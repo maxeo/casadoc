@@ -123,6 +123,17 @@ class NativeArchiveTest {
         }
     }
 
+    /** Compresso due volte si apre ancora; tante volte di fila si dice subito che non si può. */
+    @Test(timeout = 20_000) fun compressedOverAndOver() {
+        fun zipped(times: Int) = File(folder, "volte$times.gz").also { f ->
+            var b = sample("a.tar").readBytes()
+            repeat(times) { b = java.io.ByteArrayOutputStream().also { o -> java.util.zip.GZIPOutputStream(o).use { it.write(b) } }.toByteArray() }
+            f.writeBytes(b)
+        }
+        Archives.open(zipped(2)).use { assertEquals(3, it.files().size) }
+        assertThrows(CasadocException::class.java) { Archives.open(zipped(8)) }
+    }
+
     @Test fun damagedArchives() {
         val small = File(folder, "a.bin").apply { writeBytes(Random(1).nextBytes(300_000)) }
         val big = File(folder, "b.bin").apply { writeBytes(Random(2).nextBytes(1_000_000)) }

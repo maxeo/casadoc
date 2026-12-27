@@ -11,6 +11,17 @@
     <string name="guide_retouch_8">Tippe auf %1$s: Das bearbeitete Foto ist eine neue Kopie.</string>
     <string name="guide_retouch_end">Fertig: Die Kopie liegt neben dem Foto, das unverändert bleibt.</string>
 
+    <string name="guide_photoedit">Ein Foto gestalten</string>
+    <string name="guide_photoedit_detail">Filter, Text und Ebenen im erweiterten Editor</string>
+    <string name="guide_photoedit_1">Tippe beim Bearbeiten auf %1$s: Was du schon gemacht hast, bleibt.</string>
+    <string name="guide_photoedit_2">Tippe auf %1$s.</string>
+    <string name="guide_photoedit_3">Probiere %1$s an deinem Foto aus. Darunter wählst du die Stärke.</string>
+    <string name="guide_photoedit_4">Tippe auf %1$s.</string>
+    <string name="guide_photoedit_5">Tippe auf das Foto, wo du schreiben willst.</string>
+    <string name="guide_photoedit_6">Schreib deinen Text.</string>
+    <string name="guide_photoedit_7">Tippe auf %1$s. Dann verschiebst du ihn mit einem Finger und vergrößerst oder drehst ihn mit zweien.</string>
+    <string name="guide_photoedit_8">Tippe auf %1$s und wähle das Format: PSD behält die Ebenen, JPG ist das fertige Bild.</string>
+    <string name="guide_photoedit_end">Fertig. Das Original bleibt unverändert, und in der Kopie mit Ebenen kannst du Text und Filter weiter ändern.</string>
     <string name="guide_trim">Ein Video kürzen</string>
     <string name="guide_trim_detail">Nur den Teil behalten, den du brauchst</string>
     <string name="guide_trim_1">Tippe in %1$s unter %2$s auf %3$s.</string>

@@ -20,6 +20,9 @@ internal class XpsFont(private val b: ByteArray) {
     private val start = if (b.startsWith("ttcf")) b.u32(12).toInt() else 0
     private val codes = HashMap<Int, Int>()
 
+    // tabelle rovinate possono dire gli stessi caratteri migliaia di volte
+    private var tries = 0
+
     val glyphs: Int
     private val unitsPerEm: Int
     private val ascender: Int
@@ -76,6 +79,7 @@ internal class XpsFont(private val b: ByteArray) {
     }
 
     private fun put(code: Int, glyph: Int) {
+        tries++
         if (glyph in 1 until glyphs) codes.putIfAbsent(code, glyph)
     }
 
@@ -87,7 +91,8 @@ internal class XpsFont(private val b: ByteArray) {
             val delta = b.u16(t + 16 + (2 * count + s) * 2)
             val rangeAt = t + 16 + (3 * count + s) * 2
             val range = b.u16(rangeAt)
-            if (from > end || codes.size > 0x20000) continue
+            if (tries > MAX_TRIES) return
+            if (from > end) continue
             for (c in from..minOf(end, 0xFFFE)) {
                 val g = if (range == 0) c + delta else b.u16(rangeAt + range + (c - from) * 2).let { if (it == 0) 0 else it + delta }
                 put(c, g and 0xFFFF)
@@ -98,7 +103,7 @@ internal class XpsFont(private val b: ByteArray) {
     private fun format12(t: Int) {
         for (i in 0 until minOf(b.u32(t + 12), 20_000L).toInt()) {
             val at = t + 16 + i * 12
-            if (at + 12 > b.size) return
+            if (at + 12 > b.size || tries > MAX_TRIES) return
             val from = b.u32(at)
             val to = minOf(b.u32(at + 4), 0x10FFFFL, from + glyphs)
             for (c in from..to) put(c.toInt(), (b.u32(at + 8) + c - from).coerceAtMost(0xFFFFFF).toInt())
@@ -169,6 +174,7 @@ internal class XpsFont(private val b: ByteArray) {
     companion object {
         /** Dove cominciano i codici dei disegni: un piano di Unicode riservato agli usi privati. */
         const val PRIVATE = 0xF0000
+        private const val MAX_TRIES = 3_000_000
         private const val MAX_RUNS = 8000
         private val COPIED = listOf("head", "hhea", "hmtx", "maxp", "glyf", "loca", "cvt ", "fpgm", "prep", "CFF ")
 

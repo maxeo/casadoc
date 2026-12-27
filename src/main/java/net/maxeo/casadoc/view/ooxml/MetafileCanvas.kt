@@ -372,11 +372,20 @@ internal class MetafileCanvas {
     fun clipRegion(region: Region?, mode: Int) {
         if (mode == 5) s.clip = null
         val boxes = region?.boxes?.take(MAX_BOXES)?.map { ordered(it[0], it[1], it[2], it[3]) } ?: return
+        if (tired(boxes.size)) return
         when (mode) {
             1, 5 -> clip { now -> if (now.size == 1) boxes.mapNotNull { common(it, now[0]) } else now.flatMap { a -> boxes.mapNotNull { common(a, it) } } }
             2 -> if (s.clip?.boxes != null) clip { it + boxes }
             4 -> exclude(boxes)
         }
+    }
+
+    // ogni ritaglio si confronta con quello che c'è: oltre un certo numero si lasciano stare, e si vede qualcosa in più del dovuto
+    private var compared = 0L
+
+    private fun tired(boxes: Int): Boolean {
+        compared += boxes.toLong() * (s.clip?.boxes?.size ?: 1)
+        return compared > MAX_COMPARED
     }
 
     private fun turned() = abs(s.matrix.b) > 1e-9 || abs(s.matrix.c) > 1e-9
@@ -388,7 +397,7 @@ internal class MetafileCanvas {
     private fun common(a: DoubleArray, b: DoubleArray) = doubleArrayOf(max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])).takeIf { it[0] < it[2] && it[1] < it[3] }
 
     /** Toglie dei rettangoli: di ognuno che c'è restano le strisce attorno a quello tolto. */
-    private fun exclude(boxes: List<DoubleArray>) = clip { now ->
+    private fun exclude(boxes: List<DoubleArray>) = if (tired(boxes.size)) Unit else clip { now ->
         boxes.fold(now) { left, x ->
             if (left.size > MAX_BOXES) left else left.flatMap { a ->
                 val c = common(a, x)
@@ -482,6 +491,7 @@ internal class MetafileCanvas {
         private const val MAX_SVG = 24 shl 20
         private const val MAX_IMAGES = 2000
         private const val MAX_BOXES = 2000
+        private const val MAX_COMPARED = 100_000_000L
 
         /** Un colore di Windows: rosso nel byte più basso. */
         fun color(c: Int): String = "#%06x".format(c and 0xFF shl 16 or (c and 0xFF00) or (c shr 16 and 0xFF))

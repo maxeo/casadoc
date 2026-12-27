@@ -27,8 +27,7 @@ class Authorization(private val service: OAuthService, private val verifier: Str
 
     /** Dall'indirizzo di ritorno al token. */
     fun finish(returned: String): Tokens {
-        val fields = returned.substringAfter('?', "").substringBefore('#').split('&').filter { '=' in it }
-            .associate { it.substringBefore('=') to decode(it.substringAfter('=')) }
+        val fields = fieldsOf(returned)
         // un'altra app può aprire il nostro indirizzo: senza lo stato giusto la risposta non si guarda nemmeno
         if (fields["state"] != state) throw RemoteException(RemoteProblem.AUTH, "risposta di un altro accesso")
         fields["error"]?.let { throw RemoteException(RemoteProblem.AUTH, "accesso rifiutato: ${safeCode(it)}") }
@@ -43,13 +42,6 @@ class Authorization(private val service: OAuthService, private val verifier: Str
         return answer
     }
 
-    // i % rotti di un indirizzo inventato non devono far cadere l'app
-    private fun decode(s: String) = try {
-        URLDecoder.decode(s, "UTF-8")
-    } catch (_: IllegalArgumentException) {
-        ""
-    }
-
     companion object {
         /** 32 byte a caso: 43 caratteri, il minimo che PKCE chiede. */
         fun random(): String = base64(ByteArray(32).also { SecureRandom().nextBytes(it) })
@@ -58,6 +50,20 @@ class Authorization(private val service: OAuthService, private val verifier: Str
 
         private fun base64(b: ByteArray) = Base64.getUrlEncoder().withoutPadding().encodeToString(b)
     }
+}
+
+/** Vero se [returned] è il ritorno dell'accesso cominciato con la pagina [page]: porta lo stesso stato. */
+internal fun answers(page: String, returned: String): Boolean = fieldsOf(page)["state"].let { it == null || fieldsOf(returned)["state"] == it }
+
+/** I campi di un indirizzo, dopo il «?». */
+private fun fieldsOf(address: String): Map<String, String> = address.substringAfter('?', "").substringBefore('#').split('&').filter { '=' in it }
+    .associate { it.substringBefore('=') to decode(it.substringAfter('=')) }
+
+// i % rotti di un indirizzo inventato non devono far cadere l'app
+private fun decode(s: String) = try {
+    URLDecoder.decode(s, "UTF-8")
+} catch (_: IllegalArgumentException) {
+    ""
 }
 
 /** Un codice d'errore da mettere nei registri: solo se ha la forma di un codice, mai testo arrivato da fuori. */

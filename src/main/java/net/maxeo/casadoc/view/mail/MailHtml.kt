@@ -66,7 +66,7 @@ class MailHtml private constructor(private val source: String, private val image
         val tiny = attributes.any { (key, value) -> (key == "width" || key == "height") && value.trim().removeSuffix("px") in TINY }
         for ((key, value) in attributes) {
             val kept = when {
-                key.startsWith("on") || key in NEVER -> null
+                key.startsWith("on") || key.startsWith("data-") || key in NEVER -> null
                 key in SOURCES -> address(value, tiny)
                 key == "href" || key == "xlink:href" -> if (value.trim().startsWith('#') || Html.link(value) != null) value.trim() else null
                 key == "style" -> css(value)

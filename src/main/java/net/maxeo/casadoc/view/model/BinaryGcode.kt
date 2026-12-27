@@ -111,7 +111,8 @@ internal class BinaryGcode(file: Content) : Closeable {
 /** La compressione Heatshrink: un bit dice se segue un byte così com'è, o un pezzo già visto da ripetere. */
 internal object Heatshrink {
     fun unpack(b: ByteArray, size: Int, window: Int, lookahead: Int): ByteArray {
-        val out = ByteArray(size)
+        // sedici byte ogni sedici bit, al massimo: [size] può essere sbagliato
+        val out = ByteArray(minOf(size.toLong(), b.size * 8L + 16).toInt())
         var bit = 0L
         val end = b.size * 8L
         fun bits(n: Int): Int {
@@ -123,14 +124,14 @@ internal object Heatshrink {
             return v
         }
         var at = 0
-        while (at < size) {
+        while (at < out.size) {
             if (bit + 9 > end) return out.copyOf(at)
             if (bits(1) == 1) out[at++] = bits(8).toByte()
             else {
                 if (bit + window + lookahead > end) return out.copyOf(at)
                 val back = bits(window) + 1
                 repeat(bits(lookahead) + 1) {
-                    if (at < size) {
+                    if (at < out.size) {
                         out[at] = if (at >= back) out[at - back] else 0
                         at++
                     }

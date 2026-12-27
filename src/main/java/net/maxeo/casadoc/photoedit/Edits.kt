@@ -48,6 +48,12 @@ object Edits {
         return withSiblings(p, base.id, all.take(at) + layer + all.drop(at))
     }
 
+    /** I gruppi in cui sta [id], dal più esterno. */
+    fun around(p: PhotoProject, id: String?): List<Layer> = p.all.filter { g -> g.id != id && g.content is Group && g.all.any { it.id == id } }.sortedByDescending { it.all.size }
+
+    /** Il livello [id] e tutti i gruppi in cui sta si vedono. */
+    fun shown(p: PhotoProject, id: String?) = p.find(id)?.visible == true && around(p, id).all { it.visible }
+
     /** Il livello [id] e i suoi vicini, nello stesso gruppo. */
     fun siblings(p: PhotoProject, id: String): List<Layer> = p.all.firstOrNull { l -> (l.content as? Group)?.layers?.any { it.id == id } == true }?.let { (it.content as Group).layers } ?: p.layers
 
@@ -82,7 +88,7 @@ object Edits {
     // ---------------------------------------------------------------- la tela
 
     /** L'immagine diventa [width] × [height] punti, dopo che tutto si è mosso di [by]. */
-    fun canvas(p: PhotoProject, width: Int, height: Int, by: Affine) = p.copy(width = width.coerceAtLeast(1), height = height.coerceAtLeast(1), layers = p.layers.map { it.moved(by) })
+    fun canvas(p: PhotoProject, width: Int, height: Int, by: Affine) = p.copy(width = width.coerceAtLeast(1), height = height.coerceAtLeast(1), layers = p.layers.map { it.moved(by) }, selection = p.selection?.let { it.copy(place = it.place.then(by)) })
 
     /** Tutto più grande o più piccolo, fino a [width] × [height] punti. */
     fun resize(p: PhotoProject, width: Int, height: Int) = canvas(p, width, height, Affine(width.toDouble() / p.width, 0.0, 0.0, 0.0, height.toDouble() / p.height, 0.0))
@@ -120,8 +126,8 @@ object Edits {
 /** Quante volte ingrandisce, in media. */
 val Affine.zoom get() = kotlin.math.sqrt(abs(a * e - b * d))
 
-/** Quanto gira, in gradi, in senso orario. */
-val Affine.degrees get() = Math.toDegrees(kotlin.math.atan2(d, a))
+/** Quanto gira, in gradi, in senso orario; se è anche allo specchio, prima si specchia e poi gira. */
+val Affine.degrees get() = Math.toDegrees(if (a * e - b * d < 0) kotlin.math.atan2(-d, -a) else kotlin.math.atan2(d, a)) + 0.0
 
 /** Sposta soltanto, di punti interi: i colori restano esatti. */
 val Affine.exact get() = hypot(a - 1, b) < 1e-9 && hypot(d, e - 1) < 1e-9 && abs(c - c.roundToInt()) < 1e-6 && abs(f - f.roundToInt()) < 1e-6

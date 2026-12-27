@@ -3,6 +3,7 @@ package net.maxeo.casadoc.archive
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.CasadocException
 import org.junit.Assert.assertArrayEquals
+import net.maxeo.casadoc.view.ooxml.mismatched
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -146,5 +147,24 @@ class ArchivesTest {
         assertThrows(CancellationException::class.java) { Archives.create(listOf(big), cancelled, ArchiveFormat.ZIP, null, progress) }
         assertFalse(cancelled.exists())
         assertTrue(temp.root.list()!!.none { it.endsWith(".part") })
+    }
+
+    /** Vale quanto si legge davvero, non la misura scritta nell'indice. */
+    @Test fun sizesAreTheRealOnes() {
+        val target = File(temp.root, "uscito")
+        Archives.open(mismatched(File(temp.root, "a.zip"), "foto.jpg", ByteArray(8 shl 20), 100)).use { a ->
+            assertThrows(CasadocException::class.java) { a.extract(a.files().single(), target) }
+        }
+        assertFalse(target.exists())
+    }
+
+    // su un disco solo una di queste può chiamarsi così: le altre prendono un numero
+    @Test(timeout = 20_000) fun manyFilesWithTheSameName() {
+        val to = File(temp.root, "out")
+        // nomi tutti diversi, fatti di segni che sul disco diventano lo stesso
+        val names = Array(3000) { n -> List(12) { if (n shr it and 1 == 0) '?' else '*' }.joinToString("") + ".txt" }
+        Archives.open(zip(*names)).use { it.extractAll("", to, Progress()) }
+        assertEquals(3000, to.list()!!.size)
+        assertTrue(to.list()!!.any { it.endsWith(" (3000).txt") })
     }
 }

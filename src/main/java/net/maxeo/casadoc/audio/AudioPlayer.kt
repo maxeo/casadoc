@@ -23,11 +23,14 @@ import android.media.session.PlaybackState
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
@@ -82,12 +85,12 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
     override val session: MediaSession by lazy {
         MediaSession(context, "Casadoc").apply {
             setCallback(object : MediaSession.Callback() {
-                override fun onPlay() = play()
+                override fun onPlay() = outside.pass(::play)
                 override fun onPause() = pause()
                 override fun onStop() = pause()
-                override fun onSeekTo(pos: Long) = seek(pos / 1000.0)
-                override fun onRewind() = skip(-SKIP)
-                override fun onFastForward() = skip(SKIP)
+                override fun onSeekTo(pos: Long) = outside.pass { seek(pos / 1000.0) }
+                override fun onRewind() = outside.pass { skip(-SKIP) }
+                override fun onFastForward() = outside.pass { skip(SKIP) }
             })
         }
     }
@@ -231,8 +234,10 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
         PlaybackService.start(context)
     }
 
-    fun pause() {
+    override fun pause() {
         wantsPlay = false
+        // anche durante una telefonata: poi non riparte
+        resumeAfterFocus = false
         if (_state.value.waiting) _state.value = _state.value.copy(waiting = false)
         if (!_state.value.playing) return
         runCatching { player?.pause() }
@@ -325,18 +330,22 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
     }
 
     private var sessionUsed = false
+    private val app get() = context.applicationContext as CasadocApp
+
+    override val outside = OutsideGate({ app.lock.engaged }) { key -> withContext(Dispatchers.IO) { app.lock.isLocked(app.widgets.recording(key)) } }
+        .also { it.follow(scope, state.map { s -> s.key }, app.revision, ::publish) }
 
     // lo stato per i comandi di sistema (notifica, cuffie, schermata di blocco)
     private fun publish() {
         val s = _state.value
         if (!sessionUsed && !s.playing) return
         sessionUsed = true
-        val quiet = (context.applicationContext as CasadocApp).lock.on || !s.traces
+        val quiet = app.lock.on || !s.traces
         session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, if (quiet) tr(R.string.app_name) else s.title)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, if (quiet) "" else s.subtitle)
             .putLong(MediaMetadata.METADATA_KEY_DURATION, (s.duration * 1000).toLong()).build())
         session.setPlaybackState(PlaybackState.Builder()
-            .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
+            .setActions(if (!outside.open) PlaybackState.ACTION_PAUSE else PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
                 PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_REWIND or PlaybackState.ACTION_FAST_FORWARD)
             .setState(if (s.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, (position() * 1000).toLong(), s.speed)
             .build())

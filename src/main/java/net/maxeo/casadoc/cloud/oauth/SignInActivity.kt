@@ -24,11 +24,19 @@ class SignInActivity : Activity() {
         opened = saved?.getBoolean(OPENED) ?: false
         mine = waiting
         // un ritorno quando l'app era stata chiusa: chi aspettava non c'è più, si rifà l'accesso
-        if (intent.data != null || mine == null) back(intent.data)
+        if (stranger(intent.data)) {
+            mine = null
+            finish()
+        } else if (intent.data != null || mine == null) back(intent.data)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // non è la risposta che si aspetta: si torna alla pagina, che intanto è finita sotto
+        if (stranger(intent.data)) {
+            opened = false
+            return
+        }
         if (intent.data != null) return back(intent.data)
         // un accesso nuovo mentre questa era ancora aperta
         mine = waiting
@@ -58,6 +66,9 @@ class SignInActivity : Activity() {
         super.onSaveInstanceState(out)
         out.putBoolean(OPENED, opened)
     }
+
+    /** Un indirizzo che non viene dall'accesso in corso: di uno vecchio, o di un'altra app. */
+    private fun stranger(uri: Uri?) = uri != null && mine.let { it != null && !answers(it.url, uri.toString()) }
 
     private fun back(uri: Uri?) {
         answer(uri)

@@ -32,7 +32,7 @@ internal class SheetRange(val sheet: Int, val cells: CellRange)
 
 /** I valori di una formula sono numeri (Double), testi, logici (Boolean), [FormulaError], [SheetRange] o null per il vuoto. */
 internal object Values {
-    private val NUMBER = Regex("""\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*""")
+    private val NUMBER = Regex("""\s*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?\s*""")
 
     fun parse(text: String): Double? = if (NUMBER.matches(text)) text.trim().toDoubleOrNull() else null
 
@@ -51,6 +51,15 @@ internal object Values {
         is Boolean -> logical(value)
         else -> fail(value)
     }
+
+    /** Testi uno dopo l'altro; più lunghi di così Excel non li fa. */
+    fun join(parts: List<Any?>): String {
+        val texts = parts.map(::text)
+        if (texts.sumOf { it.length.toLong() } > MAX_TEXT) throw FormulaException(FormulaError.VALUE)
+        return texts.joinToString("")
+    }
+
+    private const val MAX_TEXT = 100_000
 
     fun bool(value: Any?): Boolean = when {
         value == null -> false

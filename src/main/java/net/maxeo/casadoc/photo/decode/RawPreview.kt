@@ -75,7 +75,7 @@ class RawPreview(val at: Long, val length: Long, val width: Int, val height: Int
             // Panasonic e Leica: il jpeg intero in un campo; con l'EXIF dentro
             x.fields[0x2e]?.let { offer(it.at, it.count) }
             // Olympus: PreviewImage dentro le note, più sotto si trova con la ricerca
-            if (depth < 3) for (tag in intArrayOf(330, 34665)) for (c in x.children(tag)) if (seen.add(c.at)) folder(c, false, depth + 1, seen)
+            if (depth < 3) for (tag in intArrayOf(330, 34665)) for (c in x.children(tag)) if (seen.size < MAX_FOLDERS && seen.add(c.at)) folder(c, false, depth + 1, seen)
         }
 
         // ---------------------------------------------------------------- Canon CR3: scatole come i video
@@ -164,15 +164,23 @@ class RawPreview(val at: Long, val length: Long, val width: Int, val height: Int
             val piece = ByteArray(1 shl 20)
             var at = 0L
             val limit = minOf(f.size, 400L shl 20)
+            var tries = 0
             while (at < limit) {
                 val n = f.read(at, piece)
-                for (i in 0 until n - 2) if (piece[i] == JPEG[0] && piece[i + 1] == JPEG[1] && piece[i + 2] == JPEG[0]) offer(at + i, f.size - at - i)
+                for (i in 0 until n - 2) if (piece[i] == JPEG[0] && piece[i + 1] == JPEG[1] && piece[i + 2] == JPEG[0]) {
+                    if (++tries > MAX_TRIES) return
+                    offer(at + i, f.size - at - i)
+                }
                 at += piece.size - 2
             }
         }
 
         private companion object {
             const val MAX_HEAP_ENTRIES = 20_000
+            const val MAX_FOLDERS = 2_000
+
+            // in cento mega di dati a caso ce ne sono una decina
+            const val MAX_TRIES = 5_000
             val JPEG = byteArrayOf(0xff.toByte(), 0xd8.toByte())
         }
     }

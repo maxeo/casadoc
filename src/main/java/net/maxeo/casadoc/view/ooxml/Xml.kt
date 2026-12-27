@@ -7,6 +7,7 @@ import org.xml.sax.Attributes
 import org.xml.sax.InputSource
 import org.xml.sax.SAXException
 import org.xml.sax.helpers.DefaultHandler
+import java.io.BufferedInputStream
 import java.io.InputStream
 import java.io.StringReader
 import javax.xml.parsers.SAXParserFactory
@@ -72,11 +73,12 @@ object Xml {
     private val factory = SAXParserFactory.newInstance().apply { isNamespaceAware = true }
 
     /** Legge un XML man mano, senza tenerlo in memoria: per i fogli grandi. Entità e file esterni non si caricano mai. */
-    fun read(input: InputStream, handler: DefaultHandler) = read(InputSource(input), handler)
+    fun read(input: InputStream, handler: DefaultHandler) = BufferedInputStream(input).let { read(InputSource(it), Doctype.allows(it), handler) }
 
-    fun read(text: String, handler: DefaultHandler) = read(InputSource(StringReader(text)), handler)
+    fun read(text: String, handler: DefaultHandler) = read(InputSource(StringReader(text)), Doctype.allows(text), handler)
 
-    private fun read(source: InputSource, handler: DefaultHandler) {
+    private fun read(source: InputSource, good: Boolean, handler: DefaultHandler) {
+        if (!good) throw UnreadableException(tr(R.string.common_file_damaged))
         val reader = synchronized(factory) { factory.newSAXParser() }.xmlReader
         reader.contentHandler = handler
         reader.errorHandler = handler

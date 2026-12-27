@@ -11,6 +11,17 @@
     <string name="guide_retouch_8">Toque em %1$s: a foto retocada é uma cópia nova.</string>
     <string name="guide_retouch_end">Pronto: a cópia está ao lado da foto, que continua como era.</string>
 
+    <string name="guide_photoedit">Editar uma foto</string>
+    <string name="guide_photoedit_detail">Filtros, texto e camadas no editor avançado</string>
+    <string name="guide_photoedit_1">No retoque, toque em %1$s: o que você já fez continua lá.</string>
+    <string name="guide_photoedit_2">Toque em %1$s.</string>
+    <string name="guide_photoedit_3">Teste %1$s na sua foto. Abaixo você escolhe a intensidade.</string>
+    <string name="guide_photoedit_4">Toque em %1$s.</string>
+    <string name="guide_photoedit_5">Toque na foto onde quer escrever.</string>
+    <string name="guide_photoedit_6">Escreva o texto.</string>
+    <string name="guide_photoedit_7">Toque em %1$s. Depois arraste com um dedo e aumente ou gire com dois.</string>
+    <string name="guide_photoedit_8">Toque em %1$s e escolha como guardar: PSD mantém as camadas, JPG é a imagem pronta.</string>
+    <string name="guide_photoedit_end">Pronto. O original não muda, e na cópia com camadas ainda dá para mudar o texto e o filtro.</string>
     <string name="guide_trim">Cortar um vídeo</string>
     <string name="guide_trim_detail">Ficar só com a parte que você precisa</string>
     <string name="guide_trim_1">Em %1$s, em %2$s, toque em %3$s.</string>

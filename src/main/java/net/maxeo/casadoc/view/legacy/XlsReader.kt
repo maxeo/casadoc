@@ -46,7 +46,7 @@ object XlsReader {
         if (CompoundFile.isCompound(head)) return compound(file, maxCells)
         if (head.size > 4 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()) return ExcelReader.workbook(file, maxCells)
         // un flusso BIFF senza contenitore, come lo scrivono alcuni programmi
-        if (head.size > 8 && head.u16(0) == XlsRecords.BOF && head.u16(2) in 4..16) return biff(null, maxCells) { file.stream().buffered() }
+        if (head.size > 8 && head.u16(0) == XlsRecords.BOF && head.u16(2) in 4..16) return biff(null, maxCells, file.size) { file.stream().buffered() }
         if (head.size > 8 && head[0] == 9.toByte() && head[1] in 0..4 && head[3] == 0.toByte()) throw UnreadableException(tr(R.string.office_excel_too_old))
 
         val charset = charsetOf(head)
@@ -64,14 +64,14 @@ object XlsReader {
         try {
             if (container.exists("EncryptedPackage")) throw UnreadableException(tr(R.string.common_password_protected))
             val stream = listOf("Workbook", "Book").firstOrNull(container::exists) ?: throw UnreadableException(tr(R.string.office_not_a_sheet))
-            return biff(container, maxCells) { container.stream(stream).buffered(64 * 1024) }
+            return biff(container, maxCells, container.size(stream)) { container.stream(stream).buffered(64 * 1024) }
         } catch (e: Throwable) {
             container.close()
             throw e
         }
     }
 
-    private fun biff(container: Closeable?, maxCells: Int, stream: () -> InputStream): Workbook {
+    private fun biff(container: Closeable?, maxCells: Int, size: Long, stream: () -> InputStream): Workbook {
         val book = try {
             XlsWorkbook(stream)
         } catch (_: IndexOutOfBoundsException) {
@@ -83,7 +83,9 @@ object XlsReader {
         for (s in visible) if (s.type != 0) warnings += tr(R.string.office_not_a_worksheet, s.name)
         val shown = visible.filter { it.type == 0 }
         if (shown.isEmpty()) throw UnreadableException(tr(R.string.office_only_hidden_or_unsupported))
-        val surveys = shown.map { XlsSheet.survey(book, it.start) }
+        // i fogli stanno uno dopo l'altro: letto tutto il file, quelli che restano ripetono gli stessi record
+        var left = size
+        val surveys = shown.map { s -> if (left <= 0) XlsSurvey(0, false) else XlsSheet.survey(book, s.start).also { left -= it.bytes } }
         shown.zip(surveys).forEach { (s, found) -> if (found.cells > maxCells) warnings += tooLong(s.name, maxCells) }
         warnings += hidden(book.sheets.count { it.hidden && it.type == 0 })
         if (surveys.any { it.pictures }) warnings += tr(R.string.office_pictures_not_shown)

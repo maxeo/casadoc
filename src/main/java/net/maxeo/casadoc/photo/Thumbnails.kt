@@ -11,6 +11,7 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.media.MediaMetadataRetriever
 import android.media.ThumbnailUtils
+import android.os.Build
 import android.util.LruCache
 import android.util.Size
 import androidx.core.graphics.drawable.toBitmap
@@ -19,11 +20,13 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.BuildConfig
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.content.descriptor
 import net.maxeo.casadoc.content.head
 import net.maxeo.casadoc.content.setContent
+import net.maxeo.casadoc.files.Unfinished
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.photo.decode.PsdPreview
@@ -42,12 +45,20 @@ object Thumbnails {
     /** I file di cui non viene niente: non si riprova a ogni scorrimento. */
     private val none = LruCache<String, Boolean>(2000)
     private val turns = Semaphore(3)
+
+    /** Quanto si aspetta una miniatura: oltre, il file si lascia stare. */
+    const val SECONDS = 30
+
+    // accanto alle miniature: con un'altra versione dell'app o di Android si riprova
+    private fun unfinished(context: Context) = Unfinished(folder(context), "${BuildConfig.VERSION_CODE} ${Build.VERSION.SDK_INT}")
     private var used = -1L
 
     /** La miniatura già pronta di quello che si chiama [id], senza farla. */
     suspend fun known(context: Context, id: String, side: Int): Bitmap? {
         val key = key(id, side)
-        return memory.get(key) ?: withContext(Dispatchers.IO) { read(File(folder(context), key))?.also { memory.put(key, it) } }
+        return memory.get(key) ?: withContext(Dispatchers.IO) {
+            read(File(folder(context), key))?.also { memory.put(key, it) } ?: null.also { if (unfinished(context).gaveUp(key)) none.put(key, true) }
+        }
     }
 
     fun failed(id: String, side: Int) = none.get(key(id, side)) != null
@@ -61,14 +72,33 @@ object Thumbnails {
             turns.withPermit {
                 ensureActive()
                 val saved = File(folder(context), key)
-                val found = read(saved) ?: make(context, file, side)?.also {
-                    ensureActive()
-                    write(it, saved)
-                }
+                val found = read(saved) ?: first(context, file, key, side)?.also { write(it, saved) }
                 if (found == null) none.put(key, true) else memory.put(key, found)
                 found
             }
         }
+    }
+
+    private suspend fun first(context: Context, file: File, key: String, side: Int): Bitmap? {
+        val tried = unfinished(context)
+        if (!tried.begin(key)) return null
+        var failed = false
+        try {
+            return Unfinished.within(SECONDS * 1000L) { picture(context, file.content(), side) }?.let { Photos.shrink(it, side) }
+        } catch (e: IOException) {
+            // una memoria tolta mentre si legge non è colpa del file
+            failed = file.canRead()
+        } catch (e: RuntimeException) {
+            // PDF con la password e lettori di sistema che si arrendono ognuno a modo suo
+            failed = true
+        } catch (e: StackOverflowError) {
+            failed = true
+        } catch (e: OutOfMemoryError) {
+            // un'altra volta la memoria può bastare
+        } finally {
+            tried.end(key, failed)
+        }
+        return null
     }
 
     // il nome cambia se cambia il file: una miniatura vecchia non si vede mai
@@ -81,8 +111,7 @@ object Thumbnails {
     fun make(context: Context, file: File, side: Int): Bitmap? = make(context, file.content(), side)
 
     fun make(context: Context, file: Content, side: Int): Bitmap? = try {
-        if (FileTypes.extensionOf(file.name) == "apk") file.file?.let { appIcon(context, it) }
-        else picture(context, file, side)?.let { Photos.shrink(it, side) }
+        picture(context, file, side)?.let { Photos.shrink(it, side) }
     } catch (e: IOException) {
         null
     } catch (e: RuntimeException) {
@@ -93,6 +122,7 @@ object Thumbnails {
     }
 
     private fun picture(context: Context, file: Content, side: Int): Bitmap? {
+        if (FileTypes.extensionOf(file.name) == "apk") return file.file?.let { appIcon(context, it) }
         val head = file.head(FileTypes.HEAD)
         return when (FileTypes.kindOf(head, file.name)) {
             // un psd può pesare giga: la miniatura che ha in testa arriva subito
