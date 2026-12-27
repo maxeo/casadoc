@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projectimport_pick">Ein Projekt aus einem anderen Programm</string>
+    <string name="projectimport_pick_detail">XML von Final Cut Pro 7, FCPXML oder OpenTimelineIO, auch in einer ZIP-Datei</string>
+    <string name="projectimport_choose">Videoprojekt auswählen</string>
+    <string name="projectimport_title">Projekt aus einem anderen Videoeditor</string>
+    <plurals name="projectimport_inside">
+        <item quantity="one">%1$d Datei in der ZIP-Datei, %2$s</item>
+        <item quantity="other">%1$d Dateien in der ZIP-Datei, %2$s</item>
+    </plurals>
+    <string name="projectimport_where">Sie werden nach %1$s kopiert und bleiben dort, auch wenn du das Projekt löschst.</string>
+    <plurals name="projectimport_absent">
+        <item quantity="one">%1$d Datei fehlt hier: Suche sie später im Editor</item>
+        <item quantity="other">%1$d Dateien fehlen hier: Suche sie später im Editor</item>
+    </plurals>
+    <string name="projectimport_make">Projekt erstellen</string>
+    <string name="projectimport_look">Datei ansehen</string>
+    <string name="projectimport_making">„%1$s“ wird erstellt</string>
+    <string name="projectimport_made">„%1$s“ ist im Videoeditor</string>
+    <string name="projectimport_notes">Was hier anders ist</string>
+    <string name="projectimport_missing">Fehlende Dateien</string>
+    <string name="projectimport_missing_text">Tippe im Editor an der fehlenden Stelle auf „%1$s“.</string>
+    <string name="projectimport_unreadable">Dateien, die dieses Smartphone nicht lesen kann</string>
+    <string name="projectimport_unreadable_text">Sie liegen in %1$s. Im Editor kannst du sie über „%2$s“ ersetzen.</string>
+    <string name="projectimport_times">%1$s (%2$d)</string>
+    <string name="projectimport_note_effects">Effekte und Farben werden nicht übernommen</string>
+    <string name="projectimport_note_speed">Zeitlupen, Zeitraffer und Standbilder laufen in normaler Geschwindigkeit</string>
+    <string name="projectimport_note_animation">Von Werten, die sich mit der Zeit ändern, bleibt der erste</string>
+    <string name="projectimport_note_position">Positionen, Drehungen oder Zuschnitte, die hier nicht gleich möglich sind</string>
+    <string name="projectimport_note_transitions">Übergänge, die zur Überblendung wurden oder entfallen</string>
+    <string name="projectimport_note_compound">Verschachtelte Projekte und Multicam-Clips sind schwarz</string>
+    <string name="projectimport_note_generators">Generierte Hintergründe, Farbbalken und Ähnliches entfallen</string>
+    <string name="projectimport_note_audio_fades">Audioblenden werden nicht übernommen</string>
+    <string name="projectimport_note_markers">Marker werden nicht übernommen</string>
+    <string name="projectimport_note_more_timelines">Die Datei enthält weitere Timelines: Nur die erste wird geöffnet</string>
+    <string name="projectimport_note_frame_shape">Das Video übernimmt das Format des ersten Clips, nicht das des Projekts</string>
+    <string name="projectimport_note_too_short">Zu kurze Clips wurden ausgelassen</string>
+    <string name="projectimport_note_unknown">Elemente, die CasaDoc nicht kennt</string>
+</resources>
