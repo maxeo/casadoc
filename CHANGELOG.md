@@ -12,6 +12,7 @@ The section of a version becomes the notes of its GitHub release.
   recognized again
 - The introduction has a button to allow the camera too, as for the other permissions
 - Times in the video editor use the decimal separator of your language
+- The sample book has a new story, also in the guides
 
 ## 0.4.11
 

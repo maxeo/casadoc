@@ -10,10 +10,10 @@ class SamplePack(val language: String, val url: String, val size: Long, val sha2
  * file nuovi vanno sotto un tag nuovo, e qui cambiano indirizzo, misura e impronta.
  */
 object SamplePacks {
-    private const val RELEASE = "https://github.com/maxeo/casadoc/releases/download/samples-1/"
+    private const val RELEASE = "https://github.com/maxeo/casadoc/releases/download/samples-3/"
 
-    val ITALIAN = SamplePack("it", RELEASE + "samples-it.zip", 1_939_074, "63bf56e3277b7f6e0b5638b928ca500f97e5f8c9dafabdbb7fe67a9d640dc4dc")
-    val ENGLISH = SamplePack("en", RELEASE + "samples-en.zip", 1_941_325, "30e5465021962ede87cc79213f911fc817af49742dfb0a5c89d756e7dbe123d2")
+    val ITALIAN = SamplePack("it", RELEASE + "samples-it.zip", 1_940_570, "4c31469ea772d9765123c47f6bfecc0cb7f52ca0ef5410bdd6e126711914f52d")
+    val ENGLISH = SamplePack("en", RELEASE + "samples-en.zip", 1_942_815, "c869d7b2f1215c34ddaa04598f9a3866f8322af100944a518d1bbaeef7def967")
 
     /** Le altre lingue dell'app hanno gli esempi in inglese. */
     fun forLanguage(locale: Locale): SamplePack = if (locale.language == "it") ITALIAN else ENGLISH

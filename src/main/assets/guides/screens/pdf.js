@@ -127,7 +127,7 @@
 
   // le pagine del libro di prova: la copertina, poi i capitoli un pezzo per pagina
   function bookPage(k, n) {
-    const c = k.d.chapters, pieces = [null, [0, 0, 2], [0, 2, 5], [1, 0, 1], [1, 1, 2], [2, 0, 1]];
+    const c = k.d.chapters, pieces = [null, [0, 0, 2], [0, 2, 5], [1, 0, 2], [1, 2, 4], [2, 0, 2]];
     if (!n) return `<div class="pf-cover"><b>${k.esc(k.d.book_title)}</b><small>${k.esc(k.d.book_author)}</small></div>`;
     const [ch, from, to] = pieces[n];
     return `<div class="pf-text">${from ? '' : `<b>${k.esc(c[ch].title)}</b>`}${c[ch].text.slice(from, to).map(p => `<p>${k.esc(p)}</p>`).join('')}</div>`;
