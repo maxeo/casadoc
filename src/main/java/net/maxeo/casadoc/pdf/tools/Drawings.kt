@@ -18,7 +18,7 @@ internal object Drawings {
     /** I nomi usati dal contenuto della pagina (non da quello dei disegni che contiene). */
     fun names(page: PDPage): Set<COSName> = HashSet<COSName>().apply { read(PDFStreamParser(page)) { op, args -> if (op == "Do") (args.lastOrNull() as? COSName)?.let(::add) } }
 
-    private fun read(parser: PDFStreamParser, on: (String, List<COSBase>) -> Unit) {
+    fun read(parser: PDFStreamParser, on: (String, List<COSBase>) -> Unit) {
         val args = ArrayList<COSBase>()
         while (true) {
             val token = parser.parseNextToken() ?: break

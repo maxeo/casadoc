@@ -9,22 +9,31 @@ import android.net.Uri
 import android.os.Debug
 import android.util.Log
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import kotlinx.coroutines.launch
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.MainActivity
+import net.maxeo.casadoc.PagesStart
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.edit.PagesGoal
+import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.ocr.OcrEngine
 import net.maxeo.casadoc.ocr.OcrLayout
+import net.maxeo.casadoc.pages.Appearance
+import net.maxeo.casadoc.pages.PageLook
 import net.maxeo.casadoc.pdf.PdfText
 import net.maxeo.casadoc.pdf.PhotoPage
 import net.maxeo.casadoc.pdf.PhotoPdf
 import net.maxeo.casadoc.pdf.PhotoPlace
+import net.maxeo.casadoc.pdf.tools.PdfSource
+import net.maxeo.casadoc.pdf.tools.PdfTools
+import net.maxeo.casadoc.pdf.tools.SheetKind
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -105,9 +114,9 @@ class ScanDeviceTest {
     // mostra la schermata senza aprire lo scanner di Google
     private fun ActivityScenario<MainActivity>.scan(goal: PagesGoal, vararg pages: File) {
         model {
-            it.photoPdf.scan(goal)
-            it.photoPdf.opensScanner()
-            it.photoPdf.add(pages.map(Uri::fromFile))
+            it.photoPdf.start(goal, PagesStart.SCANNER)
+            it.photoPdf.opening()
+            it.photoPdf.add(pages.map(Uri::fromFile), scan = true)
         }
         until("le pagine") { ask { !it.photoPdf.adding && it.photoPdf.photos.size == pages.size } }
     }
@@ -119,7 +128,7 @@ class ScanDeviceTest {
         until("il titolo") { s.ask { it.photoPdf.name } == "Verbale di assemblea" }
         // la seconda diventa la prima
         s.model {
-            it.photoPdf.move(it.photoPdf.photos[1], -1)
+            it.photoPdf.move(it.photoPdf.photos[1].id, -1)
             it.pages.save()
         }
         until("il documento") { library.list().isNotEmpty() && s.ask { it.photoPdf.name == null && it.work == null } }
@@ -151,7 +160,7 @@ class ScanDeviceTest {
         val id = library.create("Casa", null)
         s.scan(PagesGoal.Attach(id), page("1.jpg", "uno"), page("2.jpg", "due"))
         s.model {
-            it.photoPdf.turn(it.photoPdf.photos[1])
+            it.photoPdf.turn(setOf(it.photoPdf.photos[1].id))
             it.pages.save("Ricevute", images = true)
         }
         until("gli allegati") { library.open(id).manifest.attachments.size == 2 && s.ask { it.photoPdf.name == null } }
@@ -177,7 +186,7 @@ class ScanDeviceTest {
     @Test fun pagesSurviveTheApp() {
         ActivityScenario.launch(MainActivity::class.java).use { s ->
             s.scan(PagesGoal.New(NewPlace.Documents(null)), page("1.jpg", "uno"), page("2.jpg", "due"))
-            s.model { it.photoPdf.turn(it.photoPdf.photos[0]) }
+            s.model { it.photoPdf.turn(setOf(it.photoPdf.photos[0].id)) }
         }
         // una terza non ha fatto in tempo
         draft.edit().putString("arriving", Uri.fromFile(page("3.jpg", "tre")).toString()).commit()
@@ -192,6 +201,93 @@ class ScanDeviceTest {
             s.model { it.photoPdf.close() }
         }
         ActivityScenario.launch(MainActivity::class.java).use { s -> assertEquals(0, s.ask { it.photoPdf.left }) }
+    }
+
+    /** Scansioni, foto e pagine di un PDF con la password insieme: ognuna resta quello che è, e la bozza si riprende. */
+    @Test fun mixedPagesSurviveAndAreSaved() {
+        val plain = File(folder, "plain.pdf")
+        OcrEngine(context).use { ocr -> PhotoPdf.write(listOf("castagne", "mirtilli", "nocciole").mapIndexed { i, w -> PhotoPage(page("p$i.jpg", w)) }, plain, folder, { sheet(it, ocr) }, PhotoPlace::scan) }
+        val locked = File(folder, "locked.pdf")
+        PdfTools.lock(PdfSource(plain), locked, "segreta", folder, Progress())
+        ActivityScenario.launch(MainActivity::class.java).use { s ->
+            s.scan(PagesGoal.New(NewPlace.Documents(null)), page("1.jpg", "lamponi"))
+            s.model { it.photoPdf.add(listOf(Uri.fromFile(page("2.jpg", "fragole")))) }
+            until("la foto") { s.ask { it.photoPdf.photos.size == 2 && !it.photoPdf.adding } }
+            s.model { it.photoPdf.fromPdf.open(Uri.fromFile(locked), "locked.pdf") }
+            until("la domanda della password") { s.ask { it.photoPdf.fromPdf.choice?.let { c -> c.locked && !c.busy } == true } }
+            s.model {
+                it.photoPdf.fromPdf.choice!!.password = "sbagliata"
+                it.photoPdf.fromPdf.unlock()
+            }
+            until("il no") { s.ask { it.photoPdf.fromPdf.choice?.let { c -> c.problem != null && !c.busy } == true } }
+            s.model {
+                it.photoPdf.fromPdf.choice!!.password = "segreta"
+                it.photoPdf.fromPdf.unlock()
+            }
+            until("le pagine del PDF") { s.ask { it.photoPdf.fromPdf.choice?.count == 3 } }
+            s.model {
+                assertEquals(listOf(0, 1, 2), it.photoPdf.fromPdf.choice!!.chosen())
+                it.photoPdf.fromPdf.choice!!.pages = "1, 3"
+                it.photoPdf.fromPdf.take()
+                val ids = it.photoPdf.photos.map { p -> p.id }
+                it.photoPdf.gather(setOf(ids[3]), 0)
+                it.photoPdf.turn(setOf(ids[2]))
+            }
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { s ->
+            assertEquals(4, s.ask { it.photoPdf.left })
+            s.model { it.photoPdf.resume() }
+            assertEquals(listOf(2 to 0, null to 0, null to 0, 0 to 90), s.ask { m -> m.photoPdf.photos.map { it.index to it.turn } })
+            assertEquals(listOf(false, true, false, false), s.ask { m -> m.photoPdf.photos.map { it.scan } })
+            s.model { it.pages.save("Miste") }
+            until("il documento") { library.list().isNotEmpty() && s.ask { it.photoPdf.name == null && it.work == null } }
+        }
+        val file = library.file(library.list().single().id)!!
+        val read = text(file)
+        // la foto non passa dal riconoscimento del testo
+        assertEquals(listOf("nocciole", "lamponi", null, "castagne"), read.map { p -> listOf("castagne", "mirtilli", "nocciole", "lamponi", "fragole").firstOrNull { p.find(it).isNotEmpty() } })
+        PDDocument.load(file).use { pdf -> assertEquals(listOf(0, 0, 0, 90), pdf.pages.map { it.rotation }) }
+    }
+
+    /** Una pagina di un PDF fatta di una foto si regola come una foto, e il suo testo si riconosce; rimessa com'era torna quella del PDF. */
+    @Test fun photoPagesOfAPdfAreAdjusted() = ActivityScenario.launch(MainActivity::class.java).use { s ->
+        val source = File(folder, "foto.pdf")
+        // come la fa l'app: la foto al centro dell'A4, senza testo sotto
+        PhotoPdf.write(listOf(page("1.jpg", "castagne"), page("2.jpg", "mirtilli")).map { PhotoPage(it) }, source, folder)
+        s.model {
+            it.photoPdf.start(PagesGoal.New(NewPlace.Documents(null)))
+            it.photoPdf.fromPdf.open(Uri.fromFile(source), "foto.pdf")
+        }
+        until("le pagine del PDF") { s.ask { it.photoPdf.fromPdf.choice?.count == 2 } }
+        s.model { it.photoPdf.fromPdf.take() }
+        until("che cosa sono") { s.ask { m -> m.photoPdf.photos.all { m.photoPdf.kind(it) == SheetKind.PHOTO } } }
+        for (i in 0..1) {
+            s.model { m -> m.viewModelScope.launch { m.photoPdf.flatten(m.photoPdf.photos[i].id) } }
+            until("l'immagine") { s.ask { it.photoPdf.photos[i].cut != null } }
+        }
+        s.model {
+            it.photoPdf.adjust(it.photoPdf.photos[0], PageLook(appearance = Appearance.BLACK_WHITE))
+            it.pages.save("Regolate")
+        }
+        until("il documento") { library.list().isNotEmpty() && s.ask { it.photoPdf.name == null && it.work == null } }
+        val read = text(library.file(library.list().single().id)!!)
+        // la seconda, con l'immagine ma senza regolazioni, resta la pagina di prima
+        assertEquals(listOf(true, false), listOf(read[0].find("castagne").isNotEmpty(), read[1].find("mirtilli").isNotEmpty()))
+    }
+
+    /** Una bozza lasciata dalla 0.4.11, scansione o foto, si legge ancora. */
+    @Test fun oldDraftsAreRead() {
+        for (scan in listOf(true, false)) {
+            ActivityScenario.launch(MainActivity::class.java).use { s -> s.scan(PagesGoal.New(NewPlace.Documents(null)), page("1.jpg", "uno"), page("2.jpg", "due")) }
+            // le righe come le scriveva: «gradi nome», e «scan» per tutto il documento
+            val old = draft.all.entries.single { (_, v) -> v is String && "s=1" in v }
+            draft.edit().putString(old.key, (old.value as String).replace(" s=1", "")).putBoolean("scan", scan).remove("automatic").commit()
+            ActivityScenario.launch(MainActivity::class.java).use { s ->
+                s.model { it.photoPdf.resume() }
+                assertEquals(listOf(scan, scan), s.ask { m -> m.photoPdf.photos.map { it.scan } })
+                s.model { it.photoPdf.close() }
+            }
+        }
     }
 
     /** Quanto pesa, quanto ci mette e quanta memoria prende: i numeri vanno nel registro (docs/scanner.md). */

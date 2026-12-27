@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +41,7 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.PhotoPdfMaking
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.format.CasadocFormat
+import net.maxeo.casadoc.pdf.PhotoPage
 import net.maxeo.casadoc.scan.GoogleScanner
 import net.maxeo.casadoc.ui.Icons
 
@@ -54,18 +54,19 @@ fun rememberScanner(making: PhotoPdfMaking): Pair<GoogleScanner, () -> Unit> {
     DisposableEffect(scanner) { onDispose { scanner.close() } }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         val pages = GoogleScanner.pages(result.data)
-        if (pages.isNotEmpty()) making.add(pages)
-        // annullato senza niente da tenere: si torna da dove si era venuti
-        else if (making.photos.isEmpty() && !making.adding) making.close()
+        if (pages.isNotEmpty()) making.add(pages, scan = true)
     }
-    val open = { if (activity != null) scanner.open(activity, { making.photos.isEmpty() }) { launcher.launch(IntentSenderRequest.Builder(it).build()) } }
-    LaunchedEffect(Unit) { if (making.scan && making.opensScanner()) open() }
+    val open = {
+        // se intanto si sono aggiunte altre pagine, alla fine dello scaricamento non si apre più da sé
+        val before = making.photos.size
+        if (activity != null) scanner.open(activity, { making.photos.size == before }) { launcher.launch(IntentSenderRequest.Builder(it).build()) }
+    }
     return scanner to open
 }
 
-/** Lo scaricamento in corso, o perché lo scanner non parte: in tutti e due i casi restano la fotocamera e la galleria. */
+/** Lo scaricamento in corso, o perché lo scanner non parte: in tutti e due i casi restano gli altri modi. */
 @Composable
-fun ScannerNotice(scanner: GoogleScanner, onCancel: () -> Unit) {
+fun ScannerNotice(scanner: GoogleScanner) {
     when (val s = scanner.state) {
         GoogleScanner.State.Ready -> Unit
         is GoogleScanner.State.Loading -> Column(Modifier.fillMaxWidth().padding(20.dp, 8.dp), Arrangement.spacedBy(10.dp)) {
@@ -80,21 +81,15 @@ fun ScannerNotice(scanner: GoogleScanner, onCancel: () -> Unit) {
                 onDismissRequest = ::close,
                 title = { Text(stringResource(R.string.scan_problem_title), style = MaterialTheme.typography.headlineSmall) },
                 text = { Text(s.why.toString() + "\n\n" + stringResource(R.string.scan_problem_photos), style = MaterialTheme.typography.bodyLarge) },
-                confirmButton = { TextButton(::close) { Text(stringResource(R.string.edit_photo_pdf)) } },
-                dismissButton = {
-                    TextButton({
-                        close()
-                        onCancel()
-                    }) { Text(stringResource(R.string.common_cancel)) }
-                },
+                confirmButton = { TextButton(::close) { Text(stringResource(R.string.common_close)) } },
             )
         }
     }
 }
 
-/** Come si chiama e che cosa diventa la scansione. */
+/** Come si chiama il file, e se le foto e le scansioni diventano invece immagini. */
 @Composable
-fun SaveScanDialog(name: String, onDismiss: () -> Unit, onSave: (String, Boolean) -> Unit) {
+fun SavePagesDialog(name: String, pages: List<PhotoPage>, onDismiss: () -> Unit, onSave: (String, Boolean) -> Unit) {
     var typed by rememberSaveable { mutableStateOf(name) }
     var images by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
@@ -104,9 +99,9 @@ fun SaveScanDialog(name: String, onDismiss: () -> Unit, onSave: (String, Boolean
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(typed, { if (it.length <= CasadocFormat.MAX_TITLE) typed = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.common_name)) },
                     singleLine = true, shape = MaterialTheme.shapes.small, keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences))
-                Column(Modifier.selectableGroup()) {
-                    Choice(stringResource(R.string.scan_as_pdf), stringResource(R.string.scan_as_pdf_detail), !images) { images = false }
-                    Choice(stringResource(R.string.scan_as_images), stringResource(R.string.scan_as_images_detail), images) { images = true }
+                if (pages.any { it.picture }) Column(Modifier.selectableGroup()) {
+                    Choice(stringResource(R.string.scan_as_pdf), stringResource(if (pages.any { it.scan }) R.string.scan_as_pdf_detail else R.string.pages_as_pdf_detail), !images) { images = false }
+                    Choice(stringResource(R.string.scan_as_images), stringResource(if (pages.all { it.picture }) R.string.scan_as_images_detail else R.string.pages_as_images_mixed), images) { images = true }
                 }
             }
         },
@@ -121,12 +116,12 @@ fun SaveScanDialog(name: String, onDismiss: () -> Unit, onSave: (String, Boolean
 }
 
 @Composable
-private fun Choice(title: String, detail: String, chosen: Boolean, onChoose: () -> Unit) =
+internal fun Choice(title: String, detail: String?, chosen: Boolean, onChoose: () -> Unit) =
     Row(Modifier.fillMaxWidth().selectable(chosen, role = Role.RadioButton, onClick = onChoose).heightIn(min = 56.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         RadioButton(chosen, null)
         Column {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 

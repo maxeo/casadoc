@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.OverlayEdits
@@ -673,8 +674,8 @@ private fun DrawScope.mark(s: StripState, primary: Color, bottom: Float) {
     drawRoundRect(primary, at, part, CornerRadius(8.dp.toPx()), style = Stroke(2.dp.toPx()))
 }
 
-/** «1:05,3». */
+/** «1:05,3», col separatore dei decimali della lingua. */
 fun clock(us: Long): String {
     val t = us.coerceAtLeast(0) / 100_000
-    return "${t / 600}:${(t / 10 % 60).toString().padStart(2, '0')},${t % 10}"
+    return "${t / 600}:${(t / 10 % 60).toString().padStart(2, '0')}${Formats.symbols.decimalSeparator}${t % 10}"
 }

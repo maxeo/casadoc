@@ -73,4 +73,48 @@
         <item quantity="one">%1$d page, about %2$s</item>
         <item quantity="other">%1$d pages, about %2$s</item>
     </plurals>
+    <string name="pages_new">PDF from photos or scans</string>
+    <string name="pages_new_detail">With the scanner, the camera, the gallery or other PDFs</string>
+    <string name="pages_name">Document, %1$s</string>
+    <string name="pages_from">Where do the pages come from?</string>
+    <string name="pages_from_mix">You can mix them, and add more later.</string>
+    <string name="pages_scan_detail">Paper sheets: finds the edges and recognizes the text</string>
+    <string name="pages_take_detail">One page for each photo you take now</string>
+    <string name="pages_gallery_detail">One page for each photo you already have</string>
+    <string name="pages_pdf">PDF</string>
+    <string name="pages_pdf_detail">The pages you choose from another PDF, just as they are</string>
+    <string name="pages_pdf_phone">From the phone or another app</string>
+    <string name="pages_pdf_pick">Choose a PDF</string>
+    <string name="pages_every">All</string>
+    <string name="pages_open_pdf">Page %1$d, from a PDF, tap to view it</string>
+    <string name="pages_flat_title">Turn the page into an image?</string>
+    <string name="pages_flat_text">To crop it or change its look, this page becomes an image. The text is recognized again and may have mistakes; links and fields to fill in are lost. If you put everything back as it was, the original page returns.</string>
+    <string name="pages_flat_failed">This page can\'t be turned into an image</string>
+    <string name="pages_duplicate">Duplicate</string>
+    <string name="pages_move_first">To the beginning</string>
+    <string name="pages_move_last">To the end</string>
+    <string name="pages_move_before">Before page…</string>
+    <string name="pages_move_number">Page, from 1 to %1$d</string>
+    <string name="pages_as_pdf_detail">A single file with all the pages</string>
+    <string name="pages_as_images_mixed">One JPEG per photo or scan, without the pages from PDFs</string>
+    <plurals name="pages_chosen">
+        <item quantity="one">%1$d page selected</item>
+        <item quantity="other">%1$d pages selected</item>
+    </plurals>
+    <plurals name="pages_removed_count">
+        <item quantity="one">%1$d page removed</item>
+        <item quantity="other">%1$d pages removed</item>
+    </plurals>
+    <plurals name="pages_moved">
+        <item quantity="one">%1$d page moved</item>
+        <item quantity="other">%1$d pages moved</item>
+    </plurals>
+    <plurals name="pages_duplicated">
+        <item quantity="one">%1$d page duplicated</item>
+        <item quantity="other">%1$d pages duplicated</item>
+    </plurals>
+    <plurals name="pages_turned">
+        <item quantity="one">%1$d page rotated</item>
+        <item quantity="other">%1$d pages rotated</item>
+    </plurals>
 </resources>

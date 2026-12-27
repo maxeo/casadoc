@@ -22,7 +22,7 @@ class ToolTest {
             assertTrue(tool.accepts("A.PDF") { false })
             assertFalse(tool.accepts("a.docx") { true })
         }
-        for (tool in listOf(PHOTO_PDF, RETOUCH, OCR)) {
+        for (tool in listOf(RETOUCH, OCR)) {
             assertTrue(tool.accepts("a.jpg") { false })
             assertFalse(tool.accepts("a.mp4") { true })
         }
@@ -33,7 +33,7 @@ class ToolTest {
             assertTrue(tool.accepts("a.txt") { false })
             assertFalse(tool.accepts("a.mp3") { true })
         }
-        assertEquals(listOf(PHOTO_PDF, CONVERT, MERGE), Tool.entries.filter { it.multiple })
+        assertEquals(listOf(CONVERT, MERGE), Tool.entries.filter { it.multiple })
     }
 
     @Test fun siConverteOgniTipoCheSiPuo() {

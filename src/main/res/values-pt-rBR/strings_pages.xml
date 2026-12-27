@@ -75,4 +75,53 @@
         <item quantity="many">%1$d páginas, cerca de %2$s</item>
         <item quantity="other">%1$d páginas, cerca de %2$s</item>
     </plurals>
+    <string name="pages_new">PDF de fotos ou digitalizações</string>
+    <string name="pages_new_detail">Com o scanner, a câmera, a galeria ou outros PDFs</string>
+    <string name="pages_name">Documento de %1$s</string>
+    <string name="pages_from">De onde vêm as páginas?</string>
+    <string name="pages_from_mix">Você pode misturá-las e adicionar mais depois.</string>
+    <string name="pages_scan_detail">Folhas de papel: encontra as bordas e reconhece o texto</string>
+    <string name="pages_take_detail">Uma página para cada foto tirada agora</string>
+    <string name="pages_gallery_detail">Uma página para cada foto que você já tem</string>
+    <string name="pages_pdf">PDF</string>
+    <string name="pages_pdf_detail">As páginas que você escolher de outro PDF, como estão</string>
+    <string name="pages_pdf_phone">Do telefone ou de outro app</string>
+    <string name="pages_pdf_pick">Escolha um PDF</string>
+    <string name="pages_every">Todas</string>
+    <string name="pages_open_pdf">Página %1$d, de um PDF, toque para ver</string>
+    <string name="pages_flat_title">Transformar a página em imagem?</string>
+    <string name="pages_flat_text">Para recortá-la ou mudar o aspecto, esta página vira uma imagem. O texto é reconhecido de novo e pode ter erros; os links e os campos para preencher se perdem. Se você deixar tudo como estava, a página original volta.</string>
+    <string name="pages_flat_failed">Não foi possível transformar esta página em imagem</string>
+    <string name="pages_duplicate">Duplicar</string>
+    <string name="pages_move_first">Para o início</string>
+    <string name="pages_move_last">Para o fim</string>
+    <string name="pages_move_before">Antes da página…</string>
+    <string name="pages_move_number">Página, de 1 a %1$d</string>
+    <string name="pages_as_pdf_detail">Um só arquivo com todas as páginas</string>
+    <string name="pages_as_images_mixed">Um JPEG por foto ou digitalização, sem as páginas dos PDFs</string>
+    <plurals name="pages_chosen">
+        <item quantity="one">%1$d página escolhida</item>
+        <item quantity="many">%1$d páginas escolhidas</item>
+        <item quantity="other">%1$d páginas escolhidas</item>
+    </plurals>
+    <plurals name="pages_removed_count">
+        <item quantity="one">%1$d página removida</item>
+        <item quantity="many">%1$d páginas removidas</item>
+        <item quantity="other">%1$d páginas removidas</item>
+    </plurals>
+    <plurals name="pages_moved">
+        <item quantity="one">%1$d página movida</item>
+        <item quantity="many">%1$d páginas movidas</item>
+        <item quantity="other">%1$d páginas movidas</item>
+    </plurals>
+    <plurals name="pages_duplicated">
+        <item quantity="one">%1$d página duplicada</item>
+        <item quantity="many">%1$d páginas duplicadas</item>
+        <item quantity="other">%1$d páginas duplicadas</item>
+    </plurals>
+    <plurals name="pages_turned">
+        <item quantity="one">%1$d página girada</item>
+        <item quantity="many">%1$d páginas giradas</item>
+        <item quantity="other">%1$d páginas giradas</item>
+    </plurals>
 </resources>

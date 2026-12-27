@@ -10,7 +10,6 @@
     <string name="edit_table_detail">Rows and columns (.csv)</string>
     <string name="edit_table_name">Table, %1$s</string>
     <string name="edit_photo_pdf">PDF from photos</string>
-    <string name="edit_photo_pdf_detail">One page per photo, taken now or from the gallery</string>
     <string name="edit_photo_pdf_name">Photos, %1$s</string>
     <string name="edit_recording_detail">An audio file, from the microphone</string>
     <string name="edit_recording_name">Recording, %1$s</string>
@@ -42,11 +41,8 @@
     <string name="edit_clash_title">The file has changed</string>
     <string name="edit_clash_text">While you were editing, “%1$s” was changed, moved or deleted. If you save, only what you wrote here will remain in its place.</string>
     <string name="edit_save_anyway">Save anyway</string>
-    <string name="edit_create_pdf">Create PDF</string>
-    <string name="edit_add_photos">Add photos: each one becomes a page.</string>
     <string name="edit_take">Take photo</string>
     <string name="edit_gallery">Gallery</string>
-    <string name="edit_leave_pdf_text">The photos chosen here are removed; those in the gallery stay where they are.</string>
     <string name="edit_leave_pdf">Discard</string>
     <string name="edit_photo_unreadable">Unreadable photo</string>
     <string name="edit_page">Page %1$d</string>

@@ -72,4 +72,48 @@
         <item quantity="one">%1$d Seite, etwa %2$s</item>
         <item quantity="other">%1$d Seiten, etwa %2$s</item>
     </plurals>
+    <string name="pages_new">PDF aus Fotos oder Scans</string>
+    <string name="pages_new_detail">Mit Scanner, Kamera, Galerie oder anderen PDFs</string>
+    <string name="pages_name">Dokument vom %1$s</string>
+    <string name="pages_from">Woher kommen die Seiten?</string>
+    <string name="pages_from_mix">Du kannst alles mischen und später mehr hinzufügen.</string>
+    <string name="pages_scan_detail">Papierblätter: findet die Ränder und erkennt den Text</string>
+    <string name="pages_take_detail">Eine Seite für jedes Foto, das du jetzt aufnimmst</string>
+    <string name="pages_gallery_detail">Eine Seite für jedes Foto, das du schon hast</string>
+    <string name="pages_pdf">PDF</string>
+    <string name="pages_pdf_detail">Ausgewählte Seiten aus einem anderen PDF, unverändert</string>
+    <string name="pages_pdf_phone">Vom Telefon oder aus einer anderen App</string>
+    <string name="pages_pdf_pick">PDF auswählen</string>
+    <string name="pages_every">Alle</string>
+    <string name="pages_open_pdf">Seite %1$d, aus einem PDF, zum Ansehen tippen</string>
+    <string name="pages_flat_title">Seite in ein Bild umwandeln?</string>
+    <string name="pages_flat_text">Zum Zuschneiden oder Ändern des Aussehens wird diese Seite zu einem Bild. Der Text wird neu erkannt und kann Fehler enthalten; Links und Formularfelder gehen verloren. Wenn du alles zurücksetzt, kommt die ursprüngliche Seite wieder.</string>
+    <string name="pages_flat_failed">Diese Seite lässt sich nicht in ein Bild umwandeln</string>
+    <string name="pages_duplicate">Duplizieren</string>
+    <string name="pages_move_first">An den Anfang</string>
+    <string name="pages_move_last">Ans Ende</string>
+    <string name="pages_move_before">Vor Seite …</string>
+    <string name="pages_move_number">Seite, 1 bis %1$d</string>
+    <string name="pages_as_pdf_detail">Eine einzige Datei mit allen Seiten</string>
+    <string name="pages_as_images_mixed">Ein JPEG pro Foto oder Scan, ohne die Seiten aus PDFs</string>
+    <plurals name="pages_chosen">
+        <item quantity="one">%1$d Seite ausgewählt</item>
+        <item quantity="other">%1$d Seiten ausgewählt</item>
+    </plurals>
+    <plurals name="pages_removed_count">
+        <item quantity="one">%1$d Seite entfernt</item>
+        <item quantity="other">%1$d Seiten entfernt</item>
+    </plurals>
+    <plurals name="pages_moved">
+        <item quantity="one">%1$d Seite verschoben</item>
+        <item quantity="other">%1$d Seiten verschoben</item>
+    </plurals>
+    <plurals name="pages_duplicated">
+        <item quantity="one">%1$d Seite dupliziert</item>
+        <item quantity="other">%1$d Seiten dupliziert</item>
+    </plurals>
+    <plurals name="pages_turned">
+        <item quantity="one">%1$d Seite gedreht</item>
+        <item quantity="other">%1$d Seiten gedreht</item>
+    </plurals>
 </resources>

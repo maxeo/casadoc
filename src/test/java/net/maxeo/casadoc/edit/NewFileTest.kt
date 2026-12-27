@@ -32,7 +32,7 @@ class NewFileTest {
         check(NewFile.NOTES, "v. 1", "v. 1")
     }
 
-    @Test fun nameAskedFirst() = assertEquals(listOf(NewFile.NOTES, NewFile.TEXT, NewFile.MARKDOWN, NewFile.TABLE, NewFile.PDF), NewFile.entries.filter { it.asksName })
+    @Test fun nameAskedFirst() = assertEquals(listOf(NewFile.NOTES, NewFile.TEXT, NewFile.MARKDOWN, NewFile.TABLE), NewFile.entries.filter { it.asksName })
 
     @Test fun whatCanBeEdited() {
         for (x in listOf("a.txt", "a.md", "a.json", "a.xml", "a.csv", "a.kt", "a.html", "a.svg", "a.ts", "LEGGIMI")) assertTrue(x, TextFiles.canEdit(x, "", FileKind.PAGE))

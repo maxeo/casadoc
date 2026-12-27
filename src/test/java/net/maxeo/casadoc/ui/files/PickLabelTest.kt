@@ -13,7 +13,6 @@ class PickLabelTest {
 
     @Test fun saysWhatHappensNext() {
         assertEquals(UiText.plural(R.plurals.files_pick_merge, 3, 3), pickLabel(request(Tool.MERGE), 3))
-        assertEquals(UiText.plural(R.plurals.files_pick_photo_pdf, 5, 5), pickLabel(request(Tool.PHOTO_PDF), 5))
         assertEquals(UiText.plural(R.plurals.files_pick_convert, 1, 1), pickLabel(request(verb = PickVerb.CONVERT), 1))
         assertEquals(UiText.plural(R.plurals.files_pick_convert, 3, 3), pickLabel(request(Tool.CONVERT), 3))
         assertEquals(UiText.plural(R.plurals.files_pick_upload, 2, 2), pickLabel(request(verb = PickVerb.UPLOAD), 2))
@@ -23,6 +22,6 @@ class PickLabelTest {
     @Test fun onePdfIsNotEnoughToMerge() {
         assertEquals(2, pickMinimum(request(Tool.MERGE)))
         assertEquals(UiText(R.string.files_pick_two), pickLabel(request(Tool.MERGE), 1))
-        assertEquals(1, pickMinimum(request(Tool.PHOTO_PDF)))
+        assertEquals(1, pickMinimum(request(Tool.CONVERT)))
     }
 }

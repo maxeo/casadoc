@@ -15,12 +15,16 @@ import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.tom_roush.pdfbox.pdmodel.graphics.color.PDDeviceRGB
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ocr.OcrLine
 import net.maxeo.casadoc.pages.PageLook
 import net.maxeo.casadoc.pages.PageRender
 import net.maxeo.casadoc.pages.Pixels
+import net.maxeo.casadoc.pdf.tools.PageCopier
+import net.maxeo.casadoc.pdf.tools.PdfSource
+import net.maxeo.casadoc.pdf.tools.PdfTools
 import net.maxeo.casadoc.photo.Photos
 import net.maxeo.casadoc.photo.decode.PhotoException
 import java.io.ByteArrayOutputStream
@@ -55,10 +59,27 @@ class PhotoPlace(val pageWidth: Float, val pageHeight: Float, val x: Float, val 
     }
 }
 
-/** Una pagina da fare: una foto o una scansione, girata di [turn] gradi in senso orario e regolata come dice [look]. */
-data class PhotoPage(val file: File, val turn: Int = 0, val look: PageLook = PageLook())
+/**
+ * Una pagina da fare, girata di [turn] gradi in senso orario: una foto o una scansione ([scan]), regolata come dice [look], o la pagina
+ * [index], da 0, del PDF [file], che resta com'è. [cut] è l'immagine di quella pagina, se la si è voluta regolare: vale solo finché c'è
+ * qualche regolazione, senza torna la pagina del PDF. [id] la distingue dalle altre, anche dalle sue copie.
+ */
+data class PhotoPage(val file: File, val turn: Int = 0, val look: PageLook = PageLook(), val scan: Boolean = false, val index: Int? = null, val cut: File? = null, val id: String = idOf(file, index)) {
+    /** Una foto o una scansione: si ritaglia e si regola. */
+    val picture get() = index == null
 
-/** Un PDF fatto di foto, una per pagina. Tutto bloccante. */
+    /** La pagina di un PDF come immagine, se ce n'è una: da qui in poi è una scansione. */
+    val flat get() = if (index == null || cut == null) this else copy(file = cut, scan = true, index = null, cut = null)
+
+    /** Quella che andrà davvero nel PDF. */
+    val result get() = if (look.plain) this else flat
+
+    companion object {
+        fun idOf(file: File, index: Int?) = if (index == null) file.name else "${file.name}:$index"
+    }
+}
+
+/** Un PDF fatto di foto, una per pagina, e di pagine di altri PDF. Tutto bloccante. */
 object PhotoPdf {
     /** Il lato lungo di una foto nel PDF: su un A4 sono circa 170 punti per pollice. */
     const val SIDE = 2000
@@ -70,8 +91,8 @@ object PhotoPdf {
 
     class Jpeg(val bytes: ByteArray, val width: Int, val height: Int)
 
-    /** Una pagina pronta; [lines] è il testo da metterle sotto, nei punti di [jpeg]. */
-    class Sheet(val jpeg: Jpeg, val lines: List<OcrLine> = emptyList())
+    /** Una pagina pronta; [lines] è il testo da metterle sotto, nei punti di [jpeg], e [at] dove va sul foglio, se non lo decide chi scrive. */
+    class Sheet(val jpeg: Jpeg, val lines: List<OcrLine> = emptyList(), val at: PhotoPlace? = null)
 
     /** Scrive in [target] le pagine nell'ordine in cui sono, in fondo a quelle di [base], che si apre con [password], se c'è; [step] riceve quale si sta facendo e può fermare tutto. */
     fun write(pages: List<PhotoPage>, target: File, temporaries: File, read: (PhotoPage) -> Sheet = { Sheet(jpeg(it)) }, place: (Int, Int) -> PhotoPlace = PhotoPlace::of,
@@ -79,17 +100,31 @@ object PhotoPdf {
         try {
             (if (base == null) PDDocument(MemoryUsageSetting.setupTempFileOnly().setTempDir(temporaries)) else PdfEditing.open(base, temporaries, password)).use { pdf ->
                 val letters = Lettering(pdf, hidden = true)
+                val copier = if (pages.all { it.picture }) null else PageCopier(pdf)
+                val made = arrayOfNulls<PDPage>(pages.size)
+                val added = ArrayList<PDPage>(pages.size)
                 pages.forEachIndexed { i, photo ->
-                    step(i)
+                    if (made[i] != null) return@forEachIndexed
+                    step(added.size)
+                    if (!photo.picture) {
+                        // tutte quelle dello stesso PDF insieme: caratteri e immagini in comune entrano una volta sola
+                        val same = pages.indices.filter { !pages[it].picture && pages[it].file == photo.file }
+                        val done = added.size
+                        added += PdfTools.bring(PdfSource(photo.file), same.map { pages[it].index!! }, copier!!, temporaries, Progress { _, _, _ -> step(done) })
+                        same.forEachIndexed { n, at -> made[at] = added[done + n].also { it.rotation = (it.rotation + pages[at].turn) % 360 } }
+                        return@forEachIndexed
+                    }
                     val sheet = try {
                         read(photo)
                     } catch (e: PhotoException) {
                         throw CasadocException(UiText(R.string.edit_photo_failed, i + 1))
                     }
                     val jpeg = sheet.jpeg
-                    val at = place(jpeg.width, jpeg.height)
+                    val at = sheet.at ?: place(jpeg.width, jpeg.height)
                     val page = PDPage(PDRectangle(at.pageWidth, at.pageHeight))
                     pdf.addPage(page)
+                    made[i] = page
+                    added += page
                     val image = PDImageXObject(pdf, jpeg.bytes.inputStream(), COSName.DCT_DECODE, jpeg.width, jpeg.height, 8, PDDeviceRGB.INSTANCE)
                     PDPageContentStream(pdf, page).use {
                         it.drawImage(image, at.x, at.y, at.width, at.height)
@@ -97,6 +132,11 @@ object PhotoPdf {
                     }
                 }
                 letters.finish()
+                copier?.finish()
+                if (made.indices.any { made[it] !== added[it] }) {
+                    for (p in added) pdf.removePage(p)
+                    for (p in made) pdf.addPage(p)
+                }
                 step(pages.size)
                 pdf.save(target)
             }
