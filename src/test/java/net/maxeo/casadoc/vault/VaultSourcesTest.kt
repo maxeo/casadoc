@@ -30,4 +30,7 @@ class VaultSourcesTest {
         val transfers = File(root, "VaultTransfers.kt").readText()
         assertTrue(transfers.indexOf("vault.copies.make(") in 1 until transfers.indexOf(".outputStream("))
     }
+
+    /** `TextPage` toglie il correttore cercando queste parole nell'editor costruito: se cambiano, in cassaforte tornerebbe. */
+    @Test fun editorCanDropTheSpellChecker() = assertTrue("spellcheck:\"true\"" in File("src/main/assets/editor/editor.js").readText())
 }

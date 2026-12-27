@@ -211,7 +211,8 @@ class TextPage(context: Context, private val live: LiveText, wrap: Boolean, priv
             val bytes = if (type == null) null else try {
                 val image = path.removePrefix("images/")
                 when {
-                    path in PAGES -> assets.open("editor/$path").use { it.readBytes() }
+                    // il correttore di Android è un'altra app: quello che si scrive qui non lo deve ricevere
+                    path in PAGES -> assets.open("editor/$path").use { it.readBytes() }.let { b -> if (quiet && path == "editor.js") String(b).replace(SPELLING, "spellcheck:\"false\"").toByteArray() else b }
                     path.startsWith("images/") && image in live.images -> images?.invoke(image)?.stream()?.use { it.readBytes() }
                     else -> null
                 }
@@ -235,6 +236,7 @@ class TextPage(context: Context, private val live: LiveText, wrap: Boolean, priv
 
     private companion object {
         const val SEND_TIMEOUT = 2000L
+        const val SPELLING = "spellcheck:\"true\""
         val PAGES = setOf("index.html", "editor.js", "editor.css")
         val TYPES = mapOf("html" to "text/html", "js" to "text/javascript", "css" to "text/css", "jpg" to "image/jpeg", "png" to "image/png", "webp" to "image/webp")
     }
