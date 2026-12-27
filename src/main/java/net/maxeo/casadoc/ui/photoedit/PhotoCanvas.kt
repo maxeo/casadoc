@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -29,9 +30,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.delay
 import net.maxeo.casadoc.PhotoSession
 import net.maxeo.casadoc.photoedit.PhotoProject
-import net.maxeo.casadoc.photoedit.gl.Screen
 import net.maxeo.casadoc.photoedit.gl.Sight
 
 /** Da dove si guarda l'immagine: tutta, finché con due dita non la si ingrandisce. */
@@ -99,8 +100,18 @@ internal fun PhotoCanvas(session: PhotoSession, shown: PhotoProject, looking: Lo
     val failed by rememberUpdatedState(onFailed)
     val before by rememberUpdatedState(onBefore)
     val hand by rememberUpdatedState(touching)
-    val screen = remember(session) { Screen(session.store) { failed() } }
-    DisposableEffect(screen) { onDispose { screen.close() } }
+    val screen = session.screen
+    LaunchedEffect(session.broken) {
+        if (session.broken) {
+            session.broken = false
+            failed()
+        }
+    }
+    var slow by remember(session) { mutableStateOf(false) }
+    LaunchedEffect(session) {
+        delay(300)
+        slow = true
+    }
     looking.margin = with(LocalDensity.current) { 14.dp.toPx() }
     val sight = looking.of(shown)
     val ready = looking.area.width > 0
@@ -111,7 +122,7 @@ internal fun PhotoCanvas(session: PhotoSession, shown: PhotoProject, looking: Lo
                 holder.addCallback(object : SurfaceHolder.Callback {
                     override fun surfaceCreated(h: SurfaceHolder) = Unit
                     override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, height: Int) = screen.surface(h.surface, w, height)
-                    override fun surfaceDestroyed(h: SurfaceHolder) = screen.surface(null, 0, 0)
+                    override fun surfaceDestroyed(h: SurfaceHolder) = screen.leave(h.surface)
                 })
             }
         }, Modifier.fillMaxSize())
@@ -189,6 +200,7 @@ internal fun PhotoCanvas(session: PhotoSession, shown: PhotoProject, looking: Lo
                 }
             }
         }) { overlay() }
+        if (slow && !session.drawn) CircularProgressIndicator(Modifier.align(Alignment.Center))
     }
 }
 

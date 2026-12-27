@@ -33,6 +33,7 @@ import net.maxeo.casadoc.photoedit.PixelStore
 import net.maxeo.casadoc.photoedit.SaveChoice
 import net.maxeo.casadoc.photoedit.SaveFormat
 import net.maxeo.casadoc.photoedit.gl.Painter
+import net.maxeo.casadoc.photoedit.gl.Screen
 import net.maxeo.casadoc.photoedit.psd.PsdOpener
 import net.maxeo.casadoc.retouch.RetouchPhoto
 import net.maxeo.casadoc.ui.Notice
@@ -58,6 +59,20 @@ class PhotoSession(private val owner: PhotoEditor, val id: String, val store: Pi
     var selected by mutableStateOf(start.layers.lastOrNull()?.id)
     val layer get() = project.find(selected)
     var tool by mutableStateOf<PhotoTool?>(null)
+
+    /** Falso finché l'immagine non si è vista una volta. */
+    internal var drawn by mutableStateOf(false)
+        private set
+    internal var broken by mutableStateOf(false)
+
+    // resta anche girando il telefono: a rifarlo si aspetterebbe ogni volta
+    private var canvas: Screen? = null
+    internal val screen get() = canvas ?: Screen(store, { drawn = true }) { broken = true }.also { canvas = it }
+
+    internal fun hide() {
+        canvas?.close()
+        canvas = null
+    }
 
     private var before: PhotoProject? = null
 
@@ -352,6 +367,7 @@ class PhotoEditor(private val model: AppViewModel) {
     fun close() {
         val s = session ?: return
         session = null
+        s.hide()
         warn = false
         prefs.edit().remove(OPEN).apply()
         app.scope.launch(writer) {
@@ -415,6 +431,7 @@ class PhotoEditor(private val model: AppViewModel) {
         val s = session ?: return
         s.settle()
         session = null
+        s.hide()
         warn = false
         app.scope.launch(writer) {
             keeping?.join()

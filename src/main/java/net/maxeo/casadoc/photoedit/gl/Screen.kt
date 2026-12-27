@@ -17,7 +17,7 @@ import kotlin.math.floor
 data class Sight(val zoom: Float, val x: Float, val y: Float)
 
 /** L'anteprima: disegna sul suo thread l'ultima cosa che le si chiede, e salta quelle in mezzo. */
-class Screen(private val store: PixelStore, private val failed: (Throwable) -> Unit) : Closeable {
+class Screen(private val store: PixelStore, private val drawn: () -> Unit = {}, private val failed: (Throwable) -> Unit) : Closeable {
     private class Wish(val project: PhotoProject, val sight: Sight)
 
     private val thread = HandlerThread("photo-screen").apply { start() }
@@ -28,6 +28,8 @@ class Screen(private val store: PixelStore, private val failed: (Throwable) -> U
     private var width = 0
     private var height = 0
     private var broken = false
+    private var first = true
+    private var shown: Any? = null
 
     @Volatile private var wish: Wish? = null
     @Volatile private var closed = false
@@ -60,12 +62,17 @@ class Screen(private val store: PixelStore, private val failed: (Throwable) -> U
         hand.post(draw)
     }
 
-    /** Lo schermo su cui disegnare; null quando se ne va: si torna solo dopo averlo lasciato. */
-    fun surface(surface: Any?, w: Int, h: Int) {
+    /** [old] se ne va: si torna solo dopo averlo lasciato. */
+    fun leave(old: Any) = surface(null, 0, 0, old)
+
+    /** Lo schermo su cui disegnare; null: nessuno. Con [old] solo se è ancora quello: girando il telefono quello nuovo può arrivare prima. */
+    fun surface(surface: Any?, w: Int, h: Int, old: Any? = null) {
         val done = java.util.concurrent.CountDownLatch(1)
         val job = Runnable {
             try {
                 guarded {
+                    if (old != null && old !== shown) return@guarded
+                    shown = surface
                     val e = egl ?: Egl().also { egl = it }
                     if (compositor == null) compositor = Compositor(store, object : Fetch {
                         override fun run(read: () -> IntArray, then: (IntArray) -> Unit): Boolean {
@@ -117,6 +124,10 @@ class Screen(private val store: PixelStore, private val failed: (Throwable) -> U
         c.release(drawn)
         e.swap()
         spent = (System.nanoTime() - start) / 1e6f
+        if (first) {
+            first = false
+            Handler(Looper.getMainLooper()).post(drawn)
+        }
     }
 
     /** Un'immagine piccola di [p] fatta qui, da consegnare a [done] sul thread principale. */

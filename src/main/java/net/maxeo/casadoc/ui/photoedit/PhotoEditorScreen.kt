@@ -211,7 +211,7 @@ private fun Tools(session: PhotoSession, onAdd: () -> Unit) = Surface(Modifier.f
 @Composable
 private fun ToolItem(icon: ImageVector, label: String, on: Boolean, action: Modifier) {
     val color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-    Column(Modifier.clip(MaterialTheme.shapes.small).then(action).widthIn(min = 72.dp, max = 132.dp).heightIn(min = 60.dp).padding(horizontal = 8.dp, vertical = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
+    Column(Modifier.clip(MaterialTheme.shapes.small).then(action).widthIn(min = 72.dp, max = 132.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)).heightIn(min = 60.dp).padding(horizontal = 8.dp, vertical = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
         Icon(icon, null, tint = color)
         Text(label, style = MaterialTheme.typography.labelMedium, color = color, textAlign = TextAlign.Center, maxLines = 2)
     }
