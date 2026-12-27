@@ -81,9 +81,14 @@ internal interface BackupVisitor {
 }
 
 /** Legge tutta la copia [source], fino in fondo, dicendola a [visitor]; lancia [BackupException] al primo byte che non torna. */
-internal fun readBackup(source: InputStream, password: String?, visitor: BackupVisitor) {
+internal fun readBackup(source: InputStream, password: String?, visitor: BackupVisitor) = readBackup(source, visitor) { it.key(password) }
+
+/** Legge tutta la copia [source] solo per sapere se è buona. */
+internal fun checkBackup(source: InputStream, key: BackupKey?) = readBackup(source, object : BackupVisitor {}) { it.key(key) }
+
+private fun readBackup(source: InputStream, visitor: BackupVisitor, key: (BackupHeader) -> ByteArray?) {
     val header = BackupHeader.read(source)
-    val input = DataInputStream(ChunkInput(source, header, header.key(password)))
+    val input = DataInputStream(ChunkInput(source, header, key(header)))
     try {
         RecordReader(input, visitor).read()
     } catch (e: EOFException) {
@@ -179,7 +184,7 @@ private class RecordReader(private val input: DataInputStream, private val visit
     }
 
     private companion object {
-        const val MAX_JSON = 64 * 1024 * 1024
+        const val MAX_JSON = 8 * 1024 * 1024
 
         /** Un casadoc ne ha al più 50.000, ma una cartella nel cestino ha tutti i suoi documenti. */
         const val MAX_FILES = 2_000_000

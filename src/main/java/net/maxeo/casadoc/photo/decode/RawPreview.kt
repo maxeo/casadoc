@@ -109,10 +109,14 @@ class RawPreview(val at: Long, val length: Long, val width: Int, val height: Int
 
         // ---------------------------------------------------------------- Canon CRW
 
+        // un file rovinato può avere mucchi che contengono sé stessi
+        private var heapEntries = 0
+
         private fun heap(from: Long, end: Long, depth: Int) {
             val table = from + f.u32(end - 4)
             val count = f.u16(table)
             for (i in 0 until minOf(count, 500)) {
+                if (++heapEntries > MAX_HEAP_ENTRIES) return
                 val e = table + 2 + i * 10
                 val tag = f.u16(e)
                 val length = f.u32(e + 2)
@@ -168,6 +172,7 @@ class RawPreview(val at: Long, val length: Long, val width: Int, val height: Int
         }
 
         private companion object {
+            const val MAX_HEAP_ENTRIES = 20_000
             val JPEG = byteArrayOf(0xff.toByte(), 0xd8.toByte())
         }
     }

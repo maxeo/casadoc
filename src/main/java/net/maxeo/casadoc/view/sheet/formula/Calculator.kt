@@ -39,6 +39,8 @@ class Calculator(internal val workbook: Workbook, private val maxTime: Long = 6_
                 } catch (_: TimeUp) {
                 } catch (_: StackOverflowError) {
                 } catch (_: OutOfMemoryError) {
+                } catch (_: Exception) {
+                    // un altro foglio che non si legge: quello che non si è calcolato resta PENDING
                 }
             }, "formule", STACK)
             work.start()
@@ -103,7 +105,7 @@ class Calculator(internal val workbook: Workbook, private val maxTime: Long = 6_
         // una formula che usa sé stessa
         if (!running.add(key)) return FormulaError.REF
         val value = try {
-            if (++depth > MAX_DEPTH) FormulaError.REF else Parser.compile(formula)(Context(this, sheet)).let { if (it is SheetRange) FormulaError.VALUE else it }
+            if (++depth > MAX_DEPTH) FormulaError.REF else Parser.compile(formula)(Context(this, sheet, row, column)).let { if (it is SheetRange) FormulaError.VALUE else it }
         } catch (e: FormulaException) {
             e.error
         } catch (_: Unsupported) {

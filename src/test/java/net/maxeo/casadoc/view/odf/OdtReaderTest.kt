@@ -49,6 +49,15 @@ class OdtReaderTest {
 
     private fun read(text: String, automatic: String = "") = PageText.of(open(packed(text, automatic)))
 
+    /** Word mette nel file un riempimento predefinito per le forme, e in ogni casella «trasparente». */
+    @Test fun aTransparentBoxHidesTheDefaultFill() {
+        val box = "<text:p><draw:frame draw:style-name=\"G\" text:anchor-type=\"paragraph\" svg:width=\"2in\" svg:height=\"1in\"><draw:text-box><text:p>Dentro</text:p></draw:text-box></draw:frame></text:p>"
+        fun html(own: String) = read(box, "<style:default-style style:family=\"graphic\"><style:graphic-properties draw:fill=\"solid\" draw:fill-color=\"#156082\"/></style:default-style>" +
+            "<style:style style:name=\"G\" style:family=\"graphic\"><style:graphic-properties $own/></style:style>").html
+        assertTrue("#156082" in html(""))
+        assertTrue("#156082" !in html("fo:background-color=\"transparent\""))
+    }
+
     @Test fun stylesAreInherited() {
         val page = read(
             "<text:p text:style-name=\"P1\">uno <text:span text:style-name=\"T1\">due</text:span><text:s text:c=\"2\"/>tre<text:tab/>q<text:line-break/>c</text:p>",

@@ -39,16 +39,24 @@ fun Library.backupSize(trash: Boolean): BackupSize {
     return BackupSize(documents, files, bytes)
 }
 
+/** Una riga per file, con misura e data: cambia se cambia qualcosa. */
+internal fun Library.stamps(trash: Boolean): List<String> = (listOf(false) + if (trash) listOf(true) else emptyList()).flatMap { binned ->
+    entries(binned).flatMap { home -> filesOf(home).map { "$binned/${home.name}/${it.relativeTo(home).invariantSeparatorsPath}|${it.length()}|${it.lastModified()}" } }
+}.sorted()
+
 /** Che cosa mettere nella copia oltre ai documenti e alle cartelle. */
 class BackupContents(val trash: Boolean, val extras: JsonObject? = null)
 
+/** Come sotto, con una chiave nuova ricavata da [password]. */
+fun Library.writeBackup(out: OutputStream, password: String?, contents: BackupContents, app: String, step: (Int, String) -> Unit) =
+    writeSealed(out, password?.let(BackupKey::of), contents, app, step)
+
 /**
- * Scrive in [out] una copia della libreria, cifrata se c'è una [password]; [step] riceve i byte man mano. Va avanti a pezzi, senza file di
+ * Scrive in [out] una copia della libreria, cifrata se c'è una [key]; [step] riceve i byte man mano. Va avanti a pezzi, senza file di
  * passaggio, e intanto la libreria si può usare: di ogni documento si copia com'era quando è toccato a lui. Non chiude [out].
  */
-fun Library.writeBackup(out: OutputStream, password: String?, contents: BackupContents, app: String, step: (Int, String) -> Unit) {
-    val (header, key) = BackupHeader.create(password)
-    val chunks = ChunkOutput(out, header, key)
+fun Library.writeSealed(out: OutputStream, key: BackupKey?, contents: BackupContents, app: String, step: (Int, String) -> Unit) {
+    val chunks = ChunkOutput(out, BackupHeader.create(key), key?.secret)
     val records = RecordWriter(chunks)
     records.json(Record.ABOUT, JsonObject("app" to JsonText(app), "created" to JsonText(OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)),
         "trash" to JsonBool(contents.trash)))

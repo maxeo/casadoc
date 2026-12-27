@@ -25,6 +25,24 @@ To look at a viewer without a phone, open files in the real page with
 `./gradlew testDebugUnitTest --tests '*PreviewTest' "-Ppreview=/path/a.docx;/path/b.docx"`: screenshots go to `build/preview/`. It needs Python
 with Playwright (`PREVIEW_PYTHON`) and Edge.
 
+Documents that are hard to open (very long, broken, full of unusual features) are written on the spot by `src/cases/`, shared by the tests on
+the computer and on a device; nothing big is tracked. The usual unit tests open the broken ones. To measure them all, each in its own JVM with
+256 MB, together with any other file found in the folder (table in `build/measure.md`):
+
+```bash
+powershell -File tools/hard-cases/office.ps1 /path/cases   # optional: more files, written by the installed Word, Excel and PowerPoint
+./gradlew testDebugUnitTest --tests '*HardCasesTest' -Pmeasure=/path/cases            # -Ponly=xlsx,ods for some of them
+```
+
+On a device, `HardCasesDeviceTest` opens the same documents, PDFs included, and writes time and memory to the log (`HardCases`) and to
+`results.md` in the app's `files/hard-cases` folder on the shared storage; files put in `hard-cases/more` are opened too:
+
+```bash
+./gradlew assembleDebug assembleDebugAndroidTest   # then install both APKs
+adb shell am instrument -w -e class net.maxeo.casadoc.cases.HardCasesDeviceTest \
+  net.maxeo.casadoc.test/androidx.test.runner.AndroidJUnitRunner   # -e only xlsx,pdf for some of them
+```
+
 The remote folders (`cloud/`) are tested against real servers in Docker containers; without them those tests are skipped:
 
 ```bash
@@ -52,8 +70,9 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 |---|---|
 | `format/` | the casadoc format ([specification](casadoc-format.md)), JSON, Markdown, and `FileTypes.kt`, the single list of file types |
 | `library/` | documents on disk: import, atomic changes, export, search |
-| `backup/` | one-file backup and restore ([format](backup-format.md)) |
+| `backup/` | one-file backup and restore ([format](backup-format.md)); `backup/auto/` the automatic ones |
 | `lock/` | fingerprint lock ([ways in](app-lock.md)) |
+| `vault/` | encrypted documents: storage, keys, moving in and out ([format](vault-format.md)); no screen uses it yet |
 | `files/`, `apps/`, `archive/` | the phone's files, installed apps, archives |
 | `edit/` | editing files, without UI: encodings, CSV, safe saving, drafts, templates |
 | `edit/office/` | correcting docx and xlsx in place: only the bytes of the touched XML change |

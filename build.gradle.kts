@@ -80,6 +80,9 @@ android {
         }
     }
 
+    // i file difficili inventati, gli stessi sul PC e sul dispositivo (docs/development.md)
+    for (tests in listOf("test", "androidTest")) sourceSets.getByName(tests).java.srcDir("src/cases/java")
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -159,6 +162,12 @@ tasks.withType<Test>().configureEach {
         systemProperty("preview.python", System.getenv("PREVIEW_PYTHON") ?: "python")
         outputs.upToDateWhen { false }
     }
+    // -Pmeasure=cartella: tempo e memoria dei file difficili (cases/HardCasesTest), con -Ponly=xlsx,ods solo di alcuni
+    (project.findProperty("measure") as String?)?.let {
+        systemProperty("measure.folder", it)
+        systemProperty("measure.only", project.findProperty("only") ?: "")
+        outputs.upToDateWhen { false }
+    }
 }
 
 dependencies {
@@ -174,6 +183,8 @@ dependencies {
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     // Argon2, per la password delle copie di sicurezza: è già qui dentro per i PDF, non aggiunge niente
     implementation("org.bouncycastle:bcprov-jdk15to18:1.72")
+    // i file cifrati a blocchi della cassaforte (vault/): R8 ne tiene solo quello schema
+    implementation("com.google.crypto.tink:tink-android:1.24.0")
     // video e audio dei file: niente moduli di rete. «ui» solo per disegnare i sottotitoli. Dalla 1.10 vuole compileSdk 36
     val media3 = "1.9.5"
     implementation("androidx.media3:media3-exoplayer:$media3")
