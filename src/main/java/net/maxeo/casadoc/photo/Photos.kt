@@ -84,7 +84,7 @@ object Photos {
 
     fun small(file: Content, context: Context?, side: Int): Bitmap = guarded {
         file.file?.let { layered(it, side) }?.let { return@guarded shrink(it.bitmap, side) }
-        Input(file).use { f ->
+        Input(file).within(Thumbnails.SECONDS).use { f ->
             if (isRaw(f, file)) RawPreview.find(f)?.let { return@guarded turned(still(ImageDecoder.createSource(ByteBuffer.wrap(it.bytes(f))), side), if (it.written) 1 else it.orientation) }
             // il doppio per lato, così la riduzione finale resta morbida
             own(f, file, context, 0, side * side * 4)?.let { (p, _) -> return@guarded shrink(bitmap(p), side) }

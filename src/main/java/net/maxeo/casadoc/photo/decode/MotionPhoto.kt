@@ -32,7 +32,9 @@ class MotionPhoto(val at: Long, val length: Long) {
             if (at < 0 || !f.has(at + 4, "ftyp") || f.u32(at) !in 8..1024) return null
             var next = at
             var index = false
-            while (next + 8 <= end) {
+            // un video che si registra così ha poche scatole
+            var left = MAX_BOXES
+            while (next + 8 <= end && left-- > 0) {
                 val kind = f.text(next + 4, 4)
                 if (!kind.all { it.isLetterOrDigit() || it == ' ' }) break
                 var size = f.u32(next)
@@ -55,9 +57,11 @@ class MotionPhoto(val at: Long, val length: Long) {
             // Samsung lo segna con un nome; altri non segnano niente: si cerca dopo la fine del jpeg
             val piece = ByteArray(1 shl 18)
             var at = 0L
+            var tries = 0
             while (at < f.size) {
                 val n = f.read(at, piece)
                 for (i in 0 until n - 4) if (piece[i] == 'f'.code.toByte() && piece[i + 1] == 't'.code.toByte() && piece[i + 2] == 'y'.code.toByte() && piece[i + 3] == 'p'.code.toByte()) {
+                    if (++tries > MAX_TRIES) return null
                     video(f, at + i - 4, f.size)?.let { return it }
                 }
                 at += piece.size - 4
@@ -83,6 +87,8 @@ class MotionPhoto(val at: Long, val length: Long) {
             return null
         }
 
-        private val LENGTHS = listOf(Regex("""MicroVideoOffset(?:="|>)(\d+)"""), Regex("""Item:Semantic="MotionPhoto"[^>]*?Item:Length="(\d+)""""), Regex("""Item:Length="(\d+)"[^>]*?Item:Semantic="MotionPhoto""""))
+        private const val MAX_BOXES = 5_000
+        private const val MAX_TRIES = 2_000
+        private val LENGTHS = listOf(Regex("""MicroVideoOffset(?:="|>)(\d+)"""), Regex("""Item:Semantic="MotionPhoto"[^>]{0,2000}?Item:Length="(\d+)""""), Regex("""Item:Length="(\d+)"[^>]{0,2000}?Item:Semantic="MotionPhoto""""))
     }
 }

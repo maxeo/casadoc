@@ -195,4 +195,12 @@ class MetafileTest {
             assertFalse(s, "NaN" in s)
         }
     }
+
+    @Test(timeout = 10_000) fun manyClipsOfManyBoxes() {
+        val region = Region(List(2_000) { doubleArrayOf(it * 2.0, 0.0, it * 2.0 + 1, 1.0) })
+        MetafileCanvas().run {
+            clipRegion(region, 5)
+            repeat(3_000) { clipRegion(region, 1) }
+        }
+    }
 }

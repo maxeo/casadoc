@@ -77,4 +77,17 @@ class PageServerTest {
     @Test fun `la memoria finita è un messaggio e non una caduta`() {
         assertTrue("troppo grande" in PageServer({ throw OutOfMemoryError() }) { null }.text("open"))
     }
+
+    /** Anche quello che la pagina mette dentro di sé, aperto da solo non esegue e non chiama niente. */
+    @Test fun `le parti e i dati non eseguono niente`() {
+        val server = PageServer({ object : PageSource() {
+            override val info = PageInfo(Layout.FLOW, "text", listOf("Uno"))
+            override fun html(part: Int) = "<p>uno</p>"
+        } }) { null }
+        for (path in listOf("open", "part/0")) {
+            val headers = server.answer(path).headers
+            assertTrue(path, headers["Content-Security-Policy"].orEmpty().startsWith("default-src 'none'"))
+            assertEquals(path, "nosniff", headers["X-Content-Type-Options"])
+        }
+    }
 }

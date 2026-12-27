@@ -37,6 +37,9 @@ The section of a version becomes the notes of its GitHub release.
 - Some damaged files (spreadsheets, subtitles, CRW photos) no longer close the app or hold up the thumbnails, and a damaged backup is refused before it can touch your library
 - With large text on a narrow phone, the names in the bottom bar and the buttons at the end of the introduction no longer break in the middle of a word, and “Done” no longer covers the note you are writing
 - If Android closes the app while a document is open and you have not seen the introduction yet, you find the document again, not the introduction over it
+- Damaged photos, books, documents, spreadsheets, emails and archives no longer hold up the thumbnails, the bookshelf or the app: a file that can't be read is left alone until it changes, and the bookshelf is saved as it is read
+- With the lock closed, a protected recording, document or audio file can only be paused from the notification, the headset and the widget. To go on listening, unlock CasaDoc
+- Opening a big file from another app can be cancelled, and stops before the phone is full
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
 - “Two cameras” is also there on phones that don't say whether they can do it, front and back in Full HD: turn it on to try. If yours can't, it goes back to one camera
 - In the video camera, tap “Microphone” to turn it off and record without sound, and again to turn it back on. With more than one microphone, the list has “Turn off the microphone”

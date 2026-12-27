@@ -136,4 +136,23 @@ class XpsReaderTest {
         val whole = document("<Path/>")
         for (cut in 0 until whole.size step 60) runCatching { open(whole.copyOf(cut)).close() }.onFailure { assertTrue(it.toString(), it is UnreadableException || it is IOException) }
     }
+
+    @Test(timeout = 10_000) fun overlappingCharacterRanges() {
+        val groups = 20_000
+        val sizes = listOf("cmap" to 28 + groups * 12, "glyf" to 4, "head" to 54, "hhea" to 36, "hmtx" to 4, "maxp" to 6)
+        val b = java.nio.ByteBuffer.allocate(12 + sizes.size * 16 + sizes.sumOf { it.second })
+        b.putInt(0x10000).putShort(sizes.size.toShort()).position(12)
+        val at = HashMap<String, Int>()
+        var next = 12 + sizes.size * 16
+        for ((name, size) in sizes) {
+            b.put(name.toByteArray()).putInt(0).putInt(next).putInt(size)
+            at[name] = next
+            next += size
+        }
+        b.putShort(at["head"]!! + 18, 1000).putShort(at["hhea"]!! + 34, 1).putShort(at["maxp"]!! + 4, -1)
+        val cmap = at["cmap"]!!
+        b.putShort(cmap + 2, 1).putShort(cmap + 4, 3).putShort(cmap + 6, 10).putInt(cmap + 8, 12).putShort(cmap + 12, 12).putInt(cmap + 24, groups)
+        for (i in 0 until groups) b.putInt(cmap + 28 + i * 12, 0).putInt(cmap + 32 + i * 12, 0x10FFFF).putInt(cmap + 36 + i * 12, 1)
+        assertEquals(66, XpsFont(b.array()).glyph(65))
+    }
 }

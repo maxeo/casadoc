@@ -218,4 +218,15 @@ class ExcelReaderTest {
         assertEquals("XFD", CellName.ofColumn(16384))
         assertEquals(CellRange(1, 1, 3, 3), CellRange.parse("C1:A3"))
     }
+
+    @Test(timeout = 10_000) fun manyLinksOnTheSameCells() {
+        val file = Xlsx().sheet("A", Xlsx.rows(1, 1) + "<hyperlinks>${"<hyperlink ref=\"A1:GS201\" r:id=\"r1\"/>".repeat(20_000)}</hyperlinks>", null, Triple("hyperlink", "https://example.org", "External")).save()
+        ExcelReader.workbook(file).use { assertEquals("https://example.org", it.sheet(0).links[net.maxeo.casadoc.view.sheet.CellName.key(201, 201)]) }
+    }
+
+    /** Le regole su tanti intervalli si guardano per ogni cella: oltre un certo numero il foglio si vede senza. */
+    @Test fun ruleRangesHaveALimit() {
+        val rule = "<conditionalFormatting sqref=\"${"A1:B9 ".repeat(5_000)}\"><cfRule type=\"dataBar\" priority=\"1\"><dataBar><cfvo type=\"min\"/><cfvo type=\"max\"/><color rgb=\"FFFF0000\"/></dataBar></cfRule></conditionalFormatting>"
+        ExcelReader.workbook(Xlsx().sheet("A", Xlsx.rows(2, 2) + rule.repeat(20)).save()).use { assertEquals(20_000, it.sheet(0).conditions.sumOf { c -> c.ranges.size }) }
+    }
 }

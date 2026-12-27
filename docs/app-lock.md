@@ -30,7 +30,7 @@ Every way to reach a document, and what stops it while the lock is closed. A new
 | backup and restore | wait for the unlock |
 | automatic backups | run while locked, and include what is locked. Turning them on, changing them and "Back up now" wait for the unlock. The file is protected by its password, whose derived key is in the Keystore, not bound to unlocking; without a password a warning says that locked documents can be read too. The notice of a failure names no document |
 | lock settings | every change asks to be recognised, even with the app open |
-| notifications, media controls, lock screen, headset | no titles or covers as long as a lock is set; stop and pause work |
+| notifications, media controls, lock screen, headset | no titles or covers as long as a lock is set. While it is closed what is protected can only be paused: play, skip and seek do nothing (`OutsideGate`), and the play button of the notification opens the app, which asks. What was already playing goes on, also after a call that interrupted it |
 | picture in picture | the video goes on; going back to the app asks to unlock |
 | search inside the files of the phone | only files of the phone: the library is in the app's private folder, and `.casadoc` files and backups are never read. Whole app: `LockGate` hides results and excerpts, also coming back from the recent apps; the index is still kept up to date |
 | documents opened or shared in another app before closing | out of reach: Android's grant ends with that app |
@@ -46,7 +46,8 @@ Anyone can see the home screen, so a widget never shows what the lock covers, no
   screen offers only what can be shown.
 - `WidgetRequests.take` asks to unlock before opening something locked, and, when all of Documents is locked, before creating or searching.
 - `Widgets.tick` ignores a box of a locked document drawn before the lock was set.
-- The listening widget has no titles as long as a lock is set. Resuming something locked opens the app, which asks; pause always works.
+- The listening widget has no titles as long as a lock is set. While the lock is closed, resuming something protected opens the app, which asks, and there are
+  no skip buttons; pause always works.
 - Recording can start without unlocking: it only adds.
 
 ## Encrypting the library

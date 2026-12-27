@@ -18,6 +18,7 @@ class MobiIndex(private val db: PalmDatabase, private val at: Int, private val c
 
     private val rules = ArrayList<Rule>()
     private var controlBytes = 0
+    private var numbers = 0
     private var names = 0
     private val nameRecords = HashMap<Int, ByteArray?>()
 
@@ -42,6 +43,8 @@ class MobiIndex(private val db: PalmDatabase, private val at: Int, private val c
         val end = minOf(main.size.toLong(), schema + main.u32(schema + 4)).toInt()
         controlBytes = main.u32(schema + 8).toInt().coerceIn(0, 16)
         for (i in schema + 12..end - 4 step 4) rules += Rule(main.u8(i), main.u8(i + 1), main.u8(i + 2), main.u8(i + 3) == 1)
+
+        if (rules.size > MAX_RULES) throw broken()
 
         val out = ArrayList<Entry>()
         for (r in 1..minOf(count, MAX_RECORDS)) {
@@ -85,6 +88,9 @@ class MobiIndex(private val db: PalmDatabase, private val at: Int, private val c
             val until = number.at + p.bytes
             while (if (p.bytes > 0) number.at < until else list.size < p.count) list += number.next() ?: break
             out[p.label] = list.toIntArray()
+            // più voci possono indicare gli stessi byte
+            numbers += list.size
+            if (numbers > MAX_NUMBERS) throw broken()
         }
         return out
     }
@@ -108,5 +114,7 @@ class MobiIndex(private val db: PalmDatabase, private val at: Int, private val c
     private companion object {
         const val MAX_RECORDS = 2000
         const val MAX_ENTRIES = 100_000
+        const val MAX_RULES = 1_000
+        const val MAX_NUMBERS = 4_000_000
     }
 }

@@ -50,7 +50,11 @@ class ApngDrawable(file: Content, private val width: Int, private val height: In
             }
             try {
                 delay = animation.next()
-            } catch (e: IOException) {
+            } catch (e: Exception) {
+                // rovinato più avanti: resta l'ultimo fotogramma
+                running = false
+                return
+            } catch (e: OutOfMemoryError) {
                 running = false
                 return
             }
