@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE fcpxml>
+<fcpxml version="1.10">
+  <resources>
+    <format id="r1" name="FFVideoFormat720p2997" frameDuration="1001/30000s" width="1280" height="720"/>
+    <format id="r2" name="FFVideoFormat360p2997" frameDuration="1001/30000s" width="640" height="360"/>
+    <asset id="r3" name="one.mp4" start="0s" duration="240240/30000s" hasVideo="1" hasAudio="1" format="r2" audioSources="1" audioChannels="1" audioRate="44100">
+      <media-rep kind="original-media" src="file:///C:/Montaggi/one.mp4"/>
+    </asset>
+    <effect id="r4" name="Cross Dissolve" uid="filmcraft.cross_dissolve"/>
+    <format id="r5" name="FFVideoFormat360p25" frameDuration="1/25s" width="640" height="360"/>
+    <asset id="r6" name="two.mp4" start="0s" duration="8s" hasVideo="1" hasAudio="1" format="r5" audioSources="1" audioChannels="1" audioRate="44100">
+      <media-rep kind="original-media" src="file:///C:/Montaggi/two.mp4"/>
+    </asset>
+    <format id="r7" name="FFVideoFormat200p2997" frameDuration="1001/30000s" width="300" height="200"/>
+    <asset id="r8" name="pic.png" start="0s" duration="5s" hasVideo="1" hasAudio="0" format="r7">
+      <media-rep kind="original-media" src="file:///C:/Montaggi/pic.png"/>
+    </asset>
+    <effect id="r9" name="Crop" uid="filmcraft.crop"/>
+    <asset id="r10" name="tone.wav" start="0s" duration="12s" hasVideo="0" hasAudio="1" audioSources="1" audioChannels="1" audioRate="44100">
+      <media-rep kind="original-media" src="file:///C:/Montaggi/tone.wav"/>
+    </asset>
+  </resources>
+  <library>
+    <event name="Prova">
+      <project name="Montaggio">
+        <sequence format="r1" duration="165165/30000s" tcStart="0s" tcFormat="NDF" audioLayout="stereo" audioRate="48k">
+          <spine>
+            <asset-clip ref="r3" name="one.mp4" offset="0s" start="15015/30000s" duration="90090/30000s"><adjust-conform type="none"/>
+              <adjust-transform position="0 0" anchor="-44.44444444444444 25"/>
+              <adjust-volume amount="-6dB"/>
+              <asset-clip ref="r8" lane="1" name="pic.png" offset="45045/30000s" start="0s" duration="60060/30000s"><adjust-conform type="none"/>
+                <adjust-transform position="44.44444444444444 22.22222222222222" scale="1.5 1.5" anchor="-68.05555555555556 36.11111111111111"/>
+                <adjust-blend amount="0.8"/>
+                <filter-video ref="r9" name="Crop">
+                  <param name="bottom" key="bottom" value="0"/>
+                  <param name="feather" key="feather" value="0"/>
+                  <param name="left" key="left" value="0"/>
+                  <param name="right" key="right" value="0"/>
+                  <param name="top" key="top" value="0"/>
+                </filter-video>
+              </asset-clip>
+              <asset-clip ref="r10" lane="-3" name="tone.wav" offset="25025/30000s" start="0s" duration="120120/30000s"/>
+            </asset-clip>
+            <transition name="Cross Dissolve" offset="80080/30000s" duration="20020/30000s"><filter-video ref="r4" name="Cross Dissolve"/></transition>
+            <asset-clip ref="r6" name="two.mp4" offset="90090/30000s" start="1s" duration="75075/30000s"><adjust-conform type="none"/>
+              <adjust-transform position="0 0" anchor="-44.44444444444444 25"/>
+            </asset-clip>
+          </spine>
+        </sequence>
+      </project>
+    </event>
+  </library>
+</fcpxml>

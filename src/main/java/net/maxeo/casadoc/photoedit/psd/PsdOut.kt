@@ -57,13 +57,21 @@ internal class PsdOut(file: File) : Closeable {
         raw.seek(at)
     }
 
-    /** Quattro byte di lunghezza, poi [block]; alla fine ci scrive quanto è venuto lungo, arrotondato a multipli di [even]. */
-    inline fun sized(even: Int = 1, block: () -> Unit) {
+    /** Lo stesso con otto byte. */
+    fun patch(from: Long, v: Long) {
+        stream.flush()
+        raw.seek(from)
+        raw.writeLong(v)
+        raw.seek(at)
+    }
+
+    /** Quattro byte di lunghezza ([long]: otto), poi [block]; alla fine ci scrive quanto è venuto lungo, arrotondato a multipli di [even]. */
+    inline fun sized(even: Int = 1, long: Boolean = false, block: () -> Unit) {
+        if (long) u64(0) else u32(0)
         val from = at
-        u32(0)
         block()
-        while ((at - from - 4) % even != 0L) u8(0)
-        patch(from, (at - from - 4).toInt())
+        while ((at - from) % even != 0L) u8(0)
+        if (long) patch(from - 8, at - from) else patch(from - 4, (at - from).toInt())
     }
 
     /** Riscrive [data] in un punto già passato. */
@@ -115,8 +123,8 @@ internal fun packBits(row: ByteArray, from: Int, count: Int, to: ByteArray, at: 
     return n - at
 }
 
-/** I canali di un'immagine, che nei PSD stanno uno dopo l'altro: si comprimono insieme, ognuno in un file di passaggio in [folder]. */
-internal class Planes(folder: File, private val width: Int, private val height: Int, private val count: Int) : Closeable {
+/** I canali di un'immagine, che nei PSD stanno uno dopo l'altro: si comprimono insieme, ognuno in un file di passaggio in [folder]. [long]: per un PSB. */
+internal class Planes(folder: File, private val width: Int, private val height: Int, private val count: Int, private val long: Boolean = false) : Closeable {
     private val files = List(count) { File.createTempFile("plane", ".tmp", folder) }
     private val outs = files.map { BufferedOutputStream(FileOutputStream(it), 1 shl 16) }
     private val lengths = List(count) { IntArray(height) }
@@ -140,7 +148,7 @@ internal class Planes(folder: File, private val width: Int, private val height: 
     }
 
     /** Quanti byte prende un canale, col tipo di compressione. */
-    fun size(c: Int) = 2 + height * 2L + files[c].length()
+    fun size(c: Int) = 2 + height * (if (long) 4L else 2L) + files[c].length()
 
     fun finish() = outs.forEach { it.close() }
 
@@ -151,7 +159,7 @@ internal class Planes(folder: File, private val width: Int, private val height: 
         data(c, out)
     }
 
-    fun table(c: Int, out: PsdOut) = lengths[c].forEach(out::u16)
+    fun table(c: Int, out: PsdOut) = lengths[c].forEach(if (long) out::u32 else out::u16)
     fun data(c: Int, out: PsdOut) = out.file(files[c])
 
     override fun close() {

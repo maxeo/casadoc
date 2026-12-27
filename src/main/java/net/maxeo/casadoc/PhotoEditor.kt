@@ -2,12 +2,16 @@ package net.maxeo.casadoc
 
 import android.net.Uri
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.edit.SafeFile
 import net.maxeo.casadoc.files.FileProblem
@@ -17,32 +21,44 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.photo.decode.PhotoException
+import net.maxeo.casadoc.photoedit.LayerFiles
+import net.maxeo.casadoc.photoedit.ArtDraw
+import net.maxeo.casadoc.photoedit.Art
 import net.maxeo.casadoc.photoedit.Adjustment
 import net.maxeo.casadoc.photoedit.Adjust
 import net.maxeo.casadoc.photoedit.Blend
+import net.maxeo.casadoc.photoedit.Cover
 import net.maxeo.casadoc.photoedit.DraftInfo
 import net.maxeo.casadoc.photoedit.Drafts
 import net.maxeo.casadoc.photoedit.Edits
 import net.maxeo.casadoc.photoedit.History
+import net.maxeo.casadoc.photoedit.Job as BrushJob
+import net.maxeo.casadoc.photoedit.Joining
 import net.maxeo.casadoc.photoedit.Layer
+import net.maxeo.casadoc.photoedit.Mask
+import net.maxeo.casadoc.photoedit.Painting
 import net.maxeo.casadoc.photoedit.PhotoFiles
 import net.maxeo.casadoc.photoedit.PhotoPlace
 import net.maxeo.casadoc.photoedit.PhotoProject
 import net.maxeo.casadoc.photoedit.Picture
 import net.maxeo.casadoc.photoedit.PixelStore
 import net.maxeo.casadoc.photoedit.SaveChoice
+import net.maxeo.casadoc.photoedit.STILL
 import net.maxeo.casadoc.photoedit.SaveFormat
+import net.maxeo.casadoc.photoedit.Selections
+import net.maxeo.casadoc.photoedit.Spot
 import net.maxeo.casadoc.photoedit.gl.Painter
 import net.maxeo.casadoc.photoedit.gl.Screen
-import net.maxeo.casadoc.photoedit.psd.PsdOpener
 import net.maxeo.casadoc.retouch.RetouchPhoto
 import net.maxeo.casadoc.ui.Notice
+import net.maxeo.casadoc.ui.photoedit.Trace
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import net.maxeo.casadoc.ui.photoedit.label
 
 /** Gli strumenti dell'editor avanzato. */
-enum class PhotoTool { LAYERS, MOVE, ADJUST, CROP, SIZE }
+enum class PhotoTool { LAYERS, MOVE, FILTERS, ADJUST, TEXT, DRAW, SELECT, RETOUCH, MASK, CROP, SIZE }
 
 /** L'immagine a livelli aperta: i passi fatti, il livello scelto, lo strumento in mano. Si salva da sola a ogni passo. */
 class PhotoSession(private val owner: PhotoEditor, val id: String, val store: PixelStore, start: PhotoProject, info: DraftInfo) {
@@ -56,9 +72,51 @@ class PhotoSession(private val owner: PhotoEditor, val id: String, val store: Pi
     var info by mutableStateOf(info)
         internal set
 
-    var selected by mutableStateOf(start.layers.lastOrNull()?.id)
+    private var chosen by mutableStateOf(start.layers.lastOrNull()?.id)
+    var selected
+        get() = chosen
+        set(v) {
+            chosen = v
+            // il livello scelto si deve trovare nell'elenco
+            opened = opened + Edits.around(project, v).map { it.id }
+        }
+
+    /** I gruppi aperti nell'elenco dei livelli; un file ne può avere decine, e si parte da tutti chiusi. */
+    var opened by mutableStateOf(emptySet<String>())
     val layer get() = project.find(selected)
-    var tool by mutableStateOf<PhotoTool?>(null)
+    private var held by mutableStateOf<PhotoTool?>(null)
+    var tool
+        get() = held
+        set(v) {
+            if (v != held) hand.put()
+            held = v
+        }
+    val hand = PhotoHand()
+
+    /** Dov'è il dito sullo schermo mentre lavora, che cosa disegna, e come cambia intanto l'immagine. */
+    var finger by mutableStateOf<Offset?>(null)
+    internal var trace by mutableStateOf<Trace?>(null)
+    var preview by mutableStateOf<((PhotoProject) -> PhotoProject)?>(null)
+
+    /** Un lavoro sui punti non ancora finito: intanto si vede così. */
+    internal class Waiting(val trace: Trace?, val show: ((PhotoProject) -> PhotoProject)?)
+
+    internal val waiting = mutableStateListOf<Waiting>()
+
+    /** Come sta cambiando il testo o la forma di un livello, finché non è ridisegnato davvero. */
+    var sketch by mutableStateOf<Pair<String, Art>?>(null)
+        internal set
+    fun artOf(l: Layer?): Art? = l?.let { x -> sketch?.takeIf { it.first == x.id }?.second ?: (x.content as? Picture)?.made?.art }
+
+    /** Dove si sta per scrivere un testo nuovo; [rewriting]: si cambia quello scelto. */
+    var writing by mutableStateOf<Spot?>(null)
+    var rewriting by mutableStateOf(false)
+
+    /** Il livello nuovo su cui si sta disegnando, finché la prima pennellata non è pronta. */
+    internal var sheet: Layer? = null
+
+    /** L'immagine con quello che si sta facendo. */
+    val shown get() = waiting.fold(project) { p, w -> w.show?.invoke(p) ?: p }.let { p -> preview?.invoke(p) ?: p }
 
     /** Falso finché l'immagine non si è vista una volta. */
     internal var drawn by mutableStateOf(false)
@@ -90,28 +148,42 @@ class PhotoSession(private val owner: PhotoEditor, val id: String, val store: Pi
         before = null
         if (project == b) return
         history = history.add(project, b)
-        changed()
+        changed(b)
     }
 
     fun step(next: PhotoProject) {
         settle()
-        if (next == project) return
+        val b = project
+        if (next == b) return
         history = history.add(next)
-        changed()
+        changed(b)
     }
 
     fun undo() = turn(History::undo)
     fun redo() = turn(History::redo)
 
     private fun turn(way: (History) -> History) {
+        if (waiting.isNotEmpty()) return
         settle()
+        val b = project
         history = way(history)
-        changed()
+        sketch = null
+        preview = null
+        hand.put()
+        changed(b)
     }
 
-    private fun changed() {
+    private fun changed(before: PhotoProject) {
         if (project.find(selected) == null) selected = project.layers.lastOrNull()?.id
-        info = info.copy(changed = true)
+        // scegliere una zona non cambia l'immagine
+        if (project.copy(selection = null) != before.copy(selection = null)) info = info.copy(changed = true)
+        owner.keep(this)
+        owner.sharpen(this)
+    }
+
+    /** Lo stesso passo, scritto meglio: non se ne aggiunge un altro. */
+    internal fun replace(next: PhotoProject) {
+        history = history.copy(now = next)
         owner.keep(this)
     }
 
@@ -169,9 +241,9 @@ class PhotoEditor(private val model: AppViewModel) {
     fun open(e: PhotoEditing) = ready {
         val retouch = e.now
         begin(e.target, UiText(R.string.retouch_opening), copy = true) { store, folder, progress ->
-            val ref = PhotoFiles.bring(app, e.photo, store, e.photo.wide, progress)
+            val ref = PhotoFiles.bring(app, e.photo, store, e.photo.wide, progress, e.points(retouch))
             val exif = e.photo.data.exif?.bytes?.also { File(folder, "exif.bin").writeBytes(it) }
-            PhotoFiles.project(ref, retouch, e.photo.wide, tr(R.string.photoedit_layer_photo), tr(R.string.photoedit_light)) to DraftInfo(e.target.item.title, place(e.target), exif = exif != null, changed = true)
+            PhotoFiles.project(ref, retouch, e.photo.wide, tr(R.string.photoedit_layer_photo), tr(R.string.photoedit_light), retouch.look.mood?.let { tr(it.label) }.orEmpty()) to DraftInfo(e.target.item.title, place(e.target), exif = exif != null, changed = true)
         }
     }
 
@@ -179,7 +251,7 @@ class PhotoEditor(private val model: AppViewModel) {
     fun open(target: RetouchTarget) = ready {
         begin(target, UiText(R.string.photoedit_opening_layers), copy = false) { store, _, progress ->
             if (!target.file.isFile) throw FileProblem(UiText(R.string.common_file_gone))
-            val opened = PsdOpener(target.file, store) { progress.step((it * 1000).toLong(), 1000, "") }.open()
+            val opened = LayerFiles.open(target.file, store) { progress.step((it * 1000).toLong(), 1000, "") }
             val o = Painter(store).use { opened.checked(store, it, tr(R.string.photoedit_layer_as_it_was)) }
             val named = o.project.copy(layers = o.project.layers.map { if (it.name.isEmpty()) it.copy(name = tr(R.string.photoedit_layer_photo)) else it })
             val format = SaveFormat.ofLayers(target.file)
@@ -432,6 +504,190 @@ class PhotoEditor(private val model: AppViewModel) {
         }
     }
 
+    // ---------------------------------------------------------------- selezioni e pennelli
+
+    private val brushing = Mutex()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val painter = Dispatchers.Default.limitedParallelism(1)
+
+    /** Fa [work] sui punti senza fermare niente, un lavoro dopo l'altro; finché non è pronto si vede [w]. */
+    private fun turn(w: PhotoSession.Waiting, then: (PhotoSession) -> Unit = {}, quiet: Boolean = false, work: (PhotoSession, PhotoProject) -> PhotoProject) {
+        val s = session ?: return
+        s.waiting += w
+        if (!quiet) {
+            s.trace = null
+            s.preview = null
+        }
+        model.task {
+            try {
+                brushing.withLock {
+                    while (session === s) {
+                        val from = s.project
+                        val next = withContext(painter) {
+                            try {
+                                work(s, from)
+                            } catch (e: OutOfMemoryError) {
+                                throw FileProblem(RetouchPhoto.TOO_LARGE)
+                            }
+                        }
+                        // intanto si è mosso un cursore: si rifà su com'è adesso
+                        if (session === s && s.project !== from) continue
+                        if (session === s) {
+                            if (quiet) { if (next != from) s.replace(next) } else s.step(next)
+                            then(s)
+                        }
+                        break
+                    }
+                }
+            } finally {
+                s.waiting -= w
+            }
+        }
+    }
+
+    /** Una pennellata finita: [show] è come si vedeva mentre la si faceva. */
+    internal fun paint(job: BrushJob, cover: Cover, show: (PhotoProject) -> PhotoProject) = turn(PhotoSession.Waiting(session?.trace, show)) { s, p -> Painting.done(s.store, p, job, cover) }
+
+    /** Una pennellata di colore: sul livello [sheet], che se non c'è ancora si mette sopra a quello scelto. */
+    internal fun draw(job: BrushJob, cover: Cover, sheet: Layer, over: String?, show: (PhotoProject) -> PhotoProject) = turn(PhotoSession.Waiting(null, show), { if (it.selected == over) it.selected = sheet.id }) { s, p -> Painting.done(s.store, sheet(p, sheet, over), job, cover) }
+
+    internal fun sheet(p: PhotoProject, sheet: Layer, over: String?) = if (p.find(sheet.id) == null) Edits.add(p, sheet, over) else p
+
+    // ---------------------------------------------------------------- testi e forme
+
+    /** Fa vedere [art] al posto di quello del livello [id], mentre lo si cambia. */
+    fun sketch(id: String, art: Art, zoom: Float) {
+        val s = session ?: return
+        val c = s.project.find(id)?.content as? Picture ?: return
+        if (c.made == null) return
+        val quick = ArtDraw.quick(s.store, art, ArtDraw.way(c), s.project.wide, zoom.toDouble())
+        s.sketch = id to art
+        s.preview = { p -> Edits.update(p, id) { it.copy(content = quick) } }
+    }
+
+    /** Ridisegna il livello [id] com'è adesso in [sketch]. */
+    fun redraw() {
+        val s = session ?: return
+        val now = s.sketch ?: return
+        val (id, art) = now
+        turn(PhotoSession.Waiting(null, s.preview), { if (it.sketch === now) it.sketch = null }) { _, p ->
+            val c = p.find(id)?.content as? Picture
+            if (c?.made == null || c.made.art == art) p else Edits.update(p, id) { it.copy(content = ArtDraw.picture(s.store, art, ArtDraw.way(c), p.wide)) }
+        }
+    }
+
+    fun redraw(id: String, art: Art, zoom: Float) {
+        sketch(id, art, zoom)
+        redraw()
+    }
+
+    /** Un testo o una forma in un livello nuovo, che diventa quello scelto. */
+    fun place(art: Art, way: net.maxeo.casadoc.retouch.Affine, name: String, zoom: Float) {
+        val s = session ?: return
+        val id = Edits.newId()
+        val over = s.selected
+        val quick = Layer(id, name, ArtDraw.quick(s.store, art, way, s.project.wide, zoom.toDouble()))
+        turn(PhotoSession.Waiting(null) { p -> Edits.add(p, quick, over) }, { it.selected = id }) { _, p -> Edits.add(p, Layer(id, name, ArtDraw.picture(s.store, art, way, p.wide)), over) }
+    }
+
+    /** Testi e forme ingranditi si ridisegnano alla grandezza nuova. */
+    internal fun sharpen(s: PhotoSession) {
+        if (session !== s || s.project.all.none(ArtDraw::stale)) return
+        turn(PhotoSession.Waiting(null, null), quiet = true) { _, p ->
+            p.all.filter(ArtDraw::stale).fold(p) { now, l -> (l.content as Picture).let { c -> Edits.update(now, l.id) { it.copy(content = ArtDraw.picture(s.store, c.made!!.art, ArtDraw.way(c), p.wide)) } } }
+        }
+    }
+
+    /** Il colore dell'immagine nel punto [at]. */
+    fun colorAt(at: Spot, done: (Int) -> Unit) {
+        val s = session ?: return
+        val p = s.project
+        if (at.x !in 0.0..p.width.toDouble() || at.y !in 0.0..p.height.toDouble()) return
+        model.task {
+            val c = withContext(painter) { Painter(s.store).use { it.small(Edits.canvas(p, 1, 1, net.maxeo.casadoc.retouch.Affine.move(-kotlin.math.floor(at.x), -kotlin.math.floor(at.y))), 1) }.getPixel(0, 0) }
+            if (c ushr 24 > 0) done(c and 0xffffff)
+        }
+    }
+
+    /** Cambia la selezione. */
+    fun pick(make: Selections.(PhotoProject) -> Mask?) = turn(PhotoSession.Waiting(session?.trace, null)) { s, p -> p.copy(selection = Selections(s.store).make(p)) }
+
+    fun unpick() = session?.let { it.trace = null; it.step(it.project.copy(selection = null)) }
+
+    // l'ultimo tocco della bacchetta, con la selezione che c'era prima: cambiando la tolleranza si rifà
+    private class Touched(val at: Spot, val before: Mask?, val joining: Joining, var made: Mask?)
+
+    private var touched: Touched? = null
+
+    fun wand(at: Spot) {
+        val s = session ?: return
+        val t = Touched(at, s.project.selection, s.hand.joining, null)
+        touched = t
+        wand(s, t)
+    }
+
+    /** La bacchetta di nuovo nello stesso punto, com'è regolata adesso. */
+    fun again() {
+        val s = session ?: return
+        val t = touched ?: return
+        if (s.project.selection == t.made && t.made != null) wand(s, t)
+    }
+
+    private fun wand(s: PhotoSession, t: Touched) {
+        val (tolerance, everywhere) = s.hand.tolerance to s.hand.everywhere
+        turn(PhotoSession.Waiting(null, null), { t.made = it.project.selection }) { _, p ->
+            p.copy(selection = Painter(s.store).use { Selections(s.store).wand(p.copy(selection = t.before), p, it, listOf(t.at), tolerance, everywhere, t.joining) })
+        }
+    }
+
+    /** Nasconde del livello scelto quello che sta nella selezione, o ([outside]) tutto il resto. */
+    fun erase(outside: Boolean) {
+        val id = session?.selected ?: return
+        turn(PhotoSession.Waiting(null, null)) { s, p -> Edits.update(p, id) { it.copy(mask = Selections(s.store).masked(p, it.mask, outside)) }.copy(selection = null) }
+    }
+
+    /** Il pezzo scelto in un livello nuovo; con [move] dal suo sparisce. */
+    fun separate(move: Boolean) {
+        val id = session?.selected ?: return
+        val made = Edits.newId()
+        turn(PhotoSession.Waiting(null, null), { it.selected = made }) { s, p ->
+            val l = p.find(id) ?: return@turn p
+            val all = Selections(s.store)
+            val piece = Edits.duplicate(PhotoProject(1, 1, listOf(l)), l.id, tr(R.string.photoedit_cut_name, l.name)).layers[1].copy(id = made, mask = all.masked(p, l.mask, true), locked = false)
+            val rest = if (move) Edits.update(p, id) { it.copy(mask = all.masked(p, it.mask, false)) } else p
+            Edits.add(rest, piece, id)
+        }
+    }
+
+    fun maskWithSelection() {
+        val id = session?.selected ?: return
+        turn(PhotoSession.Waiting(null, null)) { s, p -> Edits.update(p, id) { it.copy(mask = Selections(s.store).masked(p, it.mask, true)) } }
+    }
+
+    fun invertMask() {
+        val id = session?.selected ?: return
+        turn(PhotoSession.Waiting(null, null)) { s, p ->
+            Edits.update(p, id) { l -> l.copy(mask = l.mask?.let { m -> Selections(s.store).inverted(p.copy(selection = m))?.copy(outside = 255 - m.outside, on = m.on) ?: Mask(s.store.create(1, 1, intArrayOf(0), 1), STILL, 255 - m.outside) }) }
+        }
+    }
+
+    /** Il pallino degli strumenti: null finché non si è scelto se averlo; [dotPlace] è dove sta, in proporzione allo schermo. */
+    var dot by mutableStateOf(if (prefs.contains("dot")) prefs.getBoolean("dot", false) else null)
+        private set
+    var dotPlace by mutableStateOf(Offset(prefs.getFloat("dot-x", 0.88f), prefs.getFloat("dot-y", 0.55f)))
+        private set
+
+    fun dot(on: Boolean) {
+        dot = on
+        prefs.edit().putBoolean("dot", on).apply()
+    }
+
+    fun moveDot(to: Offset) {
+        dotPlace = to
+        prefs.edit().putFloat("dot-x", to.x).putFloat("dot-y", to.y).apply()
+    }
+
     /** Toglie l'editor dallo schermo senza perdere niente: la bozza resta, e si ritrova. */
     fun aside() {
         val s = session?.takeIf { !saving } ?: return
@@ -463,6 +719,6 @@ class PhotoEditor(private val model: AppViewModel) {
         private const val OPEN = "open"
 
         /** Un file coi livelli resta dov'era; una foto no. */
-        private val LAYERED = setOf("psd", "psb")
+        val LAYERED = setOf("psd", "psb", "ora", "pcraft", "xcf", "kra")
     }
 }

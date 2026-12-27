@@ -67,6 +67,8 @@ enum class Grip(val x: Int, val y: Int) {
 data class Retouch(
     val quarters: Int = 0, val mirrored: Boolean = false, val angle: Double = 0.0, val crop: Box? = null,
     val shape: CropShape = CropShape.FREE, val tall: Boolean = false, val look: Look = Look(),
+    /** Il file coi punti della foto a cui si sono tolte delle macchie. */
+    val healed: String? = null,
 )
 
 /** Le modifiche [r] su una foto di [width] × [height] punti, già raddrizzata secondo il suo EXIF. */
@@ -109,10 +111,10 @@ class Geometry(private val width: Int, private val height: Int, private val r: R
     private val full get() = straight && frame == whole
 
     /** Non cambierebbe niente. */
-    val untouched get() = full && r.quarters == 0 && !r.mirrored && r.look.neutral
+    val untouched get() = full && r.healed == null && r.quarters == 0 && !r.mirrored && r.look.neutral
 
     /** Soltanto girata di quarti: basta scriverlo nell'orientamento EXIF. */
-    val onlyTurned get() = full && r.quarters != 0 && !r.mirrored && r.look.neutral
+    val onlyTurned get() = full && r.healed == null && r.quarters != 0 && !r.mirrored && r.look.neutral
 
     /** Larghezza su altezza che il ritaglio deve tenere, o null se è libero. */
     val ratio: Double? get() = if (r.shape == CropShape.ORIGINAL) w / h else r.shape.ratio?.let { if (r.tall) 1 / it else it }

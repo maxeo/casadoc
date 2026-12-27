@@ -29,6 +29,11 @@ import java.nio.IntBuffer
 import kotlin.math.ceil
 import kotlin.math.floor
 
+/** I punti di una foto già cambiata, al posto di quelli del suo file. */
+fun interface PhotoPoints {
+    fun read(area: Rect): Bitmap
+}
+
 /**
  * Una foto aperta per ritoccarla: [width] × [height] sono i punti veri, già raddrizzati, [preview] la stessa più piccola, nei colori in cui si
  * scriverà la copia ([space]).
@@ -53,7 +58,7 @@ class RetouchPhoto private constructor(
     fun weight(r: Retouch) = Geometry(width, height, r).let { g -> if (g.onlyTurned && data.jpeg) file.length() + 70_000 else g.outWidth.toLong() * g.outHeight * (if (jpeg) 1 else 3) + 200_000 }
 
     /** Scrive la copia in [target], a piena risoluzione e una striscia per volta. */
-    fun write(context: Context, r: Retouch, target: File, keepPlace: Boolean, progress: Progress) {
+    fun write(context: Context, r: Retouch, target: File, keepPlace: Boolean, progress: Progress, points: PhotoPoints? = null) {
         val g = Geometry(width, height, r)
         if (lossless(r, keepPlace)) return JpegFile.turned(file, target, r.quarters, keepPlace)
         val exif = data.exif?.let { ExifBlock.of(it.bytes) }?.apply {
@@ -63,7 +68,7 @@ class RetouchPhoto private constructor(
             if (!keepPlace) dropPlace()
         }
         try {
-            source(context, space).use { source ->
+            source(context, space, points).use { source ->
                 target.outputStream().buffered(1 shl 16).use { out ->
                     val writer = if (jpeg) JpegWriter(out, g.outWidth, g.outHeight, exif, profile(space)) else PngWriter(out, g.outWidth, g.outHeight, alpha, exif, profile(space))
                     strips(g, source, LookTable(r.look), writer, progress)
@@ -123,21 +128,22 @@ class RetouchPhoto private constructor(
     val wide get() = !space.isSrgb
 
     /** Tutta la foto dritta e senza modifiche, coi colori di [to]. */
-    fun pixels(context: Context, to: ColorSpace, writer: StripWriter, progress: Progress) = try {
-        source(context, to).use { strips(Geometry(width, height, Retouch()), it, LookTable(Look()), writer, progress, to) }
+    fun pixels(context: Context, to: ColorSpace, writer: StripWriter, progress: Progress, points: PhotoPoints? = null) = try {
+        source(context, to, points).use { strips(Geometry(width, height, Retouch()), it, LookTable(Look()), writer, progress, to) }
     } catch (e: OutOfMemoryError) {
         throw FileProblem(TOO_LARGE)
     }
 
-    private class Source(val whole: Bitmap?, private val region: PhotoRegion?, private val space: ColorSpace, private val own: Boolean) : Closeable {
-        fun read(area: Rect): Bitmap = region!!.read(area, 1, space) ?: throw FileProblem(UNREADABLE)
+    private class Source(val whole: Bitmap?, private val region: PhotoRegion?, private val space: ColorSpace, private val own: Boolean, private val points: PhotoPoints? = null) : Closeable {
+        fun read(area: Rect): Bitmap = points?.read(area) ?: region!!.read(area, 1, space) ?: throw FileProblem(UNREADABLE)
         override fun close() {
             region?.close()
             if (own) whole?.recycle()
         }
     }
 
-    private fun source(context: Context, space: ColorSpace): Source {
+    private fun source(context: Context, space: ColorSpace, points: PhotoPoints?): Source {
+        if (points != null) return Source(null, null, space, own = false, points)
         if (whole != null) return if (whole.colorSpace == space) Source(whole, null, space, own = false) else Source(drawn(whole, width, height, space), null, space, own = true)
         val room = fits(context, width, height)
         if (!regional && !room) throw FileProblem(TOO_LARGE)

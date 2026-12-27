@@ -435,6 +435,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** Si sta modificando o preparando qualcosa che andando altrove si perderebbe. */
     val busy get() = pdfEdit != null || pdfFill != null || editing.session != null || office.session != null || photoPdf.name != null || templates.place != null || converting.files != null || photoEditor.session != null
 
+    /** Come [busy], ma una foto a livelli già salvata si può lasciare. */
+    val engaged get() = busy && !(photoEditor.session != null && !photoEditor.unsaved && pdfEdit == null && pdfFill == null && editing.session == null && office.session == null && photoPdf.name == null && templates.place == null && converting.files == null)
+
     /** Una cosa nuova di tipo [kind], da scrivere, fotografare o preparare, nella cartella di Documenti che si guarda o in una del telefono. */
     fun create(kind: NewFile, name: String, place: NewPlace = NewPlace.Documents(folder)) {
         when (kind) {
