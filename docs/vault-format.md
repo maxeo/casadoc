@@ -47,6 +47,9 @@ their sizes, the level, and whether there is a code.
 `modified`, `sha256`, `derived` (made by the app, not exported), then either `data` for small files or `place` and `key`. `bound` is the
 associated data of the encrypted file: it stays the one the file was born with, so a card can move to another vault without rewriting files.
 
+`extra.places` keeps reading positions: file path, then `seconds` (audio and video) or `page` (the viewers' place). `derived/picture` is the
+thumbnail in WebP; at the `maximum` level it is never written, and it is removed when the level is raised.
+
 **Encrypted file.** Tink's AES256-GCM-HKDF streaming format, 256 KiB segments: one byte with the header size (40), 32 bytes of salt, 7 of nonce
 prefix, then the segments, each with its 16-byte tag. The first one is shorter by the header. The segment key is HKDF-SHA256 of the file key with
 that salt and `bound` as info; the nonce is prefix, segment number in 4 bytes, and 1 in the last byte for the last segment, 0 for the others.

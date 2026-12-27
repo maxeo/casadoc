@@ -414,6 +414,9 @@ private val pictures = object : LruCache<String, Bitmap>((Runtime.getRuntime().m
     override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
 }
 
+/** Quelle di [file] non restano in memoria: è entrato in cassaforte. */
+fun forgetPictures(file: File) = pictures.snapshot().keys.filter { it.startsWith("${file.path}|") }.forEach { pictures.remove(it) }
+
 /** Legge l'immagine a pezzi più piccoli del vero, al più [side] punti di lato, già raddrizzata; video: un fotogramma. */
 @Composable
 fun rememberPicture(file: File, side: Int, video: Boolean = false): State<Picture?> = rememberPicture(file.content(), side, video)

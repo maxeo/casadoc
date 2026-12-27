@@ -71,6 +71,20 @@ object Thumbnails {
         }
     }
 
+    /** Toglie quelle di [file], che entra in cassaforte: vanno riconosciute dal percorso e dalla data che aveva. */
+    fun forget(context: Context, file: File, sides: IntRange = 32..MAX_SIDE) {
+        val saved = File(context.cacheDir, "thumbnails").list()?.toHashSet() ?: return
+        val id = "${file.path}|${file.lastModified()}|${file.length()}"
+        for (side in sides) {
+            val key = key(id, side)
+            memory.remove(key)
+            if (key in saved) File(folder(context), key).delete()
+        }
+    }
+
+    // più grande di così nessuna schermata la chiede
+    private const val MAX_SIDE = 1024
+
     // il nome cambia se cambia il file: una miniatura vecchia non si vede mai
     private fun key(id: String, side: Int) = MessageDigest.getInstance("SHA-256").digest("$id|$side".toByteArray())
         .take(16).joinToString("") { "%02x".format(it) }
