@@ -148,8 +148,12 @@ private class Mobi6Book(db: PalmDatabase, private val header: MobiHeader, privat
         if (breaks.size < 2) breaks += listed.map { MobiPositions.outsideTag(text, it) }
         val out = ArrayList<Int>()
         out += 0
-        for (b in breaks.distinct().sorted()) if (out.size < MAX_CHAPTERS && b > out.last() && MobiPositions.hasContent(text, out.last(), b)) out += b
-        if (out.size > 1 && !MobiPositions.hasContent(text, out.last(), text.size)) out.removeAt(out.size - 1)
+        var content = MobiPositions.Content(text, 0)
+        for (b in breaks.distinct().sorted()) if (out.size < MAX_CHAPTERS && b > out.last() && content.until(b)) {
+            out += b
+            content = MobiPositions.Content(text, b)
+        }
+        if (out.size > 1 && !content.until(text.size)) out.removeAt(out.size - 1)
         return out.toIntArray()
     }
 

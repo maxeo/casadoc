@@ -23,6 +23,7 @@ import net.maxeo.casadoc.format.clock
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.ui.files.PhoneStorage
 import net.maxeo.casadoc.ui.sizeText
+import java.io.File
 
 /**
  * Disegna un widget nelle misure in cui la schermata iniziale lo può mostrare. I colori stanno tutti nei layout, che li prende chi li
@@ -230,6 +231,8 @@ class WidgetDrawing(private val app: CasadocApp, private val widgets: Widgets, p
 
     private fun listen(last: Listened?, ready: Boolean, playing: Boolean, w: Int, h: Int): RemoteViews {
         val known = last?.takeIf { ready || id == 0 || widgets.targetOf(it) != null }
+        // protetto e bloccato: si può solo fermare; per riprendere si apre l'app, che chiede di sbloccare
+        val shut = known != null && id != 0 && app.lock.engaged && app.lock.isLocked(known.path?.let(::File))
         val tall = h >= 80 + 40 * text
         return views(if (tall) R.layout.widget_listen else R.layout.widget_listen_row).apply {
             setTextViewText(R.id.widget_title, when {
@@ -244,7 +247,7 @@ class WidgetDrawing(private val app: CasadocApp, private val widgets: Widgets, p
             show(R.id.widget_detail, detail.isNotEmpty() && (tall || h >= 16 + 40 * text))
             show(R.id.widget_main, known != null)
             // avanti e indietro solo se c'è ancora il lettore, e se ci stanno
-            for (x in listOf(R.id.widget_back, R.id.widget_forward)) show(x, known != null && ready && (if (tall) w >= 200 else w >= 280))
+            for (x in listOf(R.id.widget_back, R.id.widget_forward)) show(x, known != null && ready && !shut && (if (tall) w >= 200 else w >= 280))
             setOnClickPendingIntent(android.R.id.background, intents.activity(if (known == null) WidgetIntents.HOME else WidgetIntents.OPEN_LISTENED))
             if (known == null) return@apply
             setImageViewResource(R.id.widget_main, if (playing) R.drawable.ic_pause else R.drawable.ic_play)
@@ -252,7 +255,7 @@ class WidgetDrawing(private val app: CasadocApp, private val widgets: Widgets, p
             setContentDescription(R.id.widget_back, tr(R.string.audio_back_15))
             setContentDescription(R.id.widget_forward, tr(R.string.audio_forward_15))
             val commands = when {
-                !ready -> null
+                !ready || shut && !playing -> null
                 known.source == ListeningSource.FILE -> intents.media(playing)
                 else -> (if (known.source == ListeningSource.SPEECH) SpeechService::class.java else PlaybackService::class.java).let { s ->
                     listOf(PlaybackService.BACK, PlaybackService.TOGGLE, PlaybackService.FORWARD).map { PlaybackService.command(app, it, s) }

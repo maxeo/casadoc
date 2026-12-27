@@ -15,14 +15,14 @@ class SpeechSession(private val context: Context, private val reader: SpeechRead
     val session: MediaSession by lazy {
         MediaSession(context, tr(R.string.audio_session)).apply {
             setCallback(object : MediaSession.Callback() {
-                override fun onPlay() = reader.play()
+                override fun onPlay() = reader.outside.pass(reader::play)
                 override fun onPause() = reader.pause()
                 override fun onStop() = reader.pause()
-                override fun onSeekTo(pos: Long) = reader.seek(pos / 1000.0)
-                override fun onRewind() = reader.skip(-AudioPlayer.SKIP)
-                override fun onFastForward() = reader.skip(AudioPlayer.SKIP)
-                override fun onSkipToPrevious() = reader.sentence(-1)
-                override fun onSkipToNext() = reader.sentence(1)
+                override fun onSeekTo(pos: Long) = reader.outside.pass { reader.seek(pos / 1000.0) }
+                override fun onRewind() = reader.outside.pass { reader.skip(-AudioPlayer.SKIP) }
+                override fun onFastForward() = reader.outside.pass { reader.skip(AudioPlayer.SKIP) }
+                override fun onSkipToPrevious() = reader.outside.pass { reader.sentence(-1) }
+                override fun onSkipToNext() = reader.outside.pass { reader.sentence(1) }
             })
         }
     }
@@ -37,7 +37,7 @@ class SpeechSession(private val context: Context, private val reader: SpeechRead
             .putString(MediaMetadata.METADATA_KEY_ARTIST, if (quiet) "" else s.subtitle)
             .putLong(MediaMetadata.METADATA_KEY_DURATION, (s.duration * 1000).toLong()).build())
         session.setPlaybackState(PlaybackState.Builder()
-            .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO or
+            .setActions(if (!reader.outside.open) PlaybackState.ACTION_PAUSE else PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SEEK_TO or
                 PlaybackState.ACTION_REWIND or PlaybackState.ACTION_FAST_FORWARD or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SKIP_TO_NEXT)
             .setState(if (s.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, (reader.position() * 1000).toLong(), s.speed)
             .build())

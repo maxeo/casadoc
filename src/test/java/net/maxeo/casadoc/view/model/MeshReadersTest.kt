@@ -266,4 +266,9 @@ class MeshReadersTest {
         assertEquals("12,3", Formats.measure(12.34))
         assertEquals("0", Formats.measure(-0.2, 0))
     }
+
+    @Test(timeout = 20_000) fun brokenTrianglesCountToo() = assertUnreadable {
+        val broken = DoubleArray(9) { Double.NaN }
+        MeshBuilder().run { repeat(60_000_001) { triangle(broken) } }
+    }
 }

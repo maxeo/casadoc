@@ -55,6 +55,18 @@ private fun allowed(path: String, trashed: Boolean, inner: Boolean = false): Boo
     else -> false
 }
 
+/** Un file dentro `content/` che un documento non può avere: chi l'ha messo lì non è l'app, e non si ripristina. */
+private fun stray(path: String): Boolean {
+    val name = (if (path.startsWith(DOC)) path.removePrefix(DOC).substringAfter('/') else path).let { if (it.startsWith(CONTENT)) it.removePrefix(CONTENT) else return false }
+    val rest = name.substringAfter('/', "")
+    return !(name == CasadocFormat.MANIFEST || name == CasadocFormat.TEXT || CasadocFormat.validExtraJson(name) || CasadocFormat.validExtensionPath(name) || when (name.substringBefore('/')) {
+        "images" -> CasadocFormat.validImageName(rest)
+        "audio" -> CasadocFormat.validAudioName(rest)
+        "attachments" -> CasadocFormat.validAttachmentName(rest)
+        else -> false
+    })
+}
+
 /** Se la libreria legge [path] tutto in memoria a ogni avvio: un allegato no, anche se è un json. */
 private fun readWhole(path: String): Boolean = (if (path.startsWith(DOC)) path.removePrefix(DOC).substringAfter('/') else path).let { p ->
     p == Library.INFO || p == Library.FOLDER || p == CONTENT + CasadocFormat.TEXT || p.startsWith(CONTENT) && p.endsWith(".json") && '/' !in p.removePrefix(CONTENT)
@@ -235,6 +247,7 @@ fun Library.restoreBackup(source: InputStream, password: String?, plan: RestoreP
             override fun file(path: String, size: Long, input: InputStream) {
                 val home = home ?: return
                 if (!allowed(path, binned)) throw BackupException(BackupProblem.DAMAGED)
+                if (stray(path)) return
                 store(File(home, placed(path)), size, input)
             }
 

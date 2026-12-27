@@ -11,6 +11,17 @@
     <string name="guide_retouch_8">Tap %1$s: the retouched photo is a new copy.</string>
     <string name="guide_retouch_end">Done: the copy is next to the photo, which is unchanged.</string>
 
+    <string name="guide_photoedit">Edit a photo</string>
+    <string name="guide_photoedit_detail">Filters, text and layers in the advanced editor</string>
+    <string name="guide_photoedit_1">From “Retouch”, tap %1$s: what you have already done stays.</string>
+    <string name="guide_photoedit_2">Tap %1$s.</string>
+    <string name="guide_photoedit_3">Try %1$s on your photo. Below you choose how strong it is.</string>
+    <string name="guide_photoedit_4">Tap %1$s.</string>
+    <string name="guide_photoedit_5">Tap the photo where you want to write.</string>
+    <string name="guide_photoedit_6">Write your text.</string>
+    <string name="guide_photoedit_7">Tap %1$s. Then drag it with your finger, and make it bigger or turn it with two.</string>
+    <string name="guide_photoedit_8">Tap %1$s and choose how to keep it: PSD keeps the layers, JPG is the finished picture.</string>
+    <string name="guide_photoedit_end">Done. The original is unchanged, and in the copy with layers you can still change the text and the filter.</string>
     <string name="guide_trim">Trim a video</string>
     <string name="guide_trim_detail">Keep only the part you need</string>
     <string name="guide_trim_1">In %1$s, under %2$s, tap %3$s.</string>

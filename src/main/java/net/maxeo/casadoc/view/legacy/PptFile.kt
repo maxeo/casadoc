@@ -22,11 +22,17 @@ internal class PptFile(val container: CompoundFile) : Closeable {
     init {
         var documentId = 0
         var at = lastEdit()
+        // ogni salvataggio ha un indice suo: tutti insieme non sono più lunghi del file
+        var left = length
         while (at in 0..<length) {
             val edit = record(at, SMALL)?.takeIf { it.type == PptRecord.USER_EDIT && it.size >= 28 } ?: break
             if (edit.size >= 32 && edit.i32(28) != 0) throw encrypted()
             if (documentId == 0) documentId = edit.i32(16)
-            record(edit.i32(12).toLong() and MASK, DIRECTORY)?.takeIf { it.type == PptRecord.PERSIST_DIRECTORY }?.let(::directory)
+            record(edit.i32(12).toLong() and MASK, DIRECTORY)?.takeIf { it.type == PptRecord.PERSIST_DIRECTORY }?.let {
+                left -= it.size
+                directory(it)
+            }
+            if (left < 0) break
             val previous = edit.i32(8).toLong() and MASK
             // i salvataggi vanno all'indietro: uno che non lo fa sarebbe un giro senza fine
             if (previous == 0L || previous >= at) break

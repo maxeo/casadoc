@@ -8,12 +8,12 @@ import java.util.zip.DeflaterOutputStream
 import kotlin.math.abs
 
 /** Un PNG scritto a strisce, a 8 bit per colore; con la trasparenza solo se [alpha]. */
-class PngWriter(private val out: OutputStream, private val width: Int, height: Int, private val alpha: Boolean, exif: ExifBlock?, profile: ByteArray?) : StripWriter {
+class PngWriter(private val out: OutputStream, private val width: Int, height: Int, private val alpha: Boolean, exif: ExifBlock?, profile: ByteArray?, level: Int = 6) : StripWriter {
     private val step = if (alpha) 4 else 3
     private var before = ByteArray(width * step)
     private var now = ByteArray(width * step)
     private val tries = Array(4) { ByteArray(width * step) }
-    private val deflater = Deflater(6)
+    private val deflater = Deflater(level)
     private val data = object : OutputStream() {
         override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
         override fun write(b: ByteArray, from: Int, size: Int) = chunk("IDAT", b.copyOfRange(from, from + size))

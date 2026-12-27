@@ -42,6 +42,7 @@ import net.maxeo.casadoc.photoedit.Blend
 import net.maxeo.casadoc.photoedit.Blur
 import net.maxeo.casadoc.photoedit.Curves
 import net.maxeo.casadoc.photoedit.Exposure
+import net.maxeo.casadoc.photoedit.Filter
 import net.maxeo.casadoc.photoedit.Grain
 import net.maxeo.casadoc.photoedit.HueSaturation
 import net.maxeo.casadoc.photoedit.Invert
@@ -51,6 +52,7 @@ import net.maxeo.casadoc.photoedit.Lost
 import net.maxeo.casadoc.photoedit.Mixer
 import net.maxeo.casadoc.photoedit.SaveFormat
 import net.maxeo.casadoc.photoedit.Sharpen
+import net.maxeo.casadoc.photoedit.Style
 import net.maxeo.casadoc.photoedit.Vignette
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.retouch.ColorsIcon
@@ -70,7 +72,7 @@ private val DropIcon = Icons.stroke("Drop", "M12 3q7 8 7 12a7 7 0 1 1-14 0q0-4 7
 private val BalanceIcon = Icons.stroke("Balance", "M12 4v16M7 20h10M4 7h16M4 7l-2 7h5zM20 7l-3 7h5z")
 private val HalfIcon = Icons.stroke("BlackWhite", "M4 4h16v16H4zM4 20 20 4M13 20l7-7M17 20l3-3")
 private val ExposureIcon = Icons.stroke("Exposure", "M4 4h16v16H4zM4 20 20 4M7 9h5M9.500 6.500v5M13 16h5")
-private val InvertIcon = Icons.stroke("Invert", "M4 4h16v16H4zM12 8a4 4 0 0 1 0 8zM12 4v4M12 16v4")
+internal val InvertIcon = Icons.stroke("Invert", "M4 4h16v16H4zM12 8a4 4 0 0 1 0 8zM12 4v4M12 16v4")
 private val MixIcon = Icons.stroke("Mixer", "M16 9a5 5 0 1 1-10 0 5 5 0 1 1 10 0M13 15a5 5 0 1 1-10 0 5 5 0 1 1 10 0M21 15a5 5 0 1 1-10 0 5 5 0 1 1 10 0")
 private val SharpenIcon = Icons.stroke("Sharpen", "M12 3 3 20h18zM12 3v17")
 private val BlurIcon = Icons.stroke("Blur", "M5 8h.01M5 12h.01M5 16h.01M9 5h.01M9 9h.01M9 13h.01M9 17h.01M13 5h.01M13 9h.01M13 13h.01M13 17h.01M17 8h.01M17 12h.01M17 16h.01M13 21h.01M9 21h.01M21 12h.01", 2.4f)
@@ -81,6 +83,12 @@ internal val PhotoTool.icon get() = when (this) {
     PhotoTool.LAYERS -> LayersIcon
     PhotoTool.MOVE -> MoveIcon
     PhotoTool.ADJUST -> ColorsIcon
+    PhotoTool.FILTERS -> FilterIcon
+    PhotoTool.TEXT -> WordsIcon
+    PhotoTool.DRAW -> PencilIcon
+    PhotoTool.SELECT -> SelectIcon
+    PhotoTool.RETOUCH -> HealIcon
+    PhotoTool.MASK -> MaskIcon
     PhotoTool.CROP -> CropIcon
     PhotoTool.SIZE -> SizeIcon
 }
@@ -89,6 +97,12 @@ internal val PhotoTool.label get() = when (this) {
     PhotoTool.LAYERS -> R.string.photoedit_layers
     PhotoTool.MOVE -> R.string.photoedit_move
     PhotoTool.ADJUST -> R.string.photoedit_adjust
+    PhotoTool.FILTERS -> R.string.photoedit_filters
+    PhotoTool.TEXT -> R.string.photoedit_text
+    PhotoTool.DRAW -> R.string.photoedit_draw
+    PhotoTool.SELECT -> R.string.photoedit_select
+    PhotoTool.RETOUCH -> R.string.photoedit_retouch
+    PhotoTool.MASK -> R.string.photoedit_mask
     PhotoTool.CROP -> R.string.retouch_crop
     PhotoTool.SIZE -> R.string.photoedit_size
 }
@@ -97,6 +111,12 @@ internal val PhotoTool.detail get() = when (this) {
     PhotoTool.LAYERS -> R.string.photoedit_layers_detail
     PhotoTool.MOVE -> R.string.photoedit_move_detail
     PhotoTool.ADJUST -> R.string.photoedit_adjust_detail
+    PhotoTool.FILTERS -> R.string.photoedit_filters_detail
+    PhotoTool.TEXT -> R.string.photoedit_text_detail
+    PhotoTool.DRAW -> R.string.photoedit_pen_brush_detail
+    PhotoTool.SELECT -> R.string.photoedit_select_detail
+    PhotoTool.RETOUCH -> R.string.photoedit_brush_heal_detail
+    PhotoTool.MASK -> R.string.photoedit_mask_detail
     PhotoTool.CROP -> R.string.photoedit_crop_detail
     PhotoTool.SIZE -> R.string.photoedit_size_detail
 }
@@ -120,7 +140,12 @@ internal val ADJUSTMENTS = listOf(
     AdjustKind(InvertIcon, R.string.photoedit_invert, R.string.photoedit_invert_detail, Invert),
 )
 
-internal fun kindOf(a: Adjustment) = ADJUSTMENTS.first { it.start::class == a::class }
+/** I filtri e gli effetti si aggiungono dal loro pannello, ma si regolano anche da qui. */
+internal fun kindOf(a: Adjustment) = when (a) {
+    is Filter -> AdjustKind(FilterIcon, a.mood.label, R.string.photoedit_filters_detail, a)
+    is Style -> AdjustKind(StyleIcon, a.kind.label, R.string.photoedit_effects_detail, Style(a.kind))
+    else -> ADJUSTMENTS.first { it.start::class == a::class }
+}
 
 internal val Blend.label get() = when (this) {
     Blend.NORMAL -> R.string.photoedit_blend_normal
@@ -139,6 +164,11 @@ internal val Blend.label get() = when (this) {
 
 internal val SaveFormat.label get() = when (this) {
     SaveFormat.PSD -> R.string.photoedit_format_psd
+    SaveFormat.ORA -> R.string.photoedit_format_ora
+    SaveFormat.PCRAFT -> R.string.photoedit_format_pcraft
+    SaveFormat.PSB -> R.string.photoedit_format_psb
+    SaveFormat.XCF -> R.string.photoedit_format_xcf
+    SaveFormat.KRA -> R.string.photoedit_format_kra
     SaveFormat.JPG -> R.string.photoedit_format_jpg
     SaveFormat.PNG -> R.string.photoedit_format_png
     SaveFormat.WEBP -> R.string.photoedit_format_webp
@@ -146,6 +176,11 @@ internal val SaveFormat.label get() = when (this) {
 
 internal val SaveFormat.detail get() = when (this) {
     SaveFormat.PSD -> R.string.photoedit_format_psd_detail
+    SaveFormat.ORA -> R.string.photoedit_format_ora_detail
+    SaveFormat.PCRAFT -> R.string.photoedit_format_pcraft_detail
+    SaveFormat.PSB -> R.string.photoedit_format_psb_detail
+    SaveFormat.XCF -> R.string.photoedit_format_xcf_detail
+    SaveFormat.KRA -> R.string.photoedit_format_kra_detail
     SaveFormat.JPG -> R.string.photoedit_format_jpg_detail
     SaveFormat.PNG -> R.string.photoedit_format_png_detail
     SaveFormat.WEBP -> R.string.photoedit_format_webp_detail
