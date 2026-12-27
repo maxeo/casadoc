@@ -17,6 +17,8 @@ import net.maxeo.casadoc.audio.Recordings
 import net.maxeo.casadoc.audio.SpeechExport
 import net.maxeo.casadoc.audio.SpeechReader
 import net.maxeo.casadoc.backup.auto.AutoBackups
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.CopyContent
 import net.maxeo.casadoc.files.index.Indexer
 import net.maxeo.casadoc.l10n.AndroidTexts
 import net.maxeo.casadoc.l10n.AppLanguage
@@ -31,6 +33,7 @@ import net.maxeo.casadoc.ocr.OcrEngine
 import net.maxeo.casadoc.ocr.OcrStore
 import net.maxeo.casadoc.ui.files.FileJobs
 import net.maxeo.casadoc.vault.Vault
+import net.maxeo.casadoc.vault.VaultContent
 import net.maxeo.casadoc.widget.Widgets
 import java.io.File
 import java.util.concurrent.Executors
@@ -68,6 +71,8 @@ class CasadocApp : Application() {
     val ocr by lazy { OcrStore(File(cacheDir, "ocr")) { settings.ocrScripts } }
 
     /** La voce che legge i testi. */
+    val bookmarks by lazy { net.maxeo.casadoc.audio.Bookmarks(File(filesDir, "spoken.txt")) }
+    val bookStore by lazy { net.maxeo.casadoc.books.BookStore(File(filesDir, "books.txt")) }
     val speech by lazy { SpeechReader(this).also(widgets::follow) }
 
     /** Lo scaffale, il libro aperto nel lettore e il suo ascolto. */
@@ -117,13 +122,22 @@ class CasadocApp : Application() {
         DeveloperTools.start(this) { settings }
         library = File(filesDir, "library").let { Library(it, freeSpace = it::roomLeft, dispose = ::dispose) }
         lock = AppLock(this)
-        vault = Vault(this).also { it.start() }
+        vault = Vault(this).also {
+            it.forget = VaultTraces(this)::forget
+            it.start()
+        }
         player = AudioPlayer(this, scope)
         recordings = Recordings(this)
         widgets = Widgets(this).also { it.start() }
         indexer.attach()
         autoBackups.attach()
         lock.start()
+        // chi suona un file della cassaforte smette quando si chiude; in Comoda, finché si ascolta, resta aperta
+        vault.listening = { player.state.value.run { playing && !traces } || fileAudio.state.value.run { playing && content.isVault } }
+        vault.onClose += {
+            if (player.state.value.run { key != null && !traces }) player.stop()
+            if (fileAudio.state.value.content.isVault) fileAudio.close()
+        }
         scope.launch {
             withContext(Dispatchers.IO) {
                 shareFolder().deleteRecursively()
@@ -140,6 +154,8 @@ class CasadocApp : Application() {
             recordings.recover()
         }
     }
+
+    private val Content?.isVault get() = this is VaultContent || this is CopyContent
 
     // un file per volta, e chi elimina non aspetta
     private val disposal = Executors.newSingleThreadExecutor()

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_items_open_easy">Offen. Schließt sich 5 Minuten, nachdem du die App verlässt.</string>
+    <string name="vault_items_open_recommended">Offen. Schließt sich 30 Sekunden, nachdem du die App verlässt.</string>
+    <string name="vault_items_open_maximum">Offen. Schließt sich, sobald du die App verlässt.</string>
+    <string name="vault_items_title">Tresor</string>
+    <string name="vault_items_search">Im Tresor suchen</string>
+    <string name="vault_items_no_code">Der Wiederherstellungscode fehlt.</string>
+    <string name="vault_items_make_code">Erstellen</string>
+    <string name="vault_items_later">Später</string>
+    <string name="vault_items_later_done">Du findest ihn in den Einstellungen des Tresors</string>
+    <string name="vault_items_close_now">Tresor jetzt schließen</string>
+    <string name="vault_items_settings">Einstellungen des Tresors</string>
+    <string name="vault_items_empty">Der Tresor ist leer.</string>
+    <string name="vault_items_new_note">Neue Notiz</string>
+    <string name="vault_items_new_text">Neue Textdatei</string>
+    <string name="vault_items_add">Vom Telefon hinzufügen</string>
+    <string name="vault_items_add_detail">Das Original bleibt, wo es ist</string>
+    <string name="vault_items_adding">Wird in den Tresor gelegt…</string>
+    <plurals name="vault_items_added">
+        <item quantity="one">Hinzugefügt. Das Original liegt weiterhin ungeschützt an seinem Platz.</item>
+        <item quantity="other">%1$d Dateien hinzugefügt. Die Originale liegen weiterhin ungeschützt an ihrem Platz.</item>
+    </plurals>
+    <string name="vault_items_take_out">Aus dem Tresor nehmen</string>
+    <plurals name="vault_items_take_out_title">
+        <item quantity="one">Aus dem Tresor nehmen?</item>
+        <item quantity="other">%1$d Dokumente aus dem Tresor nehmen?</item>
+    </plurals>
+    <plurals name="vault_items_take_out_text">
+        <item quantity="one">Es kommt zurück zu den Dokumenten und ist nicht mehr verschlüsselt.</item>
+        <item quantity="other">Sie kommen zurück zu den Dokumenten und sind nicht mehr verschlüsselt.</item>
+    </plurals>
+    <string name="vault_items_take_out_action">Herausnehmen</string>
+    <plurals name="vault_items_taken_out">
+        <item quantity="one">Wieder bei den Dokumenten</item>
+        <item quantity="other">%1$d Dokumente wieder bei den Dokumenten</item>
+    </plurals>
+    <string name="vault_items_delete_detail">Kommt in den Papierkorb des Tresors</string>
+    <string name="vault_items_delete_folder_text">Der Inhalt kommt in den Papierkorb des Tresors.</string>
+    <string name="vault_items_trash">Papierkorb des Tresors</string>
+    <string name="vault_items_trash_note">Nach 30 Tagen wird der Inhalt beim nächsten Öffnen des Tresors endgültig gelöscht.</string>
+    <string name="vault_items_trash_empty">Der Papierkorb ist leer.</string>
+    <string name="vault_items_deleted_when">Gelöscht: %1$s</string>
+    <plurals name="vault_items_damaged">
+        <item quantity="one">Ein Dokument lässt sich nicht lesen. Es wurde nichts daran geändert.</item>
+        <item quantity="other">%1$d Dokumente lassen sich nicht lesen. Es wurde nichts daran geändert.</item>
+    </plurals>
+    <plurals name="vault_items_missing">
+        <item quantity="one">Ein Dokument ist nicht mehr da.</item>
+        <item quantity="other">%1$d Dokumente sind nicht mehr da.</item>
+    </plurals>
+    <plurals name="vault_items_older">
+        <item quantity="one">Ein Dokument ist älter, als es sein sollte: Vielleicht wurde eine frühere Version zurückgelegt.</item>
+        <item quantity="other">%1$d Dokumente sind älter, als sie sein sollten: Vielleicht wurden frühere Versionen zurückgelegt.</item>
+    </plurals>
+    <string name="vault_items_folders_lost">Die Ordnerliste lässt sich nicht lesen: Die Dokumente sind hier, außerhalb der Ordner.</string>
+    <string name="vault_items_move_in">In den Tresor verschieben</string>
+    <plurals name="vault_items_move_in_title">
+        <item quantity="one">In den Tresor verschieben?</item>
+        <item quantity="other">%1$d Dokumente in den Tresor verschieben?</item>
+    </plurals>
+    <string name="vault_items_traces">Dateien, die es schon gab, können Spuren im Speicher des Telefons oder Kopien in anderen Apps hinterlassen haben.</string>
+    <string name="vault_items_move_action">Verschieben</string>
+    <string name="vault_items_moving">%1$d von %2$d wird verschoben…</string>
+    <plurals name="vault_items_moved_in">
+        <item quantity="one">In den Tresor verschoben</item>
+        <item quantity="other">%1$d Dokumente in den Tresor verschoben</item>
+    </plurals>
+    <string name="vault_items_moved_some">%1$d von %2$d verschoben. Die übrigen sind noch an ihrem Platz.</string>
+    <string name="vault_items_busy">Es wird gerade aufgenommen oder bearbeitet: erst abschließen, dann verschieben.</string>
+    <string name="vault_items_copy_title">Eine Kopie ist nötig</string>
+    <string name="vault_items_copy_text">Zum Öffnen wird eine unverschlüsselte Kopie gebraucht, solange du es ansiehst.</string>
+    <string name="vault_items_edit_outside">Zum Bearbeiten nimm es aus dem Tresor.</string>
+    <string name="vault_items_share_title">Aus dem Tresor herausgeben?</string>
+    <string name="vault_items_share_text">Die App, die es erhält, hat dann eine ungeschützte Kopie. CasaDoc kann sie nicht zurückholen.</string>
+    <string name="vault_items_share_whole">Um es ganz zu teilen, erstellt CasaDoc eine unverschlüsselte Kopie und entfernt sie, wenn sich der Tresor schließt.</string>
+    <string name="vault_items_already_inside">Es ist schon im Tresor: Öffne es dort.</string>
+    <string name="vault_items_closed">Der Tresor hat sich geschlossen.</string>
+    <string name="vault_items_changing">Das Dokument hat sich inzwischen geändert: Versuch es noch einmal.</string>
+    <string name="vault_items_unreadable">Es lässt sich nicht lesen. Es wurde nichts gelöscht.</string>
+</resources>

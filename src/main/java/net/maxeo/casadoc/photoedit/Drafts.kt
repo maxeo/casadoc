@@ -55,6 +55,9 @@ class Drafts(val root: File) {
     /** Quella rimasta aperta, se c'è. */
     fun last(): String? = root.listFiles().orEmpty().filter { File(it, FILE).isFile }.maxByOrNull { File(it, FILE).lastModified() }?.name
 
+    /** I documenti da cui vengono quelle lasciate a metà: dentro ce n'è l'immagine. */
+    fun documents(): Set<String> = root.listFiles().orEmpty().mapNotNullTo(HashSet()) { f -> runCatching { load(f.name)?.second?.origin?.let { it.document ?: it.item } }.getOrNull() }
+
     fun save(id: String, project: PhotoProject, info: DraftInfo) {
         val target = File(folder(id), FILE)
         val temp = File(folder(id), "$FILE.tmp")

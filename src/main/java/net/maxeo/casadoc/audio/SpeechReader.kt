@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.audio
 
+import net.maxeo.casadoc.CasadocApp
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -76,7 +77,7 @@ class SpeechReader(private val context: Context) : Listening {
 
     private val main = Handler(Looper.getMainLooper())
     private val preferences = context.getSharedPreferences("speech", Context.MODE_PRIVATE)
-    internal val bookmarks = Bookmarks(File(context.filesDir, "spoken.txt"))
+    internal val bookmarks = (context.applicationContext as? CasadocApp)?.bookmarks ?: Bookmarks(File(context.filesDir, "spoken.txt"))
     private var reading: Reading? = null
 
     /** La sezione di [paragraphs]: cambia insieme a loro. */

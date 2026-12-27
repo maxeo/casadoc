@@ -64,6 +64,7 @@ import kotlinx.coroutines.launch
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.media.HoldSpeed
@@ -295,15 +296,16 @@ private fun ActiveVideo(file: Content, title: String, bars: Boolean, onBars: (Bo
 
     sheet?.let { s ->
         VideoSheets(video, s, onSheet = { sheet = it }, onSubtitles = { ok -> flash = Flash.Message(UiText(if (ok) R.string.video_subtitles_added else R.string.video_subtitles_none)) },
-            onSmall = {
+            // di quello che non lascia tracce niente finestra sopra le altre app, e niente fotogrammi nella galleria
+            onSmall = if (!file.leavesTraces) null else ({
                 sheet = null
                 show(false)
                 if (activity?.enterSmall(video.ratio) != true) flash = Flash.Message(UiText(R.string.video_no_small_window))
-            },
-            onFrame = {
+            }),
+            onFrame = if (!file.leavesTraces) null else ({
                 sheet = null
                 scope.launch { flash = Flash.Message(UiText(if (saveFrame(context, surface, video.pixels, title, video.position())) R.string.video_frame_saved else R.string.video_frame_not_saved)) }
-            })
+            }))
     }
 }
 

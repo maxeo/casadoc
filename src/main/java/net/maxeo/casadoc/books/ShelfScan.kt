@@ -254,41 +254,62 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
 
     // ---------------------------------------------------------------- cache
 
-    private fun readCache(): List<Scanned> {
-        val items = try {
-            (Json.parse(cache.readText()) as? JsonArray)?.items.orEmpty()
-        } catch (e: IOException) {
-            emptyList()
-        } catch (e: JsonException) {
-            emptyList()
-        }
-        return items.mapNotNull { v ->
-            val o = v as? JsonObject ?: return@mapNotNull null
-            fun long(n: String) = (o[n] as? JsonNumber)?.let { runCatching { it.raw.toLong() }.getOrNull() }
-            // la cache di prima non diceva se c'è l'audio dentro: quegli epub si rileggono
-            val path = o["p"].text ?: return@mapNotNull null
-            Scanned(path, if (o["n"] == null && FileTypes.extensionOf(path) == "epub") -1 else long("s") ?: 0, long("m") ?: 0, o["k"].text ?: return@mapNotNull null, o["t"].text.orEmpty(), o["a"].text.orEmpty(),
-                (o["u"] as? JsonBool)?.value == true, (o["c"] as? JsonBool)?.value == true, o["d"].text, o["f"].text, (o["n"] as? JsonBool)?.value == true)
-        }
-    }
+    private fun readCache() = readCache(cache)
+    private fun writeCache(list: List<Scanned>) = writeCache(cache, list)
 
-    private fun writeCache(list: List<Scanned>) {
-        try {
-            folder.mkdirs()
-            val temp = File(cache.path + ".part")
-            temp.writeText(Json.compact(JsonArray(list.map { s ->
-                JsonObject("p" to JsonText(s.path), "s" to JsonNumber(s.size), "m" to JsonNumber(s.modified), "k" to JsonText(s.key), "t" to JsonText(s.title), "a" to JsonText(s.author),
-                    "u" to JsonBool(s.audio), "c" to JsonBool(s.cover), "d" to s.document?.let(::JsonText), "f" to s.folder?.let(::JsonText), "n" to JsonBool(s.narrated))
-            })))
-            temp.renameTo(cache)
-        } catch (e: IOException) {
-            // la prossima volta si rilegge tutto
+    companion object {
+        /** Toglie dallo scaffale, dalle copertine e da [store] i libri che entrano in cassaforte; [folder] è la cartella della cache. */
+        fun forget(folder: File, store: BookStore, files: List<File>) {
+            val paths = files.map { it.path }.toSet()
+            val cache = File(folder, "shelf.json")
+            val known = readCache(cache)
+            val (gone, others) = known.partition { it.path in paths }
+            if (gone.isNotEmpty()) writeCache(cache, others)
+            // uno mai passato dallo scaffale può essere stato letto lo stesso
+            val read = files.filter { f -> gone.none { it.path == f.path } && f.isFile }.mapNotNull { f ->
+                if (AudioBook.isAudio(f.name)) Books.audioKey(listOf(f)) else if (Books.isText(f.name)) runCatching { Readers.open(f, f.name).use { (it as? BookPage)?.book?.id?.let(BookStore::keyOf) } }.getOrNull() else null
+            }
+            for (key in gone.map { it.key } + read) {
+                store.remove(key)
+                File(folder, "covers/$key.jpg").delete()
+                File(folder.parentFile, "books-audio").listFiles { f -> f.name.startsWith(key) }?.forEach { it.deleteRecursively() }
+            }
         }
-    }
 
-    private companion object {
-        const val TAG = "CasadocBooks"
-        const val COVER_WIDTH = 300
-        const val MAX_COVER = 8L shl 20
+        private fun readCache(cache: File): List<Scanned> {
+            val items = try {
+                (Json.parse(cache.readText()) as? JsonArray)?.items.orEmpty()
+            } catch (e: IOException) {
+                emptyList()
+            } catch (e: JsonException) {
+                emptyList()
+            }
+            return items.mapNotNull { v ->
+                val o = v as? JsonObject ?: return@mapNotNull null
+                fun long(n: String) = (o[n] as? JsonNumber)?.let { runCatching { it.raw.toLong() }.getOrNull() }
+                // la cache di prima non diceva se c'è l'audio dentro: quegli epub si rileggono
+                val path = o["p"].text ?: return@mapNotNull null
+                Scanned(path, if (o["n"] == null && FileTypes.extensionOf(path) == "epub") -1 else long("s") ?: 0, long("m") ?: 0, o["k"].text ?: return@mapNotNull null, o["t"].text.orEmpty(), o["a"].text.orEmpty(),
+                    (o["u"] as? JsonBool)?.value == true, (o["c"] as? JsonBool)?.value == true, o["d"].text, o["f"].text, (o["n"] as? JsonBool)?.value == true)
+            }
+        }
+
+        private fun writeCache(cache: File, list: List<Scanned>) {
+            try {
+                cache.parentFile?.mkdirs()
+                val temp = File(cache.path + ".part")
+                temp.writeText(Json.compact(JsonArray(list.map { s ->
+                    JsonObject("p" to JsonText(s.path), "s" to JsonNumber(s.size), "m" to JsonNumber(s.modified), "k" to JsonText(s.key), "t" to JsonText(s.title), "a" to JsonText(s.author),
+                        "u" to JsonBool(s.audio), "c" to JsonBool(s.cover), "d" to s.document?.let(::JsonText), "f" to s.folder?.let(::JsonText), "n" to JsonBool(s.narrated))
+                })))
+                temp.renameTo(cache)
+            } catch (e: IOException) {
+                // la prossima volta si rilegge tutto
+            }
+        }
+
+        private const val TAG = "CasadocBooks"
+        private const val COVER_WIDTH = 300
+        private const val MAX_COVER = 8L shl 20
     }
 }

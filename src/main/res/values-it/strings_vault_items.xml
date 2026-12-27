@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_items_open_easy">Aperta. Si chiude 5 minuti dopo che esci.</string>
+    <string name="vault_items_open_recommended">Aperta. Si chiude 30 secondi dopo che esci.</string>
+    <string name="vault_items_open_maximum">Aperta. Si chiude appena esci.</string>
+    <string name="vault_items_title">Cassaforte</string>
+    <string name="vault_items_search">Cerca nella cassaforte</string>
+    <string name="vault_items_no_code">Manca il codice di recupero.</string>
+    <string name="vault_items_make_code">Crealo</string>
+    <string name="vault_items_later">Più tardi</string>
+    <string name="vault_items_later_done">Lo trovi nelle impostazioni della cassaforte</string>
+    <string name="vault_items_close_now">Chiudi la cassaforte adesso</string>
+    <string name="vault_items_settings">Impostazioni della cassaforte</string>
+    <string name="vault_items_empty">La cassaforte è vuota.</string>
+    <string name="vault_items_new_note">Nuovo appunto</string>
+    <string name="vault_items_new_text">Nuovo file di testo</string>
+    <string name="vault_items_add">Aggiungi dal telefono</string>
+    <string name="vault_items_add_detail">L\'originale resta dov\'è</string>
+    <string name="vault_items_adding">Aggiungo alla cassaforte…</string>
+    <plurals name="vault_items_added">
+        <item quantity="one">Aggiunto. L\'originale è ancora dov\'era, non protetto.</item>
+        <item quantity="many">Aggiunti %1$d file. Gli originali sono ancora dov\'erano, non protetti.</item>
+        <item quantity="other">Aggiunti %1$d file. Gli originali sono ancora dov\'erano, non protetti.</item>
+    </plurals>
+    <string name="vault_items_take_out">Togli dalla cassaforte</string>
+    <plurals name="vault_items_take_out_title">
+        <item quantity="one">Toglierlo dalla cassaforte?</item>
+        <item quantity="many">Togliere %1$d documenti dalla cassaforte?</item>
+        <item quantity="other">Togliere %1$d documenti dalla cassaforte?</item>
+    </plurals>
+    <plurals name="vault_items_take_out_text">
+        <item quantity="one">Torna in Documenti e non è più cifrato.</item>
+        <item quantity="many">Tornano in Documenti e non sono più cifrati.</item>
+        <item quantity="other">Tornano in Documenti e non sono più cifrati.</item>
+    </plurals>
+    <string name="vault_items_take_out_action">Togli</string>
+    <plurals name="vault_items_taken_out">
+        <item quantity="one">Tornato in Documenti</item>
+        <item quantity="many">Tornati in Documenti %1$d documenti</item>
+        <item quantity="other">Tornati in Documenti %1$d documenti</item>
+    </plurals>
+    <string name="vault_items_delete_detail">Va nel cestino della cassaforte</string>
+    <string name="vault_items_delete_folder_text">Quello che contiene va nel cestino della cassaforte.</string>
+    <string name="vault_items_trash">Cestino della cassaforte</string>
+    <string name="vault_items_trash_note">Dopo 30 giorni si elimina per sempre, la prima volta che apri la cassaforte.</string>
+    <string name="vault_items_trash_empty">Il cestino è vuoto.</string>
+    <string name="vault_items_deleted_when">Eliminato: %1$s</string>
+    <plurals name="vault_items_damaged">
+        <item quantity="one">Un documento non si riesce a leggere. Non è stato toccato.</item>
+        <item quantity="many">%1$d documenti non si riescono a leggere. Non sono stati toccati.</item>
+        <item quantity="other">%1$d documenti non si riescono a leggere. Non sono stati toccati.</item>
+    </plurals>
+    <plurals name="vault_items_missing">
+        <item quantity="one">Un documento non c\'è più.</item>
+        <item quantity="many">%1$d documenti non ci sono più.</item>
+        <item quantity="other">%1$d documenti non ci sono più.</item>
+    </plurals>
+    <plurals name="vault_items_older">
+        <item quantity="one">Un documento è più vecchio di come dovrebbe: qualcuno può averne rimesso una versione di prima.</item>
+        <item quantity="many">%1$d documenti sono più vecchi di come dovrebbero: qualcuno può averne rimesso una versione di prima.</item>
+        <item quantity="other">%1$d documenti sono più vecchi di come dovrebbero: qualcuno può averne rimesso una versione di prima.</item>
+    </plurals>
+    <string name="vault_items_folders_lost">L\'elenco delle cartelle non si riesce a leggere: i documenti sono qui, fuori dalle cartelle.</string>
+    <string name="vault_items_move_in">Sposta in cassaforte</string>
+    <plurals name="vault_items_move_in_title">
+        <item quantity="one">Spostarlo in cassaforte?</item>
+        <item quantity="many">Spostare %1$d documenti in cassaforte?</item>
+        <item quantity="other">Spostare %1$d documenti in cassaforte?</item>
+    </plurals>
+    <string name="vault_items_traces">I file che esistevano già possono aver lasciato tracce nella memoria del telefono, o copie in altre app.</string>
+    <string name="vault_items_move_action">Sposta</string>
+    <string name="vault_items_moving">Sposto %1$d di %2$d…</string>
+    <plurals name="vault_items_moved_in">
+        <item quantity="one">Spostato in cassaforte</item>
+        <item quantity="many">Spostati in cassaforte %1$d documenti</item>
+        <item quantity="other">Spostati in cassaforte %1$d documenti</item>
+    </plurals>
+    <string name="vault_items_moved_some">Spostati %1$d di %2$d. Gli altri sono ancora dov\'erano.</string>
+    <string name="vault_items_busy">Lo stai registrando o modificando: prima finisci, poi spostalo.</string>
+    <string name="vault_items_copy_title">Serve una copia</string>
+    <string name="vault_items_copy_text">Per aprirlo serve una copia non cifrata, finché lo guardi.</string>
+    <string name="vault_items_edit_outside">Per modificarlo toglilo dalla cassaforte.</string>
+    <string name="vault_items_share_title">Farlo uscire dalla cassaforte?</string>
+    <string name="vault_items_share_text">L\'app che lo riceve ne avrà una copia non protetta. CasaDoc non può più riprenderla.</string>
+    <string name="vault_items_share_whole">Per condividerlo intero CasaDoc ne fa una copia non cifrata, che toglie quando la cassaforte si chiude.</string>
+    <string name="vault_items_already_inside">È già nella cassaforte: aprilo da lì.</string>
+    <string name="vault_items_closed">La cassaforte si è chiusa.</string>
+    <string name="vault_items_changing">Il documento intanto è cambiato: riprova.</string>
+    <string name="vault_items_unreadable">Non si riesce a leggere. Non è stato eliminato niente.</string>
+</resources>

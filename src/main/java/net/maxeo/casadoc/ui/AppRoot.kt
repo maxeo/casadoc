@@ -117,7 +117,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     LaunchedEffect(owner) {
         // solo quando si vede: mentre si sceglie un posto gli avvisi li mostra il selettore
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            merge(model.messages.map { Notice(it) }, files.jobs.messages).collectLatest { n ->
+            merge(model.messages.map { Notice(it) }, files.jobs.messages, model.vaultItems.transfers.notices).collectLatest { n ->
                 // coprirebbe il pulsante per andare avanti; com'è andata con gli esempi lo dice già la pagina
                 if (model.intro != null) return@collectLatest
                 if (n.videoExport && n.file != null) {
@@ -132,13 +132,14 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
                     file != null -> tr(R.string.files_go_to_folder)
                     folder != null -> tr(R.string.common_open)
                     n.retry != null -> tr(R.string.common_retry)
+                    n.undo != null -> tr(R.string.document_undo)
                     else -> null
                 }
                 val answer = snackbar.showSnackbar(text, action, duration = if (action != null || text.length > 50) SnackbarDuration.Long else SnackbarDuration.Short)
                 if (answer == SnackbarResult.ActionPerformed) when {
                     file != null -> reveal(file)
                     folder != null -> model.samples.open(folder)
-                    else -> n.retry?.invoke()
+                    else -> (n.retry ?: n.undo)?.invoke()
                 }
             }
         }
@@ -250,6 +251,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             }
         }
         Dialogs(model)
+        net.maxeo.casadoc.ui.vault.VaultItemsDialogs(model)
         FileDialogs(files)
         WidgetCreation(model)
     }

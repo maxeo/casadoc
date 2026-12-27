@@ -83,7 +83,17 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: Content, actions: 
     // salvato dopo una modifica: si rilegge
     val version = model.editing.version
     val page = remember(file, attempt, version) { ViewerPage(context, file, item.type, model, place) }
-    DisposableEffect(page) { onDispose { page.close() } }
+    page.openInner = LocalOpenInner.current
+    DisposableEffect(page) {
+        // uscendo dall'app la schermata non si ridisegna: la pagina di un file della cassaforte va tolta quando si chiude
+        val vault = (context.applicationContext as CasadocApp).vault
+        val close = page::close
+        if (!file.leavesTraces) vault.onClose += close
+        onDispose {
+            vault.onClose -= close
+            page.close()
+        }
+    }
     var bars by rememberSaveable { mutableStateOf(true) }
     var panel by rememberSaveable { mutableStateOf(if (search == null) PagePanel.NONE else PagePanel.SEARCH) }
     var query by rememberSaveable { mutableStateOf(search.orEmpty()) }

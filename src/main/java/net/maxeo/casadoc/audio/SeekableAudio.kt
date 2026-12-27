@@ -26,10 +26,17 @@ object SeekableAudio {
         return (0..head.size - CUES.size).none { i -> CUES.indices.all { head[i + it] == CUES[it] } }
     }
 
+    private fun nameOf(file: File) = MessageDigest.getInstance("SHA-256").digest("${file.path}|${file.length()}|${file.lastModified()}".toByteArray())
+        .take(12).joinToString("") { "%02x".format(it) }
+
+    /** Toglie la copia fatta per [file]. */
+    fun forget(file: File, folder: File) {
+        File(folder, "${nameOf(file)}.ogg").delete()
+    }
+
     /** La copia in cui ci si può spostare, fatta adesso se non c'è già; null se questo audio non si può riversare. */
     suspend fun copy(file: File, folder: File): File? = withContext(Dispatchers.IO) {
-        val name = MessageDigest.getInstance("SHA-256").digest("${file.path}|${file.length()}|${file.lastModified()}".toByteArray())
-            .take(12).joinToString("") { "%02x".format(it) }
+        val name = nameOf(file)
         val done = File(folder, "$name.ogg")
         if (done.isFile) return@withContext done
         folder.deleteRecursively()

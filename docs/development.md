@@ -72,7 +72,7 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `library/` | documents on disk: import, atomic changes, export, search |
 | `backup/` | one-file backup and restore ([format](backup-format.md)); `backup/auto/` the automatic ones |
 | `lock/` | fingerprint lock ([ways in](app-lock.md)) |
-| `vault/` | encrypted documents: storage, keys, moving in and out ([format](vault-format.md), [ways in](app-lock.md#the-vault)) |
+| `vault/` | encrypted documents: storage, keys, moving in and out ([format](vault-format.md), [ways in](app-lock.md#the-vault)), the list and editing (`VaultDocuments`), files given to other apps (`VaultProvider`). What is on screen: `VaultItems`, `VaultTransfers`, `VaultEditor` and `ui/vault/`. `VaultTraces` removes what the app remembers of a file that moves in: add there any new cache, position or index |
 | `files/`, `apps/`, `archive/` | the phone's files, installed apps, archives |
 | `edit/` | editing files, without UI: encodings, CSV, safe saving, drafts, templates |
 | `edit/office/` | correcting docx and xlsx in place: only the bytes of the touched XML change |
