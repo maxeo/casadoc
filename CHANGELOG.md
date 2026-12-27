@@ -62,6 +62,7 @@ The section of a version becomes the notes of its GitHub release.
 - If you already have a vault, nothing in it is replaced: missing documents are added the next time you open it, different ones are kept side by side, and another vault stays separate until you type its code.
   A document counts as already there only if it can still be read from beginning to end
 - If the vault can't be read, automatic backups stop, say why and remove nothing. By hand you can still back up everything else: the page keeps telling you that the vault isn't saved
+- Archives (7z, RAR, TAR, ISO and the others) are read with libarchive 3.8.12 in place of 3.8.8, and names with emoji inside RAR archives are shown
 
 ## 0.4.11
 
