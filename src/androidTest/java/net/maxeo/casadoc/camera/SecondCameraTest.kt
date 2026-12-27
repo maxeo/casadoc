@@ -619,7 +619,7 @@ class SecondCameraTest {
             if (mirror) wait(sign) { true.takeIf { signed() } } else assertFalse(signed())
             volume()
             val file = wait("la foto", 20) { model.camera.request?.takeIf { it.step == CameraStep.REVIEW }?.file }
-            android.graphics.BitmapFactory.decodeFile(file.path).also {
+            android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(file)) { decoder, _, _ -> decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE }.also {
                 instrumentation.runOnMainSync { model.camera.cancel(); activity.finish() }
                 SystemClock.sleep(1500)
             }

@@ -771,12 +771,12 @@ internal class CameraController(
     }
 
     fun choose(value: Quality) {
-        if (phase == Phase.PREVIEW && value in choices.map { it.quality } && value != quality) {
-            quality = value
-            say(R.string.convert_quality, context.getString(R.string.cam_format, value.size(), value.fps))
-            if (!twoAllowed) pair = null
-            preview()
-        }
+        // si può scegliere anche mentre la fotocamera si sta ancora aprendo
+        if (recording || phase == Phase.STARTING || phase == Phase.SAVING || value == quality || choices.none { it.quality == value }) return
+        quality = value
+        say(R.string.convert_quality, context.getString(R.string.cam_format, value.size(), value.fps))
+        if (!twoAllowed) pair = null
+        preview()
     }
 
     fun record() {
