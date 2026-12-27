@@ -3,6 +3,8 @@
     <string name="cam_swap">Inverser les prises de vue</string>
     <string name="cam_flip">Changer de caméra</string>
     <string name="cam_edit">Ouvrir l’éditeur</string>
+    <string name="cam_mic_off">Désactiver le micro</string>
+    <string name="cam_mic_off_detail">La vidéo est enregistrée sans son</string>
     <string name="cam_silent">Enregistrement sans son. Activer le micro</string>
     <string name="cam_quality">Qualité vidéo</string>
     <string name="cam_format">%1$s · %2$d</string>

@@ -25,6 +25,9 @@ The section of a version becomes the notes of its GitHub release.
 - Secure WebDAV and S3 connections with a regular certificate are recognized without asking you to confirm it, and shared folders (SMB) with a user name check who they are talking to
 - Some damaged files (spreadsheets, subtitles, CRW photos) no longer close the app or hold up the thumbnails, and a damaged backup is refused before it can touch your library
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
+- “Two cameras” is also there on phones that don't say whether they can do it, front and back in Full HD: turn it on to try. If yours can't, it goes back to one camera
+- In the video camera, tap “Microphone” to turn it off and record without sound, and again to turn it back on. With more than one microphone, the list has “Turn off the microphone”
+- Stopping a voice recording no longer freezes the app on phones that take long to close the microphone
 - When you uninstall CasaDoc, Android can ask whether to keep its data, so your documents are there if you install it again
 - Tables made with Excel have the text color of their style: headers are white on color again, instead of black
 - Spreadsheets show more of Excel's conditional colors: those decided by a formula, by the text in the cell, by the highest or lowest values,

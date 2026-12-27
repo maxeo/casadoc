@@ -40,7 +40,11 @@ internal data class Lens(
     val zoomButtons get() = zoomSteps(magnifications, zoomRange)
 }
 
-internal class CameraPlan(val singles: List<Lens>, physical: List<Lens>, concurrent: Set<Set<String>>) {
+/** Con [undeclared] le fotocamere davanti e dietro si offrono anche se il telefono non le dichiara compatibili: molti ci riescono lo stesso. */
+internal class CameraPlan(val singles: List<Lens>, physical: List<Lens>, concurrent: Set<Set<String>>, undeclared: Boolean = false) {
+    /** Le coppie su cui il telefono non si è espresso: lo dice solo una ripresa riuscita. */
+    var guessed = emptySet<Duo>()
+        private set
     val pairs = buildMap {
         val backs = singles.filter { !it.front && fullHd in it.qualities }
         val fronts = singles.filter { it.front && fullHd in it.qualities }
@@ -50,6 +54,10 @@ internal class CameraPlan(val singles: List<Lens>, physical: List<Lens>, concurr
                 put(Duo.BACK_FRONT, listOf(back, front))
                 break
             }
+        }
+        if (undeclared && isEmpty() && backs.isNotEmpty() && fronts.isNotEmpty()) {
+            put(Duo.BACK_FRONT, listOf(backs.first(), fronts.first()))
+            guessed = setOf(Duo.BACK_FRONT)
         }
         for (back in backs) {
             val lenses = physical.filter { it.id == back.id && fullHd in it.qualities }.distinctBy { it.focal }.sortedBy { it.focal }
