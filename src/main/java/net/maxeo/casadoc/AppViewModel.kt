@@ -151,6 +151,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** L'app è stata aperta senza un file: se la presentazione è ancora da vedere, e non si stava facendo altro, tocca a lei. */
     fun offerIntro() {
+        // il documento lasciato aperto si sta ancora ritrovando: [session] arriva fra un momento
+        if (saved.get<String>(OPEN) != null || saved.get<String>(OPEN_FILE) != null) return
         if (app.settings.introPending && intro == null && !settingsOpen && session == null && inner.isEmpty() && editing.session == null && office.session == null && photoPdf.name == null && templates.place == null && converting.files == null) showIntro(IntroMode.FIRST)
     }
 
