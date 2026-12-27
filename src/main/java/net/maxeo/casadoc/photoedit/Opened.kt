@@ -22,7 +22,8 @@ class Opened(val project: PhotoProject, val lost: Set<Lost>, val whole: PixelRef
         var far = 0L
         drawing.strips(Edits.resize(project, pw, ph)) { pixels, count, top ->
             for (i in 0 until pw * count) {
-                val (a, b) = pixels[i] to was[top * pw + i]
+                val a = pixels[i]
+                val b = was[top * pw + i]
                 // stesi sul bianco: dove è trasparente il colore non conta
                 val d = (0..16 step 8).maxOf { s -> abs(matted(a, s) - matted(b, s)) }
                 sum += d

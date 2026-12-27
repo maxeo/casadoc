@@ -12,6 +12,17 @@ The section of a version becomes the notes of its GitHub release.
 - Save with the layers, as a PSD file that other photo programs open too, or as a finished JPG, PNG or WebP picture with the quality and size you choose and an estimate of how much space it takes. A file that already has layers is saved in its
   own format without asking; “Save as” changes it
 - PSD and PSB files made with other programs open with their layers. If something can't be kept you are told before saving, and your file is never overwritten: you save a copy
+- Select a part of the picture: rectangle, oval, freehand, by similar color or with a brush. Then adjust only that part, cut it onto its own layer or erase the background
+- Hide parts of a layer with a mask, painting with your finger, and bring them back whenever you like
+- Healing brush, patch, clone, lighten, darken, blur and eraser, with a magnifier that follows your finger. Two fingers always zoom, whatever tool you hold
+- A quick-tools dot you can turn on in the advanced editor: tap it or hold it and the tools open in a circle; stay on one to see its variants, from the healing brush to the patch. Drag it wherever it suits you
+- Lower the panel of the tool in hand to see the photo on the whole screen: the tool stays on, and a tap brings the panel back
+- “Retouch” has the healing brush too: tap a blemish and it's gone
+- Write on a photo with nine typefaces, colors, outline, shadow and background. Text stays text: you can change it, move it and turn it whenever you like, also after saving with the layers
+- Draw with a brush or a pencil, and add lines, arrows, rectangles and ellipses. Pick any color, also from the photo itself
+- Ready-made filters, previewed on your own photo and as strong as you want, also in “Retouch”. In the advanced editor there are effects too: glow, mosaic, pixels, split colors, printed dots, sketch and poster
+- GIMP (.xcf), Krita (.kra), OpenRaster (.ora) and .pcraft files open like photos, with a thumbnail, and you can edit them with their layers. Save in any of these formats too, or as PSB when a file goes over 2 GB
+- A new guide, “Edit a photo”, shows the advanced editor step by step
 - Scans, photos and pages of other PDFs now go into the same PDF: there is one “PDF from photos or scans”, and Scan, Take, Gallery and PDF are always there, also when you add pages to a PDF you already have
 - Take only the pages you want from another PDF, on the phone or in Documents, also from one with a password. They stay as they are: text you can select, drawings and quality
 - Touch and hold a page to choose it, then tap the others: turn, duplicate, move or delete them all together, and Undo brings everything back. Dragging one of the chosen pages moves all of them

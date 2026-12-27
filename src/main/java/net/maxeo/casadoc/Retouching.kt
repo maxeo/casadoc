@@ -1,16 +1,21 @@
 package net.maxeo.casadoc
 
 import android.content.Context
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.ui.graphics.ImageBitmap
-import kotlinx.coroutines.sync.Mutex
+import android.graphics.Rect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.developer.roomLeft
 import net.maxeo.casadoc.edit.NewPlace
@@ -25,8 +30,17 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.CopyName
 import net.maxeo.casadoc.library.Document
 import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.photoedit.Brush
+import net.maxeo.casadoc.photoedit.Brushes
+import net.maxeo.casadoc.photoedit.PhotoFiles
+import net.maxeo.casadoc.photoedit.Picture
+import net.maxeo.casadoc.photoedit.PixelRef
+import net.maxeo.casadoc.photoedit.PixelStore
 import net.maxeo.casadoc.photoedit.SaveFormat
+import net.maxeo.casadoc.photoedit.Stroke
+import net.maxeo.casadoc.retouch.Geometry
 import net.maxeo.casadoc.retouch.LookPreview
+import net.maxeo.casadoc.retouch.PhotoPoints
 import net.maxeo.casadoc.retouch.Retouch
 import net.maxeo.casadoc.retouch.RetouchPhoto
 import net.maxeo.casadoc.retouch.Steps
@@ -35,15 +49,47 @@ import net.maxeo.casadoc.retouch.VideoCut
 import net.maxeo.casadoc.retouch.VideoSource
 import net.maxeo.casadoc.retouch.turned
 import net.maxeo.casadoc.ui.Notice
-import java.io.File
-import java.util.UUID
 
 /** Una foto o un video da ritoccare: di [document] se è un allegato, se no di Documenti o del telefono, nella memoria [volume]. */
 class RetouchTarget(val file: File, val item: ManifestItem, val document: Document?, val volume: File)
 
 /** La foto aperta nel ritocco, e i passi fatti. */
-class PhotoEditing(val target: RetouchTarget, val photo: RetouchPhoto) {
-    val colors = LookPreview(photo.preview)
+class PhotoEditing(private val app: Context, val target: RetouchTarget, val photo: RetouchPhoto) {
+    /** I punti della foto a cui si tolgono le macchie; servono solo se si comincia a farlo. */
+    private val folder = File(Retouching.folder(app), "points-${UUID.randomUUID()}")
+    val store by lazy { PixelStore(folder) }
+    private var whole: PixelRef? = null
+    private val previews = HashMap<String?, LookPreview>()
+
+    /** L'anteprima com'è dopo aver tolto le macchie di [r], da colorare. */
+    @Synchronized fun colors(r: Retouch): LookPreview = previews.getOrPut(r.healed) {
+        LookPreview(r.healed?.let { name ->
+            val f = store.file(name)
+            val level = (0 until f.levelCount).first { maxOf(f.widthAt(it), f.heightAt(it)) <= 2048 || it == f.levelCount - 1 }
+            PhotoFiles.bitmap(store, whole!!.copy(name = name), Rect(0, 0, f.widthAt(level), f.heightAt(level)), photo.space, level)
+        } ?: photo.preview)
+    }.also { now -> previews.keys.filter { it != null && it != r.healed }.dropLast(2).forEach(previews::remove) }
+
+    /** I punti da scrivere al posto di quelli del file; null se non si è tolta nessuna macchia. */
+    fun points(r: Retouch) = r.healed?.let { name -> PhotoPoints { area -> PhotoFiles.bitmap(store, whole!!.copy(name = name), area, photo.space) } }
+
+    /** Le pennellate non ancora finite, in punti della foto ritagliata. */
+    val waiting = mutableStateListOf<Stroke>()
+
+    /** Toglie quello che sta sotto la pennellata [s], in punti della foto; bloccante. */
+    fun heal(s: Stroke): String? {
+        val from = whole ?: PhotoFiles.own(app, photo, store).also { whole = it }
+        val ref = now.healed?.let { from.copy(name = it) } ?: from
+        return Brushes(store).paint(Picture(ref), s, Brush.HEAL, 1f, null)?.name
+    }
+
+    fun close() {
+        if (folder.exists()) {
+            store.close()
+            folder.deleteRecursively()
+        }
+    }
+
     var steps by mutableStateOf(Steps(Retouch()))
         private set
     val now get() = steps.now
@@ -112,12 +158,42 @@ class Retouching(private val model: AppViewModel) {
         opening = model.task {
             model.waiting(UiText(R.string.retouch_opening)) {
                 if (!target.file.isFile) throw FileProblem(UiText(R.string.common_file_gone))
-                if (kind == FileKind.VIDEO) VideoEditing(target, VideoSource.open(app, target.file)) else PhotoEditing(target, RetouchPhoto.open(app, target.file)).apply { turn(quarters) }
+                if (kind == FileKind.VIDEO) VideoEditing(target, VideoSource.open(app, target.file)) else PhotoEditing(app, target, RetouchPhoto.open(app, target.file)).apply { turn(quarters) }
             }.let { if (it is VideoEditing) video = it else photo = it as PhotoEditing }
         }
     }
 
+    private val healing = Mutex()
+
+    /** Una pennellata sulle macchie, [s] in punti della foto ritagliata. */
+    fun heal(s: Stroke) {
+        val e = photo ?: return
+        e.settle()
+        val g = Geometry(e.photo.width, e.photo.height, e.now)
+        e.waiting += s
+        model.task {
+            try {
+                healing.withLock {
+                    if (photo !== e) return@withLock
+                    val made = withContext(Dispatchers.Default) {
+                        try {
+                            e.heal(s.moved(g.output.inverse())).also { name -> if (name != null) e.colors(e.now.copy(healed = name)) }
+                        } catch (x: OutOfMemoryError) {
+                            throw FileProblem(RetouchPhoto.TOO_LARGE)
+                        }
+                    }
+                    if (photo === e && made != null) e.step(e.now.copy(healed = made))
+                }
+            } finally {
+                e.waiting -= s
+            }
+        }
+    }
+
     fun close() {
+        photo?.let { e ->
+            app.scope.launch(Dispatchers.IO) { healing.withLock { e.close() } }
+        }
         photo = null
         video = null
     }
@@ -127,7 +203,7 @@ class Retouching(private val model: AppViewModel) {
         e.settle()
         val now = e.now
         save(e.target, UiText(R.string.retouch_saving_photo)) { progress ->
-            put(e.target, tr(R.string.retouch_suffix), e.photo.extension, e.photo.mime, e.photo.weight(now)) { e.photo.write(app, now, it, keepPlace, progress) } to UiText(if (passing(e.target)) R.string.photoedit_saved_documents else R.string.library_copy_saved_original_kept)
+            put(e.target, tr(R.string.retouch_suffix), e.photo.extension, e.photo.mime, e.photo.weight(now)) { e.photo.write(app, now, it, keepPlace, progress, e.points(now)) } to UiText(if (passing(e.target)) R.string.photoedit_saved_documents else R.string.library_copy_saved_original_kept)
         }
     }
 
@@ -149,7 +225,7 @@ class Retouching(private val model: AppViewModel) {
             try {
                 val (made, message) = make(progress)
                 app.scope.launch(Dispatchers.Main) { show(target, made) }
-                Notice(message)
+                Notice(message, made as? File ?: (made as String).takeIf { target.document == null }?.let(library::file))
             } finally {
                 app.scope.launch(Dispatchers.Main) { saving = false }
             }

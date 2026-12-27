@@ -69,6 +69,7 @@ class ColorSteps(
             is HueSaturation -> cube { hue(a, it) }
             is Balance -> balance(a)
             is BlackWhite -> cube { gray(a, it) }
+            is Filter -> cube { a.mood.apply(it) }
             is Effect -> null
         }
 
@@ -239,7 +240,7 @@ class Spline private constructor(private val x: FloatArray, private val y: Float
         }
 
         /** I punti con cui [f], da 0 a 1, si scrive come una curva: al più [most], dove serve di più. */
-        fun fit(most: Int = 16, f: (Float) -> Float): List<Knot> {
+        fun fit(most: Int = Curves.MOST, f: (Float) -> Float): List<Knot> {
             fun knot(i: Int) = Knot(i, (f(i / 255f) * 255).roundToInt().coerceIn(0, 255))
             var knots = listOf(knot(0), knot(255))
             while (knots.size < most) {
@@ -250,6 +251,31 @@ class Spline private constructor(private val x: FloatArray, private val y: Float
             }
             return knots
         }
+
+        /** La stessa curva con non più di [Curves.MOST] punti: si tolgono quelli che contano meno, e gli altri si aggiustano per ricalcarla. */
+        fun few(knots: List<Knot>): List<Knot> {
+            var k = knots.sortedBy { it.x }.distinctBy { it.x }
+            if (k.size <= Curves.MOST) return knots
+            val whole = of(k).let { s -> FloatArray(256) { s.at(it / 255f) * 255 } }
+            // conta soprattutto il punto più lontano
+            fun far(l: List<Knot>): Double {
+                val s = of(l)
+                return (0..255).sumOf { i -> (s.at(i / 255f) * 255 - whole[i]).toDouble().let { it * it * it * it } }
+            }
+            while (k.size > Curves.MOST) k = (1 until k.lastIndex).map { i -> k.filterIndexed { n, _ -> n != i } }.minBy(::far)
+            var now = far(k)
+            repeat(60) {
+                val before = now
+                for (i in k.indices) for ((dx, dy) in listOf(0 to 1, 0 to -1, 1 to 0, -1 to 0, 4 to 0, -4 to 0, 1 to 1, -1 to -1)) {
+                    val q = Knot(k[i].x + dx, k[i].y + dy)
+                    if (q.y !in 0..255 || dx != 0 && (i == 0 || i == k.lastIndex || q.x <= k[i - 1].x || q.x >= k[i + 1].x)) continue
+                    val next = k.mapIndexed { n, o -> if (n == i) q else o }
+                    far(next).let { if (it < now) { now = it; k = next } }
+                }
+                if (now == before) return k
+            }
+            return k
+        }
     }
 }
 
@@ -259,4 +285,22 @@ val Effect.sigma: Double
         is Blur -> if (radius == 0f) 0.0 else 0.0004 + radius * radius * 0.03
         is Sharpen -> (0.4 + radius * 3) / 1500
         is Grain, is Vignette -> 0.0
+        is Style -> when (kind) {
+            Trick.GLOW -> 0.003 + 0.03 * size
+            Trick.SKETCH -> 0.001 + 0.006 * size
+            Trick.PIXELS, Trick.MOSAIC, Trick.DOTS -> cell * 0.3
+            Trick.SPLIT, Trick.POSTER -> 0.0
+        }
     }
+
+/** Quanto è grande un pezzo dell'effetto, o quanto si staccano i colori, in proporzione al lato corto. */
+internal val Style.cell: Double
+    get() = when (kind) {
+        Trick.PIXELS, Trick.MOSAIC -> 0.006 + 0.08 * size * size
+        Trick.DOTS -> 0.005 + 0.03 * size * size
+        Trick.SPLIT -> 0.001 + 0.02 * size
+        else -> 0.0
+    }
+
+/** Quanto lontano da un punto guarda un effetto, in proporzione al lato corto. */
+internal val Effect.reach get() = sigma * 3 + if (this is Style) cell * 1.6 else 0.0

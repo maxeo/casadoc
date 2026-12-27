@@ -35,6 +35,14 @@ import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
+import net.maxeo.casadoc.photoedit.LayerFiles
+import net.maxeo.casadoc.photoedit.PixelStore
+import net.maxeo.casadoc.photoedit.SaveFormat
+import net.maxeo.casadoc.photoedit.gl.Painter
+import net.maxeo.casadoc.photoedit.zip.Kra
+import net.maxeo.casadoc.photoedit.zip.Ora
+import net.maxeo.casadoc.photoedit.zip.Pack
+import net.maxeo.casadoc.photoedit.zip.Pcraft
 
 /**
  * Una foto pronta da guardare. [width] e [height] sono i punti veri, già raddrizzati; [bitmap] può averne meno, e allora [region]
@@ -63,6 +71,7 @@ object Photos {
 
     /** Come sopra, di un contenuto qualunque: [context] serve se non è un file. */
     fun open(file: Content, context: Context?, page: Int = 0): Photo = guarded {
+        file.file?.let { layered(it, SIDE) }?.let { (b, w, h) -> return@guarded Photo(w, h, b) }
         Input(file).use { f ->
             if (isRaw(f, file)) raw(f) else own(f, file, context, page, Job.MAX_PIXELS)?.let { (p, pages) ->
                 Photo(p.sourceWidth, p.sourceHeight, bitmap(p), pages = pages, note = if (p.partial) PARTIAL_NOTE else null)
@@ -74,6 +83,7 @@ object Photos {
     fun small(file: File, side: Int): Bitmap = small(file.content(), null, side)
 
     fun small(file: Content, context: Context?, side: Int): Bitmap = guarded {
+        file.file?.let { layered(it, side) }?.let { return@guarded shrink(it.bitmap, side) }
         Input(file).within(Thumbnails.SECONDS).use { f ->
             if (isRaw(f, file)) RawPreview.find(f)?.let { return@guarded turned(still(ImageDecoder.createSource(ByteBuffer.wrap(it.bytes(f))), side), if (it.written) 1 else it.orientation) }
             // il doppio per lato, così la riduzione finale resta morbida
@@ -90,6 +100,9 @@ object Photos {
     fun whole(file: File, page: Int, longest: Int, points: Long): Whole = whole(file.content(), null, page, longest, points)
 
     fun whole(file: Content, context: Context?, page: Int, longest: Int, points: Long): Whole = guarded {
+        file.file?.let { layered(it, minOf(if (longest > 0) longest else Int.MAX_VALUE, kotlin.math.sqrt(points.toDouble()).toInt())) }?.let { l ->
+            return@guarded Whole(l.bitmap, 1, maxOf(l.bitmap.width, l.bitmap.height) < minOf(if (longest > 0) longest else Int.MAX_VALUE, maxOf(l.width, l.height)), false, null)
+        }
         fun fit(b: Bitmap) = if (longest > 0) shrink(b, longest).also { if (it !== b) b.recycle() } else b
         Input(file).use { f ->
             if (isRaw(f, file)) {
@@ -142,6 +155,58 @@ object Photos {
         throw PhotoException(UiText(R.string.photo_too_large_memory))
     } catch (e: Exception) {
         throw PhotoException(DAMAGED)
+    }
+
+    // ---------------------------------------------------------------- disegni a livelli
+
+    private data class Layered(val bitmap: Bitmap, val width: Int, val height: Int)
+
+    /**
+     * L'immagine intera di un file a livelli che non sia un PSD, col lato più lungo di almeno [side] punti se li ha. OpenRaster e KRA la contengono;
+     * un .pcraft solo ridotta, e un XCF per niente: lì si mettono insieme i livelli. Null per tutti gli altri file.
+     */
+    private fun layered(file: File, side: Int): Layered? {
+        val kind = SaveFormat.ofLayers(file)
+        if (kind == SaveFormat.XCF) return composed(file, side)
+        if (kind != SaveFormat.ORA && kind != SaveFormat.PCRAFT && kind != SaveFormat.KRA) return null
+        return Pack(file).use { pack ->
+            fun picture(name: String): Layered {
+                var width = 0
+                var height = 0
+                val b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(pack.bytes(name, 400 shl 20)))) { d, info, _ ->
+                    width = info.size.width
+                    height = info.size.height
+                    checkSize(width, height)
+                    d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    d.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
+                    d.setTargetSampleSize(maxOf(sampleTo(width, height, side), sample(width, height, Job.MAX_PIXELS)))
+                }
+                return Layered(b, width, height)
+            }
+            if (kind == SaveFormat.ORA) return@use if (pack.has(Ora.WHOLE)) picture(Ora.WHOLE) else composed(file, side)
+            if (kind == SaveFormat.KRA) return@use if (pack.has(Kra.WHOLE)) picture(Kra.WHOLE) else composed(file, side)
+            val (w, h) = Pcraft.size(Pcraft.document(pack))
+            val ready = if (pack.has(Pcraft.WHOLE)) picture(Pcraft.WHOLE).copy(width = w, height = h) else null
+            if (ready != null && maxOf(ready.bitmap.width, ready.bitmap.height) >= minOf(side, maxOf(w, h))) ready else try {
+                composed(file, side)
+            } catch (e: Exception) {
+                ready ?: throw e
+            } catch (e: OutOfMemoryError) {
+                ready ?: throw e
+            }
+        }
+    }
+
+    private fun composed(file: File, side: Int): Layered {
+        val folder = File.createTempFile("livelli", "").also { it.delete() }
+        try {
+            return PixelStore(folder).use { store ->
+                val p = LayerFiles.open(file, store).project
+                Painter(store).use { Layered(it.small(p, minOf(side, kotlin.math.sqrt(Job.MAX_PIXELS.toDouble()).toInt())), p.width, p.height) }
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
     }
 
     // ---------------------------------------------------------------- formati nostri

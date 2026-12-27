@@ -17,6 +17,13 @@ class PixelFileTest {
     private val store by lazy { PixelStore(folder.root) }
     private fun points(w: Int, h: Int) = Random(3).let { r -> IntArray(w * h) { i -> (i % w * 7 and 255) or (i / w * 3 and 255 shl 8) or (r.nextInt(256) shl 16) or (if (i % 5 == 0) 90 else 255 shl 24) } }
 
+    @Test fun `una maschera provvisoria c'è finché qualcuno la usa, anche se ne arrivano tante altre`() {
+        val first = store.loose(300, 200, IntArray(300 * 200) { it and 255 })
+        repeat(500) { store.loose(300, 200, IntArray(300 * 200)) }
+        System.gc()
+        assertEquals(listOf(0, 1, 2, 3), store.read(first, 0, 0, 0, 4, 1).toList())
+    }
+
     @Test fun `quello che si scrive si rilegge, anche a pezzi e fuori dai bordi`() {
         val (w, h) = 1300 to 700
         val all = points(w, h)
@@ -68,6 +75,19 @@ class PixelFileTest {
         assertEquals(30, big[2])
         assertEquals(200, big[15])
         assertTrue(abs(big[29] - 200) <= 90 && big[31] == 30)
+    }
+
+    @Test fun `un file di punti cambiato dà un errore, mai altro`() {
+        val ref = store.create(600, 40, points(600, 40))
+        val good = File(folder.root, ref.name).readBytes()
+        val at = java.nio.ByteBuffer.wrap(good).getLong(good.size - 12).toInt()
+        // tre misure, quanti file (uno, col nome vuoto) e poi i riquadri: file, posizione e grandezza
+        fun changed(from: Int, v: Int) = good.copyOf().also { java.nio.ByteBuffer.wrap(it).putInt(at + from, v) }
+        val wrong = listOf(changed(12, -1), changed(12, Int.MAX_VALUE), changed(12, 0), changed(18, 1), changed(18, -1), changed(18, Int.MAX_VALUE), changed(22, -1), changed(22, 1), changed(30, -5), changed(30, Int.MAX_VALUE), changed(30, good.size), changed(0, 1 shl 30))
+        for ((i, b) in wrong.withIndex()) {
+            val f = File(folder.root, "cambiato$i.px").apply { writeBytes(b) }
+            org.junit.Assert.assertThrows("$i", java.io.IOException::class.java) { PixelFile.read(f) }
+        }
     }
 
     @Test(expected = java.io.IOException::class) fun `un file di punti finto non si apre`() {
