@@ -90,6 +90,8 @@ internal fun readBackup(source: InputStream, password: String?, visitor: BackupV
         throw BackupException(BackupProblem.DAMAGED)
     } catch (e: JsonException) {
         throw BackupException(BackupProblem.DAMAGED)
+    } catch (e: OutOfMemoryError) {
+        throw BackupException(BackupProblem.MEMORY)
     }
 }
 
@@ -102,9 +104,9 @@ private class RecordReader(private val input: DataInputStream, private val visit
 
     private fun bad(): Nothing = throw BackupException(BackupProblem.DAMAGED)
 
-    private fun json(): JsonObject {
+    private fun json(max: Int = MAX_SHORT): JsonObject {
         val size = input.readInt()
-        if (size !in 0..MAX_JSON) bad()
+        if (size !in 0..max) bad()
         // non si prenota la memoria sulla parola del file
         val data = java.io.ByteArrayOutputStream(minOf(size, buffer.size))
         var left = size
@@ -139,8 +141,8 @@ private class RecordReader(private val input: DataInputStream, private val visit
                     visitor.itemEnd(inside!!)
                     inside = null
                 }
-                Record.FOLDERS -> visitor.folders(json())
-                Record.EXTRAS -> visitor.extras(json())
+                Record.FOLDERS -> visitor.folders(json(MAX_JSON))
+                Record.EXTRAS -> visitor.extras(json(MAX_JSON))
                 Record.END -> {
                     val o = json()
                     if ((o["items"] as? JsonNumber)?.raw != "$items" || (o["files"] as? JsonNumber)?.raw != "$files" || input.read() >= 0) bad()
@@ -180,6 +182,9 @@ private class RecordReader(private val input: DataInputStream, private val visit
 
     private companion object {
         const val MAX_JSON = 8 * 1024 * 1024
+
+        /** Le voci con dentro solo un id, una data o dei conti. */
+        const val MAX_SHORT = 64 * 1024
 
         /** Un casadoc ne ha al più 50.000, ma una cartella nel cestino ha tutti i suoi documenti. */
         const val MAX_FILES = 2_000_000

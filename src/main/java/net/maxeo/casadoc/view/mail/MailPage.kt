@@ -2,6 +2,8 @@ package net.maxeo.casadoc.view.mail
 
 import androidx.annotation.StringRes
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.archive.Extraction
+import net.maxeo.casadoc.format.StorageException
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.l10n.trCount
@@ -104,7 +106,9 @@ class MailPage(private val mails: List<Mail>, warnings: List<String> = emptyList
     override fun extract(index: Int, target: File) {
         val file = files.getOrNull(index) ?: return super.extract(index, target)
         try {
-            file.content.open().use { input -> target.outputStream().use { input.copyTo(it) } }
+            file.content.open().use { Extraction.write(it, target) }
+        } catch (e: StorageException) {
+            throw UnreadableException(e.message, e)
         } catch (e: IOException) {
             throw UnreadableException(tr(R.string.mail_attachment_failed), e)
         }
