@@ -2,6 +2,16 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.12
+
+- An advanced photo editor, one tap away from “Retouch”: tap “Advanced editor” and go on from what you have already done. The simple one stays as quick as before
+- Put several photos on top of each other, from the gallery, Documents or the camera. Move, enlarge and turn them with your fingers, with guides at the center and at the edges; choose how much they show and how
+  they blend with what is below; hide, lock, duplicate, reorder and merge them
+- Adjustments you can change again at any time, on the whole picture or on one layer: light, levels, curves, colors one by one, color balance, black and white, sharpness, blur, grain and vignette
+- Undo as many steps as you like, hold the photo to see it as it was, and pick up where you left off if the app was closed
+- Save with the layers, as a PSD file that other photo programs open too, or as a finished JPG, PNG or WebP picture with the quality and size you choose and an estimate of how much space it takes
+- PSD and PSB files made with other programs open with their layers. If something can't be kept you are told before saving, and your file is never overwritten: you save a copy
+
 ## 0.4.11
 
 - Record your voice in the video editor, from Add: after a 3-2-1 countdown the video plays and you speak over it, while the recording grows on its own audio track and lines up with the picture. Listen to it, redo it or keep it.

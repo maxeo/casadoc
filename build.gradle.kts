@@ -44,6 +44,9 @@ android {
         for (key in listOf("CLOUD_GOOGLE_CLIENT_ID", "CLOUD_GOOGLE_SCOPE", "CLOUD_DROPBOX_APP_KEY", "CLOUD_ONEDRIVE_CLIENT_ID")) buildConfigField("String", key, "\"${cloudId(key)}\"")
     }
 
+    // i PSD di prova servono anche a quelle sul dispositivo
+    sourceSets.getByName("androidTest").assets.srcDir("src/test/resources/photoedit")
+
     androidResources {
         // delle altre lingue si tolgono anche i testi dei componenti. Android 13 le mostra nelle sue impostazioni (l'elenco si
         // genera da solo, vedi res/resources.properties)
