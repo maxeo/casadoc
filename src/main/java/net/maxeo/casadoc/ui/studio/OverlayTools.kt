@@ -151,7 +151,7 @@ internal class OverlayTools(private val s: EditorSession, private val pair: Pair
         return buildList {
             if (index >= 0) add(stringResource(R.string.over_choose, shotLetter(0)) to { s.clear(); s.selected = index })
             for (o in OverlayEdits.all(p, s.position)) add(stringResource(R.string.over_choose, shotLetter(o.track)) to { s.clear(); s.selectedOver = o.id })
-            for (m in p.sounds) if (s.position >= m.at && s.position < m.until) add(stringResource(R.string.over_choose_sound, m.track) to { s.clear(); s.selectedSound = m.id })
+            for (m in p.sounds) if (s.position >= m.at && s.position < m.until) add(stringResource(if (m.recorded) R.string.voice_choose else R.string.over_choose_sound, m.track) to { s.clear(); s.selectedSound = m.id })
             if (held() != null) add(stringResource(R.string.over_move) to ::choose)
         }
     }
@@ -173,7 +173,7 @@ internal fun StripHeaders(state: StripState, hold: StripHold, change: (VideoProj
                         else TrackHeader(place, p, row.track, change)
                     StripRows.Kind.FIRST_SOUND -> Header(place, p.mutedFirst, SpeakerOffIcon, SpeakerIcon, stringResource(R.string.over_hear, shotLetter(0)), null) { change(p.copy(mutedFirst = it)) }
                     StripRows.Kind.SOUND -> (row.track in p.mutedSounds).let { muted ->
-                        Header(place, muted, SpeakerOffIcon, Icons.Music, stringResource(R.string.over_hear_sound, row.track), null, "${row.track}") { change(Tracks.muteSound(p, row.track, it)) }
+                        Header(place, muted, SpeakerOffIcon, if (p.sounds.filter { it.track == row.track }.all { it.recorded }) Icons.Mic else Icons.Music, stringResource(R.string.over_hear_sound, row.track), null, "${row.track}") { change(Tracks.muteSound(p, row.track, it)) }
                     }
                     StripRows.Kind.LANES -> Unit
                 }

@@ -199,4 +199,8 @@
     <string name="voice_recorded">%1$s enregistrées</string>
     <string name="voice_stopped">Enregistrement interrompu. Ce que vous avez dit jusqu’ici est conservé.</string>
     <string name="voice_file">Voix %1$s</string>
+    <string name="voice_name">Voix enregistrée</string>
+    <string name="voice_remove">Retirer la voix</string>
+    <string name="voice_choose">Choisir la voix enregistrée de la piste audio %1$d</string>
+    <string name="voice_status">Voix enregistrée · touchez-la encore pour la régler</string>
 </resources>

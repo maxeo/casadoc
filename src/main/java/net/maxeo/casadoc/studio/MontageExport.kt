@@ -85,7 +85,7 @@ class MontageExport(
         progress.step(0, 100, project.name)
         val curves = DuckCurves.compute(context, project, progress)
         fun composition(toneMap: Int, hardware: Int) = Montage(project, plan.width, plan.height, { f, t -> Sources.frame(f, t, plan.width, plan.height) },
-            { listOf(ClipSoundProcessor(it.sound)) }, { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, plan.losesHdr, sources::length, sources::aspect, sources::audio, toneMap, hardware = hardware).build()
+            { listOf(ClipSoundProcessor(it.sound)) }, curves::processors, plan.losesHdr, sources::length, sources::aspect, sources::audio, toneMap, hardware = hardware).build()
         // la conversione da HDR a SDR con OpenGL non c'è su tutti i telefoni: allora la fa il decodificatore; se non c'è nemmeno quella,
         // i colori si prendono come SDR (un po' spenti) piuttosto che non esportare
         val modes = if (plan.losesHdr) listOf(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL, Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC,

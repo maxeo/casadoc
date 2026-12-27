@@ -39,7 +39,7 @@ class VideoDocumentsTest {
             Clip("c1", a, 0, 2_000_000, second = pair, effects = listOf(Effect(EffectKind.SEPIA, 100_000, 900_000)), sound = ClipSound(-6.5f, clean = true)),
             Clip("c2", a, 3_000_000, 4_000_000, second = pair, effects = EffectKind.entries.map { Effect(it, 3_000_000, 4_000_000, .4f, if (it == EffectKind.COLOR) ColorTuning(.1f, -.2f, .3f, -1f) else ColorTuning(), if (it == EffectKind.KEY) ColorKey(0x12AB34, .3f, .1f, 1f) else ColorKey()) }, transition = Transition(TransitionKind.WIPE, 400_000),
                 framing = FramingTrack(Framing(), listOf(FramingMove(3_500_000, Framing(.2f, .3f, 1.5f))))),
-        ), listOf(Title("t", "Ciao «mare»", 0, 1_000_000, .1f, .9f)), listOf(Sound("s", music, 0, 0, 3_000_000, -12f, true)))
+        ), listOf(Title("t", "Ciao «mare»", 0, 1_000_000, .1f, .9f)), listOf(Sound("s", music, 0, 0, 3_000_000, -12f, true, recorded = true, clean = true, voice = true)))
     }
 
     private fun create(p: VideoProject = project(), take: Boolean = false) = library.createVideo(p, "Prova", null, take, none, cover)
