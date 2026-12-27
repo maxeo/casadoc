@@ -321,6 +321,39 @@ class BackupTest {
         assertEquals(2, to.folders().all.size)
     }
 
+    /** Quello che la libreria legge a ogni avvio ha un tetto: se no una copia fatta apposta la terrebbe chiusa per sempre. */
+    @Test fun nothingTooBigToOpen() {
+        val big = " ".repeat(5_000_000)
+        for (path in listOf("content/casadoc.json", "content/testo.md", "info.json")) {
+            val root = root()
+            assertEquals(path, BackupProblem.DAMAGED, problem { library(root).bring(hostile { item("a", false); put(path, big); itemEnd() }) })
+            assertEquals(emptyMap<String, Any>(), files(root))
+        }
+        // un allegato può essere un json grande
+        assertEquals(1, library().bring(hostile { item("a", false); put("content/attachments/dati.json", big); itemEnd(); json(Record.FOLDERS, chain(0)) }).added)
+        // e chi ne ha già uno dentro lo vede come illeggibile
+        val root = root()
+        library(root).create("x", null).let { File(root, "documents/$it/content/casadoc.json").writeText(big) }
+        assertEquals(listOf(""), library(root).list().map { it.kind })
+    }
+
+    private fun chain(n: Int) = JsonObject("folders" to net.maxeo.casadoc.format.JsonArray((0 until n).map { i ->
+        JsonObject("id" to JsonText("f$i"), "name" to JsonText("c"), "parent" to if (i == 0) null else JsonText("f${i - 1}"))
+    }))
+
+    @Test(timeout = 30_000) fun foldersOneInsideTheOther() {
+        assertEquals(BackupProblem.DAMAGED, problem { library().bring(hostile { json(Record.FOLDERS, chain(3000)) }) })
+        val to = library()
+        to.bring(hostile { json(Record.FOLDERS, chain(90)) })
+        assertEquals(90, to.folders().way("f89").size)
+        // una copia di prima, già accettata e rimasta a metà, adesso arriva in fondo
+        val root = root()
+        File(root, "restored").mkdirs()
+        File(root, "restored/folders.json").writeText(net.maxeo.casadoc.format.Json.compact(chain(3000)))
+        assertEquals(3000, library(root).folders().all.size)
+        assertFalse(File(root, "restored").exists())
+    }
+
     @Test fun headerThatAsksTooMuch() {
         val data = library().copy("x")
         fun with(change: (ByteArray) -> Unit) = data.copyOf().also { b ->

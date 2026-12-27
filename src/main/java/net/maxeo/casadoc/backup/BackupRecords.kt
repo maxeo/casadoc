@@ -184,7 +184,7 @@ private class RecordReader(private val input: DataInputStream, private val visit
     }
 
     private companion object {
-        const val MAX_JSON = 64 * 1024 * 1024
+        const val MAX_JSON = 8 * 1024 * 1024
 
         /** Un casadoc ne ha al più 50.000, ma una cartella nel cestino ha tutti i suoi documenti. */
         const val MAX_FILES = 2_000_000

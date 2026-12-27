@@ -447,7 +447,7 @@ private fun DocumentCard(d: DocumentSummary, where: String?, byCreation: Boolean
             }
             Column(Modifier.weight(1f).padding(start = 14.dp), Arrangement.spacedBy(3.dp)) {
                 Text(d.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(listOfNotNull(typeName(d), d.date?.let(::shortDate), d.file?.let { sizeText(d.size) }).joinToString(" · "), style = MaterialTheme.typography.bodyMedium,
+                Text(listOfNotNull(typeName(d), d.date?.let(::shortDate), d.size.takeIf { it > 0 || d.file != null }?.let(::sizeText)).joinToString(" · "), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (where != null) Text(where, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (d.preview.isNotEmpty()) Text(d.preview, Modifier.padding(top = 3.dp), MaterialTheme.colorScheme.onSurfaceVariant,
