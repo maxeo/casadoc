@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.backup.auto
 
+import net.maxeo.casadoc.backup.BackupException
 import net.maxeo.casadoc.backup.BackupKey
+import net.maxeo.casadoc.backup.BackupProblem
 import net.maxeo.casadoc.backup.BackupSource
 import net.maxeo.casadoc.backup.Meter
 import net.maxeo.casadoc.cloud.RemoteException
@@ -96,6 +98,7 @@ class AutoCopy(private val store: AutoStore, private val keys: KeptKey, private 
         fun problemOf(e: Exception): AutoProblem = when (e) {
             is AutoException -> e.problem
             is StorageException -> AutoProblem.FULL
+            is BackupException -> if (e.problem == BackupProblem.VAULT) AutoProblem.VAULT else AutoProblem.OTHER
             is RemoteException -> when (e.problem) {
                 RemoteProblem.AUTH, RemoteProblem.CERTIFICATE -> AutoProblem.ACCOUNT
                 RemoteProblem.OFFLINE, RemoteProblem.BUSY -> AutoProblem.OFFLINE
