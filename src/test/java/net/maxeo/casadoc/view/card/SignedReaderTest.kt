@@ -49,6 +49,11 @@ class SignedReaderTest {
         CardFiles.survives("ber.p7m", all.getValue("ber"), SignedReader::open)
     }
 
+    @Test(timeout = 5_000) fun signatureInManyPieces() {
+        val scattered = SignedFiles.Person("Carla", "Verdi", "VRDCRL80A41H294X", 9).apply { pieces = 490_000 }
+        open("a.pdf.p7m", SignedFiles.envelope(pdf, scattered)).use { assertEquals(0, good(it.all())) }
+    }
+
     @Test fun nested() {
         val inner = SignedFiles.envelope(pdf, ada)
         for ((name, content) in listOf("doppia.pdf.p7m.p7m" to inner, "mista.pdf.p7m" to Base64.getMimeEncoder().encode(inner))) open(name, SignedFiles.envelope(content, bruno)).use { page ->

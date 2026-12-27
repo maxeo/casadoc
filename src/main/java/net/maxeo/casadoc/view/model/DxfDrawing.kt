@@ -59,6 +59,9 @@ internal class DxfDrawing(private val layers: Map<String, DxfLayer>, private val
     private val sheets = LinkedHashMap<String, Sheet>()
     private var points = 0
     private var elements = 0
+
+    // anche quello che non si disegna: un blocco può ripetere all'infinito cose che non si vedono
+    private var steps = 0
     private var unknown = 0
     private var minX = Double.POSITIVE_INFINITY
     private var minY = Double.POSITIVE_INFINITY
@@ -75,6 +78,7 @@ internal class DxfDrawing(private val layers: Map<String, DxfLayer>, private val
     fun draw(e: DxfEntity) = draw(e, Flat.SAME, null, 0)
 
     private fun draw(e: DxfEntity, outer: Flat, owner: Pair<String, Int>?, depth: Int) {
+        step()
         // 67 = sta sul foglio di stampa e non nel disegno; 60 = invisibile
         if (e.int(67) == 1 || e.int(60) == 1) return
         val own = e.text(8).orEmpty()
@@ -118,15 +122,22 @@ internal class DxfDrawing(private val layers: Map<String, DxfLayer>, private val
         }
     }
 
+    private fun step() {
+        if (++steps > MAX_STEPS) throw UnreadableException(tr(R.string.model_drawing_too_many))
+    }
+
     private fun insert(e: DxfEntity, m: Flat, layer: String, depth: Int) {
         val b = blocks[e.text(2).orEmpty()] ?: return
         val mine = layer to color
         val columns = e.int(70, 1).coerceIn(1, 500)
         val rows = e.int(71, 1).coerceIn(1, 500)
         val turn = Flat.turn(Math.toRadians(e.number(50)))
+        val place = m * Flat(1.0, 0.0, 0.0, 1.0, e.number(10), e.number(20)) * turn
+        val size = Flat(e.number(41, 1.0), 0.0, 0.0, e.number(42, 1.0), 0.0, 0.0) * Flat(1.0, 0.0, 0.0, 1.0, -b.x, -b.y)
+        val right = e.number(44); val up = e.number(45)
         for (r in 0 until rows) for (c in 0 until columns) {
-            val at = m * Flat(1.0, 0.0, 0.0, 1.0, e.number(10), e.number(20)) * turn * Flat(1.0, 0.0, 0.0, 1.0, c * e.number(44), r * e.number(45))
-            block(b, at * Flat(e.number(41, 1.0), 0.0, 0.0, e.number(42, 1.0), 0.0, 0.0) * Flat(1.0, 0.0, 0.0, 1.0, -b.x, -b.y), mine, depth)
+            step()
+            block(b, place * Flat(1.0, 0.0, 0.0, 1.0, c * right, r * up) * size, mine, depth)
         }
         for (a in e.inner) draw(a, m, mine, depth + 1)
     }
@@ -282,6 +293,7 @@ internal class DxfDrawing(private val layers: Map<String, DxfLayer>, private val
         const val LINE = 1.66
         const val MAX_POINTS = 4_000_000
         const val MAX_ELEMENTS = 2_000_000
+        const val MAX_STEPS = 20_000_000
         const val MAX_LAYERS = 300
 
         /** Gli elementi già in coordinate del disegno, che la direzione 210-230 non specchia. */

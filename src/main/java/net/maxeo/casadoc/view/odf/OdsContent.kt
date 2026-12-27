@@ -65,6 +65,7 @@ internal class OdsContent(private val styles: OdsStyles, private val wanted: Int
     private val pending = ArrayList<Pending>()
     private var inRow = 0L
     private var emitted = 0
+    private var merged = 0
     private var lastUsed = 0
     private val heights = ArrayList<Run>()
     private var nextColumn = 1
@@ -225,26 +226,21 @@ internal class OdsContent(private val styles: OdsStyles, private val wanted: Int
             // uno sfondo su righe o colonne vuote fino in fondo al foglio si taglia: si vede lo stesso per un bel pezzo
             val empty = pending.all { it.type == Type.BLANK && it.note.isEmpty() && it.rows == 1 && it.columns == 1 }
             val rows = minOf(rowRepeat, Sheet.MAX_ROWS - row + 1, if (empty) BLANK_ROWS else Int.MAX_VALUE)
-            val any = pending.any { it.type != Type.BLANK || it.note.isNotEmpty() || styles.cells[styles.cell(it.styleName, it.kind)].hasVisibleBox || it.rows > 1 || it.columns > 1 }
+            val useful = pending.filter { it.type != Type.BLANK || it.note.isNotEmpty() || styles.cells[styles.cell(it.styleName, it.kind)].hasVisibleBox || it.rows > 1 || it.columns > 1 }
             // raggiunto il limite di celle il foglio è chiuso
-            if (any) for (r in row until row + rows) for (c in pending) if (reading) emit(r, c, c === pending.last()) else return
+            if (useful.isNotEmpty()) for (r in row until row + rows) for (c in useful) if (reading) emit(r, c, c === pending.last()) else return
         }
         row = minOf(row.toLong() + rowRepeat, Sheet.MAX_ROWS + 1L).toInt()
     }
 
     private fun emit(row: Int, c: Pending, last: Boolean) {
         val style = styles.cell(c.styleName, c.kind)
+        if ((c.rows > 1 || c.columns > 1) && merged++ >= maxCells) return full()
         if (c.rows > 1 || c.columns > 1) builder.merge(CellRange(row, c.column, minOf(row + c.rows - 1, Sheet.MAX_ROWS), minOf(c.column + c.columns - 1, Sheet.MAX_COLUMNS)))
         if (c.type == Type.BLANK && c.note.isEmpty() && !styles.cells[style].hasVisibleBox) return
         lastUsed = row
         for (column in c.column until c.column + if (last && c.type == Type.BLANK) minOf(c.repeat, BLANK_COLUMNS) else c.repeat) {
-            if (emitted++ >= maxCells) {
-                builder.truncated = true
-                finish()
-                reading = false
-                if (alone) throw OdsStyles.Enough
-                return
-            }
+            if (emitted++ >= maxCells) return full()
             when (c.type) {
                 Type.BLANK -> builder.blank(row, column, style)
                 Type.TEXT -> builder.text(row, column, c.text, style)
@@ -258,6 +254,13 @@ internal class OdsContent(private val styles: OdsStyles, private val wanted: Int
                 builder.extend(row, column)
             }
         }
+    }
+
+    private fun full() {
+        builder.truncated = true
+        finish()
+        reading = false
+        if (alone) throw OdsStyles.Enough
     }
 
     private fun endTable() {

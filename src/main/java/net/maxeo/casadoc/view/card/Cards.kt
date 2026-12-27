@@ -132,15 +132,17 @@ internal object Cards {
     /** Il testo dentro un pezzo di HTML, per le descrizioni scritte da altri programmi. */
     fun plain(s: String): String {
         if ('<' !in s && '&' !in s) return s.trim()
-        val text = s.replace(HIDDEN, "").replace(BREAK, "\n").replace(TAG, "")
+        val text = s.take(MAX_PLAIN).replace(HIDDEN, "").replace(BREAK, "\n").replace(TAG, "")
         return text.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'").replace("&amp;", "&").replace(BLANK, "\n\n").trim()
     }
 
+    // più di quanto se ne mostra
+    private const val MAX_PLAIN = 50_000
     private const val MAP = "https://www.google.com/maps/search/?api=1&query="
     private val WINDOWS = Charset.forName("windows-1252")
     private val WEB = Regex("""https?://[^\s<>"«»]+""", RegexOption.IGNORE_CASE)
-    private val HIDDEN = Regex("""<(script|style)\b[^>]*>.*?</\1\s*>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-    private val BREAK = Regex("""<(br|/p|/div|/tr|/li|/h\d)\b[^>]*>""", RegexOption.IGNORE_CASE)
-    private val TAG = Regex("""<[^>]*>""")
+    private val HIDDEN = Regex("""<(script|style)\b[^<>]*>.*?</\1\s*>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+    private val BREAK = Regex("""<(br|/p|/div|/tr|/li|/h\d)\b[^<>]*>""", RegexOption.IGNORE_CASE)
+    private val TAG = Regex("""<[^<>]*>""")
     private val BLANK = Regex("""\n\s*\n\s*""")
 }
