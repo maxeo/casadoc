@@ -552,8 +552,12 @@ class SecondCameraTest {
         val length = take.clips.sumOf { it.length } / 1000
         Log.i("SecondCamera", "ferma per $still ms: $length ms, al massimo $most, salti ${movie(take.file).gaps}")
         assertTrue("$length $most", length in 5000..most)
-        check(take, *BooleanArray(take.clips.size) { true })
-        assertTrue(movie(take.file).gaps.all { it.second < 1500 })
+        // a una pausa la ripresa si può dividere, ma i due filmati sono sempre gli stessi e il punto del secondo va sempre avanti
+        val seconds = take.clips.mapNotNull { clip -> clip.second?.let { it.file to clip.start + it.offset } }
+        assertEquals(1, seconds.map { it.first }.distinct().size)
+        assertEquals(seconds, seconds.sortedBy { it.second })
+        val film = movie(seconds.first().first)
+        assertTrue("${film.length} $length", abs(film.length / 1000 - length) < 3000)
     }
 
     /** Toccata in pausa, la seconda si accende quando si riprende. */

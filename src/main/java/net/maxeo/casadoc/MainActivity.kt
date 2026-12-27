@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.content.res.Configuration
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,6 +26,16 @@ class MainActivity : ComponentActivity() {
     private val model: AppViewModel by viewModels()
     private val files: FilesViewModel by viewModels()
     private val apps: AppsViewModel by viewModels()
+
+    /** Chi vuole i tasti del volume mentre è sullo schermo. Vanno presi qui: dopo l'attività se li tiene la finestra. */
+    internal var volumeKeys: (() -> Unit)? = null
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val press = volumeKeys
+        if (press == null || event.keyCode != KeyEvent.KEYCODE_VOLUME_UP && event.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return super.dispatchKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) press()
+        return true
+    }
 
     override fun attachBaseContext(base: Context) = super.attachBaseContext(AppLanguage.wrap(base))
 

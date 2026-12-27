@@ -8,7 +8,6 @@ import android.content.pm.PackageManager
 import android.graphics.SurfaceTexture
 import android.media.AudioDeviceInfo
 import android.hardware.SensorManager
-import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -22,6 +21,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import net.maxeo.casadoc.CameraMaking
 import net.maxeo.casadoc.CameraTarget
+import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.VideoStudio
 import net.maxeo.casadoc.camera.*
@@ -108,16 +108,11 @@ internal fun CameraScreen(studio: VideoStudio, target: CameraTarget, making: Cam
 /** I tasti del volume scattano e avviano la ripresa. Coi fogli aperti sono di nuovo del volume: quelli hanno una finestra loro. */
 @Composable
 private fun VolumeKeys(press: () -> Unit) {
-    val view = LocalView.current
+    val activity = LocalActivity.current as? MainActivity ?: return
     val current by rememberUpdatedState(press)
-    DisposableEffect(view) {
-        val listener = View.OnUnhandledKeyEventListener { _, event ->
-            val mine = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
-            if (mine && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) current()
-            mine
-        }
-        view.addOnUnhandledKeyEventListener(listener)
-        onDispose { view.removeOnUnhandledKeyEventListener(listener) }
+    DisposableEffect(activity) {
+        activity.volumeKeys = { current() }
+        onDispose { activity.volumeKeys = null }
     }
 }
 
