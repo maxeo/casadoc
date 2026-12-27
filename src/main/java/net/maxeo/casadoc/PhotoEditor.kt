@@ -392,7 +392,7 @@ class PhotoEditor(private val model: AppViewModel) {
         val s = session ?: return null
         s.settle()
         val exif = drafts.exif(s.id).takeIf { s.info.exif && it.isFile }?.readBytes()
-        val layered = SaveFormat.entries.filter { it.layers && it != SaveFormat.PSB }.map { LayeredChoice(it.name, it.label, it.detail, it == SaveFormat.PSD) }
+        val layered = SaveFormat.entries.filter { it.layers }.map { LayeredChoice(it.name, it.label, it.detail, it == SaveFormat.PSD) }
         return ExportState(app, ProjectSource(s.project, s.store), exif, Retouching.folder(app), layered, s.info.title)
     }
 
