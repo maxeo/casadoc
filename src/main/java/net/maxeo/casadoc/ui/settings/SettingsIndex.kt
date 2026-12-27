@@ -85,6 +85,7 @@ enum class HomeItem(@StringRes val title: Int, @StringRes val keys: Int, val pag
     SAMPLES(R.string.samples_title, R.string.settings_keys_samples, detail = R.string.samples_row_detail),
     PRIVACY(R.string.settings_privacy, R.string.settings_keys_privacy, detail = R.string.settings_privacy_detail),
     PROBLEMS(R.string.problems_title, R.string.settings_keys_problems, detail = R.string.problems_detail),
+    THANKS(R.string.thanks_title, R.string.settings_keys_thanks, detail = R.string.thanks_row),
     COFFEE(R.string.settings_coffee, R.string.settings_keys_coffee, detail = R.string.settings_coffee_detail),
     DEVELOPER(R.string.dev_options, R.string.settings_keys_developer, detail = R.string.dev_detail_home),
 }
@@ -98,7 +99,7 @@ val SETTINGS_HOME = listOf(
     HomeGroup(R.string.settings_group_content, listOf(HomeItem.DOCUMENTS, HomeItem.PHONE, HomeItem.SEARCH, HomeItem.APPS)),
     HomeGroup(R.string.settings_group_viewers, listOf(HomeItem.PDF, HomeItem.VIDEO)),
     HomeGroup(R.string.settings_group_data, listOf(HomeItem.BACKUP)),
-    HomeGroup(R.string.settings_group_info, listOf(HomeItem.INTRO, HomeItem.GUIDES, HomeItem.SAMPLES, HomeItem.PRIVACY, HomeItem.PROBLEMS, HomeItem.COFFEE)),
+    HomeGroup(R.string.settings_group_info, listOf(HomeItem.INTRO, HomeItem.GUIDES, HomeItem.SAMPLES, HomeItem.PRIVACY, HomeItem.PROBLEMS, HomeItem.THANKS, HomeItem.COFFEE)),
     HomeGroup(R.string.dev_group, listOf(HomeItem.DEVELOPER)),
 )
 

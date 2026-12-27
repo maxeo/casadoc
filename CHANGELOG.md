@@ -2,6 +2,10 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.12
+
+- A “Thanks” page in Settings names the apps that gave us ideas, and for what
+
 ## 0.4.11
 
 - Record your voice in the video editor, from Add: after a 3-2-1 countdown the video plays and you speak over it, while the recording grows on its own audio track and lines up with the picture. Listen to it, redo it or keep it.

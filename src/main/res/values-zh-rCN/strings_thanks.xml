@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="thanks_title">致谢</string>
+    <string name="thanks_row">给我们灵感的应用</string>
+    <string name="thanks_about">CasaDoc 的部分功能从其他程序中获得了灵感。这些是我们喜欢的想法，并按我们自己的方式重新实现：感谢想出它们的人。</string>
+    <string name="thanks_artcraft">照片编辑器：PhotoCraft；视频编辑器的轨道和效果：FilmCraft</string>
+    <string name="thanks_yourec_name">YouRec（Salvatore Sanfilippo）</string>
+    <string name="thanks_yourec">视频录制与剪辑</string>
+    <string name="thanks_video_name">CapCut、KineMaster 和 Adobe Premiere</string>
+    <string name="thanks_video">编辑器中的叠加视频</string>
+    <string name="thanks_photos_name">Google 相册</string>
+    <string name="thanks_photos">带日期的快速滚动</string>
+    <string name="thanks_ubuntu">模板文件夹</string>
+    <string name="thanks_names">名称归各自所有者所有。CasaDoc 与它们没有关联。</string>
+</resources>

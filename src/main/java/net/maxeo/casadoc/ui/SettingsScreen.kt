@@ -64,6 +64,7 @@ import net.maxeo.casadoc.ui.settings.Setting
 import net.maxeo.casadoc.ui.settings.SettingsHome
 import net.maxeo.casadoc.ui.settings.SettingsPage
 import net.maxeo.casadoc.ui.settings.SettingsPageView
+import net.maxeo.casadoc.ui.settings.ThanksPage
 import net.maxeo.casadoc.widget.WidgetSheet
 
 /** L'ingranaggio delle schermate principali. */
@@ -76,6 +77,7 @@ fun settingsAction(model: AppViewModel) = MenuAction(Icons.Settings, tr(R.string
 // le pagine aperte oltre a quelle di SettingsPage
 private const val PRIVACY = "privacy"
 private const val DEVELOPER = "developer"
+private const val THANKS = "thanks"
 private const val PROBLEMS = "problems"
 
 /**
@@ -102,6 +104,7 @@ fun SettingsScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewMod
             val page = SettingsPage.entries.firstOrNull { it.name == open }
             when {
                 open == PRIVACY -> PrivacyPage(back)
+                open == THANKS -> ThanksPage(back)
                 open == DEVELOPER -> DeveloperScreen(model, DeveloperItem.entries.firstOrNull { it.name == flash }, { flash = null }, back)
                 open == PROBLEMS -> ProblemsScreen(back)
                 page != null -> SettingsPageView(page, model, files, apps, Setting.entries.firstOrNull { it.name == flash }, back) { flash = null }
@@ -119,6 +122,7 @@ fun SettingsScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewMod
                         HomeItem.GUIDES -> model.guides.showList()
                         HomeItem.SAMPLES -> model.samples.offer()
                         HomeItem.PRIVACY -> open = PRIVACY
+                        HomeItem.THANKS -> open = THANKS
                         HomeItem.DEVELOPER -> open = DEVELOPER
                         HomeItem.PROBLEMS -> open = PROBLEMS
                         // il caffè si offre nel browser, che la rete la usa lui

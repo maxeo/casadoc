@@ -32,6 +32,7 @@ class SettingsSearchTest {
         assertTrue(setting(Setting.THEME) in found("scuro"))
         assertTrue(found("ocr").containsAll(listOf(setting(Setting.READ_SCANS), setting(Setting.SCRIPTS), setting(Setting.SEARCH_PHOTOS))))
         assertTrue(SettingsTarget.Home(HomeItem.COFFEE) in found("donazione"))
+        assertTrue(SettingsTarget.Home(HomeItem.THANKS) in found("spunto"))
         assertTrue(setting(Setting.START) in found("applicazioni"))
     }
 

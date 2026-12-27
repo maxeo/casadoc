@@ -45,6 +45,7 @@
     <string name="settings_keys_backup">backup export import restore save copy archive</string>
     <string name="settings_keys_intro">help tutorial introduction guide permissions welcome</string>
     <string name="settings_keys_privacy">privacy policy data gdpr personal</string>
+    <string name="settings_keys_thanks">thanks credits acknowledgements inspiration ArtCraft YouRec</string>
     <string name="settings_keys_coffee">donate donation support tip thanks ko-fi</string>
     <string name="settings_keys_developer">developer debug log error crash report diagnostics</string>
     <string name="settings_keys_language">language translation locale idiom</string>
