@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- le copie automatiche restano in programma anche riavviando il telefono -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- i collegamenti a server e cloud e i file di esempio. Le pagine dei visori restano senza rete (ui/SealedWeb.kt) -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -168,6 +170,12 @@
         <!-- il testo nelle foto, col telefono in carica (files/index) -->
         <service
             android:name=".files.index.IndexJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- le copie di sicurezza automatiche, col telefono in carica (backup/auto) -->
+        <service
+            android:name=".backup.auto.AutoBackupJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 

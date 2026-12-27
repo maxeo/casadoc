@@ -54,6 +54,15 @@ class CameraPlanTest {
         assertEquals(mapOf(Duo.BACK_FRONT to cameras), CameraPlan(cameras, emptyList(), together).pairs)
     }
 
+    @Test fun undeclaredPairIsOnlyAGuess() {
+        val guess = CameraPlan(cameras, emptyList(), emptySet(), undeclared = true)
+        assertEquals(mapOf(Duo.BACK_FRONT to cameras), guess.pairs)
+        assertEquals(setOf(Duo.BACK_FRONT), guess.guessed)
+        assertNull(guess.standby(back, null, guess.guessed))
+        assertTrue(CameraPlan(cameras, emptyList(), setOf(setOf("0", "1")), undeclared = true).guessed.isEmpty())
+        assertTrue(CameraPlan(listOf(back), emptyList(), emptySet(), undeclared = true).pairs.isEmpty())
+    }
+
     @Test fun sceglieLeFocaliEstremeDellaStessaFotocamera() {
         val wide = back.copy(physical = "3", focal = 2f)
         val middle = back.copy(physical = "2")

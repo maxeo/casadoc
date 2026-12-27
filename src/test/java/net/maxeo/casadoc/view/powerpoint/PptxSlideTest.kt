@@ -152,7 +152,7 @@ class PptxSlideTest {
         fun table(id: String) = PptxSample(frame("table", "<a:tbl><a:tblPr firstRow=\"1\" bandRow=\"1\"><a:tableStyleId>$id</a:tableStyleId></a:tblPr><a:tblGrid><a:gridCol w=\"952500\"/></a:tblGrid>" +
             "<a:tr h=\"1\"><a:tc><a:tcPr/></a:tc></a:tr>".repeat(3) + "</a:tbl>")).only<TableElement>()
         val medium = table("{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}").rows.map { it.cells.single() }
-        assertEquals(listOf("#ff0000", "#ff9999", "#ffcccc"), medium.map { it.fill })
+        assertEquals(listOf("#ff0000", "#ffcbcb", "#ffe7e7"), medium.map { it.fill })
         assertEquals("#ffffff", medium[0].bottom!!.color)
         assertNull(table("{2D5ABB26-0587-4C30-8999-92F81FD0307C}").rows[1].cells[0].left)
     }

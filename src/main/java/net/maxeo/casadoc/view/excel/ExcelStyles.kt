@@ -21,6 +21,8 @@ internal class ExcelStyles(root: XmlNode?, val colors: ExcelColors) {
         val fonts = root?.child("fonts")?.children("font").orEmpty()
         val fills = root?.child("fills")?.children("fill").orEmpty()
         val borders = root?.child("borders")?.children("border").orEmpty()
+        // il colore del carattere normale è scritto in ogni cella anche se nessuno l'ha scelto: nelle tabelle vince quello del loro stile
+        val usual = (root?.child("cellStyleXfs")?.children("xf")?.firstOrNull()?.get("fontId")?.toIntOrNull() ?: 0).let(fonts::getOrNull)?.child("color")
         cells = root?.child("cellXfs")?.children("xf").orEmpty().map { xf ->
             val format = xf["numFmtId"]?.toIntOrNull() ?: 0
             val font = xf["fontId"]?.toIntOrNull()?.let(fonts::getOrNull)
@@ -33,7 +35,7 @@ internal class ExcelStyles(root: XmlNode?, val colors: ExcelColors) {
                 underline = underlined(font),
                 strike = flag(font, "strike") == true,
                 fontSize = font?.child("sz")?.double("val")?.takeIf { it > 0 && Math.abs(it - USUAL_SIZE) > 0.01 },
-                fontColor = colors.resolve(font?.child("color")),
+                fontColor = font?.child("color").let { c -> colors.resolve(c).takeUnless { it == "#000000" && COLOR.all { a -> c?.get(a) == usual?.get(a) } } },
                 fillColor = xf["fillId"]?.toIntOrNull()?.let(fills::getOrNull)?.child("patternFill")?.takeIf { it["patternType"] == "solid" }?.let { colors.resolve(it.child("fgColor")) },
                 horizontalAlign = when (alignment?.get("horizontal")) {
                     "left" -> "left"
@@ -111,5 +113,8 @@ internal class ExcelStyles(root: XmlNode?, val colors: ExcelColors) {
     private companion object {
         /** La misura del foglio, che sta già nella pagina. */
         const val USUAL_SIZE = 11.0
+
+        /** Gli attributi che fanno un colore. */
+        val COLOR = listOf("theme", "rgb", "indexed", "tint", "auto")
     }
 }

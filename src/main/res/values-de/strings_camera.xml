@@ -3,6 +3,8 @@
     <string name="cam_swap">Aufnahmen tauschen</string>
     <string name="cam_flip">Kamera wechseln</string>
     <string name="cam_edit">Zum Editor</string>
+    <string name="cam_mic_off">Mikrofon ausschalten</string>
+    <string name="cam_mic_off_detail">Das Video wird ohne Ton aufgenommen</string>
     <string name="cam_silent">Aufnahme ohne Ton. Mikrofon aktivieren</string>
     <string name="cam_quality">Videoqualität</string>
     <string name="cam_format">%1$s · %2$d</string>

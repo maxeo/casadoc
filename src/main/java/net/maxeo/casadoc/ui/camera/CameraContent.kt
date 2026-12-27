@@ -170,8 +170,9 @@ private fun videoCommands(c: CameraController, show: (CameraSheet) -> Unit): Lis
     val qualities = Command(QualityIcon, stringResource(R.string.convert_quality), quality, enabled = still && c.choices.isNotEmpty() && c.speed !is Speed.Slow,
         spoken = stringResource(R.string.cam_quality)) { show(CameraSheet.QUALITY) }
     val microphone = Command(if (c.audio) Icons.Mic else Muted, stringResource(R.string.intro_microphone), onOff(c.audio && c.speed == Speed.Normal), enabled = still && c.speed == Speed.Normal,
-        spoken = stringResource(if (c.audio) R.string.intro_microphone else R.string.cam_silent), level = c.volume.takeIf { c.audio && c.speed == Speed.Normal }) {
-        if (c.audio) show(CameraSheet.MIC) else c.microphone(null)
+        spoken = stringResource(if (!c.audio) R.string.cam_silent else if (c.devices.size > 1) R.string.intro_microphone else R.string.cam_mic_off), level = c.volume.takeIf { c.audio && c.speed == Speed.Normal }) {
+        // con un microfono solo non c'è niente da scegliere: si spegne e si riaccende
+        if (!c.audio) c.microphone(c.mic) else if (c.devices.size > 1) show(CameraSheet.MIC) else c.mute()
     }
     val effects = Command(Spark, stringResource(R.string.cam_effects), effectName(c.effect, R.string.cam_none), c.effect != null, c.free) { show(CameraSheet.EFFECTS) }
     val dual = dualCommand(c) { show(CameraSheet.PAIR) }
