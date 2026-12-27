@@ -294,14 +294,15 @@ class PhotoEditor(private val model: AppViewModel) {
     /** Uscendo si perderebbe qualcosa. */
     val unsaved get() = session?.info?.changed == true
 
-    /** Si può riscrivere il file aperto senza chiedere niente. */
-    val direct get() = session?.info?.target != null
+    /** Un file coi livelli si salva nel suo formato, senza chiedere niente. */
+    val direct get() = session?.info?.format != null
 
-    /** Riscrive il file coi livelli; con [leave] poi si esce. */
+    /** Riscrive il file coi livelli, o ne fa una copia uguale se riscriverlo non si può; con [leave] poi si esce. */
     fun save(leave: Boolean = false) {
         val s = session ?: return
-        val target = s.info.target ?: return
-        write(s, SaveChoice(s.info.format ?: SaveFormat.PSD), leave) { temp, choice, _ ->
+        val format = s.info.format ?: return
+        val target = s.info.target ?: return copy(s, SaveChoice(format), leave)
+        write(s, SaveChoice(format), leave) { temp, choice, _ ->
             val still = { f: File -> Drafts.stamp(f) == s.info.stamp }
             val done = when {
                 target.path != null -> SafeFile.replace(File(target.path), temp.length(), { out -> temp.inputStream().use { it.copyTo(out, 1 shl 16) } }, still)
@@ -317,6 +318,10 @@ class PhotoEditor(private val model: AppViewModel) {
     fun saveAs(choice: SaveChoice, leave: Boolean = false) {
         val s = session ?: return
         last = choice
+        copy(s, choice, leave)
+    }
+
+    private fun copy(s: PhotoSession, choice: SaveChoice, leave: Boolean) {
         write(s, choice, leave) { temp, c, _ -> fresh(s, temp, c).let { it to UiText(if (it.path == null && it.document == null) R.string.photoedit_saved_documents else R.string.library_copy_saved_original_kept) } }
     }
 

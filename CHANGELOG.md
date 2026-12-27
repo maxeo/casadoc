@@ -9,7 +9,8 @@ The section of a version becomes the notes of its GitHub release.
   they blend with what is below; hide, lock, duplicate, reorder and merge them
 - Adjustments you can change again at any time, on the whole picture or on one layer: light, levels, curves, colors one by one, color balance, black and white, sharpness, blur, grain and vignette
 - Undo as many steps as you like, hold the photo to see it as it was, and pick up where you left off if the app was closed
-- Save with the layers, as a PSD file that other photo programs open too, or as a finished JPG, PNG or WebP picture with the quality and size you choose and an estimate of how much space it takes
+- Save with the layers, as a PSD file that other photo programs open too, or as a finished JPG, PNG or WebP picture with the quality and size you choose and an estimate of how much space it takes. A file that already has layers is saved in its
+  own format without asking; “Save as” changes it
 - PSD and PSB files made with other programs open with their layers. If something can't be kept you are told before saving, and your file is never overwritten: you save a copy
 - Scans, photos and pages of other PDFs now go into the same PDF: there is one “PDF from photos or scans”, and Scan, Take, Gallery and PDF are always there, also when you add pages to a PDF you already have
 - Take only the pages you want from another PDF, on the phone or in Documents, also from one with a password. They stay as they are: text you can select, drawings and quality
