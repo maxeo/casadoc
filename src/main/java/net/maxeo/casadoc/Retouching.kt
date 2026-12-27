@@ -243,13 +243,10 @@ class Retouching(private val model: AppViewModel) {
      * quella di un file del telefono va in Documenti. Dà il file del telefono, o l'id nella libreria o fra gli allegati.
      */
     internal fun place(file: File?, item: String?, document: String?, volume: File?, title: String, word: String, extension: String, mime: String, size: Long, documents: Boolean = false, write: (File) -> Unit): Any {
-        val name = CopyName.base(title).take(CasadocFormat.MAX_TITLE - 25)
-        fun free(taken: (String) -> Boolean) = generateSequence(1) { it + 1 }
-            // senza parola il nome è quello scelto, e basta
-            .map { if (word.isEmpty()) { if (it == 1) name else "$name ($it)" } else if (it == 1) "$name ($word)" else "$name ($word $it)" }.first { !taken(it) }
+        fun free(taken: (String) -> Boolean) = CopyName.free(copyTitle(title, word), word, taken)
         if (document == null && item == null && !documents) {
             val folder = file!!.parentFile!!
-            return NewPlace.Phone(folder, volume!!).create(Library.fileName(free { File(folder, "$it.$extension").exists() }, ".$extension"), size, write)
+            return NewPlace.Phone(folder, volume!!).create(Library.fileName(free(onPhone(folder, extension)), ".$extension"), size, write)
         }
         val work = folder(app)
         // un allegato si copia dentro il suo documento: per un momento ce ne sono due
@@ -261,14 +258,37 @@ class Retouching(private val model: AppViewModel) {
             if (document != null) {
                 val all = library.open(document).manifest.attachments
                 val inside = all.firstOrNull { it.id == item }?.folder
-                return temp.inputStream().use { library.addAttachment(document, it, free(all.map { x -> x.title }.toSet()::contains) + ".$extension", mime, inside) }
+                return temp.inputStream().use { library.addAttachment(document, it, free(attached(document)) + ".$extension", mime, inside) }
             }
             val place = if (item != null) library.folderOf(item) else model.folder.takeIf { !model.closed(it) }
-            val taken = library.list().filter { it.folder == place }.mapNotNull { it.file?.name }.toSet()
-            return library.createFile(temp, free { "$it.$extension" in taken } + ".$extension", place)
+            return library.createFile(temp, free(inLibrary(place, extension)) + ".$extension", place)
         } finally {
             temp.delete()
         }
+    }
+
+    /** Il nome, senza estensione, del file che [place] farebbe adesso con le stesse scelte. */
+    internal fun placeName(file: File?, item: String?, document: String?, title: String, word: String, extension: String, documents: Boolean): String {
+        val phone = document == null && item == null && !documents
+        val taken = when {
+            phone -> onPhone(file!!.parentFile!!, extension)
+            document != null -> attached(document)
+            else -> inLibrary(if (item != null) library.folderOf(item) else model.folder.takeIf { !model.closed(it) }, extension)
+        }
+        val name = CopyName.free(copyTitle(title, word), word, taken)
+        return if (document != null) name else Library.fileName(name, "")
+    }
+
+    // un nome scelto a mano resta com'è scritto
+    private fun copyTitle(title: String, word: String) = (if (word.isEmpty()) title else CopyName.base(title)).take(CasadocFormat.MAX_TITLE - 25)
+
+    private fun onPhone(folder: File, extension: String): (String) -> Boolean = { File(folder, Library.fileName(it, ".$extension")).exists() }
+
+    private fun attached(document: String): (String) -> Boolean = library.open(document).manifest.attachments.map { it.title }.toSet()::contains
+
+    private fun inLibrary(folder: String?, extension: String): (String) -> Boolean {
+        val taken = library.list().filter { it.folder == folder }.mapNotNull { it.file?.name }.toSet()
+        return { "$it.$extension" in taken }
     }
 
     // la copia prende il posto dell'originale nel visore, se è ancora lì

@@ -14,6 +14,7 @@ import net.maxeo.casadoc.export.ExportText
 import net.maxeo.casadoc.export.Exporter
 import net.maxeo.casadoc.export.FormatOptions
 import net.maxeo.casadoc.export.Preset
+import net.maxeo.casadoc.export.Resample
 import net.maxeo.casadoc.export.Sizing
 import net.maxeo.casadoc.export.bestQuality
 import java.io.File
@@ -27,7 +28,10 @@ class LayeredChoice(val id: String, val label: Int, val detail: Int, val density
 class Weighed(val bytes: Long, val quality: Int, val exact: Boolean, val unreachable: Boolean)
 
 /** Le scelte di una schermata «Salva con nome». Formato e opzioni si ricordano, misure e nome no. */
-class ExportState(context: Context, val source: ExportSource, val exif: ByteArray?, private val work: File, val layered: List<LayeredChoice>, val suggested: String) {
+class ExportState(context: Context, val source: ExportSource, val exif: ByteArray?, private val work: File, val layered: List<LayeredChoice>,
+    /** Il nome che nascerebbe scrivendo questo (null: niente), col formato coi livelli o con l'estensione dell'immagine finita. */
+    private val naming: (String?, String?, String) -> String,
+) {
     private val prefs = context.getSharedPreferences("export", 0)
     val formats = Exporter.formats()
 
@@ -41,7 +45,13 @@ class ExportState(context: Context, val source: ExportSource, val exif: ByteArra
     var options by mutableStateOf(remembered(picture))
         private set
     var sizing by mutableStateOf(Sizing(source.width, source.height))
-    var name by mutableStateOf(suggested)
+    /** Il nome scritto a mano; null finché nel campo c'è quello proposto. */
+    var typed by mutableStateOf<String?>(null)
+    /** Il nome proposto e quello che avrà davvero il file. */
+    var proposed by mutableStateOf("")
+        private set
+    var real by mutableStateOf("")
+        private set
     var presets by mutableStateOf(ExportText.presets(prefs.getString("presets", "").orEmpty()))
         private set
     /** I punti per pollice del file a livelli. */
@@ -97,9 +107,16 @@ class ExportState(context: Context, val source: ExportSource, val exif: ByteArra
 
     val problem get() = if (withLayers) null else sizing.problem(picture.longest, points)
 
+    /** Rifà i nomi per le scelte di adesso; guarda i file che ci sono, quindi fuori dal thread principale. */
+    fun name() {
+        val layer = layers.takeIf { withLayers }
+        proposed = naming(null, layer, picture.extension)
+        real = typed?.trim()?.takeIf { it.isNotEmpty() }?.let { naming(it, layer, picture.extension) } ?: proposed
+    }
+
     /** La scelta fatta, da ricordare e da salvare. */
     fun choose(): ExportChoice {
-        val named = name.trim().takeIf { it.isNotEmpty() && it != suggested }
+        val named = typed?.trim()?.takeIf { it.isNotEmpty() && it != proposed }
         prefs.edit().putBoolean("layers", withLayers).putString("layered", layers).putString("picture", picture.name)
             .putInt("layered-dpi", layeredDpi ?: 0).putString("options-${picture.name}", ExportText.write(options)).apply()
         return if (withLayers) ExportChoice.Layered(layers!!, layeredDpi, named) else ExportChoice.Flat(picture, options, sizing.width, sizing.height, named)
@@ -121,11 +138,13 @@ class ExportState(context: Context, val source: ExportSource, val exif: ByteArra
         temporary(format) { f -> Exporter.write(from, format, o, w, h, exif, work, f) { step() }; f.length() }
 
     /** Il peso a queste scelte: l'immagine intera se è piccola, se no dei pezzi presi qua e là. */
-    fun weight(format: ExportFormat, o: FormatOptions, w: Int, h: Int, step: () -> Unit): Weighed {
+    fun weight(format: ExportFormat, o: FormatOptions, w: Int, h: Int, step: () -> Unit): Weighed = source.together { weight(it, format, o, w, h, step) }
+
+    private fun weight(source: ExportSource, format: ExportFormat, o: FormatOptions, w: Int, h: Int, step: () -> Unit): Weighed {
         val exact = w.toLong() * h <= EXACT
         val weigh: (Int) -> Long = { q ->
             val with = o.copy(quality = q)
-            if (exact) weigh(source, format, with, w, h, step) else sampled(format, with, w, h, step)
+            if (exact) weigh(source, format, with, w, h, step) else sampled(source, format, with, w, h, step)
         }
         val most = o.maxBytes?.takeIf { format.quality && !o.lossless }
             ?: return Weighed(weigh(o.quality), o.quality, exact, false)
@@ -133,7 +152,7 @@ class ExportState(context: Context, val source: ExportSource, val exif: ByteArra
         return Weighed(weigh(quality ?: 1), quality ?: 1, exact, quality == null)
     }
 
-    private fun sampled(format: ExportFormat, o: FormatOptions, w: Int, h: Int, step: () -> Unit): Long {
+    private fun sampled(source: ExportSource, format: ExportFormat, o: FormatOptions, w: Int, h: Int, step: () -> Unit): Long {
         // la stessa parte dell'immagine a ogni misura: si prende in punti di partenza e si porta a quella d'arrivo
         val sx = source.width.toDouble() / w
         val sy = source.height.toDouble() / h
@@ -159,10 +178,12 @@ class ExportState(context: Context, val source: ExportSource, val exif: ByteArra
             Triple(source, (w * s).roundToInt().coerceAtLeast(1), (h * s).roundToInt().coerceAtLeast(1))
         }
         // quello che il telefono non sa rileggere non perde niente: si guarda lo stesso risultato in PNG, e il PDF nel suo JPG
+        // a misura piena il modo di ridimensionare non cambia il file: per guardarlo non serve disegnare tutta l'immagine
+        val seen = if (!zoom && w == source.width && h == source.height) o.copy(resample = Resample.SOFT) else o
         val (shown, with) = when (format) {
-            ExportFormat.TIFF, ExportFormat.TGA, ExportFormat.BMP -> ExportFormat.PNG to FormatOptions(transparent = format != ExportFormat.BMP && o.transparent, background = o.background, resample = o.resample)
-            ExportFormat.PDF -> ExportFormat.JPG to o.copy(dpi = null)
-            else -> format to o
+            ExportFormat.TIFF, ExportFormat.TGA, ExportFormat.BMP -> ExportFormat.PNG to FormatOptions(transparent = format != ExportFormat.BMP && o.transparent, background = o.background, resample = seen.resample)
+            ExportFormat.PDF -> ExportFormat.JPG to seen.copy(dpi = null)
+            else -> format to seen
         }
         return temporary(shown) { f ->
             Exporter.write(from, shown, with, pw, ph, null, work, f) { step() }

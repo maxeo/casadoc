@@ -35,6 +35,9 @@ interface ExportSource {
 
     /** Il riquadro di [w] × [h] dei suoi punti da ([left], [top]), per guardarlo da vicino. */
     fun part(left: Int, top: Int, w: Int, h: Int): ExportSource
+
+    /** Per disegnare più volte di seguito sullo stesso thread: quello che costa prepararsi si paga una volta sola, con la sorgente passata a [use]. */
+    fun <T> together(use: (ExportSource) -> T): T = use(this)
 }
 
 /** L'immagine è troppo grande per il formato, o il telefono non riesce a scriverla. */

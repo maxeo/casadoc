@@ -17,6 +17,7 @@
     <string name="export_bmp">Formato muito antigo: nada se perde, arquivos muito grandes</string>
     <string name="export_tga">Para jogos e programas 3D</string>
     <string name="export_name">Nome do arquivo</string>
+    <string name="export_name_real">Vai se chamar “%1$s”</string>
     <string name="export_size">Tamanho</string>
     <string name="export_percent">Porcentagem</string>
     <string name="export_keep_shape">Manter as proporções</string>

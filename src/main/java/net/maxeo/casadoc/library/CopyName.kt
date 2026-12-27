@@ -11,6 +11,10 @@ object CopyName {
     /** La parola per una copia di [title]: se era già firmata resta firmata, se no [done]. */
     fun word(title: String, done: String) = if (signed.any { " ($it" in title }) tr(R.string.library_suffix_signed) else done
 
+    /** Il primo nome libero: [name], o con la parola [word] se c'è, e un numero se serve. */
+    fun free(name: String, word: String, taken: (String) -> Boolean): String = generateSequence(1) { it + 1 }
+        .map { if (word.isEmpty()) { if (it == 1) name else "$name ($it)" } else if (it == 1) "$name ($word)" else "$name ($word $it)" }.first { !taken(it) }
+
     /** [title] senza la parola di una copia. */
     fun base(title: String): String {
         val words = ITALIAN + tr(R.string.library_suffix_signed) + tr(R.string.library_suffix_edited) + tr(R.string.library_suffix_filled) + tr(R.string.retouch_suffix)

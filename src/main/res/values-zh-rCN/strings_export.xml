@@ -17,6 +17,7 @@
     <string name="export_bmp">很旧的格式：无损，文件非常大</string>
     <string name="export_tga">用于游戏和 3D 软件</string>
     <string name="export_name">文件名</string>
+    <string name="export_name_real">将保存为“%1$s”</string>
     <string name="export_size">尺寸</string>
     <string name="export_percent">百分比</string>
     <string name="export_keep_shape">保持比例</string>

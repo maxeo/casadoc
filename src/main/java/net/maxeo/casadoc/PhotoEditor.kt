@@ -394,7 +394,9 @@ class PhotoEditor(private val model: AppViewModel) {
         s.settle()
         val exif = drafts.exif(s.id).takeIf { s.info.exif && it.isFile }?.readBytes()
         val layered = SaveFormat.entries.filter { it.layers }.map { LayeredChoice(it.name, it.label, it.detail, it == SaveFormat.PSD) }
-        return ExportState(app, ProjectSource(s.project, s.store), exif, Retouching.folder(app), layered, s.info.title).also { exported = s to it }
+        return ExportState(app, ProjectSource(s.project, s.store), exif, Retouching.folder(app), layered) { typed, layer, extension ->
+            named(s, typed, layer?.let { SaveFormat.valueOf(it).extension } ?: extension, layer != null)
+        }.also { exported = s to it }
     }
 
     // le scelte restano anche se Android rifà la schermata, per il tema o i caratteri
@@ -450,9 +452,19 @@ class PhotoEditor(private val model: AppViewModel) {
             // un nome scelto resta com'è; quello proposto prende la parola che lo distingue
             file = o.path?.let(::File), item = o.item, document = o.document, volume = o.volume?.let(::File), title = choice.name ?: s.info.title, word = if (choice.name == null) tr(R.string.retouch_suffix) else "",
             extension = choice.extension, mime = choice.mime,
-            size = temp.length(), documents = o == PhotoPlace(null) || choice.layers && File(o.path.orEmpty()).extension.lowercase() !in LAYERED,
+            size = temp.length(), documents = toDocuments(o, choice.layers),
         ) { target -> if (!temp.renameTo(target)) temp.copyTo(target, overwrite = true) }
         return if (made is File) PhotoPlace(made.path, o.volume) else if (o.document != null) PhotoPlace(null, document = o.document, item = made as String) else PhotoPlace(null, item = made as String)
+    }
+
+    private fun toDocuments(o: PhotoPlace, layers: Boolean) = o == PhotoPlace(null) || layers && File(o.path.orEmpty()).extension.lowercase() !in LAYERED
+
+    // il nome che avrà il file nuovo, chiesto alla stessa regola che lo crea
+    private fun named(s: PhotoSession, typed: String?, extension: String, layers: Boolean): String {
+        val o = s.info.origin
+        return model.retouching.placeName(
+            o.path?.let(::File), o.item, o.document, typed ?: s.info.title, if (typed == null) tr(R.string.retouch_suffix) else "", extension, toDocuments(o, layers),
+        )
     }
 
     private fun saved(s: PhotoSession, project: PhotoProject, place: PhotoPlace, file: File?, choice: SaveChoice, leave: Boolean) {

@@ -17,6 +17,7 @@
     <string name="export_bmp">とても古い形式：劣化なし、非常に大きいファイル</string>
     <string name="export_tga">ゲームや3Dソフト向け</string>
     <string name="export_name">ファイル名</string>
+    <string name="export_name_real">ファイル名は「%1$s」になります</string>
     <string name="export_size">サイズ</string>
     <string name="export_percent">パーセント</string>
     <string name="export_keep_shape">縦横比を保つ</string>

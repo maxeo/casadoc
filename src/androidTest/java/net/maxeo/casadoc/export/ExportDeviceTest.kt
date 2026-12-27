@@ -150,6 +150,15 @@ class ExportDeviceTest {
         assertTrue("$best", best != null && write(source, ExportFormat.JPG, FormatOptions(quality = best)).length() <= most)
     }
 
+    @Test fun oneEngineForManyDrawingsGivesTheSameFiles() {
+        val source = source(1600, 1200, clear = true)
+        val boxes = listOf(0 to 0, 700 to 500, 1200 to 800, 0 to 0)
+        fun drawn(from: ExportSource) = boxes.map { (x, y) -> write(from.part(x, y, 300, 300), ExportFormat.PNG, FormatOptions()).readBytes() }
+        val apart = drawn(source)
+        val together = source.together { drawn(it) }
+        for (i in boxes.indices) assertTrue("riquadro $i", apart[i].contentEquals(together[i]))
+    }
+
     @Test fun aLargePictureGoesThroughThePhotoFiles() {
         val source = source(4000, 3000, clear = false)
         check("parte", read(write(source.part(1900, 1400, 200, 200), ExportFormat.PNG, FormatOptions())), red, 4)

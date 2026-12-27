@@ -121,8 +121,8 @@ private val Preset.Ready.label get() = when (this) {
     Preset.Ready.PRINT -> R.string.export_preset_print
 }
 
-/** Quello che si vede nell'anteprima: il risultato, e l'immagine senza compressione da confrontare. */
-private class Shown(val result: ImageBitmap?, val before: ImageBitmap?)
+/** Quello che si vede nell'anteprima: il risultato, e finché si tiene premuto l'immagine senza compressione da confrontare. */
+private class Shown(val result: ImageBitmap?, val before: ImageBitmap? = null)
 
 /** «Salva con nome»: l'anteprima del file che uscirà, i formati, le loro opzioni, le misure e i dati della foto. */
 @Composable
@@ -132,6 +132,8 @@ fun ExportScreen(state: ExportState, warning: String?, onClose: () -> Unit, onSa
     var y by rememberSaveable { mutableStateOf(0.5f) }
     var shown by remember { mutableStateOf<Shown?>(null) }
     var weighed by remember { mutableStateOf<Weighed?>(null) }
+    var comparing by remember { mutableStateOf(false) }
+    var before by remember { mutableStateOf<ImageBitmap?>(null) }
     // il disegno e la scrittura vanno uno alla volta: mai due immagini intere in memoria
     val one = remember { Mutex() }
     val o = state.options
@@ -153,9 +155,20 @@ fun ExportScreen(state: ExportState, warning: String?, onClose: () -> Unit, onSa
                 attempt {
                     val quality = weighed?.quality?.takeIf { o.maxBytes != null && format.quality }
                     val result = state.preview(format, if (quality != null) o.copy(quality = quality) else o, size.width, size.height, zoom, x, y, step)
-                    val before = state.preview(ExportFormat.PNG, FormatOptions(transparent = format.transparency && o.transparent, background = o.background), size.width, size.height, zoom, x, y, step)
-                    Shown(result?.asImageBitmap(), before?.asImageBitmap())
+                    Shown(result?.asImageBitmap())
                 }
+            }
+        }
+    }
+    // il confronto è un secondo disegno: si fa solo quando lo si chiede
+    LaunchedEffect(comparing, good, format, o, size.width, size.height, zoom, x, y) {
+        before = null
+        if (!comparing || !good) return@LaunchedEffect
+        before = one.withLock {
+            withContext(Dispatchers.Default) {
+                val context = currentCoroutineContext()
+                val plain = FormatOptions(transparent = format.transparency && o.transparent, background = o.background)
+                attempt { state.preview(ExportFormat.PNG, plain, size.width, size.height, zoom, x, y) { context.ensureActive() }?.asImageBitmap() }
             }
         }
     }
@@ -178,7 +191,7 @@ fun ExportScreen(state: ExportState, warning: String?, onClose: () -> Unit, onSa
             val tall = maxHeight >= 480.dp
             val high = maxHeight
             val preview: @Composable (Modifier) -> Unit = { m ->
-                Preview(if (flat) shown else null, flat, zoom, m, { zoom = it }) { dx, dy ->
+                Preview(if (flat) shown?.let { Shown(it.result, before) } else null, flat, zoom, m, { zoom = it }, { comparing = it }) { dx, dy ->
                     x = (x - dx).coerceIn(0f, 1f)
                     y = (y - dy).coerceIn(0f, 1f)
                 }
@@ -216,7 +229,7 @@ private fun <T> attempt(work: () -> T): T? = try {
 
 /** Due dita o un doppio tocco: a grandezza vera; tenendo premuto si vede l'immagine senza compressione. */
 @Composable
-private fun Preview(shown: Shown?, flat: Boolean, zoom: Boolean, modifier: Modifier, onZoom: (Boolean) -> Unit, onPan: (Float, Float) -> Unit) {
+private fun Preview(shown: Shown?, flat: Boolean, zoom: Boolean, modifier: Modifier, onZoom: (Boolean) -> Unit, onHold: (Boolean) -> Unit, onPan: (Float, Float) -> Unit) {
     var held by remember { mutableStateOf(false) }
     val hint = stringResource(R.string.export_preview)
     Box(
@@ -249,7 +262,10 @@ private fun Preview(shown: Shown?, flat: Boolean, zoom: Boolean, modifier: Modif
                         }
                     }
                 }
-                if (still == null && !moved) held = true
+                if (still == null && !moved) {
+                    held = true
+                    onHold(true)
+                }
                 // trascinando a grandezza vera si va in giro: l'immagine si ridisegna quando il dito si alza
                 var by = total
                 while (true) {
@@ -263,12 +279,15 @@ private fun Preview(shown: Shown?, flat: Boolean, zoom: Boolean, modifier: Modif
                     moved = true
                 }
                 last = if (!held && !moved) down.uptimeMillis else 0
+                if (held) onHold(false)
                 held = false
             }
         },
         Alignment.Center,
     ) {
-        val picture = if (held) shown?.before else shown?.result
+        // finché il confronto si disegna resta il risultato
+        val compared = shown?.before.takeIf { held }
+        val picture = compared ?: shown?.result
         val density = LocalDensity.current
         if (picture != null) Image(
             picture, null,
@@ -276,7 +295,7 @@ private fun Preview(shown: Shown?, flat: Boolean, zoom: Boolean, modifier: Modif
             contentScale = if (zoom) ContentScale.None else ContentScale.Fit, filterQuality = if (zoom) FilterQuality.None else FilterQuality.Medium,
         ) else if (flat) CircularProgressIndicator(color = Color.White)
         if (picture != null) Text(
-            stringResource(if (held) R.string.export_original else if (zoom) R.string.export_real_size else R.string.export_preview_hint),
+            stringResource(if (compared != null) R.string.export_original else if (zoom) R.string.export_real_size else R.string.export_preview_hint),
             Modifier.align(Alignment.BottomCenter).padding(8.dp).background(Color(0xb0000000), MaterialTheme.shapes.small).padding(horizontal = 10.dp, vertical = 4.dp),
             Color.White, style = MaterialTheme.typography.bodySmall,
         )
@@ -418,7 +437,10 @@ private fun Choices(state: ExportState, weighed: Weighed?) {
     TextButton({ others = !others }, Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp)) { Text(stringResource(if (others) R.string.export_fewer_formats else R.string.export_more_formats)) }
 
     SectionTitle(stringResource(R.string.export_name), Modifier.padding(horizontal = 16.dp))
-    OutlinedTextField(state.name, { state.name = it.take(120) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true, shape = MaterialTheme.shapes.small)
+    LaunchedEffect(state, state.withLayers, state.layers, f, state.typed) { withContext(Dispatchers.IO) { attempt { state.name() } } }
+    val name = state.typed ?: state.proposed
+    OutlinedTextField(name, { state.typed = it.take(120).takeIf { new -> new != state.proposed } }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true, shape = MaterialTheme.shapes.small)
+    if (state.real.isNotEmpty() && state.real != name) Line(stringResource(R.string.export_name_real, state.real))
 
     if (state.withLayers) {
         if (state.layered.find { it.id == state.layers }?.density == true) {
