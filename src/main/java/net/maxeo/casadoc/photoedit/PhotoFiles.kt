@@ -3,8 +3,13 @@ package net.maxeo.casadoc.photoedit
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ColorSpace
-import android.os.Build
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.export.ExportChoice
+import net.maxeo.casadoc.export.ExportFailed
+import net.maxeo.casadoc.export.ExportFormat
+import net.maxeo.casadoc.export.Exporter
+import net.maxeo.casadoc.export.FormatOptions
+import net.maxeo.casadoc.export.bestQuality
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.l10n.UiText
@@ -16,23 +21,30 @@ import net.maxeo.casadoc.photoedit.zip.KraWriter
 import net.maxeo.casadoc.photoedit.zip.OraWriter
 import net.maxeo.casadoc.photoedit.zip.PcraftWriter
 import net.maxeo.casadoc.retouch.Affine
-import net.maxeo.casadoc.retouch.ExifBlock
 import net.maxeo.casadoc.retouch.Geometry
-import net.maxeo.casadoc.retouch.JpegWriter
-import net.maxeo.casadoc.retouch.PngWriter
 import net.maxeo.casadoc.retouch.Retouch
 import net.maxeo.casadoc.retouch.RetouchPhoto
 import net.maxeo.casadoc.retouch.StripWriter
-import java.io.ByteArrayOutputStream
 import android.graphics.Rect
 import java.nio.IntBuffer
 import net.maxeo.casadoc.retouch.PhotoPoints
 import java.io.File
-import java.io.OutputStream
 import kotlin.math.roundToInt
 
 /** Come si salva: [quality] da 1 a 100 per JPG e WebP, [side] il lato lungo in punti (null com'è), [place] tiene la posizione della foto. */
-data class SaveChoice(val format: SaveFormat, val quality: Int = 92, val side: Int? = null, val place: Boolean = true)
+data class SaveChoice(
+    val format: SaveFormat, val quality: Int = 92, val side: Int? = null, val place: Boolean = true,
+    /** Un'immagine finita con tutte le sue scelte: vince sul resto. */
+    val picture: ExportChoice.Flat? = null,
+    /** Il nome scelto per il file nuovo; null quello proposto. */
+    val name: String? = null,
+    /** I punti per pollice da scrivere in un file a livelli. */
+    val dpi: Int? = null,
+) {
+    val layers get() = picture == null && format.layers
+    val extension get() = picture?.format?.extension ?: format.extension
+    val mime get() = picture?.format?.mime ?: format.mime
+}
 
 /** Le foto che entrano in un'immagine a livelli e i file che ne escono. Tutto bloccante. */
 object PhotoFiles {
@@ -80,57 +92,59 @@ object PhotoFiles {
 
     /** Scrive [project] in [target]; [exif] sono i dati della foto di partenza. */
     fun write(project: PhotoProject, store: PixelStore, choice: SaveChoice, target: File, work: File, exif: ByteArray?, progress: Progress) {
-        val p = project.copy(selection = null)
+        val p = project.copy(selection = null).let { p -> choice.dpi?.let { p.copy(density = it.toFloat()) } ?: p }
+        val step = { done: Float -> progress.step((done * 1000).toLong(), 1000, "") }
         try {
+            if (!choice.layers) return finished(p, store, choice.picture ?: plain(p, choice), target, work, exif, step)
             Painter(store).use { painter ->
                 val profile = if (p.wide) RetouchPhoto.profile(space(true)) else null
                 val maker = "CasaDoc ${net.maxeo.casadoc.BuildConfig.VERSION_NAME}"
-                val step = { done: Float -> progress.step((done * 1000).toLong(), 1000, "") }
                 when (choice.format) {
-                    SaveFormat.PSD, SaveFormat.PSB -> return PsdWriter(store, painter, work, choice.format == SaveFormat.PSB).write(p, target, profile, step)
-                    SaveFormat.ORA -> return OraWriter(store, painter, work, profile).write(p, target, step)
-                    SaveFormat.PCRAFT -> return PcraftWriter(store, painter, work, maker).write(p, target, step)
-                    SaveFormat.XCF -> return XcfWriter(store, painter, work, profile).write(p, target, step)
-                    SaveFormat.KRA -> return KraWriter(store, painter, work, profile, maker).write(p, target, step)
+                    SaveFormat.PSD, SaveFormat.PSB -> PsdWriter(store, painter, work, choice.format == SaveFormat.PSB).write(p, target, profile, step)
+                    SaveFormat.ORA -> OraWriter(store, painter, work, profile).write(p, target, step)
+                    SaveFormat.PCRAFT -> PcraftWriter(store, painter, work, maker).write(p, target, step)
+                    SaveFormat.XCF -> XcfWriter(store, painter, work, profile).write(p, target, step)
+                    SaveFormat.KRA -> KraWriter(store, painter, work, profile, maker).write(p, target, step)
                     SaveFormat.JPG, SaveFormat.PNG, SaveFormat.WEBP -> Unit
                 }
-                val (w, h) = size(p, choice.side)
-                val out = if (w == p.width && h == p.height) p else Edits.resize(p, w, h)
-                val block = exif?.let(ExifBlock::of)?.apply {
-                    orient(1)
-                    resize(w, h)
-                    dropThumbnail()
-                    if (!choice.place) dropPlace()
-                }
-                target.outputStream().buffered(1 shl 16).use { finished(out, painter, choice, it, block, profile, progress) }
             }
         } catch (e: PsdTooLarge) {
             throw FileProblem(UiText(R.string.photoedit_psd_too_large))
+        } catch (e: ExportFailed) {
+            throw FileProblem(if (e.tooLarge) RetouchPhoto.TOO_LARGE else UiText(R.string.export_failed))
         } catch (e: OutOfMemoryError) {
             throw FileProblem(RetouchPhoto.TOO_LARGE)
         }
     }
 
-    private fun finished(p: PhotoProject, painter: Painter, choice: SaveChoice, out: OutputStream, exif: ExifBlock?, profile: ByteArray?, progress: Progress) {
-        if (choice.format == SaveFormat.WEBP) {
-            // Android lo sa scrivere solo da un'immagine tutta in memoria
-            if (maxOf(p.width, p.height) > WEBP) throw FileProblem(UiText(R.string.photoedit_webp_too_large))
-            val b = painter.small(p, maxOf(p.width, p.height))
-            try {
-                @Suppress("DEPRECATION")
-                b.compress(if (Build.VERSION.SDK_INT < 30) Bitmap.CompressFormat.WEBP else if (choice.quality == 100) Bitmap.CompressFormat.WEBP_LOSSLESS else Bitmap.CompressFormat.WEBP_LOSSY, choice.quality, out)
-            } finally {
-                b.recycle()
-            }
-            return
+    /** JPG, PNG o WebP detti solo con qualità e lato lungo. */
+    private fun plain(p: PhotoProject, choice: SaveChoice): ExportChoice.Flat {
+        val (w, h) = size(p, choice.side)
+        val format = when (choice.format) {
+            SaveFormat.PNG -> ExportFormat.PNG
+            SaveFormat.WEBP -> ExportFormat.WEBP
+            else -> ExportFormat.JPG
         }
-        val clear = choice.format == SaveFormat.PNG && clear(p)
-        val writer = if (choice.format == SaveFormat.JPG) JpegWriter(out, p.width, p.height, exif, profile, choice.quality) else PngWriter(out, p.width, p.height, clear, exif, profile)
-        painter.strips(p, if (clear) null else WHITE) { pixels, count, top ->
-            progress.step(top.toLong(), p.height.toLong(), "")
-            writer.rows(pixels, count)
+        return ExportChoice.Flat(format, FormatOptions(quality = choice.quality, lossless = choice.quality == 100, place = choice.place), w, h, null)
+    }
+
+    private fun finished(p: PhotoProject, store: PixelStore, picture: ExportChoice.Flat, target: File, work: File, exif: ByteArray?, step: (Float) -> Unit) {
+        val source = ProjectSource(p, store)
+        var o = picture.options
+        fun write() = Exporter.write(source, picture.format, o, picture.width, picture.height, exif, work, target, step)
+        val most = o.maxBytes?.takeIf { picture.format.quality && !o.lossless } ?: return write()
+        // col peso massimo si cerca la qualità più alta che ci sta, scrivendo il file vero
+        var written = 0
+        val quality = bestQuality(most) { q ->
+            o = picture.options.copy(quality = q)
+            written = q
+            write()
+            target.length()
+        } ?: throw FileProblem(UiText(R.string.export_unreachable))
+        if (written != quality) {
+            o = picture.options.copy(quality = quality)
+            write()
         }
-        writer.finish()
     }
 
     /** Può restare qualche punto trasparente: solo una foto intera e opaca in fondo dice di no. */
@@ -140,20 +154,4 @@ object PhotoFiles {
             c.place.around(c.pixels.box).let { it.left <= 0.001 && it.top <= 0.001 && it.right >= p.width - 0.001 && it.bottom >= p.height - 0.001 }
     }
 
-    /** Quanto peserà all'incirca il file finito: si comprimono dei pezzi presi qua e là. */
-    fun estimate(p: PhotoProject, store: PixelStore, choice: SaveChoice): Long = Painter(store).use { painter ->
-        val (w, h) = size(p, choice.side)
-        val whole = if (w == p.width && h == p.height) p else Edits.resize(p, w, h)
-        val side = minOf(256, w, h)
-        var bytes = 0L
-        val header = weigh(whole.copy(layers = emptyList(), width = 8, height = 8), painter, choice)
-        val spots = if (w <= side * 2 && h <= side * 2) listOf(0.5 to 0.5) else listOf(0.1 to 0.1, 0.9 to 0.1, 0.5 to 0.5, 0.3 to 0.7, 0.9 to 0.9, 0.1 to 0.6, 0.7 to 0.35)
-        for ((x, y) in spots) bytes += (weigh(Edits.canvas(whole, side, side, Affine.move(-((w - side) * x).roundToInt().toDouble(), -((h - side) * y).roundToInt().toDouble())), painter, choice) - header).coerceAtLeast(1)
-        header + bytes * (w.toLong() * h) / (side.toLong() * side * spots.size)
-    }
-
-    private fun weigh(p: PhotoProject, painter: Painter, choice: SaveChoice) = ByteArrayOutputStream().also { finished(p, painter, choice, it, null, null, Progress()) }.size().toLong()
-
-    private const val WHITE = 0xffffff
-    private const val WEBP = 16_383
 }

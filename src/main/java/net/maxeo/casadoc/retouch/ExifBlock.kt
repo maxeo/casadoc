@@ -131,6 +131,27 @@ class ExifBlock private constructor(private var data: ByteArray) {
         return if (size == 2) short(at) else int(at)
     }
 
+    /** La scritta della voce [tag] nella prima cartella, coi suoi byte; null se non c'è. */
+    fun text(tag: Int): ByteArray? {
+        val at = find(first, tag)?.takeIf { short(it + 2) == 2 } ?: return null
+        val size = sizeOf(at)
+        val from = if (size <= 4) at + 8 else int(at + 8)
+        if (size <= 1 || size > data.size || from < 0 || from + size > data.size) return null
+        return data.copyOfRange(from, from + size.toInt())
+    }
+
+    /** I punti per pollice, se la foto li aveva già scritti. */
+    fun resolution(dpi: Int) {
+        for (tag in intArrayOf(0x11a, 0x11b)) find(first, tag)?.let { at ->
+            val from = int(at + 8)
+            if (short(at + 2) == 5 && from >= 8 && from + 8 <= data.size) {
+                put(from, dpi, 4)
+                put(from + 4, 1, 4)
+            }
+        }
+        find(first, 0x128)?.let { put(it + 8, 2, 2) }
+    }
+
     fun dropPlace() {
         val at = find(first, GPS) ?: return
         clearFolder(int(at + 8))

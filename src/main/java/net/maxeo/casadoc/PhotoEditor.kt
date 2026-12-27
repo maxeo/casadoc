@@ -43,6 +43,12 @@ import net.maxeo.casadoc.photoedit.PhotoProject
 import net.maxeo.casadoc.photoedit.Picture
 import net.maxeo.casadoc.photoedit.PixelStore
 import net.maxeo.casadoc.photoedit.SaveChoice
+import net.maxeo.casadoc.photoedit.ProjectSource
+import net.maxeo.casadoc.export.ExportChoice
+import net.maxeo.casadoc.ui.export.ExportState
+import net.maxeo.casadoc.ui.export.LayeredChoice
+import net.maxeo.casadoc.ui.photoedit.detail
+import net.maxeo.casadoc.ui.photoedit.label
 import net.maxeo.casadoc.photoedit.STILL
 import net.maxeo.casadoc.photoedit.SaveFormat
 import net.maxeo.casadoc.photoedit.Selections
@@ -218,11 +224,6 @@ class PhotoEditor(private val model: AppViewModel) {
     /** Quello che del file aperto non si può tenere modificabile, da dire una volta. */
     var warn by mutableStateOf(false)
 
-    /** L'ultimo modo scelto per salvare. */
-    var last: SaveChoice
-        get() = SaveChoice(SaveFormat.entries.find { it.name == prefs.getString("format", null) } ?: SaveFormat.PSD, prefs.getInt("quality", 92))
-        set(v) = prefs.edit().putString("format", v.format.name).putInt("quality", v.quality).apply()
-
     // ---------------------------------------------------------------- aprire
 
     /** Dopo una chiusura di Android si riapre quello che si stava facendo; se viene da Documenti ed è attivo il blocco si aspetta che lo richieda chi usa l'app. */
@@ -386,10 +387,23 @@ class PhotoEditor(private val model: AppViewModel) {
         }
     }
 
+    /** La schermata «Salva con nome» di quello che è aperto adesso. */
+    fun export(): ExportState? {
+        val s = session ?: return null
+        s.settle()
+        val exif = drafts.exif(s.id).takeIf { s.info.exif && it.isFile }?.readBytes()
+        val layered = SaveFormat.entries.filter { it.layers && it != SaveFormat.PSB }.map { LayeredChoice(it.name, it.label, it.detail, it == SaveFormat.PSD) }
+        return ExportState(app, ProjectSource(s.project, s.store), exif, Retouching.folder(app), layered, s.info.title)
+    }
+
+    fun saveAs(choice: ExportChoice, leave: Boolean = false) = saveAs(when (choice) {
+        is ExportChoice.Layered -> SaveChoice(SaveFormat.valueOf(choice.id), name = choice.name, dpi = choice.dpi)
+        is ExportChoice.Flat -> SaveChoice(SaveFormat.PNG, picture = choice, name = choice.name)
+    }, leave)
+
     /** Salva in un file nuovo, com'è scritto in [choice]. */
     fun saveAs(choice: SaveChoice, leave: Boolean = false) {
         val s = session ?: return
-        last = choice
         copy(s, choice, leave)
     }
 
@@ -425,8 +439,10 @@ class PhotoEditor(private val model: AppViewModel) {
     private fun fresh(s: PhotoSession, temp: File, choice: SaveChoice): PhotoPlace {
         val o = s.info.origin
         val made = model.retouching.place(
-            file = o.path?.let(::File), item = o.item, document = o.document, volume = o.volume?.let(::File), title = s.info.title, word = tr(R.string.retouch_suffix), extension = choice.format.extension, mime = choice.format.mime,
-            size = temp.length(), documents = o == PhotoPlace(null) || choice.format.layers && File(o.path.orEmpty()).extension.lowercase() !in LAYERED,
+            // un nome scelto resta com'è; quello proposto prende la parola che lo distingue
+            file = o.path?.let(::File), item = o.item, document = o.document, volume = o.volume?.let(::File), title = choice.name ?: s.info.title, word = if (choice.name == null) tr(R.string.retouch_suffix) else "",
+            extension = choice.extension, mime = choice.mime,
+            size = temp.length(), documents = o == PhotoPlace(null) || choice.layers && File(o.path.orEmpty()).extension.lowercase() !in LAYERED,
         ) { target -> if (!temp.renameTo(target)) temp.copyTo(target, overwrite = true) }
         return if (made is File) PhotoPlace(made.path, o.volume) else if (o.document != null) PhotoPlace(null, document = o.document, item = made as String) else PhotoPlace(null, item = made as String)
     }
@@ -436,7 +452,7 @@ class PhotoEditor(private val model: AppViewModel) {
         if (session !== s) return
         val same = s.project === project
         // da adesso si continua nel file nuovo; un'immagine finita invece non ha i livelli, e quello che si è fatto resta da salvare
-        s.info = if (choice.format.layers) s.info.copy(target = place, format = choice.format, stamp = file?.let(Drafts::stamp), changed = !same, lost = emptySet()) else s.info.copy(changed = s.info.changed && !same)
+        s.info = if (choice.layers) s.info.copy(target = place, format = choice.format, stamp = file?.let(Drafts::stamp), changed = !same, lost = emptySet()) else s.info.copy(changed = s.info.changed && !same)
         keep(s)
         if (leave && same) close()
     }

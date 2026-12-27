@@ -244,7 +244,9 @@ class Retouching(private val model: AppViewModel) {
      */
     internal fun place(file: File?, item: String?, document: String?, volume: File?, title: String, word: String, extension: String, mime: String, size: Long, documents: Boolean = false, write: (File) -> Unit): Any {
         val name = CopyName.base(title).take(CasadocFormat.MAX_TITLE - 25)
-        fun free(taken: (String) -> Boolean) = generateSequence(1) { it + 1 }.map { if (it == 1) "$name ($word)" else "$name ($word $it)" }.first { !taken(it) }
+        fun free(taken: (String) -> Boolean) = generateSequence(1) { it + 1 }
+            // senza parola il nome è quello scelto, e basta
+            .map { if (word.isEmpty()) { if (it == 1) name else "$name ($it)" } else if (it == 1) "$name ($word)" else "$name ($word $it)" }.first { !taken(it) }
         if (document == null && item == null && !documents) {
             val folder = file!!.parentFile!!
             return NewPlace.Phone(folder, volume!!).create(Library.fileName(free { File(folder, "$it.$extension").exists() }, ".$extension"), size, write)
