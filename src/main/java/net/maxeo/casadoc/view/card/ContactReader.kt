@@ -2,6 +2,8 @@ package net.maxeo.casadoc.view.card
 
 import androidx.annotation.StringRes
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
@@ -21,7 +23,9 @@ object ContactReader {
     private const val MAX_LINES = 300
     private const val INDEX_FROM = 12
 
-    fun open(file: File, name: String): PageSource {
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource {
         val lines = ContentLines(file)
         val contacts = ArrayList<Contact>()
         var total = 0

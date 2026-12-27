@@ -2,6 +2,9 @@
 
 package net.maxeo.casadoc.ui
 
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.leavesTraces
+import net.maxeo.casadoc.content.setContent
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.media.QuietPlayer
@@ -54,6 +57,7 @@ import net.maxeo.casadoc.media.Probe
 import net.maxeo.casadoc.media.SideSubtitle
 import net.maxeo.casadoc.media.Subtitles
 import net.maxeo.casadoc.media.TextFiles
+import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -66,7 +70,9 @@ private const val REWIND_PIECE = 250L
 class VideoTrack(val group: TrackGroup, val label: String, val detail: String?, val selected: Boolean, val supported: Boolean)
 
 /** Un video aperto: il lettore e quello che la schermata mostra. Vive quanto la pagina; [close] libera sempre tutto. */
-class VideoState(private val context: Context, private val file: File, private val title: String, private val positions: Positions, private val scope: CoroutineScope, private val resume: Boolean) : Player.Listener {
+class VideoState(private val context: Context, private val content: Content, private val title: String, private val positions: Positions, private val scope: CoroutineScope, private val resume: Boolean) : Player.Listener {
+    /** Null per un contenuto senza file: intorno non ha niente, e di lui non resta niente. */
+    private val file = content.file.takeIf { content.leavesTraces }
     val player = LocalPlayer.create(context, video = true)
     private val session = MediaSession.Builder(context, QuietPlayer(context, player)).setId("video-${UUID.randomUUID()}").setSessionActivity(MainActivity.pending(context)).build()
 
@@ -109,8 +115,9 @@ class VideoState(private val context: Context, private val file: File, private v
     var notice by mutableStateOf<UiText?>(null)
         private set
 
+    private val base = content.name.substringBeforeLast('.')
     private var probe = Probe(null)
-    private var uri = Uri.EMPTY
+    private var source = MediaItem.Builder()
     private var side: List<SideSubtitle> = emptyList()
     private var chosen = 0          // quale di [side] è acceso all'apertura
     private var broken = false      // il file si è già riaperto in un altro modo
@@ -128,13 +135,13 @@ class VideoState(private val context: Context, private val file: File, private v
     /** Legge quello che c'è intorno al video e lo prepara; [play] per farlo partire subito. */
     suspend fun open(play: Boolean) {
         val start = withContext(Dispatchers.IO) {
-            probe = Probe.of(file)
-            uri = runCatching { LocalPlayer.uriOf(file) }.getOrDefault(Uri.fromFile(file))
-            side = Subtitles.beside(file).take(20).mapNotNull { f ->
-                val language = Subtitles.languageOf(f.name, file.nameWithoutExtension)
+            probe = Probe.of(content)
+            source = runCatching { LocalPlayer.item(content) }.getOrElse { if (file == null) throw it else MediaItem.Builder().setUri(Uri.fromFile(file)) }
+            side = file?.let(Subtitles::beside).orEmpty().take(20).mapNotNull { f ->
+                val language = Subtitles.languageOf(f.name, base)
                 TextFiles.read(f)?.let { Subtitles.parse(f.name, language, it, frameRate(f)) }
             }
-            if (resume) positions.get(file) else 0.0
+            if (resume) positions.get(content) else 0.0
         }
         if (closed) return
         player.playWhenReady = play
@@ -145,18 +152,20 @@ class VideoState(private val context: Context, private val file: File, private v
     private fun frameRate(subtitle: File): Double {
         if (!subtitle.name.endsWith(".sub", ignoreCase = true)) return 0.0
         val x = MediaExtractor()
+        var media: Closeable? = null
         return try {
-            x.setDataSource(file.path)
+            media = x.setContent(content)
             (0 until x.trackCount).map(x::getTrackFormat).firstOrNull { it.containsKey(MediaFormat.KEY_FRAME_RATE) }?.getInteger(MediaFormat.KEY_FRAME_RATE)?.toDouble() ?: 0.0
         } catch (e: IOException) {
             0.0
         } finally {
             x.release()
+            media?.close()
         }
     }
 
     private fun load(at: Long) {
-        player.setMediaItem(MediaItem.Builder().setUri(uri).setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+        player.setMediaItem(source.setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
             .setSubtitleConfigurations(side.mapIndexed { i, s -> LocalPlayer.subtitle(s, "side-$i", i == chosen) }).build(), at)
         if (!away) player.prepare()
     }
@@ -261,7 +270,7 @@ class VideoState(private val context: Context, private val file: File, private v
             try {
                 val name = context.contentResolver.query(from, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: tr(R.string.media_subtitles)
                 val text = context.contentResolver.openInputStream(from)?.use(TextFiles::read) ?: return@withContext null
-                Subtitles.parse(name, Subtitles.languageOf(name, file.nameWithoutExtension), text, player.let { rate })
+                Subtitles.parse(name, Subtitles.languageOf(name, base), text, player.let { rate })
             } catch (e: IOException) {
                 null
             } catch (e: SecurityException) {
@@ -280,7 +289,7 @@ class VideoState(private val context: Context, private val file: File, private v
     @Volatile private var rate = 0.0
 
     fun remember() {
-        if (problem == null && player.playbackState != Player.STATE_IDLE && duration > 0) positions.put(file, if (player.playbackState == Player.STATE_ENDED) duration else position(), duration)
+        if (problem == null && player.playbackState != Player.STATE_IDLE && duration > 0) positions.put(content, if (player.playbackState == Player.STATE_ENDED) duration else position(), duration)
     }
 
     fun close() {
@@ -375,9 +384,9 @@ class VideoState(private val context: Context, private val file: File, private v
                 side = emptyList()
                 load(player.currentPosition)
             }
-            probe.container == "Ogg" && probe.audio != null && !broken -> {
+            probe.container == "Ogg" && probe.audio != null && !broken && file != null -> {
                 broken = true
-                scope.launch { soundOnly() }
+                scope.launch { soundOnly(file) }
             }
             else -> fail(MediaProblem.of(title, true, probe, null))
         }
@@ -392,7 +401,7 @@ class VideoState(private val context: Context, private val file: File, private v
     private var extracted: File? = null
 
     // un `.ogv`: Android non legge il Theora, ma l'audio che sta nello stesso file sì
-    private suspend fun soundOnly() {
+    private suspend fun soundOnly(file: File) {
         val copy = withContext(Dispatchers.IO) {
             val target = File(context.cacheDir, "video-sound/${UUID.randomUUID()}.ogg")
             try {
@@ -413,7 +422,7 @@ class VideoState(private val context: Context, private val file: File, private v
         }
         if (copy == null) return fail(MediaProblem.of(title, true, probe, null))
         extracted = copy
-        uri = Uri.fromFile(copy)
+        source = MediaItem.Builder().setUri(Uri.fromFile(copy))
         load(player.currentPosition)
     }
 

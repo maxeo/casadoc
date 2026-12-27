@@ -1,6 +1,9 @@
 package net.maxeo.casadoc.view.text
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.readBytes
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.Html
@@ -47,8 +50,10 @@ internal object CertificateReader {
     }
 
     /** Un certificato in binario; null se non lo è. */
-    fun binary(file: File): PageSource? =
-        if (file.length() !in 1..MAX_BYTES || file.inputStream().use { it.read() } != 0x30) null else certificate(file.readBytes())?.let { html -> HtmlSource(1) { html } }
+    fun binary(file: File): PageSource? = binary(file.content())
+
+    fun binary(file: Content): PageSource? =
+        if (file.size !in 1..MAX_BYTES || file.stream().use { it.read() } != 0x30) null else certificate(file.readBytes())?.let { html -> HtmlSource(1) { html } }
 
     private fun block(name: String, pem: String): String = when {
         name.endsWith("PRIVATE KEY") || name.contains("PRIVATE KEY BLOCK") ->

@@ -34,6 +34,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.RetouchTarget
 import net.maxeo.casadoc.Tool
 import net.maxeo.casadoc.Tool.*
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.edit.PagesGoal
@@ -146,7 +147,7 @@ internal fun ToolViewer(model: AppViewModel) {
         BackHandler(onBack = close)
         if (active == OCR) PhotoTextSheet(file, item.title, close)
         else if (FileTypes.of(file.name)?.kind == FileKind.PDF) {
-            PdfViewer(model.locks, item, file, emptyList(), { model.shareFiles(listOf(file)) }, model::say, active == FILL,
+            PdfViewer(model.locks, item, file.content(), emptyList(), { model.shareFiles(listOf(file)) }, model::say, active == FILL,
                 model.pdfEdit, { model.pdfEdit = it }, { model.saveEdit(null, item, file, it) },
                 model.pdfFill, { model.pdfFill = it }, { model.saveFill(null, item, file, it) }, close, model.copiedSignature,
                 reading = if (active == FILL) null else active == EXPORT, guided = active == FILL,
@@ -156,7 +157,7 @@ internal fun ToolViewer(model: AppViewModel) {
         else if (Books.isText(file.name)) LaunchedEffect(file) {
             close()
             model.app.books.read(file.absolutePath, item.title, listen = true)
-        } else PageViewer(model, item, file, emptyList(), { model.shareFiles(listOf(file)) }, close, listen = true, howTo = howTo(model, "read"))
+        } else PageViewer(model, item, file.content(), emptyList(), { model.shareFiles(listOf(file)) }, close, listen = true, howTo = howTo(model, "read"))
     }
 }
 

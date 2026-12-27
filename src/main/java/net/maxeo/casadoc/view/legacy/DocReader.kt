@@ -1,6 +1,9 @@
 package net.maxeo.casadoc.view.legacy
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.head
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.PageSource
 import net.maxeo.casadoc.view.UnreadableException
@@ -29,8 +32,10 @@ object DocReader {
     private const val MAX_BLOCKS = 20_000
     private const val HEAD = 1024
 
-    fun open(file: File, name: String): PageSource {
-        val head = file.inputStream().use { s -> ByteArray(HEAD).let { b -> b.copyOf(maxOf(0, s.read(b))) } }
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource {
+        val head = file.head(HEAD)
         val start = String(head, Charsets.ISO_8859_1)
         val text = start.removePrefix("ï»¿").trimStart().lowercase()
         return when {
@@ -47,7 +52,9 @@ object DocReader {
         }
     }
 
-    internal fun read(file: File, maxBlocks: Int): WordPage {
+    internal fun read(file: File, maxBlocks: Int): WordPage = read(file.content(), maxBlocks)
+
+    internal fun read(file: Content, maxBlocks: Int): WordPage {
         val compound = CompoundFile.open(file)
         try {
             if (compound.exists("EncryptedPackage")) throw UnreadableException(tr(R.string.common_password_protected))

@@ -5,6 +5,8 @@ import net.maxeo.casadoc.archive.Archive
 import net.maxeo.casadoc.archive.ArchiveEntry
 import net.maxeo.casadoc.archive.Archives
 import net.maxeo.casadoc.archive.PasswordException
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.tr
@@ -21,7 +23,9 @@ object ComicReader {
     // quelle che la WebView sa disegnare
     private val IMAGES = setOf("jpg", "jpeg", "jpe", "jfif", "png", "gif", "webp", "avif", "bmp")
 
-    fun open(file: File, name: String): PageSource {
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource {
         val archive = try {
             Archives.open(file)
         } catch (e: CasadocException) {

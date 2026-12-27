@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.data
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonException
@@ -32,8 +34,10 @@ object NotebookReader {
     private val IMAGES = listOf("image/svg+xml", "image/png", "image/jpeg", "image/gif", "image/webp")
     private val COLORS = Regex("\u001B\\[[0-9;?]{0,30}[A-Za-z]")
 
-    fun open(file: File, name: String): PageSource {
-        if (file.length() > MAX_BYTES) throw UnreadableException(tr(R.string.data_notebook_too_large))
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource {
+        if (file.size > MAX_BYTES) throw UnreadableException(tr(R.string.data_notebook_too_large))
         val book = try {
             Json.parse(TextFile(file).whole()) as? JsonObject
         } catch (e: JsonException) {

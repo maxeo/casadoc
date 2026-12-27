@@ -88,9 +88,9 @@ internal class TableStyle private constructor(private val zones: Map<String, Zon
             MEDIUM_2[id]?.let { name ->
                 val accent = accent(name)
                 val strong = Zone(accent, light, true)
-                val band = Zone(Rgb.parse(accent)!!.tint(0.4).css())
+                val band = Zone(Rgb.parse(accent)!!.lighter(0.4).css())
                 return TableStyle(mapOf(
-                    "wholeTbl" to Zone(Rgb.parse(accent)!!.tint(0.2).css(), dark, borders = grid(light)),
+                    "wholeTbl" to Zone(Rgb.parse(accent)!!.lighter(0.2).css(), dark, borders = grid(light)),
                     "band1H" to band,
                     "band1V" to band,
                     "firstCol" to strong,

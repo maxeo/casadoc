@@ -61,6 +61,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.ManifestItem
@@ -77,7 +80,7 @@ private class OpenedPhoto(val photo: Photo?, val problem: String?)
 
 /** Una foto di qualunque formato; con le barre in vista, in basso i suoi comandi: gira, pagine, video della foto in movimento. Girare cambia solo la vista: [onTurned] la salva così, passando dal ritocco. */
 @Composable
-fun PhotoPage(file: File, title: String, current: Boolean, bars: Boolean, onZoomed: (Boolean) -> Unit, onTurned: ((Int) -> Unit)? = null, onTap: () -> Unit) {
+fun PhotoPage(file: Content, title: String, current: Boolean, bars: Boolean, onZoomed: (Boolean) -> Unit, onTurned: ((Int) -> Unit)? = null, onTap: () -> Unit) {
     var page by rememberSaveable(file) { mutableIntStateOf(0) }
     val opened = rememberPhoto(file, page)
     val photo = opened?.photo
@@ -102,16 +105,17 @@ fun PhotoPage(file: File, title: String, current: Boolean, bars: Boolean, onZoom
 }
 
 @Composable
-private fun rememberPhoto(file: File, page: Int): OpenedPhoto? {
+private fun rememberPhoto(file: Content, page: Int): OpenedPhoto? {
     var opened by remember(file) { mutableStateOf<OpenedPhoto?>(null) }
-    val key = file.lastModified()
+    val context = LocalContext.current.applicationContext
+    val key = file.file?.lastModified()
     LaunchedEffect(file, page, key) {
         opened = null
         var fresh: Photo? = null
         try {
             withContext(Dispatchers.IO) {
                 try {
-                    fresh = Photos.open(file, page)
+                    fresh = Photos.open(file, context, page)
                 } catch (e: PhotoException) {
                     opened = OpenedPhoto(null, e.message)
                 }
@@ -129,7 +133,7 @@ private fun rememberPhoto(file: File, page: Int): OpenedPhoto? {
 }
 
 @Composable
-private fun PhotoBar(file: File, title: String, photo: Photo, page: Int, onPage: (Int) -> Unit, onRotate: () -> Unit, onKeep: (() -> Unit)?, modifier: Modifier) {
+private fun PhotoBar(file: Content, title: String, photo: Photo, page: Int, onPage: (Int) -> Unit, onRotate: () -> Unit, onKeep: (() -> Unit)?, modifier: Modifier) {
     var playing by remember { mutableStateOf<File?>(null) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -142,10 +146,10 @@ private fun PhotoBar(file: File, title: String, photo: Photo, page: Int, onPage:
                 Text(stringResource(R.string.common_position, page + 1, photo.pages), style = MaterialTheme.typography.labelLarge)
                 IconAction(Icons.Right, stringResource(R.string.audio_page_next), enabled = page < photo.pages - 1) { onPage(page + 1) }
             }
-            if (photo.motion != null) IconAction(Icons.Play, stringResource(R.string.common_play)) {
+            if (photo.motion != null && file.leavesTraces) IconAction(Icons.Play, stringResource(R.string.common_play)) {
                 scope.launch {
                     playing = withContext(Dispatchers.IO) {
-                        val target = File(context.cacheDir, "motion/${file.nameWithoutExtension.take(60)}.mp4")
+                        val target = File(context.cacheDir, "motion/${file.name.substringBeforeLast('.').take(60)}.mp4")
                         try {
                             target.parentFile?.mkdirs()
                             photo.motion.extract(file, target)
@@ -170,7 +174,7 @@ private fun PhotoBar(file: File, title: String, photo: Photo, page: Int, onPage:
         }
         val item = remember(video) { ManifestItem("motion", video.name, title, JsonObject()) }
         Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            MediaViewer(listOf(item), mapOf(item.id to FileKind.VIDEO), item.id, { video }, { emptyList() }, close)
+            MediaViewer(listOf(item), mapOf(item.id to FileKind.VIDEO), item.id, { video.content() }, { emptyList() }, close)
         }
     }
 }

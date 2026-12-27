@@ -156,6 +156,28 @@ class ExcelReaderTest {
         assertTrue(cell(html, "D5").contains("#FFC7CE"))
     }
 
+    @Test fun readsRulesWithFormulasTextsAndRanks() {
+        fun rule(range: String, attributes: String, formula: String = "") = "<conditionalFormatting sqref=\"$range\"><cfRule dxfId=\"0\" priority=\"1\" $attributes>${if (formula.isEmpty()) "" else "<formula>$formula</formula>"}</cfRule></conditionalFormatting>"
+        fun colored(cells: String, rules: String): List<String> {
+            val file = Xlsx().apply { styles = """<cellXfs><xf/></cellXfs><dxfs><dxf><fill><patternFill><bgColor rgb="FFFFC7CE"/></patternFill></fill></dxf></dxfs>""" }.sheet("Regole", "<sheetData>$cells</sheetData>$rules").save()
+            return Regex("<td data-at=\"(\\w+)\"[^>]*#FFC7CE").findAll(html(file)).map { it.groupValues[1] }.toList()
+        }
+        val numbers = (1..6).joinToString("") { "<row r=\"$it\"><c r=\"A$it\"><v>${it * 10}</v></c><c r=\"B$it\"><v>$it</v></c></row>" }
+        // la formula guarda un'altra colonna, e colora tutta la riga
+        assertEquals(listOf("A5", "B5", "A6", "B6"), colored(numbers, rule("A1:B6", "type=\"expression\"", "${'$'}A1&gt;40")))
+        assertEquals(listOf("A2", "A4", "A6"), colored(numbers, rule("A1:A6", "type=\"expression\"", "MOD(ROW(),2)=0")))
+        assertEquals(listOf("A5", "A6"), colored(numbers, rule("A1:A6", "type=\"top10\" rank=\"2\"")))
+        assertEquals(listOf("A1", "A2", "A3"), colored(numbers, rule("A1:A6", "type=\"top10\" percent=\"1\" bottom=\"1\" rank=\"50\"")))
+        assertEquals(listOf("A1", "A2", "A3"), colored(numbers, rule("A1:A6", "type=\"aboveAverage\" aboveAverage=\"0\"")))
+        val texts = listOf("Rosso", "verde", "rosso scuro", "VERDE").withIndex().joinToString("") { (i, t) -> "<row r=\"${i + 1}\"><c r=\"A${i + 1}\" t=\"str\"><v>$t</v></c></row>" } + "<row r=\"5\"><c r=\"A5\" t=\"e\"><v>#N/A</v></c></row>"
+        assertEquals(listOf("A1", "A3"), colored(texts, rule("A1:A5", "type=\"containsText\" operator=\"containsText\" text=\"rosso\"", "NOT(ISERROR(SEARCH(\"rosso\",A1)))")))
+        assertEquals(listOf("A2", "A4"), colored(texts, rule("A1:A5", "type=\"duplicateValues\"")))
+        assertEquals(listOf("A1", "A3"), colored(texts, rule("A1:A5", "type=\"uniqueValues\"")))
+        assertEquals(listOf("A5"), colored(texts, rule("A1:A5", "type=\"expression\"", "ISERROR(A1)")))
+        // quello che non si sa calcolare non colora niente
+        assertEquals(emptyList<String>(), colored(numbers, rule("A1:A6", "type=\"expression\"", "BOH(A1)") + rule("A1:A6", "type=\"iconSet\"")))
+    }
+
     @Test fun readsTablesWithBuiltInStyles() {
         val file = Xlsx().sheet("Tabelle", Xlsx.rows(6, 4), null, Triple("table", "../tables/table1.xml", ""))
             .part("xl/tables/table1.xml", """<table ${Xlsx.NS} name="T" ref="A1:C5"><tableStyleInfo name="TableStyleMedium2" showRowStripes="1"/></table>""").save()
@@ -169,6 +191,17 @@ class ExcelReaderTest {
         assertTrue(cell(html, "A2").contains("background-color:#DAE3F3"))
         assertFalse(cell(html, "A3").contains("background-color"))
         assertFalse(cell(html, "D2").contains("background-color"))
+    }
+
+    @Test fun theUsualFontColorGivesWayToTheTable() {
+        // come scrive Excel: il carattere normale ha già il colore del tema, e un nero scelto apposta resta
+        val row = "<sheetData><row r=\"1\"><c r=\"A1\" s=\"0\"><v>1</v></c><c r=\"B1\" s=\"1\"><v>1</v></c><c r=\"C1\" s=\"2\"><v>1</v></c></row></sheetData>"
+        val file = Xlsx().apply { styles = """<fonts><font><color theme="1"/></font><font><b/><color theme="1"/></font><font><color rgb="FF000000"/></font></fonts><cellStyleXfs><xf fontId="0"/></cellStyleXfs><cellXfs><xf fontId="0"/><xf fontId="1"/><xf fontId="2"/></cellXfs>""" }
+            .sheet("Tabelle", row, null, Triple("table", "../tables/table1.xml", ""))
+            .part("xl/tables/table1.xml", """<table ${Xlsx.NS} name="T" ref="A1:C2"><tableStyleInfo name="TableStyleMedium2"/></table>""").save()
+        val html = html(file)
+        assertEquals(listOf(false, false, true), listOf("A1", "B1", "C1").map { "color:#000000" in cell(html, it) })
+        assertTrue("color:#FFFFFF" in cell(html, "A1"))
     }
 
     @Test fun everyBuiltInTableStyleExists() {

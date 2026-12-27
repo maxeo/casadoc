@@ -57,6 +57,7 @@ import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.OfficeEditSession
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.edit.office.Choice
 import net.maxeo.casadoc.edit.office.RunText
 import net.maxeo.casadoc.l10n.UiText
@@ -83,7 +84,7 @@ fun OfficeEditorScreen(model: AppViewModel, session: OfficeEditSession) {
     var leaving by rememberSaveable { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     var place by rememberSaveable { mutableStateOf(session.shown?.let { ReadingPlaces[it] }.orEmpty()) }
-    val page = remember(session, attempt) { ViewerPage(context, File(session.name), "", model, place, session::open) }
+    val page = remember(session, attempt) { ViewerPage(context, File(session.name).content(), "", model, place, session::open) }
     DisposableEffect(page) { onDispose { page.close() } }
     page.onPlace = { place = it }
     page.onEdit = { session.choose(it) }

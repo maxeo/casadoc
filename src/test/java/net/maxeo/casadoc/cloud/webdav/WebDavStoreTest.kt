@@ -23,6 +23,8 @@ class WebDavNextcloudTest : WebDavContract(19003, "http://127.0.0.1:19003") {
 
     // non ha pagine, e ogni file gli costa mezzo secondo
     override val many = 250
+    // la versione cambia una volta al secondo
+    override val tick = 1_100L
     override fun almostFull() = CloudServers.webdav("http://127.0.0.1:19003", 19003, user = "small")?.let(::WebDavStore)
 
     @Test fun theAddressWithTheUserWorksToo() {

@@ -62,10 +62,11 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.audio.SpokenFile
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.format.ManifestItem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.view.sheet.CellName
-import java.io.File
 
 private val BACKDROP = Color(0xFF202124)
 
@@ -75,7 +76,7 @@ private enum class PagePanel { NONE, SEARCH, INDEX, TEXT_SIZE, CELL, PDF }
  *  [listen] si è qui per ascoltarlo: chiusa la lettura si va via. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: List<MenuAction>, onShare: () -> Unit, onClose: () -> Unit, search: String? = null, listen: Boolean = false, howTo: MenuAction? = null) {
+fun PageViewer(model: AppViewModel, item: ManifestItem, file: Content, actions: List<MenuAction>, onShare: () -> Unit, onClose: () -> Unit, search: String? = null, listen: Boolean = false, howTo: MenuAction? = null) {
     val context = LocalContext.current
     var place by rememberSaveable { mutableStateOf(ReadingPlaces[file]) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -97,7 +98,7 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: Lis
     var aloud by rememberSaveable { mutableStateOf(listen) }
     var unplaced by rememberSaveable { mutableStateOf(false) }
     var there by rememberSaveable { mutableStateOf(false) }
-    val spoken = if (aloud && opened != null) rememberSpokenFile(file, item.type) else null
+    val spoken = if (aloud && opened != null) file.file?.let { rememberSpokenFile(it, item.type) } else null
     val document = spoken?.document
     val textOnly = aloud && (app.settings.readAsText || unplaced || spoken?.problem != null)
     val inPlace = aloud && !textOnly
@@ -181,12 +182,12 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: File, actions: Lis
                     if (layout != null && layout != "canvas") IconAction(Icons.Search, stringResource(R.string.common_search)) { panel = PagePanel.SEARCH }
                     IconAction(Icons.Share, stringResource(R.string.common_share), onClick = onShare)
                     OverflowMenu(stringResource(R.string.common_more), buildList {
-                        if (opened != null && SpokenFile.supports(file.name, item.type)) add(MenuAction(Icons.Wave, stringResource(R.string.viewer_read_aloud)) {
+                        if (opened != null && file.leavesTraces && SpokenFile.supports(file.name, item.type)) add(MenuAction(Icons.Wave, stringResource(R.string.viewer_read_aloud)) {
                             there = false
                             aloud = true
                         })
                         if (layout == "flow" && !opened.ownReading) add(MenuAction(Icons.Letter, stringResource(R.string.viewer_text_size)) { panel = PagePanel.TEXT_SIZE })
-                        if (opened?.printable == true) {
+                        if (opened?.printable == true && file.leavesTraces) {
                             add(MenuAction(Icons.Print, stringResource(R.string.common_print)) { page.print(item.title) })
                             add(MenuAction(Icons.Document, stringResource(R.string.viewer_save_pdf)) { panel = PagePanel.PDF })
                         }
