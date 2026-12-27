@@ -13,6 +13,9 @@ import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.createVideo
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.ui.files.FileJobs
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.History
@@ -21,6 +24,7 @@ import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
 import java.io.File
+import java.io.IOException
 
 /** Il progetto aperto nell'editor: i passi fatti, dove si è, che cosa è scelto. Si salva da solo a ogni modifica. */
 class EditorSession(
@@ -317,13 +321,19 @@ class VideoEditor(private val model: AppViewModel) {
         }
     }
 
+    /** Fa [block], che scrive un progetto; se non riesce, per esempio a disco pieno, dice perché e dà null. */
+    internal suspend fun <T> writing(block: () -> T): T? = try {
+        withContext(Dispatchers.IO) { block() }
+    } catch (e: IOException) {
+        AppLog.error("CasadocStudio", LogEvent.FILE_IO, e)
+        model.say(FileJobs.explain(e))
+        null
+    }
+
     /** Crea un progetto con i [files] e lo apre. */
     fun create(name: String, files: List<File>, length: (File) -> Long) {
         app.scope.launch(Dispatchers.Main) {
-            val p = withContext(Dispatchers.IO) {
-                val clips = files.mapNotNull { clipOf(it, length) }
-                studio.projects.create(name, clips)
-            }
+            val p = writing { studio.projects.create(name, files.mapNotNull { clipOf(it, length) }) } ?: return@launch
             studio.open = p.id
         }
     }
@@ -344,7 +354,7 @@ class VideoEditor(private val model: AppViewModel) {
         app.scope.launch(Dispatchers.Main) {
             val clip = withContext(Dispatchers.IO) { clipOf(file) { net.maxeo.casadoc.studio.Sources(app).length(it) } }
             if (clip == null) return@launch model.say(UiText(R.string.studio_cannot_use, file.name))
-            val p = withContext(Dispatchers.IO) { studio.projects.create(file.nameWithoutExtension, listOf(clip)) }
+            val p = writing { studio.projects.create(file.nameWithoutExtension, listOf(clip)) } ?: return@launch
             studio.open = p.id
         }
     }

@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,5 +40,10 @@ class ViewerLogicTest {
         } finally {
             file.delete()
         }
+    }
+
+    @Test fun `gli script fermati dalla cornice non sono errori del visore`() {
+        assertTrue(blockedOnPurpose("Blocked script execution in 'https://a/res/page.html' because the document's frame is sandboxed and the 'allow-scripts' permission is not set."))
+        assertFalse(blockedOnPurpose("Uncaught TypeError: x is not a function"))
     }
 }
