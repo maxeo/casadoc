@@ -91,7 +91,7 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.DocumentSummary
 import net.maxeo.casadoc.library.LibraryFolder
 import net.maxeo.casadoc.lock.LockScope
-import net.maxeo.casadoc.ui.backup.BackupReminder
+import net.maxeo.casadoc.ui.backup.BackupCard
 import net.maxeo.casadoc.ui.lock.unlockAction
 import net.maxeo.casadoc.ui.edit.NewFileSheet
 import net.maxeo.casadoc.ui.edit.baseName
@@ -278,7 +278,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
         val id = model.revealing
         if (target < 0 || id == null) return@LaunchedEffect
         model.newest = documents.firstOrNull()?.id
-        val before = 1 + (if (here == null && model.backups.due) 1 else 0) + (if (templates) 1 else 0) + inside.size
+        val before = 1 + (if (here == null && model.backups.card != null) 1 else 0) + (if (templates) 1 else 0) + inside.size
         grid.scrollToItem(before + target, -grid.layoutInfo.viewportSize.height / 3)
         picked = listOf(id)
         model.revealing = null
@@ -315,7 +315,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
                     Spacer(Modifier.height(6.dp))
                 }
             }
-            if (here == null && found == null && model.backups.due) item("backup", { GridItemSpan(maxLineSpan) }) { BackupReminder(model) }
+            if (here == null && found == null && model.backups.card != null) item("backup", { GridItemSpan(maxLineSpan) }) { BackupCard(model) }
             if (templates) item("templates") {
                 TemplatesCard(model.templates.count, Modifier.animateItem(), !selecting) { model.templates.start(NewPlace.Documents(null)) }
             }
@@ -339,7 +339,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
         } }
         val marks = remember(shown, model.sort) { ScrollMarks() }
         val folders = stringResource(R.string.files_folders)
-        FastScroller(grid, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, bottom = 88.dp), if (here == null && found == null && model.backups.due) 2 else 1) { i ->
+        FastScroller(grid, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, bottom = 88.dp), if (here == null && found == null && model.backups.card != null) 2 else 1) { i ->
             val before = inside.size + if (templates) 1 else 0
             if (i < before) ScrollMark(folders, null) else shown.getOrNull(i - before)?.let { d ->
                 when (model.sort) {

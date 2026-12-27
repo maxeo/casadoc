@@ -2,6 +2,15 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.13
+
+- Automatic backups: every day, week or month, in a folder of the phone or in a connection such as a NAS or a cloud. They run on their own while the phone is charging, on Wi-Fi if they go to a connection, and only if something has changed.
+  “Back up now” makes one at once
+- Each automatic backup is read back and checked where it arrived. Only then is the oldest one removed, and only among those made automatically by this phone: the ones you made yourself are never touched
+- You type the password once. It isn't saved: the phone keeps a key made from it, protected by Android, and the password alone restores the backup on any phone
+- Settings always show when the last backup was made and when the next one is, or that there isn't one. If an automatic backup fails, Documents says why and what to do
+- With at least three documents and no backup for 30 days, Documents reminds you, also if you never asked for it. If you had turned the reminder off, it stays off
+
 ## 0.4.12
 
 - Scans, photos and pages of other PDFs now go into the same PDF: there is one “PDF from photos or scans”, and Scan, Take, Gallery and PDF are always there, also when you add pages to a PDF you already have

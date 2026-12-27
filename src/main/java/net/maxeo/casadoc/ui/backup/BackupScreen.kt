@@ -60,7 +60,6 @@ import net.maxeo.casadoc.ui.files.FilesTop
 import net.maxeo.casadoc.ui.files.JobCard
 import net.maxeo.casadoc.ui.files.PhoneStorage
 import net.maxeo.casadoc.ui.files.rememberFilePicker
-import net.maxeo.casadoc.ui.relativeDay
 import net.maxeo.casadoc.ui.shortDate
 import net.maxeo.casadoc.ui.sizeText
 import net.maxeo.casadoc.ui.guides.HowToButton
@@ -69,7 +68,11 @@ import net.maxeo.casadoc.ui.guides.HowToButton
 @Composable
 fun BackupScreen(model: AppViewModel) {
     val backups = model.backups
-    val close = { backups.open = false }
+    val close = {
+        backups.open = false
+        // la password scritta a metà non resta in giro
+        backups.setup = null
+    }
     BackHandler(onBack = close)
     val job by model.app.files.state.collectAsState()
     val pick = rememberFilePicker(PickKind.FILES, multiple = false) { uris -> uris.firstOrNull()?.let { backups.check(it, null) } }
@@ -81,6 +84,7 @@ fun BackupScreen(model: AppViewModel) {
                 // senza documenti si è qui per ripristinare; l'ordine poi non cambia sotto le dita
                 val restoreFirst = rememberSaveable { model.documents.isNullOrEmpty() }
                 if (restoreFirst) Restoring(pick, idle = job == null)
+                AutoBackupPanel(model, idle = job == null)
                 NewBackup(model, idle = job == null)
                 if (!restoreFirst) Restoring(pick, idle = job == null)
             }
@@ -89,6 +93,7 @@ fun BackupScreen(model: AppViewModel) {
     }
     backups.closed?.let { PasswordDialog(it, { backups.closed = null }) { p -> backups.check(it.uri, p) } }
     backups.ready?.let { ReadyDialog(backups, it) }
+    if (backups.costing) ConfirmDialog(stringResource(R.string.backup_auto_cost_title), stringResource(R.string.backup_auto_cost_text), stringResource(R.string.backup_auto_now), danger = false, { backups.costing = false }) { model.app.autoBackups.now() }
 }
 
 @Composable
@@ -133,7 +138,6 @@ private fun NewBackup(model: AppViewModel, idle: Boolean) {
     SectionTitle(stringResource(R.string.backup_new_section), Modifier.padding(start = 4.dp, top = 12.dp))
     Panel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 8.dp)) {
-            Text(if (backups.last == 0L) stringResource(R.string.backup_never) else stringResource(R.string.backup_last, relativeDay(backups.last)), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium)
             Toggle(stringResource(R.string.backup_with_trash), null, trash) { trash = it }
             Toggle(stringResource(R.string.backup_protect), stringResource(R.string.backup_protect_detail), protect) { if (it) protect = true else renouncing = true }
             if (protect) Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
@@ -153,14 +157,14 @@ private fun NewBackup(model: AppViewModel, idle: Boolean) {
                 }
                 Text(stringResource(R.string.backup_elsewhere), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
-            Toggle(stringResource(R.string.backup_remind), stringResource(R.string.backup_remind_detail), backups.reminding > 0, onChange = backups::remind)
+            Toggle(stringResource(R.string.backup_remind), stringResource(R.string.backup_remind_detail), backups.reminding, onChange = backups::remind)
         }
     }
     if (renouncing) ConfirmDialog(stringResource(R.string.backup_renounce_title), stringResource(R.string.backup_open_warning), stringResource(R.string.backup_renounce), danger = true, { renouncing = false }) { protect = false }
 }
 
 @Composable
-private fun Password(value: String, label: String, shown: Boolean, onShow: (() -> Unit)?, problem: String?, onChange: (String) -> Unit) = OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
+internal fun Password(value: String, label: String, shown: Boolean, onShow: (() -> Unit)?, problem: String?, onChange: (String) -> Unit) = OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
     shape = MaterialTheme.shapes.small, isError = problem != null, supportingText = problem?.let { { Text(it) } },
     visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
     trailingIcon = onShow?.let { { IconAction(Icons.Eye, stringResource(R.string.backup_password_show), onClick = it) } })
@@ -208,16 +212,4 @@ private fun ReadyDialog(backups: Backups, r: Backups.Ready) {
         },
         confirmButton = { TextButton({ backups.restore(r, settings) }, enabled = !plan.nothing || settings) { Text(stringResource(R.string.files_restore)) } },
         dismissButton = { TextButton(dismiss) { Text(stringResource(R.string.common_cancel)) } })
-}
-
-/** In cima a Documenti, se si è chiesto di ricordarlo ed è ora. */
-@Composable
-fun BackupReminder(model: AppViewModel) = Panel(Modifier.fillMaxWidth()) {
-    Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 4.dp)) {
-        Text(if (model.backups.last == 0L) stringResource(R.string.backup_due_never) else stringResource(R.string.backup_due, relativeDay(model.backups.last)), style = MaterialTheme.typography.bodyLarge)
-        Row(Modifier.fillMaxWidth(), Arrangement.End) {
-            TextButton(model.backups::later) { Text(stringResource(R.string.backup_later)) }
-            TextButton({ model.backups.show() }) { Text(stringResource(R.string.backup_create)) }
-        }
-    }
 }

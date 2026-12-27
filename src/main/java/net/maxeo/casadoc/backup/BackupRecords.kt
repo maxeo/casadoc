@@ -81,9 +81,14 @@ internal interface BackupVisitor {
 }
 
 /** Legge tutta la copia [source], fino in fondo, dicendola a [visitor]; lancia [BackupException] al primo byte che non torna. */
-internal fun readBackup(source: InputStream, password: String?, visitor: BackupVisitor) {
+internal fun readBackup(source: InputStream, password: String?, visitor: BackupVisitor) = readBackup(source, visitor) { it.key(password) }
+
+/** Legge tutta la copia [source] solo per sapere se è buona. */
+internal fun checkBackup(source: InputStream, key: BackupKey?) = readBackup(source, object : BackupVisitor {}) { it.key(key) }
+
+private fun readBackup(source: InputStream, visitor: BackupVisitor, key: (BackupHeader) -> ByteArray?) {
     val header = BackupHeader.read(source)
-    val input = DataInputStream(ChunkInput(source, header, header.key(password)))
+    val input = DataInputStream(ChunkInput(source, header, key(header)))
     try {
         RecordReader(input, visitor).read()
     } catch (e: EOFException) {
