@@ -2,6 +2,11 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.12
+
+- The introduction has a button to allow the camera too, as for the other permissions
+- Times in the video editor use the decimal separator of your language
+
 ## 0.4.11
 
 - Record your voice in the video editor, from Add: after a 3-2-1 countdown the video plays and you speak over it, while the recording grows on its own audio track and lines up with the picture. Listen to it, redo it or keep it.

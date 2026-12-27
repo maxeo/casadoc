@@ -56,13 +56,10 @@ internal fun IntroPermissions(model: AppViewModel, apps: AppsViewModel) {
     val context = LocalContext.current
     var files by remember { mutableStateOf(PhoneStorage(context).granted()) }
     val camera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
-    fun cameraGranted() = context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-    var granted by remember { mutableStateOf(cameraGranted()) }
     var usage by remember { mutableStateOf(InstalledApps(context).seesUsage()) }
     // quelli delle impostazioni si danno fuori di qui: si riguardano a ogni ritorno
     LifecycleResumeEffect(Unit) {
         files = PhoneStorage(context).granted()
-        granted = cameraGranted()
         usage = InstalledApps(context).seesUsage()
         onPauseOrDispose { }
     }
@@ -73,8 +70,7 @@ internal fun IntroPermissions(model: AppViewModel, apps: AppsViewModel) {
         note = if (!usage && remember { usageRestricted(context) }) stringResource(R.string.intro_usage_restricted) else null, onAsk = apps::askUsage)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
         RequestCard(model, apps, Manifest.permission.POST_NOTIFICATIONS, stringResource(R.string.intro_notifications), stringResource(R.string.intro_notifications_detail))
-    // La fotocamera si chiede solo aprendola.
-    if (camera) PermissionCard(Icons.Photo, stringResource(R.string.files_camera), stringResource(R.string.intro_camera_detail), state(granted), onAsk = null)
+    if (camera) RequestCard(model, apps, Manifest.permission.CAMERA, stringResource(R.string.files_camera), stringResource(R.string.intro_camera_detail))
     RequestCard(model, apps, Manifest.permission.RECORD_AUDIO, stringResource(R.string.intro_microphone), stringResource(R.string.intro_microphone_detail))
 }
 
@@ -123,7 +119,7 @@ private fun RequestCard(model: AppViewModel, apps: AppsViewModel, permission: St
 /** [main] è quello che conta di più, in evidenza. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PermissionCard(icon: ImageVector, name: String, detail: String, state: PermissionState, main: Boolean = false, note: String? = null, onAsk: (() -> Unit)?) {
+private fun PermissionCard(icon: ImageVector, name: String, detail: String, state: PermissionState, main: Boolean = false, note: String? = null, onAsk: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val given = state == PermissionState.GIVEN
     val status = stringResource(when (state) {
@@ -148,7 +144,7 @@ private fun PermissionCard(icon: ImageVector, name: String, detail: String, stat
                     Icon(if (given) Icons.Check else Icons.Minus, null, Modifier.size(18.dp), shade)
                     Text(status, style = MaterialTheme.typography.labelLarge, color = shade)
                 }
-                if (!given && onAsk != null) {
+                if (!given) {
                     val label = stringResource(if (state == PermissionState.BLOCKED) R.string.common_open_settings else R.string.intro_allow)
                     // i pulsanti hanno tutti lo stesso nome: a chi non vede la scheda si dice di che cosa è
                     val modifier = Modifier.semantics { contentDescription = "$label: $name" }
