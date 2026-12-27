@@ -24,6 +24,7 @@ The section of a version becomes the notes of its GitHub release.
 - Secure WebDAV and S3 connections with a regular certificate are recognized without asking you to confirm it, and shared folders (SMB) with a user name check who they are talking to
 - Some damaged files (spreadsheets, subtitles, CRW photos) no longer close the app or hold up the thumbnails, and a damaged backup is refused before it can touch your library
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
+- When you uninstall CasaDoc, Android can ask whether to keep its data, so your documents are there if you install it again
 
 ## 0.4.11
 
