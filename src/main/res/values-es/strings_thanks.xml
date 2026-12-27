@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="thanks_title">Agradecimientos</string>
+    <string name="thanks_row">Las aplicaciones que nos han inspirado</string>
+    <string name="thanks_about">Para algunas funciones de CasaDoc nos hemos inspirado en otros programas. Son ideas que nos gustaron, rehechas a nuestra manera: gracias a quienes las pensaron.</string>
+    <string name="thanks_artcraft">PhotoCraft para el editor de fotos, FilmCraft para las pistas y los efectos del editor de vídeo</string>
+    <string name="thanks_yourec_name">YouRec de Salvatore Sanfilippo</string>
+    <string name="thanks_yourec">La grabación de vídeo y el montaje</string>
+    <string name="thanks_video_name">CapCut, KineMaster y Adobe Premiere</string>
+    <string name="thanks_video">Los vídeos superpuestos en el editor</string>
+    <string name="thanks_photos_name">Google Fotos</string>
+    <string name="thanks_photos">El desplazamiento rápido con la fecha</string>
+    <string name="thanks_ubuntu">La carpeta de plantillas</string>
+    <string name="thanks_names">Los nombres pertenecen a sus respectivos propietarios. CasaDoc no está vinculado a ellos.</string>
+</resources>

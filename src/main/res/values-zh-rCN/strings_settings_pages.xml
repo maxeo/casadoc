@@ -42,6 +42,7 @@
     <string name="settings_keys_backup">备份 导出 导入 恢复 保存 复制 归档</string>
     <string name="settings_keys_intro">帮助 指南 介绍 教程 权限 使用方法 欢迎</string>
     <string name="settings_keys_privacy">隐私 个人信息 数据 政策 gdpr</string>
+    <string name="settings_keys_thanks">致谢 感谢 鸣谢 灵感 ArtCraft YouRec</string>
     <string name="settings_keys_coffee">捐赠 支持 赞助 打赏 感谢 咖啡 ko-fi</string>
     <string name="settings_keys_developer">开发者 调试 日志 记录 错误 崩溃 诊断</string>
     <string name="settings_keys_language">语言 翻译 中文 language</string>

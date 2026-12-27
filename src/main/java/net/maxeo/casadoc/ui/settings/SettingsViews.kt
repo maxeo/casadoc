@@ -229,6 +229,7 @@ private fun HomeItem.icon() = when (this) {
     HomeItem.SAMPLES -> Icons.Folder
     HomeItem.PRIVACY -> Icons.Notes
     HomeItem.PROBLEMS -> Icons.Warning
+    HomeItem.THANKS -> Icons.Star
     HomeItem.COFFEE -> Icons.Coffee
     HomeItem.DEVELOPER -> Icons.Code
 }

@@ -13,6 +13,7 @@ The section of a version becomes the notes of its GitHub release.
 - The introduction has a button to allow the camera too, as for the other permissions
 - Times in the video editor use the decimal separator of your language
 - The sample book has a new story, also in the guides
+- A “Thanks” page in Settings names the apps that gave us ideas, and for what
 
 ## 0.4.11
 

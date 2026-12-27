@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="thanks_title">謝辞</string>
+    <string name="thanks_row">参考にしたアプリ</string>
+    <string name="thanks_about">CasaDocの一部の機能は、ほかのプログラムからヒントを得ています。気に入ったアイデアを、私たちなりに作り直しました。考えてくださった方々に感謝します。</string>
+    <string name="thanks_artcraft">写真エディターはPhotoCraft、動画エディターのトラックと効果はFilmCraft</string>
+    <string name="thanks_yourec_name">YouRec（Salvatore Sanfilippo）</string>
+    <string name="thanks_yourec">動画の録画と編集</string>
+    <string name="thanks_video_name">CapCut、KineMaster、Adobe Premiere</string>
+    <string name="thanks_video">エディターで重ねる動画</string>
+    <string name="thanks_photos_name">Google フォト</string>
+    <string name="thanks_photos">日付付きの高速スクロール</string>
+    <string name="thanks_ubuntu">テンプレートのフォルダー</string>
+    <string name="thanks_names">名称はそれぞれの所有者に帰属します。CasaDocはこれらと提携していません。</string>
+</resources>

@@ -42,6 +42,7 @@
     <string name="settings_keys_backup">バックアップ エクスポート インポート 復元 保存 コピー アーカイブ</string>
     <string name="settings_keys_intro">ヘルプ ガイド 紹介 チュートリアル 権限 使い方 ようこそ</string>
     <string name="settings_keys_privacy">プライバシー 個人情報 データ ポリシー gdpr</string>
+    <string name="settings_keys_thanks">謝辞 感謝 ありがとう クレジット 参考 ArtCraft YouRec</string>
     <string name="settings_keys_coffee">寄付 支援 応援 チップ ありがとう コーヒー ko-fi</string>
     <string name="settings_keys_developer">開発者 デバッグ ログ 記録 エラー クラッシュ 診断</string>
     <string name="settings_keys_language">言語 翻訳 日本語 language げんご</string>
