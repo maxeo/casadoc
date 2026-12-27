@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Rect
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
 import android.media.MediaExtractor
@@ -260,6 +261,22 @@ class SecondCameraTest {
         check(stop(), false, true, false, true)
         find(R.string.cam_take_saved)
         shot("saved")
+    }
+
+    @Test fun laSchedaDellaRipresaSiToglieColDito() {
+        open()
+        record()
+        SystemClock.sleep(1500)
+        stop()
+        find(R.string.cam_take_saved)
+        SystemClock.sleep(1000)
+        shot("card")
+        val place = Rect().also { find(R.string.cam_take_saved).getBoundsInScreen(it) }
+        val width = activity.resources.displayMetrics.widthPixels
+        instrumentation.uiAutomation.executeShellCommand("input swipe ${width / 5} ${place.centerY()} ${width * 9 / 10} ${place.centerY()} 200").close()
+        wait("la scheda tolta", 5) { true.takeIf { model.studio.lastTake == null && seen(R.string.cam_take_saved) == null } }
+        shot("card-gone")
+        find(R.string.document_record)
     }
 
     @Test fun partitaConDueESpenta() {
