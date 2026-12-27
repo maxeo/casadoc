@@ -6,6 +6,7 @@ import android.os.Environment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -63,6 +64,11 @@ class Backups(private val model: AppViewModel) {
     /** Com'è tornata la cassaforte dell'ultimo ripristino: resta scritto nella pagina, il messaggio passa. */
     var vaultBack by mutableStateOf<VaultBack?>(null)
         private set
+
+    init {
+        // aperta e senza niente che aspetta, quello che c'era da fare è fatto
+        model.viewModelScope.launch { snapshotFlow { app.vault.run { open != null && returns.joining == null && returns.apart.isEmpty() } }.collect { if (it) vaultBack = null } }
+    }
 
     /** Una copia a mano che la cassaforte ha fermato: si può rifare senza, ma lo sceglie chi la fa. Sta solo in memoria, come [wanted]. */
     class Stuck(val place: SavePlace, val password: String?, val trash: Boolean)
