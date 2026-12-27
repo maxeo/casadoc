@@ -1,11 +1,13 @@
 package net.maxeo.casadoc.lock
 
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import net.maxeo.casadoc.CasadocApp
+import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.audio.PlaybackService
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -22,6 +24,7 @@ class LockedListeningTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val app = instrumentation.targetContext.applicationContext as CasadocApp
     private val sound = File(app.filesDir, "listening-test.wav")
+    private lateinit var activity: Activity
 
     private fun <T> main(what: () -> T): T {
         var out: Result<T>? = null
@@ -45,6 +48,8 @@ class LockedListeningTest {
             put("data".toByteArray()).putInt(bytes)
             while (hasRemaining()) put(-128)
         }.array())
+        // Android fa suonare solo un'app che si vede
+        activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         main { app.lock.choose(LockScope.APP) }
     }
 
@@ -53,6 +58,7 @@ class LockedListeningTest {
             app.player.stop()
             app.fileAudio.close()
             app.lock.choose(LockScope.OFF)
+            activity.finish()
         }
         sound.delete()
     }
