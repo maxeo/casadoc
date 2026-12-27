@@ -25,7 +25,7 @@ import java.io.File
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TakeCard(take: SavedTake, play: () -> Unit, edit: () -> Unit, reveal: () -> Unit) {
+internal fun TakeCard(take: SavedTake, close: () -> Unit, play: () -> Unit, edit: () -> Unit, reveal: () -> Unit) {
     val directory = take.file.parentFile?.let { "${it.parentFile?.name}/${it.name}" }.orEmpty()
     Surface(Modifier.widthIn(max = 510.dp).fillMaxWidth().padding(4.dp), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(10.dp)) {
@@ -38,6 +38,7 @@ internal fun TakeCard(take: SavedTake, play: () -> Unit, edit: () -> Unit, revea
                         else stringResource(R.string.cam_take_location_more, directory, take.project.name, take.videos), style = MaterialTheme.typography.bodySmall)
                     take.reason?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
                 }
+                IconAction(Icons.Close, stringResource(R.string.common_close), Modifier.align(Alignment.Top), onClick = close)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(play, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cam_watch)) }

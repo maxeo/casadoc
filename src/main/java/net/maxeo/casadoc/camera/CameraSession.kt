@@ -62,6 +62,8 @@ internal class CameraSession(
     fun stalled(index: Int, start: Long, now: Long) = frameStalled(start, last.get(index), now)
     @Volatile private var closed = false
     private var filming = false
+    /** Non null mentre si aspettano fuoco e luce: i fotogrammi vanno solo all'anteprima. */
+    @Volatile private var settling: CompletableFuture<Unit>? = null
     private var still: StillCapture? = null
     private var extended: AutoCloseable? = null
     private var snapper: JpegReader? = null
@@ -150,7 +152,8 @@ internal class CameraSession(
 
     private fun measure(session: CameraCaptureSession, result: TotalCaptureResult) {
         if (session.device.id != lenses.first().id || result.get(CaptureResult.CONTROL_AE_MODE) == Q.CONTROL_AE_MODE_OFF) return
-        measured = Exposure(result.get(CaptureResult.SENSOR_SENSITIVITY) ?: return, result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: return)
+        val iso = (result.get(CaptureResult.SENSOR_SENSITIVITY) ?: return) * (result.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100) / 100
+        measured = Exposure(iso, result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: return)
     }
 
     /** Il volto più grande visto dalla fotocamera davanti, in parti della sua immagine com'è sul sensore. */
@@ -199,6 +202,24 @@ internal class CameraSession(
         }
     }
 
+    private val settled = object : CameraCaptureSession.CaptureCallback() {
+        override fun onCaptureCompleted(session: CameraCaptureSession, request: Q, result: TotalCaptureResult) {
+            measure(session, result)
+            if (result.sharp() && result.lit()) settling?.complete(Unit)
+        }
+    }
+
+    /**
+     * Cambiando velocità la fotocamera ricomincia a cercare fuoco e luce, e rallentato quel secondo ne dura otto: il filmato parte quando
+     * li ha trovati, o comunque dopo poco.
+     */
+    fun settle(controls: Controls, trigger: Boolean) {
+        val ready = CompletableFuture<Unit>().also { settling = it }
+        update(controls, trigger)
+        runCatching { ready.get(2, TimeUnit.SECONDS) }
+        settling = null
+    }
+
     fun update(controls: Controls, trigger: Boolean = false) {
         for (id in sessions.keys) {
             // La seconda può sparire prima che arrivi il suo avviso: la prima non deve accorgersene.
@@ -216,7 +237,7 @@ internal class CameraSession(
         val session = sessions.getValue(id)
         val request = request(id, streams, controls, if (filming) CameraDevice.TEMPLATE_RECORD else CameraDevice.TEMPLATE_PREVIEW)
         val watched = request.get(Q.STATISTICS_FACE_DETECT_MODE) == Q.STATISTICS_FACE_DETECT_MODE_SIMPLE
-        val callback = if (filming) timestamps else if (watched || lenses[streams.first()].manual != null) watching else null
+        val callback = if (settling != null) settled else if (filming) timestamps else if (watched || lenses[streams.first()].manual != null) watching else null
         val aimed = controls.locked || controls.point?.index in streams
         if (trigger && aimed && characteristics.getValue(id).hasAf() && controls.manual.focus == null) {
             request.set(Q.CONTROL_AF_TRIGGER, Q.CONTROL_AF_TRIGGER_START)
@@ -233,7 +254,7 @@ internal class CameraSession(
     private fun request(id: String, streams: List<Int>, controls: Controls, template: Int, movie: Boolean = false): Q.Builder {
         val camera = characteristics.getValue(id)
         val request = devices.getValue(id).createCaptureRequest(template)
-        streams.forEach { i -> (if (sparse && !movie) targets[i].take(1) else targets[i]).forEach(request::addTarget) }
+        streams.forEach { i -> (if (settling != null || sparse && !movie) targets[i].take(1) else targets[i]).forEach(request::addTarget) }
         request.setTag(if (1 in streams) epoch else 0)
         val local = controls.copy(zoom = if (controls.zoomIndex in streams) controls.zoom else 1f,
             point = controls.point?.takeIf { it.index in streams }, exposure = if (controls.exposureIndex in streams) controls.exposure else 0,
@@ -343,7 +364,10 @@ internal fun Q.Builder.applyManual(manual: Manual, lens: Lens, measured: Exposur
     }
     val exposure = manual.exposure(measured ?: Exposure(100, 16_666_667), limits, longest) ?: return
     set(Q.CONTROL_AE_MODE, Q.CONTROL_AE_MODE_OFF)
-    set(Q.SENSOR_SENSITIVITY, exposure.iso)
+    val (sensor, boost) = amplified(exposure.iso, limits.sensor ?: return)
+    set(Q.SENSOR_SENSITIVITY, sensor)
+    // senza dirlo resta spenta, e la foto viene più scura di quella automatica
+    if (limits.sensor != limits.iso) set(Q.CONTROL_POST_RAW_SENSITIVITY_BOOST, boost)
     set(Q.SENSOR_EXPOSURE_TIME, exposure.time)
 }
 
@@ -355,6 +379,12 @@ internal fun Q.Builder.fullPixels() {
     set(Q.CONTROL_AE_REGIONS, null)
     set(Q.SCALER_CROP_REGION, null)
 }
+
+private fun CaptureResult.sharp() = get(CaptureResult.CONTROL_AF_MODE) == Q.CONTROL_AF_MODE_OFF || get(CaptureResult.CONTROL_AF_STATE) in
+    listOf(null, CaptureResult.CONTROL_AF_STATE_PASSIVE_FOCUSED, CaptureResult.CONTROL_AF_STATE_FOCUSED_LOCKED, CaptureResult.CONTROL_AF_STATE_NOT_FOCUSED_LOCKED)
+
+private fun CaptureResult.lit() = get(CaptureResult.CONTROL_AE_MODE) == Q.CONTROL_AE_MODE_OFF || get(CaptureResult.CONTROL_AE_STATE) in
+    listOf(null, CaptureResult.CONTROL_AE_STATE_CONVERGED, CaptureResult.CONTROL_AE_STATE_FLASH_REQUIRED, CaptureResult.CONTROL_AE_STATE_LOCKED)
 
 internal fun C.hasAf() = get(C.CONTROL_AF_AVAILABLE_MODES)?.contains(Q.CONTROL_AF_MODE_AUTO) == true
 

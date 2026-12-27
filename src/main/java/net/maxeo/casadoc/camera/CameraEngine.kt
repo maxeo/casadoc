@@ -556,9 +556,12 @@ internal class CameraEngine(
             val recording = Recording(app, tracks, sound && rate == null, mic, own, config.on, rate, { secondFailed(token, gone = false) }) { interrupted(token) }
             movie = recording
             connect(config, recording.surfaces)
+            val aimed = controls.locked || controls.point != null
+            val slow = config.speed is Speed.Slow
+            if (slow) session!!.settle(controls, aimed)
             recording.start()
             pairCapture = if (tracks.size == 2) PairCapture(take.look) else null
-            session!!.update(controls, controls.locked || controls.point != null)
+            session!!.update(controls, aimed && !slow)
             since = SystemClock.elapsedRealtime()
             clock = TakeClock(since)
             secondSince = since

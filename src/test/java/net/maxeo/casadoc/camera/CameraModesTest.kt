@@ -32,6 +32,13 @@ class CameraModesTest {
         assertNull(Manual(iso = 100).exposure(last, limits.copy(iso = null)))
     }
 
+    @Test fun oltreIlSensoreSiAmplifica() {
+        assertEquals(400 to 100, amplified(400, 48..1142))
+        assertEquals(1142 to 560, amplified(6400, 48..1142))
+        assertEquals(48 to 100, amplified(20, 48..1142))
+        assertEquals(Exposure(4000, 500_000), Manual(time = 500_000).exposure(last, limits.copy(iso = 48..18260, sensor = 48..1142)))
+    }
+
     @Test fun nelVideoIlTempoStaDentroIlFotogramma() {
         assertEquals(33_333_333L, Manual(time = 1_000_000_000).exposure(last, limits, 33_333_333)!!.time)
         assertEquals(1_000_000_000L / 30, timeSteps(limits.time!!, 33_333_333).last())

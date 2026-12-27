@@ -73,12 +73,16 @@ internal data class Manual(val iso: Int? = null, val time: Long? = null, val whi
     val exposed get() = iso != null || time != null
 }
 
-internal data class ManualLimits(val iso: IntRange?, val time: LongRange?, val whites: List<White>, val nearest: Float) {
+/** [iso] arriva fin dove si amplifica, [sensor] fin dove fa il sensore da solo. */
+internal data class ManualLimits(val iso: IntRange?, val time: LongRange?, val whites: List<White>, val nearest: Float, val sensor: IntRange? = iso) {
     val any get() = iso != null || whites.size > 1 || nearest > 0
 }
 
-/** Sensibilità e tempo come sono in un fotogramma. */
+/** Sensibilità e tempo come sono in un fotogramma. [iso] conta anche l'amplificazione che il telefono aggiunge dopo il sensore. */
 internal data class Exposure(val iso: Int, val time: Long)
+
+/** Quanto di [iso] fa il sensore, che arriva a [sensor], e di quanto si amplifica dopo, in centesimi (100 è niente). */
+internal fun amplified(iso: Int, sensor: IntRange): Pair<Int, Int> = iso.coerceIn(sensor).let { it to (iso.toLong() * 100 / it).toInt().coerceAtLeast(100) }
 
 /**
  * La fotocamera vuole sensibilità e tempo insieme, o nessuno dei due: quello lasciato ad «Auto» compensa l'altro, così la foto resta chiara

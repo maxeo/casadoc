@@ -100,9 +100,10 @@ private fun C.manualLimits(): ManualLimits? {
     val whites = get(C.CONTROL_AWB_AVAILABLE_MODES) ?: intArrayOf()
     val focus = sensor && get(C.CONTROL_AF_AVAILABLE_MODES)?.contains(C.CONTROL_AF_MODE_OFF) == true
     return ManualLimits(
-        get(C.SENSOR_INFO_SENSITIVITY_RANGE)?.takeIf { sensor }?.let { it.lower..it.upper },
+        get(C.SENSOR_INFO_SENSITIVITY_RANGE)?.takeIf { sensor }?.let { it.lower..(it.upper.toLong() * (get(C.CONTROL_POST_RAW_SENSITIVITY_BOOST_RANGE)?.upper ?: 100) / 100).toInt() },
         get(C.SENSOR_INFO_EXPOSURE_TIME_RANGE)?.takeIf { sensor }?.let { it.lower..it.upper },
         White.entries.filter { it.awb in whites }, if (focus) get(C.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f else 0f,
+        get(C.SENSOR_INFO_SENSITIVITY_RANGE)?.let { it.lower..it.upper },
     ).takeIf { it.any }
 }
 

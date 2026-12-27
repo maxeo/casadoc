@@ -97,7 +97,7 @@ internal fun CameraScreen(studio: VideoStudio, target: CameraTarget, making: Cam
         if (photo) PhotoCameraContent(controller, making!!, guide)
         else CameraContent(controller, guide) {
             studio.lastTake?.let { take ->
-                TakeCard(take, { studio.playback = take.file }, controller::edit, {
+                TakeCard(take, { studio.lastTake = null }, { studio.playback = take.file }, controller::edit, {
                     studio.camera = null
                     reveal(take.file)
                 })
