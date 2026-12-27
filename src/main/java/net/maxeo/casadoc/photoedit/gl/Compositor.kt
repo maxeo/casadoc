@@ -162,13 +162,13 @@ class Compositor(store: PixelStore, fetch: Fetch = Fetch.Now) : Closeable {
         val base = g[0]
         if (!base.visible || base.opacity <= 0f) return under
         val clips = g.drop(1).filter { it.visible && it.opacity > 0f }
-        val plain = base.copy(opacity = 1f, blend = Blend.NORMAL)
+        val plain = base.full().copy(blend = Blend.NORMAL)
         return when (val c = base.content) {
             is Adjust -> adjusted(under, base, c.settings, false)
             is Picture -> if (clips.isEmpty()) picture(under, base, c, false)
                 else whole(under, clips.fold(picture(empty(view), plain, c, false), ::clip), base.copy(mask = null))
             is Group -> if (c.through && clips.isEmpty()) {
-                if (base.opacity == 1f && base.mask == null) stack(c.layers, under) else mixed(under, stack(c.layers, copy(under)), base)
+                if (base.cover == 1f && base.mask == null) stack(c.layers, under) else mixed(under, stack(c.layers, copy(under)), base)
             } else {
                 val inside = stack(c.layers, empty(view))
                 if (clips.isEmpty()) whole(under, inside, base) else whole(under, clips.fold(whole(empty(view), inside, plain), ::clip), base.copy(mask = null))
@@ -210,8 +210,11 @@ class Compositor(store: PixelStore, fetch: Fetch = Fetch.Now) : Closeable {
 
     /** Disegna col programma già pronto da [under], con maschera, opacità e fusione di [l]. */
     private fun pass(p: Program, under: Buffer, l: Layer): Buffer {
-        masked(p, l.mask, l.opacity, l.id)
-        if (p !== mix) p.int("uBlend", l.blend.ordinal)
+        masked(p, l.mask, if (l.blend.filled) l.opacity else l.cover, l.id)
+        if (p !== mix) {
+            p.int("uBlend", l.blend.ordinal)
+            p.float("uFill", if (l.blend.filled) l.fill else 1f)
+        }
         p.texture("uUnder", 0, under.texture)
         val to = take(view.width, view.height)
         p.draw()
@@ -308,7 +311,7 @@ class Compositor(store: PixelStore, fetch: Fetch = Fetch.Now) : Closeable {
             is Sharpen -> Triple(0, a.amount * 2.5f, 1f)
             is Blur -> Triple(1, 1f, 1f)
             is Grain -> Triple(2, a.amount * 0.5f, max(0.5, short / 1400 * (0.5 + 3.5 * a.size)).toFloat())
-            is Vignette -> Triple(3, a.amount * 0.95f, 0.05f + 0.6f * a.size)
+            is Vignette -> Triple(3, a.strength, a.from)
         }
         effect.int("uKind", kind)
         effect.float("uAmount", amount)

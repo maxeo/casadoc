@@ -15,8 +15,8 @@ import kotlin.math.roundToInt
 
 /** Chi sa disegnare un'immagine a livelli: nell'app [Painter], nelle prove sul computer una finta. */
 interface Drawing {
-    /** Tutta l'immagine a strisce dall'alto: [rows] riceve i punti, quante righe sono e da quale. */
-    fun strips(p: PhotoProject, ground: Int? = null, rows: (IntArray, Int, Int) -> Unit)
+    /** Tutta l'immagine a strisce dall'alto, o solo quelle con le righe [only]: [rows] riceve i punti, quante righe sono e da quale. */
+    fun strips(p: PhotoProject, ground: Int? = null, only: IntRange? = null, rows: (IntArray, Int, Int) -> Unit)
 }
 
 /** Disegna immagini intere in memoria, a riquadri: si crea, si usa e si chiude sullo stesso thread. */
@@ -29,7 +29,7 @@ class Painter(private val store: PixelStore) : Drawing, Closeable {
      * Tutta l'immagine a strisce dall'alto: [rows] riceve i punti e quante righe sono (a multipli di otto, tranne l'ultima volta), e se dice di no ci si
      * ferma. I riquadri sono più larghi di quello che si tiene quanto basta a chi guarda i vicini: le giunte non si vedono.
      */
-    override fun strips(p: PhotoProject, ground: Int?, rows: (IntArray, Int, Int) -> Unit) {
+    override fun strips(p: PhotoProject, ground: Int?, only: IntRange?, rows: (IntArray, Int, Int) -> Unit) {
         val margin = (Compositor.reach(p) + 63) / 64 * 64
         val most = minOf(compositor.largest, 4096)
         val side = ((most - 2 * margin) / 64 * 64).coerceIn(64, if (margin > 300) 2048 else 1024)
@@ -38,6 +38,7 @@ class Painter(private val store: PixelStore) : Drawing, Closeable {
         if (pixels.capacity() < side * high * 4) pixels = ByteBuffer.allocateDirect(side * high * 4).order(ByteOrder.nativeOrder())
         for (top in 0 until p.height step high) {
             val h = minOf(high, p.height - top)
+            if (only != null && (top > only.last || top + h <= only.first)) continue
             for (left in 0 until p.width step side) {
                 val w = minOf(side, p.width - left)
                 val (x, y) = maxOf(0, left - margin) to maxOf(0, top - margin)

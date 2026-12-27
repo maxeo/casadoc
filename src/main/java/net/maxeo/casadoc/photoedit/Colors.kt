@@ -239,7 +239,7 @@ class Spline private constructor(private val x: FloatArray, private val y: Float
         }
 
         /** I punti con cui [f], da 0 a 1, si scrive come una curva: al più [most], dove serve di più. */
-        fun fit(most: Int = 16, f: (Float) -> Float): List<Knot> {
+        fun fit(most: Int = Curves.MOST, f: (Float) -> Float): List<Knot> {
             fun knot(i: Int) = Knot(i, (f(i / 255f) * 255).roundToInt().coerceIn(0, 255))
             var knots = listOf(knot(0), knot(255))
             while (knots.size < most) {
@@ -249,6 +249,31 @@ class Spline private constructor(private val x: FloatArray, private val y: Float
                 knots = (knots + knot(worst)).sortedBy { it.x }
             }
             return knots
+        }
+
+        /** La stessa curva con non più di [Curves.MOST] punti: si tolgono quelli che contano meno, e gli altri si aggiustano per ricalcarla. */
+        fun few(knots: List<Knot>): List<Knot> {
+            var k = knots.sortedBy { it.x }.distinctBy { it.x }
+            if (k.size <= Curves.MOST) return knots
+            val whole = of(k).let { s -> FloatArray(256) { s.at(it / 255f) * 255 } }
+            // conta soprattutto il punto più lontano
+            fun far(l: List<Knot>): Double {
+                val s = of(l)
+                return (0..255).sumOf { i -> (s.at(i / 255f) * 255 - whole[i]).toDouble().let { it * it * it * it } }
+            }
+            while (k.size > Curves.MOST) k = (1 until k.lastIndex).map { i -> k.filterIndexed { n, _ -> n != i } }.minBy(::far)
+            var now = far(k)
+            repeat(60) {
+                val before = now
+                for (i in k.indices) for ((dx, dy) in listOf(0 to 1, 0 to -1, 1 to 0, -1 to 0, 4 to 0, -4 to 0, 1 to 1, -1 to -1)) {
+                    val q = Knot(k[i].x + dx, k[i].y + dy)
+                    if (q.y !in 0..255 || dx != 0 && (i == 0 || i == k.lastIndex || q.x <= k[i - 1].x || q.x >= k[i + 1].x)) continue
+                    val next = k.mapIndexed { n, o -> if (n == i) q else o }
+                    far(next).let { if (it < now) { now = it; k = next } }
+                }
+                if (now == before) return k
+            }
+            return k
         }
     }
 }

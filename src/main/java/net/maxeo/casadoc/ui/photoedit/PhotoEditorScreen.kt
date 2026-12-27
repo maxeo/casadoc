@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.ui.photoedit
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,14 +12,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -36,21 +42,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.AppViewModel
+import net.maxeo.casadoc.PhotoEditor
 import net.maxeo.casadoc.PhotoSession
 import net.maxeo.casadoc.PhotoTool
+import net.maxeo.casadoc.Picking
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.photoedit.Brush
 import net.maxeo.casadoc.photoedit.Edits
 import net.maxeo.casadoc.retouch.Geometry
 import net.maxeo.casadoc.retouch.Retouch
@@ -76,6 +87,8 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
     var last by rememberSaveable { mutableStateOf(false) }
     var before by remember { mutableStateOf(false) }
     var snap by remember { mutableStateOf<Edits.Snap?>(null) }
+    // il pannello abbassato lascia lo schermo alla foto; lo strumento resta in mano
+    var lowered by rememberSaveable { mutableStateOf(false) }
     val looking = remember(session) { Looking() }
     var crop by remember(session, project.width, project.height) { mutableStateOf(Retouch(tall = project.height > project.width)) }
     val leave = { if (editor.unsaved) leaving = true else editor.close() }
@@ -94,15 +107,15 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
             else -> leave()
         }
     }
-    LaunchedEffect(session.tool) { looking.whole() }
+    LaunchedEffect(session.tool) { if (session.tool == PhotoTool.CROP || session.tool == PhotoTool.SIZE) looking.whole() }
 
     Surface(Modifier.fillMaxSize(), color = Color.Black) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp, end = 8.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
                 IconAction(Icons.Back, stringResource(R.string.common_close), onClick = leave)
                 Text(session.info.title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                IconAction(Icons.Undo, stringResource(R.string.document_undo), enabled = session.history.canUndo, onClick = session::undo)
-                IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = session.history.canRedo, onClick = session::redo)
+                IconAction(Icons.Undo, stringResource(R.string.document_undo), enabled = session.history.canUndo && session.waiting.isEmpty(), onClick = session::undo)
+                IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = session.history.canRedo && session.waiting.isEmpty(), onClick = session::redo)
                 OverflowMenu(stringResource(R.string.photoedit_menu), listOfNotNull(
                     MenuAction(Icons.Save, tr(R.string.photoedit_save_as)) {
                         last = false
@@ -119,32 +132,40 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
                 val view: @Composable (Modifier) -> Unit = { m -> View(model, session, looking, crop, { crop = it }, before, { before = it }, snap, { snap = it }, m) }
                 val panel: @Composable (Modifier) -> Unit = { m ->
                     Surface(m, color = MaterialTheme.colorScheme.surfaceContainer) {
-                        Column(Modifier.verticalScroll(remember(session.tool) { androidx.compose.foundation.ScrollState(0) }).padding(vertical = 8.dp)) {
-                            when (session.tool) {
-                                PhotoTool.LAYERS -> LayersPanel(editor, session, gallery)
-                                PhotoTool.MOVE -> MovePanel(session)
-                                PhotoTool.ADJUST -> AdjustPanel(session)
-                                PhotoTool.CROP -> CropPanel(session, crop) { crop = it }
-                                PhotoTool.SIZE -> SizePanel(session)
-                                null -> Unit
+                        Column {
+                            PanelHandle(lowered) { lowered = it }
+                            // quello che si apre dalla lista comincia dall'alto
+                            if (!lowered) Column(Modifier.verticalScroll(remember(session.tool, session.layer?.id.takeIf { session.tool != PhotoTool.LAYERS && session.layer?.adjustment != null }) { androidx.compose.foundation.ScrollState(0) }).padding(bottom = 8.dp)) {
+                                when (session.tool) {
+                                    PhotoTool.LAYERS -> LayersPanel(editor, session, gallery)
+                                    PhotoTool.MOVE -> MovePanel(session)
+                                    PhotoTool.ADJUST -> AdjustPanel(session, (if (wide) this@BoxWithConstraints.maxHeight - 76.dp else this@BoxWithConstraints.maxHeight * 0.48f) - 28.dp)
+                                    PhotoTool.SELECT -> SelectPanel(editor, session)
+                                    PhotoTool.RETOUCH -> RetouchPanel(session)
+                                    PhotoTool.MASK -> MaskPanel(editor, session)
+                                    PhotoTool.CROP -> CropPanel(session, crop) { crop = it }
+                                    PhotoTool.SIZE -> SizePanel(session)
+                                    null -> Unit
+                                }
                             }
                         }
                     }
                 }
                 // di traverso i comandi stanno di fianco, se no alla foto non resterebbe niente
-                if (wide) Row(Modifier.fillMaxSize()) {
+                if (wide && !(lowered && session.tool != null)) Row(Modifier.fillMaxSize()) {
                     view(Modifier.weight(1f).fillMaxHeight())
                     Column(Modifier.width(360.dp.coerceAtMost(this@BoxWithConstraints.maxWidth / 2)).fillMaxHeight()) {
-                        Tools(session, gallery)
+                        Tools(editor, session, gallery) { lowered = false }
                         if (session.tool != null) panel(Modifier.fillMaxWidth().weight(1f))
                     }
                 } else Column(Modifier.fillMaxSize()) {
                     view(Modifier.weight(1f).fillMaxWidth())
                     if (session.tool != null) panel(Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight * 0.48f))
-                    Tools(session, gallery)
+                    Tools(editor, session, gallery) { lowered = false }
                 }
             }
         }
+        if (editor.dot == true && !editor.saving) QuickDot(quickItems(editor, session), editor.dotPlace, editor::moveDot, Modifier.safeDrawingPadding())
     }
     if (asking) SaveDialog(editor, session, { asking = false }) {
         asking = false
@@ -169,42 +190,88 @@ private fun View(
     val density = LocalDensity.current
     val near = with(density) { 28.dp.toPx() }
     val far = with(density) { 36.dp.toPx() }
+    val dp = density.density
     val project = session.project
     val tool = session.tool
+    var surface by remember { mutableStateOf<android.view.SurfaceView?>(null) }
     val cut by androidx.compose.runtime.rememberUpdatedState(crop)
     val setCut by androidx.compose.runtime.rememberUpdatedState(onCrop)
     val setSnap by androidx.compose.runtime.rememberUpdatedState(onSnap)
     val touching = remember(session, tool, near, far) {
         when (tool) {
-            PhotoTool.MOVE, PhotoTool.LAYERS -> MoveTouch(session, looking, near, far, { setSnap(it) }) { model.say(UiText(R.string.photoedit_locked_detail)) }
+            PhotoTool.MOVE, PhotoTool.LAYERS -> MoveTouch(session, looking, near, far, { setSnap(it) }) { model.say(UiText(it)) }
+            PhotoTool.SELECT -> PickTouch(model.photoEditor, session, looking, dp)
+            PhotoTool.RETOUCH, PhotoTool.MASK -> BrushTouch(model.photoEditor, session, looking, dp, tool == PhotoTool.MASK, model::say)
             PhotoTool.CROP -> CropTouch(session, looking, near, { cut }) { setCut(it) }
             else -> null
         }
     }
     val g = Geometry(project.width, project.height, crop)
-    val shown = if (before) session.start else if (tool == PhotoTool.CROP && !g.straight) remember(project, crop.angle) { Edits.canvas(project, project.width, project.height, g.placed) } else project
+    val shown = if (before) session.start else if (tool == PhotoTool.CROP && !g.straight) remember(project, crop.angle) { Edits.canvas(project, project.width, project.height, g.placed) } else session.shown
     val accent = MaterialTheme.colorScheme.primary
+    val brushing = tool == PhotoTool.RETOUCH && session.hand.brush != Brush.PATCH || tool == PhotoTool.MASK || tool == PhotoTool.SELECT && session.hand.picking == Picking.BRUSH
     Box(modifier) {
-        PhotoCanvas(session, shown, looking, touching, stringResource(R.string.photoedit_image, project.width, project.height), onBefore, { model.say(UiText(R.string.photoedit_not_shown)) }, Modifier.fillMaxSize()) {
+        PhotoCanvas(session, shown, looking, touching, stringResource(R.string.photoedit_image, project.width, project.height), onBefore, { model.say(UiText(R.string.photoedit_not_shown)) }, Modifier.fillMaxSize(), { surface = it }) {
             if (!before) when (tool) {
+                PhotoTool.SELECT, PhotoTool.RETOUCH, PhotoTool.MASK -> traces(session, looking.of(project), if (brushing) session.hand.reach * dp else 0f, accent)
                 PhotoTool.MOVE, PhotoTool.LAYERS -> handles(session.layer, looking.of(project), snap, far, accent)
                 PhotoTool.CROP -> looking.of(project).onScreen(g.frame).let { (at, size) -> frame(at, size) }
                 else -> Unit
             }
         }
+        if (!before && tool != PhotoTool.CROP && project.selection != null) SelectionView(session.store, project, looking, veil = tool == PhotoTool.SELECT)
+        val finger = session.finger
+        if (finger != null && (brushing || tool == PhotoTool.RETOUCH || session.hand.picking == Picking.LASSO)) Loupe(surface, finger, if (brushing) session.hand.reach * dp else 0f)
+        // un lavoro che dura si vede
+        var long by remember { mutableStateOf(false) }
+        LaunchedEffect(session.waiting.isNotEmpty()) {
+            long = false
+            if (session.waiting.isNotEmpty()) {
+                kotlinx.coroutines.delay(350)
+                long = true
+            }
+        }
+        val working = stringResource(R.string.photoedit_working)
+        if (long) androidx.compose.material3.LinearProgressIndicator(Modifier.align(Alignment.TopCenter).fillMaxWidth().semantics { contentDescription = working })
         if (before) Surface(Modifier.align(Alignment.TopCenter).padding(8.dp), MaterialTheme.shapes.small, Color.Black.copy(alpha = 0.6f)) { Text(stringResource(R.string.retouch_before), Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge) }
     }
 }
 
+/** La maniglia in cima al pannello: trascinata giù o toccata lo abbassa, e poi lo rialza. */
+@Composable
+private fun PanelHandle(lowered: Boolean, onLower: (Boolean) -> Unit) {
+    val label = stringResource(if (lowered) R.string.photoedit_panel_raise else R.string.photoedit_panel_lower)
+    val lower by androidx.compose.runtime.rememberUpdatedState(onLower)
+    Box(
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { onLower(!lowered) }.semantics { contentDescription = label }.pointerInput(Unit) {
+            var by = 0f
+            detectVerticalDragGestures({ by = 0f }) { change, y ->
+                change.consume()
+                by += y
+                if (kotlin.math.abs(by) > 20.dp.toPx()) lower(by > 0)
+            }
+        }.height(28.dp),
+        Alignment.Center,
+    ) { Box(Modifier.size(44.dp, 5.dp).background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape)) }
+}
+
 /** Gli strumenti, coi loro nomi. Toccando quello in mano lo si posa. */
 @Composable
-private fun Tools(session: PhotoSession, onAdd: () -> Unit) = Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 4.dp)) {
-        for (t in PhotoTool.entries) {
-            val on = session.tool == t
-            ToolItem(t.icon, stringResource(t.label), on, Modifier.selectable(on, role = Role.Tab) { session.tool = if (on) null else t })
+private fun Tools(editor: PhotoEditor, session: PhotoSession, onAdd: () -> Unit, onRaise: () -> Unit) = Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Column {
+        if (editor.dot == null) DotOffer(editor)
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 4.dp)) {
+            val dot = editor.dot == true
+            ToolItem(QuickIcon, stringResource(R.string.photoedit_dot), dot, Modifier.toggleable(dot, role = Role.Switch) { editor.dot(it) })
+            for (t in PhotoTool.entries) {
+                val on = session.tool == t
+                ToolItem(t.icon, stringResource(t.label), on, Modifier.selectable(on, role = Role.Tab) {
+                    session.tool = if (on) null else t
+                    onRaise()
+                })
+            }
+            ToolItem(Icons.Gallery, stringResource(R.string.photoedit_add_photo), false, Modifier.clickable(role = Role.Button, onClick = onAdd))
         }
-        ToolItem(Icons.Gallery, stringResource(R.string.photoedit_add_photo), false, Modifier.clickable(role = Role.Button, onClick = onAdd))
     }
 }
 
@@ -215,4 +282,62 @@ private fun ToolItem(icon: ImageVector, label: String, on: Boolean, action: Modi
         Icon(icon, null, tint = color)
         Text(label, style = MaterialTheme.typography.labelMedium, color = color, textAlign = TextAlign.Center, maxLines = 2)
     }
+}
+
+/** La prima volta il pallino si propone, con una riga che dice a che cosa serve. */
+@Composable
+private fun DotOffer(editor: PhotoEditor) = Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(QuickIcon, null, tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.photoedit_dot), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.photoedit_dot_detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    Row(Modifier.align(Alignment.End)) {
+        androidx.compose.material3.TextButton({ editor.dot(false) }) { Text(stringResource(R.string.photoedit_dot_no)) }
+        androidx.compose.material3.TextButton({ editor.dot(true) }) { Text(stringResource(R.string.photoedit_dot_try)) }
+    }
+}
+
+/** Quello che sta nel cerchio del pallino. */
+@Composable
+private fun quickItems(editor: PhotoEditor, session: PhotoSession): List<QuickItem> {
+    val hand = session.hand
+    fun take(t: PhotoTool) = { session.tool = t }
+    @Composable
+    fun tool(t: PhotoTool, more: List<QuickItem> = emptyList()) = QuickItem(t.icon, stringResource(t.label), session.tool == t, more, take(t))
+    @Composable
+    fun brush(b: Brush) = QuickItem(b.icon, stringResource(b.label), session.tool == PhotoTool.RETOUCH && hand.brush == b) {
+        session.tool = PhotoTool.RETOUCH
+        hand.put()
+        hand.brush = b
+    }
+    @Composable
+    fun group(all: List<Brush>, icon: ImageVector, label: String) = all.map { brush(it) }.let { l -> QuickItem(icon, label, l.any { it.on }, l) }
+    val picks = Picking.entries.map { x ->
+        QuickItem(x.icon, stringResource(x.label), session.tool == PhotoTool.SELECT && hand.picking == x) {
+            session.tool = PhotoTool.SELECT
+            hand.picking = x
+        }
+    }
+    val masks = listOf(false, true).map { on ->
+        QuickItem(if (on) Icons.Eye else HiddenIcon, stringResource(if (on) R.string.photoedit_mask_reveal else R.string.photoedit_mask_hide), session.tool == PhotoTool.MASK && hand.reveal == on) {
+            session.tool = PhotoTool.MASK
+            hand.reveal = on
+        }
+    }
+    val adjustments = ADJUSTMENTS.take(8).map { k -> QuickItem(k.icon, stringResource(k.label)) { addAdjustment(session, k) } }
+    return listOf(
+        QuickItem(SelectIcon, stringResource(R.string.photoedit_select), session.tool == PhotoTool.SELECT, picks),
+        group(listOf(Brush.HEAL, Brush.PATCH, Brush.CLONE), HealIcon, stringResource(R.string.photoedit_brush_heal)),
+        group(listOf(Brush.DODGE, Brush.BURN, Brush.BLUR), Brush.DODGE.icon, stringResource(R.string.photoedit_dot_light)),
+        brush(Brush.ERASE),
+        tool(PhotoTool.MASK, masks),
+        tool(PhotoTool.ADJUST, adjustments),
+        tool(PhotoTool.LAYERS),
+        tool(PhotoTool.MOVE),
+        tool(PhotoTool.CROP, listOf(tool(PhotoTool.CROP), tool(PhotoTool.SIZE))),
+        QuickItem(Icons.Undo, stringResource(R.string.pages_undo), more = listOf(QuickItem(Icons.Undo, stringResource(R.string.pages_undo), run = session::undo), QuickItem(Icons.Redo, stringResource(R.string.document_redo), run = session::redo))),
+    )
 }

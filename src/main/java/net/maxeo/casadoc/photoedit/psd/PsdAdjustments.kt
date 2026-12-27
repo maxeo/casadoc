@@ -56,7 +56,7 @@ internal object PsdAdjustments {
                 "levl"
             }
             is Curves -> {
-                val all = listOf(a.all, a.red, a.green, a.blue)
+                val all = listOf(a.all, a.red, a.green, a.blue).map(Spline::few)
                 o.writeByte(0)
                 o.writeShort(1)
                 o.writeInt(0xf)
@@ -98,7 +98,8 @@ internal object PsdAdjustments {
             is Mixer -> {
                 shorts(1, 0)
                 for (r in a.rows) shorts(r[0], r[1], r[2], 0, r[3])
-                shorts(0, 0, 0, 100, 0)
+                // la riga del monocromatico, che qui non è acceso: così la leggono anche i programmi più severi
+                a.rows[0].let { r -> shorts(r[0], r[1], r[2], 0, 0) }
                 "mixr"
             }
             is BlackWhite -> {
@@ -111,6 +112,7 @@ internal object PsdAdjustments {
             Invert -> "nvrt"
             else -> throw IOException("regolazione")
         }
+        // un blocco non allineato rende il file illeggibile per Photoshop
         while (bytes.size() % 4 != 0) o.writeByte(0)
         return key to bytes.toByteArray()
     }
@@ -151,7 +153,7 @@ internal object PsdAdjustments {
         val at = List(17) { (it * 16).coerceAtMost(255) }
         if (old) {
             val slope = if (c < 0) 1 + c / 100f else 1 / maxOf(0.01f, 1 - c / 100f)
-            return Curves(at.map { x -> Knot(x, ((x + b - 127.5f) * slope + 127.5f).roundToInt().coerceIn(0, 255)) })
+            return Curves(at.map { x -> Knot(x, ((x + b - 127.5f) * slope + 127.5f).roundToInt().coerceIn(0, 255)) }.let(Spline::few))
         }
         fun step(rows: List<IntArray>, v: Int, x: Float): Float {
             val row = ((v - LOWEST) / 50f).coerceIn(0f, rows.size - 1f)
@@ -160,7 +162,7 @@ internal object PsdAdjustments {
             fun of(t: IntArray) = t[i] + (t[i + 1] - t[i]) * (x - at[i]) / (at[i + 1] - at[i])
             return of(rows[r]) + (of(rows[r + 1]) - of(rows[r])) * (row - r)
         }
-        return Curves(at.map { x -> Knot(x, step(CONTRAST, c - 100, step(BRIGHT, b, x.toFloat())).roundToInt().coerceIn(0, 255)) })
+        return Curves(at.map { x -> Knot(x, step(CONTRAST, c - 100, step(BRIGHT, b, x.toFloat())).roundToInt().coerceIn(0, 255)) }.let(Spline::few))
     }
 
     private const val LOWEST = -150
@@ -192,7 +194,7 @@ internal object PsdAdjustments {
             if (p + 2 > end) break
             val n = f.u16(p)
             if (n !in 2..19) return null
-            if (i < 4) all[i] = List(n) { Knot(f.u16(p + 4 + it * 4L).coerceIn(0, 255), f.u16(p + 2 + it * 4L).coerceIn(0, 255)) }.distinctBy { it.x }.let { if (it.size < 2) Curves.LINE else it }
+            if (i < 4) all[i] = List(n) { Knot(f.u16(p + 4 + it * 4L).coerceIn(0, 255), f.u16(p + 2 + it * 4L).coerceIn(0, 255)) }.distinctBy { it.x }.let { if (it.size < 2) Curves.LINE else Spline.few(it) }
             p += 2 + n * 4L
         }
         return Curves(all[0], all[1], all[2], all[3])

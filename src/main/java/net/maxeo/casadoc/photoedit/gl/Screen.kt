@@ -120,7 +120,7 @@ class Screen(private val store: PixelStore, private val drawn: () -> Unit = {}, 
         val bottom = minOf(ceil(p.height * s.zoom).toInt(), height - oy + margin)
         if (right <= left || bottom <= top) return
         val drawn = c.render(p, View(right - left, bottom - top, s.zoom.toDouble(), left.toDouble(), top.toDouble()))
-        c.show(drawn, width, height, ox + left, oy + top, floatArrayOf(ox.toFloat(), oy.toFloat(), ox + p.width * s.zoom, oy + p.height * s.zoom), p.wide, CHECK)
+        c.show(drawn, width, height, ox + left, oy + top, floatArrayOf(ox.toFloat(), oy.toFloat(), ox + covered(p.width, s.zoom), oy + covered(p.height, s.zoom)), p.wide, CHECK)
         c.release(drawn)
         e.swap()
         spent = (System.nanoTime() - start) / 1e6f
@@ -151,5 +151,8 @@ class Screen(private val store: PixelStore, private val drawn: () -> Unit = {}, 
 
     private companion object {
         const val CHECK = 24f
+
+        /** I punti dello schermo coperti per intero: in quello dopo, preso a metà, si vedrebbero gli scacchi. */
+        fun covered(size: Int, zoom: Float) = floor(size * zoom + 0.01f).coerceAtLeast(1f)
     }
 }

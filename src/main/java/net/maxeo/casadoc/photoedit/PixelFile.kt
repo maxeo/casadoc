@@ -7,6 +7,7 @@ import java.io.DataOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.lang.ref.WeakReference
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.util.UUID
@@ -36,6 +37,7 @@ class PixelFile private constructor(val width: Int, val height: Int, val channel
         const val SIDE = 512
         private const val MAGIC = 0x43445058
         private const val MOST = 300_000
+        private const val MOST_FILES = 100_000
 
         internal fun half(size: Int, level: Int): Int {
             var s = size
@@ -51,6 +53,9 @@ class PixelFile private constructor(val width: Int, val height: Int, val channel
             return n
         }
 
+        /** Senza riquadri né riduzioni: i punti li ha chi la chiede. */
+        internal fun loose(width: Int, height: Int, name: String) = PixelFile(width, height, 1, listOf(emptyArray()), listOf(name))
+
         internal fun read(file: File): PixelFile = RandomAccessFile(file, "r").use { f ->
             if (f.length() < 12) throw IOException("file dei punti")
             f.seek(f.length() - 12)
@@ -62,9 +67,14 @@ class PixelFile private constructor(val width: Int, val height: Int, val channel
                 val (width, height, channels) = List(3) { d.readInt() }
                 // il file può arrivare da fuori: le misure devono stare in quello che c'è
                 if (width !in 1..MOST || height !in 1..MOST || channels != 1 && channels != 4 || tiles(width).toLong() * tiles(height) * 16 > bytes.size) throw IOException("file dei punti")
-                val files = List(d.readInt()) { d.readUTF() }
+                val files = d.readInt().let { n -> if (n !in 1..MOST_FILES) throw IOException("file dei punti") else List(n) { d.readUTF() } }
                 PixelFile(width, height, channels, List(levelsOf(width, height)) { l ->
-                    Array(tiles(half(width, l)) * tiles(half(height, l))) { Tile(d.readInt(), d.readLong(), d.readInt()) }
+                    Array(tiles(half(width, l)) * tiles(half(height, l))) {
+                        val t = Tile(d.readInt(), d.readLong(), d.readInt())
+                        // con misura zero la posizione è un colore; di quelli negli altri file si sa solo quando si leggono
+                        if (t.file !in files.indices || t.size < 0 || t.size > SIDE * SIDE * 5 + 1000 || t.size > 0 && (t.at < 0 || files[t.file].isEmpty() && t.at + t.size > at)) throw IOException("file dei punti")
+                        t
+                    }
                 }, files.map { it.ifEmpty { file.name } })
             }
         }
@@ -180,7 +190,22 @@ class PixelStore(val folder: File) : Closeable {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, IntArray>) = size > RECENT
     }
 
-    fun file(name: String): PixelFile = open.getOrPut(name) { PixelFile.read(File(folder, name)) }
+    // le maschere delle pennellate in corso: vivono un momento, solo in memoria
+    private val loose = HashMap<String, WeakReference<Pair<PixelFile, IntArray>>>()
+    private var made = 0
+
+    /** Una maschera piccola che resta in memoria, finché c'è chi usa il suo [PixelRef]. */
+    fun loose(width: Int, height: Int, data: IntArray): PixelRef = synchronized(loose) {
+        val name = "loose-${made++}"
+        loose.values.removeIf { it.get() == null }
+        val points = PixelFile.loose(width, height, name) to data
+        loose[name] = WeakReference(points)
+        PixelRef(name, width, height).also { it.held = points }
+    }
+
+    private fun loose(name: String) = if (name.startsWith("loose-")) synchronized(loose) { loose[name]?.get() ?: throw IOException("maschera passata") } else null
+
+    fun file(name: String): PixelFile = loose(name)?.first ?: open.getOrPut(name) { PixelFile.read(File(folder, name)) }
 
     private fun channel(name: String) = channels.getOrPut(name) { RandomAccessFile(File(folder, name), "r").channel }
 
@@ -203,6 +228,10 @@ class PixelStore(val folder: File) : Closeable {
         val (l, t, r, b) = listOf(maxOf(0, left), maxOf(0, top), minOf(pw, left + w), minOf(ph, top + h))
         if (l > left || t > top || r < left + w || b < top + h) into.fill(outside, 0, w * h)
         if (l >= r || t >= b) return into
+        loose(ref.name)?.second?.let { data ->
+            for (row in t until b) System.arraycopy(data, row * pw + l, into, (row - top) * w + l - left, r - l)
+            return into
+        }
         val s = PixelFile.SIDE
         val places = (t / s..(b - 1) / s).flatMap { y -> (l / s..(r - 1) / s).map { it to y } }
         val work = { i: Int ->

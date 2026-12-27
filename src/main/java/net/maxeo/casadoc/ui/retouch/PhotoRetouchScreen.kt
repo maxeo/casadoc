@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -68,17 +69,25 @@ import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.edit.TopBackHandler
+import net.maxeo.casadoc.ui.photoedit.HealIcon
+import net.maxeo.casadoc.ui.photoedit.HealView
+import net.maxeo.casadoc.ui.photoedit.Hint
 import net.maxeo.casadoc.ui.photoedit.LayersIcon
+import net.maxeo.casadoc.ui.photoedit.PartSlider
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Il ritocco di una foto: ritaglio e colori. Come nel visore, sul nero e coi colori del tema scuro. */
+/** Le parti del ritocco. */
+private enum class Part { CROP, COLORS, HEAL }
+
+/** Il ritocco di una foto: ritaglio, colori e macchie. Come nel visore, sul nero e coi colori del tema scuro. */
 @Composable
 internal fun PhotoRetouchScreen(model: AppViewModel, editing: PhotoEditing) = CasadocTheme(dark = true) {
     val photo = editing.photo
     val now = editing.now
     val g = Geometry(photo.width, photo.height, now)
-    var cropping by rememberSaveable { mutableStateOf(true) }
+    var part by rememberSaveable { mutableStateOf(Part.CROP) }
+    var brush by rememberSaveable { mutableStateOf(0.3f) }
     var original by remember { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf(false) }
@@ -90,22 +99,27 @@ internal fun PhotoRetouchScreen(model: AppViewModel, editing: PhotoEditing) = Ca
     var colored by remember(editing) { mutableStateOf(photo.preview) }
     LaunchedEffect(editing) {
         // mentre si trascina si rifà solo per l'ultimo valore
-        snapshotFlow { editing.now.look }.conflate().collect { look -> colored = withContext(Dispatchers.Default) { editing.colors.make(look) } }
+        snapshotFlow { editing.now.look to editing.now.healed }.conflate().collect { (look, _) -> colored = withContext(Dispatchers.Default) { editing.colors(editing.now).make(look) } }
     }
 
     Surface(Modifier.fillMaxSize(), color = Color.Black) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            RetouchTop(stringResource(R.string.retouch_photo), !g.untouched && !saving, leave, { asking = true }) {
+            RetouchTop(stringResource(R.string.retouch_photo), !g.untouched && !saving && editing.waiting.isEmpty(), leave, { asking = true }) {
                 IconAction(Icons.Undo, stringResource(R.string.document_undo), enabled = editing.steps.canUndo, onClick = editing::undo)
                 IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = editing.steps.canRedo, onClick = editing::redo)
             }
             BoxWithConstraints(Modifier.weight(1f)) {
-                val panel: @Composable (Modifier) -> Unit = { m -> Panel(editing, g, cropping, { cropping = it }, m) }
+                val panel: @Composable (Modifier) -> Unit = { m -> Panel(editing, g, part, { part = it }, brush, { brush = it }, m) }
                 val view: @Composable (Modifier) -> Unit = { m ->
-                    Box(m) {
-                        CropView(editing, if (original) photo.preview else colored, cropping, original, stringResource(R.string.retouch_size, g.outWidth, g.outHeight), Modifier.fillMaxSize())
-                        AdvancedButton(Modifier.align(Alignment.BottomStart).padding(8.dp)) { model.photoEditor.open(editing) }
-                        BeforeButton(original, Modifier.align(Alignment.BottomEnd).padding(8.dp)) { original = it }
+                    Column(m) {
+                        if (part == Part.HEAL) HealView(editing, g, if (original) photo.preview else colored, brush, stringResource(R.string.retouch_size, g.outWidth, g.outHeight), { original = it }, model.retouching::heal, Modifier.weight(1f).fillMaxWidth())
+                        else CropView(editing, if (original) photo.preview else colored, part == Part.CROP, original, stringResource(R.string.retouch_size, g.outWidth, g.outHeight), Modifier.weight(1f).fillMaxWidth())
+                        // sotto la foto, e non sopra: coprirebbero gli angoli del ritaglio
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), Arrangement.SpaceBetween) {
+                            // una macchia ancora da coprire resterebbe indietro
+                            AdvancedButton(editing.waiting.isEmpty(), Modifier.weight(1f, fill = false)) { model.photoEditor.open(editing) }
+                            BeforeButton(original, Modifier) { original = it }
+                        }
                     }
                 }
                 // di traverso i comandi stanno di fianco, se no alla foto non resterebbe niente
@@ -157,8 +171,8 @@ private fun BeforeButton(on: Boolean, modifier: Modifier, onChange: (Boolean) ->
 
 /** Si continua coi livelli: quello che si è fatto qui resta da cambiare. */
 @Composable
-private fun AdvancedButton(modifier: Modifier, onClick: () -> Unit) = Row(
-    modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 14.dp),
+private fun AdvancedButton(enabled: Boolean, modifier: Modifier, onClick: () -> Unit) = Row(
+    modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).alpha(if (enabled) 1f else 0.5f).clickable(enabled, role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 14.dp),
     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) {
     Icon(LayersIcon, null)
@@ -166,13 +180,21 @@ private fun AdvancedButton(modifier: Modifier, onClick: () -> Unit) = Row(
 }
 
 @Composable
-private fun Panel(editing: PhotoEditing, g: Geometry, cropping: Boolean, onCropping: (Boolean) -> Unit, modifier: Modifier) = Surface(modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
+private fun Panel(editing: PhotoEditing, g: Geometry, part: Part, onPart: (Part) -> Unit, brush: Float, onBrush: (Float) -> Unit, modifier: Modifier) = Surface(modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
-            FilterChip(cropping, { onCropping(true) }, { Text(stringResource(R.string.retouch_crop)) }, Modifier.heightIn(min = 48.dp), leadingIcon = { Icon(CropIcon, null) })
-            FilterChip(!cropping, { onCropping(false) }, { Text(stringResource(R.string.retouch_colors)) }, Modifier.heightIn(min = 48.dp), leadingIcon = { Icon(ColorsIcon, null) })
+            FilterChip(part == Part.CROP, { onPart(Part.CROP) }, { Text(stringResource(R.string.retouch_crop)) }, Modifier.heightIn(min = 48.dp), leadingIcon = { Icon(CropIcon, null) })
+            FilterChip(part == Part.COLORS, { onPart(Part.COLORS) }, { Text(stringResource(R.string.retouch_colors)) }, Modifier.heightIn(min = 48.dp), leadingIcon = { Icon(ColorsIcon, null) })
+            FilterChip(part == Part.HEAL, { onPart(Part.HEAL) }, { Text(stringResource(R.string.photoedit_quick_heal)) }, Modifier.heightIn(min = 48.dp), leadingIcon = { Icon(HealIcon, null) })
         }
-        if (cropping) CropPanel(editing, g) else ColorPanel(editing)
+        when (part) {
+            Part.CROP -> CropPanel(editing, g)
+            Part.COLORS -> ColorPanel(editing)
+            Part.HEAL -> {
+                Hint(stringResource(R.string.photoedit_brush_heal_detail))
+                PartSlider(stringResource(R.string.photoedit_brush_size), brush, {}, 0f, 0.3f, onBrush)
+            }
+        }
     }
 }
 

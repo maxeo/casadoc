@@ -84,6 +84,52 @@ class EditsTest {
         assertEquals(0.08, c.zoom, 1e-9)
     }
 
+    @Test fun aMirroredPictureTurnsTheSameWay() {
+        val flip = Affine(-1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+        for (d in listOf(-170.0, -30.0, 0.0, 45.0, 90.0, 180.0)) {
+            val t = Affine.turn(d, 0.0, 0.0)
+            assertEquals(d, t.degrees, 1e-6)
+            assertEquals(d, flip.then(t).degrees, 1e-6)
+        }
+        assertEquals(0.0, flip.degrees, 0.0)
+        assertEquals(180.0, kotlin.math.abs(Affine(1.0, 0.0, 0.0, 0.0, -1.0, 0.0).degrees), 1e-6)
+    }
+
+    @Test fun aTouchTakesTheTopmostLayerWithSomethingThere() {
+        val store = PixelStore(folder.newFolder("tocco"))
+        fun full(id: String, w: Int, h: Int, x: Int, y: Int, color: (Int) -> Int = { -1 }) = Layer(id, id, Picture(store.create(w, h, IntArray(w * h) { color(it % w) }), moved(x, y)))
+        val ground = full("a", 100, 100, 0, 0)
+        // a sinistra è trasparente
+        val half = full("b", 40, 40, 10, 10) { if (it < 20) 0 else -1 }
+        val mask = Mask(store.create(100, 100, IntArray(10_000) { if (it / 100 < 30) 0 else 255 }, 1))
+        fun hit(layers: List<Layer>, x: Int, y: Int) = store.hit(PhotoProject(100, 100, layers), x + 0.5, y + 0.5)?.id
+        assertEquals("a", hit(listOf(ground, half), 15, 20))
+        assertEquals("b", hit(listOf(ground, half), 35, 20))
+        assertEquals("a", hit(listOf(ground, half.copy(mask = mask)), 35, 20))
+        assertEquals("b", hit(listOf(ground, half.copy(mask = mask)), 35, 40))
+        assertEquals("b", hit(listOf(ground, half.copy(mask = mask.copy(on = false))), 35, 20))
+        assertEquals("a", hit(listOf(ground, half.copy(visible = false)), 35, 20))
+        assertEquals("a", hit(listOf(ground, half.copy(locked = true)), 35, 20))
+        assertNull(hit(listOf(ground.copy(locked = true)), 5, 5))
+        // fuori dall'immagine non c'è niente, anche se un livello sporge
+        assertNull(hit(listOf(full("e", 200, 200, 0, 0)), 150, 20))
+        // le regolazioni non hanno niente da prendere
+        assertEquals("b", hit(listOf(ground, half, Layer("c", "c", Adjust(Invert))), 35, 20))
+        // dentro un gruppo si prende il livello, se il gruppo e la sua maschera lo fanno vedere
+        val g = Layer("g", "g", Group(listOf(half)))
+        assertEquals("b", hit(listOf(ground, g), 35, 20))
+        assertEquals("a", hit(listOf(ground, g.copy(visible = false)), 35, 20))
+        assertEquals("a", hit(listOf(ground, g.copy(mask = mask)), 35, 20))
+        assertEquals("a", hit(listOf(ground, g.copy(locked = true)), 35, 20))
+        // quelli agganciati si vedono solo dove c'è il loro
+        val over = full("d", 100, 100, 0, 0).copy(clipped = true)
+        assertEquals("d", hit(listOf(ground, half, over), 35, 20))
+        assertEquals("a", hit(listOf(ground, half, over), 15, 20))
+        val p = PhotoProject(100, 100, listOf(ground, g.copy(visible = false)))
+        assertFalse(Edits.shown(p, "b"))
+        assertTrue(Edits.shown(p, "a"))
+    }
+
     @Test fun curvesPassThroughTheirPointsAndNeverLeaveTheRange() {
         val k = listOf(Knot(0, 0), Knot(40, 200), Knot(60, 20), Knot(255, 255))
         val s = Spline.of(k)

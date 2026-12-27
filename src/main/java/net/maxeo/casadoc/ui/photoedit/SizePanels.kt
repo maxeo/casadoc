@@ -90,6 +90,7 @@ internal fun MovePanel(session: PhotoSession) {
     val b = l?.let(Edits::bounds)
     if (l == null || b == null) return Hint(stringResource(R.string.photoedit_move_none))
     if (l.locked) return Hint(stringResource(R.string.photoedit_locked_detail), Icons.Lock)
+    if (!Edits.shown(session.project, l.id)) return Hint(stringResource(R.string.photoedit_hidden_detail), HiddenIcon)
     val p = session.project
     val center = androidx.compose.ui.geometry.Offset(((b.left + b.right) / 2).toFloat(), ((b.top + b.bottom) / 2).toFloat())
     fun step(by: Affine) = session.step(Edits.update(p, l.id) { it.moved(by) })
