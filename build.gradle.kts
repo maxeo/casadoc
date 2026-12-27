@@ -174,6 +174,8 @@ dependencies {
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     // Argon2, per la password delle copie di sicurezza: è già qui dentro per i PDF, non aggiunge niente
     implementation("org.bouncycastle:bcprov-jdk15to18:1.72")
+    // i file cifrati a blocchi della cassaforte (vault/): R8 ne tiene solo quello schema
+    implementation("com.google.crypto.tink:tink-android:1.24.0")
     // video e audio dei file: niente moduli di rete. «ui» solo per disegnare i sottotitoli. Dalla 1.10 vuole compileSdk 36
     val media3 = "1.9.5"
     implementation("androidx.media3:media3-exoplayer:$media3")
