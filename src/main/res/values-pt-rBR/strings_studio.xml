@@ -6,7 +6,7 @@
     <string name="studio_new_title">Novo projeto</string>
     <string name="studio_from_phone">Um vídeo do celular</string>
     <string name="studio_from_phone_detail">Com o seletor do CasaDoc</string>
-    <string name="studio_record_now">Gravar agora</string>
+    <string name="studio_record_now">Gravar um vídeo</string>
     <string name="studio_record_detail">Abre a câmera e coloca a gravação no final</string>
     <string name="studio_delete_title">Excluir o projeto?</string>
     <string name="studio_delete_text">“%1$s” sai da lista. Os vídeos que ele usa continuam onde estão.</string>
@@ -185,4 +185,18 @@
     <string name="over_full">Tela cheia</string>
     <string name="over_full_close">Sair da tela cheia</string>
     <string name="over_controls">Mostrar ou ocultar os controles</string>
+    <string name="voice_record">Gravar a voz</string>
+    <string name="voice_record_detail">Fale enquanto assiste ao vídeo</string>
+    <string name="voice_start">Começar a gravar</string>
+    <string name="voice_stop">Parar a gravação</string>
+    <string name="voice_saving">Salvando a gravação</string>
+    <string name="voice_video_sound">Som do vídeo</string>
+    <string name="voice_video_sound_detail">Sem fones, ele entra na gravação</string>
+    <string name="voice_countdown">Começa em 3 segundos</string>
+    <string name="voice_skip">Começar já</string>
+    <string name="voice_replay">Ouvir</string>
+    <string name="voice_again">Refazer</string>
+    <string name="voice_recorded">%1$s gravados</string>
+    <string name="voice_stopped">Gravação interrompida. O que você disse até aqui foi mantido.</string>
+    <string name="voice_file">Voz %1$s</string>
 </resources>

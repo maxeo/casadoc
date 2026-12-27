@@ -4,6 +4,8 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.11
 
+- Record your voice in the video editor, from Add: after a 3-2-1 countdown the video plays and you speak over it, while the recording grows on its own audio track and lines up with the picture. Listen to it, redo it or keep it.
+  The video's own sound is off while you record, unless you wear headphones. If a call comes in or you leave the app, what you said so far is kept
 - Developer options have tools of their own. On screen, a small counter with frames per second, late frames and memory; in the log, slow work on the main thread and resources left open
 - The phone's video and audio codecs with their limits, data about the preview above the video editor's picture, and a player that uses software decoders only
 - Examine a .casadoc file: version, manifest, parts, what is missing and fingerprints, also of a damaged or newer file. See how much space each part of the app takes, and clear the thumbnails

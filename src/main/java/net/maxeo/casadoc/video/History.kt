@@ -8,6 +8,12 @@ data class History(val now: VideoProject, val past: List<VideoProject> = emptyLi
     /** Un passo nuovo; uguale a quello di prima non conta. */
     fun add(next: VideoProject): History = if (next == now) this else History(next, (past + now).takeLast(LIMIT), emptyList())
 
+    /** Come [add], ma se l'ultimo passo ha aggiunto l'audio [sound], [next] ne prende il posto: annullando si torna a prima di tutti e due. */
+    fun replace(sound: String?, next: VideoProject): History {
+        val last = sound != null && now.sounds.any { it.id == sound } && past.lastOrNull()?.sounds?.none { it.id == sound } == true
+        return if (last) undo().add(next) else add(next)
+    }
+
     fun undo(): History = if (past.isEmpty()) this else History(past.last(), past.dropLast(1), listOf(now) + future)
 
     fun redo(): History = if (future.isEmpty()) this else History(future.first(), past + now, future.drop(1))

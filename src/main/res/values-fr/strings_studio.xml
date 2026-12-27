@@ -6,7 +6,7 @@
     <string name="studio_new_title">Nouveau projet</string>
     <string name="studio_from_phone">Une vidéo du téléphone</string>
     <string name="studio_from_phone_detail">Avec le sélecteur de CasaDoc</string>
-    <string name="studio_record_now">Filmer maintenant</string>
+    <string name="studio_record_now">Filmer une vidéo</string>
     <string name="studio_record_detail">Ouvre l’appareil photo et ajoute la séquence à la fin</string>
     <string name="studio_delete_title">Supprimer le projet\u00A0?</string>
     <string name="studio_delete_text">«\u00A0%1$s\u00A0» disparaît de la liste. Les vidéos qu’il utilise restent où elles sont.</string>
@@ -185,4 +185,18 @@
     <string name="over_full">Plein écran</string>
     <string name="over_full_close">Quitter le plein écran</string>
     <string name="over_controls">Afficher ou masquer les commandes</string>
+    <string name="voice_record">Enregistrer la voix</string>
+    <string name="voice_record_detail">Parlez en regardant la vidéo</string>
+    <string name="voice_start">Commencer l’enregistrement</string>
+    <string name="voice_stop">Arrêter l’enregistrement</string>
+    <string name="voice_saving">Sauvegarde de l’enregistrement</string>
+    <string name="voice_video_sound">Son de la vidéo</string>
+    <string name="voice_video_sound_detail">Sans casque, il s’entend dans l’enregistrement</string>
+    <string name="voice_countdown">Début dans 3 secondes</string>
+    <string name="voice_skip">Commencer tout de suite</string>
+    <string name="voice_replay">Réécouter</string>
+    <string name="voice_again">Refaire</string>
+    <string name="voice_recorded">%1$s enregistrées</string>
+    <string name="voice_stopped">Enregistrement interrompu. Ce que vous avez dit jusqu’ici est conservé.</string>
+    <string name="voice_file">Voix %1$s</string>
 </resources>
