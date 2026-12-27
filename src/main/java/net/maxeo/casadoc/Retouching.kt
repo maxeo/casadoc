@@ -127,7 +127,7 @@ class Retouching(private val model: AppViewModel) {
         e.settle()
         val now = e.now
         save(e.target, UiText(R.string.retouch_saving_photo)) { progress ->
-            put(e.target, tr(R.string.retouch_suffix), e.photo.extension, e.photo.mime, e.photo.weight(now)) { e.photo.write(app, now, it, keepPlace, progress) } to UiText(R.string.library_copy_saved_original_kept)
+            put(e.target, tr(R.string.retouch_suffix), e.photo.extension, e.photo.mime, e.photo.weight(now)) { e.photo.write(app, now, it, keepPlace, progress) } to UiText(if (passing(e.target)) R.string.photoedit_saved_documents else R.string.library_copy_saved_original_kept)
         }
     }
 
@@ -157,7 +157,10 @@ class Retouching(private val model: AppViewModel) {
     }
 
     private fun put(t: RetouchTarget, word: String, extension: String, mime: String, size: Long, write: (File) -> Unit) =
-        place(t.file, if (t.document != null) t.item.id else library.idOf(t.file), t.document?.id, t.volume, t.item.title, word, extension, mime, size, write = write)
+        place(t.file, if (t.document != null) t.item.id else library.idOf(t.file), t.document?.id, t.volume, t.item.title, word, extension, mime, size, passing(t), write)
+
+    /** Un file arrivato da un'altra app, da un archivio o da un'email: qui ce n'è solo una copia di passaggio. */
+    internal fun passing(t: RetouchTarget) = t.document == null && net.maxeo.casadoc.convert.ConvertRun.passing(app.cacheDir, t.file)
 
     /**
      * Mette una copia accanto all'originale, che è [file] del telefono, la voce [item] di Documenti o l'allegato [item] di [document]; con [documents]

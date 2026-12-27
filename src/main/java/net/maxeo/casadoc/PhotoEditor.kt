@@ -184,14 +184,15 @@ class PhotoEditor(private val model: AppViewModel) {
             val named = o.project.copy(layers = o.project.layers.map { if (it.name.isEmpty()) it.copy(name = tr(R.string.photoedit_layer_photo)) else it })
             val format = SaveFormat.ofLayers(target.file)
             // un file di cui si perderebbe qualcosa non si riscrive: si salva una copia
-            val own = o.lost.isEmpty() && target.file.extension.lowercase() == format?.extension
+            val own = o.lost.isEmpty() && !model.retouching.passing(target) && target.file.extension.lowercase() == format?.extension
             named to DraftInfo(target.item.title, place(target), if (own) place(target) else null, format, if (own) Drafts.stamp(target.file) else null, o.lost)
         }
     }
 
     private fun place(t: RetouchTarget): PhotoPlace {
         val own = library.idOf(t.file)
-        return if (t.document != null) PhotoPlace(null, document = t.document.id, item = t.item.id) else if (own != null) PhotoPlace(null, item = own) else PhotoPlace(t.file.path, t.volume.path)
+        // senza un posto suo le copie vanno in Documenti
+        return if (model.retouching.passing(t)) PhotoPlace(null) else if (t.document != null) PhotoPlace(null, document = t.document.id, item = t.item.id) else if (own != null) PhotoPlace(null, item = own) else PhotoPlace(t.file.path, t.volume.path)
     }
 
     /** Se c'è una modifica rimasta a metà prima si chiede che farne. */
@@ -348,7 +349,7 @@ class PhotoEditor(private val model: AppViewModel) {
         val o = s.info.origin
         val made = model.retouching.place(
             file = o.path?.let(::File), item = o.item, document = o.document, volume = o.volume?.let(::File), title = s.info.title, word = tr(R.string.retouch_suffix), extension = choice.format.extension, mime = choice.format.mime,
-            size = temp.length(), documents = choice.format.layers && s.info.format == null,
+            size = temp.length(), documents = o == PhotoPlace(null) || choice.format.layers && s.info.format == null,
         ) { target -> if (!temp.renameTo(target)) temp.copyTo(target, overwrite = true) }
         return if (made is File) PhotoPlace(made.path, o.volume) else if (o.document != null) PhotoPlace(null, document = o.document, item = made as String) else PhotoPlace(null, item = made as String)
     }
