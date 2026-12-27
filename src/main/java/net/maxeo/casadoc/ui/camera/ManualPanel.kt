@@ -17,9 +17,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -65,12 +67,19 @@ internal fun ManualPanel(c: CameraController, modifier: Modifier = Modifier) {
     val knob = chosen.takeIf { it in knobs } ?: knobs.first()
     Column(modifier.widthIn(max = 560.dp).fillMaxWidth().padding(vertical = 4.dp).background(Shade, RoundedCornerShape(18.dp))
         .verticalScroll(rememberScrollState()).padding(start = 12.dp, bottom = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.cam_manual), Modifier.weight(1f).semantics { heading() }, Color.White, style = MaterialTheme.typography.titleSmall)
-            IconButton({ c.manualOpen = false }) { Icon(Icons.Close, stringResource(R.string.common_close), Modifier.size(20.dp), Color.White) }
+        val title = stringResource(R.string.cam_manual)
+        // con il carattere grande la riga del titolo toglierebbe il posto ai valori: la chiusura sta accanto alle pastiglie
+        val large = LocalDensity.current.fontScale > 1.3f
+        val close = @Composable { IconButton({ c.manualOpen = false }) { Icon(Icons.Close, stringResource(R.string.common_close), Modifier.size(20.dp), Color.White) } }
+        if (!large) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f).semantics { heading() }, Color.White, style = MaterialTheme.typography.titleSmall)
+            close()
         }
-        Row(Modifier.selectableGroup().horizontalScroll(rememberScrollState()).padding(end = 12.dp), Arrangement.spacedBy(6.dp)) {
-            for (k in knobs) Pill(stringResource(R.string.cam_said, stringResource(k.label), shown(k, c.manual)), active = k == knob, enabled = c.free, onClick = { chosen = k }, single = true)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).semantics { if (large) paneTitle = title }.selectableGroup().horizontalScroll(rememberScrollState()).padding(end = 12.dp), Arrangement.spacedBy(6.dp)) {
+                for (k in knobs) Pill(stringResource(R.string.cam_said, stringResource(k.label), shown(k, c.manual)), active = k == knob, enabled = c.free, onClick = { chosen = k }, single = true)
+            }
+            if (large) close()
         }
         Text(stringResource(knob.detail), Modifier.padding(end = 12.dp, top = 2.dp, bottom = 2.dp), Color.White.copy(alpha = .85f), style = MaterialTheme.typography.bodySmall)
         Values(c, knob, limits)
