@@ -58,21 +58,24 @@ object SafeFile {
      * Mette [bytes] al posto del contenuto di [file]: si scrivono in un file accanto, che prende il suo nome solo quando è intero.
      * Dà falso, senza cambiare niente, se il contenuto non è più quello di impronta [expected]; con null si sovrascrive comunque.
      */
-    fun replace(file: File, bytes: ByteArray, expected: String?): Boolean {
+    fun replace(file: File, bytes: ByteArray, expected: String?): Boolean = replace(file, bytes.size.toLong(), { it.write(bytes) }) { expected == null || isStill(it, expected) }
+
+    /** Come l'altra, con [size] byte scritti da [write]; [still] guarda il file di prima all'ultimo momento, e se dice di no resta quello. */
+    fun replace(file: File, size: Long, write: (FileOutputStream) -> Unit, still: (File) -> Boolean): Boolean {
         // di un collegamento si cambia il file a cui porta
         val target = if (file.isLink()) file.canonicalFile else file
         val folder = target.parentFile
         if (folder == null || !folder.isDirectory) throw FileProblem(UiText(R.string.edit_folder_gone))
-        if (folder.roomLeft() < bytes.size + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
+        if (folder.roomLeft() < size + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
         tidy(folder)
         val temp = File(folder, ".casadoc-${UUID.randomUUID()}.tmp")
         try {
             FileOutputStream(temp).use {
-                it.write(bytes)
+                write(it)
                 it.fd.sync()
             }
             // si guarda all'ultimo momento, col file nuovo già pronto
-            if (expected != null && !isStill(target, expected)) return false
+            if (!still(target)) return false
             Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             return true
         } catch (e: IOException) {

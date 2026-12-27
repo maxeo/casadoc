@@ -4,6 +4,14 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.12
 
+- An advanced photo editor, one tap away from “Retouch”: tap “Advanced editor” and go on from what you have already done. The simple one stays as quick as before
+- Put several photos on top of each other, from the gallery, Documents or the camera. Move, enlarge and turn them with your fingers, with guides at the center and at the edges; choose how much they show and how
+  they blend with what is below; hide, lock, duplicate, reorder and merge them
+- Adjustments you can change again at any time, on the whole picture or on one layer: light, levels, curves, colors one by one, color balance, black and white, sharpness, blur, grain and vignette
+- Undo as many steps as you like, hold the photo to see it as it was, and pick up where you left off if the app was closed
+- Save with the layers, as a PSD file that other photo programs open too, or as a finished JPG, PNG or WebP picture with the quality and size you choose and an estimate of how much space it takes. A file that already has layers is saved in its
+  own format without asking; “Save as” changes it
+- PSD and PSB files made with other programs open with their layers. If something can't be kept you are told before saving, and your file is never overwritten: you save a copy
 - Scans, photos and pages of other PDFs now go into the same PDF: there is one “PDF from photos or scans”, and Scan, Take, Gallery and PDF are always there, also when you add pages to a PDF you already have
 - Take only the pages you want from another PDF, on the phone or in Documents, also from one with a password. They stay as they are: text you can select, drawings and quality
 - Touch and hold a page to choose it, then tap the others: turn, duplicate, move or delete them all together, and Undo brings everything back. Dragging one of the chosen pages moves all of them

@@ -99,7 +99,8 @@ private fun actions(model: AppViewModel, files: FilesViewModel, file: File, kind
         files.reveal(file)
     })
     addAll(pdfToolActions(model, file, PdfPlace.Folder(if (own) NewPlace.Phone(file.parentFile!!, files.volumeOf(file)) else NewPlace.Documents(null))))
-    if (own) addAll(retouchActions(model, file, model.itemOf(file), kind, volume = files.volumeOf(file)))
+    // la copia di una foto senza una sua cartella va in Documenti
+    if (own || kind == FileKind.PHOTO) addAll(retouchActions(model, file, model.itemOf(file), kind, volume = if (own) files.volumeOf(file) else file))
     if (ShareOptions.canOpen(model.itemOf(file))) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { model.openWithOtherApp(ShareOptions.inner(file)) })
     add(MenuAction(Icons.Document, tr(R.string.files_add_to_documents)) { model.addFiles(listOf(file)) })
     add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { onCopy(file) })

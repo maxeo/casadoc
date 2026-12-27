@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.ui.retouch
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -67,6 +68,7 @@ import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.edit.TopBackHandler
+import net.maxeo.casadoc.ui.photoedit.LayersIcon
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -102,6 +104,7 @@ internal fun PhotoRetouchScreen(model: AppViewModel, editing: PhotoEditing) = Ca
                 val view: @Composable (Modifier) -> Unit = { m ->
                     Box(m) {
                         CropView(editing, if (original) photo.preview else colored, cropping, original, stringResource(R.string.retouch_size, g.outWidth, g.outHeight), Modifier.fillMaxSize())
+                        AdvancedButton(Modifier.align(Alignment.BottomStart).padding(8.dp)) { model.photoEditor.open(editing) }
                         BeforeButton(original, Modifier.align(Alignment.BottomEnd).padding(8.dp)) { original = it }
                     }
                 }
@@ -150,6 +153,16 @@ private fun BeforeButton(on: Boolean, modifier: Modifier, onChange: (Boolean) ->
         Icon(Icons.Eye, null)
         Text(label, style = MaterialTheme.typography.labelLarge)
     }
+}
+
+/** Si continua coi livelli: quello che si è fatto qui resta da cambiare. */
+@Composable
+private fun AdvancedButton(modifier: Modifier, onClick: () -> Unit) = Row(
+    modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 14.dp),
+    Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+) {
+    Icon(LayersIcon, null)
+    Text(stringResource(R.string.photoedit_advanced), style = MaterialTheme.typography.labelLarge)
 }
 
 @Composable

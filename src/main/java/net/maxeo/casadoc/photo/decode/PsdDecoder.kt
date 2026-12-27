@@ -10,7 +10,7 @@ import java.util.zip.InflaterInputStream
 object PsdDecoder : Decoder {
     override fun accepts(input: Input, extension: String) = input.has(0, "8BPS")
 
-    override fun decode(job: Job): Pixels = Psd(job).decode()
+    override fun decode(job: Job): Pixels = Psd(job.input).decode(job.max)
 }
 
 /** Un canale compresso di [height] righe: dà la riga che si chiede. Chi lo legge deve andare in ordine se è zip. */
@@ -77,52 +77,75 @@ internal class PsdPlane(private val f: Input, private val at: Long, private val 
     }
 }
 
-private class Psd(private val job: Job) {
-    private val f = job.input
-    private val large = f.u16(4) == 2
+/** Come i canali di un PSD fanno un colore: [mode] è quello del file. */
+internal class PsdInks(val mode: Int, channels: Int, private val palette: IntArray? = null, private val clear: Int = -1) {
+    /** Quanti canali fanno il colore. */
+    val count = when (mode) { 3, 9 -> 3; 4 -> 4; 7 -> minOf(3, channels); else -> 1 }.coerceAtMost(channels)
+
+    fun color(v: Array<IntArray>, x: Int): Int = when (mode) {
+        2 -> if (v[0][x] == clear) 0 else palette?.get(v[0][x]) ?: gray(v[0][x])
+        3 -> if (count < 3) gray(v[0][x]) else rgb(v[0][x], v[1][x], v[2][x])
+        4 -> if (count < 4) gray(v[0][x]) else Colors.cmyk(255 - v[0][x], 255 - v[1][x], 255 - v[2][x], 255 - v[3][x])
+        7 -> if (count < 3) gray(v[0][x]) else Colors.cmyk(255 - v[0][x], 255 - v[1][x], 255 - v[2][x], 0)
+        9 -> if (count < 3) gray(v[0][x]) else Colors.lab(v[0][x] / 2.55f, v[1][x] - 128f, v[2][x] - 128f)
+        else -> gray(v[0][x])
+    }
+}
+
+internal class Psd(private val f: Input) {
+    val large = f.u16(4) == 2
     private val channels = f.u16(12)
-    private val height = f.s32(14)
-    private val width = f.s32(18)
-    private val depth = f.u16(22)
-    private val mode = f.u16(24)
-    private val palette: IntArray?
-    private var hasComposite = true
-    private val layers: PsdLayers
-    private val layersEnd: Long
-    private val clear: Int
+    val height = f.s32(14)
+    val width = f.s32(18)
+    val depth = f.u16(22)
+    val mode = f.u16(24)
+    var hasComposite = true
+        private set
+    val layers: PsdLayers
+    val layersEnd: Long
+    val colors: PsdInks
+
+    /** Le risorse: numero → dove comincia e quanto è lunga. */
+    val resources = HashMap<Int, Pair<Long, Long>>()
 
     init {
         Raster.checkSize(width.toLong(), height.toLong())
         if (depth !in setOf(1, 8, 16, 32) || channels !in 1..56) throw IOException("struttura")
-        val colors = f.u32(26)
-        palette = if (mode == 2 && colors >= 768) IntArray(256) { rgb(f.u8(30L + it), f.u8(286L + it), f.u8(542L + it)) } else null
-        var at = 30 + colors
-        val resources = at + 4 + f.u32(at)
+        val table = f.u32(26)
+        val palette = if (mode == 2 && table >= 768) IntArray(256) { rgb(f.u8(30L + it), f.u8(286L + it), f.u8(542L + it)) } else null
+        var at = 30 + table
+        val until = at + 4 + f.u32(at)
         at += 4
         var hidden = -1
-        while (at + 12 < resources) {
+        while (at + 12 < until) {
             if (!f.has(at, "8BIM")) break
             val id = f.u16(at + 4)
             val name = f.u8(at + 6) + 1
             val data = at + 6 + name + (name and 1) + 4
             val size = f.u32(data - 4)
+            resources[id] = data to size
             // 1057: la versione dice se l'immagine composita è vera; 1047: l'indice trasparente
             if (id == 1057 && size >= 5) hasComposite = f.u8(data + 4) != 0
             if (id == 1047 && size >= 2) hidden = f.u16(data)
             at = data + size + (size and 1)
         }
-        clear = hidden
-        layersEnd = if (large) resources + 8 + f.s64(resources) else resources + 4 + f.u32(resources)
-        layers = PsdLayers(f, large, depth, resources, layersEnd)
+        colors = PsdInks(mode, channels, palette, hidden)
+        layersEnd = if (large) until + 8 + f.s64(until) else until + 4 + f.u32(until)
+        layers = PsdLayers(f, large, depth, until, layersEnd)
     }
 
-    fun decode(): Pixels {
+    fun decode(max: Int): Pixels {
         if (mode !in setOf(0, 1, 2, 3, 4, 7, 8, 9)) throw PhotoException(UiText(R.string.photo_photoshop_colors))
-        if (!hasComposite || layersEnd + 2 >= f.size) layers.read().takeIf { it.isNotEmpty() }?.let { return merge(it) }
-        return composite()
+        val raster = Raster(width, height, max)
+        if (!hasComposite || layersEnd + 2 >= f.size) layers.read().takeIf { it.isNotEmpty() }?.let { return merge(it, raster) }
+        return raster.fill { if (composite(row) { y -> put(y) }) throw IOException("canali mancanti") }
     }
 
-    private fun composite(): Pixels {
+    private val inks get() = colors.count
+    private fun color(v: Array<IntArray>, x: Int) = colors.color(v, x)
+
+    /** L'immagine intera già composta, una riga per volta in [row]; vero se in fondo mancava qualcosa. */
+    fun composite(row: IntArray, put: (Int) -> Unit): Boolean {
         val at = layersEnd + 2
         val compression = f.u16(layersEnd)
         if (compression !in 0..3) throw IOException("compressione")
@@ -138,33 +161,30 @@ private class Psd(private val job: Job) {
         val ready = planes.mapIndexed { c, p -> p ?: PsdPlane(f, 0, width, height, depth, 1, starts!!.copyOfRange(c * height, (c + 1) * height), null) }
         // il primo canale in più è la trasparenza solo se il numero dei livelli è negativo
         val alpha = ready.size > inks && layers.count() < 0
-        val raster = Raster(width, height, job.max)
         val v = Array(5) { IntArray(width) }
         var lost = false
-        return raster.fill {
-            for (y in 0 until height) {
-                for ((c, p) in ready.withIndex()) try {
-                    p.row(y, v[c], c < inks)
-                } catch (e: IOException) {
-                    // i canali stanno uno dopo l'altro: in un file interrotto mancano gli ultimi, e si vede quello che c'è
-                    if (c == 0) throw e
-                    lost = true
-                    if (c < inks && mode == 3) v[0].copyInto(v[c]) else v[c].fill(if (mode == 9 && c < inks) 128 else 255)
-                }
-                for (x in 0 until width) {
-                    var c = color(v, x)
-                    if (alpha) {
-                        val a = v[inks][x]
-                        // la composita è già stesa sul bianco: si toglie, per non lasciare aloni
-                        if (a in 1..254) c = rgb(unmatte(c shr 16 and 255, a), unmatte(c shr 8 and 255, a), unmatte(c and 255, a))
-                        c = c and 0xffffff or (a shl 24)
-                    }
-                    row[x] = c
-                }
-                put(y)
+        for (y in 0 until height) {
+            for ((c, p) in ready.withIndex()) try {
+                p.row(y, v[c], c < inks)
+            } catch (e: IOException) {
+                // i canali stanno uno dopo l'altro: in un file interrotto mancano gli ultimi, e si vede quello che c'è
+                if (c == 0) throw e
+                lost = true
+                if (c < inks && mode == 3) v[0].copyInto(v[c]) else v[c].fill(if (mode == 9 && c < inks) 128 else 255)
             }
-            if (lost) throw IOException("canali mancanti")
+            for (x in 0 until width) {
+                var c = color(v, x)
+                if (alpha) {
+                    val a = v[inks][x]
+                    // la composita è già stesa sul bianco: si toglie, per non lasciare aloni
+                    if (a in 1..254) c = rgb(unmatte(c shr 16 and 255, a), unmatte(c shr 8 and 255, a), unmatte(c and 255, a))
+                    c = c and 0xffffff or (a shl 24)
+                }
+                row[x] = c
+            }
+            put(y)
         }
+        return lost
     }
 
     private fun unmatte(v: Int, a: Int) = clamp((v - 255) * 255 / a + 255)
@@ -174,21 +194,8 @@ private class Psd(private val job: Job) {
         while (left > 0) left -= s.skip(left).also { if (it <= 0) return }
     }
 
-    /** Quanti canali fanno il colore. */
-    private val inks = when (mode) { 3, 9 -> 3; 4 -> 4; 7 -> minOf(3, channels); else -> 1 }.coerceAtMost(channels)
-
-    private fun color(v: Array<IntArray>, x: Int): Int = when (mode) {
-        2 -> if (v[0][x] == clear) 0 else palette?.get(v[0][x]) ?: gray(v[0][x])
-        3 -> if (inks < 3) gray(v[0][x]) else rgb(v[0][x], v[1][x], v[2][x])
-        4 -> if (inks < 4) gray(v[0][x]) else Colors.cmyk(255 - v[0][x], 255 - v[1][x], 255 - v[2][x], 255 - v[3][x])
-        7 -> if (inks < 3) gray(v[0][x]) else Colors.cmyk(255 - v[0][x], 255 - v[1][x], 255 - v[2][x], 0)
-        9 -> if (inks < 3) gray(v[0][x]) else Colors.lab(v[0][x] / 2.55f, v[1][x] - 128f, v[2][x] - 128f)
-        else -> gray(v[0][x])
-    }
-
     /** I livelli uno sull'altro dal basso, col solo metodo di fusione normale. */
-    private fun merge(layers: List<PsdLayer>): Pixels {
-        val raster = Raster(width, height, job.max)
+    private fun merge(layers: List<PsdLayer>, raster: Raster): Pixels {
         val v = Array(5) { IntArray(width) }
         val open = layers.map { it to it.planes(f, large, depth) }.filter { (l, planes) -> (0 until inks).all { it in planes } && l.width in 1..300_000 && l.height > 0 }
         val lines = open.map { (l, _) -> Array(6) { IntArray(l.width) } }
