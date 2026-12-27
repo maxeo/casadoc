@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projectimport_pick">Un projet d’un autre logiciel</string>
+    <string name="projectimport_pick_detail">XML de Final Cut Pro 7, FCPXML ou OpenTimelineIO, même dans un ZIP</string>
+    <string name="projectimport_choose">Choisir un projet vidéo</string>
+    <string name="projectimport_title">Projet d’un autre éditeur vidéo</string>
+    <plurals name="projectimport_inside">
+        <item quantity="one">%1$d fichier dans le ZIP, %2$s</item>
+        <item quantity="many">%1$d fichiers dans le ZIP, %2$s</item>
+        <item quantity="other">%1$d fichiers dans le ZIP, %2$s</item>
+    </plurals>
+    <string name="projectimport_where">Ils sont copiés dans %1$s et y restent même si vous supprimez le projet.</string>
+    <plurals name="projectimport_absent">
+        <item quantity="one">%1$d fichier n’est pas ici\u00A0: cherchez-le ensuite depuis l’éditeur</item>
+        <item quantity="many">%1$d fichiers ne sont pas ici\u00A0: cherchez-les ensuite depuis l’éditeur</item>
+        <item quantity="other">%1$d fichiers ne sont pas ici\u00A0: cherchez-les ensuite depuis l’éditeur</item>
+    </plurals>
+    <string name="projectimport_make">Créer le projet</string>
+    <string name="projectimport_look">Voir le fichier</string>
+    <string name="projectimport_making">Création de «\u00A0%1$s\u00A0»</string>
+    <string name="projectimport_made">«\u00A0%1$s\u00A0» est dans l’éditeur vidéo</string>
+    <string name="projectimport_notes">Ce qui est différent ici</string>
+    <string name="projectimport_missing">Fichiers à retrouver</string>
+    <string name="projectimport_missing_text">Là où il en manque un, touchez «\u00A0%1$s\u00A0» dans l’éditeur.</string>
+    <string name="projectimport_unreadable">Fichiers que ce téléphone ne lit pas</string>
+    <string name="projectimport_unreadable_text">Ils sont dans %1$s. Dans l’éditeur, vous pouvez les remplacer avec «\u00A0%2$s\u00A0».</string>
+    <string name="projectimport_times">%1$s (%2$d)</string>
+    <string name="projectimport_note_effects">Les effets et les couleurs ne sont pas repris</string>
+    <string name="projectimport_note_speed">Les ralentis, accélérés et arrêts sur image passent en vitesse normale</string>
+    <string name="projectimport_note_animation">Des valeurs qui changent au fil du temps, il reste la première</string>
+    <string name="projectimport_note_position">Positions, rotations ou recadrages impossibles à reproduire ici</string>
+    <string name="projectimport_note_transitions">Transitions devenues un fondu, ou retirées</string>
+    <string name="projectimport_note_compound">Les montages imbriqués et les plans multicaméras deviennent noirs</string>
+    <string name="projectimport_note_generators">Les fonds, mires et autres éléments générés sont laissés de côté</string>
+    <string name="projectimport_note_audio_fades">Les fondus audio ne sont pas repris</string>
+    <string name="projectimport_note_markers">Les marqueurs ne sont pas repris</string>
+    <string name="projectimport_note_more_timelines">Le fichier contient d’autres montages\u00A0: seul le premier est ouvert</string>
+    <string name="projectimport_note_frame_shape">La vidéo prend la forme du premier plan, pas celle du projet</string>
+    <string name="projectimport_note_too_short">Plans trop courts, laissés de côté</string>
+    <string name="projectimport_note_unknown">Éléments que CasaDoc ne connaît pas</string>
+</resources>

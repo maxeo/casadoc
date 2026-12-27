@@ -120,7 +120,8 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: Content, action
     // un file dell'archivio si apre da una copia sua
     val opens = file.leavesTraces
     fun view(a: Archive, e: ArchiveEntry) {
-        model.openInner(e.name) { target -> guarded({ view(it, e) }) { a.extract(e, target) } }
+        // un progetto video chiuso in un archivio troverebbe i suoi file solo aprendo l'archivio intero
+        model.openInner(e.name, offer = false) { target -> guarded({ view(it, e) }) { a.extract(e, target) } }
     }
 
     // un archivio di Documenti si può estrarre lì, accanto a lui

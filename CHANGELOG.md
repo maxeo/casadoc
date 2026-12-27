@@ -33,6 +33,8 @@ The section of a version becomes the notes of its GitHub release.
 - “Save as…” for videos too, from the open video, its row in Documents, the list of projects and the editor. Choose MP4, a compact MP4 at about half the size, MKV, WebM or an animated GIF, or only the sound as M4A, MP3, Opus, FLAC or WAV
 - Take a video project to other programs: DaVinci Resolve and Premiere Pro, Final Cut Pro, or any that reads OpenTimelineIO. You get a ZIP with the project and the original files, and you are told first what doesn't carry over
 - Documents shows how much space CasaDoc documents and video projects take too, as for the other files
+- Open projects made with other video editors: Final Cut Pro 7 XML (DaVinci Resolve, Premiere Pro), FCPXML (Final Cut Pro) and OpenTimelineIO, also inside a ZIP with their videos. Tap “New” in the video editor, or open the file from the phone,
+  Documents or another app. Cuts, tracks, positions, volumes, dissolves and texts become a new project; you are told what is different here, and files that are missing can be found from the editor
 - Times in the video editor use the decimal separator of your language
 - Video projects with many clips, dissolves or files open much sooner, dragging the strip is lighter, and closing the editor frees the memory it used
 - The sample book has a new story, also in the guides

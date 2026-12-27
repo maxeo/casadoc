@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projectimport_pick">ほかのソフトのプロジェクト</string>
+    <string name="projectimport_pick_detail">Final Cut Pro 7 の XML、FCPXML、OpenTimelineIO（ZIP の中でも可）</string>
+    <string name="projectimport_choose">動画プロジェクトを選択</string>
+    <string name="projectimport_title">ほかの動画エディターのプロジェクト</string>
+    <plurals name="projectimport_inside">
+        <item quantity="other">ZIP 内のファイル %1$d 個、%2$s</item>
+    </plurals>
+    <string name="projectimport_where">%1$s にコピーされ、プロジェクトを削除しても残ります。</string>
+    <plurals name="projectimport_absent">
+        <item quantity="other">%1$d 個のファイルがありません。あとでエディターから探せます</item>
+    </plurals>
+    <string name="projectimport_make">プロジェクトを作成</string>
+    <string name="projectimport_look">ファイルを見る</string>
+    <string name="projectimport_making">「%1$s」を作成中</string>
+    <string name="projectimport_made">「%1$s」は動画エディターにあります</string>
+    <string name="projectimport_notes">ここで変わる点</string>
+    <string name="projectimport_missing">見つからないファイル</string>
+    <string name="projectimport_missing_text">エディターで足りない場所の「%1$s」をタップしてください。</string>
+    <string name="projectimport_unreadable">このスマートフォンで読めないファイル</string>
+    <string name="projectimport_unreadable_text">%1$s にあります。エディターの「%2$s」で差し替えられます。</string>
+    <string name="projectimport_times">%1$s（%2$d）</string>
+    <string name="projectimport_note_effects">エフェクトと色調整は引き継がれません</string>
+    <string name="projectimport_note_speed">スロー、早送り、静止は通常の速度になります</string>
+    <string name="projectimport_note_animation">時間とともに変わる値は最初の値になります</string>
+    <string name="projectimport_note_position">位置、回転、切り抜きの一部は同じにできません</string>
+    <string name="projectimport_note_transitions">ディゾルブになった、または外されたトランジション</string>
+    <string name="projectimport_note_compound">入れ子のプロジェクトとマルチカムは黒い画面になります</string>
+    <string name="projectimport_note_generators">生成された背景やカラーバーなどは入りません</string>
+    <string name="projectimport_note_audio_fades">音声のフェードは引き継がれません</string>
+    <string name="projectimport_note_markers">マーカーは引き継がれません</string>
+    <string name="projectimport_note_more_timelines">ほかのタイムラインもありますが、開くのは最初の 1 つだけです</string>
+    <string name="projectimport_note_frame_shape">動画の縦横比はプロジェクトではなく最初のクリップに合わせます</string>
+    <string name="projectimport_note_too_short">短すぎるクリップは入れていません</string>
+    <string name="projectimport_note_unknown">CasaDoc が知らない項目</string>
+</resources>

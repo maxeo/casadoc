@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projectimport_pick">A project from another program</string>
+    <string name="projectimport_pick_detail">Final Cut Pro 7 XML, FCPXML or OpenTimelineIO, also inside a ZIP</string>
+    <string name="projectimport_choose">Choose a video project</string>
+    <string name="projectimport_title">Project from another video editor</string>
+    <plurals name="projectimport_inside">
+        <item quantity="one">%1$d file in the ZIP, %2$s</item>
+        <item quantity="other">%1$d files in the ZIP, %2$s</item>
+    </plurals>
+    <string name="projectimport_where">They are copied to %1$s and stay there even if you delete the project.</string>
+    <plurals name="projectimport_absent">
+        <item quantity="one">%1$d file isn’t here: find it later from the editor</item>
+        <item quantity="other">%1$d files aren’t here: find them later from the editor</item>
+    </plurals>
+    <string name="projectimport_make">Create the project</string>
+    <string name="projectimport_look">Look at the file</string>
+    <string name="projectimport_making">Creating “%1$s”</string>
+    <string name="projectimport_made">“%1$s” is in the video editor</string>
+    <string name="projectimport_notes">What is different here</string>
+    <string name="projectimport_missing">Files to find</string>
+    <string name="projectimport_missing_text">Where one is missing in the editor, tap “%1$s”.</string>
+    <string name="projectimport_unreadable">Files this phone can’t read</string>
+    <string name="projectimport_unreadable_text">They are in %1$s. In the editor you can replace them with “%2$s”.</string>
+    <string name="projectimport_times">%1$s (%2$d)</string>
+    <string name="projectimport_note_effects">Effects and colors are not carried over</string>
+    <string name="projectimport_note_speed">Slow motion, speed-ups and freeze frames play at normal speed</string>
+    <string name="projectimport_note_animation">Values that change over time keep the first one</string>
+    <string name="projectimport_note_position">Positions, rotations or crops that can’t be the same here</string>
+    <string name="projectimport_note_transitions">Transitions that became a dissolve or were removed</string>
+    <string name="projectimport_note_compound">Projects inside the project and multicam clips are black</string>
+    <string name="projectimport_note_generators">Generated backgrounds, bars and similar are left out</string>
+    <string name="projectimport_note_audio_fades">Audio fades are not carried over</string>
+    <string name="projectimport_note_markers">Markers are not carried over</string>
+    <string name="projectimport_note_more_timelines">The file has other timelines: only the first one is opened</string>
+    <string name="projectimport_note_frame_shape">The video takes the shape of its first clip, not that of the project</string>
+    <string name="projectimport_note_too_short">Clips that were too short were left out</string>
+    <string name="projectimport_note_unknown">Items CasaDoc doesn’t know</string>
+</resources>
