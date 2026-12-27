@@ -17,7 +17,7 @@ The section of a version becomes the notes of its GitHub release.
 - The camera explains itself: every control has its name and its current choice under the icon, and each change is spelled out in the middle of the picture for a moment. “More” holds the rest, each with a line
   that says what it does, and shows only what your phone can do. What changes the result stays written on the picture: tap it to remove it
 - Switch between photo and video without leaving the camera, when you open it from “New”. The volume keys take the photo, and start and stop the recording
-- Pause a recording and go on in the same video, also with two cameras. The “Recording saved” card can be closed
+- Pause a recording and go on in the same video, also with two cameras. Swipe the “Recording saved” card away
 - Tap a spot to focus, then drag the sun next to it to brighten or darken. The zoom buttons are the lenses your phone really has, and show the current zoom
 - Grid and level in photos and videos, a timer for videos too, mirrored selfies, and stabilization off, on or strong. A new guide, “Use the camera”, shows how
 - Night, HDR and portrait photos, and full-resolution ones, on phones that offer them. Hold the shutter to take a burst, then pick the photos to keep
