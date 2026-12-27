@@ -42,6 +42,7 @@
     <string name="settings_keys_backup">백업 내보내기 가져오기 복원 저장 복사 보관</string>
     <string name="settings_keys_intro">도움말 가이드 소개 튜토리얼 권한 사용법 환영</string>
     <string name="settings_keys_privacy">개인정보 프라이버시 데이터 방침 gdpr</string>
+    <string name="settings_keys_thanks">감사 크레딧 영감 ArtCraft YouRec</string>
     <string name="settings_keys_coffee">기부 후원 지원 팁 감사 커피 ko-fi</string>
     <string name="settings_keys_developer">개발자 디버그 로그 기록 오류 충돌 진단</string>
     <string name="settings_keys_language">언어 번역 한국어 language</string>

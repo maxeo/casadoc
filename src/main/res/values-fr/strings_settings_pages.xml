@@ -48,6 +48,7 @@
     <string name="settings_keys_backup">sauvegarde backup exporter importer restaurer copie archive</string>
     <string name="settings_keys_intro">aide guide présentation introduction tutoriel autorisations bienvenue</string>
     <string name="settings_keys_privacy">confidentialité vie privée données rgpd personnelles politique</string>
+    <string name="settings_keys_thanks">remerciements merci crédits inspiration ArtCraft YouRec</string>
     <string name="settings_keys_coffee">don donner soutenir pourboire merci ko-fi</string>
     <string name="settings_keys_developer">développeur debug log journal erreurs plantage diagnostic</string>
     <string name="settings_keys_language">langue traduction language</string>
