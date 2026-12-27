@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.backup
 
 import net.maxeo.casadoc.files.FileNames
+import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.format.CasadocReader
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
@@ -53,6 +54,15 @@ private fun allowed(path: String, trashed: Boolean, inner: Boolean = false): Boo
     path.startsWith(DOC) -> path.removePrefix(DOC).let { '/' in it && Regex("[A-Za-z0-9-]{1,64}").matches(it.substringBefore('/')) && allowed(it.substringAfter('/'), trashed = false, inner = true) }
     else -> false
 }
+
+/** Se la libreria legge [path] tutto in memoria a ogni avvio: un allegato no, anche se è un json. */
+private fun readWhole(path: String): Boolean = (if (path.startsWith(DOC)) path.removePrefix(DOC).substringAfter('/') else path).let { p ->
+    p == Library.INFO || p == Library.FOLDER || p == CONTENT + CasadocFormat.TEXT || p.startsWith(CONTENT) && p.endsWith(".json") && '/' !in p.removePrefix(CONTENT)
+}
+
+// oltre, una copia non l'ha fatta l'app: rimetterla a posto terrebbe occupata la libreria a ogni avvio
+private const val MAX_FOLDERS = 20_000
+private const val MAX_FOLDER_DEPTH = 100
 
 /** Il contenuto di una voce, senza le cose dell'app. [size] serve a non leggere i file che uguali non possono essere. */
 private class Contents(files: List<BackupFile>) {
@@ -136,7 +146,7 @@ fun Library.planRestore(source: InputStream, password: String?, trash: Boolean):
         }
 
         override fun file(path: String, size: Long, input: InputStream) {
-            if (!allowed(path, binned)) throw BackupException(BackupProblem.DAMAGED)
+            if (!allowed(path, binned) || readWhole(path) && size > CasadocFormat.MAX_STORED_BYTES) throw BackupException(BackupProblem.DAMAGED)
         }
 
         override fun itemEnd(files: List<BackupFile>) {
@@ -161,10 +171,12 @@ fun Library.planRestore(source: InputStream, password: String?, trash: Boolean):
 
         override fun folders(o: JsonObject) {
             theirs = try {
-                FolderTree.parse(Json.compact(o))
+                FolderTree.list(Json.compact(o)).also { if (it.size > MAX_FOLDERS) throw BackupException(BackupProblem.DAMAGED) }.let(::FolderTree)
             } catch (e: RuntimeException) {
                 throw BackupException(BackupProblem.DAMAGED)
             }
+            val parents = theirs.all.associate { it.id to it.parent }
+            if (theirs.all.any { f -> generateSequence(f.parent) { parents[it] }.take(MAX_FOLDER_DEPTH + 1).count() > MAX_FOLDER_DEPTH }) throw BackupException(BackupProblem.DAMAGED)
         }
 
         override fun extras(o: JsonObject) {
