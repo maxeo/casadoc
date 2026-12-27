@@ -4,6 +4,8 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.12
 
+- The introduction has a button to allow the camera too, as for the other permissions
+- Times in the video editor use the decimal separator of your language
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
 
 ## 0.4.11
