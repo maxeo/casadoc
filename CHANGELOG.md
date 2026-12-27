@@ -21,6 +21,8 @@ The section of a version becomes the notes of its GitHub release.
 - The introduction has a button to allow the camera too, as for the other permissions
 - Times in the video editor use the decimal separator of your language
 - The sample book has a new story, also in the guides
+- Secure WebDAV and S3 connections with a regular certificate are recognized without asking you to confirm it, and shared folders (SMB) with a user name check who they are talking to
+- Some damaged files (spreadsheets, subtitles, CRW photos) no longer close the app or hold up the thumbnails, and a damaged backup is refused before it can touch your library
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
 
 ## 0.4.11

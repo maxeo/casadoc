@@ -931,7 +931,11 @@ class Library(
 
     internal fun items(m: JsonObject, field: String): List<JsonValue> = (m[field] as? JsonArray)?.items.orEmpty()
 
-    internal fun manifest(id: String) = Manifest.parse(File(content(id), CasadocFormat.MANIFEST).readBytes())
+    internal fun manifest(id: String) = Manifest.parse(stored(File(content(id), CasadocFormat.MANIFEST)))
+
+    // un file enorme finirebbe la memoria a ogni avvio: così è solo un documento che non si legge
+    private fun stored(file: File): ByteArray =
+        if (file.length() > CasadocFormat.MAX_STORED_BYTES) throw IOException("troppo grande") else file.readBytes()
 
     internal fun editable(id: String): Manifest {
         if (!content(id).isDirectory) throw CasadocException(UiText(R.string.library_document_gone))
@@ -1009,7 +1013,7 @@ class Library(
     private fun info(id: String): Info = readInfo(File(home(id), INFO)) ?: Info(home(id).lastModified(), emptyList(), edited = true, touched = true)
 
     internal fun readInfo(file: File): Info? = try {
-        val o = Json.parse(file.readText()) as JsonObject
+        val o = Json.parse(String(stored(file))) as JsonObject
         Info((o["changed"] as JsonNumber).raw.toLong(), (o["digests"] as JsonArray).items.mapNotNull { it.text }, (o["edited"] as JsonBool).value, (o["touched"] as JsonBool).value, o["folder"].text,
             (o["created"] as? JsonNumber)?.raw?.toLongOrNull(), o["item"] as? JsonObject)
     } catch (e: Exception) {
