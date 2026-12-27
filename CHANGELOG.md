@@ -56,7 +56,7 @@ The section of a version becomes the notes of its GitHub release.
 - You type the password once. It isn't saved: the phone keeps a key made from it, protected by Android, and the password alone restores the backup on any phone
 - Settings always show when the last backup was made and when the next one is, or that there isn't one. If an automatic backup fails, Documents says why and what to do
 - With at least three documents and no backup for 30 days, Documents reminds you, also if you never asked for it. If you had turned the reminder off, it stays off
-- Archives (7z, RAR, TAR, ISO and the others) are read with libarchive 3.8.12 in place of 3.8.8
+- Archives (7z, RAR, TAR, ISO and the others) are read with libarchive 3.8.12 in place of 3.8.8, and names with emoji inside RAR archives are shown
 
 ## 0.4.11
 

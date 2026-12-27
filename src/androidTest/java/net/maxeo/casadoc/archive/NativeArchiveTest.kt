@@ -78,7 +78,7 @@ class NativeArchiveTest {
             assertEquals(name, files, tree(out(name)).filter { !it.startsWith("dir/") })
         }
         Archives.open(sample("rar4-names.rar")).use { a -> assertTrue(a.files().any { it.name == "abcdefghijklmnopqrsテスト.txt" }) }
-        Archives.open(sample("rar5-names.rar")).use { a -> assertEquals(2, a.files().size) } // il terzo è un collegamento
+        Archives.open(sample("rar5-names.rar")).use { a -> assertEquals(listOf("👋🌎.txt"), a.files().map { it.name }) } // gli altri due sono collegamenti
     }
 
     @Test fun passwords() {
