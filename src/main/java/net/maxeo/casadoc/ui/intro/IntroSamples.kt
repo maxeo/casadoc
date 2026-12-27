@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.ui.intro
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -21,10 +22,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.AppViewModel
@@ -65,18 +69,31 @@ internal fun IntroSamples(model: AppViewModel) {
     }
 }
 
-/** Le due scelte della pagina degli esempi, in basso: pesano uguale, nessuna è quella giusta; se un testo va a capo, sono alte uguali. */
+/** Le due scelte della pagina degli esempi, in basso: pesano uguale, nessuna è quella giusta; se un testo va a capo, sono alte uguali, e se una parola non ci sta vanno una sotto l'altra. */
 @Composable
-internal fun SampleChoices(model: AppViewModel, mode: IntroMode) =
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
-        val style = MaterialTheme.typography.titleMedium
-        FilledTonalButton(model::finishIntro, Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp)) {
-            Text(stringResource(if (mode == IntroMode.FIRST) R.string.samples_start_without else R.string.common_close), style = style, textAlign = TextAlign.Center)
-        }
-        FilledTonalButton(model.samples::download, Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp)) {
-            Text(stringResource(R.string.samples_download), style = style, textAlign = TextAlign.Center)
+internal fun SampleChoices(model: AppViewModel, mode: IntroMode) {
+    val style = MaterialTheme.typography.titleMedium
+    val without = stringResource(if (mode == IntroMode.FIRST) R.string.samples_start_without else R.string.common_close)
+    val download = stringResource(R.string.samples_download)
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // metà riga meno lo spazio in mezzo e i margini del pulsante
+        val room = with(LocalDensity.current) { ((maxWidth - 12.dp) / 2 - 48.dp).roundToPx() }
+        val beside = "$without $download".split(' ').all { measurer.measure(it, style, softWrap = false).size.width <= room }
+        if (beside) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
+            Choice(without, style, Modifier.weight(1f).fillMaxHeight(), model::finishIntro)
+            Choice(download, style, Modifier.weight(1f).fillMaxHeight(), model.samples::download)
+        } else Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            Choice(without, style, Modifier.fillMaxWidth(), model::finishIntro)
+            Choice(download, style, Modifier.fillMaxWidth(), model.samples::download)
         }
     }
+}
+
+@Composable
+private fun Choice(text: String, style: TextStyle, modifier: Modifier, onClick: () -> Unit) = FilledTonalButton(onClick, modifier.heightIn(min = 52.dp)) {
+    Text(text, style = style, textAlign = TextAlign.Center)
+}
 
 /** Le scelte servono solo finché non si è deciso niente: dopo resta il pulsante per andare avanti. */
 internal val AppViewModel.samplesUndecided get() = samples.folder == null && !samples.running && samples.failure == null
