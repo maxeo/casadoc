@@ -37,16 +37,19 @@ FOTO, VIDEO E AUDIO
 • Video con velocità regolabile, sottotitoli, tracce audio e finestra piccola
 • Audio con copertina, capitoli, testi e timer di spegnimento, anche a schermo spento
 
-VIDEOCAMERA ED EDITOR VIDEO
-• Registra con zoom, fuoco bloccato e microfono a scelta; sui telefoni compatibili anche con due fotocamere insieme
-• Monta più video: tagli, effetti, transizioni, testi, musica e riduzione del rumore, tutto sul telefono
+FOTOCAMERA ED EDITOR VIDEO
+• Foto e video con zoom, griglia, livella e timer; fuoco e luminosità si regolano con un tocco
+• Sui telefoni che lo permettono: comandi manuali (ISO, tempo, bilanciamento del bianco, fuoco), notte, HDR, ritratto, rallentatore, due fotocamere insieme
+• Raffica e video accelerati
+• Editor con più tracce video e audio: tagli, effetti, transizioni, testi, musica, riduzione del rumore
+• Registri la tua voce mentre guardi il video
 
 MODELLI 3D
 • STL, 3MF, OBJ, PLY, GLB, GCODE, STEP e DXF, con misure, volume e sezione
 
 LETTURA AD ALTA VOCE
 • Legge PDF, documenti, libri ed email con le voci installate sul telefono
-• Salva la lettura in un file audio
+• Evidenzia la parola che sta leggendo; salva la lettura in un file audio
 
 I TUOI DOCUMENTI
 • Una libreria privata in cartelle, separata dal resto del telefono
@@ -62,8 +65,8 @@ PERMESSI, CHIESTI SOLO QUANDO SERVONO
 • Accesso a tutti i file: per il gestore di file. Se non lo dai, puoi comunque aprire i file da altre app e usare la tua libreria
 • Elenco delle app installate e dati di utilizzo: per la schermata Applicazioni e per calcolare lo spazio
 • Installazione di pacchetti: per installare un APK che apri tu
-• Fotocamera: solo mentre la schermata per registrare i video è aperta
-• Microfono: per le registrazioni e i video che avvii tu, e per il livello dell'audio nella schermata della fotocamera
+• Fotocamera: solo mentre la sua schermata è aperta
+• Microfono: per le registrazioni, i video e la voce che registri tu, e per il livello dell'audio nella fotocamera
 • Notifiche: per i comandi dell'audio e l'avanzamento delle operazioni
 
 Niente di quello che apri, scrivi o registri arriva a noi. I file escono dal telefono solo se li condividi o li copi tu su un server che hai collegato.

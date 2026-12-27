@@ -38,15 +38,18 @@ PHOTOS, VIDEO AND AUDIO
 • Audio with cover art, chapters, lyrics and sleep timer, also with the screen off
 
 CAMERA AND VIDEO EDITOR
-• Record with zoom, focus lock and a choice of microphone; on compatible phones with two cameras at once
-• Put videos together: cuts, effects, transitions, text, music and noise reduction, all on your phone
+• Photos and videos with zoom, grid, level and timer; tap the picture to set focus and brightness
+• On phones that allow it: manual controls (ISO, exposure time, white balance, focus), night, HDR, portrait, slow motion, two cameras at once
+• Photo bursts and time-lapse videos
+• Editor with several video and audio tracks: cuts, effects, transitions, text, music, noise reduction
+• Record your voice while you watch the video
 
 3D MODELS
 • STL, 3MF, OBJ, PLY, GLB, GCODE, STEP and DXF, with dimensions, volume and section view
 
 READ ALOUD
 • Reads PDFs, documents, books and emails with the voices installed on your phone
-• Saves the reading to an audio file
+• Highlights the word being read; saves the reading to an audio file
 
 YOUR DOCUMENTS
 • A private library organized in folders, separate from the rest of your phone
@@ -62,8 +65,8 @@ PERMISSIONS, ASKED ONLY WHEN NEEDED
 • All files access: for the file manager. Without it you can still open files from other apps and use your library
 • List of installed apps and usage data: for the Apps screen and to work out the space taken
 • Installing packages: to install an APK that you open
-• Camera: only while the video recording screen is open
-• Microphone: for recordings and videos that you start, and for the audio level on the camera screen
+• Camera: only while the camera screen is open
+• Microphone: for the recordings, videos and voice-overs that you start, and for the audio level on the camera screen
 • Notifications: for audio controls and the progress of operations
 
 Nothing you open, write or record reaches us. Files leave your phone only when you share them or copy them to a server you have connected.

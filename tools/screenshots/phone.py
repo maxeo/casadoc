@@ -75,8 +75,8 @@ class Phone:
     # ---------- preparazione ----------
 
     def tidy(self):
-        """Barra di stato uguale in tutte le schermate, senza notifiche né animazioni."""
-        self.shell("settings put global sysui_demo_allowed 1; settings put system screen_off_timeout 1800000; svc power stayon true; input keyevent WAKEUP; wm dismiss-keyguard;"
+        """Barra di stato uguale in tutte le schermate, senza notifiche né animazioni, e schermo in piedi: il riquadro della firma lo corica."""
+        self.shell("settings put global sysui_demo_allowed 1; settings put system screen_off_timeout 1800000; settings put system accelerometer_rotation 0; settings put system user_rotation 0; svc power stayon true; input keyevent WAKEUP; wm dismiss-keyguard;"
                    "for x in window_animation_scale transition_animation_scale animator_duration_scale; do settings put global $x 0; done")
         demo = "am broadcast -a com.android.systemui.demo -e command "
         self.shell(";".join(demo + x for x in ("enter", "clock -e hhmm 0930", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true",
