@@ -52,7 +52,7 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 |---|---|
 | `format/` | the casadoc format ([specification](casadoc-format.md)), JSON, Markdown, and `FileTypes.kt`, the single list of file types |
 | `library/` | documents on disk: import, atomic changes, export, search |
-| `backup/` | one-file backup and restore ([format](backup-format.md)) |
+| `backup/` | one-file backup and restore ([format](backup-format.md)); `backup/auto/` the automatic ones |
 | `lock/` | fingerprint lock ([ways in](app-lock.md)) |
 | `vault/` | encrypted documents: storage, keys, moving in and out ([format](vault-format.md)); no screen uses it yet |
 | `files/`, `apps/`, `archive/` | the phone's files, installed apps, archives |

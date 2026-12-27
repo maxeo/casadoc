@@ -17,7 +17,7 @@ All integers are big endian and unsigned. JSON is UTF-8.
 | 12 | 4 | Argon2 memory in KiB: 65536. Accepted: up to 262144 |
 | 16 | 4 | Argon2 passes: 3. Accepted: 1 to 16 |
 | 20 | 16 | salt, random |
-| 36 | 7 | nonce prefix, random |
+| 36 | 7 | nonce prefix, random in every backup |
 | 43 | 1 | zero |
 | 44 | 16 | password check |
 | 60 | 4 | CRC-32 of the first 60 bytes |
@@ -29,6 +29,10 @@ Without a password, bytes 11 to 35 and 44 to 59 are zero. The accepted ranges ke
 Argon2id, version 1.3, over the password in Unicode NFC and UTF-8, with the salt and numbers of the header: 48 bytes. The first 32 are the
 key; the last 16 are the password check, so a wrong password is recognised at once and is not mistaken for a damaged file. There is no
 other key and no recovery: **without the password the content is lost**.
+
+Automatic backups keep these 48 bytes on the phone, with the salt and numbers they came from, so they share one salt until the password is
+changed. The nonce prefix is new in every file: with the same key no nonce is ever used twice. A reader sees no difference, and the password
+alone opens them on any phone.
 
 ## Chunks
 
@@ -69,6 +73,24 @@ control characters, or appear twice in the same item. Nothing is compressed, so 
 Nothing in the library is ever replaced or deleted. An item with the same content as one already there is skipped; one that differs is
 added next to it, with another id and name if those are taken. Trash entries start their 30 days again.
 A recording or an attachment deleted from a casadoc is a `file/<name>` entry whose `info.json` says which document it comes from.
+
+## Automatic backups
+
+`backup/auto/` says when and where; what goes in is a `BackupSource`, which knows nothing of either.
+
+- **Key.** The password is never saved. `KeptKey` keeps the derived key, sealed with AES-GCM by a key of the Android Keystore that isn't bound to
+  unlocking, because backups run with the phone locked. If the Keystore no longer gives it back, automatic backups stop and ask for the password:
+  they never fall back to an unprotected file. Turning them off deletes the sealed key.
+- **When.** `AutoBackupJob`, a normal job with the phone charging and the battery not low, and on an unmetered network for a connection unless
+  the user allows others. Android gives it at least ten minutes. It can't start a foreground service from the background (Android 12), and
+  user-initiated jobs only start with the app in front; a library too big for a job is told to use "Back up now", which has the service.
+- **Nothing changed.** If names, sizes and dates of the library's files, folders, settings and key are those of the last backup, and that
+  backup is still in its place, only the date of the check changes.
+- **Writing.** The file has a temporary name that only this installation uses, is read back in full from where it arrived, and only then takes its
+  name. An interrupted backup leaves nothing, or a temporary file that the next one removes.
+- **Old ones.** Removed only after the new one has been checked, and only if this installation made them: the list in `backup/auto.json` holds
+  where each one is, its size and its 64-byte header, whose random bytes no other file has. One that was renamed, moved or replaced is
+  forgotten, never deleted. The list isn't in the backups, so another phone doesn't inherit it.
 
 ## Writing elsewhere
 

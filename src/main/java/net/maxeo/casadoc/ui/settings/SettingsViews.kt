@@ -97,6 +97,8 @@ import net.maxeo.casadoc.ui.displayBlocks
 import net.maxeo.casadoc.ui.files.FilesTop
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.files.InsideSettings
+import net.maxeo.casadoc.ui.backup.BackupMood
+import net.maxeo.casadoc.ui.backup.backupStatus
 import net.maxeo.casadoc.ui.lock.LockSettings
 import net.maxeo.casadoc.ui.markdown
 import net.maxeo.casadoc.ui.speedLabel
@@ -134,7 +136,10 @@ fun SettingsHome(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel
                     Column {
                         group.items.forEachIndexed { i, item ->
                             if (i > 0) SettingsDivider()
-                            ItemRow(item.icon(), item.tone(), null, plain(stringResource(item.title)), plain(summary(item, model, files, apps))) { onItem(item) }
+                            val backup = if (item == HomeItem.BACKUP) backupStatus(model) else null
+                            val alert = backup?.mood?.takeIf { it != BackupMood.CALM }
+                            ItemRow(if (alert == null) item.icon() else Icons.Warning, alert?.tone() ?: item.tone(), null, plain(stringResource(item.title)),
+                                plain(backup?.summary ?: summary(item, model, files, apps)), if (alert == BackupMood.BAD) MaterialTheme.colorScheme.error else null) { onItem(item) }
                         }
                     }
                 }
@@ -201,14 +206,14 @@ private fun lit(text: String, marks: List<IntRange>, style: SpanStyle) = buildAn
 
 /** Una riga della prima pagina o dei risultati: il quadrato con l'icona, sopra il percorso se c'è, il titolo e sotto il valore. */
 @Composable
-private fun ItemRow(icon: ImageVector, tone: Pair<Color, Color>, path: AnnotatedString?, title: AnnotatedString, detail: AnnotatedString?, onClick: () -> Unit) =
+private fun ItemRow(icon: ImageVector, tone: Pair<Color, Color>, path: AnnotatedString?, title: AnnotatedString, detail: AnnotatedString?, tint: Color? = null, onClick: () -> Unit) =
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         IconTile(icon, tone.first, tone.second, 40.dp)
         Column(Modifier.weight(1f)) {
             if (path != null) Text(path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = tint ?: MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(Icons.Right, null, Modifier.size(20.dp), MaterialTheme.colorScheme.outline)
     }
