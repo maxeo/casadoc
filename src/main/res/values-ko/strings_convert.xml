@@ -43,7 +43,6 @@
     <string name="convert_moment_hint">0:00</string>
     <string name="convert_where_beside">새 파일은 원본 옆에 저장되며 원본은 그대로 유지됩니다.</string>
     <string name="convert_where_documents">새 파일은 문서에 저장됩니다. 원본은 그대로 유지됩니다.</string>
-    <string name="convert_where_downloads">새 파일은 다운로드 폴더에 저장됩니다.</string>
     <string name="convert_impossible">이 파일은 변환할 수 없습니다.</string>
     <string name="convert_no_common">이 파일들에 모두 사용할 수 있는 형식이 없습니다. 지금 어떤 파일을 변환할까요?</string>
     <plurals name="convert_files">
@@ -58,6 +57,8 @@
         <item quantity="other">파일 %1$d개 준비 완료</item>
     </plurals>
     <string name="convert_again">다른 형식</string>
+    <string name="convert_reveal">폴더에서 보기</string>
+    <string name="convert_place">위치: %1$s</string>
     <string name="convert_loss_values">값만 남고 수식, 색상, 차트는 사라집니다.</string>
     <string name="convert_loss_nested">다른 데이터 안에 중첩된 데이터는 텍스트로 저장됩니다.</string>
     <string name="convert_loss_formulas">수식은 일반 값으로 바뀝니다.</string>

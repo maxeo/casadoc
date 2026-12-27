@@ -152,6 +152,15 @@ class LibraryTest {
         assertEquals(emptyList<String>(), leftovers())
     }
 
+    @Test fun cartellaColNumero() {
+        val first = library.createFolder("Pagine", null, numbered = true)
+        val second = library.createFolder("pagine", null, numbered = true)
+        // dentro un'altra cartella il nome è libero
+        val inside = library.createFolder("Pagine", first, numbered = true)
+        assertEquals(listOf("Pagine", "pagine (2)", "Pagine"), listOf(first, second, inside).map { library.folders()[it]!!.name })
+        assertThrows(net.maxeo.casadoc.format.CasadocException::class.java) { library.createFolder("Pagine", null) }
+    }
+
     @Test fun filesGoToTheTrashAndBack() {
         val folder = library.createFolder("Note", null)
         fun new(text: String) = library.createFile(text.byteInputStream(), "Nota.txt", folder)

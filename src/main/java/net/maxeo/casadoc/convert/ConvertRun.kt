@@ -1,6 +1,5 @@
 package net.maxeo.casadoc.convert
 
-import android.os.Environment
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.FileNames
@@ -18,7 +17,7 @@ import java.util.UUID
 /** Com'è andata con un file: quelli che ne sono usciti, già al loro posto, e che cosa c'è da sapere; se non è uscito niente [problem] dice perché. */
 class Converted(val source: File, val files: List<File>, val notes: List<UiText>, val problem: UiText? = null)
 
-/** Converte un file e mette il risultato accanto all'originale: in Documenti se sta lì, se no nella sua cartella del telefono. Tutto bloccante. */
+/** Converte un file e mette il risultato accanto all'originale: in Documenti se sta lì o se una cartella sua non ce l'ha, se no nella sua cartella del telefono. Tutto bloccante. */
 class ConvertRun(private val app: CasadocApp) {
     private val storage = PhoneStorage(app)
 
@@ -31,15 +30,11 @@ class ConvertRun(private val app: CasadocApp) {
         val id = app.library.idOf(source)
         val files = when {
             id != null -> inLibrary(app.library.folderOf(id), name, write)
-            // tirato fuori da un archivio o arrivato da un'altra app: una cartella sua non ce l'ha
-            source.startsWith(app.cacheDir) -> if (storage.granted()) onPhone(downloads(), name, source, write) else inLibrary(null, name, write)
+            passing(app.cacheDir, source) -> inLibrary(null, name, write)
             else -> onPhone(source.parentFile!!, name, source, write)
         }
         return Converted(source, files, notes)
     }
-
-    @Suppress("DEPRECATION")
-    private fun downloads() = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).also { it.mkdirs() }
 
     private fun onPhone(folder: File, name: String, source: File, write: (File) -> Unit): List<File> {
         val roots = storage.volumes().map { it.root }
@@ -58,12 +53,17 @@ class ConvertRun(private val app: CasadocApp) {
             write(work)
             val files = work.listFiles().orEmpty().sortedBy { it.name }
             if (files.isEmpty()) throw IOException("empty")
-            val to = if (files.size > 1) app.library.createFolder(name, folder) else folder
+            val to = if (files.size > 1) app.library.createFolder(name, folder, numbered = true) else folder
             return files.map { app.library.file(app.library.createFile(it, it.name, to))!! }.also { app.changed() }
         } catch (e: IOException) {
             if (app.cacheDir.usableSpace < FileOperations.RESERVE / 2) throw FileProblem(FileOperations.NO_SPACE) else throw e
         } finally {
             all.deleteRecursively()
         }
+    }
+
+    companion object {
+        /** [file] è solo aperto, da un'altra app o da dentro un archivio: è una copia di passaggio, senza una cartella sua. */
+        fun passing(cache: File, file: File) = file.startsWith(cache)
     }
 }

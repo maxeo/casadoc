@@ -98,11 +98,11 @@ private fun ProjectsScreen(model: AppViewModel) {
     }
     fun duplicate(p: VideoProject) {
         scope.launch {
-            projects = withContext(Dispatchers.IO) {
+            projects = editor.writing {
                 val names = CopyName({ tr(R.string.studio_copy_name, it) }, { name, n -> tr(R.string.studio_copy_name_number, name, n) })
                 studio.projects.load(p.id)?.let { studio.projects.save(it.copy(id = VideoProjects.newId(), name = names.of(it.name, studio.projects.list().map(VideoProject::name)))) }
                 studio.projects.list()
-            }
+            } ?: return@launch
             // la copia è la più recente: sta in cima
             rows.scrollToItem(0)
         }
@@ -164,7 +164,7 @@ private fun ProjectsScreen(model: AppViewModel) {
     renaming?.let { p ->
         NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), p.name, stringResource(R.string.common_rename), { renaming = null }) { name ->
             scope.launch {
-                withContext(Dispatchers.IO) { studio.projects.load(p.id)?.let { studio.projects.save(it.copy(name = name)) } }
+                editor.writing { studio.projects.load(p.id)?.let { studio.projects.save(it.copy(name = name)) } }
                 revision++
             }
         }

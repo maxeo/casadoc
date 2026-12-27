@@ -110,7 +110,7 @@ class ConvertMaking(private val app: CasadocApp, private val saved: SavedStateHa
         val made = done.flatMap { it.files }
         val first = made.firstOrNull() ?: return Notice(done.first().problem!!)
         val text = if (made.size == 1) UiText(R.string.convert_done_named, first.name.take(50)) else UiText.plural(R.plurals.convert_done_many, made.size, made.size)
-        return Notice(text, first.takeIf { app.library.idOf(it) == null })
+        return Notice(text, first)
     }
 
     private companion object {

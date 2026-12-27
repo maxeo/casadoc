@@ -16,6 +16,11 @@ The section of a version becomes the notes of its GitHub release.
 - Pause a recording and go on in the same video, also with two cameras
 - Tap a spot to focus, then drag the sun next to it to brighten or darken. The zoom buttons are the lenses your phone really has, and show the current zoom
 - Grid and level in photos and videos, a timer for videos too, mirrored selfies, and stabilization off, on or strong. A new guide, “Use the camera”, shows how
+- Converting a file you only opened, from another app or from inside an archive, puts the new one in Documents, and “Done” takes you there. It used to end up in the Download folder
+- After a conversion you see where the new file is, and “Show in folder” takes you to it. So does the message shown when you had already left the page
+- Converting the same file in Documents into many pages twice no longer fails because the folder is already there: the second one gets a number
+- Some web pages, books and emails no longer grow without end while you read them
+- When there is no space left, starting, copying or renaming a video project shows a message instead of closing the app
 
 ## 0.4.10.1
 
