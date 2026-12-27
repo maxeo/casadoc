@@ -60,6 +60,7 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.convert.ConvertGroups
 import net.maxeo.casadoc.convert.ConvertOptions
+import net.maxeo.casadoc.convert.ConvertRun
 import net.maxeo.casadoc.convert.Converted
 import net.maxeo.casadoc.convert.Converters
 import net.maxeo.casadoc.convert.Losses
@@ -93,9 +94,9 @@ fun convertActions(model: AppViewModel, files: List<File>, onChosen: () -> Unit 
         model.converting.start(files)
     })
 
-/** «Converti»: il formato fra quelli possibili, le poche scelte che servono, e alla fine quello che ne è uscito. */
+/** «Converti»: il formato fra quelli possibili, le poche scelte che servono, e alla fine quello che ne è uscito; [reveal] porta dove sta un file. */
 @Composable
-fun ConvertScreen(model: AppViewModel) {
+fun ConvertScreen(model: AppViewModel, phone: FilesViewModel, reveal: (File) -> Unit) {
     val making = model.converting
     val files = making.files ?: return
     val results = making.results
@@ -109,7 +110,7 @@ fun ConvertScreen(model: AppViewModel) {
                 Text(stringResource(R.string.convert_action), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 HowToButton(model, "convert")
             }
-            if (results != null) Results(model, results) else Choices(model, files)
+            if (results != null) Results(model, phone, results, reveal) else Choices(model, files)
         }
     }
     making.locked?.let { l -> PasswordDialog(l.file.name, l.wrong, stringResource(R.string.convert_action), { making.unlock(null) }) { making.unlock(it) } }
@@ -247,26 +248,31 @@ private fun sidesOf(t: Target, photos: Boolean, pdf: Boolean): List<Int>? = when
 }
 
 private fun whereOf(model: AppViewModel, files: List<File>) = when {
-    files.all { model.app.library.idOf(it) != null } -> R.string.convert_where_documents
-    files.any { it.startsWith(model.app.cacheDir) } -> if (PhoneStorage(model.app).granted()) R.string.convert_where_downloads else R.string.convert_where_documents
+    files.all { model.app.library.idOf(it) != null } || files.any { ConvertRun.passing(model.app.cacheDir, it) } -> R.string.convert_where_documents
     else -> R.string.convert_where_beside
 }
 
+/** La cartella di [file] come si legge: «Documenti/Ricette», «Download/Foto». */
+private fun placeOf(model: AppViewModel, phone: FilesViewModel, file: File): String {
+    val library = model.app.library
+    return library.idOf(file)?.let { model.folders.path(library.folderOf(it), tr(R.string.common_documents)) } ?: phone.pathText(file)
+}
+
 @Composable
-private fun Results(model: AppViewModel, results: List<Converted>) = Column(Modifier.fillMaxSize()) {
+private fun Results(model: AppViewModel, phone: FilesViewModel, results: List<Converted>, reveal: (File) -> Unit) = Column(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.spacedBy(10.dp)) {
-        for (r in results) Panel(Modifier.fillMaxWidth()) { Result(model, r) }
+        for (r in results) Panel(Modifier.fillMaxWidth()) { Result(model, phone, r, reveal) }
     }
     Bottom {
         Row(Modifier.fillMaxWidth().padding(16.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             TextButton(model.converting::again, Modifier.weight(1f).heightIn(min = 52.dp)) { Text(stringResource(R.string.convert_again)) }
-            Button(model.converting::close, Modifier.weight(1f).heightIn(min = 52.dp)) { Text(stringResource(R.string.common_done)) }
+            Button({ model.convertDone(results) }, Modifier.weight(1f).heightIn(min = 52.dp)) { Text(stringResource(R.string.common_done)) }
         }
     }
 }
 
 @Composable
-private fun Result(model: AppViewModel, r: Converted) = Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp)) {
+private fun Result(model: AppViewModel, phone: FilesViewModel, r: Converted, reveal: (File) -> Unit) = Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp)) {
     val made = r.files
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(if (made.isEmpty()) Icons.Warning else Icons.Done, null, Modifier.size(24.dp), if (made.isEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
@@ -274,10 +280,12 @@ private fun Result(model: AppViewModel, r: Converted) = Column(Modifier.padding(
             Text(made.singleOrNull()?.name ?: r.source.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.MiddleEllipsis)
             Text(if (made.isEmpty()) r.problem.toString() else (if (made.size > 1) pluralStringResource(R.plurals.convert_files, made.size, made.size) + " · " else "") + sizeText(made.sumOf { it.length() }),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (made.isNotEmpty()) Text(stringResource(R.string.convert_place, placeOf(model, phone, made[0])), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     for (n in r.notes) Text(n.toString(), style = MaterialTheme.typography.bodyMedium)
-    if (made.isNotEmpty()) Row(Modifier.align(Alignment.End)) {
+    if (made.isNotEmpty()) FlowRow(Modifier.align(Alignment.End), Arrangement.End) {
+        TextButton({ reveal(made[0]) }) { Text(stringResource(R.string.convert_reveal)) }
         TextButton({ model.shareFiles(made) }) { Text(stringResource(R.string.common_share)) }
         TextButton({
             model.converting.close()

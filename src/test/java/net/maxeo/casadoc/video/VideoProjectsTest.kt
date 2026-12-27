@@ -48,4 +48,15 @@ class VideoProjectsTest {
         assertTrue(file.exists())
         assertThrows(IllegalArgumentException::class.java) { store.load("../x") }
     }
+
+    @Test fun seNonSiScriveNonRestaNiente() {
+        val made = store.create("a", listOf(clip))
+        val folder = File(temp.root, "video")
+        val file = File(folder, "${made.id}.json")
+        // al posto del progetto c'è una cartella piena: metterci il file nuovo non riesce
+        file.delete()
+        File(file, "x").mkdirs()
+        assertThrows(java.io.IOException::class.java) { store.save(made) }
+        assertEquals(listOf(file), folder.listFiles().orEmpty().toList())
+    }
 }

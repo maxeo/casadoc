@@ -19,6 +19,11 @@ The section of a version becomes the notes of its GitHub release.
 - Night, HDR and portrait photos, and full-resolution ones, on phones that offer them. Hold the shutter to take a burst, then pick the photos to keep
 - Slow motion and time-lapse videos, made in the phone and ready for the editor. Where the phone can do it, take a photo while recording
 - Manual controls for those who want them: ISO, exposure time, white balance and focus distance, each with an automatic setting and a line that says what it does
+- Converting a file you only opened, from another app or from inside an archive, puts the new one in Documents, and “Done” takes you there. It used to end up in the Download folder
+- After a conversion you see where the new file is, and “Show in folder” takes you to it. So does the message shown when you had already left the page
+- Converting the same file in Documents into many pages twice no longer fails because the folder is already there: the second one gets a number
+- Some web pages, books and emails no longer grow without end while you read them
+- When there is no space left, starting, copying or renaming a video project shows a message instead of closing the app
 
 ## 0.4.10.1
 

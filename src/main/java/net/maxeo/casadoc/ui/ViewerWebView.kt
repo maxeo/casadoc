@@ -160,7 +160,7 @@ class ViewerPage(private val context: Context, file: File, type: String, private
             webViewClient = Client()
             webChromeClient = object : WebChromeClient() {
                 override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-                    if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) AppLog.warning("CasadocViewer", LogEvent.JAVASCRIPT)
+                    if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR && !blockedOnPurpose(message.message())) AppLog.warning("CasadocViewer", LogEvent.JAVASCRIPT)
                     return true
                 }
             }

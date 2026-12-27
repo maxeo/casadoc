@@ -257,6 +257,8 @@ internal fun SaidLabel(c: CameraController, modifier: Modifier) {
 @Composable
 internal fun ModeSwitch(c: CameraController, narrow: Boolean) {
     if (!c.canSwitch) return
+    // le due scritte restano uguali: se una deve rimpicciolire, lo fanno entrambe
+    val most = if (narrow && LocalDensity.current.fontScale > 1.3f) 10.sp else 14.sp
     Row(Modifier.selectableGroup()) {
         for (video in listOf(false, true)) {
             val on = video != c.photo
@@ -265,7 +267,7 @@ internal fun ModeSwitch(c: CameraController, narrow: Boolean) {
                 val color = if (on) Color.Black else Color.White.copy(alpha = if (c.canSwitchNow) 1f else .5f)
                 BasicText(stringResource(if (video) R.string.common_video else R.string.common_photo),
                     Modifier.background(if (on) Color.White else Color.Transparent, CircleShape).padding(horizontal = if (narrow) 9.dp else 16.dp, vertical = 5.dp),
-                    TextStyle(color, 14.sp, FontWeight.SemiBold), maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, 14.sp, .5.sp))
+                    TextStyle(color, most, FontWeight.SemiBold), maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, most, .5.sp))
             }
         }
     }

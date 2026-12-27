@@ -104,6 +104,13 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     // e quello della barra «Documenti / Telefono / Applicazioni»
     val barSpace = remember { mutableStateOf(0.dp) }
 
+    fun reveal(file: File) {
+        val id = model.app.library.idOf(file)
+        if (id != null) return model.showInDocuments(id)
+        model.clearScreens()
+        files.visit(file)
+    }
+
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) {
         // solo quando si vede: mentre si sceglie un posto gli avvisi li mostra il selettore
@@ -116,7 +123,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
                     return@collectLatest
                 }
                 // andandoci si perderebbero le modifiche non ancora salvate
-                val file = n.file?.takeIf { files.canVisit(it) && !model.busy }
+                val file = n.file?.takeIf { (model.app.library.idOf(it) != null || files.canVisit(it)) && !model.busy }
                 val folder = n.folder?.takeIf { !model.busy }
                 val text = n.text.toString()
                 val action = when {
@@ -127,12 +134,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
                 }
                 val answer = snackbar.showSnackbar(text, action, duration = if (action != null || text.length > 50) SnackbarDuration.Long else SnackbarDuration.Short)
                 if (answer == SnackbarResult.ActionPerformed) when {
-                    file != null -> {
-                        model.settingsOpen = false
-                        model.inner.clear()
-                        if (model.session != null) model.closeDocument()
-                        files.visit(file)
-                    }
+                    file != null -> reveal(file)
                     folder != null -> model.samples.open(folder)
                     else -> n.retry?.invoke()
                 }
@@ -161,14 +163,6 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     val projectCamera = model.studio.camera
     val playback = model.studio.playback
     val covered = camera != null || projectCamera != null || playback != null
-    fun reveal(file: File) {
-        model.settingsOpen = false
-        model.inner.clear()
-        if (model.session != null) model.closeDocument()
-        model.videoEditor.listOpen = false
-        if (model.studio.open != null) model.videoEditor.close()
-        files.visit(file)
-    }
     val guide = { Guides.of("camera")?.let { model.guides.show(it) } ?: Unit }
     LaunchedEffect(Unit) {
         delay(5000)
@@ -205,7 +199,11 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
                 if (model.settingsOpen && model.session == null) SettingsScreen(model, files, apps)
                 if (model.intro == IntroMode.AGAIN) IntroScreen(model, apps, IntroMode.AGAIN)
                 if (model.photoPdf.name != null) PhotoPdfScreen(model)
-                if (model.converting.files != null) ConvertScreen(model)
+                if (model.converting.files != null) ConvertScreen(model, files) { file ->
+                    model.converting.close()
+                    // sotto può esserci un modulo compilato e non salvato
+                    if (model.busy) model.say(UiText(R.string.pdf_save_first)) else reveal(file)
+                }
                 LeftPagesDialog(model)
                 if (model.templates.place != null) TemplatesScreen(model) {
                     // la cartella dei modelli, in «Telefono»
