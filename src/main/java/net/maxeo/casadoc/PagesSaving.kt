@@ -18,12 +18,12 @@ class PagesSaving(private val model: AppViewModel) {
     private val library = app.library
     private val making get() = model.photoPdf
 
-    /** Salva col nome [typed]: un PDF, o un JPEG per pagina se [images]. */
+    /** Salva col nome [typed]: un PDF, o un JPEG per ogni foto o scansione se [images]. */
     fun save(typed: String = making.name.orEmpty(), images: Boolean = false) {
         val goal = making.goal
         val pages = making.photos.toList()
         if (pages.isEmpty() || making.adding) return
-        model.runWork(UiText(if (making.scan && !images) R.string.scan_saving else if (images) R.string.scan_saving_images else R.string.library_preparing_pdf)) { progress ->
+        model.runWork(UiText(if (images) R.string.scan_saving_images else if (pages.any { it.result.scan }) R.string.scan_saving else R.string.library_preparing_pdf)) { progress ->
             // le misure dei caratteri del testo sotto le pagine
             PDFBoxResourceLoader.init(app)
             if (goal is PagesGoal.Append) {

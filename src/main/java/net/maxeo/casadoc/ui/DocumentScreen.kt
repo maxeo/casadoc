@@ -282,9 +282,9 @@ private fun NotesBar(model: AppViewModel, session: DocumentSession, d: Document,
     if (adding) ModalBottomSheet({ adding = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Text(stringResource(R.string.document_add_title), Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            SheetRow(Icons.Scan, stringResource(R.string.scan_document), stringResource(R.string.scan_document_detail)) {
+            SheetRow(Icons.Scan, stringResource(R.string.pages_new), stringResource(R.string.pages_new_detail)) {
                 adding = false
-                model.photoPdf.scan(PagesGoal.Attach(d.id))
+                model.photoPdf.start(PagesGoal.Attach(d.id))
             }
             SheetRow(Icons.Photo, stringResource(R.string.document_take_photo), stringResource(R.string.document_take_photo_detail)) {
                 adding = false

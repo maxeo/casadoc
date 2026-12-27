@@ -165,7 +165,7 @@ private fun ToolDialog(title: String, action: String, enabled: Boolean, onDismis
     }
 
 @Composable
-private fun ReadingDialog(onDismiss: () -> Unit) = AlertDialog(onDismiss, properties = DialogProperties(dismissOnClickOutside = false),
+internal fun ReadingDialog(onDismiss: () -> Unit) = AlertDialog(onDismiss, properties = DialogProperties(dismissOnClickOutside = false),
     text = {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(stringResource(R.string.pdftools_reading), style = MaterialTheme.typography.titleMedium)

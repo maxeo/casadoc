@@ -32,6 +32,7 @@
 .sc-chips{display:flex;gap:8px;padding:2px 12px 8px;flex:none}.sc-chips .chip{min-height:34px;border-radius:8px!important;font-weight:500}
 .sc-grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:6px 14px 24px;align-content:start;min-height:0;scrollbar-width:none}.sc-grid::-webkit-scrollbar{display:none}
 .sc-sheet{display:block!important;width:100%;aspect-ratio:210/297;border-radius:6px!important;overflow:hidden;position:relative;background:#fff!important}
+.sc-turn{position:absolute;right:7px;bottom:7px;width:34px;height:34px;border-radius:50%;background:#0009;color:#fff;display:grid;place-items:center}.sc-turn svg{width:20px;height:20px}
 .sc-cap{display:flex;align-items:center;justify-content:space-between;padding-left:6px;color:var(--onSurfaceVariant);font-size:14px}.sc-cap .ib{color:var(--onSurfaceVariant)}
 .sc-add{display:grid!important;place-content:center;justify-items:center;gap:6px;width:100%;aspect-ratio:210/297;border:2px solid var(--outlineVariant)!important;border-radius:8px!important;color:var(--primary);font-size:14px;font-weight:500}
 .sc-bb{flex:1;display:grid!important;justify-items:center;gap:4px;padding:8px 2px!important;color:var(--primary)!important;font-size:12px;font-weight:500;text-align:center!important}
@@ -109,7 +110,7 @@
   const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6h.1M15 6h.1M9 12h.1M15 12h.1M9 18h.1M15 18h.1"/></svg>';
   const pages = (s, k) => {
     // la scansione è già ritagliata: riempie il foglio A4 senza margini
-    const sheet = (n, i) => `<button class="sc-sheet" data-a="none" aria-label="${k.w('edit_page', i + 1)}"><div class="sc-paper" style="left:0;top:0;width:200%;height:200%;transform:scale(.5);transform-origin:0 0;font-size:11px;padding:20px 16px;box-shadow:none">${paper(k, n)}</div></button>`;
+    const sheet = (n, i) => `<button class="sc-sheet" data-a="none" aria-label="${k.w('edit_page', i + 1)}"><div class="sc-paper" style="left:0;top:0;width:200%;height:200%;transform:scale(.5);transform-origin:0 0;font-size:11px;padding:20px 16px;box-shadow:none">${paper(k, n)}</div><span class="sc-turn">${k.ico('Rotate')}</span></button>`;
     const tiles = Array.from({ length: s.shots }, (x, i) => `<div>${sheet(i + 1, i)}<div class="sc-cap"><span>${i + 1}</span><span class="ib" role="button" aria-label="${k.w('pages_move', i + 1)}">${GRIP}</span></div></div>`).join('')
       + `<div><button class="sc-add" data-a="none">${k.ico('Add')}${k.w('common_add')}</button></div>`;
     const dialog = s.ask ? `<div class="dialog"><div><h4 style="font-size:23px;font-weight:400">${k.w('scan_save_title')}</h4><div class="dc-in"><i>${k.w('common_name')}</i>${scanName(k)}</div>`
@@ -121,7 +122,7 @@
     return `<div class="top" style="height:64px;gap:4px;padding-right:8px">${k.btn('none', 'Back', k.w('common_close'))}${title}<button class="btn"${k.on('save', null, { t: 'save' })}>${k.w('common_save')}</button></div>`
       + `<div class="sc-chips"><button class="chip" data-a="none">${k.w('pages_sheet')} · ${k.w('pages_fit_a4')}</button></div>`
       + `<div class="sc-grid">${tiles}</div><div class="dc-bars"><div><button class="sc-bb" data-a="none">${k.ico('Scan')}${k.w('scan_scan')}</button><button class="sc-bb" data-a="none">${k.ico('Photo')}${k.w('edit_take')}</button>`
-      + `<button class="sc-bb" data-a="none">${k.ico('Gallery')}${k.w('edit_gallery')}</button></div></div>` + dialog;
+      + `<button class="sc-bb" data-a="none">${k.ico('Gallery')}${k.w('edit_gallery')}</button><button class="sc-bb" data-a="none">${k.ico('File')}${k.w('pages_pdf')}</button></div></div>` + dialog;
   };
 
   // il PDF nel visore: una pagina, la ricerca, e il testo da solo

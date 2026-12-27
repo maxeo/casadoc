@@ -36,6 +36,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -93,8 +94,8 @@ fun PdfSplitScreen(model: AppViewModel, u: PdfToolUse) {
                         })
                     }
                     when (u.mode) {
-                        SplitMode.CHOSEN -> Field(u.pages, stringResource(R.string.pdftools_pages_field), if (chosen == null) stringResource(R.string.pdftools_pages_bad, count) else null, KeyboardType.Text) { u.pages = it }
-                        SplitMode.EVERY -> Field(u.every, stringResource(R.string.pdftools_every_field), if (groups == null) stringResource(R.string.pdftools_every_bad, count) else null, KeyboardType.Number) { u.every = it.filter(Char::isDigit).take(6) }
+                        SplitMode.CHOSEN -> PagesField(u.pages, stringResource(R.string.pdftools_pages_field), if (chosen == null) stringResource(R.string.pdftools_pages_bad, count) else null, KeyboardType.Text) { u.pages = it }
+                        SplitMode.EVERY -> PagesField(u.every, stringResource(R.string.pdftools_every_field), if (groups == null) stringResource(R.string.pdftools_every_bad, count) else null, KeyboardType.Number) { u.every = it.filter(Char::isDigit).take(6) }
                         SplitMode.SINGLE -> {}
                     }
                     Text(if (groups == null) stringResource(R.string.pdftools_pick_pages).takeIf { u.mode == SplitMode.CHOSEN }.orEmpty() else pluralStringResource(R.plurals.pdftools_files, groups.size, groups.size) +
@@ -104,7 +105,7 @@ fun PdfSplitScreen(model: AppViewModel, u: PdfToolUse) {
                 }
             }
             if (u.mode == SplitMode.CHOSEN) items(count, { it }) { i ->
-                PageCell(pages, i, chosen?.contains(i) == true) { on ->
+                PageCell(pages?.let { rememberPage(it, i, 420).value?.bitmap }, i, chosen?.contains(i) == true) { on ->
                     val before = chosen.orEmpty()
                     u.pages = PageRanges.format((if (on) before + i else before - i).sorted())
                 }
@@ -114,19 +115,19 @@ fun PdfSplitScreen(model: AppViewModel, u: PdfToolUse) {
 }
 
 @Composable
-private fun Field(value: String, label: String, problem: String?, keyboard: KeyboardType, onChange: (String) -> Unit) =
+internal fun PagesField(value: String, label: String, problem: String?, keyboard: KeyboardType, onChange: (String) -> Unit) =
     OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, shape = MaterialTheme.shapes.small, isError = problem != null,
         supportingText = problem?.let { { Text(it) } }, keyboardOptions = KeyboardOptions(keyboardType = keyboard))
 
+/** Una pagina di un PDF con la spunta; [picture] è null finché non è disegnata. */
 @Composable
-private fun PageCell(pages: PdfPages?, index: Int, chosen: Boolean, onChange: (Boolean) -> Unit) = Column(
+internal fun PageCell(picture: ImageBitmap?, index: Int, chosen: Boolean, onChange: (Boolean) -> Unit) = Column(
     Modifier.toggleable(chosen, role = Role.Checkbox, onValueChange = onChange).semantics(mergeDescendants = true) { contentDescription = tr(R.string.edit_page, index + 1) },
     Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
 ) {
-    val picture = if (pages == null) null else rememberPage(pages, index, 420).value
     val line = if (chosen) Modifier.border(3.dp, MaterialTheme.colorScheme.primary) else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant)
     Box(Modifier.fillMaxWidth().aspectRatio(0.707f).background(MaterialTheme.colorScheme.surfaceContainerHigh).then(line), Alignment.Center) {
-        picture?.bitmap?.let { Image(it, null, Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit) }
+        picture?.let { Image(it, null, Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit) }
         if (chosen) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).background(MaterialTheme.colorScheme.primary, CircleShape), Alignment.Center) {
             Icon(Icons.Check, null, Modifier.size(18.dp), MaterialTheme.colorScheme.onPrimary)
         }

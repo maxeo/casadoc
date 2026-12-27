@@ -381,11 +381,6 @@
         <item quantity="many">Unir %1$d PDF</item>
         <item quantity="other">Unir %1$d PDF</item>
     </plurals>
-    <plurals name="files_pick_photo_pdf">
-        <item quantity="one">Crear PDF con %1$d foto</item>
-        <item quantity="many">Crear PDF con %1$d fotos</item>
-        <item quantity="other">Crear PDF con %1$d fotos</item>
-    </plurals>
     <plurals name="files_pick_convert">
         <item quantity="one">Convertir %1$d archivo</item>
         <item quantity="many">Convertir %1$d archivos</item>

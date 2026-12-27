@@ -381,11 +381,6 @@
         <item quantity="many">Juntar %1$d PDFs</item>
         <item quantity="other">Juntar %1$d PDFs</item>
     </plurals>
-    <plurals name="files_pick_photo_pdf">
-        <item quantity="one">Criar PDF com %1$d foto</item>
-        <item quantity="many">Criar PDF com %1$d fotos</item>
-        <item quantity="other">Criar PDF com %1$d fotos</item>
-    </plurals>
     <plurals name="files_pick_convert">
         <item quantity="one">Converter %1$d arquivo</item>
         <item quantity="many">Converter %1$d arquivos</item>

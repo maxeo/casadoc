@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.books.Books
 import net.maxeo.casadoc.CameraTarget
+import net.maxeo.casadoc.PagesStart
 import net.maxeo.casadoc.PdfPlace
 import net.maxeo.casadoc.PdfTool
 import net.maxeo.casadoc.R
@@ -35,6 +36,7 @@ import net.maxeo.casadoc.Tool
 import net.maxeo.casadoc.Tool.*
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
+import net.maxeo.casadoc.edit.PagesGoal
 import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
@@ -66,15 +68,10 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
         val chosen = uris.mapNotNull { it.path?.let(::File) }
         val file = chosen.firstOrNull() ?: return@rememberLauncherForActivityResult
         scope.launch {
-            val locked = tool == PHOTO_PDF && model.closed(model.folder) || tool == FILL && model.closed(null)
-            if (locked && !app.lock.ask()) return@launch
+            if (tool == FILL && model.closed(null) && !app.lock.ask()) return@launch
             val volume = files.volumeOf(file)
             val place = PdfPlace.Folder(NewPlace.Phone(file.parentFile!!, volume))
             when (tool) {
-                PHOTO_PDF -> {
-                    model.create(NewFile.PDF, baseName(NewFile.PDF))
-                    model.photoPdf.add(uris)
-                }
                 CONVERT -> model.converting.start(chosen)
                 MERGE -> model.pdfTools.startMerge(chosen, place)
                 SPLIT, COMPRESS, PASSWORD -> model.pdfTools.start(file, place, file.name, when (tool) {
@@ -95,9 +92,9 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
     fun start(tool: Tool) {
         when (tool) {
             BACKUP -> model.backups.show { used(tool) }
-            SCAN -> scope.launch {
+            SCAN, PHOTO_PDF -> scope.launch {
                 if (!model.closed(model.folder) || app.lock.ask()) {
-                    model.create(NewFile.SCAN, "")
+                    model.photoPdf.start(PagesGoal.New(NewPlace.Documents(model.folder)), if (tool == SCAN) PagesStart.SCANNER else PagesStart.GALLERY)
                     used(tool)
                 }
             }
@@ -123,8 +120,8 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
             }
             else -> {
                 pending = tool
-                val kind = if (tool in listOf(PHOTO_PDF, RETOUCH, OCR)) PickKind.PHOTOS else PickKind.FILES
-                picker.launch(PickRequest(kind, tool.multiple, if (tool == PHOTO_PDF) 50 else PickRequest.MAX_FILES, tool).into(Intent(app, FilePickerActivity::class.java)))
+                val kind = if (tool in listOf(RETOUCH, OCR)) PickKind.PHOTOS else PickKind.FILES
+                picker.launch(PickRequest(kind, tool.multiple, tool = tool).into(Intent(app, FilePickerActivity::class.java)))
             }
         }
     }

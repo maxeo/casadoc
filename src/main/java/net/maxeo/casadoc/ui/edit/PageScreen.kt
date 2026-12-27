@@ -12,12 +12,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -33,15 +33,16 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -87,6 +88,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -97,12 +99,13 @@ import net.maxeo.casadoc.pages.Corners
 import net.maxeo.casadoc.pages.PageLook
 import net.maxeo.casadoc.pages.Spot
 import net.maxeo.casadoc.pdf.PhotoPage
+import net.maxeo.casadoc.pdf.tools.SheetKind
+import net.maxeo.casadoc.ui.ConfirmDialog
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.ZoomBox
 import net.maxeo.casadoc.ui.ZoomState
 import net.maxeo.casadoc.ui.hyphenated
-import kotlin.math.roundToInt
 
 private enum class Tool { NONE, LOOK, LIGHT, CROP }
 
@@ -118,15 +121,34 @@ internal fun PageScreen(model: AppViewModel, index: Int, onIndex: (Int) -> Unit,
     LaunchedEffect(index) { if (pager.currentPage != index) pager.scrollToPage(index) }
     LaunchedEffect(pager.settledPage) { if (pager.settledPage != index) onIndex(pager.settledPage) }
     val page = making.photos[index]
-    if (tool == Tool.CROP) {
-        CropScreen(model, page, offer) { tool = Tool.LOOK }
+    // di una pagina di un PDF si può regolare l'immagine, che si fa quando serve
+    val ready = page.picture || page.cut != null
+    val kind = making.kind(page)
+    var asking by rememberSaveable { mutableStateOf<Tool?>(null) }
+    var flattening by remember { mutableStateOf(false) }
+    fun flatten(next: Tool) {
+        flattening = true
+        scope.launch {
+            if (making.flatten(page.id)) tool = next else offer(context.getString(R.string.pages_flat_failed), null)
+            flattening = false
+        }
+    }
+    fun choose(next: Tool) = when {
+        ready -> tool = if (tool == next) Tool.NONE else next
+        flattening -> Unit
+        kind == SheetKind.PHOTO -> flatten(next)
+        else -> asking = next
+    }
+    if (tool == Tool.CROP && ready) {
+        CropScreen(model, page.flat, offer) { tool = Tool.LOOK }
         return
     }
+    asking?.let { next -> ConfirmDialog(stringResource(R.string.pages_flat_title), stringResource(R.string.pages_flat_text), stringResource(R.string.pdftools_continue), danger = false, { asking = null }) { flatten(next) } }
     var zoomed by remember { mutableStateOf(false) }
     var comparing by remember { mutableStateOf(false) }
     var sliding by remember { mutableStateOf(false) }
     val states = remember { mutableMapOf<String, ZoomState>() }
-    val zoom = states.getOrPut(page.file.name) { ZoomState() }
+    val zoom = states.getOrPut(page.id) { ZoomState() }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
@@ -139,14 +161,14 @@ internal fun PageScreen(model: AppViewModel, index: Int, onIndex: (Int) -> Unit,
             @Composable
             fun pageArea(modifier: Modifier) {
                 Box(modifier.clipToBounds()) {
-                    HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed, key = { making.photos.getOrNull(it)?.file?.name ?: it }) { i ->
+                    HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed, key = { making.photos.getOrNull(it)?.id ?: it }) { i ->
                         val p = making.photos.getOrNull(i) ?: return@HorizontalPager
-                        PageZoom(model, p, states.getOrPut(p.file.name) { ZoomState() }, i == pager.currentPage, comparing && i == index, sliding) { zoomed = it }
+                        PageZoom(model, p, states.getOrPut(p.id) { ZoomState() }, i == pager.currentPage, comparing && i == index, sliding) { zoomed = it }
                     }
                     val showOriginal = stringResource(R.string.pages_show_original)
                     val showResult = stringResource(R.string.pages_show_result)
                     Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(10.dp), Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
-                        Pill(stringResource(R.string.pages_hold_original), Modifier.pointerInput(Unit) {
+                        if (ready) Pill(stringResource(R.string.pages_hold_original), Modifier.pointerInput(Unit) {
                             awaitEachGesture {
                                 awaitFirstDown()
                                 comparing = true
@@ -168,20 +190,24 @@ internal fun PageScreen(model: AppViewModel, index: Int, onIndex: (Int) -> Unit,
             fun toolArea(modifier: Modifier, side: Boolean) {
                 Surface(modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.navigationBarsPadding().then(if (side) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
-                        when (tool) {
-                            Tool.LOOK -> LookPanel(model, page)
-                            Tool.LIGHT -> LightPanel(model, page) { sliding = it }
+                        if (flattening) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        if (ready) when (tool) {
+                            Tool.LOOK -> LookPanel(model, page.flat)
+                            Tool.LIGHT -> LightPanel(model, page.flat) { sliding = it }
                             else -> {}
                         }
                         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-                            ToolButton(PageIcons.Crop, stringResource(R.string.pages_crop), false) { tool = Tool.CROP }
-                            ToolButton(PageIcons.Look, stringResource(R.string.pages_look), tool == Tool.LOOK) { tool = if (tool == Tool.LOOK) Tool.NONE else Tool.LOOK }
-                            ToolButton(PageIcons.Light, stringResource(R.string.pages_light), tool == Tool.LIGHT) { tool = if (tool == Tool.LIGHT) Tool.NONE else Tool.LIGHT }
-                            ToolButton(Icons.Rotate, stringResource(R.string.pages_turn), false) { making.turn(page) }
+                            // su una pagina di solo testo non c'è niente da raddrizzare: si gira o si toglie
+                            if (ready || kind == SheetKind.PHOTO || kind == SheetKind.MIXED) {
+                                ToolButton(PageIcons.Crop, stringResource(R.string.pages_crop), false) { choose(Tool.CROP) }
+                                ToolButton(PageIcons.Look, stringResource(R.string.pages_look), ready && tool == Tool.LOOK) { choose(Tool.LOOK) }
+                                ToolButton(PageIcons.Light, stringResource(R.string.pages_light), ready && tool == Tool.LIGHT) { choose(Tool.LIGHT) }
+                            }
+                            ToolButton(Icons.Rotate, stringResource(R.string.pages_turn), false) { making.turn(setOf(page.id)) }
                             ToolButton(Icons.Trash, stringResource(R.string.pages_remove), false, MaterialTheme.colorScheme.error) {
-                                val at = making.remove(page)
-                                if (making.photos.isEmpty()) onClose() else onIndex(at.coerceAtMost(making.photos.size - 1))
-                                offer(context.getString(R.string.pages_removed)) { making.restore(page, at) }
+                                val undo = making.remove(setOf(page.id))
+                                if (making.photos.isEmpty()) onClose() else onIndex(index.coerceAtMost(making.photos.size - 1))
+                                offer(context.getString(R.string.pages_removed), undo)
                             }
                         }
                     }
@@ -229,14 +255,14 @@ private fun PageZoom(model: AppViewModel, page: PhotoPage, state: ZoomState, cur
     // trascinando un cursore si lavora su una copia più piccola, così risponde subito
     val shown by rememberPage(page, if (sliding) PagePreviews.SMALL else PagePreviews.LARGE)
     val original by rememberPage(page, PagePreviews.LARGE, PageLook(), page.turn)
-    val exact by rememberExactPage(page, making.sheet, making.scan, current && state.scale > 1.01f && !sliding)
+    val exact by rememberExactPage(page, making.sheet, current && state.scale > 1.01f && !sliding)
     val s = shown
     Box(Modifier.fillMaxSize().padding(16.dp)) {
         if (s == null) {
             CircularProgressIndicator(Modifier.align(Alignment.Center))
             return@Box
         }
-        val at = placeOf(s, making.sheet, making.scan)
+        val at = placeOf(s, making.sheet, page.result)
         state.shape = Size(at.pageWidth, at.pageHeight)
         val o = original
         ZoomBox(state, stringResource(R.string.pages_page_preview, making.photos.indexOf(page) + 1), current, onZoomed, {}, {
@@ -248,7 +274,7 @@ private fun PageZoom(model: AppViewModel, page: PhotoPage, state: ZoomState, cur
                 val h = o.height * scale
                 drawImage(o.image, IntOffset.Zero, IntSize(o.image.width, o.image.height), IntOffset(((box.width - w) / 2).roundToInt(), ((box.height - h) / 2).roundToInt()), IntSize(w.roundToInt(), h.roundToInt()), filterQuality = FilterQuality.Medium)
             } else {
-                val layout = paperLayout(s, making.sheet, making.scan, box)
+                val layout = paperLayout(s, making.sheet, page.result, box)
                 val e = exact
                 if (e != null) {
                     drawRect(Color.White, layout.paper.topLeft, layout.paper.size)
@@ -338,7 +364,7 @@ private fun CropScreen(model: AppViewModel, page: PhotoPage, offer: Offer, onClo
     val making = model.photoPdf
     val context = LocalContext.current
     val quarters = (page.turn / 90) % 4
-    var saved by rememberSaveable(page.file.name) { mutableStateOf((page.look.corners ?: Corners.WHOLE).points.map { shown(it, quarters) }.let { Corners(it).encoded() }) }
+    var saved by rememberSaveable(page.id) { mutableStateOf((page.look.corners ?: Corners.WHOLE).points.map { shown(it, quarters) }.let { Corners(it).encoded() }) }
     val points = Corners.decode(saved)?.points ?: Corners.WHOLE.points
     fun set(p: List<Spot>) { saved = Corners(p).encoded() }
     val photo by rememberPage(page, PagePreviews.LARGE, PageLook(), page.turn)
