@@ -1,0 +1,65 @@
+# The CasaDoc vault
+
+Version 1. A vault is a folder of encrypted documents, `files/vault/<id>/`. The code is in `vault/`. No screen uses it yet.
+
+Everything is AES-256-GCM. Keys and nonces come from `SecureRandom`. Binary values inside JSON are Base64; JSON is UTF-8.
+
+## Keys
+
+- Every file has its own random 256-bit key, kept in the card of its document.
+- Cards and catalog are sealed with the vault key **K**, random, 256 bits.
+- K is sealed in up to two envelopes: one for the phone, one for the recovery code. The code is optional. Without it, K is lost together with
+  the key in the phone, and Android removes that key when the screen lock is turned off.
+
+Sealing something small means: 12-byte random nonce, ciphertext, 16-byte tag. The associated data is always `casadoc-vault/1/` followed by:
+
+| what | associated data | sealed with |
+| --- | --- | --- |
+| phone envelope | `<vault>/phone/<level>` | the Keystore key `alias`; the nonce is stored beside it |
+| password, inside the phone envelope | `<vault>/password` | Argon2id of the password (NFC, UTF-8) with the numbers in `password` |
+| code envelope | `<vault>/code` | HKDF-SHA256 of the 16 bytes of the code, with `salt` and the same text as info |
+| previous K | `<vault>/previous` | the new K |
+| card | `<vault>/item/<document>` | K |
+| catalog | `<vault>/catalog` | K |
+
+**Phone key.** User authentication is always required, strong biometrics or screen lock. From Android 11 each use needs its own; on Android 10 the
+key works for 5 seconds after any unlock. A key is never deleted or made again because of an error: only when another one has taken its place, and
+the new envelope has been written and read back.
+
+**Recovery code.** 128 random bits as 26 Crockford base 32 characters, then 2 check characters: the first 10 bits of the SHA-256 of the 16
+bytes. Written as seven groups of four.
+
+## Files
+
+| path | content |
+| --- | --- |
+| `keys`, `keys.copy` | the same JSON twice, followed by the SHA-256 of that JSON in hex. Fields: `format`, `version`, `id`, `revision`, `level` (`easy`, `recommended`, `maximum`), `phone`, `code`, `previous`. The readable copy with the highest revision counts |
+| `moving` | plain JSON, the moves to finish: `kind`, `item`, `document`, `stamp` |
+| `catalog` | sealed: `folders`, `revision`, and `items`, the last known revision of every document |
+| `items/<document>/meta` | sealed: the card |
+| `items/<document>/<random>` | one encrypted file |
+| `incoming/` | what is not finished. Anything here that `moving` does not mention can go |
+
+`meta` and `catalog` start with a version byte, 1. All dates on disk are the same. What can be seen without a key: how many documents and files,
+their sizes, the level, and whether there is a code.
+
+**Card.** `revision`, `trashed` (milliseconds, only in the trash), `extra` (for the app), and `entries`: `path` inside the document, `size`,
+`modified`, `sha256`, `derived` (made by the app, not exported), then either `data` for small files or `place` and `key`. `bound` is the
+associated data of the encrypted file: it stays the one the file was born with, so a card can move to another vault without rewriting files.
+
+**Encrypted file.** Tink's AES256-GCM-HKDF streaming format, 256 KiB segments: one byte with the header size (40), 32 bytes of salt, 7 of nonce
+prefix, then the segments, each with its 16-byte tag. The first one is shorter by the header. The segment key is HKDF-SHA256 of the file key with
+that salt and `bound` as info; the nonce is prefix, segment number in 4 bytes, and 1 in the last byte for the last segment, 0 for the others.
+Tink alone does not notice a truncated file when only its middle is read: the reader compares the size on disk with the one in the card and
+opens the last segment first.
+
+## Rules
+
+- A vault with an unknown version, or whose `keys` cannot be read, is not touched, not even to tidy up.
+- A document or catalog that cannot be read is reported and left where it is. A document older than its revision in the catalog is reported too.
+- Moving in: encrypted copy in `incoming/`, read back and compared; under the library lock, if the original has not changed, a line in `moving`;
+  rename to `items/`; remove the original; remove the line. Before the line, a crash leaves the original. After it, the next start finishes without
+  any key, unless the original has changed meanwhile: then the original stays and the copy goes. Moving out is the same in reverse.
+- Changing a file writes a new one with a new key, then the card, then removes the old one.
+- A new recovery code also makes a new K. `keys` is written first, with the old K inside `previous`; then cards and catalog are rewritten; then
+  `previous` goes. If it stops, the next opening finishes it.
