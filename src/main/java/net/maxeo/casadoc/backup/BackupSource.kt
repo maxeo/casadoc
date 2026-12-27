@@ -25,12 +25,12 @@ interface BackupSource {
 
 /** La libreria, con quello che dice [contents]. */
 class LibraryBackup(private val library: Library, private val contents: BackupContents, private val app: String) : BackupSource {
-    override fun size() = library.backupSize(contents.trash).whole
+    override fun size() = library.backupSize(contents.trash, contents.vaults).whole
 
     override fun print(): String {
         val sha = MessageDigest.getInstance("SHA-256")
         fun add(line: String) = sha.update((line + "\n").toByteArray())
-        library.vaults?.all().orEmpty().forEach { f -> readable { f.stamps() }.forEach { add("vault/$it") } }
+        if (contents.vaults) readable { library.vaults?.all().orEmpty().flatMap { it.stamps() } }.forEach { add("vault/$it") }
         // un file della libreria non cambia mai sul posto: se ne scrive uno nuovo, con la sua data
         library.stamps(contents.trash).forEach(::add)
         add(String(library.folders().bytes()))

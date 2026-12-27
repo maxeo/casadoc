@@ -123,4 +123,11 @@
     <string name="backup_vault_back_same">금고의 문서는 다음에 금고를 열 때 추가됩니다. 그 뒤로 복구 코드를 바꿨다면 이전 코드가 필요합니다.</string>
     <string name="backup_vault_back_other">백업의 금고는 지금 있는 금고와 다릅니다. 그 복구 코드를 입력할 때까지 닫힌 채 따로 보관됩니다.</string>
     <string name="backup_vault_back_other_phone">백업의 금고는 지금 있는 금고와 다릅니다. 닫힌 채 따로 보관됩니다. 복구 코드가 없어 같은 키가 있는 동안 이 휴대전화에서만 열 수 있습니다.</string>
+    <string name="backup_auto_vault">금고를 읽을 수 없음</string>
+    <string name="backup_auto_vault_advice">금고가 들어 있는 이전 백업은 그대로 있습니다. 백업 페이지에서 금고를 뺀 백업을 직접 만들 수 있습니다.</string>
+    <string name="backup_without_vault_title">금고를 읽을 수 없음</string>
+    <string name="backup_without_vault_text">이 백업을 만들지 않았습니다. 나머지를 모두 담은 백업은 만들 수 있지만, 금고와 그 안의 문서는 들어가지 않습니다. 금고는 휴대전화에 그대로 남습니다. 이전 백업에는 금고가 남아 있을 수 있으니 보관하세요.</string>
+    <string name="backup_without_vault">금고 없이 백업</string>
+    <string name="backup_made_without_vault">백업을 만들고 확인했습니다: %1$s. 금고는 들어 있지 않습니다</string>
+    <string name="backup_vault_unsaved">금고를 백업할 수 없어 그 안의 문서가 저장되지 않았습니다. 이전 백업에는 금고가 남아 있을 수 있으니 보관하세요.</string>
 </resources>

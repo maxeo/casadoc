@@ -64,6 +64,15 @@ class Backups(private val model: AppViewModel) {
     var vaultBack by mutableStateOf<VaultBack?>(null)
         private set
 
+    /** Una copia a mano che la cassaforte ha fermato: si può rifare senza, ma lo sceglie chi la fa. Sta solo in memoria, come [wanted]. */
+    class Stuck(val place: SavePlace, val password: String?, val trash: Boolean)
+
+    var stuck by mutableStateOf<Stuck?>(null)
+    private var leftOut by mutableStateOf(saved.getLong(LEFT_OUT, 0))
+
+    /** C'è una cassaforte che in una copia non riesce a entrare: si dice finché una non riesce con dentro anche lei. */
+    val vaultUnsaved get() = size?.run { unreadable || vaults > 0 && leftOut > last } ?: false
+
     private val auto = app.autoBackups
     private var manual by mutableStateOf(saved.getLong(LAST, 0))
 
@@ -159,21 +168,31 @@ class Backups(private val model: AppViewModel) {
     /** La cartella del telefono proposta. */
     val folder get() = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "Casadoc")
 
-    /** La copia nel posto scelto: una cartella del telefono, Download o un collegamento. */
-    fun create(place: SavePlace, password: String?, trash: Boolean) {
-        val source = LibraryBackup(library, BackupContents(trash, BackupSettings.read(app)), BuildConfig.VERSION_NAME)
+    /**
+     * La copia nel posto scelto: una cartella del telefono, Download o un collegamento. Una [withVault] falso non conta come copia fatta, né per
+     * il promemoria né per quelle automatiche: la cassaforte resta da salvare.
+     */
+    fun create(place: SavePlace, password: String?, trash: Boolean, withVault: Boolean = true) {
+        val source = LibraryBackup(library, BackupContents(trash, BackupSettings.read(app), withVault), BuildConfig.VERSION_NAME)
         app.files.start(UiText(R.string.backup_making)) { progress ->
             val key = password?.let(BackupKey::of)
             val size = source.size()
             // si scrive e poi si rilegge: metà e metà
             val meter = Meter(progress, size * 2)
-            val name = BackupPlace.keepIn(place, app, app.delivery(), app.remoteWork(), progress, proposal(), size, { out ->
-                source.write(out, key) { n, name -> meter.passed(n, if (app.lock.on) "" else name) }
-            }) { source.check(meter.watch(it), key) }
+            val name = try {
+                BackupPlace.keepIn(place, app, app.delivery(), app.remoteWork(), progress, proposal(), size, { out ->
+                    source.write(out, key) { n, name -> meter.passed(n, if (app.lock.on) "" else name) }
+                }) { source.check(meter.watch(it), key) }
+            } catch (e: BackupException) {
+                // fuori dalla pagina la domanda non si vede: resta il messaggio
+                if (e.problem != BackupProblem.VAULT || !open) throw e
+                app.scope.launch { stuck = Stuck(place, password, trash) }
+                return@start null
+            }
             val now = System.currentTimeMillis()
-            saved.edit().putLong(LAST, now).apply()
-            app.scope.launch { manual = now }
-            Notice(UiText(R.string.backup_made, name))
+            saved.edit().putLong(if (withVault) LAST else LEFT_OUT, now).apply()
+            app.scope.launch { if (withVault) manual = now else leftOut = now }
+            Notice(UiText(if (withVault) R.string.backup_made else R.string.backup_made_without_vault, name))
         }
     }
 
@@ -187,7 +206,7 @@ class Backups(private val model: AppViewModel) {
         app.files.start(UiText(R.string.backup_checking)) { progress ->
             try {
                 val fresh = library.backupSize(false).nothing
-                val plan = opened(uri, progress).use { library.planRestore(it, password, true) }
+                val plan = opened(uri, progress).use { library.planRestore(it, password, true) { progress.step(0, 0, "") } }
                 app.scope.launch { ready = Ready(uri, password, plan, fresh) }
                 null
             } catch (e: BackupException) {
@@ -203,7 +222,7 @@ class Backups(private val model: AppViewModel) {
         val plan = r.plan
         app.files.start(UiText(R.string.backup_restoring)) { progress ->
             try {
-                if (!plan.nothing) opened(r.uri, progress).use { library.restoreBackup(it, r.password, plan) }
+                if (!plan.nothing) opened(r.uri, progress).use { library.restoreBackup(it, r.password, plan, seen = { progress.step(0, 0, "") }) }
             } finally {
                 app.changed()
             }
@@ -239,6 +258,7 @@ class Backups(private val model: AppViewModel) {
         const val EXTENSION = ".casadocbackup"
         const val MIN_PASSWORD = 8
         private const val LAST = "last"
+        private const val LEFT_OUT = "leftOut"
         private const val REMIND = "remind"
         private const val QUIET = "quiet"
         private const val FIRST = "first"

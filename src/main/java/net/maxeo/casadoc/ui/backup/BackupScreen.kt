@@ -74,6 +74,7 @@ fun BackupScreen(model: AppViewModel) {
         backups.open = false
         // la password scritta a metà non resta in giro
         backups.setup = null
+        backups.stuck = null
     }
     BackHandler(onBack = close)
     val job by model.app.files.state.collectAsState()
@@ -96,6 +97,11 @@ fun BackupScreen(model: AppViewModel) {
     }
     backups.closed?.let { PasswordDialog(it, { backups.closed = null }) { p -> backups.check(it.uri, p) } }
     backups.ready?.let { ReadyDialog(backups, it) }
+    backups.stuck?.let { s ->
+        ConfirmDialog(stringResource(R.string.backup_without_vault_title), stringResource(R.string.backup_without_vault_text), stringResource(R.string.backup_without_vault), danger = true, { backups.stuck = null }) {
+            backups.create(s.place, s.password, s.trash, withVault = false)
+        }
+    }
     if (backups.costing) ConfirmDialog(stringResource(R.string.backup_auto_cost_title), stringResource(R.string.backup_auto_cost_text), stringResource(R.string.backup_auto_now), danger = false, { backups.costing = false }) { model.app.autoBackups.now() }
 }
 
@@ -104,6 +110,8 @@ fun BackupScreen(model: AppViewModel) {
 private fun VaultNotes(backups: Backups) {
     backups.vaultBack?.text?.let { Banner(Icons.Info, stringResource(it)) }
     val size = backups.size?.takeIf { it.vaults > 0 } ?: return
+    // in una copia che non la contiene il codice non cambia niente
+    if (backups.vaultUnsaved) return Banner(Icons.Warning, stringResource(R.string.backup_vault_unsaved))
     if (size.codeless) Banner(Icons.Warning, stringResource(R.string.backup_vault_no_code) + " " + stringResource(R.string.backup_vault_no_code_detail))
     Banner(Icons.Lock, stringResource(R.string.backup_vault_included))
 }

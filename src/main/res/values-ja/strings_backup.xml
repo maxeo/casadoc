@@ -123,4 +123,11 @@
     <string name="backup_vault_back_same">金庫のドキュメントは、次に金庫を開いたときに追加されます。その後に回復コードを変更した場合は、以前のコードが必要です。</string>
     <string name="backup_vault_back_other">バックアップの金庫は、今ある金庫とは別のものです。その回復コードを入力するまで、閉じたまま別に保管されます。</string>
     <string name="backup_vault_back_other_phone">バックアップの金庫は、今ある金庫とは別のものです。閉じたまま別に保管されます。回復コードがないため、同じ鍵がある間、このスマートフォンでのみ開けます。</string>
+    <string name="backup_auto_vault">金庫を読み取れません</string>
+    <string name="backup_auto_vault_advice">金庫を含む以前のバックアップは残っています。バックアップのページから、金庫なしのバックアップを手動で作成できます。</string>
+    <string name="backup_without_vault_title">金庫を読み取れません</string>
+    <string name="backup_without_vault_text">このバックアップは作成されませんでした。金庫以外のすべてをバックアップできますが、金庫とその中のドキュメントは含まれません。金庫はそのままスマートフォンに残ります。以前のバックアップには金庫が残っている可能性があるため、保管しておいてください。</string>
+    <string name="backup_without_vault">金庫なしでバックアップ</string>
+    <string name="backup_made_without_vault">バックアップを作成し、確認しました：%1$s。金庫は含まれていません</string>
+    <string name="backup_vault_unsaved">金庫をバックアップできないため、その中のドキュメントは保存されていません。以前のバックアップには金庫が残っている可能性があるため、保管しておいてください。</string>
 </resources>

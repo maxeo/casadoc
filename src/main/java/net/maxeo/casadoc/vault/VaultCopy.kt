@@ -2,6 +2,7 @@ package net.maxeo.casadoc.vault
 
 import java.io.File
 import java.io.IOException
+import java.security.DigestOutputStream
 import java.security.MessageDigest
 
 // Quello che serve a una copia di sicurezza, tutto senza chiave: la cassaforte esce com'è, ancora cifrata.
@@ -26,7 +27,10 @@ internal fun VaultFolder.stamps(): List<String> = working {
         itemNames().map { item -> item + CARDS.map { File(File(items, item), it) }.filter { it.exists() }.joinToString("") { "|" + sha(it.readBytes()) } }
 }
 
-/** Se qui c'è già, identico, tutto quello che dice una copia: gli stessi modi di aprirla e le stesse schede, coi loro file. [files] dà misura e impronta di ogni percorso. */
+/**
+ * Se qui c'è già tutto quello che dice una copia: gli stessi modi di aprirla e le stesse schede, coi loro file. [files] dà misura e impronta
+ * di ogni percorso. Dei file guarda solo la misura: basta a sapere se intanto è cambiato qualcosa, ma che siano sani lo dice [holdsWhole].
+ */
 internal fun VaultFolder.holds(keys: List<VaultKeys>, files: Map<String, Pair<Long, String>>): Boolean = try {
     val own = copies()
     keys.all { k ->
@@ -38,5 +42,20 @@ internal fun VaultFolder.holds(keys: List<VaultKeys>, files: Map<String, Pair<Lo
     }
 } catch (e: IOException) {
     // nel dubbio si tiene anche quella della copia
+    false
+}
+
+/** Come [holds], rileggendo i file fino in fondo: uno rovinato qui non deve far scartare quello buono della copia. Può essere lunga. */
+internal fun VaultFolder.holdsWhole(keys: List<VaultKeys>, files: Map<String, Pair<Long, String>>, step: (Int) -> Unit): Boolean = holds(keys, files) && try {
+    files.all { (path, about) ->
+        !path.startsWith("items/") || File(root, path).let { f ->
+            // le schede le ha già rilette
+            f.name in CARDS || MessageDigest.getInstance("SHA-256").let { sha ->
+                f.inputStream().use { it.pour(DigestOutputStream(Nowhere, sha), step) }
+                sha.digest().hex() == about.second
+            }
+        }
+    }
+} catch (e: IOException) {
     false
 }

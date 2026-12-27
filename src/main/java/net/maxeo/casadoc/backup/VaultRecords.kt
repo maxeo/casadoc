@@ -9,9 +9,12 @@ import net.maxeo.casadoc.vault.VaultKeys
 import net.maxeo.casadoc.vault.VaultPlace
 import net.maxeo.casadoc.vault.VaultProblem
 import net.maxeo.casadoc.vault.holds
+import net.maxeo.casadoc.vault.holdsWhole
 import net.maxeo.casadoc.vault.itemNames
 import net.maxeo.casadoc.vault.keysToCopy
 import java.io.File
+import java.io.FileInputStream
+import java.io.IOException
 
 // Le cassaforti dentro una copia (docs/backup-format.md): i file cifrati così come sono, senza aprire niente.
 
@@ -25,16 +28,24 @@ private const val MAX_MOVING = 1024 * 1024L
 // una scheda si legge tutta in memoria
 private const val MAX_CARD = 64 * 1024 * 1024L
 
-/** Una cassaforte che non si legge ferma la copia: farla senza, giorno dopo giorno, eliminerebbe anche le ultime in cui c'era. */
+/**
+ * Una cassaforte che non si legge ferma la copia: farla senza, giorno dopo giorno, eliminerebbe anche le ultime in cui c'era. Vale anche per
+ * un errore del disco: a mano si può scegliere di farla senza, e quella dopo ci riprova.
+ */
 internal fun <T> readable(block: () -> T): T = try {
     block()
-} catch (e: VaultException) {
-    throw if (e.problem == VaultProblem.DAMAGED || e.problem == VaultProblem.NEWER) BackupException(BackupProblem.VAULT) else e
+} catch (e: IOException) {
+    throw if (e is VaultException && e.problem != VaultProblem.DAMAGED && e.problem != VaultProblem.NEWER) e else BackupException(BackupProblem.VAULT)
+}
+
+/** Un errore leggendo un file della cassaforte è suo, e non del posto dove si scrive. */
+private class VaultInput(file: File) : FileInputStream(file) {
+    override fun read(b: ByteArray, off: Int, len: Int) = readable { super.read(b, off, len) }
 }
 
 /** La versione della copia che si sta per fare. Guarda anche che le cassaforti si leggano: prima di scrivere il primo byte. */
 internal fun versionFor(place: VaultPlace?): Int {
-    val all = place?.all().orEmpty().onEach { f -> readable { f.keysToCopy() } }
+    val all = readable { place?.all().orEmpty().onEach { it.keysToCopy() } }
     check(all.size <= MAX_VAULTS)
     return if (all.isEmpty()) BackupHeader.VERSION else BackupHeader.WITH_VAULT
 }
@@ -51,13 +62,13 @@ internal class VaultWriter(private val place: VaultPlace?, private val records: 
     private val all = LinkedHashMap<VaultFolder, One>()
     private val known get() = all.entries.associate { it.key.root to it }
 
-    private fun folders() = place?.all().orEmpty()
+    private fun folders() = readable { place?.all().orEmpty() }
 
     private fun begin(f: VaultFolder): One? = f.working {
         if (!f.root.isDirectory) return@working null
         val keys = readable { f.keysToCopy() }
-        val one = One(all.size, keys.first().id, keys.map { it.bytes() }, f.itemNames())
-        val catalog = f.catalog.takeIf { it.exists() }?.readBytes()
+        val one = One(all.size, keys.first().id, keys.map { it.bytes() }, readable { f.itemNames() })
+        val catalog = readable { f.catalog.takeIf { it.exists() }?.readBytes() }
         records.vault(one.number, one.id)
         fun put(path: String, bytes: ByteArray) = records.file(path, bytes.size.toLong(), bytes.inputStream()) { step(it, "") }
         put(KEYS, one.keys[0])
@@ -75,7 +86,7 @@ internal class VaultWriter(private val place: VaultPlace?, private val records: 
             val one = all[f] ?: (begin(f) ?: continue).also { all[f] = it }
             for (item in there(f)) if (item !in one.done) {
                 val home = File(f.items, item)
-                val copied = records.snapshot({ f.working(it) }, step = { n, _ -> step(n, "") }) {
+                val copied = records.snapshot({ f.working(it) }, step = { n, _ -> step(n, "") }, read = ::VaultInput) {
                     if (!home.isDirectory) null else {
                         records.vault(one.number, one.id)
                         home.listFiles().orEmpty().filter { it.isFile && inItem(it.name) }.map { "items/$item/${it.name}" to it }
@@ -91,7 +102,7 @@ internal class VaultWriter(private val place: VaultPlace?, private val records: 
     }
 
     // può essersene andata intanto, unita a un'altra: i suoi documenti adesso sono di là
-    private fun there(f: VaultFolder) = f.working { if (f.root.isDirectory) f.itemNames() else emptyList() }
+    private fun there(f: VaultFolder) = f.working { if (f.root.isDirectory) readable { f.itemNames() } else emptyList() }
 
     /** Tiene ferme tutte le cassaforti mentre [block] guarda se è stato copiato tutto. */
     fun <T> holding(block: () -> T): T {
@@ -129,7 +140,11 @@ internal class VaultFound(val number: Int, val id: String) {
     val hasCode get() = keys.any { it.hasCode }
     val digest get() = digestOf(files.map { (path, about) -> "$path|${about.first}|${about.second}" }.sorted())
 
+    /** Se in [place] c'è ancora: solo misure e schede, da poter fare coi blocchi in mano. */
     fun isIn(place: VaultPlace) = place.all().any { it.holds(keys, files) }
+
+    /** Se in [place] c'è, e tutto sano: rilegge i file. */
+    fun isWholeIn(place: VaultPlace, step: (Int) -> Unit) = place.all().any { it.holdsWhole(keys, files, step) }
 }
 
 /** Controlla le cassaforti di una copia mentre passano: quello che non può averle scritte l'app si rifiuta. */

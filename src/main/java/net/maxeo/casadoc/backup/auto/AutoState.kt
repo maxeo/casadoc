@@ -43,7 +43,7 @@ enum class AutoProblem(@StringRes val reason: Int, @StringRes val advice: Int) {
     KEY(R.string.backup_auto_key, R.string.backup_auto_key_advice), PLACE(R.string.backup_auto_place, R.string.backup_auto_place_advice),
     ACCOUNT(R.string.backup_auto_account, R.string.backup_auto_account_advice), OFFLINE(R.string.backup_auto_offline, R.string.backup_auto_offline_advice),
     FULL(R.string.backup_auto_full, R.string.backup_auto_full_advice), TIME(R.string.backup_auto_time, R.string.backup_auto_time_advice),
-    OTHER(R.string.backup_auto_other, R.string.backup_auto_other_advice)
+    VAULT(R.string.backup_auto_vault, R.string.backup_auto_vault_advice), OTHER(R.string.backup_auto_other, R.string.backup_auto_other_advice)
 }
 
 class AutoException(val problem: AutoProblem, cause: Throwable? = null) : IOException(problem.name, cause), ShownProblem {

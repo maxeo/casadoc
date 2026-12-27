@@ -127,4 +127,11 @@
     <string name="backup_vault_back_same">The vault\'s documents will be added the next time you open it. If you\'ve changed the recovery code since then, you\'ll need the old one.</string>
     <string name="backup_vault_back_other">The vault in the backup isn\'t the one you have: it stays separate, closed, until you type its recovery code.</string>
     <string name="backup_vault_back_other_phone">The vault in the backup isn\'t the one you have: it stays separate, closed. It has no recovery code, so it opens only on this phone, as long as the same key is there.</string>
+    <string name="backup_auto_vault">the vault can\'t be read</string>
+    <string name="backup_auto_vault_advice">The earlier backups are still there, with the vault. By hand you can make one without it, from the Backup page.</string>
+    <string name="backup_without_vault_title">The vault can\'t be read</string>
+    <string name="backup_without_vault_text">This backup wasn\'t made. You can make one with everything else, but the vault and its documents won\'t be in it. The vault stays on the phone as it is; keep the earlier backups, because they may still have it.</string>
+    <string name="backup_without_vault">Back up without the vault</string>
+    <string name="backup_made_without_vault">Backup created and checked: %1$s. The vault isn\'t in it</string>
+    <string name="backup_vault_unsaved">The vault can\'t be backed up: its documents aren\'t saved. Keep the earlier backups, because they may still have it.</string>
 </resources>

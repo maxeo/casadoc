@@ -1,8 +1,10 @@
 package net.maxeo.casadoc.backup
 
+import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.library.FolderTree
 import net.maxeo.casadoc.library.LibraryFolder
 import net.maxeo.casadoc.vault.Breaker
+import net.maxeo.casadoc.vault.OpenVault
 import net.maxeo.casadoc.vault.RecoveryCode
 import net.maxeo.casadoc.vault.SealedSource
 import net.maxeo.casadoc.vault.Trouble
@@ -10,6 +12,7 @@ import net.maxeo.casadoc.vault.VaultException
 import net.maxeo.casadoc.vault.VaultFolder
 import net.maxeo.casadoc.vault.VaultKit
 import net.maxeo.casadoc.vault.VaultLevel
+import net.maxeo.casadoc.vault.VaultProblem
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,6 +20,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.concurrent.CancellationException
 
 /** Una copia che torna dove una cassaforte c'è già: niente si sostituisce, e l'unione arriva in fondo dovunque ci si fermi. */
 class VaultReturnTest : VaultBackupKit() {
@@ -54,6 +58,8 @@ class VaultReturnTest : VaultBackupKit() {
         // rimessa due volte, non aspetta due volte
         assertTrue(x.bring(data).nothing)
         x.open(f).use { v ->
+            assertEquals("aprire non aspetta l'unione", 1, x.place.waiting().size)
+            v.joinSame().let { assertEquals(listOf(2, 1, 0), listOf(it.added, it.same, it.left)) }
             assertEquals(listOf("a.txt", "buttato.txt", "dopo.txt", "$WORD.bin", "$WORD.bin"), v.names())
             assertEquals("cambiato", v.store.stream(changed, "file/$WORD.bin").use { String(it.readBytes()) })
             assertEquals("testo $WORD", v.store.stream(gone, "file/a.txt").use { String(it.readBytes()) })
@@ -62,6 +68,7 @@ class VaultReturnTest : VaultBackupKit() {
         // e un'altra volta ancora: c'è già tutto
         x.bring(data)
         x.open(f).use {
+            assertEquals(0, it.joinSame().added)
             assertEquals(5, it.store.items().size)
             assertFine(it)
         }
@@ -77,8 +84,8 @@ class VaultReturnTest : VaultBackupKit() {
             v.store.items().forEach { v.store.delete(it.id) }
         }
         x.bring(data)
-        // la chiave è ancora la stessa: basta aprire
-        f.open(code).use { assertEquals(3, it.store.items().size) }
+        // la chiave è ancora la stessa: non serve altro
+        f.open(code).use { assertEquals(3, it.joinSame().added) }
     }
 
     @Test fun aNewCodeSinceTheCopyWantsTheOldOne() {
@@ -92,6 +99,7 @@ class VaultReturnTest : VaultBackupKit() {
         }
         assertEquals(VaultBack.LATER, x.bring(data).vaults.single().back)
         x.open(f).use { v ->
+            assertEquals(0, v.joinSame().added)
             assertEquals(2, v.store.items().size)
             val waiting = x.place.waiting().single()
             val before = VaultKit.picture(x.vaults)
@@ -213,6 +221,102 @@ class VaultReturnTest : VaultBackupKit() {
                 at++
             }
             assertTrue("$trouble: $at passi", at >= 12)
+        }
+    }
+
+    /** Un byte cambiato nel file grande di [f], che resta della stessa misura: la scheda dice ancora quello di prima. */
+    private fun damage(f: VaultFolder) = f.items.walkTopDown().filter { it.isFile }.maxBy { it.length() }.let { b -> b.writeBytes(b.readBytes().also { it[400_000]++ }) }
+
+    private fun OpenVault.bigs() = store.items().filter { it["file/$WORD.bin"] != null }.map { x -> runCatching { store.stream(x.id, "file/$WORD.bin").use { it.readBytes() } }.getOrNull() }
+
+    @Test fun aDamagedFileHereDoesNotDiscardTheGoodOne() {
+        val x = kit()
+        val f = x.fill()
+        val data = x.copy()
+        damage(f)
+        val before = VaultKit.picture(f.root)
+        assertEquals("stessa misura, ma non è uguale", VaultBack.LATER, x.bring(data).vaults.single().back)
+        x.open(f).use { v ->
+            v.joinSame().let { assertEquals(listOf(1, 2, 0), listOf(it.added, it.same, it.left)) }
+            val bigs = v.bigs()
+            assertEquals(2, bigs.size)
+            assertArrayEquals(big, bigs.single { it != null })
+            // quello rovinato resta com'è
+            assertEquals(before.filterKeys { it.startsWith("items/") }, VaultKit.picture(f.root).filterKeys { it in before && it.startsWith("items/") })
+        }
+        // un'altra volta: adesso quello sano c'è
+        x.bring(data)
+        x.open(f).use { v ->
+            v.joinSame().let { assertEquals(listOf(0, 3, 0), listOf(it.added, it.same, it.left)) }
+            assertEquals(4, v.store.items().size)
+        }
+        assertEquals(0, x.place.waiting().size)
+    }
+
+    @Test fun norWhenItComesFromAnotherVault() {
+        val from = kit()
+        from.fill()
+        val data = from.copy()
+        val to = kit()
+        val f = to.create().use { it.put("$WORD.bin", big); it.folder }
+        damage(f)
+        to.bring(data)
+        to.open(f).use { v ->
+            assertEquals(0, v.joinSame().added)
+            v.join(to.place.waiting().single(), code).let { assertEquals(listOf(3, 0, 0), listOf(it.added, it.same, it.left)) }
+            assertArrayEquals(big, v.bigs().single { it != null })
+            assertEquals(2, v.bigs().size)
+        }
+        // manca del tutto
+        val other = kit()
+        val g = other.create().use { it.put("$WORD.bin", big); it.folder }
+        g.items.walkTopDown().filter { it.isFile }.maxBy { it.length() }.delete()
+        other.bring(data)
+        other.open(g).use { assertEquals(3, it.join(other.place.waiting().single(), code).added) }
+    }
+
+    /** La cassaforte si chiude, o si annulla, mentre rilegge: non è cambiato niente, e la volta dopo si finisce. */
+    @Test fun closedWhileReadingAgain() {
+        val x = kit()
+        val f = x.fill()
+        val data = x.copy()
+        x.open(f).use { v -> v.store.delete(v.store.items().first { it["file/a.txt"] != null }.id) }
+        x.bring(data)
+        val before = VaultKit.picture(x.vaults)
+        val v = x.open(f)
+        val closing = assertThrows(VaultException::class.java) { v.joinSame(Progress { done, _, _ -> if (done > 200_000) v.close() }) }
+        assertEquals(VaultProblem.CLOSED, closing.problem)
+        assertEquals(before, VaultKit.picture(x.vaults))
+        x.open(f).use { w ->
+            lateinit var p: Progress
+            p = Progress { done, _, _ -> if (done > 200_000) p.cancel() }
+            assertThrows(CancellationException::class.java) { w.joinSame(p) }
+            assertEquals(before, VaultKit.picture(x.vaults))
+            w.joinSame().let { assertEquals(listOf(1, 2, 0), listOf(it.added, it.same, it.left)) }
+            assertArrayEquals(big, w.bigs().single())
+            assertFine(w)
+        }
+    }
+
+    /** Rileggendo non si ferma nessuno: quello che intanto cambia si rivede, e chi cambia sempre non conta come uguale. */
+    @Test fun changedWhileReadingAgain() {
+        for (times in listOf(1, 100)) {
+            val x = kit()
+            val f = x.fill()
+            val data = x.copy()
+            x.open(f).use { v ->
+                v.put("mio.txt")
+                v.store.delete(v.store.items().first { it.trashed != null }.id)
+            }
+            x.bring(data)
+            x.open(f).use { v ->
+                val id = v.store.items().first { it["file/a.txt"] != null }.id
+                var left = times
+                val r = v.joinSame(Progress { done, _, _ -> if (done > 0 && left-- > 0) Thread { v.store.restore(id) }.run { start(); join() } })
+                assertEquals("$times", if (times == 1) listOf(1, 2) else listOf(2, 1), listOf(r.added, r.same))
+                assertEquals(if (times == 1) 4 else 5, v.view().size)
+                assertFine(v)
+            }
         }
     }
 

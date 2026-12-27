@@ -82,8 +82,10 @@ backup doesn't open the vault. A backup without a password shows how many docume
 - Each document is copied as it was at one instant. At the end, with vault and library both held still, everything there must already have been
   copied, so one that moved in or out meanwhile is never missed. If the keys changed while copying, or a vault was created, the backup fails and
   is made again: half of its cards might not open.
-- If the keys of a vault can't be read the backup fails before the first byte. Going on without it would let automatic backups remove, one after
-  the other, the last ones that have it.
+- If the keys of a vault can't be read the backup fails before the first byte; if another of its files can't, as soon as it gets there. Going on
+  without it would let automatic backups remove, one after the other, the last ones that have it. Only by hand, after a clear warning, can one
+  be made without the vault: it's an ordinary version 1 backup, and it doesn't count as a backup made. The Backup page keeps saying that the
+  vault isn't saved until a backup with it succeeds, and automatic backups go on failing and removing nothing.
 
 ## Restoring
 
@@ -102,8 +104,8 @@ are checked first, both when a backup is read back and when it is restored; `key
 | on the phone | the vault of the backup |
 | --- | --- |
 | no vault | takes its place. It opens with the code of that time, or without a code with the key of this phone |
-| the same documents and the same ways to open it | nothing to add |
-| the same vault, but different | waits in `files/vault/.restored-…/`, and is joined at the next opening if the key is still the same. If the code was renewed since, it needs the old one |
+| the same documents and the same ways to open it | nothing to add. The files here are read again and compared with the fingerprints in the backup, so a damaged one doesn't count as the same |
+| the same vault, but different | waits in `files/vault/.restored-…/`, and is joined in the background after the next opening if the key is still the same. If the code was renewed since, it needs the old one |
 | another vault | waits in the same way until its code is typed |
 
 Joining is described in the [vault format](vault-format.md). Until then waiting vaults go into new backups too.

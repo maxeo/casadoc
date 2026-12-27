@@ -131,4 +131,11 @@
     <string name="backup_vault_back_same">Os documentos do cofre serão adicionados na próxima vez que você o abrir. Se você mudou o código de recuperação desde então, será preciso o antigo.</string>
     <string name="backup_vault_back_other">O cofre da cópia não é o que você tem: ele fica separado, fechado, até você digitar o código de recuperação dele.</string>
     <string name="backup_vault_back_other_phone">O cofre da cópia não é o que você tem: ele fica separado, fechado. Ele não tem código de recuperação, então só abre neste celular, enquanto existir a mesma chave.</string>
+    <string name="backup_auto_vault">não foi possível ler o cofre</string>
+    <string name="backup_auto_vault_advice">As cópias anteriores continuam lá, com o cofre. Você pode fazer uma sem ele manualmente, na página de cópia de segurança.</string>
+    <string name="backup_without_vault_title">Não foi possível ler o cofre</string>
+    <string name="backup_without_vault_text">Esta cópia não foi feita. Você pode fazer uma com todo o resto, mas o cofre e os documentos dele não estarão nela. O cofre fica no celular como está; guarde as cópias anteriores, porque elas ainda podem ter o cofre.</string>
+    <string name="backup_without_vault">Fazer a cópia sem o cofre</string>
+    <string name="backup_made_without_vault">Cópia feita e verificada: %1$s. O cofre não está nela</string>
+    <string name="backup_vault_unsaved">Não é possível copiar o cofre: os documentos dele não estão salvos. Guarde as cópias anteriores, porque elas ainda podem ter o cofre.</string>
 </resources>

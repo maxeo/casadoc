@@ -207,6 +207,29 @@ class VaultBackupTest : VaultBackupKit() {
         assertEquals(0, out.size())
         assertEquals(BackupProblem.VAULT, problem { LibraryBackup(x.library, BackupContents(true), "prova").print() })
         assertEquals(1, x.library.backupSize(true).vaults)
+        assertTrue(x.library.backupSize(true).unreadable)
+    }
+
+    /** Scelta a mano quando la cassaforte non si legge: dentro c'è tutto il resto, e la cassaforte sul disco non si tocca. */
+    @Test fun withoutTheVaultEverythingElseIsSaved() {
+        val x = kit()
+        val f = x.fill()
+        x.library.createFile("seconda".byteInputStream(), "Seconda.txt", null)
+        assertFalse(x.library.backupSize(true).unreadable)
+        for (k in listOf("keys", "keys.copy")) File(f.root, k).writeText("rovinato")
+        val before = VaultKit.picture(x.vaults)
+        val source = LibraryBackup(x.library, BackupContents(true, vaults = false), "prova")
+        source.print()
+        val data = ByteArrayOutputStream().also { source.write(it, null) { _, _ -> } }.toByteArray()
+        assertTrue(data.size <= source.size())
+        source.check(data.inputStream(), null)
+        assertEquals(1, BackupHeader.read(data.inputStream()).version)
+        assertEquals(before, VaultKit.picture(x.vaults))
+        assertTrue("la pagina lo dice ancora", x.library.backupSize(true).unreadable)
+        val to = kit()
+        assertTrue(to.bring(data).vaults.isEmpty())
+        assertEquals(listOf("in chiaro", "seconda"), to.library.list().map { to.library.file(it.id)!!.readText() }.sorted())
+        assertEquals(0, to.place.all().size)
     }
 
     @Test fun printAndSize() {

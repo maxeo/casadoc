@@ -60,10 +60,14 @@ name isn't an id, so they are never taken for the vault in use. Their phone keys
 ## Joining two vaults
 
 `OpenVault.join` moves the documents of a waiting vault, opened with its own code or key, into the open one. If the waiting one is the same vault
-and K hasn't changed, it happens by itself on opening. Files aren't rewritten, because `bound` ties them to where they were born.
+and K hasn't changed, no code is needed: whoever opens the vault then calls `OpenVault.joinSame` in the background. Files aren't rewritten,
+because `bound` ties them to where they were born.
 
 1. Folders with the same id, or the same name in the same place, become one; the others are added.
-2. A document with the same files as one already there is skipped. Any other keeps its id, or takes a new one if that is in use.
+2. A document with the same files as one already there is skipped, but only if the one there can be read to the end and matches its card: a
+   damaged one stays as it is, and the arriving one is added beside it. This reading comes before everything else and holds no lock; under the
+   locks only the revisions are compared, and what changed meanwhile is read again. Closing the vault or cancelling here changes nothing.
+   Any other document keeps its id, or takes a new one if that is in use.
 3. For each document: the new card is written as `meta.new` in the old folder; the folder is renamed into `items/`; `meta.new` becomes `meta`.
    Before the rename the document is in the old vault, after it in the new one, where the card is found under either name.
 4. The catalog is written. When nothing is left the old vault is renamed into `incoming/` and removed. A document that can't be read stays there,

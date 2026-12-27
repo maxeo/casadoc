@@ -39,7 +39,7 @@ enum class VaultBack {
     /** Come sopra, ma il codice non ce l'ha: si apre solo con la chiave di questo telefono, se c'è ancora. */
     PHONE,
 
-    /** È la stessa che c'è qui: quello che manca si aggiunge alla prossima apertura, o col codice di allora se intanto è cambiato. */
+    /** È la stessa che c'è qui: quello che manca si aggiunge dopo la prossima apertura, o col codice di allora se intanto è cambiato. */
     LATER,
 
     /** È un'altra: resta a parte finché non si apre, col suo codice o senza codice con la chiave di questo telefono. */
@@ -133,9 +133,10 @@ private fun stamp(home: File): ByteArray = File(home, Library.INFO).takeIf { it.
 
 /**
  * Legge e controlla tutta la copia che [source] dà, e la confronta con la libreria: quello che c'è già identico non si aggiunge, quello che
- * è diverso si tiene accanto. Con [trash] rimette anche il cestino. Non scrive niente.
+ * è diverso si tiene accanto. Con [trash] rimette anche il cestino. Non scrive niente. [seen] riceve i byte riletti qui, a copia già letta, e
+ * può lanciare per fermarsi.
  */
-fun Library.planRestore(source: InputStream, password: String?, trash: Boolean): RestorePlan {
+fun Library.planRestore(source: InputStream, password: String?, trash: Boolean, seen: (Int) -> Unit = {}): RestorePlan {
     val known = atomically {
         // l'id di una voce rimessa non deve essere già di un'altra, nemmeno dentro una cartella nel cestino
         val bin = this.trash.listFiles().orEmpty().filter { it.isDirectory }
@@ -208,20 +209,20 @@ fun Library.planRestore(source: InputStream, password: String?, trash: Boolean):
         }
 
         override fun vaults(all: List<VaultFound>) {
-            safes = planVaults(all)
+            safes = planVaults(all, seen)
         }
     })
     val (map, new) = matchFolders(theirs, folders())
     return RestorePlan(about["created"].text, items, map, new, same, renamed, added, trashed, bytes, count, extras, safes)
 }
 
-private fun Library.planVaults(all: List<VaultFound>): List<VaultPlan> {
+private fun Library.planVaults(all: List<VaultFound>, seen: (Int) -> Unit): List<VaultPlan> {
     if (all.isEmpty()) return emptyList()
     val place = checkNotNull(vaults)
     var home = place.home()?.let { f -> f.root.name }
     return all.map { v ->
         val back = when {
-            v.isIn(place) -> VaultBack.SAME
+            v.isWholeIn(place, seen) -> VaultBack.SAME
             home == null -> (if (v.hasCode) VaultBack.CODE else VaultBack.PHONE).also { home = v.id }
             home == v.id -> VaultBack.LATER
             else -> if (v.hasCode) VaultBack.OTHER_CODE else VaultBack.OTHER_PHONE
@@ -233,9 +234,9 @@ private fun Library.planVaults(all: List<VaultFound>): List<VaultPlan> {
 
 /**
  * Aggiunge alla libreria quello che dice [plan], rileggendo la stessa copia. Fino all'ultimo istante la libreria non cambia: se si annulla,
- * la copia si rompe o l'app muore resta com'era. [step] è per le prove, chiamato prima di ogni spostamento finale.
+ * la copia si rompe o l'app muore resta com'era. [step] è per le prove, chiamato prima di ogni spostamento finale; [seen] come in [planRestore].
  */
-fun Library.restoreBackup(source: InputStream, password: String?, plan: RestorePlan, step: () -> Unit = {}) {
+fun Library.restoreBackup(source: InputStream, password: String?, plan: RestorePlan, step: () -> Unit = {}, seen: (Int) -> Unit = {}) {
     if (plan.nothing) return
     // ogni file occupa blocchi interi del disco
     val safes = plan.vaults.filter { it.name != null }
@@ -298,10 +299,13 @@ fun Library.restoreBackup(source: InputStream, password: String?, plan: RestoreP
         if (found.map { it.digest } != plan.vaults.map { it.digest }) throw BackupException(BackupProblem.CHANGED)
         File(staged, VAULTS_TO_ADD).walkBottomUp().forEach { if (it.isDirectory) VaultDisk.sync(it) }
         write(File(staged, FOLDERS_TO_ADD), JsonFolders.bytes(plan.newFolders))
+        // rileggere i file può essere lungo: si fa prima di fermare la libreria, e lì si guarda solo che non sia cambiato niente
+        val same = found.filter { v -> plan.vaults[v.number].name == null }
+        if (same.any { !it.isWholeIn(vaults!!, seen) }) throw BackupException(BackupProblem.CHANGED)
         adoptRestored(staged, {
             // quello che si era trovato identico dev'essere ancora qui: se no mancherebbe senza che si sappia
             if (plan.same.any { (home, before) -> !home.isDirectory || !stamp(home).contentEquals(before) }) throw BackupException(BackupProblem.CHANGED)
-            if (found.any { v -> plan.vaults[v.number].name == null && !v.isIn(vaults!!) }) throw BackupException(BackupProblem.CHANGED)
+            if (same.any { !it.isIn(vaults!!) }) throw BackupException(BackupProblem.CHANGED)
         }, step)
     } finally {
         // a cose fatte non c'è già più

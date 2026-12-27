@@ -44,7 +44,9 @@ The section of a version becomes the notes of its GitHub release.
 - With at least three documents and no backup for 30 days, Documents reminds you, also if you never asked for it. If you had turned the reminder off, it stays off
 - Backups include the vault, manual and automatic ones, even when it's closed. It goes in still encrypted: opening the backup doesn't open the vault
 - A restored vault comes back closed. On another phone it opens with its recovery code; without a code it opens only on the same phone, as long as the same key is there, and the Backup page says so clearly
-- If you already have a vault, nothing in it is replaced: missing documents are added the next time you open it, different ones are kept side by side, and another vault stays separate until you type its code
+- If you already have a vault, nothing in it is replaced: missing documents are added the next time you open it, different ones are kept side by side, and another vault stays separate until you type its code.
+  A document counts as already there only if it can still be read from beginning to end
+- If the vault can't be read, automatic backups stop, say why and remove nothing. By hand you can still back up everything else: the page keeps telling you that the vault isn't saved
 
 ## 0.4.11
 

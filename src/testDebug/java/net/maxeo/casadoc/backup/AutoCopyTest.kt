@@ -156,8 +156,12 @@ class AutoCopyTest {
         // le chiavi rovinate: la copia non riesce, e quelle di prima restano tutte
         val before = names(phone)
         for (k in listOf("keys", "keys.copy")) File(kit.folder.root, k).writeText("x")
-        assertEquals(BackupProblem.VAULT, assertThrows(BackupException::class.java) { run() }.problem)
+        val state = store.read()
+        val refused = assertThrows(BackupException::class.java) { run() }
+        assertEquals(BackupProblem.VAULT, refused.problem)
+        assertEquals(AutoProblem.VAULT, AutoCopy.problemOf(refused))
         assertEquals(before, names(phone))
+        assertEquals("non conta come riuscita", state, store.read())
     }
 
     @Test fun aCopyThatIsNoLongerThereIsMadeAgain() {

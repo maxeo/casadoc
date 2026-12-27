@@ -127,4 +127,11 @@
     <string name="backup_vault_back_same">Die Dokumente des Tresors werden beim nächsten Öffnen hinzugefügt. Falls du den Wiederherstellungscode seitdem geändert hast, brauchst du den alten.</string>
     <string name="backup_vault_back_other">Der Tresor in der Sicherung ist nicht der, den du hast: Er bleibt getrennt und geschlossen, bis du seinen Wiederherstellungscode eingibst.</string>
     <string name="backup_vault_back_other_phone">Der Tresor in der Sicherung ist nicht der, den du hast: Er bleibt getrennt und geschlossen. Er hat keinen Wiederherstellungscode und öffnet sich daher nur auf diesem Telefon, solange derselbe Schlüssel vorhanden ist.</string>
+    <string name="backup_auto_vault">der Tresor lässt sich nicht lesen</string>
+    <string name="backup_auto_vault_advice">Die früheren Sicherungen sind noch da, mit dem Tresor. Von Hand kannst du auf der Seite „Sicherung“ eine ohne ihn erstellen.</string>
+    <string name="backup_without_vault_title">Der Tresor lässt sich nicht lesen</string>
+    <string name="backup_without_vault_text">Diese Sicherung wurde nicht erstellt. Du kannst eine mit allem anderen erstellen, aber der Tresor und seine Dokumente sind dann nicht darin. Der Tresor bleibt unverändert auf dem Telefon. Behalte die früheren Sicherungen, denn darin kann er noch enthalten sein.</string>
+    <string name="backup_without_vault">Ohne den Tresor sichern</string>
+    <string name="backup_made_without_vault">Sicherung erstellt und geprüft: %1$s. Der Tresor ist nicht darin</string>
+    <string name="backup_vault_unsaved">Der Tresor lässt sich nicht sichern: Seine Dokumente sind nicht gesichert. Behalte die früheren Sicherungen, denn darin kann er noch enthalten sein.</string>
 </resources>

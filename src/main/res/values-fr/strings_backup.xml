@@ -131,4 +131,11 @@
     <string name="backup_vault_back_same">Les documents du coffre-fort seront ajoutés à sa prochaine ouverture. Si vous avez changé le code de récupération depuis, il faudra l\'ancien.</string>
     <string name="backup_vault_back_other">Le coffre-fort de la sauvegarde n\'est pas celui que vous avez : il reste à part, fermé, jusqu\'à ce que vous saisissiez son code de récupération.</string>
     <string name="backup_vault_back_other_phone">Le coffre-fort de la sauvegarde n\'est pas celui que vous avez : il reste à part, fermé. Il n\'a pas de code de récupération et ne s\'ouvre donc que sur ce téléphone, tant que la même clé existe.</string>
+    <string name="backup_auto_vault">le coffre-fort est illisible</string>
+    <string name="backup_auto_vault_advice">Les sauvegardes précédentes sont toujours là, avec le coffre-fort. À la main, vous pouvez en faire une sans lui, depuis la page de sauvegarde.</string>
+    <string name="backup_without_vault_title">Le coffre-fort est illisible</string>
+    <string name="backup_without_vault_text">Cette sauvegarde n\'a pas été faite. Vous pouvez en faire une avec tout le reste, mais le coffre-fort et ses documents n\'y seront pas. Le coffre-fort reste tel quel sur le téléphone ; gardez les sauvegardes précédentes, car elles le contiennent peut-être encore.</string>
+    <string name="backup_without_vault">Sauvegarder sans le coffre-fort</string>
+    <string name="backup_made_without_vault">Sauvegarde faite et vérifiée : %1$s. Le coffre-fort n\'y est pas</string>
+    <string name="backup_vault_unsaved">Le coffre-fort ne peut pas être sauvegardé : ses documents ne sont pas à l\'abri. Gardez les sauvegardes précédentes, car elles le contiennent peut-être encore.</string>
 </resources>

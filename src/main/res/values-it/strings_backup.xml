@@ -131,4 +131,11 @@
     <string name="backup_vault_back_same">I documenti della cassaforte si aggiungono la prossima volta che la apri. Se da allora hai cambiato il codice di recupero, serve quello di prima.</string>
     <string name="backup_vault_back_other">La cassaforte della copia non è quella che hai: resta a parte, chiusa, finché non scrivi il suo codice di recupero.</string>
     <string name="backup_vault_back_other_phone">La cassaforte della copia non è quella che hai: resta a parte, chiusa. Non ha un codice di recupero, quindi si apre solo su questo telefono, finché c\'è la stessa chiave.</string>
+    <string name="backup_auto_vault">la cassaforte non si legge</string>
+    <string name="backup_auto_vault_advice">Le copie di prima ci sono ancora, con la cassaforte. A mano puoi farne una senza, dalla pagina Copia di sicurezza.</string>
+    <string name="backup_without_vault_title">La cassaforte non si legge</string>
+    <string name="backup_without_vault_text">Questa copia non è stata fatta. Puoi farne una con tutto il resto, ma la cassaforte e i suoi documenti lì dentro non ci saranno. La cassaforte resta sul telefono com\'è; tieni le copie di prima, perché può essere ancora lì.</string>
+    <string name="backup_without_vault">Fai la copia senza la cassaforte</string>
+    <string name="backup_made_without_vault">Copia fatta e ricontrollata: %1$s. La cassaforte non c\'è</string>
+    <string name="backup_vault_unsaved">La cassaforte non si riesce a copiare: i suoi documenti non sono salvati. Tieni le copie di prima, perché può essere ancora lì.</string>
 </resources>

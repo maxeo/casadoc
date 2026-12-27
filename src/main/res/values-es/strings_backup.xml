@@ -131,4 +131,11 @@
     <string name="backup_vault_back_same">Los documentos de la caja fuerte se añadirán la próxima vez que la abras. Si has cambiado el código de recuperación desde entonces, hará falta el anterior.</string>
     <string name="backup_vault_back_other">La caja fuerte de la copia no es la que tienes: se queda aparte, cerrada, hasta que escribas su código de recuperación.</string>
     <string name="backup_vault_back_other_phone">La caja fuerte de la copia no es la que tienes: se queda aparte, cerrada. No tiene código de recuperación, así que solo se abre en este teléfono, mientras exista la misma clave.</string>
+    <string name="backup_auto_vault">la caja fuerte no se puede leer</string>
+    <string name="backup_auto_vault_advice">Las copias anteriores siguen ahí, con la caja fuerte. A mano puedes hacer una sin ella, desde la página de la copia de seguridad.</string>
+    <string name="backup_without_vault_title">La caja fuerte no se puede leer</string>
+    <string name="backup_without_vault_text">Esta copia no se ha hecho. Puedes hacer una con todo lo demás, pero la caja fuerte y sus documentos no estarán en ella. La caja fuerte se queda en el teléfono tal como está; guarda las copias anteriores, porque puede que aún la contengan.</string>
+    <string name="backup_without_vault">Hacer la copia sin la caja fuerte</string>
+    <string name="backup_made_without_vault">Copia hecha y comprobada: %1$s. La caja fuerte no está incluida</string>
+    <string name="backup_vault_unsaved">La caja fuerte no se puede copiar: sus documentos no están guardados. Guarda las copias anteriores, porque puede que aún la contengan.</string>
 </resources>

@@ -244,9 +244,6 @@ class SealedStore internal constructor(internal val folder: VaultFolder, private
 
     internal fun revision(item: String): Long = open { revisions[item] ?: 0 }
 
-    /** Se i file di [card] ci sono tutti, con la loro misura. */
-    internal fun whole(card: SealedItem) = card.entries.all { e -> e.place == null || File(home(card.id), e.place).length() == SealedFile.sizeOf(e.size) }
-
     /** Prende da un'altra cassaforte il documento che sta in [from], e di qui è [card]. Il catalogo lo scrive chi chiama, una volta per tutti. */
     internal fun take(from: File, card: SealedItem) {
         writeCard(File(from, NEXT), card)
