@@ -10,7 +10,6 @@
     <string name="studio_record_detail">Öffnet die Kamera und hängt die Aufnahme hinten an</string>
     <string name="studio_delete_title">Projekt löschen?</string>
     <string name="studio_delete_text">„%1$s“ verschwindet aus der Liste. Die verwendeten Videos bleiben, wo sie sind.</string>
-    <string name="studio_export_menu">Exportieren …</string>
     <string name="studio_duplicate">Kopie erstellen</string>
     <string name="studio_copy_name">%1$s (Kopie)</string>
     <string name="studio_copy_name_number">%1$s (Kopie %2$d)</string>
@@ -134,7 +133,6 @@
     <string name="studio_no_audio">„%1$s“ hat keinen verwendbaren Ton</string>
     <string name="studio_cannot_replace">„%1$s“ passt nicht: Die Datei muss von der gleichen Art und mindestens genauso lang sein</string>
     <string name="studio_cannot_separate">Die zweite Aufnahme hat in diesem Abschnitt nichts: Es gibt nichts zu trennen</string>
-    <string name="studio_export_title">Kopie exportieren</string>
     <string name="studio_quality">Qualität</string>
     <string name="studio_same">Wie das Original</string>
     <string name="studio_lighter">Kleiner</string>
@@ -143,7 +141,6 @@
     <string name="studio_export_hdr">Das Video ist in HDR: Die Kopie wird in SDR sein, mit ganz normalen Farben.</string>
     <string name="studio_exporting">Video wird exportiert</string>
     <string name="studio_export_started">Video wird exportiert: Du kannst die App verlassen, es läuft weiter</string>
-    <string name="studio_exported">Video nach Movies/CasaDoc exportiert</string>
     <string name="studio_export_failed">Das Video konnte nicht exportiert werden</string>
     <string name="studio_missing_export">Eine Datei des Projekts fehlt: Such sie oder entfern sie</string>
     <string name="studio_missing">Die Datei „%1$s“ fehlt</string>

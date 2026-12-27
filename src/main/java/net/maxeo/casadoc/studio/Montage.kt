@@ -146,15 +146,23 @@ internal class Montage(
         val sequences = ArrayList<EditedMediaItemSequence>()
         sequences += EditedMediaItemSequence.Builder(pieces.map { main(it.index, it.clip, it.overs) }).experimentalSetForceAudioTrack(true).build()
         project.clips.forEachIndexed { i, c -> if (apart(i)) sequences += audio(listOf(Heard(c.file, starts[i], c.start, c.end, clipAudio(c)))) }
-        // una sequenza per traccia: ognuna ha il suo lettore, e in una traccia i pezzi non si sovrappongono mai
-        for ((_, all) in project.overlays.filter { !it.still && !it.sound.muted && hasAudio(it.file) }.groupBy { it.track }.toSortedMap()) sequences += audio(all.map { o ->
-            // quello che avanza oltre la fine di A non si sente
-            Heard(o.file, o.at, o.start, minOf(o.end, o.start + project.length - o.at), clipAudio(Clip(o.id, o.file, o.start, o.end, sound = o.sound)))
-        })
-        for ((_, all) in project.sounds.groupBy { it.track }.toSortedMap()) sequences += audio(all.map { Heard(it.file, it.at, it.start, it.end, musicAudio(it)) })
+        sequences += others()
         return Composition.Builder(sequences).apply {
             if (hdrToSdr) setHdrMode(toneMap)
         }.build()
+    }
+
+    /** Quello che si sente sopra A. Una sequenza per traccia: ognuna ha il suo lettore, e in una traccia i pezzi non si sovrappongono mai. */
+    private fun others(): List<EditedMediaItemSequence> =
+        project.overlays.filter { !it.still && !it.sound.muted && it.at < project.length && hasAudio(it.file) }.groupBy { it.track }.toSortedMap().values.map { all -> audio(all.map { o ->
+            // quello che avanza oltre la fine di A non si sente
+            Heard(o.file, o.at, o.start, minOf(o.end, o.start + project.length - o.at), clipAudio(Clip(o.id, o.file, o.start, o.end, sound = o.sound)))
+        }) } + project.sounds.groupBy { it.track }.toSortedMap().values.map { all -> audio(all.map { Heard(it.file, it.at, it.start, it.end, musicAudio(it)) }) }
+
+    /** Solo quello che si sente, senza disegnare niente; [last] riceve il suono finito. Può finire prima del montaggio, se in fondo c'è silenzio. */
+    fun sound(last: AudioProcessor): Composition {
+        val own = project.clips.mapIndexedNotNull { i, c -> if (c.still || c.sound.muted || !hasAudio(c.file)) null else Heard(c.file, starts[i], c.start, c.end, clipAudio(c)) }
+        return Composition.Builder((if (own.isEmpty()) emptyList() else listOf(audio(own))) + others()).setEffects(Effects(listOf(last), emptyList())).build()
     }
 
     /**

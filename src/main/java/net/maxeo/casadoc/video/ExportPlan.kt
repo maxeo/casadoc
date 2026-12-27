@@ -1,9 +1,10 @@
 package net.maxeo.casadoc.video
 
+import net.maxeo.casadoc.convert.media.GifMaker
 import java.io.File
 
-/** Quello che serve sapere di un file per l'esportazione. */
-data class SourceInfo(val width: Int, val height: Int, val rotation: Int, val bitrate: Long, val hdr: Boolean, val audio: Boolean) {
+/** Quello che serve sapere di un file per l'esportazione; [codec] è il tipo della sua traccia video. */
+data class SourceInfo(val width: Int, val height: Int, val rotation: Int, val bitrate: Long, val hdr: Boolean, val audio: Boolean, val codec: String = VideoCodec.H264.mime) {
     /** Larghezza e altezza come si vedono, con la rotazione. */
     val shown get() = if (rotation % 180 != 0) height to width else width to height
 }
@@ -20,11 +21,14 @@ data class ExportPlan(val width: Int, val height: Int, val bitrate: Long, val by
 
         private const val AUDIO_BITRATE = 128_000L
 
+        /** Quanti byte prende in una GIF ogni punto di ogni fotogramma, in un video che si muove un po'. */
+        private const val GIF_BYTES = 0.4
+
         /**
          * La misura è quella del primo pezzo, con la sua rotazione; gli altri si adattano. [light] scende al massimo a 1080p e a circa metà peso.
-         * Le foto e i file che non si leggono contano come il primo pezzo.
+         * Le foto e i file che non si leggono contano come il primo pezzo. [format] è uno dei video, compresso con [codec].
          */
-        fun of(p: VideoProject, info: (File) -> SourceInfo?, light: Boolean): ExportPlan? {
+        fun of(p: VideoProject, info: (File) -> SourceInfo?, light: Boolean, format: SaveFormat = SaveFormat.MP4, codec: VideoCodec = VideoCodec.H264): ExportPlan? {
             val first = p.clips.firstOrNull() ?: return null
             val main = info(first.file) ?: p.clips.firstNotNullOfOrNull { info(it.file) } ?: return null
             var (w, h) = main.shown
@@ -40,20 +44,29 @@ data class ExportPlan(val width: Int, val height: Int, val bitrate: Long, val by
                 w = even(w.toLong() * PHOTO_LONG_SIDE / long)
                 h = even(h.toLong() * PHOTO_LONG_SIDE / long)
             }
+            if (format == SaveFormat.GIF) {
+                val scale = minOf(1.0, SaveFormat.GIF_SIDE.toDouble() / maxOf(w, h))
+                w = even((w * scale).toLong())
+                h = even((h * scale).toLong())
+            }
             val area = w.toLong() * h
             val mainArea = main.shown.let { it.first.toLong() * it.second }
-            val plain = plainCut(p)
+            // copiare vuol dire tenere il codec che c'è: si può solo se è quello scelto
+            val plain = !light && format != SaveFormat.GIF && plainCut(p) && main.codec == codec.mime && (format != SaveFormat.MKV || main.rotation == 0)
+            /** Un codec che pesa meno risparmia solo sui video che non lo hanno già. */
+            fun share(s: SourceInfo) = if (plain || VideoCodec.lean(s.codec)) 1.0 else codec.share
             var bits = 0L
             for (c in p.clips) {
                 val s = (if (c.still) null else info(c.file)) ?: main
                 // un file più grande o più piccolo del risultato cambia peso con la superficie
                 val sArea = s.shown.let { it.first.toLong() * it.second }.coerceAtLeast(1)
                 val rate = (s.bitrate * (area.toDouble() / sArea).coerceIn(0.25, 4.0)).toLong()
-                bits += (rate * (if (light) 0.5 else 1.0)).toLong() * c.length / 1_000_000 + AUDIO_BITRATE * c.length / 1_000_000
+                bits += (rate * share(s) * (if (light) 0.5 else 1.0)).toLong() * c.length / 1_000_000 + AUDIO_BITRATE * c.length / 1_000_000
             }
-            val bitrate = (main.bitrate * (area.toDouble() / mainArea.coerceAtLeast(1)) * (if (light) 0.5 else 1.0)).toLong().coerceAtLeast(300_000)
+            val bitrate = (main.bitrate * (area.toDouble() / mainArea.coerceAtLeast(1)) * share(main) * (if (light) 0.5 else 1.0)).toLong().coerceAtLeast(if (format == SaveFormat.GIF) 2_000_000 else 300_000)
             val hdr = p.clips.any { !it.still && info(it.file)?.hdr == true }
-            return ExportPlan(w, h, bitrate, bits / 8, plain && !light, hdr && !(plain && !light))
+            val bytes = if (format == SaveFormat.GIF) (area * GIF_BYTES * GifMaker.PER_SECOND * p.length / 1_000_000).toLong() else bits / 8
+            return ExportPlan(w, h, bitrate, bytes, plain, hdr && !plain)
         }
 
         /** Solo un tratto di un file, senza nient'altro: si può copiare senza ricomprimere. */

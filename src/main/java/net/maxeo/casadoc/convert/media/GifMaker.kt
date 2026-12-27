@@ -9,7 +9,7 @@ internal object GifMaker {
     /** Una GIF pesa molto più di un video: oltre non la si aprirebbe. */
     const val MAX_SECONDS = 15
     const val SIDE = 480
-    private const val PER_SECOND = 12
+    const val PER_SECOND = 12
 
     /** [length] in microsecondi. */
     fun write(source: File, target: File, folder: File, length: Long, step: (Long, Long) -> Unit) {

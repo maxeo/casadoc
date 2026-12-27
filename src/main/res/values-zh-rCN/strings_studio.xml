@@ -10,7 +10,6 @@
     <string name="studio_record_detail">打开相机，把录下的内容接在末尾</string>
     <string name="studio_delete_title">删除此项目？</string>
     <string name="studio_delete_text">“%1$s”将从列表中移除。它用到的视频仍保留在原处。</string>
-    <string name="studio_export_menu">导出…</string>
     <string name="studio_duplicate">创建副本</string>
     <string name="studio_copy_name">%1$s（副本）</string>
     <string name="studio_copy_name_number">%1$s（副本 %2$d）</string>
@@ -134,7 +133,6 @@
     <string name="studio_no_audio">“%1$s”没有可用的音频</string>
     <string name="studio_cannot_replace">“%1$s”不合适：需要同类型且时长不短于原文件的文件</string>
     <string name="studio_cannot_separate">第二段视频在这一段没有内容，没有可分离的部分</string>
-    <string name="studio_export_title">导出副本</string>
     <string name="studio_quality">画质</string>
     <string name="studio_same">与原视频相同</string>
     <string name="studio_lighter">更小</string>
@@ -143,7 +141,6 @@
     <string name="studio_export_hdr">视频是 HDR 格式：副本将为普通色彩的 SDR。</string>
     <string name="studio_exporting">正在导出视频</string>
     <string name="studio_export_started">正在导出视频：可以离开应用，导出会继续</string>
-    <string name="studio_exported">视频已导出到 Movies/CasaDoc</string>
     <string name="studio_export_failed">未能导出视频</string>
     <string name="studio_missing_export">项目缺少一个文件：请查找或移除该文件</string>
     <string name="studio_missing">缺少文件“%1$s”</string>

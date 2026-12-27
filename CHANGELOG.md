@@ -30,6 +30,8 @@ The section of a version becomes the notes of its GitHub release.
 - Pages of a PDF made of photos or scans can be cropped, straightened and cleaned up like your own photos, and “Find the sheets” works on them too. A page that also has text can become an image, after a warning, and its text is
   recognized again
 - The introduction has a button to allow the camera too, as for the other permissions
+- “Save as…” for videos too, from the open video, its row in Documents, the list of projects and the editor. Choose MP4, a compact MP4 at about half the size, MKV, WebM or an animated GIF, or only the sound as M4A, MP3, Opus, FLAC or WAV
+- Take a video project to other programs: DaVinci Resolve and Premiere Pro, Final Cut Pro, or any that reads OpenTimelineIO. You get a ZIP with the project and the original files, and you are told first what doesn't carry over
 - Documents shows how much space CasaDoc documents and video projects take too, as for the other files
 - Times in the video editor use the decimal separator of your language
 - The sample book has a new story, also in the guides
