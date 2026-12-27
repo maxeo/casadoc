@@ -22,7 +22,7 @@ internal class CodeEnvelope(val salt: ByteArray, val sealed: ByteArray)
  */
 class VaultKeys internal constructor(
     val id: String, internal val revision: Long, val level: VaultLevel,
-    /** Null in una copia di sicurezza: su un altro telefono non servirebbe. */
+    /** Null in una copia di sicurezza che ha il codice: su un altro telefono non servirebbe. */
     val phone: PhoneEnvelope?,
     internal val code: CodeEnvelope?, internal val previous: ByteArray? = null,
 ) {

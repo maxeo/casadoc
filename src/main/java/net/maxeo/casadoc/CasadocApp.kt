@@ -30,6 +30,8 @@ import net.maxeo.casadoc.media.Positions
 import net.maxeo.casadoc.ocr.OcrEngine
 import net.maxeo.casadoc.ocr.OcrStore
 import net.maxeo.casadoc.ui.files.FileJobs
+import net.maxeo.casadoc.vault.VaultDisk
+import net.maxeo.casadoc.vault.VaultPlace
 import net.maxeo.casadoc.widget.Widgets
 import java.io.File
 import java.util.concurrent.Executors
@@ -83,6 +85,9 @@ class CasadocApp : Application() {
     /** Le copie di sicurezza che si fanno da sole. */
     val autoBackups by lazy { AutoBackups(this) }
 
+    /** Dove stanno le cassaforti. */
+    val vaults by lazy { VaultPlace(File(filesDir, "vault"), VaultDisk(filesDir::roomLeft)) }
+
     /** Dove passano i file da un collegamento a un altro. */
     fun remoteWork() = File(cacheDir, "remote-work")
 
@@ -110,7 +115,7 @@ class CasadocApp : Application() {
         // subito: nate mentre la schermata si compone, un'altra parte dell'app non le potrebbe ancora leggere
         settings = AppSettings(this)
         DeveloperTools.start(this) { settings }
-        library = File(filesDir, "library").let { Library(it, freeSpace = it::roomLeft, dispose = ::dispose) }
+        library = File(filesDir, "library").let { Library(it, freeSpace = it::roomLeft, dispose = ::dispose, vaults = vaults) }
         lock = AppLock(this)
         player = AudioPlayer(this, scope)
         recordings = Recordings(this)
