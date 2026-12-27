@@ -19,8 +19,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import net.maxeo.casadoc.AppViewModel
@@ -98,8 +100,13 @@ private fun RiskDialog(flow: VaultFlow, activity: Activity) {
     AlertDialog(setup::reconsider,
         title = { Text(stringResource(R.string.vault_risk_title), style = MaterialTheme.typography.headlineSmall) },
         text = { Text(stringResource(R.string.vault_risk_text), Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodyLarge) },
-        confirmButton = { TextButton(setup::makeCode) { Text(stringResource(R.string.vault_code_create)) } },
-        dismissButton = { TextButton({ flow.refuseCode(activity) }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.vault_risk_accept)) } })
+        // in colonna: a caratteri grandi la riga dei pulsanti di Material ne taglierebbe uno
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                TextButton(setup::makeCode) { Text(stringResource(R.string.vault_code_create)) }
+                TextButton({ flow.refuseCode(activity) }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.vault_risk_accept), textAlign = TextAlign.End) }
+            }
+        })
 }
 
 @Composable
