@@ -18,6 +18,7 @@ import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.l10n.Texts
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.ui.SealedWeb
 import net.maxeo.casadoc.ui.pdfPaper
 import net.maxeo.casadoc.view.Answer
 import net.maxeo.casadoc.view.Layout
@@ -141,19 +142,17 @@ private class Offscreen(private val context: Context, private val page: PageSour
         w.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            allowFileAccess = false
-            allowContentAccess = false
-            blockNetworkLoads = true
             useWideViewPort = true
             loadWithOverviewMode = true
             textZoom = 100
         }
+        SealedWeb.seal(w)
         w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
         w.addJavascriptInterface(Host(), "host")
         w.webViewClient = Client()
         w.measure(View.MeasureSpec.makeMeasureSpec(WIDTH, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(HEIGHT, View.MeasureSpec.EXACTLY))
         w.layout(0, 0, WIDTH, HEIGHT)
-        w.loadUrl("https://$HOST/index.html")
+        SealedWeb.load(w, "${SealedWeb.ORIGIN}/index.html")
     }
 
     private fun run(script: String) {
@@ -224,7 +223,7 @@ private class Offscreen(private val context: Context, private val page: PageSour
     private inner class Client : WebViewClient() {
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
             val url = request.url
-            val answer = if (url.scheme == "https" && url.host == HOST) server.answer(url.path.orEmpty().removePrefix("/"), url.queryParameterNames.associateWith { url.getQueryParameter(it).orEmpty() })
+            val answer = if (url.scheme == "https" && url.host == SealedWeb.HOST) server.answer(url.path.orEmpty().removePrefix("/"), url.queryParameterNames.associateWith { url.getQueryParameter(it).orEmpty() })
             else Answer(404, "text/plain", ByteArray(0))
             return WebResourceResponse(answer.type, "utf-8", answer.status, if (answer.status == 200) "OK" else "Not found", answer.headers, answer.bytes.inputStream())
         }
@@ -240,7 +239,6 @@ private class Offscreen(private val context: Context, private val page: PageSour
     }
 
     private companion object {
-        const val HOST = "appassets.androidplatform.net"
         const val WIDTH = 1080
         const val HEIGHT = 1920
 

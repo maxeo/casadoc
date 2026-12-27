@@ -185,6 +185,6 @@ internal class JsonTree(private val s: String) {
     private companion object {
         val SEEN = TreeNode(Kind.WORD)
         val NUMBER = Regex("-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?")
-        val LOOSE_NUMBER = Regex("[+-]?(0[xX][0-9a-fA-F]+|Infinity|NaN|[0-9]+[.]?[0-9]*([eE][+-]?[0-9]+)?|[.][0-9]+([eE][+-]?[0-9]+)?)")
+        val LOOSE_NUMBER = Regex("[+-]?(0[xX][0-9a-fA-F]+|Infinity|NaN|[0-9]+([.][0-9]*)?([eE][+-]?[0-9]+)?|[.][0-9]+([eE][+-]?[0-9]+)?)")
     }
 }

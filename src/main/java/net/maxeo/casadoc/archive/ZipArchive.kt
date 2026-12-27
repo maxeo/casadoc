@@ -2,6 +2,7 @@ package net.maxeo.casadoc.archive
 
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.ContentInput
+import net.maxeo.casadoc.content.Measured
 import net.maxeo.casadoc.content.ZipSource
 import net.maxeo.casadoc.content.input
 import java.io.BufferedInputStream
@@ -14,7 +15,7 @@ import java.util.zip.ZipEntry
 internal class ZipArchive private constructor(private val zip: ZipSource, private val entries: List<ZipEntry>, tree: EntryTree, truncated: Boolean) : TreeArchive(tree, truncated) {
     override val direct get() = true
 
-    override fun each(items: List<Item>, use: (Item, () -> InputStream) -> Unit) = items.forEach { i -> use(i) { zip.stream(entries[i.index]) ?: throw IOException() } }
+    override fun each(items: List<Item>, use: (Item, () -> InputStream) -> Unit) = items.forEach { i -> use(i) { entries[i.index].let { Measured(zip.stream(it) ?: throw IOException(), it, wrapped = true) } } }
 
     override fun close() = zip.close()
 

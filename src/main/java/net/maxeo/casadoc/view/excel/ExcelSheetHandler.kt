@@ -43,6 +43,7 @@ internal class ExcelSheetHandler(
     private val rule = RuleHandler()
     private var skipping = 0
     private var read = 0
+    private var linked = 0
 
     private var row = 0
     private var column = 0
@@ -158,6 +159,7 @@ internal class ExcelSheetHandler(
     private fun formulaText(): String {
         val text = formula.toString()
         val shared = group?.takeIf { formulaType == "shared" } ?: return if (formulaType == "array" || formulaType == "dataTable") "" else text
+        if (text.length > MAX_SHARED) return ""
         if (text.isNotEmpty()) groups[shared] = Triple(row, column, text)
         val (firstRow, firstColumn, first) = groups[shared] ?: return ""
         return FormulaText.shift(first, row - firstRow, column - firstColumn)
@@ -193,12 +195,18 @@ internal class ExcelSheetHandler(
         val range = CellRange.parse(a.getValue("ref")) ?: return
         val id = (0 until a.length).firstOrNull { Xml.attributeName(a, it) == "r:id" }?.let(a::getValue) ?: return
         val address = relation(id)?.takeIf { it.external }?.target ?: return
-        for (r in range.firstRow..minOf(range.lastRow, range.firstRow + MAX_LINKED)) for (c in range.firstColumn..minOf(range.lastColumn, range.firstColumn + MAX_LINKED)) sheet.links[CellName.key(r, c)] = address
+        for (r in range.firstRow..minOf(range.lastRow, range.firstRow + MAX_LINKED)) for (c in range.firstColumn..minOf(range.lastColumn, range.firstColumn + MAX_LINKED)) {
+            if (++linked > MAX_LINKS) return
+            sheet.links[CellName.key(r, c)] = address
+        }
     }
 
     /** La formattazione condizionale: confronti, formule, testi, primi e ultimi, medie, doppioni, scale di colori e barre. Non le icone e le date («ieri»). */
     private inner class RuleHandler {
         private var ranges = emptyList<CellRange>()
+
+        // si guardano tutti per ogni cella disegnata
+        private var room = MAX_RANGES
         private var kind: String? = null
         private var priority = 0
         private var stop = false
@@ -213,7 +221,7 @@ internal class ExcelSheetHandler(
 
         fun start(name: String, a: Attributes) {
             when (name) {
-                "conditionalFormatting" -> ranges = a.getValue("sqref").orEmpty().split(' ').mapNotNull(CellRange::parse)
+                "conditionalFormatting" -> ranges = a.getValue("sqref").orEmpty().splitToSequence(' ').mapNotNull(CellRange::parse).take(room).toList().also { room -= it.size }
                 "cfRule" -> {
                     kind = a.getValue("type")
                     priority = a.getValue("priority")?.toIntOrNull() ?: Int.MAX_VALUE
@@ -275,6 +283,13 @@ internal class ExcelSheetHandler(
         const val POINT = 96.0 / 72
         const val MAX_LINKED = 200
         const val MAX_RULES = 2000
+        const val MAX_RANGES = 20_000
+
+        /** Le celle con un collegamento, in tutto il foglio. */
+        const val MAX_LINKS = 2_000_000
+
+        /** Excel si ferma a 8192 caratteri. */
+        const val MAX_SHARED = 32_768
         val EPOCH: LocalDateTime = LocalDateTime.of(1899, 12, 30, 0, 0)
         val OPERATORS = mapOf(
             "lessThan" to "<", "lessThanOrEqual" to "<=", "equal" to "=", "notEqual" to "<>", "greaterThanOrEqual" to ">=", "greaterThan" to ">",

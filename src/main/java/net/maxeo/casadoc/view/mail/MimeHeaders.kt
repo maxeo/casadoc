@@ -130,11 +130,14 @@ class MimeHeaders(private val fields: List<Pair<String, String>>) {
             val colon = text.indexOf(':')
             if (colon >= 0 && '"' !in text.substring(0, colon) && '<' !in text.substring(0, colon) && '@' !in text.substring(0, colon)) text = text.substring(colon + 1)
             val open = text.lastIndexOf('<')
-            val address = if (open >= 0) text.substring(open + 1).substringBefore('>').trim() else text.replace(Regex("\\([^)]*\\)"), "").trim()
-            val name = if (open >= 0) text.substring(0, open) else Regex("\\(([^)]*)\\)").find(text)?.groupValues?.get(1).orEmpty()
+            val address = if (open >= 0) text.substring(open + 1).substringBefore('>').trim() else closed(text).replace(Regex("\\([^)]*\\)"), "").plus(text.substring(closed(text).length)).trim()
+            val name = if (open >= 0) text.substring(0, open) else Regex("\\(([^)]*)\\)").find(closed(text))?.groupValues?.get(1).orEmpty()
             val clean = clean(decodeWords(unquote(name.trim())))
             if (address.isEmpty() && clean.isEmpty()) null else Address(clean, clean(decodeWords(address)))
         }
+
+        // fino all'ultima parentesi chiusa: dopo non ci sono note da cercare
+        private fun closed(s: String) = s.substring(0, s.lastIndexOf(')') + 1)
 
         // i segni invisibili che cambiano il verso della scrittura servono solo a imbrogliare
         private fun clean(s: String) = s.filter { it.code >= 32 && it !in '\u202a'..'\u202e' && it !in '\u2066'..'\u2069' }.trim().removeSurrounding("'").trim()

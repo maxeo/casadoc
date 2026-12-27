@@ -204,7 +204,7 @@ class TextPage(context: Context, private val live: LiveText, wrap: Boolean, priv
                 val image = path.removePrefix("images/")
                 when {
                     path in PAGES -> assets.open("editor/$path").use { it.readBytes() }
-                    path.startsWith("images/") && image in live.images -> images?.let { File(it, image).readBytes() }
+                    path.startsWith("images/") && image in live.images && type.startsWith("image/") -> images?.let { File(it, image).readBytes() }
                     else -> null
                 }
             } catch (e: IOException) {

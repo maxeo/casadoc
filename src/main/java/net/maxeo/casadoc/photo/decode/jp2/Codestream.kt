@@ -111,8 +111,11 @@ internal class Codestream(private val f: Input, start: Long) {
 
     fun rules(tile: Int) = rules[tile]
 
+    fun checkTime() = f.checkTime()
+
     /** I dati di una piastrella tutti insieme. */
     fun data(tile: Int): ByteArray {
+        f.checkTime()
         val parts = pieces[tile] ?: return ByteArray(0)
         if (parts.sumOf { it.second } > Input.MAX_PIECE) throw IOException("piastrella troppo grande")
         val out = ByteArray(parts.sumOf { minOf(it.second, maxOf(0, f.size - it.first)) }.toInt())

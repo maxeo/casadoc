@@ -31,7 +31,7 @@ class PageServer(private val open: () -> PageSource, private val asset: (String)
         when {
             closed || ".." in path -> missing()
             path == "open" -> json(opened())
-            path.startsWith("part/") -> Answer(200, "text/html", source!!.html(path.removePrefix("part/").toInt()).toByteArray())
+            path.startsWith("part/") -> Answer(200, "text/html", source!!.html(path.removePrefix("part/").toInt()).toByteArray(), NOTHING)
             path.startsWith("res/") -> source?.resource(path.removePrefix("res/"))?.let { Answer(200, it.type, it.bytes, FOREIGN) } ?: missing()
             path == "sheet" -> json(box(sheet().select(query.getValue("index").toInt())))
             path == "window" -> sheet().window(view(query), query["range"].orEmpty())
@@ -95,7 +95,7 @@ class PageServer(private val open: () -> PageSource, private val asset: (String)
 
     private fun number(n: Double) = JsonNumber(Html.number(n))
 
-    private fun json(v: JsonValue) = Answer(200, "application/json", Json.compact(v).toByteArray())
+    private fun json(v: JsonValue) = Answer(200, "application/json", Json.compact(v).toByteArray(), NOTHING)
 
     private fun missing() = Answer(404, "text/plain", ByteArray(0))
 
@@ -118,6 +118,9 @@ class PageServer(private val open: () -> PageSource, private val asset: (String)
     }
 
     private companion object {
+        // le legge solo page.js: aperte da sole non sono una pagina
+        val NOTHING = mapOf("Content-Security-Policy" to "default-src 'none'", "X-Content-Type-Options" to "nosniff")
+
         // quello che viene dal file non esegue niente e non chiama nessuno, neanche dentro una cornice
         val FOREIGN = mapOf("Content-Security-Policy" to "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self' data:", "X-Content-Type-Options" to "nosniff")
     }

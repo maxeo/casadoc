@@ -86,7 +86,9 @@ class ArchiveThumbnails(private val context: Context, private val archive: Archi
     private suspend fun make(entries: List<ArchiveEntry>, turn: List<Waiting>): Map<String, Bitmap> = withContext(Dispatchers.IO) {
         val folder = File(context.cacheDir, "extract/${UUID.randomUUID()}")
         lateinit var progress: Progress
-        progress = Progress { _, _, _ -> if (turn.none { it.wanted }) progress.cancel() }
+        // anche se le foto si rivelano molto più grandi di quanto dice l'indice
+        val limit = entries.sumOf { it.size + (1L shl 20) }
+        progress = Progress { done, _, _ -> if (done > limit || turn.none { it.wanted }) progress.cancel() }
         val out = HashMap<String, Bitmap>()
         try {
             try {
