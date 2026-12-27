@@ -71,7 +71,7 @@ object Subtitles {
     private const val DEFAULT_RATE = 23.976
     private val SRT_TIME = Regex("""\d+:\d\d:\d\d[,.]\d+\s*-->""")
     // su Android anche le graffe chiuse vanno protette
-    private val MICRO = Regex("""(?m)^\{(\d+)\}\{(\d*)\}(.*)$""")
+    private val MICRO = Regex("""(?m)^\{(\d{1,9})\}\{(\d{0,9})\}(.*)$""")
     private val VIEWER = Regex("""(?m)^(\d\d):(\d\d):(\d\d)[.,](\d\d),(\d\d):(\d\d):(\d\d)[.,](\d\d)\s*\n(.*)$""")
 
     // {inizio}{fine}testo|altra riga, in fotogrammi; la prima voce può dire quanti ce ne sono in un secondo
