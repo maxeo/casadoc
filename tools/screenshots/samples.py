@@ -2,6 +2,7 @@
 
     python samples.py <cartella>      →  <cartella>/it-IT/… e <cartella>/en-US/…: Phone/ va sul telefono, Library/ nella libreria
 
+Le immagini di pictures/ (la scena della fotocamera e i filmati dell'editor) sono generate per CasaDoc: nessun luogo e nessuna foto veri.
 Servono pillow, numpy, pypdf, playwright con Chrome, ffmpeg e node."""
 import io
 import json
@@ -10,6 +11,7 @@ import subprocess
 import sys
 import wave
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from html import escape
 from pathlib import Path
 
@@ -17,6 +19,7 @@ import numpy as np
 from PIL import Image, ImageFont
 
 import paint
+from classics import CLASSICS
 from texts import TEXTS
 
 HERE = Path(__file__).resolve().parent
@@ -147,21 +150,21 @@ def zipped(entries, stored=()):
     return b.getvalue()
 
 
-def epub(t, lang):
+def epub(t, lang, **cover):
     b = io.BytesIO()
-    paint.cover(900, 1350, t["book_cover"], t["book_author"], font).save(b, "JPEG", quality=90)
+    paint.cover(900, 1350, t["book_cover"], t["book_author"], font, **cover).save(b, "JPEG", quality=90)
     page = lambda title, body: f'<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml" xml:lang="{lang}"><head><title>{escape(title)}</title></head><body>{body}</body></html>'
     chapters = t["chapters"]
     items = "".join(f'<item id="c{n}" href="c{n}.xhtml" media-type="application/xhtml+xml"/>' for n in range(len(chapters)))
     spine = "".join(f'<itemref idref="c{n}"/>' for n in range(len(chapters)))
-    links = "".join(f'<li><a href="c{n}.xhtml">{escape(title)}</a></li>' for n, (title, _) in enumerate(chapters))
+    links = "".join(f'<li><a href="c{n}.xhtml">{escape(title.splitlines()[0])}</a></li>' for n, (title, _) in enumerate(chapters))
     return zipped({
         "mimetype": "application/epub+zip",
         "META-INF/container.xml": '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="b/book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
-        "b/book.opf": f'<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">sample-lighthouse-{lang}</dc:identifier><dc:title>{escape(t["book_title"])}</dc:title><dc:creator>{escape(t["book_author"])}</dc:creator><dc:language>{lang}</dc:language><meta property="dcterms:modified">2026-12-18T09:00:00Z</meta><meta name="cover" content="cover"/></metadata><manifest><item id="cover" href="cover.jpg" media-type="image/jpeg" properties="cover-image"/><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>{items}</manifest><spine>{spine}</spine></package>',
+        "b/book.opf": f'<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">{t.get("book_id", "sample-lighthouse")}-{lang}</dc:identifier><dc:title>{escape(t["book_title"])}</dc:title><dc:creator>{escape(t["book_author"])}</dc:creator><dc:language>{lang}</dc:language><meta property="dcterms:modified">2026-12-18T09:00:00Z</meta><meta name="cover" content="cover"/></metadata><manifest><item id="cover" href="cover.jpg" media-type="image/jpeg" properties="cover-image"/><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>{items}</manifest><spine>{spine}</spine></package>',
         "b/nav.xhtml": page(t["book_title"], f'<nav epub:type="toc" xmlns:epub="http://www.idpf.org/2007/ops"><ol>{links}</ol></nav>'),
         "b/cover.jpg": b.getvalue(),
-        **{f"b/c{n}.xhtml": page(title, f"<h2>{escape(title)}</h2>" + "".join(f"<p>{escape(p)}</p>" for p in text)) for n, (title, text) in enumerate(chapters)},
+        **{f"b/c{n}.xhtml": page(title.splitlines()[0], "<h2>" + "<br/>".join(map(escape, title.splitlines())) + "</h2>" + "".join(f"<p>{escape(p)}</p>" for p in text)) for n, (title, text) in enumerate(chapters)},
     }, stored=("mimetype",))
 
 
@@ -200,6 +203,60 @@ def sound(samples, target, *more, rate=22050):
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", "pipe:0", *map(str, more), str(target)], input=b.getvalue(), check=True)
 
 
+# ---------- filmati ----------
+
+# ripresa → durata in secondi e movimento: da dove a dove va l'inquadratura (x, y da 0 a 1) e quanto è larga
+TAKES = {"cliff": (9, (.1, .5), (.9, .5), .86), "bike": (7, (.5, .6), (.5, .4), .9), "waves": (8, (.9, .5), (.2, .6), .88), "harbor": (9, (.2, .5), (.8, .5), .86), "gull": (8, (.4, .5), (.6, .5), .94)}
+
+
+def take(name, target, rate=30, size=(1280, 720)):
+    """Un filmato da un'immagine di pictures/: l'inquadratura si sposta piano, col rumore del mare."""
+    seconds, a, b, part = TAKES[name]
+    image = Image.open(HERE / "pictures" / f"{name}.jpg").convert("RGB")
+    w, h = image.width * part, image.height * part
+    n = seconds * rate
+    rng = np.random.default_rng(len(name))
+    noise = np.convolve(rng.normal(size=seconds * 22050 + 63), np.ones(64) / 64, "valid") * (.6 + .4 * np.sin(np.arange(seconds * 22050) / 22050 * 1.3))
+    wav = target.with_suffix(".wav")
+    sound(noise, wav)
+    run = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{size[0]}x{size[1]}", "-r", str(rate), "-i", "pipe:0", "-i", str(wav),
+                            "-c:v", "libx264", "-preset", "fast", "-crf", "21", "-g", "15", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-shortest", "-movflags", "+faststart", str(target)], stdin=subprocess.PIPE)
+    for k in range(n):
+        t = k / (n - 1)
+        t = t * t * (3 - 2 * t)
+        x, y = ((image.width - w) * (a[0] + (b[0] - a[0]) * t), (image.height - h) * (a[1] + (b[1] - a[1]) * t))
+        run.stdin.write(image.resize(size, Image.BICUBIC, (x, y, x + w, y + h)).tobytes())
+    run.stdin.close()
+    if run.wait():
+        raise RuntimeError(f"ffmpeg: {name}")
+    wav.unlink()
+
+
+def viewfinder():
+    """La scena per la fotocamera simulata: «-camera-back imagefile» inquadra solo una parte del file, a sinistra e in mezzo, misurata con una griglia."""
+    scene, part = Image.open(HERE / "pictures" / "camera.jpg").convert("RGB"), .5625
+    w, h = round(scene.width / part), round(scene.height / part)
+    page = scene.resize((w, h))
+    page.paste(scene, (0, round(h * .22)))
+    return page
+
+
+def montage(t):
+    """Il montaggio che si vede nell'editor: quattro riprese in fila, il gabbiano nella traccia B, la voce registrata e la musica sotto. Tempi in microsecondi."""
+    s = 1_000_000
+    clips, at = [], 0
+    for n, (name, start, end) in enumerate((("cliff", 1, 7), ("bike", 1, 5), ("harbor", 1, 8), ("waves", 1, 6))):
+        clips.append({"id": f"c{n}", "source": name, "start": start * s, "end": end * s, "sound": {"gain": -8}, **({"transition": {"kind": "dissolve", "length": s // 2}} if n else {})})
+        at += (end - start) * s
+    return {
+        "version": 1, "cover": "images/cover.jpg", "clips": clips,
+        "overlays": [{"id": "o1", "source": "gull", "at": 2 * s, "start": s, "end": 6 * s, "layout": "inset", "x": .2, "y": .3, "size": .34, "shape": "square", "corner": .2, "border": "white", "other": {"x": .3, "y": .5, "zoom": 1}, "sound": {"gain": -20}}],
+        "titles": [{"id": "t1", "text": t["video"]["caption"], "start": s // 2, "end": 6 * s, "x": .5, "y": .86}],
+        "sounds": [{"id": "s1", "source": "voice", "at": s, "start": 0, "end": 14 * s, "gain": 0, "duck": True, "recorded": True},
+                   {"id": "s2", "source": "music", "at": 0, "start": 0, "end": at, "gain": -12, "duck": True, "track": 2}],
+    }
+
+
 # ---------- PDF ----------
 
 FIELD = 'position:absolute;left:{x}px;top:{y}px;width:{w}px;height:{h}px'
@@ -208,6 +265,7 @@ FIELD = 'position:absolute;left:{x}px;top:{y}px;width:{w}px;height:{h}px'
 def form_html(t):
     """Il modulo: i campi si disegnano qui, e [form] ci mette sopra quelli veri alle stesse misure."""
     f, boxes = t["form"], []
+    foot = f'<footer>{escape(f["footer"])}</footer>' if f.get("footer") else ""
     label = lambda x, y, text: f'<p class="l" style="left:{x}px;top:{y}px">{escape(text)}</p>'
     for name, text, _, x, y, w, h in FORM:
         boxes.append(label(x, y - 21, f[text]) + f'<i style="{FIELD.format(x=x, y=y, w=w, h=h)}"></i>')
@@ -221,7 +279,7 @@ h1{{font:700 38px Georgia}}header p{{font-size:18px;margin-top:8px;color:#d5e8ee
 i{{border:1.4px solid #a9bcc6;border-radius:6px;background:#f7fafb}}.l{{position:absolute;font-size:14px;font-weight:600;color:#4d6470}}.c{{position:absolute;line-height:22px}}
 footer{{position:absolute;left:64px;right:64px;bottom:46px;border-top:1px solid #cfdce2;padding-top:12px;font-size:13px;color:#7a8a93}}</style>
 <header><h1>{escape(f["title"])}</h1><p>{escape(f["subtitle"])}</p></header><p class="intro">{escape(f["intro"])}</p>
-<h2 style="top:290px">{escape(f["who"])}</h2><h2 style="top:{CHECKS - 46}px">{escape(f["what"])}</h2>{"".join(boxes)}<footer>{escape(f["footer"])}</footer>'''
+<h2 style="top:290px">{escape(f["who"])}</h2><h2 style="top:{CHECKS - 46}px">{escape(f["what"])}</h2>{"".join(boxes)}{foot}'''
 
 
 CHECKS = 632
@@ -283,11 +341,21 @@ def main(out):
     from playwright.sync_api import sync_playwright
     pictures = photos()
     small = io.BytesIO()
-    Image.open(io.BytesIO(pictures["lighthouse"])).crop((0, 430, 1200, 1180)).save(small, "JPEG", quality=88)
+    Image.open(io.BytesIO(pictures["lighthouse"])).crop((0, 450, 1200, 1125)).save(small, "JPEG", quality=88)
     square = out / "cover.jpg"
     out.mkdir(parents=True, exist_ok=True)
     paint.aurora(900, 900, 35).save(square, quality=88)
     tune, talk = song(), voice(47)
+    viewfinder().save(out / "camera.jpg", quality=92)
+    takes = out / "takes"
+    takes.mkdir(exist_ok=True)
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(lambda name: take(name, takes / f"{name}.mp4"), TAKES))
+    Image.open(HERE / "pictures" / "cliff.jpg").resize((1280, 720), Image.LANCZOS).save(takes / "cover.jpg", quality=86)
+    sound(talk[:16 * 22050], takes / "voice.m4a", "-c:a", "aac", "-b:a", "96k")
+    sound(tune[:40 * 22050], takes / "music.m4a", "-c:a", "aac", "-b:a", "96k")
+    # il libro vero della schermata di lettura; negli esempi da scaricare resta il racconto di prova
+    covers = {"it-IT": {"picture": paint.lake, "seed": 21, "ink": ("#3b3560", "#5a4f7d")}, "en-US": {"picture": paint.aurora, "seed": 33}}
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
         for lang, t in TEXTS.items():
@@ -299,8 +367,9 @@ def main(out):
                 (trip / n["photos"] / f"{n[key]}.jpg").write_bytes(data)
             (trip / f"{n['lighthouse']}.jpg").write_bytes(pictures["lighthouse"])
             (trip / f"{n['lake']}.jpg").write_bytes(pictures["lake"])
-            form(browser, t, trip / f"{n['form']}.pdf")
-            (trip / f"{n['book']}.epub").write_bytes(epub(t, lang[:2]))
+            # la riga «documento di prova» serve negli esempi da scaricare, non in una schermata dello Store
+            form(browser, {**t, "form": {**t["form"], "footer": None}}, trip / f"{n['form']}.pdf")
+            (trip / f"{CLASSICS[lang]['file']}.epub").write_bytes(epub({**CLASSICS[lang], "book_id": "classic"}, lang[:2], **covers[lang]))
             (trip / f"{n['model']}.3mf").write_bytes(three_mf(lighthouse_parts(t["parts"])))
             (trip / f"{n['vase']}.stl").write_bytes(vase())
             (trip / f"{n['costs']}.csv").write_text(t["costs"], "utf-8")
@@ -310,7 +379,10 @@ def main(out):
                   "-metadata", f"title={n['song']}", "-metadata", f"artist={t['artist']}")
             sound(talk, root / "voice.ogg", "-c:a", "libopus", "-b:a", "32k")
             (root / "photo.jpg").write_bytes(small.getvalue())
-            (root / "library.json").write_text(json.dumps({"documents": t["documents"], "form": str(trip / f"{n['form']}.pdf"), "seconds": 47}, ensure_ascii=False), "utf-8")
+            (root / "library.json").write_text(json.dumps({"documents": t["documents"], "form": str(trip / f"{n['form']}.pdf"), "seconds": 47,
+                "video": {"title": t["video"]["title"], "language": lang[:2], "date": "2026-12-19", "folder": str(takes), "montage": montage(t),
+                          "files": {**{k: [f"{k}.mp4", f"{t['video']['takes'][k]}.mp4", "video/mp4"] for k in TAKES}, "voice": ["voice.m4a", f"{t['video']['voice']}.m4a", "audio/mp4"], "music": ["music.m4a", f"{n['song']}.m4a", "audio/mp4"]}}},
+                ensure_ascii=False), "utf-8")
             subprocess.run(["node", str(HERE / "documents.mjs"), str(root)], check=True)
         browser.close()
 

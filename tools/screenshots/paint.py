@@ -217,15 +217,15 @@ def meadow(w, h, seed=57):
     return image
 
 
-def cover(w, h, title, author, font):
-    """La copertina del libro: il faro sotto, il titolo nel cielo."""
-    image = lighthouse(w, h, 8)
+def cover(w, h, title, author, font, picture=lighthouse, seed=8, ink=("#fff4dc", "#ffe2b4")):
+    """La copertina del libro: il paesaggio sotto, il titolo nel cielo."""
+    image = picture(w, h, seed)
     d = ImageDraw.Draw(image)
     y = h * .09
     for line in title.split("\n"):
-        d.text((w / 2, y), line, "#fff4dc", font(int(w * .125), True), anchor="mt")
+        d.text((w / 2, y), line, ink[0], font(int(w * .125), True), anchor="mt")
         y += w * .15
-    d.text((w / 2, y + w * .03), author, "#ffe2b4", font(int(w * .05), False), anchor="mt")
+    d.text((w / 2, y + w * .03), author, ink[1], font(int(w * .05), False), anchor="mt")
     return image
 
 

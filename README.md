@@ -13,12 +13,15 @@ opens right there. No account, no ads and no analytics.
 - **Office, books and mail**: docx, xlsx, pptx, OpenDocument, rtf, the old doc, xls and ppt (read-only), epub, mobi, cbz, eml, msg.
 - **Text and data**: an editor for text, code, Markdown and CSV; JSON, XML, SQLite, logs, contacts, calendars, GPS tracks.
 - **Media**: photos (raw, psd, tiff, heic, svg…), video, audio, 3D models (stl, 3mf, step, gcode…).
-- **Video recording** with one camera or two on supported devices. CasaDoc uses the camera only while the camera screen is open.
-  It saves videos in `Movies/CasaDoc` on your phone and does not send them to anyone.
-- **Video editor**: cuts, effects, transitions, text, two-camera layouts, music and noise reduction, all on the phone.
+- **Camera**: photos and videos with grid, level, timer, bursts and time-lapse. Where the phone allows it, also manual controls, night, HDR,
+  portrait, slow motion and two cameras at once. CasaDoc uses the camera only while its screen is open. Videos recorded from Tools are saved
+  in `Movies/CasaDoc` on your phone; nothing is sent to anyone.
+- **Video editor**: several video and audio tracks, cuts, effects, transitions, text, two-camera layouts, music, noise reduction and your voice
+  recorded while you watch, all on the phone.
+- **Convert**: documents, photos, books, tables, video, audio and archives to other formats.
 - **Document scanner**: paper to PDF with searchable text, or to images; more pages can be added to an existing PDF. It needs Google Play
   services; without them, photos can be used.
-- **Text recognition and read aloud**. The reading can be saved as an audio file.
+- **Text recognition and read aloud**. The word being read is highlighted on the page, and the reading can be saved as an audio file.
 - **Library**: files, notes with checkboxes, photos and recordings, in folders. Notes can be packed in a single `.casadoc` file, an
   [open format](docs/casadoc-format.md) (specification in Italian).
 - **Servers and cloud**: add your own connections, then browse, open, edit and copy their files like the ones on the phone.
@@ -42,7 +45,7 @@ keep first.
 
 ## Build
 
-JDK 17 and the Android SDK (platform 35). No key and no other setup:
+JDK 17 and the Android SDK (platform 36). No key and no other setup:
 
 ```bash
 ./gradlew testDebugUnitTest assembleDebug
