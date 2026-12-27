@@ -23,6 +23,18 @@
     <string name="guide_trim_8">Appuyez sur %1$s.</string>
     <string name="guide_trim_end">C\'est fait\u00A0: la vidéo coupée est une nouvelle copie, à côté de l\'original.</string>
 
+    <string name="guide_camera">Utiliser l\'appareil photo</string>
+    <string name="guide_camera_detail">Netteté, lumière, flash et pause en vidéo</string>
+    <string name="guide_camera_1">Appuyez sur le point qui vous intéresse\u00A0: la mise au point se fait là.</string>
+    <string name="guide_camera_2">Faites glisser le soleil vers le haut pour éclaircir l\'image.</string>
+    <string name="guide_camera_3">Appuyez sur %1$s pour le changer\u00A0: votre choix s\'affiche un instant au centre.</string>
+    <string name="guide_camera_4">Appuyez sur %1$s pour les autres commandes.</string>
+    <string name="guide_camera_5">Activez %1$s, puis fermez le panneau\u00A0: les lignes aident à cadrer et ne sont pas sur la photo.</string>
+    <string name="guide_camera_6">Pour filmer, passez à %1$s.</string>
+    <string name="guide_camera_7">Appuyez sur le bouton rouge pour filmer. Les touches de volume marchent aussi.</string>
+    <string name="guide_camera_8">Appuyez sur %1$s\u00A0: le temps s\'arrête. Avec %2$s, vous continuez dans la même vidéo.</string>
+    <string name="guide_camera_end">C\'est fait. Pour revoir ce guide, appuyez sur %1$s dans %2$s.</string>
+
     <string name="guide_convert">Convertir un fichier</string>
     <string name="guide_convert_detail">Le même fichier dans un autre format</string>
     <string name="guide_convert_1">Dans %1$s, appuyez sur %2$s.</string>

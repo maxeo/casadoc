@@ -23,6 +23,18 @@
     <string name="guide_trim_8">「%1$s」をタップします。</string>
     <string name="guide_trim_end">完了です。トリミングした動画は新しいコピーとして、元の動画の隣にあります。</string>
 
+    <string name="guide_camera">カメラを使う</string>
+    <string name="guide_camera_detail">ピント、明るさ、フラッシュ、動画の一時停止</string>
+    <string name="guide_camera_1">ピントを合わせたいところをタップします。</string>
+    <string name="guide_camera_2">太陽を上にドラッグすると明るくなります。</string>
+    <string name="guide_camera_3">「%1$s」をタップして切り替えます。選んだ内容が中央に少しの間表示されます。</string>
+    <string name="guide_camera_4">ほかの機能は「%1$s」をタップします。</string>
+    <string name="guide_camera_5">「%1$s」をオンにして、パネルを閉じます。線は構図を決めるためのもので、写真には残りません。</string>
+    <string name="guide_camera_6">動画を撮るには「%1$s」に切り替えます。</string>
+    <string name="guide_camera_7">赤いボタンをタップすると撮影が始まります。音量ボタンも使えます。</string>
+    <string name="guide_camera_8">「%1$s」をタップすると時間が止まります。「%2$s」で同じ動画の続きを撮れます。</string>
+    <string name="guide_camera_end">完了です。このガイドは「%2$s」の「%1$s」からもう一度見られます。</string>
+
     <string name="guide_convert">ファイルを変換する</string>
     <string name="guide_convert_detail">同じファイルを別の形式に</string>
     <string name="guide_convert_1">「%1$s」で「%2$s」をタップします。</string>

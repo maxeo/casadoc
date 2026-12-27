@@ -17,7 +17,7 @@ internal fun CameraManager.catalog(still: Boolean = false): CameraPlan {
     val physical = mutableListOf<Lens>()
     for (id in cameraIdList) {
         val camera = runCatching { getCameraCharacteristics(id) }.getOrNull() ?: continue
-        val lens = runCatching { camera.lens(id, null, still) }.getOrNull() ?: continue
+        val lens = runCatching { camera.lens(id, null, still) }.getOrNull()?.copy(magnifications = magnifications(camera)) ?: continue
         singles.add(lens)
         if (!still && !lens.front) for (other in camera.physicalCameraIds.sorted()) {
             runCatching { getCameraCharacteristics(other).lens(id, other, false) }.getOrNull()?.let(physical::add)
@@ -25,6 +25,13 @@ internal fun CameraManager.catalog(still: Boolean = false): CameraPlan {
     }
     val concurrent = if (Build.VERSION.SDK_INT >= 30) runCatching { concurrentCameraIds }.getOrNull() else null
     return CameraPlan(singles.sortedBy { it.front }, physical, concurrent.orEmpty())
+}
+
+/** Lo zoom 1× è l'obiettivo che la fotocamera dichiara come suo; gli altri si confrontano per quanto campo prendono. */
+private fun CameraManager.magnifications(camera: C): List<Float> {
+    fun C.reach() = runCatching { get(C.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)!!.first() / get(C.SENSOR_INFO_PHYSICAL_SIZE)!!.width }.getOrNull()
+    val main = camera.reach() ?: return emptyList()
+    return camera.physicalCameraIds.mapNotNull { id -> runCatching { getCameraCharacteristics(id) }.getOrNull()?.reach()?.let { it / main } }
 }
 
 @Suppress("DEPRECATION")
@@ -54,9 +61,22 @@ private fun C.lens(id: String, physical: String?, still: Boolean): Lens? {
 
 private fun C.makeLens(id: String, physical: String?, preview: FrameSize, options: List<Quality>, jpeg: FrameSize? = null): Lens {
     val zoom = if (Build.VERSION.SDK_INT >= 30) get(C.CONTROL_ZOOM_RATIO_RANGE) else null
+    val step = get(C.CONTROL_AE_COMPENSATION_STEP)?.toFloat() ?: 0f
     return Lens(id, physical, get(C.LENS_FACING) == C.LENS_FACING_FRONT, get(C.SENSOR_ORIENTATION) ?: 0,
         preview.width, preview.height, options,
         if (zoom != null) zoom.lower..zoom.upper else 1f..(get(C.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM) ?: 1f),
         get(C.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull() ?: 0f, jpeg, get(C.FLASH_INFO_AVAILABLE) == true,
-        get(C.STATISTICS_INFO_AVAILABLE_FACE_DETECT_MODES)?.contains(C.STATISTICS_FACE_DETECT_MODE_SIMPLE) == true)
+        get(C.STATISTICS_INFO_AVAILABLE_FACE_DETECT_MODES)?.contains(C.STATISTICS_FACE_DETECT_MODE_SIMPLE) == true,
+        exposure = get(C.CONTROL_AE_COMPENSATION_RANGE)?.let { exposureRange(it.lower..it.upper, step) } ?: 0..0, exposureStep = step,
+        steady = steadies(), lockable = get(C.CONTROL_AE_LOCK_AVAILABLE) == true || hasAf())
+}
+
+private fun C.steadies(): List<Steady> {
+    val modes = get(C.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES) ?: intArrayOf()
+    val optical = get(C.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)?.contains(C.LENS_OPTICAL_STABILIZATION_MODE_ON) == true
+    return buildList {
+        add(Steady.OFF)
+        if (optical || C.CONTROL_VIDEO_STABILIZATION_MODE_ON in modes) add(Steady.ON)
+        if (Build.VERSION.SDK_INT >= 33 && C.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION in modes) add(Steady.STRONG)
+    }
 }

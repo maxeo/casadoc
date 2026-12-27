@@ -61,6 +61,7 @@ object Guides {
         Guide("password", GuideTopic.PDF, Icons.Lock, R.string.guide_password, R.string.guide_password_detail, TryIt.Open(Tool.PASSWORD)),
         Guide("retouch", GuideTopic.MEDIA, Icons.Retouch, R.string.guide_retouch, R.string.guide_retouch_detail, TryIt.Open(Tool.RETOUCH)),
         Guide("trim", GuideTopic.MEDIA, Icons.Film, R.string.guide_trim, R.string.guide_trim_detail, TryIt.Open(Tool.TRIM)),
+        Guide("camera", GuideTopic.MEDIA, Icons.Photo, R.string.guide_camera, R.string.guide_camera_detail, TryIt.Open(Tool.RECORD_VIDEO)),
         Guide("convert", GuideTopic.MEDIA, Icons.Convert, R.string.guide_convert, R.string.guide_convert_detail, TryIt.Open(Tool.CONVERT)),
         Guide("model3d", GuideTopic.MEDIA, Icons.Tool, R.string.guide_model3d, R.string.guide_model3d_detail, PHONE),
         Guide("listen", GuideTopic.LISTEN, BookIcons.Ear, R.string.guide_listen, R.string.guide_listen_detail, TryIt.Open(Tool.BOOKS)),

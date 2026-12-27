@@ -23,6 +23,18 @@
     <string name="guide_trim_8">Tippe auf %1$s.</string>
     <string name="guide_trim_end">Fertig: Das gekürzte Video ist eine neue Kopie, neben dem Original.</string>
 
+    <string name="guide_camera">Die Kamera benutzen</string>
+    <string name="guide_camera_detail">Fokus, Licht, Blitz und Pause im Video</string>
+    <string name="guide_camera_1">Tippe auf die Stelle, die dir wichtig ist: Die Kamera stellt dort scharf.</string>
+    <string name="guide_camera_2">Zieh die Sonne nach oben, um das Bild aufzuhellen.</string>
+    <string name="guide_camera_3">Tippe auf %1$s, um ihn zu ändern: Deine Wahl erscheint kurz in der Mitte.</string>
+    <string name="guide_camera_4">Tippe auf %1$s für die übrigen Funktionen.</string>
+    <string name="guide_camera_5">Schalte %1$s ein und schließ das Menü: Die Linien helfen beim Ausrichten und sind auf dem Foto nicht zu sehen.</string>
+    <string name="guide_camera_6">Zum Filmen wechsle zu %1$s.</string>
+    <string name="guide_camera_7">Tippe auf den roten Knopf, um aufzunehmen. Die Lautstärketasten gehen auch.</string>
+    <string name="guide_camera_8">Tippe auf %1$s: Die Zeit hält an. Mit %2$s geht es im selben Video weiter.</string>
+    <string name="guide_camera_end">Fertig. Diese Anleitung findest du wieder unter %2$s, bei %1$s.</string>
+
     <string name="guide_convert">Eine Datei umwandeln</string>
     <string name="guide_convert_detail">Dieselbe Datei in einem anderen Format</string>
     <string name="guide_convert_1">Tippe in %1$s auf %2$s.</string>

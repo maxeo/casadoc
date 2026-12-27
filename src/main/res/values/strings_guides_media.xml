@@ -23,6 +23,18 @@
     <string name="guide_trim_8">Tap %1$s.</string>
     <string name="guide_trim_end">Done: the trimmed video is a new copy, next to the original.</string>
 
+    <string name="guide_camera">Use the camera</string>
+    <string name="guide_camera_detail">Focus, light, flash, and pausing a video</string>
+    <string name="guide_camera_1">Tap the spot that matters: the camera focuses there.</string>
+    <string name="guide_camera_2">Drag the sun up to brighten the picture.</string>
+    <string name="guide_camera_3">Tap %1$s to change it: your choice appears in the middle for a moment.</string>
+    <string name="guide_camera_4">Tap %1$s for the other tools.</string>
+    <string name="guide_camera_5">Turn on %1$s, then close the panel: the lines help you compose and are not in the photo.</string>
+    <string name="guide_camera_6">To record, switch to %1$s.</string>
+    <string name="guide_camera_7">Tap the red button to start recording. The volume keys work too.</string>
+    <string name="guide_camera_8">Tap %1$s: the time stops. With %2$s you go on in the same video.</string>
+    <string name="guide_camera_end">Done. To see this guide again, tap %1$s under %2$s.</string>
+
     <string name="guide_convert">Convert a file</string>
     <string name="guide_convert_detail">The same file in another format</string>
     <string name="guide_convert_1">In %1$s, tap %2$s.</string>

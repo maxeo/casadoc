@@ -30,10 +30,12 @@ internal fun publishCapture(file: File) {
     Files.move(captureAside(file).toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
 }
 
-internal fun finishPhoto(file: File, format: PhotoFormat, effect: EffectKind?) {
+/** Con [format] nullo la foto resta intera; [mirror] la gira come allo specchio. */
+internal fun finishPhoto(file: File, format: PhotoFormat?, effect: EffectKind?, mirror: Boolean = false) {
     val picture = ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        decoder.isMutableRequired = effect != null
+        decoder.isMutableRequired = effect != null || mirror
+        if (format == null) return@decodeBitmap
         val (w, h) = info.size.let { it.width to it.height }
         val ratio = format.ratio(w >= h)
         val width = minOf(w, (h * ratio).roundToInt())
@@ -44,6 +46,7 @@ internal fun finishPhoto(file: File, format: PhotoFormat, effect: EffectKind?) {
     }
     try {
         effect?.let { color(picture, it) }
+        if (mirror) mirror(picture)
         val aside = captureAside(file)
         aside.outputStream().use { check(picture.compress(Bitmap.CompressFormat.JPEG, 95, it)) }
         val exif = ExifInterface(file)
@@ -55,6 +58,17 @@ internal fun finishPhoto(file: File, format: PhotoFormat, effect: EffectKind?) {
         }
     } finally {
         picture.recycle()
+    }
+}
+
+private fun mirror(picture: Bitmap) {
+    val width = picture.width
+    val pixels = IntArray(width * minOf(64, picture.height))
+    for (y in 0 until picture.height step 64) {
+        val rows = minOf(64, picture.height - y)
+        picture.getPixels(pixels, 0, width, 0, y, width, rows)
+        for (row in 0 until rows) pixels.reverse(row * width, (row + 1) * width)
+        picture.setPixels(pixels, 0, width, 0, y, width, rows)
     }
 }
 
