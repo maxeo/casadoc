@@ -225,6 +225,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     private val _launches = Channel<Intent>(Channel.BUFFERED)
     val launches = _launches.receiveAsFlow()
 
+    internal suspend fun launch(intent: Intent) = _launches.send(intent)
+
     private var importing: Job? = null
 
     /** L'allegato da mostrare appena il suo documento è sullo schermo (un file appena aperto, un PDF appena firmato). */
@@ -282,6 +284,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     override fun onCleared() {
         session?.close()
+        vaultItems.release()
         locks.closeAll()
     }
 
@@ -424,6 +427,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val videoEditor = VideoEditor(this)
     val widgets = WidgetRequests(this)
     val backups = Backups(this)
+    val vault = VaultFlow(this)
+    val vaultItems = VaultItems(this)
     val guides = GuidesState()
     val samples = SampleFiles(this)
 

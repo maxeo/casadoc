@@ -131,6 +131,9 @@ class PhotoEditor(private val model: AppViewModel) {
     @OptIn(ExperimentalCoroutinesApi::class)
     private val writer = Dispatchers.IO.limitedParallelism(1)
     private var keeping: Job? = null
+
+    /** I documenti di cui c'è un'immagine a metà. */
+    fun unfinishedIn(): Set<String> = drafts.documents()
     private var opening: Job? = null
 
     var session by mutableStateOf<PhotoSession?>(null)

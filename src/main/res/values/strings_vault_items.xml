@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_items_open_easy">Open. Closes 5 minutes after you leave.</string>
+    <string name="vault_items_open_recommended">Open. Closes 30 seconds after you leave.</string>
+    <string name="vault_items_open_maximum">Open. Closes as soon as you leave.</string>
+    <string name="vault_items_title">Vault</string>
+    <string name="vault_items_search">Search the vault</string>
+    <string name="vault_items_no_code">The recovery code is missing.</string>
+    <string name="vault_items_make_code">Create it</string>
+    <string name="vault_items_later">Later</string>
+    <string name="vault_items_later_done">You\'ll find it in the vault settings</string>
+    <string name="vault_items_close_now">Close the vault now</string>
+    <string name="vault_items_settings">Vault settings</string>
+    <string name="vault_items_empty">The vault is empty.</string>
+    <string name="vault_items_new_note">New note</string>
+    <string name="vault_items_new_text">New text file</string>
+    <string name="vault_items_add">Add from phone</string>
+    <string name="vault_items_add_detail">The original stays where it is</string>
+    <string name="vault_items_adding">Adding to the vault…</string>
+    <plurals name="vault_items_added">
+        <item quantity="one">Added. The original is still where it was, unprotected.</item>
+        <item quantity="other">%1$d files added. The originals are still where they were, unprotected.</item>
+    </plurals>
+    <string name="vault_items_take_out">Take out of the vault</string>
+    <plurals name="vault_items_take_out_title">
+        <item quantity="one">Take it out of the vault?</item>
+        <item quantity="other">Take %1$d documents out of the vault?</item>
+    </plurals>
+    <plurals name="vault_items_take_out_text">
+        <item quantity="one">It goes back to Documents and is no longer encrypted.</item>
+        <item quantity="other">They go back to Documents and are no longer encrypted.</item>
+    </plurals>
+    <string name="vault_items_take_out_action">Take out</string>
+    <plurals name="vault_items_taken_out">
+        <item quantity="one">Back in Documents</item>
+        <item quantity="other">%1$d documents back in Documents</item>
+    </plurals>
+    <string name="vault_items_delete_detail">Goes to the vault\'s trash</string>
+    <string name="vault_items_delete_folder_text">What it contains goes to the vault\'s trash.</string>
+    <string name="vault_items_trash">Vault trash</string>
+    <string name="vault_items_trash_note">After 30 days it is deleted for good, the next time you open the vault.</string>
+    <string name="vault_items_trash_empty">The trash is empty.</string>
+    <string name="vault_items_deleted_when">Deleted %1$s</string>
+    <plurals name="vault_items_damaged">
+        <item quantity="one">One document can\'t be read. It has not been touched.</item>
+        <item quantity="other">%1$d documents can\'t be read. They have not been touched.</item>
+    </plurals>
+    <plurals name="vault_items_missing">
+        <item quantity="one">One document is no longer there.</item>
+        <item quantity="other">%1$d documents are no longer there.</item>
+    </plurals>
+    <plurals name="vault_items_older">
+        <item quantity="one">One document is older than it should be: someone may have put back an earlier version.</item>
+        <item quantity="other">%1$d documents are older than they should be: someone may have put back earlier versions.</item>
+    </plurals>
+    <string name="vault_items_folders_lost">The list of folders can\'t be read: the documents are here, outside the folders.</string>
+    <string name="vault_items_move_in">Move to vault</string>
+    <plurals name="vault_items_move_in_title">
+        <item quantity="one">Move it to the vault?</item>
+        <item quantity="other">Move %1$d documents to the vault?</item>
+    </plurals>
+    <string name="vault_items_traces">Files that already existed may have left traces in the phone\'s memory, or copies in other apps.</string>
+    <string name="vault_items_move_action">Move</string>
+    <string name="vault_items_moving">Moving %1$d of %2$d…</string>
+    <plurals name="vault_items_moved_in">
+        <item quantity="one">Moved to the vault</item>
+        <item quantity="other">%1$d documents moved to the vault</item>
+    </plurals>
+    <string name="vault_items_moved_some">Moved %1$d of %2$d. The others are still where they were.</string>
+    <string name="vault_items_busy">It is being recorded or edited: finish first, then move it.</string>
+    <string name="vault_items_copy_title">A copy is needed</string>
+    <string name="vault_items_copy_text">Opening it needs an unencrypted copy, for as long as you are looking at it.</string>
+    <string name="vault_items_edit_outside">To edit it, take it out of the vault.</string>
+    <string name="vault_items_share_title">Let it leave the vault?</string>
+    <string name="vault_items_share_text">The app that receives it will have an unprotected copy. CasaDoc can\'t take it back.</string>
+    <string name="vault_items_share_whole">To share it whole, CasaDoc makes an unencrypted copy, which it removes when the vault closes.</string>
+    <string name="vault_items_already_inside">It is already in the vault: open it from there.</string>
+    <string name="vault_items_closed">The vault has closed.</string>
+    <string name="vault_items_changing">The document changed in the meantime: try again.</string>
+    <string name="vault_items_unreadable">It can\'t be read. Nothing has been deleted.</string>
+</resources>

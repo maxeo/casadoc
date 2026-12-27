@@ -117,10 +117,13 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: Content, action
         throw CancellationException("Serve la password")
     }
 
-    // un file dell'archivio si apre da una copia sua
-    val opens = file.leavesTraces
+    // un file dell'archivio si apre da una copia sua; di un contenuto senza file la fa chi lo mostra, e niente si estrae in chiaro
+    val inner = LocalOpenInner.current
+    val extracts = file.leavesTraces
+    val opens = extracts || inner != null
     fun view(a: Archive, e: ArchiveEntry) {
-        model.openInner(e.name) { target -> guarded({ view(it, e) }) { a.extract(e, target) } }
+        val write = { target: File -> guarded({ view(it, e) }) { a.extract(e, target) } }
+        if (inner != null) inner(e.name, write) else model.openInner(e.name, write = write)
     }
 
     // un archivio di Documenti si può estrarre lì, accanto a lui
@@ -177,7 +180,7 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: Content, action
     }
 
     val a = archive
-    val thumbnails = remember(a) { a?.let { file.file.takeIf { opens }?.let { f -> ArchiveThumbnails(context.applicationContext, it, f, scope) } } }
+    val thumbnails = remember(a) { a?.let { file.file.takeIf { extracts }?.let { f -> ArchiveThumbnails(context.applicationContext, it, f, scope) } } }
     val entries = remember(a, path) { a?.list(path).orEmpty() }
     val chosen = entries.filter { key(it) in picked }
     val back = { if (chosen.isNotEmpty()) picked = emptySet() else if (path.isEmpty()) onClose() else path = path.substringBeforeLast('/', "") }
@@ -193,7 +196,7 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: Content, action
                 if (chosen.size < entries.size) IconAction(Icons.Todo, stringResource(R.string.common_select_all)) { picked = entries.map(::key).toSet() }
                 IconAction(Icons.Save, stringResource(R.string.archive_extract)) { extracting = Extracting(chosen) }
                 IconAction(Icons.Share, stringResource(R.string.common_share)) { share(a, chosen) }
-            } else OverflowMenu(stringResource(R.string.common_more), listOfNotNull(MenuAction(Icons.Save, stringResource(R.string.archive_extract_all)) { extracting = Extracting(null) }.takeIf { a != null && a.files().isNotEmpty() }) + actions)
+            } else OverflowMenu(stringResource(R.string.common_more), listOfNotNull(MenuAction(Icons.Save, stringResource(R.string.archive_extract_all)) { extracting = Extracting(null) }.takeIf { extracts && a != null && a.files().isNotEmpty() }) + actions)
         },
     ) {
         when {
@@ -204,8 +207,8 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: Content, action
                 if (a.truncated) item("truncated") { Banner(Icons.Warning, stringResource(R.string.archive_truncated), Modifier.padding(16.dp)) }
                 if (entries.isEmpty()) item("empty") { Text(stringResource(R.string.archive_nothing_here), Modifier.padding(24.dp), style = MaterialTheme.typography.bodyLarge) }
                 items(entries, ::key) { e ->
-                    val pick = { picked = if (key(e) in picked) picked - key(e) else picked + key(e) }
-                    EntryRow(e, thumbnails, entries, if (chosen.isEmpty()) null else key(e) in picked, pick) { if (e.folder) path = e.path else if (opens) view(a, e) else pick() }
+                    val pick: (() -> Unit)? = if (!extracts) null else ({ picked = if (key(e) in picked) picked - key(e) else picked + key(e) })
+                    EntryRow(e, thumbnails, entries, if (chosen.isEmpty()) null else key(e) in picked, pick) { if (e.folder) path = e.path else if (opens) view(a, e) else pick?.invoke() }
                 }
             }
         }
@@ -253,10 +256,10 @@ private fun folderName(item: ManifestItem) = item.title.removeSuffix(".tar").tri
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EntryRow(e: ArchiveEntry, thumbnails: ArchiveThumbnails?, around: List<ArchiveEntry>, selected: Boolean?, onSelect: () -> Unit, onOpen: () -> Unit) {
+private fun EntryRow(e: ArchiveEntry, thumbnails: ArchiveThumbnails?, around: List<ArchiveEntry>, selected: Boolean?, onSelect: (() -> Unit)?, onOpen: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(if (selected == true) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .combinedClickable(onLongClickLabel = stringResource(R.string.common_select), onLongClick = onSelect, onClick = if (selected == null) onOpen else onSelect)
+            .combinedClickable(onLongClickLabel = if (onSelect != null) stringResource(R.string.common_select) else null, onLongClick = onSelect, onClick = if (selected == null || onSelect == null) onOpen else onSelect)
             .then(if (selected == null) Modifier else Modifier.semantics { this.selected = selected })
             .heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,

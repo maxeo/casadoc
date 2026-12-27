@@ -59,12 +59,13 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.format.Markdown
 import net.maxeo.casadoc.format.Markdown.Block
 import net.maxeo.casadoc.format.Markdown.Inline
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.Document
-import java.io.File
 
 /** I blocchi di un testo pronti da mostrare: i paragrafi smisurati si spezzano, così ogni riga della lista resta leggera. */
 fun displayBlocks(text: String): List<Block> = Markdown.parse(text).flatMap { b ->
@@ -85,15 +86,22 @@ private fun chunks(text: String): List<String> {
     return out
 }
 
+/** Le immagini di un testo: i loro nomi, e dove leggerle. */
+class TextImages(val names: Set<String>, val of: (String) -> Content?)
+
 /** Le righe della lista con il testo impaginato; [document] null per un testo senza immagini, [onCheck] null se le caselle si guardano soltanto. */
-fun LazyListScope.markdown(document: Document?, blocks: List<Block>, modifier: Modifier, onCheck: ((Block.Checkbox, Boolean) -> Unit)?) {
+fun LazyListScope.markdown(document: Document?, blocks: List<Block>, modifier: Modifier, onCheck: ((Block.Checkbox, Boolean) -> Unit)?) =
+    markdownWith(document?.let { d -> TextImages(d.images) { d.file("images/$it").content() } }, blocks, modifier, onCheck)
+
+/** Come sopra, con le immagini da dovunque. */
+fun LazyListScope.markdownWith(images: TextImages?, blocks: List<Block>, modifier: Modifier, onCheck: ((Block.Checkbox, Boolean) -> Unit)?) {
     itemsIndexed(blocks, contentType = { _, b -> b::class }) { i, b ->
         val gap = if (i == 0) 0.dp else gap(blocks[i - 1], b)
         // la barra della citazione comincia col suo testo, e resta continua fra i blocchi della stessa citazione
         val inside = i > 0 && blocks[i - 1].quote == b.quote
         val bar = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
         Box(modifier.padding(top = if (inside) 0.dp else gap + if (b.quote > 0) 4.dp else 0.dp).quoted(b.quote, bar).padding(top = if (inside) gap else 0.dp)) {
-            BlockView(document, b, onCheck)
+            BlockView(images, b, onCheck)
         }
     }
 }
@@ -114,7 +122,7 @@ private fun Modifier.quoted(depth: Int, color: Color) = if (depth == 0) this els
 }.padding(start = 16.dp * depth)
 
 @Composable
-private fun BlockView(d: Document?, b: Block, onCheck: ((Block.Checkbox, Boolean) -> Unit)?) {
+private fun BlockView(d: TextImages?, b: Block, onCheck: ((Block.Checkbox, Boolean) -> Unit)?) {
     val type = MaterialTheme.typography
     when (b) {
         is Block.Heading -> RichText(d, b.text, when (b.level) { 1 -> type.headlineSmall; 2 -> type.titleLarge; else -> type.titleMedium }, Modifier.semantics { heading() })
@@ -152,15 +160,15 @@ fun CheckMark(done: Boolean) {
 
 /** Il testo di un blocco con grassetto, corsivo, collegamenti e immagini. */
 @Composable
-private fun RichText(d: Document?, text: String, style: TextStyle, modifier: Modifier = Modifier) {
+private fun RichText(d: TextImages?, text: String, style: TextStyle, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val linkColor = MaterialTheme.colorScheme.primary
     val marker = SpanStyle(MaterialTheme.colorScheme.onTertiaryContainer, background = MaterialTheme.colorScheme.tertiaryContainer)
-    val parts = remember(text, d?.images, linkColor, marker) {
+    val parts = remember(text, d?.names, linkColor, marker) {
         val out = ArrayList<Any>()   // AnnotatedString o Inline.Image
         for (piece in if (text.length > CHUNK) chunks(text) else listOf(text)) {
             var run = ArrayList<Inline.Text>()
-            for (x in Markdown.inline(piece, d?.images.orEmpty())) {
+            for (x in Markdown.inline(piece, d?.names.orEmpty())) {
                 if (x is Inline.Text) {
                     run += x
                     continue
@@ -174,7 +182,7 @@ private fun RichText(d: Document?, text: String, style: TextStyle, modifier: Mod
         out
     }
     Column(modifier, Arrangement.spacedBy(10.dp)) {
-        for (p in parts) if (p is AnnotatedString) Text(p, style = style) else if (p is Inline.Image && d != null) TextImage(d.file("images/${p.name}"), p.alt)
+        for (p in parts) if (p is AnnotatedString) Text(p, style = style) else if (p is Inline.Image) d?.of(p.name)?.let { TextImage(it, p.alt) }
     }
 }
 
@@ -202,7 +210,7 @@ private fun openLink(context: Context, address: String) {
 }
 
 @Composable
-private fun TextImage(file: File, alt: String) {
+private fun TextImage(file: Content, alt: String) {
     val picture by rememberPicture(file, 1600)
     val shape = MaterialTheme.shapes.medium
     val p = picture

@@ -2,6 +2,7 @@ package net.maxeo.casadoc.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
@@ -14,6 +15,9 @@ import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.ManifestItem
 import net.maxeo.casadoc.ui.files.InfoSheet
 import java.io.File
+
+/** Chi apre un file che sta dentro un altro, quando questo non è un file del telefono: riceve il nome e chi lo scrive. null: si fa come al solito. */
+val LocalOpenInner = staticCompositionLocalOf<((String, (File) -> Unit) -> Unit)?> { null }
 
 /** Il visore giusto per un file. L'originale non cambia: di un PDF compilato o firmato si salva una copia in Documenti; da un archivio o da un'email se ne aprono altri sopra. [queue]: gli audio della stessa cartella; [search]: la parola con cui lo si è trovato. */
 @Composable

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_items_open_easy">已打开。离开 5 分钟后关闭。</string>
+    <string name="vault_items_open_recommended">已打开。离开 30 秒后关闭。</string>
+    <string name="vault_items_open_maximum">已打开。离开后立即关闭。</string>
+    <string name="vault_items_title">保险箱</string>
+    <string name="vault_items_search">在保险箱中搜索</string>
+    <string name="vault_items_no_code">还没有恢复码。</string>
+    <string name="vault_items_make_code">创建</string>
+    <string name="vault_items_later">以后再说</string>
+    <string name="vault_items_later_done">可以在保险箱设置中找到</string>
+    <string name="vault_items_close_now">立即关闭保险箱</string>
+    <string name="vault_items_settings">保险箱设置</string>
+    <string name="vault_items_empty">保险箱是空的。</string>
+    <string name="vault_items_new_note">新建笔记</string>
+    <string name="vault_items_new_text">新建文本文件</string>
+    <string name="vault_items_add">从手机添加</string>
+    <string name="vault_items_add_detail">原文件保留在原处</string>
+    <string name="vault_items_adding">正在添加到保险箱…</string>
+    <plurals name="vault_items_added">
+        <item quantity="other">已添加 %1$d 个文件。原文件仍在原处，未受保护。</item>
+    </plurals>
+    <string name="vault_items_take_out">移出保险箱</string>
+    <plurals name="vault_items_take_out_title">
+        <item quantity="other">将 %1$d 个文档移出保险箱？</item>
+    </plurals>
+    <plurals name="vault_items_take_out_text">
+        <item quantity="other">将回到“文档”，不再加密。</item>
+    </plurals>
+    <string name="vault_items_take_out_action">移出</string>
+    <plurals name="vault_items_taken_out">
+        <item quantity="other">%1$d 个文档已回到“文档”</item>
+    </plurals>
+    <string name="vault_items_delete_detail">移到保险箱的回收站</string>
+    <string name="vault_items_delete_folder_text">其中的内容将移到保险箱的回收站。</string>
+    <string name="vault_items_trash">保险箱回收站</string>
+    <string name="vault_items_trash_note">30 天后，下次打开保险箱时将永久删除。</string>
+    <string name="vault_items_trash_empty">回收站是空的。</string>
+    <string name="vault_items_deleted_when">删除时间：%1$s</string>
+    <plurals name="vault_items_damaged">
+        <item quantity="other">有 %1$d 个文档无法读取，未作任何改动。</item>
+    </plurals>
+    <plurals name="vault_items_missing">
+        <item quantity="other">有 %1$d 个文档已不在。</item>
+    </plurals>
+    <plurals name="vault_items_older">
+        <item quantity="other">有 %1$d 个文档比应有的版本更旧，可能有人放回了以前的版本。</item>
+    </plurals>
+    <string name="vault_items_folders_lost">无法读取文件夹列表：文档在这里，位于文件夹之外。</string>
+    <string name="vault_items_move_in">移入保险箱</string>
+    <plurals name="vault_items_move_in_title">
+        <item quantity="other">将 %1$d 个文档移入保险箱？</item>
+    </plurals>
+    <string name="vault_items_traces">原有的文件可能已在手机存储中留下痕迹，或在其他应用中留有副本。</string>
+    <string name="vault_items_move_action">移动</string>
+    <string name="vault_items_moving">正在移动第 %1$d 个，共 %2$d 个…</string>
+    <plurals name="vault_items_moved_in">
+        <item quantity="other">%1$d 个文档已移入保险箱</item>
+    </plurals>
+    <string name="vault_items_moved_some">已移动 %1$d 个，共 %2$d 个。其余仍在原处。</string>
+    <string name="vault_items_busy">正在录音或编辑：请先完成，再移动。</string>
+    <string name="vault_items_copy_title">需要一份副本</string>
+    <string name="vault_items_copy_text">打开时需要一份未加密的副本，仅在查看期间存在。</string>
+    <string name="vault_items_edit_outside">如需编辑，请先移出保险箱。</string>
+    <string name="vault_items_share_title">让它离开保险箱？</string>
+    <string name="vault_items_share_text">接收的应用会得到一份不受保护的副本，CasaDoc 无法收回。</string>
+    <string name="vault_items_share_whole">要整体分享，CasaDoc 会生成一份未加密的副本，并在保险箱关闭时删除。</string>
+    <string name="vault_items_already_inside">它已在保险箱中：请从那里打开。</string>
+    <string name="vault_items_closed">保险箱已关闭。</string>
+    <string name="vault_items_changing">文档在此期间已更改：请重试。</string>
+    <string name="vault_items_unreadable">无法读取。没有删除任何内容。</string>
+</resources>

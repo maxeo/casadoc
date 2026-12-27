@@ -240,6 +240,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
     fun share(d: DocumentSummary) {
         if (d.file != null) model.shareFiles(listOf(d.file)) else sharing = ShareRequest(d.id, save = false)
     }
+    val hasVault = model.app.vault.state != null
     // [barred]: quelle che stanno già nella barra di scelta non si ripetono
     fun actionsOf(d: DocumentSummary, barred: Boolean = false) = buildList {
         if (d.canRename) add(MenuAction(Icons.Edit, tr(R.string.common_rename)) { renaming = d.id })
@@ -254,12 +255,14 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
         if (d.attachmentCount > 0) add(MenuAction(Icons.Open, tr(R.string.library_unpack)) { model.bundles.unpack(d.id) })
         add(MenuAction(Icons.Copy, tr(R.string.common_copy_path)) { copyPath(model, "${tree.path(d.folder)}/${d.title}") })
         add(MenuAction(Icons.Info, tr(R.string.common_info)) { informing = listOf(d.id) })
+        if (hasVault) add(MenuAction(Icons.Lock, tr(R.string.vault_items_move_in)) { model.vaultItems.transfers.askMoveIn(setOf(d.id), emptyList()) })
         if (!barred) add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { deleting = d.id })
     }
     fun actionsOf(f: LibraryFolder, barred: Boolean = false) = if (model.holdsClosed(f.id)) listOf(unlockAction(model)) else buildList {
         val own = folderActions(f) { ask = it }
         addAll(if (barred) own.take(1) else own)
         addAll(if (barred) size else size - 1, bundleActions(model, emptyList(), listOf(f.id), { picked = emptyList() }) { bundling = it } +
+            listOfNotNull(MenuAction(Icons.Lock, tr(R.string.vault_items_move_in)) { model.vaultItems.transfers.askMoveIn(emptySet(), listOf(f.id)) }.takeIf { hasVault }) +
             MenuAction(Icons.Copy, tr(R.string.common_copy_path)) { copyPath(model, tree.path(f.id)) })
     }
     if (here != null) BackHandler { model.enter(here.parent) }
@@ -368,6 +371,10 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
                     *pdfMergeActions(model, shown.filter { it.id in chosen }.map { it.file } + chosenFolders.map { null }, PdfPlace.Folder(NewPlace.Documents(model.folder))) { picked = emptyList() }.toTypedArray(),
                     *convertActions(model, chosen.map { id -> documents.first { it.id == id }.file }.takeIf { chosenFolders.isEmpty() && null !in it }.orEmpty().filterNotNull()) { picked = emptyList() }.toTypedArray(),
                     *bundleActions(model, chosen.toList(), chosenFolders.map { it.id }, { picked = emptyList() }) { bundling = it }.toTypedArray(),
+                    MenuAction(Icons.Lock, stringResource(R.string.vault_items_move_in)) {
+                        model.vaultItems.transfers.askMoveIn(chosen, chosenFolders.map { it.id })
+                        picked = emptyList()
+                    }.takeIf { hasVault },
                     if (chosenFolders.isEmpty()) MenuAction(Icons.Info, stringResource(R.string.common_info)) { informing = chosen.toList() } else null,
                 )
             })
