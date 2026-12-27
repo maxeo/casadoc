@@ -167,16 +167,22 @@ class AutoBackupDeviceTest {
     }
 
     @Test fun stoppedByAndroidLeavesNothing() {
+        // con una copia già fatta la prossima tocca fra una settimana: quella fermata non riparte da sola mentre si guarda
+        turnOn(SavePlace.Phone(folder), "gabbiano")
+        runJob()
+        val good = folder.listFiles()!!.single()
+        val before = auto.state
         // abbastanza da non finire prima di essere fermata
         val piece = ByteArray(1 shl 20) { (it * 7).toByte() }
         made += app.library.createFile(java.io.SequenceInputStream(java.util.Collections.enumeration(List(300) { piece.inputStream() })), "Grande.bin", null)
-        turnOn(SavePlace.Phone(folder), "gabbiano")
+        until("in programma") { pending() != null }
         shell("cmd jobscheduler run -f ${app.packageName} $JOB")
-        until("cominciata") { folder.listFiles().orEmpty().any { it.length() > 0 } }
+        until("cominciata") { folder.listFiles().orEmpty().any { it != good && it.length() > 0 } }
         shell("cmd jobscheduler stop ${app.packageName} $JOB")
         until("fermata") { !auto.running }
-        assertEquals(emptyList<String>(), folder.list()!!.toList())
-        assertNull(auto.state.problem)
+        assertEquals(listOf(good.name), folder.list()!!.toList())
+        assertEquals(before, auto.state)
+        assertEquals(listOf("prima"), restored(good, "gabbiano"))
         until("di nuovo in programma") { pending() != null }
     }
 
