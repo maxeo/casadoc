@@ -16,6 +16,21 @@ sealed interface Rule
 /** Un aspetto per le celle che stanno in un certo rapporto con [operands], che sono formule: `<`, `<=`, `=`, `<>`, `>=`, `>`, `between`, `notBetween`. */
 class CompareRule(val operator: String, val operands: List<String>, val part: StylePart) : Rule
 
+/** Un aspetto per le celle in cui la formula [formula], scritta per la prima dell'intervallo, è vera. */
+class FormulaRule(val formula: String, val part: StylePart) : Rule
+
+/** Un aspetto per le celle il cui testo è come [text]: `containsText`, `notContainsText`, `beginsWith`, `endsWith`. */
+class TextRule(val kind: String, val text: String, val part: StylePart) : Rule
+
+/** Un aspetto per i [count] numeri più alti dell'intervallo, o più bassi se [lowest]; con [percent] è una percentuale. */
+class TopRule(val count: Int, val percent: Boolean, val lowest: Boolean, val part: StylePart) : Rule
+
+/** Un aspetto per i numeri sopra la media dell'intervallo, o sotto se non [above]; con [equal] vale anche la media. */
+class AverageRule(val above: Boolean, val equal: Boolean, val part: StylePart) : Rule
+
+/** Un aspetto per i valori che nell'intervallo compaiono più volte, o una sola se [unique]. */
+class RepeatRule(val unique: Boolean, val part: StylePart) : Rule
+
 /** Lo sfondo sfuma fra due o tre colori secondo il numero. */
 class ScaleRule(val points: List<ScalePoint>) : Rule
 
@@ -35,10 +50,12 @@ internal class ConditionFormat(private val sheet: Sheet, private val index: Int,
     inner class Drawer(private val rules: List<Ready>) {
         /** [value] è il valore della cella, come nelle formule. */
         fun css(row: Int, column: Int, value: Any?): String {
-            if (rules.isEmpty() || value is FormulaError || value === Calculator.PENDING) return ""
+            if (rules.isEmpty() || value === Calculator.PENDING) return ""
             val found = ArrayList<String>(0)
             for (r in rules) {
                 if (r.condition.ranges.none { it.contains(row, column) }) continue
+                // un errore lo vedono solo le formule: «evidenzia gli errori» è una di quelle
+                if (value is FormulaError && r.condition.rule !is FormulaRule) continue
                 val css = r.css(row, column, value) ?: continue
                 found += css
                 if (r.condition.stopIfTrue) break
@@ -51,7 +68,12 @@ internal class ConditionFormat(private val sheet: Sheet, private val index: Int,
     /** Una regola con le formule preparate e i conti sui numeri del suo intervallo, fatti alla prima cella disegnata. */
     inner class Ready(val condition: Condition) {
         private val operands: List<Expression>? by lazy(LazyThreadSafetyMode.NONE) {
-            (condition.rule as CompareRule).operands.map { Parser.compileOrNull(it) ?: return@lazy null }
+            val formulas = when (val rule = condition.rule) {
+                is CompareRule -> rule.operands
+                is FormulaRule -> listOf(rule.formula)
+                else -> emptyList()
+            }
+            formulas.map { Parser.compileOrNull(it) ?: return@lazy null }
         }
         private val numbers: DoubleArray by lazy(LazyThreadSafetyMode.NONE) {
             val out = ArrayList<Double>()
@@ -64,20 +86,53 @@ internal class ConditionFormat(private val sheet: Sheet, private val index: Int,
                 is ScaleRule -> rule.points.map(::limit)
                 // come Excel, una barra automatica parte da zero
                 is BarRule -> listOf(limit(rule.low)?.let { if (rule.low.type == "min") minOf(0.0, it) else it }, limit(rule.high)?.let { if (rule.high.type == "max") maxOf(0.0, it) else it })
-                is CompareRule -> emptyList()
+                is TopRule -> {
+                    val count = (if (rule.percent) numbers.size * rule.count / 100 else rule.count).coerceIn(1, maxOf(1, numbers.size))
+                    listOf(if (rule.lowest) numbers.getOrNull(count - 1) else numbers.getOrNull(numbers.size - count))
+                }
+                is AverageRule -> listOf(if (numbers.isEmpty()) null else numbers.average())
+                else -> emptyList()
             }
         }
 
+        /** Quante volte c'è ogni valore dell'intervallo; i testi senza badare a maiuscole e minuscole. */
+        private val times: Map<Any, Int> by lazy(LazyThreadSafetyMode.NONE) {
+            val out = HashMap<Any, Int>()
+            for (range in condition.ranges) sheet.forEach(range) { row, column, i -> same(value(sheet, i, index, row, column, calculator))?.let { out[it] = (out[it] ?: 0) + 1 } }
+            out
+        }
+
+        private fun same(value: Any?): Any? = if (value is String) value.lowercase().ifEmpty { null } else value
+
         fun css(row: Int, column: Int, value: Any?): String? = when (val rule = condition.rule) {
+            is FormulaRule -> rule.part.css.takeIf { isTrue(row, column) }
+            is TextRule -> rule.part.css.takeIf { matches(rule, if (value is Double || value is String) Values.text(value) else "") }
+            is TopRule -> rule.part.css.takeIf { value is Double && limits[0]?.let { if (rule.lowest) value <= it else value >= it } == true }
+            is AverageRule -> rule.part.css.takeIf { value is Double && limits[0]?.let { if (value == it) rule.equal else value > it == rule.above } == true }
+            is RepeatRule -> rule.part.css.takeIf { same(value)?.let { times[it] == 1 == rule.unique } == true }
             is CompareRule -> rule.part.css.takeIf { matches(rule.operator, row, column, value) }
             is ScaleRule -> (value as? Double)?.let { scale(rule.points, it) }?.let { "background-color:$it;" }
             is BarRule -> (value as? Double)?.let { bar(it, rule.color) }
         }
 
+        // i riferimenti senza $ sono scritti per la prima cella dell'intervallo
+        private fun context(row: Int, column: Int) = condition.ranges.first().let { Context(calculator, index, row, column, row - it.firstRow, column - it.firstColumn) }
+
+        private fun isTrue(row: Int, column: Int): Boolean = when (val result = operands?.firstOrNull()?.let { calculator.evaluate(it, context(row, column)) }) {
+            is Boolean -> result
+            is Double -> result != 0.0
+            else -> false
+        }
+
+        private fun matches(rule: TextRule, text: String): Boolean = when (rule.kind) {
+            "containsText" -> text.contains(rule.text, true)
+            "notContainsText" -> !text.contains(rule.text, true)
+            "beginsWith" -> text.startsWith(rule.text, true)
+            else -> text.endsWith(rule.text, true)
+        }
+
         private fun matches(operator: String, row: Int, column: Int, value: Any?): Boolean {
-            // i riferimenti senza $ sono scritti per la prima cella dell'intervallo
-            val first = condition.ranges.first()
-            val context = Context(calculator, index, row - first.firstRow, column - first.firstColumn)
+            val context = context(row, column)
             val against = operands?.map { calculator.evaluate(it, context) } ?: return false
             if (against.isEmpty() || against.any { it is FormulaError || it === Calculator.PENDING }) return false
             if (operator != "between" && operator != "notBetween") return Parser.compare(operator, value, against[0])

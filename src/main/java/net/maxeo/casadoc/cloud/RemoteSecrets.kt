@@ -11,10 +11,10 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * I segreti dei collegamenti, cifrati con AES-GCM. Ognuno è legato al posto in cui sta ([place]: collegamento e campo): spostato altrove non
+ * I segreti dei collegamenti, e la chiave delle copie automatiche, cifrati con AES-GCM. Ognuno è legato al posto in cui sta ([place]: collegamento e campo): spostato altrove non
  * si apre. [key] dà la chiave, e con `true` ne fa una nuova se non c'è; sul telefono sta nell'Android Keystore, da cui non esce.
  */
-class RemoteSecrets(private val key: (create: Boolean) -> SecretKey? = ::phoneKey) {
+class RemoteSecrets(private val key: (create: Boolean) -> SecretKey? = phoneKey("cloud")) {
     fun seal(text: String, place: String): String {
         val cipher = Cipher.getInstance(MODE)
         // il numero usato una volta sola lo sceglie il cifrario
@@ -39,21 +39,23 @@ class RemoteSecrets(private val key: (create: Boolean) -> SecretKey? = ::phoneKe
         null
     }
 
-    private companion object {
-        const val MODE = "AES/GCM/NoPadding"
-        const val NAME = "cloud"
+    companion object {
+        private const val MODE = "AES/GCM/NoPadding"
 
-        @Synchronized fun phoneKey(create: Boolean): SecretKey? {
+        /** La chiave [name] del Keystore. Non è legata allo sblocco: serve anche a telefono bloccato. */
+        fun phoneKey(name: String): (Boolean) -> SecretKey? = { create -> phoneKey(name, create) }
+
+        @Synchronized private fun phoneKey(name: String, create: Boolean): SecretKey? {
             val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
             try {
-                (store.getKey(NAME, null) as? SecretKey)?.let { return it }
+                (store.getKey(name, null) as? SecretKey)?.let { return it }
             } catch (e: GeneralSecurityException) {
                 // c'è ma non si legge più: se ne fa un'altra, e i segreti di prima si chiedono di nuovo
-                if (create) store.deleteEntry(NAME)
+                if (create) store.deleteEntry(name)
             }
             if (!create) return null
             return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
-                init(KeyGenParameterSpec.Builder(NAME, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                init(KeyGenParameterSpec.Builder(name, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                     .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build())
                 generateKey()
             }

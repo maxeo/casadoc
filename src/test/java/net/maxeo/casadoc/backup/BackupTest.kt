@@ -278,8 +278,8 @@ class BackupTest {
     /** Una copia scritta da qualcun altro, ben chiusa ma con dentro quello che dà [write]. */
     private fun hostile(write: RecordWriter.() -> Unit): ByteArray {
         val out = ByteArrayOutputStream()
-        val (header, key) = BackupHeader.create(null)
-        val chunks = ChunkOutput(out, header, key)
+        val header = BackupHeader.create(null)
+        val chunks = ChunkOutput(out, header, null)
         RecordWriter(chunks).run {
             json(Record.ABOUT, JsonObject())
             write()

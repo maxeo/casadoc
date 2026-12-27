@@ -2,6 +2,7 @@ package net.maxeo.casadoc.view.powerpoint
 
 import net.maxeo.casadoc.view.Html
 import net.maxeo.casadoc.view.ooxml.XmlNode
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** Un colore in componenti 0-255. */
@@ -11,8 +12,20 @@ internal class Rgb(val r: Double, val g: Double, val b: Double) {
         return if (alpha >= 1) "#" + (1 shl 24 or (ri shl 16) or (gi shl 8) or bi).toString(16).drop(1) else "rgba($ri,$gi,$bi,${Html.number(alpha)})"
     }
 
-    /** La quota [amount] di questo colore su bianco. */
+    /** La quota [amount] di questo colore su bianco, come nei vecchi ppt. */
     fun tint(amount: Double) = Rgb(r * amount + 255 * (1 - amount), g * amount + 255 * (1 - amount), b * amount + 255 * (1 - amount))
+
+    /** La quota [amount] di questo colore su bianco come la calcola Office da OOXML in poi: sulla luce, non sui numeri scritti. */
+    fun lighter(amount: Double) = light { it * amount + 1 - amount }
+
+    /** La quota [amount] di questo colore su nero, sempre sulla luce. */
+    fun darker(amount: Double) = light { it * amount }
+
+    private fun light(change: (Double) -> Double): Rgb {
+        fun lit(c: Double) = (c / 255).let { if (it <= 0.04045) it / 12.92 else ((it + 0.055) / 1.055).pow(2.4) }
+        fun written(c: Double) = c.coerceIn(0.0, 1.0).let { 255 * if (it <= 0.0031308) it * 12.92 else 1.055 * it.pow(1 / 2.4) - 0.055 }
+        return Rgb(written(change(lit(r))), written(change(lit(g))), written(change(lit(b))))
+    }
 
     companion object {
         val BLACK = Rgb(0.0, 0.0, 0.0)
@@ -53,8 +66,8 @@ internal class SlideColors(colorScheme: XmlNode?, colorMap: XmlNode?) {
                 "lumMod" -> rgb = adjust(rgb) { h, s, l -> Triple(h, s, l * v) }
                 "lumOff" -> rgb = adjust(rgb) { h, s, l -> Triple(h, s, l + v) }
                 "satMod" -> rgb = adjust(rgb) { h, s, l -> Triple(h, s * v, l) }
-                "tint" -> rgb = rgb.tint(v)
-                "shade" -> rgb = Rgb(rgb.r * v, rgb.g * v, rgb.b * v)
+                "tint" -> rgb = rgb.lighter(v)
+                "shade" -> rgb = rgb.darker(v)
             }
         }
         return rgb.css(alpha)

@@ -28,6 +28,7 @@ Every way to reach a document, and what stops it while the lock is closed. A new
 | trash | locked entries are left out, with a line to unlock |
 | actions on a folder that contains a locked one | wait for the unlock |
 | backup and restore | wait for the unlock |
+| automatic backups | run while locked, and include what is locked. Turning them on, changing them and "Back up now" wait for the unlock. The file is protected by its password, whose derived key is in the Keystore, not bound to unlocking; without a password a warning says that locked documents can be read too. The notice of a failure names no document |
 | lock settings | every change asks to be recognised, even with the app open |
 | notifications, media controls, lock screen, headset | no titles or covers as long as a lock is set. While it is closed what is protected can only be paused: play, skip and seek do nothing (`OutsideGate`), and the play button of the notification opens the app, which asks. What was already playing goes on, also after a call that interrupted it |
 | picture in picture | the video goes on; going back to the app asks to unlock |

@@ -85,6 +85,12 @@ class RtfReaderTest {
         assertTrue(page.html, "width:793.73px;min-height:1122.53px" in page.html && "width:1122.53px" in page.html && "column-count:2;column-gap:48px" in page.html)
     }
 
+    @Test fun aFormulaIsNotShownTwice() {
+        val formula = "{\\*\\shppict{\\pict\\pngblip\\picwgoal1500\\pichgoal750 89504e47}}"
+        val page = read("{\\field{\\*\\fldinst { QUOTE }{$formula}}{\\fldrslt {$formula}}}\\par")
+        assertEquals(1, Regex("<img").findAll(page.html).count())
+    }
+
     @Test fun picturesInHexAndBinary() {
         val png = byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10, 123, 125, 92, 0, 1, 2)
         val hex = png.joinToString("") { "%02x".format(it) }.chunked(10).joinToString("\n")

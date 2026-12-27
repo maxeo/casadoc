@@ -45,6 +45,21 @@ internal object Functions {
                 val length = if (args.size < 3) wrong() else length(args, 2, c)
                 if (from < 1) wrong() else text(args, c).drop(from - 1).take(length)
             }
+            "ISBLANK" -> value(args, 0, c) == null
+            "ISNUMBER" -> check(args, c) { it is Double }
+            "ISTEXT" -> check(args, c) { it is String }
+            "ISERROR" -> check(args, c) { it is FormulaError }
+            "SEARCH" -> {
+                val from = if (args.size > 2) number(args, 2, c).toInt() else 1
+                val wanted = text(args, c)
+                // i caratteri jolly qui non si sanno cercare
+                if (wanted.any { it in "*?~" }) throw Unsupported
+                val at = if (from < 1) -1 else Values.text(value(args, 1, c)).indexOf(wanted, from - 1, ignoreCase = true)
+                if (at < 0) wrong() else at + 1.0
+            }
+            // senza argomento è la cella della formula; di un riferimento qui si conosce solo il valore
+            "ROW" -> if (args.isEmpty() && c.row > 0) c.row.toDouble() else throw Unsupported
+            "COLUMN" -> if (args.isEmpty() && c.column > 0) c.column.toDouble() else throw Unsupported
             "SUMIF" -> matching(args, c, sum = true)
             "COUNTIF" -> matching(args, c, sum = false)
             else -> throw Unsupported
@@ -90,6 +105,12 @@ internal object Functions {
         }
         return n.toDouble()
     }
+
+    private inline fun check(args: List<Expression>, c: Context, test: (Any?) -> Boolean): Boolean = test(try {
+        value(args, 0, c)
+    } catch (e: FormulaException) {
+        e.error
+    })
 
     private fun ifError(args: List<Expression>, c: Context): Any? {
         if (args.size != 2) wrong()
