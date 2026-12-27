@@ -7,7 +7,7 @@ The licenses of the text editor (CodeMirror, Lezer and others, MIT) are in asset
 Apache License 2.0
   AndroidX, Jetpack Compose, Media3        The Android Open Source Project
   Kotlin, kotlinx.coroutines               JetBrains s.r.o. and contributors
-  libarchive-android                       Google LLC, Hai Zhang
+  libarchive-android                       Google LLC, Hai Zhang; rebuilt with a newer libarchive (tools/libarchive in the sources)
   Guava, Firebase Components/Encoders,     Google LLC (they come with ML Kit and Media3)
   Google DataTransport
   javax.inject, JSpecify                   The JSR-330 expert group; The JSpecify Authors

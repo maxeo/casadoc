@@ -1,0 +1,26 @@
+# What libs/libarchive-android-1.1.7-3.8.12.aar is made of. build.sh reads this file: one "name value" per line.
+
+# the result, made with the NDK for Windows
+result_sha256 745fb7fa7821a0692fafb977bc4d534db98338c545c00a8bfc26637be8645c9c
+
+# Java classes, manifest and R8 rules, unchanged; the recipe for the native part comes from the same version
+aar_url https://repo1.maven.org/maven2/me/zhanghai/android/libarchive/library/1.1.7/library-1.1.7.aar
+aar_sha256 060587bbec1b6b79f8b1fd02eebfbe638174d7889a6c3cfd6ce3f34b5da4d46b
+recipe_url https://github.com/zhanghai/libarchive-android.git
+recipe_tag v1.1.7
+recipe_commit 7e26bae26b038eb074f64778feed40269cdc6c48
+
+# libarchive, in place of the 3.8.8 of the recipe
+libarchive_url https://github.com/libarchive/libarchive/releases/download/v3.8.12/libarchive-3.8.12.tar.xz
+libarchive_sha256 eee4c0cd98fd69ca77fa1d8aaca8fc5ecbb93551f3f577ab4fa81cee86faa950
+
+# the other libraries, as pinned by the recipe
+bzip2 6a8690fc8d26c815e798c588f796eabe9d684cf0
+lz4 ebb370ca83af193212df4dcbadcc5d87bc0de2f0
+mbedtls 068ff080b369adfac81509f9b57b2afabaf82dc5
+xz d3e650e63c110e830fd5391e7f8b45df0b91d3da
+zstd f8745da6ff1ad1e7bab384bd1f9d742439278e99
+
+# Android NDK r30, https://dl.google.com/android/repository/android-ndk-r30-windows.zip (SHA-1 from Google's list)
+ndk 30.0.16248370
+ndk_windows_sha1 9bf167a1985fa7d4a036186b78f702eab9179408

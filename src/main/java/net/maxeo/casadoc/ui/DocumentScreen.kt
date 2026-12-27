@@ -197,14 +197,17 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
             if (editor == null) TopBar(d.manifest.title, scrolled, model::closeDocument) { DocumentActions(model, d) }
             else if (tight) Spacer(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)))
             else TopBar(d.manifest.title, true, session::finishEditing) {
-                Text(when (session.saving) {
-                    DocumentSession.Saving.SAVED -> stringResource(R.string.document_saved)
-                    DocumentSession.Saving.PENDING -> stringResource(R.string.document_saving)
-                    DocumentSession.Saving.FAILED -> stringResource(R.string.document_not_saved)
-                }, Modifier.padding(horizontal = 8.dp), if (session.saving == DocumentSession.Saving.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelLarge)
-                if (editor.canLive) CodeSwitch(editor.mode == TextMode.CODE) { editor.show(if (editor.mode == TextMode.CODE) TextMode.LIVE else TextMode.CODE) }
-                Button(session::finishEditing, Modifier.padding(end = 8.dp).heightIn(min = 48.dp)) { Text(stringResource(R.string.common_done)) }
+                // coi caratteri grandi su uno schermo stretto si accorcia la scritta, non il pulsante
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(when (session.saving) {
+                        DocumentSession.Saving.SAVED -> stringResource(R.string.document_saved)
+                        DocumentSession.Saving.PENDING -> stringResource(R.string.document_saving)
+                        DocumentSession.Saving.FAILED -> stringResource(R.string.document_not_saved)
+                    }, Modifier.weight(1f, fill = false).padding(horizontal = 8.dp), if (session.saving == DocumentSession.Saving.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (editor.canLive) CodeSwitch(editor.mode == TextMode.CODE) { editor.show(if (editor.mode == TextMode.CODE) TextMode.LIVE else TextMode.CODE) }
+                    Button(session::finishEditing, Modifier.padding(end = 8.dp).heightIn(min = 48.dp)) { Text(stringResource(R.string.common_done)) }
+                }
             }
             Box(Modifier.weight(1f)) {
                 if (editor != null) TextEditor(editor, stringResource(R.string.document_text_field), model.app.settings.wrapCode, focus = true, images = d.file("images")) else NotesContent(model, session, open, list, inside, { inside = it }) { viewing = it }
