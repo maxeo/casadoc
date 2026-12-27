@@ -99,7 +99,8 @@ class VaultFlow(private val model: AppViewModel) {
 
     /** Lo schermo non va fotografato: in Massima mai, negli altri livelli solo con un codice o una password davanti. */
     val secret get() = shown && (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || vault.state?.level == VaultLevel.MAXIMUM || when (page) {
-        Page.CODE, Page.VERIFY, Page.NEW_PASSWORD, Page.PASSWORD, Page.APART -> true
+        Page.CODE, Page.VERIFY, Page.NEW_PASSWORD, Page.PASSWORD -> true
+        Page.APART -> apart.secret
         Page.SETUP -> setup?.step in listOf(VaultSetup.Step.PASSWORD, VaultSetup.Step.SHOW, VaultSetup.Step.CHECK)
         else -> false
     })

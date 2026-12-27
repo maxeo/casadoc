@@ -27,6 +27,9 @@ class VaultApartFlow(model: AppViewModel, private val flow: VaultFlow) {
     var from = Page.HOME
         private set
 
+    /** Nella pagina si scrive un codice o una password. */
+    val secret get() = chosen?.run { hasCode || level == VaultLevel.MAXIMUM } == true
+
     fun open(x: Apart) {
         from = flow.page
         chosen = x
