@@ -23,6 +23,18 @@
     <string name="guide_trim_8">Tocca %1$s.</string>
     <string name="guide_trim_end">Fatto: il video tagliato è una copia nuova, accanto all\'originale.</string>
 
+    <string name="guide_camera">Usa la fotocamera</string>
+    <string name="guide_camera_detail">Fuoco, luce, flash e pausa nei video</string>
+    <string name="guide_camera_1">Tocca il punto che ti interessa: la fotocamera mette a fuoco lì.</string>
+    <string name="guide_camera_2">Trascina il sole verso l\'alto per schiarire.</string>
+    <string name="guide_camera_3">Tocca %1$s per cambiarlo: la scelta compare per un attimo al centro.</string>
+    <string name="guide_camera_4">Tocca %1$s per gli altri comandi.</string>
+    <string name="guide_camera_5">Accendi %1$s e chiudi il foglio: le linee aiutano a inquadrare e nella foto non ci sono.</string>
+    <string name="guide_camera_6">Per registrare passa a %1$s.</string>
+    <string name="guide_camera_7">Tocca il pulsante rosso per registrare. Valgono anche i tasti del volume.</string>
+    <string name="guide_camera_8">Tocca %1$s: il tempo si ferma. Con %2$s continui nello stesso video.</string>
+    <string name="guide_camera_end">Fatto. Per rivedere questa guida tocca %1$s in %2$s.</string>
+
     <string name="guide_convert">Convertire un file</string>
     <string name="guide_convert_detail">Lo stesso file in un altro formato</string>
     <string name="guide_convert_1">In %1$s tocca %2$s.</string>

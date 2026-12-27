@@ -27,6 +27,17 @@
     tap(A('save'), 'save', null, { names: ['common_save'] }),
   ] });
 
+  guide('camera', { topic: 'media', screen: 'camera', icon: 'Photo', endNames: ['guides_how', 'common_more'], steps: [
+    tap(T('spot'), 'focus'),
+    drag(T('sun'), T('sun-to'), 'expose', 1, { from: 0 }),
+    tap(T('flash'), 'flash', null, { names: ['cam_flash'] }),
+    tap(T('more'), 'more', null, { names: ['common_more'] }),
+    tap(T('grid'), 'use', 'grid', { names: ['cam_grid'] }),
+    tap(T('mode-1'), 'mode', 1, { names: ['common_video'] }),
+    tap(T('shutter'), 'record'),
+    tap(T('pause'), 'pause', null, { names: ['audio_pause', 'audio_resume'] }),
+  ] });
+
   guide('convert', { topic: 'media', screen: 'media-tools', icon: 'Convert', steps: [
     tap(T('convert'), 'tool', 'convert', { names: ['tools_title', 'convert_action'] }),
     tap(T('faro'), 'pick', 'faro'),

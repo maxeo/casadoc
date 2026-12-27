@@ -23,6 +23,18 @@
     <string name="guide_trim_8">Toca %1$s.</string>
     <string name="guide_trim_end">Listo: el vídeo recortado es una copia nueva, junto al original.</string>
 
+    <string name="guide_camera">Usar la cámara</string>
+    <string name="guide_camera_detail">Enfoque, luz, flash y pausa en los vídeos</string>
+    <string name="guide_camera_1">Toca el punto que te interesa: la cámara enfoca ahí.</string>
+    <string name="guide_camera_2">Arrastra el sol hacia arriba para aclarar la imagen.</string>
+    <string name="guide_camera_3">Toca %1$s para cambiarlo: tu elección aparece un momento en el centro.</string>
+    <string name="guide_camera_4">Toca %1$s para ver los demás controles.</string>
+    <string name="guide_camera_5">Activa %1$s y cierra el panel: las líneas ayudan a encuadrar y no salen en la foto.</string>
+    <string name="guide_camera_6">Para grabar, pasa a %1$s.</string>
+    <string name="guide_camera_7">Toca el botón rojo para grabar. También sirven las teclas de volumen.</string>
+    <string name="guide_camera_8">Toca %1$s: el tiempo se detiene. Con %2$s sigues en el mismo vídeo.</string>
+    <string name="guide_camera_end">Listo. Para volver a ver esta guía, toca %1$s en %2$s.</string>
+
     <string name="guide_convert">Convertir un archivo</string>
     <string name="guide_convert_detail">El mismo archivo en otro formato</string>
     <string name="guide_convert_1">En %1$s, toca %2$s.</string>

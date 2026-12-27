@@ -23,6 +23,18 @@
     <string name="guide_trim_8">点按“%1$s”。</string>
     <string name="guide_trim_end">完成：裁剪后的视频是一个新副本，就在原视频旁边。</string>
 
+    <string name="guide_camera">使用相机</string>
+    <string name="guide_camera_detail">对焦、亮度、闪光灯和视频暂停</string>
+    <string name="guide_camera_1">点按想拍清楚的位置，相机就会在那里对焦。</string>
+    <string name="guide_camera_2">向上拖动太阳图标，画面会变亮。</string>
+    <string name="guide_camera_3">点按“%1$s”进行切换：所选内容会在中间短暂显示。</string>
+    <string name="guide_camera_4">点按“%1$s”查看其他功能。</string>
+    <string name="guide_camera_5">打开“%1$s”，然后关闭面板：线条帮助构图，不会出现在照片中。</string>
+    <string name="guide_camera_6">要录像，请切换到“%1$s”。</string>
+    <string name="guide_camera_7">点按红色按钮开始录制，也可以按音量键。</string>
+    <string name="guide_camera_8">点按“%1$s”，计时停止；点按“%2$s”，在同一个视频中继续录制。</string>
+    <string name="guide_camera_end">完成：想再看本指南，点按“%2$s”中的“%1$s”。</string>
+
     <string name="guide_convert">转换文件</string>
     <string name="guide_convert_detail">把同一个文件转成另一种格式</string>
     <string name="guide_convert_1">在“%1$s”中，点按“%2$s”。</string>

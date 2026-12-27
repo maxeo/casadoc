@@ -23,6 +23,18 @@
     <string name="guide_trim_8">%1$s 버튼을 탭하세요.</string>
     <string name="guide_trim_end">완료: 자른 동영상은 새 사본으로 원본 옆에 있습니다.</string>
 
+    <string name="guide_camera">카메라 사용하기</string>
+    <string name="guide_camera_detail">초점, 밝기, 플래시, 동영상 일시중지</string>
+    <string name="guide_camera_1">초점을 맞출 곳을 탭하세요.</string>
+    <string name="guide_camera_2">해 모양을 위로 드래그하면 밝아집니다.</string>
+    <string name="guide_camera_3">%1$s 버튼을 탭해 바꾸세요. 선택한 내용이 가운데에 잠깐 표시됩니다.</string>
+    <string name="guide_camera_4">다른 기능을 보려면 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_camera_5">%1$s 항목을 켜고 패널을 닫으세요. 선은 구도를 잡는 데 도움이 되며 사진에는 남지 않습니다.</string>
+    <string name="guide_camera_6">동영상을 찍으려면 %1$s 모드로 바꾸세요.</string>
+    <string name="guide_camera_7">빨간 버튼을 탭하면 촬영이 시작됩니다. 음량 버튼으로도 됩니다.</string>
+    <string name="guide_camera_8">%1$s 버튼을 탭하면 시간이 멈춥니다. %2$s 버튼을 탭하면 같은 동영상에 이어서 촬영합니다.</string>
+    <string name="guide_camera_end">완료: 이 가이드는 %2$s 안의 %1$s 버튼으로 다시 볼 수 있습니다.</string>
+
     <string name="guide_convert">파일 변환하기</string>
     <string name="guide_convert_detail">같은 파일을 다른 형식으로</string>
     <string name="guide_convert_1">%1$s 화면에서 %2$s 버튼을 탭하세요.</string>

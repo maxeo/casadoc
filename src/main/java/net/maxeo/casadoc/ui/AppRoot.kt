@@ -80,6 +80,7 @@ import net.maxeo.casadoc.ui.files.ConvertScreen
 import net.maxeo.casadoc.ui.files.FileDialogs
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.files.Place
+import net.maxeo.casadoc.ui.guides.Guides
 import net.maxeo.casadoc.ui.guides.GuidesScreen
 import net.maxeo.casadoc.ui.files.SaveAction
 import net.maxeo.casadoc.ui.files.rememberSavePlace
@@ -168,6 +169,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
         if (model.studio.open != null) model.videoEditor.close()
         files.visit(file)
     }
+    val guide = { Guides.of("camera")?.let { model.guides.show(it) } ?: Unit }
     LaunchedEffect(Unit) {
         delay(5000)
         model.locks.tidy()
@@ -219,18 +221,20 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
                 model.office.session?.let { OfficeEditorScreen(model, it) }
                 if (model.backups.open) BackupScreen(model)
                 net.maxeo.casadoc.ui.books.BooksHost(model)
-                GuidesScreen(model)
+                if (camera == null && projectCamera == null) GuidesScreen(model)
                 if (reporting) ReportPage { reporting = false }
             }
             if (camera != null || projectCamera != null) Surface(
-                Modifier.fillMaxSize().then(if (playback != null) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier),
+                Modifier.fillMaxSize().then(if (playback != null || model.guides.open) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier),
             ) {
                 when {
                     camera?.step == CameraStep.REVIEW -> CaptureReview(model.camera, camera)
-                    camera != null -> CameraScreen(model.studio, camera.target, model.camera, ::reveal)
-                    projectCamera != null -> CameraScreen(model.studio, projectCamera, reveal = ::reveal)
+                    camera != null -> CameraScreen(model.studio, camera.target, model.camera, model.guides.open, guide, ::reveal)
+                    projectCamera != null -> CameraScreen(model.studio, projectCamera, null, model.guides.open, guide, ::reveal)
                 }
             }
+            // dalla fotocamera la guida si apre sopra, e tornando indietro si è di nuovo lì
+            if (camera != null || projectCamera != null) GuidesScreen(model)
             if (playback != null) SavedVideoPlayer(playback) { model.studio.playback = null }
             else model.studio.exported?.let { file ->
                 ExportedVideo(file, { model.studio.exported = null }, { model.studio.playback = file }, {
