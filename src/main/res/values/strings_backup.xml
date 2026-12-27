@@ -116,4 +116,15 @@
     <string name="backup_risk">If you uninstall CasaDoc or lose the phone, your documents are lost.</string>
     <string name="backup_make">Make a backup</string>
     <string name="backup_never_remind">Don\'t remind me</string>
+    <string name="backup_problem_vault">The vault can\'t be read, so this backup wasn\'t made. Earlier backups are still there</string>
+    <string name="backup_vault_included">The vault goes into the backup still encrypted, even when it\'s closed. To open it on another phone you need the recovery code.</string>
+    <string name="backup_vault_no_code">There\'s no recovery code: it wouldn\'t open on another phone.</string>
+    <string name="backup_vault_no_code_detail">Without a code it opens only on this phone, as long as the same key is there. If you turn off the screen lock or uninstall CasaDoc, the key is gone.</string>
+    <string name="backup_ready_vault">The vault too, still encrypted (%1$s)</string>
+    <string name="backup_ready_vault_same">You already have the vault, identical</string>
+    <string name="backup_vault_back_code">The vault is back, closed. It opens with the recovery code you had when the backup was made.</string>
+    <string name="backup_vault_back_phone">The vault is back, closed. It has no recovery code: it opens as before, but only on this phone and as long as the same key is there.</string>
+    <string name="backup_vault_back_same">The vault\'s documents will be added the next time you open it. If you\'ve changed the recovery code since then, you\'ll need the old one.</string>
+    <string name="backup_vault_back_other">The vault in the backup isn\'t the one you have: it stays separate, closed, until you type its recovery code.</string>
+    <string name="backup_vault_back_other_phone">The vault in the backup isn\'t the one you have: it stays separate, closed. It has no recovery code, so it opens only on this phone, as long as the same key is there.</string>
 </resources>

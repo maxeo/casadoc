@@ -112,4 +112,15 @@
     <string name="backup_risk">CasaDoc을 삭제하거나 휴대전화를 잃어버리면 문서가 사라집니다.</string>
     <string name="backup_make">백업하기</string>
     <string name="backup_never_remind">다시 알리지 않기</string>
+    <string name="backup_problem_vault">금고를 읽을 수 없어 이 백업을 만들지 않았습니다. 이전 백업은 그대로 있습니다</string>
+    <string name="backup_vault_included">금고는 닫혀 있어도 암호화된 상태로 백업에 들어갑니다. 다른 휴대전화에서 열려면 복구 코드가 필요합니다.</string>
+    <string name="backup_vault_no_code">복구 코드가 없습니다. 다른 휴대전화에서는 열 수 없습니다.</string>
+    <string name="backup_vault_no_code_detail">코드가 없으면 같은 키가 있는 동안 이 휴대전화에서만 열 수 있습니다. 화면 잠금을 끄거나 CasaDoc을 제거하면 키가 사라집니다.</string>
+    <string name="backup_ready_vault">금고도 포함, 암호화된 상태 그대로(%1$s)</string>
+    <string name="backup_ready_vault_same">똑같은 금고가 이미 있습니다</string>
+    <string name="backup_vault_back_code">금고가 닫힌 상태로 돌아왔습니다. 백업을 만들 때의 복구 코드로 열 수 있습니다.</string>
+    <string name="backup_vault_back_phone">금고가 닫힌 상태로 돌아왔습니다. 복구 코드가 없어 이전과 같은 방법으로 열리지만, 이 휴대전화에서 같은 키가 있는 동안에만 열 수 있습니다.</string>
+    <string name="backup_vault_back_same">금고의 문서는 다음에 금고를 열 때 추가됩니다. 그 뒤로 복구 코드를 바꿨다면 이전 코드가 필요합니다.</string>
+    <string name="backup_vault_back_other">백업의 금고는 지금 있는 금고와 다릅니다. 그 복구 코드를 입력할 때까지 닫힌 채 따로 보관됩니다.</string>
+    <string name="backup_vault_back_other_phone">백업의 금고는 지금 있는 금고와 다릅니다. 닫힌 채 따로 보관됩니다. 복구 코드가 없어 같은 키가 있는 동안 이 휴대전화에서만 열 수 있습니다.</string>
 </resources>

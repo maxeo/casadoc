@@ -120,4 +120,15 @@
     <string name="backup_risk">Si desinstalas CasaDoc o pierdes el teléfono, pierdes los documentos.</string>
     <string name="backup_make">Hacer una copia</string>
     <string name="backup_never_remind">No recordármelo</string>
+    <string name="backup_problem_vault">La caja fuerte no se puede leer: esta copia no se ha hecho. Las anteriores siguen ahí</string>
+    <string name="backup_vault_included">La caja fuerte entra en la copia todavía cifrada, aunque esté cerrada. Para abrirla en otro teléfono hace falta el código de recuperación.</string>
+    <string name="backup_vault_no_code">Falta el código de recuperación: en otro teléfono no se abriría.</string>
+    <string name="backup_vault_no_code_detail">Sin código solo se abre en este teléfono, mientras exista la misma clave. Si quitas el bloqueo de pantalla o desinstalas CasaDoc, la clave desaparece.</string>
+    <string name="backup_ready_vault">También la caja fuerte, todavía cifrada (%1$s)</string>
+    <string name="backup_ready_vault_same">La caja fuerte ya la tienes, idéntica</string>
+    <string name="backup_vault_back_code">La caja fuerte ha vuelto, cerrada. Se abre con el código de recuperación que tenías cuando se hizo la copia.</string>
+    <string name="backup_vault_back_phone">La caja fuerte ha vuelto, cerrada. No tiene código de recuperación: se abre como antes, pero solo en este teléfono y mientras exista la misma clave.</string>
+    <string name="backup_vault_back_same">Los documentos de la caja fuerte se añadirán la próxima vez que la abras. Si has cambiado el código de recuperación desde entonces, hará falta el anterior.</string>
+    <string name="backup_vault_back_other">La caja fuerte de la copia no es la que tienes: se queda aparte, cerrada, hasta que escribas su código de recuperación.</string>
+    <string name="backup_vault_back_other_phone">La caja fuerte de la copia no es la que tienes: se queda aparte, cerrada. No tiene código de recuperación, así que solo se abre en este teléfono, mientras exista la misma clave.</string>
 </resources>

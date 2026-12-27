@@ -120,4 +120,15 @@
     <string name="backup_risk">Se você desinstalar o CasaDoc ou perder o celular, os documentos se perdem.</string>
     <string name="backup_make">Fazer uma cópia</string>
     <string name="backup_never_remind">Não lembrar</string>
+    <string name="backup_problem_vault">Não foi possível ler o cofre: esta cópia não foi feita. As anteriores ainda estão lá</string>
+    <string name="backup_vault_included">O cofre entra na cópia ainda criptografado, mesmo fechado. Para abri-lo em outro celular é preciso o código de recuperação.</string>
+    <string name="backup_vault_no_code">Falta o código de recuperação: em outro celular ele não abriria.</string>
+    <string name="backup_vault_no_code_detail">Sem código, ele só abre neste celular, enquanto existir a mesma chave. Se você tirar o bloqueio de tela ou desinstalar o CasaDoc, a chave some.</string>
+    <string name="backup_ready_vault">O cofre também, ainda criptografado (%1$s)</string>
+    <string name="backup_ready_vault_same">Você já tem o cofre, idêntico</string>
+    <string name="backup_vault_back_code">O cofre voltou, fechado. Ele abre com o código de recuperação que você tinha quando a cópia foi feita.</string>
+    <string name="backup_vault_back_phone">O cofre voltou, fechado. Ele não tem código de recuperação: abre como antes, mas só neste celular e enquanto existir a mesma chave.</string>
+    <string name="backup_vault_back_same">Os documentos do cofre serão adicionados na próxima vez que você o abrir. Se você mudou o código de recuperação desde então, será preciso o antigo.</string>
+    <string name="backup_vault_back_other">O cofre da cópia não é o que você tem: ele fica separado, fechado, até você digitar o código de recuperação dele.</string>
+    <string name="backup_vault_back_other_phone">O cofre da cópia não é o que você tem: ele fica separado, fechado. Ele não tem código de recuperação, então só abre neste celular, enquanto existir a mesma chave.</string>
 </resources>

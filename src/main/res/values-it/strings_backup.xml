@@ -120,4 +120,15 @@
     <string name="backup_risk">Se disinstalli CasaDoc o perdi il telefono, i documenti si perdono.</string>
     <string name="backup_make">Fai una copia</string>
     <string name="backup_never_remind">Non ricordarmelo</string>
+    <string name="backup_problem_vault">La cassaforte non si legge: questa copia non è stata fatta. Quelle di prima ci sono ancora</string>
+    <string name="backup_vault_included">La cassaforte entra nella copia ancora cifrata, anche se è chiusa. Per riaprirla su un altro telefono serve il codice di recupero.</string>
+    <string name="backup_vault_no_code">Manca il codice di recupero: su un altro telefono non si aprirebbe.</string>
+    <string name="backup_vault_no_code_detail">Senza codice si riapre solo su questo telefono, finché c\'è la stessa chiave. Se togli il blocco schermo o disinstalli CasaDoc, la chiave sparisce.</string>
+    <string name="backup_ready_vault">Anche la cassaforte, ancora cifrata (%1$s)</string>
+    <string name="backup_ready_vault_same">La cassaforte ce l\'hai già, identica</string>
+    <string name="backup_vault_back_code">La cassaforte è tornata, chiusa. Si apre con il codice di recupero che avevi quando è stata fatta la copia.</string>
+    <string name="backup_vault_back_phone">La cassaforte è tornata, chiusa. Non ha un codice di recupero: si apre come prima, ma solo su questo telefono e finché c\'è la stessa chiave.</string>
+    <string name="backup_vault_back_same">I documenti della cassaforte si aggiungono la prossima volta che la apri. Se da allora hai cambiato il codice di recupero, serve quello di prima.</string>
+    <string name="backup_vault_back_other">La cassaforte della copia non è quella che hai: resta a parte, chiusa, finché non scrivi il suo codice di recupero.</string>
+    <string name="backup_vault_back_other_phone">La cassaforte della copia non è quella che hai: resta a parte, chiusa. Non ha un codice di recupero, quindi si apre solo su questo telefono, finché c\'è la stessa chiave.</string>
 </resources>

@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.backup.Backups
+import net.maxeo.casadoc.backup.Backups.Companion.text
+import net.maxeo.casadoc.backup.VaultBack
 import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ui.Banner
@@ -83,6 +85,7 @@ fun BackupScreen(model: AppViewModel) {
                 Text(stringResource(R.string.backup_about), Modifier.padding(horizontal = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
                 // senza documenti si è qui per ripristinare; l'ordine poi non cambia sotto le dita
                 val restoreFirst = rememberSaveable { model.documents.isNullOrEmpty() }
+                VaultNotes(backups)
                 if (restoreFirst) Restoring(pick, idle = job == null)
                 AutoBackupPanel(model, idle = job == null)
                 NewBackup(model, idle = job == null)
@@ -94,6 +97,15 @@ fun BackupScreen(model: AppViewModel) {
     backups.closed?.let { PasswordDialog(it, { backups.closed = null }) { p -> backups.check(it.uri, p) } }
     backups.ready?.let { ReadyDialog(backups, it) }
     if (backups.costing) ConfirmDialog(stringResource(R.string.backup_auto_cost_title), stringResource(R.string.backup_auto_cost_text), stringResource(R.string.backup_auto_now), danger = false, { backups.costing = false }) { model.app.autoBackups.now() }
+}
+
+/** Che cosa succede alla cassaforte: vale per tutte le copie, a mano e automatiche. */
+@Composable
+private fun VaultNotes(backups: Backups) {
+    backups.vaultBack?.text?.let { Banner(Icons.Info, stringResource(it)) }
+    val size = backups.size?.takeIf { it.vaults > 0 } ?: return
+    if (size.codeless) Banner(Icons.Warning, stringResource(R.string.backup_vault_no_code) + " " + stringResource(R.string.backup_vault_no_code_detail))
+    Banner(Icons.Lock, stringResource(R.string.backup_vault_included))
 }
 
 @Composable
@@ -147,7 +159,7 @@ private fun NewBackup(model: AppViewModel, idle: Boolean) {
             } else Banner(Icons.Warning, stringResource(if (model.app.lock.on) R.string.backup_open_warning_lock else R.string.backup_open_warning), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(10.dp)) {
                 backups.size?.let { Text(stringResource(R.string.backup_size, sizeText(it.bytes)), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
-                val ready = idle && good && backups.size?.documents != 0
+                val ready = idle && good && backups.size?.nothing != true
                 Button({
                     backups.wanted = wanted()
                     save()
@@ -200,6 +212,8 @@ private fun ReadyDialog(backups: Backups, r: Backups.Ready) {
                     if (plan.added > 0) pluralStringResource(R.plurals.backup_ready_new, plan.added, plan.added, sizeText(plan.bytes)) else null,
                     if (plan.trashed > 0) pluralStringResource(R.plurals.backup_ready_trash, plan.trashed, plan.trashed) else null,
                     if (plan.present > 0) pluralStringResource(R.plurals.backup_ready_same, plan.present, plan.present) else null,
+                    plan.vaults.filter { it.back != VaultBack.SAME }.takeIf { it.isNotEmpty() }?.let { all -> stringResource(R.string.backup_ready_vault, sizeText(all.sumOf { it.bytes })) },
+                    if (plan.vaults.isNotEmpty() && plan.vaults.all { it.back == VaultBack.SAME }) stringResource(R.string.backup_ready_vault_same) else null,
                     if (plan.nothing) stringResource(R.string.backup_nothing_new) else null,
                 )
                 for (l in lines) Text(l, style = MaterialTheme.typography.bodyLarge)

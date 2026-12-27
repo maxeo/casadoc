@@ -112,4 +112,15 @@
     <string name="backup_risk">CasaDocをアンインストールするか端末をなくすと、ドキュメントは失われます。</string>
     <string name="backup_make">バックアップを作成</string>
     <string name="backup_never_remind">今後表示しない</string>
+    <string name="backup_problem_vault">金庫を読み取れないため、このバックアップは作成されませんでした。以前のバックアップは残っています</string>
+    <string name="backup_vault_included">金庫は、閉じていても暗号化されたままバックアップに入ります。別のスマートフォンで開くには回復コードが必要です。</string>
+    <string name="backup_vault_no_code">回復コードがありません。別のスマートフォンでは開けません。</string>
+    <string name="backup_vault_no_code_detail">コードがないと、同じ鍵がある間、このスマートフォンでしか開けません。画面ロックをオフにするか、CasaDocをアンインストールすると、鍵は失われます。</string>
+    <string name="backup_ready_vault">金庫も含まれます（暗号化されたまま、%1$s）</string>
+    <string name="backup_ready_vault_same">同じ内容の金庫がすでにあります</string>
+    <string name="backup_vault_back_code">金庫が閉じた状態で戻りました。バックアップを作成したときの回復コードで開きます。</string>
+    <string name="backup_vault_back_phone">金庫が閉じた状態で戻りました。回復コードがないため、これまでどおりの方法で、このスマートフォンでのみ、同じ鍵がある間だけ開けます。</string>
+    <string name="backup_vault_back_same">金庫のドキュメントは、次に金庫を開いたときに追加されます。その後に回復コードを変更した場合は、以前のコードが必要です。</string>
+    <string name="backup_vault_back_other">バックアップの金庫は、今ある金庫とは別のものです。その回復コードを入力するまで、閉じたまま別に保管されます。</string>
+    <string name="backup_vault_back_other_phone">バックアップの金庫は、今ある金庫とは別のものです。閉じたまま別に保管されます。回復コードがないため、同じ鍵がある間、このスマートフォンでのみ開けます。</string>
 </resources>

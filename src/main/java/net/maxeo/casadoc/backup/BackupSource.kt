@@ -3,6 +3,7 @@ package net.maxeo.casadoc.backup
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.vault.stamps
 import java.io.FilterInputStream
 import java.io.InputStream
 import java.io.OutputStream
@@ -29,6 +30,7 @@ class LibraryBackup(private val library: Library, private val contents: BackupCo
     override fun print(): String {
         val sha = MessageDigest.getInstance("SHA-256")
         fun add(line: String) = sha.update((line + "\n").toByteArray())
+        library.vaults?.all().orEmpty().forEach { f -> readable { f.stamps() }.forEach { add("vault/$it") } }
         // un file della libreria non cambia mai sul posto: se ne scrive uno nuovo, con la sua data
         library.stamps(contents.trash).forEach(::add)
         add(String(library.folders().bytes()))

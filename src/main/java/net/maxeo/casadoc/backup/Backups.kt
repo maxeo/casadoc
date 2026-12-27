@@ -60,6 +60,10 @@ class Backups(private val model: AppViewModel) {
     var size by mutableStateOf<BackupSize?>(null)
         private set
 
+    /** Com'è tornata la cassaforte dell'ultimo ripristino: resta scritto nella pagina, il messaggio passa. */
+    var vaultBack by mutableStateOf<VaultBack?>(null)
+        private set
+
     private val auto = app.autoBackups
     private var manual by mutableStateOf(saved.getLong(LAST, 0))
 
@@ -149,7 +153,7 @@ class Backups(private val model: AppViewModel) {
     }
 
     fun measure(trash: Boolean) {
-        model.viewModelScope.launch { size = withContext(Dispatchers.IO) { library.backupSize(trash) } }
+        model.viewModelScope.launch { withContext(Dispatchers.IO) { runCatching { library.backupSize(trash) }.getOrNull() }?.let { size = it } }
     }
 
     /** La cartella del telefono proposta. */
@@ -182,7 +186,7 @@ class Backups(private val model: AppViewModel) {
         ready = null
         app.files.start(UiText(R.string.backup_checking)) { progress ->
             try {
-                val fresh = library.backupSize(false).documents == 0
+                val fresh = library.backupSize(false).nothing
                 val plan = opened(uri, progress).use { library.planRestore(it, password, true) }
                 app.scope.launch { ready = Ready(uri, password, plan, fresh) }
                 null
@@ -205,7 +209,13 @@ class Backups(private val model: AppViewModel) {
             }
             app.scope.launch { plan.extras?.let { BackupSettings.write(app, it, settings) } }
             val count = plan.added + plan.trashed
-            Notice(UiText.plain((if (count == 0) tr(R.string.backup_nothing_new) else trCount(R.plurals.backup_restored, count, count)) + if (settings) " " + tr(R.string.backup_settings_later) else ""))
+            val back = plan.vaults.map { it.back }.firstOrNull { it != VaultBack.SAME }
+            app.scope.launch { vaultBack = back }
+            Notice(UiText.plain(listOfNotNull(
+                if (count > 0) trCount(R.plurals.backup_restored, count, count) else if (back == null) tr(R.string.backup_nothing_new) else null,
+                back?.text?.let { tr(it) },
+                if (settings) tr(R.string.backup_settings_later) else null,
+            ).joinToString(" ")))
         }
     }
 
@@ -216,6 +226,16 @@ class Backups(private val model: AppViewModel) {
     }
 
     companion object {
+        /** Con che cosa si apre una cassaforte appena tornata; niente se c'era già. */
+        val VaultBack.text: Int? get() = when (this) {
+            VaultBack.SAME -> null
+            VaultBack.CODE -> R.string.backup_vault_back_code
+            VaultBack.PHONE -> R.string.backup_vault_back_phone
+            VaultBack.LATER -> R.string.backup_vault_back_same
+            VaultBack.OTHER_CODE -> R.string.backup_vault_back_other
+            VaultBack.OTHER_PHONE -> R.string.backup_vault_back_other_phone
+        }
+
         const val EXTENSION = ".casadocbackup"
         const val MIN_PASSWORD = 8
         private const val LAST = "last"

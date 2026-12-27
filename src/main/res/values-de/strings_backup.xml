@@ -116,4 +116,15 @@
     <string name="backup_risk">Wenn du CasaDoc deinstallierst oder das Handy verlierst, sind deine Dokumente weg.</string>
     <string name="backup_make">Sicherung erstellen</string>
     <string name="backup_never_remind">Nicht erinnern</string>
+    <string name="backup_problem_vault">Der Tresor lässt sich nicht lesen, daher wurde diese Sicherung nicht erstellt. Frühere Sicherungen sind noch da</string>
+    <string name="backup_vault_included">Der Tresor kommt verschlüsselt in die Sicherung, auch wenn er geschlossen ist. Um ihn auf einem anderen Telefon zu öffnen, brauchst du den Wiederherstellungscode.</string>
+    <string name="backup_vault_no_code">Der Wiederherstellungscode fehlt: Auf einem anderen Telefon ließe er sich nicht öffnen.</string>
+    <string name="backup_vault_no_code_detail">Ohne Code lässt er sich nur auf diesem Telefon öffnen, solange derselbe Schlüssel vorhanden ist. Wenn du die Displaysperre entfernst oder CasaDoc deinstallierst, ist der Schlüssel weg.</string>
+    <string name="backup_ready_vault">Auch der Tresor, weiterhin verschlüsselt (%1$s)</string>
+    <string name="backup_ready_vault_same">Den Tresor hast du schon, identisch</string>
+    <string name="backup_vault_back_code">Der Tresor ist wieder da, geschlossen. Er öffnet sich mit dem Wiederherstellungscode, den du beim Erstellen der Sicherung hattest.</string>
+    <string name="backup_vault_back_phone">Der Tresor ist wieder da, geschlossen. Er hat keinen Wiederherstellungscode: Er öffnet sich wie zuvor, aber nur auf diesem Telefon und solange derselbe Schlüssel vorhanden ist.</string>
+    <string name="backup_vault_back_same">Die Dokumente des Tresors werden beim nächsten Öffnen hinzugefügt. Falls du den Wiederherstellungscode seitdem geändert hast, brauchst du den alten.</string>
+    <string name="backup_vault_back_other">Der Tresor in der Sicherung ist nicht der, den du hast: Er bleibt getrennt und geschlossen, bis du seinen Wiederherstellungscode eingibst.</string>
+    <string name="backup_vault_back_other_phone">Der Tresor in der Sicherung ist nicht der, den du hast: Er bleibt getrennt und geschlossen. Er hat keinen Wiederherstellungscode und öffnet sich daher nur auf diesem Telefon, solange derselbe Schlüssel vorhanden ist.</string>
 </resources>
