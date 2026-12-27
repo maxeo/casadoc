@@ -17,9 +17,12 @@ The section of a version becomes the notes of its GitHub release.
 - The camera explains itself: every control has its name and its current choice under the icon, and each change is spelled out in the middle of the picture for a moment. “More” holds the rest, each with a line
   that says what it does, and shows only what your phone can do. What changes the result stays written on the picture: tap it to remove it
 - Switch between photo and video without leaving the camera, when you open it from “New”. The volume keys take the photo, and start and stop the recording
-- Pause a recording and go on in the same video, also with two cameras
+- Pause a recording and go on in the same video, also with two cameras. Swipe the “Recording saved” card away
 - Tap a spot to focus, then drag the sun next to it to brighten or darken. The zoom buttons are the lenses your phone really has, and show the current zoom
 - Grid and level in photos and videos, a timer for videos too, mirrored selfies, and stabilization off, on or strong. A new guide, “Use the camera”, shows how
+- Night, HDR and portrait photos, and full-resolution ones, on phones that offer them. Hold the shutter to take a burst, then pick the photos to keep
+- Slow motion and time-lapse videos, made in the phone and ready for the editor. Where the phone can do it, take a photo while recording
+- Manual controls for those who want them: ISO, exposure time, white balance and focus distance, each with an automatic setting and a line that says what it does
 - Converting a file you only opened, from another app or from inside an archive, puts the new one in Documents, and “Done” takes you there. It used to end up in the Download folder
 - After a conversion you see where the new file is, and “Show in folder” takes you to it. So does the message shown when you had already left the page
 - Converting the same file in Documents into many pages twice no longer fails because the folder is already there: the second one gets a number

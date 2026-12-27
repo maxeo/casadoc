@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Rect
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
 import android.media.MediaExtractor
@@ -260,6 +261,22 @@ class SecondCameraTest {
         check(stop(), false, true, false, true)
         find(R.string.cam_take_saved)
         shot("saved")
+    }
+
+    @Test fun laSchedaDellaRipresaSiToglieColDito() {
+        open()
+        record()
+        SystemClock.sleep(1500)
+        stop()
+        find(R.string.cam_take_saved)
+        SystemClock.sleep(1000)
+        shot("card")
+        val place = Rect().also { find(R.string.cam_take_saved).getBoundsInScreen(it) }
+        val high = place.exactCenterY() / activity.windowManager.currentWindowMetrics.bounds.height()
+        touch(listOf(List(8) { .2f + it * .1f to high }))
+        wait("la scheda tolta", 5) { true.takeIf { model.studio.lastTake == null && seen(R.string.cam_take_saved) == null } }
+        shot("card-gone")
+        find(R.string.document_record)
     }
 
     @Test fun partitaConDueESpenta() {
@@ -599,6 +616,12 @@ class SecondCameraTest {
         }
         assertTrue(model.camera.request!!.file.name.endsWith(".mp4"))
         chooseHd()
+        // cambiando qualità la fotocamera si riapre, e intanto il tasto non registra: deve restare pronta per un po'
+        var since = SystemClock.elapsedRealtime()
+        wait("la fotocamera pronta") {
+            if (seen(R.string.document_record) == null) since = SystemClock.elapsedRealtime()
+            true.takeIf { SystemClock.elapsedRealtime() - since > 3000 }
+        }
         volume()
         find(R.string.audio_recording_stop)
         SystemClock.sleep(2000)
@@ -632,6 +655,109 @@ class SecondCameraTest {
         }
         Log.i("SecondCamera", "specchio: dritta ${distance(false)}, girata ${distance(true)}")
         assertTrue(distance(true) < distance(false))
+    }
+
+    private fun tool(name: Int) {
+        press(R.string.common_more)
+        SystemClock.sleep(700)
+        val start = activity.getString(name)
+        wait(start) {
+            fresh()
+            nodes(instrumentation.uiAutomation.rootInActiveWindow).firstOrNull { it.contentDescription?.startsWith("$start.") == true }
+                ?.performAction(AccessibilityNodeInfo.ACTION_CLICK)?.takeIf { it }
+        }
+    }
+
+    /** Accelerato 15×: dieci secondi veri diventano meno di uno, in un MP4 normale. */
+    @Test fun accelerato() {
+        open(video = true)
+        tool(R.string.cam_speed)
+        choose(activity.getString(R.string.cam_fast, 15))
+        val start = SystemClock.elapsedRealtime()
+        record()
+        SystemClock.sleep(9000)
+        shot("time-lapse")
+        press(R.string.audio_recording_stop)
+        val real = SystemClock.elapsedRealtime() - start
+        val file = wait("la conferma") { model.camera.review }.files.single()
+        val film = movie(file)
+        Log.i("SecondCamera", "accelerato: $real ms veri, ${film.frames.size} fotogrammi, ${film.length / 1000} ms")
+        assertTrue(film.frames.size in 10..(real / 500 + 2).toInt())
+        assertTrue(film.gaps.all { it.second in 20..120 })
+    }
+
+    @Test fun unaFotoMentreSiRegistra() {
+        val before = app.library.list().map { it.id }.toSet()
+        open(video = true)
+        SystemClock.sleep(1500)
+        record()
+        assumeTrue("questa combinazione non è ammessa", seen(R.string.cam_snap_detail) != null)
+        SystemClock.sleep(1500)
+        press(R.string.cam_snap_detail)
+        val id = wait("la foto") { app.library.list().map { it.id }.firstOrNull { it !in before } }
+        shot("snap")
+        SystemClock.sleep(1500)
+        press(R.string.audio_recording_stop)
+        val project = wait("la conferma") { model.camera.review }
+        val picture = android.graphics.BitmapFactory.decodeFile(app.library.file(id)!!.path)
+        Log.i("SecondCamera", "foto ${picture.width}×${picture.height}, video ${project.length / 1000} ms, salti ${movie(project.files.first()).gaps}")
+        assertEquals(9 * maxOf(picture.width, picture.height), 16 * minOf(picture.width, picture.height))
+        app.library.delete(id)
+    }
+
+    /** Tenendo premuto si scatta di fila; poi se ne tengono due e le altre spariscono. */
+    @Test fun raffica() {
+        val before = app.library.list().map { it.id }.toSet()
+        open(video = true)
+        press(R.string.common_photo)
+        val shutter = find(R.string.document_take_photo)
+        SystemClock.sleep(1500)
+        val place = android.graphics.Rect().also(shutter::getBoundsInScreen)
+        val bounds = activity.windowManager.currentWindowMetrics.bounds
+        val at = place.exactCenterX() / bounds.width() to place.exactCenterY() / bounds.height()
+        touch(listOf(List(150) { at })) { shot("burst") }
+        val shots = wait("la scelta") { model.camera.series.takeIf { it.isNotEmpty() } }
+        Log.i("SecondCamera", "raffica: ${shots.size} foto")
+        assertTrue(shots.size > 2)
+        SystemClock.sleep(1500)
+        wait("la seconda foto") {
+            fresh()
+            val name = activity.getString(R.string.cam_burst_photo, 2, shots.size)
+            nodes(instrumentation.uiAutomation.rootInActiveWindow).firstOrNull { it.contentDescription == name }?.performAction(AccessibilityNodeInfo.ACTION_CLICK)?.takeIf { it }
+        }
+        SystemClock.sleep(1000)
+        shot("burst-choice")
+        val folder = shots.first().parentFile!!
+        val save = activity.resources.getQuantityString(R.plurals.cam_burst_save, 2, 2)
+        wait(save) {
+            fresh()
+            var node = nodes(instrumentation.uiAutomation.rootInActiveWindow).firstOrNull { it.text?.toString() == save }
+            while (node != null && !node.isClickable) node = node.parent
+            node?.performAction(AccessibilityNodeInfo.ACTION_CLICK)?.takeIf { it }
+        }
+        val added = wait("due documenti") { app.library.list().map { it.id }.filter { it !in before }.takeIf { it.size == 2 && model.camera.request == null } }
+        // gli scatti scartati si cancellano su disco subito dopo la chiusura
+        wait("la pulizia") { true.takeIf { folder.listFiles().orEmpty().none { "-burst-" in it.name } } }
+        added.forEach(app.library::delete)
+    }
+
+    @Test fun iComandiManuali() {
+        open(video = true)
+        tool(R.string.cam_manual)
+        SystemClock.sleep(1000)
+        shot("manual")
+        val before = instrumentation.uiAutomation.takeScreenshot()
+        choose(activity.getString(R.string.cam_time))
+        choose("1/500")
+        SystemClock.sleep(1500)
+        shot("manual-time")
+        val after = instrumentation.uiAutomation.takeScreenshot()
+        assertFalse(before.sameAs(after))
+        find(R.string.cam_manual)
+        record()
+        SystemClock.sleep(2000)
+        press(R.string.audio_recording_stop)
+        wait("la conferma") { model.camera.review }
     }
 
     private fun volume() {

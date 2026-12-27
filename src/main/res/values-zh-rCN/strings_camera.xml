@@ -86,7 +86,64 @@
     <string name="cam_steady">防抖</string>
     <string name="cam_steady_detail">减少手抖。越强，画面范围越窄</string>
     <string name="cam_steady_strong">强</string>
+    <string name="cam_mode">模式</string>
+    <string name="cam_mode_detail">光线不佳时，手机会合成多张照片</string>
+    <string name="cam_normal">普通</string>
+    <string name="cam_normal_detail">立即拍摄一张</string>
+    <string name="cam_night">夜景</string>
+    <string name="cam_night_detail">暗处更明亮。请保持手机不动</string>
+    <string name="cam_hdr">HDR</string>
+    <string name="cam_hdr_detail">亮部和暗部都清晰可见</string>
+    <string name="cam_portrait">人像</string>
+    <string name="cam_portrait_detail">虚化人物身后的背景</string>
+    <string name="cam_full">全分辨率</string>
+    <string name="cam_full_detail">%1$s 百万像素照片：细节更多，但更慢、文件更大</string>
+    <string name="cam_speed">速度</string>
+    <string name="cam_speed_detail">放慢或加快视频。没有声音</string>
+    <string name="cam_slow">慢动作 %1$d×</string>
+    <string name="cam_slow_detail">每秒 %1$d 帧：快速动作清晰可见</string>
+    <string name="cam_fast">延时摄影 %1$d×</string>
+    <string name="cam_fast_detail">每 %1$s 秒一帧</string>
+    <string name="cam_played">视频：%1$s</string>
+    <string name="cam_too_short">时间太短，还没有视频。延时摄影请多录一会儿</string>
+    <string name="cam_manual">手动</string>
+    <string name="cam_manual_detail">自行调整光线、颜色和对焦</string>
+    <string name="cam_iso">ISO</string>
+    <string name="cam_iso_detail">越高暗处越亮，但噪点也越多</string>
+    <string name="cam_time">时间</string>
+    <string name="cam_time_detail">越短越能定格动作；越长进光越多，但可能模糊</string>
+    <string name="cam_time_part">1/%1$d s</string>
+    <string name="cam_white">白平衡</string>
+    <string name="cam_white_detail">去除光线的偏黄或偏蓝</string>
+    <string name="cam_white_lamp">白炽灯</string>
+    <string name="cam_white_neon">荧光灯</string>
+    <string name="cam_white_sun">晴天</string>
+    <string name="cam_white_clouds">阴天</string>
+    <string name="cam_white_shade">阴影</string>
+    <string name="cam_focus">对焦</string>
+    <string name="cam_focus_detail">固定在您选择的距离</string>
+    <string name="cam_focus_near">近</string>
+    <string name="cam_focus_far">远</string>
+    <string name="cam_focus_cm">%1$s cm</string>
+    <string name="cam_focus_m">%1$s m</string>
+    <string name="cam_burst">连拍</string>
+    <string name="cam_burst_keep">点按要保留的照片</string>
+    <string name="cam_burst_photo">第 %1$d 张，共 %2$d 张</string>
+    <string name="cam_snap">拍照</string>
+    <string name="cam_snap_detail">录像时拍照</string>
+    <string name="cam_snap_saved">照片已保存</string>
+    <string name="cam_hold_still">请保持手机不动</string>
+    <string name="cam_mode_failed">此模式目前不可用</string>
     <plurals name="cam_pages_taken">
         <item quantity="other">已拍摄 %1$d 页</item>
+    </plurals>
+    <plurals name="cam_burst_save">
+        <item quantity="other">保存 %1$d 张照片</item>
+    </plurals>
+    <plurals name="cam_burst_saved">
+        <item quantity="other">已保存 %1$d 张照片</item>
+    </plurals>
+    <plurals name="cam_burst_count">
+        <item quantity="other">已拍摄 %1$d 张照片</item>
     </plurals>
 </resources>

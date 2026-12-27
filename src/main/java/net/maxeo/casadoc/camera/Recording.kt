@@ -78,6 +78,8 @@ internal class Recording(
     private val mic: AudioDeviceInfo?,
     private val output: File? = null,
     secondOn: Boolean = tracks.size == 2,
+    /** Quanti fotogrammi al secondo si riprendono davvero, se il video è rallentato o accelerato. */
+    private val rate: Double? = null,
     private val onSecondError: () -> Unit = {},
     private val onError: () -> Unit,
 ) : AutoCloseable {
@@ -229,6 +231,8 @@ internal class Recording(
             recorder.setVideoEncoder(encoder)
             recorder.setVideoSize(track.width, track.height)
             recorder.setVideoFrameRate(track.fps)
+            // il registratore riscrive i tempi dei fotogrammi che riceve
+            if (rate != null) recorder.setCaptureRate(rate)
             val rate = when {
                 track.width >= 3840 -> 45_000_000
                 track.width >= 1920 -> 17_000_000
@@ -295,6 +299,8 @@ internal class Recording(
     // CameraDevice.close può attendere per secondi un buffer del sensore.
     // Fermiamo subito anche il microfono, prima di sganciare le superfici.
     fun halt() {
+        // in pausa un video accelerato perderebbe l'ultimo fotogramma, ed è già senza microfono
+        if (rate != null) return
         runCatching { recorder?.pause() }
         runCatching { shot?.recorder?.pause() }
     }

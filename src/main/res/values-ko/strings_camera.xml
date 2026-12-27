@@ -86,7 +86,64 @@
     <string name="cam_steady">흔들림 보정</string>
     <string name="cam_steady_detail">손떨림을 줄입니다. 강할수록 화면이 좁아집니다</string>
     <string name="cam_steady_strong">강하게</string>
+    <string name="cam_mode">모드</string>
+    <string name="cam_mode_detail">빛이 까다로울 때 여러 장을 합칩니다</string>
+    <string name="cam_normal">보통</string>
+    <string name="cam_normal_detail">바로 한 장만 찍습니다</string>
+    <string name="cam_night">야간</string>
+    <string name="cam_night_detail">어두운 곳을 밝게 찍습니다. 휴대전화를 움직이지 마세요</string>
+    <string name="cam_hdr">HDR</string>
+    <string name="cam_hdr_detail">밝은 곳과 어두운 곳이 모두 잘 보입니다</string>
+    <string name="cam_portrait">인물</string>
+    <string name="cam_portrait_detail">인물 뒤 배경을 흐리게 합니다</string>
+    <string name="cam_full">최대 해상도</string>
+    <string name="cam_full_detail">%1$s메가픽셀 사진: 더 세밀하지만 느리고 용량이 큽니다</string>
+    <string name="cam_speed">속도</string>
+    <string name="cam_speed_detail">동영상을 느리게 하거나 빠르게 합니다. 소리는 없습니다</string>
+    <string name="cam_slow">슬로 모션 %1$d×</string>
+    <string name="cam_slow_detail">초당 %1$d프레임: 빠른 움직임이 잘 보입니다</string>
+    <string name="cam_fast">타임랩스 %1$d×</string>
+    <string name="cam_fast_detail">%1$s초마다 한 프레임</string>
+    <string name="cam_played">동영상: %1$s</string>
+    <string name="cam_too_short">너무 짧아 아직 동영상이 없습니다. 타임랩스는 조금 더 오래 촬영하세요</string>
+    <string name="cam_manual">수동</string>
+    <string name="cam_manual_detail">빛, 색, 초점을 직접 정합니다</string>
+    <string name="cam_iso">ISO</string>
+    <string name="cam_iso_detail">높이면 어두운 곳이 밝아지지만 노이즈가 늘어납니다</string>
+    <string name="cam_time">시간</string>
+    <string name="cam_time_detail">짧으면 움직임이 멈춰 보이고, 길면 더 밝지만 흔들릴 수 있습니다</string>
+    <string name="cam_time_part">1/%1$d s</string>
+    <string name="cam_white">화이트 밸런스</string>
+    <string name="cam_white_detail">빛의 노란빛이나 푸른빛을 없앱니다</string>
+    <string name="cam_white_lamp">백열등</string>
+    <string name="cam_white_neon">형광등</string>
+    <string name="cam_white_sun">맑음</string>
+    <string name="cam_white_clouds">흐림</string>
+    <string name="cam_white_shade">그늘</string>
+    <string name="cam_focus">초점</string>
+    <string name="cam_focus_detail">선택한 거리에 고정됩니다</string>
+    <string name="cam_focus_near">가까이</string>
+    <string name="cam_focus_far">멀리</string>
+    <string name="cam_focus_cm">%1$s cm</string>
+    <string name="cam_focus_m">%1$s m</string>
+    <string name="cam_burst">연속 촬영</string>
+    <string name="cam_burst_keep">남길 사진을 탭하세요</string>
+    <string name="cam_burst_photo">사진 %1$d/%2$d</string>
+    <string name="cam_snap">사진 찍기</string>
+    <string name="cam_snap_detail">녹화하면서 사진 찍기</string>
+    <string name="cam_snap_saved">사진을 저장했습니다</string>
+    <string name="cam_hold_still">휴대전화를 움직이지 마세요</string>
+    <string name="cam_mode_failed">지금은 이 모드를 사용할 수 없습니다</string>
     <plurals name="cam_pages_taken">
         <item quantity="other">%1$d페이지 촬영됨</item>
+    </plurals>
+    <plurals name="cam_burst_save">
+        <item quantity="other">사진 %1$d장 저장</item>
+    </plurals>
+    <plurals name="cam_burst_saved">
+        <item quantity="other">사진 %1$d장을 저장했습니다</item>
+    </plurals>
+    <plurals name="cam_burst_count">
+        <item quantity="other">사진 %1$d장을 찍었습니다</item>
     </plurals>
 </resources>

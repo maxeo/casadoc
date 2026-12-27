@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.camera.Speed
+import net.maxeo.casadoc.camera.played
 import net.maxeo.casadoc.camera.size
 import net.maxeo.casadoc.camera.zoomStep
 import net.maxeo.casadoc.l10n.Formats
@@ -108,6 +110,7 @@ internal fun CameraContent(controller: CameraController, guide: () -> Unit, save
                                 ProjectChoice(controller)
                             }
                         }
+                        ManualPanel(controller, Modifier.heightIn(max = 210.dp))
                         ZoomRow(controller, controller.free)
                         if (!wide) Shutter(controller, false)
                     }
@@ -149,7 +152,8 @@ private fun CameraStatus(c: CameraController) {
             if (c.projectMode) Pill(icon = Icons.Close, description = stringResource(R.string.common_close), onClick = c::back)
         }
         val paused = stringResource(R.string.cam_paused)
-        if (c.recording) Pill(longClock(c.seconds.toDouble()) + if (c.paused) " · $paused" else "") {
+        val played = if (c.speed == Speed.Normal) "" else " · " + stringResource(R.string.cam_played, longClock(c.speed.played(c.seconds)))
+        if (c.recording) Pill(longClock(c.seconds.toDouble()) + if (c.paused) " · $paused" else played) {
             if (!c.paused) Spacer(Modifier.size(9.dp).background(Red, CircleShape))
         }
         Spacer(Modifier.weight(1f))
@@ -161,17 +165,19 @@ private fun videoCommands(c: CameraController, show: (CameraSheet) -> Unit): Lis
     val more = moreCommand(c) { show(CameraSheet.TOOLS) }
     val light = Command(if (c.torch) FlashIcon else FlashOffIcon, stringResource(R.string.cam_light), onOff(c.torch), c.torch, c.free, onClick = c::toggleTorch)
     val second = c.secondQuality.takeIf { c.pair != null && it?.height != c.quality.height }
-    val quality = if (second == null) c.quality.label() else stringResource(R.string.cam_format, "${c.quality.size()} + ${second.size()}", c.quality.fps)
+    val quality = if (second == null) c.taken.label() else stringResource(R.string.cam_format, "${c.quality.size()} + ${second.size()}", c.quality.fps)
     val still = c.free && !c.recording
-    val qualities = Command(QualityIcon, stringResource(R.string.convert_quality), quality, enabled = still && c.choices.isNotEmpty(),
+    val qualities = Command(QualityIcon, stringResource(R.string.convert_quality), quality, enabled = still && c.choices.isNotEmpty() && c.speed !is Speed.Slow,
         spoken = stringResource(R.string.cam_quality)) { show(CameraSheet.QUALITY) }
-    val microphone = Command(if (c.audio) Icons.Mic else Muted, stringResource(R.string.intro_microphone), onOff(c.audio), enabled = still,
-        spoken = stringResource(if (c.audio) R.string.intro_microphone else R.string.cam_silent), level = c.volume.takeIf { c.audio }) {
+    val microphone = Command(if (c.audio) Icons.Mic else Muted, stringResource(R.string.intro_microphone), onOff(c.audio && c.speed == Speed.Normal), enabled = still && c.speed == Speed.Normal,
+        spoken = stringResource(if (c.audio) R.string.intro_microphone else R.string.cam_silent), level = c.volume.takeIf { c.audio && c.speed == Speed.Normal }) {
         if (c.audio) show(CameraSheet.MIC) else c.microphone(null)
     }
     val effects = Command(Spark, stringResource(R.string.cam_effects), effectName(c.effect, R.string.cam_none), c.effect != null, c.free) { show(CameraSheet.EFFECTS) }
     val dual = dualCommand(c) { show(CameraSheet.PAIR) }
-    return listOfNotNull(light.takeIf { c.hasTorch }, qualities, microphone, effects, dual.takeIf { c.pairs.isNotEmpty() }, more)
+    // mentre si registra la qualità non si cambia: al suo posto c'è la foto
+    val shot = Command(ShotIcon, stringResource(R.string.cam_snap), null, enabled = c.free && !c.snapping, spoken = stringResource(R.string.cam_snap_detail), onClick = c::snap)
+    return listOfNotNull(light.takeIf { c.hasTorch }, if (c.recording && c.canSnap) shot else qualities, microphone, effects, dual.takeIf { c.pairs.isNotEmpty() }, more)
 }
 
 @Composable
@@ -181,9 +187,9 @@ internal fun moreCommand(c: CameraController, open: () -> Unit) = Command(Icons.
 @Composable
 private fun dualCommand(c: CameraController, open: () -> Unit): Command {
     val name = stringResource(R.string.cam_dual)
-    if (!c.recording) return Command(Two, name, onOff(c.pair != null), c.pair != null, c.free, onClick = open)
+    if (!c.recording) return Command(Two, name, onOff(c.pair != null), c.pair != null, c.free && c.speed == Speed.Normal, onClick = open)
     val possible = c.secondButton == SecondButton.ON || c.secondButton == SecondButton.OFF
-    return Command(Two, name, onOff(c.secondShown), c.secondShown, faded = !possible,
+    return Command(Two, name, onOff(c.secondShown), c.secondShown, c.speed == Speed.Normal, faded = !possible,
         spoken = stringResource(if (c.secondShown) R.string.cam_second_off else R.string.cam_second_on),
         holdLabel = stringResource(R.string.cam_layout), onHold = open.takeIf { c.pair != null }, onClick = c::toggleSecond)
 }
@@ -236,6 +242,8 @@ internal fun Pill(
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
     removes: Boolean = false,
+    /** In una riga che scorre la scritta non va a capo. */
+    single: Boolean = false,
     extra: @Composable RowScope.() -> Unit = {},
 ) {
     val background = if (active != true) Shade else if (zoom) Color.White else MaterialTheme.colorScheme.primary
@@ -252,7 +260,7 @@ internal fun Pill(
         ) {
             if (icon != null) Icon(icon, null, Modifier.size(18.dp), foreground)
             extra()
-            if (text != null) Text(text, Modifier.weight(1f, fill = false), foreground, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            if (text != null) Text(text, if (single) Modifier else Modifier.weight(1f, fill = false), foreground, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, softWrap = !single)
             if (removes) Icon(Icons.Close, null, Modifier.size(14.dp), foreground)
         }
     }
@@ -272,7 +280,7 @@ private fun Shutter(c: CameraController, wide: Boolean) {
         ) { Spacer(Modifier.size(size).background(Red, RoundedCornerShape(radius))) }
     }
     ShutterLayout(c, wide, main, {
-        if (c.recording) Round(if (c.paused) Icons.Play else Icons.Pause, stringResource(if (c.paused) R.string.audio_resume else R.string.audio_pause), true, c::pauseRecording)
+        if (c.recording) { if (c.speed == Speed.Normal) Round(if (c.paused) Icons.Play else Icons.Pause, stringResource(if (c.paused) R.string.audio_resume else R.string.audio_pause), true, c::pauseRecording) }
         else if (c.projectMode) Round(CutIcon, stringResource(R.string.cam_edit_action), c.canEdit, c::edit, stringResource(R.string.cam_edit))
         else Round(Icons.Close, stringResource(R.string.common_close), true, c::back)
     }) {

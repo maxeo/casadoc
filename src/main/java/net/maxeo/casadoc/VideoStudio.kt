@@ -1,10 +1,13 @@
 package net.maxeo.casadoc
 
+import android.os.Environment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import net.maxeo.casadoc.camera.ProjectExit
 import net.maxeo.casadoc.camera.SavedTake
+import net.maxeo.casadoc.camera.Snapshots
+import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.studio.MontageCover
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.VideoProject
@@ -14,7 +17,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** I video da montare: quale progetto è aperto nell'editor, e se sopra c'è la fotocamera. */
-class VideoStudio(app: CasadocApp) {
+class VideoStudio(private val app: CasadocApp) {
     private val sources = Sources(app)
 
     /** A che punto è la copia di un file nuovo dentro il documento che si monta; null se non se ne copia. */
@@ -35,6 +38,10 @@ class VideoStudio(app: CasadocApp) {
         takes.mkdirs()
         return File(takes, "CasaDoc_${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss", Locale.ROOT))}.mp4")
     }
+
+    /** Le foto scattate montando il progetto [id] vanno dove vanno le sue riprese: con un documento nella sua cartella, se no nella galleria. */
+    internal fun snaps(id: String?) = Snapshots(app, if (id != null && projects.isDocument(id)) NewPlace.Documents(app.library.folderOf(id))
+        else NewPlace.Phone(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "CasaDoc"), Environment.getExternalStorageDirectory()))
 
     /** Il progetto aperto nell'editor. */
     var open by mutableStateOf<String?>(null)

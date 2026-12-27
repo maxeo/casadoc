@@ -10,10 +10,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.camera.SavedTake
 import net.maxeo.casadoc.media.longClock
@@ -23,9 +25,18 @@ import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.VideoPlayer
 import java.io.File
 
+/** Si toglie trascinandola di lato; con TalkBack, dal menu delle azioni. */
+@Composable
+internal fun TakeCard(take: SavedTake, close: () -> Unit, play: () -> Unit, edit: () -> Unit, reveal: () -> Unit) = key(take) {
+    val swipe = rememberSwipeToDismissBoxState()
+    val done by rememberUpdatedState(close)
+    LaunchedEffect(swipe) { snapshotFlow { swipe.currentValue }.first { it != SwipeToDismissBoxValue.Settled }; done() }
+    SwipeToDismissBox(swipe, {}, Modifier.semantics { dismiss { done(); true } }) { TakeContent(take, play, edit, reveal) }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TakeCard(take: SavedTake, play: () -> Unit, edit: () -> Unit, reveal: () -> Unit) {
+private fun TakeContent(take: SavedTake, play: () -> Unit, edit: () -> Unit, reveal: () -> Unit) {
     val directory = take.file.parentFile?.let { "${it.parentFile?.name}/${it.name}" }.orEmpty()
     Surface(Modifier.widthIn(max = 510.dp).fillMaxWidth().padding(4.dp), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(10.dp)) {

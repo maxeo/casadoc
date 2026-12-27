@@ -26,6 +26,16 @@ internal data class Lens(
     val exposureStep: Float = 0f,
     val steady: List<Steady> = emptyList(),
     val lockable: Boolean = false,
+    /** Le elaborazioni che offre e quella in uso: vedi [shaped]. */
+    val modes: Map<PhotoMode, ModeSizes> = emptyMap(),
+    val mode: PhotoMode = PhotoMode.NORMAL,
+    val fullSize: FullSize? = null,
+    val atFull: Boolean = false,
+    /** Le qualità del rallentatore. */
+    val slow: List<Quality> = emptyList(),
+    /** Le misure delle foto in 16:9, per scattarle mentre si registra. */
+    val snaps: List<FrameSize> = emptyList(),
+    val manual: ManualLimits? = null,
 ) {
     val zoomButtons get() = zoomSteps(magnifications, zoomRange)
 }

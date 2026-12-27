@@ -11,11 +11,22 @@ class CameraToolsTest {
 
     @Test fun siMostraSoloQuelloCheIlTelefonoSaFare() {
         assertEquals(listOf(CameraTool.LOCK, CameraTool.GRID, CameraTool.LEVEL, CameraTool.MIRROR), cameraTools(scene(true)))
-        assertEquals(CameraTool.entries - CameraTool.MIRROR, cameraTools(scene(false)))
-        assertEquals(listOf(CameraTool.TIMER, CameraTool.GRID), cameraTools(scene(false, front, level = false)))
+        assertEquals(CameraTool.entries - setOf(CameraTool.MIRROR, CameraTool.MODE, CameraTool.MANUAL, CameraTool.FULL), cameraTools(scene(false)))
+        assertEquals(listOf(CameraTool.SPEED, CameraTool.TIMER, CameraTool.GRID), cameraTools(scene(false, front, level = false)))
         assertEquals(listOf(CameraTool.LOCK, CameraTool.GRID, CameraTool.LEVEL), cameraTools(scene(true, burst = true)))
         assertFalse(CameraTool.MIRROR in cameraTools(scene(true, hasFront = false)))
         assertTrue(cameraTools(scene(false, null)).isEmpty())
+    }
+
+    @Test fun leFunzioniDelTelefonoSoloDoveCiSono() {
+        val rich = back.copy(modes = mapOf(PhotoMode.NIGHT to ModeSizes(FrameSize(1440, 1080), FrameSize(4000, 3000), true)),
+            fullSize = FullSize(FrameSize(8160, 6144), true), manual = ManualLimits(null, null, White.entries, 0f))
+        val added = listOf(CameraTool.MODE, CameraTool.MANUAL, CameraTool.FULL)
+        assertTrue(cameraTools(scene(true, rich)).containsAll(added))
+        // le pagine di un PDF si fotografano sempre allo stesso modo
+        assertTrue(cameraTools(scene(true, rich, burst = true)).none { it in added })
+        assertEquals(added, markedTools(scene(true, rich), ToolValues(mode = PhotoMode.NIGHT, full = true, manual = true)))
+        assertEquals(listOf(CameraTool.SPEED), markedTools(scene(false), ToolValues(speed = Speed.Fast(1000))))
     }
 
     @Test fun sullImmagineRestaSoloQuelloCheCambiaIlRisultato() {

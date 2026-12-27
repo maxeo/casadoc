@@ -34,6 +34,8 @@ import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import android.os.SystemClock
 import net.maxeo.casadoc.camera.recordingRotation
@@ -95,7 +97,7 @@ internal fun CameraScreen(studio: VideoStudio, target: CameraTarget, making: Cam
         if (photo) PhotoCameraContent(controller, making!!, guide)
         else CameraContent(controller, guide) {
             studio.lastTake?.let { take ->
-                TakeCard(take, { studio.playback = take.file }, controller::edit, {
+                TakeCard(take, { studio.lastTake = null }, { studio.playback = take.file }, controller::edit, {
                     studio.camera = null
                     reveal(take.file)
                 })
@@ -232,10 +234,110 @@ internal class CameraController(
             say(R.string.cam_tool_lock, onOff(value))
         }
 
+    var mode by mutableStateOf(PhotoMode.NORMAL)
+        private set
+    var full by mutableStateOf(false)
+        private set
+    var speed by mutableStateOf<Speed>(Speed.Normal)
+        private set
+    var manual by mutableStateOf(Manual())
+        private set
+    var manualOpen by mutableStateOf(false)
+    val manualLimits get() = lenses.firstOrNull()?.manual
+    val longestTime get() = if (photo) 4_000_000_000L else 1_000_000_000L / taken.fps
+    val photoModes get() = listOf(PhotoMode.NORMAL) + lenses.firstOrNull()?.modes?.keys.orEmpty()
+    val speeds get() = speeds(lenses.firstOrNull()?.slow.orEmpty())
+    val megapixels get() = ((lenses.firstOrNull()?.fullSize?.size?.pixels ?: 0) / 1_000_000f).roundToInt()
+    /** La qualità con cui si registra adesso: il rallentatore ha la sua. */
+    val taken get() = lenses.firstOrNull()?.slow?.firstOrNull { it.fps == (speed as? Speed.Slow)?.fps } ?: quality
+
+    fun choose(next: PhotoMode) {
+        if (phase != Phase.PREVIEW) return
+        mode = next
+        full = false
+        manual = Manual()
+        manualOpen = false
+        zoom = 1f
+        point = null
+        lock = false
+        say(R.string.cam_mode, context.getString(next.label))
+        preview()
+    }
+
+    private fun full(on: Boolean) {
+        if (phase != Phase.PREVIEW) return
+        full = on
+        mode = PhotoMode.NORMAL
+        say(R.string.cam_full, onOff(on))
+        preview()
+    }
+
+    fun choose(next: Speed) {
+        if (phase != Phase.PREVIEW) return
+        speed = next
+        if (next is Speed.Slow) manual = Manual()
+        if (next != Speed.Normal) pair = null
+        said = Said(name(next))
+        preview()
+    }
+
+    fun name(speed: Speed): String = when (speed) {
+        Speed.Normal -> context.getString(R.string.cam_normal)
+        is Speed.Slow -> context.getString(R.string.cam_slow, speed.times)
+        is Speed.Fast -> context.getString(R.string.cam_fast, speed.times)
+    }
+
+    fun manual(next: Manual) {
+        manual = next
+        adjust()
+    }
+
+    /** Durante la ripresa il timer non ha più niente da contare, e la velocità non si cambia. */
+    fun changeable(tool: CameraTool) = !(recording && (tool == CameraTool.TIMER || tool == CameraTool.SPEED))
+
+    /** Tenendo premuto si scatta di fila solo dove si tiene più di una foto. */
+    val canBurst get() = photo && making?.request?.owner == CameraOwner.NEW_PHOTO && mode == PhotoMode.NORMAL && !full
+    var burstTaken by mutableIntStateOf(0)
+        private set
+    private var burstStop = AtomicBoolean()
+
+    fun startBurst(most: Int = MOST) {
+        if (!canBurst || !free || phase != Phase.PREVIEW) return
+        val file = making?.request?.file ?: return
+        val look = effect
+        val shape = format
+        val turned = mirror && CameraTool.MIRROR in marks
+        val stop = AtomicBoolean()
+        burstStop = stop
+        phase = Phase.SHOOTING
+        engine.burst(file, (view.display?.rotation ?: 0) * 90, most, stop, { burstTaken = it }) {
+            burstTaken = 0
+            making.burstTaken(file, it, shape, look, turned)
+        }
+    }
+
+    fun endBurst() = burstStop.set(true)
+
+    var canSnap by mutableStateOf(false)
+        private set
+    var snapping by mutableStateOf(false)
+        private set
+
+    /** Una foto senza fermare la ripresa: va subito al suo posto. */
+    fun snap() {
+        if (!recording || !canSnap || snapping) return
+        val snaps = making?.snaps ?: studio.snaps(project?.id)
+        snapping = true
+        engine.snap((view.display?.rotation ?: 0) * 90, snaps::file, snaps::keep) {
+            snapping = false
+            if (it) said = Said(context.getString(R.string.cam_snap_saved))
+        }
+    }
+
     private val hasLevel = context.getSystemService(SensorManager::class.java).levelSensor() != null
     private val scene get() = ToolScene(photo, burst, lenses.getOrNull(zoomIndex), plan?.singles?.any { it.front } == true, hasLevel)
     val tools get() = cameraTools(scene)
-    val marks get() = markedTools(scene, ToolValues(lock, timer.takeIf { !photo } ?: 0, zoomSeconds, mirror, steady))
+    val marks get() = markedTools(scene, ToolValues(lock, timer.takeIf { !photo } ?: 0, zoomSeconds, mirror, steady, mode, full, speed, manual.any))
     val steadyNow get() = lenses.firstOrNull()?.steady(steady) ?: Steady.ON
     val canSwitch get() = making?.request?.switchable == true
     val canSwitchNow get() = phase == Phase.PREVIEW && counting == 0
@@ -244,6 +346,9 @@ internal class CameraController(
     /** Tocca un comando del pannello: accende, spegne o passa alla scelta dopo. */
     fun use(tool: CameraTool) {
         when (tool) {
+            // queste si aprono dal pannello
+            CameraTool.MODE, CameraTool.SPEED, CameraTool.MANUAL -> Unit
+            CameraTool.FULL -> full(!full)
             CameraTool.LOCK -> locked = !locked
             CameraTool.TIMER -> cycleTimer()
             CameraTool.GRID -> {
@@ -268,6 +373,9 @@ internal class CameraController(
 
     /** Toglie una scelta segnata sull'immagine. */
     fun clear(tool: CameraTool) = when (tool) {
+        CameraTool.MODE -> choose(PhotoMode.NORMAL)
+        CameraTool.SPEED -> choose(Speed.Normal)
+        CameraTool.MANUAL -> manual(Manual())
         CameraTool.SLOW_ZOOM -> slowZoom(0)
         CameraTool.TIMER -> timer(0)
         CameraTool.STEADY -> steady(Steady.ON)
@@ -343,7 +451,10 @@ internal class CameraController(
     }, { next ->
         phase = next
         if (next == Phase.PREVIEW || next == Phase.CLOSED) recordingDegrees = null
-        if (next != Phase.RECORDING) paused = false
+        if (next != Phase.RECORDING) {
+            paused = false
+            canSnap = false
+        }
         if (exit?.leaving == true) {
             if (next == Phase.RECORDING) record()
             if (next == Phase.CLOSED) leaveProject()
@@ -391,10 +502,15 @@ internal class CameraController(
         paused = on
         said = Said(context.getString(if (on) R.string.cam_paused else R.string.audio_resume))
         if (!on) wish()
+    }, { canSnap = it }, {
+        mode = PhotoMode.NORMAL
+        full = false
+        say(R.string.cam_mode_failed)
+        preview()
     })
 
     fun pauseRecording() {
-        if (recording) engine.pause(!paused)
+        if (recording && speed == Speed.Normal) engine.pause(!paused)
     }
 
     /** Un tocco sulla seconda arrivato mentre non si poteva. */
@@ -511,6 +627,7 @@ internal class CameraController(
     fun pause() {
         syncTake()
         active = false
+        endBurst()
         counting = 0
         torch = false
         animation?.cancel()
@@ -545,7 +662,7 @@ internal class CameraController(
     }
 
     private fun controls() = Controls(zoom, locked, point, if (hasFlash) flash else Flash.OFF, zoomIndex, torch && hasTorch, following && pair != null,
-        exposure, exposed, steady)
+        exposure, exposed, steady, manual)
 
     private fun unexpose() {
         exposure = 0
@@ -555,16 +672,26 @@ internal class CameraController(
     private fun preview() {
         if (!active || closed || lenses.isEmpty()) return
         failed = false
-        val main = lenses.first()
+        val main = base(lenses.first()).shaped(mode, full, speed)
         // Per accenderla mentre si registra, la seconda va aperta adesso.
-        lenses = if (pair != null || twoCameras && keepReady && twoAllowed) company else listOf(main)
+        lenses = if (pair != null || twoCameras && keepReady && twoAllowed && speed == Speed.Normal) company else listOf(main)
         val surfaces = textures.take(lenses.size).filterNotNull()
-        val config = if (surfaces.size == lenses.size) Setup(lenses, surfaces, quality, pair != null, company) else null
+        val config = if (surfaces.size == lenses.size) Setup(lenses, surfaces, taken, pair != null, if (speed == Speed.Normal) company else emptyList(), speed) else null
         engine.preview(config, controls())
     }
 
+    /** La fotocamera com'è, senza la scelta di adesso. */
+    private fun base(lens: Lens) = plan?.singles?.firstOrNull { it.id == lens.id && lens.physical == null } ?: lens
+
     /** Con [with] si accendono subito tutte e due; senza, la seconda resta pronta se si può. */
-    private fun select(main: Lens, with: Pair<Duo, List<Lens>>? = null) {
+    private fun select(chosen: Lens, with: Pair<Duo, List<Lens>>? = null) {
+        val main = base(chosen)
+        mode = PhotoMode.NORMAL
+        full = false
+        manual = Manual()
+        manualOpen = false
+        val slow = speed as? Speed.Slow
+        if (with != null || slow != null && main.slow.none { it.fps == slow.fps }) speed = Speed.Normal
         val next = with ?: if (twoCameras) plan?.standby(main, duo, unready + (Duo.entries - pairs.toSet())) else null
         animation?.cancel()
         point = null
