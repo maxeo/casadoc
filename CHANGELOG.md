@@ -61,6 +61,9 @@ The section of a version becomes the notes of its GitHub release.
 - You type the password once. It isn't saved: the phone keeps a key made from it, protected by Android, and the password alone restores the backup on any phone
 - Settings always show when the last backup was made and when the next one is, or that there isn't one. If an automatic backup fails, Documents says why and what to do
 - With at least three documents and no backup for 30 days, Documents reminds you, also if you never asked for it. If you had turned the reminder off, it stays off
+- “Save as” in the advanced editor is now a full screen: it shows the file you will get, with its size and weight, and keeps the Save button always at hand
+- More formats: AVIF and HEIC where the phone can write them, GIF, and under “Other formats” PDF, TIFF, BMP and TGA. Each one has its own options: quality or a maximum file size, transparency or a background color, fewer colors, print resolution
+- Choose width, height or percentage, with or without keeping the proportions; choose which photo data goes into the file, rename it, and save your favorite settings under a name
 - Backups include the vault, manual and automatic ones, even when it's closed. It goes in still encrypted: opening the backup doesn't open the vault
 - A restored vault comes back closed. On another phone it opens with its recovery code; without a code it opens only on the same phone, as long as the same key is there, and the Backup page says so clearly
 - If you already have a vault, nothing in it is replaced: missing documents are added the next time you open it, different ones are kept side by side, and another vault stays separate until you type its code.

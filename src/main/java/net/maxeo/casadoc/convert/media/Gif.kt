@@ -145,7 +145,7 @@ internal class GifWriter(private val out: OutputStream, private val width: Int, 
         out.write(0)
         val area = ShortArray((right - left + 1) * (bottom - top + 1))
         for (y in top..bottom) System.arraycopy(codes, y * width + left, area, (y - top) * (right - left + 1), right - left + 1)
-        compress(area)
+        gifCompress(out, area, bits)
     }
 
     fun finish() {
@@ -167,76 +167,8 @@ internal class GifWriter(private val out: OutputStream, private val width: Int, 
         out.write(n shr 8)
     }
 
-    /** LZW, come lo vuole la GIF: codici sempre più lunghi, a blocchi di 255 byte. */
-    private fun compress(codes: ShortArray) {
-        out.write(bits)
-        val reset = 1 shl bits
-        val table = IntArray(TABLE) { -1 }
-        val values = IntArray(TABLE)
-        val block = ByteArray(255)
-        var filled = 0
-        var waiting = 0
-        var held = 0
-        var size = bits + 1
-        var next = reset + 2
-        fun byte(b: Int) {
-            block[filled++] = b.toByte()
-            if (filled == 255) {
-                out.write(255)
-                out.write(block)
-                filled = 0
-            }
-        }
-        fun code(c: Int) {
-            waiting = waiting or (c shl held)
-            held += size
-            while (held >= 8) {
-                byte(waiting and 255)
-                waiting = waiting ushr 8
-                held -= 8
-            }
-        }
-        code(reset)
-        var prefix = codes[0].toInt()
-        for (i in 1 until codes.size) {
-            val c = codes[i].toInt()
-            val key = prefix shl 8 or c
-            var slot = (key * 0x9E3779B1.toInt() ushr 19) and TABLE - 1
-            while (table[slot] >= 0 && table[slot] != key) slot = slot + 1 and TABLE - 1
-            if (table[slot] == key) {
-                prefix = values[slot]
-                continue
-            }
-            code(prefix)
-            prefix = c
-            if (next < 4096) {
-                table[slot] = key
-                values[slot] = next
-                if (next == 1 shl size && size < 12) size++
-                next++
-            } else {
-                code(reset)
-                table.fill(-1)
-                size = bits + 1
-                next = reset + 2
-            }
-        }
-        code(prefix)
-        // chi legge ha aggiunto una voce anche per l'ultimo codice
-        if (next == 1 shl size && size < 12) size++
-        code(reset + 1)
-        if (held > 0) byte(waiting and 255)
-        if (filled > 0) {
-            out.write(filled)
-            out.write(block, 0, filled)
-        }
-        out.write(0)
-    }
-
     private companion object {
         const val NOISE = 5
-        const val TABLE = 1 shl 13
-
         /** La trama di Bayer 8×8, da -10 a 10. */
         val TRAMA = IntArray(64) { i ->
             val x = i and 7
@@ -246,4 +178,72 @@ internal class GifWriter(private val out: OutputStream, private val width: Int, 
             (v * 21 / 64) - 10
         }
     }
+}
+
+private const val TABLE = 1 shl 13
+
+/** LZW, come lo vuole la GIF: codici sempre più lunghi, a blocchi di 255 byte. */
+internal fun gifCompress(out: OutputStream, codes: ShortArray, bits: Int) {
+    out.write(bits)
+    val reset = 1 shl bits
+    val table = IntArray(TABLE) { -1 }
+    val values = IntArray(TABLE)
+    val block = ByteArray(255)
+    var filled = 0
+    var waiting = 0
+    var held = 0
+    var size = bits + 1
+    var next = reset + 2
+    fun byte(b: Int) {
+        block[filled++] = b.toByte()
+        if (filled == 255) {
+            out.write(255)
+            out.write(block)
+            filled = 0
+        }
+    }
+    fun code(c: Int) {
+        waiting = waiting or (c shl held)
+        held += size
+        while (held >= 8) {
+            byte(waiting and 255)
+            waiting = waiting ushr 8
+            held -= 8
+        }
+    }
+    code(reset)
+    var prefix = codes[0].toInt()
+    for (i in 1 until codes.size) {
+        val c = codes[i].toInt()
+        val key = prefix shl 8 or c
+        var slot = (key * 0x9E3779B1.toInt() ushr 19) and TABLE - 1
+        while (table[slot] >= 0 && table[slot] != key) slot = slot + 1 and TABLE - 1
+        if (table[slot] == key) {
+            prefix = values[slot]
+            continue
+        }
+        code(prefix)
+        prefix = c
+        if (next < 4096) {
+            table[slot] = key
+            values[slot] = next
+            if (next == 1 shl size && size < 12) size++
+            next++
+        } else {
+            code(reset)
+            table.fill(-1)
+            size = bits + 1
+            next = reset + 2
+        }
+    }
+    code(prefix)
+    // chi legge ha aggiunto una voce anche per l'ultimo codice
+    if (next == 1 shl size && size < 12) size++
+    code(reset + 1)
+    if (held > 0) byte(waiting and 255)
+    if (filled > 0) {
+        out.write(filled)
+        out.write(block, 0, filled)
+    }
+    out.write(0)
 }
