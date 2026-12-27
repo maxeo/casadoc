@@ -99,6 +99,7 @@ class PsdWriter(private val store: PixelStore, private val drawing: Drawing, pri
         private val w = (p.width * s).roundToInt().coerceAtLeast(1)
         private val h = (p.height * s).roundToInt().coerceAtLeast(1)
         private val sums = LongArray(w * h * 4)
+        private val columns = IntArray(p.width) { x -> (x.toLong() * w / p.width).toInt() }
         private var row = 0
 
         private fun matted(v: Int, a: Int) = if (a == 255) v else (v * a + 255 * (255 - a) + 127) / 255
@@ -111,12 +112,13 @@ class PsdWriter(private val store: PixelStore, private val drawing: Drawing, pri
                 clear = true
                 pixels[i] = matted(c and 255, a) or (matted(c shr 8 and 255, a) shl 8) or (matted(c shr 16 and 255, a) shl 16) or (a shl 24)
             }
-            planes.rows(pixels, count) { c, v -> v ushr c * 8 }
+            planes.rows(pixels, count, ORDER)
             for (y in 0 until count) {
                 val to = ((row + y).toLong() * h / p.height).toInt() * w
-                for (x in 0 until p.width) {
-                    val at = (to + (x.toLong() * w / p.width).toInt()) * 4
-                    val c = pixels[y * p.width + x]
+                val line = y * columns.size
+                for (x in columns.indices) {
+                    val at = (to + columns[x]) * 4
+                    val c = pixels[line + x]
                     sums[at] += (c and 255).toLong()
                     sums[at + 1] += (c shr 8 and 255).toLong()
                     sums[at + 2] += (c shr 16 and 255).toLong()
@@ -262,11 +264,9 @@ class PsdWriter(private val store: PixelStore, private val drawing: Drawing, pri
             out.u16(0)
             done(2)
         } else Planes(temporary, r.area.width, r.area.height, 4).use { planes ->
-            // nel file viene prima la trasparenza
-            val value = { c: Int, v: Int -> v ushr (if (c == 0) 24 else (c - 1) * 8) }
             val picture = r.picture!!
-            if (r.direct) whole(from, picture.pixels, r.area) { pixels, count -> planes.rows(pixels, count, value) }
-            else drawing.strips(Edits.canvas(p.copy(layers = listOf(Layer("one", "", picture))), r.area.width, r.area.height, Affine.move(-r.area.left.toDouble(), -r.area.top.toDouble()))) { pixels, count, _ -> planes.rows(pixels, count, value) }
+            if (r.direct) whole(from, picture.pixels, r.area) { pixels, count -> planes.rows(pixels, count, CLEAR_FIRST) }
+            else drawing.strips(Edits.canvas(p.copy(layers = listOf(Layer("one", "", picture))), r.area.width, r.area.height, Affine.move(-r.area.left.toDouble(), -r.area.top.toDouble()))) { pixels, count, _ -> planes.rows(pixels, count, CLEAR_FIRST) }
             planes.finish()
             for (c in 0..3) {
                 planes.write(c, out)
@@ -276,7 +276,7 @@ class PsdWriter(private val store: PixelStore, private val drawing: Drawing, pri
         val m = r.mask ?: return
         val area = r.maskArea!!
         Planes(temporary, area.width, area.height, 1).use { planes ->
-            if (r.maskDirect) whole(store, m.pixels, area) { pixels, count -> planes.rows(pixels, count) { _, v -> v } } else drawn(m, area) { pixels, count -> planes.rows(pixels, count) { _, v -> v } }
+            if (r.maskDirect) whole(store, m.pixels, area) { pixels, count -> planes.rows(pixels, count, ORDER) } else drawn(m, area) { pixels, count -> planes.rows(pixels, count, ORDER) }
             planes.finish()
             planes.write(0, out)
             done(planes.size(0))
@@ -323,6 +323,10 @@ class PsdWriter(private val store: PixelStore, private val drawing: Drawing, pri
 
     private companion object {
         const val SMALL = 256
+        val ORDER = intArrayOf(0, 8, 16, 24)
+
+        /** Nei livelli viene prima la trasparenza. */
+        val CLEAR_FIRST = intArrayOf(24, 0, 8, 16)
     }
 }
 

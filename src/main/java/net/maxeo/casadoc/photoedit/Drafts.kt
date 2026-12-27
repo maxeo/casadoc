@@ -71,7 +71,11 @@ class Drafts(val root: File) {
         val o = Json.parse(File(folder(id), FILE).readText()) as JsonObject
         val p = ProjectJson.read(o["project"]!!)
         // tutti i punti devono esserci ancora
-        PixelStore(folder(id)).use { s -> p.files.forEach { s.file(it).files.forEach(s::file) } }
+        PixelStore(folder(id)).use { s ->
+            p.files.forEach { s.file(it).files.forEach(s::file) }
+            // i passi di prima non ci sono più, e nemmeno i loro punti servono
+            s.keep(p.files)
+        }
         p to info(o["info"] as JsonObject)
     } catch (e: Exception) {
         null

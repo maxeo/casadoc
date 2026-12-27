@@ -122,13 +122,15 @@ internal class Planes(folder: File, private val width: Int, private val height: 
     private val lengths = List(count) { IntArray(height) }
     private var row = 0
 
-    /** Le prossime [rows] righe: [value] dà il byte del canale [c] per il punto [p]. */
-    fun rows(pixels: IntArray, rows: Int, value: (c: Int, p: Int) -> Int) {
+    /** Le prossime [rows] righe: [shifts] dice, per ogni canale, da quale bit del punto comincia. */
+    fun rows(pixels: IntArray, rows: Int, shifts: IntArray) {
         IntStream.range(0, count).parallel().forEach { c ->
+            val shift = shifts[c]
             val line = ByteArray(width)
             val packed = ByteArray(width * 2 + 16)
             for (y in 0 until rows) {
-                for (x in 0 until width) line[x] = value(c, pixels[y * width + x]).toByte()
+                val at = y * width
+                for (x in 0 until width) line[x] = (pixels[at + x] ushr shift).toByte()
                 val n = packBits(line, 0, width, packed)
                 outs[c].write(packed, 0, n)
                 lengths[c][row + y] = n
