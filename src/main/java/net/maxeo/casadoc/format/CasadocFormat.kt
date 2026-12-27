@@ -42,6 +42,9 @@ object CasadocFormat {
     const val MAX_SMALL_BYTES = 20L * 1024 * 1024
     const val MAX_TEXT_BYTES = 1024L * 1024
     const val MAX_JSON_BYTES = 1024L * 1024
+
+    /** Quanto si legge di un testo o di un json già nella libreria: più larga dei tetti sopra, per non perdere un documento appena oltre. */
+    const val MAX_STORED_BYTES = 4L * 1024 * 1024
     const val MAX_TITLE = 200
     const val MAX_FOLDER = 1000
     const val MAX_FOLDER_LEVELS = 32

@@ -19,8 +19,11 @@ The section of a version becomes the notes of its GitHub release.
 - Pages of a PDF made of photos or scans can be cropped, straightened and cleaned up like your own photos, and “Find the sheets” works on them too. A page that also has text can become an image, after a warning, and its text is
   recognized again
 - The introduction has a button to allow the camera too, as for the other permissions
+- Documents shows how much space CasaDoc documents and video projects take too, as for the other files
 - Times in the video editor use the decimal separator of your language
 - The sample book has a new story, also in the guides
+- Secure WebDAV and S3 connections with a regular certificate are recognized without asking you to confirm it, and shared folders (SMB) with a user name check who they are talking to
+- Some damaged files (spreadsheets, subtitles, CRW photos) no longer close the app or hold up the thumbnails, and a damaged backup is refused before it can touch your library
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
 - “Two cameras” is also there on phones that don't say whether they can do it, front and back in Full HD: turn it on to try. If yours can't, it goes back to one camera
 - In the video camera, tap “Microphone” to turn it off and record without sound, and again to turn it back on. With more than one microphone, the list has “Turn off the microphone”
