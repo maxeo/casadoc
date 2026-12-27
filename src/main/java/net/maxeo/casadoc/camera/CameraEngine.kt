@@ -18,6 +18,7 @@ import net.maxeo.casadoc.video.*
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -49,6 +50,7 @@ internal class CameraEngine(
     private val onAlone: (List<Lens>) -> Unit,
     private val onLimits: (List<Lens>, Set<Quality>) -> Unit,
     private val onFace: (Lens, PairPoint) -> Unit = { _, _ -> },
+    private val onPaused: (Boolean) -> Unit = {},
 ) {
     private val app = context.applicationContext
     private val manager = app.getSystemService(CameraManager::class.java)
@@ -83,6 +85,7 @@ internal class CameraEngine(
         }
     }
     private var since = 0L
+    private var clock = TakeClock(0)
     private var generation = 0
     @Volatile var take = Take(null, null, PairLook())
     private var pairCapture: PairCapture? = null
@@ -94,7 +97,7 @@ internal class CameraEngine(
     private fun sampleLook(look: PairLook) {
         if (state.phase != Phase.RECORDING) return
         val source = session ?: return
-        pairCapture?.sample(source.firstNs(0), source.latestNs(0), look)
+        pairCapture?.sample(source.firstNs(0), movie?.pauses?.recorded(source.latestNs(0)) ?: return, look)
     }
 
     @Suppress("DEPRECATION")
@@ -102,7 +105,10 @@ internal class CameraEngine(
         app.registerReceiver(storage, IntentFilter(Intent.ACTION_DEVICE_STORAGE_LOW).apply {
             addAction(Intent.ACTION_DEVICE_STORAGE_OK)
         })
+        val before = closing
         queue.post {
+            // passando da foto a video la fotocamera di prima si sta ancora chiudendo
+            runCatching { before?.get(10, TimeUnit.SECONDS) }
             val plan = runCatching { catalogSource(manager, target is CameraTarget.Photo) }.getOrElse { CameraPlan(emptyList(), emptyList(), emptySet()) }
             val project = (target as? CameraTarget.Project)?.id?.let { projects.load(it) }
             main.post { onPlan(plan, project) }
@@ -224,7 +230,8 @@ internal class CameraEngine(
                         secondFailed(generation, gone = true)
                     }
                 }
-                Phase.RECORDING -> if (on) startSecond(live) else stopSecond(live)
+                // in pausa si aspetta di riprendere: i filmati devono cominciare insieme
+                Phase.RECORDING -> if (clock.paused) Unit else if (on) startSecond(live) else stopSecond(live)
                 else -> Unit
             }
         }
@@ -338,7 +345,7 @@ internal class CameraEngine(
     private val meter = object : Runnable {
         override fun run() {
             if (state.phase != Phase.PREVIEW && state.phase != Phase.RECORDING) return
-            val elapsed = if (movie == null) 0 else ((SystemClock.elapsedRealtime() - since) / 1000).toInt()
+            val elapsed = if (movie == null) 0 else (clock.elapsed(SystemClock.elapsedRealtime()) / 1000).toInt()
             val level = runCatching { movie?.level() ?: microphones.level() }.getOrDefault(0f)
             val devices = runCatching { microphones.devices() }.getOrDefault(emptyList())
             if (mic != null && devices.none { it.id == mic?.id }) {
@@ -361,12 +368,38 @@ internal class CameraEngine(
         }
     }
 
-    fun shoot(file: File, rotation: Int, complete: () -> Unit) {
+    /** Ferma e riprende la ripresa senza chiuderla. Se il telefono non ci riesce, si salva quello che c'è. */
+    fun pause(on: Boolean) {
+        queue.post {
+            val live = session ?: return@post
+            val recording = movie ?: return@post
+            if (state.phase != Phase.RECORDING || on == clock.paused || second.now == Second.STARTING || second.now == Second.STOPPING) return@post
+            // prima che arrivi un fotogramma non c'è niente da fermare
+            if (live.firstNs(0) == 0L) return@post
+            try {
+                if (on) recording.pause(live::nowNs) else recording.resume(live::nowNs)
+                val now = SystemClock.elapsedRealtime()
+                if (on) clock.pause(now) else clock.resume(now)
+                main.post { onPaused(on) }
+            } catch (e: Exception) {
+                AppLog.warning("Camera2", LogEvent.RECORDER_START, e)
+                interrupted(generation)
+            }
+        }
+    }
+
+    fun shoot(file: File, rotation: Int, mirror: Boolean, complete: () -> Unit) {
         queue.post {
             if (!move(Phase.SHOOTING)) return@post
             try {
                 checkNotNull(session).shoot(controls, rotation, file)
                 session!!.update(controls)
+                if (mirror) try {
+                    finishPhoto(file, null, null, mirror = true)
+                    publishCapture(file)
+                } finally {
+                    captureAside(file).delete()
+                }
                 main.post(complete)
                 move(Phase.PREVIEW)
             } catch (e: Exception) {
@@ -436,6 +469,7 @@ internal class CameraEngine(
             pairCapture = if (tracks.size == 2) PairCapture(take.look) else null
             session!!.update(controls, controls.locked || controls.point != null)
             since = SystemClock.elapsedRealtime()
+            clock = TakeClock(since)
             secondSince = since
             move(Phase.RECORDING)
             announce(config)
@@ -454,7 +488,7 @@ internal class CameraEngine(
         sampleLook(details.look)
         if (!move(Phase.SAVING)) return false
         val source = session!!
-        movie!!.pause()
+        movie!!.halt()
         // Un'accensione o uno spegnimento cominciati finiscono prima di chiudere i file.
         runCatching { aside.submit {}.get(10, TimeUnit.SECONDS) }
         disconnect()
@@ -506,12 +540,23 @@ internal class CameraEngine(
 
     fun close() {
         runCatching { app.unregisterReceiver(storage) }
+        val done = CompletableFuture<Unit>()
+        closing = done
         queue.post {
-            if (state.phase == Phase.RECORDING) save()
-            release()
+            try {
+                if (state.phase == Phase.RECORDING) save()
+                release()
+            } finally {
+                done.complete(Unit)
+            }
             aside.shutdown()
             events.quitSafely()
             worker.quitSafely()
         }
+    }
+
+    private companion object {
+        /** Finisce quando l'ultima fotocamera chiusa si è fermata davvero. */
+        @Volatile var closing: CompletableFuture<Unit>? = null
     }
 }

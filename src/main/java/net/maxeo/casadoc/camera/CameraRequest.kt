@@ -18,6 +18,8 @@ internal data class CameraRequest(
     val lastPage: File? = null,
 ) {
     val target get() = if (owner == CameraOwner.NEW_VIDEO) CameraTarget.Video(file) else CameraTarget.Photo(file)
+    /** Aperta da «Nuovo»: foto o video si può ancora decidere. */
+    val switchable get() = step == CameraStep.LIVE && (owner == CameraOwner.NEW_PHOTO || owner == CameraOwner.NEW_VIDEO)
     val burst get() = owner == CameraOwner.PAGES
 
     fun captured(file: File): Boolean = step == CameraStep.LIVE && this.file == file

@@ -85,8 +85,8 @@ internal class Recording(
     private sealed interface Film
     private data class Shared(val uri: Uri) : Film
     private data class Private(val file: File) : Film
-    private class Shot(val film: Film, val recorder: MediaRecorder, val fromStart: Boolean)
-    private class Done(val film: Film, val length: Long, val firstNs: Long, val lastNs: Long, val fromStart: Boolean, val toEnd: Boolean)
+    private class Shot(val film: Film, val recorder: MediaRecorder, val fromStart: Boolean, val pauses: Pauses = Pauses())
+    private class Done(val film: Film, val length: Long, val firstNs: Long, val lastNs: Long, val fromStart: Boolean, val toEnd: Boolean, val pauses: Pauses)
 
     private val resolver = context.contentResolver
     private val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS", Locale.ROOT))
@@ -182,8 +182,8 @@ internal class Recording(
         shot = null
         try {
             current.recorder.stop()
-            check(longEnough(firstNs, lastNs))
-            done += Done(current.film, duration(current.film), firstNs, lastNs, current.fromStart, toEnd)
+            check(longEnough(firstNs, lastNs, current.pauses))
+            done += Done(current.film, duration(current.film), firstNs, lastNs, current.fromStart, toEnd, current.pauses)
             return true
         } catch (_: Exception) {
             delete(current.film)
@@ -270,9 +270,31 @@ internal class Recording(
 
     fun level(): Float = if (!audio) 0f else runCatching { amplitude(recorder!!.maxAmplitude) }.getOrDefault(0f)
 
+    /** Le pause del filmato principale. */
+    val pauses = Pauses()
+
+    /** Ferma i filmati senza chiuderli; [now] è l'orologio del sensore. I fotogrammi continuano ad arrivare e il registratore li butta. */
+    fun pause(now: () -> Long) {
+        pauses.pause(now())
+        recorder!!.pause()
+        shot?.let {
+            it.pauses.pause(now())
+            it.recorder.pause()
+        }
+    }
+
+    fun resume(now: () -> Long) {
+        pauses.resume(now())
+        recorder!!.resume()
+        shot?.let {
+            it.pauses.resume(now())
+            it.recorder.resume()
+        }
+    }
+
     // CameraDevice.close può attendere per secondi un buffer del sensore.
     // Fermiamo subito anche il microfono, prima di sganciare le superfici.
-    fun pause() {
+    fun halt() {
         runCatching { recorder?.pause() }
         runCatching { shot?.recorder?.pause() }
     }
@@ -287,8 +309,8 @@ internal class Recording(
             val length = duration(main)
             val films = publish(listOf(main) + done.map { it.film })
             val file = films.first()
-            val seconds = done.zip(films.drop(1)) { it, f -> SecondShot(f, it.firstNs, it.lastNs, firstFrame(f), it.fromStart, it.toEnd, it.length) }
-            val clips = recordedClips(file, length, firstNs, firstFrame(file), effect, look, capture, seconds)
+            val seconds = done.zip(films.drop(1)) { it, f -> SecondShot(f, it.firstNs, it.lastNs, firstFrame(f), it.fromStart, it.toEnd, it.length, it.pauses) }
+            val clips = recordedClips(file, length, firstNs, firstFrame(file), effect, look, capture, seconds, pauses)
             pending = null
             done.clear()
             return clips

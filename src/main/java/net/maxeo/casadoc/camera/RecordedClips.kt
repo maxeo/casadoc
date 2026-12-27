@@ -11,6 +11,7 @@ import net.maxeo.casadoc.video.SecondView
 import net.maxeo.casadoc.video.VideoProjects
 import net.maxeo.casadoc.video.during
 import java.io.File
+import kotlin.math.abs
 
 /**
  * Nel secondo video cerchiamo t + offset: se è partito dopo, l'offset è negativo. [starts] dice dove cade il primo fotogramma in ognuno dei
@@ -25,21 +26,26 @@ internal fun secondOffset(firstNs: Long, secondNs: Long, starts: List<Long> = em
  */
 internal data class SecondShot(
     val file: File, val firstNs: Long, val lastNs: Long, val start: Long = 0, val fromStart: Boolean = false, val toEnd: Boolean = false,
-    val length: Long = Long.MAX_VALUE,
+    val length: Long = Long.MAX_VALUE, val pauses: Pauses = Pauses(),
 )
 
 internal const val SHORTEST_SHOT_NS = 500_000_000L
 
-internal fun longEnough(firstNs: Long, lastNs: Long) = firstNs > 0 && lastNs - firstNs >= SHORTEST_SHOT_NS
+internal fun longEnough(firstNs: Long, lastNs: Long, pauses: Pauses = Pauses()) =
+    firstNs > 0 && pauses.recorded(lastNs) - pauses.recorded(firstNs) >= SHORTEST_SHOT_NS
+
+/** Quanto possono allontanarsi i due filmati, in microsecondi, prima di dover tagliare: meno di un fotogramma. */
+private const val DRIFT = 15_000L
 
 private class Span(val from: Long, var to: Long, val shot: SecondShot)
 
 /**
  * La prima ripresa divisa in pezzi contigui dello stesso file: quelli con la seconda accesa e quelli senza. [end] e [start] sono la fine e il
- * primo fotogramma nel suo file, [firstNs] quel fotogramma sull'orologio del sensore.
+ * primo fotogramma nel suo file, [firstNs] quel fotogramma sull'orologio del sensore, [pauses] le pause di quel file.
  */
 internal fun recordedClips(
     file: File, end: Long, firstNs: Long, start: Long, effect: EffectKind?, look: PairLook, capture: PairCapture?, shots: List<SecondShot>,
+    pauses: Pauses = Pauses(),
 ): List<Clip> {
     // Prima del suo primo fotogramma il video sarebbe nero.
     val begin = start.takeIf { it in 0 until end } ?: 0
@@ -47,8 +53,8 @@ internal fun recordedClips(
         effects = if (effect == null) emptyList() else listOf(Effect(effect, from, to)))
 
     val spans = ArrayList<Span>()
-    if (firstNs > 0) for (shot in shots.filter { longEnough(it.firstNs, it.lastNs) }.sortedBy { it.firstNs }) {
-        fun at(ns: Long) = begin + (ns - firstNs) / 1_000
+    if (firstNs > 0) for (shot in shots.filter { longEnough(it.firstNs, it.lastNs, it.pauses) }.sortedBy { it.firstNs }) {
+        fun at(ns: Long) = begin + (pauses.recorded(ns) - firstNs) / 1_000
         // Le due fotocamere non partono e non si fermano mai insieme: ai bordi della ripresa il suo fotogramma resta fermo.
         val from = at(shot.firstNs).takeIf { it - begin >= if (shot.fromStart) SecondSpan.HOLD else Edits.SHORTEST } ?: begin
         val last = minOf(at(shot.lastNs), at(shot.firstNs) + (shot.length - shot.start).coerceAtMost(end))
@@ -64,8 +70,22 @@ internal fun recordedClips(
     var at = begin
     for (span in spans) {
         if (span.from > at) clips += piece(at, span.from)
-        val offset = secondOffset(firstNs, span.shot.firstNs, listOf(begin, span.shot.start))
-        clips += piece(span.from, span.to, moves.during(span.from, span.to).copy(file = span.shot.file, offset = offset))
+        val shot = span.shot
+        val starts = listOf(begin, shot.start)
+        fun offset(ns: Long) = secondOffset(firstNs, shot.firstNs, starts) + (shot.pauses.recorded(ns) - pauses.recorded(ns)) / 1_000
+        fun add(from: Long, to: Long, offset: Long) { clips += piece(from, to, moves.during(from, to).copy(file = shot.file, offset = offset)) }
+        // a ogni pausa i due registratori si fermano e ripartono a qualche millisecondo di distanza
+        var from = span.from
+        var offset = offset(shot.firstNs)
+        for (ns in shot.pauses.resumes) {
+            val next = offset(ns)
+            val cut = begin + (pauses.recorded(ns) - firstNs) / 1_000
+            if (abs(next - offset) < DRIFT || cut - from < Edits.SHORTEST || span.to - cut < Edits.SHORTEST) continue
+            add(from, cut, offset)
+            from = cut
+            offset = next
+        }
+        add(from, span.to, offset)
         at = span.to
     }
     if (at < end) clips += piece(at, end)

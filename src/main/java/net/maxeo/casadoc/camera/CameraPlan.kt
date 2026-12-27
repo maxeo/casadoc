@@ -19,8 +19,15 @@ internal data class Lens(
     val jpeg: FrameSize? = null,
     val flash: Boolean = false,
     val faces: Boolean = false,
+    /** Gli ingrandimenti dei suoi obiettivi rispetto al principale. */
+    val magnifications: List<Float> = emptyList(),
+    /** Di quanto si può schiarire e scurire, in passi di [exposureStep] diaframmi. */
+    val exposure: IntRange = 0..0,
+    val exposureStep: Float = 0f,
+    val steady: List<Steady> = emptyList(),
+    val lockable: Boolean = false,
 ) {
-    val zoomButtons get() = listOf(.5f, 1f, 2f, 5f).filter { it in zoomRange }
+    val zoomButtons get() = zoomSteps(magnifications, zoomRange)
 }
 
 internal class CameraPlan(val singles: List<Lens>, physical: List<Lens>, concurrent: Set<Set<String>>) {

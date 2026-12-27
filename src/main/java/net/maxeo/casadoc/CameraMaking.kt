@@ -12,6 +12,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.camera.*
+import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
@@ -26,6 +27,7 @@ import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.studio.MontageExport
 import net.maxeo.casadoc.studio.Sources
+import net.maxeo.casadoc.ui.edit.baseName
 import net.maxeo.casadoc.video.*
 import java.io.File
 import java.io.FileOutputStream
@@ -100,6 +102,22 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
 
     fun start(video: Boolean, name: String, place: NewPlace) = model.task {
         if (request != null || finishing || preparing) return@task
+        begin(video, name, place)
+    }
+
+    /** Da foto a video o al contrario, prima di aver ripreso qualcosa: cambia il file che si aspetta. */
+    internal fun switch(video: Boolean) = model.task {
+        val current = request?.takeIf { it.switchable } ?: return@task
+        if (finishing || preparing || (current.owner == CameraOwner.NEW_VIDEO) == video) return@task
+        val (from, to) = if (video) NewFile.PHOTO to NewFile.VIDEO else NewFile.VIDEO to NewFile.PHOTO
+        val name = saved.get<String>(NAME).orEmpty().substringBeforeLast('.')
+        // il nome proposto dice «Foto» o «Video»: quello scritto a mano resta
+        begin(video, if (name.startsWith(baseName(from))) baseName(to) + name.removePrefix(baseName(from)) else name,
+            NewPlace.decode(checkNotNull(saved.get<ArrayList<String>>(PLACE))))
+        discard(current.file)
+    }
+
+    private suspend fun begin(video: Boolean, name: String, place: NewPlace) {
         preparing = true
         try {
             val extension = if (video) "mp4" else "jpg"

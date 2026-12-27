@@ -75,8 +75,9 @@ class CameraPlanTest {
     }
 
     @Test fun tastiZoomSoloNellIntervalloInclusiGliEstremi() {
-        assertEquals(listOf(.5f, 1f, 2f, 5f), back.zoomButtons)
-        assertEquals(listOf(1f, 2f), back.copy(zoomRange = .56f..4.99f).zoomButtons)
+        assertEquals(listOf(.5f, 1f, 2f), back.zoomButtons)
+        assertEquals(listOf(.5f, 1f, 2f, 5f), back.copy(magnifications = listOf(.5f, 5f)).zoomButtons)
+        assertEquals(listOf(.56f, 1f, 2f), back.copy(zoomRange = .56f..4.99f).zoomButtons)
         assertEquals(listOf(1f), front.copy(zoomRange = 1f..1f).zoomButtons)
     }
 

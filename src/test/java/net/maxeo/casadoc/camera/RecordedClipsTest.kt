@@ -136,4 +136,29 @@ class RecordedClipsTest {
         assertEquals(.535f, cut.look.x, .001f)
         assertEquals(listOf(2_500_000L, 3 * s), cut.moves.map { it.at })
     }
+
+    private fun pauses(vararg spans: Pair<Long, Long>) = Pauses().apply { spans.forEach { (from, to) -> pause(ns(from)); resume(ns(to)) } }
+
+    @Test fun accesaDopoUnaPausaCadeDoveIlFilmatoDiceDavvero() {
+        // fermo da 2 a 5 secondi: quello che succede a 6 sta a 3 secondi e 30 millesimi
+        val clips = recordedClips(main, 10 * s, zero, 0, null, look, null, listOf(shot(b, 6 * s, 8 * s)), pauses(2 * s to 5 * s))
+        check(clips, 0, 3_030_000, 5_030_000)
+        assertEquals(-3_030_000L, clips[1].second!!.offset)
+    }
+
+    @Test fun fermateInsiemeIDueFilmatiRestanoUnPezzoSolo() {
+        val second = shot(b, 0, 13 * s, fromStart = true, toEnd = true).copy(pauses = pauses(2_004_000L to 5_007_000L))
+        val clips = recordedClips(main, 10 * s, zero, 0, null, look, null, listOf(second), pauses(2 * s to 5 * s))
+        check(clips, 0)
+        assertEquals(0L, clips.single().second!!.offset)
+    }
+
+    @Test fun seLePauseNonCoincidonoIlPezzoSiTagliaESiRiallinea() {
+        val second = shot(b, 0, 13 * s, fromStart = true, toEnd = true).copy(pauses = pauses(2 * s to 5_040_000L))
+        val clips = recordedClips(main, 10 * s, zero, 0, null, look, null, listOf(second), pauses(2 * s to 5 * s))
+        check(clips, 0, 2_070_000)
+        // nel secondo filmato manca un pezzo più lungo: lo stesso istante arriva 40 millesimi prima
+        assertEquals(listOf(0L, -40_000L), clips.map { it.second!!.offset })
+        assertTrue(clips.all { it.second!!.file == b })
+    }
 }

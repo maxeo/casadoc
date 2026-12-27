@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicLongArray
 internal data class Controls(
     val zoom: Float = 1f, val locked: Boolean = false, val point: Point? = null, val flash: Flash = Flash.OFF, val zoomIndex: Int = 0,
     val torch: Boolean = false, val face: Boolean = false,
+    val exposure: Int = 0, val exposureIndex: Int = 0, val steady: Steady = Steady.ON,
 )
 internal data class Point(val index: Int, val x: Float, val y: Float)
 
@@ -60,6 +61,12 @@ internal class CameraSession(
     @Volatile private var drained = CompletableFuture<Unit>()
 
     fun device(id: String) = devices[id]
+
+    /** Adesso, sull'orologio che questa fotocamera scrive sui fotogrammi. */
+    fun nowNs(): Long {
+        val source = characteristics.getValue(lenses.first().id).get(C.SENSOR_INFO_TIMESTAMP_SOURCE)
+        return if (source == C.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME) SystemClock.elapsedRealtimeNanos() else System.nanoTime()
+    }
 
     @SuppressLint("MissingPermission")
     private fun open(id: String): CameraDevice {
@@ -179,7 +186,8 @@ internal class CameraSession(
         streams.forEach { i -> targets[i].forEach(request::addTarget) }
         request.setTag(if (1 in streams) epoch else 0)
         val local = controls.copy(zoom = if (controls.zoomIndex in streams) controls.zoom else 1f,
-            point = controls.point?.takeIf { it.index in streams })
+            point = controls.point?.takeIf { it.index in streams }, exposure = if (controls.exposureIndex in streams) controls.exposure else 0,
+            steady = lenses[streams.first()].steady(controls.steady))
         request.applyControls(camera, local, lenses[streams.first()], fps.takeIf { still == null })
         if (still != null) request.requestedFlash(camera, controls.flash)
         else if (controls.torch && camera.get(C.FLASH_INFO_AVAILABLE) == true) request.set(Q.FLASH_MODE, Q.FLASH_MODE_TORCH)
@@ -252,12 +260,18 @@ private fun streamed(area: Rect, lens: Lens): Rect {
 internal fun Q.Builder.applyControls(camera: C, controls: Controls, lens: Lens, fps: Int?) {
     if (fps != null) camera.get(C.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)?.filter { it.upper == fps }?.maxByOrNull { it.lower }
         ?.let { set(Q.CONTROL_AE_TARGET_FPS_RANGE, it) }
-    if (fps != null && camera.get(C.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES)?.contains(Q.CONTROL_VIDEO_STABILIZATION_MODE_ON) == true)
+    if (fps != null && controls.steady == Steady.OFF) {
+        set(Q.CONTROL_VIDEO_STABILIZATION_MODE, Q.CONTROL_VIDEO_STABILIZATION_MODE_OFF)
+        set(Q.LENS_OPTICAL_STABILIZATION_MODE, Q.LENS_OPTICAL_STABILIZATION_MODE_OFF)
+    } else if (fps != null && controls.steady == Steady.STRONG && Build.VERSION.SDK_INT >= 33)
+        set(Q.CONTROL_VIDEO_STABILIZATION_MODE, Q.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION)
+    else if (fps != null && camera.get(C.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES)?.contains(Q.CONTROL_VIDEO_STABILIZATION_MODE_ON) == true)
         set(Q.CONTROL_VIDEO_STABILIZATION_MODE, Q.CONTROL_VIDEO_STABILIZATION_MODE_ON)
     else if (camera.get(C.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)?.contains(Q.LENS_OPTICAL_STABILIZATION_MODE_ON) == true)
         set(Q.LENS_OPTICAL_STABILIZATION_MODE, Q.LENS_OPTICAL_STABILIZATION_MODE_ON)
     if (camera.get(C.CONTROL_AE_LOCK_AVAILABLE) == true) set(Q.CONTROL_AE_LOCK, controls.locked)
     if (camera.hasAf() && (controls.locked || controls.point != null)) set(Q.CONTROL_AF_MODE, Q.CONTROL_AF_MODE_AUTO)
+    camera.get(C.CONTROL_AE_COMPENSATION_RANGE)?.let { set(Q.CONTROL_AE_EXPOSURE_COMPENSATION, it.clamp(controls.exposure)) }
     var area = camera.get(C.SENSOR_INFO_ACTIVE_ARRAY_SIZE) ?: return
     if (Build.VERSION.SDK_INT >= 30 && camera.get(C.CONTROL_ZOOM_RATIO_RANGE) != null) {
         set(Q.CONTROL_ZOOM_RATIO, camera.get(C.CONTROL_ZOOM_RATIO_RANGE)!!.clamp(controls.zoom))
