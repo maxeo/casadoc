@@ -380,7 +380,7 @@ internal class MetafileCanvas {
         }
     }
 
-    // ogni ritaglio si confronta con quello che c'è: tanti, e di tanti pezzi, non finirebbero più, e allora si vede qualcosa in più del dovuto
+    // ogni ritaglio si confronta con quello che c'è: oltre un certo numero si lasciano stare, e si vede qualcosa in più del dovuto
     private var compared = 0L
 
     private fun tired(boxes: Int): Boolean {

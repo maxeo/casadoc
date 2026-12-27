@@ -52,7 +52,7 @@ internal object Values {
         else -> fail(value)
     }
 
-    /** Testi uno dopo l'altro; più lunghi di così Excel non li fa, e a raddoppiarli di cella in cella finirebbe la memoria. */
+    /** Testi uno dopo l'altro; più lunghi di così Excel non li fa. */
     fun join(parts: List<Any?>): String {
         val texts = parts.map(::text)
         if (texts.sumOf { it.length.toLong() } > MAX_TEXT) throw FormulaException(FormulaError.VALUE)

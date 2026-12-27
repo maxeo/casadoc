@@ -32,7 +32,7 @@ class MsgReader private constructor(private val compound: CompoundFile) {
             objects++
             return null
         }
-        // ogni messaggio dentro un altro si riscrive un terzo più lungo: oltre un certo punto non finirebbe più
+        // oltre un certo numero di inoltri non si va più a fondo
         if (depth >= MAX_DEPTH) return null
         // un messaggio incorporato non è un file: se ne fa un eml
         val subject = props(inner, 24).text(0x0037).ifEmpty { props.text(0x3001) }.ifEmpty { tr(R.string.mail_file_email) }

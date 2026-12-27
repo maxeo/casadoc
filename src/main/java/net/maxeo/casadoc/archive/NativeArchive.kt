@@ -118,7 +118,7 @@ private class Pass(private val file: Content, private val password: String?) : A
         if (raw) Lib.readSupportFormatRaw(archive) else for (f in FORMATS) runCatching { Lib.readSupportFormatByCode(archive, f) }
         password?.let { Lib.readAddPassphrase(archive, it.toByteArray()) }
         start()
-        // un file compresso più volte di fila non finirebbe più di scompattarsi; il conto comprende anche il file com'è
+        // gli archivi veri hanno una compressione, al massimo due; il conto comprende anche il file com'è
         if (Lib.filterCount(archive) > MAX_FILTERS + 1) throw ArchiveException(Lib.ERRNO_FATAL, "too many filters")
     }
 

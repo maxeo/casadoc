@@ -60,7 +60,7 @@ internal class DxfDrawing(private val layers: Map<String, DxfLayer>, private val
     private var points = 0
     private var elements = 0
 
-    // anche quello che non si disegna: un blocco può ripetere all'infinito cose che non si vedono
+    // conta anche quello che non si disegna
     private var steps = 0
     private var unknown = 0
     private var minX = Double.POSITIVE_INFINITY

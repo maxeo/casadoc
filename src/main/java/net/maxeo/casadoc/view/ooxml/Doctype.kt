@@ -4,9 +4,8 @@ import java.io.BufferedInputStream
 import java.io.InputStream
 
 /**
- * Guarda il DOCTYPE prima del lettore XML. Quelli dei file veri dicono il tipo del documento, o danno un nome breve a un indirizzo o a un segno;
- * non passano quelli in cui un nome ne richiama altri o vale un testo lungo, con cui poche righe riempirebbero la memoria. Non tutti
- * i lettori XML dei telefoni hanno un limite loro.
+ * Guarda il DOCTYPE prima del lettore XML, che non in tutti i telefoni si comporta allo stesso modo. Passano quelli dei file veri, che dicono il
+ * tipo del documento o danno un nome breve a un indirizzo o a un segno; gli altri valgono come file rovinati.
  */
 internal class Doctype private constructor(private val next: () -> Int) {
     private class Refused : Exception()

@@ -136,7 +136,7 @@ class MimeHeaders(private val fields: List<Pair<String, String>>) {
             if (address.isEmpty() && clean.isEmpty()) null else Address(clean, clean(decodeWords(address)))
         }
 
-        // fino all'ultima parentesi chiusa: dopo, cercarne una coppia per ogni aperta non finirebbe più
+        // fino all'ultima parentesi chiusa: dopo non ci sono note da cercare
         private fun closed(s: String) = s.substring(0, s.lastIndexOf(')') + 1)
 
         // i segni invisibili che cambiano il verso della scrittura servono solo a imbrogliare
