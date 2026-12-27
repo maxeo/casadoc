@@ -599,6 +599,12 @@ class SecondCameraTest {
         }
         assertTrue(model.camera.request!!.file.name.endsWith(".mp4"))
         chooseHd()
+        // cambiando qualità la fotocamera si riapre, e intanto il tasto non registra: deve restare pronta per un po'
+        var since = SystemClock.elapsedRealtime()
+        wait("la fotocamera pronta") {
+            if (seen(R.string.document_record) == null) since = SystemClock.elapsedRealtime()
+            true.takeIf { SystemClock.elapsedRealtime() - since > 3000 }
+        }
         volume()
         find(R.string.audio_recording_stop)
         SystemClock.sleep(2000)
@@ -713,7 +719,8 @@ class SecondCameraTest {
             node?.performAction(AccessibilityNodeInfo.ACTION_CLICK)?.takeIf { it }
         }
         val added = wait("due documenti") { app.library.list().map { it.id }.filter { it !in before }.takeIf { it.size == 2 && model.camera.request == null } }
-        assertTrue(folder.listFiles().orEmpty().none { "-burst-" in it.name })
+        // gli scatti scartati si cancellano su disco subito dopo la chiusura
+        wait("la pulizia") { true.takeIf { folder.listFiles().orEmpty().none { "-burst-" in it.name } } }
         added.forEach(app.library::delete)
     }
 
