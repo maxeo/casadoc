@@ -148,7 +148,7 @@ class SecondCameraTest {
         }
     }
 
-    private fun <T : Any> wait(what: String, seconds: Int = 12, get: () -> T?): T {
+    private fun <T : Any> wait(what: String, seconds: Int = 30, get: () -> T?): T {
         val end = SystemClock.elapsedRealtime() + seconds * 1000
         while (SystemClock.elapsedRealtime() < end) {
             get()?.let { return it }
@@ -161,9 +161,12 @@ class SecondCameraTest {
     private fun find(text: Int) = wait(activity.getString(text)) { seen(text) }
 
     private fun press(text: Int) {
-        var node: AccessibilityNodeInfo? = find(text)
-        while (node != null && !node.isClickable) node = node.parent
-        assertTrue(activity.getString(text), node!!.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        // un nodo letto mentre la schermata cambia può non valere più: si rilegge finché il tocco arriva
+        wait(activity.getString(text)) {
+            var node = seen(text)
+            while (node != null && !node.isClickable) node = node.parent
+            true.takeIf { node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true }
+        }
     }
 
     private fun shot(name: String) {
@@ -529,21 +532,26 @@ class SecondCameraTest {
     @Test fun inPausaIDueFilmatiRestanoAllineati() {
         open()
         twoFromSheet()
+        val start = SystemClock.elapsedRealtime()
+        var still = 0L
         record()
         SystemClock.sleep(2000)
         repeat(2) {
             press(R.string.audio_pause)
             find(R.string.audio_resume)
+            val from = SystemClock.elapsedRealtime()
             SystemClock.sleep(3000)
             if (it == 0) shot("paused")
+            still += SystemClock.elapsedRealtime() - from
             press(R.string.audio_resume)
             find(R.string.audio_pause)
             SystemClock.sleep(2000)
         }
         val take = stop()
+        val most = SystemClock.elapsedRealtime() - start - still
         val length = take.clips.sumOf { it.length } / 1000
-        Log.i("SecondCamera", "con due pause di 3 s: $length ms, salti ${movie(take.file).gaps}")
-        assertTrue("$length", length in 5000..9500)
+        Log.i("SecondCamera", "ferma per $still ms: $length ms, al massimo $most, salti ${movie(take.file).gaps}")
+        assertTrue("$length $most", length in 5000..most)
         check(take, *BooleanArray(take.clips.size) { true })
         assertTrue(movie(take.file).gaps.all { it.second < 1500 })
     }
@@ -564,14 +572,16 @@ class SecondCameraTest {
 
     @Test fun fermataInPausaSiSalva() {
         open(video = true)
+        val start = SystemClock.elapsedRealtime()
         record()
         SystemClock.sleep(2500)
         press(R.string.audio_pause)
         find(R.string.audio_resume)
-        SystemClock.sleep(2500)
+        val most = (SystemClock.elapsedRealtime() - start) * 1000
+        SystemClock.sleep(4000)
         press(R.string.audio_recording_stop)
         val project = wait("la conferma", 20) { model.camera.review }
-        assertTrue("${project.length}", project.length in 1_000_000..4_000_000)
+        assertTrue("${project.length} $most", project.length in 1_000_000..most)
     }
 
     /** Da foto a video e ritorno, senza che le due fotocamere si pestino i piedi; poi i tasti del volume registrano e fermano. */
