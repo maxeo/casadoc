@@ -53,6 +53,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.ui.apps.AppsViewModel
+import net.maxeo.casadoc.ui.developer.DeveloperItem
 import net.maxeo.casadoc.ui.developer.DeveloperScreen
 import net.maxeo.casadoc.ui.developer.ProblemsScreen
 import net.maxeo.casadoc.ui.files.FilesViewModel
@@ -101,12 +102,15 @@ fun SettingsScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewMod
             val page = SettingsPage.entries.firstOrNull { it.name == open }
             when {
                 open == PRIVACY -> PrivacyPage(back)
-                open == DEVELOPER -> DeveloperScreen(model.app.settings, back)
+                open == DEVELOPER -> DeveloperScreen(model, DeveloperItem.entries.firstOrNull { it.name == flash }, { flash = null }, back)
                 open == PROBLEMS -> ProblemsScreen(back)
                 page != null -> SettingsPageView(page, model, files, apps, Setting.entries.firstOrNull { it.name == flash }, back) { flash = null }
                 else -> SettingsHome(model, files, apps, query, { query = it }, home, { model.settingsOpen = false }, onSetting = { s ->
                     open = s.page.name
                     flash = s.name
+                }, onDeveloper = {
+                    open = DEVELOPER
+                    flash = it.name
                 }) { item ->
                     when (item) {
                         HomeItem.WIDGET -> widgets = true

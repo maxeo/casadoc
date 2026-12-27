@@ -133,6 +133,9 @@ class TemplateMaking(private val model: AppViewModel, private val saved: SavedSt
         settings.edit().putBoolean(GUIDE_CLOSED, true).apply()
     }
 
+    /** La spiegazione torna, come la prima volta. */
+    fun guideAgain() = settings.edit().remove(GUIDE_CLOSED).apply()
+
     fun restore() = model.task {
         val new = withContext(Dispatchers.IO) { templates.restore(language).also(::scan) }
         model.say(when (new.size) { 0 -> UiText(R.string.edit_templates_all_there); 1 -> UiText(R.string.edit_template_restored, new[0].name); else -> UiText.plural(R.plurals.edit_templates_restored, new.size, new.size) })

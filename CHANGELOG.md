@@ -4,6 +4,12 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.11
 
+- Developer options have tools of their own. On screen, a small counter with frames per second, late frames and memory; in the log, slow work on the main thread and resources left open
+- The phone's video and audio codecs with their limits, data about the preview above the video editor's picture, and a player that uses software decoders only
+- Examine a .casadoc file: version, manifest, parts, what is missing and fingerprints, also of a damaged or newer file. See how much space each part of the app takes, and clear the thumbnails
+- Inspect documents from Chrome on a computer, after a warning; it turns off when the app closes
+- Simulate no network for the cloud, full storage and low memory: a strip at the bottom says so, and turns them off from any screen. Cause a crash or a freeze to try the log, and see the introduction again
+- Everything is off by default, and hiding the developer options turns it all off. The settings search finds these tools only when the options are unlocked
 - Some web pages, books and emails no longer grow without end while you read them
 - When there is no space left, starting, copying or renaming a video project says so instead of closing the app
 
