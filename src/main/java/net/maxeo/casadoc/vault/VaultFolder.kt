@@ -9,6 +9,7 @@ import net.maxeo.casadoc.library.FolderTree
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 
 /** Come si chiude la chiave col telefono: [cipher] è quello della chiave [alias], già autorizzato da chi ha il telefono. La [password] solo in Massima. */
@@ -28,7 +29,8 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
     internal val catalog = File(root, "catalog")
     internal val moves = MoveLog(this)
     private val keyFiles = listOf(File(root, "keys"), File(root, "keys.copy"))
-    private val work = Any()
+    // chi mostra la cassaforte e chi ne fa una copia hanno ognuno la sua: il blocco dev'essere lo stesso
+    private val work = works.computeIfAbsent(root.absoluteFile.normalize()) { Any() }
 
     /** Una scrittura alla volta, anche lunga. Chi la fa può prendere il blocco della libreria e poi quello dell'archivio, mai al contrario. */
     internal fun <T> working(block: () -> T): T = synchronized(work, block)
@@ -55,8 +57,8 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
 
     fun keys(): VaultKeys = copies().first()
 
-    /** I nomi delle chiavi del telefono che servono ancora, in tutte e due le copie. */
-    fun aliases(): Set<String> = copies().mapNotNullTo(HashSet()) { it.phone?.alias }
+    /** I nomi delle chiavi del telefono che servono ancora, in tutte e due le copie; anche a quelle tornate da una copia di sicurezza, che nessuno ha ancora aperto. */
+    fun aliases(): Set<String> = (listOf(this) + VaultPlace(root.absoluteFile.parentFile!!, disk).waiting()).flatMap { it.copies() }.mapNotNullTo(HashSet()) { it.phone?.alias }
 
     /** Scrive [keys] nelle due copie e le rilegge; se non riesce rimette [before]. Dà quelle scritte, con la loro revisione. */
     internal fun save(keys: VaultKeys, before: VaultKeys?): VaultKeys {
@@ -136,6 +138,7 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
 
     companion object {
         private const val UNFINISHED = ".new-"
+        private val works = ConcurrentHashMap<File, Any>()
 
         /** Le cassaforti che ci sono in [parent]: di solito una, o nessuna. Via quelle rimaste a metà mentre nascevano, che non hanno mai avuto niente dentro. */
         fun all(parent: File, disk: VaultDisk): List<VaultFolder> = parent.listFiles().orEmpty().filter { it.isDirectory }.mapNotNull { f ->
@@ -180,22 +183,27 @@ internal class MoveLog(private val folder: VaultFolder) {
 
     fun all(): List<Move> {
         if (!file.exists()) return emptyList()
-        val text = file.readText()
-        return try {
+        // si toglie sempre dopo aver messo: senza questo elenco, al peggio un documento c'è due volte
+        return parse(file.readText()) ?: emptyList()
+    }
+
+    fun change(remove: Move? = null, add: Move? = null) {
+        folder.disk.write(file, folder.temp(), bytes(all() - listOfNotNull(remove).toSet() + listOfNotNull(add)))
+    }
+
+    companion object {
+        fun bytes(moves: List<Move>) = Json.write(JsonObject("moves" to JsonArray(moves.map {
+            JsonObject("kind" to JsonText(it.kind.name), "item" to JsonText(it.item), "document" to JsonText(it.document), "stamp" to JsonText(it.stamp))
+        }))).toByteArray()
+
+        /** Null se non si capisce. */
+        fun parse(text: String): List<Move>? = try {
             ((Json.parse(text) as JsonObject)["moves"] as JsonArray).items.map { x ->
                 x as JsonObject
                 Move(Move.Kind.valueOf(x["kind"].text!!), x["item"].text!!, x["document"].text!!, x["stamp"].text!!).also { require(VaultKeys.validId(it.item) && (it.kind == Move.Kind.GONE || VaultKeys.validId(it.document))) }
             }
         } catch (e: Exception) {
-            // si toglie sempre dopo aver messo: senza questo elenco, al peggio un documento c'è due volte
-            emptyList()
+            null
         }
-    }
-
-    fun change(remove: Move? = null, add: Move? = null) {
-        val left = all() - listOfNotNull(remove).toSet() + listOfNotNull(add)
-        folder.disk.write(file, folder.temp(), Json.write(JsonObject("moves" to JsonArray(left.map {
-            JsonObject("kind" to JsonText(it.kind.name), "item" to JsonText(it.item), "document" to JsonText(it.document), "stamp" to JsonText(it.stamp))
-        }))).toByteArray())
     }
 }

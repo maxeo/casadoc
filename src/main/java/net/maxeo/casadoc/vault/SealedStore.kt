@@ -85,7 +85,11 @@ class SealedStore internal constructor(internal val folder: VaultFolder, private
         return Seals.open(key, about, sealed) ?: previous?.let { Seals.open(it, about, sealed) }
     }
 
-    private fun card(item: String): SealedItem? = runCatching { SealedItem.parse(item, openCard(File(home(item), CARD).readBytes(), "item/$item")!!) }.getOrNull()
+    private fun card(item: String): SealedItem? {
+        fun read(name: String) = runCatching { SealedItem.parse(item, openCard(File(home(item), name).readBytes(), "item/$item")!!) }.getOrNull()
+        // arrivato da un'altra cassaforte, e interrotto prima dell'ultimo passo: la scheda di qui è ancora accanto a quella di là
+        return read(CARD) ?: read(NEXT)?.also { runCatching { disk.move(File(home(item), NEXT), File(home(item), CARD)) } }
+    }
 
     private fun sealCard(what: String, plain: ByteArray): ByteArray = open { byteArrayOf(VERSION) + Seals.seal(key, Seals.about(id, what), plain) }
 
@@ -233,6 +237,31 @@ class SealedStore internal constructor(internal val folder: VaultFolder, private
         saveCatalog()
     }
 
+    // ---------------------------------------------------------------- unione (VaultUnion.kt)
+
+    /** Se [item] può essere l'id di un documento che arriva: non di uno che c'è, nemmeno rovinato, né di uno che si sta finendo di togliere. */
+    internal fun free(item: String) = !home(item).exists() && folder.moves.all().none { it.item == item }
+
+    internal fun revision(item: String): Long = open { revisions[item] ?: 0 }
+
+    /** Prende da un'altra cassaforte il documento che sta in [from], e di qui è [card]. Il catalogo lo scrive chi chiama, una volta per tutti. */
+    internal fun take(from: File, card: SealedItem) {
+        writeCard(File(from, NEXT), card)
+        disk.move(from, home(card.id))
+        // è già di qui: se questo non riesce si rifà aprendo
+        runCatching { disk.move(File(home(card.id), NEXT), File(home(card.id), CARD)) }
+        open {
+            known[card.id] = card
+            revisions[card.id] = card.revision
+        }
+    }
+
+    /** Un documento passato di là. */
+    internal fun left(item: String) = open {
+        known.remove(item)?.entries?.forEach(SealedEntry::forget)
+        Unit
+    }
+
     /** Un documento nuovo, creato qui dentro o arrivato da fuori. */
     fun add(sources: List<SealedSource>, extra: JsonObject = JsonObject(), progress: Progress = Progress()): SealedItem = folder.working {
         val x = stage(sources, extra, progress)
@@ -313,7 +342,7 @@ class SealedStore internal constructor(internal val folder: VaultFolder, private
         }
     }
 
-    private fun saveCatalog() {
+    internal fun saveCatalog() {
         val bytes = open {
             catalogRevision++
             val o = Json.parse(String(tree.bytes())) as JsonObject
@@ -346,7 +375,7 @@ class SealedStore internal constructor(internal val folder: VaultFolder, private
             val fresh = open { bytes.isNotEmpty() && Seals.open(key, Seals.about(id, what), bytes.copyOfRange(1, bytes.size)) != null }
             if (!fresh) open { openCard(bytes, what) }?.let { disk.write(file, folder.temp(), sealCard(what, it)) }
         }
-        for (name in folder.items.list() ?: throw IOException("documenti non letti")) if (VaultKeys.validId(name)) renew(File(home(name), CARD), "item/$name")
+        for (name in folder.items.list() ?: throw IOException("documenti non letti")) if (VaultKeys.validId(name)) for (c in CARDS) renew(File(home(name), c), "item/$name")
         renew(folder.catalog, CATALOG)
         open {
             old.fill(0)
@@ -356,7 +385,8 @@ class SealedStore internal constructor(internal val folder: VaultFolder, private
 
     private companion object {
         const val VERSION: Byte = 1
-        const val CARD = "meta"
+        val CARD = CARDS[0]
+        val NEXT = CARDS[1]
         const val CATALOG = "catalog"
         const val SMALL = 4096L
         const val MAX_NEAR = 1024 * 1024

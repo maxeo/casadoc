@@ -26,6 +26,8 @@ internal fun Library.adoptRestored(prepared: File, check: () -> Unit, step: () -
 internal fun Library.finishRestore(step: () -> Unit = {}) {
     val from = restored
     if (!from.isDirectory) return
+    // senza un posto dove metterle non si va avanti: alla fine quello che resta qui si elimina
+    File(from, VAULTS_TO_ADD).takeIf { it.isDirectory }?.let { (vaults ?: throw IOException("nessun posto per le cassaforti")).adopt(it, step) }
     val new = File(from, FOLDERS_TO_ADD).takeIf { it.isFile }?.let { FolderTree.list(it.readText()) }.orEmpty()
     val all = readFolders().all.toMutableList()
     val known = all.mapTo(HashSet()) { it.id }
@@ -56,3 +58,4 @@ internal fun Library.finishRestore(step: () -> Unit = {}) {
 }
 
 internal const val FOLDERS_TO_ADD = "folders.json"
+internal const val VAULTS_TO_ADD = "vaults"
