@@ -16,7 +16,7 @@ interface StripWriter {
 }
 
 /** Un JPEG con i colori a piena risoluzione (4:4:4). Ogni fila di blocchi si comprime da sola, così ci lavorano tutti i processori. */
-class JpegWriter(private val out: OutputStream, private val width: Int, private val height: Int, exif: ExifBlock?, profile: ByteArray?, quality: Int = 95) : StripWriter {
+class JpegWriter(private val out: OutputStream, private val width: Int, private val height: Int, exif: ExifBlock?, profile: ByteArray?, quality: Int = 95, dpi: Int? = null) : StripWriter {
     private val scales = Array(2) { t -> FloatArray(64) }
     private var line = 0
 
@@ -25,7 +25,12 @@ class JpegWriter(private val out: OutputStream, private val width: Int, private 
         val tables = arrayOf(LUMA, CHROMA).map { t -> IntArray(64) { ((t[it] * percent + 50) / 100).coerceIn(1, 255) } }
         for (t in 0..1) for (i in 0..63) scales[t][i] = 1f / (tables[t][i] * STEP[i / 8] * STEP[i % 8] * 8)
         marker(0xd8)
-        if (exif == null || !JpegFile.writeExif(out, exif)) segment(0xe0, byteArrayOf('J'.code.toByte(), 'F'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(), 0, 1, 1, 0, 0, 1, 0, 1, 0, 0))
+        val jfif = { units: Int, per: Int ->
+            segment(0xe0, byteArrayOf('J'.code.toByte(), 'F'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(), 0, 1, 1, units.toByte(), (per shr 8).toByte(), per.toByte(), (per shr 8).toByte(), per.toByte(), 0, 0))
+        }
+        // i punti per pollice, se chiesti, stanno davanti a tutto
+        if (dpi != null) jfif(1, dpi)
+        if ((exif == null || !JpegFile.writeExif(out, exif)) && dpi == null) jfif(0, 1)
         if (profile != null) {
             val parts = profile.toList().chunked(65_000)
             parts.forEachIndexed { i, p -> segment(0xe2, "ICC_PROFILE".toByteArray() + byteArrayOf(0, (i + 1).toByte(), parts.size.toByte()) + p.toByteArray()) }

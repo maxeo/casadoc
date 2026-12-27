@@ -259,7 +259,7 @@ private fun Swatch(color: Int?, name: String, on: Boolean, onClick: () -> Unit) 
 
 /** Un colore qualunque: tinta, saturazione e luce. */
 @Composable
-private fun ColorDialog(start: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+internal fun ColorDialog(start: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     val first = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(start or (255 shl 24), it) } }
     var hue by rememberSaveable { mutableStateOf(first[0]) }
     var saturation by rememberSaveable { mutableStateOf(first[1]) }
