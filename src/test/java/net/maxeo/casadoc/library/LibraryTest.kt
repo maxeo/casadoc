@@ -41,6 +41,14 @@ class LibraryTest {
     private fun export(id: String) = File(temp.root, "uscita.casadoc").also { library.export(id, it) }.readBytes()
     private fun leftovers() = File(root, ".temp").list()!!.toList()
 
+    @Test fun sizeCountsEverythingInside() {
+        val id = (library.import(Samples.full().inputStream()) as ImportResult.Added).id
+        val content = library.open(id).folder
+        val inside = content.walkTopDown().filter { it.isFile && (it.parentFile!!.name in setOf("audio", "images", "attachments") || it.name == "testo.md") }.sumOf { it.length() }
+        assertTrue(File(content, "images").list()!!.isNotEmpty())
+        assertEquals(inside, library.list().single().size)
+    }
+
     @Test fun reopeningNeverDuplicatesNorOverwrites() {
         val id = added(Samples.full())
         assertEquals(id, (import(Samples.full()) as ImportResult.Existing).id)

@@ -1,0 +1,201 @@
+package net.maxeo.casadoc.vault
+
+import net.maxeo.casadoc.format.Json
+import net.maxeo.casadoc.format.JsonArray
+import net.maxeo.casadoc.format.JsonObject
+import net.maxeo.casadoc.format.JsonText
+import net.maxeo.casadoc.format.text
+import net.maxeo.casadoc.library.FolderTree
+import java.io.File
+import java.io.IOException
+import java.util.UUID
+import javax.crypto.Cipher
+
+/** Come si chiude la chiave col telefono: [cipher] è quello della chiave [alias], già autorizzato da chi ha il telefono. La [password] solo in Massima. */
+class PhoneSeal(val alias: String, val cipher: Cipher, val level: VaultLevel, val password: String? = null) {
+    init {
+        require((level == VaultLevel.MAXIMUM) == (password != null))
+    }
+}
+
+/**
+ * La cassaforte sul disco (docs/vault-format.md): qui sta quello che si può fare anche da chiusa, cioè leggere come si apre e aprirla. Ne
+ * serve una sola per cartella: [working] mette in fila le operazioni che scrivono.
+ */
+class VaultFolder internal constructor(val root: File, internal val disk: VaultDisk) {
+    internal val items = File(root, "items")
+    internal val incoming = File(root, "incoming")
+    internal val catalog = File(root, "catalog")
+    internal val moves = MoveLog(this)
+    private val keyFiles = listOf(File(root, "keys"), File(root, "keys.copy"))
+    private val work = Any()
+
+    /** Una scrittura alla volta, anche lunga. Chi la fa può prendere il blocco della libreria e poi quello dell'archivio, mai al contrario. */
+    internal fun <T> working(block: () -> T): T = synchronized(work, block)
+
+    internal fun temp() = File(incoming, UUID.randomUUID().toString())
+
+    /** Toglie i file di un documento in un colpo solo, e poi li cancella: se ci si ferma in mezzo, quel che resta è in `incoming/`. */
+    internal fun remove(item: String) {
+        val home = File(items, item)
+        if (!home.exists()) return
+        val gone = temp()
+        disk.move(home, gone)
+        runCatching { disk.delete(gone) }
+    }
+
+    // ---------------------------------------------------------------- chiavi
+
+    /** Le copie leggibili del file delle chiavi, dalla più nuova. Lancia se nessuna si legge: mai rifarle, potrebbero tornare leggibili. */
+    fun copies(): List<VaultKeys> {
+        // un file che c'è ma non si lascia leggere è un errore del disco, non una copia rovinata
+        val read = keyFiles.mapNotNull { f -> if (f.exists()) VaultKeys.parse(f.readBytes()) else null }.sortedByDescending { it.revision }
+        return read.ifEmpty { throw VaultException(VaultProblem.DAMAGED) }
+    }
+
+    fun keys(): VaultKeys = copies().first()
+
+    /** I nomi delle chiavi del telefono che servono ancora, in tutte e due le copie. */
+    fun aliases(): Set<String> = copies().mapNotNullTo(HashSet()) { it.phone?.alias }
+
+    /** Scrive [keys] nelle due copie e le rilegge; se non riesce rimette [before]. Dà quelle scritte, con la loro revisione. */
+    internal fun save(keys: VaultKeys, before: VaultKeys?): VaultKeys {
+        fun put(k: VaultKeys): VaultKeys {
+            val next = k.with(revision = (runCatching { copies() }.getOrNull()?.first()?.revision ?: 0) + 1)
+            val bytes = next.bytes()
+            for (f in keyFiles) {
+                disk.write(f, temp(), bytes)
+                if (!f.readBytes().contentEquals(bytes)) throw IOException("chiavi non rilette")
+            }
+            return next
+        }
+        return try {
+            put(keys)
+        } catch (e: Exception) {
+            if (before != null) runCatching { put(before) }
+            throw e
+        }
+    }
+
+    internal fun seal(id: String, key: ByteArray, phone: PhoneSeal): PhoneEnvelope {
+        val numbers = phone.password?.let { PasswordNumbers() }
+        val inner = if (numbers == null) key else Seals.seal(numbers.key(phone.password), Seals.about(id, "password"), key)
+        return PhoneKeys.guarded {
+            phone.cipher.updateAAD(Seals.about(id, "phone", phone.level.word))
+            PhoneEnvelope(phone.alias, phone.cipher.iv, phone.cipher.doFinal(inner), numbers)
+        }
+    }
+
+    internal fun seal(id: String, key: ByteArray, code: RecoveryCode): CodeEnvelope = Seals.random(16).let { salt ->
+        CodeEnvelope(salt, Seals.seal(Seals.derive(code.secret, salt, Seals.about(id, "code")), Seals.about(id, "code"), key))
+    }
+
+    private fun VaultKeys.unseal(code: RecoveryCode): ByteArray? =
+        this.code?.let { Seals.open(Seals.derive(code.secret, it.salt, Seals.about(id, "code")), Seals.about(id, "code"), it.sealed) }
+
+    /** Se [code] la apre. */
+    fun check(code: RecoveryCode): Boolean {
+        val keys = keys()
+        if (!keys.hasCode) throw VaultException(VaultProblem.NO_CODE)
+        return keys.unseal(code)?.also { it.fill(0) } != null
+    }
+
+    // ---------------------------------------------------------------- apertura
+
+    /**
+     * Il primo passo col telefono: [cipher] è quello autorizzato per la busta [keys]. In Massima quello che esce è ancora chiuso dalla
+     * password: si tiene per i tentativi, senza chiedere ogni volta l'impronta.
+     */
+    fun unwrap(keys: VaultKeys, cipher: Cipher): PhoneOpening {
+        val phone = keys.phone ?: throw VaultException(VaultProblem.KEY_GONE)
+        return PhoneKeys.guarded {
+            cipher.updateAAD(Seals.about(keys.id, "phone", keys.level.word))
+            PhoneOpening(keys, cipher.doFinal(phone.sealed))
+        }
+    }
+
+    fun open(opening: PhoneOpening, password: String? = null): OpenVault {
+        val keys = opening.keys
+        val numbers = keys.phone!!.password ?: return started(keys, opening.inner.copyOf())
+        val key = Seals.open(numbers.key(password ?: throw VaultException(VaultProblem.WRONG_PASSWORD)), Seals.about(keys.id, "password"), opening.inner)
+        return started(keys, key ?: throw VaultException(VaultProblem.WRONG_PASSWORD))
+    }
+
+    fun open(code: RecoveryCode): OpenVault {
+        val copies = copies()
+        if (copies.none { it.hasCode }) throw VaultException(VaultProblem.NO_CODE)
+        // se un cambio di codice si è fermato fra una copia e l'altra valgono tutti e due
+        return copies.firstNotNullOfOrNull { k -> k.unseal(code)?.let { started(k, it) } } ?: throw VaultException(VaultProblem.WRONG_CODE)
+    }
+
+    private fun started(keys: VaultKeys, key: ByteArray): OpenVault = working {
+        if (key.size != Seals.KEY) throw VaultException(VaultProblem.DAMAGED)
+        val previous = keys.previous?.let { Seals.open(key, Seals.about(keys.id, "previous"), it) ?: throw VaultException(VaultProblem.DAMAGED) }
+        OpenVault(this, keys, SealedStore(this, keys.id, key, previous)).also { it.start() }
+    }
+
+    companion object {
+        private const val UNFINISHED = ".new-"
+
+        /** Le cassaforti che ci sono in [parent]: di solito una, o nessuna. Via quelle rimaste a metà mentre nascevano, che non hanno mai avuto niente dentro. */
+        fun all(parent: File, disk: VaultDisk): List<VaultFolder> = parent.listFiles().orEmpty().filter { it.isDirectory }.mapNotNull { f ->
+            if (f.name.startsWith(UNFINISHED)) {
+                runCatching { disk.delete(f) }
+                null
+            } else if (VaultKeys.validId(f.name)) VaultFolder(f, disk) else null
+        }
+
+        /** Una cassaforte nuova e vuota dentro [parent]; compare solo quando è intera. */
+        fun create(parent: File, disk: VaultDisk, phone: PhoneSeal, code: RecoveryCode?): OpenVault {
+            val id = UUID.randomUUID().toString()
+            val making = VaultFolder(File(parent, UNFINISHED + id), disk)
+            val key = Seals.random()
+            for (f in listOf(making.items, making.incoming)) disk.folder(f)
+            making.save(VaultKeys(id, 0, phone.level, making.seal(id, key, phone), code?.let { making.seal(id, key, it) }), null)
+            if (code != null && !making.check(code)) throw VaultException(VaultProblem.DAMAGED)
+            disk.move(making.root, File(parent, id))
+            val made = VaultFolder(File(parent, id), disk)
+            return made.started(made.keys(), key).also { it.store.writeFolders(FolderTree()) }
+        }
+    }
+}
+
+/** Quello che è uscito dalla chiave del telefono; [needsPassword] se manca ancora la password. */
+class PhoneOpening internal constructor(internal val keys: VaultKeys, internal val inner: ByteArray) {
+    val needsPassword get() = keys.phone?.password != null
+
+    /** Quando non serve più. */
+    fun forget() = inner.fill(0)
+}
+
+/** Uno spostamento da finire. Non dice nomi: solo due id a caso, e [stamp] per sapere se l'originale è ancora quello copiato. */
+internal data class Move(val kind: Kind, val item: String, val document: String = "", val stamp: String = "") {
+    /** [IN]: la copia cifrata è verificata, manca togliere l'originale. [OUT]: quella in chiaro è pronta, manca togliere quella cifrata. [GONE]: tolta, manca il catalogo. */
+    enum class Kind { IN, OUT, GONE }
+}
+
+/** Il file `moving`: in chiaro, perché uno spostamento si finisce anche da chiusa. */
+internal class MoveLog(private val folder: VaultFolder) {
+    private val file = File(folder.root, "moving")
+
+    fun all(): List<Move> {
+        if (!file.exists()) return emptyList()
+        val text = file.readText()
+        return try {
+            ((Json.parse(text) as JsonObject)["moves"] as JsonArray).items.map { x ->
+                x as JsonObject
+                Move(Move.Kind.valueOf(x["kind"].text!!), x["item"].text!!, x["document"].text!!, x["stamp"].text!!).also { require(VaultKeys.validId(it.item) && (it.kind == Move.Kind.GONE || VaultKeys.validId(it.document))) }
+            }
+        } catch (e: Exception) {
+            // si toglie sempre dopo aver messo: senza questo elenco, al peggio un documento c'è due volte
+            emptyList()
+        }
+    }
+
+    fun change(remove: Move? = null, add: Move? = null) {
+        val left = all() - listOfNotNull(remove).toSet() + listOfNotNull(add)
+        folder.disk.write(file, folder.temp(), Json.write(JsonObject("moves" to JsonArray(left.map {
+            JsonObject("kind" to JsonText(it.kind.name), "item" to JsonText(it.item), "document" to JsonText(it.document), "stamp" to JsonText(it.stamp))
+        }))).toByteArray())
+    }
+}

@@ -49,6 +49,14 @@ class SmbGuestTest {
         assertEquals(RemoteProblem.AUTH, e.problem)
     }
 
+    /** Chi ha scritto utente e password non deve ritrovarsi ospite di un server che non li ha controllati. */
+    @Test fun aUserIsNotTakenAsAGuest() {
+        val a = CloudServers.account(19008, RemoteKind.SMB, RemoteField.ADDRESS to "127.0.0.1", RemoteField.PORT to "19008", RemoteField.SHARE to "public", RemoteField.USER to "sconosciuto", RemoteField.PASSWORD to "inventata")
+        assumeTrue(a != null)
+        val e = org.junit.Assert.assertThrows(net.maxeo.casadoc.cloud.RemoteException::class.java) { SmbStore(a!!).use { it.check() } }
+        assertEquals(RemoteProblem.AUTH, e.problem)
+    }
+
     @Test fun publicFolder() {
         val a = account(19008)
         assumeTrue(a != null)

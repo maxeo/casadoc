@@ -143,7 +143,8 @@ internal class OdtFrames(private val context: OdtContext, private val styles: Od
 
     private fun box(node: XmlNode, spot: Spot, look: (String) -> String?): Inline? {
         val content = read(node, spot)
-        val background = color(look("background-color")) ?: if (look("fill") == "solid") color(look("fill-color")) else null
+        // uno sfondo «trasparente» scritto nella casella conta più del riempimento predefinito delle forme: Word lo scrive in tutte
+        val background = color(look("background-color")) ?: if (look("background-color") == null && look("fill") == "solid") color(look("fill-color")) else null
         if (content.isEmpty() && background == null) return null
         return Shape(spot.shape(context.area, centered(look)) + background?.let { "background-color:${Css.faded(it, percent(look("opacity")))};" }.orEmpty() + borders(look) + text(look), content, floating = spot.floating)
     }
