@@ -158,8 +158,9 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     }
     LaunchedEffect(shown, missing) { preview.show(shown, s.position, missing) }
     // la musica che si abbassa ha bisogno di ascoltare le voci: in disparte, senza fermare niente
-    LaunchedEffect(project.clips, project.overlays, project.mutedFirst, project.mutedTracks, project.sounds.map { it.duck }) {
-        if (project.sounds.none { it.duck }) return@LaunchedEffect
+    val voices = remember(project) { DuckCurves.voices(project) }
+    LaunchedEffect(voices, project.sounds.map { it.ducks }) {
+        if (project.sounds.none { it.ducks }) return@LaunchedEffect
         delay(600)
         val curves = withContext(Dispatchers.IO) { runCatching { DuckCurves.compute(app, project) { } }.getOrNull() } ?: return@LaunchedEffect
         // mentre si registra il video non si ferma
@@ -645,7 +646,7 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
                 is Edits.Here.Cut -> HereChip(TransIcon, h.transition?.kind?.let { stringResource(transitionName(it)) } ?: stringResource(R.string.studio_add_transition), colors.tertiaryContainer, colors.onTertiaryContainer) { open(Sheet.Cut(h.clip)) }
                 is Edits.Here.Look -> HereChip(SparkIcon, stringResource(effectName(h.run.kind)), colors.primaryContainer, colors.onPrimaryContainer, OverlayEdits.find(p, h.run.over)?.track) { effects(h.run) }
                 is Edits.Here.Text -> HereChip(Icons.Letter, h.title.text, colors.secondaryContainer, colors.onSecondaryContainer) { open(Sheet.Text(h.title.id)) }
-                is Edits.Here.Music -> HereChip(Icons.Music, stringResource(R.string.studio_music), colors.secondaryContainer, colors.onSecondaryContainer) { open(Sheet.Music(h.sound.id)) }
+                is Edits.Here.Music -> HereChip(soundIcon(h.sound), stringResource(soundName(h.sound)), colors.secondaryContainer, colors.onSecondaryContainer) { open(Sheet.Music(h.sound.id)) }
             }
         }
         val snapLabel = stringResource(R.string.studio_snap)
@@ -662,12 +663,13 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
     val edges = stringResource(R.string.studio_status_clip, s.selected.coerceAtLeast(0) + 1, p.clips.size) + " · " + stringResource(R.string.studio_trim_edges)
     val above = stringResource(R.string.over_status, shotLetter(OverlayEdits.find(p, s.selectedOver)?.track ?: Tracks.last(p)))
     val heard = stringResource(R.string.over_status_sound, SoundEdits.find(p, s.selectedSound)?.track ?: maxOf(1, Tracks.lastSound(p)))
+    val spoken = stringResource(R.string.voice_status)
     val status = when {
         a != null && b == null -> stringResource(R.string.studio_status_mark_end)
         a != null && b != null -> stringResource(R.string.studio_status_range, clock(kotlin.math.abs(b - a)))
         s.selected >= 0 -> edges
         s.selectedOver != null -> above
-        s.selectedSound != null -> heard
+        s.selectedSound != null -> if (SoundEdits.find(p, s.selectedSound)?.recorded == true) spoken else heard
         editor.clipboard != null || editor.overClipboard != null -> stringResource(R.string.studio_status_copied)
         else -> drag
     }
@@ -675,7 +677,7 @@ private fun Strip(s: EditorSession, editor: VideoEditor, preview: MontagePreview
     val style = MaterialTheme.typography.bodyMedium
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        val lines = listOf(drag, edges, above, heard).maxOf { measurer.measure(it, style, constraints = Constraints(maxWidth = constraints.maxWidth)).lineCount }
+        val lines = listOf(drag, edges, above, heard, spoken).maxOf { measurer.measure(it, style, constraints = Constraints(maxWidth = constraints.maxWidth)).lineCount }
         Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = lines)
     }
 }

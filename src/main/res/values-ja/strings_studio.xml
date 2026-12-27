@@ -197,4 +197,8 @@
     <string name="voice_recorded">%1$s 録音しました</string>
     <string name="voice_stopped">録音が中断されました。ここまでの内容は残っています。</string>
     <string name="voice_file">音声 %1$s</string>
+    <string name="voice_name">録音した声</string>
+    <string name="voice_remove">声を外す</string>
+    <string name="voice_choose">音声トラック%1$dの録音した声を選択</string>
+    <string name="voice_status">録音した声 · もう一度タップすると調整できます</string>
 </resources>

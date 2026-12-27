@@ -197,4 +197,8 @@
     <string name="voice_recorded">已录制 %1$s</string>
     <string name="voice_stopped">录音已中断。到目前为止的内容已保留。</string>
     <string name="voice_file">人声 %1$s</string>
+    <string name="voice_name">录制的人声</string>
+    <string name="voice_remove">移除人声</string>
+    <string name="voice_choose">选择音频轨道 %1$d 录制的人声</string>
+    <string name="voice_status">录制的人声 · 再点一次可调整</string>
 </resources>

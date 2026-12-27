@@ -25,10 +25,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.VectorPainter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -59,12 +63,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.PairEdits
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairSpan
 import net.maxeo.casadoc.video.PairView
+import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.SoundEdits
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
@@ -171,6 +177,8 @@ internal fun Timeline(state: StripState, frames: FrameCache, label: String, acti
     val scope = rememberCoroutineScope()
     val fling = ScrollableDefaults.flingBehavior()
     val fresh = stringResource(R.string.over_new_track)
+    val spoken = stringResource(R.string.voice_name)
+    val mic = rememberVectorPainter(Icons.Mic)
     val reveal by rememberUpdatedState(state.chosen)
     LaunchedEffect(state.chosen, state.rows.bottom) {
         val row = reveal ?: return@LaunchedEffect
@@ -338,7 +346,7 @@ internal fun Timeline(state: StripState, frames: FrameCache, label: String, acti
             val m = measurer.measure(text, times.copy(color = color), overflow = TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = width.toInt()))
             drawText(m, topLeft = Offset(left, top + (height - m.size.height) / 2))
         }
-        draw(state, frames, views, overViews, carried, scroll, inks, fresh, nameOf, ::name) { x, text ->
+        draw(state, frames, views, overViews, carried, scroll, inks, fresh, { if (it.recorded) spoken else nameOf(it.file) }, mic, ::name) { x, text ->
             val m = measurer.measure(text, tick)
             drawText(m, topLeft = Offset(x - m.size.width / 2f, 2.dp.toPx()))
         }
@@ -444,7 +452,7 @@ private fun DrawScope.light(s: StripState, lit: LongRange, color: Color, times: 
 private class Inks(val back: Color, val primary: Color, val secondary: Color, val tertiary: Color, val on: Color, val error: Color, val errorBack: Color, val tracks: List<Color>)
 
 private fun DrawScope.draw(
-    s: StripState, frames: FrameCache, views: List<List<PairView>>, overViews: List<List<PairView>>, carried: Carried?, scroll: Float, inks: Inks, fresh: String, nameOf: (File) -> String,
+    s: StripState, frames: FrameCache, views: List<List<PairView>>, overViews: List<List<PairView>>, carried: Carried?, scroll: Float, inks: Inks, fresh: String, nameOf: (Sound) -> String, mic: VectorPainter,
     text: (String, Color, Float, Float, Float, Float) -> Unit, label: (Float, String) -> Unit,
 ) {
     drawRect(inks.back)
@@ -563,11 +571,16 @@ private fun DrawScope.draw(
         outline(left, right, top, tall, o.id == s.over)
     }
 
-    fun heard(id: String?, file: File, left: Float, right: Float, top: Float, tall: Float, gain: Float, muted: Boolean) {
-        if (file in s.missing) gone(left, right, top, tall) else volume(gain, muted, inks.tertiary, left, right, top, tall)
-        val from = maxOf(left, HEADER.dp.toPx()) + 8.dp.toPx()
-        text(nameOf(file), inks.on, from, top, right - from - 8.dp.toPx(), tall)
-        outline(left, right, top, tall, id != null && id == s.sound)
+    fun heard(sound: Sound, chosen: Boolean, left: Float, right: Float, top: Float, tall: Float, muted: Boolean) {
+        if (sound.file in s.missing) gone(left, right, top, tall) else volume(sound.gain, muted, inks.tertiary, left, right, top, tall)
+        var from = maxOf(left, HEADER.dp.toPx()) + 8.dp.toPx()
+        val icon = minOf(16.dp.toPx(), tall)
+        if (sound.recorded && right - from > icon) {
+            translate(from, top + (tall - icon) / 2) { with(mic) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(inks.on)) } }
+            from += icon + 4.dp.toPx()
+        }
+        text(nameOf(sound), inks.on, from, top, right - from - 8.dp.toPx(), tall)
+        outline(left, right, top, tall, chosen)
     }
 
     clipRect(top = if (s.pair == null) (TOP - 2).dp.toPx() else 0f) {
@@ -591,7 +604,7 @@ private fun DrawScope.draw(
                 }
                 StripRows.Kind.SOUND -> {
                     lane(inks.on.copy(alpha = .07f), top, tall)
-                    for (m in p.sounds) if (m.track == r.track && x(m.until) >= 0 && x(m.at) <= size.width) heard(m.id, m.file, x(m.at), x(m.until) - 2.dp.toPx(), top, tall, m.gain, m.track in p.mutedSounds)
+                    for (m in p.sounds) if (m.track == r.track && x(m.until) >= 0 && x(m.at) <= size.width) heard(m, m.id == s.sound, x(m.at), x(m.until) - 2.dp.toPx(), top, tall, m.track in p.mutedSounds)
                     if (r.track in p.mutedSounds) dim(top, tall)
                 }
                 StripRows.Kind.LANES -> lanes(s, top, inks)
@@ -614,7 +627,7 @@ private fun DrawScope.draw(
             val clip = p.clips.getOrNull(carried.held.index)
             val width = ((sound?.length ?: over?.length ?: clip?.length ?: 0) / 1_000_000f * pps).coerceAtLeast(2f)
             val (left, top) = carried.at
-            if (sound != null) heard(null, sound.file, left, left + width, top, tall, sound.gain, false)
+            if (sound != null) heard(sound, false, left, left + width, top, tall, false)
             else if (over != null) row(over.file, over.start, over.length, over.still, left, left + width, top, tall)
             else if (clip != null) row(clip.file, clip.start, clip.length, clip.still, left, left + width, top, tall)
             drawRect(inks.back.copy(alpha = .3f), carried.at, Size(width, tall))

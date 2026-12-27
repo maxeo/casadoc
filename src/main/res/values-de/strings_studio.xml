@@ -198,4 +198,8 @@
     <string name="voice_recorded">%1$s aufgenommen</string>
     <string name="voice_stopped">Aufnahme unterbrochen. Das bisher Gesagte bleibt erhalten.</string>
     <string name="voice_file">Stimme %1$s</string>
+    <string name="voice_name">Aufgenommene Stimme</string>
+    <string name="voice_remove">Stimme entfernen</string>
+    <string name="voice_choose">Aufgenommene Stimme in Tonspur %1$d auswählen</string>
+    <string name="voice_status">Aufgenommene Stimme · tippe noch einmal, um sie anzupassen</string>
 </resources>

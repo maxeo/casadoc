@@ -178,11 +178,17 @@ data class ClipSound(val gain: Float = 0f, val muted: Boolean = false, val clean
 /** Una scritta, coi tempi del montaggio; [x] e [y] sono il suo centro, da 0 a 1. */
 data class Title(val id: String, val text: String, val start: Long, val end: Long, val x: Float = .5f, val y: Float = .5f)
 
-/** Un audio sotto il video: da [start] a [end] di [file], a partire da [at] nel montaggio. [duck]: si abbassa quando qualcuno parla. */
+/**
+ * Un audio sotto il video: da [start] a [end] di [file], a partire da [at] nel montaggio. [duck]: si abbassa quando qualcuno parla. [recorded]: è una voce
+ * registrata guardando il montaggio, e sotto di lei si abbassano gli altri. [clean] e [voice] come in [ClipSound].
+ */
 data class Sound(val id: String, val file: File, val at: Long, val start: Long, val end: Long, val gain: Float = 0f, val duck: Boolean = true,
-    val track: Int = 1) {
+    val track: Int = 1, val recorded: Boolean = false, val clean: Boolean = false, val voice: Boolean = false) {
     val length get() = end - start
 
     /** Dove finisce nel montaggio. */
     val until get() = at + length
+
+    /** Se si abbassa davvero: una voce registrata mai, nemmeno sotto un'altra. */
+    val ducks get() = duck && !recorded
 }

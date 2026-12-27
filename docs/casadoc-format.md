@@ -430,7 +430,7 @@ e `start` da 0. Posizioni e misure sono parti dell'immagine, da 0 a 1.
 | `clips[].transition` | il passaggio dal pezzo prima, a cavallo del taglio: `{kind, length}`, `dissolve`, `black`, `wipe`, `streak`, `flash` o `blur` |
 | `clips[].sound` | `{gain, muted?, clean?, voice?}`: volume da −60 a 24 decibel, muto, meno rumore, voce più chiara |
 | `titles` | le scritte: `{id, text, start, end, x, y}`, nei tempi del montaggio, al più 20.000 caratteri; `x` e `y` sono il centro |
-| `sounds` | gli audio sotto il video: `{id, source, at, start, end, gain, duck?, track?}`: il tratto è nei tempi del file, `at` è dove comincia nel montaggio; con `duck` si abbassa quando qualcuno parla. `track` è la traccia, un intero da 1; se manca è 1. Due che si sovrappongono nella stessa traccia, come nei file di prima, si leggono lo stesso: chi legge ne sposta uno nella prima traccia libera |
+| `sounds` | gli audio sotto il video: `{id, source, at, start, end, gain, duck?, track?, recorded?, clean?, voice?}`: il tratto è nei tempi del file, `at` è dove comincia nel montaggio; con `duck` si abbassa quando qualcuno parla. `recorded` è una voce registrata guardando il montaggio: gli audio con `duck` si abbassano anche sotto di lei, e lei mai. `clean` e `voice` come in `clips[].sound`. `track` è la traccia, un intero da 1; se manca è 1. Due che si sovrappongono nella stessa traccia, come nei file di prima, si leggono lo stesso: chi legge ne sposta uno nella prima traccia libera |
 | `unused` | gli `id` degli allegati che il montaggio ha appena smesso di usare: servono ad annullare finché l'editor è aperto, poi si tolgono |
 
 Gli `id` di `clips`, `overlays`, `titles` e `sounds` sono unici nel loro elenco.

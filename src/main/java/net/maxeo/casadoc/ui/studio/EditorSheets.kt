@@ -41,6 +41,7 @@ import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.ExportPlan
 import net.maxeo.casadoc.video.OverlayEdits
+import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.SoundEdits
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.TransitionKind
@@ -233,9 +234,9 @@ private fun AudioSheet(s: EditorSession, open: (Sheet) -> Unit, pick: (Int) -> U
     Title(stringResource(R.string.studio_audio))
     Note(stringResource(R.string.studio_applies, range(target)))
     SoundControls(sound, ::change)
-    val music = s.project.sounds
-    if (music.isEmpty()) SheetRow(Icons.Music, stringResource(R.string.studio_music), stringResource(R.string.studio_music_detail)) { pick(2) }
-    else for (m in music) SheetRow(Icons.Music, stringResource(R.string.studio_music), s.nameOf(m.file)) { open(Sheet.Music(m.id)) }
+    val sounds = s.project.sounds
+    for (m in sounds) SheetRow(soundIcon(m), stringResource(soundName(m)), s.nameOf(m.file)) { open(Sheet.Music(m.id)) }
+    if (sounds.all { it.recorded }) SheetRow(Icons.Music, stringResource(R.string.studio_music), stringResource(R.string.studio_music_detail)) { pick(2) }
     SheetRow(Icons.Mic, stringResource(R.string.voice_record), stringResource(R.string.voice_record_detail), onClick = voice)
 }
 
@@ -251,7 +252,7 @@ private fun MoveSheet(held: Held, s: EditorSession, move: (Held, Int) -> Unit, c
             close()
             if (row.track != now) move(held, row.track)
         }.heightIn(min = 56.dp).padding(horizontal = 24.dp, vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-            if (row.fresh) Icon(Icons.Add, null, Modifier.size(24.dp)) else if (held.sound) Icon(Icons.Music, null, Modifier.size(24.dp)) else ShotBadge(row.track)
+            if (row.fresh) Icon(Icons.Add, null, Modifier.size(24.dp)) else if (held.sound) Icon(SoundEdits.find(p, held.id)?.let(::soundIcon) ?: Icons.Music, null, Modifier.size(24.dp)) else ShotBadge(row.track)
             Text(if (row.fresh) stringResource(R.string.over_new_track) else if (held.sound) stringResource(R.string.over_track_sound, row.track) else stringResource(R.string.over_track, shotLetter(row.track)),
                 Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             if (row.track == now) Icon(Icons.Check, null, Modifier.size(24.dp), MaterialTheme.colorScheme.primary)
@@ -275,28 +276,40 @@ private fun SoundControls(sound: net.maxeo.casadoc.video.ClipSound, change: ((ne
     Text(stringResource(R.string.studio_volume) + "  " + stringResource(R.string.studio_db, (if (db > 0) "+" else "") + db), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
     Slider(gain, { gain = it.roundToInt().toFloat() }, Modifier.padding(horizontal = 24.dp), valueRange = -20f..12f, steps = 31,
         onValueChangeFinished = { change { it.copy(gain = gain) } })
-    Switch(stringResource(R.string.studio_clean), stringResource(R.string.studio_clean_detail), sound.clean) { on -> change { it.copy(clean = on) } }
-    Switch(stringResource(R.string.studio_voice), stringResource(R.string.studio_voice_detail), sound.voice) { on -> change { it.copy(voice = on) } }
+    SoundFilters(sound.clean, sound.voice, { on -> change { it.copy(clean = on) } }) { on -> change { it.copy(voice = on) } }
     Switch(stringResource(R.string.studio_mute), stringResource(R.string.studio_mute_detail), sound.muted) { on -> change { it.copy(muted = on) } }
 }
 
 @Composable
+private fun SoundFilters(clean: Boolean, voice: Boolean, changeClean: (Boolean) -> Unit, changeVoice: (Boolean) -> Unit) {
+    Switch(stringResource(R.string.studio_clean), stringResource(R.string.studio_clean_detail), clean, changeClean)
+    Switch(stringResource(R.string.studio_voice), stringResource(R.string.studio_voice_detail), voice, changeVoice)
+}
+
+/** Come si chiama e che icona ha un audio sotto il video. */
+internal fun soundName(s: Sound) = if (s.recorded) R.string.voice_name else R.string.studio_music
+
+internal fun soundIcon(s: Sound) = if (s.recorded) Icons.Mic else Icons.Music
+
+@Composable
 private fun MusicSheet(id: String, s: EditorSession, sources: Sources, close: () -> Unit) {
     val m = s.project.sounds.find { it.id == id } ?: return
-    Title(stringResource(R.string.studio_music))
+    Title(stringResource(soundName(m)))
     Note(s.nameOf(m.file) + " · " + range(m.at..m.at + m.end - m.start))
     var gain by remember(id) { mutableFloatStateOf(m.gain) }
     val db = gain.roundToInt()
-    Text(stringResource(R.string.studio_music_volume) + "  " + stringResource(R.string.studio_db, (if (db > 0) "+" else "") + db), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(if (m.recorded) R.string.studio_volume else R.string.studio_music_volume) + "  " + stringResource(R.string.studio_db, (if (db > 0) "+" else "") + db), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
     Slider(gain, { gain = it.roundToInt().toFloat() }, Modifier.padding(horizontal = 24.dp), valueRange = -20f..12f, steps = 31,
         onValueChangeFinished = { s.step(SoundEdits.change(s.project, id) { it.copy(gain = gain) }) })
-    Switch(stringResource(R.string.studio_music_duck), null, m.duck) { on -> s.step(SoundEdits.change(s.project, id) { it.copy(duck = on) }) }
+    fun change(f: (Sound) -> Sound) = s.step(SoundEdits.change(s.project, id, f))
+    if (!m.recorded) Switch(stringResource(R.string.studio_music_duck), null, m.duck) { on -> change { it.copy(duck = on) } }
+    SoundFilters(m.clean, m.voice, { on -> change { it.copy(clean = on) } }) { on -> change { it.copy(voice = on) } }
     val length by produceState(0L, m.file) { value = withContext(Dispatchers.IO) { sources.length(m.file) } }
     for ((label, at) in listOf(R.string.studio_music_from_start to 0L, R.string.studio_music_from_here to s.position)) {
         val placed = SoundEdits.place(s.project, id, at, length)
-        if (placed != s.project && (at == 0L || s.position > Edits.SHORTEST)) SheetRow(Icons.Music, stringResource(label), range(placed.sounds.first { it.id == id }.let { it.at..it.at + it.end - it.start })) { s.step(placed) }
+        if (placed != s.project && (at == 0L || s.position > Edits.SHORTEST)) SheetRow(soundIcon(m), stringResource(label), range(placed.sounds.first { it.id == id }.let { it.at..it.at + it.end - it.start })) { s.step(placed) }
     }
-    SheetRow(Icons.Trash, stringResource(R.string.studio_music_remove)) {
+    SheetRow(Icons.Trash, stringResource(if (m.recorded) R.string.voice_remove else R.string.studio_music_remove)) {
         s.step(SoundEdits.remove(s.project, id))
         close()
     }
