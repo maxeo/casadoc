@@ -9,8 +9,8 @@ from dataclasses import dataclass
 SMOKE = r"^smoke\."
 PAGES = r"^(pdf|scan)\."
 ENGINES = r"^(?!smoke\.|pdf\.|scan\.)"
-# dove conta la versione di Android: file, WebView, PDF, codec. Le lunghe misure di tempi e pesi restano al telefono normale
-PLATFORM = r"^(smoke|archive|cloud|files|library|pdf|photo|retouch|scan|ui)\."
+# dove conta la versione di Android: file, WebView, PDF, immagini. Gli altri motori sono codice nostro
+PLATFORM = r"^(smoke|archive|cloud|files|library|pdf|photo|photoedit|retouch|scan|ui)\."
 
 
 @dataclass(frozen=True)
