@@ -5,6 +5,7 @@ import com.tom_roush.pdfbox.io.RandomAccessBufferedFileInputStream
 import com.tom_roush.pdfbox.io.ScratchFile
 import com.tom_roush.pdfbox.pdfparser.PDFParser
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
@@ -81,6 +82,12 @@ object PdfTools {
             copier.finish()
             save(out, target, sources.sumOf { it.file.length() }, Track(progress, target.name, 0.7, 1.0))
         }
+    }
+
+    /** Porta le [pages] (da 0) di [source] in fondo al PDF di [copier]; dà le pagine nuove. */
+    internal fun bring(source: PdfSource, pages: List<Int>, copier: PageCopier, work: File, progress: Progress): List<PDPage> = guarded(work) {
+        val track = Track(progress, source.name)
+        open(source, work, track).use { copier.add(it, pages, track) }
     }
 
     /** Un file per ognuno dei [groups] di pagine, nella cartella [folder] e in quell'ordine; con la password di [source], se ne ha una. */

@@ -52,7 +52,6 @@ import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.DialogueVersion
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.ManifestItem
-import net.maxeo.casadoc.format.longDay
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
@@ -82,7 +81,6 @@ import java.io.File
 import java.io.FilterInputStream
 import java.io.InputStream
 import java.io.SequenceInputStream
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
@@ -436,8 +434,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             NewFile.NOTES -> create(name)
             NewFile.PHOTO, NewFile.VIDEO -> camera.start(kind == NewFile.VIDEO, name, place)
             NewFile.TEMPLATE -> templates.start(place)
-            NewFile.PDF -> photoPdf.start(Library.cleanTitle(name), PagesGoal.New(place))
-            NewFile.SCAN -> photoPdf.scan(PagesGoal.New(place))
+            NewFile.PDF -> photoPdf.start(PagesGoal.New(place))
             NewFile.RECORDING -> if (app.recordings.state.value != null) say(UiText(R.string.library_stop_recording_first)) else app.recordings.start(null, Library.cleanTitle(name), folder)
             else -> if (place is NewPlace.Phone) editing.create(place.folder, kind, name) else task {
                 val (id, file) = withContext(Dispatchers.IO) { library.createFile(ByteArray(0).inputStream(), kind.fileName(name), folder).let { it to library.file(it)!! } }
@@ -505,8 +502,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         viewModelScope.launch {
             if (place is NewPlace.Documents && closed(place.folder) && !lock.ask()) return@launch
             converting.close()
-            val name = if (files.size == 1) first.nameWithoutExtension else tr(NewFile.PDF.proposal, longDay(LocalDate.now().toString()))
-            photoPdf.start(Library.cleanTitle(name), PagesGoal.New(place))
+            photoPdf.start(PagesGoal.New(place), PagesStart.ANYWHERE, if (files.size == 1) Library.cleanTitle(first.nameWithoutExtension) else null)
             photoPdf.add(files.map(Uri::fromFile))
         }
     }

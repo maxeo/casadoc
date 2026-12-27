@@ -321,9 +321,6 @@
     <plurals name="files_pick_merge">
         <item quantity="other">%1$d件のPDFを結合</item>
     </plurals>
-    <plurals name="files_pick_photo_pdf">
-        <item quantity="other">%1$d枚の写真からPDFを作成</item>
-    </plurals>
     <plurals name="files_pick_convert">
         <item quantity="other">%1$d件のファイルを変換</item>
     </plurals>

@@ -10,7 +10,6 @@
     <string name="edit_table_detail">行和列 (.csv)</string>
     <string name="edit_table_name">表格 %1$s</string>
     <string name="edit_photo_pdf">用照片制作 PDF</string>
-    <string name="edit_photo_pdf_detail">每张照片一页，可现拍或从图库中选择</string>
     <string name="edit_photo_pdf_name">照片 %1$s</string>
     <string name="edit_recording_detail">用麦克风录制的音频文件</string>
     <string name="edit_recording_name">录音 %1$s</string>
@@ -41,11 +40,8 @@
     <string name="edit_clash_title">文件已发生变化</string>
     <string name="edit_clash_text">在编辑期间，“%1$s”被更改、移动或删除。如果保存，原位置将只保留此处输入的内容。</string>
     <string name="edit_save_anyway">仍然保存</string>
-    <string name="edit_create_pdf">创建 PDF</string>
-    <string name="edit_add_photos">添加照片：每张照片为一页。</string>
     <string name="edit_take">拍照</string>
     <string name="edit_gallery">图库</string>
-    <string name="edit_leave_pdf_text">此处选择的照片会被移除；图库中的照片不受影响。</string>
     <string name="edit_leave_pdf">舍弃</string>
     <string name="edit_photo_unreadable">无法读取的照片</string>
     <string name="edit_page">第 %1$d 页</string>

@@ -34,12 +34,12 @@ import net.maxeo.casadoc.files.FileEntry
 import net.maxeo.casadoc.library.Search
 import net.maxeo.casadoc.ui.files.FileRow
 
-/** I file di Documenti fra cui scegliere, cartella per cartella o cercando nel nome; i casadoc non ci sono. */
+/** I file di Documenti fra cui scegliere, cartella per cartella o cercando nel nome; i casadoc non ci sono. Con [single] si prende quello che si tocca; [accepts] guarda il nome. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryPicker(model: AppViewModel, onDismiss: () -> Unit, onPick: (List<String>) -> Unit) {
+fun LibraryPicker(model: AppViewModel, onDismiss: () -> Unit, single: Boolean = false, accepts: (String) -> Boolean = { true }, onPick: (List<String>) -> Unit) {
     val tree = model.folders
-    val files = model.documents.orEmpty().filter { it.file != null }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+    val files = model.documents.orEmpty().filter { d -> d.file?.let { accepts(it.name) } == true }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
     var at by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -56,7 +56,7 @@ fun LibraryPicker(model: AppViewModel, onDismiss: () -> Unit, onPick: (List<Stri
         Column(Modifier.fillMaxHeight(0.92f)) {
             Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.library_from_documents), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                if (files.isNotEmpty()) Button({
+                if (files.isNotEmpty() && !single) Button({
                     onDismiss()
                     onPick(chosen)
                 }, enabled = chosen.isNotEmpty()) { Text(if (chosen.size > 1) stringResource(R.string.library_add_count, chosen.size) else stringResource(R.string.common_add)) }
@@ -70,7 +70,12 @@ fun LibraryPicker(model: AppViewModel, onDismiss: () -> Unit, onPick: (List<Stri
                     InnerFolderRow(f.name, pluralStringResource(R.plurals.files_plain_count, count, count), Modifier.fillMaxWidth()) { at = f.id }
                 }
                 items(shown, { it.id }) { d ->
-                    FileRow(FileEntry(d.file!!, false, d.size, d.changed), d.id in picked, tree.path(d.folder).takeIf { searching }, Modifier, {}) { picked = if (d.id in picked) picked - d.id else picked + d.id }
+                    FileRow(FileEntry(d.file!!, false, d.size, d.changed), d.id in picked, tree.path(d.folder).takeIf { searching }, Modifier, {}) {
+                        if (single) {
+                            onDismiss()
+                            onPick(listOf(d.id))
+                        } else picked = if (d.id in picked) picked - d.id else picked + d.id
+                    }
                 }
                 if (shown.isEmpty() && folders.isEmpty()) item("none") { Text(stringResource(if (searching) R.string.files_search_none else R.string.archive_nothing_here), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge) }
             }

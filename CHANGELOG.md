@@ -4,8 +4,15 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.12
 
+- Scans, photos and pages of other PDFs now go into the same PDF: there is one “PDF from photos or scans”, and Scan, Take, Gallery and PDF are always there, also when you add pages to a PDF you already have
+- Take only the pages you want from another PDF, on the phone or in Documents, also from one with a password. They stay as they are: text you can select, drawings and quality
+- Touch and hold a page to choose it, then tap the others: turn, duplicate, move or delete them all together, and Undo brings everything back. Dragging one of the chosen pages moves all of them
+- Turn a page straight from its thumbnail
+- Pages of a PDF made of photos or scans can be cropped, straightened and cleaned up like your own photos, and “Find the sheets” works on them too. A page that also has text can become an image, after a warning, and its text is
+  recognized again
 - The introduction has a button to allow the camera too, as for the other permissions
 - Times in the video editor use the decimal separator of your language
+- The sample book has a new story, also in the guides
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
 
 ## 0.4.11

@@ -69,4 +69,43 @@
     <plurals name="pages_count_size">
         <item quantity="other">%1$dページ、約%2$s</item>
     </plurals>
+    <string name="pages_new">写真やスキャンからPDF</string>
+    <string name="pages_new_detail">スキャナー、カメラ、ギャラリー、ほかのPDFから</string>
+    <string name="pages_name">ドキュメント %1$s</string>
+    <string name="pages_from">ページの追加方法</string>
+    <string name="pages_from_mix">組み合わせることも、後から追加することもできます。</string>
+    <string name="pages_scan_detail">紙の書類：端を見つけて文字を認識します</string>
+    <string name="pages_take_detail">今撮る写真1枚につき1ページ</string>
+    <string name="pages_gallery_detail">すでにある写真1枚につき1ページ</string>
+    <string name="pages_pdf">PDF</string>
+    <string name="pages_pdf_detail">ほかのPDFから選んだページをそのまま</string>
+    <string name="pages_pdf_phone">端末またはほかのアプリから</string>
+    <string name="pages_pdf_pick">PDFを選択</string>
+    <string name="pages_every">すべて</string>
+    <string name="pages_open_pdf">%1$dページ目、PDFから。タップして表示</string>
+    <string name="pages_flat_title">ページを画像に変換しますか？</string>
+    <string name="pages_flat_text">切り抜いたり見た目を変えたりするために、このページは画像になります。文字はもう一度認識されるため、誤りが含まれることがあります。リンクと入力欄は失われます。すべて元に戻すと、元のページに戻ります。</string>
+    <string name="pages_flat_failed">このページを画像に変換できません</string>
+    <string name="pages_duplicate">複製</string>
+    <string name="pages_move_first">先頭へ</string>
+    <string name="pages_move_last">末尾へ</string>
+    <string name="pages_move_before">指定ページの前へ</string>
+    <string name="pages_move_number">ページ（1～%1$d）</string>
+    <string name="pages_as_pdf_detail">すべてのページを1つのファイルに</string>
+    <string name="pages_as_images_mixed">写真・スキャン1枚につきJPEG 1枚（PDFのページは除く）</string>
+    <plurals name="pages_chosen">
+        <item quantity="other">%1$dページを選択</item>
+    </plurals>
+    <plurals name="pages_removed_count">
+        <item quantity="other">%1$dページを削除しました</item>
+    </plurals>
+    <plurals name="pages_moved">
+        <item quantity="other">%1$dページを移動しました</item>
+    </plurals>
+    <plurals name="pages_duplicated">
+        <item quantity="other">%1$dページを複製しました</item>
+    </plurals>
+    <plurals name="pages_turned">
+        <item quantity="other">%1$dページを回転しました</item>
+    </plurals>
 </resources>

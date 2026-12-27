@@ -146,7 +146,6 @@ internal fun pickMinimum(r: PickRequest) = if (r.tool == Tool.MERGE) 2 else 1
 internal fun pickLabel(r: PickRequest, count: Int): UiText = when {
     count < pickMinimum(r) -> UiText(R.string.files_pick_two)
     r.tool == Tool.MERGE -> UiText.plural(R.plurals.files_pick_merge, count, count)
-    r.tool == Tool.PHOTO_PDF -> UiText.plural(R.plurals.files_pick_photo_pdf, count, count)
     r.verb == PickVerb.CONVERT || r.tool == Tool.CONVERT -> UiText.plural(R.plurals.files_pick_convert, count, count)
     r.verb == PickVerb.UPLOAD -> UiText.plural(R.plurals.files_pick_upload, count, count)
     else -> UiText(R.string.library_add_count, count)
@@ -194,6 +193,7 @@ private fun titleOf(r: PickRequest) = stringResource(r.tool?.label ?: when (r.ki
     PickKind.PHOTOS -> R.string.files_pick_photos
     PickKind.SUBTITLES -> R.string.media_subtitles
     PickKind.AUDIO -> R.string.books_choose_audio
+    PickKind.PDF -> R.string.pages_pdf_pick
 })
 
 @Composable

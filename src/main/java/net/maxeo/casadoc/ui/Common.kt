@@ -323,11 +323,12 @@ fun Refreshable(refreshing: Boolean, onRefresh: () -> Unit, modifier: Modifier =
 
 /** La barra in alto mentre si sceglie: quanti, tutti, e le azioni. */
 @Composable
-fun SelectionBar(count: Int, total: Int, onClose: () -> Unit, onAll: () -> Unit, actions: @Composable () -> Unit) = Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+fun SelectionBar(count: Int, total: Int, onClose: () -> Unit, onAll: () -> Unit, text: String = pluralStringResource(R.plurals.common_selected_count, count, count),
+                 all: String = stringResource(R.string.common_select_all), actions: @Composable () -> Unit) = Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
     Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconAction(Icons.Close, stringResource(R.string.common_clear_selection), onClick = onClose)
-        Text(pluralStringResource(R.plurals.common_selected_count, count, count), Modifier.weight(1f).padding(horizontal = 4.dp), style = MaterialTheme.typography.titleMedium)
-        if (count < total) IconAction(Icons.Todo, stringResource(R.string.common_select_all), onClick = onAll)
+        Text(text, Modifier.weight(1f).padding(horizontal = 4.dp), style = MaterialTheme.typography.titleMedium)
+        if (count < total) IconAction(Icons.Todo, all, onClick = onAll)
         actions()
     }
 }

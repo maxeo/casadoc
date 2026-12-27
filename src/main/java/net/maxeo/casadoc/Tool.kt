@@ -20,10 +20,10 @@ enum class Tool(val label: Int) {
     BOOKS(R.string.books_title), READ(R.string.viewer_read_aloud), EXPORT(R.string.tools_export),
     CLEAN(R.string.files_cleanup), SIMILAR(R.string.similar_title), TRASH(R.string.common_trash), BACKUP(R.string.backup_title);
 
-    val multiple get() = this == PHOTO_PDF || this == MERGE || this == CONVERT
+    val multiple get() = this == MERGE || this == CONVERT
 
     fun accepts(name: String, convertible: () -> Boolean): Boolean = when (this) {
-        PHOTO_PDF, RETOUCH, OCR -> Category.of(name) == Category.PHOTOS
+        RETOUCH, OCR -> Category.of(name) == Category.PHOTOS
         TRIM, EDITOR -> Category.of(name) == Category.VIDEOS
         FILL, MERGE, SPLIT, COMPRESS, PASSWORD -> FileTypes.of(name)?.kind == FileKind.PDF
         READ, EXPORT -> FileTypes.of(name)?.kind == FileKind.PDF || SpokenFile.supports(name, "")

@@ -29,31 +29,34 @@ internal fun <T> identitySet(): MutableSet<T> = Collections.newSetFromMap(Identi
  * se no se ne tirerebbe dietro il contenuto. Non passa la struttura per i lettori di schermo («tag»).
  */
 internal class PageCopier(private val target: PDDocument) {
-    private val forms = FormJoiner()
-    private val layers = LayerJoiner()
-    private val files = sortedMapOf<String, COSBase>()
+    // [target] può avere già pagine sue: moduli, livelli e allegati si aggiungono ai suoi
+    private val home = target.documentCatalog.cosObject
+    private val forms = FormJoiner(home.dictionary(COSName.ACRO_FORM))
+    private val layers = LayerJoiner(home.dictionary(COSName.OCPROPERTIES))
+    private val files = leaves(home.dictionary(COSName.NAMES)?.dictionary(COSName.EMBEDDED_FILES)).toSortedMap()
+    private val own = files.size
 
-    /** Le [pages] (da 0) di [source], in quell'ordine, in fondo a [target]. */
-    fun add(source: PDDocument, pages: List<Int>, track: Track) = Transfer(source, pages, track).run()
+    /** Le [pages] (da 0) di [source], in quell'ordine, in fondo a [target]; dà le pagine nuove. */
+    fun add(source: PDDocument, pages: List<Int>, track: Track): List<PDPage> = Transfer(source, pages, track).run()
 
     /** Da chiamare una volta, dopo l'ultima [add]. */
     fun finish() {
-        val catalog = target.documentCatalog.cosObject
-        forms.result()?.let { catalog.setItem(COSName.ACRO_FORM, it) }
-        layers.result()?.let { catalog.setItem(COSName.OCPROPERTIES, it) }
-        if (files.isEmpty()) return
+        forms.result()?.let { home.setItem(COSName.ACRO_FORM, it) }
+        layers.result()?.let { home.setItem(COSName.OCPROPERTIES, it) }
+        if (files.size == own) return
         val names = COSArray()
         for ((name, file) in files) {
             names.add(COSString(name))
             names.add(file)
         }
-        catalog.setItem(COSName.NAMES, COSDictionary().apply { setItem(COSName.EMBEDDED_FILES, COSDictionary().apply { setItem(COSName.NAMES, names) }) })
+        val all = home.dictionary(COSName.NAMES) ?: COSDictionary().also { home.setItem(COSName.NAMES, it) }
+        all.setItem(COSName.EMBEDDED_FILES, COSDictionary().apply { setItem(COSName.NAMES, names) })
     }
 
     private inner class Transfer(private val source: PDDocument, private val chosen: List<Int>, private val track: Track) {
         private val catalog = source.documentCatalog.cosObject
         private val pages = source.pages.toList()
-        private val whole = chosen.size == pages.size
+        private val whole = chosen.toSet().size == pages.size
 
         // l'originale e la sua copia; null: non si porta
         private val made = IdentityHashMap<COSBase, COSBase?>()
@@ -61,8 +64,9 @@ internal class PageCopier(private val target: PDDocument) {
         private val waiting = ArrayDeque<Pair<COSBase, COSBase>>()
         private val fieldKids = IdentityHashMap<COSDictionary, List<COSDictionary>>()
         private val named by lazy(::destinations)
+        private val added = ArrayList<PDPage>()
 
-        fun run() {
+        fun run(): List<PDPage> {
             for (p in pages) made[p.cosObject] = null
             for (i in chosen) made[pages[i].cosObject] = COSDictionary()
             val notes = chosen.map { i -> pages[i].cosObject.array(COSName.ANNOTS)?.dictionaries().orEmpty().filter(::goesSomewhere) }
@@ -88,13 +92,14 @@ internal class PageCopier(private val target: PDDocument) {
             }
             drain()
             if (source.version > target.version) target.version = source.version
+            return added
         }
 
         private fun page(from: PDPage, notes: List<COSDictionary>) {
             val old = from.cosObject
             val new = made[old] as COSDictionary
             // la stessa pagina messa due volte nel PDF di partenza
-            if (new.size() > 0) return target.addPage(PDPage(COSDictionary(new)))
+            if (new.size() > 0) return put(COSDictionary(new))
             for ((k, v) in old.entrySet()) if (k !in LEFT) copy(v)?.let { new.setItem(k, it) }
             // quello che la pagina prende dal gruppo in cui sta
             new.setItem(COSName.TYPE, COSName.PAGE)
@@ -104,7 +109,11 @@ internal class PageCopier(private val target: PDDocument) {
             if (!old.containsKey(COSName.RESOURCES)) inherited(old, COSName.RESOURCES)?.let { new.setItem(COSName.RESOURCES, copy(it)) }
             if (!whole) usedOnly(from)?.let { new.setItem(COSName.RESOURCES, it) }
             if (notes.isNotEmpty()) new.setItem(COSName.ANNOTS, COSArray().apply { notes.forEach { n -> copy(n)?.let(::add) } })
-            target.addPage(PDPage(new))
+            put(new)
+        }
+
+        private fun put(page: COSDictionary) {
+            added += PDPage(page).also(target::addPage)
         }
 
         private fun inherited(page: COSDictionary, name: COSName): COSBase? =
@@ -244,20 +253,20 @@ internal class PageCopier(private val target: PDDocument) {
                 at = at.nextSibling
             }
         }
+    }
 
-        // le coppie di un albero di nomi
-        private fun leaves(root: COSDictionary?): Map<String, COSBase> {
-            val all = LinkedHashMap<String, COSBase>()
-            val seen = identitySet<COSDictionary>()
-            val left = ArrayDeque(listOfNotNull(root))
-            while (left.isNotEmpty()) {
-                val node = left.removeFirst()
-                if (!seen.add(node)) continue
-                node.array(COSName.NAMES)?.let { n -> for (i in 0 until n.size() - 1 step 2) (n.getObject(i) as? COSString)?.let { k -> n.getObject(i + 1)?.let { all[k.string] = it } } }
-                left += node.array(COSName.KIDS)?.dictionaries().orEmpty()
-            }
-            return all
+    // le coppie di un albero di nomi
+    private fun leaves(root: COSDictionary?): Map<String, COSBase> {
+        val all = LinkedHashMap<String, COSBase>()
+        val seen = identitySet<COSDictionary>()
+        val left = ArrayDeque(listOfNotNull(root))
+        while (left.isNotEmpty()) {
+            val node = left.removeFirst()
+            if (!seen.add(node)) continue
+            node.array(COSName.NAMES)?.let { n -> for (i in 0 until n.size() - 1 step 2) (n.getObject(i) as? COSString)?.let { k -> n.getObject(i + 1)?.let { all[k.string] = it } } }
+            left += node.array(COSName.KIDS)?.dictionaries().orEmpty()
         }
+        return all
     }
 
     private companion object {

@@ -61,7 +61,7 @@ class Choosing(private val context: Context, private val saved: SavedStateHandle
     val categories = when (request.tool) {
         null -> kind.categories
         Tool.CONVERT -> kind.categories + Category.ARCHIVES
-        Tool.PHOTO_PDF, Tool.RETOUCH, Tool.OCR -> listOf(Category.PHOTOS)
+        Tool.RETOUCH, Tool.OCR -> listOf(Category.PHOTOS)
         Tool.TRIM, Tool.EDITOR -> listOf(Category.VIDEOS)
         Tool.AUDIO -> listOf(Category.AUDIO)
         else -> listOf(Category.DOCUMENTS)
