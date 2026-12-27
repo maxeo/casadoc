@@ -56,7 +56,7 @@ data class DocumentSummary(
     val audioSeconds: Double,
     val audioCount: Int,
     val attachmentCount: Int,
-    /** Quanto occupano testo, registrazioni e allegati, in byte. */
+    /** Quanto occupano testo, immagini, registrazioni e allegati, in byte. */
     val size: Long,
     val preview: String,
     val canRename: Boolean,
@@ -206,7 +206,8 @@ class Library(
             val text = File(content(id), CasadocFormat.TEXT).takeIf { it.isFile }
                 ?.let { f -> f.inputStream().use { String(readUpTo(it, 8 * 1024)) } }.orEmpty()
             DocumentSummary(id, m.title, m.kind, m.date, changed, touched, m.audio.sumOf { it.duration }, m.audio.size, m.attachments.size,
-                (m.audio.map { it.file } + m.attachments.map { it.file } + CasadocFormat.TEXT).sumOf { File(content(id), it).length() },
+                (m.audio.map { it.file } + m.attachments.map { it.file } + CasadocFormat.TEXT).sumOf { File(content(id), it).length() } +
+                    File(content(id), "images").listFiles().orEmpty().sumOf { it.length() },
                 // il testo di un video è uguale per tutti: dice solo che cos'è
                 if (m.kind == CasadocFormat.KIND_VIDEO) "" else Markdown.preview(text.replace("\uFFFD", ""), 160), Document.canRename(m), folder, created = born(info, m),
                 cover = if (m.kind == CasadocFormat.KIND_VIDEO) File(content(id), VideoDocument.COVER).takeIf { it.isFile } else null)

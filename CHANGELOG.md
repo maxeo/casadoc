@@ -19,6 +19,7 @@ The section of a version becomes the notes of its GitHub release.
 - Pages of a PDF made of photos or scans can be cropped, straightened and cleaned up like your own photos, and “Find the sheets” works on them too. A page that also has text can become an image, after a warning, and its text is
   recognized again
 - The introduction has a button to allow the camera too, as for the other permissions
+- Documents shows how much space CasaDoc documents and video projects take too, as for the other files
 - Times in the video editor use the decimal separator of your language
 - The sample book has a new story, also in the guides
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
