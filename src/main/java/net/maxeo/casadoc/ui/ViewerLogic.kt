@@ -24,6 +24,9 @@ object ReadingPlaces {
     private fun key(file: File) = "${file.path}|${file.lastModified()}"
 }
 
+/** L'avviso della WebView per uno script di una pagina scritta da altri, che la cornice ferma apposta: non è un errore del visore. */
+fun blockedOnPurpose(message: String) = message.startsWith("Blocked script execution in ")
+
 /** Le voci dell'indice; vuoto se non serve. Le slide si riconoscono anche dal numero, il resto solo da un titolo. */
 fun indexEntries(layout: String, parts: List<String>): List<String> {
     val titled = parts.count { it.isNotBlank() }
