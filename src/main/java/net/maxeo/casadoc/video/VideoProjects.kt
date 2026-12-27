@@ -36,11 +36,16 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
         val saved = project.copy(changed = now())
         if (!folder.isDirectory && !folder.mkdirs()) throw IOException("cartella dei progetti")
         val aside = File(folder, "${project.id}.tmp")
-        FileOutputStream(aside).use {
-            it.write(Json.write(write(saved)).toByteArray())
-            it.fd.sync()
+        try {
+            FileOutputStream(aside).use {
+                it.write(Json.write(write(saved)).toByteArray())
+                it.fd.sync()
+            }
+            Files.move(aside.toPath(), file(project.id).toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            // resta solo se qualcosa è andato storto, per esempio a disco pieno
+            aside.delete()
         }
-        Files.move(aside.toPath(), file(project.id).toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         return saved
     }
 

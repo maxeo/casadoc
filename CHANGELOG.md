@@ -2,6 +2,11 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.11
+
+- Some web pages, books and emails no longer grow without end while you read them
+- When there is no space left, starting, copying or renaming a video project says so instead of closing the app
+
 ## 0.4.10.1
 
 - The video editor has as many video and audio tracks as you like. Move a clip to a track above the main one, with “Move to…” or by holding it and dragging it down, and it plays on top of what is below. It
