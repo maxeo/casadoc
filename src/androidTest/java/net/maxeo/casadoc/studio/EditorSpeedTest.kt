@@ -371,14 +371,15 @@ class EditorSpeedTest {
         quiet(6_000)
         say("memory_open", *memory())
         close()
-        SystemClock.sleep(1000)
+        // chiudere cinque decodificatori prende qualche secondo
+        quiet()
         say("memory_closed_1", *memory())
         repeat(rounds) {
             open()
-            SystemClock.sleep(500)
+            quiet(5_000)
             close()
         }
-        SystemClock.sleep(1000)
+        quiet()
         say("memory_closed_n", *memory())
         say("memory_closed_n", "peak_rss_kb" to File("/proc/self/status").readLines().first { it.startsWith("VmHWM") }.filter(Char::isDigit).toLong())
     }

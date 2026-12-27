@@ -69,6 +69,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     private var ready: Composition? = null
     private var montage: Montage? = null
 
+    /** Quelli di prima, che si possono ancora vedere finché il nuovo non è pronto. */
+    private val replaced = ArrayList<Montage>()
+
     /** La disposizione che si sta provando, con l'id del suo pezzo: la leggono gli effetti, sul thread di OpenGL. */
     @Volatile private var trial: Pair<String, PairLook>? = null
 
@@ -145,6 +148,8 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 // non sempre viene tenuto (visto su Media3 1.9.5 dopo un cambio di configurazione): si salta al punto giusto
                 if (state == Player.STATE_READY && frameDue) {
                     frameDue = false
+                    replaced.forEach(Montage::leave)
+                    replaced.clear()
                     if (!player.playWhenReady || kotlin.math.abs(player.currentPosition - frameAt) > 300) player.seekTo(frameAt)
                 }
             }
@@ -323,6 +328,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 }
             } ?: return@launch
             ready = composition
+            montage?.let(replaced::add)
             montage = made
             // la prova conclusa con questa modifica adesso è nel progetto
             if (trial === tried) trial = null
@@ -452,6 +458,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
         tending?.cancel()
         surface?.let(::detach)
         player.release()
+        (replaced + listOfNotNull(montage)).forEach(Montage::leave)
+        replaced.clear()
+        stills.evictAll()
     }
 
     private companion object {

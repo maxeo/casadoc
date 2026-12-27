@@ -163,11 +163,23 @@ internal class Montage(
      * intanto essersi spostato. [Tended.SHOWN] se serve proprio ad [at]. Legge dai file: non sul thread principale.
      */
     fun tend(at: Long, only: Boolean = false): Tended {
+        if (left) return Tended.NOTHING
         val near = edges.map { it.cut }.distinct().sortedBy { abs(it - at) }.take(NEAR).toSet()
         for (e in edges) if (e.ready && e.cut !in near) e.drop()
         val next = edges.filter { !it.ready && it.cut in near && (!only || abs(it.cut - at) <= it.half) }.minByOrNull { abs(it.cut - at) } ?: return Tended.NOTHING
         next.renew()
         return if (abs(next.cut - at) <= next.half) Tended.SHOWN else Tended.READY
+    }
+
+    @Volatile private var left = false
+
+    /**
+     * Non si guarda più: lascia andare i fermi. Un lettore chiuso resta in memoria con la sua composizione, perché Media3 (1.9.5) non toglie l'ascoltatore
+     * che ha messo nello Spatializer di Android; almeno così non si porta dietro le immagini.
+     */
+    fun leave() {
+        left = true
+        for (e in edges) e.drop()
     }
 
     /** Prende da [next], uguale a questo in tutto il resto, le disposizioni, i movimenti e gli effetti. I fermi restano quelli di prima fino a [renewEdges]. */

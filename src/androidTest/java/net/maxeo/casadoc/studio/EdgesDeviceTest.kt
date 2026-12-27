@@ -53,6 +53,8 @@ class EdgesDeviceTest {
         read.clear()
         all(22 * s)
         assertEquals("un taglio più in là", 2, read.size)
+        montage.leave()
+        assertTrue("chiuso non legge più", all(4 * s).isEmpty())
     }
 
     /** Coi fermi letti dopo si vede la stessa immagine, punto per punto, che leggendoli tutti prima. */
