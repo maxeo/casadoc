@@ -19,6 +19,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.CancellationException
 
 /** La prima traccia audio di un file, letta come la legge il lettore dell'app. I tempi sono in microsecondi. */
 internal class SoundReader(context: Context, private val file: File) : Closeable {
@@ -89,6 +90,9 @@ internal class SoundReader(context: Context, private val file: File) : Closeable
             codec.configure(format, null, null, 0)
             codec.start()
             run(codec, out, step)
+        } catch (e: CancellationException) {
+            // è una IllegalStateException anche lei, ma i dati erano buoni: si è annullato
+            throw e
         } catch (e: IllegalStateException) {
             // MediaCodec.CodecException compresa: i dati non sono quelli che dice il formato
             throw UnreadableException(tr(R.string.common_damaged_or_unreadable), e)

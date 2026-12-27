@@ -65,6 +65,10 @@ class SaveAsDeviceTest {
         assertTrue("${sources.length(made)}", abs(sources.length(made) - p.length) < 300_000)
         val (w, h) = sources.info(made)!!.shown
         assertTrue("$w × $h", h > w)
+        // se il codificatore non arriva alla misura voluta, il foglio lo aveva detto
+        val e = SaveEstimate.of(context, p, choice, sources)
+        val (ew, eh) = e.shrunk ?: e.plan!!.let { it.width to it.height }
+        assertTrue("$w × $h invece di $ew × $eh", abs(w - ew) <= 16 && abs(h - eh) <= 16)
         // a metà si vede qualcosa, anche saltandoci
         assertNotNull(Sources.frame(made, p.length / 2, 320, 320))
     }
@@ -76,8 +80,8 @@ class SaveAsDeviceTest {
     @Test fun webm() = video("webm", SaveChoice(SaveFormat.WEBM, light = true), "audio/opus")
 
     @Test fun mkvCopiato() {
-        // i fotogrammi sono quelli del file di partenza: per la maggior parte non si ricomprime
-        val p = VideoProject("k", "", listOf(clip("land.mp4", 500_000, 4_500_000)))
+        // da un fotogramma intero (ce n'è uno al secondo) si copia tutto: sul PC i fotogrammi si confrontano con quelli di partenza
+        val p = VideoProject("k", "", listOf(clip("land.mp4", s, 5 * s)))
         assertTrue(SaveEstimate.of(context, p, SaveChoice(SaveFormat.MKV), sources).plan!!.plainCut)
         val made = save("mkv-taglio", p, SaveChoice(SaveFormat.MKV))
         assertEquals(setOf(VideoCodec.H264.mime, "audio/mp4a-latm"), formats(made).mimes())
@@ -94,7 +98,7 @@ class SaveAsDeviceTest {
     @Test fun soloAudio() {
         val p = mixed().copy(sounds = listOf(Sound("m", f("music.m4a"), s, 0, 4 * s, -6f, true)))
         for ((format, mime) in listOf(SaveFormat.M4A to "audio/mp4a-latm", SaveFormat.MP3 to "audio/mpeg", SaveFormat.OPUS to "audio/opus", SaveFormat.FLAC to "audio/flac", SaveFormat.WAV to "audio/raw")) {
-            val made = save("suono", p, SaveChoice(format))
+            val made = save("suono-${format.extension}", p, SaveChoice(format))
             assertEquals(setOf(mime), formats(made).mimes())
             assertTrue("$format ${sources.length(made)}", abs(sources.length(made) - p.length) < 150_000)
         }
@@ -104,12 +108,11 @@ class SaveAsDeviceTest {
         // l'audio finisce dopo due secondi, il montaggio dopo cinque
         val p = VideoProject("z", "", listOf(clip("land.mp4", 0, 2 * s), clip("noaudio.mp4", 0, 2 * s), clip("photo.jpg", 0, s, still = true)))
         val made = save("silenzio", p, SaveChoice(SaveFormat.WAV))
-        val rate = formats(made).single().getInteger(MediaFormat.KEY_SAMPLE_RATE)
-        val channels = formats(made).single().getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-        assertEquals(44 + 5L * rate * channels * 2, made.length())
-        // e comincia da silenzio anche un montaggio che si sente solo dopo
-        val late = p.copy(clips = p.clips.reversed())
-        assertEquals(made.length(), save("silenzio-prima", late, SaveChoice(SaveFormat.WAV)).length())
+        fun whole(f: File) = formats(f).single().let { 44 + 5L * it.getInteger(MediaFormat.KEY_SAMPLE_RATE) * it.getInteger(MediaFormat.KEY_CHANNEL_COUNT) * 2 }
+        assertEquals(whole(made), made.length())
+        // e comincia da silenzio anche un montaggio che si sente solo dopo; la frequenza può essere un'altra, la decide il primo pezzo
+        val late = save("silenzio-prima", p.copy(clips = p.clips.reversed()), SaveChoice(SaveFormat.WAV))
+        assertEquals(whole(late), late.length())
     }
 
     @Test fun annullandoNonRestaNiente() {
@@ -137,6 +140,16 @@ class SaveAsDeviceTest {
             assertEquals(p.clips.size, again.project.clips.size)
             assertTrue(abs(again.project.length - p.length) < 100_000)
             made.delete()
+        }
+    }
+
+    /** Quanto pesa davvero una GIF, per la stima del foglio: con riprese diverse. */
+    @Test fun ilPesoDelleGif() {
+        for (name in listOf("land", "portrait", "room", "talk", "A", "B")) {
+            val p = VideoProject("g", "", listOf(clip("$name.mp4", 0, 3 * s)))
+            val made = save("gif-$name", p, SaveChoice(SaveFormat.GIF))
+            val plan = SaveEstimate.of(context, p, SaveChoice(SaveFormat.GIF), sources).plan!!
+            Log.i("SaveAsTest", "gif-$name: ${made.length() / (plan.width.toDouble() * plan.height * 36)} byte per punto")
         }
     }
 }

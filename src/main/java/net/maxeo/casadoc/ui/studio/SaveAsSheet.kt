@@ -136,6 +136,7 @@ internal fun SaveAsSheet(project: VideoProject, document: Boolean, editor: Video
     if (estimate?.possible == false) Warning(stringResource(R.string.studio_export_failed)) else Text(size, Modifier.padding(horizontal = 24.dp, vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (plan?.plainCut == true) Note(stringResource(R.string.studio_export_plain))
+    estimate?.shrunk?.let { (w, h) -> Warning(stringResource(R.string.saveas_smaller, "$w × $h")) }
     if (plan?.losesHdr == true) Warning(stringResource(R.string.studio_export_hdr))
     val losses = estimate?.exchange?.losses.orEmpty()
     if (losses.isNotEmpty()) {

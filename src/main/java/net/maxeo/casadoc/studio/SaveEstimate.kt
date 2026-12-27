@@ -19,8 +19,11 @@ import net.maxeo.casadoc.video.soundBytes
 import java.io.File
 import java.io.FileOutputStream
 
-/** Quello che si sa di [choice] prima di farla: quanto pesa, com'è il video ([plan]) o che cosa passa del progetto ([exchange]); [heard] se il montaggio si sente. */
-class SaveEstimate(val choice: SaveChoice, val heard: Boolean, val bytes: Long, val plan: ExportPlan?, val exchange: ProjectExport?) {
+/**
+ * Quello che si sa di [choice] prima di farla: quanto pesa, com'è il video ([plan]), a che misura si riduce ([shrunk]) o che cosa passa del progetto
+ * ([exchange]); [heard] se il montaggio si sente.
+ */
+class SaveEstimate(val choice: SaveChoice, val heard: Boolean, val bytes: Long, val plan: ExportPlan?, val exchange: ProjectExport?, val shrunk: Pair<Int, Int>? = null) {
     /** Falso se nessuno dei video si riesce a leggere. */
     val possible get() = choice.format.group != SaveGroup.VIDEO || plan != null
 
@@ -32,7 +35,7 @@ class SaveEstimate(val choice: SaveChoice, val heard: Boolean, val bytes: Long, 
             val plan = if (format.group == SaveGroup.VIDEO) ExportPlan.of(project, sources::info, choice.light, format, abilities.codec(choice)) else null
             val exchange = format.exchange?.let { ProjectExport.prepare(project, it, project.name.ifBlank { "Video" }, ExchangeMedia(context, sources)::info) }
             val bytes = plan?.bytes ?: exchange?.bytes ?: if (format.group == SaveGroup.SOUND) soundBytes(format, project.length) else project.files.sumOf { it.length() }
-            return SaveEstimate(choice, heard, bytes, plan, exchange)
+            return SaveEstimate(choice, heard, bytes, plan, exchange, plan?.let { shrunk(it, abilities.codec(choice)) })
         }
 
         /** Il progetto per un altro programma, coi suoi file: uno ZIP accanto ai video fatti. Bloccante; annullando non resta niente. */

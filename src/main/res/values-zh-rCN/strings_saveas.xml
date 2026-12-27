@@ -22,6 +22,7 @@
     <string name="saveas_fcpxml_detail">FCPXML，包含剪辑点、轨道、位置、音量和无样式文字。FilmCraft 也能打开。</string>
     <string name="saveas_otio_detail">仅包含剪辑点、轨道和叠化，适合能读取 OpenTimelineIO 的软件。</string>
     <string name="saveas_gif_long">GIF 最长 %1$s：此视频超过了这个长度。</string>
+    <string name="saveas_smaller">此设备用这种格式最高只能压缩到 %1$s：视频尺寸会变小。</string>
     <string name="saveas_zip">约 %1$s 的 ZIP，包含项目和原始文件。这里的项目不会改变。</string>
     <string name="saveas_losses">无法保留的内容</string>
     <string name="saveas_loss_effects">画面效果</string>

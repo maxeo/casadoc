@@ -10,6 +10,7 @@ import net.maxeo.casadoc.convert.media.SoundReader.Companion.int
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.File
+import java.util.concurrent.CancellationException
 
 /**
  * I fotogrammi di un MP4 piccolo, uno dopo l'altro. MediaMetadataRetriever riparte ogni volta dal fotogramma intero più vicino: è lentissimo, e
@@ -72,6 +73,9 @@ internal class FrameReader(private val file: File) {
             }
             show(limit)
             if (made == 0L) throw unsupported()
+        } catch (e: CancellationException) {
+            // è una IllegalStateException anche lei, ma il video si leggeva: si è annullato
+            throw e
         } catch (e: IllegalStateException) {
             throw UnreadableException(tr(R.string.convert_video_unsupported), e)
         } finally {

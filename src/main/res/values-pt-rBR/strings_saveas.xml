@@ -22,6 +22,7 @@
     <string name="saveas_fcpxml_detail">FCPXML, com cortes, trilhas, posições, volumes e textos sem estilo. O FilmCraft também abre.</string>
     <string name="saveas_otio_detail">Só cortes, trilhas e dissoluções, para programas que leem OpenTimelineIO.</string>
     <string name="saveas_gif_long">Um GIF pode durar no máximo %1$s: este vídeo é mais longo.</string>
+    <string name="saveas_smaller">Este dispositivo só comprime neste formato até %1$s: o vídeo ficará menor.</string>
     <string name="saveas_zip">Um ZIP de cerca de %1$s, com o projeto e os arquivos originais. Seu projeto aqui não muda.</string>
     <string name="saveas_losses">O que não é mantido</string>
     <string name="saveas_loss_effects">Efeitos de imagem</string>

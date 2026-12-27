@@ -22,6 +22,7 @@
     <string name="saveas_fcpxml_detail">FCPXML. 컷, 트랙, 위치, 볼륨, 스타일 없는 텍스트가 들어 있습니다. FilmCraft에서도 열립니다.</string>
     <string name="saveas_otio_detail">컷, 트랙, 디졸브만 들어 있습니다. OpenTimelineIO를 읽는 프로그램용입니다.</string>
     <string name="saveas_gif_long">GIF는 최대 %1$s까지 가능합니다. 이 동영상은 더 깁니다.</string>
+    <string name="saveas_smaller">이 기기는 이 형식으로 %1$s까지만 압축할 수 있습니다. 동영상 크기가 작아집니다.</string>
     <string name="saveas_zip">약 %1$s의 ZIP에 프로젝트와 원본 파일이 들어갑니다. 여기 있는 프로젝트는 바뀌지 않습니다.</string>
     <string name="saveas_losses">옮겨지지 않는 것</string>
     <string name="saveas_loss_effects">이미지 효과</string>
