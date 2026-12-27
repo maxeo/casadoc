@@ -3,6 +3,8 @@
     <string name="cam_swap">交换画面</string>
     <string name="cam_flip">切换相机</string>
     <string name="cam_edit">前往编辑器</string>
+    <string name="cam_mic_off">关闭麦克风</string>
+    <string name="cam_mic_off_detail">视频将不带声音录制</string>
     <string name="cam_silent">静音录制。开启麦克风</string>
     <string name="cam_quality">视频画质</string>
     <string name="cam_format">%1$s · %2$d</string>

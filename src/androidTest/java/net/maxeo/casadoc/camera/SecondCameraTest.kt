@@ -82,10 +82,10 @@ class SecondCameraTest {
      * Le due fotocamere dell'emulatore come se il telefono le dichiarasse compatibili. Quella di dietro in Full HD non registra: lo dice
      * anche il telefono finto, quando glielo si chiede, e per usarne due bisogna scegliere HD.
      */
-    private fun open(small: Boolean = true, video: Boolean = false, change: (List<Lens>) -> List<Lens> = { it }) {
+    private fun open(small: Boolean = true, video: Boolean = false, declared: Boolean = true, change: (List<Lens>) -> List<Lens> = { it }) {
         catalogSource = { m, still ->
             val lenses = change(m.catalog(still).singles.map { it.copy(qualities = listOf(hd, fullHd)) })
-            CameraPlan(lenses, emptyList(), setOf(lenses.map { it.id }.toSet()))
+            CameraPlan(lenses, emptyList(), if (declared) setOf(lenses.map { it.id }.toSet()) else emptySet(), undeclared = !declared)
         }
         instrumentation.runOnMainSync { app.settings.introSeen() }
         activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
@@ -241,6 +241,28 @@ class SecondCameraTest {
         assertEquals(clips, app.let { model.studio.projects.load(take.project.id)!!.clips.takeLast(clips.size) })
         app.contentResolver.query(videos, arrayOf(MediaStore.Video.Media.DATA), "${MediaStore.Video.Media.DATA} LIKE ?",
             arrayOf("${take.file.path.removeSuffix(".mp4")}%"), null)!!.use { assertEquals("niente file in più", take.videos, it.count) }
+    }
+
+    @Test fun microphoneTurnsOffAndOn() {
+        open(small = false)
+        press(R.string.cam_mic_off)
+        find(R.string.cam_silent)
+        shot("microphone-off")
+        press(R.string.cam_silent)
+        find(R.string.cam_mic_off)
+    }
+
+    /** Non dichiarata: si accende solo se la si chiede, e non si dà per buona finché una ripresa non è riuscita. */
+    @Test fun undeclaredPairOpensOnlyWhenAsked() {
+        open(small = false, declared = false)
+        val preferences = app.getSharedPreferences("camera_controls", 0)
+        SystemClock.sleep(1500)
+        shot("undeclared")
+        assertFalse(preferences.getBoolean("undeclared_pair", false))
+        twoFromSheet()
+        wait("due camere in anteprima") { true.takeIf { seen(R.string.document_record) != null } }
+        shot("undeclared-two")
+        assertFalse(preferences.getBoolean("undeclared_pair", false))
     }
 
     @Test fun accesaDueVolteMentreSiRegistra() {

@@ -37,6 +37,7 @@ class RecordingService : Service() {
     private var recorder: MediaRecorder? = null
     private var files: Recordings.Files? = null
     private var wake: PowerManager.WakeLock? = null
+    private var closing = 0
     private val main = Handler(Looper.getMainLooper())
     private val quiet get() = (application as CasadocApp).lock.on
     private var told = false
@@ -140,19 +141,28 @@ class RecordingService : Service() {
     private fun finish() {
         val r = recorder
         val own = files
+        val held = wake
         recorder = null
         files = null
         main.removeCallbacks(watch)
         recordings.level = { 0f }
-        if (r != null) {
+        wake = null
+        if (r == null || own == null) {
+            if (closing == 0) stopSelf()
+            return
+        }
+        closing++
+        // su qualche telefono fermare il microfono prende parecchi secondi: si aspetta fuori dal thread della schermata, e il servizio resta acceso
+        recordings.finished(own) {
             // stop fallisce se non è arrivato ancora niente: il controllo del file dice cosa c'è
             runCatching { r.stop() }
             r.release()
+            main.post {
+                held?.let { if (it.isHeld) it.release() }
+                closing--
+                if (closing == 0 && recorder == null) stopSelf()
+            }
         }
-        wake?.let { if (it.isHeld) it.release() }
-        wake = null
-        if (own != null) recordings.finished(own)
-        stopSelf()
     }
 
     override fun onDestroy() {
