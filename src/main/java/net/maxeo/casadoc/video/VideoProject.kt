@@ -30,10 +30,11 @@ data class VideoProject(
     /** Se la traccia video [track] non si vede. */
     fun hidden(track: Int) = if (track == Tracks.SECOND) hiddenSecond else track in hiddenTracks
 
-    val length get() = clips.sumOf { it.length }
+    // contati una volta sola: trascinando la striscia si chiedono migliaia di volte al secondo, e coi pezzi crescono anche le domande
+    val length = clips.sumOf { it.length }
 
     /** Dove comincia ogni pezzo. */
-    val starts get() = clips.runningFold(0L) { at, clip -> at + clip.length }.dropLast(1)
+    val starts: List<Long> by lazy(LazyThreadSafetyMode.PUBLICATION) { clips.runningFold(0L) { at, clip -> at + clip.length }.dropLast(1) }
 
     /** I file che usa, ognuno una volta sola anche se ne vengono più pezzi. */
     val files get() = (clips.flatMap { listOfNotNull(it.file, it.second?.file) } + overlays.map { it.file } + sounds.map { it.file }).distinct()
