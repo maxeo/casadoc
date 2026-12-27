@@ -11,7 +11,7 @@ The section of a version becomes the notes of its GitHub release.
 - Simulate no network for the cloud, full storage and low memory: a strip at the bottom says so, and turns them off from any screen. Cause a crash or a freeze to try the log, and see the introduction again
 - Everything is off by default, and hiding the developer options turns it all off. The settings search finds these tools only when the options are unlocked
 - Some web pages, books and emails no longer grow without end while you read them
-- When there is no space left, starting, copying or renaming a video project says so instead of closing the app
+- When there is no space left, starting, copying or renaming a video project shows a message instead of closing the app
 
 ## 0.4.10.1
 
