@@ -90,6 +90,13 @@ class WordDrawingTest {
         }
     }
 
+    @Test fun lighterAndDarkerColorsAreThoseOfOffice() {
+        val colors = DrawingColors(WordTheme(null), null)
+        fun color(change: String) = colors.resolve(net.maxeo.casadoc.view.ooxml.Xml.parse("<srgbClr val=\"156082\"><$change/></srgbClr>"))
+        assertEquals("#ccd2d8", color("tint val=\"40000\""))
+        assertEquals("#042433", color("shade val=\"15000\""))
+    }
+
     private fun box(text: String) = "<wps:wsp><wps:spPr><a:prstGeom prst=\"rect\"/><a:solidFill><a:srgbClr val=\"FFEEDD\"/></a:solidFill><a:ln w=\"19050\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:ln></wps:spPr><wps:txbx><w:txbxContent>$text</w:txbxContent></wps:txbx><wps:bodyPr anchor=\"ctr\"/></wps:wsp>"
 
     @Test fun textBoxStaysWhereItIs() {
