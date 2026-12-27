@@ -43,7 +43,6 @@
     <string name="convert_moment_hint">0:00</string>
     <string name="convert_where_beside">O arquivo novo fica ao lado do original, que não muda.</string>
     <string name="convert_where_documents">O arquivo novo vai para Documentos. O original não muda.</string>
-    <string name="convert_where_downloads">O arquivo novo vai para a pasta Download.</string>
     <string name="convert_impossible">Não é possível converter este arquivo.</string>
     <string name="convert_no_common">Nenhum formato serve para todos esses arquivos. Quais você quer converter agora?</string>
     <plurals name="convert_files">
@@ -64,6 +63,8 @@
         <item quantity="other">%1$d arquivos estão prontos</item>
     </plurals>
     <string name="convert_again">Outro formato</string>
+    <string name="convert_reveal">Mostrar na pasta</string>
+    <string name="convert_place">em %1$s</string>
     <string name="convert_loss_values">Só os valores ficam: fórmulas, cores e gráficos se perdem.</string>
     <string name="convert_loss_nested">Os dados dentro de outros dados viram texto.</string>
     <string name="convert_loss_formulas">As fórmulas viram simples valores.</string>

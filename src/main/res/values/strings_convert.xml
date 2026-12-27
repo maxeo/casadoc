@@ -43,7 +43,6 @@
     <string name="convert_moment_hint">0:00</string>
     <string name="convert_where_beside">The new file goes next to the original, which stays as it is.</string>
     <string name="convert_where_documents">The new file goes in Documents. The original stays as it is.</string>
-    <string name="convert_where_downloads">The new file goes in the Download folder.</string>
     <string name="convert_impossible">This file can\'t be converted.</string>
     <string name="convert_no_common">There\'s no format that works for all these files. Which ones do you want to convert now?</string>
     <plurals name="convert_files">
@@ -61,6 +60,8 @@
         <item quantity="other">%1$d files are ready</item>
     </plurals>
     <string name="convert_again">Another format</string>
+    <string name="convert_reveal">Show in folder</string>
+    <string name="convert_place">in %1$s</string>
     <string name="convert_loss_values">Only the values are kept: formulas, colors and charts are lost.</string>
     <string name="convert_loss_nested">Data nested inside other data is written as text.</string>
     <string name="convert_loss_formulas">Formulas become plain values.</string>
