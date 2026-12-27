@@ -603,6 +603,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** I file arrivati da «Apri con», Condividi o dal selettore, uno alla volta; quelli nuovi vanno in [target]. */
     fun import(uris: List<Uri>, target: String? = null) {
         if (uris.isEmpty()) return
+        projectImporting.dismiss()
         val previous = importing
         importing = viewModelScope.launch {
             previous?.join()
@@ -892,6 +893,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             return
         }
         inner.clear()
+        // la domanda sul progetto di prima coprirebbe il file nuovo
+        projectImporting.dismiss()
         // le impostazioni stanno sopra i visori: resterebbe nascosto
         settingsOpen = false
         if (uris.size == 1) task {
