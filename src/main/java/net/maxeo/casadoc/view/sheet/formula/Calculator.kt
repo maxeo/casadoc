@@ -105,7 +105,7 @@ class Calculator(internal val workbook: Workbook, private val maxTime: Long = 6_
         // una formula che usa sé stessa
         if (!running.add(key)) return FormulaError.REF
         val value = try {
-            if (++depth > MAX_DEPTH) FormulaError.REF else Parser.compile(formula)(Context(this, sheet)).let { if (it is SheetRange) FormulaError.VALUE else it }
+            if (++depth > MAX_DEPTH) FormulaError.REF else Parser.compile(formula)(Context(this, sheet, row, column)).let { if (it is SheetRange) FormulaError.VALUE else it }
         } catch (e: FormulaException) {
             e.error
         } catch (_: Unsupported) {

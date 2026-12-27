@@ -26,6 +26,13 @@ The section of a version becomes the notes of its GitHub release.
 - Some damaged files (spreadsheets, subtitles, CRW photos) no longer close the app or hold up the thumbnails, and a damaged backup is refused before it can touch your library
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
 - When you uninstall CasaDoc, Android can ask whether to keep its data, so your documents are there if you install it again
+- Tables made with Excel have the text color of their style: headers are white on color again, instead of black
+- Spreadsheets show more of Excel's conditional colors: those decided by a formula, by the text in the cell, by the highest or lowest values,
+  by the average, and by repeated values
+- Lighter and darker theme colors in presentations and in Word drawings are now the same as in Office
+- Freely drawn shapes in presentations keep their gradient
+- Text boxes with no background in OpenDocument texts no longer come out filled with a color
+- Formulas in RTF documents are no longer shown twice
 - Automatic backups: every day, week or month, in a folder of the phone or in a connection such as a NAS or a cloud. They run on their own while the phone is charging, on Wi-Fi if they go to a connection, and only if something has changed.
   “Back up now” makes one at once
 - Each automatic backup is read back and checked where it arrived. Only then is the oldest one removed, and only among those made automatically by this phone: the ones you made yourself are never touched
