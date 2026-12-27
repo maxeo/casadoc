@@ -48,7 +48,7 @@
     <string name="export_resample_sharp">Nítido</string>
     <string name="export_resample_dots">Pixels definidos</string>
     <string name="export_dpi">DPI</string>
-    <string name="export_dpi_none">Nenhum</string>
+    <string name="export_dpi_none">Não</string>
     <string name="export_dpi_own">DPI</string>
     <string name="export_print_size">Imprime em %1$s × %2$s cm</string>
     <string name="export_max_weight">Tamanho máximo</string>

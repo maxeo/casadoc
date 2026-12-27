@@ -48,7 +48,7 @@
     <string name="export_resample_sharp">Net</string>
     <string name="export_resample_dots">Pixels francs</string>
     <string name="export_dpi">DPI</string>
-    <string name="export_dpi_none">Aucun</string>
+    <string name="export_dpi_none">Non</string>
     <string name="export_dpi_own">DPI</string>
     <string name="export_print_size">Impression en %1$s × %2$s cm</string>
     <string name="export_max_weight">Poids maximal</string>

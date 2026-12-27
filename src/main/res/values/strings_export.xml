@@ -48,7 +48,7 @@
     <string name="export_resample_sharp">Sharp</string>
     <string name="export_resample_dots">Hard pixels</string>
     <string name="export_dpi">DPI</string>
-    <string name="export_dpi_none">None</string>
+    <string name="export_dpi_none">No</string>
     <string name="export_dpi_own">DPI</string>
     <string name="export_print_size">Prints at %1$s × %2$s cm</string>
     <string name="export_max_weight">Maximum file size</string>
