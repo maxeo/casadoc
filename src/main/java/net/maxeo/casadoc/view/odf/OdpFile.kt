@@ -1,6 +1,9 @@
 package net.maxeo.casadoc.view.odf
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.head
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.PageResource
 import net.maxeo.casadoc.view.UnreadableException
@@ -15,12 +18,12 @@ import java.io.InputStream
 import java.util.Base64
 
 /** Da dove si legge una presentazione: lo zip, o l'unico XML delle versioni «piatte» ([pack] null). */
-internal class OdpFile private constructor(private val file: File, private val pack: OfficePackage?) : Closeable {
+internal class OdpFile private constructor(private val file: Content, private val pack: OfficePackage?) : Closeable {
     private val images = pack?.let(::PackageImages)
 
     val flat get() = pack == null
 
-    fun content(): InputStream = pack?.open("content.xml") ?: file.inputStream().buffered()
+    fun content(): InputStream = pack?.open("content.xml") ?: file.stream().buffered()
 
     fun styles(): InputStream? = pack?.open("styles.xml")
 
@@ -87,8 +90,10 @@ internal class OdpFile private constructor(private val file: File, private val p
         private const val MAX_IMAGE = 40L shl 20
         private const val MAX_OBJECT = 20L shl 20
 
-        fun open(file: File): OdpFile {
-            val start = file.inputStream().use { s -> ByteArray(200).let { b -> b.copyOf(maxOf(0, s.read(b))) } }
+        fun open(file: File): OdpFile = open(file.content())
+
+        fun open(file: Content): OdpFile {
+            val start = file.head(200)
             if (String(start, Charsets.ISO_8859_1).trimStart('\u00ef', '\u00bb', '\u00bf', ' ', '\r', '\n', '\t').startsWith("<")) return OdpFile(file, null)
             val pack = OfficePackage.open(file)
             try {

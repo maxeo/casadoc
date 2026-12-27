@@ -1,6 +1,9 @@
 package net.maxeo.casadoc.view.odf
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.head
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.PageSource
 import net.maxeo.casadoc.view.UnreadableException
@@ -20,10 +23,12 @@ object OdtReader {
     private const val MAX_BLOCKS = 20_000
     private const val MAX_FLAT = 40L shl 20
 
-    fun open(file: File, name: String): PageSource {
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource {
         if (isFlat(file)) {
-            if (file.length() > MAX_FLAT) throw UnreadableException(tr(R.string.common_file_too_large_here))
-            val root = file.inputStream().buffered().use(Xml::parse)
+            if (file.size > MAX_FLAT) throw UnreadableException(tr(R.string.common_file_too_large_here))
+            val root = file.stream().buffered().use(Xml::parse)
             val files = OdtFiles(null)
             val context = OdtContext(files, MAX_BLOCKS)
             return WordPage(read(root, root, context), context.warnings.toList(), files::resource)
@@ -64,8 +69,8 @@ object OdtReader {
         }
     }
 
-    private fun isFlat(file: File): Boolean {
-        val head = file.inputStream().use { s -> ByteArray(64).let { b -> b.copyOf(maxOf(0, s.read(b))) } }
+    private fun isFlat(file: Content): Boolean {
+        val head = file.head(64)
         return String(head, Charsets.ISO_8859_1).removePrefix("ï»¿").trimStart().startsWith("<")
     }
 

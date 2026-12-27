@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.ui
 
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.TextStyle
@@ -97,11 +98,15 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.inSentence
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.photo.Photos
+import net.maxeo.casadoc.photo.Thumbnails
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -411,20 +416,27 @@ private val pictures = object : LruCache<String, Bitmap>((Runtime.getRuntime().m
 
 /** Legge l'immagine a pezzi più piccoli del vero, al più [side] punti di lato, già raddrizzata; video: un fotogramma. */
 @Composable
-fun rememberPicture(file: File, side: Int, video: Boolean = false): State<Picture?> {
-    val key = "${file.path}|$side|${file.lastModified()}"
-    return produceState(pictures.get(key)?.let { Picture(it.asImageBitmap()) }, key) {
+fun rememberPicture(file: File, side: Int, video: Boolean = false): State<Picture?> = rememberPicture(file.content(), side, video)
+
+/** Come sopra; di un contenuto senza file l'immagine vive quanto chi la mostra. */
+@Composable
+fun rememberPicture(content: Content, side: Int, video: Boolean = false): State<Picture?> {
+    val context = LocalContext.current.applicationContext
+    val file = content.file
+    val key = if (content.leavesTraces && file != null) "${file.path}|$side|${file.lastModified()}" else null
+    return produceState(key?.let(pictures::get)?.let { Picture(it.asImageBitmap()) }, key ?: content) {
         if (value != null) return@produceState
         value = withContext(Dispatchers.IO) {
             val bitmap = try {
-                if (video) ThumbnailUtils.createVideoThumbnail(file, Size(side, side), null)
+                if (file == null) Thumbnails.make(context, content, side)
+                else if (video) ThumbnailUtils.createVideoThumbnail(file, Size(side, side), null)
                 else Photos.small(file, side)
             } catch (e: Exception) {
                 null
             } catch (e: OutOfMemoryError) {
                 null
             }
-            bitmap?.let { pictures.put(key, it) }
+            if (key != null) bitmap?.let { pictures.put(key, it) }
             Picture(bitmap?.asImageBitmap())
         }
     }

@@ -1,5 +1,8 @@
 package net.maxeo.casadoc.view
 
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.head
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.format.Reader
@@ -40,8 +43,10 @@ import java.io.File
 /** Quale lettore apre un file. Aggiungere un formato: una riga in [FileTypes], una voce di [Reader] e una riga qui. */
 object Readers {
     /** Legge [file], che si chiama [name]; può metterci qualche secondo. */
-    fun open(file: File, name: String, mime: String = ""): PageSource {
-        val head = file.inputStream().use { s -> ByteArray(FileTypes.HEAD).let { b -> b.copyOf(maxOf(0, s.read(b))) } }
+    fun open(file: File, name: String, mime: String = ""): PageSource = open(file.content(), name, mime)
+
+    fun open(file: Content, name: String, mime: String = ""): PageSource {
+        val head = file.head(FileTypes.HEAD)
         if (FileTypes.kindOf(head, name, mime) != FileKind.PAGE) return RawReader.open(file, name)
         // le fatture elettroniche sono .xml come tanti altri: si riconoscono da dentro
         if (FileTypes.of(name, mime)?.extension == "xml" && InvoiceReader.matches(file)) return InvoiceReader.open(file, name)

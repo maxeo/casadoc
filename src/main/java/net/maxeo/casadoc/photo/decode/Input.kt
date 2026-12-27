@@ -6,13 +6,17 @@ import java.io.EOFException
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.io.RandomAccessFile
 import java.util.zip.Inflater
 import java.util.zip.InflaterInputStream
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.ContentInput
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.input
 
 /** Un file (o un pezzo già in memoria) da leggere in qualunque punto: del file si tengono solo gli ultimi blocchi toccati. */
-class Input private constructor(private val file: RandomAccessFile?, whole: ByteArray?) : Closeable {
-    constructor(file: File) : this(RandomAccessFile(file, "r"), null)
+class Input private constructor(private val file: ContentInput?, whole: ByteArray?) : Closeable {
+    constructor(content: Content) : this(content.input(), null)
+    constructor(file: File) : this(file.content())
     constructor(bytes: ByteArray) : this(null, bytes)
 
     val size: Long = whole?.size?.toLong() ?: file!!.length()

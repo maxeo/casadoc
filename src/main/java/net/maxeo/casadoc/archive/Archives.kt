@@ -1,12 +1,16 @@
 package net.maxeo.casadoc.archive
 
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.files.Progress
 import java.io.File
 
 /** Apre e crea gli archivi. Gli zip normali li legge Java, tutto il resto libarchive. */
 object Archives {
     /** Che tipo di archivio sia lo dicono i primi byte, non il nome: tanti .cbr sono zip. */
-    fun open(file: File, password: String? = null): Archive =
+    fun open(file: File, password: String? = null): Archive = open(file.content(), password)
+
+    fun open(file: Content, password: String? = null): Archive =
         (if (password == null) ZipArchive.open(file) else null) ?: NativeArchive.open(file, password)
 
     /**

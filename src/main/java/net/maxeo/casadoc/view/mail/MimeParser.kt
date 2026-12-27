@@ -3,6 +3,8 @@ package net.maxeo.casadoc.view.mail
 import java.io.Closeable
 import java.io.File
 import java.io.InputStream
+import net.maxeo.casadoc.content.Content as Source
+import net.maxeo.casadoc.content.content
 
 /** Una parte di un'email: le sue intestazioni, dove sta il contenuto nel file e, se è un contenitore, le parti che ha dentro. */
 class MimePart(val headers: MimeHeaders, val start: Long, val end: Long, private val letters: Long, val parts: List<MimePart>) {
@@ -15,7 +17,9 @@ class MimePart(val headers: MimeHeaders, val start: Long, val end: Long, private
     val id: String = headers.raw("Content-ID").trim().trim('<', '>')
     private val encoding = headers.value("Content-Transfer-Encoding").value
 
-    fun content(file: File): Content = when (encoding) {
+    fun content(file: File): Content = content(file.content())
+
+    fun content(file: Source): Content = when (encoding) {
         "base64" -> Content(letters * 3 / 4) { Base64Decoder(slice(file, start, end)) }
         "quoted-printable" -> Content(end - start) { QuotedPrintableDecoder(slice(file, start, end)) }
         else -> Content(end - start) { slice(file, start, end) }
@@ -23,7 +27,7 @@ class MimePart(val headers: MimeHeaders, val start: Long, val end: Long, private
 }
 
 /** Le righe di un pezzo di file, con dove cominciano: di quelle lunghissime si tiene solo l'inizio. */
-class LineScanner(file: File, start: Long, private val end: Long) : Closeable {
+class LineScanner(file: Source, start: Long, private val end: Long) : Closeable {
     private val input: InputStream = slice(file, start, end)
     private val buffer = ByteArray(MAX_LINE)
     private var limit = 0
@@ -188,6 +192,8 @@ class MimeParser private constructor(private val lines: LineScanner, private val
         private const val MAX_PARTS = 2000
         private const val MAX_HEADERS = 1 shl 20
 
-        fun parse(file: File, start: Long, end: Long): MimePart = LineScanner(file, start, end).use { MimeParser(it, end).part() }
+        fun parse(file: File, start: Long, end: Long): MimePart = parse(file.content(), start, end)
+
+        fun parse(file: Source, start: Long, end: Long): MimePart = LineScanner(file, start, end).use { MimeParser(it, end).part() }
     }
 }

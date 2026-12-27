@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.data
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.Html
 import net.maxeo.casadoc.view.Layout
@@ -19,11 +21,13 @@ import java.util.zip.GZIPInputStream
 object SvgReader {
     private const val LIMIT = 50 shl 20
 
-    fun open(file: File, name: String): PageSource = SvgSource(read(file), name)
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
 
-    private fun read(file: File): ByteArray {
+    fun open(file: Content, name: String): PageSource = SvgSource(read(file), name)
+
+    private fun read(file: Content): ByteArray {
         val bytes = try {
-            file.inputStream().buffered().use { s ->
+            file.stream().buffered().use { s ->
                 s.mark(2)
                 val packed = s.read() == 0x1f && s.read() == 0x8b
                 s.reset()

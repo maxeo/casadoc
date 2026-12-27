@@ -1,6 +1,10 @@
 package net.maxeo.casadoc.view.model
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.ContentInput
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.input
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
@@ -13,14 +17,13 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.PageResource
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.File
-import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Base64
 import kotlin.math.pow
 
 /** glTF e GLB: la forma, i colori di base e la loro immagine. Metri e asse Y in alto diventano millimetri e asse Z in alto. */
-class GltfReader private constructor(private val file: RandomAccessFile, private val limit: Int) {
+class GltfReader private constructor(private val file: ContentInput, private val limit: Int) {
     private lateinit var root: JsonObject
     private var binary = 0L to 0L
     private val inline = HashMap<Int, ByteArray>()
@@ -246,6 +249,8 @@ class GltfReader private constructor(private val file: RandomAccessFile, private
 
         private fun damaged(): Nothing = throw UnreadableException(tr(R.string.model_damaged, "glTF"))
 
-        fun read(file: File, limit: Int = MeshBuilder.LIMIT): Model = RandomAccessFile(file, "r").use { GltfReader(it, limit).read() }
+        fun read(file: File, limit: Int = MeshBuilder.LIMIT): Model = read(file.content(), limit)
+
+        fun read(file: Content, limit: Int = MeshBuilder.LIMIT): Model = file.input().use { GltfReader(it, limit).read() }
     }
 }

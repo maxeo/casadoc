@@ -1,6 +1,9 @@
 package net.maxeo.casadoc.view.text
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.readBytes
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.PageResource
@@ -11,9 +14,11 @@ import java.io.File
 object WebReader {
     private const val MAX_BYTES = 20_000_000L
 
-    fun open(file: File, name: String): PageSource {
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource {
         if (FileTypes.extensionOf(name).let { it == "mht" || it == "mhtml" }) return archive(Mhtml(file))
-        if (file.length() > MAX_BYTES) return TextSource(TextFile(file), Languages.MARKUP, warnings = listOf(tr(R.string.text_web_too_large)))
+        if (file.size > MAX_BYTES) return TextSource(TextFile(file), Languages.MARKUP, warnings = listOf(tr(R.string.text_web_too_large)))
         val html = WebPage.decode(file.readBytes())
         return Source(html, WebPage.warnings(html)) { if (it == "page.html") page(html) else null }
     }

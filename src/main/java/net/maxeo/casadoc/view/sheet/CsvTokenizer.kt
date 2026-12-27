@@ -1,6 +1,6 @@
 package net.maxeo.casadoc.view.sheet
 
-import java.io.RandomAccessFile
+import net.maxeo.casadoc.content.ContentInput
 
 /** Com'è scritto un file di righe: dove cominciano, che cosa separa le celle (0 = niente) e, se è in UTF-16, l'ordine dei byte. */
 internal class CsvFormat(val start: Long, val separator: Int, val wide: Wide?) {
@@ -11,7 +11,7 @@ internal class CsvFormat(val start: Long, val separator: Int, val wide: Wide?) {
         private const val SAMPLE_BYTES = 128 * 1024
 
         /** Riconosce il formato dall'inizio del file; [extension] conta quando l'inizio non basta. */
-        fun detect(file: RandomAccessFile, extension: String): CsvFormat {
+        fun detect(file: ContentInput, extension: String): CsvFormat {
             val head = ByteArray(3)
             file.seek(0)
             val n = maxOf(0, file.read(head))
@@ -36,7 +36,7 @@ internal class CsvFormat(val start: Long, val separator: Int, val wide: Wide?) {
         }
 
         /** Excel può dire il separatore nella prima riga: `sep=;`. */
-        private fun declared(file: RandomAccessFile, start: Long, wide: Wide?): CsvFormat? {
+        private fun declared(file: ContentInput, start: Long, wide: Wide?): CsvFormat? {
             val line = CsvTokenizer(file, CsvFormat(start, 0, wide))
             if (!line.next()) return null
             val text = line.text()
@@ -44,7 +44,7 @@ internal class CsvFormat(val start: Long, val separator: Int, val wide: Wide?) {
         }
 
         /** Quante righe su dieci hanno lo stesso numero di celle, se sono più d'una. */
-        private fun regularity(file: RandomAccessFile, format: CsvFormat): Int {
+        private fun regularity(file: ContentInput, format: CsvFormat): Int {
             val counts = HashMap<Int, Int>()
             val cells = CsvTokenizer(file, format)
             var row = 0
@@ -69,7 +69,7 @@ internal class CsvFormat(val start: Long, val separator: Int, val wide: Wide?) {
  * non si creano testi. Virgolette, virgolette raddoppiate e a capo dentro le celle come in Excel.
  * [longest] sono i byte oltre i quali una cella si taglia.
  */
-internal class CsvTokenizer(private val file: RandomAccessFile, private val format: CsvFormat, from: Long = format.start, private val longest: Int = MAX_BYTES) {
+internal class CsvTokenizer(private val file: ContentInput, private val format: CsvFormat, from: Long = format.start, private val longest: Int = MAX_BYTES) {
     private val buffer = ByteArray(64 * 1024)
     private val size = if (format.wide == null) 1 else 2
     private val high = if (format.wide == CsvFormat.Wide.BIG) 0 else 1
