@@ -43,7 +43,6 @@
     <string name="convert_moment_hint">0:00</string>
     <string name="convert_where_beside">新しいファイルは元のファイルと同じ場所に保存されます。元のファイルは変わりません。</string>
     <string name="convert_where_documents">新しいファイルは「ドキュメント」に保存されます。元のファイルは変わりません。</string>
-    <string name="convert_where_downloads">新しいファイルはダウンロードフォルダに保存されます。</string>
     <string name="convert_impossible">このファイルは変換できません。</string>
     <string name="convert_no_common">これらすべてのファイルに使える形式がありません。今はどれを変換しますか？</string>
     <plurals name="convert_files">
@@ -58,6 +57,8 @@
         <item quantity="other">%1$d個のファイルができました</item>
     </plurals>
     <string name="convert_again">別の形式</string>
+    <string name="convert_reveal">フォルダで表示</string>
+    <string name="convert_place">保存先: %1$s</string>
     <string name="convert_loss_values">値だけが残り、数式、色、グラフは失われます。</string>
     <string name="convert_loss_nested">データの中に入れ子になったデータは、テキストとして書き込まれます。</string>
     <string name="convert_loss_formulas">数式は値に変わります。</string>

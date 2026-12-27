@@ -272,6 +272,17 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
         if (model.newest != null && model.newest != newest && model.query.isEmpty()) grid.scrollToItem(0)
         model.newest = newest
     }
+    // arrivando da «Mostra nella cartella»: dopo quello sopra, che riporterebbe in cima
+    val target = shown.indexOfFirst { it.id == model.revealing }
+    LaunchedEffect(model.revealing, target >= 0) {
+        val id = model.revealing
+        if (target < 0 || id == null) return@LaunchedEffect
+        model.newest = documents.firstOrNull()?.id
+        val before = 1 + (if (here == null && model.backups.due) 1 else 0) + (if (templates) 1 else 0) + inside.size
+        grid.scrollToItem(before + target, -grid.layoutInfo.viewportSize.height / 3)
+        picked = listOf(id)
+        model.revealing = null
+    }
 
     Box(Modifier.fillMaxSize()) {
         Refreshable(model.refreshing, model::reload) { LazyVerticalGrid(

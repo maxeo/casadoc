@@ -32,6 +32,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.backup.BackupHeader
 import net.maxeo.casadoc.backup.Backups
+import net.maxeo.casadoc.convert.ConvertRun
+import net.maxeo.casadoc.convert.Converted
 import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
@@ -388,6 +390,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun enter(id: String?) {
         if (tree.way(folder).none { it.id == id } && id != null) grids.remove(id)
         folder = id
+        revealing = null
         saved[FOLDER] = id
     }
 
@@ -498,6 +501,36 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             withContext(Dispatchers.Main) { converting.start(files) }
             null
         }
+    }
+
+    /** Finito di guardare com'è andata: quello che viene da un file solo aperto sta in Documenti, e lì si va. */
+    fun convertDone(results: List<Converted>) {
+        val elsewhere = results.any { it.files.isNotEmpty() && ConvertRun.passing(app.cacheDir, it.source) }
+        converting.close()
+        // un modulo compilato a metà resta dov'è
+        if (elsewhere && !busy) showInDocuments(null)
+    }
+
+    /** Chiude quello che sta sopra le parti dell'app. */
+    fun clearScreens() {
+        settingsOpen = false
+        inner.clear()
+        toolViewer = null
+        if (session != null) closeDocument()
+        videoEditor.listOpen = false
+        if (studio.open != null) videoEditor.close()
+    }
+
+    /** Il documento a cui si sta andando: l'elenco lo porta in vista e lo sceglie, come fa «Telefono» coi suoi file. */
+    var revealing by mutableStateOf<String?>(null)
+
+    /** Va in Documenti, nella cartella di [id] e con quello in evidenza, o in cima se è null; una cartella bloccata chiede lo sblocco come sempre. */
+    fun showInDocuments(id: String?) {
+        clearScreens()
+        search("")
+        enter(id?.let(library::folderOf))
+        revealing = id
+        widgets.section = Section.DOCUMENTS
     }
 
     /** «PDF da foto» con [files]: il PDF nasce accanto alla prima, o in Documenti se è una copia arrivata da fuori. */

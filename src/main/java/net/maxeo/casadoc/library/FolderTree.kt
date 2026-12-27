@@ -31,8 +31,8 @@ class FolderTree(all: List<LibraryFolder> = emptyList()) {
     /** La cartella [id] e tutte quelle sotto. */
     fun under(id: String): List<LibraryFolder> = all.filter { f -> way(f.id).any { it.id == id } }
 
-    /** Il percorso di una cartella, o della libreria se [id] è null, come si legge e si copia. */
-    fun path(id: String?): String = (listOf("CasaDoc") + way(id).map { it.name }).joinToString("/")
+    /** Il percorso di una cartella, o della libreria se [id] è null, come si legge e si copia; [top] è il nome della cima. */
+    fun path(id: String?, top: String = "CasaDoc"): String = (listOf(top) + way(id).map { it.name }).joinToString("/")
 
     /** Se [folder] può finire dentro [target]: non in sé stessa né in una delle sue. */
     fun canMove(folder: String, target: String?): Boolean = way(target).none { it.id == folder }

@@ -12,6 +12,11 @@ The section of a version becomes the notes of its GitHub release.
 - Inspect documents from Chrome on a computer, after a warning; it turns off when the app closes
 - Simulate no network for the cloud, full storage and low memory: a strip at the bottom says so, and turns them off from any screen. Cause a crash or a freeze to try the log, and see the introduction again
 - Everything is off by default, and hiding the developer options turns it all off. The settings search finds these tools only when the options are unlocked
+- Converting a file you only opened, from another app or from inside an archive, puts the new one in Documents, and “Done” takes you there. It used to end up in the Download folder
+- After a conversion you see where the new file is, and “Show in folder” takes you to it. So does the message shown when you had already left the page
+- Converting the same file in Documents into many pages twice no longer fails because the folder is already there: the second one gets a number
+- Some web pages, books and emails no longer grow without end while you read them
+- When there is no space left, starting, copying or renaming a video project shows a message instead of closing the app
 
 ## 0.4.10.1
 

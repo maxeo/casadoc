@@ -211,7 +211,9 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     fun volumeOf(file: File): File = volumes.map { it.root }.filter { file.startsWith(it) }.maxByOrNull { it.path.length } ?: storage.primary
 
     /** La cartella di un file come si legge: «DCIM/Camera», o il nome della memoria. */
-    fun pathText(e: FileEntry): String = e.file.parentFile?.let { parent ->
+    fun pathText(e: FileEntry): String = pathText(e.file)
+
+    fun pathText(file: File): String = file.parentFile?.let { parent ->
         val top = volumeOf(parent)
         val inside = parent.path.removePrefix(top.path).trim('/')
         listOfNotNull(volumeName(top).takeIf { top != storage.primary || inside.isEmpty() }, inside.takeIf { it.isNotEmpty() }).joinToString("/")
