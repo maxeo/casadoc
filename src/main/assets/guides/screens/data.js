@@ -8,7 +8,7 @@
   const OLD = 'Copia CasaDoc 2026-11-03';
 
   G.screen('backup', {
-    start: () => ({ pw: '', again: '', on: null, made: false, pick: false, ask: false, typed: '', ready: false }),
+    start: () => ({ pw: '', again: '', on: null, made: false, scroll: { backup: 180 }, pick: false, ask: false, typed: '', ready: false }),
     act: {
       pw(s, v) { s.on = 'pw'; s.pw = v; },
       again(s, v) { s.on = 'again'; s.again = v; },
@@ -37,9 +37,11 @@
       const banner = t => `<div style="display:flex;gap:12px;padding:14px;border-radius:12px;background:var(--tertiaryContainer);color:var(--onTertiaryContainer);font-size:14px">${k.ico('Warning', 22)}<span>${t}</span></div>`;
       const page = css + k.status() + k.top('back', k.w('backup_title')) + `<div class="list" data-scroll="backup" style="padding:0 16px 24px">
         <div class="fx-mute" style="padding:0 4px;font-size:16px">${k.w('backup_about')}</div>
+        <div class="fx-pan" style="padding:8px 0;margin-top:10px">
+          <div style="padding:4px 16px 12px;font-size:16px;font-weight:500">${s.made ? k.w('backup_last', k.w('common_now')) : k.w('backup_never')}</div>
+          ${toggle('', k.w('backup_auto_title'), false, k.w('backup_auto_detail'))}</div>
         <div class="fx-sec" style="margin-top:12px">${k.w('backup_new_section')}</div>
         <div class="fx-pan" style="padding:8px 0">
-          <div style="padding:4px 16px;font-size:16px;font-weight:500">${s.made ? k.w('backup_last', k.w('common_now')) : k.w('backup_never')}</div>
           ${toggle('', k.w('backup_with_trash'), false)}${toggle('', k.w('backup_protect'), true, k.w('backup_protect_detail'))}
           <div style="padding:8px 16px">${pass('pw', k.w('files_password'), s.pw, 1, s.pw && short ? k.w('backup_password_short', 8) : '')}${pass('again', k.w('backup_password_again'), s.again, 0, s.again && s.again != s.pw ? k.w('backup_password_differs') : '')}
             ${banner(k.w('backup_password_warning'))}</div>
@@ -47,7 +49,7 @@
             <button class="fx-big"${good ? '' : ' disabled'}>${k.w('backup_create')}</button>
             <button class="fx-big out" data-a="here" data-t="here"${good ? '' : ' disabled'}>${k.w('backup_create_here', 'Documents/Casadoc')}</button>
             <div class="fx-mute">${k.w('backup_elsewhere')}</div></div>
-          ${toggle('', k.w('backup_remind'), false, k.w('backup_remind_detail'))}
+          ${toggle('', k.w('backup_remind'), true, k.w('backup_remind_detail'))}
         </div>
         <div class="fx-sec" style="margin-top:12px">${k.w('backup_restore_section')}</div>
         <div class="fx-pan" style="padding:16px;display:grid;gap:12px"><div style="font-size:16px">${k.w('backup_restore_about')}</div>

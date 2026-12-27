@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.model
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.File
@@ -9,14 +11,16 @@ import java.io.File
 object ObjReader {
     private const val MAX_SIDES = 10_000
 
-    fun read(file: File, limit: Int = MeshBuilder.LIMIT): Model {
+    fun read(file: File, limit: Int = MeshBuilder.LIMIT): Model = read(file.content(), limit)
+
+    fun read(file: Content, limit: Int = MeshBuilder.LIMIT): Model {
         val builder = MeshBuilder(limit)
         val points = Points()
         val materials = LinkedHashMap<String, Int>()
         val face = IntArray(MAX_SIDES)
         var name = ""
         var material = ""
-        LineScanner(file.inputStream()).use { s ->
+        LineScanner(file.stream()).use { s ->
             while (s.next()) {
                 val c = s.peek()
                 when {

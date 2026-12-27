@@ -1,12 +1,13 @@
 package net.maxeo.casadoc.pdf
 
-import com.tom_roush.pdfbox.io.MemoryUsageSetting
-import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.pdf
 import java.io.File
 import java.text.Normalizer
+import net.maxeo.casadoc.content.Content as Source
 
 /** Il testo di una pagina; [boxes] ha quattro numeri per carattere (sinistra, alto, destra, basso), tutti zero dove non c'è disegno. */
 class PageText(val text: String, val boxes: FloatArray) {
@@ -47,7 +48,9 @@ class PdfText(val pages: List<PageText>, val title: String?, val author: String?
 
     companion object {
         /** Prima di ogni pagina chiede a [more], coi caratteri letti fin lì, se andare avanti: dopo un no le altre pagine mancano. */
-        fun read(file: File, temporaries: File, more: (Int) -> Boolean = { true }): PdfText = PDDocument.load(file, MemoryUsageSetting.setupTempFileOnly().setTempDir(temporaries)).use { pdf ->
+        fun read(file: File, temporaries: File, more: (Int) -> Boolean = { true }): PdfText = read(file.content(), temporaries, more)
+
+        fun read(file: Source, temporaries: File, more: (Int) -> Boolean = { true }): PdfText = file.pdf(temporaries).use { pdf ->
             val pages = mutableListOf<PageText>()
             Collector(pages, more).getText(pdf)
             val info = pdf.documentInformation

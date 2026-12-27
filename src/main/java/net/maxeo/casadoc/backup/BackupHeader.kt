@@ -4,14 +4,11 @@ import androidx.annotation.StringRes
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
-import org.bouncycastle.crypto.generators.Argon2BytesGenerator
-import org.bouncycastle.crypto.params.Argon2Parameters
 import java.io.IOException
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.text.Normalizer
 import java.util.zip.CRC32
 
 /** Perché una copia non si legge. */
@@ -43,7 +40,6 @@ internal class BackupHeader private constructor(val bytes: ByteArray) {
     private val lanes = bytes[11].toInt()
     private val memory = view.getInt(12)
     private val passes = view.getInt(16)
-    private val salt = bytes.copyOfRange(20, 36)
     private val prefix = bytes.copyOfRange(36, 43)
 
     /** Il nonce del blocco [index]: mai due uguali con la stessa chiave, e l'ultimo si distingue, così un file tagliato non passa per intero. */
@@ -52,26 +48,19 @@ internal class BackupHeader private constructor(val bytes: ByteArray) {
     /** La chiave da [password], o null se la copia non è protetta. */
     fun key(password: String?): ByteArray? {
         if (!protected) return null
-        val made = derive(password ?: throw BackupException(BackupProblem.PASSWORD_NEEDED))
-        if (!MessageDigest.isEqual(made.copyOfRange(32, 48), bytes.copyOfRange(CHECK, CHECK + 16))) throw BackupException(BackupProblem.WRONG_PASSWORD)
-        return made.copyOf(32)
+        return key(BackupKey.of(password ?: throw BackupException(BackupProblem.PASSWORD_NEEDED), numbers))
     }
 
-    // 32 byte di chiave e 16 per riconoscere una password sbagliata senza provare a decifrare
-    private fun derive(password: String): ByteArray {
-        val out = ByteArray(48)
-        try {
-            Argon2BytesGenerator().run {
-                init(Argon2Parameters.Builder(Argon2Parameters.ARGON2_id).withVersion(Argon2Parameters.ARGON2_VERSION_13)
-                    .withIterations(passes).withMemoryAsKB(memory).withParallelism(lanes).withSalt(salt).build())
-                // la stessa parola accentata può arrivare scritta in due modi
-                generateBytes(Normalizer.normalize(password, Normalizer.Form.NFC).toByteArray(), out)
-            }
-        } catch (e: OutOfMemoryError) {
-            throw BackupException(BackupProblem.MEMORY)
-        }
-        return out
+    /** Come sopra, con la chiave già ricavata; una ricavata con altro sale non va bene. */
+    fun key(key: BackupKey?): ByteArray? {
+        if (!protected) return null
+        if (key == null) throw BackupException(BackupProblem.PASSWORD_NEEDED)
+        if (!key.numbers.contentEquals(numbers) || !MessageDigest.isEqual(key.check, bytes.copyOfRange(CHECK, CHECK + 16))) throw BackupException(BackupProblem.WRONG_PASSWORD)
+        return key.secret
     }
+
+    /** Come si ricava la chiave dalla password: i numeri di Argon2 e il sale. */
+    private val numbers get() = bytes.copyOfRange(NUMBERS, NUMBERS + BackupKey.NUMBERS)
 
     private fun seal() = view.putInt(CRC, crc(bytes))
 
@@ -79,13 +68,10 @@ internal class BackupHeader private constructor(val bytes: ByteArray) {
         const val SIZE = 64
         const val VERSION = 1
         private const val ARGON2_AES = 1
+        private const val NUMBERS = 11
         private const val CHECK = 44
         private const val CRC = 60
         private const val CHUNK_BITS = 18
-        // la seconda scelta consigliata dalla RFC 9106, per chi non ha 2 GB da dedicarci
-        private const val MEMORY = 64 * 1024
-        private const val PASSES = 3
-        private const val LANES = 4
         // un file ostile non deve poter chiedere ore o tutta la memoria
         private const val MAX_MEMORY = 256 * 1024
         private const val MAX_PASSES = 16
@@ -99,21 +85,14 @@ internal class BackupHeader private constructor(val bytes: ByteArray) {
             value.toInt()
         }
 
-        /** Un'intestazione nuova, con sale e prefisso a caso, e la sua chiave. */
-        fun create(password: String?): Pair<BackupHeader, ByteArray?> {
+        /** Un'intestazione nuova per [key], col prefisso a caso: anche con la stessa chiave due copie non hanno mai un nonce uguale. */
+        fun create(key: BackupKey?): BackupHeader {
             val b = ByteArray(SIZE)
-            val random = SecureRandom()
-            ByteBuffer.wrap(b).put(MAGIC).put(VERSION.toByte()).put((if (password == null) 0 else ARGON2_AES).toByte()).put(CHUNK_BITS.toByte())
-            if (password != null) {
-                ByteBuffer.wrap(b, 11, 9).put(LANES.toByte()).putInt(MEMORY).putInt(PASSES)
-                ByteArray(16).also(random::nextBytes).copyInto(b, 20)
-            }
-            ByteArray(7).also(random::nextBytes).copyInto(b, 36)
-            val header = BackupHeader(b)
-            val made = password?.let(header::derive)
-            made?.copyInto(b, CHECK, 32, 48)
-            header.seal()
-            return header to made?.copyOf(32)
+            ByteBuffer.wrap(b).put(MAGIC).put(VERSION.toByte()).put((if (key == null) 0 else ARGON2_AES).toByte()).put(CHUNK_BITS.toByte())
+            key?.numbers?.copyInto(b, NUMBERS)
+            key?.check?.copyInto(b, CHECK)
+            ByteArray(7).also(SecureRandom()::nextBytes).copyInto(b, 36)
+            return BackupHeader(b).also { it.seal() }
         }
 
         fun read(input: InputStream): BackupHeader {

@@ -27,8 +27,11 @@ class GeometryAndColorTest {
         val c = colors()
         assertEquals("#800000", c.of("<a:schemeClr val=\"accent1\"><a:lumMod val=\"50000\"/></a:schemeClr>"))
         assertEquals("rgba(0,0,0,0.5)", c.of("<a:srgbClr val=\"000000\"><a:alpha val=\"50000\"/></a:srgbClr>"))
-        assertEquals("#808080", c.of("<a:srgbClr val=\"000000\"><a:tint val=\"50000\"/></a:srgbClr>"))
-        assertEquals("#808080", c.of("<a:srgbClr val=\"FFFFFF\"><a:shade val=\"50000\"/></a:srgbClr>"))
+        // sulla luce, come Office: i valori veri di una tabella e di un bordo di PowerPoint
+        assertEquals("#ccd2d8", c.of("<a:srgbClr val=\"156082\"><a:tint val=\"40000\"/></a:srgbClr>"))
+        assertEquals("#042433", c.of("<a:srgbClr val=\"156082\"><a:shade val=\"15000\"/></a:srgbClr>"))
+        assertEquals("#bcbcbc", c.of("<a:srgbClr val=\"000000\"><a:tint val=\"50000\"/></a:srgbClr>"))
+        assertEquals("#bcbcbc", c.of("<a:srgbClr val=\"FFFFFF\"><a:shade val=\"50000\"/></a:srgbClr>"))
     }
 
     @Test fun `un colore che non è un colore non passa`() {

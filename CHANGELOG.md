@@ -27,7 +27,23 @@ The section of a version becomes the notes of its GitHub release.
 - With large text on a narrow phone, the names in the bottom bar and the buttons at the end of the introduction no longer break in the middle of a word
 - If Android closes the app while a document is open and you have not seen the introduction yet, you find the document again, not the introduction over it
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
+- “Two cameras” is also there on phones that don't say whether they can do it, front and back in Full HD: turn it on to try. If yours can't, it goes back to one camera
+- In the video camera, tap “Microphone” to turn it off and record without sound, and again to turn it back on. With more than one microphone, the list has “Turn off the microphone”
+- Stopping a voice recording no longer freezes the app on phones that take long to close the microphone
 - When you uninstall CasaDoc, Android can ask whether to keep its data, so your documents are there if you install it again
+- Tables made with Excel have the text color of their style: headers are white on color again, instead of black
+- Spreadsheets show more of Excel's conditional colors: those decided by a formula, by the text in the cell, by the highest or lowest values,
+  by the average, and by repeated values
+- Lighter and darker theme colors in presentations and in Word drawings are now the same as in Office
+- Freely drawn shapes in presentations keep their gradient
+- Text boxes with no background in OpenDocument texts no longer come out filled with a color
+- Formulas in RTF documents are no longer shown twice
+- Automatic backups: every day, week or month, in a folder of the phone or in a connection such as a NAS or a cloud. They run on their own while the phone is charging, on Wi-Fi if they go to a connection, and only if something has changed.
+  “Back up now” makes one at once
+- Each automatic backup is read back and checked where it arrived. Only then is the oldest one removed, and only among those made automatically by this phone: the ones you made yourself are never touched
+- You type the password once. It isn't saved: the phone keeps a key made from it, protected by Android, and the password alone restores the backup on any phone
+- Settings always show when the last backup was made and when the next one is, or that there isn't one. If an automatic backup fails, Documents says why and what to do
+- With at least three documents and no backup for 30 days, Documents reminds you, also if you never asked for it. If you had turned the reminder off, it stays off
 
 ## 0.4.11
 

@@ -164,7 +164,7 @@ class LetteringDeviceTest {
                 isComb = true
             }
         }
-        assertTrue("il valore che c'era", render(PdfForm.read(source, context.cacheDir)!!.shown!!).ink(0.07f, 0.12f) > 200)
+        assertTrue("il valore che c'era", render(PdfForm.read(source, context.cacheDir)!!.shown!!.file!!).ink(0.07f, 0.12f) > 200)
         val target = File(folder, "modulo-compilato.pdf")
         val values = mapOf("new" to "Rossi 花子 2026", "narrow" to "東京都千代田区丸の内", "tall" to "東京都千代田区丸の内一丁目、とても長い住所です。建物の名前と部屋の番号も書きます。", "cells" to "山田1234")
         PdfForm.fill(source, target, values, emptyMap(), context.cacheDir)
@@ -172,7 +172,7 @@ class LetteringDeviceTest {
         val drawn = render(target)
         // PdfRenderer disegna i moduli: il testo sta nei riquadri
         for ((name, at) in mapOf("old" to 750f, "new" to 690f, "narrow" to 630f, "tall" to 540f, "cells" to 480f)) assertTrue(name, drawn.ink(1 - (at + 60) / 842, 1 - at / 842) > 40)
-        val read = squeeze(PdfText.read(PdfForm.read(target, context.cacheDir)!!.shown!!, context.cacheDir).pages.single().text)
+        val read = squeeze(PdfText.read(PdfForm.read(target, context.cacheDir)!!.shown!!.file!!, context.cacheDir).pages.single().text)
         for (v in values.values + "山田太郎") assertTrue("$v in $read", squeeze(v) in read)
     }
 

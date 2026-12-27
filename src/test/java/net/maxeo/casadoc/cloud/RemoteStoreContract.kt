@@ -42,6 +42,9 @@ abstract class RemoteStoreContract {
     /** Quanti byte ha il file grande: più di quelli che il servizio manda in un colpo solo. */
     protected open val large = 105L * 1024 * 1024
 
+    /** Quanto aspettare fra due scritture dello stesso file perché il servizio dia due versioni diverse, in millisecondi. */
+    protected open val tick = 0L
+
     /** I nomi da provare; chi non ammette alcuni caratteri li toglie. */
     protected open val names = listOf(
         "due parole.txt", "perché così è più.txt", "a+b=c & d.txt", "100% vero %20.txt", "nota #1.txt", "it's [x] {y} (z).txt", "日本語 😀.txt",
@@ -205,12 +208,14 @@ abstract class RemoteStoreContract {
 
     @Test fun replacesOnlyWhatWasSeen() {
         val first = write("a.txt", "prima")
+        Thread.sleep(tick)
         val second = write("a.txt", "seconda", first)
         assertEquals("seconda", text(second))
         assertNotEquals(first.version ?: "", second.version)
         // un altro collegamento lo ha cambiato: la versione vista è vecchia
         assertEquals(RemoteProblem.CONFLICT, problem { write("a.txt", "terza", first) })
         assertEquals("seconda", text(list().single()))
+        Thread.sleep(tick)
         connect()!!.use { other -> write("a.txt", "di un altro", second, by = other) }
         assertEquals(RemoteProblem.CONFLICT, problem { write("a.txt", "terza", second) })
         assertEquals("di un altro", text(list().single()))

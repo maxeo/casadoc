@@ -25,6 +25,24 @@ To look at a viewer without a phone, open files in the real page with
 `./gradlew testDebugUnitTest --tests '*PreviewTest' "-Ppreview=/path/a.docx;/path/b.docx"`: screenshots go to `build/preview/`. It needs Python
 with Playwright (`PREVIEW_PYTHON`) and Edge.
 
+Documents that are hard to open (very long, broken, full of unusual features) are written on the spot by `src/cases/`, shared by the tests on
+the computer and on a device; nothing big is tracked. The usual unit tests open the broken ones. To measure them all, each in its own JVM with
+256 MB, together with any other file found in the folder (table in `build/measure.md`):
+
+```bash
+powershell -File tools/hard-cases/office.ps1 /path/cases   # optional: more files, written by the installed Word, Excel and PowerPoint
+./gradlew testDebugUnitTest --tests '*HardCasesTest' -Pmeasure=/path/cases            # -Ponly=xlsx,ods for some of them
+```
+
+On a device, `HardCasesDeviceTest` opens the same documents, PDFs included, and writes time and memory to the log (`HardCases`) and to
+`results.md` in the app's `files/hard-cases` folder on the shared storage; files put in `hard-cases/more` are opened too:
+
+```bash
+./gradlew assembleDebug assembleDebugAndroidTest   # then install both APKs
+adb shell am instrument -w -e class net.maxeo.casadoc.cases.HardCasesDeviceTest \
+  net.maxeo.casadoc.test/androidx.test.runner.AndroidJUnitRunner   # -e only xlsx,pdf for some of them
+```
+
 The remote folders (`cloud/`) are tested against real servers in Docker containers; without them those tests are skipped:
 
 ```bash
@@ -103,11 +121,13 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 |---|---|
 | `format/` | the casadoc format ([specification](casadoc-format.md)), JSON, Markdown, and `FileTypes.kt`, the single list of file types |
 | `library/` | documents on disk: import, atomic changes, export, search |
-| `backup/` | one-file backup and restore ([format](backup-format.md)) |
+| `backup/` | one-file backup and restore ([format](backup-format.md)); `backup/auto/` the automatic ones |
 | `lock/` | fingerprint lock ([ways in](app-lock.md)) |
+| `vault/` | encrypted documents: storage, keys, moving in and out ([format](vault-format.md)); no screen uses it yet |
 | `files/`, `apps/`, `archive/` | the phone's files, installed apps, archives |
 | `edit/` | editing files, without UI: encodings, CSV, safe saving, drafts, templates |
 | `edit/office/` | correcting docx and xlsx in place: only the bytes of the touched XML change |
+| `content/` | what a reader opens (`Content`): a file, or bytes that are not on disk in clear; how Android and the libraries read it |
 | `view/` | the readers: from a file to a page |
 | `cloud/` | remote folders: the `RemoteStore` contract and one folder per service (WebDAV, S3, SFTP, SMB) |
 | `media/`, `audio/`, `photo/`, `pdf/`, `ocr/` | video, sound and read aloud, image decoders, PDF, text recognition |
@@ -147,7 +167,8 @@ Rules that hold everywhere:
 2. If it is shown as a page: a value in `Reader`, a class that returns a `PageSource`, and a line in `view/Readers.kt`.
 3. Styles and scripts, if any, in `src/main/assets/viewer/<style>.css` and `.js`.
 
-Readers use no `android.*` classes, so they are tested on the computer. Related formats share the rendering: text documents produce the model
+Readers use no `android.*` classes, so they are tested on the computer. They take a `Content`, never a path: read it with `stream()`, `input()`
+(like `RandomAccessFile`) or `ZipSource`, and add the reader's tests to `ReadersFromContentTest`, which repeats them without a file. Related formats share the rendering: text documents produce the model
 in `view/word/model/`, spreadsheets the one in `view/sheet/`, presentations the one in `view/powerpoint/model/`.
 
 ## Add a server or cloud service

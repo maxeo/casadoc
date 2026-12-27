@@ -68,6 +68,7 @@ import net.maxeo.casadoc.audio.Sleep
 import net.maxeo.casadoc.audio.FileAudioPlayer
 import net.maxeo.casadoc.audio.FileAudioState
 import net.maxeo.casadoc.audio.RepeatMode
+import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.format.ManifestItem
 import net.maxeo.casadoc.media.Chapter
@@ -77,7 +78,7 @@ import net.maxeo.casadoc.media.Mp4
 import net.maxeo.casadoc.media.SpeedScale
 import net.maxeo.casadoc.media.Waveform
 import net.maxeo.casadoc.media.longClock
-import java.io.File
+import java.util.UUID
 
 /** Suonerie e spartiti: non sono suoni registrati, li suona il sintetizzatore di Android. */
 private val SCORES = setOf("mid", "midi", "imy", "ota", "xmf", "mxmf", "rtttl", "rtx")
@@ -87,7 +88,7 @@ private val SCORES = setOf("mid", "midi", "imy", "ota", "xmf", "mxmf", "rtttl", 
  * vedono ([file] compreso): finito uno si passa al successivo. Chiudendo la schermata l'ascolto finisce.
  */
 @Composable
-fun AudioFileScreen(model: AppViewModel, item: ManifestItem, file: File, queue: List<File>, actions: List<MenuAction>, onClose: () -> Unit) {
+fun AudioFileScreen(model: AppViewModel, item: ManifestItem, file: Content, queue: List<Content>, actions: List<MenuAction>, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     if (FileTypes.extensionOf(file.name) in SCORES) ScoreScreen(model, item, file, actions, onClose)
     else SoundScreen(model.app.fileAudio, item, file, queue, actions, onClose)
@@ -103,17 +104,19 @@ private fun rememberLeaving(): () -> Boolean {
 }
 
 @Composable
-private fun ScoreScreen(model: AppViewModel, item: ManifestItem, file: File, actions: List<MenuAction>, onClose: () -> Unit) {
+private fun ScoreScreen(model: AppViewModel, item: ManifestItem, file: Content, actions: List<MenuAction>, onClose: () -> Unit) {
     val player = model.app.player
     val state by player.state.collectAsState()
     val leaving = rememberLeaving()
+    // senza un percorso vale questa schermata
+    val key = remember(file) { file.file?.path ?: UUID.randomUUID().toString() }
     DisposableEffect(file) {
-        player.load(file.path, file, item.title, "CasaDoc", 0.0)
-        onDispose { if (player.state.value.key == file.path && leaving()) player.stop() }
+        player.load(key, file, item.title, "CasaDoc", 0.0)
+        onDispose { if (player.state.value.key == key && leaving()) player.stop() }
     }
     PanelScreen(item.title, onClose, stringResource(R.string.common_back), { OverflowMenu(stringResource(R.string.common_more), actions) }) {
         Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) {
-            if (state.key == file.path) {
+            if (state.key == key) {
                 val position by rememberPosition(player, state.key)
                 Column(Modifier.widthIn(max = 520.dp)) { PlayerControls(player, state, position) }
             }
@@ -127,7 +130,7 @@ private class Extras(val lyrics: List<LyricLine>, val chapters: List<Chapter>)
 private enum class SoundSheet { SPEED, TIMER, CHAPTERS, QUEUE }
 
 @Composable
-private fun SoundScreen(player: FileAudioPlayer, item: ManifestItem, file: File, queue: List<File>, actions: List<MenuAction>, onClose: () -> Unit) {
+private fun SoundScreen(player: FileAudioPlayer, item: ManifestItem, file: Content, queue: List<Content>, actions: List<MenuAction>, onClose: () -> Unit) {
     val state by player.state.collectAsState()
     val leaving = rememberLeaving()
     DisposableEffect(file) {
@@ -135,7 +138,7 @@ private fun SoundScreen(player: FileAudioPlayer, item: ManifestItem, file: File,
         player.open(file, item.title, queue.filter { it == file || FileTypes.extensionOf(it.name) !in SCORES })
         onDispose { if (leaving()) player.close() }
     }
-    val current = state.file ?: return
+    val current = state.content ?: return
     val owner = LocalLifecycleOwner.current
     val position by produceState(player.position(), player, current) {
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -147,7 +150,7 @@ private fun SoundScreen(player: FileAudioPlayer, item: ManifestItem, file: File,
     }
     val extras by produceState(Extras(emptyList(), emptyList()), current) {
         value = Extras(emptyList(), emptyList())
-        value = withContext(Dispatchers.IO) { Extras(Lyrics.beside(current), if (FileTypes.extensionOf(current.name) in setOf("m4b", "m4a", "mp4")) Mp4.chapters(current) else emptyList()) }
+        value = withContext(Dispatchers.IO) { Extras(current.file?.let(Lyrics::beside).orEmpty(), if (FileTypes.extensionOf(current.name) in setOf("m4b", "m4a", "mp4")) Mp4.chapters(current) else emptyList()) }
     }
     val wave by produceState<FloatArray?>(null, current) {
         value = null
@@ -158,7 +161,7 @@ private fun SoundScreen(player: FileAudioPlayer, item: ManifestItem, file: File,
 
     val title = state.title ?: player.nameOf(current)
     // le azioni sono del file da cui si è partiti: mentre se ne sente un altro non si mostrano, per non eliminare quello sbagliato
-    PanelScreen(if (state.queue.size > 1) stringResource(R.string.common_position, state.queue.indexOf(current) + 1, state.queue.size) else item.title, onClose, stringResource(R.string.common_back), { if (current == file) OverflowMenu(stringResource(R.string.common_more), actions) }) {
+    PanelScreen(if (state.contents.size > 1) stringResource(R.string.common_position, state.contents.indexOf(current) + 1, state.contents.size) else item.title, onClose, stringResource(R.string.common_back), { if (current == file) OverflowMenu(stringResource(R.string.common_more), actions) }) {
         val problem = state.problem
         val names = @Composable { center: Boolean ->
             val align = if (center) TextAlign.Center else TextAlign.Start
@@ -168,7 +171,7 @@ private fun SoundScreen(player: FileAudioPlayer, item: ManifestItem, file: File,
         }
         val controls = @Composable {
             if (problem != null) {
-                if (state.queue.size > 1) SheetRow(Icons.List, stringResource(R.string.audio_others_in_folder)) { sheet = SoundSheet.QUEUE }
+                if (state.contents.size > 1) SheetRow(Icons.List, stringResource(R.string.audio_others_in_folder)) { sheet = SoundSheet.QUEUE }
             } else SoundControls(player, state, position, wave, extras.chapters) { sheet = it }
         }
         // al posto della copertina: le parole se ci sono, o perché non si sente
@@ -233,11 +236,11 @@ private fun SoundControls(player: FileAudioPlayer, state: FileAudioState, positi
         if (state.duration > 0) Text(longClock(state.duration), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
     }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-        if (state.queue.size > 1) IconAction(PlayerIcons.Previous, stringResource(R.string.audio_previous)) { player.previous() }
+        if (state.contents.size > 1) IconAction(PlayerIcons.Previous, stringResource(R.string.audio_previous)) { player.previous() }
         SkipButton(false) { player.skip(-15.0) }
         PlayButton(state.playing, 68.dp, onClick = player::toggle)
         SkipButton(true) { player.skip(15.0) }
-        if (state.queue.size > 1) IconAction(PlayerIcons.Next, stringResource(R.string.audio_next), enabled = state.repeat == RepeatMode.ALL || state.queue.last() != state.file) { player.next() }
+        if (state.contents.size > 1) IconAction(PlayerIcons.Next, stringResource(R.string.audio_next), enabled = state.repeat == RepeatMode.ALL || state.contents.last() != state.content) { player.next() }
     }
     val left by produceState<Long?>(null, state.sleepAt) {
         while (state.sleepAt != null) {
@@ -251,12 +254,12 @@ private fun SoundControls(player: FileAudioPlayer, state: FileAudioState, positi
         val repeat = state.repeat
         BarButton(if (repeat == RepeatMode.ONE) PlayerIcons.RepeatOne else PlayerIcons.Repeat, when (repeat) { RepeatMode.OFF -> stringResource(R.string.audio_repeat); RepeatMode.ONE -> stringResource(R.string.audio_repeat_one); RepeatMode.ALL -> stringResource(R.string.audio_repeat_all) },
             color = if (repeat == RepeatMode.OFF) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary) {
-            player.setRepeat(when (repeat) { RepeatMode.OFF -> RepeatMode.ONE; RepeatMode.ONE -> if (state.queue.size > 1) RepeatMode.ALL else RepeatMode.OFF; RepeatMode.ALL -> RepeatMode.OFF })
+            player.setRepeat(when (repeat) { RepeatMode.OFF -> RepeatMode.ONE; RepeatMode.ONE -> if (state.contents.size > 1) RepeatMode.ALL else RepeatMode.OFF; RepeatMode.ALL -> RepeatMode.OFF })
         }
         val timed = state.sleep != Sleep.OFF
         BarButton(PlayerIcons.Timer, left?.let { longClock(it.toDouble()) } ?: if (state.sleep == Sleep.END) stringResource(R.string.audio_timer_end) else stringResource(R.string.audio_timer), color = if (timed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) { onSheet(SoundSheet.TIMER) }
         if (chapters.isNotEmpty()) BarButton(Icons.List, stringResource(R.string.audio_chapters), color = MaterialTheme.colorScheme.onSurfaceVariant) { onSheet(SoundSheet.CHAPTERS) }
-        if (state.queue.size > 1) BarButton(PlayerIcons.Queue, stringResource(R.string.audio_queue), color = MaterialTheme.colorScheme.onSurfaceVariant) { onSheet(SoundSheet.QUEUE) }
+        if (state.contents.size > 1) BarButton(PlayerIcons.Queue, stringResource(R.string.audio_queue), color = MaterialTheme.colorScheme.onSurfaceVariant) { onSheet(SoundSheet.QUEUE) }
     }
 }
 
@@ -293,7 +296,7 @@ private fun SoundSheets(player: FileAudioPlayer, state: FileAudioState, sheet: S
                 }
                 SoundSheet.QUEUE -> {
                     item { SheetTitle(stringResource(R.string.audio_in_folder)) }
-                    itemsIndexed(state.queue) { i, f -> SheetRow(if (f == state.file) Icons.Play else Icons.Wave, player.nameOf(f)) { player.jump(i); onClose() } }
+                    itemsIndexed(state.contents) { i, f -> SheetRow(if (f == state.content) Icons.Play else Icons.Wave, player.nameOf(f)) { player.jump(i); onClose() } }
                 }
             }
         }

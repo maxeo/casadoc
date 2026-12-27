@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.convert.data
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
@@ -69,7 +70,7 @@ internal class Trees(private val file: File, private val extension: String, priv
     private fun text(): String {
         if (file.length() == 0L) throw UnreadableException(tr(R.string.common_file_empty))
         if (file.length() > minOf(MAX_BYTES, Runtime.getRuntime().maxMemory() / 5)) throw UnreadableException(tr(R.string.common_file_too_large))
-        return TextFile(file).whole().also { if (it.isBlank()) throw UnreadableException(tr(R.string.common_file_empty)) }
+        return TextFile(file.content()).whole().also { if (it.isBlank()) throw UnreadableException(tr(R.string.common_file_empty)) }
     }
 
     private inline fun <T> parse(read: () -> T): T = try {

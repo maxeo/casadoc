@@ -1,12 +1,15 @@
 package net.maxeo.casadoc.view.ooxml
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.ZipSource
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.head
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.Closeable
 import java.io.File
 import java.io.InputStream
-import java.util.zip.ZipFile
 
 /** Un collegamento da una parte del pacchetto a un'altra, o a un indirizzo esterno. */
 class Relationship(val id: String, val type: String, val target: String, val external: Boolean)
@@ -15,11 +18,11 @@ class Relationship(val id: String, val type: String, val target: String, val ext
  * Un pacchetto zip di documenti (OOXML, ma anche ODF ed EPUB): le voci si leggono quando servono, con dei limiti perché un file
  * piccolo non riempia la memoria del telefono.
  */
-class OfficePackage private constructor(private val zip: ZipFile) : Closeable {
+class OfficePackage private constructor(private val zip: ZipSource) : Closeable {
     private val xml = HashMap<String, XmlNode?>()
     private val relations = HashMap<String, List<Relationship>>()
 
-    val names: List<String> = zip.entries().asSequence().filter { !it.isDirectory }.map { it.name }.toList()
+    val names: List<String> = zip.entries().filter { !it.isDirectory }.map { it.name }.toList()
     private val byLowerName = names.associateBy { it.lowercase() }
 
     private val defaults = HashMap<String, String>()
@@ -40,7 +43,7 @@ class OfficePackage private constructor(private val zip: ZipFile) : Closeable {
 
     fun size(name: String): Long = entry(name)?.size ?: 0
 
-    fun open(name: String): InputStream? = entry(name)?.let(zip::getInputStream)
+    fun open(name: String): InputStream? = entry(name)?.let(zip::stream)
 
     /** Una voce XML, letta una volta sola; null se manca. */
     fun xml(name: String): XmlNode? = xml.getOrPut(name) { open(name)?.use(Xml::parse) }
@@ -66,7 +69,7 @@ class OfficePackage private constructor(private val zip: ZipFile) : Closeable {
 
     override fun close() = zip.close()
 
-    private fun entry(name: String) = zip.getEntry(name) ?: byLowerName[name.lowercase()]?.let(zip::getEntry)
+    private fun entry(name: String) = zip.entry(name) ?: byLowerName[name.lowercase()]?.let(zip::entry)
 
     companion object {
         private const val MAX_FILE = 200L shl 20
@@ -79,16 +82,18 @@ class OfficePackage private constructor(private val zip: ZipFile) : Closeable {
          * Apre il pacchetto; [UnreadableException] se non è uno zip sano o è cifrato. Le voci [apart] non contano nei limiti: sono quelle
          * che non si leggono mai in memoria, come l'audio dentro un libro.
          */
-        fun open(file: File, apart: (String) -> Boolean = { false }): OfficePackage {
-            if (file.length() == 0L) throw UnreadableException(tr(R.string.common_file_empty))
-            val head = file.inputStream().use { s -> ByteArray(4).also { s.read(it) } }
+        fun open(file: File, apart: (String) -> Boolean = { false }): OfficePackage = open(file.content(), apart)
+
+        fun open(file: Content, apart: (String) -> Boolean = { false }): OfficePackage {
+            if (file.size == 0L) throw UnreadableException(tr(R.string.common_file_empty))
+            val head = file.head(4).copyOf(4)
             if (head[0] == 0xD0.toByte() && head[1] == 0xCF.toByte()) throw UnreadableException(tr(R.string.common_password_protected))
             if (head[0] != 'P'.code.toByte() || head[1] != 'K'.code.toByte()) throw UnreadableException(tr(R.string.common_wrong_type))
-            val zip = ZipFile(file)
+            val zip = ZipSource.open(file)
             try {
-                if (zip.size() > MAX_ENTRIES) throw UnreadableException(tr(R.string.office_too_many_parts))
+                if (zip.count > MAX_ENTRIES) throw UnreadableException(tr(R.string.office_too_many_parts))
                 var total = 0L
-                var packed = file.length()
+                var packed = file.size
                 for (e in zip.entries()) if (apart(e.name)) packed -= maxOf(0, e.compressedSize)
                 if (packed > MAX_FILE) throw UnreadableException(tr(R.string.common_file_too_large_here))
                 for (e in zip.entries()) {

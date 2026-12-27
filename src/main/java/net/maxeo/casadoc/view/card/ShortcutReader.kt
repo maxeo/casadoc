@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.card
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
@@ -19,7 +21,9 @@ object ShortcutReader {
     private const val MAX_TORRENT = 32L shl 20
     private const val MAX_FILES = 2000
 
-    fun open(file: File, name: String): PageSource = when (FileTypes.extensionOf(name)) {
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource = when (FileTypes.extensionOf(name)) {
         "torrent" -> torrent(Cards.bytes(file, MAX_TORRENT), name)
         "webloc" -> page(webloc(Cards.bytes(file, MAX_LINK)), name)
         else -> Cards.bytes(file, MAX_LINK).let { b -> page(if (isPlist(b)) webloc(b) else windows(Cards.decode(b)), name) }

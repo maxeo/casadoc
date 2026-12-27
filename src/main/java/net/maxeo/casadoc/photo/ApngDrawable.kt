@@ -10,14 +10,14 @@ import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
+import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.photo.decode.Apng
 import net.maxeo.casadoc.photo.decode.Input
 import java.io.Closeable
-import java.io.File
 import java.io.IOException
 
 /** Un png animato: un thread suo compone i fotogrammi, qui si disegna l'ultimo pronto. */
-class ApngDrawable(file: File, private val width: Int, private val height: Int) : Drawable(), Animatable, Closeable {
+class ApngDrawable(file: Content, private val width: Int, private val height: Int) : Drawable(), Animatable, Closeable {
     private val input = Input(file)
     private val animation = Apng.open(input, Photos.embedded) ?: throw IOException("animazione")
     private val thread = HandlerThread("apng").apply { start() }

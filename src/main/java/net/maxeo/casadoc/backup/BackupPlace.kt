@@ -20,14 +20,18 @@ import java.io.OutputStream
 sealed interface BackupPlace {
     fun keep(name: String, size: Long, write: (OutputStream) -> Unit, verify: (InputStream) -> Unit): String
 
-    /** Una cartella del telefono, per chi ha dato l'accesso ai file; senza [context] Android non la rilegge (una cartella dell'app). */
-    class Folder(private val context: Context?, private val folder: File) : BackupPlace {
+    /**
+     * Una cartella del telefono, per chi ha dato l'accesso ai file; senza [context] Android non la rilegge (una cartella dell'app). [own] è il
+     * nome del file provvisorio di chi ne usa sempre uno suo: così toglie solo quello.
+     */
+    class Folder(private val context: Context?, private val folder: File, private val own: String? = null) : BackupPlace {
         override fun keep(name: String, size: Long, write: (OutputStream) -> Unit, verify: (InputStream) -> Unit): String {
             if (!folder.isDirectory && !folder.mkdirs()) throw CasadocException(UiText(R.string.common_cannot_write_there))
             // quello che resta di una copia fermata con l'app chiusa: intera non è mai, e occupa quanto la libreria
-            folder.listFiles { f -> f.isFile && f.name.endsWith(Backups.EXTENSION + ".part") }?.forEach { it.delete() }
+            if (own != null) File(folder, own).delete()
+            else folder.listFiles { f -> f.isFile && f.name.endsWith(Backups.EXTENSION + ".part") }?.forEach { it.delete() }
             if (folder.usableSpace < size + RESERVE) throw noSpace(size)
-            val part = FileNames.free(folder, "$name.part", false)
+            val part = if (own != null) File(folder, own) else FileNames.free(folder, "$name.part", false)
             try {
                 FileOutputStream(part).use {
                     write(it)

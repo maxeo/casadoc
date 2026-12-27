@@ -31,6 +31,14 @@ class SlidePageTest {
 
     private fun click(id: String, action: String = "") = "<a:hlinkClick r:id=\"$id\"${if (action.isEmpty()) "" else " action=\"$action\""}/>"
 
+    @Test fun `una forma qualunque tiene la sua sfumatura`() {
+        val fill = "<a:gradFill><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"FF0000\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"0000FF\"><a:alpha val=\"50000\"/></a:srgbClr></a:gs></a:gsLst><a:lin ang=\"5400000\"/></a:gradFill>"
+        val html = PptxSample(shape(place(0, 0, 200, 100), properties = geometry("star5") + fill)).html()
+        assertTrue(html, "scale(0.5 1.0)\" x1=\"100\" y1=\"0\" x2=\"100\" y2=\"100\"><stop offset=\"0%\" stop-color=\"#ff0000\"></stop><stop offset=\"100%\" stop-color=\"rgba(0,0,255,0.5)\"></stop>" in html)
+        val id = Regex("linearGradient id=\"([^\"]+)").find(html)!!.groupValues[1]
+        assertTrue(html, "fill=\"url(#$id)\"" in html)
+    }
+
     @Test fun `misure e titoli`() {
         val title = placeholder("ctrTitle", text = "<a:p><a:r><a:t>Ben</a:t></a:r><a:r><a:t>venuti</a:t></a:r></a:p>" + paragraph("a casa"))
         PptxSample(title, shape(place(0, 0, 10, 10), paragraph("non è un titolo"))).use {

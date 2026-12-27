@@ -1,6 +1,9 @@
 package net.maxeo.casadoc.view.legacy
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.head
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.l10n.trCount
@@ -24,7 +27,9 @@ import java.nio.charset.Charset
  * lo stesso: qui si riconosce dai primi byte.
  */
 object XlsReader {
-    fun open(file: File, name: String): PageSource = workbook(file, name).let { book ->
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource = workbook(file, name).let { book ->
         try {
             SheetPage(book)
         } catch (e: Throwable) {
@@ -33,13 +38,15 @@ object XlsReader {
         }
     }
 
-    internal fun workbook(file: File, name: String = file.name, maxCells: Int = Sheet.MAX_CELLS): Workbook {
-        val head = file.inputStream().use { s -> ByteArray(HEAD).let { b -> b.copyOf(maxOf(0, s.read(b))) } }
+    internal fun workbook(file: File, name: String = file.name, maxCells: Int = Sheet.MAX_CELLS): Workbook = workbook(file.content(), name, maxCells)
+
+    internal fun workbook(file: Content, name: String = file.name, maxCells: Int = Sheet.MAX_CELLS): Workbook {
+        val head = file.head(HEAD)
         if (head.isEmpty()) throw UnreadableException(tr(R.string.common_file_empty))
         if (CompoundFile.isCompound(head)) return compound(file, maxCells)
         if (head.size > 4 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()) return ExcelReader.workbook(file, maxCells)
         // un flusso BIFF senza contenitore, come lo scrivono alcuni programmi
-        if (head.size > 8 && head.u16(0) == XlsRecords.BOF && head.u16(2) in 4..16) return biff(null, maxCells) { file.inputStream().buffered() }
+        if (head.size > 8 && head.u16(0) == XlsRecords.BOF && head.u16(2) in 4..16) return biff(null, maxCells) { file.stream().buffered() }
         if (head.size > 8 && head[0] == 9.toByte() && head[1] in 0..4 && head[3] == 0.toByte()) throw UnreadableException(tr(R.string.office_excel_too_old))
 
         val charset = charsetOf(head)
@@ -52,7 +59,7 @@ object XlsReader {
         }
     }
 
-    private fun compound(file: File, maxCells: Int): Workbook {
+    private fun compound(file: Content, maxCells: Int): Workbook {
         val container = CompoundFile.open(file)
         try {
             if (container.exists("EncryptedPackage")) throw UnreadableException(tr(R.string.common_password_protected))
@@ -83,16 +90,16 @@ object XlsReader {
         return Workbook(shown.map { it.name }, book.date1904, warnings, container) { XlsSheet(book, maxCells).read(shown[it].start) }
     }
 
-    private fun html(file: File, charset: Charset, name: String, maxCells: Int): Workbook {
-        val read = { file.inputStream().buffered().reader(charset).buffered().use { XlsHtml(it, maxCells).read() } }
+    private fun html(file: Content, charset: Charset, name: String, maxCells: Int): Workbook {
+        val read = { file.stream().buffered().reader(charset).buffered().use { XlsHtml(it, maxCells).read() } }
         var first: Sheet? = read()
         if (first!!.cellCount == 0) throw UnreadableException(tr(R.string.office_page_without_tables))
         val warnings = if (first.truncated) listOf(tr(R.string.office_table_too_large, Formats.number(maxCells.toLong()))) else emptyList()
         return Workbook(listOf(name.substringBeforeLast('.').ifEmpty { name }), warnings = warnings) { first?.also { first = null } ?: read() }
     }
 
-    private fun xml(file: File, maxCells: Int): Workbook {
-        fun read(wanted: Int) = XlsXml(wanted, maxCells).apply { read(file.inputStream().buffered()) }
+    private fun xml(file: Content, maxCells: Int): Workbook {
+        fun read(wanted: Int) = XlsXml(wanted, maxCells).apply { read(file.stream().buffered()) }
         // i fogli sono tutti in un file solo: mentre li si conta si legge già il primo
         val all = read(-1)
         val shown = all.names.indices - all.hidden

@@ -26,7 +26,7 @@ internal fun CameraManager.catalog(still: Boolean = false): CameraPlan {
         }
     }
     val concurrent = if (Build.VERSION.SDK_INT >= 30) runCatching { concurrentCameraIds }.getOrNull() else null
-    return CameraPlan(singles.sortedBy { it.front }, physical, concurrent.orEmpty())
+    return CameraPlan(singles.sortedBy { it.front }, physical, concurrent.orEmpty(), undeclared = !still)
 }
 
 /** Lo zoom 1× è l'obiettivo che la fotocamera dichiara come suo; gli altri si confrontano per quanto campo prendono. */

@@ -1,13 +1,16 @@
 package net.maxeo.casadoc.view.cfb
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.ContentInput
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.input
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.Closeable
 import java.io.EOFException
 import java.io.File
 import java.io.InputStream
-import java.io.RandomAccessFile
 
 /**
  * Il contenitore OLE/CFB dei vecchi file di Microsoft (doc, xls, ppt, msg): cartelle e flussi dentro un file, in sola lettura.
@@ -16,7 +19,7 @@ import java.io.RandomAccessFile
  * di un flusso che non c'è danno [UnreadableException]: prima si chiede [exists]. Un flusso si legge un settore alla volta e, se
  * il file è tagliato, finisce prima della sua [size]. In memoria stanno solo le tabelle dei settori e l'elenco dei nomi.
  */
-class CompoundFile private constructor(private val file: RandomAccessFile) : Closeable {
+class CompoundFile private constructor(private val file: ContentInput) : Closeable {
     private class Entry(val name: String, val type: Int, val left: Int, val right: Int, val child: Int, val start: Int, val size: Long) {
         // LinkedHashMap: l'elenco resta nell'ordine del file
         val children = LinkedHashMap<String, Entry>()
@@ -248,8 +251,10 @@ class CompoundFile private constructor(private val file: RandomAccessFile) : Clo
         /** Se i primi byte di un file sono quelli di questo contenitore. */
         fun isCompound(start: ByteArray): Boolean = start.size >= MAGIC.size && MAGIC.indices.all { start.u8(it) == MAGIC[it] }
 
-        fun open(file: File): CompoundFile {
-            val input = RandomAccessFile(file, "r")
+        fun open(file: File): CompoundFile = open(file.content())
+
+        fun open(file: Content): CompoundFile {
+            val input = file.input()
             try {
                 return CompoundFile(input)
             } catch (e: Throwable) {

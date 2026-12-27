@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.data
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.Html
@@ -18,16 +20,18 @@ object RawReader {
     private const val MAX_WORDS = 300
     private val CERTIFICATES = setOf("cer", "crt", "der")
 
-    fun open(file: File, name: String): PageSource {
-        val head = file.inputStream().use { s ->
-            val b = ByteArray(minOf(file.length(), SEARCHED.toLong()).toInt())
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource {
+        val head = file.stream().use { s ->
+            val b = ByteArray(minOf(file.size, SEARCHED.toLong()).toInt())
             var n = 0
             while (n < b.size) n += s.read(b, n, b.size - n).also { if (it < 0) return@use b.copyOf(n) }
             b
         }
         if (FileTypes.extensionOf(name) in CERTIFICATES) CertificateReader.binary(file)?.let { return it }
         if (head.isNotEmpty() && isText(head)) return TextReader.open(file, name)
-        val html = page(head, file.length())
+        val html = page(head, file.size)
         return HtmlSource(1) { html }
     }
 
