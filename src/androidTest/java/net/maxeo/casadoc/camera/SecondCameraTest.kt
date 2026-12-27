@@ -272,8 +272,8 @@ class SecondCameraTest {
         SystemClock.sleep(1000)
         shot("card")
         val place = Rect().also { find(R.string.cam_take_saved).getBoundsInScreen(it) }
-        val width = activity.resources.displayMetrics.widthPixels
-        instrumentation.uiAutomation.executeShellCommand("input swipe ${width / 5} ${place.centerY()} ${width * 9 / 10} ${place.centerY()} 200").close()
+        val high = place.exactCenterY() / activity.windowManager.currentWindowMetrics.bounds.height()
+        touch(listOf(List(8) { .2f + it * .1f to high }))
         wait("la scheda tolta", 5) { true.takeIf { model.studio.lastTake == null && seen(R.string.cam_take_saved) == null } }
         shot("card-gone")
         find(R.string.document_record)

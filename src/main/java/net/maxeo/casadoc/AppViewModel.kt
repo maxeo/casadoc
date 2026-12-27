@@ -240,46 +240,6 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** Aspetta che si sia ritrovato quello che era aperto quando Android ha chiuso l'app: se no comparirebbe sopra quello che si apre adesso. */
     suspend fun restored() = restoring.toList().joinAll()
 
-    init {
-        val left = saved.get<String>(OPEN_FILE)
-        restoring += viewModelScope.launch {
-            // un file di Documenti lasciato aperto si ritrova, se Android intanto chiude l'app
-            if (left != null && saved.get<String>(OPEN) == null) withContext(Dispatchers.IO) { library.file(left) }?.let { openFile(it).join() }
-        }
-        viewModelScope.launch {
-            restored()
-            snapshotFlow { inner.firstOrNull()?.let { library.idOf(it.file) } }.collect { saved[OPEN_FILE] = it }
-        }
-        viewModelScope.launch {
-            app.revision.collectLatest {
-                val (list, now) = withContext(Dispatchers.IO) { library.list() to library.folders() }
-                // prima quali sono protetti, poi l'elenco: mai il contrario
-                val chosen = lock.folders
-                val some = if (lock.scope == LockScope.FOLDERS) withContext(Dispatchers.IO) { list.map { it.id }.filterTo(HashSet(), lock::isLocked) } else emptySet()
-                covered = covered + some
-                tree = now
-                if (now[folder] == null) enter(null)
-                all = list
-                covered = some
-                coveredBy = chosen
-                if (query.isNotBlank()) search(query)
-            }
-        }
-        viewModelScope.launch { app.recordings.messages.collect { say(it) } }
-        viewModelScope.launch { snapshotFlow { inner.map { it.file }.toSet() }.collect { app.shown = it } }
-        // l'app è stata chiusa da Android con un documento aperto: si torna lì
-        saved.get<String>(OPEN)?.let { id ->
-            restoring += viewModelScope.launch {
-                if (!withContext(Dispatchers.IO) { library.exists(id) }) return@launch
-                val s = show(id, saved[EDITING] ?: false)
-                if (saved.get<Boolean>(EDITING) == true) {
-                    while (s.open == null && s.problem == null) delay(20)
-                    s.edit()
-                }
-            }
-        }
-    }
-
     /** Si sta rileggendo la libreria perché lo si è chiesto trascinando. */
     var refreshing by mutableStateOf(false)
         private set
@@ -1123,6 +1083,47 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     fun fileName(title: String) = Library.fileName(title, "")
+
+    // in fondo alla classe: queste partono subito, e possono arrivare a usare qualunque proprietà prima che sia pronta
+    init {
+        val left = saved.get<String>(OPEN_FILE)
+        restoring += viewModelScope.launch {
+            // un file di Documenti lasciato aperto si ritrova, se Android intanto chiude l'app
+            if (left != null && saved.get<String>(OPEN) == null) withContext(Dispatchers.IO) { library.file(left) }?.let { openFile(it).join() }
+        }
+        viewModelScope.launch {
+            restored()
+            snapshotFlow { inner.firstOrNull()?.let { library.idOf(it.file) } }.collect { saved[OPEN_FILE] = it }
+        }
+        viewModelScope.launch {
+            app.revision.collectLatest {
+                val (list, now) = withContext(Dispatchers.IO) { library.list() to library.folders() }
+                // prima quali sono protetti, poi l'elenco: mai il contrario
+                val chosen = lock.folders
+                val some = if (lock.scope == LockScope.FOLDERS) withContext(Dispatchers.IO) { list.map { it.id }.filterTo(HashSet(), lock::isLocked) } else emptySet()
+                covered = covered + some
+                tree = now
+                if (now[folder] == null) enter(null)
+                all = list
+                covered = some
+                coveredBy = chosen
+                if (query.isNotBlank()) search(query)
+            }
+        }
+        viewModelScope.launch { app.recordings.messages.collect { say(it) } }
+        viewModelScope.launch { snapshotFlow { inner.map { it.file }.toSet() }.collect { app.shown = it } }
+        // l'app è stata chiusa da Android con un documento aperto: si torna lì
+        saved.get<String>(OPEN)?.let { id ->
+            restoring += viewModelScope.launch {
+                if (!withContext(Dispatchers.IO) { library.exists(id) }) return@launch
+                val s = show(id, saved[EDITING] ?: false)
+                if (saved.get<Boolean>(EDITING) == true) {
+                    while (s.open == null && s.problem == null) delay(20)
+                    s.edit()
+                }
+            }
+        }
+    }
 
     private companion object {
         const val OPEN = "open"
