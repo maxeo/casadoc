@@ -91,6 +91,7 @@ import net.maxeo.casadoc.ui.sizeText
 import net.maxeo.casadoc.ui.Version
 import net.maxeo.casadoc.ui.apps.AppSort
 import net.maxeo.casadoc.ui.apps.AppsViewModel
+import net.maxeo.casadoc.ui.developer.DeveloperItem
 import net.maxeo.casadoc.ui.developer.developerTaps
 import net.maxeo.casadoc.ui.displayBlocks
 import net.maxeo.casadoc.ui.files.FilesTop
@@ -114,7 +115,7 @@ private fun SettingsColumn(scroll: ScrollState, content: @Composable ColumnScope
 /** La prima pagina: la ricerca, e sotto i gruppi o i risultati. */
 @Composable
 fun SettingsHome(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, query: String, onQuery: (String) -> Unit, scroll: ScrollState, onClose: () -> Unit,
-    onSetting: (Setting) -> Unit, onItem: (HomeItem) -> Unit) {
+    onSetting: (Setting) -> Unit, onDeveloper: (DeveloperItem) -> Unit, onItem: (HomeItem) -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
     FilesTop(stringResource(R.string.common_settings), onClose)
     SettingsColumn(scroll) {
@@ -144,6 +145,7 @@ fun SettingsHome(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel
             when (target) {
                 is SettingsTarget.Home -> onItem(target.item)
                 is SettingsTarget.Of -> onSetting(target.setting)
+                is SettingsTarget.Developer -> onDeveloper(target.item)
             }
         }
     }
@@ -174,6 +176,7 @@ private fun Results(model: AppViewModel, query: String, onOpen: (SettingsTarget)
                 val item = when (val t = e.target) {
                     is SettingsTarget.Home -> t.item
                     is SettingsTarget.Of -> HomeItem.entries.first { it.page == t.setting.page }
+                    is SettingsTarget.Developer -> HomeItem.DEVELOPER
                 }
                 val mark = SpanStyle(background = MaterialTheme.colorScheme.tertiaryContainer, color = MaterialTheme.colorScheme.onTertiaryContainer)
                 ItemRow(item.icon(), item.tone(), lit("${e.path} ›", hit.path, mark), lit(e.title, hit.title, mark),
@@ -412,7 +415,7 @@ private fun Scripts(settings: AppSettings, modifier: Modifier) = Column(modifier
 
 /** La riga raggiunta dalla ricerca entra in vista e si illumina per un momento; con le animazioni tolte resta accesa e poi si spegne di colpo. */
 @Composable
-private fun flashing(onDone: () -> Unit): Modifier {
+internal fun flashing(onDone: () -> Unit): Modifier {
     val requester = remember { BringIntoViewRequester() }
     val glow = remember { Animatable(1f) }
     val context = LocalContext.current

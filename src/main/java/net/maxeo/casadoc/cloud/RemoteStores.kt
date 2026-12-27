@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.cloud
 
 import android.content.Context
+import net.maxeo.casadoc.developer.UnreliableStore
 import net.maxeo.casadoc.cloud.oauth.BrowserSignIn
 import net.maxeo.casadoc.cloud.s3.S3Store
 import net.maxeo.casadoc.cloud.sftp.SftpStore
@@ -42,5 +43,5 @@ object RemoteStores {
 
     /** Il posto di [account], ancora da collegare; [onToken] conserva un token rinnovato. */
     fun open(account: RemoteAccount, onToken: (String) -> Unit = {}): RemoteStore =
-        TrialStores.open(account) ?: services[account.kind]?.invoke(account, onToken) ?: throw RemoteException(RemoteProblem.UNSUPPORTED, "${account.kind} non agganciato")
+        (TrialStores.open(account) ?: services[account.kind]?.invoke(account, onToken))?.let(::UnreliableStore) ?: throw RemoteException(RemoteProblem.UNSUPPORTED, "${account.kind} non agganciato")
 }

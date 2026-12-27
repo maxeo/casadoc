@@ -4,6 +4,12 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.11
 
+- Developer options have tools of their own. On screen, a small counter with frames per second, late frames and memory; in the log, slow work on the main thread and resources left open
+- The phone's video and audio codecs with their limits, data about the preview above the video editor's picture, and a player that uses software decoders only
+- Examine a .casadoc file: version, manifest, parts, what is missing and fingerprints, also of a damaged or newer file. See how much space each part of the app takes, and clear the thumbnails
+- Inspect documents from Chrome on a computer, after a warning; it turns off when the app closes
+- Simulate no network for the cloud, full storage and low memory: a strip at the bottom says so, and turns them off from any screen. Cause a crash or a freeze to try the log, and see the introduction again
+- Everything is off by default, and hiding the developer options turns it all off. The settings search finds these tools only when the options are unlocked
 - Converting a file you only opened, from another app or from inside an archive, puts the new one in Documents, and “Done” takes you there. It used to end up in the Download folder
 - After a conversion you see where the new file is, and “Show in folder” takes you to it. So does the message shown when you had already left the page
 - Converting the same file in Documents into many pages twice no longer fails because the folder is already there: the second one gets a number

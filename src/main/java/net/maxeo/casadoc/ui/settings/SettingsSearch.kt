@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui.settings
 
+import net.maxeo.casadoc.ui.developer.DeveloperItem
 import java.text.Normalizer
 import java.util.Locale
 
@@ -7,6 +8,7 @@ import java.util.Locale
 sealed interface SettingsTarget {
     data class Home(val item: HomeItem) : SettingsTarget
     data class Of(val setting: Setting) : SettingsTarget
+    data class Developer(val item: DeveloperItem) : SettingsTarget
 }
 
 /** Una voce da cercare, coi testi già nella lingua dell'app: [path] e [title] si mostrano, [hidden] (scelte e sinonimi) solo si cerca. */
@@ -28,6 +30,8 @@ object SettingsSearch {
                 listOf(home) + item.page?.settings.orEmpty().filter(shown).map { s ->
                     SettingsEntry(SettingsTarget.Of(s), text(s.page.title), text(s.title), s.detail?.let(text),
                         (s.options.map(text) + extra(s) + text(s.keys)).joinToString(" "))
+                } + (if (item == HomeItem.DEVELOPER) DeveloperItem.entries else emptyList()).map {
+                    SettingsEntry(SettingsTarget.Developer(it), text(item.title), text(it.title), text(it.detail), text(it.group.title))
                 }
             }
         }

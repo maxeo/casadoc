@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.developer.roomLeft
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.FileNames
 import net.maxeo.casadoc.files.FileOperations
@@ -268,7 +269,7 @@ class PdfTooling(private val model: AppViewModel, private val scope: CoroutineSc
         watching = true
         app.files.start(label) { progress ->
             // i pezzi d'appoggio di pdfbox, e il risultato prima di andare al suo posto
-            if (app.cacheDir.usableSpace < size * 3 + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
+            if (app.cacheDir.roomLeft() < size * 3 + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
             ((place as? PdfPlace.Folder)?.place as? NewPlace.Phone)?.let { FileOperations({ _ -> it.volume }).requireSpace(it.folder, size) }
             working { block(it, progress) }.also { app.changed() }
         }

@@ -112,7 +112,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
         // tiene il fotogramma che si vede, per ridisegnarlo mentre si prova una disposizione
         .experimentalSetEnableReplayableCache(true)
         .setAudioMixerFactory(SoftMixer.Factory())
-        .build().also(::listen)
+        .build().also(::listen).also(net.maxeo.casadoc.developer.PreviewData::follow)
 
     private fun listen(player: CompositionPlayer) {
         player.addListener(object : Player.Listener {

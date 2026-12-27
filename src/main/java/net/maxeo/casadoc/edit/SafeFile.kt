@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.edit
 
+import net.maxeo.casadoc.developer.roomLeft
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.FileNames
 import net.maxeo.casadoc.files.FileOperations
@@ -62,7 +63,7 @@ object SafeFile {
         val target = if (file.isLink()) file.canonicalFile else file
         val folder = target.parentFile
         if (folder == null || !folder.isDirectory) throw FileProblem(UiText(R.string.edit_folder_gone))
-        if (folder.usableSpace < bytes.size + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
+        if (folder.roomLeft() < bytes.size + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
         tidy(folder)
         val temp = File(folder, ".casadoc-${UUID.randomUUID()}.tmp")
         try {

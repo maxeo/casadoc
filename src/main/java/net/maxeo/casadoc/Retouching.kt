@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.developer.roomLeft
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.FileOperations
 import net.maxeo.casadoc.files.FileProblem
@@ -163,7 +164,7 @@ class Retouching(private val model: AppViewModel) {
         }
         val work = folder(app)
         // un allegato si copia dentro il suo documento: per un momento ce ne sono due
-        if (app.cacheDir.usableSpace < size * (if (t.document != null) 2 else 1) + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
+        if (app.cacheDir.roomLeft() < size * (if (t.document != null) 2 else 1) + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
         val temp = File(work, UUID.randomUUID().toString())
         try {
             if (!work.isDirectory && !work.mkdirs()) throw FileProblem(FileOperations.NO_SPACE)
