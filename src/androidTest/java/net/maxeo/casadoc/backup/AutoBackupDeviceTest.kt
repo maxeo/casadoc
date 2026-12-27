@@ -168,7 +168,8 @@ class AutoBackupDeviceTest {
 
     @Test fun stoppedByAndroidLeavesNothing() {
         // abbastanza da non finire prima di essere fermata
-        made += app.library.createFile(java.io.SequenceInputStream(java.util.Collections.enumeration(List(300) { ByteArray(1 shl 20) { i -> (i * 7).toByte() }.inputStream() })), "Grande.bin", null)
+        val piece = ByteArray(1 shl 20) { (it * 7).toByte() }
+        made += app.library.createFile(java.io.SequenceInputStream(java.util.Collections.enumeration(List(300) { piece.inputStream() })), "Grande.bin", null)
         turnOn(SavePlace.Phone(folder), "gabbiano")
         shell("cmd jobscheduler run -f ${app.packageName} $JOB")
         until("cominciata") { folder.listFiles().orEmpty().any { it.length() > 0 } }

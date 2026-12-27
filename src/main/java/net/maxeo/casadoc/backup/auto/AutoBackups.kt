@@ -170,10 +170,11 @@ class AutoBackups(private val app: CasadocApp) {
 
     // una sola per ogni serie di tentativi andati male; che cosa fare lo dice la scheda in Documenti
     private fun warn() {
-        val why = state.problem ?: return
+        val problem = state.problem ?: return
+        val why = tr(problem.reason).replaceFirstChar { it.titlecase() }
         notifications.createNotificationChannel(NotificationChannel(CHANNEL, tr(R.string.backup_title), NotificationManager.IMPORTANCE_DEFAULT))
         notifications.notify(NOTIFICATION, Notification.Builder(app, CHANNEL).setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(tr(R.string.backup_auto_failing)).setContentText(tr(why.reason)).setStyle(Notification.BigTextStyle().bigText(tr(why.reason) + "\n" + tr(why.advice)))
+            .setContentTitle(tr(R.string.backup_auto_failing)).setContentText(why).setStyle(Notification.BigTextStyle().bigText(why + "\n" + tr(problem.advice)))
             .setContentIntent(MainActivity.pending(app)).setAutoCancel(true).build())
     }
 
