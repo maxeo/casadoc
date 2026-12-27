@@ -1,6 +1,10 @@
 package net.maxeo.casadoc.view.data
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.ContentInput
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.input
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.BufferedInputStream
@@ -8,7 +12,6 @@ import java.io.Closeable
 import java.io.DataInputStream
 import java.io.EOFException
 import java.io.File
-import java.io.RandomAccessFile
 import java.nio.charset.Charset
 
 // i numeri di SQLite hanno il byte più importante per primo
@@ -20,7 +23,7 @@ internal fun ByteArray.big32(at: Int): Int = (big16(at) shl 16) or big16(at + 2)
  * Un database SQLite come pagine numerate da 1, lette quando servono. Se accanto c'è il registro (`-wal`) con modifiche concluse e non
  * ancora riportate nel file, valgono quelle.
  */
-internal class SqliteFile private constructor(private val file: RandomAccessFile, private val log: RandomAccessFile?) : Closeable {
+internal class SqliteFile private constructor(private val file: ContentInput, private val log: ContentInput?) : Closeable {
     /** Dove sta nel registro l'ultima versione di ogni pagina. */
     private val logged = HashMap<Int, Long>()
     private var loggedCount = 0
@@ -96,7 +99,7 @@ internal class SqliteFile private constructor(private val file: RandomAccessFile
         val pending = HashMap<Int, Long>()
         val frame = ByteArray(24)
         val data = ByteArray(size)
-        val input = DataInputStream(BufferedInputStream(java.io.FileInputStream(log.fd), 256 * 1024))
+        val input = DataInputStream(BufferedInputStream(log.rest(), 256 * 1024))
         var at = 32L
         try {
             while (true) {
@@ -142,13 +145,15 @@ internal class SqliteFile private constructor(private val file: RandomAccessFile
         private const val MAGIC = "SQLite format 3\u0000"
         private const val CACHE = 2 shl 20
 
-        fun open(file: File): SqliteFile {
-            val log = File(file.path + "-wal").takeIf { it.isFile && it.length() > 32 }
-            if (file.length() == 0L && log == null) throw UnreadableException(tr(R.string.common_file_empty))
-            val input = RandomAccessFile(file, "r")
-            var second: RandomAccessFile? = null
+        fun open(file: File): SqliteFile = open(file.content())
+
+        fun open(file: Content): SqliteFile {
+            val log = file.file?.let { File(it.path + "-wal") }?.takeIf { it.isFile && it.length() > 32 }
+            if (file.size == 0L && log == null) throw UnreadableException(tr(R.string.common_file_empty))
+            val input = file.input()
+            var second: ContentInput? = null
             try {
-                second = log?.let { RandomAccessFile(it, "r") }
+                second = log?.content()?.input()
                 return SqliteFile(input, second)
             } catch (e: Throwable) {
                 input.close()

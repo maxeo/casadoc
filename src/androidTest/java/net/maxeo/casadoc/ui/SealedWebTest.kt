@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.Listener
+import net.maxeo.casadoc.content.content
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -137,7 +138,7 @@ class SealedWebTest {
         val pages = ArrayList<ViewerPage>()
         instrumentation.runOnMainSync {
             model = AppViewModel(app, SavedStateHandle())
-            for (f in files) pages += ViewerPage(app, f, "", model, "")
+            for (f in files) pages += ViewerPage(app, f.content(), "", model, "")
         }
         Thread.sleep(WAIT)
         val read = ArrayList<String>()

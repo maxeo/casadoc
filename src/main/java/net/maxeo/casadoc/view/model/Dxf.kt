@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.model
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.File
@@ -52,11 +54,13 @@ internal class DxfLayer(val color: Int, val hidden: Boolean)
 object DxfReader {
     private const val MAX_ENTITIES = 1_500_000
 
-    fun read(file: File): Drawing {
+    fun read(file: File): Drawing = read(file.content())
+
+    fun read(file: Content): Drawing {
         val head = ByteArray(22)
-        file.inputStream().use { it.fill(head) }
+        file.stream().use { it.fill(head) }
         if (String(head, Charsets.ISO_8859_1).startsWith("AutoCAD Binary DXF")) throw UnreadableException(tr(R.string.model_binary_dxf))
-        return LineScanner(file.inputStream()).use { Parser(it).read() }
+        return LineScanner(file.stream()).use { Parser(it).read() }
     }
 
     private class Parser(private val s: LineScanner) {

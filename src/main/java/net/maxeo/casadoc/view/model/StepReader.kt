@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.model
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.l10n.trCount
@@ -18,14 +20,16 @@ class StepCard(val facts: List<Fact>, val products: List<String>)
 object StepReader {
     private const val MAX_STATEMENT = 1 shl 16
 
-    fun read(file: File): StepCard {
+    fun read(file: File): StepCard = read(file.content())
+
+    fun read(file: Content): StepCard {
         val facts = LinkedHashMap<Int, String>() // l'etichetta è una risorsa
         val products = LinkedHashSet<String>()
         var solids = 0
         var surfaces = 0
         var unit: String? = null
         var first = true
-        file.inputStream().buffered(1 shl 16).use { input ->
+        file.stream().buffered(1 shl 16).use { input ->
             while (true) {
                 val s = statement(input) ?: break
                 if (first && !s.startsWith("ISO-10303-21")) throw UnreadableException(tr(R.string.model_damaged_step))

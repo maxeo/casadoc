@@ -69,6 +69,7 @@ import net.maxeo.casadoc.books.BookSession
 import net.maxeo.casadoc.books.Books
 import net.maxeo.casadoc.books.Look
 import net.maxeo.casadoc.books.Narrator
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
@@ -189,7 +190,7 @@ private fun TopBar(model: AppViewModel, session: BookSession, ready: Boolean, on
 private fun TextPage(model: AppViewModel, session: BookSession, listening: BookListening, paper: Color) {
     val context = LocalContext.current
     var attempt by remember { mutableIntStateOf(0) }
-    val page = remember(session, attempt) { ViewerPage(context, session.file, "", model, "", reader = session.bridge) }
+    val page = remember(session, attempt) { ViewerPage(context, session.file.content(), "", model, "", reader = session.bridge) }
     DisposableEffect(page) {
         session.run = page::run
         onDispose {

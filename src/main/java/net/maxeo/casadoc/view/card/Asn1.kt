@@ -1,15 +1,16 @@
 package net.maxeo.casadoc.view.card
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.ContentInput
+import net.maxeo.casadoc.content.input
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.Closeable
-import java.io.File
-import java.io.RandomAccessFile
 
 /** I byte di un file letti a pezzi, dove servono: un documento firmato può essere molto più grande della memoria. */
-internal class SourceBytes private constructor(private val file: RandomAccessFile?, private val memory: ByteArray) : Closeable {
-    constructor(file: File) : this(RandomAccessFile(file, "r"), ByteArray(0))
+internal class SourceBytes private constructor(private val file: ContentInput?, private val memory: ByteArray) : Closeable {
+    constructor(file: Content) : this(file.input(), ByteArray(0))
 
     /** Un pezzo già in memoria. */
     constructor(bytes: ByteArray) : this(null, bytes)

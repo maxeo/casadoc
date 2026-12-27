@@ -1,12 +1,13 @@
 package net.maxeo.casadoc.view.card
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.head
+import net.maxeo.casadoc.content.input
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.io.InputStream
-import java.io.RandomAccessFile
 import java.util.Base64
 
 /** Una riga di vCard o iCalendar, già ricucita: `gruppo.NOME;PARAMETRO=valore:contenuto`. */
@@ -72,25 +73,25 @@ internal class ContentLine(val group: String, val name: String, private val para
  * Le righe di un file vCard o iCalendar, lette man mano. Di una riga lunghissima (una foto) si tiene solo il posto nel file:
  * la si rilegge con [data] quando serve, così una rubrica con centinaia di foto non riempie la memoria.
  */
-internal class ContentLines(private val file: File) {
+internal class ContentLines(private val file: Content) {
     // i file in UTF-16 sono rari e piccoli: si riscrivono in UTF-8 e si leggono da lì
-    private val converted: ByteArray? = file.inputStream().use { s -> ByteArray(2).also { s.read(it) } }.let { b ->
+    private val converted: ByteArray? = file.head(2).copyOf(2).let { b ->
         if (b[0] == 0xff.toByte() && b[1] == 0xfe.toByte() || b[0] == 0xfe.toByte() && b[1] == 0xff.toByte()) Cards.decode(Cards.bytes(file, MAX_CONVERTED)).toByteArray() else null
     }
 
     init {
-        if (file.length() == 0L) throw UnreadableException(tr(R.string.common_file_empty))
-        if (file.length() > MAX_FILE) throw UnreadableException(tr(R.string.common_file_too_large_here))
+        if (file.size == 0L) throw UnreadableException(tr(R.string.common_file_empty))
+        if (file.size > MAX_FILE) throw UnreadableException(tr(R.string.common_file_too_large_here))
     }
 
-    fun forEach(action: (ContentLine) -> Unit) = (converted?.inputStream() ?: file.inputStream()).buffered(1 shl 16).use { Scanner(it).run(action) }
+    fun forEach(action: (ContentLine) -> Unit) = (converted?.inputStream() ?: file.stream()).buffered(1 shl 16).use { Scanner(it).run(action) }
 
     /** I byte scritti in base64 nella riga [line]; null se è troppo lunga o rovinata. */
     fun data(line: ContentLine): ByteArray? {
         if (line.length > MAX_DATA) return null
         val b = ByteArray(line.length)
         if (converted != null) converted.copyInto(b, 0, line.at.toInt(), line.at.toInt() + line.length)
-        else RandomAccessFile(file, "r").use {
+        else file.input().use {
             it.seek(line.at)
             it.readFully(b)
         }

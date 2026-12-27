@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.card
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.readBytes
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.Attachment
@@ -9,7 +11,6 @@ import net.maxeo.casadoc.view.Layout
 import net.maxeo.casadoc.view.PageInfo
 import net.maxeo.casadoc.view.PageSource
 import net.maxeo.casadoc.view.UnreadableException
-import java.io.File
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.nio.ByteBuffer
@@ -122,9 +123,9 @@ internal object Cards {
     }
 
     /** I byte di un file che si legge tutto insieme. */
-    fun bytes(file: File, max: Long): ByteArray {
-        if (file.length() == 0L) throw UnreadableException(tr(R.string.common_file_empty))
-        if (file.length() > max) throw UnreadableException(tr(R.string.common_file_too_large_here))
+    fun bytes(file: Content, max: Long): ByteArray {
+        if (file.size == 0L) throw UnreadableException(tr(R.string.common_file_empty))
+        if (file.size > max) throw UnreadableException(tr(R.string.common_file_too_large_here))
         return file.readBytes()
     }
 

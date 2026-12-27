@@ -9,6 +9,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.setContent
+import java.io.Closeable
 import java.io.File
 import java.nio.ByteOrder
 import kotlin.math.abs
@@ -20,12 +24,15 @@ object Waveform {
     private const val PATIENCE = 6_000L
 
     /** [bars] altezze da 0 a 1, o null se ci vorrebbe troppo o Android non sa leggere il file. */
-    suspend fun of(file: File, bars: Int): FloatArray? = withContext(Dispatchers.IO) {
+    suspend fun of(file: File, bars: Int): FloatArray? = of(file.content(), bars)
+
+    suspend fun of(file: Content, bars: Int): FloatArray? = withContext(Dispatchers.IO) {
         val job = currentCoroutineContext()
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
+        var source: Closeable? = null
         try {
-            extractor.setDataSource(file.path)
+            source = extractor.setContent(file)
             val index = (0 until extractor.trackCount).firstOrNull { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true } ?: return@withContext null
             val format = extractor.getTrackFormat(index)
             val length = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0
@@ -75,6 +82,7 @@ object Waveform {
         } finally {
             runCatching { codec?.release() }
             extractor.release()
+            source?.close()
         }
     }
 

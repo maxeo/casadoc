@@ -1,17 +1,22 @@
 package net.maxeo.casadoc.pdf
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
-import android.os.ParcelFileDescriptor
 import android.util.Size
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.descriptor
 import java.io.Closeable
 import java.io.File
 
 /** Le pagine di un PDF come immagini. Android ne tiene aperta una sola alla volta: si fa in fila. Tutto bloccante. */
-class PdfPages(file: File) : Closeable {
-    private val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+class PdfPages(content: Content, context: Context?) : Closeable {
+    constructor(file: File) : this(file.content(), null)
+
+    private val descriptor = content.descriptor(context)
     private val renderer = try {
         PdfRenderer(descriptor)
     } catch (e: Throwable) {

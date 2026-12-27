@@ -1,6 +1,11 @@
 package net.maxeo.casadoc.view.card
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.BytesContent
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.head
+import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
@@ -8,8 +13,10 @@ import net.maxeo.casadoc.view.Attachment
 import net.maxeo.casadoc.view.Html
 import net.maxeo.casadoc.view.PageSource
 import net.maxeo.casadoc.view.UnreadableException
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -17,13 +24,18 @@ import java.util.Base64
 
 /** File con firma digitale (p7m): chi ha firmato, se la firma torna, e il documento che c'è dentro. */
 object SignedReader {
-    fun open(file: File, name: String): PageSource = SignedPage(file, name, ZoneId.systemDefault())
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
 
-    internal fun open(file: File, name: String, home: ZoneId): PageSource = SignedPage(file, name, home)
+    fun open(file: Content, name: String): PageSource = SignedPage(file, name, ZoneId.systemDefault())
+
+    internal fun open(file: File, name: String, home: ZoneId): PageSource = open(file.content(), name, home)
+
+    internal fun open(file: Content, name: String, home: ZoneId): PageSource = SignedPage(file, name, home)
 }
 
-private class SignedPage(file: File, name: String, private val home: ZoneId) : PageSource() {
-    // le buste, dalla più esterna; quelle dentro un'altra o in base64 si scrivono in un file di passaggio
+private class SignedPage(file: Content, name: String, private val home: ZoneId) : PageSource() {
+    // le buste, dalla più esterna; quelle dentro un'altra o in base64 si scrivono in un file di passaggio, o si tengono in memoria se sul disco non ci devono andare
+    private val onDisk = file.leavesTraces
     private val open = ArrayList<SourceBytes>()
     private val temporary = ArrayList<File>()
     private val content: Envelope
@@ -32,11 +44,10 @@ private class SignedPage(file: File, name: String, private val home: ZoneId) : P
 
     init {
         try {
-            if (file.length() == 0L) throw UnreadableException(tr(R.string.common_file_empty))
+            if (file.size == 0L) throw UnreadableException(tr(R.string.common_file_empty))
             val envelopes = arrayListOf(envelope(file))
             while (envelopes.size < MAX_NESTED && isEnvelope(envelopes.last().head(HEAD))) {
-                val inner = temporary()
-                envelopes.last().extract(inner)
+                val inner = aside(envelopes.last()::extract)
                 envelopes += try {
                     envelope(inner)
                 } catch (e: UnreadableException) {
@@ -65,11 +76,18 @@ private class SignedPage(file: File, name: String, private val home: ZoneId) : P
         temporary.forEach { it.delete() }
     }
 
-    private fun temporary() = File.createTempFile("signed", null).also(temporary::add)
+    private fun aside(write: (OutputStream) -> Unit): Content {
+        if (onDisk) return File.createTempFile("signed", null).also(temporary::add).also { it.outputStream().buffered().use(write) }.content()
+        val out = object : ByteArrayOutputStream() {
+            override fun write(b: ByteArray, off: Int, len: Int) = if (size() + len > MAX_ASIDE) throw UnreadableException(tr(R.string.common_file_too_large_here)) else super.write(b, off, len)
+        }
+        out.buffered().use(write)
+        return BytesContent("", out.toByteArray())
+    }
 
-    private fun envelope(file: File): Envelope {
-        val head = file.inputStream().use { s -> ByteArray(HEAD).let { b -> b.copyOf(maxOf(0, s.read(b))) } }
-        val binary = if (head.isNotEmpty() && head[0] == 0x30.toByte() && !looksBase64(head)) file else temporary().also { decode(file, it) }
+    private fun envelope(file: Content): Envelope {
+        val head = file.head(HEAD)
+        val binary = if (head.isNotEmpty() && head[0] == 0x30.toByte() && !looksBase64(head)) file else aside { decode(file, it) }
         return Envelope(SourceBytes(binary).also(open::add))
     }
 
@@ -78,8 +96,8 @@ private class SignedPage(file: File, name: String, private val home: ZoneId) : P
 
     private fun isEnvelope(b: ByteArray) = b.size > 20 && (b[0] == 0x30.toByte() && (2..12).any { shift -> shift + 11 < b.size && (0 until 11).all { b[shift + it] == SIGNED_OID[it] } } || looksBase64(b) && String(b, Charsets.ISO_8859_1).trimStart().let { it.startsWith("MI") || it.startsWith("-----BEGIN") })
 
-    private fun decode(file: File, target: File) = try {
-        file.inputStream().buffered().use { input ->
+    private fun decode(file: Content, target: OutputStream) = try {
+        file.stream().buffered().use { input ->
             // le righe «-----BEGIN…» si saltano, il resto si decodifica man mano
             val source = object : java.io.InputStream() {
                 private var skipping = false
@@ -94,7 +112,7 @@ private class SignedPage(file: File, name: String, private val home: ZoneId) : P
                     }
                 }
             }
-            target.outputStream().buffered().use { Base64.getMimeDecoder().wrap(source).copyTo(it) }
+            Base64.getMimeDecoder().wrap(source).copyTo(target)
         }
     } catch (e: IOException) {
         throw UnreadableException(tr(R.string.card_not_a_signature), e)
@@ -118,10 +136,8 @@ private class SignedPage(file: File, name: String, private val home: ZoneId) : P
 
     private fun invoice(name: String): PageSource? {
         if (!content.hasContent || content.size > InvoiceReader.MAX_FILE || !InvoiceReader.matches(Cards.decode(content.head(InvoiceReader.HEAD)))) return null
-        val xml = temporary()
-        content.extract(xml)
         return try {
-            InvoiceReader.open(xml, name)
+            InvoiceReader.open(aside(content::extract), name)
         } catch (e: UnreadableException) {
             null
         }
@@ -177,6 +193,7 @@ private class SignedPage(file: File, name: String, private val home: ZoneId) : P
     private companion object {
         const val HEAD = 64
         const val MAX_NESTED = 6
+        const val MAX_ASIDE = 64 shl 20
         val EXTENSION = Regex("""\.[A-Za-z0-9]{1,5}$""")
         val BUTTON = Regex("data-attachment=\"(\\d+)\"")
 

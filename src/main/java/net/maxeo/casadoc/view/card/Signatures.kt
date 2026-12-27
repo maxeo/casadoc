@@ -4,6 +4,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.File
+import java.io.OutputStream
 import java.math.BigInteger
 import java.security.GeneralSecurityException
 import java.security.MessageDigest
@@ -90,7 +91,11 @@ internal class Envelope(private val bytes: SourceBytes) {
         return out
     }
 
-    fun extract(target: File) = target.outputStream().buffered().use { out -> for (p in pieces) bytes.copy(p.first, p.last + 1) { b, n -> out.write(b, 0, n) } }
+    fun extract(target: File) = target.outputStream().buffered().use(::extract)
+
+    fun extract(out: OutputStream) {
+        for (p in pieces) bytes.copy(p.first, p.last + 1) { b, n -> out.write(b, 0, n) }
+    }
 
     fun signers(): List<Signer> {
         val infos = body.children.lastOrNull()?.takeIf { it.tag == 0x31 }?.children.orEmpty().take(MAX_SIGNERS)

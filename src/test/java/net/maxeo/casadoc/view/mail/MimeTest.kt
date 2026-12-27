@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.view.mail
 
+import net.maxeo.casadoc.content.content
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -63,7 +64,7 @@ class MimeTest {
     @Test fun longLines() {
         val lengths = listOf(0, 10, 128 shl 10, 5, (128 shl 10) - 1, 400_000, 3)
         val file = folder.newFile().apply { writeText(lengths.joinToString("\r\n") { "x".repeat(it) }) }
-        LineScanner(file, 0, file.length()).use { lines ->
+        LineScanner(file.content(), 0, file.length()).use { lines ->
             for ((i, n) in lengths.withIndex()) {
                 assertTrue(lines.read())
                 assertEquals("riga $i", n.toLong(), lines.textEnd - lines.at)

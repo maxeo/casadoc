@@ -1,13 +1,16 @@
 package net.maxeo.casadoc.view.data
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.input
+import net.maxeo.casadoc.content.readBytes
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
 import org.brotli.dec.BrotliInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
-import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.util.zip.InflaterInputStream
 
@@ -24,11 +27,13 @@ internal object FontFile {
 
     private class Table(val tag: String, val offset: Long, val length: Int, val original: Int = length, val sum: Int = 0)
 
-    fun faces(file: File): List<FontFace> {
-        val head = part(file, 0, minOf(48, file.length()).toInt()) ?: throw damaged()
+    fun faces(file: File): List<FontFace> = faces(file.content())
+
+    fun faces(file: Content): List<FontFace> {
+        val head = part(file, 0, minOf(48, file.size).toInt()) ?: throw damaged()
         if (head.limit() < 12) throw damaged()
         val signature = tag(head)
-        val whole = { if (file.length() <= MAX_FONT) file.readBytes() else null }
+        val whole = { if (file.size <= MAX_FONT) file.readBytes() else null }
         return try {
             when (signature) {
                 "ttcf" -> List(head.getInt(8).coerceIn(0, 1000)) { i ->
@@ -50,7 +55,7 @@ internal object FontFile {
 
     private fun damaged() = UnreadableException(tr(R.string.common_file_damaged))
 
-    private fun part(file: File, offset: Long, length: Int): ByteBuffer? = RandomAccessFile(file, "r").use { f ->
+    private fun part(file: Content, offset: Long, length: Int): ByteBuffer? = file.input().use { f ->
         if (offset < 0 || length < 0 || offset + length > f.length()) return null
         f.seek(offset)
         ByteBuffer.wrap(ByteArray(length).also(f::readFully))
@@ -58,16 +63,16 @@ internal object FontFile {
 
     private fun tag(b: ByteBuffer, at: Int = 0) = String(b.array(), at, 4, Charsets.ISO_8859_1)
 
-    private fun bytes(file: File, t: Table) = if (t.length in 0..MAX_TABLE) part(file, t.offset, t.length)?.array() else null
+    private fun bytes(file: Content, t: Table) = if (t.length in 0..MAX_TABLE) part(file, t.offset, t.length)?.array() else null
 
-    private fun tables(file: File, at: Long): List<Table> {
+    private fun tables(file: Content, at: Long): List<Table> {
         val count = part(file, at, 6)?.getShort(4)?.toInt()?.and(0xFFFF) ?: throw damaged()
         val b = part(file, at + 12, count * 16) ?: throw damaged()
         return List(count) { i -> Table(tag(b, i * 16), b.getInt(i * 16 + 8).toLong() and 0xFFFFFFFFL, b.getInt(i * 16 + 12), sum = b.getInt(i * 16 + 4)) }
     }
 
     /** Un carattere di una raccolta: il browser non sa sceglierlo, quindi gli si dà un file con le sole tabelle sue. */
-    private fun collected(file: File, tables: List<Table>) = FontFace({ tag -> tables.firstOrNull { it.tag == tag }?.let { bytes(file, it) } }, "font/ttf") {
+    private fun collected(file: Content, tables: List<Table>) = FontFace({ tag -> tables.firstOrNull { it.tag == tag }?.let { bytes(file, it) } }, "font/ttf") {
         val size = 12L + tables.size * 16 + tables.sumOf { (it.length.toLong() and 0xFFFFFFFFL) + 3 }
         if (size > MAX_FONT) null else {
             val b = ByteBuffer.allocate(size.toInt())
@@ -75,7 +80,7 @@ internal object FontFile {
             val power = Integer.highestOneBit(maxOf(1, tables.size))
             b.putInt(outline).putShort(tables.size.toShort()).putShort((power * 16).toShort()).putShort(Integer.numberOfTrailingZeros(power).toShort()).putShort(((tables.size - power) * 16).toShort())
             var at = 12 + tables.size * 16
-            RandomAccessFile(file, "r").use { f ->
+            file.input().use { f ->
                 for (t in tables) {
                     b.put(t.tag.toByteArray(Charsets.ISO_8859_1)).putInt(t.sum).putInt(at).putInt(t.length)
                     f.seek(t.offset)
@@ -87,7 +92,7 @@ internal object FontFile {
         }
     }
 
-    private fun woff(file: File, count: Int): (String) -> ByteArray? {
+    private fun woff(file: Content, count: Int): (String) -> ByteArray? {
         val b = part(file, 44, count * 20) ?: throw damaged()
         val tables = List(count) { i -> Table(tag(b, i * 20), b.getInt(i * 20 + 4).toLong() and 0xFFFFFFFFL, b.getInt(i * 20 + 8), b.getInt(i * 20 + 12)) }
         return { tag ->
@@ -99,11 +104,11 @@ internal object FontFile {
     }
 
     /** Nei woff2 le tabelle sono un flusso solo: si tengono le due che servono. Una raccolta, o dati rovinati, non ne danno. */
-    private fun woff2(file: File, head: ByteBuffer): Map<String, ByteArray> {
+    private fun woff2(file: Content, head: ByteBuffer): Map<String, ByteArray> {
         val out = HashMap<String, ByteArray>()
         if (tag(head, 4) == "ttcf") return out
         runCatching {
-            file.inputStream().buffered().use { input ->
+            file.stream().buffered().use { input ->
                 exactly(input, 48)
                 val tables = List(head.getShort(12).toInt() and 0xFFFF) {
                     val flags = input.read()

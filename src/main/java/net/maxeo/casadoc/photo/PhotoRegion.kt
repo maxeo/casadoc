@@ -1,14 +1,16 @@
 package net.maxeo.casadoc.photo
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
 import android.graphics.ColorSpace
 import android.graphics.Rect
 import android.os.Build
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.descriptor
 import net.maxeo.casadoc.photo.decode.Input
 import java.io.Closeable
-import java.io.File
 import java.io.IOException
 import kotlin.concurrent.thread
 
@@ -49,11 +51,14 @@ class PhotoRegion private constructor(private val decoder: BitmapRegionDecoder, 
 
     companion object {
         /** I formati di cui Android sa leggere un pezzo: jpeg, png, webp, heic. */
-        fun reads(file: File) = Input(file).use { it.has(0, 0xff, 0xd8) || it.has(0, 0x89, 0x50, 0x4e, 0x47) || it.has(8, "WEBP") || it.has(4, "ftyphe") || it.has(4, "ftypmif1") }
+        fun reads(file: Content) = Input(file).use { it.has(0, 0xff, 0xd8) || it.has(0, 0x89, 0x50, 0x4e, 0x47) || it.has(8, "WEBP") || it.has(4, "ftyphe") || it.has(4, "ftypmif1") }
 
-        fun open(file: File, orientation: Int, width: Int, height: Int) = made(orientation, width, height) {
+        fun open(file: Content, context: Context?, orientation: Int, width: Int, height: Int) = made(orientation, width, height) {
+            val path = file.file?.path
+            // chi legge si tiene una copia sua del descrittore
             @Suppress("DEPRECATION")
-            if (Build.VERSION.SDK_INT >= 31) BitmapRegionDecoder.newInstance(file.path) else BitmapRegionDecoder.newInstance(file.path, false)
+            if (path == null) file.descriptor(context).use { if (Build.VERSION.SDK_INT >= 31) BitmapRegionDecoder.newInstance(it) else BitmapRegionDecoder.newInstance(it.fileDescriptor, false) }
+            else if (Build.VERSION.SDK_INT >= 31) BitmapRegionDecoder.newInstance(path) else BitmapRegionDecoder.newInstance(path, false)
         }
 
         fun open(bytes: ByteArray, orientation: Int, width: Int, height: Int) = made(orientation, width, height) {

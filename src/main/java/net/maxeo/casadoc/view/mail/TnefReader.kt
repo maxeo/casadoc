@@ -1,6 +1,10 @@
 package net.maxeo.casadoc.view.mail
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content as Source
+import net.maxeo.casadoc.content.ContentInput
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.input
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.PageSource
 import net.maxeo.casadoc.view.cfb.i32
@@ -9,14 +13,13 @@ import net.maxeo.casadoc.view.cfb.u16
 import net.maxeo.casadoc.view.cfb.u32
 import java.io.File
 import java.io.IOException
-import java.io.RandomAccessFile
 import java.time.DateTimeException
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** Un winmail.dat (TNEF, MS-OXTNEF): il corpo e gli allegati come li impacchetta Exchange per chi ha Outlook. */
-class TnefReader private constructor(private val file: File, private val input: RandomAccessFile) {
+class TnefReader private constructor(private val file: Source, private val input: ContentInput) {
     /** Un allegato man mano che si trovano i suoi pezzi. */
     private class Part {
         var title = ""
@@ -156,7 +159,9 @@ class TnefReader private constructor(private val file: File, private val input: 
         private const val DATA = 0x3701
         private const val MAX_ITEMS = 2000
 
-        fun open(file: File): PageSource = RandomAccessFile(file, "r").use { input ->
+        fun open(file: File): PageSource = open(file.content())
+
+        fun open(file: Source): PageSource = file.input().use { input ->
             val reader = TnefReader(file, input).apply { read() }
             val mail = reader.mail()
             if (mail.body.isEmpty() && mail.attachments.isEmpty() && mail.subject.isEmpty()) throw MailReader.notMail()

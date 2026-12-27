@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui.files
 
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.ui.NameDialog
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.files.FileNames
@@ -53,8 +54,8 @@ fun PhoneViewers(model: AppViewModel, files: FilesViewModel) {
         val close: () -> Unit = { model.inner.remove(x) }
         // un file che si legge da un collegamento non è sul telefono: non c'è niente da condividere o copiare
         if (Remotes.streamOf(x.file) != null) {
-            if (x.kind == FileKind.VIDEO) MediaViewer(listOf(x.item), mapOf(x.item.id to x.kind), x.item.id, { x.file }, { emptyList() }, close)
-            else AudioFileScreen(model, x.item, x.file, listOf(x.file), emptyList(), close)
+            if (x.kind == FileKind.VIDEO) MediaViewer(listOf(x.item), mapOf(x.item.id to x.kind), x.item.id, { x.file.content() }, { emptyList() }, close)
+            else AudioFileScreen(model, x.item, x.file.content(), listOf(x.file.content()), emptyList(), close)
         }
         else if (model.app.library.idOf(x.file) != null) LibraryViewer(model, x, copy) {
             model.copiedSignature.value = null
@@ -78,7 +79,7 @@ private fun MediaPages(model: AppViewModel, files: FilesViewModel, x: InnerFile,
     val byId = remember { x.siblings.associateBy { model.itemOf(it).id } }
     val kinds = remember { byId.mapValues { (id, f) -> if (id == x.item.id) x.kind else if (FileTypes.of(f.name)?.kind == FileKind.VIDEO) FileKind.VIDEO else FileKind.PHOTO } }
     val shown = remember(gone) { items.filter { it.id !in gone } }
-    MediaViewer(shown, kinds, x.item.id, { byId.getValue(it.id) }, { item ->
+    MediaViewer(shown, kinds, x.item.id, { byId.getValue(it.id).content() }, { item ->
         val file = byId.getValue(item.id)
         listOf(MenuAction(Icons.Share, tr(R.string.common_share)) { model.shareFiles(listOf(file)) }) +
             actions(model, files, file, kinds.getValue(item.id), onInfo, onCopy, onRename, close) { if (shown.size == 1) close() else gone = gone + item.id }
