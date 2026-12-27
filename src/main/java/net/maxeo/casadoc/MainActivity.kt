@@ -79,6 +79,8 @@ class MainActivity : ComponentActivity() {
         }
         // chi apre un file vuole vedere quello: la presentazione resta per la prossima volta
         model.closeIntro()
+        // e non un'immagine rimasta aperta: quella si ritrova
+        model.photoEditor.aside()
         val some = uris.distinct().take(MAX_FILES)
         val note = if (some.isEmpty() && intent.action == Intent.ACTION_SEND) SharedNote.of(intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: intent.getStringExtra(Intent.EXTRA_TITLE), intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()) else null
         when {
