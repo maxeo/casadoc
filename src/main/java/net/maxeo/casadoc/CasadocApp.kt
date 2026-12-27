@@ -29,6 +29,7 @@ import net.maxeo.casadoc.media.Positions
 import net.maxeo.casadoc.ocr.OcrEngine
 import net.maxeo.casadoc.ocr.OcrStore
 import net.maxeo.casadoc.ui.files.FileJobs
+import net.maxeo.casadoc.vault.Vault
 import net.maxeo.casadoc.widget.Widgets
 import java.io.File
 import java.util.concurrent.Executors
@@ -50,6 +51,10 @@ class CasadocApp : Application() {
 
     /** Che cosa si apre solo con l'impronta o il blocco schermo. */
     lateinit var lock: AppLock
+        private set
+
+    /** I documenti cifrati, e le loro chiavi quando è aperta. */
+    lateinit var vault: Vault
         private set
 
     /** A che punto si era rimasti nei video e negli audio lunghi. */
@@ -108,6 +113,7 @@ class CasadocApp : Application() {
         DeveloperTools.start(this) { settings }
         library = File(filesDir, "library").let { Library(it, freeSpace = it::roomLeft, dispose = ::dispose) }
         lock = AppLock(this)
+        vault = Vault(this).also { it.start() }
         player = AudioPlayer(this, scope)
         recordings = Recordings(this)
         widgets = Widgets(this).also { it.start() }
