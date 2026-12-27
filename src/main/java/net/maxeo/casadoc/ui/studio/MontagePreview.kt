@@ -4,6 +4,7 @@ package net.maxeo.casadoc.ui.studio
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.util.LruCache
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import androidx.compose.runtime.getValue
@@ -20,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -38,7 +40,6 @@ import net.maxeo.casadoc.video.ExportPlan
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.VideoProject
 import java.io.File
-import java.util.Collections
 import java.util.concurrent.TimeoutException
 
 /**
@@ -76,8 +77,8 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     /** Dove si vuole andare, finché la composizione che si prepara non è installata. */
     private var requestedMs: Long? = null
     private var surface: SurfaceView? = null
-    /** I fermi dell'ultima composizione: quelli che non servono più si lasciano andare. */
-    @Volatile private var stills = emptyMap<Triple<File, Long, Int>, Bitmap?>()
+    /** Gli ultimi fermi letti: rifacendo la composizione servono quasi sempre gli stessi. */
+    private val stills = LruCache<Triple<File, Long, Int>, Bitmap>(4 * Montage.NEAR)
     private val blank = File(context.cacheDir, "studio-blank.png")
 
     var playing by mutableStateOf(false)
@@ -126,7 +127,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 if (from !== this@MontagePreview.player) return
                 playing = from.playWhenReady && from.playbackState != Player.STATE_ENDED && from.playerError == null
                 if (playing != going) pace.rest()
+                val started = playing && !going
                 going = playing
+                if (started) tend()
                 // da fermo si vedono tutti al loro posto
                 if (!playing && slowed) {
                     slowed = false
@@ -289,6 +292,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
         building = scope.launch {
             // le modifiche che arrivano a raffica si mettono insieme
             delay(120)
+            val begin = requestedMs ?: shownAt(at, project.length)
             val (made, composition) = withContext(Dispatchers.IO) {
                 MontageExport.writeBlank(blank)
                 // un pezzo che manca è nero, una seconda ripresa o una musica che manca non c'è
@@ -304,17 +308,18 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 val w = (plan.width * scale / 2).toInt() * 2
                 val h = (plan.height * scale / 2).toInt() * 2
                 size = plan.width to plan.height
-                val had = stills
-                val used = Collections.synchronizedMap(HashMap<Triple<File, Long, Int>, Bitmap?>())
-                Montage(shown, w, h, { f, t -> Triple(f, t, w).let { k -> used.getOrPut(k) { had[k] ?: Sources.frame(f, t, w, h) } } }, { listOf(ClipSoundProcessor(it.sound)) },
-                    curves::processors, true, sources::length, sources::aspect, sources::audio, live = true,
+                Montage(shown, w, h, { f, t -> Triple(f, t, w).let { k -> stills.get(k) ?: Sources.frame(f, t, w, h)?.also { stills.put(k, it) } } }, { listOf(ClipSoundProcessor(it.sound)) },
+                    curves::processors, true, sources::length, sources::aspect, sources::audio, live = true, edgesLater = true,
                     trial = { id ->
                         drawn?.complete(Unit)
                         trial?.takeIf { it.first == id }?.second
                     }, effectsTrial = { id ->
                         drawn?.complete(Unit)
                         effectsTrial?.get(id)
-                    }, watching = LayersEffect.Watching(pace, { going }, { on -> if (on != slowed) scope.launch { slowed = on && going } }, { scope.launch { repaint() } }), hardware = hardware).let { it to it.build() }.also { stills = used }
+                    }, watching = LayersEffect.Watching(pace, { going }, { on -> if (on != slowed) scope.launch { slowed = on && going } }, { scope.launch { repaint() } }), hardware = hardware).let { it to it.build() }.also { (made, _) ->
+                    // quello che si vede subito c'è già; il resto arriva dopo il primo fotogramma
+                    while (made.tend(begin * 1000, only = true) != Montage.Tended.NOTHING) ensureActive()
+                }
             } ?: return@launch
             ready = composition
             montage = made
@@ -322,11 +327,32 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             if (trial === tried) trial = null
             if (effectsTrial === triedEffects) effectsTrial = null
             install(composition, requestedMs ?: shownAt(at, project.length), player.playWhenReady && player.playbackState != Player.STATE_ENDED)
+            tend()
         }
     }
 
     private val reader = Dispatchers.IO.limitedParallelism(1)
     private var edges: Job? = null
+    private var tending: Job? = null
+
+    /** Tiene pronti i fermi delle dissolvenze e delle tendine vicine a dove si è, che si stia fermi o si riproduca. */
+    private fun tend() {
+        if (montage?.tended != true || tending?.isActive == true) return
+        tending = scope.launch {
+            while (true) {
+                val now = montage ?: return@launch
+                val at = here
+                when (withContext(reader) { now.tend(at) }) {
+                    Montage.Tended.SHOWN -> repaint()
+                    Montage.Tended.READY -> {}
+                    // intanto ci si può essere spostati
+                    Montage.Tended.NOTHING -> if (going) delay(TENDING) else if (here != at || montage !== now) delay(BETWEEN) else return@launch
+                }
+            }
+        }
+    }
+
+    private val here get() = if (frameDue) frameAt * 1000 else player.currentPosition * 1000
 
     /** Lo stesso montaggio senza gli effetti e le disposizioni: se è uguale, la composizione va ancora bene. */
     private fun VideoProject.unlooked() = copy(clips = clips.map { c -> c.copy(effects = emptyList(), second = c.second?.copy(look = PairLook(), moves = emptyList())) },
@@ -386,6 +412,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             if (building?.isActive == true) requestedMs = ms
             frameAt = ms
             player.seekTo(ms)
+            tend()
             return
         }
         requestedMs = ms
@@ -421,6 +448,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
         building?.cancel()
         drawing?.cancel()
         edges?.cancel()
+        tending?.cancel()
         surface?.let(::detach)
         player.release()
     }
@@ -437,6 +465,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
 
         /** Quanto si aspetta al massimo che il montaggio sia pronto, in millisecondi: dopo si prova a farlo partire lo stesso. */
         const val SETTLING = 5_000L
+
+        /** Ogni quanto, riproducendo, si guarda quali fermi servono, in millisecondi. */
+        const val TENDING = 500L
 
         /** Quante volte di fila si riparte da soli dopo un lettore bloccato. */
         const val RETRIES = 3

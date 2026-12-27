@@ -49,6 +49,7 @@ import net.maxeo.casadoc.video.flattened
 import net.maxeo.casadoc.video.textured
 import net.maxeo.casadoc.video.visible
 import java.io.File
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -73,6 +74,8 @@ internal class Montage(
     private val toneMap: Int = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL,
     /** Per l'anteprima, che non può farsi aspettare; esportando invece non si salta niente. */
     private val live: Boolean = false,
+    /** I fermi dei bordi non si preparano tutti prima, ma a mano a mano con [tend]: con tante dissolvenze l'attesa e la memoria non finirebbero più. */
+    private val edgesLater: Boolean = false,
     /** La disposizione che si sta provando su un pezzo di A o di B, dal suo id: finché c'è si vede al posto della sua. */
     private val trial: (String) -> PairLook? = { null },
     /** Come [trial], per gli effetti. */
@@ -106,13 +109,28 @@ internal class Montage(
 
     private fun effectsOf(o: Overlay) = effectsTrial(o.id) ?: effects[o.id] ?: o.effects
 
-    /** I fermi dei bordi, per l'anteprima: si rifanno se cambiano la disposizione o gli effetti del loro pezzo. */
-    private inner class Edge(val clip: Clip, val at: Long, val on: () -> List<ClipEffect>) {
+    /**
+     * I fermi dei bordi, per l'anteprima: si rifanno se cambiano la disposizione o gli effetti del loro pezzo. Si vede entro [half] dal taglio [cut],
+     * coi tempi del montaggio.
+     */
+    private inner class Edge(val clip: Clip, val at: Long, val cut: Long, val half: Long, val on: () -> List<ClipEffect>) {
         private var drawn = on()
-        @Volatile var image = draw()
+
+        /** Letto, anche se dal file non è venuto niente. */
+        @Volatile var ready = false
+            private set
+        @Volatile var image: Bitmap? = null
             private set
 
-        val stale get() = clip.second != null || (drawn.textured || on().textured) && drawn != on()
+        /** Cresce a ogni immagine nuova: chi disegna rilegge solo questa. */
+        @Volatile var version = 0
+            private set
+
+        init {
+            if (live && !edgesLater) renew()
+        }
+
+        val stale get() = ready && (clip.second != null || (drawn.textured || on().textured) && drawn != on())
 
         private fun draw(): Bitmap? {
             drawn = on()
@@ -121,11 +139,36 @@ internal class Montage(
 
         fun renew() {
             image = draw()
+            ready = true
+            version++
+        }
+
+        /** Lascia andare la memoria; quello che è già sullo schermo resta. */
+        fun drop() {
+            image = null
+            ready = false
         }
     }
 
     private val edges = ArrayList<Edge>()
-    @Volatile private var edition = 0
+
+    /** Ci sono bordi da tenere pronti con [tend]. */
+    val tended get() = edgesLater && edges.isNotEmpty()
+
+    /** Che cosa ha fatto [tend]. */
+    enum class Tended { NOTHING, READY, SHOWN }
+
+    /**
+     * Legge il fermo che manca più vicino ad [at], fra quelli dei [NEAR] tagli intorno, e lascia andare i più lontani; uno per volta, così chi chiama può
+     * intanto essersi spostato. [Tended.SHOWN] se serve proprio ad [at]. Legge dai file: non sul thread principale.
+     */
+    fun tend(at: Long, only: Boolean = false): Tended {
+        val near = edges.map { it.cut }.distinct().sortedBy { abs(it - at) }.take(NEAR).toSet()
+        for (e in edges) if (e.ready && e.cut !in near) e.drop()
+        val next = edges.filter { !it.ready && it.cut in near && (!only || abs(it.cut - at) <= it.half) }.minByOrNull { abs(it.cut - at) } ?: return Tended.NOTHING
+        next.renew()
+        return if (abs(next.cut - at) <= next.half) Tended.SHOWN else Tended.READY
+    }
 
     /** Prende da [next], uguale a questo in tutto il resto, le disposizioni, i movimenti e gli effetti. I fermi restano quelli di prima fino a [renewEdges]. */
     fun relook(next: VideoProject) {
@@ -138,7 +181,6 @@ internal class Montage(
     fun renewEdges(): Boolean {
         val stale = edges.filter { it.stale }
         for (e in stale) e.renew()
-        edition++
         return stale.isNotEmpty()
     }
 
@@ -223,13 +265,18 @@ internal class Montage(
 
     /** Dissolvenza e tendina: coi fotogrammi fermi dei bordi vicini, come si vedono nel montaggio. */
     private fun cross(i: Int, looks: ClipLooks, part: LookEffect.Part): LookEffect {
-        val before = if (looks.opening?.usesStill == true) project.clips[i - 1].let { still(it, it.end - PairStill.FRAME, looks::effectsBefore) } else null
-        val after = if (looks.closing?.usesStill == true) project.clips[i + 1].let { still(it, it.start, looks::effectsAfter) } else null
-        return LookEffect(looks, before, after, part, part == LookEffect.Part.ALL && project.clips[i].still, { edition }, aspectOf(project.clips[i].file), local = local(i))
+        val before = if (looks.opening?.usesStill == true) project.clips[i - 1].let { edge(i, it, it.end - PairStill.FRAME, looks::effectsBefore) } else null
+        val after = if (looks.closing?.usesStill == true) project.clips[i + 1].let { edge(i + 1, it, it.start, looks::effectsAfter) } else null
+        return LookEffect(looks, before?.let(::still), after?.let(::still), part, part == LookEffect.Part.ALL && project.clips[i].still, { (before?.version ?: 0) + (after?.version ?: 0) },
+            aspectOf(project.clips[i].file), local = local(i))
     }
 
     /** L'anteprima prepara i fermi prima, per non fermarsi a leggerli; esportando si leggono al momento, e non restano in memoria. */
-    private fun still(c: Clip, at: Long, on: () -> List<ClipEffect>): () -> Bitmap? = if (live) Edge(c, at, on).also(edges::add).let { { it.image } } else ({ pairStill.of(c, at, on()) })
+    private fun still(e: Edge): () -> Bitmap? = if (live) ({ e.image }) else ({ pairStill.of(e.clip, e.at, e.on()) })
+
+    /** Il fermo di [c] per il taglio prima del pezzo [index]. */
+    private fun edge(index: Int, c: Clip, at: Long, on: () -> List<ClipEffect>) =
+        Edge(c, at, starts[index], ClipLooks.half(project, index, checkNotNull(project.clips[index].transition)), on).also { if (live) edges += it }
 
     /** La disposizione del pezzo a ogni istante del montaggio; dove la seconda ripresa manca si vede solo la prima. Null se è una ripresa sola. */
     private fun pairLook(i: Int, c: Clip): ((Long) -> PairLook)? {
@@ -308,6 +355,10 @@ internal class Montage(
         return OverlayEffect(ImmutableList.copyOf<androidx.media3.effect.TextureOverlay>(shown.map { TitleOverlay(it, starts[i], width, height, local(i)) }))
     }
 
+    companion object {
+        /** Intorno a quanti tagli si tengono pronti i fermi: ognuno occupa quanto un fotogramma intero dell'anteprima. */
+        const val NEAR = 6
+    }
 }
 
 /** Un testo, bianco con l'ombra, che si vede solo nel suo tratto. [from] è l'inizio del pezzo nel montaggio. */
