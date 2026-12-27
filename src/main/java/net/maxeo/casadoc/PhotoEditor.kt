@@ -428,7 +428,7 @@ class PhotoEditor(private val model: AppViewModel) {
 
     /** Toglie l'editor dallo schermo senza perdere niente: la bozza resta, e si ritrova. */
     fun aside() {
-        val s = session ?: return
+        val s = session?.takeIf { !saving } ?: return
         s.settle()
         session = null
         s.hide()
