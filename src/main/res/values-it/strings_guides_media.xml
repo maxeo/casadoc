@@ -11,6 +11,17 @@
     <string name="guide_retouch_8">Tocca %1$s: la foto ritoccata è una copia nuova.</string>
     <string name="guide_retouch_end">Fatto: la copia è accanto alla foto, che resta com\'era.</string>
 
+    <string name="guide_photoedit">Modifica una foto</string>
+    <string name="guide_photoedit_detail">Filtri, testo e livelli nell\'editor avanzato</string>
+    <string name="guide_photoedit_1">Da «Ritocca» tocca %1$s: quello che hai già fatto resta.</string>
+    <string name="guide_photoedit_2">Tocca %1$s.</string>
+    <string name="guide_photoedit_3">Prova %1$s sulla tua foto. Sotto scegli quanto deve vedersi.</string>
+    <string name="guide_photoedit_4">Tocca %1$s.</string>
+    <string name="guide_photoedit_5">Tocca la foto dove vuoi scrivere.</string>
+    <string name="guide_photoedit_6">Scrivi il testo.</string>
+    <string name="guide_photoedit_7">Tocca %1$s. Poi lo sposti col dito, e con due lo ingrandisci o lo giri.</string>
+    <string name="guide_photoedit_8">Tocca %1$s e scegli come tenerla: PSD tiene i livelli, JPG è l\'immagine finita.</string>
+    <string name="guide_photoedit_end">Fatto. L\'originale non cambia, e nella copia coi livelli puoi ancora cambiare il testo e il filtro.</string>
     <string name="guide_trim">Tagliare un video</string>
     <string name="guide_trim_detail">Tenere solo la parte che serve</string>
     <string name="guide_trim_1">In %1$s, sotto %2$s, tocca %3$s.</string>

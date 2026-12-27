@@ -11,6 +11,17 @@
     <string name="guide_retouch_8">Appuyez sur %1$s\u00A0: la photo retouchée est une nouvelle copie.</string>
     <string name="guide_retouch_end">C\'est fait\u00A0: la copie est à côté de la photo, qui est inchangée.</string>
 
+    <string name="guide_photoedit">Modifier une photo</string>
+    <string name="guide_photoedit_detail">Filtres, texte et calques dans l\'éditeur avancé</string>
+    <string name="guide_photoedit_1">Depuis la retouche, touchez %1$s : ce que vous avez déjà fait est conservé.</string>
+    <string name="guide_photoedit_2">Touchez %1$s.</string>
+    <string name="guide_photoedit_3">Essayez %1$s sur votre photo. L\'intensité se règle en dessous.</string>
+    <string name="guide_photoedit_4">Touchez %1$s.</string>
+    <string name="guide_photoedit_5">Touchez la photo là où vous voulez écrire.</string>
+    <string name="guide_photoedit_6">Écrivez votre texte.</string>
+    <string name="guide_photoedit_7">Touchez %1$s. Déplacez-le ensuite d\'un doigt, agrandissez-le ou tournez-le avec deux.</string>
+    <string name="guide_photoedit_8">Touchez %1$s et choisissez le format : PSD garde les calques, JPG est l\'image terminée.</string>
+    <string name="guide_photoedit_end">C\'est fait. L\'original ne change pas, et dans la copie avec calques vous pouvez encore modifier le texte et le filtre.</string>
     <string name="guide_trim">Couper une vidéo</string>
     <string name="guide_trim_detail">Ne garder que la partie utile</string>
     <string name="guide_trim_1">Dans %1$s, sous %2$s, appuyez sur %3$s.</string>

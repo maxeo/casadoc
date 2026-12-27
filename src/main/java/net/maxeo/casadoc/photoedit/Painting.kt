@@ -12,6 +12,8 @@ data class Job(
     val layer: String,
     /** Null: si dipinge la maschera, per far vedere ([reveal]) o nascondere. */
     val brush: Brush?, val strength: Float, val from: Spot? = null, val reveal: Boolean = false,
+    /** Per dipingere: il colore, come i punti dell'immagine. */
+    val color: Int = 0,
 )
 
 /**
@@ -32,6 +34,7 @@ class Painting(private val store: PixelStore, p: PhotoProject, val job: Job, see
 
     /** La maschera com'era, per quello che se ne vede. */
     private val old = if (job.brush != null) null else p.find(job.layer)?.mask?.let { m -> store.maskRows(m.copy(place = m.place.then(way)), 0, 0, w, h) } ?: IntArray(w * h) { 255 }
+    private val ink by lazy { store.loose(1, 1, intArrayOf(job.color), 4) }
     private var mask: Mask? = null
 
     // la maschera si rifà quando la si guarda: fra un fotogramma e l'altro possono arrivare molti punti
@@ -77,6 +80,8 @@ class Painting(private val store: PixelStore, p: PhotoProject, val job: Job, see
             fun over(content: Content) = listOf(Layer("${l.id}-over", "", content, clipped = true, mask = m))
             val over = when (job.brush) {
                 Brush.ERASE -> emptyList()
+                // un punto solo di colore, grande come l'immagine
+                Brush.PAINT -> listOf(Layer("${l.id}-over", "", Picture(ink, Affine(p.width.toDouble(), 0.0, 0.0, 0.0, p.height.toDouble(), 0.0)), mask = m))
                 Brush.DODGE -> over(Adjust(Brushes.dodge(1f)))
                 Brush.BURN -> over(Adjust(Brushes.dodge(-1f)))
                 Brush.BLUR -> over(Adjust(Blur(blurOf(radius * 0.29, p))))
@@ -84,7 +89,7 @@ class Painting(private val store: PixelStore, p: PhotoProject, val job: Job, see
                 // le macchie si vedono sparire quando si alza il dito
                 Brush.HEAL -> return@update l
             }
-            val inside = l.copy(id = "${l.id}-in", opacity = 1f, blend = Blend.NORMAL, clipped = false, visible = true)
+            val inside = l.copy(id = "${l.id}-in", opacity = 1f, fill = 1f, blend = Blend.NORMAL, clipped = false, visible = true)
             l.copy(content = Group(listOf(inside) + over, through = false), mask = if (job.brush == Brush.ERASE) m else null)
         }
     }
@@ -102,8 +107,9 @@ class Painting(private val store: PixelStore, p: PhotoProject, val job: Job, see
             val brushes = Brushes(store)
             if (job.brush == null) return Edits.update(p, l.id) { it.copy(mask = brushes.mask(l.mask, cover, if (job.reveal) 255 else 0, job.strength, p.selection, p.width to p.height)) }
             val c = l.content as? Picture ?: return p
-            val ref = brushes.paint(c, cover, job.brush, job.strength, p.selection, job.from) ?: return p
-            return Edits.update(p, l.id) { it.copy(content = c.copy(pixels = ref)) }
+            val ref = brushes.paint(c, cover, job.brush, job.strength, p.selection, job.from, job.color) ?: return p
+            // ritoccato a mano, un testo o una forma non si può più ridisegnare
+            return Edits.update(p, l.id) { it.copy(content = c.copy(pixels = ref, made = c.made?.takeIf { m -> m.art == Ink })) }
         }
     }
 }

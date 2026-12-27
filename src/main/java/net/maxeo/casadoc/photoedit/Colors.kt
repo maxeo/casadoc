@@ -69,6 +69,7 @@ class ColorSteps(
             is HueSaturation -> cube { hue(a, it) }
             is Balance -> balance(a)
             is BlackWhite -> cube { gray(a, it) }
+            is Filter -> cube { a.mood.apply(it) }
             is Effect -> null
         }
 
@@ -284,4 +285,22 @@ val Effect.sigma: Double
         is Blur -> if (radius == 0f) 0.0 else 0.0004 + radius * radius * 0.03
         is Sharpen -> (0.4 + radius * 3) / 1500
         is Grain, is Vignette -> 0.0
+        is Style -> when (kind) {
+            Trick.GLOW -> 0.003 + 0.03 * size
+            Trick.SKETCH -> 0.001 + 0.006 * size
+            Trick.PIXELS, Trick.MOSAIC, Trick.DOTS -> cell * 0.3
+            Trick.SPLIT, Trick.POSTER -> 0.0
+        }
     }
+
+/** Quanto è grande un pezzo dell'effetto, o quanto si staccano i colori, in proporzione al lato corto. */
+internal val Style.cell: Double
+    get() = when (kind) {
+        Trick.PIXELS, Trick.MOSAIC -> 0.006 + 0.08 * size * size
+        Trick.DOTS -> 0.005 + 0.03 * size * size
+        Trick.SPLIT -> 0.001 + 0.02 * size
+        else -> 0.0
+    }
+
+/** Quanto lontano da un punto guarda un effetto, in proporzione al lato corto. */
+internal val Effect.reach get() = sigma * 3 + if (this is Style) cell * 1.6 else 0.0

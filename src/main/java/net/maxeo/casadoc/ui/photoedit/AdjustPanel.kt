@@ -61,6 +61,7 @@ import net.maxeo.casadoc.photoedit.Blur
 import net.maxeo.casadoc.photoedit.Curves
 import net.maxeo.casadoc.photoedit.Edits
 import net.maxeo.casadoc.photoedit.Exposure
+import net.maxeo.casadoc.photoedit.Filter
 import net.maxeo.casadoc.photoedit.Grain
 import net.maxeo.casadoc.photoedit.HueSaturation
 import net.maxeo.casadoc.photoedit.Invert
@@ -74,6 +75,7 @@ import net.maxeo.casadoc.photoedit.Range
 import net.maxeo.casadoc.photoedit.Sharpen
 import net.maxeo.casadoc.photoedit.Shift
 import net.maxeo.casadoc.photoedit.Spline
+import net.maxeo.casadoc.photoedit.Style
 import net.maxeo.casadoc.photoedit.Vignette
 import net.maxeo.casadoc.photoedit.gl.Painter
 import net.maxeo.casadoc.ui.IconAction
@@ -167,6 +169,11 @@ private fun Settings(session: PhotoSession, layer: Layer, a: Adjustment, room: D
         is Vignette -> {
             PartSlider(stringResource(R.string.photoedit_amount), a.amount, done) { live(a.copy(amount = it)) }
             PartSlider(stringResource(R.string.photoedit_softness), a.size, done, 0f, 0.5f) { live(a.copy(size = it)) }
+        }
+        is Filter -> Hint(stringResource(R.string.photoedit_filters_detail))
+        is Style -> {
+            PartSlider(stringResource(R.string.photoedit_amount), a.amount, done, 0f, 1f) { live(a.copy(amount = it)) }
+            PartSlider(stringResource(R.string.photoedit_effect_size), a.size, done, 0f, 0.3f) { live(a.copy(size = it)) }
         }
         Invert -> Hint(stringResource(R.string.photoedit_invert_detail))
     }

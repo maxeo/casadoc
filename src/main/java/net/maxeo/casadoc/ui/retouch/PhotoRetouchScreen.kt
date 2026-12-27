@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui.retouch
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -33,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -61,6 +63,8 @@ import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.retouch.CropShape
 import net.maxeo.casadoc.retouch.Geometry
 import net.maxeo.casadoc.retouch.Look
+import net.maxeo.casadoc.retouch.LookPreview
+import net.maxeo.casadoc.retouch.Mood
 import net.maxeo.casadoc.retouch.flipped
 import net.maxeo.casadoc.retouch.shaped
 import net.maxeo.casadoc.retouch.turned
@@ -69,6 +73,7 @@ import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.edit.TopBackHandler
+import net.maxeo.casadoc.ui.photoedit.FilterIcon
 import net.maxeo.casadoc.ui.photoedit.HealIcon
 import net.maxeo.casadoc.ui.photoedit.HealView
 import net.maxeo.casadoc.ui.photoedit.Hint
@@ -76,9 +81,12 @@ import net.maxeo.casadoc.ui.photoedit.LayersIcon
 import net.maxeo.casadoc.ui.photoedit.PartSlider
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import net.maxeo.casadoc.ui.photoedit.Sample
+import net.maxeo.casadoc.ui.photoedit.SampleRow
+import net.maxeo.casadoc.ui.photoedit.label
 
 /** Le parti del ritocco. */
-private enum class Part { CROP, COLORS, HEAL }
+private enum class Part { CROP, FILTERS, COLORS, HEAL }
 
 /** Il ritocco di una foto: ritaglio, colori e macchie. Come nel visore, sul nero e coi colori del tema scuro. */
 @Composable
@@ -184,12 +192,14 @@ private fun Panel(editing: PhotoEditing, g: Geometry, part: Part, onPart: (Part)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
             FilterChip(part == Part.CROP, { onPart(Part.CROP) }, { Text(stringResource(R.string.retouch_crop)) }, Modifier.heightIn(min = 48.dp), leadingIcon = { Icon(CropIcon, null) })
+            FilterChip(part == Part.FILTERS, { onPart(Part.FILTERS) }, { Text(stringResource(R.string.photoedit_filters)) }, Modifier.heightIn(min = 48.dp), leadingIcon = { Icon(FilterIcon, null) })
             FilterChip(part == Part.COLORS, { onPart(Part.COLORS) }, { Text(stringResource(R.string.retouch_colors)) }, Modifier.heightIn(min = 48.dp), leadingIcon = { Icon(ColorsIcon, null) })
             FilterChip(part == Part.HEAL, { onPart(Part.HEAL) }, { Text(stringResource(R.string.photoedit_quick_heal)) }, Modifier.heightIn(min = 48.dp), leadingIcon = { Icon(HealIcon, null) })
         }
         when (part) {
             Part.CROP -> CropPanel(editing, g)
             Part.COLORS -> ColorPanel(editing)
+            Part.FILTERS -> MoodPanel(editing)
             Part.HEAL -> {
                 Hint(stringResource(R.string.photoedit_brush_heal_detail))
                 PartSlider(stringResource(R.string.photoedit_brush_size), brush, {}, 0f, 0.3f, onBrush)
@@ -256,6 +266,26 @@ private fun ColorPanel(editing: PhotoEditing) {
     line(stringResource(R.string.retouch_contrast), look.contrast) { copy(contrast = it) }
     line(stringResource(R.string.retouch_saturation), look.saturation) { copy(saturation = it) }
     line(stringResource(R.string.retouch_warmth), look.warmth) { copy(warmth = it) }
+}
+
+/** I filtri, provati su questa foto. */
+@Composable
+private fun MoodPanel(editing: PhotoEditing) {
+    val now = editing.now
+    val look = now.look
+    val plain = look.copy(mood = null, strength = 1f)
+    val samples by produceState<Map<Mood?, Bitmap>>(emptyMap(), plain, now.healed) {
+        value = withContext(Dispatchers.Default) {
+            val b = editing.photo.preview
+            val s = minOf(1f, 180f / minOf(b.width, b.height))
+            val small = LookPreview(Bitmap.createScaledBitmap(b, (b.width * s).toInt().coerceAtLeast(1), (b.height * s).toInt().coerceAtLeast(1), true))
+            (listOf(null) + Mood.entries).associateWith { small.make(plain.copy(mood = it)) }
+        }
+    }
+    SampleRow {
+        for (m in listOf(null) + Mood.entries) Sample(samples[m], stringResource(m?.label ?: R.string.photoedit_filter_none), look.mood == m) { editing.step(now.copy(look = look.copy(mood = m, strength = if (look.mood == null) 1f else look.strength))) }
+    }
+    if (look.mood != null) PartSlider(stringResource(R.string.photoedit_strength), look.strength, editing::settle, 0f, 1f) { editing.live(editing.now.copy(look = editing.now.look.copy(strength = it))) }
 }
 
 @Composable

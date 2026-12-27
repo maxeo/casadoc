@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.photoedit.psd
 
 import net.maxeo.casadoc.photoedit.Adjust
+import net.maxeo.casadoc.photoedit.Adjustment
 import net.maxeo.casadoc.photoedit.Blend
 import net.maxeo.casadoc.photoedit.Grain
 import net.maxeo.casadoc.photoedit.Group
@@ -20,9 +21,10 @@ import kotlin.math.roundToInt
 /**
  * Gli stessi livelli di [p] ma solo con cose che un PSD sa dire. La vignettatura e la grana, che non ci sono, diventano un livello che
  * cambia solo quello che cambiano loro; le altre (nitidezza, sfocatura) uno con l'immagine come si vede in quel punto, che copre quello che sta
- * sotto. L'aspetto resta lo stesso in ogni programma. Le immagini fatte qui stanno in [made].
+ * sotto. L'aspetto resta lo stesso in ogni programma. Le immagini fatte qui stanno in [made]. [known] dice una
+ * regolazione con quelle del formato, o null; [adds]: il formato ha la fusione che serve alla grana.
  */
-internal class PsdPlan(private val p: PhotoProject, private val drawing: Drawing, private val made: PixelStore) {
+internal class PsdPlan(private val p: PhotoProject, private val drawing: Drawing, private val made: PixelStore, private val known: (Adjustment) -> List<Adjustment>? = PsdAdjustments::native, private val adds: Boolean = true) {
     private val names = HashSet<String>()
 
     fun isMade(r: PixelRef) = r.name in names
@@ -91,7 +93,7 @@ internal class PsdPlan(private val p: PhotoProject, private val drawing: Drawing
     }
 
     private fun native(l: Layer, clipped: Boolean): List<Layer>? {
-        val all = PsdAdjustments.native(l.adjustment!!)?.map(::Adjust) ?: return null
+        val all = known(l.adjustment!!)?.map(::Adjust) ?: return null
         if (all.size <= 1) return all.map { l.copy(content = it) }
         if (l.cover == 1f && l.mask == null && l.blend == Blend.NORMAL) return all.mapIndexed { i, c -> l.copy(id = if (i == 0) l.id else "${l.id}-$i", content = c) }
         if (clipped || l.blend != Blend.NORMAL) return null
@@ -120,6 +122,7 @@ internal class PsdPlan(private val p: PhotoProject, private val drawing: Drawing
                 }.also { names += it.name }
             }
             is Grain -> {
+                if (!adds) return null
                 val before = image(under, full = clipped)
                 if (!clipped && before.clear) return null
                 val line = IntArray(p.width)

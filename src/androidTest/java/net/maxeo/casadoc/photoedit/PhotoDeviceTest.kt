@@ -328,6 +328,28 @@ class PhotoDeviceTest {
         timed("toppa") { assertTrue(brushes.paint(Picture(photo), Region(listOf(Spot(900.0, 900.0), Spot(1300.0, 900.0), Spot(1200.0, 1300.0))), Brush.PATCH, 1f, null, Spot(600.0, 200.0)) != null) }
     }
 
+    /** Tutti i formati a livelli, scritti e riaperti: peso, tempi e memoria finiscono nel registro. */
+    @Test fun everyLayeredFormat() {
+        val (w, h) = 4000 to 3000
+        val p = PhotoProject(w, h, listOf(
+            Layer("a", "a", Picture(scene(w, h))), Layer("b", "b", Picture(scene(w / 2, h / 2, clear = true), Affine.turn(12.0, 0.0, 0.0).then(Affine.move(900.0, 300.0))), 0.8f, Blend.SCREEN), Layer("c", "c", Adjust(Light(0.2f, 0.1f, 0.3f, -0.1f, 0.2f, 0.1f))),
+        ))
+        val was = Painter(store).use { it.small(p, 500) }
+        for (f in SaveFormat.entries.filter { it.layers }) {
+            val file = File(folder, "out.${f.extension}")
+            timed("$f scritto") { PhotoFiles.write(p, store, SaveChoice(f), file, folder, null, Progress()) }
+            report("$f pesa ${file.length() shr 10} KB")
+            assertEquals(f, SaveFormat.ofLayers(file))
+            lateinit var o: Opened
+            timed("$f riaperto") { o = LayerFiles.open(file, store) }
+            assertEquals("$f", p.layers.map { it.name }, o.project.layers.map { it.name })
+            assertTrue("$f", o.lost.isEmpty())
+            val now = Painter(store).use { it.small(o.project, 500) }
+            assertTrue("$f", now.sameAs(was))
+            file.delete()
+        }
+    }
+
     @Test fun twelveMegapixels() = large(4000, 3000)
     @Test fun fiftyMegapixels() = large(8160, 6120)
 }

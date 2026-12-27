@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Che cosa fa il pennello dove passa. */
-enum class Brush { HEAL, PATCH, CLONE, DODGE, BURN, BLUR, ERASE }
+enum class Brush { HEAL, PATCH, CLONE, DODGE, BURN, BLUR, ERASE, PAINT }
 
 /** Le pennellate sui punti di un livello: ne nasce un'immagine nuova, che riusa tutti i riquadri non toccati; quella di prima resta per annullare. */
 class Brushes(private val store: PixelStore) {
@@ -36,9 +36,9 @@ class Brushes(private val store: PixelStore) {
 
     /**
      * [picture] dopo la pennellata [stroke], in punti dell'immagine intera, a [strength] da 0 a 1. [from]: per clonare e per la toppa, di quanto è lontano
-     * il posto da cui si copia. Null se non tocca niente.
+     * il posto da cui si copia; [color]: per dipingere, come i punti dell'immagine. Null se non tocca niente.
      */
-    fun paint(picture: Picture, stroke: Cover, brush: Brush, strength: Float, selection: Mask?, from: Spot? = null): PixelRef? {
+    fun paint(picture: Picture, stroke: Cover, brush: Brush, strength: Float, selection: Mask?, from: Spot? = null, color: Int = 0): PixelRef? {
         val ref = picture.pixels
         val back = picture.place.inverse()
         val s = stroke.moved(back)
@@ -58,6 +58,7 @@ class Brushes(private val store: PixelStore) {
             if (k.all { it == 0 }) return@patch
             when (brush) {
                 Brush.ERASE -> for (i in pixels.indices) pixels[i] = pixels[i] and 0xffffff or (((pixels[i] ushr 24) * (1 - k[i] * strength / 255)).roundToInt() shl 24)
+                Brush.PAINT -> for (i in pixels.indices) pixels[i] = mixed(pixels[i], color, k[i] * strength / 255)
                 Brush.CLONE -> store.read(ref, 0, x + dx, y + dy, w, h).let { o -> for (i in pixels.indices) pixels[i] = mixed(pixels[i], o[i], k[i] * strength / 255) }
                 Brush.BLUR -> blurred(ref, x, y, w, h, (s.radius * 0.35).roundToInt().coerceIn(1, 40)).let { o -> for (i in pixels.indices) pixels[i] = mixed(pixels[i], o[i], k[i] * strength / 255) }
                 else -> for (i in pixels.indices) if (k[i] > 0) {

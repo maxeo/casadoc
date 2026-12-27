@@ -2,6 +2,7 @@ package net.maxeo.casadoc.photoedit
 
 import net.maxeo.casadoc.retouch.Affine
 import net.maxeo.casadoc.retouch.Box
+import net.maxeo.casadoc.retouch.Mood
 
 /** Come i colori di un livello si mescolano con quelli sotto; [key] è il nome che hanno nei PSD. */
 enum class Blend(val key: String) {
@@ -36,8 +37,8 @@ val STILL = Affine.move(0.0, 0.0)
 /** Che cosa c'è in un livello. */
 sealed interface Content
 
-/** Un'immagine; [place] porta i suoi punti a quelli dell'immagine intera. */
-data class Picture(val pixels: PixelRef, val place: Affine = STILL) : Content
+/** Un'immagine; [place] porta i suoi punti a quelli dell'immagine intera. [made]: il testo, la forma o il disegno da cui viene. */
+data class Picture(val pixels: PixelRef, val place: Affine = STILL, val made: Made? = null) : Content
 
 /** Un gruppo, dal livello più basso. [through]: i suoi livelli si fondono direttamente con quello che c'è sotto il gruppo. */
 data class Group(val layers: List<Layer>, val through: Boolean = true) : Content
@@ -194,6 +195,18 @@ data class Vignette(val amount: Float = 0.5f, val size: Float = 0.5f) : Effect {
         val t = ((kotlin.math.hypot(x * 2 - 1, y * 2 - 1) / 1.4142 - from) / 0.8).coerceIn(0.0, 1.0)
         return t * t * (3 - 2 * t) * kotlin.math.abs(strength)
     }
+}
+
+/** Uno dei filtri pronti. */
+data class Filter(val mood: Mood) : Adjustment {
+    override val neutral get() = false
+}
+
+enum class Trick { GLOW, PIXELS, MOSAIC, SPLIT, DOTS, SKETCH, POSTER }
+
+/** Gli effetti: quanto si vede, e quanto sono grandi i pezzi o è largo l'alone. */
+data class Style(val kind: Trick, val amount: Float = 1f, val size: Float = 0.3f) : Effect {
+    override val neutral get() = amount == 0f
 }
 
 /** I livelli con quelli agganciati a ciascuno. */
