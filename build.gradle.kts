@@ -80,6 +80,9 @@ android {
         }
     }
 
+    // i file difficili inventati, gli stessi sul PC e sul dispositivo (docs/development.md)
+    for (tests in listOf("test", "androidTest")) sourceSets.getByName(tests).java.srcDir("src/cases/java")
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -157,6 +160,12 @@ tasks.withType<Test>().configureEach {
         systemProperty("preview.files", it)
         systemProperty("preview.language", project.findProperty("previewLanguage") ?: "")
         systemProperty("preview.python", System.getenv("PREVIEW_PYTHON") ?: "python")
+        outputs.upToDateWhen { false }
+    }
+    // -Pmeasure=cartella: tempo e memoria dei file difficili (cases/HardCasesTest), con -Ponly=xlsx,ods solo di alcuni
+    (project.findProperty("measure") as String?)?.let {
+        systemProperty("measure.folder", it)
+        systemProperty("measure.only", project.findProperty("only") ?: "")
         outputs.upToDateWhen { false }
     }
 }

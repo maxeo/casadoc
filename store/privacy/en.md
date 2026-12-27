@@ -70,6 +70,7 @@ If you report a problem from the app, it opens GitHub in your browser with the t
 - Documents, notes and recordings from your library are kept in the app's private storage, protected by Android. They are not included in Android backups.
 - What you put in the vault is encrypted on your phone. The key is kept by Android; we have neither the password nor the recovery code, and we cannot open it. If you lose access and have no recovery code, its contents are lost. To open some files the app makes a temporary unencrypted copy and deletes it when the vault closes; traces may remain in the phone's storage.
 - If you make a backup from the app, the file goes where you choose. You can protect it with a password, which we do not know and cannot recover.
+- If you turn on automatic backups, the app makes one by itself in the folder or connection you chose. The password is not saved: the phone keeps a key derived from it, encrypted with a key held by Android, and deletes it when you turn them off.
 - Widgets show titles and text on your home screen, only if you add them.
 - The app keeps its settings, your place in files and temporary copies, such as thumbnails, on your phone.
 - What you delete from your phone goes to the trash and is erased after the time set in the settings (30 days unless you change it). You can empty it whenever you like. What you delete from a server follows that server's rules, and the app tells you beforehand whether it can be recovered.

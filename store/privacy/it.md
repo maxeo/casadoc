@@ -70,6 +70,7 @@ Se segnali un problema dall'app, si apre GitHub nel browser con il testo già sc
 - I documenti, gli appunti e le registrazioni della libreria stanno nello spazio privato dell'app, protetto da Android. Non vengono inclusi nei backup di Android.
 - Quello che metti nella Cassaforte è cifrato sul telefono. La chiave la custodisce Android; noi non abbiamo né la password né il codice di recupero, e non possiamo aprirla. Se perdi l'accesso e non hai il codice di recupero, quello che contiene è perso. Per aprire certi file l'app fa una copia temporanea non cifrata, che cancella quando la Cassaforte si chiude; nella memoria del telefono possono restarne tracce.
 - Se fai una copia di sicurezza dall'app, il file va dove scegli tu. Puoi proteggerlo con una password, che non conosciamo e non possiamo recuperare.
+- Se accendi le copie automatiche, l'app ne fa una da sola nella cartella o nel collegamento che hai scelto. La password non viene salvata: sul telefono resta una chiave che ne deriva, cifrata con una custodita da Android, e si cancella quando le spegni.
 - I widget mostrano titoli e testi nella schermata iniziale, solo se li aggiungi.
 - L'app conserva sul telefono le impostazioni, il punto a cui eri arrivato nei file e copie temporanee, come le miniature.
 - Quello che elimini dal telefono va nel cestino e viene cancellato dopo il tempo indicato nelle impostazioni (30 giorni, se non lo cambi). Puoi svuotarlo quando vuoi. Quello che elimini da un server segue le regole di quel server, e l'app ti dice prima se si può recuperare.

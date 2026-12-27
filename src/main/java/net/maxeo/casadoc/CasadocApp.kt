@@ -16,6 +16,7 @@ import net.maxeo.casadoc.audio.FileAudioPlayer
 import net.maxeo.casadoc.audio.Recordings
 import net.maxeo.casadoc.audio.SpeechExport
 import net.maxeo.casadoc.audio.SpeechReader
+import net.maxeo.casadoc.backup.auto.AutoBackups
 import net.maxeo.casadoc.files.index.Indexer
 import net.maxeo.casadoc.l10n.AndroidTexts
 import net.maxeo.casadoc.l10n.AppLanguage
@@ -84,6 +85,9 @@ class CasadocApp : Application() {
     /** I collegamenti ai posti in rete. */
     val remotes by lazy { Remotes(this, scope, ::dispose) { shown } }
 
+    /** Le copie di sicurezza che si fanno da sole. */
+    val autoBackups by lazy { AutoBackups(this) }
+
     /** Dove passano i file da un collegamento a un altro. */
     fun remoteWork() = File(cacheDir, "remote-work")
 
@@ -118,6 +122,7 @@ class CasadocApp : Application() {
         recordings = Recordings(this)
         widgets = Widgets(this).also { it.start() }
         indexer.attach()
+        autoBackups.attach()
         lock.start()
         scope.launch {
             withContext(Dispatchers.IO) {

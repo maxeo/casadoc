@@ -2,14 +2,21 @@ package net.maxeo.casadoc.view.excel
 
 import net.maxeo.casadoc.view.ooxml.Relationship
 import net.maxeo.casadoc.view.ooxml.Xml
+import net.maxeo.casadoc.view.sheet.AverageRule
 import net.maxeo.casadoc.view.sheet.BarRule
 import net.maxeo.casadoc.view.sheet.CellName
 import net.maxeo.casadoc.view.sheet.CellRange
 import net.maxeo.casadoc.view.sheet.CompareRule
 import net.maxeo.casadoc.view.sheet.Condition
+import net.maxeo.casadoc.view.sheet.FormulaRule
+import net.maxeo.casadoc.view.sheet.RepeatRule
+import net.maxeo.casadoc.view.sheet.Rule
 import net.maxeo.casadoc.view.sheet.ScalePoint
 import net.maxeo.casadoc.view.sheet.ScaleRule
 import net.maxeo.casadoc.view.sheet.SheetBuilder
+import net.maxeo.casadoc.view.sheet.StylePart
+import net.maxeo.casadoc.view.sheet.TextRule
+import net.maxeo.casadoc.view.sheet.TopRule
 import net.maxeo.casadoc.view.sheet.formula.FormulaText
 import org.xml.sax.Attributes
 import org.xml.sax.helpers.DefaultHandler
@@ -189,7 +196,7 @@ internal class ExcelSheetHandler(
         for (r in range.firstRow..minOf(range.lastRow, range.firstRow + MAX_LINKED)) for (c in range.firstColumn..minOf(range.lastColumn, range.firstColumn + MAX_LINKED)) sheet.links[CellName.key(r, c)] = address
     }
 
-    /** La formattazione condizionale, nelle sue forme semplici: confronti, scale di colori e barre. */
+    /** La formattazione condizionale: confronti, formule, testi, primi e ultimi, medie, doppioni, scale di colori e barre. Non le icone e le date («ieri»). */
     private inner class RuleHandler {
         private var ranges = emptyList<CellRange>()
         private var kind: String? = null
@@ -197,6 +204,9 @@ internal class ExcelSheetHandler(
         private var stop = false
         private var operator: String? = null
         private var part: Int? = null
+
+        /** Fa dagli attributi della regola quelle che non hanno altro dentro; delle altre dà null. */
+        private var simple: (StylePart) -> Rule? = { null }
         private val operands = ArrayList<String>()
         private val points = ArrayList<Pair<String, String?>>()
         private val pointColors = ArrayList<String>()
@@ -210,6 +220,7 @@ internal class ExcelSheetHandler(
                     stop = isTrue(a, "stopIfTrue")
                     operator = OPERATORS[a.getValue("operator")]
                     part = a.getValue("dxfId")?.toIntOrNull()
+                    simple = simpleRule(a)
                     operands.clear()
                     points.clear()
                     pointColors.clear()
@@ -223,14 +234,35 @@ internal class ExcelSheetHandler(
             }
         }
 
+        private fun simpleRule(a: Attributes): (StylePart) -> Rule? {
+            val kind = a.getValue("type")
+            val text = a.getValue("text").orEmpty()
+            val count = a.getValue("rank")?.toIntOrNull() ?: 10
+            val (percent, lowest) = isTrue(a, "percent") to isTrue(a, "bottom")
+            val (above, equal) = (a.getValue("aboveAverage") == null || isTrue(a, "aboveAverage")) to isTrue(a, "equalAverage")
+            // la media con gli scarti («una deviazione sopra») non si sa fare
+            val deviation = a.getValue("stdDev") != null
+            return { look ->
+                when (kind) {
+                    "containsText", "notContainsText", "beginsWith", "endsWith" -> if (text.isEmpty()) null else TextRule(kind, text, look)
+                    "top10" -> TopRule(count, percent, lowest, look)
+                    "aboveAverage" -> if (deviation) null else AverageRule(above, equal, look)
+                    "duplicateValues", "uniqueValues" -> RepeatRule(kind == "uniqueValues", look)
+                    else -> null
+                }
+            }
+        }
+
         fun end(name: String) {
             if (name == "formula") operands += formula.toString()
             if (name != "cfRule") return
+            val look = part?.let(styles.parts::getOrNull)
             val found = when (kind) {
-                "cellIs" -> part?.let(styles.parts::getOrNull)?.let { look -> operator?.let { CompareRule(it, operands.toList(), look) } }
+                "expression" -> look?.let { operands.firstOrNull()?.let { f -> FormulaRule(f, look) } }
+                "cellIs" -> look?.let { operator?.let { CompareRule(it, operands.toList(), look) } }
                 "colorScale" -> if (points.size in 2..3 && points.size == pointColors.size) ScaleRule(points.mapIndexed { i, (type, value) -> ScalePoint(type, value, pointColors[i]) }) else null
                 "dataBar" -> if (points.size == 2 && pointColors.size == 1) BarRule(ScalePoint(points[0].first, points[0].second), ScalePoint(points[1].first, points[1].second), pointColors[0]) else null
-                else -> null
+                else -> look?.let(simple)
             }
             if (found != null && ranges.isNotEmpty() && sheet.conditions.size < MAX_RULES) sheet.conditions += Condition(ranges, priority, found, stop)
             kind = null

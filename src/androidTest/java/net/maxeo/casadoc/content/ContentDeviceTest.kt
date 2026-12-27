@@ -36,6 +36,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.JUnitCore
 import org.junit.runner.RunWith
@@ -139,7 +140,17 @@ class ContentDeviceTest {
     }
 
     @Test fun media3PlaysAndSeeks() {
-        val c = HiddenContent(sound())
+        val file = sound()
+        val c = HiddenContent(file)
+        // prima il file: se non suona nemmeno lui è il telefono di prova a non avere audio
+        val plays = playsAndSeeks(FileContent(file))
+        assertEquals(plays, playsAndSeeks(c))
+        closed(c)
+        assumeTrue("qui non suona nemmeno un file", plays)
+    }
+
+    /** Se dopo un salto va avanti a suonare; che sia pronto e arrivi al punto giusto si controlla sempre. */
+    private fun playsAndSeeks(c: Content): Boolean {
         lateinit var player: ExoPlayer
         fun <T> onMain(f: () -> T): T {
             var out: Result<T>? = null
@@ -157,12 +168,13 @@ class ContentDeviceTest {
             waitFor("pronto") { ready() }
             assertTrue(abs(onMain { player.duration } - 20_000) < 200)
             assertTrue(onMain { player.isCurrentMediaItemSeekable })
-            onMain { player.seekTo(15_000); player.play() }
-            waitFor("suona dopo il salto") { ready() && onMain { player.currentPosition } > 15_300 }
+            onMain { player.seekTo(15_000) }
+            waitFor("pronto dopo il salto") { ready() && onMain { player.currentPosition } == 15_000L && onMain { player.bufferedPosition } > 15_500 }
+            onMain { player.play() }
+            return runCatching { waitFor("suona dopo il salto", 15) { ready() && onMain { player.currentPosition } > 15_300 } }.isSuccess
         } finally {
             onMain { player.release() }
         }
-        closed(c)
     }
 
     @Test fun retrieverExtractorAndPlayer() {
@@ -212,7 +224,9 @@ class ContentDeviceTest {
     }
 
     @Test fun lockedWithDescriptorOpen() {
-        val file = pdf()
+        // più grande di quello che Android legge in anticipo: quei byte li ha già, e li dà anche dopo
+        val file = pdf(2600)
+        assertTrue("${file.length()}", file.length() > 600_000)
         val c = HiddenContent(file)
         val d = c.descriptor(context)
         assertEquals(file.length(), d.statSize)
@@ -221,7 +235,7 @@ class ContentDeviceTest {
         c.lock()
         assertThrows(ErrnoException::class.java) { Os.pread(d.fileDescriptor, ByteArray(100), 0, 100, file.length() - 100) }
         // la pagina può venire bianca o mancare, ma l'app resta in piedi
-        pages.render(2, 800)
+        pages.render(1300, 800)
         pages.close()
         d.close()
         assertNull(Thumbnails.make(context, c, 100))
