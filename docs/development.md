@@ -44,6 +44,57 @@ adb logcat -s CloudProbe
 bash tools/cloud-servers/servers.sh down
 ```
 
+## Tests on different devices
+
+The instrumented tests (`src/androidTest`) run on emulators, on your computer: GitHub only builds the app and runs the unit tests.
+`tools/device-tests/run.py` runs them on a matrix of devices and conditions. It needs Python 3.9 or later, `adb` and one or two emulators
+already running, given by port:
+
+```bash
+./gradlew assembleDebug assembleDebugAndroidTest
+emulator -avd <name> -read-only -no-snapshot -no-window -no-audio -port 5554 -memory 3072
+python tools/device-tests/run.py 5554               # everything
+python tools/device-tests/run.py 5554 5556          # the same, shared between two emulators
+python tools/device-tests/run.py 5554 --only small-320,tablet --tests Smoke
+python tools/device-tests/run.py --list             # the matrix
+```
+
+It installs CasaDoc, clears it before each configuration and uninstalls it at the end, so it refuses anything that is not an emulator, and an
+emulator that already has CasaDoc unless you add `--replace`. Size, density, rotation, font, theme and animations go back to what they were,
+also after Ctrl+C; if the script is killed, the next run on that emulator restores them from `build/device-tests/before-<port>.json`.
+
+**Reading the result.** The summary is printed and saved, with the raw output, in `build/device-tests/<date>/` (`summary.md`,
+`results.json`, and per configuration `instrument.txt`; after a failure also `logcat.txt` and `shots/`). It is in Italian:
+
+| Word | Meaning |
+|---|---|
+| passata, saltata | passed; skipped, with the reason below the table (a missing sample, no second camera) |
+| ballerina | flaky: it failed, then passed on its own. The run still succeeds, but the test needs a look |
+| caduta | failed twice |
+| processo morto, bloccata, mai partita | the process crashed during the test; no answer for 480 seconds; it never started. All count as failures, and the tests after it run in a new process |
+| NON PROVATA | the configuration needs an Android version that none of the given emulators has |
+
+The exit code is 0 only if everything that could run passed. `--alone` runs each test in its own process and in random order: use it after
+writing a test, to check that it does not depend on the others.
+
+**What runs where.** The tests of the engines (`engines`, `engines-pages`) do not depend on the shape of the device: they run once, and again on each Android
+version. The smoke tests (`smoke/`) open the app and touch it, on every configuration. They find things by the text in the resources, so they
+work in every language, and wait for conditions, never for a fixed time. A smoke test extends `SmokeBase`, creates its own files and deletes only
+those. `low-memory` also kills the process in the background and checks that the open note comes back, which a test cannot do from inside.
+
+**Adding a configuration** is a line in `tools/device-tests/matrix.py`: size in pixels, density (dp = pixels × 160 / density), rotation, font,
+theme, language, and which tests. Combine conditions instead of adding lines: each one costs a few minutes.
+
+**Adding an Android version.** Android 10, 12, 14 and 16 are already in the matrix, and are reported as not run until an emulator has them.
+Install the image, create the device, start it and pass its port; the script picks the configurations that match its version:
+
+```bash
+sdkmanager "system-images;android-29;google_apis;x86_64"     # 31, 34, 36 for the others; 1.3 to 1.9 GB each to download
+avdmanager create avd -n Pixel_API_29 -k "system-images;android-29;google_apis;x86_64" -d pixel_7
+```
+
+For a version not listed, add it to `ANDROID` in `run.py` and a line to the matrix.
+
 ## Architecture
 
 One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casadoc/`:
