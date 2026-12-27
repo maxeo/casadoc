@@ -1,6 +1,6 @@
 # Informativa sulla privacy di CasaDoc
 
-In vigore dal 26 dicembre 2026
+In vigore dal 27 dicembre 2026
 
 Questa informativa riguarda l'app Android **CasaDoc**, pubblicata da **Maxeo**.
 
@@ -18,11 +18,11 @@ L'app usa questi dati sul telefono, per le funzioni che scegli di usare.
 | File che apri o condividi da altre app | Mostrarli o aggiungerli ai tuoi documenti | Quando li apri con CasaDoc |
 | Elenco delle app installate, con permessi e dimensioni | La schermata Applicazioni: vedere, disinstallare, estrarre l'APK | Quando apri Applicazioni, Pulizia o un APK |
 | Dati di utilizzo delle app | Mostrare l'ultimo uso e lo spazio occupato | Solo se dai l'accesso nelle impostazioni di Android |
-| Fotocamera | Scattare foto e registrare video | Solo mentre è aperta la schermata della fotocamera |
-| Microfono | Registrare l’audio e mostrare il livello del suono prima della ripresa | Durante le registrazioni audio e mentre è aperta la fotocamera di CasaDoc, se dai il permesso |
+| Fotocamera | Scattare foto e registrare video. Con due fotocamere può seguire il volto per tenerlo al centro: lo trova il telefono, senza riconoscere chi è | Solo mentre è aperta la schermata della fotocamera |
+| Microfono | Registrare l’audio, i video e la tua voce sopra un video, e mostrare il livello del suono prima della ripresa | Durante le registrazioni che avvii tu e mentre è aperta la fotocamera di CasaDoc, se dai il permesso |
 | Rete | I collegamenti a server e servizi cloud, e sapere se la connessione è a consumo per non scaricare file interi solo per le anteprime; i file di esempio | Solo per i collegamenti che aggiungi tu, e per gli esempi quando li chiedi |
 
-Le foto scattate per un documento vengono fatte dall'app fotocamera del telefono. L'impronta o il volto, se attivi il blocco dell'app, li controlla Android: CasaDoc sa solo se lo sblocco è riuscito.
+Foto e video si fanno con la fotocamera di CasaDoc; se non può partire, le foto passano dall'app fotocamera del telefono. L'impronta o il volto, se attivi il blocco dell'app, li controlla Android: CasaDoc sa solo se lo sblocco è riuscito.
 
 I tuoi documenti possono contenere informazioni delicate, anche sulla salute, se ce le metti tu. L'app le mostra come ogni altro testo: non le analizza, non ne ricava nulla e non ce le manda.
 

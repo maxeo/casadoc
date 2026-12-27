@@ -1,7 +1,6 @@
-"""Dalle schermate intere prepara le immagini del sito (WebP) e quelle di Google Play (PNG con una riga di titolo).
+"""Dalle schermate intere prepara le immagini di Google Play: PNG con la cornice del telefono e una riga di titolo.
 
-    python export.py <schermate> <cartella del sito>      →  <sito>/src/assets/casadoc/screens e store/screenshots/<lingua>"""
-import io
+    python export.py <schermate>      →  store/screenshots/<lingua>"""
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -9,27 +8,18 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 STORE = Path(__file__).resolve().parents[2] / "store" / "screenshots"
-# tema e titoli per lo Store, nell'ordine in cui si vedono: chiaro, tranne le due scene che nello scuro rendono di più
+# tema e titoli per lo Store, nell'ordine in cui si vedono: al massimo otto. Chiaro, tranne le scene che nello scuro rendono di più
 TITLES = {
     "files": ("light", "Tutti i tuoi file, a portata di mano", "All your files, close at hand"),
+    "camera": ("dark", "Comandi chiari per foto e video", "Clear controls for photos and videos"),
+    "video": ("dark", "Monta i video e registra la tua voce", "Edit videos and record your voice"),
     "pdf": ("light", "Compila e firma i PDF", "Fill in and sign PDFs"),
-    "photo": ("dark", "Guarda le foto a tutto schermo", "See your photos full screen"),
     "reading": ("light", "Fatti leggere un libro", "Have a book read to you"),
     "model": ("dark", "Gira i modelli 3D con un dito", "Turn 3D models with a finger"),
     "document": ("light", "Appunti, foto e voce insieme", "Notes, photos and voice together"),
     "cleanup": ("light", "Scopri che cosa occupa spazio", "Find out what takes up space"),
 }
 W, H = 1080, 2160   # il rapporto più alto che lo Store accetta: 2:1
-
-
-def web(shot, target):
-    small = shot.resize((640, round(640 * shot.height / shot.width)), Image.LANCZOS)
-    for quality in range(84, 30, -6):
-        b = io.BytesIO()
-        small.save(b, "WEBP", quality=quality, method=6)
-        if b.tell() < 58_000:
-            break
-    target.write_bytes(b.getvalue())
 
 
 def store(shot, title, dark, target):
@@ -49,24 +39,18 @@ def store(shot, title, dark, target):
     page.save(target)
 
 
-def main(shots, site):
-    screens = site / "src" / "assets" / "casadoc" / "screens"
-    screens.mkdir(parents=True, exist_ok=True)
+def main(shots):
+    for lang in ("it-IT", "en-US"):
+        (STORE / lang).mkdir(parents=True, exist_ok=True)
 
-    def one(number, scene, lang, theme, chosen, title):
-        shot = Image.open(shots / lang / f"{scene}-{theme}.png").convert("RGB")
-        web(shot, screens / f"{scene}-{lang[:2]}-{theme}.webp")
-        if theme == chosen:
-            (STORE / lang).mkdir(parents=True, exist_ok=True)
-            store(shot, title, theme == "dark", STORE / lang / f"{number}-{scene}.png")
+    def one(number, scene, lang, theme, title):
+        store(Image.open(shots / lang / f"{scene}.png").convert("RGB"), title, theme == "dark", STORE / lang / f"{number}-{scene}.png")
 
     with ThreadPoolExecutor(4) as pool:
-        jobs = [pool.submit(one, n, scene, lang, theme, chosen, title) for n, (scene, (chosen, *titles)) in enumerate(TITLES.items(), 1)
-                for lang, title in zip(("it-IT", "en-US"), titles) for theme in ("light", "dark")]
+        jobs = [pool.submit(one, n, scene, lang, theme, title) for n, (scene, (theme, *titles)) in enumerate(TITLES.items(), 1) for lang, title in zip(("it-IT", "en-US"), titles)]
         for job in jobs:
             job.result()
-    print("la più pesante:", max(f.stat().st_size for f in screens.iterdir()), "byte")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    main(Path(sys.argv[1]))

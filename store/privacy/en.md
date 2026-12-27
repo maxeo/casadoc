@@ -1,6 +1,6 @@
 # CasaDoc Privacy Policy
 
-Effective from 26 December 2026
+Effective from 27 December 2026
 
 This policy covers the Android app **CasaDoc**, published by **Maxeo**.
 
@@ -18,11 +18,11 @@ The app uses this data on your phone, for the features you choose to use.
 | Files you open or share from other apps | Showing them or adding them to your documents | When you open them with CasaDoc |
 | List of installed apps, with permissions and sizes | The Apps screen: viewing, uninstalling, extracting the APK | When you open Apps, Cleanup or an APK |
 | App usage data | Showing last use and space taken | Only if you grant access in Android settings |
-| Camera | Taking photos and recording videos | Only while the camera screen is open |
-| Microphone | Recording sound and showing the audio level before filming | During audio recordings and while the CasaDoc camera is open, if you allow it |
+| Camera | Taking photos and recording videos. With two cameras it can follow a face to keep it centered: your phone finds it, without recognizing who it is | Only while the camera screen is open |
+| Microphone | Recording audio, videos and your voice over a video, and showing the audio level before filming | During recordings that you start and while the CasaDoc camera is open, if you allow it |
 | Network | Connections to servers and cloud services, and knowing whether the connection is metered so that whole files are not downloaded just for previews; the sample files | Only for the connections you add, and for the samples when you ask for them |
 
-Photos taken for a document are taken by your phone's camera app. If you turn on the app lock, Android checks your fingerprint or face: CasaDoc only learns whether unlocking succeeded.
+Photos and videos are taken with the CasaDoc camera; if it cannot start, photos go through your phone's camera app. If you turn on the app lock, Android checks your fingerprint or face: CasaDoc only learns whether unlocking succeeded.
 
 Your documents may contain sensitive information, including about health, if you put it there. The app shows it like any other text: it does not analyze it, derive anything from it or send it to us.
 
