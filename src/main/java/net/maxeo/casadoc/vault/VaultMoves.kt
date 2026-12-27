@@ -141,8 +141,8 @@ class VaultMoves(private val folder: VaultFolder, private val library: Library, 
         return SealedSource(path, f.length(), modified, near = path == "${Library.CONTENT}/${CasadocFormat.MANIFEST}") { f.inputStream() }
     }
 
-    /** Rimette [item] nella libreria, nella cartella [into], e ne dà l'id di là. */
-    fun moveOut(store: SealedStore, item: String, into: String?, progress: Progress = Progress()): String = folder.working {
+    /** Rimette [item] nella libreria, nella cartella [into] o con [trashed] nel cestino, e ne dà l'id di là. */
+    fun moveOut(store: SealedStore, item: String, into: String?, progress: Progress = Progress(), trashed: Boolean = false): String = folder.working {
         settle(store)
         val x = store.item(item)
         library.requireSpace(x.size)
@@ -163,17 +163,20 @@ class VaultMoves(private val folder: VaultFolder, private val library: Library, 
             library.atomically {
                 val at = library.readFolders()[into]?.id
                 library.refile(temp, at)
-                library.plain(temp)?.let { f -> library.called(f, library.TakenNames().take(f.name, at)) }
+                // nel cestino conta da adesso: coi giorni di prima potrebbe sparire al prossimo avvio
+                if (trashed) library.write(File(temp, Library.DELETED), library.moment())
+                else library.plain(temp)?.let { f -> library.called(f, library.TakenNames().take(f.name, at)) }
+                val home = if (trashed) File(library.trash.also { it.mkdirs() }, document) else library.home(document)
                 try {
                     folder.moves.change(add = line)
-                    folder.disk.outside { library.move(temp, library.home(document)) }
+                    folder.disk.outside { library.move(temp, home) }
                 } catch (e: Exception) {
-                    if (!library.home(document).exists()) {
+                    if (!home.exists()) {
                         runCatching { folder.moves.change(remove = line) }
                         throw e
                     }
                 }
-                VaultDisk.syncOnly(library.home(document).parentFile!!)
+                VaultDisk.syncOnly(home.parentFile!!)
                 // fuori c'è già, intero: se la copia cifrata non si toglie adesso, la riga dice di farlo la prossima volta
                 runCatching {
                     finishOut(line)

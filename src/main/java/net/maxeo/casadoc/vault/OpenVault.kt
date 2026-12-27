@@ -56,5 +56,18 @@ class OpenVault internal constructor(val folder: VaultFolder, private var writte
         Unit
     }
 
-    override fun close() = store.close()
+    /** Se [password] è quella di adesso; null se non si può dire, perché si è entrati col codice. Lento apposta. */
+    fun isPassword(password: String): Boolean? {
+        val phone = written.phone ?: return null
+        val inner = phone.inner ?: return null
+        return Seals.open(phone.password!!.key(password), Seals.about(written.id, "password"), inner)?.also { it.fill(0) } != null
+    }
+
+    override fun close() {
+        store.close()
+        written.phone?.run {
+            inner?.fill(0)
+            inner = null
+        }
+    }
 }

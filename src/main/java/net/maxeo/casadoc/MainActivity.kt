@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(inside: Boolean, config: Configuration) {
         super.onPictureInPictureModeChanged(inside, config)
         model.app.lock.pictured(inside)
+        model.app.vault.pictured(inside)
     }
 
     private fun receive(intent: Intent) {
@@ -81,6 +82,8 @@ class MainActivity : ComponentActivity() {
         model.closeIntro()
         // e non un'immagine rimasta aperta: quella si ritrova
         model.photoEditor.aside()
+        // né dietro la Cassaforte, che copre tutto
+        model.vault.leave()
         val some = uris.distinct().take(MAX_FILES)
         val note = if (some.isEmpty() && intent.action == Intent.ACTION_SEND) SharedNote.of(intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: intent.getStringExtra(Intent.EXTRA_TITLE), intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()) else null
         when {

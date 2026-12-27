@@ -52,6 +52,7 @@ import android.os.CancellationSignal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppViewModel
+import net.maxeo.casadoc.VaultFlow
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.lock.AppLock
@@ -60,16 +61,23 @@ import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.SheetRow
+import net.maxeo.casadoc.ui.vault.VaultHost
 import net.maxeo.casadoc.ui.Panel
 import net.maxeo.casadoc.l10n.tr
 import kotlinx.coroutines.launch
 
 /** Con qualcosa di protetto, niente istantanee dello schermo né anteprima fra le app recenti; vale anche per le finestre aperte sopra. */
 @Composable
-fun Secret(lock: AppLock) {
-    val window = LocalActivity.current?.window
-    val on = lock.on
-    SideEffect { if (on) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+fun Secret(lock: AppLock, vault: VaultFlow? = null) {
+    val activity = LocalActivity.current
+    val on = lock.on || vault?.secret == true
+    // la Cassaforte non lascia l'anteprima fra le app recenti in nessun livello: finirebbe sul disco. Prima di Android 13 serve per forza il divieto intero
+    val recents = vault?.shown != true
+    SideEffect {
+        val window = activity?.window
+        if (on) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) activity?.setRecentsScreenshotEnabled(recents)
+    }
 }
 
 /**
@@ -79,7 +87,7 @@ fun Secret(lock: AppLock) {
 @Composable
 fun LockGate(model: AppViewModel, content: @Composable () -> Unit) {
     val lock = model.app.lock
-    Secret(lock)
+    Secret(lock, model.vault)
     val shown = if (lock.engaged) model.shown() else emptyList()
     val revision by model.app.revision.collectAsState()
     // se un documento è protetto lo sa la libreria: finché non risponde non si vede niente
@@ -88,14 +96,17 @@ fun LockGate(model: AppViewModel, content: @Composable () -> Unit) {
     val shut = when {
         !lock.engaged -> false
         lock.scope == LockScope.APP || lock.asked != null || model.showsMore -> true
-        lock.scope == LockScope.DOCUMENTS -> shown.isNotEmpty()
+        // la Cassaforte sta in Documenti
+        lock.scope == LockScope.DOCUMENTS -> shown.isNotEmpty() || model.vault.shown
         else -> verdict
     }
     // prima che le schermate se ne vadano: chi suona non deve fermarsi
     lock.covering = shut == true
     val holder = rememberSaveableStateHolder()
     if (shut == true) Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        LockView(model, if (lock.scope != LockScope.APP && model.canLeave) model::leave else null)
+        // chi stava andando nella Cassaforte vede la sua porta: la sua richiesta è più forte, e apre anche qui
+        if (model.vault.atDoor && lock.asked == null) VaultHost(model)
+        else LockView(model, if (lock.scope != LockScope.APP && model.canLeave) model::leave else null)
     }
     else holder.SaveableStateProvider("app") {
         Box(Modifier.fillMaxSize()) {

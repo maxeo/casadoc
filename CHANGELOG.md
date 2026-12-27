@@ -4,6 +4,10 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.12
 
+- The vault: a locked folder inside Documents, where what you put in is encrypted. It opens with your fingerprint, face or the phone's PIN; create it from the menu of Documents
+- Three levels: Convenient, Recommended and Maximum, which also asks for a password of your own. You can change level at any time
+- A recovery code, to write down, print or save elsewhere, opens the vault if you lose the phone, reset it or remove the screen lock. You can go without it, but then in those cases what is inside is lost forever
+- You can remove the vault whenever you like: everything goes back to Documents
 - An advanced photo editor, one tap away from “Retouch”: tap “Advanced editor” and go on from what you have already done. The simple one stays as quick as before
 - Put several photos on top of each other, from the gallery, Documents or the camera. Move, enlarge and turn them with your fingers, with guides at the center and at the edges; choose how much they show and how
   they blend with what is below; hide, lock, duplicate, reorder and merge them

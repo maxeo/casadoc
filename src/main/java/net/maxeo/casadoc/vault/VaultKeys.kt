@@ -11,7 +11,10 @@ import java.security.MessageDigest
 enum class VaultLevel(internal val word: String) { EASY("easy"), RECOMMENDED("recommended"), MAXIMUM("maximum") }
 
 /** La chiave della cassaforte chiusa da quella che sta nel Keystore, chiamata [alias]; in Massima prima la chiude la password. */
-class PhoneEnvelope internal constructor(val alias: String, val nonce: ByteArray, internal val sealed: ByteArray, internal val password: PasswordNumbers?)
+class PhoneEnvelope internal constructor(val alias: String, val nonce: ByteArray, internal val sealed: ByteArray, internal val password: PasswordNumbers?) {
+    /** In Massima, solo da aperta e mai scritta: la chiave ancora chiusa dalla password. Con lei si controlla una password senza richiedere l'impronta. */
+    internal var inner: ByteArray? = null
+}
 
 /** La stessa chiave, chiusa dal codice di recupero. */
 internal class CodeEnvelope(val salt: ByteArray, val sealed: ByteArray)

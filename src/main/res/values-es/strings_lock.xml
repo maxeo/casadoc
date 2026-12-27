@@ -5,7 +5,7 @@
     <string name="lock_scope_off">Nunca</string>
     <string name="lock_scope_app">Para toda la aplicación</string>
     <string name="lock_scope_folders">Solo para algunas carpetas</string>
-    <string name="lock_about">Huella, rostro o el PIN del teléfono. Protege de quien coja tu teléfono desbloqueado, no de un ataque: CasaDoc no cifra los documentos por su cuenta. Los archivos fuera de Documentos no se bloquean.</string>
+    <string name="lock_about">Huella, rostro o el PIN del teléfono. Protege de quien coja tu teléfono desbloqueado, no de un ataque: solo se cifra lo que guardas en la caja fuerte. Los archivos fuera de Documentos no se bloquean.</string>
     <plurals name="lock_folders_count">
         <item quantity="one">%1$d carpeta elegida, con todo lo que contiene</item>
         <item quantity="many">%1$d carpetas elegidas, con todo lo que contienen</item>

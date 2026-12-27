@@ -66,6 +66,7 @@ import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.ui.developer.ReportPage
 import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.backup.BackupScreen
+import net.maxeo.casadoc.ui.vault.VaultHost
 import net.maxeo.casadoc.ui.edit.FileEditorScreen
 import net.maxeo.casadoc.ui.edit.OfficeEditorScreen
 import net.maxeo.casadoc.camera.CameraStep
@@ -221,6 +222,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
                 net.maxeo.casadoc.ui.studio.StudioScreens(model)
                 model.office.session?.let { OfficeEditorScreen(model, it) }
                 if (model.backups.open) BackupScreen(model)
+                VaultHost(model)
                 net.maxeo.casadoc.ui.books.BooksHost(model)
                 if (camera == null && projectCamera == null) GuidesScreen(model)
                 if (reporting) ReportPage { reporting = false }

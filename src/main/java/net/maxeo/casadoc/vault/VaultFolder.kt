@@ -29,9 +29,14 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
     internal val moves = MoveLog(this)
     private val keyFiles = listOf(File(root, "keys"), File(root, "keys.copy"))
     private val work = Any()
+    private var gone = false
 
     /** Una scrittura alla volta, anche lunga. Chi la fa può prendere il blocco della libreria e poi quello dell'archivio, mai al contrario. */
-    internal fun <T> working(block: () -> T): T = synchronized(work, block)
+    internal fun <T> working(block: () -> T): T = synchronized(work) {
+        // tolta: chi aspettava il suo turno rifarebbe la cartella, senza chiavi
+        if (gone) throw VaultException(VaultProblem.CLOSED)
+        block()
+    }
 
     internal fun temp() = File(incoming, UUID.randomUUID().toString())
 
@@ -42,6 +47,20 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
         val gone = temp()
         disk.move(home, gone)
         runCatching { disk.delete(gone) }
+    }
+
+    /**
+     * Via tutta, se riletta dal disco è vuota davvero; se no non tocca niente. Sparisce in un colpo solo, con un nome che [all] finisce di
+     * togliere; la chiave del telefono è di chi chiama.
+     */
+    internal fun vanish(store: SealedStore) = working {
+        store.load(tidy = false)
+        if (items.list()?.isEmpty() != true || moves.all().any { it.kind != Move.Kind.GONE }) throw VaultException(VaultProblem.DAMAGED)
+        val left = File(root.parentFile, UNFINISHED + root.name)
+        disk.move(root, left)
+        gone = true
+        runCatching { disk.delete(left) }
+        Unit
     }
 
     // ---------------------------------------------------------------- chiavi
@@ -82,7 +101,7 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
         val inner = if (numbers == null) key else Seals.seal(numbers.key(phone.password), Seals.about(id, "password"), key)
         return PhoneKeys.guarded {
             phone.cipher.updateAAD(Seals.about(id, "phone", phone.level.word))
-            PhoneEnvelope(phone.alias, phone.cipher.iv, phone.cipher.doFinal(inner), numbers)
+            PhoneEnvelope(phone.alias, phone.cipher.iv, phone.cipher.doFinal(inner), numbers).also { if (numbers != null) it.inner = inner }
         }
     }
 
@@ -118,7 +137,7 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
         val keys = opening.keys
         val numbers = keys.phone!!.password ?: return started(keys, opening.inner.copyOf())
         val key = Seals.open(numbers.key(password ?: throw VaultException(VaultProblem.WRONG_PASSWORD)), Seals.about(keys.id, "password"), opening.inner)
-        return started(keys, key ?: throw VaultException(VaultProblem.WRONG_PASSWORD))
+        return started(keys, key ?: throw VaultException(VaultProblem.WRONG_PASSWORD)).also { keys.phone.inner = opening.inner.copyOf() }
     }
 
     fun open(code: RecoveryCode): OpenVault {
@@ -137,8 +156,8 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
     companion object {
         private const val UNFINISHED = ".new-"
 
-        /** Le cassaforti che ci sono in [parent]: di solito una, o nessuna. Via quelle rimaste a metà mentre nascevano, che non hanno mai avuto niente dentro. */
-        fun all(parent: File, disk: VaultDisk): List<VaultFolder> = parent.listFiles().orEmpty().filter { it.isDirectory }.mapNotNull { f ->
+        /** Le cassaforti che ci sono in [parent]: di solito una, o nessuna. Via quelle rimaste a metà mentre nascevano o mentre si toglievano, che non hanno niente dentro. */
+        fun all(parent: File, disk: VaultDisk): List<VaultFolder> = (parent.listFiles() ?: if (parent.exists()) throw IOException("cartella non letta") else emptyArray()).filter { it.isDirectory }.mapNotNull { f ->
             if (f.name.startsWith(UNFINISHED)) {
                 runCatching { disk.delete(f) }
                 null

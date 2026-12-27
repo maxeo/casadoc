@@ -184,6 +184,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         lock.giveUp()
         toolViewer = null
         backups.open = false
+        vault.leave()
         converting.close()
         inner.clear()
         if (videoEditor.session?.document == true) videoEditor.close()
@@ -283,6 +284,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     override fun onCleared() {
         session?.close()
         locks.closeAll()
+        vault.dispose()
     }
 
     fun search(text: String) {
@@ -424,6 +426,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val videoEditor = VideoEditor(this)
     val widgets = WidgetRequests(this)
     val backups = Backups(this)
+    val vault = VaultFlow(this)
     val guides = GuidesState()
     val samples = SampleFiles(this)
 
@@ -473,6 +476,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** Chiude quello che sta sopra le parti dell'app. */
     fun clearScreens() {
         settingsOpen = false
+        vault.leave()
         inner.clear()
         toolViewer = null
         if (session != null) closeDocument()

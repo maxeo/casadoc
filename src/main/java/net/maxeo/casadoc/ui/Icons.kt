@@ -117,6 +117,11 @@ object Icons {
     val Eye = stroke("Eye", "M2 12q4-7 10-7t10 7q-4 7-10 7T2 12zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0")
     val Restore = stroke("Restore", "M4 4v5h5M4 9a8.500 8.500 0 1 1-.5 5M12 8v4.500l3 2")
 
+    val Safe = stroke("Safe", "M5 4h14q1 0 1 1v13q0 1-1 1H5q-1 0-1-1V5q0-1 1-1M15.500 11.500a3.500 3.500 0 1 1-7 0 3.500 3.500 0 1 1 7 0M12 11.500V8M7 19v2M17 19v2")
+    val Key = stroke("Key", "M12.500 8a4.500 4.500 0 1 1-9 0 4.500 4.500 0 1 1 9 0M11.200 11.200 20.500 20.500M17 17l2.500-2.500M14 14l2-2")
+    val Shield = stroke("Shield", "M12 3l7.500 2.800v5.700q0 6-7.500 9.500-7.500-3.500-7.500-9.500V5.800z")
+    val Finger = stroke("Finger", "M5 13v-1a7 7 0 0 1 14 0v3M8 19q1-3 1-7a3 3 0 0 1 6 0q0 5-1.500 9M12 12q0 5-1.500 9M5.300 16.500l-.3 1M18.500 18.500l-.4 1.500")
+
     /** La freccia tonda del salto di 15 secondi (il numero lo scrive chi la usa). */
     val Skip = ImageVector.Builder("Skip", 28.dp, 28.dp, 28f, 28f)
         .addPath(addPathNodes("M21 6.500A10.500 10.500 0 1 0 24.500 13M21.300 1.800v5.200h-5.200"), stroke = SolidColor(Color.Black), strokeLineWidth = 1.9f,

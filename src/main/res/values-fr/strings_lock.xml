@@ -5,7 +5,7 @@
     <string name="lock_scope_off">Jamais</string>
     <string name="lock_scope_app">Pour toute l\'appli</string>
     <string name="lock_scope_folders">Seulement pour certains dossiers</string>
-    <string name="lock_about">Empreinte, visage ou code du téléphone. Protège de quiconque prend votre téléphone déverrouillé, pas d\'une attaque : CasaDoc ne chiffre pas lui-même les documents. Les fichiers hors de Documents ne sont pas verrouillés.</string>
+    <string name="lock_about">Empreinte, visage ou code du téléphone. Protège de quiconque prend votre téléphone déverrouillé, pas d\'une attaque : seul ce que vous mettez dans le coffre-fort est chiffré. Les fichiers hors de Documents ne sont pas verrouillés.</string>
     <plurals name="lock_folders_count">
         <item quantity="one">%1$d dossier choisi, avec tout son contenu</item>
         <item quantity="many">%1$d dossiers choisis, avec tout leur contenu</item>

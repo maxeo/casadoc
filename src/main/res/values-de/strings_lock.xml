@@ -5,7 +5,7 @@
     <string name="lock_scope_off">Nie</string>
     <string name="lock_scope_app">Für die ganze App</string>
     <string name="lock_scope_folders">Nur für einige Ordner</string>
-    <string name="lock_about">Fingerabdruck, Gesicht oder die PIN des Handys. Schützt vor Personen, die dein entsperrtes Handy in die Hand nehmen, nicht vor einem Angriff: CasaDoc verschlüsselt die Dokumente nicht selbst. Dateien außerhalb von Dokumente sind nicht gesperrt.</string>
+    <string name="lock_about">Fingerabdruck, Gesicht oder die PIN des Handys. Schützt vor Personen, die dein entsperrtes Handy in die Hand nehmen, nicht vor einem Angriff: Verschlüsselt ist nur, was du in den Tresor legst. Dateien außerhalb von Dokumente sind nicht gesperrt.</string>
     <plurals name="lock_folders_count">
         <item quantity="one">%1$d Ordner gewählt, mit allem darin</item>
         <item quantity="other">%1$d Ordner gewählt, mit allem darin</item>

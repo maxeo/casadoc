@@ -5,7 +5,7 @@
     <string name="lock_scope_off">しない</string>
     <string name="lock_scope_app">アプリ全体</string>
     <string name="lock_scope_folders">一部のフォルダのみ</string>
-    <string name="lock_about">指紋、顔、または端末のPINを使います。ロック解除済みの端末を手に取った人から守りますが、攻撃を防ぐものではありません。CasaDoc自体はドキュメントを暗号化しません。「ドキュメント」以外のファイルはロックされません。</string>
+    <string name="lock_about">指紋、顔、または端末のPINを使います。ロック解除済みの端末を手に取った人から守りますが、攻撃を防ぐものではありません。暗号化されるのは金庫に入れたものだけです。「ドキュメント」以外のファイルはロックされません。</string>
     <plurals name="lock_folders_count">
         <item quantity="other">%1$d個のフォルダを選択（中身もすべて含む）</item>
     </plurals>
