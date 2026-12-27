@@ -84,8 +84,8 @@ object FileTypes {
             "gltf = model/gltf+json", "gcode bgcode = text/x.gcode", "step stp = model/step", "dxf = image/vnd.dxf")
         page(Reader.CSV, "csv psv ssv = text/csv text/comma-separated-values", "tsv tab = text/tab-separated-values")
         page(Reader.SVG, "svg svgz = image/svg+xml", "emf emz = image/emf image/x-emf", "wmf wmz = image/wmf image/x-wmf")
-        page(Reader.TEXT, "txt text log nfo diz lst out = text/plain", "md markdown = text/markdown", "json json5 jsonc jsonl ndjson webmanifest har = application/json",
-            "xml xsd xsl xslt plist rss atom opml wsdl = text/xml application/xml", "yaml yml = application/yaml text/yaml", "toml = application/toml",
+        page(Reader.TEXT, "txt text log nfo diz lst out = text/plain", "md markdown = text/markdown", "json json5 jsonc jsonl ndjson webmanifest har otio = application/json",
+            "xml xsd xsl xslt plist rss atom opml wsdl fcpxml = text/xml application/xml", "yaml yml = application/yaml text/yaml", "toml = application/toml",
             "ini cfg conf config properties env editorconfig gitignore reg inf = text/plain", "srt sub ass ssa = application/x-subrip", "vtt = text/vtt", "lrc = text/plain", "m3u m3u8 pls = audio/x-mpegurl",
             "sql = application/sql", "js mjs cjs = text/javascript", "ts tsx jsx = text/plain", "css scss sass less = text/css", "kt kts java scala groovy gradle = text/x-java", "py = text/x-python", "sh bash zsh = application/x-sh",
             "bat cmd ps1 = text/plain", "c h cpp hpp cc cs go rs swift dart php rb pl lua r jl vb pas asm m mm mk = text/plain", "razor cshtml vue svelte jinja j2 = text/plain", "diff patch = text/x-diff", "tex bib = text/x-tex",

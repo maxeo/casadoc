@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="projectimport_pick">다른 프로그램의 프로젝트</string>
+    <string name="projectimport_pick_detail">Final Cut Pro 7 XML, FCPXML, OpenTimelineIO (ZIP 안에 있어도 됨)</string>
+    <string name="projectimport_choose">동영상 프로젝트 선택</string>
+    <string name="projectimport_title">다른 동영상 편집기의 프로젝트</string>
+    <plurals name="projectimport_inside">
+        <item quantity="other">ZIP 안의 파일 %1$d개, %2$s</item>
+    </plurals>
+    <string name="projectimport_where">%1$s에 복사되며 프로젝트를 삭제해도 그대로 남습니다.</string>
+    <plurals name="projectimport_absent">
+        <item quantity="other">파일 %1$d개가 없습니다. 나중에 편집기에서 찾을 수 있습니다</item>
+    </plurals>
+    <string name="projectimport_make">프로젝트 만들기</string>
+    <string name="projectimport_look">파일 보기</string>
+    <string name="projectimport_making">“%1$s” 만드는 중</string>
+    <string name="projectimport_made">“%1$s” 프로젝트가 동영상 편집기에 있습니다</string>
+    <string name="projectimport_notes">여기서 달라지는 점</string>
+    <string name="projectimport_missing">찾아야 할 파일</string>
+    <string name="projectimport_missing_text">편집기에서 빠진 곳의 “%1$s”를 누르세요.</string>
+    <string name="projectimport_unreadable">이 휴대전화에서 읽을 수 없는 파일</string>
+    <string name="projectimport_unreadable_text">%1$s에 있습니다. 편집기에서 “%2$s”로 바꿀 수 있습니다.</string>
+    <string name="projectimport_times">%1$s (%2$d)</string>
+    <string name="projectimport_note_effects">효과와 색 보정은 가져오지 않습니다</string>
+    <string name="projectimport_note_speed">느린 재생, 빠른 재생, 정지 화면은 보통 속도로 재생됩니다</string>
+    <string name="projectimport_note_animation">시간에 따라 바뀌는 값은 첫 값만 남습니다</string>
+    <string name="projectimport_note_position">똑같이 할 수 없는 위치, 회전 또는 자르기</string>
+    <string name="projectimport_note_transitions">디졸브로 바뀌거나 빠진 전환</string>
+    <string name="projectimport_note_compound">중첩된 프로젝트와 멀티캠 클립은 검은 화면이 됩니다</string>
+    <string name="projectimport_note_generators">생성된 배경, 컬러 바 등은 빠집니다</string>
+    <string name="projectimport_note_audio_fades">오디오 페이드는 가져오지 않습니다</string>
+    <string name="projectimport_note_markers">마커는 가져오지 않습니다</string>
+    <string name="projectimport_note_more_timelines">파일에 다른 타임라인도 있지만 첫 번째만 엽니다</string>
+    <string name="projectimport_note_frame_shape">동영상 비율은 프로젝트가 아니라 첫 클립을 따릅니다</string>
+    <string name="projectimport_note_too_short">너무 짧은 클립은 뺐습니다</string>
+    <string name="projectimport_note_unknown">CasaDoc가 알지 못하는 항목</string>
+</resources>

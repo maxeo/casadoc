@@ -37,6 +37,8 @@ The section of a version becomes the notes of its GitHub release.
   recognized again
 - The introduction has a button to allow the camera too, as for the other permissions
 - Documents shows how much space CasaDoc documents and video projects take too, as for the other files
+- Open projects made with other video editors: Final Cut Pro 7 XML (DaVinci Resolve, Premiere Pro), FCPXML (Final Cut Pro) and OpenTimelineIO, also inside a ZIP with their videos. Tap “New” in the video editor, or open the file from the phone,
+  Documents or another app. Cuts, tracks, positions, volumes, dissolves and texts become a new project; you are told what is different here, and files that are missing can be found from the editor
 - Times in the video editor use the decimal separator of your language
 - Video projects with many clips, dissolves or files open much sooner, dragging the strip is lighter, and closing the editor frees the memory it used
 - The sample book has a new story, also in the guides
@@ -65,6 +67,9 @@ The section of a version becomes the notes of its GitHub release.
 - You type the password once. It isn't saved: the phone keeps a key made from it, protected by Android, and the password alone restores the backup on any phone
 - Settings always show when the last backup was made and when the next one is, or that there isn't one. If an automatic backup fails, Documents says why and what to do
 - With at least three documents and no backup for 30 days, Documents reminds you, also if you never asked for it. If you had turned the reminder off, it stays off
+- “Save as” in the advanced editor is now a full screen: it shows the file you will get, with its size and weight, and keeps the Save button always at hand
+- More formats: AVIF and HEIC where the phone can write them, GIF, and under “Other formats” PDF, TIFF, BMP and TGA. Each one has its own options: quality or a maximum file size, transparency or a background color, fewer colors, print resolution
+- Choose width, height or percentage, with or without keeping the proportions; choose which photo data goes into the file, rename it, and save your favorite settings under a name
 - Archives (7z, RAR, TAR, ISO and the others) are read with libarchive 3.8.12 in place of 3.8.8, and names with emoji inside RAR archives are shown
 
 ## 0.4.11

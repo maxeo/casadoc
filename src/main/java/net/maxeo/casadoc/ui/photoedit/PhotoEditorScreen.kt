@@ -46,6 +46,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -75,6 +76,7 @@ import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.OverflowMenu
 import net.maxeo.casadoc.ui.edit.TopBackHandler
+import net.maxeo.casadoc.ui.export.ExportScreen
 import net.maxeo.casadoc.ui.files.rememberFilePicker
 import net.maxeo.casadoc.ui.retouch.ColorsIcon
 import net.maxeo.casadoc.ui.retouch.SavingDialog
@@ -103,17 +105,23 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
         }
     }
     val gallery = rememberFilePicker(PickKind.PHOTOS, limit = 10) { editor.add(it) }
-    LightSystemIcons()
+    // si apre con le scelte di adesso, e finché c'è copre l'editor
+    val exporting = remember(asking, session) { if (asking) editor.export() else null }
+    LaunchedEffect(asking) { if (!asking) editor.endExport() }
+    if (exporting == null) LightSystemIcons()
     TopBackHandler(model) {
         when {
             editor.saving -> Unit
+            asking -> asking = false
             session.tool != null -> session.tool = null
             else -> leave()
         }
     }
     LaunchedEffect(session.tool) { if (session.tool == PhotoTool.CROP || session.tool == PhotoTool.SIZE) looking.whole() }
 
-    Surface(Modifier.fillMaxSize(), color = Color.Black) {
+    Box(Modifier.fillMaxSize()) {
+    // sotto «Salva con nome» l'editor resta com'è, ma TalkBack non lo legge
+    Surface(if (exporting != null) Modifier.fillMaxSize().clearAndSetSemantics {} else Modifier.fillMaxSize(), color = Color.Black) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp, end = 8.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
                 IconAction(Icons.Back, stringResource(R.string.common_close), onClick = leave)
@@ -174,9 +182,12 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
         }
         if (editor.dot == true && !editor.saving) QuickDot(quickItems(editor, session), editor.dotPlace, editor::moveDot, Modifier.safeDrawingPadding())
     }
-    if (asking) SaveDialog(editor, session, { asking = false }) {
-        asking = false
-        editor.saveAs(it, last)
+    if (exporting != null) CasadocTheme {
+        ExportScreen(exporting, if (project.layers.size > 1) stringResource(R.string.photoedit_flat_warning) else null, { asking = false }) {
+            asking = false
+            editor.saveAs(it, last)
+        }
+    }
     }
     if (leaving) UnsavedDialog({ leaving = false }, {
         leaving = false

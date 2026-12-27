@@ -82,6 +82,7 @@ object Icons {
     val Clip = stroke("Clip", "M20 11 12 19a5 5 0 0 1-7-7l8-8a3.500 3.500 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7")
     val Trash = stroke("Trash", "M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3")
     val Lock = stroke("Lock", "M6 11h12q1 0 1 1v8q0 1-1 1H6q-1 0-1-1v-8q0-1 1-1zM8 11V7a4 4 0 0 1 8 0v4")
+    val Unlock = stroke("Unlock", "M6 11h12q1 0 1 1v8q0 1-1 1H6q-1 0-1-1v-8q0-1 1-1zM8 11V7a4 4 0 0 1 7.500-2")
     val Warning = stroke("Warning", "M12 4 2.500 20h19zM12 10v4.500M12 17.300v.1")
     val Play = solid("Play", "M8 4.500q0-1.300 1.200-.7l11 7q1.200.8 0 1.600l-11 7q-1.200.7-1.200-.7z")
     val Pause = solid("Pause", "M7 4h2q1 0 1 1v14q0 1-1 1H7q-1 0-1-1V5q0-1 1-1zM15 4h2q1 0 1 1v14q0 1-1 1h-2q-1 0-1-1V5q0-1 1-1z")

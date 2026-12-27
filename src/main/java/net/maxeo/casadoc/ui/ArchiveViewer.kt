@@ -123,7 +123,8 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: Content, action
     val opens = extracts || inner != null
     fun view(a: Archive, e: ArchiveEntry) {
         val write = { target: File -> guarded({ view(it, e) }) { a.extract(e, target) } }
-        if (inner != null) inner(e.name, write) else model.openInner(e.name, write = write)
+        // un progetto video chiuso in un archivio troverebbe i suoi file solo aprendo l'archivio intero
+        if (inner != null) inner(e.name, write) else model.openInner(e.name, offer = false, write = write)
     }
 
     // un archivio di Documenti si può estrarre lì, accanto a lui

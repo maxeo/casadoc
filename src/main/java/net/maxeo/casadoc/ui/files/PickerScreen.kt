@@ -194,6 +194,7 @@ private fun titleOf(r: PickRequest) = stringResource(r.tool?.label ?: when (r.ki
     PickKind.SUBTITLES -> R.string.media_subtitles
     PickKind.AUDIO -> R.string.books_choose_audio
     PickKind.PDF -> R.string.pages_pdf_pick
+    PickKind.VIDEO_PROJECTS -> R.string.projectimport_choose
 })
 
 @Composable

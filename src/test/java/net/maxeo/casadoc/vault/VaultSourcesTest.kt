@@ -33,6 +33,14 @@ class VaultSourcesTest {
         assertTrue(transfers.indexOf("vault.copies.make(") in 1 until transfers.indexOf(".outputStream("))
     }
 
+    /** Un file della cassaforte si apre coi visori suoi: dagli altri un progetto video si potrebbe importare, coi suoi file in chiaro nel telefono. */
+    @Test fun nothingGoesToTheOtherViewers() {
+        val root = File("src/main/java/net/maxeo/casadoc")
+        val sources = root.listFiles()!!.filter { it.name.startsWith("Vault") } + File(root, "ui/vault").listFiles()!!
+        val others = Regex("model\\.(openFile|openInner|openPicked|view)\\(|projectImporting|videoEditor")
+        assertEquals(emptyList<String>(), sources.filter { others.containsMatchIn(it.readText()) }.map { it.name })
+    }
+
     /** `TextPage` toglie il correttore cercando queste parole nell'editor costruito: se cambiano, in cassaforte tornerebbe. */
     @Test fun editorCanDropTheSpellChecker() = assertTrue("spellcheck:\"true\"" in File("src/main/assets/editor/editor.js").readText())
 }

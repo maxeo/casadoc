@@ -435,6 +435,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val photoEditor = PhotoEditor(this)
     val studio = VideoStudio(app)
     val videoEditor = VideoEditor(this)
+    val projectImporting = ProjectImporting(this)
     val widgets = WidgetRequests(this)
     val backups = Backups(this)
     val vault = VaultFlow(this)
@@ -610,6 +611,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** I file arrivati da «Apri con», Condividi o dal selettore, uno alla volta; quelli nuovi vanno in [target]. */
     fun import(uris: List<Uri>, target: String? = null) {
         if (uris.isEmpty()) return
+        projectImporting.dismiss()
         val previous = importing
         importing = viewModelScope.launch {
             previous?.join()
@@ -848,8 +850,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         }
     }
 
-    /** Tira fuori un file ([write] ne scrive il contenuto) e lo mostra, o lo dà a un'altra app se qui non si vede. Con [cancellable] [write] guarda se si è annullato. */
-    fun openInner(name: String, origin: Uri? = null, cancellable: Boolean = false, write: (File) -> Unit) = task {
+    /** Tira fuori un file ([write] ne scrive il contenuto) e lo mostra, o lo dà a un'altra app se qui non si vede. Con [cancellable] [write] guarda se si è annullato, con [offer] di un progetto di un altro editor video si chiede se farne un montaggio. */
+    fun openInner(name: String, origin: Uri? = null, cancellable: Boolean = false, offer: Boolean = true, write: (File) -> Unit) = task {
         if (cancellable) cancelled = false
         val wait = viewModelScope.launch {
             delay(350)
@@ -869,6 +871,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             work = null
         }
         when {
+            offer && projectImporting.offer(found.file) { inner += found } -> {}
             found.kind != FileKind.OTHER -> inner += found
             withContext(Dispatchers.IO) { found.file.inputStream().use { s -> CasadocFormat.isCasadoc(ByteArray(8).also { s.read(it) }) } } -> import(listOf(ShareOptions.uri(app, found.file, found.option.name)))
             else -> inner += found
@@ -898,6 +901,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             return
         }
         inner.clear()
+        // la domanda sul progetto di prima coprirebbe il file nuovo
+        projectImporting.dismiss()
         // le impostazioni stanno sopra i visori: resterebbe nascosto
         settingsOpen = false
         if (uris.size == 1) task {
@@ -918,8 +923,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     // ---------------------------------------------------------------- file del telefono
 
-    /** Mostra un file del telefono dov'è, senza copiarlo; un casadoc invece entra nella libreria. [search] è la parola da cui partire, [shared] è come modificarlo dove sta davvero, se qui è una copia. */
-    fun openFile(file: File, siblings: List<File> = emptyList(), search: String? = null, shared: (FileKind) -> EditTarget? = { null }) = task {
+    /** Mostra un file del telefono dov'è, senza copiarlo; un casadoc invece entra nella libreria. [search] è la parola da cui partire, [shared] è come modificarlo dove sta davvero, se qui è una copia. Senza [offer] un progetto di un altro editor video si mostra e basta. */
+    fun openFile(file: File, siblings: List<File> = emptyList(), search: String? = null, offer: Boolean = true, shared: (FileKind) -> EditTarget? = { null }) = task {
         if (file.name.endsWith(Backups.EXTENSION) && library.idOf(file) == null) return@task backups.receive(ShareOptions.uri(app, file, file.name))
         val found = withContext(Dispatchers.IO) {
             if (!file.isFile) throw CasadocException(UiText(R.string.common_named_file_gone, file.name))
@@ -927,16 +932,19 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             if (casadoc) null else innerOf(file, siblings).let { InnerFile(it.option, it.item, it.kind, siblings, shared(it.kind)) }
         }
         if (found == null) addFiles(listOf(file)) else {
-            inner.removeAll { it.file == file }
-            found.search = search
-            inner += found
+            fun show() {
+                inner.removeAll { it.file == file }
+                found.search = search
+                inner += found
+            }
+            if (!offer || siblings.isNotEmpty() || search != null || !projectImporting.offer(file, ::show)) show()
         }
     }
 
     /** [old], aperto in [x], adesso si chiama [new]: si riapre lì; con un'altra estensione il visore può non essere più quello, e si chiude. */
     fun reopen(x: InnerFile, old: File, new: File) = viewModelScope.launch {
         if (x !in inner) return@launch
-        if (FileTypes.extensionOf(old.name) == FileTypes.extensionOf(new.name)) openFile(new, x.siblings.map { if (it == old) new else it }, x.search).join()
+        if (FileTypes.extensionOf(old.name) == FileTypes.extensionOf(new.name)) openFile(new, x.siblings.map { if (it == old) new else it }, x.search, offer = false).join()
         inner.remove(x)
     }
 
@@ -1119,7 +1127,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         val left = saved.get<String>(OPEN_FILE)
         restoring += viewModelScope.launch {
             // un file di Documenti lasciato aperto si ritrova, se Android intanto chiude l'app
-            if (left != null && saved.get<String>(OPEN) == null) withContext(Dispatchers.IO) { library.file(left) }?.let { openFile(it).join() }
+            if (left != null && saved.get<String>(OPEN) == null) withContext(Dispatchers.IO) { library.file(left) }?.let { openFile(it, offer = false).join() }
         }
         viewModelScope.launch {
             restored()
