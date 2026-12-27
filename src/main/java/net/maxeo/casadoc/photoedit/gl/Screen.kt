@@ -126,7 +126,7 @@ class Screen(private val store: PixelStore, private val drawn: () -> Unit = {}, 
         spent = (System.nanoTime() - start) / 1e6f
         if (first) {
             first = false
-            Handler(Looper.getMainLooper()).post(drawn)
+            Handler(Looper.getMainLooper()).post(this.drawn)
         }
     }
 
