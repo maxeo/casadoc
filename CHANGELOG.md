@@ -2,6 +2,16 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.13
+
+- Tables made with Excel have the text color of their style: headers are white on color again, instead of black
+- Spreadsheets show more of Excel's conditional colors: those decided by a formula, by the text in the cell, by the highest or lowest values,
+  by the average, and by repeated values
+- Lighter and darker theme colors in presentations and in Word drawings are now the same as in Office
+- Freely drawn shapes in presentations keep their gradient
+- Text boxes with no background in OpenDocument texts no longer come out filled with a color
+- Formulas in RTF documents are no longer shown twice
+
 ## 0.4.12
 
 - Scans, photos and pages of other PDFs now go into the same PDF: there is one “PDF from photos or scans”, and Scan, Take, Gallery and PDF are always there, also when you add pages to a PDF you already have

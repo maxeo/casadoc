@@ -248,7 +248,10 @@ internal class RtfParser(private val tokens: RtfTokens, private val pictures: Rt
                     if (current.start >= 0 && !current.binary) current.end = tokens.position - 1
                     picture = old
                     val shape = shapes.lastOrNull()
-                    if (states.last().destination != Destination.TEXT && shape != null) shape.picture = pictures.address(current) to current.crop
+                    val outside = states.last().destination
+                    // Word scrive le formule due volte: nell'istruzione del campo e nel risultato, che è quello da mostrare
+                    if (outside == Destination.FIELD_CODE) Unit
+                    else if (outside != Destination.TEXT && shape != null) shape.picture = pictures.address(current) to current.crop
                     else story.text.add(Image(pictures.address(current), current.width, current.height, css = current.crop))
                 }
             }
