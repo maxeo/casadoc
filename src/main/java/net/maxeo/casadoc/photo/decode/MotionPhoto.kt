@@ -2,13 +2,19 @@ package net.maxeo.casadoc.photo.decode
 
 import java.io.File
 import java.io.IOException
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 
 /** Il video dentro una foto in movimento: in coda al jpeg (Pixel, Samsung e altri) o in una scatola dell'heic. */
 class MotionPhoto(val at: Long, val length: Long) {
-    fun extract(photo: File, target: File) = Input(photo).use { f -> target.outputStream().use { out -> f.stream(at, length).copyTo(out, 1 shl 16) } }
+    fun extract(photo: File, target: File) = extract(photo.content(), target)
+
+    fun extract(photo: Content, target: File) = Input(photo).use { f -> target.outputStream().use { out -> f.stream(at, length).copyTo(out, 1 shl 16) } }
 
     companion object {
-        fun find(photo: File): MotionPhoto? = try {
+        fun find(photo: File): MotionPhoto? = find(photo.content())
+
+        fun find(photo: Content): MotionPhoto? = try {
             Input(photo).use { f ->
                 when {
                     f.has(0, 0xff, 0xd8) -> tail(f)

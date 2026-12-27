@@ -1,17 +1,18 @@
 package net.maxeo.casadoc.view.text
 
 import java.io.BufferedReader
-import java.io.File
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.nio.charset.Charset
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.fill
 
 /**
  * Un file di testo diviso in parti di circa [PART] byte, che finiscono a fine riga: si legge una volta per l'indice e la codifica,
  * poi se ne tiene in memoria solo la parte che serve. Una riga lunghissima si spezza (vedi [startsInside]).
  */
 internal class TextFile private constructor(val size: Long, private val stream: () -> InputStream) {
-    constructor(file: File) : this(file.length(), { file.inputStream() })
+    constructor(file: Content) : this(file.size, { file.stream() })
     constructor(bytes: ByteArray) : this(bytes.size.toLong(), { bytes.inputStream() })
 
     val charset: Charset
@@ -24,7 +25,7 @@ internal class TextFile private constructor(val size: Long, private val stream: 
         private set
 
     init {
-        val head = stream().use { s -> ByteArray(3).let { b -> b.copyOf(maxOf(0, s.read(b))) } }
+        val head = stream().use { s -> ByteArray(3).let { b -> b.copyOf(s.fill(b)) } }
         val wide = when {
             head.size >= 2 && head[0] == 0xff.toByte() && head[1] == 0xfe.toByte() -> Charsets.UTF_16LE
             head.size >= 2 && head[0] == 0xfe.toByte() && head[1] == 0xff.toByte() -> Charsets.UTF_16BE

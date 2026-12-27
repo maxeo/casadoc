@@ -3,6 +3,8 @@
     <string name="cam_swap">촬영 화면 바꾸기</string>
     <string name="cam_flip">카메라 전환</string>
     <string name="cam_edit">편집기로 이동</string>
+    <string name="cam_mic_off">마이크 끄기</string>
+    <string name="cam_mic_off_detail">동영상이 소리 없이 녹화됩니다</string>
     <string name="cam_silent">무음 녹화 중. 마이크 켜기</string>
     <string name="cam_quality">동영상 화질</string>
     <string name="cam_format">%1$s · %2$d</string>

@@ -1,14 +1,17 @@
 package net.maxeo.casadoc.view.book
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.ContentInput
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.input
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.Closeable
 import java.io.File
-import java.io.RandomAccessFile
 
 /** Il contenitore dei libri per Palm e Kindle: un elenco di blocchi numerati, letti uno alla volta. */
-class PalmDatabase private constructor(private val file: RandomAccessFile, val name: String, val kind: String, private val offsets: LongArray) : Closeable {
+class PalmDatabase private constructor(private val file: ContentInput, val name: String, val kind: String, private val offsets: LongArray) : Closeable {
     val size: Int get() = offsets.size
 
     fun record(index: Int): ByteArray {
@@ -35,9 +38,11 @@ class PalmDatabase private constructor(private val file: RandomAccessFile, val n
         private const val HEADER = 78
         private const val MAX_RECORD = 64L shl 20
 
-        fun open(source: File): PalmDatabase {
-            if (source.length() == 0L) throw UnreadableException(tr(R.string.common_file_empty))
-            val file = RandomAccessFile(source, "r")
+        fun open(source: File): PalmDatabase = open(source.content())
+
+        fun open(source: Content): PalmDatabase {
+            if (source.size == 0L) throw UnreadableException(tr(R.string.common_file_empty))
+            val file = source.input()
             try {
                 val head = ByteArray(HEADER)
                 if (file.length() < HEADER) throw UnreadableException(tr(R.string.book_not_a_book))

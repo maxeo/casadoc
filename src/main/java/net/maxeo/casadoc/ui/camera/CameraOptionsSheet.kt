@@ -83,7 +83,12 @@ internal fun CameraOptionsSheet(sheet: CameraSheet, c: CameraController, view: T
     when (sheet) {
         CameraSheet.MIC -> {
             val current = c.devices.firstOrNull { it.id == c.mic?.id } ?: c.devices.firstOrNull()
-            if (current != null) ChoiceSheet(stringResource(R.string.intro_microphone), c.devices, current, dismiss, c::microphone) { device ->
+            if (current != null) ChoiceSheet(stringResource(R.string.intro_microphone), c.devices + null, current, dismiss, { if (it == null) c.mute() else c.microphone(it) }) { device ->
+                if (device == null) {
+                    Text(stringResource(R.string.cam_mic_off), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.cam_mic_off_detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    return@ChoiceSheet
+                }
                 Text(stringResource(when (device.type) {
                     AudioDeviceInfo.TYPE_BUILTIN_MIC -> R.string.common_phone
                     AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_ACCESSORY -> R.string.cam_usb

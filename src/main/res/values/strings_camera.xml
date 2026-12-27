@@ -3,6 +3,8 @@
     <string name="cam_swap">Swap cameras</string>
     <string name="cam_flip">Switch camera</string>
     <string name="cam_edit">Go to editor</string>
+    <string name="cam_mic_off">Turn off the microphone</string>
+    <string name="cam_mic_off_detail">The video is recorded without sound</string>
     <string name="cam_silent">Recording without sound. Enable microphone</string>
     <string name="cam_quality">Video quality</string>
     <string name="cam_format">%1$s · %2$d</string>

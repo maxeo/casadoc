@@ -2,6 +2,9 @@ package net.maxeo.casadoc.archive
 
 import me.zhanghai.android.libarchive.ArchiveException
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.ContentInput
+import net.maxeo.casadoc.content.input
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
@@ -16,7 +19,7 @@ import me.zhanghai.android.libarchive.ArchiveEntry as LibEntry
  * Un archivio letto con libarchive, che va solo in avanti: l'elenco si fa una volta all'apertura, poi ogni lettura riparte
  * dall'inizio. Fra una lettura e l'altra non resta aperto niente.
  */
-internal class NativeArchive private constructor(private val file: File, private val password: String?, tree: EntryTree, truncated: Boolean, override val cut: Boolean) : TreeArchive(tree, truncated) {
+internal class NativeArchive private constructor(private val file: Content, private val password: String?, tree: EntryTree, truncated: Boolean, override val cut: Boolean) : TreeArchive(tree, truncated) {
     override fun each(items: List<Item>, use: (Item, () -> InputStream) -> Unit) {
         if (items.isEmpty()) return
         val wanted = items.associateByTo(HashMap()) { it.index }
@@ -31,12 +34,14 @@ internal class NativeArchive private constructor(private val file: File, private
     override fun close() {}
 
     companion object {
-        fun open(file: File, password: String?): NativeArchive = try {
+        fun open(file: Content, password: String?): NativeArchive = try {
             Pass(file, password).use { pass ->
                 val items = ArrayList<Item>()
                 var truncated = false
                 var cut = false
                 try {
+                    // di un contenuto senza file si guarda la memoria dell'app
+                    val room = (file.file ?: File(System.getProperty("java.io.tmpdir").orEmpty())).totalSpace.takeIf { it > 0 } ?: Long.MAX_VALUE
                     while (pass.next()) {
                         if (pass.index >= MAX_ENTRIES) {
                             truncated = true
@@ -45,7 +50,7 @@ internal class NativeArchive private constructor(private val file: File, private
                         val item = pass.item() ?: continue
                         items += item
                         // più grande della memoria del telefono: per andare oltre bisognerebbe scompattarlo, e non finirebbe più
-                        if (item.size > file.totalSpace) break
+                        if (item.size > room) break
                     }
                 } catch (e: IOException) {
                     // un archivio tagliato a metà mostra quello che si legge
@@ -69,10 +74,11 @@ internal class NativeArchive private constructor(private val file: File, private
 }
 
 /** Una lettura dell'archivio dall'inizio, voce per voce. */
-private class Pass(private val file: File, private val password: String?) : AutoCloseable {
+private class Pass(private val file: Content, private val password: String?) : AutoCloseable {
     private var archive = 0L
     private val entry = LibEntry.new1()
     private var raw = false
+    private var input: ContentInput? = null
 
     /** La posizione della voce corrente. */
     var index = -1
@@ -103,7 +109,35 @@ private class Pass(private val file: File, private val password: String?) : Auto
         for (f in FILTERS) runCatching { Lib.readSupportFilterByCode(archive, f) }
         if (raw) Lib.readSupportFormatRaw(archive) else for (f in FORMATS) runCatching { Lib.readSupportFormatByCode(archive, f) }
         password?.let { Lib.readAddPassphrase(archive, it.toByteArray()) }
-        Lib.readOpenFileName(archive, file.path.toByteArray(), 64 * 1024)
+        file.file?.let { return Lib.readOpenFileName(archive, it.path.toByteArray(), 64 * 1024) }
+        feed()
+        Lib.readSetCallbackData<Any?>(archive, null)
+        Lib.readOpen1(archive)
+    }
+
+    /** I byte di un contenuto senza file, passati a libarchive a richiesta. */
+    private fun feed() {
+        input?.close()
+        val from = file.input().also { input = it }
+        val bytes = ByteArray(64 * 1024)
+        val buffer = ByteBuffer.allocateDirect(bytes.size)
+        Lib.readSetReadCallback<Any?>(archive) { _, _ ->
+            val n = answer { from.read(bytes) }
+            if (n <= 0) null else buffer.apply { clear(); put(bytes, 0, n); flip() }
+        }
+        Lib.readSetSeekCallback<Any?>(archive) { _, _, offset, whence ->
+            answer {
+                from.seek(offset + when (whence) { SEEK_CUR -> from.filePointer; SEEK_END -> from.length(); else -> 0 })
+                from.filePointer
+            }
+        }
+    }
+
+    // dalle richiamate può uscire solo questa eccezione
+    private inline fun <T> answer(action: () -> T): T = try {
+        action()
+    } catch (e: IOException) {
+        throw ArchiveException(Lib.ERRNO_FATAL, e.message.orEmpty(), e)
     }
 
     /** Va alla voce dopo; falso se sono finite. */
@@ -170,9 +204,14 @@ private class Pass(private val file: File, private val password: String?) : Auto
         LibEntry.free(entry)
         if (archive != 0L) runCatching { Lib.free(archive) }
         archive = 0
+        runCatching { input?.close() }
     }
 
     private companion object {
+        // come in stdio.h
+        const val SEEK_CUR = 1
+        const val SEEK_END = 2
+
         val FILTERS = listOf(Lib.FILTER_GZIP, Lib.FILTER_BZIP2, Lib.FILTER_COMPRESS, Lib.FILTER_LZMA, Lib.FILTER_XZ, Lib.FILTER_LZIP, Lib.FILTER_LZ4, Lib.FILTER_ZSTD)
 
         // non tutti: «mtree» per esempio è un testo che fa leggere altri file del telefono

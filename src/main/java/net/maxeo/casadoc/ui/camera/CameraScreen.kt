@@ -28,6 +28,7 @@ import net.maxeo.casadoc.camera.*
 import net.maxeo.casadoc.ui.CameraPermission
 import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.l10n.Formats
+import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
@@ -197,6 +198,9 @@ internal class CameraController(
     private var second by mutableStateOf(Second.GONE)
     private val limits = mutableStateMapOf<List<Lens>, Set<Quality>>()
     private val unready = mutableSetOf<Duo>()
+    /** Una coppia che il telefono non dichiara si apre solo a chi la chiede, finché una ripresa non ha mostrato che funziona. */
+    private var proven = preferences.getBoolean("undeclared_pair", false)
+    private val unproven get() = if (proven) emptySet() else plan?.guessed.orEmpty()
     var keepReady by mutableStateOf(preferences.getBoolean("second_ready", true))
         private set
     var seconds by mutableIntStateOf(0)
@@ -424,6 +428,7 @@ internal class CameraController(
     val secondShown get() = wanted ?: (pair != null || second == Second.STARTING)
     val secondButton get() = when {
         pair != null -> SecondButton.ON
+        recording && lenses.size < 2 && duo == null && unproven.any { it in pairs } -> SecondButton.NOT_READY
         duo == null || choices.none { it.second != null } -> SecondButton.UNAVAILABLE
         !twoAllowed -> SecondButton.LIMITED
         recording && second == Second.GONE && lenses.size == 2 -> SecondButton.UNAVAILABLE
@@ -442,6 +447,8 @@ internal class CameraController(
         project = exit?.newest?.let { studio.projects.load(it) } ?: existing
         newProject = project == null
         pairs = if (twoCameras) catalog.pairs.keys.toList() else emptyList()
+        // senza una dichiarazione il 4K non si azzarda
+        for (duo in catalog.guessed) catalog.pairs.getValue(duo).let { both -> for (order in listOf(both, both.reversed())) limits[order] = setOf(fullHd) }
         if (catalog.singles.isEmpty()) {
             if (projectMode) {
                 say(R.string.capture_unavailable)
@@ -467,10 +474,11 @@ internal class CameraController(
     }, ::say, { saved, clips, reason ->
         project = saved
         newProject = false
+        prove(clips)
         exit?.saved(saved.id)
         studio.lastTake = SavedTake(saved, clips, reason)
         syncTake()
-    }, { making?.recorded(it) }, ::unavailable, { reduced ->
+    }, { prove(it); making?.recorded(it) }, ::unavailable, { reduced ->
         if (reduced) {
             quality = fullHd
             say(R.string.capture_hd)
@@ -488,7 +496,9 @@ internal class CameraController(
             company = emptyList()
             secondNow(Second.GONE)
         }
-    }, { asked, accepted ->
+    }, answer@{ asked, accepted ->
+        // di una coppia non dichiarata il telefono direbbe sempre di no
+        if (plan?.let { p -> p.guessed.any { p.pairs.getValue(it).toSet() == asked.toSet() } } == true) return@answer
         limits[asked] = accepted
         if (asked == company && !twoAllowed) {
             if (pair != null) say(R.string.capture_single)
@@ -519,6 +529,12 @@ internal class CameraController(
         if (second == Second.STARTING || second == Second.STOPPING || paused) return
         wanted = null
         if (recording && second != Second.GONE && on != (second == Second.ON)) engine.second(on)
+    }
+
+    private fun prove(clips: List<Clip>) {
+        if (proven || duo !in plan?.guessed.orEmpty() || clips.none { it.second != null }) return
+        proven = true
+        preferences.edit().putBoolean("undeclared_pair", true).apply()
     }
 
     /** Questa coppia non va: se è quella del foglio «Due camere» sparisce anche da lì. */
@@ -618,7 +634,7 @@ internal class CameraController(
     fun resume() {
         active = true
         if (!photo) {
-            audio = context.hasMicPermission()
+            audio = context.hasMicPermission() && !muted
             engine.audio(audio, mic)
         }
         preview()
@@ -644,16 +660,29 @@ internal class CameraController(
 
     fun permission(granted: Boolean) {
         audio = granted
+        muted = false
         engine.audio(granted, mic)
         if (!granted) say(R.string.capture_muted)
     }
 
     fun microphone(device: AudioDeviceInfo?) {
         if (phase != Phase.PREVIEW) return
-        if (!audio) ask() else {
+        if (!context.hasMicPermission()) ask() else {
+            muted = false
+            audio = true
             mic = device
             engine.audio(true, device)
         }
+    }
+
+    /** Spento da chi riprende: resta così finché non lo riaccende o chiude la fotocamera. */
+    private var muted = false
+
+    fun mute() {
+        if (phase != Phase.PREVIEW) return
+        muted = true
+        audio = false
+        engine.audio(false, mic)
     }
 
     fun surface(index: Int, texture: SurfaceTexture?) {
@@ -692,7 +721,7 @@ internal class CameraController(
         manualOpen = false
         val slow = speed as? Speed.Slow
         if (with != null || slow != null && main.slow.none { it.fps == slow.fps }) speed = Speed.Normal
-        val next = with ?: if (twoCameras) plan?.standby(main, duo, unready + (Duo.entries - pairs.toSet())) else null
+        val next = with ?: if (twoCameras) plan?.standby(main, duo, unready + unproven + (Duo.entries - pairs.toSet())) else null
         animation?.cancel()
         point = null
         lock = false

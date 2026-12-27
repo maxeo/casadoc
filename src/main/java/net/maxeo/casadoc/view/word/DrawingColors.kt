@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.view.word
 
 import net.maxeo.casadoc.view.ooxml.XmlNode
+import net.maxeo.casadoc.view.powerpoint.Rgb
 import net.maxeo.casadoc.view.powerpoint.chart.ChartColors
 import net.maxeo.casadoc.view.word.model.Css
 
@@ -18,7 +19,10 @@ internal class DrawingColors(private val theme: WordTheme, override val font: St
             else -> theme.color(node["val"])
         } ?: return null
         fun part(name: String) = node.value(name)?.toDoubleOrNull()?.div(100_000)
-        return Css.faded(light(hex, part("lumMod") ?: 1.0, part("lumOff") ?: 0.0), part("alpha"))
+        var rgb = Rgb.parse(hex)
+        part("tint")?.let { rgb = rgb?.lighter(it) }
+        part("shade")?.let { rgb = rgb?.darker(it) }
+        return Css.faded(light(rgb?.css() ?: hex, part("lumMod") ?: 1.0, part("lumOff") ?: 0.0), part("alpha"))
     }
 
     // finiti i sei colori del tema si ricomincia, prima più scuri e poi più chiari

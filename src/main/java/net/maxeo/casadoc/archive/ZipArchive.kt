@@ -1,31 +1,31 @@
 package net.maxeo.casadoc.archive
 
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.ContentInput
+import net.maxeo.casadoc.content.ZipSource
+import net.maxeo.casadoc.content.input
 import java.io.BufferedInputStream
 import java.io.DataInputStream
-import java.io.File
-import java.io.FileInputStream
 import java.io.IOException
 import java.io.InputStream
-import java.io.RandomAccessFile
 import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
 
 /** Uno zip normale: ogni file si legge da solo, senza passare da quelli prima. */
-internal class ZipArchive private constructor(private val zip: ZipFile, private val entries: List<ZipEntry>, tree: EntryTree, truncated: Boolean) : TreeArchive(tree, truncated) {
+internal class ZipArchive private constructor(private val zip: ZipSource, private val entries: List<ZipEntry>, tree: EntryTree, truncated: Boolean) : TreeArchive(tree, truncated) {
     override val direct get() = true
 
-    override fun each(items: List<Item>, use: (Item, () -> InputStream) -> Unit) = items.forEach { i -> use(i) { zip.getInputStream(entries[i.index]) ?: throw IOException() } }
+    override fun each(items: List<Item>, use: (Item, () -> InputStream) -> Unit) = items.forEach { i -> use(i) { zip.stream(entries[i.index]) ?: throw IOException() } }
 
     override fun close() = zip.close()
 
     companion object {
         /** null se non è uno zip o è uno di quelli che Java non sa leggere: cifrato, compresso in modi rari, rovinato. */
-        fun open(file: File): ZipArchive? {
-            var zip: ZipFile? = null
+        fun open(file: Content): ZipArchive? {
+            var zip: ZipSource? = null
             try {
                 val directory = ZipDirectory.read(file)?.takeIf { it.plain } ?: return null
-                zip = ZipFile(file, directory.charset)
-                val entries = zip.entries().asSequence().take(MAX_ENTRIES + 1).toList()
+                zip = ZipSource.open(file, directory.charset)
+                val entries = zip.entries().take(MAX_ENTRIES + 1).toList()
                 val items = entries.take(MAX_ENTRIES).mapIndexedNotNull { i, e ->
                     if (e.name in directory.special) return@mapIndexedNotNull null
                     Names.split(e.name)?.let { Item(i, it, e.isDirectory, maxOf(0, e.size), maxOf(0, e.time)) }
@@ -47,14 +47,16 @@ internal class ZipDirectory(val plain: Boolean, val charset: java.nio.charset.Ch
     companion object {
         private const val END = 22
 
-        fun read(file: File): ZipDirectory? {
-            val start = RandomAccessFile(file, "r").use { f ->
+        fun read(file: Content): ZipDirectory? {
+            val start = file.input().use { f ->
                 if (f.length() < END || f.read() != 'P'.code || f.read() != 'K'.code) return null
                 start(f) ?: return null
             }
             var plain = true
             val records = ArrayList<Record>()
-            DataInputStream(BufferedInputStream(FileInputStream(file).also { it.channel.position(start) }, 1 shl 16)).use { input ->
+            file.input().use { f ->
+                f.seek(start)
+                val input = DataInputStream(BufferedInputStream(f.rest(), 1 shl 16))
                 val h = ByteArray(46)
                 while (records.size <= TreeArchive.MAX_ENTRIES) {
                     input.readFully(h, 0, 4)
@@ -75,7 +77,7 @@ internal class ZipDirectory(val plain: Boolean, val charset: java.nio.charset.Ch
         }
 
         /** Dove comincia l'indice; anche per gli zip oltre i 4 GB o i 65.535 file. */
-        private fun start(f: RandomAccessFile): Long? {
+        private fun start(f: ContentInput): Long? {
             val tail = ByteArray(minOf(f.length(), END + 65_535L).toInt())
             val from = f.length() - tail.size
             f.seek(from)

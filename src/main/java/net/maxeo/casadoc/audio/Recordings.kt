@@ -119,13 +119,13 @@ class Recordings(private val app: CasadocApp) {
         _messages.trySend(message)
     }
 
-    /** La registrazione è chiusa: il file va nel documento, o fra i documenti. */
-    internal fun finished(files: Files) {
+    /** La registrazione è finita: dopo [close], che chiude il file, va nel documento o fra i documenti. */
+    internal fun finished(files: Files, close: () -> Unit) {
         _state.value = null
         val ask = naming
         naming = false
         app.scope.launch {
-            val seconds = withContext(Dispatchers.IO) { runCatching { keep(files.audio) }.onFailure { AppLog.error(TAG, LogEvent.RECORDING_SAVE, it) } }
+            val seconds = withContext(Dispatchers.IO) { runCatching { close(); keep(files.audio) }.onFailure { AppLog.error(TAG, LogEvent.RECORDING_SAVE, it) } }
             app.changed()
             val id = files.audio.name.removeSuffix(AUDIO)
             val name = if (ask && seconds.getOrNull() != null) withContext(Dispatchers.IO) { app.library.file(id)?.name } else null

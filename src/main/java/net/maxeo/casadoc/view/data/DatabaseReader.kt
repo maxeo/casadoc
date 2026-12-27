@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.data
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.l10n.trCount
@@ -18,7 +20,9 @@ import java.io.File
 
 /** Database SQLite, letti dal formato del file: un foglio con l'elenco delle tabelle e uno per tabella (di più se è grande). */
 object DatabaseReader {
-    fun open(file: File, name: String): PageSource = workbook(file).let { book ->
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource = workbook(file).let { book ->
         try {
             SheetPage(book)
         } catch (e: Throwable) {
@@ -27,7 +31,9 @@ object DatabaseReader {
         }
     }
 
-    internal fun workbook(file: File, pieceCells: Int = PlainCells.PIECE_CELLS, maxPages: Int = MAX_PAGES): Workbook {
+    internal fun workbook(file: File, pieceCells: Int = PlainCells.PIECE_CELLS, maxPages: Int = MAX_PAGES): Workbook = workbook(file.content(), pieceCells, maxPages)
+
+    internal fun workbook(file: Content, pieceCells: Int = PlainCells.PIECE_CELLS, maxPages: Int = MAX_PAGES): Workbook {
         val database = SqliteFile.open(file)
         try {
             return Contents(database, pieceCells, maxPages).workbook()

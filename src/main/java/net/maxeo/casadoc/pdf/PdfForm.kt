@@ -15,11 +15,17 @@ import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTerminalField
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDVariableText
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.BytesContent
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.leavesTraces
+import net.maxeo.casadoc.content.pdf
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.format.isWide
 import net.maxeo.casadoc.l10n.UiText
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import net.maxeo.casadoc.content.Content as Source
 
 enum class FieldKind { TEXT, CHECK, RADIO, CHOICE, SIGNATURE }
 
@@ -31,23 +37,25 @@ class FormField(val name: String, val label: String, val kind: FieldKind, val va
                 val maxLength: Int? = null, val options: List<Pair<String, String>> = emptyList())
 
 /** I riquadri da compilare di un PDF, e una copia ([shown]) coi valori stampati sulla pagina: Android da solo non li disegna. */
-class PdfForm(val boxes: List<FormBox>, val shown: File?) {
+class PdfForm(val boxes: List<FormBox>, val shown: Source?) {
     companion object {
         const val OFF = "Off"
 
         /** null se il PDF non ha niente da compilare, o se non si può cambiare. */
-        fun read(source: File, folder: File): PdfForm? = load(source, folder).use { pdf ->
+        fun read(source: File, folder: File): PdfForm? = read(source.content(), folder)
+
+        fun read(source: Source, folder: File): PdfForm? = source.pdf(folder).use { pdf ->
             val form = pdf.documentCatalog.acroForm ?: return null
             if (pdf.isEncrypted || pdf.signatureDictionaries.isNotEmpty()) return null
             val boxes = terminals(form).filter { !it.isReadOnly }.flatMap { boxesOf(pdf, it) }
             if (boxes.isEmpty()) return null
-            val shown = File(folder, "shown.pdf")
+            var shown: Source? = null
             val flat = runCatching {
                 val letters = Lettering(pdf)
                 refresh(form, FieldLook(pdf, form, letters))
                 letters.finish()
                 form.flatten()
-                pdf.save(shown)
+                shown = if (source.leavesTraces) File(folder, "shown.pdf").also(pdf::save).content() else BytesContent("", ByteArrayOutputStream().also(pdf::save).toByteArray())
             }.isSuccess
             PdfForm(boxes, shown.takeIf { flat })
         }

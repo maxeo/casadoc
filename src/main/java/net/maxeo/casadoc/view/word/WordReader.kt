@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.word
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.PageResource
 import net.maxeo.casadoc.view.PageSource
@@ -21,7 +23,9 @@ object WordReader {
     const val MAX_BLOCKS = 20_000
 
     /** Con [marked] ogni paragrafo dice quale è nel file ([WordPage]). */
-    fun open(file: File, name: String, marked: Boolean = false): PageSource {
+    fun open(file: File, name: String, marked: Boolean = false): PageSource = open(file.content(), name, marked)
+
+    fun open(file: Content, name: String, marked: Boolean = false): PageSource {
         // questo resta aperto per le immagini; quello della lettura si chiude, e con lui l'XML
         val pack = OfficePackage.open(file)
         try {

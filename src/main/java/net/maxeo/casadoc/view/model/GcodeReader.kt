@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.model
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.l10n.trCount
 import net.maxeo.casadoc.view.PageResource
@@ -174,10 +176,12 @@ class GcodeReader private constructor(limit: Int) {
     }
 
     companion object {
-        fun read(file: File, limit: Int = ToolPathBuilder.LIMIT): Model {
+        fun read(file: File, limit: Int = ToolPathBuilder.LIMIT): Model = read(file.content(), limit)
+
+        fun read(file: Content, limit: Int = ToolPathBuilder.LIMIT): Model {
             val head = ByteArray(4)
-            file.inputStream().use { it.fill(head) }
-            if (String(head, Charsets.ISO_8859_1) != "GCDE") return read(file.inputStream(), limit = limit)
+            file.stream().use { it.fill(head) }
+            if (String(head, Charsets.ISO_8859_1) != "GCDE") return read(file.stream(), limit = limit)
             return BinaryGcode(file).use { b ->
                 val reader = GcodeReader(limit)
                 b.read({ k, v -> reader.notes.pair(k, v) }) { reader.read(LineScanner(it)) }
