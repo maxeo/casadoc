@@ -16,6 +16,7 @@ import net.maxeo.casadoc.retouch.VideoSource
 import net.maxeo.casadoc.video.SourceInfo
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 
 /** Quello che si sa dei file del montaggio, letto una volta sola. */
 class Sources(private val context: Context) {
@@ -24,11 +25,20 @@ class Sources(private val context: Context) {
     /** Null se il file non c'è o non si legge. Bloccante. */
     fun info(file: File): SourceInfo? {
         if (!file.isFile) return null
-        val key = "${file.path}:${file.length()}:${file.lastModified()}"
-        return known.getOrPut(key) { runCatching { read(file) } }.getOrNull()
+        return known.getOrPut(key(file)) { runCatching { read(file) } }.getOrNull()
     }
 
     fun forget() = known.clear()
+
+    /** Legge tutto quello che serve di [files], qualcuno insieme: uno per volta, con tanti file diversi, l'anteprima si farebbe aspettare. Bloccante. */
+    fun prepare(files: Collection<File>) {
+        val pool = Executors.newFixedThreadPool(READERS)
+        try {
+            files.map { f -> pool.submit { if (info(f) != null && !isPhoto(f)) length(f) } }.forEach { it.get() }
+        } finally {
+            pool.shutdown()
+        }
+    }
 
     /** La forma del file come si vede, larghezza su altezza; null se non si legge. */
     fun aspect(file: File): Float? = info(file)?.shown?.let { (w, h) -> if (h > 0) w.toFloat() / h else null }
@@ -56,6 +66,8 @@ class Sources(private val context: Context) {
             r.setDataSource(file.path)
             fun number(key: Int) = r.extractMetadata(key)?.toLongOrNull() ?: 0
             val length = number(MediaMetadataRetriever.METADATA_KEY_DURATION) * 1000
+            // è lo stesso numero di [readLength]: il file non si riapre
+            lengths[key(file)] = length
             // la misura dal formato della traccia; il lettore dei metadati a volte dà 0
             fun key(name: String) = if (video.containsKey(name)) video.getInteger(name) else 0
             val w = key(MediaFormat.KEY_WIDTH).takeIf { it > 0 } ?: number(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH).toInt()
@@ -72,8 +84,10 @@ class Sources(private val context: Context) {
 
     private val lengths = ConcurrentHashMap<String, Long>()
 
+    private fun key(file: File) = "${file.path}:${file.length()}:${file.lastModified()}"
+
     /** Quanto dura il file, in microsecondi; 0 se non si sa. Bloccante, la prima volta. */
-    fun length(file: File): Long = lengths.getOrPut("${file.path}:${file.length()}:${file.lastModified()}") { readLength(file) }
+    fun length(file: File): Long = lengths.getOrPut(key(file)) { readLength(file) }
 
     private fun readLength(file: File): Long = runCatching {
         MediaMetadataRetriever().run {
@@ -87,6 +101,9 @@ class Sources(private val context: Context) {
     }.getOrDefault(0)
 
     companion object {
+        /** Quanti file si leggono insieme. */
+        private const val READERS = 4
+
         private val PHOTO = setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "avif", "gif", "bmp")
 
         fun isPhoto(file: File) = file.extension.lowercase() in PHOTO
