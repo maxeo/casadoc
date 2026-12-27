@@ -54,8 +54,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppViewModel
@@ -74,6 +77,7 @@ import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.NameDialog
 import net.maxeo.casadoc.ui.edit.TopBackHandler
+import net.maxeo.casadoc.ui.rememberMicrophone
 import net.maxeo.casadoc.ui.files.FilePickerActivity
 import net.maxeo.casadoc.ui.files.JobCard
 import net.maxeo.casadoc.ui.files.PickFiles
@@ -138,8 +142,10 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     val pair = remember(s, preview) { PairEditing(s, preview) }
     val effects = remember(s, preview) { EffectEditing(s, preview) }
+    val voice = remember(s, preview) { VoiceOver(model, s, preview, sources, scope) }
     var renaming by remember { mutableStateOf(false) }
     val project = s.project
+    val shown = voice.project
     LightSystemIcons()
     val raised = LocalRaised.current
     val density = LocalDensity.current
@@ -150,19 +156,22 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     LaunchedEffect(project) {
         missing = withContext(Dispatchers.IO) { project.files.filterTo(HashSet()) { !it.isFile } }
     }
-    LaunchedEffect(project, missing) { preview.show(project, s.position, missing) }
+    LaunchedEffect(shown, missing) { preview.show(shown, s.position, missing) }
     // la musica che si abbassa ha bisogno di ascoltare le voci: in disparte, senza fermare niente
     LaunchedEffect(project.clips, project.overlays, project.mutedFirst, project.mutedTracks, project.sounds.map { it.duck }) {
         if (project.sounds.none { it.duck }) return@LaunchedEffect
         delay(600)
         val curves = withContext(Dispatchers.IO) { runCatching { DuckCurves.compute(app, project) { } }.getOrNull() } ?: return@LaunchedEffect
+        // mentre si registra il video non si ferma
+        snapshotFlow { voice.busy }.first { !it }
         preview.curves = curves
-        preview.rebuild(s.project, s.position, missing)
+        preview.rebuild(voice.project, s.position, missing)
     }
     DisposableEffect(frames) { onDispose(frames::close) }
     DisposableEffect(owner, preview) {
         val watch = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_STOP) {
+                voice.interrupt()
                 preview.pause()
                 editor.remember(s.position)
             }
@@ -170,6 +179,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         owner.lifecycle.addObserver(watch)
         onDispose {
             owner.lifecycle.removeObserver(watch)
+            voice.close()
             editor.remember(s.position)
             preview.release()
         }
@@ -209,6 +219,14 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     }
     var lastTap by remember { mutableLongStateOf(0L) }
     fun say(text: UiText) = model.say(text)
+    val microphone = rememberMicrophone(model) { voice.enter() }
+    LaunchedEffect(voice.notice) {
+        val text = voice.notice ?: return@LaunchedEffect
+        // fermata con l'app in secondo piano: si dice quando si torna
+        owner.lifecycle.withResumed { say(text) }
+        voice.notice = null
+    }
+    LaunchedEffect(voice.phase) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { voice.listen() } }
     fun seek(to: Long) {
         s.position = to.coerceIn(0, s.project.length)
         preview.seek(s.position)
@@ -231,6 +249,23 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             preview.play()
         }
         lastTap = now
+    }
+
+    fun record() {
+        reviewEnd = null
+        voice.record(::seek)
+    }
+    // la registrazione appena fatta, dall'inizio alla fine
+    fun replay(sound: Sound) {
+        if (preview.playing) {
+            preview.pause()
+            reviewEnd = null
+            return
+        }
+        reviewBack = sound.at
+        reviewEnd = minOf(sound.until, s.project.length - 60_000)
+        seek(sound.at)
+        preview.play()
     }
 
     val tools = OverlayTools(s, pair, ::say, ::seek) { preview.pause(); sheet = it }
@@ -287,6 +322,9 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     TopBackHandler(model) {
         if (sheet != null) sheet = null
         else if (watching) watching = false
+        else if (voice.phase == VoiceOver.Phase.RECORDING) voice.stop()
+        else if (voice.open) voice.cancel()
+        else if (voice.reviewed != null) voice.done()
         else if (pair.styling) pair.styling = false
         else if (pair.open) pair.leave()
         else if (effects.open) effects.leave()
@@ -308,6 +346,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         // senza la tastiera: chi scrive sta nei fogli e nelle finestre, e qui sotto l'anteprima si restringerebbe per niente
         Column(if (watching) Modifier.fillMaxSize() else Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
             if (watching) WatchingWindow()
+            else if (voice.open) VoiceTitle()
             else if (pair.open) PairBar(s, pair)
             else if (effects.open) EffectBar(s, effects)
             else TopBar(s, editor, preview, missing, onClose = { say(UiText(closeNote(s))) }, onRename = { renaming = true }, onExport = {
@@ -325,18 +364,19 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             // il video resta la stessa vista cambiando disposizione: rifacendola si vedrebbe un lampo nero
             EditorFrame(beside, space, Modifier.weight(1f).fillMaxWidth(), {
                 Column(Modifier.fillMaxSize()) {
-                    Picture(s, preview, sources, missing, pair, effects, watching, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxWidth().weight(1f))
+                    Picture(s, preview, sources, missing, pair, effects, voice, watching, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxWidth().weight(1f))
                     if (beside && space) Controls(s, preview, ::seek, ::play) { watching = true }
                 }
             }) {
                 if (watching) return@EditorFrame
-                if (!(beside && space)) Controls(s, preview, ::seek, ::play) { watching = true }
+                if (!(beside && space)) Controls(s, preview, ::seek, ::play, !voice.busy) { watching = true }
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     if (pair.open) {
                         val place = pair.place
                         PairStripes(s, preview, frames, missing, PairStrip(place?.takeIf { !preview.playing }?.let { it.shown(it.span) }, if (low) 28 else 40, place?.lower ?: 0, place?.upper ?: Tracks.SECOND), ::seek)
                         PairPanel(s, pair, sources, preview.playing, Edits.missingAt(s.project, s.position, missing) != null, ::say) { tools.toFirst(it) }
                     } else if (effects.open) EffectPanel(s, effects, sources, missing, preview.size.let { (w, h) -> w.toFloat() / h.coerceAtLeast(1) }, preview.playing, ::seek)
+                    else if (voice.open) VoiceStrip(s, voice, preview, frames, missing, low, ::seek)
                     else Strip(s, editor, preview, frames, missing, pair, tools, low, { effects.enter(it, ::seek) }, ::seek) { sheet = it }
                 }
             }
@@ -345,13 +385,19 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             // gli avvisi stanno sopra la barra, non sui suoi pulsanti
             if (!watching) Column(Modifier.onSizeChanged { raised.value = with(density) { it.height.toDp() } }) {
                 job?.let { JobCard(it, model.app.files::cancel, Modifier) }
-                if (!space) ToolBar(s, editor, tools, ::say, ::seek, { effects.enter(null, ::seek) }) { preview.pause(); sheet = it }
+                val reviewed = voice.reviewed
+                if (voice.open) VoiceBar(voice, ::record)
+                else if (reviewed != null) VoiceReviewBar(voice, reviewed, preview.playing, { replay(reviewed) }) {
+                    reviewEnd = null
+                    voice.redo(::seek)
+                }
+                else if (!space) ToolBar(s, editor, tools, ::say, ::seek, { effects.enter(null, ::seek) }) { preview.pause(); sheet = it }
             }
         }
         if (watching) WatchingControls(s.position, s.project.length, preview.playing, ::play, { preview.pause(); seek(it) }) { watching = false }
     }
     sheet?.let { open ->
-        EditorSheet(open, s, editor, preview, sources, ::say, ::seek, { sheet = it }, { pick(it.let { w -> when (w) { 0 -> Picking.VIDEO; 1 -> Picking.PHOTO; else -> Picking.AUDIO } }) }, tools::move) { sheet = null }
+        EditorSheet(open, s, editor, preview, sources, ::say, ::seek, { sheet = it }, { pick(it.let { w -> when (w) { 0 -> Picking.VIDEO; 1 -> Picking.PHOTO; else -> Picking.AUDIO } }) }, tools::move, { sheet = null; microphone() }) { sheet = null }
     }
     if (renaming) NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), s.project.name, stringResource(R.string.common_rename), { renaming = false }) {
         s.step(s.project.copy(name = it))
@@ -409,7 +455,7 @@ private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePrevie
 
 /** L'anteprima: il video, e sopra i testi e il riquadro da trascinare. */
 @Composable
-private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources, missing: Set<File>, pair: PairEditing, effects: EffectEditing, watching: Boolean, find: (File) -> Unit, modifier: Modifier) =
+private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources, missing: Set<File>, pair: PairEditing, effects: EffectEditing, voice: VoiceOver, watching: Boolean, find: (File) -> Unit, modifier: Modifier) =
     BoxWithConstraints(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         val (w, h) = preview.size
         val ratio = w.toFloat() / h.coerceAtLeast(1)
@@ -431,7 +477,7 @@ private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources,
                 key(place.id) { PairPreviewTouches(pair, place, sources, ratio) }
             }
             // i testi, da spostare col dito; negli altri spazi stanno fermi
-            for (t in s.project.titles) if (!pair.open && !effects.open && !watching && s.position >= t.start && s.position < t.end && !preview.playing) key(t.id) {
+            for (t in s.project.titles) if (!pair.open && !effects.open && !voice.open && !watching && s.position >= t.start && s.position < t.end && !preview.playing) key(t.id) {
                 var drag by remember(t.id) { mutableStateOf<Pair<Float, Float>?>(null) }
                 val (x, y) = drag ?: (t.x to t.y)
                 val bw = vw * 0.6f
@@ -454,10 +500,11 @@ private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources,
         }
         // discreto, e solo mentre va: nel video esportato non succede
         if (preview.slowed && preview.playing) Text(stringResource(R.string.over_slowed), Modifier.align(Alignment.TopCenter).padding(8.dp).background(Color.Black.copy(alpha = .6f), RoundedCornerShape(12.dp))
-            .padding(horizontal = 12.dp, vertical = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+            .padding(horizontal = 12.dp, vertical = 6.dp).semantics { if (!voice.busy) liveRegion = LiveRegionMode.Polite }, color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
         val gone = Edits.missingAt(s.project, s.position, missing)
         if (gone != null && !watching) MissingCard(s, gone, find)
         else if (preview.broken) Text(stringResource(R.string.studio_broken), color = Color.White, modifier = Modifier.padding(24.dp))
+        if (voice.phase == VoiceOver.Phase.COUNTING) VoiceCountdown(voice.count, voice::skipCount)
     }
 
 @Composable
@@ -475,22 +522,22 @@ private fun MissingCard(s: EditorSession, file: File, find: (File) -> Unit) =
     }
 
 @Composable
-private fun Controls(s: EditorSession, preview: MontagePreview, seek: (Long) -> Unit, play: () -> Unit, watch: () -> Unit) =
+private fun Controls(s: EditorSession, preview: MontagePreview, seek: (Long) -> Unit, play: () -> Unit, enabled: Boolean = true, watch: () -> Unit) =
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), Arrangement.Center, Alignment.CenterVertically) {
         val style = MaterialTheme.typography.labelLarge
         Text("${clock(s.position)} / ${clock(s.project.length)}", Modifier.weight(1f), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        IconAction(PrevIcon, stringResource(R.string.studio_previous_edit)) {
+        IconAction(PrevIcon, stringResource(R.string.studio_previous_edit), enabled = enabled) {
             preview.pause()
             seek(Edits.previous(s.project, s.position))
         }
-        FilledIconButton(play, Modifier.size(56.dp)) {
+        FilledIconButton(play, Modifier.size(56.dp), enabled) {
             Icon(if (preview.playing) Icons.Pause else Icons.Play, stringResource(if (preview.playing) R.string.studio_pause else R.string.common_play))
         }
-        IconAction(NextIcon, stringResource(R.string.studio_next_edit)) {
+        IconAction(NextIcon, stringResource(R.string.studio_next_edit), enabled = enabled) {
             preview.pause()
             seek(Edits.next(s.project, s.position))
         }
-        Box(Modifier.weight(1f), Alignment.CenterEnd) { IconAction(FullIcon, stringResource(R.string.over_full), onClick = watch) }
+        Box(Modifier.weight(1f), Alignment.CenterEnd) { IconAction(FullIcon, stringResource(R.string.over_full), enabled = enabled, onClick = watch) }
     }
 
 @Composable
@@ -646,6 +693,23 @@ private fun PairStripes(s: EditorSession, preview: MontagePreview, frames: Frame
     ),
 )
 
+/** Le strisce mentre si registra la voce: prima ci si sposta, poi si vede crescere la registrazione. */
+@Composable
+private fun VoiceStrip(s: EditorSession, voice: VoiceOver, preview: MontagePreview, frames: FrameCache, missing: Set<File>, low: Boolean, seek: (Long) -> Unit) = Timeline(
+    StripState(voice.strip, s.position, s.zoom, -1, null, null, missing, sound = voice.growingId, low = low), frames, stringResource(R.string.studio_timeline),
+    StripActions(
+        scrub = { to, moving ->
+            if (!voice.busy) {
+                preview.pause()
+                preview.scrubbing(moving)
+                seek(to)
+            }
+        },
+        select = {}, trim = { _, _, _, _ -> }, zoom = { s.zoom = it }, snap = { s.snap }, second = {},
+    ),
+    nameOf = s::nameOf,
+)
+
 @Composable
 private fun HereChip(icon: ImageVector, label: String, container: Color, content: Color, /** La traccia, se non è la A. */ track: Int? = null, onClick: () -> Unit) =
     Surface(onClick, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(20.dp), color = container, contentColor = content) {
@@ -768,11 +832,11 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
         }
     }
 
-private val LocalToolWidth = compositionLocalOf { 64.dp }
+internal val LocalToolWidth = compositionLocalOf { 64.dp }
 
 /** Un pulsante della barra dell'editor: icona sopra, etichetta intera sotto. */
 @Composable
-private fun ToolButton(icon: ImageVector, label: String, color: Color = MaterialTheme.colorScheme.primary, onClick: () -> Unit) =
+internal fun ToolButton(icon: ImageVector, label: String, color: Color = MaterialTheme.colorScheme.primary, onClick: () -> Unit) =
     Column(
         Modifier.widthIn(min = LocalToolWidth.current).clickable(role = Role.Button, onClick = onClick).heightIn(min = 60.dp).padding(horizontal = 6.dp, vertical = 8.dp),
         Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,

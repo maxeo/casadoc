@@ -78,10 +78,11 @@ class EditorSession(
             if (i < 0) 0L..0L else project.starts[i].let { it..it + project.clips[i].length }
         }
 
-    fun step(changed: VideoProject?) {
+    /** Un passo nuovo; con [instead] prende il posto di quello che ha aggiunto quell'audio, se è l'ultimo. */
+    fun step(changed: VideoProject?, instead: String? = null) {
         val next = Tracks.compact(changed ?: return)
         if (next == project) return
-        history = history.add(next)
+        history = history.replace(instead, next)
         position = position.coerceIn(0, next.length)
         if (selected >= next.clips.size) selected = -1
         if (next.overlays.none { it.id == selectedOver }) selectedOver = null
@@ -256,6 +257,7 @@ class VideoEditor(private val model: AppViewModel) {
                 saved.onSuccess {
                     session.names = names
                     session.moved(studio.projects.moved(project.id))
+                    studio.voices.entered(studio.projects.moved(project.id).keys)
                     session.savedNow(it)
                 }.onFailure { model.say((it as? ShownProblem)?.text ?: UiText(R.string.studio_not_saved)) }
             }

@@ -6,7 +6,7 @@
     <string name="studio_new_title">Nuevo proyecto</string>
     <string name="studio_from_phone">Un vídeo del teléfono</string>
     <string name="studio_from_phone_detail">Con el selector de CasaDoc</string>
-    <string name="studio_record_now">Grabar ahora</string>
+    <string name="studio_record_now">Grabar un vídeo</string>
     <string name="studio_record_detail">Abre la cámara y añade la grabación al final</string>
     <string name="studio_delete_title">¿Eliminar el proyecto?</string>
     <string name="studio_delete_text">«%1$s» desaparece de la lista. Los vídeos que usa se quedan donde están.</string>
@@ -185,4 +185,18 @@
     <string name="over_full">Pantalla completa</string>
     <string name="over_full_close">Salir de la pantalla completa</string>
     <string name="over_controls">Mostrar u ocultar los controles</string>
+    <string name="voice_record">Grabar la voz</string>
+    <string name="voice_record_detail">Hablas mientras ves el vídeo</string>
+    <string name="voice_start">Empezar a grabar</string>
+    <string name="voice_stop">Detener la grabación</string>
+    <string name="voice_saving">Guardando la grabación</string>
+    <string name="voice_video_sound">Sonido del vídeo</string>
+    <string name="voice_video_sound_detail">Sin auriculares se oye en la grabación</string>
+    <string name="voice_countdown">Se empieza en 3 segundos</string>
+    <string name="voice_skip">Empezar ya</string>
+    <string name="voice_replay">Escuchar</string>
+    <string name="voice_again">Repetir</string>
+    <string name="voice_recorded">Grabados %1$s</string>
+    <string name="voice_stopped">Grabación interrumpida. Lo que has dicho hasta aquí se conserva.</string>
+    <string name="voice_file">Voz %1$s</string>
 </resources>

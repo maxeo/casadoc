@@ -24,6 +24,8 @@ class VideoStudio(app: CasadocApp) {
 
     internal fun cover(project: VideoProject, target: File) = MontageCover.write(sources, project, target)
 
+    internal val voices = VoiceFiles(app)
+
     private val takes = File(app.filesDir, "shots/document")
 
     /** Dove registrare per il progetto [id]: null è la galleria. Per un documento, che può essere protetto, è una cartella nostra. */

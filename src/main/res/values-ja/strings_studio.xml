@@ -6,7 +6,7 @@
     <string name="studio_new_title">新しいプロジェクト</string>
     <string name="studio_from_phone">端末の動画</string>
     <string name="studio_from_phone_detail">CasaDocの選択画面を使います</string>
-    <string name="studio_record_now">今すぐ撮影</string>
+    <string name="studio_record_now">動画を撮影</string>
     <string name="studio_record_detail">カメラを開き、撮影した映像を最後に追加します</string>
     <string name="studio_delete_title">プロジェクトを削除しますか？</string>
     <string name="studio_delete_text">「%1$s」は一覧から消えます。使っている動画はそのまま残ります。</string>
@@ -183,4 +183,18 @@
     <string name="over_full">全画面</string>
     <string name="over_full_close">全画面を終了</string>
     <string name="over_controls">操作ボタンを表示または非表示</string>
+    <string name="voice_record">声を録音</string>
+    <string name="voice_record_detail">動画を見ながら話します</string>
+    <string name="voice_start">録音を開始</string>
+    <string name="voice_stop">録音を停止</string>
+    <string name="voice_saving">録音を保存しています</string>
+    <string name="voice_video_sound">動画の音</string>
+    <string name="voice_video_sound_detail">イヤホンなしでは録音に入ります</string>
+    <string name="voice_countdown">3秒後に始まります</string>
+    <string name="voice_skip">すぐに始める</string>
+    <string name="voice_replay">聞く</string>
+    <string name="voice_again">やり直す</string>
+    <string name="voice_recorded">%1$s 録音しました</string>
+    <string name="voice_stopped">録音が中断されました。ここまでの内容は残っています。</string>
+    <string name="voice_file">音声 %1$s</string>
 </resources>

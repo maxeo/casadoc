@@ -52,7 +52,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun EditorSheet(
     sheet: Sheet, s: EditorSession, editor: VideoEditor, preview: MontagePreview, sources: Sources, say: (UiText) -> Unit, seek: (Long) -> Unit,
-    open: (Sheet) -> Unit, pick: (Int) -> Unit, move: (Held, Int) -> Unit, close: () -> Unit,
+    open: (Sheet) -> Unit, pick: (Int) -> Unit, move: (Held, Int) -> Unit, voice: () -> Unit, close: () -> Unit,
 ) = ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
     DarkSheetIcons()
     Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
@@ -60,11 +60,11 @@ internal fun EditorSheet(
             Sheet.Zoom -> ZoomSheet(s, close)
             is Sheet.Cut -> CutSheet(sheet.clip, s, say, close)
             is Sheet.Text -> TextSheet(sheet.id, s, say, close)
-            Sheet.Audio -> AudioSheet(s, open, pick)
+            Sheet.Audio -> AudioSheet(s, open, pick, voice)
             is Sheet.Move -> MoveSheet(sheet.held, s, move, close)
             is Sheet.OverSound -> OverSoundSheet(sheet.id, s)
             is Sheet.Music -> MusicSheet(sheet.id, s, sources, close)
-            Sheet.Add -> AddSheet(editor, pick, close)
+            Sheet.Add -> AddSheet(editor, pick, voice.takeIf { s.project.clips.isNotEmpty() }, close)
             Sheet.Export -> ExportSheet(s.project, s.document, editor, sources, close)
         }
     }
@@ -220,7 +220,7 @@ private fun TextSheet(id: String?, s: EditorSession, say: (UiText) -> Unit, clos
 }
 
 @Composable
-private fun AudioSheet(s: EditorSession, open: (Sheet) -> Unit, pick: (Int) -> Unit) {
+private fun AudioSheet(s: EditorSession, open: (Sheet) -> Unit, pick: (Int) -> Unit, voice: () -> Unit) {
     // il primo cambio divide i pezzi e lascia il tratto: il foglio continua a lavorare su quello con cui si è aperto
     val target = remember { s.target }
     val sound = Edits.soundOf(s.project, target.first, target.last)
@@ -236,6 +236,7 @@ private fun AudioSheet(s: EditorSession, open: (Sheet) -> Unit, pick: (Int) -> U
     val music = s.project.sounds
     if (music.isEmpty()) SheetRow(Icons.Music, stringResource(R.string.studio_music), stringResource(R.string.studio_music_detail)) { pick(2) }
     else for (m in music) SheetRow(Icons.Music, stringResource(R.string.studio_music), s.nameOf(m.file)) { open(Sheet.Music(m.id)) }
+    SheetRow(Icons.Mic, stringResource(R.string.voice_record), stringResource(R.string.voice_record_detail), onClick = voice)
 }
 
 /** Le tracce dove può andare un pezzo, e il posto per una nuova. */
@@ -302,7 +303,7 @@ private fun MusicSheet(id: String, s: EditorSession, sources: Sources, close: ()
 }
 
 @Composable
-private fun AddSheet(editor: VideoEditor, pick: (Int) -> Unit, close: () -> Unit) {
+private fun AddSheet(editor: VideoEditor, pick: (Int) -> Unit, voice: (() -> Unit)?, close: () -> Unit) {
     Title(stringResource(R.string.studio_add))
     SheetRow(Icons.Photo, stringResource(R.string.studio_record_now), stringResource(R.string.studio_record_detail)) {
         close()
@@ -310,6 +311,7 @@ private fun AddSheet(editor: VideoEditor, pick: (Int) -> Unit, close: () -> Unit
     }
     SheetRow(Icons.Film, stringResource(R.string.studio_from_phone), stringResource(R.string.studio_from_phone_detail)) { pick(0) }
     SheetRow(Icons.Gallery, stringResource(R.string.studio_add_photo), stringResource(R.string.studio_add_photo_detail)) { pick(1) }
+    if (voice != null) SheetRow(Icons.Mic, stringResource(R.string.voice_record), stringResource(R.string.voice_record_detail), onClick = voice)
     SheetRow(Icons.Music, stringResource(R.string.studio_add_audio), stringResource(R.string.studio_add_audio_detail)) { pick(2) }
 }
 
