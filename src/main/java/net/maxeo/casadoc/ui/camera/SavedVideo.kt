@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.camera.SavedTake
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.media.longClock
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
@@ -84,7 +85,7 @@ internal fun SavedVideoPlayer(file: File, close: () -> Unit) {
     var bars by rememberSaveable(file.path) { mutableStateOf(true) }
     Surface(Modifier.fillMaxSize(), color = Color.Black) {
         Box {
-            VideoPlayer(file, file.name, true, bars, { bars = it })
+            VideoPlayer(file.content(), file.name, true, bars, { bars = it })
             if (bars) IconAction(Icons.Back, stringResource(R.string.common_back),
                 Modifier.align(Alignment.TopStart).statusBarsPadding(), tint = Color.White, onClick = close)
         }

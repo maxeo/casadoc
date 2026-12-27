@@ -123,6 +123,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val documents: List<DocumentSummary>? by derivedStateOf {
         if (!lock.engaged) all else all?.filter { lock.scope == LockScope.FOLDERS && coveredBy == lock.folders && it.id !in covered }
     }
+
+    /** Quanti sono, anche quelli protetti. */
+    val documentCount get() = all?.size ?: 0
     /** Si vede la pagina delle impostazioni. */
     var settingsOpen by mutableStateOf(false)
 
@@ -1104,6 +1107,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 tree = now
                 if (now[folder] == null) enter(null)
                 all = list
+                backups.noticed(list)
                 covered = some
                 coveredBy = chosen
                 if (query.isNotBlank()) search(query)

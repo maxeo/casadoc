@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.model
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.DataInputStream
@@ -14,8 +16,10 @@ object PlyReader {
 
     private class Element(val name: String, val count: Long, val properties: ArrayList<Property> = ArrayList())
 
-    fun read(file: File, limit: Int = MeshBuilder.LIMIT): Model {
-        file.inputStream().buffered(1 shl 16).use { input ->
+    fun read(file: File, limit: Int = MeshBuilder.LIMIT): Model = read(file.content(), limit)
+
+    fun read(file: Content, limit: Int = MeshBuilder.LIMIT): Model {
+        file.stream().buffered(1 shl 16).use { input ->
             if (line(input) != "ply") throw UnreadableException(tr(R.string.model_damaged, "PLY"))
             var format = ""
             val elements = ArrayList<Element>()

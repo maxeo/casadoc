@@ -23,6 +23,9 @@ import net.maxeo.casadoc.view.powerpoint.model.Stroke
 import net.maxeo.casadoc.view.powerpoint.model.TableElement
 import net.maxeo.casadoc.view.powerpoint.model.TextBody
 import net.maxeo.casadoc.view.powerpoint.model.TextRun
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** La pagina di una presentazione di qualunque formato: una parte per slide, letta quando la si chiede. */
 class SlidePage(private val presentation: Presentation) : PageSource() {
@@ -136,7 +139,24 @@ private class SlideWriter(private val part: Int) {
         val flip = SlideCss.flip(e.frame).let { if (it.isEmpty()) "" else " style=\"$it\"" }
         out.append("<svg class=\"sky-pptx-geometry\"$flip viewBox=\"0 0 ${css(p.width)} ${css(p.height)}\" preserveAspectRatio=\"none\" overflow=\"visible\">")
         val arrows = if (stroke != null && !p.filled) arrows(e, stroke) else ""
-        out.append("<path d=\"${p.data}\" fill=\"${if (p.filled) SlideCss.svgFill(e.fill) else "none"}\" stroke=\"${stroke?.color ?: "none"}\" stroke-width=\"${css(e.line?.width ?: 1.0)}\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"${dashes(e.line)}$arrows></path></svg>")
+        val fill = if (p.filled) gradient(e.fill, p, e.frame.width, e.frame.height) ?: SlideCss.svgFill(e.fill) else "none"
+        out.append("<path d=\"${p.data}\" fill=\"$fill\" stroke=\"${stroke?.color ?: "none"}\" stroke-width=\"${css(e.line?.width ?: 1.0)}\" stroke-linejoin=\"round\" vector-effect=\"non-scaling-stroke\"${dashes(e.line)}$arrows></path></svg>")
+    }
+
+    /** Scrive per un tracciato la sfumatura [fill], che in CSS riempie solo rettangoli, e dà come richiamarla; null se non è una sfumatura dritta. */
+    private fun gradient(fill: String?, p: ShapePath, width: Double, height: Double): String? {
+        val angle = Math.toRadians(fill?.let(LINEAR::find)?.groupValues?.get(1)?.toDoubleOrNull() ?: return null)
+        val stops = STOP.findAll(fill).toList()
+        if (stops.size < 2 || width <= 0 || height <= 0) return null
+        // come nel CSS: gli estremi stanno dove la perpendicolare tocca gli angoli. Si misura sulla forma vera, perché il tracciato può avere altre proporzioni
+        val (dx, dy) = sin(angle) to -cos(angle)
+        val half = (abs(width * dx) + abs(height * dy)) / 2
+        val id = "sky-pptx-g$part-${markers++}"
+        out.append("<defs><linearGradient id=\"$id\" gradientUnits=\"userSpaceOnUse\" gradientTransform=\"scale(${p.width / width} ${p.height / height})\" " +
+            "x1=\"${css(width / 2 - dx * half)}\" y1=\"${css(height / 2 - dy * half)}\" x2=\"${css(width / 2 + dx * half)}\" y2=\"${css(height / 2 + dy * half)}\">")
+        for (s in stops) out.append("<stop offset=\"${s.groupValues[2]}%\" stop-color=\"${s.groupValues[1]}\"></stop>")
+        out.append("</linearGradient></defs>")
+        return "url(#$id)"
     }
 
     private fun picture(e: PictureElement) {
@@ -208,5 +228,10 @@ private class SlideWriter(private val part: Int) {
     private fun target(link: Link): String? = when (link) {
         is Link.Web -> Html.link(link.address)?.let { " href=\"$it\"" }
         is Link.ToSlide -> " data-slide=\"${link.index}\""
+    }
+
+    private companion object {
+        val LINEAR = Regex("^linear-gradient\\((-?[0-9.]+)deg")
+        val STOP = Regex("(#[0-9a-fA-F]{6}|rgba\\([0-9.,]+\\)) (-?[0-9.]+)%")
     }
 }

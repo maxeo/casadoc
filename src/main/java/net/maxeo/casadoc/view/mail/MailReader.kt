@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.mail
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content as Source
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.PageSource
@@ -15,8 +17,10 @@ object MailReader {
     private val SEPARATOR = Regex("From .*\\d{1,2}:\\d{2}.*")
 
     // il nome del file a volte mente: decidono i primi byte
-    fun open(file: File, name: String): PageSource {
-        val start = Content(file.length()) { file.inputStream() }.head(8)
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Source, name: String): PageSource {
+        val start = Content(file.size) { file.stream() }.head(8)
         return when {
             CompoundFile.isCompound(start) -> MsgReader.open(file)
             start.size >= 4 && start.u32(0) == TnefReader.SIGNATURE -> TnefReader.open(file)
@@ -25,9 +29,9 @@ object MailReader {
         }
     }
 
-    private fun single(file: File): PageSource {
+    private fun single(file: Source): PageSource {
         var start = 0L
-        var end = file.length()
+        var end = file.size
         // emlx, di Apple Mail: prima la lunghezza dell'email, poi l'email, poi altri dati
         LineScanner(file, 0, end).use { lines ->
             if (lines.read() && lines.textEnd in 1..20) String(lines.bytes, Charsets.ISO_8859_1).trim().toLongOrNull()?.let {
@@ -38,10 +42,10 @@ object MailReader {
         return MailPage(listOf(MimeMail.read(file, start, end) ?: throw notMail()))
     }
 
-    private fun mbox(file: File): PageSource {
+    private fun mbox(file: Source): PageSource {
         val starts = ArrayList<Long>()
         val ends = ArrayList<Long>()
-        LineScanner(file, 0, file.length()).use { lines ->
+        LineScanner(file, 0, file.size).use { lines ->
             var blank = true
             while (starts.size <= MAX_MAILS && lines.read()) {
                 if (blank && lines.textEnd - lines.at < 1000 && lines.startsWith("From ") && (starts.isEmpty() || SEPARATOR.matches(String(lines.bytes, Charsets.ISO_8859_1)))) {
@@ -51,7 +55,7 @@ object MailReader {
                 blank = lines.isBlank
             }
         }
-        ends += file.length()
+        ends += file.size
         val mails = starts.indices.take(MAX_MAILS).mapNotNull { MimeMail.read(file, starts[it], ends[it], mbox = true) }
         if (mails.isEmpty()) throw notMail()
         return MailPage(mails, if (starts.size > MAX_MAILS) listOf(tr(R.string.mail_archive_large, MAX_MAILS)) else emptyList())

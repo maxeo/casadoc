@@ -13,18 +13,29 @@ import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.BuildConfig
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.backup.auto.AutoProblem
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.l10n.trCount
+import net.maxeo.casadoc.library.DocumentSummary
 import net.maxeo.casadoc.ui.Notice
 import java.io.File
+import net.maxeo.casadoc.ui.files.PhoneStorage
 import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.delivery
-import java.io.FilterInputStream
 import java.io.InputStream
 import java.time.LocalDate
+
+/** Le copie automatiche mentre si impostano: la password resta qui finché non se ne ricava la chiave, e non si scrive da nessuna parte. */
+class AutoSetup {
+    var protect by mutableStateOf(true)
+    var password by mutableStateOf("")
+    var again by mutableStateOf("")
+    var busy by mutableStateOf(false)
+    val good get() = !busy && (!protect || password.length >= Backups.MIN_PASSWORD && password == again)
+}
 
 /** La pagina «Copia di sicurezza»: fare una copia, ricontrollarla, rimetterla, e ricordarsi di farla. Le operazioni lunghe le tiene vive `FileJobs`. */
 class Backups(private val model: AppViewModel) {
@@ -49,23 +60,83 @@ class Backups(private val model: AppViewModel) {
     var size by mutableStateOf<BackupSize?>(null)
         private set
 
-    /** L'ultima copia fatta e riletta, in millisecondi; 0 se mai. */
-    var last by mutableStateOf(saved.getLong(LAST, 0))
-        private set
-    var reminding by mutableStateOf(saved.getLong(REMIND, 0))
-        private set
+    private val auto = app.autoBackups
+    private var manual by mutableStateOf(saved.getLong(LAST, 0))
 
-    /** È passato il tempo del promemoria: dall'ultima copia, o da quando lo si è acceso o rimandato. */
-    val due get() = reminding > 0 && System.currentTimeMillis() - maxOf(last, reminding) > DAYS * DAY
+    /** L'ultima copia fatta e riletta, a mano o da sé, in millisecondi; 0 se mai. */
+    val last get() = maxOf(manual, auto.state.made)
 
-    fun remind(on: Boolean) = remindFrom(if (on) System.currentTimeMillis() else 0)
+    // prima era spento finché non lo si accendeva: uno zero scritto vuol dire che qualcuno l'ha spento, un'altra data da quando contare
+    var reminding by mutableStateOf(saved.getLong(REMIND, -1) != 0L)
+        private set
+    private var quiet by mutableStateOf(maxOf(saved.getLong(QUIET, 0), saved.getLong(REMIND, -1).let { if (it > 0) it + 30 * BackupReminder.DAY else 0 }))
+    private var first by mutableStateOf(saved.getLong(FIRST, 0))
+
+    /** La scheda in cima a Documenti. */
+    enum class Card { FAILED, REMIND }
+
+    val card get() = when {
+        auto.state.on && auto.state.problem != null -> Card.FAILED
+        BackupReminder.due(System.currentTimeMillis(), model.documentCount, first, maxOf(last, auto.state.checked), !reminding, quiet) -> Card.REMIND
+        else -> null
+    }
+
+    fun remind(on: Boolean) {
+        reminding = on
+        quiet = 0
+        saved.edit().remove(QUIET).apply { if (on) remove(REMIND) else putLong(REMIND, 0) }.apply()
+    }
 
     /** Fra una settimana. */
-    fun later() = remindFrom(System.currentTimeMillis() - (DAYS - 7) * DAY)
+    fun later() {
+        quiet = System.currentTimeMillis() + 7 * BackupReminder.DAY
+        saved.edit().putLong(QUIET, quiet).apply()
+    }
 
-    private fun remindFrom(at: Long) {
-        reminding = at
-        saved.edit().putLong(REMIND, at).apply()
+    /** I documenti di adesso: da quando ce n'è uno si conta la prima settimana. Uno ripristinato ha la data di prima, che qui non vale. */
+    fun noticed(documents: List<DocumentSummary>) {
+        if (first > 0 || documents.isEmpty()) return
+        val installed = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).firstInstallTime }.getOrDefault(0)
+        first = maxOf(installed, documents.minOf { it.changed })
+        saved.edit().putLong(FIRST, first).apply()
+    }
+
+    /** Le copie automatiche che si stanno impostando; stanno solo in memoria, come [wanted]. */
+    var setup by mutableStateOf<AutoSetup?>(null)
+
+    /** Apre la pagina pronta per accendere le copie automatiche. */
+    fun showAuto() = show { if (!auto.state.on) setup = setup ?: AutoSetup() }
+
+    /** Accende le copie automatiche, o ne cambia la password; se vanno ancora fatte, la prima parte subito. */
+    fun activate(s: AutoSetup) {
+        val place = autoPlace ?: return
+        s.busy = true
+        model.viewModelScope.launch {
+            auto.choose { it.copy(place = place) }
+            if (!auto.protect(s.password.takeIf { s.protect })) {
+                s.busy = false
+                return@launch model.say(UiText(R.string.files_failed))
+            }
+            setup = null
+            autoNow()
+        }
+    }
+
+    /** Dove vanno le copie automatiche, o dove si propone di metterle; null se è ancora da scegliere. */
+    val autoPlace get() = auto.state.place ?: if (PhoneStorage(app).granted()) SavePlace.Phone(folder) else null
+
+    /** Un posto nuovo: di là non c'è ancora niente, quindi se sono accese la prima copia parte subito. */
+    fun moveAuto(place: SavePlace) {
+        if (place == auto.state.place) return
+        auto.choose { it.copy(place = place, checked = 0, problem = it.problem.takeIf { p -> p == AutoProblem.KEY }, failures = 0, cuts = 0) }
+        if (auto.state.on && !auto.state.stopped) autoNow()
+    }
+
+    /** Si sta chiedendo se mandare la copia con una rete a consumo. */
+    var costing by mutableStateOf(false)
+
+    fun autoNow() {
+        if (auto.wouldCost) costing = true else auto.now()
     }
 
     /** Apre la pagina; la copia ha dentro tutto, quindi se c'è qualcosa di bloccato prima si sblocca. */
@@ -81,28 +152,23 @@ class Backups(private val model: AppViewModel) {
         model.viewModelScope.launch { size = withContext(Dispatchers.IO) { library.backupSize(trash) } }
     }
 
-    fun proposal() = tr(R.string.backup_file_name, LocalDate.now().toString()) + EXTENSION
-
     /** La cartella del telefono proposta. */
     val folder get() = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "Casadoc")
 
     /** La copia nel posto scelto: una cartella del telefono, Download o un collegamento. */
     fun create(place: SavePlace, password: String?, trash: Boolean) {
-        val extras = BackupSettings.read(app)
+        val source = LibraryBackup(library, BackupContents(trash, BackupSettings.read(app)), BuildConfig.VERSION_NAME)
         app.files.start(UiText(R.string.backup_making)) { progress ->
-            val size = library.backupSize(trash)
+            val key = password?.let(BackupKey::of)
+            val size = source.size()
             // si scrive e poi si rilegge: metà e metà
-            val total = size.whole * 2
-            var done = 0L
-            val name = BackupPlace.keepIn(place, app, app.delivery(), app.remoteWork(), progress, proposal(), size.whole, { out ->
-                library.writeBackup(out, password, BackupContents(trash, extras), BuildConfig.VERSION_NAME) { n, name ->
-                    done += n
-                    progress.step(minOf(done, size.whole), total, if (app.lock.on) "" else name)
-                }
-            }) { input -> readBackup(Watched(input, progress, size.whole, total), password, object : BackupVisitor {}) }
+            val meter = Meter(progress, size * 2)
+            val name = BackupPlace.keepIn(place, app, app.delivery(), app.remoteWork(), progress, proposal(), size, { out ->
+                source.write(out, key) { n, name -> meter.passed(n, if (app.lock.on) "" else name) }
+            }) { source.check(meter.watch(it), key) }
             val now = System.currentTimeMillis()
             saved.edit().putLong(LAST, now).apply()
-            app.scope.launch { last = now }
+            app.scope.launch { manual = now }
             Notice(UiText(R.string.backup_made, name))
         }
     }
@@ -146,20 +212,7 @@ class Backups(private val model: AppViewModel) {
     private fun opened(uri: Uri, progress: Progress): InputStream {
         val size = model.describe(uri).second
         val input = app.contentResolver.openInputStream(uri) ?: throw CasadocException(UiText(R.string.common_file_gone))
-        return Watched(input, progress, 0, size).buffered(256 * 1024)
-    }
-
-    // conta i byte letti a partire da [from], e si ferma se si annulla
-    private class Watched(input: InputStream, private val progress: Progress, private val from: Long, private val total: Long) : FilterInputStream(input) {
-        private var done = 0L
-
-        private fun passed(n: Int) {
-            done += n
-            progress.step(if (total > 0) minOf(from + done, total) else done, total, "")
-        }
-
-        override fun read(): Int = super.read().also { if (it >= 0) passed(1) }
-        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) passed(it) }
+        return Meter(progress, maxOf(size, 0)).watch(input).buffered(256 * 1024)
     }
 
     companion object {
@@ -167,7 +220,9 @@ class Backups(private val model: AppViewModel) {
         const val MIN_PASSWORD = 8
         private const val LAST = "last"
         private const val REMIND = "remind"
-        private const val DAYS = 30L
-        private const val DAY = 24 * 60 * 60 * 1000L
+        private const val QUIET = "quiet"
+        private const val FIRST = "first"
+
+        fun proposal() = tr(R.string.backup_file_name, LocalDate.now().toString()) + EXTENSION
     }
 }

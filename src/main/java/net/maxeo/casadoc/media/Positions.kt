@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.media
 
 import net.maxeo.casadoc.cloud.Remotes
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.leavesTraces
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -46,6 +48,8 @@ class Positions(private val store: File) {
     @Synchronized
     fun get(file: File): Double = load()[keyOf(file)] ?: 0.0
 
+    fun get(content: Content): Double = if (content.leavesTraces) get(content.file!!) else 0.0
+
     /** Ricorda [seconds]; appena cominciato o ormai finito vale dall'inizio. */
     @Synchronized
     fun put(file: File, seconds: Double, duration: Double) {
@@ -55,6 +59,10 @@ class Positions(private val store: File) {
         val worth = seconds >= 3 && (duration <= 0 || duration - seconds > maxOf(1.5, minOf(30.0, duration * 0.02)))
         if (worth) map[key] = seconds else if (before == null) return
         save(map)
+    }
+
+    fun put(content: Content, seconds: Double, duration: Double) {
+        if (content.leavesTraces) put(content.file!!, seconds, duration)
     }
 
     private fun save(map: LinkedHashMap<String, Double>) {

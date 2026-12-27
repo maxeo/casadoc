@@ -11,6 +11,7 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.InnerFile
 import net.maxeo.casadoc.PdfPlace
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.ShareOptions
 import net.maxeo.casadoc.files.Category
@@ -76,11 +77,11 @@ fun LibraryViewer(model: AppViewModel, x: InnerFile, onCopy: (File) -> Unit, onC
         val items = remember(x) { around.map(model::itemOf) }
         val byId = remember(x) { around.associateBy { model.itemOf(it).id } }
         val kinds = remember(x) { byId.mapValues { (id, f) -> if (id == x.item.id) x.kind else if (FileTypes.of(f.name)?.kind == FileKind.VIDEO) FileKind.VIDEO else FileKind.PHOTO } }
-        MediaViewer(items, kinds, x.item.id, { byId.getValue(it.id) }, { item ->
+        MediaViewer(items, kinds, x.item.id, { byId.getValue(it.id).content() }, { item ->
             val file = byId.getValue(item.id)
             listOf(MenuAction(Icons.Share, tr(R.string.common_share)) { model.shareFiles(listOf(file)) }) + actions(file, kinds.getValue(item.id))
         }, onClose)
-    } else if (x.kind == FileKind.PDF) PdfViewer(model.locks, x.item, x.file, actions(x.file, x.kind), share, model::say, true,
+    } else if (x.kind == FileKind.PDF) PdfViewer(model.locks, x.item, x.file.content(), actions(x.file, x.kind), share, model::say, true,
         model.pdfEdit?.takeIf { it.item == x.item.id }, { model.pdfEdit = it }, { model.saveEdit(null, x.item, x.file, it) },
         model.pdfFill?.takeIf { it.item == x.item.id }, { model.pdfFill = it }, { model.saveFill(null, x.item, x.file, it) }, onClose, model.copiedSignature,
         info = { facts, close -> model.documents.orEmpty().firstOrNull { it.id == model.app.library.idOf(x.file) }?.let { DocumentInfoSheet(model, listOf(it), facts, close) } })

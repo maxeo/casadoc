@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.samplefiles
 
 import net.maxeo.casadoc.archive.ZipArchive
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.library.ImportResult
 import net.maxeo.casadoc.library.Library
@@ -14,7 +15,7 @@ import java.io.File
 object SampleInstall {
     fun install(library: Library, zip: File, work: File, name: String, progress: Progress): String {
         try {
-            val archive = ZipArchive.open(zip) ?: throw SampleException(SampleProblem.MISMATCH, "non è uno zip")
+            val archive = ZipArchive.open(zip.content()) ?: throw SampleException(SampleProblem.MISMATCH, "non è uno zip")
             archive.use { it.extractAll("", work, progress) }
             val files = work.walkTopDown().filter { it.isFile }.sortedBy { it.name }.toList()
             if (files.isEmpty()) throw SampleException(SampleProblem.MISMATCH, "pacchetto vuoto")

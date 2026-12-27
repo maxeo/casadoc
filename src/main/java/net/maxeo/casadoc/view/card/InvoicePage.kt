@@ -1,6 +1,9 @@
 package net.maxeo.casadoc.view.card
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.head
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.Attachment
@@ -26,12 +29,16 @@ object InvoiceReader {
     /** Vero se [head], l'inizio di un file XML, è quello di una fattura. */
     fun matches(head: String): Boolean = ROOT.containsMatchIn(head)
 
-    fun matches(file: File): Boolean = matches(Cards.decode(file.inputStream().use { s -> ByteArray(HEAD).let { b -> b.copyOf(maxOf(0, s.read(b))) } }))
+    fun matches(file: File): Boolean = matches(file.content())
 
-    fun open(file: File, name: String): PageSource {
-        if (file.length() == 0L) throw UnreadableException(tr(R.string.common_file_empty))
-        if (file.length() > MAX_FILE) throw UnreadableException(tr(R.string.common_file_too_large_here))
-        val root = file.inputStream().buffered().use(Xml::parse)
+    fun matches(file: Content): Boolean = matches(Cards.decode(file.head(HEAD)))
+
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource {
+        if (file.size == 0L) throw UnreadableException(tr(R.string.common_file_empty))
+        if (file.size > MAX_FILE) throw UnreadableException(tr(R.string.common_file_too_large_here))
+        val root = file.stream().buffered().use(Xml::parse)
         if (!root.name.startsWith("FatturaElettronica")) throw UnreadableException(tr(R.string.invoice_not_an_invoice))
         return InvoicePage(root, name)
     }

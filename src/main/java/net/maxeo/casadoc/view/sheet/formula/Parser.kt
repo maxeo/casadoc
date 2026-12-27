@@ -6,8 +6,8 @@ import net.maxeo.casadoc.view.sheet.Sheet
 /** Una formula pronta da calcolare. */
 internal typealias Expression = (Context) -> Any?
 
-/** Dove si calcola: il foglio della cella, e di quanto spostare i riferimenti senza `$` (per le regole scritte una volta per tante celle). */
-internal class Context(val calculator: Calculator, val sheet: Int, val rowShift: Int = 0, val columnShift: Int = 0)
+/** Dove si calcola: il foglio e la cella (0 se non è in una cella), e di quanto spostare i riferimenti senza `$` (per le regole scritte una volta per tante celle). */
+internal class Context(val calculator: Calculator, val sheet: Int, val row: Int = 0, val column: Int = 0, val rowShift: Int = 0, val columnShift: Int = 0)
 
 /** Dal testo di una formula all'[Expression]. Precedenze di Excel: confronti, `&`, somme, prodotti, potenza, segno, percentuale. */
 internal class Parser private constructor(private val tokens: List<Token>) {

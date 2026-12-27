@@ -2,6 +2,10 @@ package net.maxeo.casadoc.audio
 
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.leavesTraces
+import net.maxeo.casadoc.content.setContent
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
@@ -24,6 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import kotlin.math.abs
@@ -40,6 +45,8 @@ data class PlayerState(
     val failed: Boolean = false,
     /** Si sta preparando la copia in cui ci si può spostare ([SeekableAudio]), e qualcuno la aspetta. */
     val waiting: Boolean = false,
+    /** Falso per quello di cui non deve restare né vedersi niente fuori dall'app. */
+    val traces: Boolean = true,
 )
 
 /**
@@ -52,6 +59,7 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
     override val state: StateFlow<PlayerState> = _state.asStateFlow()
 
     private var player: MediaPlayer? = null
+    private var source: Closeable? = null
     private var prepared = false
     private var wantsPlay = false
     private var copying: Job? = null    // finché c'è, nell'audio caricato non ci si può spostare
@@ -95,19 +103,23 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
      * Prepara un audio (se non è già quello) senza farlo partire; [duration] è quella scritta nel documento, che vale se il
      * file non la dice (le registrazioni del browser). Riparte da dove si era rimasti.
      */
-    fun load(key: String, file: File, title: String, subtitle: String, duration: Double) {
+    fun load(key: String, file: File, title: String, subtitle: String, duration: Double) = load(key, file.content(), title, subtitle, duration)
+
+    fun load(key: String, content: Content, title: String, subtitle: String, duration: Double) {
         if (_state.value.key == key && !_state.value.failed) return
         release()
-        _state.value = PlayerState(key, title, subtitle, duration = duration, speed = _state.value.speed)
+        _state.value = PlayerState(key, title, subtitle, duration = duration, speed = _state.value.speed, traces = content.leavesTraces)
         target = positions[key]?.takeIf { it > 0 }
+        // la copia sta sul disco: di quello che non è un file si ascolta l'originale, senza potersi spostare
+        val file = content.file.takeIf { content.leavesTraces }
         val copy = try {
-            SeekableAudio.needed(file)
+            file != null && SeekableAudio.needed(file)
         } catch (e: IOException) {
             false
         }
         if (copy) copying = scope.launch {
             val better = try {
-                SeekableAudio.copy(file, File(context.cacheDir, "audio"))
+                SeekableAudio.copy(file!!, File(context.cacheDir, "audio"))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -119,27 +131,27 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
             val going = _state.value.playing || wantsPlay
             if (better != null) {
                 val at = position()
-                player?.release()
+                free()
                 prepared = false
                 target = at.takeIf { it > 0 }
                 wantsPlay = going
                 _state.value = _state.value.copy(waiting = false)
-                open(better)
+                open(better.content())
             } else {
                 target = null
                 _state.value = _state.value.copy(waiting = false)
                 if (wantsPlay && prepared) start()
             }
         }
-        open(file)
+        open(content)
     }
 
-    private fun open(file: File) {
+    private fun open(content: Content) {
         val p = MediaPlayer()
         player = p
         try {
             p.setAudioAttributes(attributes)
-            p.setDataSource(file.path)
+            source = p.setContent(content)
             p.setOnPreparedListener {
                 prepared = true
                 val real = p.duration / 1000.0
@@ -281,11 +293,17 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
         _state.value.key?.let { if (prepared) positions[it] = position() }
         copying?.cancel()
         copying = null
-        player?.release()
-        player = null
+        free()
         prepared = false
         wantsPlay = false
         target = null
+    }
+
+    private fun free() {
+        player?.release()
+        player = null
+        source?.close()
+        source = null
     }
 
     private fun focusChanged(change: Int) {
@@ -313,7 +331,7 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
         val s = _state.value
         if (!sessionUsed && !s.playing) return
         sessionUsed = true
-        val quiet = (context.applicationContext as CasadocApp).lock.on
+        val quiet = (context.applicationContext as CasadocApp).lock.on || !s.traces
         session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, if (quiet) tr(R.string.app_name) else s.title)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, if (quiet) "" else s.subtitle)
             .putLong(MediaMetadata.METADATA_KEY_DURATION, (s.duration * 1000).toLong()).build())

@@ -11,7 +11,6 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.media.MediaMetadataRetriever
 import android.media.ThumbnailUtils
-import android.os.ParcelFileDescriptor
 import android.util.LruCache
 import android.util.Size
 import androidx.core.graphics.drawable.toBitmap
@@ -20,9 +19,15 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.descriptor
+import net.maxeo.casadoc.content.head
+import net.maxeo.casadoc.content.setContent
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.photo.decode.PsdPreview
+import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -73,9 +78,11 @@ object Thumbnails {
     private fun folder(context: Context) = File(context.cacheDir, "thumbnails").also { it.mkdirs() }
 
     /** La miniatura di [file] fatta adesso, senza conservarla: per chi ha una cache sua. */
-    fun make(context: Context, file: File, side: Int): Bitmap? = try {
-        if (FileTypes.extensionOf(file.name) == "apk") appIcon(context, file)
-        else picture(file, side)?.let { Photos.shrink(it, side) }
+    fun make(context: Context, file: File, side: Int): Bitmap? = make(context, file.content(), side)
+
+    fun make(context: Context, file: Content, side: Int): Bitmap? = try {
+        if (FileTypes.extensionOf(file.name) == "apk") file.file?.let { appIcon(context, it) }
+        else picture(context, file, side)?.let { Photos.shrink(it, side) }
     } catch (e: IOException) {
         null
     } catch (e: RuntimeException) {
@@ -85,21 +92,21 @@ object Thumbnails {
         null
     }
 
-    private fun picture(file: File, side: Int): Bitmap? {
-        val head = file.inputStream().use { s -> ByteArray(FileTypes.HEAD).let { b -> b.copyOf(maxOf(0, s.read(b))) } }
+    private fun picture(context: Context, file: Content, side: Int): Bitmap? {
+        val head = file.head(FileTypes.HEAD)
         return when (FileTypes.kindOf(head, file.name)) {
             // un psd può pesare giga: la miniatura che ha in testa arriva subito
-            FileKind.PHOTO -> embedded(file, side) ?: Photos.small(file, side)
-            FileKind.VIDEO -> ThumbnailUtils.createVideoThumbnail(file, Size(side, side), null)
+            FileKind.PHOTO -> embedded(file, side) ?: Photos.small(file, context, side)
+            FileKind.VIDEO -> file.file.let { if (it != null) ThumbnailUtils.createVideoThumbnail(it, Size(side, side), null) else frame(file, side) }
             FileKind.AUDIO -> cover(file, side)
-            FileKind.PDF -> firstPage(file, side)
+            FileKind.PDF -> firstPage(context, file, side)
             else -> null
         }
     }
 
-    private fun embedded(file: File, side: Int): Bitmap? {
+    private fun embedded(file: Content, side: Int): Bitmap? {
         if (FileTypes.extensionOf(file.name) !in setOf("psd", "psb")) return null
-        return file.inputStream().buffered().use { PsdPreview.find(it) }?.let { image(it.jpeg, side, it.swapped) }
+        return file.stream().buffered().use { PsdPreview.find(it) }?.let { image(it.jpeg, side, it.swapped) }
     }
 
     /** Un'immagine già piccola (la miniatura di un psd, l'anteprima di un servizio); con [swapped] rosso e blu sono scambiati. */
@@ -126,19 +133,32 @@ object Thumbnails {
         info.loadIcon(context.packageManager).toBitmap(144, 144)
     }
 
-    private fun cover(file: File, side: Int): Bitmap? {
+    private fun cover(file: Content, side: Int): Bitmap? = retrieve(file) { retriever ->
+        val bytes = retriever.embeddedPicture ?: return null
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it) }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = maxOf(1, maxOf(size.outWidth, size.outHeight) / side) })
+    }
+
+    /** Il fotogramma a metà di un video senza percorso, come lo sceglie Android per i file. */
+    private fun frame(file: Content, side: Int): Bitmap? = retrieve(file) { retriever ->
+        retriever.embeddedPicture?.let { image(it, side) }?.let { return it }
+        val length = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
+        retriever.getScaledFrameAtTime(length / 2 * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, side, side)
+    }
+
+    private inline fun <T> retrieve(file: Content, use: (MediaMetadataRetriever) -> T): T {
         val retriever = MediaMetadataRetriever()
+        var source: Closeable? = null
         try {
-            retriever.setDataSource(file.path)
-            val bytes = retriever.embeddedPicture ?: return null
-            val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it) }
-            return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = maxOf(1, maxOf(size.outWidth, size.outHeight) / side) })
+            source = retriever.setContent(file)
+            return use(retriever)
         } finally {
             retriever.release()
+            source?.close()
         }
     }
 
-    private fun firstPage(file: File, side: Int): Bitmap = PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
+    private fun firstPage(context: Context, file: Content, side: Int): Bitmap = PdfRenderer(file.descriptor(context)).use { pdf ->
         pdf.openPage(0).use { page ->
             val scale = side.toFloat() / maxOf(page.width, page.height)
             Bitmap.createBitmap((page.width * scale).toInt().coerceAtLeast(1), (page.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888).also {

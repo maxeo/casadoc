@@ -52,6 +52,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.ui.files.SaveAction
 import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.rememberSavePlace
@@ -81,7 +83,7 @@ private class Extracting(val entries: List<ArchiveEntry>?, val library: Boolean 
 
 /** Un archivio da sfogliare: i file si aprono nei visori, e se ne possono estrarre o condividere quanti se ne vuole. */
 @Composable
-fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: File, actions: List<MenuAction>, onClose: () -> Unit) {
+fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: Content, actions: List<MenuAction>, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var archive by remember { mutableStateOf<Archive?>(null) }
@@ -115,12 +117,14 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: File, actions: 
         throw CancellationException("Serve la password")
     }
 
+    // un file dell'archivio si apre da una copia sua
+    val opens = file.leavesTraces
     fun view(a: Archive, e: ArchiveEntry) {
         model.openInner(e.name) { target -> guarded({ view(it, e) }) { a.extract(e, target) } }
     }
 
     // un archivio di Documenti si può estrarre lì, accanto a lui
-    val own = remember(file) { model.app.library.idOf(file) }
+    val own = remember(file) { file.file?.let(model.app.library::idOf) }
 
     /** [place] null: in una cartella di Download. */
     fun unpack(a: Archive, what: Extracting, place: SavePlace?) {
@@ -173,7 +177,7 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: File, actions: 
     }
 
     val a = archive
-    val thumbnails = remember(a) { a?.let { ArchiveThumbnails(context.applicationContext, it, file, scope) } }
+    val thumbnails = remember(a) { a?.let { file.file.takeIf { opens }?.let { f -> ArchiveThumbnails(context.applicationContext, it, f, scope) } } }
     val entries = remember(a, path) { a?.list(path).orEmpty() }
     val chosen = entries.filter { key(it) in picked }
     val back = { if (chosen.isNotEmpty()) picked = emptySet() else if (path.isEmpty()) onClose() else path = path.substringBeforeLast('/', "") }
@@ -196,12 +200,12 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: File, actions: 
             problem != null -> Note(problem.toString())
             a == null -> Loading()
             else -> LazyColumn(Modifier.fillMaxSize()) {
-                if (path.isEmpty() && FileTypes.extensionOf(item.file) in AppPackage.EXTENSIONS) item("app") { AppPanel(model, item, file, a) }
+                if (path.isEmpty() && FileTypes.extensionOf(item.file) in AppPackage.EXTENSIONS) file.file?.let { f -> item("app") { AppPanel(model, item, f, a) } }
                 if (a.truncated) item("truncated") { Banner(Icons.Warning, stringResource(R.string.archive_truncated), Modifier.padding(16.dp)) }
                 if (entries.isEmpty()) item("empty") { Text(stringResource(R.string.archive_nothing_here), Modifier.padding(24.dp), style = MaterialTheme.typography.bodyLarge) }
                 items(entries, ::key) { e ->
                     val pick = { picked = if (key(e) in picked) picked - key(e) else picked + key(e) }
-                    EntryRow(e, thumbnails, entries, if (chosen.isEmpty()) null else key(e) in picked, pick) { if (e.folder) path = e.path else view(a, e) }
+                    EntryRow(e, thumbnails, entries, if (chosen.isEmpty()) null else key(e) in picked, pick) { if (e.folder) path = e.path else if (opens) view(a, e) else pick() }
                 }
             }
         }

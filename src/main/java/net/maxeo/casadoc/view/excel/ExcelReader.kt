@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.excel
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.l10n.trCount
@@ -24,7 +26,9 @@ import java.io.InputStream
 
 /** Fogli Excel (xlsx). */
 object ExcelReader {
-    fun open(file: File, name: String): PageSource = workbook(file).let { book ->
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource = workbook(file).let { book ->
         try {
             SheetPage(book)
         } catch (e: Throwable) {
@@ -33,7 +37,9 @@ object ExcelReader {
         }
     }
 
-    internal fun workbook(file: File, maxCells: Int = Sheet.MAX_CELLS): Workbook {
+    internal fun workbook(file: File, maxCells: Int = Sheet.MAX_CELLS): Workbook = workbook(file.content(), maxCells)
+
+    internal fun workbook(file: Content, maxCells: Int = Sheet.MAX_CELLS): Workbook {
         val pack = OfficePackage.open(file)
         return try {
             ExcelPackage(pack, maxCells).workbook()

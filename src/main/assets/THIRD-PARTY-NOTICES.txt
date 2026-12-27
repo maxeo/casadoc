@@ -13,6 +13,7 @@ Apache License 2.0
   javax.inject, JSpecify                   The JSR-330 expert group; The JSpecify Authors
   PdfBox-Android                           Tom Roush; The Apache Software Foundation
   OkHttp, Okio                             Square, Inc.
+  Tink                                     Google LLC
   SMBJ, ASN-One                            Jeroen van Erp, SMBJ Contributors
   Mbed TLS (in libarchive-android)         The Mbed TLS Contributors; used under Apache-2.0
   EffectCraft (formulas of video effects)  ArtCraft Team and the EffectCraft contributors; modified, used under Apache-2.0

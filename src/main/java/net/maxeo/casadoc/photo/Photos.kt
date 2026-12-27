@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.photo
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
@@ -9,8 +10,15 @@ import android.graphics.drawable.Drawable
 import android.graphics.pdf.PdfRenderer
 import android.media.ExifInterface
 import android.os.Build
-import android.os.ParcelFileDescriptor
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.BytesContent
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.descriptor
+import net.maxeo.casadoc.content.exif
+import net.maxeo.casadoc.content.image
+import net.maxeo.casadoc.content.leavesTraces
+import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.photo.decode.Apng
 import net.maxeo.casadoc.photo.decode.Decoders
@@ -59,33 +67,40 @@ object Photos {
     private val PARTIAL_NOTE = UiText(R.string.photo_partial_note)
 
     /** Legge la pagina [page] di [file]; chi la riceve la deve chiudere. */
-    fun open(file: File, page: Int = 0): Photo = guarded {
-        layered(file, SIDE)?.let { (b, w, h) -> return@guarded Photo(w, h, b) }
+    fun open(file: File, page: Int = 0): Photo = open(file.content(), null, page)
+
+    /** Come sopra, di un contenuto qualunque: [context] serve se non è un file. */
+    fun open(file: Content, context: Context?, page: Int = 0): Photo = guarded {
+        file.file?.let { layered(it, SIDE) }?.let { (b, w, h) -> return@guarded Photo(w, h, b) }
         Input(file).use { f ->
-            if (isRaw(f, file)) raw(f, file) else own(f, file, page, Job.MAX_PIXELS)?.let { (p, pages) ->
+            if (isRaw(f, file)) raw(f) else own(f, file, context, page, Job.MAX_PIXELS)?.let { (p, pages) ->
                 Photo(p.sourceWidth, p.sourceHeight, bitmap(p), pages = pages, note = if (p.partial) PARTIAL_NOTE else null)
-            } ?: byAndroid(file)
+            } ?: byAndroid(file, context)
         }
     }
 
     /** L'immagine intera con al più [side] punti di lato, ferma. */
-    fun small(file: File, side: Int): Bitmap = guarded {
-        layered(file, side)?.let { return@guarded shrink(it.bitmap, side) }
+    fun small(file: File, side: Int): Bitmap = small(file.content(), null, side)
+
+    fun small(file: Content, context: Context?, side: Int): Bitmap = guarded {
+        file.file?.let { layered(it, side) }?.let { return@guarded shrink(it.bitmap, side) }
         Input(file).use { f ->
             if (isRaw(f, file)) RawPreview.find(f)?.let { return@guarded turned(still(ImageDecoder.createSource(ByteBuffer.wrap(it.bytes(f))), side), if (it.written) 1 else it.orientation) }
             // il doppio per lato, così la riduzione finale resta morbida
-            own(f, file, 0, side * side * 4)?.let { (p, _) -> return@guarded shrink(bitmap(p), side) }
+            own(f, file, context, 0, side * side * 4)?.let { (p, _) -> return@guarded shrink(bitmap(p), side) }
         }
         checkKnown(file)
-        still(ImageDecoder.createSource(file), side)
+        still(file.image(context), side)
     }
 
     /** Una foto da convertire: ferma, raddrizzata, in sRGB. [reduced] se non ci stava in memoria tutta, [moving] se era un'animazione. */
     class Whole(val bitmap: Bitmap, val pages: Int, val reduced: Boolean, val moving: Boolean, val note: UiText?)
 
     /** La pagina [page] di [file] a piena risoluzione, o col lato più lungo di [longest] punti se non è 0; mai più di [points] punti in tutto. */
-    fun whole(file: File, page: Int, longest: Int, points: Long): Whole = guarded {
-        layered(file, minOf(if (longest > 0) longest else Int.MAX_VALUE, kotlin.math.sqrt(points.toDouble()).toInt()))?.let { l ->
+    fun whole(file: File, page: Int, longest: Int, points: Long): Whole = whole(file.content(), null, page, longest, points)
+
+    fun whole(file: Content, context: Context?, page: Int, longest: Int, points: Long): Whole = guarded {
+        file.file?.let { layered(it, minOf(if (longest > 0) longest else Int.MAX_VALUE, kotlin.math.sqrt(points.toDouble()).toInt())) }?.let { l ->
             return@guarded Whole(l.bitmap, 1, maxOf(l.bitmap.width, l.bitmap.height) < minOf(if (longest > 0) longest else Int.MAX_VALUE, maxOf(l.width, l.height)), false, null)
         }
         fun fit(b: Bitmap) = if (longest > 0) shrink(b, longest).also { if (it !== b) b.recycle() } else b
@@ -95,7 +110,7 @@ object Photos {
                 val (b, reduced) = whole(ImageDecoder.createSource(ByteBuffer.wrap(p.bytes(f))), longest, points)
                 return@guarded Whole(turned(b, if (p.written) 1 else p.orientation), 1, reduced, false, RAW_NOTE)
             }
-            own(f, file, page, Job.MAX_PIXELS)?.let { (p, pages) ->
+            own(f, file, context, page, Job.MAX_PIXELS)?.let { (p, pages) ->
                 val b = bitmap(p)
                 val wanted = if (longest > 0) minOf(longest, maxOf(p.sourceWidth, p.sourceHeight)) else maxOf(p.sourceWidth, p.sourceHeight)
                 return@guarded Whole(fit(b), pages, maxOf(p.width, p.height) < wanted, false, if (p.partial) PARTIAL_NOTE else null)
@@ -105,7 +120,7 @@ object Photos {
         val moving = Input(file).use { f -> Apng.open(f, embedded) } != null
         var partial = false
         var animated = false
-        val (b, reduced) = whole(ImageDecoder.createSource(file), longest, points) { info, cut ->
+        val (b, reduced) = whole(file.image(context), longest, points) { info, cut ->
             animated = animated || info
             partial = partial || cut
         }
@@ -196,16 +211,16 @@ object Photos {
 
     // ---------------------------------------------------------------- formati nostri
 
-    private fun own(f: Input, file: File, page: Int, max: Int): Pair<Pixels, Int>? {
+    private fun own(f: Input, file: Content, context: Context?, page: Int, max: Int): Pair<Pixels, Int>? {
         // un dng è anche un tiff, ma come tiff se ne vedrebbe solo la miniatura
-        if (file.extension.lowercase() == "dng") return null
-        val decoder = Decoders.find(f, file.extension.lowercase()) ?: return null
+        if (extension(file) == "dng") return null
+        val decoder = Decoders.find(f, extension(file)) ?: return null
         val pages = decoder.pages(f)
         return try {
             Decoders.decode(decoder, f, embedded, max, page) to pages
         } catch (e: PhotoException) {
             if (decoder !== EpsDecoder) throw e
-            pdf(f, max) to 1
+            pdf(f, file, context, max) to 1
         }
     }
 
@@ -236,12 +251,12 @@ object Photos {
     }
 
     /** Un disegno EPS che dentro ha un PDF: la prima pagina. */
-    private fun pdf(f: Input, max: Int): Pixels {
+    private fun pdf(f: Input, file: Content, context: Context?, max: Int): Pixels {
         val at = EpsDecoder.pdf(f) ?: throw PhotoException(EpsDecoder.NO_PREVIEW)
-        val copy = File.createTempFile("disegno", ".pdf")
+        val copy = if (file.leavesTraces) File.createTempFile("disegno", ".pdf") else null
         try {
-            copy.outputStream().use { f.stream(at).copyTo(it) }
-            return PdfRenderer(ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
+            copy?.outputStream()?.use { f.stream(at).copyTo(it) }
+            return PdfRenderer((copy?.content() ?: BytesContent("", f.bytes(at, f.size - at))).descriptor(context)).use { pdf ->
                 pdf.openPage(0).use { page ->
                     val scale = kotlin.math.sqrt(minOf(max, 9_000_000).toDouble() / (page.width.toDouble() * page.height))
                     val b = Bitmap.createBitmap((page.width * scale).toInt().coerceAtLeast(1), (page.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
@@ -251,21 +266,23 @@ object Photos {
                 }
             }
         } finally {
-            copy.delete()
+            copy?.delete()
         }
     }
 
     // ---------------------------------------------------------------- raw
 
-    private fun isRaw(f: Input, file: File): Boolean {
-        val extension = file.extension.lowercase()
+    private fun extension(file: Content) = FileTypes.extensionOf(file.name)
+
+    private fun isRaw(f: Input, file: Content): Boolean {
+        val extension = extension(file)
         // i dng li sviluppa Android; si passa dall'anteprima solo se non ci riesce
         if (extension in RawPreview.EXTENSIONS) return extension != "dng"
         if (extension == "tif" || extension == "tiff") return Tiff.open(f)?.let { it.folder(it.first) }?.let { 50706 in it.fields } == true
         return false
     }
 
-    private fun raw(f: Input, file: File): Photo {
+    private fun raw(f: Input): Photo {
         val p = RawPreview.find(f) ?: throw PhotoException(UiText(R.string.photo_raw_no_preview))
         val bytes = p.bytes(f)
         val swap = p.orientation in 5..8
@@ -276,7 +293,7 @@ object Photos {
 
     // ---------------------------------------------------------------- quello che legge Android
 
-    private fun checkKnown(file: File) {
+    private fun checkKnown(file: Content) {
         if (Build.VERSION.SDK_INT < 31 && Input(file).use { it.has(4, "ftypavi") }) throw PhotoException(UiText(R.string.photo_avif_version))
     }
 
@@ -290,7 +307,7 @@ object Photos {
         return s
     }
 
-    private fun byAndroid(file: File): Photo {
+    private fun byAndroid(file: Content, context: Context?): Photo {
         checkKnown(file)
         Input(file).use { f -> Apng.open(f, embedded) }?.let { return ApngDrawable(file, it.width, it.height).let { d -> Photo(it.width, it.height, d.bitmap, d) } }
         var width = 0
@@ -298,7 +315,7 @@ object Photos {
         var partial = false
         val regional = PhotoRegion.reads(file)
         val drawable = try {
-            ImageDecoder.decodeDrawable(ImageDecoder.createSource(file)) { d, info, _ ->
+            ImageDecoder.decodeDrawable(file.image(context)) { d, info, _ ->
                 width = info.size.width
                 height = info.size.height
                 checkSize(width, height)
@@ -309,27 +326,27 @@ object Photos {
                 }
             }
         } catch (e: IOException) {
-            if (file.extension.lowercase() != "dng") throw e
-            return Input(file).use { raw(it, file) }
+            if (extension(file) != "dng") throw e
+            return Input(file).use { raw(it) }
         }
         if (drawable !is BitmapDrawable) {
             // il disegno animato non passa da una bitmap: qui sta solo il suo posto
             return Photo(width, height, Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888), drawable)
         }
         val b = drawable.bitmap
-        if (file.extension.lowercase() == "dng") {
+        if (extension(file) == "dng") {
             // spesso Android non sviluppa lo scatto ma ne restituisce l'anteprima, e non sempre la più grande
             Input(file).use { f ->
                 val p = RawPreview.find(f)
-                if (p != null && p.width.toLong() * p.height >= width.toLong() * height) return raw(f, file)
+                if (p != null && p.width.toLong() * p.height >= width.toLong() * height) return raw(f)
             }
         }
-        val region = if (regional && b.width < width) PhotoRegion.open(file, orientation(file), width, height) else null
+        val region = if (regional && b.width < width) PhotoRegion.open(file, context, orientation(file, context), width, height) else null
         return Photo(width, height, b, region = region, note = if (partial) PARTIAL_NOTE else null, motion = MotionPhoto.find(file))
     }
 
-    private fun orientation(file: File) = try {
-        ExifInterface(file).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)
+    private fun orientation(file: Content, context: Context?) = try {
+        file.exif(context).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)
     } catch (e: IOException) {
         1
     }
