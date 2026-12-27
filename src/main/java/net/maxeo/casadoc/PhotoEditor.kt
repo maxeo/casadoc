@@ -390,10 +390,18 @@ class PhotoEditor(private val model: AppViewModel) {
     /** La schermata «Salva con nome» di quello che è aperto adesso. */
     fun export(): ExportState? {
         val s = session ?: return null
+        exported?.takeIf { it.first === s }?.let { return it.second }
         s.settle()
         val exif = drafts.exif(s.id).takeIf { s.info.exif && it.isFile }?.readBytes()
         val layered = SaveFormat.entries.filter { it.layers }.map { LayeredChoice(it.name, it.label, it.detail, it == SaveFormat.PSD) }
-        return ExportState(app, ProjectSource(s.project, s.store), exif, Retouching.folder(app), layered, s.info.title)
+        return ExportState(app, ProjectSource(s.project, s.store), exif, Retouching.folder(app), layered, s.info.title).also { exported = s to it }
+    }
+
+    // le scelte restano anche se Android rifà la schermata, per il tema o i caratteri
+    private var exported: Pair<Any, ExportState>? = null
+
+    fun endExport() {
+        exported = null
     }
 
     fun saveAs(choice: ExportChoice, leave: Boolean = false) = saveAs(when (choice) {

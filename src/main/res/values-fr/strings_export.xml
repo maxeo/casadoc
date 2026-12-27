@@ -47,9 +47,9 @@
     <string name="export_resample_soft">Doux</string>
     <string name="export_resample_sharp">Net</string>
     <string name="export_resample_dots">Pixels francs</string>
-    <string name="export_dpi">Résolution d’impression (points par pouce)</string>
-    <string name="export_dpi_none">Non indiquée</string>
-    <string name="export_dpi_own">Points par pouce</string>
+    <string name="export_dpi">DPI</string>
+    <string name="export_dpi_none">Aucun</string>
+    <string name="export_dpi_own">DPI</string>
     <string name="export_print_size">Impression en %1$s × %2$s cm</string>
     <string name="export_max_weight">Poids maximal</string>
     <string name="export_max_weight_detail">La qualité est choisie seule, la plus haute possible</string>

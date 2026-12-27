@@ -47,9 +47,9 @@
     <string name="export_resample_soft">なめらか</string>
     <string name="export_resample_sharp">くっきり</string>
     <string name="export_resample_dots">ドットのまま</string>
-    <string name="export_dpi">印刷解像度（dpi）</string>
-    <string name="export_dpi_none">指定なし</string>
-    <string name="export_dpi_own">dpi</string>
+    <string name="export_dpi">DPI</string>
+    <string name="export_dpi_none">なし</string>
+    <string name="export_dpi_own">DPI</string>
     <string name="export_print_size">%1$s × %2$s cmで印刷されます</string>
     <string name="export_max_weight">最大ファイルサイズ</string>
     <string name="export_max_weight_detail">収まる中で最も高い画質を自動で選びます</string>

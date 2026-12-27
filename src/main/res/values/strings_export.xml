@@ -47,9 +47,9 @@
     <string name="export_resample_soft">Smooth</string>
     <string name="export_resample_sharp">Sharp</string>
     <string name="export_resample_dots">Hard pixels</string>
-    <string name="export_dpi">Print resolution (dots per inch)</string>
-    <string name="export_dpi_none">Not set</string>
-    <string name="export_dpi_own">Dots per inch</string>
+    <string name="export_dpi">DPI</string>
+    <string name="export_dpi_none">None</string>
+    <string name="export_dpi_own">DPI</string>
     <string name="export_print_size">Prints at %1$s × %2$s cm</string>
     <string name="export_max_weight">Maximum file size</string>
     <string name="export_max_weight_detail">The quality is chosen for you, as high as fits</string>

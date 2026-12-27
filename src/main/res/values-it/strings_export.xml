@@ -47,9 +47,9 @@
     <string name="export_resample_soft">Morbido</string>
     <string name="export_resample_sharp">Nitido</string>
     <string name="export_resample_dots">Punti netti</string>
-    <string name="export_dpi">Risoluzione di stampa (punti per pollice)</string>
-    <string name="export_dpi_none">Non indicata</string>
-    <string name="export_dpi_own">Punti per pollice</string>
+    <string name="export_dpi">DPI</string>
+    <string name="export_dpi_none">Nessuno</string>
+    <string name="export_dpi_own">DPI</string>
     <string name="export_print_size">Si stampa a %1$s × %2$s cm</string>
     <string name="export_max_weight">Peso massimo</string>
     <string name="export_max_weight_detail">La qualità si trova da sola, la più alta che ci sta</string>

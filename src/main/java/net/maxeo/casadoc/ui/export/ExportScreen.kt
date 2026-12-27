@@ -34,6 +34,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -353,20 +356,46 @@ private fun ColorChoice(title: String, now: Int, onPick: (Int) -> Unit) {
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun Density(dpi: Int?, width: Int, height: Int, onPick: (Int?) -> Unit) {
     var own by rememberSaveable { mutableStateOf(dpi != null && dpi !in DPI) }
     Label(stringResource(R.string.export_dpi))
-    Chips {
-        Chip(stringResource(R.string.export_dpi_none), dpi == null && !own) { own = false; onPick(null) }
-        for (d in DPI) Chip(Formats.number(d.toLong()), dpi == d && !own) { own = false; onPick(d) }
-        Chip(stringResource(R.string.photoedit_color_other), own) { own = true }
+    val choices = listOf(null) + DPI + OWN
+    val selected = if (own) OWN else dpi
+    val text = @Composable { d: Int? ->
+        when (d) {
+            null -> stringResource(R.string.export_dpi_none)
+            OWN -> stringResource(R.string.photoedit_color_other)
+            else -> Formats.number(d.toLong())
+        }
+    }
+    val pick = { d: Int? ->
+        own = d == OWN
+        if (d != OWN) onPick(d)
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        // una fila sola di parti uguali; dove non ci stanno, i riquadri dei formati
+        if (maxWidth / LocalDensity.current.fontScale >= 340.dp) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            choices.forEachIndexed { i, d ->
+                SegmentedButton(
+                    selected == d, { pick(d) }, SegmentedButtonDefaults.itemShape(i, choices.size), Modifier.fillMaxHeight().heightIn(min = 48.dp), icon = {},
+                ) { Text(text(d), maxLines = 1) }
+            }
+        } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (line in choices.chunked(3)) Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
+                for (d in line) Tile(text(d), selected == d, Modifier.weight(1f).fillMaxHeight()) { pick(d) }
+                repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
     if (own) Number(stringResource(R.string.export_dpi_own), dpi ?: 0, Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { onPick(it.takeIf { v -> v in 1..ExportText.MAX_DPI }) }
     if (dpi != null && width > 0 && height > 0) Line(stringResource(R.string.export_print_size, centimeters(width, dpi), centimeters(height, dpi)))
 }
 
 private val DPI = listOf(72, 150, 300)
+/** Sta per «Altro»: il numero si scrive a mano. */
+private const val OWN = 0
 
 private fun centimeters(points: Int, dpi: Int) = java.text.NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(Sizing.centimeters(points, dpi))
 

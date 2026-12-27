@@ -47,9 +47,9 @@
     <string name="export_resample_soft">Suave</string>
     <string name="export_resample_sharp">Nítido</string>
     <string name="export_resample_dots">Píxeles definidos</string>
-    <string name="export_dpi">Resolución de impresión (puntos por pulgada)</string>
-    <string name="export_dpi_none">Sin indicar</string>
-    <string name="export_dpi_own">Puntos por pulgada</string>
+    <string name="export_dpi">DPI</string>
+    <string name="export_dpi_none">Ninguno</string>
+    <string name="export_dpi_own">DPI</string>
     <string name="export_print_size">Se imprime a %1$s × %2$s cm</string>
     <string name="export_max_weight">Tamaño máximo</string>
     <string name="export_max_weight_detail">La calidad se elige sola, la más alta que quepa</string>

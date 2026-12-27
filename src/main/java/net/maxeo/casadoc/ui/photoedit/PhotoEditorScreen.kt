@@ -107,6 +107,7 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
     val gallery = rememberFilePicker(PickKind.PHOTOS, limit = 10) { editor.add(it) }
     // si apre con le scelte di adesso, e finché c'è copre l'editor
     val exporting = remember(asking, session) { if (asking) editor.export() else null }
+    LaunchedEffect(asking) { if (!asking) editor.endExport() }
     if (exporting == null) LightSystemIcons()
     TopBackHandler(model) {
         when {

@@ -47,9 +47,9 @@
     <string name="export_resample_soft">부드럽게</string>
     <string name="export_resample_sharp">선명하게</string>
     <string name="export_resample_dots">픽셀 그대로</string>
-    <string name="export_dpi">인쇄 해상도(dpi)</string>
-    <string name="export_dpi_none">지정 안 함</string>
-    <string name="export_dpi_own">dpi</string>
+    <string name="export_dpi">DPI</string>
+    <string name="export_dpi_none">없음</string>
+    <string name="export_dpi_own">DPI</string>
     <string name="export_print_size">%1$s × %2$s cm로 인쇄됩니다</string>
     <string name="export_max_weight">최대 파일 크기</string>
     <string name="export_max_weight_detail">들어가는 가장 높은 품질을 자동으로 고릅니다</string>
