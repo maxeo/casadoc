@@ -89,6 +89,7 @@ import net.maxeo.casadoc.ShareOption
 import net.maxeo.casadoc.ShareOptions
 import net.maxeo.casadoc.audio.AudioPlayer
 import net.maxeo.casadoc.audio.PlayerState
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.ManifestItem
@@ -235,7 +236,7 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
         }
         if (pdf != null) key(pdf.id) {
             val option = ShareOptions.attachment(d, pdf)
-            PdfViewer(model.locks, pdf, d.file(pdf.file), fileActions(model, session, d, pdf, option, LocalSave.current), { model.share(option) }, model::say, d.canEdit,
+            PdfViewer(model.locks, pdf, d.file(pdf.file).content(), fileActions(model, session, d, pdf, option, LocalSave.current), { model.share(option) }, model::say, d.canEdit,
                 model.pdfEdit?.takeIf { it.item == pdf.id }, { model.pdfEdit = it }, { model.saveEdit(d, pdf, d.file(pdf.file), it) },
                 model.pdfFill?.takeIf { it.item == pdf.id }, { model.pdfFill = it }, { model.saveFill(d, pdf, d.file(pdf.file), it) }, { viewing = null }, model.copiedSignature)
         } else if (other != null) key(other.id) {
@@ -244,7 +245,7 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
         } else if (shown != null) {
             if (media.none { it.id == shown }) viewing = null
             // la copia ritoccata si apre al posto dell'originale
-            else key(shown) { MediaViewer(media, open.attachments, shown, { d.file(it.file) }, { attachmentActions(model, session, d, it, save) }) { viewing = null } }
+            else key(shown) { MediaViewer(media, open.attachments, shown, { d.file(it.file).content() }, { attachmentActions(model, session, d, it, save) }) { viewing = null } }
         }
         for (x in model.inner) key(x.option.id) {
             FileViewer(model, x.item, x.file, x.kind, buildList {

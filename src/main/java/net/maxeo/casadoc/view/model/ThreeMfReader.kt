@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.model
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.PageResource
 import net.maxeo.casadoc.view.UnreadableException
@@ -9,7 +11,9 @@ import java.io.File
 
 /** 3MF: gli oggetti del piatto, ognuno al suo posto e col suo colore; se dentro c'è già il G-code di Bambu si mostra quello. */
 object ThreeMfReader {
-    fun read(file: File, limit: Int = MeshBuilder.LIMIT): Model = OfficePackage.open(file).use { pack ->
+    fun read(file: File, limit: Int = MeshBuilder.LIMIT): Model = read(file.content(), limit)
+
+    fun read(file: Content, limit: Int = MeshBuilder.LIMIT): Model = OfficePackage.open(file).use { pack ->
         val code = pack.names.filter { it.startsWith("Metadata/", true) && it.endsWith(".gcode", true) }.minWithOrNull(compareBy({ it.length }, { it }))
         if (code != null) return GcodeReader.read(pack.open(code)!!, thumbnail(pack), plates = pack.names.count { it.endsWith(".gcode", true) })
         val main = pack.related("", "3dmodel") ?: pack.names.firstOrNull { it.endsWith(".model", true) } ?: throw UnreadableException(tr(R.string.model_damaged, "3MF"))

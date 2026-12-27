@@ -1,20 +1,25 @@
 package net.maxeo.casadoc.view.sheet
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.ContentInput
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.input
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.PageSource
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.File
-import java.io.RandomAccessFile
 
 /**
  * Tabelle scritte come testo (csv, tsv, psv, ssv). All'apertura si scorre il file e si segna dove comincia ogni pezzo; un file grande
  * diventa più fogli, e in memoria c'è solo quello che si guarda.
  */
 object CsvSheet {
-    fun open(file: File, name: String): PageSource = workbook(file, name).let { book ->
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource = workbook(file, name).let { book ->
         try {
             SheetPage(book)
         } catch (e: Throwable) {
@@ -23,9 +28,11 @@ object CsvSheet {
         }
     }
 
-    internal fun workbook(file: File, name: String, pieceCells: Int = PlainCells.PIECE_CELLS): Workbook {
-        if (file.length() == 0L) throw UnreadableException(tr(R.string.common_file_empty))
-        val input = RandomAccessFile(file, "r")
+    internal fun workbook(file: File, name: String, pieceCells: Int = PlainCells.PIECE_CELLS): Workbook = workbook(file.content(), name, pieceCells)
+
+    internal fun workbook(file: Content, name: String, pieceCells: Int = PlainCells.PIECE_CELLS): Workbook {
+        if (file.size == 0L) throw UnreadableException(tr(R.string.common_file_empty))
+        val input = file.input()
         try {
             val format = CsvFormat.detect(input, FileTypes.extensionOf(name))
             val pieces = pieces(input, format, pieceCells)
@@ -43,7 +50,7 @@ object CsvSheet {
     /** Righe intere del file, dal byte [start]. */
     private class Piece(val start: Long, val firstRow: Long, val rows: Int)
 
-    private fun pieces(file: RandomAccessFile, format: CsvFormat, pieceCells: Int): List<Piece> {
+    private fun pieces(file: ContentInput, format: CsvFormat, pieceCells: Int): List<Piece> {
         val out = ArrayList<Piece>()
         val cells = CsvTokenizer(file, format)
         var start = format.start
@@ -71,7 +78,7 @@ object CsvSheet {
      * La prima riga è un'intestazione se ha un testo in ogni cella e, sotto almeno uno di questi testi, ci sono solo numeri, date,
      * codici o indirizzi: due righe di nomi non bastano per dirlo.
      */
-    private fun hasHeader(file: RandomAccessFile, format: CsvFormat): Boolean {
+    private fun hasHeader(file: ContentInput, format: CsvFormat): Boolean {
         val cells = CsvTokenizer(file, format)
         val titles = ArrayList<String>()
         while (cells.next()) {
@@ -99,7 +106,7 @@ object CsvSheet {
 
     private fun isData(text: String) = text.isNotEmpty() && (PlainCells.isNumber(text) || '@' in text || text.count { it.isDigit() } * 2 >= text.length)
 
-    private fun read(file: RandomAccessFile, format: CsvFormat, piece: Piece, header: Boolean, repeatHeader: Boolean): Sheet {
+    private fun read(file: ContentInput, format: CsvFormat, piece: Piece, header: Boolean, repeatHeader: Boolean): Sheet {
         val sheet = SheetBuilder(STYLES)
         val widths = ColumnWidths()
         val pool = TextPool()

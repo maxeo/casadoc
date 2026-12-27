@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.xps
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.Layout
 import net.maxeo.casadoc.view.PageInfo
@@ -13,7 +15,9 @@ import java.io.IOException
 
 /** Documenti XPS e OpenXPS: pagine già impaginate, che diventano un SVG ciascuna. */
 object XpsReader {
-    fun open(file: File, name: String): PageSource {
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource {
         val pack = OfficePackage.open(file)
         try {
             return XpsSource(XpsParts(pack))

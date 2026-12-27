@@ -110,12 +110,12 @@ class LetteringTest {
         }
         // il valore che c'era si vede anche sullo schermo
         val shown = PdfForm.read(source, temp.root)!!
-        assertEquals("山田太郎", text(shown.shown!!))
+        assertEquals("山田太郎", text(shown.shown!!.file!!))
         val target = File(temp.root, "b.pdf")
         val long = "東京都千代田区丸の内一丁目、とても長い住所です。建物の名前と部屋の番号。"
         val values = mapOf("new" to "Rossi 花子", "narrow" to "東京都千代田区丸の内", "tall" to long, "cells" to "山田1234")
         PdfForm.fill(source, target, values, emptyMap(), temp.root)
-        val read = text(PdfForm.read(target, temp.root)!!.shown!!).replace(Regex("\\s"), "")
+        val read = text(PdfForm.read(target, temp.root)!!.shown!!.file!!).replace(Regex("\\s"), "")
         for (v in values.values + "山田太郎") assertTrue("$v in $read", v.replace(" ", "") in read)
         PDDocument.load(target).use { pdf ->
             val form = pdf.documentCatalog.acroForm
@@ -124,7 +124,7 @@ class LetteringTest {
         // riscritto in latino, quello di prima non resta sotto
         val again = File(temp.root, "c.pdf")
         PdfForm.fill(target, again, mapOf("new" to "Bianchi"), emptyMap(), temp.root)
-        text(PdfForm.read(again, temp.root)!!.shown!!).let {
+        text(PdfForm.read(again, temp.root)!!.shown!!.file!!).let {
             assertTrue(it, "Bianchi" in it)
             assertFalse(it, "花子" in it)
         }
@@ -142,7 +142,7 @@ class LetteringTest {
             assertEquals("日本😀", pdf.documentCatalog.acroForm.getField("a").valueAsString)
             assertTrue(pdf.documentCatalog.acroForm.needAppearances)
         }
-        assertEquals("日本□", text(PdfForm.read(target, temp.root)!!.shown!!))
+        assertEquals("日本□", text(PdfForm.read(target, temp.root)!!.shown!!.file!!))
     }
 
     @Test fun hiddenTextInEveryScript() {

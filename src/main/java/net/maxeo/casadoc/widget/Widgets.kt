@@ -22,6 +22,7 @@ import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.audio.FileAudioPlayer
 import net.maxeo.casadoc.audio.SpeechReader
+import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
@@ -54,7 +55,7 @@ class Widgets(private val app: CasadocApp) {
         val scope = app.scope
         scope.launch { app.revision.drop(1).collectLatest { delay(300); update(*WidgetKind.OF_DOCUMENTS.toTypedArray()) } }
         scope.launch { app.recordings.state.drop(1).distinctUntilChanged().collect { update(WidgetKind.RECORD) } }
-        listening.follow(ListeningSource.RECORDING, app.player.state.map { ListeningNow(it.key, it.title, it.subtitle, it.playing, it.duration, it.speed) }, app.player::position) { key ->
+        listening.follow(ListeningSource.RECORDING, app.player.state.map { ListeningNow(it.key.takeIf { _ -> it.traces }, it.title, it.subtitle, it.playing, it.duration, it.speed) }, app.player::position) { key ->
             if (key.startsWith("/")) key else app.library.fileIn(key.substringBefore('/'), key.substringAfter('/')).path
         }
         // appena acceso: l'app può essere caduta registrando, o essere stata aggiornata
@@ -67,7 +68,7 @@ class Widgets(private val app: CasadocApp) {
 
     /** I due lettori nascono solo quando servono: è chi li crea a dirlo. */
     fun follow(player: FileAudioPlayer) = listening.follow(ListeningSource.FILE, player.state.map { s ->
-        ListeningNow(s.file?.path, s.title ?: s.file?.let(player::nameOf).orEmpty(), listOfNotNull(s.artist, s.album).joinToString(" · "), s.playing, s.duration, s.speed)
+        ListeningNow(s.content?.takeIf { it.leavesTraces }?.file?.path, s.title ?: s.content?.let(player::nameOf).orEmpty(), listOfNotNull(s.artist, s.album).joinToString(" · "), s.playing, s.duration, s.speed)
     }, player::position) { it }
 
     fun follow(speech: SpeechReader) = listening.follow(ListeningSource.SPEECH, speech.state.map { ListeningNow(it.key, it.title, it.subtitle, it.playing, it.duration, it.speed) }, speech::position) { speech.document?.file?.path }

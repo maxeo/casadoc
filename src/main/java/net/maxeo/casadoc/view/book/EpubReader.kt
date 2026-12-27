@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.book
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.PageResource
 import net.maxeo.casadoc.view.PageSource
@@ -12,7 +14,9 @@ import java.io.File
 
 /** Libri EPUB, versione 2 e 3. */
 object EpubReader {
-    fun open(file: File, name: String): PageSource {
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource {
         val pack = OfficePackage.open(file) { it.substringAfterLast('.').lowercase() in AUDIO }
         try {
             return BookPage(EpubBook(pack).read(name))

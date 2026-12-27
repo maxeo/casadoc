@@ -2,6 +2,9 @@
 
 package net.maxeo.casadoc.audio
 
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.media.QuietPlayer
@@ -42,10 +45,10 @@ import java.io.File
 
 enum class RepeatMode { OFF, ONE, ALL }
 
-/** Che cosa suona fra i file audio; [file] null quando non c'è niente. */
+/** Che cosa suona fra i file audio: [content] fra [contents], null quando non c'è niente. */
 data class FileAudioState(
-    val file: File? = null,
-    val queue: List<File> = emptyList(),
+    val content: Content? = null,
+    val contents: List<Content> = emptyList(),
     val title: String? = null,
     val artist: String? = null,
     val album: String? = null,
@@ -60,7 +63,11 @@ data class FileAudioState(
     /** Quando si ferma da solo ([SystemClock.elapsedRealtime]). */
     val sleepAt: Long? = null,
     val sleep: Sleep = Sleep.OFF,
-)
+) {
+    /** Quello che suona e gli altri, se sono file del telefono. */
+    val file get() = content?.file
+    val queue get() = contents.mapNotNull { it.file }
+}
 
 /**
  * Il lettore dei file audio, uno per tutta l'app, con Media3: tag, copertina, coda, comandi nella notifica e nelle cuffie
@@ -77,29 +84,34 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
     private var preparing: Job? = null
     private var ticking: Job? = null
     private var sleeping: Job? = null
-    private val names = HashMap<String, String>()   // il nome da mostrare al posto di quello del file
+    private val names = HashMap<Content, String>()   // il nome da mostrare al posto di quello del file
 
     /** Prepara [file] senza farlo partire (se è già quello non cambia niente); [queue] sono gli altri da sentire, lui compreso. Con [start] si comincia da lì. */
-    fun open(file: File, title: String, queue: List<File>, start: Double? = null) {
-        if (_state.value.file == file || player != null && file.path == opened) return
+    fun open(file: File, title: String, queue: List<File>, start: Double? = null) = open(file.content(), title, queue.map { it.content() }, start)
+
+    fun open(content: Content, title: String, queue: List<Content>, start: Double? = null) {
+        if (_state.value.content == content || player != null && content == opened) return
         close()
-        opened = file.path
+        opened = content
         names.clear()
-        names[file.path] = title
-        val files = if (file in queue) queue else listOf(file)
-        _state.value = FileAudioState(file, files, speed = _state.value.speed)
+        names[content] = title
+        val contents = if (content in queue) queue else listOf(content)
+        _state.value = FileAudioState(content, contents, speed = _state.value.speed)
         preparing = scope.launch {
             // le registrazioni del browser non hanno l'indice: si ascolta la copia in cui ci si può spostare
-            val source = withContext(Dispatchers.IO) { if (runCatching { SeekableAudio.needed(file) }.getOrDefault(false)) runCatching { SeekableAudio.copy(file, File(context.cacheDir, "audio")) }.getOrNull() else null }
-            val from = start ?: withContext(Dispatchers.IO) { positions.get(file) }
+            // (sul disco: di quello che non è un file si ascolta l'originale)
+            val file = content.file.takeIf { content.leavesTraces }
+            val source = withContext(Dispatchers.IO) { if (file != null && runCatching { SeekableAudio.needed(file) }.getOrDefault(false)) runCatching { SeekableAudio.copy(file, File(context.cacheDir, "audio")) }.getOrNull()?.content() else null }
+            val from = start ?: withContext(Dispatchers.IO) { positions.get(content) }
+            val items = withContext(Dispatchers.IO) { contents.mapIndexed { i, c -> LocalPlayer.item(if (c == content) source ?: c else c).setMediaId(c.file?.path ?: "content-$i").build() } }
             val p = LocalPlayer.create(context, video = false)
             player = p
             p.setWakeMode(C.WAKE_MODE_LOCAL)
             p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build()
             p.addListener(this@FileAudioPlayer)
-            p.setMediaItems(files.map { MediaItem.Builder().setMediaId(it.path).setUri(LocalPlayer.uriOf(if (it == file) source ?: it else it)).build() }, files.indexOf(file), (from * 1000).toLong())
+            p.setMediaItems(items, contents.indexOf(content), (from * 1000).toLong())
             p.setPlaybackSpeed(_state.value.speed)
-            session = MediaSession.Builder(context, QuietPlayer(context, p)).setId("files").setSessionActivity(MainActivity.pending(context)).setMediaButtonPreferences(buttons(files.size > 1)).build()
+            session = MediaSession.Builder(context, QuietPlayer(context, p)).setId("files").setSessionActivity(MainActivity.pending(context)).setMediaButtonPreferences(buttons(contents.size > 1)).build()
             p.prepare()
             // il servizio si avvia adesso, che l'app è davanti: poi pensa da solo a mettersi in primo piano quando suona
             try {
@@ -118,7 +130,7 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
         }
     }
 
-    private var opened: String? = null
+    private var opened: Content? = null
     private var wantsPlay = false
 
     private fun buttons(queue: Boolean): List<CommandButton> {
@@ -220,7 +232,7 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
     // solo i file lunghi si riprendono da dove si era: una canzone no
     private fun remember() {
         val s = _state.value
-        if (s.file != null && s.duration >= LONG) positions.put(s.file, position(), s.duration)
+        if (s.content != null && s.duration >= LONG) positions.put(s.content, position(), s.duration)
     }
 
     // ---------------------------------------------------------------- dal lettore
@@ -235,9 +247,9 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
     }
 
     override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
-        val file = item?.mediaId?.let(::File) ?: return
-        if (file == _state.value.file) return
-        _state.value = _state.value.copy(file = file, title = null, artist = null, album = null, cover = null, duration = 0.0, seekable = false, problem = null)
+        val content = contentOf(item) ?: return
+        if (content == _state.value.content) return
+        _state.value = _state.value.copy(content = content, title = null, artist = null, album = null, cover = null, duration = 0.0, seekable = false, problem = null)
     }
 
     override fun onMediaMetadataChanged(m: MediaMetadata) {
@@ -254,11 +266,13 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
             // senza un titolo nei tag la notifica resterebbe vuota
             val item = p.currentMediaItem
             if (p.mediaMetadata.title.isNullOrBlank() && item != null)
-                p.replaceMediaItem(p.currentMediaItemIndex, item.buildUpon().setMediaMetadata(MediaMetadata.Builder().setTitle(nameOf(File(item.mediaId))).build()).build())
+                p.replaceMediaItem(p.currentMediaItemIndex, item.buildUpon().setMediaMetadata(MediaMetadata.Builder().setTitle(contentOf(item)?.let(::nameOf)).build()).build())
         }
     }
 
-    fun nameOf(file: File) = names[file.path] ?: file.nameWithoutExtension
+    private fun contentOf(item: MediaItem?) = item?.let { i -> _state.value.contents.withIndex().firstOrNull { (n, c) -> (c.file?.path ?: "content-$n") == i.mediaId }?.value }
+
+    fun nameOf(content: Content) = names[content] ?: content.name.substringBeforeLast('.')
 
     override fun onTracksChanged(tracks: Tracks) {
         if (tracks.isEmpty) return
@@ -278,14 +292,14 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
     }
 
     private fun fail(mime: String?) {
-        val file = _state.value.file ?: return
+        val content = _state.value.content ?: return
         player?.pause()
         scope.launch {
-            val probe = withContext(Dispatchers.IO) { Probe.of(file) }
+            val probe = withContext(Dispatchers.IO) { Probe.of(content) }
             // la traccia audio c'è ma il lettore l'ha scartata: il suo formato lo dicono i byte del file
-            val text = if (mime == null && !probe.foreign && probe.audio != null) MediaProblem.unsupported(nameOf(file), false, probe.audio)
-            else MediaProblem.of(nameOf(file), false, probe, mime)
-            if (_state.value.file == file) _state.value = _state.value.copy(problem = text)
+            val text = if (mime == null && !probe.foreign && probe.audio != null) MediaProblem.unsupported(nameOf(content), false, probe.audio)
+            else MediaProblem.of(nameOf(content), false, probe, mime)
+            if (_state.value.content == content) _state.value = _state.value.copy(problem = text)
         }
     }
 

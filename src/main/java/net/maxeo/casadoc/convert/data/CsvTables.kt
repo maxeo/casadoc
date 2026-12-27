@@ -5,10 +5,12 @@ import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
+import net.maxeo.casadoc.content.ContentInput
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.input
 import net.maxeo.casadoc.view.sheet.CsvFormat
 import net.maxeo.casadoc.view.sheet.CsvTokenizer
 import java.io.File
-import java.io.RandomAccessFile
 
 /**
  * Legge un file di righe una riga alla volta, anche se è enorme. Lo scorre due volte: la prima solo per capire, colonna per colonna, se la
@@ -29,7 +31,7 @@ internal class CsvTables(private val file: File, private val extension: String, 
 
     fun read(sink: TableSink) {
         if (file.length() == 0L) throw UnreadableException(tr(R.string.common_file_empty))
-        RandomAccessFile(file, "r").use { input ->
+        file.content().input().use { input ->
             val format = CsvFormat.detect(input, extension)
             scan(input, format, 0) { cells -> cells.forEachIndexed(::learn) }
             // dove la virgola separa le celle, i decimali hanno il punto
@@ -39,7 +41,7 @@ internal class CsvTables(private val file: File, private val extension: String, 
         }
     }
 
-    private fun scan(input: RandomAccessFile, format: CsvFormat, before: Long, row: (List<String>) -> Unit) {
+    private fun scan(input: ContentInput, format: CsvFormat, before: Long, row: (List<String>) -> Unit) {
         val tokens = CsvTokenizer(input, format, longest = LONGEST)
         val cells = ArrayList<String>()
         var rows = 0

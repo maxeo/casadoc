@@ -1,22 +1,22 @@
 package net.maxeo.casadoc.view.model
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.input
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.PageResource
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
-import java.io.File
 import java.io.InputStream
-import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.zip.DataFormatException
 import java.util.zip.Inflater
 
 /** Il G-code binario di Prusa (.bgcode): blocchi compressi, uno dietro l'altro, con note, anteprime e comandi. */
-internal class BinaryGcode(file: File) : Closeable {
-    private val input = RandomAccessFile(file, "r")
+internal class BinaryGcode(file: Content) : Closeable {
+    private val input = file.input()
     private class Block(val type: Int, val compression: Int, val unpacked: Int, val size: Int, val kind: Int, val width: Int, val at: Long)
 
     private val blocks = ArrayList<Block>()

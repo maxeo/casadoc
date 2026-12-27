@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.mail
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content as Source
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.PageSource
 import net.maxeo.casadoc.view.cfb.CompoundFile
@@ -67,7 +69,9 @@ class MsgReader private constructor(private val compound: CompoundFile) {
         private const val DATA = 0x3701
         private const val MAX_ITEMS = 2000
 
-        fun open(file: File): PageSource {
+        fun open(file: File): PageSource = open(file.content())
+
+        fun open(file: Source): PageSource {
             val compound = CompoundFile.open(file)
             try {
                 if (!compound.exists(PROPERTIES)) throw MailReader.notMail()

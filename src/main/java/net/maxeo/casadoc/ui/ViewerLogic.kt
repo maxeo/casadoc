@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.ui
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.l10n.tr
 import java.io.File
 import kotlin.math.ceil
@@ -18,6 +20,12 @@ object ReadingPlaces {
 
     operator fun set(file: File, place: String) {
         places[key(file)] = place
+    }
+
+    operator fun get(content: Content): String = content.file?.takeIf { content.leavesTraces }?.let(::get).orEmpty()
+
+    operator fun set(content: Content, place: String) {
+        if (content.leavesTraces) content.file?.let { set(it, place) }
     }
 
     // un file cambiato non è più quello di prima

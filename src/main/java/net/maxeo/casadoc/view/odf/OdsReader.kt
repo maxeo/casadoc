@@ -1,6 +1,9 @@
 package net.maxeo.casadoc.view.odf
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.head
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.l10n.trCount
@@ -15,7 +18,9 @@ import java.io.InputStream
 
 /** Fogli OpenDocument: ods, ots e fods, che è lo stesso XML senza lo zip. */
 object OdsReader {
-    fun open(file: File, name: String): PageSource = workbook(file).let { book ->
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource = workbook(file).let { book ->
         try {
             SheetPage(book)
         } catch (e: Throwable) {
@@ -24,9 +29,11 @@ object OdsReader {
         }
     }
 
-    internal fun workbook(file: File, maxCells: Int = Sheet.MAX_CELLS): Workbook {
-        val start = file.inputStream().use { s -> ByteArray(200).let { b -> b.copyOf(maxOf(0, s.read(b))) } }
-        if (String(start, Charsets.ISO_8859_1).trimStart('\u00ef', '\u00bb', '\u00bf', ' ', '\r', '\n', '\t').startsWith("<")) return workbook(null, maxCells, null) { file.inputStream().buffered() }
+    internal fun workbook(file: File, maxCells: Int = Sheet.MAX_CELLS): Workbook = workbook(file.content(), maxCells)
+
+    internal fun workbook(file: Content, maxCells: Int = Sheet.MAX_CELLS): Workbook {
+        val start = file.head(200)
+        if (String(start, Charsets.ISO_8859_1).trimStart('\u00ef', '\u00bb', '\u00bf', ' ', '\r', '\n', '\t').startsWith("<")) return workbook(null, maxCells, null) { file.stream().buffered() }
         val pack = OfficePackage.open(file)
         try {
             val encrypted = pack.has("encrypted-package") || pack.xml("META-INF/manifest.xml")?.descendants()?.any { it.name == "encryption-data" } == true

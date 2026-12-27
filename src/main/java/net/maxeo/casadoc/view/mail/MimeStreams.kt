@@ -1,13 +1,12 @@
 package net.maxeo.casadoc.view.mail
 
-import java.io.File
-import java.io.FileInputStream
 import java.io.InputStream
+import net.maxeo.casadoc.content.Content as Source
+import net.maxeo.casadoc.content.input
 
 /** Un pezzo di file, da [start] a [end]. */
-fun slice(file: File, start: Long, end: Long): InputStream {
-    val input = FileInputStream(file)
-    input.channel.position(start)
+fun slice(file: Source, start: Long, end: Long): InputStream {
+    val input = file.input().also { it.seek(start) }
     return object : InputStream() {
         private var left = end - start
 
