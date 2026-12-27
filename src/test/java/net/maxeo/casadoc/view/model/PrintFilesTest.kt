@@ -148,6 +148,13 @@ class PrintFilesTest {
         assertArrayEquals("aaaaaaaaab".toByteArray(), Heatshrink.unpack(shrink("aaaaaaaaab".toByteArray(), 12), 10, 12, 4))
     }
 
+    /** Tanti blocchi vuoti che dicono di contenere 32 MB: la memoria si prenota per quello che c'è. */
+    @Test(timeout = 10_000) fun emptyBlocksOfBinaryGcode() {
+        val block = little(14) { putShort(2); putShort(2); putInt(32 shl 20); putInt(0) }
+        val file = little(10) { put("GCDE".toByteArray()); putInt(1); putShort(0) } + (1..20_000).fold(ByteArrayOutputStream()) { out, _ -> out.also { it.write(block) } }.toByteArray()
+        assertUnreadable { GcodeReader.read(file("a.bgcode", file)) }
+    }
+
     companion object {
         private val PNG = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 13, 10, 26, 10, 0, 0, 0, 0)
 

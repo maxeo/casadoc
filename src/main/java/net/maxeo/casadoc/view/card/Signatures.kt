@@ -3,6 +3,7 @@ package net.maxeo.casadoc.view.card
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
 import java.math.BigInteger
@@ -123,7 +124,7 @@ internal class Envelope(private val bytes: SourceBytes) {
             certificate?.notBefore?.toInstant(), certificate?.notAfter?.toInstant(), attributes?.let { attribute(it, SIGNING_TIME) }?.let(::time), stamp, method.orEmpty())
     }
 
-    private fun joined(x: Asn1): ByteArray = x.pieces().fold(ByteArray(0)) { b, p -> b + bytes.read(p.first, p.last + 1) }
+    private fun joined(x: Asn1): ByteArray = ByteArrayOutputStream().also { out -> for (p in x.pieces()) out.write(bytes.read(p.first, p.last + 1)) }.toByteArray()
 
     private fun check(key: PublicKey, hash: String, method: String, attributes: Asn1?, signature: ByteArray, digests: HashMap<String, ByteArray?>): Verdict {
         val verifier = verifier(method)

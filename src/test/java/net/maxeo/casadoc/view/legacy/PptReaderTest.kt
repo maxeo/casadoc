@@ -236,4 +236,18 @@ class PptReaderTest {
             assertTrue(page.html(3).let { "Quattro" in it && "manca una forma" in it })
         }
     }
+
+    /** Tanti salvataggi che danno tutti lo stesso indice, di qualche mega: si legge quanto il file, non una volta per salvataggio. */
+    @Test(timeout = 10_000) fun manySavesWithTheSameDirectory() {
+        val stream = java.io.ByteArrayOutputStream()
+        stream.write(record(PptRecord.PERSIST_DIRECTORY, ByteArray(8 shl 20)))
+        var last = 0
+        repeat(5_000) {
+            val at = stream.size()
+            stream.write(record(PptRecord.USER_EDIT, 0, 0, last, 0, 1, 100, 0))
+            last = at
+        }
+        val bytes = net.maxeo.casadoc.view.cfb.CompoundBuilder.build("PowerPoint Document" to stream.toByteArray(), "Current User" to record(4086, 20, 0xE391C05F.toInt(), last, 0, 0))
+        assertThrows(UnreadableException::class.java) { PptReader.open(file(bytes), "x.ppt") }
+    }
 }

@@ -95,6 +95,8 @@ fun rememberSpokenFile(file: File, type: String): OpenedText? {
                 OpenedText(null, tr(R.string.common_file_damaged))
             } catch (e: OutOfMemoryError) {
                 OpenedText(null, tr(R.string.common_file_too_large))
+            } catch (e: StackOverflowError) {
+                OpenedText(null, tr(R.string.common_file_damaged))
             }
         }
     }

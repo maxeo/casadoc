@@ -172,7 +172,14 @@ class ContentRandomAccess(content: Content) : RandomAccessRead {
 private const val PDF_MEMORY = 96L shl 20
 
 /** Il PDF aperto con pdfbox. Gli appoggi di un file vanno in [temporaries]; gli altri non toccano il disco. */
-fun Content.pdf(temporaries: File, password: String = ""): PDDocument {
+fun Content.pdf(temporaries: File, password: String = ""): PDDocument = try {
+    openPdf(temporaries, password)
+} catch (e: StackOverflowError) {
+    // elenchi uno dentro l'altro a migliaia
+    throw IOException("pdf troppo annidato", e)
+}
+
+private fun Content.openPdf(temporaries: File, password: String): PDDocument {
     file?.let { return PDDocument.load(it, password, MemoryUsageSetting.setupTempFileOnly().setTempDir(temporaries)) }
     val scratch = ScratchFile(MemoryUsageSetting.setupMainMemoryOnly(PDF_MEMORY))
     try {

@@ -33,7 +33,7 @@ internal object Functions {
             "AND" -> values(args, c).all { it == null || Values.bool(it) }
             "OR" -> values(args, c).any { it != null && Values.bool(it) }
             "NOT" -> !Values.bool(value(args, 0, c))
-            "CONCATENATE", "CONCAT" -> values(args, c).joinToString("") { Values.text(it) }
+            "CONCATENATE", "CONCAT" -> Values.join(values(args, c))
             "LEN" -> text(args, c).length.toDouble()
             "UPPER" -> text(args, c).uppercase()
             "LOWER" -> text(args, c).lowercase()

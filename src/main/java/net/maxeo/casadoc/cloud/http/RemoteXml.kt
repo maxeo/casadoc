@@ -25,12 +25,17 @@ internal class RemoteNode(val name: String) {
 
 /**
  * Le risposte XML di WebDAV e S3. Il server non è fidato: niente DOCTYPE (quindi niente entità, interne o esterne), e profondità, numero di
- * elementi e testo di ognuno hanno un limite.
+ * elementi e testo, di ognuno e di tutti insieme, hanno un limite.
  */
 internal object RemoteXml {
     private const val MAX_DEPTH = 40
     private const val MAX_NODES = 60_000
     private const val MAX_TEXT = 100_000
+
+    /** Il testo di tutta la risposta: una base, più quello che serve a ogni voce, e mai più di [MAX_ALL]. */
+    private const val MIN_ALL = 8L shl 20
+    private const val PER_ITEM = 1000L
+    private const val MAX_ALL = 64L shl 20
     private val factory = SAXParserFactory.newInstance().apply { isNamespaceAware = true }
 
     /** Legge tutto; gli elementi [each] passano da [item] appena chiusi e non restano in memoria. */
@@ -56,6 +61,8 @@ internal object RemoteXml {
     private class Handler(private val each: Set<String>, private val item: (RemoteNode) -> Unit) : DefaultHandler2() {
         private val stack = ArrayList<RemoteNode>()
         private var nodes = 0
+        private var items = 0
+        private var all = 0L
         var root: RemoteNode? = null
 
         private fun refuse(why: String): Nothing = throw SAXException(RemoteException(RemoteProblem.BROKEN, why))
@@ -74,6 +81,8 @@ internal object RemoteXml {
         override fun characters(ch: CharArray, start: Int, length: Int) {
             val at = stack.lastOrNull()?.content ?: return
             if (at.length + length > MAX_TEXT) refuse("valore enorme")
+            all += length
+            if (all > minOf(MIN_ALL + PER_ITEM * items, MAX_ALL)) refuse("risposta enorme")
             at.append(ch, start, length)
         }
 
@@ -84,6 +93,7 @@ internal object RemoteXml {
             stack.last().children.removeAt(stack.last().children.size - 1)
             // il conto riparte: a limitare le voci è chi le riceve
             nodes = stack.size
+            items++
             try {
                 item(node)
             } catch (e: RemoteException) {

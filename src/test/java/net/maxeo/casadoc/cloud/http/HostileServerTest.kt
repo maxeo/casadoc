@@ -5,6 +5,7 @@ import net.maxeo.casadoc.cloud.RemoteException
 import net.maxeo.casadoc.cloud.RemoteField
 import net.maxeo.casadoc.cloud.RemoteKind
 import net.maxeo.casadoc.cloud.RemoteProblem
+import net.maxeo.casadoc.cloud.all
 import net.maxeo.casadoc.cloud.http.FakeServer.Answer
 import net.maxeo.casadoc.cloud.s3.S3Store
 import net.maxeo.casadoc.cloud.webdav.HttpLogin
@@ -135,5 +136,46 @@ class HostileServerTest {
         assertEquals("%+1a%-1", unpercent("%+1a%-1"))
         assertNotNull(RemoteHttp.address("esempio.it/dav").takeIf { it.isHttps })
         assertEquals(RemoteProblem.UNSUPPORTED, problem { RemoteHttp.address("ftp://x") })
+    }
+
+    /** Poche voci enormi e tante piccole: conta quanto è lungo l'elenco intero. */
+    @Test fun listingsHaveALimitAsAWhole() {
+        val big = "e".repeat(99_000)
+        val entry = "<d:response><d:href>/f</d:href><d:propstat><d:prop><d:getetag>$big</d:getetag><d:getcontenttype>$big</d:getcontenttype><d:getlastmodified>$big</d:getlastmodified><d:displayname>$big</d:displayname></d:prop></d:propstat></d:response>"
+        FakeServer { multi(response("/", true) + entry.repeat(75)) }.use { s -> assertEquals(RemoteProblem.BROKEN, problem { webdav(s.address).use { it.list(it.root) } }) }
+        val name = "nome-lungo-di-un-file-".repeat(8)
+        FakeServer { multi(response("/", true) + (1..20_000).joinToString("") { response("/$name$it") }) }.use { s -> assertEquals(20_000, webdav(s.address).use { it.list(it.root).entries.size }) }
+    }
+
+    @Test(timeout = 20_000) fun downloadsStopAtTheDeclaredSize() {
+        val list = "<d:response><d:href>/a.txt</d:href><d:propstat><d:prop><d:resourcetype/><d:getcontentlength>10</d:getcontentlength><d:getetag>\"x\"</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"
+        val zeros = object : InputStream() {
+            override fun read() = 0
+            override fun read(b: ByteArray, off: Int, len: Int) = len
+        }
+        val folder = java.nio.file.Files.createTempDirectory("remoti").toFile()
+        try {
+            FakeServer { a -> if (a.method == "GET") Answer(200, emptyMap(), zeros) else multi(list) }.use { s ->
+                webdav(s.address).use { store ->
+                    var most = 0L
+                    val progress = net.maxeo.casadoc.files.Progress { done, _, _ ->
+                        most = done
+                        check(done < 32 shl 20) { "non si ferma" }
+                    }
+                    assertEquals(RemoteProblem.BROKEN, problem { net.maxeo.casadoc.cloud.RemoteCache(folder).fetch("p", store, store.entry("/a.txt"), progress) })
+                    assertTrue("$most", most < 1 shl 20)
+                }
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    /** Un elenco a pezzi che non finisce mai, ogni volta con un segno nuovo. */
+    @Test(timeout = 20_000) fun endlessPagesStop() {
+        var page = 0
+        FakeServer { page++; Answer(200, emptyMap(), "<ListBucketResult><IsTruncated>true</IsTruncated><NextContinuationToken>t$page</NextContinuationToken><Contents><Key>k$page</Key><Size>1</Size></Contents></ListBucketResult>") }.use { s ->
+            assertEquals(RemoteProblem.BROKEN, problem { s3(s.address).use { it.all(it.root, 50) { check(page < 500) { "non si ferma" } } } })
+        }
     }
 }

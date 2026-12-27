@@ -99,6 +99,12 @@ class DrawingFilesTest {
         assertUnreadable("vuoto") { StepReader.read(file("a.step", "  ")) }
     }
 
+    @Test(timeout = 10_000) fun blockThatContainsItself() {
+        val grid = "0 INSERT|8 0|2 B|70 500|71 500|44 1|45 1"
+        assertUnreadable { dxf(grid, "0 SECTION|2 BLOCKS|0 BLOCK|2 B|10 0|20 0|$grid|0 ENDBLK|0 ENDSEC|") }
+        assertUnreadable { dxf(grid, "0 SECTION|2 BLOCKS|0 BLOCK|2 B|10 0|20 0|${"0 LINE|60 1|".repeat(200)}0 ENDBLK|0 ENDSEC|") }
+    }
+
     companion object {
         private fun pairs(s: String) = s.split('|').filter { it.isNotEmpty() }.joinToString("") { it.substringBefore(' ') + "\n" + it.substringAfter(' ') + "\n" }
 

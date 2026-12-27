@@ -51,12 +51,17 @@ object SignedFiles {
             sign()
         }
 
+        /** La firma scritta un byte per volta, in tanti pezzi quanti dice. */
+        var pieces = 0
+
+        private fun seal(b: ByteArray) = if (pieces == 0) der(4, sign(b)) else der(0x24, ByteArray(pieces * 3) { if (it % 3 == 0) 4 else 1 })
+
         fun info(content: ByteArray, attributes: Boolean = true): ByteArray {
             val head = arrayOf(integer(1), der(0x30, authority, integer(serial)), sha256)
-            if (!attributes) return der(0x30, *head, algorithm, der(4, sign(content)))
+            if (!attributes) return der(0x30, *head, algorithm, seal(content))
             val signed = der(0x30, oid("1.2.840.113549.1.9.3"), der(0x31, oid("1.2.840.113549.1.7.1"))) + der(0x30, oid("1.2.840.113549.1.9.5"), der(0x31, der(0x17, "260303093000Z".toByteArray()))) +
                 der(0x30, oid("1.2.840.113549.1.9.4"), der(0x31, der(4, MessageDigest.getInstance("SHA-256").digest(content))))
-            return der(0x30, *head, der(0xa0, signed), algorithm, der(4, sign(der(0x31, signed))))
+            return der(0x30, *head, der(0xa0, signed), algorithm, seal(der(0x31, signed)))
         }
     }
 

@@ -36,7 +36,7 @@ internal class Parser private constructor(private val tokens: List<Token>) {
         while (true) {
             takeOperator("&") ?: return left
             val (a, b) = left to sum()
-            left = { Values.text(scalar(a(it))) + Values.text(scalar(b(it))) }
+            left = { Values.join(listOf(scalar(a(it)), scalar(b(it)))) }
         }
     }
 

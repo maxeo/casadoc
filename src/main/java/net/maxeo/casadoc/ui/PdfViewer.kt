@@ -161,6 +161,8 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
                     null
                 } catch (e: OutOfMemoryError) {
                     null
+                } catch (e: StackOverflowError) {
+                    null
                 }
             }
             awaitCancellation()
@@ -308,6 +310,8 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
             } catch (e: Exception) {
                 null
             } catch (e: OutOfMemoryError) {
+                null
+            } catch (e: StackOverflowError) {
                 null
             })
         }

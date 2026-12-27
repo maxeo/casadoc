@@ -55,7 +55,8 @@ internal class ConditionFormat(private val sheet: Sheet, private val index: Int,
         }
         private val numbers: DoubleArray by lazy(LazyThreadSafetyMode.NONE) {
             val out = ArrayList<Double>()
-            for (range in condition.ranges) sheet.forEach(range) { row, column, i -> (value(sheet, i, index, row, column, calculator) as? Double)?.let { out += it } }
+            // intervalli uno sull'altro darebbero gli stessi numeri tante volte
+            for (range in condition.ranges) if (out.size <= Sheet.MAX_CELLS) sheet.forEach(range) { row, column, i -> (value(sheet, i, index, row, column, calculator) as? Double)?.let { out += it } }
             out.toDoubleArray().also { it.sort() }
         }
         private val limits: List<Double?> by lazy(LazyThreadSafetyMode.NONE) {

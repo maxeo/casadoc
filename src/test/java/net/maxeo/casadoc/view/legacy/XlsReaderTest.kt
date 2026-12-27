@@ -181,4 +181,24 @@ class XlsReaderTest {
             file.delete()
         }
     }
+
+    /** Ventimila fogli che cominciano tutti nello stesso punto: contarne le celle non deve costare ventimila letture. */
+    @Test(timeout = 10_000) fun manySheetsInTheSamePlace() {
+        fun extra(start: Int) = Array(20_000) { r(XlsRecords.BOUNDSHEET, start.toLong(), 0, 1.toByte(), 0.toByte(), "B") }
+        val start = globals(0, *extra(0)).size
+        val cells = Biff().apply {
+            record(XlsRecords.BOF, 0x600, 0x10, 0, 0, 0L, 0L)
+            repeat(60_000) { record(XlsRecords.NUMBER, it, 0, 0, 1.0) }
+            record(XlsRecords.EOF)
+        }
+        XlsReader.workbook(file(globals(start, *extra(start)).bytes() + cells.bytes())).use { book -> assertEquals(1.0, book.sheet(0).cell(1, 1)!!.number, 0.0) }
+    }
+
+    @Test(timeout = 10_000) fun manyLinksOnTheSameCells() {
+        val address = "https://example.org\u0000".toByteArray(Charsets.UTF_16LE)
+        val link = r(XlsRecords.HLINK, 0, 200, 0, 200, ByteArray(16), 2L, 1L, 0x79EAC9E0L, ByteArray(12), address.size.toLong(), address)
+        XlsReader.workbook(file(xls(emptyArray(), r(XlsRecords.NUMBER, 0, 0, 0, 1.0), *Array(20_000) { link }))).use { book ->
+            assertEquals("https://example.org", book.sheet(0).links[net.maxeo.casadoc.view.sheet.CellName.key(201, 201)])
+        }
+    }
 }
