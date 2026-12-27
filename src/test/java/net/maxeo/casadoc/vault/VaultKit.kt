@@ -55,7 +55,8 @@ class VaultKit(val root: File, val phone: FakePhone = FakePhone(), val breaker: 
     private var time = OffsetDateTime.parse("2026-12-27T10:00:00+01:00")
     val vaults = File(root, "vault").also { it.mkdirs() }
     val disk = VaultDisk({ vaults.usableSpace }, breaker)
-    val library = Library(File(root, "library").also { it.mkdirs() }, { time.also { time = time.plusSeconds(1) } })
+    val library = Library(File(root, "library").also { it.mkdirs() }, { time.also { time = time.plusSeconds(1) } }, vaults = VaultPlace(vaults, disk))
+    val place = VaultPlace(vaults, disk)
     val forgotten = ArrayList<File>()
 
     val folder get() = VaultFolder.all(vaults, disk).single()
