@@ -99,6 +99,7 @@ class HuffmanText(huff: ByteArray, dictionaries: List<ByteArray>) : MobiText {
             highest[n] = top(huff.u32(second + (n - 1) * 8 + 4), n)
         }
         val total = dictionaries[0].u32(8)
+        var stored = 0L
         for (d in dictionaries) {
             if (!d.startsWith("CDIC")) throw broken()
             val count = minOf(1L shl minOf(20, d.u32(12).toInt()), total - phrases.size).toInt()
@@ -106,7 +107,8 @@ class HuffmanText(huff: ByteArray, dictionaries: List<ByteArray>) : MobiText {
                 val at = 16 + d.u16(16 + i * 2)
                 val head = d.u16(at)
                 val length = head and 0x7FFF
-                if (at + 2 + length > d.size) throw broken()
+                stored += length
+                if (at + 2 + length > d.size || stored > MAX_EXPANDED) throw broken()
                 phrases += Phrase(d.copyOfRange(at + 2, at + 2 + length), head and 0x8000 != 0)
             }
         }

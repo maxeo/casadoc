@@ -87,6 +87,8 @@ private class Exr(private val job: Job) {
         val h = if (tiled) tileHeight else rows
         if (channels.isEmpty() || channels.size > 1000 || h !in 1..100_000 || raster.width.toLong() * h > 64_000_000) throw IOException("struttura")
         val across = (raster.width + w - 1) / w
+        // l'elenco dei blocchi sta in testa: se non c'è tutto le misure sono finte
+        if (table + across.toLong() * ((raster.height + h - 1) / h) * 8 > f.size) throw IOException("struttura")
         val buffer = IntArray(raster.width * h)
         return raster.fill {
             var missing: IOException? = null

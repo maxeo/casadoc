@@ -13,6 +13,9 @@ import net.maxeo.casadoc.content.ContentInput
 import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.content.input
 
+/** Il file chiede troppo lavoro per quello che serve. Non è una [IOException]: chi legge non deve prenderla per un pezzo rovinato e andare avanti. */
+class TooSlowException : RuntimeException()
+
 /** Un file (o un pezzo già in memoria) da leggere in qualunque punto: del file si tengono solo gli ultimi blocchi toccati. */
 class Input private constructor(private val file: ContentInput?, whole: ByteArray?) : Closeable {
     constructor(content: Content) : this(content.input(), null)
@@ -24,6 +27,18 @@ class Input private constructor(private val file: ContentInput?, whole: ByteArra
     /** L'ordine dei byte di [u16], [u32] e parenti; lo decide chi legge il formato. */
     var little = false
 
+    /** Entro quando si deve finire, in `System.nanoTime`; null senza fretta. Passato, ogni lettura lancia [TooSlowException]. */
+    var deadline: Long? = null
+    private var reads = 0
+
+    /** Concede [seconds] da adesso: per le miniature, che nessuno aspetta guardando. */
+    fun within(seconds: Int) = apply { deadline = System.nanoTime() + seconds * 1_000_000_000L }
+
+    fun checkTime() {
+        val d = deadline ?: return
+        if (System.nanoTime() - d > 0) throw TooSlowException()
+    }
+
     private var block: ByteArray = whole ?: ByteArray(0)
     private var from = 0L
     private var until = whole?.size?.toLong() ?: 0L
@@ -32,6 +47,7 @@ class Input private constructor(private val file: ContentInput?, whole: ByteArra
     }
 
     fun u8(at: Long): Int {
+        if (++reads and 0xfff == 0) checkTime()
         if (at < from || at >= until) load(at)
         return block[(at - from).toInt()].toInt() and 0xff
     }
@@ -66,6 +82,7 @@ class Input private constructor(private val file: ContentInput?, whole: ByteArra
 
     /** [length] byte da [at]; se il file finisce prima, quelli che ci sono e zeri. */
     fun read(at: Long, into: ByteArray, length: Int = into.size): Int {
+        checkTime()
         val n = minOf(length.toLong(), size - at).coerceAtLeast(0).toInt()
         if (file == null) System.arraycopy(block, minOf(at, size).toInt(), into, 0, n) else if (n > 0) {
             file.seek(at)

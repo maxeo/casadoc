@@ -59,8 +59,8 @@ object Markup {
                     }
                     next == '!' -> {
                         val close = s.indexOf('>', open)
-                        val inner = s.indexOf('[', open)
-                        at = if (inner in 0 until maxOf(0, close)) after(find("]>", inner).let { if (it < 0) close else it + 1 }) else after(close)
+                        val inner = (open until maxOf(open, close)).firstOrNull { s[it] == '[' }
+                        at = if (inner != null) after(find("]>", inner).let { if (it < 0) close else it + 1 }) else after(close)
                     }
                     else -> at = after(s.indexOf('>', open))
                 }

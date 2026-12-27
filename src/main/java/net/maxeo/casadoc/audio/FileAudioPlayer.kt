@@ -28,6 +28,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.cloud.RemoteTexts
@@ -111,7 +112,7 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
             p.addListener(this@FileAudioPlayer)
             p.setMediaItems(items, contents.indexOf(content), (from * 1000).toLong())
             p.setPlaybackSpeed(_state.value.speed)
-            session = MediaSession.Builder(context, QuietPlayer(context, p)).setId("files").setSessionActivity(MainActivity.pending(context)).setMediaButtonPreferences(buttons(contents.size > 1)).build()
+            session = MediaSession.Builder(context, QuietPlayer(context, p) { outside.open }).setId("files").setSessionActivity(MainActivity.pending(context)).setMediaButtonPreferences(buttons(contents.size > 1)).build()
             p.prepare()
             // il servizio si avvia adesso, che l'app è davanti: poi pensa da solo a mettersi in primo piano quando suona
             try {
@@ -128,6 +129,12 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
             if (wantsPlay) p.play()
             wantsPlay = false
         }
+    }
+
+    /** Come per gli altri lettori: a blocco chiuso notifica e cuffie possono solo fermare quello che è protetto. */
+    val outside = (context.applicationContext as CasadocApp).let { app ->
+        OutsideGate({ app.lock.engaged }) { val file = _state.value.file; withContext(Dispatchers.IO) { app.lock.isLocked(file) } }
+            .also { it.follow(scope, state.map { s -> s.content?.let { c -> c.file?.path ?: c.name } }, app.revision) {} }
     }
 
     private var opened: Content? = null

@@ -58,13 +58,21 @@ internal object MobiPositions {
         return out.toByteArray()
     }
 
-    fun hasContent(b: ByteArray, from: Int, to: Int): Boolean {
-        var inTag = false
-        for (i in from until to) when (val c = b.u8(i)) {
-            '<'.code -> if (b.startsWith("<img", i)) return true else inTag = true
-            '>'.code -> inTag = false
-            else -> if (!inTag && c > 0x20) return true
+    /** Se in [b] c'è qualcosa da vedere da un certo punto in poi; allungando non rilegge quello che ha già guardato. */
+    class Content(private val b: ByteArray, private var at: Int) {
+        private var inTag = false
+        private var found = false
+
+        fun until(to: Int): Boolean {
+            while (!found && at < to) {
+                when (val c = b.u8(at)) {
+                    '<'.code -> if (b.startsWith("<img", at)) found = true else inTag = true
+                    '>'.code -> inTag = false
+                    else -> if (!inTag && c > 0x20) found = true
+                }
+                at++
+            }
+            return found
         }
-        return false
     }
 }

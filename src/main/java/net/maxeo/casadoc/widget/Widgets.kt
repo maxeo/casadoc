@@ -53,11 +53,9 @@ class Widgets(private val app: CasadocApp) {
     @OptIn(FlowPreview::class)
     fun start() {
         val scope = app.scope
-        scope.launch { app.revision.drop(1).collectLatest { delay(300); update(*WidgetKind.OF_DOCUMENTS.toTypedArray()) } }
+        scope.launch { app.revision.drop(1).collectLatest { delay(300); update(*WidgetKind.OF_DOCUMENTS.toTypedArray()); if (app.lock.on) update(WidgetKind.LISTEN) } }
         scope.launch { app.recordings.state.drop(1).distinctUntilChanged().collect { update(WidgetKind.RECORD) } }
-        listening.follow(ListeningSource.RECORDING, app.player.state.map { ListeningNow(it.key.takeIf { _ -> it.traces }, it.title, it.subtitle, it.playing, it.duration, it.speed) }, app.player::position) { key ->
-            if (key.startsWith("/")) key else app.library.fileIn(key.substringBefore('/'), key.substringAfter('/')).path
-        }
+        listening.follow(ListeningSource.RECORDING, app.player.state.map { ListeningNow(it.key.takeIf { _ -> it.traces }, it.title, it.subtitle, it.playing, it.duration, it.speed) }, app.player::position) { recording(it).path }
         // appena acceso: l'app può essere caduta registrando, o essere stata aggiornata
         scope.launch {
             delay(1_500)
@@ -65,6 +63,9 @@ class Widgets(private val app: CasadocApp) {
             offerPreviews()
         }
     }
+
+    /** Il file che dice la chiave di `AudioPlayer`: un percorso, o il documento e la voce. */
+    fun recording(key: String) = if (key.startsWith("/")) File(key) else app.library.fileIn(key.substringBefore('/'), key.substringAfter('/'))
 
     /** I due lettori nascono solo quando servono: è chi li crea a dirlo. */
     fun follow(player: FileAudioPlayer) = listening.follow(ListeningSource.FILE, player.state.map { s ->

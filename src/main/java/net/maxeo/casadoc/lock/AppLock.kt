@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CompletableDeferred
 import net.maxeo.casadoc.CasadocApp
+import java.io.File
 
 /**
  * Il blocco dell'app. Protegge da chi prende in mano il telefono già sbloccato, non da un attacco al telefono: i file restano nella
@@ -162,6 +163,13 @@ class AppLock(private val app: CasadocApp) {
     fun isLocked(id: String): Boolean = when (scope) {
         LockScope.FOLDERS -> covers(scope, folders, runCatching { app.library.placeOf(id) }.getOrNull())
         else -> covers(scope, folders, null)
+    }
+
+    /** Lo stesso per il [file] che si ascolta; di quello che non si sa da dove viene, sì. Vale anche per i file del telefono, se è bloccata tutta l'app. */
+    fun isLocked(file: File?): Boolean {
+        if (!on) return false
+        val owner = app.library.ownerOf(file ?: return true)
+        return if (owner != null) isLocked(owner) else scope == LockScope.APP || file.startsWith(app.cacheDir)
     }
 
     companion object {

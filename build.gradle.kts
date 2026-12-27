@@ -173,7 +173,9 @@ dependencies {
     // per scrivere la firma dentro i PDF (a mostrarli basta Android)
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     // Argon2, per la password delle copie di sicurezza: è già qui dentro per i PDF, non aggiunge niente
-    implementation("org.bouncycastle:bcprov-jdk15to18:1.72")
+    implementation("org.bouncycastle:bcprov-jdk15to18:1.87")
+    // per i PDF: con sé porta bcutil. Le tre parti di Bouncy Castle vanno sempre alla stessa versione
+    implementation("org.bouncycastle:bcpkix-jdk15to18:1.87")
     // i file cifrati a blocchi della cassaforte (vault/): R8 ne tiene solo quello schema
     implementation("com.google.crypto.tink:tink-android:1.24.0")
     // video e audio dei file: niente moduli di rete. «ui» solo per disegnare i sottotitoli. Dalla 1.10 vuole compileSdk 36
