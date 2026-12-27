@@ -69,10 +69,13 @@ object SoundEdits {
     private fun free(p: VideoProject, track: Int, from: Long, to: Long, except: String? = null) = taken(p, track, except).none { (a, b) -> a < to && b > from }
 
     /** La prima traccia dove il tratto è tutto libero; se non ce n'è, una nuova. */
-    private fun freeTrack(p: VideoProject, from: Long, to: Long) = generateSequence(1) { it + 1 }.first { free(p, it, from, to) }
+    private fun freeTrack(p: VideoProject, from: Long, to: Long, except: Set<Int> = emptySet()) = generateSequence(1) { it + 1 }.first { it !in except && free(p, it, from, to) }
 
     /** Aggiunge [sound] dove c'è posto: la traccia che ha non conta. */
     fun add(p: VideoProject, sound: Sound) = p.copy(sounds = p.sounds + sound.copy(track = freeTrack(p, sound.at, sound.until)))
+
+    /** Come [add], ma non in una traccia muta: lì non si sentirebbe. */
+    fun addHeard(p: VideoProject, sound: Sound) = p.copy(sounds = p.sounds + sound.copy(track = freeTrack(p, sound.at, sound.until, p.mutedSounds)))
 
     fun change(p: VideoProject, id: String, change: (Sound) -> Sound) = p.copy(sounds = p.sounds.map { if (it.id == id) change(it) else it })
 

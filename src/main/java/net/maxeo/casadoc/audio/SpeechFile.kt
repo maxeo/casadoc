@@ -10,7 +10,7 @@ import java.io.File
 import java.io.IOException
 
 /** Un m4a (AAC, un canale) scritto un pezzo alla volta. La frequenza è quella del primo pezzo: la voce è la stessa per tutti. */
-class SpeechFile(private val file: File) : Closeable {
+class SpeechFile(private val file: File, private val bitRate: Int = 64_000) : Closeable {
     private val muxer = MediaMuxer(file.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
     private var codec: MediaCodec? = null
     private var rate = 0
@@ -34,6 +34,12 @@ class SpeechFile(private val file: File) : Closeable {
             pcm.copyInto(block, 0, at, at + n)
             encode(block, n)
         }
+    }
+
+    /** Aggiunge i primi [size] byte di [samples], a 16 bit. */
+    fun add(samples: ByteArray, size: Int, rate: Int) {
+        if (codec == null) open(rate)
+        encode(samples, size)
     }
 
     fun silence(seconds: Double) {
@@ -75,7 +81,7 @@ class SpeechFile(private val file: File) : Closeable {
         val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, rate, 1).apply {
             setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
             // a frequenze basse 64 kbit/s non si sentirebbero, e oltre un certo punto non sono ammessi
-            setInteger(MediaFormat.KEY_BIT_RATE, minOf(64_000, rate * 3))
+            setInteger(MediaFormat.KEY_BIT_RATE, minOf(bitRate, rate * 3))
             setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, BLOCK)
         }
         codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC).also {
