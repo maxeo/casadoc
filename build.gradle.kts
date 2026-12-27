@@ -146,8 +146,8 @@ tasks.configureEach {
     }
 }
 
-// libarchive 1.1.7 dichiara di volere l'SDK 37 solo perché è costruita con quello: dentro ha solo metodi nativi. La versione prima
-// non lo chiede, ma le mancano le correzioni di sicurezza di libarchive 3.8.8. Da togliere quando compileSdk arriva a 37.
+// libarchive-android 1.1.7 dichiara di volere l'SDK 37 solo perché è costruita con quello: dentro ha solo metodi nativi. Da togliere quando
+// compileSdk arriva a 37.
 tasks.matching { it.name.startsWith("check") && it.name.endsWith("AarMetadata") }.configureEach { enabled = false }
 
 tasks.withType<Test>().configureEach {
@@ -206,7 +206,8 @@ dependencies {
     // lo scanner di documenti di Google: qui c'è solo chi lo apre, il resto sta nei servizi di Google del telefono
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
     // libarchive: rar, 7z, tar e gli altri archivi che Java non sa leggere, e gli zip con password
-    implementation("me.zhanghai.android.libarchive:library:1.1.7")
+    // libarchive-android 1.1.7 con libarchive 3.8.12 al posto della 3.8.8: come si rifà è in tools/libarchive
+    implementation(files("libs/libarchive-android-1.1.7-3.8.12.aar"))
     // cartelle remote (cloud/): HTTP con PROPFIND, SFTP e SMB
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.github.mwiede:jsch:2.28.10")
