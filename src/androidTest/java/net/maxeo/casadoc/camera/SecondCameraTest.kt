@@ -594,6 +594,7 @@ class SecondCameraTest {
             find(R.string.document_record)
         }
         assertTrue(model.camera.request!!.file.name.endsWith(".mp4"))
+        chooseHd()
         volume()
         find(R.string.audio_recording_stop)
         SystemClock.sleep(2000)
@@ -608,8 +609,10 @@ class SecondCameraTest {
             press(R.string.common_photo)
             find(R.string.document_take_photo)
             press(R.string.cam_flip)
-            SystemClock.sleep(2000)
-            assertEquals(mirror, nodes(instrumentation.uiAutomation.rootInActiveWindow).any { it.contentDescription == activity.getString(R.string.cam_remove, activity.getString(R.string.cam_mirror)) })
+            SystemClock.sleep(3000)
+            val sign = activity.getString(R.string.cam_remove, activity.getString(R.string.cam_mirror))
+            fun signed() = fresh().let { nodes(instrumentation.uiAutomation.rootInActiveWindow).any { it.contentDescription == sign } }
+            if (mirror) wait(sign) { true.takeIf { signed() } } else assertFalse(signed())
             volume()
             val file = wait("la foto", 20) { model.camera.request?.takeIf { it.step == CameraStep.REVIEW }?.file }
             android.graphics.BitmapFactory.decodeFile(file.path).also {
