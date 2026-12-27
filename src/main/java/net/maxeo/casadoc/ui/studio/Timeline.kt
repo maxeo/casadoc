@@ -404,9 +404,12 @@ private suspend fun AwaitPointerEventScope.carry(
         val time = android.os.SystemClock.uptimeMillis()
         if (time - scrolled < EDGE_TICK) continue
         scrolled = time
-        val side = if (finger.x < EDGE.dp.toPx()) -1 else if (finger.x > size.width - EDGE.dp.toPx()) 1 else 0
+        // un pezzo preso già vicino a un bordo non fa scorrere finché il dito non ci va incontro
+        val gone = finger - from
+        val slop = viewConfiguration.touchSlop
+        val side = if (finger.x < EDGE.dp.toPx() && gone.x < -slop) -1 else if (finger.x > size.width - EDGE.dp.toPx() && gone.x > slop) 1 else 0
         if (side != 0) scroll((state.position + (side * EDGE_STEP.dp.toPx() / px * 1_000_000).toLong()).coerceIn(0, p.length))
-        val end = if (finger.y < (TOP + END).dp.toPx()) -1 else if (finger.y > size.height - END.dp.toPx()) 1 else 0
+        val end = if (finger.y < (TOP + END).dp.toPx() && gone.y < -slop) -1 else if (finger.y > size.height - END.dp.toPx() && gone.y > slop) 1 else 0
         if (end != 0) climb.dispatchRawDelta(end * END_STEP.dp.toPx())
     }
 }
