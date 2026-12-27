@@ -38,5 +38,5 @@
     <string name="intro_notifications_detail">Muestran cómo van las copias y las grabaciones.</string>
     <string name="intro_microphone">Micrófono</string>
     <string name="intro_microphone_detail">Para grabar audio, incluir sonido en los vídeos y mostrar el nivel de audio en la vista previa de la cámara.</string>
-    <string name="intro_camera_detail">Para fotos y vídeos. CasaDoc solicita permiso al abrir la cámara.</string>
+    <string name="intro_camera_detail">Para fotos y vídeos.</string>
 </resources>

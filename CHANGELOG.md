@@ -10,6 +10,8 @@ The section of a version becomes the notes of its GitHub release.
 - Turn a page straight from its thumbnail
 - Pages of a PDF made of photos or scans can be cropped, straightened and cleaned up like your own photos, and “Find the sheets” works on them too. A page that also has text can become an image, after a warning, and its text is
   recognized again
+- The introduction has a button to allow the camera too, as for the other permissions
+- Times in the video editor use the decimal separator of your language
 
 ## 0.4.11
 
