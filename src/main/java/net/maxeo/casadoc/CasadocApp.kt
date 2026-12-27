@@ -22,6 +22,8 @@ import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.l10n.Texts
 import net.maxeo.casadoc.cloud.Remotes
 import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.developer.DeveloperTools
+import net.maxeo.casadoc.developer.roomLeft
 import net.maxeo.casadoc.lock.AppLock
 import net.maxeo.casadoc.media.Positions
 import net.maxeo.casadoc.ocr.OcrEngine
@@ -103,7 +105,8 @@ class CasadocApp : Application() {
         OcrEngine.initialize(this)
         // subito: nate mentre la schermata si compone, un'altra parte dell'app non le potrebbe ancora leggere
         settings = AppSettings(this)
-        library = Library(File(filesDir, "library"), dispose = ::dispose)
+        DeveloperTools.start(this) { settings }
+        library = File(filesDir, "library").let { Library(it, freeSpace = it::roomLeft, dispose = ::dispose) }
         lock = AppLock(this)
         player = AudioPlayer(this, scope)
         recordings = Recordings(this)

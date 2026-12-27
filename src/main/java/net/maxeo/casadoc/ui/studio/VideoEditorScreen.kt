@@ -325,6 +325,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             // il video resta la stessa vista cambiando disposizione: rifacendola si vedrebbe un lampo nero
             EditorFrame(beside, space, Modifier.weight(1f).fillMaxWidth(), {
                 Column(Modifier.fillMaxSize()) {
+                    net.maxeo.casadoc.ui.developer.PreviewDataLine()
                     Picture(s, preview, sources, missing, pair, effects, watching, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxWidth().weight(1f))
                     if (beside && space) Controls(s, preview, ::seek, ::play) { watching = true }
                 }

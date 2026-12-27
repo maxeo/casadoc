@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import net.maxeo.casadoc.apps.InstalledApp
 import net.maxeo.casadoc.archive.ArchiveFormat
+import net.maxeo.casadoc.developer.DeveloperTools
 import net.maxeo.casadoc.files.Trash
 import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.media.HoldSpeed
@@ -40,8 +41,8 @@ class AppSettings(private val context: Context) {
     fun showDeveloper(show: Boolean) {
         developer = show
         saved.edit().putBoolean("developer", show).apply()
+        if (!show) DeveloperTools.clear()
     }
-
 
     var theme by mutableStateOf(AppTheme.entries.firstOrNull { it.name == saved.getString("theme", null) } ?: AppTheme.SYSTEM)
         private set
@@ -210,6 +211,12 @@ class AppSettings(private val context: Context) {
     fun introSeen() {
         introPending = false
         saved.edit().putBoolean("introPending", false).apply()
+    }
+
+    /** La presentazione torna da vedere, al prossimo avvio. */
+    fun introAgain() {
+        introPending = true
+        saved.edit().putBoolean("introPending", true).apply()
     }
 
     /** Di [permission] si è visto un rifiuto. */
