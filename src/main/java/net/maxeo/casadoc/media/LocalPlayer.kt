@@ -21,6 +21,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.upstream.BandwidthMeter
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ExtractorsFactory
+import net.maxeo.casadoc.developer.playerDecoders
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.cloud.Remotes
 import net.maxeo.casadoc.R
@@ -39,7 +40,7 @@ object LocalPlayer {
     private val OWN = setOf("file", "data", M2TS, REMOTE)
 
     fun create(context: Context, video: Boolean): ExoPlayer {
-        return ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true))
+        return ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true).setMediaCodecSelector(playerDecoders))
             .setMediaSourceFactory(sources(context))
             .setBandwidthMeter(NoNetwork)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(if (video) C.AUDIO_CONTENT_TYPE_MOVIE else C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)

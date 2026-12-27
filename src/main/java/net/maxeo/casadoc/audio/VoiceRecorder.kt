@@ -7,6 +7,7 @@ import android.media.AudioRecord
 import android.media.AudioRecordingConfiguration
 import android.media.AudioTimestamp
 import android.media.MediaRecorder
+import net.maxeo.casadoc.developer.roomLeft
 import net.maxeo.casadoc.format.CasadocReader
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
@@ -93,7 +94,7 @@ class VoiceRecorder(private val file: File, private val clock: VoiceClock, priva
                             if (record.getTimestamp(stamp, AudioTimestamp.TIMEBASE_MONOTONIC) == AudioRecord.SUCCESS && stamp.framePosition > 0) clock.sound(stamp.framePosition, stamp.nanoTime)
                             else if (reads > 0) clock.sound(frames, System.nanoTime())
                         }
-                        if (reads++ % 100 == 0 && file.absoluteFile.parentFile!!.usableSpace < CasadocReader.RESERVE) {
+                        if (reads++ % 100 == 0 && file.absoluteFile.parentFile!!.roomLeft() < CasadocReader.RESERVE) {
                             stop(Stop.SPACE)
                             break
                         }

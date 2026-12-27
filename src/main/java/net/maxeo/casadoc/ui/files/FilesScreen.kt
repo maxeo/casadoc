@@ -281,12 +281,12 @@ internal fun AccessScreen(title: String, text: String, say: (UiText) -> Unit, ot
     }
 }
 
-/** La testata di ogni posto: indietro, titolo, azioni. */
+/** La testata di ogni posto: indietro, titolo, azioni. Un titolo che non è un nome di file può andare su più [lines]. */
 @Composable
-fun FilesTop(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}) =
+fun FilesTop(title: String, onBack: () -> Unit, lines: Int = 1, actions: @Composable () -> Unit = {}) =
     Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).heightIn(min = 60.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconAction(Icons.Back, stringResource(R.string.common_back), onClick = onBack)
-        Text(title, Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+        Text(title, Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = lines, overflow = if (lines == 1) TextOverflow.MiddleEllipsis else TextOverflow.Ellipsis)
         actions()
     }
 

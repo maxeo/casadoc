@@ -232,7 +232,7 @@ internal class VoiceOver(private val model: AppViewModel, private val s: EditorS
     private fun halted(why: VoiceRecorder.Stop) {
         if (phase == Phase.RECORDING) stop(UiText(if (why == VoiceRecorder.Stop.SPACE) R.string.audio_recording_space else R.string.voice_stopped))
         else if (phase == Phase.STARTING) {
-            notice = UiText(R.string.audio_recording_microphone_busy)
+            notice = UiText(if (why == VoiceRecorder.Stop.SPACE) R.string.common_no_space_on_phone else R.string.audio_recording_microphone_busy)
             cancel()
         }
     }

@@ -2,6 +2,7 @@ package net.maxeo.casadoc.ui.settings
 
 import net.maxeo.casadoc.l10n.TextFolders
 import net.maxeo.casadoc.l10n.XmlTexts
+import net.maxeo.casadoc.ui.developer.DeveloperItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -81,7 +82,7 @@ class SettingsSearchTest {
         }
         for (folder in listOf("values") + TextFolders.languages.map { it.name }) {
             val all = entries(folder)
-            assertEquals(Setting.entries.size + HomeItem.entries.size, all.size)
+            assertEquals(Setting.entries.size + HomeItem.entries.size + DeveloperItem.entries.size, all.size)
             for (e in all) {
                 assertTrue("$folder ${e.target}: senza parole da cercare", e.hidden.isNotBlank())
                 assertTrue("$folder ${e.target}: «${e.title}» non la trova", e.target in found(e.title, all))
@@ -97,7 +98,9 @@ class SettingsSearchTest {
         val texts = XmlTexts("values-it", Locale.ITALIAN)
         fun target(words: String, on: Boolean) = found(words, SettingsSearch.entries({ texts.string(it, emptyArray()) }, groups = homeGroups(on)))
         assertTrue(target("sviluppatore", false).isEmpty())
-        assertEquals(listOf(SettingsTarget.Home(HomeItem.DEVELOPER)), target("sviluppatore", true))
+        assertEquals(listOf(SettingsTarget.Home(HomeItem.DEVELOPER)) + DeveloperItem.entries.map { SettingsTarget.Developer(it) }, target("sviluppatore", true))
+        assertEquals(listOf(SettingsTarget.Developer(DeveloperItem.CODECS)), target("codec del telefono", true))
+        assertTrue(target("codec del telefono", false).isEmpty())
         // il registro e le segnalazioni invece li trova chiunque
         assertTrue(SettingsTarget.Home(HomeItem.PROBLEMS) in target("registro errori", false))
         assertTrue(SettingsTarget.Home(HomeItem.PROBLEMS) in target("segnala problema", false))

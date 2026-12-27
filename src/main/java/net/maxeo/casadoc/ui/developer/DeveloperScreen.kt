@@ -32,6 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppSettings
+import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.BuildConfig
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
@@ -83,16 +84,20 @@ private val Level.title get() = when (this) {
     Level.INFO -> R.string.dev_info
 }
 
-/** Le opzioni per chi sviluppa: che cosa registrare e i dettagli tecnici. Il registro si legge da «Problemi e registro». */
+/** Le opzioni per chi sviluppa: gli strumenti, che cosa registrare e i dettagli tecnici. Il registro si legge da «Problemi e registro». [flash] è la voce raggiunta dalla ricerca. */
 @Composable
-internal fun DeveloperScreen(settings: AppSettings, close: () -> Unit) {
+internal fun DeveloperScreen(model: AppViewModel, flash: DeveloperItem?, onFlashed: () -> Unit, close: () -> Unit) {
     BackHandler(onBack = close)
+    val settings = model.app.settings
     val context = LocalContext.current
+    var page by rememberSaveable { mutableStateOf<DeveloperItem?>(null) }
+    page?.let { return ToolPage(it, model) { page = null } }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.navigationBarsPadding()) {
             FilesTop(stringResource(R.string.dev_options), close)
             PageColumn {
-                SectionTitle(stringResource(R.string.dev_kinds))
+                ToolGroups(model, flash, onFlashed) { page = it }
+                SectionTitle(stringResource(R.string.dev_kinds), Modifier.padding(top = 8.dp))
                 if (!AppLog.kept()) Text(stringResource(R.string.dev_log_off), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                 Panel(Modifier.fillMaxWidth()) {
                     Column {
@@ -108,9 +113,7 @@ internal fun DeveloperScreen(settings: AppSettings, close: () -> Unit) {
                     Column(Modifier.padding(14.dp)) {
                         Text(details, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
                         TextButton(onClick = {
-                            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("CasaDoc", details))
-                            // da Android 13 lo dice il sistema
-                            if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, R.string.dev_copied, Toast.LENGTH_SHORT).show()
+                            copy(context, details)
                         }) { Text(stringResource(R.string.dev_copy)) }
                     }
                 }
@@ -120,6 +123,12 @@ internal fun DeveloperScreen(settings: AppSettings, close: () -> Unit) {
             }
         }
     }
+}
+
+internal fun copy(context: Context, text: String) {
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("CasaDoc", text))
+    // da Android 13 lo dice il sistema
+    if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, R.string.dev_copied, Toast.LENGTH_SHORT).show()
 }
 
 @Composable

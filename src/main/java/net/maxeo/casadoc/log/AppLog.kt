@@ -56,7 +56,11 @@ internal enum class LogEvent(val label: Int) {
     VIDEO_READ(R.string.dev_event_video_read),
     TRIM(R.string.dev_event_trim),
     TRIM_CHECK(R.string.dev_event_trim_check),
-    WIDGET(R.string.dev_event_widget)
+    WIDGET(R.string.dev_event_widget),
+    SLOW_READ(R.string.dev_event_slow_read),
+    SLOW_WRITE(R.string.dev_event_slow_write),
+    SLOW_NETWORK(R.string.dev_event_slow_network),
+    LEFT_OPEN(R.string.dev_event_left_open)
 }
 
 internal enum class Level { CRASH, ERROR, WARNING, INFO }
@@ -207,15 +211,16 @@ internal object AppLog {
 
     // Solo argomenti e messaggi costanti, mai valori forniti dall'utente o dalle librerie.
     fun error(topic: String, message: LogEvent, exception: Throwable? = null) = submit(Level.ERROR, topic, message, exception)
-    fun warning(topic: String, message: LogEvent, exception: Throwable? = null) = submit(Level.WARNING, topic, message, exception)
+    /** [times]: quante volte è già successo, per chi non annota ogni volta. */
+    fun warning(topic: String, message: LogEvent, exception: Throwable? = null, times: Int = 1) = submit(Level.WARNING, topic, message, exception, times)
     fun info(topic: String, message: LogEvent, exception: Throwable? = null) = submit(Level.INFO, topic, message, exception)
 
-    private fun submit(level: Level, topic: String, message: LogEvent, error: Throwable?) {
+    private fun submit(level: Level, topic: String, message: LogEvent, error: Throwable?, times: Int = 1) {
         val time = System.currentTimeMillis()
         runCatching {
             worker.execute {
                 runCatching {
-                    if (enabled(level)) write(Entry(time, level, topic, message, error?.let(::safeTrace).orEmpty()))
+                    if (enabled(level)) write(Entry(time, level, topic, message, (if (times > 1) "×$times\n" else "") + error?.let(::safeTrace).orEmpty()))
                 }
             }
         }
