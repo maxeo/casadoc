@@ -6,7 +6,7 @@
     <string name="studio_new_title">新建项目</string>
     <string name="studio_from_phone">手机里的视频</string>
     <string name="studio_from_phone_detail">使用 CasaDoc 选择器</string>
-    <string name="studio_record_now">立即录制</string>
+    <string name="studio_record_now">录制视频</string>
     <string name="studio_record_detail">打开相机，把录下的内容接在末尾</string>
     <string name="studio_delete_title">删除此项目？</string>
     <string name="studio_delete_text">“%1$s”将从列表中移除。它用到的视频仍保留在原处。</string>
@@ -183,4 +183,18 @@
     <string name="over_full">全屏</string>
     <string name="over_full_close">退出全屏</string>
     <string name="over_controls">显示或隐藏控件</string>
+    <string name="voice_record">录制人声</string>
+    <string name="voice_record_detail">边看视频边说话</string>
+    <string name="voice_start">开始录音</string>
+    <string name="voice_stop">停止录音</string>
+    <string name="voice_saving">正在保存录音</string>
+    <string name="voice_video_sound">视频声音</string>
+    <string name="voice_video_sound_detail">不戴耳机时会被录进去</string>
+    <string name="voice_countdown">3 秒后开始</string>
+    <string name="voice_skip">立即开始</string>
+    <string name="voice_replay">试听</string>
+    <string name="voice_again">重录</string>
+    <string name="voice_recorded">已录制 %1$s</string>
+    <string name="voice_stopped">录音已中断。到目前为止的内容已保留。</string>
+    <string name="voice_file">人声 %1$s</string>
 </resources>

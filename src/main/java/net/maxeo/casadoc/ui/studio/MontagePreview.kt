@@ -47,6 +47,12 @@ import java.util.concurrent.TimeoutException
  * riparte dallo stesso punto; se cambiano solo gli effetti o le disposizioni di due riprese basta ridisegnare il fotogramma.
  */
 class MontagePreview(private val context: Context, private val sources: Sources, private val scope: CoroutineScope) {
+    /** Da 0 a 1: si azzera registrando la voce, se no dall'altoparlante rientrerebbe nel microfono. */
+    var volume = 1f
+        set(value) {
+            field = value
+            player.volume = value
+        }
     private var player = create()
 
     /** Il lettore ha già avuto una composizione. */
@@ -112,7 +118,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
         // tiene il fotogramma che si vede, per ridisegnarlo mentre si prova una disposizione
         .experimentalSetEnableReplayableCache(true)
         .setAudioMixerFactory(SoftMixer.Factory())
-        .build().also(::listen).also(net.maxeo.casadoc.developer.PreviewData::follow)
+        .build().also(::listen).also(net.maxeo.casadoc.developer.PreviewData::follow).also { it.volume = volume }
 
     private fun listen(player: CompositionPlayer) {
         player.addListener(object : Player.Listener {
@@ -230,6 +236,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 // la superficie nuova fa avanzare di un fotogramma, e sullo stesso millisecondo non si cerca: da quello prima si ritrova il fotogramma giusto
                 val ms = player.currentPosition
                 if (ms > 0) player.seekTo(ms - 1) else repaint()
+                // a volte il fotogramma arriva prima che la misura nuova sia in uso: a cose ferme si ridisegna
+                delay(400)
+                repaint()
             }
         }
 
@@ -352,6 +361,20 @@ class MontagePreview(private val context: Context, private val sources: Sources,
 
     val position get() = player.currentPosition * 1000
 
+    /** Il video sta andando davvero, non sta caricando. */
+    val moving get() = player.isPlaying
+
+    /** Fermato da un'altra app o da una chiamata, che dopo un momento lo lasciano ripartire. */
+    val held get() = player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE
+
+    /** Aspetta che l'ultima modifica sia pronta da guardare; falso se non ci riesce. */
+    suspend fun settled(): Boolean {
+        building?.join()
+        // basta che sia stata pronta una volta: da fermo, dopo un salto, può restare in caricamento finché non si fa partire
+        withTimeoutOrNull(SETTLING) { while (!used || spent || frameDue) delay(20) }
+        return used && !spent
+    }
+
     fun seek(at: Long) {
         val ms = shownAt(at, built?.length ?: Long.MAX_VALUE)
         if (!used) {
@@ -412,6 +435,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
 
         /** Quanto passa almeno fra due ridisegni, in millisecondi: prima il lettore deve mostrare quello di adesso. */
         const val BETWEEN = 33L
+
+        /** Quanto si aspetta al massimo che il montaggio sia pronto, in millisecondi: dopo si prova a farlo partire lo stesso. */
+        const val SETTLING = 5_000L
 
         /** Quante volte di fila si riparte da soli dopo un lettore bloccato. */
         const val RETRIES = 3

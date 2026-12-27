@@ -6,7 +6,7 @@
     <string name="studio_new_title">Neues Projekt</string>
     <string name="studio_from_phone">Ein Video vom Smartphone</string>
     <string name="studio_from_phone_detail">Mit der Auswahl von CasaDoc</string>
-    <string name="studio_record_now">Jetzt aufnehmen</string>
+    <string name="studio_record_now">Video aufnehmen</string>
     <string name="studio_record_detail">Öffnet die Kamera und hängt die Aufnahme hinten an</string>
     <string name="studio_delete_title">Projekt löschen?</string>
     <string name="studio_delete_text">„%1$s“ verschwindet aus der Liste. Die verwendeten Videos bleiben, wo sie sind.</string>
@@ -184,4 +184,18 @@
     <string name="over_full">Vollbild</string>
     <string name="over_full_close">Vollbild beenden</string>
     <string name="over_controls">Bedienelemente ein- oder ausblenden</string>
+    <string name="voice_record">Stimme aufnehmen</string>
+    <string name="voice_record_detail">Sprechen, während das Video läuft</string>
+    <string name="voice_start">Aufnahme starten</string>
+    <string name="voice_stop">Aufnahme beenden</string>
+    <string name="voice_saving">Aufnahme wird gespeichert</string>
+    <string name="voice_video_sound">Ton des Videos</string>
+    <string name="voice_video_sound_detail">Ohne Kopfhörer ist er in der Aufnahme zu hören</string>
+    <string name="voice_countdown">Aufnahme beginnt in 3 Sekunden</string>
+    <string name="voice_skip">Sofort beginnen</string>
+    <string name="voice_replay">Anhören</string>
+    <string name="voice_again">Neu</string>
+    <string name="voice_recorded">%1$s aufgenommen</string>
+    <string name="voice_stopped">Aufnahme unterbrochen. Das bisher Gesagte bleibt erhalten.</string>
+    <string name="voice_file">Stimme %1$s</string>
 </resources>

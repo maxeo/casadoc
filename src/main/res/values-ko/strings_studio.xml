@@ -6,7 +6,7 @@
     <string name="studio_new_title">새 프로젝트</string>
     <string name="studio_from_phone">휴대전화의 동영상</string>
     <string name="studio_from_phone_detail">CasaDoc 선택 도구 사용</string>
-    <string name="studio_record_now">지금 촬영</string>
+    <string name="studio_record_now">동영상 촬영</string>
     <string name="studio_record_detail">카메라를 열고 촬영한 영상을 끝에 붙입니다</string>
     <string name="studio_delete_title">프로젝트를 삭제하시겠습니까?</string>
     <string name="studio_delete_text">“%1$s” 프로젝트가 목록에서 사라집니다. 사용한 동영상은 그대로 남습니다.</string>
@@ -183,4 +183,18 @@
     <string name="over_full">전체 화면</string>
     <string name="over_full_close">전체 화면 종료</string>
     <string name="over_controls">컨트롤 표시 또는 숨기기</string>
+    <string name="voice_record">목소리 녹음</string>
+    <string name="voice_record_detail">동영상을 보면서 말합니다</string>
+    <string name="voice_start">녹음 시작</string>
+    <string name="voice_stop">녹음 중지</string>
+    <string name="voice_saving">녹음 저장 중</string>
+    <string name="voice_video_sound">동영상 소리</string>
+    <string name="voice_video_sound_detail">이어폰이 없으면 녹음에 들어갑니다</string>
+    <string name="voice_countdown">3초 후에 시작합니다</string>
+    <string name="voice_skip">바로 시작</string>
+    <string name="voice_replay">듣기</string>
+    <string name="voice_again">다시 녹음</string>
+    <string name="voice_recorded">%1$s 녹음됨</string>
+    <string name="voice_stopped">녹음이 중단되었습니다. 지금까지 말한 내용은 남아 있습니다.</string>
+    <string name="voice_file">음성 %1$s</string>
 </resources>

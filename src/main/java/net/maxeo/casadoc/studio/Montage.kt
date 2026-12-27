@@ -177,6 +177,8 @@ internal class Montage(
             b.addItem(EditedMediaItem.Builder(item).setDurationUs(lengthOf(h.file).coerceAtLeast(h.end)).setRemoveVideo(true).setEffects(Effects(h.processors, emptyList())).build())
             done = h.at + h.end - h.start
         }
+        // partendo da oltre la fine di una traccia il lettore resta in caricamento per sempre: nell'anteprima arrivano tutte in fondo
+        if (live && done < project.length) b.addGap(project.length - done)
         return b.build()
     }
 
