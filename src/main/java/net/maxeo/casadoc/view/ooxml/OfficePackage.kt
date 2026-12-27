@@ -2,6 +2,7 @@ package net.maxeo.casadoc.view.ooxml
 
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.Measured
 import net.maxeo.casadoc.content.ZipSource
 import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.content.head
@@ -43,7 +44,7 @@ class OfficePackage private constructor(private val zip: ZipSource) : Closeable 
 
     fun size(name: String): Long = entry(name)?.size ?: 0
 
-    fun open(name: String): InputStream? = entry(name)?.let(zip::stream)
+    fun open(name: String): InputStream? = entry(name)?.let { e -> zip.stream(e)?.let { Measured(it, e) } }
 
     /** Una voce XML, letta una volta sola; null se manca. */
     fun xml(name: String): XmlNode? = xml.getOrPut(name) { open(name)?.use(Xml::parse) }
