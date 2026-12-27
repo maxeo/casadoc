@@ -54,6 +54,7 @@ class MediaFilesTest {
     fun convertsFrameSubtitles() {
         val s = Subtitles.parse("x.sub", null, "{1}{1}25\r\n{25}{50}{y:i}Uno|due\r\n{100}{}Tre\r\n")!!
         assertEquals("1\n00:00:01,000 --> 00:00:02,000\nUno\ndue\n\n2\n00:00:04,000 --> 00:00:08,000\nTre\n\n", s.text)
+        Subtitles.parse("x.sub", null, "{99999999999999999999999}{1}ciao\n{25}{50}Uno\n")
         assertTrue(Subtitles.parse("x.sub", null, "{50}{100}Ciao", 50.0)!!.text.startsWith("1\n00:00:01,000 --> 00:00:02,000\nCiao"))
     }
 

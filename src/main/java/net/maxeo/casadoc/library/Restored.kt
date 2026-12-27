@@ -27,9 +27,15 @@ internal fun Library.finishRestore(step: () -> Unit = {}) {
     val from = restored
     if (!from.isDirectory) return
     val new = File(from, FOLDERS_TO_ADD).takeIf { it.isFile }?.let { FolderTree.list(it.readText()) }.orEmpty()
-    var tree = readFolders()
+    val all = readFolders().all.toMutableList()
+    val known = all.mapTo(HashSet()) { it.id }
+    val inside = all.groupByTo(HashMap()) { it.parent }.mapValuesTo(HashMap()) { (_, there) -> there.mapTo(HashSet()) { it.name.lowercase() } }
     // chi contiene viene prima di chi è contenuto
-    for (f in new) if (tree[f.id] == null) tree = FolderTree(tree.all + f.copy(name = Library.freeFolder(tree, f.name, tree[f.parent]?.id), parent = tree[f.parent]?.id))
+    for (f in new) if (known.add(f.id)) {
+        val parent = f.parent?.takeIf { it in known && it != f.id }
+        all += f.copy(name = Library.free(f.name, isFolder = true, inside.getOrPut(parent) { HashSet() }), parent = parent)
+    }
+    val tree = FolderTree(all)
     step()
     if (new.isNotEmpty()) writeFolders(tree.all)
     val names = TakenNames()

@@ -1,0 +1,60 @@
+package net.maxeo.casadoc.vault
+
+/** La cassaforte aperta: i documenti sono in [store], qui sta come si riaprirà. */
+class OpenVault internal constructor(val folder: VaultFolder, private var written: VaultKeys, val store: SealedStore) : AutoCloseable {
+    val keys: VaultKeys get() = written
+
+    /** Dopo un'apertura riuscita, e solo allora, si mette a posto quello che era rimasto a metà. */
+    internal fun start() {
+        try {
+            store.load(tidy = true)
+        } catch (e: Exception) {
+            store.close()
+            throw e
+        }
+        runCatching {
+            // le due copie del file delle chiavi tornano uguali prima di riscrivere le schede: se no una potrebbe non aprirle più
+            val copies = folder.copies()
+            if (copies.size < 2 || copies[0].revision != copies[1].revision || copies[0].revision != written.revision) written = folder.save(written, null)
+            if (store.rotating) finishRotation()
+        }
+    }
+
+    private fun finishRotation() {
+        store.finishRotation()
+        written = folder.save(written.with(previous = null), written)
+    }
+
+    /** Un altro livello, un'altra password o un'altra chiave del telefono: i file non cambiano. Poi la chiave del telefono di prima si può eliminare. */
+    fun reseal(phone: PhoneSeal) = folder.working {
+        written = store.withKey { folder.save(written.with(level = phone.level, phone = folder.seal(written.id, it, phone)), written) }
+    }
+
+    /** Il codice a una cassaforte che non l'aveva. Per cambiarlo c'è [renewCode]: chi avesse quello vecchio e una chiave vecchia non deve aprire più niente. */
+    fun addCode(code: RecoveryCode) = folder.working {
+        check(!written.hasCode)
+        written = store.withKey { folder.save(written.with(code = folder.seal(written.id, it, code)), written) }
+        if (!folder.check(code)) throw VaultException(VaultProblem.DAMAGED)
+    }
+
+    /**
+     * Un codice nuovo al posto di quello di prima. Cambia anche la chiave della cassaforte e riscrive le schede, non i file; se ci si ferma si
+     * finisce alla prossima apertura. Le copie di sicurezza già fatte si aprono ancora col codice di allora.
+     */
+    fun renewCode(code: RecoveryCode, phone: PhoneSeal) = folder.working {
+        if (store.rotating) finishRotation()
+        if (folder.moves.all().any { it.kind != Move.Kind.GONE }) throw VaultException(VaultProblem.CHANGING)
+        val next = Seals.random()
+        written = store.withKey { now ->
+            folder.save(written.with(level = phone.level, phone = folder.seal(written.id, next, phone), code = folder.seal(written.id, next, code),
+                previous = Seals.seal(next, Seals.about(written.id, "previous"), now)), written)
+        }
+        store.rotate(next)
+        next.fill(0)
+        // da qui il codice nuovo vale già: se le schede non si riscrivono tutte adesso, si riprende aprendo
+        runCatching { finishRotation() }
+        Unit
+    }
+
+    override fun close() = store.close()
+}
