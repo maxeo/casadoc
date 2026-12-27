@@ -118,6 +118,17 @@ class PhotoDeviceTest {
         }
     }
 
+    /** Salvando si disegnano di seguito immagini che cominciano uguali: la seconda deve venire come da sola. */
+    @Test fun oneAfterTheOtherAreTheSame() {
+        val p = layered(1500, 1100)
+        val more = p.copy(layers = p.layers + Layer("x", "x", Adjust(Grain(0.5f, 0.5f))))
+        val alone = painted(more)
+        Painter(store).use { painter ->
+            painter.strips(p) { _, _, _ -> }
+            painter.strips(more) { pixels, count, top -> for (i in 0 until count * more.width) assertEquals("punto $i da $top", alone[top * more.width + i], pixels[i]) }
+        }
+    }
+
     /** Quello che si vede sullo schermo, letto da una superficie finta. */
     private fun seen(p: PhotoProject, w: Int, h: Int, sight: Sight): Bitmap {
         val reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3)

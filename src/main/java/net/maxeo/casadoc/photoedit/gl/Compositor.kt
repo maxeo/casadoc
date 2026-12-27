@@ -68,6 +68,8 @@ class Compositor(store: PixelStore, fetch: Fetch = Fetch.Now) : Closeable {
     private fun make(w: Int, h: Int): Buffer {
         val id = IntArray(1)
         GLES30.glGenTextures(1, id, 0)
+        // l'unità attiva è già presa da quello che si sta per disegnare
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE5)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, id[0])
         GLES30.glTexStorage2D(GLES30.GL_TEXTURE_2D, 1, if (deep) GLES30.GL_RGBA16F else GLES30.GL_RGBA8, w, h)
         smooth(GLES30.GL_TEXTURE_2D, true)

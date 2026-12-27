@@ -349,7 +349,7 @@ class PhotoEditor(private val model: AppViewModel) {
         val o = s.info.origin
         val made = model.retouching.place(
             file = o.path?.let(::File), item = o.item, document = o.document, volume = o.volume?.let(::File), title = s.info.title, word = tr(R.string.retouch_suffix), extension = choice.format.extension, mime = choice.format.mime,
-            size = temp.length(), documents = o == PhotoPlace(null) || choice.format.layers && s.info.format == null,
+            size = temp.length(), documents = o == PhotoPlace(null) || choice.format.layers && File(o.path.orEmpty()).extension.lowercase() !in LAYERED,
         ) { target -> if (!temp.renameTo(target)) temp.copyTo(target, overwrite = true) }
         return if (made is File) PhotoPlace(made.path, o.volume) else if (o.document != null) PhotoPlace(null, document = o.document, item = made as String) else PhotoPlace(null, item = made as String)
     }
@@ -456,5 +456,8 @@ class PhotoEditor(private val model: AppViewModel) {
 
     companion object {
         private const val OPEN = "open"
+
+        /** Un file coi livelli resta dov'era; una foto no. */
+        private val LAYERED = setOf("psd", "psb")
     }
 }
