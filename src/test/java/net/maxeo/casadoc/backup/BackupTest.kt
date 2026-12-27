@@ -174,7 +174,7 @@ class BackupTest {
         library().bring(data, "caffe\u0300")
         assertFalse(String(data, Charsets.ISO_8859_1).contains("Bollette"))
         assertEquals(BackupProblem.NOT_BACKUP, problem { library().bring("ciao".toByteArray()) })
-        assertEquals(BackupProblem.NEWER, problem { library().bring(data.copyOf().also { it[8] = 2 }) })
+        assertEquals(BackupProblem.NEWER, problem { library().bring(data.copyOf().also { it[8] = 3 }) })
     }
 
     @Test fun damageIsAlwaysSeen() {

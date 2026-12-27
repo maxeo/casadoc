@@ -25,6 +25,7 @@ import net.maxeo.casadoc.format.ManifestItem
 import net.maxeo.casadoc.format.Markdown
 import net.maxeo.casadoc.format.StorageException
 import net.maxeo.casadoc.format.Visit
+import net.maxeo.casadoc.vault.VaultPlace
 import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
@@ -136,6 +137,8 @@ class Library(
     private val freeSpace: () -> Long = { root.usableSpace },
     /** Butta via per sempre un file o una cartella già tolti dalla libreria; può farlo con calma, e se non finisce si riprova al prossimo avvio. */
     private val dispose: (File) -> Unit = { it.deleteRecursively() },
+    /** Le cassaforti: una copia prende anche loro, e un ripristino le rimette insieme ai documenti. */
+    internal val vaults: VaultPlace? = null,
 ) {
     private val lock = Any()
     private var ready = false

@@ -12,16 +12,42 @@ import net.maxeo.casadoc.format.StorageException
 import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.library.FOLDERS_TO_ADD
+import net.maxeo.casadoc.library.VAULTS_TO_ADD
 import net.maxeo.casadoc.library.FolderTree
 import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.library.MAX_FOLDERS
 import net.maxeo.casadoc.library.LibraryFolder
 import net.maxeo.casadoc.library.adoptRestored
+import net.maxeo.casadoc.library.matchFolders
+import net.maxeo.casadoc.library.sane
+import net.maxeo.casadoc.vault.VaultDisk
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
 import java.util.UUID
+
+/** Come torna una cassaforte, sempre chiusa. */
+enum class VaultBack {
+    /** C'è già, identica: non si aggiunge niente. */
+    SAME,
+
+    /** Qui non ce n'era una: si apre col codice di recupero di allora. */
+    CODE,
+
+    /** Come sopra, ma il codice non ce l'ha: si apre solo con la chiave di questo telefono, se c'è ancora. */
+    PHONE,
+
+    /** È la stessa che c'è qui: quello che manca si aggiunge dopo la prossima apertura, o col codice di allora se intanto è cambiato. */
+    LATER,
+
+    /** È un'altra: resta a parte finché non si apre, col suo codice o senza codice con la chiave di questo telefono. */
+    OTHER_CODE, OTHER_PHONE
+}
+
+/** Una cassaforte della copia: [name] è come si chiamerà la sua cartella, null se c'è già. */
+class VaultPlan internal constructor(val back: VaultBack, val bytes: Long, internal val files: Int, internal val digest: String, internal val name: String?)
 
 /** Che cosa farà un ripristino: si decide leggendo tutta la copia prima di scrivere un solo file. */
 class RestorePlan internal constructor(
@@ -34,12 +60,14 @@ class RestorePlan internal constructor(
     internal val same: Map<File, ByteArray>,
     internal val renamed: Map<String, String>,
     val added: Int, val trashed: Int, val bytes: Long, internal val files: Int, val extras: JsonObject?,
+    /** Le cassaforti della copia, nell'ordine. */
+    val vaults: List<VaultPlan> = emptyList(),
 ) {
     val present get() = same.size
-    val nothing get() = added + trashed == 0 && newFolders.isEmpty()
+    val nothing get() = added + trashed == 0 && newFolders.isEmpty() && vaults.all { it.name == null }
 }
 
-private fun digestOf(parts: Iterable<String>) = hex(MessageDigest.getInstance("SHA-256").digest(parts.joinToString("\n").toByteArray()))
+internal fun digestOf(parts: Iterable<String>) = hex(MessageDigest.getInstance("SHA-256").digest(parts.joinToString("\n").toByteArray()))
 
 private const val DOC = Library.DOCUMENTS + "/"
 private const val CONTENT = Library.CONTENT + "/"
@@ -59,10 +87,6 @@ private fun allowed(path: String, trashed: Boolean, inner: Boolean = false): Boo
 private fun readWhole(path: String): Boolean = (if (path.startsWith(DOC)) path.removePrefix(DOC).substringAfter('/') else path).let { p ->
     p == Library.INFO || p == Library.FOLDER || p == CONTENT + CasadocFormat.TEXT || p.startsWith(CONTENT) && p.endsWith(".json") && '/' !in p.removePrefix(CONTENT)
 }
-
-// oltre, una copia non l'ha fatta l'app: rimetterla a posto terrebbe occupata la libreria a ogni avvio
-private const val MAX_FOLDERS = 20_000
-private const val MAX_FOLDER_DEPTH = 100
 
 /** Il contenuto di una voce, senza le cose dell'app. [size] serve a non leggere i file che uguali non possono essere. */
 private class Contents(files: List<BackupFile>) {
@@ -109,9 +133,10 @@ private fun stamp(home: File): ByteArray = File(home, Library.INFO).takeIf { it.
 
 /**
  * Legge e controlla tutta la copia che [source] dà, e la confronta con la libreria: quello che c'è già identico non si aggiunge, quello che
- * è diverso si tiene accanto. Con [trash] rimette anche il cestino. Non scrive niente.
+ * è diverso si tiene accanto. Con [trash] rimette anche il cestino. Non scrive niente. [seen] riceve i byte riletti qui, a copia già letta, e
+ * può lanciare per fermarsi.
  */
-fun Library.planRestore(source: InputStream, password: String?, trash: Boolean): RestorePlan {
+fun Library.planRestore(source: InputStream, password: String?, trash: Boolean, seen: (Int) -> Unit = {}): RestorePlan {
     val known = atomically {
         // l'id di una voce rimessa non deve essere già di un'altra, nemmeno dentro una cartella nel cestino
         val bin = this.trash.listFiles().orEmpty().filter { it.isDirectory }
@@ -129,6 +154,7 @@ fun Library.planRestore(source: InputStream, password: String?, trash: Boolean):
     var trashed = 0
     var bytes = 0L
     var count = 0
+    var safes = emptyList<VaultPlan>()
 
     fun fresh(id: String) = (if (id in taken) UUID.randomUUID().toString() else id).also { taken += it }
 
@@ -175,51 +201,51 @@ fun Library.planRestore(source: InputStream, password: String?, trash: Boolean):
             } catch (e: RuntimeException) {
                 throw BackupException(BackupProblem.DAMAGED)
             }
-            val parents = theirs.all.associate { it.id to it.parent }
-            if (theirs.all.any { f -> generateSequence(f.parent) { parents[it] }.take(MAX_FOLDER_DEPTH + 1).count() > MAX_FOLDER_DEPTH }) throw BackupException(BackupProblem.DAMAGED)
+            if (!theirs.sane) throw BackupException(BackupProblem.DAMAGED)
         }
 
         override fun extras(o: JsonObject) {
             extras = o
         }
+
+        override fun vaults(all: List<VaultFound>) {
+            safes = planVaults(all, seen)
+        }
     })
-    val (map, new) = match(theirs, folders())
-    return RestorePlan(about["created"].text, items, map, new, same, renamed, added, trashed, bytes, count, extras)
+    val (map, new) = matchFolders(theirs, folders())
+    return RestorePlan(about["created"].text, items, map, new, same, renamed, added, trashed, bytes, count, extras, safes)
 }
 
-/** A quale cartella di [ours] corrisponde ognuna di [theirs]: la stessa, o una con lo stesso nome nello stesso posto; le altre sono da aggiungere, dalla cima. */
-private fun match(theirs: FolderTree, ours: FolderTree): Pair<Map<String, String>, List<LibraryFolder>> {
-    val map = HashMap<String, String>()
-    val new = ArrayList<LibraryFolder>()
-    val inside = theirs.all.groupBy { it.parent }
-    val names = (ours.all).associateByTo(HashMap()) { it.parent to it.name.lowercase() }
-    val queue = ArrayDeque(inside[null].orEmpty())
-    while (queue.isNotEmpty()) {
-        val f = queue.removeFirst()
-        val parent = f.parent?.let(map::get)
-        val name = runCatching { Library.cleanTitle(f.name.replace('/', '-')) }.getOrDefault("-")
-        val own = ours[f.id] ?: names[parent to name.lowercase()] ?: LibraryFolder(f.id, name, parent).also {
-            new += it
-            names[parent to name.lowercase()] = it
+private fun Library.planVaults(all: List<VaultFound>, seen: (Int) -> Unit): List<VaultPlan> {
+    if (all.isEmpty()) return emptyList()
+    val place = checkNotNull(vaults)
+    var home = place.home()?.let { f -> f.root.name }
+    return all.map { v ->
+        val back = when {
+            v.isWholeIn(place, seen) -> VaultBack.SAME
+            home == null -> (if (v.hasCode) VaultBack.CODE else VaultBack.PHONE).also { home = v.id }
+            home == v.id -> VaultBack.LATER
+            else -> if (v.hasCode) VaultBack.OTHER_CODE else VaultBack.OTHER_PHONE
         }
-        map[f.id] = own.id
-        queue += inside[f.id].orEmpty()
+        // in fila come nella copia: se di qui non ce n'è una, la prima diventa quella di casa
+        VaultPlan(back, v.bytes, v.files.size, v.digest, if (back == VaultBack.SAME) null else "${v.number.toString().padStart(3, '0')}-${UUID.randomUUID()}")
     }
-    return map to new
 }
 
 /**
  * Aggiunge alla libreria quello che dice [plan], rileggendo la stessa copia. Fino all'ultimo istante la libreria non cambia: se si annulla,
- * la copia si rompe o l'app muore resta com'era. [step] è per le prove, chiamato prima di ogni spostamento finale.
+ * la copia si rompe o l'app muore resta com'era. [step] è per le prove, chiamato prima di ogni spostamento finale; [seen] come in [planRestore].
  */
-fun Library.restoreBackup(source: InputStream, password: String?, plan: RestorePlan, step: () -> Unit = {}) {
+fun Library.restoreBackup(source: InputStream, password: String?, plan: RestorePlan, step: () -> Unit = {}, seen: (Int) -> Unit = {}) {
     if (plan.nothing) return
     // ogni file occupa blocchi interi del disco
-    if (plan.bytes + plan.files * 4096L > free() - CasadocReader.RESERVE) throw StorageException(UiText(CasadocReader.NO_SPACE))
+    val safes = plan.vaults.filter { it.name != null }
+    if (plan.bytes + safes.sumOf { it.bytes } + (plan.files + safes.sumOf { it.files }) * 4096L > free() - CasadocReader.RESERVE) throw StorageException(UiText(CasadocReader.NO_SPACE))
     val staged = atomically { temporary() }
     try {
         staged.mkdirs()
         var index = 0
+        var found = emptyList<VaultFound>()
         readBackup(source, password, object : BackupVisitor {
             private var home: File? = null
             private var id = ""
@@ -250,12 +276,36 @@ fun Library.restoreBackup(source: InputStream, password: String?, plan: RestoreP
                 if (expected == null || Contents(files).digest != expected.first) throw BackupException(BackupProblem.CHANGED)
                 home?.let { settle(it, plan) }
             }
+
+            override fun vault(v: VaultFound) {
+                home = null
+                if (v.number >= plan.vaults.size) throw BackupException(BackupProblem.CHANGED)
+                home = plan.vaults[v.number].name?.let { File(staged, "$VAULTS_TO_ADD/$it") }?.also { for (x in listOf("items", "incoming")) File(it, x).mkdirs() }
+            }
+
+            // il percorso l'ha già controllato chi legge
+            override fun vaultFile(path: String, size: Long, input: InputStream) {
+                home?.let { File(it, path) }?.let {
+                    store(it, size, input)
+                    VaultDisk.hide(it)
+                }
+            }
+
+            override fun vaults(all: List<VaultFound>) {
+                found = all
+            }
         })
         if (index != plan.items.size) throw BackupException(BackupProblem.CHANGED)
+        if (found.map { it.digest } != plan.vaults.map { it.digest }) throw BackupException(BackupProblem.CHANGED)
+        File(staged, VAULTS_TO_ADD).walkBottomUp().forEach { if (it.isDirectory) VaultDisk.sync(it) }
         write(File(staged, FOLDERS_TO_ADD), JsonFolders.bytes(plan.newFolders))
+        // rileggere i file può essere lungo: si fa prima di fermare la libreria, e lì si guarda solo che non sia cambiato niente
+        val same = found.filter { v -> plan.vaults[v.number].name == null }
+        if (same.any { !it.isWholeIn(vaults!!, seen) }) throw BackupException(BackupProblem.CHANGED)
         adoptRestored(staged, {
             // quello che si era trovato identico dev'essere ancora qui: se no mancherebbe senza che si sappia
             if (plan.same.any { (home, before) -> !home.isDirectory || !stamp(home).contentEquals(before) }) throw BackupException(BackupProblem.CHANGED)
+            if (same.any { !it.isIn(vaults!!) }) throw BackupException(BackupProblem.CHANGED)
         }, step)
     } finally {
         // a cose fatte non c'è già più

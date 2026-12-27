@@ -9,6 +9,7 @@ import net.maxeo.casadoc.library.FolderTree
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 
 /** Come si chiude la chiave col telefono: [cipher] è quello della chiave [alias], già autorizzato da chi ha il telefono. La [password] solo in Massima. */
@@ -28,13 +29,13 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
     internal val catalog = File(root, "catalog")
     internal val moves = MoveLog(this)
     private val keyFiles = listOf(File(root, "keys"), File(root, "keys.copy"))
-    private val work = Any()
-    private var gone = false
+    // chi mostra la cassaforte e chi ne fa una copia hanno ognuno la sua: il turno, e se è stata tolta, dev'essere lo stesso per tutti
+    private val turn = turns.computeIfAbsent(place(root)) { Turn() }
 
     /** Una scrittura alla volta, anche lunga. Chi la fa può prendere il blocco della libreria e poi quello dell'archivio, mai al contrario. */
-    internal fun <T> working(block: () -> T): T = synchronized(work) {
+    internal fun <T> working(block: () -> T): T = synchronized(turn) {
         // tolta: chi aspettava il suo turno rifarebbe la cartella, senza chiavi
-        if (gone) throw VaultException(VaultProblem.CLOSED)
+        if (turn.gone) throw VaultException(VaultProblem.CLOSED)
         block()
     }
 
@@ -58,7 +59,9 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
         if (items.list()?.isEmpty() != true || moves.all().any { it.kind != Move.Kind.GONE }) throw VaultException(VaultProblem.DAMAGED)
         val left = File(root.parentFile, UNFINISHED + root.name)
         disk.move(root, left)
-        gone = true
+        turn.gone = true
+        // una con lo stesso id può tornare da una copia: è un'altra, e ha un turno suo
+        turns.remove(place(root), turn)
         runCatching { disk.delete(left) }
         Unit
     }
@@ -74,8 +77,8 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
 
     fun keys(): VaultKeys = copies().first()
 
-    /** I nomi delle chiavi del telefono che servono ancora, in tutte e due le copie. */
-    fun aliases(): Set<String> = copies().mapNotNullTo(HashSet()) { it.phone?.alias }
+    /** I nomi delle chiavi del telefono che servono ancora, in tutte e due le copie; anche a quelle tornate da una copia di sicurezza, che nessuno ha ancora aperto. */
+    fun aliases(): Set<String> = (listOf(this) + VaultPlace(root.absoluteFile.parentFile!!, disk).waiting()).flatMap { it.copies() }.mapNotNullTo(HashSet()) { it.phone?.alias }
 
     /** Scrive [keys] nelle due copie e le rilegge; se non riesce rimette [before]. Dà quelle scritte, con la loro revisione. */
     internal fun save(keys: VaultKeys, before: VaultKeys?): VaultKeys {
@@ -153,8 +156,14 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
         OpenVault(this, keys, SealedStore(this, keys.id, key, previous)).also { it.start() }
     }
 
+    private class Turn {
+        @Volatile var gone = false
+    }
+
     companion object {
         private const val UNFINISHED = ".new-"
+        private val turns = ConcurrentHashMap<File, Turn>()
+        private fun place(root: File) = root.absoluteFile.normalize()
 
         /** Le cassaforti che ci sono in [parent]: di solito una, o nessuna. Via quelle rimaste a metà mentre nascevano o mentre si toglievano, che non hanno niente dentro. */
         fun all(parent: File, disk: VaultDisk): List<VaultFolder> = (parent.listFiles() ?: if (parent.exists()) throw IOException("cartella non letta") else emptyArray()).filter { it.isDirectory }.mapNotNull { f ->
@@ -199,22 +208,27 @@ internal class MoveLog(private val folder: VaultFolder) {
 
     fun all(): List<Move> {
         if (!file.exists()) return emptyList()
-        val text = file.readText()
-        return try {
+        // si toglie sempre dopo aver messo: senza questo elenco, al peggio un documento c'è due volte
+        return parse(file.readText()) ?: emptyList()
+    }
+
+    fun change(remove: Move? = null, add: Move? = null) {
+        folder.disk.write(file, folder.temp(), bytes(all() - listOfNotNull(remove).toSet() + listOfNotNull(add)))
+    }
+
+    companion object {
+        fun bytes(moves: List<Move>) = Json.write(JsonObject("moves" to JsonArray(moves.map {
+            JsonObject("kind" to JsonText(it.kind.name), "item" to JsonText(it.item), "document" to JsonText(it.document), "stamp" to JsonText(it.stamp))
+        }))).toByteArray()
+
+        /** Null se non si capisce. */
+        fun parse(text: String): List<Move>? = try {
             ((Json.parse(text) as JsonObject)["moves"] as JsonArray).items.map { x ->
                 x as JsonObject
                 Move(Move.Kind.valueOf(x["kind"].text!!), x["item"].text!!, x["document"].text!!, x["stamp"].text!!).also { require(VaultKeys.validId(it.item) && (it.kind == Move.Kind.GONE || VaultKeys.validId(it.document))) }
             }
         } catch (e: Exception) {
-            // si toglie sempre dopo aver messo: senza questo elenco, al peggio un documento c'è due volte
-            emptyList()
+            null
         }
-    }
-
-    fun change(remove: Move? = null, add: Move? = null) {
-        val left = all() - listOfNotNull(remove).toSet() + listOfNotNull(add)
-        folder.disk.write(file, folder.temp(), Json.write(JsonObject("moves" to JsonArray(left.map {
-            JsonObject("kind" to JsonText(it.kind.name), "item" to JsonText(it.item), "document" to JsonText(it.document), "stamp" to JsonText(it.stamp))
-        }))).toByteArray())
     }
 }

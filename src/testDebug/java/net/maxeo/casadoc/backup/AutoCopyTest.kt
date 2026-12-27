@@ -16,6 +16,9 @@ import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.Step
+import net.maxeo.casadoc.vault.RecoveryCode
+import net.maxeo.casadoc.vault.SealedSource
+import net.maxeo.casadoc.vault.VaultKit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -121,6 +124,44 @@ class AutoCopyTest {
         }
         assertEquals(1, names(phone).size)
         assertEquals(1, names(cloud).size)
+    }
+
+    /** La cassaforte entra da sola, chiusa o aperta, e conta solo se ci è cambiato qualcosa. */
+    @Test fun theVaultGoesInByItself() {
+        val kit = VaultKit(temp.newFolder("kit"))
+        kit.library.createFile("prima".byteInputStream(), "Nota.txt", null)
+        fun run() = engine.run(LibraryBackup(kit.library, BackupContents(false), "prova"), "Copia.casadocbackup", Progress())
+        assertNotNull(run())
+        val code = RecoveryCode.create()
+        kit.create(code = code).close()
+        assertNotNull("è nata", run())
+        assertNull(run())
+        kit.open().use { v ->
+            assertNull("solo aperta", run())
+            v.store.add(listOf(SealedSource("file/segreto.txt", "zafferano".toByteArray(), 1)))
+            assertNotNull("cambiata, da aperta", run())
+            assertNull(run())
+            v.store.trash(v.store.items().single().id, 5)
+        }
+        val name = run()
+        assertNotNull("cambiata, da chiusa", name)
+        assertNull(run())
+        val to = VaultKit(temp.newFolder("altro"))
+        File(phone, name!!).let { f ->
+            assertFalse("zafferano" in f.readBytes().toString(Charsets.ISO_8859_1))
+            val plan = f.inputStream().use { to.library.planRestore(it, null, true) }
+            f.inputStream().use { to.library.restoreBackup(it, null, plan) }
+        }
+        to.folder.open(code).use { assertEquals(1, it.store.items().size) }
+        // le chiavi rovinate: la copia non riesce, e quelle di prima restano tutte
+        val before = names(phone)
+        for (k in listOf("keys", "keys.copy")) File(kit.folder.root, k).writeText("x")
+        val state = store.read()
+        val refused = assertThrows(BackupException::class.java) { run() }
+        assertEquals(BackupProblem.VAULT, refused.problem)
+        assertEquals(AutoProblem.VAULT, AutoCopy.problemOf(refused))
+        assertEquals(before, names(phone))
+        assertEquals("non conta come riuscita", state, store.read())
     }
 
     @Test fun aCopyThatIsNoLongerThereIsMadeAgain() {

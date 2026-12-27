@@ -15,7 +15,10 @@ import java.util.zip.CRC32
 enum class BackupProblem(@StringRes val message: Int) {
     NOT_BACKUP(R.string.backup_problem_not_backup), NEWER(R.string.backup_problem_newer), PASSWORD_NEEDED(R.string.backup_problem_password_needed),
     WRONG_PASSWORD(R.string.backup_problem_wrong_password), CUT(R.string.backup_problem_cut), DAMAGED(R.string.backup_problem_damaged),
-    MEMORY(R.string.backup_problem_memory), CHANGED(R.string.backup_problem_changed)
+    MEMORY(R.string.backup_problem_memory), CHANGED(R.string.backup_problem_changed),
+
+    /** La cassaforte da copiare non si legge. */
+    VAULT(R.string.backup_problem_vault)
 }
 
 class BackupException(val problem: BackupProblem) : IOException(problem.name), ShownProblem {
@@ -35,6 +38,7 @@ internal fun InputStream.fill(b: ByteArray, size: Int = b.size): Int {
 /** I primi [SIZE] byte di una copia (docs/backup-format.md): come è protetta e con che numeri. Entrano nell'autenticazione di ogni blocco. */
 internal class BackupHeader private constructor(val bytes: ByteArray) {
     private val view = ByteBuffer.wrap(bytes)
+    val version = bytes[8].toInt()
     val protected = bytes[9].toInt() == ARGON2_AES
     val chunk = 1 shl bytes[10].toInt()
     private val lanes = bytes[11].toInt()
@@ -67,6 +71,9 @@ internal class BackupHeader private constructor(val bytes: ByteArray) {
     companion object {
         const val SIZE = 64
         const val VERSION = 1
+
+        /** Con almeno una cassaforte dentro: chi conosce solo la prima chiede di aggiornare, invece di dirla rovinata. */
+        const val WITH_VAULT = 2
         private const val ARGON2_AES = 1
         private const val NUMBERS = 11
         private const val CHECK = 44
@@ -86,9 +93,9 @@ internal class BackupHeader private constructor(val bytes: ByteArray) {
         }
 
         /** Un'intestazione nuova per [key], col prefisso a caso: anche con la stessa chiave due copie non hanno mai un nonce uguale. */
-        fun create(key: BackupKey?): BackupHeader {
+        fun create(key: BackupKey?, version: Int = VERSION): BackupHeader {
             val b = ByteArray(SIZE)
-            ByteBuffer.wrap(b).put(MAGIC).put(VERSION.toByte()).put((if (key == null) 0 else ARGON2_AES).toByte()).put(CHUNK_BITS.toByte())
+            ByteBuffer.wrap(b).put(MAGIC).put(version.toByte()).put((if (key == null) 0 else ARGON2_AES).toByte()).put(CHUNK_BITS.toByte())
             key?.numbers?.copyInto(b, NUMBERS)
             key?.check?.copyInto(b, CHECK)
             ByteArray(7).also(SecureRandom()::nextBytes).copyInto(b, 36)
@@ -99,7 +106,7 @@ internal class BackupHeader private constructor(val bytes: ByteArray) {
             val b = ByteArray(SIZE)
             val n = input.fill(b)
             if (n < MAGIC.size || !isBackup(b)) throw BackupException(BackupProblem.NOT_BACKUP)
-            if (n > 8 && b[8].toInt() != VERSION) throw BackupException(BackupProblem.NEWER)
+            if (n > 8 && b[8].toInt() !in VERSION..WITH_VAULT) throw BackupException(BackupProblem.NEWER)
             if (n < SIZE) throw BackupException(BackupProblem.CUT)
             val h = BackupHeader(b)
             if (h.view.getInt(CRC) != crc(b) || b[9].toInt() !in 0..ARGON2_AES || b[10].toInt() !in 12..22) throw BackupException(BackupProblem.DAMAGED)

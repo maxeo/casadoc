@@ -17,7 +17,7 @@ import java.security.MessageDigest
 
 // Quello che c'è dentro i blocchi: una fila di voci (docs/backup-format.md). Niente è compresso: quello che si estrae pesa quanto si è letto.
 
-internal enum class Record { ABOUT, ITEM, FILE, ITEM_END, FOLDERS, EXTRAS, END }
+internal enum class Record { ABOUT, ITEM, FILE, ITEM_END, FOLDERS, EXTRAS, END, VAULT }
 
 /** Un file di un documento: [path] parte dalla cartella del documento. */
 internal data class BackupFile(val path: String, val size: Long, val sha: String)
@@ -29,6 +29,7 @@ internal class RecordWriter(out: OutputStream) {
     private val buffer = ByteArray(64 * 1024)
     private var items = 0L
     private var files = 0L
+    private var vaults = 0
 
     fun json(type: Record, o: JsonObject) {
         val b = Json.compact(o).toByteArray()
@@ -40,6 +41,12 @@ internal class RecordWriter(out: OutputStream) {
     fun item(id: String, trashed: Boolean) {
         items++
         json(Record.ITEM, JsonObject("id" to JsonText(id), "trash" to JsonBool(trashed)))
+    }
+
+    /** Un pezzo della cassaforte [number], che ne può avere tanti; finisce come un documento. */
+    fun vault(number: Int, id: String) {
+        vaults = maxOf(vaults, number + 1)
+        json(Record.VAULT, JsonObject("number" to JsonNumber(number.toLong()), "id" to JsonText(id)))
     }
 
     /** [size] byte di [input], né più né meno: la misura è già scritta davanti. */
@@ -65,7 +72,7 @@ internal class RecordWriter(out: OutputStream) {
 
     fun itemEnd() = out.writeByte(Record.ITEM_END.ordinal)
 
-    fun end() = json(Record.END, JsonObject("items" to JsonNumber(items), "files" to JsonNumber(files)))
+    fun end() = json(Record.END, JsonObject("items" to JsonNumber(items), "files" to JsonNumber(files), "vaults" to if (vaults > 0) JsonNumber(vaults.toLong()) else null))
 }
 
 /** Chi guarda una copia mentre si legge. Quello che riceve è già autenticato, ma non per questo è ben fatto. */
@@ -77,6 +84,13 @@ internal interface BackupVisitor {
     fun file(path: String, size: Long, input: InputStream) {}
     fun itemEnd(files: List<BackupFile>) {}
     fun folders(o: JsonObject) {}
+
+    /** Un pezzo di una cassaforte: quello che c'è dentro è già controllato. */
+    fun vault(v: VaultFound) {}
+    fun vaultFile(path: String, size: Long, input: InputStream) {}
+
+    /** Tutte, a copia finita. */
+    fun vaults(all: List<VaultFound>) {}
     fun extras(o: JsonObject) {}
 }
 
@@ -90,7 +104,7 @@ private fun readBackup(source: InputStream, visitor: BackupVisitor, key: (Backup
     val header = BackupHeader.read(source)
     val input = DataInputStream(ChunkInput(source, header, key(header)))
     try {
-        RecordReader(input, visitor).read()
+        RecordReader(input, visitor, header.version).read()
     } catch (e: EOFException) {
         throw BackupException(BackupProblem.DAMAGED)
     } catch (e: JsonException) {
@@ -98,12 +112,14 @@ private fun readBackup(source: InputStream, visitor: BackupVisitor, key: (Backup
     }
 }
 
-private class RecordReader(private val input: DataInputStream, private val visitor: BackupVisitor) {
+private class RecordReader(private val input: DataInputStream, private val visitor: BackupVisitor, private val version: Int) {
     private val buffer = ByteArray(64 * 1024)
     private var items = 0L
     private var files = 0L
     private var inside: ArrayList<BackupFile>? = null
     private val seen = HashSet<String>()
+    private val vaults = VaultReader()
+    private var inVault = false
 
     private fun bad(): Nothing = throw BackupException(BackupProblem.DAMAGED)
 
@@ -141,14 +157,27 @@ private class RecordReader(private val input: DataInputStream, private val visit
                 }
                 Record.FILE -> file(inside!!)
                 Record.ITEM_END -> {
-                    visitor.itemEnd(inside!!)
+                    if (inVault) vaults.end(inside!!) else visitor.itemEnd(inside!!)
+                    inVault = false
                     inside = null
+                }
+                Record.VAULT -> {
+                    if (version < BackupHeader.WITH_VAULT) bad()
+                    val o = json()
+                    val number = (o["number"] as? JsonNumber)?.raw?.toIntOrNull() ?: bad()
+                    visitor.vault(vaults.begin(number, o["id"].text ?: bad()))
+                    inside = ArrayList()
+                    inVault = true
+                    seen.clear()
                 }
                 Record.FOLDERS -> visitor.folders(json())
                 Record.EXTRAS -> visitor.extras(json())
                 Record.END -> {
                     val o = json()
+                    val all = vaults.done()
+                    if (((o["vaults"] as? JsonNumber)?.raw ?: "0") != "${all.size}") bad()
                     if ((o["items"] as? JsonNumber)?.raw != "$items" || (o["files"] as? JsonNumber)?.raw != "$files" || input.read() >= 0) bad()
+                    visitor.vaults(all)
                     return
                 }
             }
@@ -161,7 +190,12 @@ private class RecordReader(private val input: DataInputStream, private val visit
         if (size < 0 || !safe(path) || !seen.add(path) || all.size >= MAX_FILES) bad()
         files++
         val content = Content(size)
-        visitor.file(path, size, content)
+        if (inVault) {
+            // chi scrive e chi controlla leggono tutti e due: di qui passano solo cose piccole
+            val kept = if (vaults.reads(path, size)) content.readBytes() else null
+            vaults.file(path, size, kept)
+            visitor.vaultFile(path, size, kept?.inputStream() ?: content)
+        } else visitor.file(path, size, content)
         while (content.read(buffer) >= 0) Unit
         val sha = content.sha.digest()
         if (!sha.contentEquals(ByteArray(32).also(input::readFully))) bad()
