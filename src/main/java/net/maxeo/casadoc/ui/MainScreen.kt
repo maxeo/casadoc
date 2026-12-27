@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -34,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -47,6 +49,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -207,9 +211,14 @@ fun MainScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, 
                     job?.takeIf { card }?.let { JobCard(if (it.secret && model.app.lock.engaged) FileJob(UiText(R.string.lock_working), "", it.done, it.total) else it, files.jobs::cancel, last) }
                     if (bar) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                         val compact = screen.screenWidthDp / density.fontScale < 360
+                        val labels = Section.entries.associateWith { stringResource(if (compact && it == Section.APPS) R.string.common_app else it.label) }
+                        val base = LocalTextStyle.current.merge(MaterialTheme.typography.labelMedium).copy(letterSpacing = 0.sp, fontSize = if (compact) 10.sp else 12.sp)
+                        val measurer = rememberTextMeasurer()
+                        // coi caratteri grandi su uno schermo stretto una parola non starebbe nella sua voce, e si spezzerebbe: rimpiccioliscono tutte insieme
+                        val room = with(density) { ((screen.screenWidthDp.dp - 8.dp * (labels.size - 1)) / labels.size - 2.dp).toPx() }
+                        val widest = remember(labels, base, measurer) { labels.values.flatMap { it.split(' ') }.maxOf { measurer.measure(it, base.copy(fontWeight = FontWeight.Bold), softWrap = false).size.width } }
                         for (t in Section.entries) NavigationBarItem(tab == t, { choose(t) }, { Icon(t.icon, null, Modifier.size(24.dp)) }, label = {
-                            Text(stringResource(if (compact && t == Section.APPS) R.string.common_app else t.label),
-                                textAlign = TextAlign.Center, letterSpacing = 0.sp, fontSize = if (compact) 10.sp else 12.sp)
+                            Text(labels.getValue(t), textAlign = TextAlign.Center, letterSpacing = 0.sp, fontSize = base.fontSize * minOf(1f, room / widest))
                         })
                     }
                 }

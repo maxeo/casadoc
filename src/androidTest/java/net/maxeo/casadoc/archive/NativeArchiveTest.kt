@@ -40,6 +40,9 @@ class NativeArchiveTest {
 
     private fun tree(f: File) = f.walkTopDown().filter { it.isFile }.map { it.relativeTo(f).path }.sorted().toList()
 
+    /** La libreria nell'app è quella scritta in tools/libarchive/versions.txt. */
+    @Test fun version() = assertEquals(3_008_012, me.zhanghai.android.libarchive.Archive.versionNumber())
+
     @Test fun sameFolderInEveryFormat() {
         for (name in listOf("a.7z", "a.tar", "a.tar.gz", "a.tar.bz2", "a.tar.xz", "a.tar.zst", "a.tar.lz4", "a.tar.Z", "a.iso", "a.cpio")) {
             Archives.open(sample(name)).use { a ->
@@ -75,7 +78,7 @@ class NativeArchiveTest {
             assertEquals(name, files, tree(out(name)).filter { !it.startsWith("dir/") })
         }
         Archives.open(sample("rar4-names.rar")).use { a -> assertTrue(a.files().any { it.name == "abcdefghijklmnopqrsテスト.txt" }) }
-        Archives.open(sample("rar5-names.rar")).use { a -> assertEquals(2, a.files().size) } // il terzo è un collegamento
+        Archives.open(sample("rar5-names.rar")).use { a -> assertEquals(listOf("👋🌎.txt"), a.files().map { it.name }) } // gli altri due sono collegamenti
     }
 
     @Test fun passwords() {
