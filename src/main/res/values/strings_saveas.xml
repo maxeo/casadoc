@@ -5,6 +5,7 @@
     <string name="saveas_sound">Audio only</string>
     <string name="saveas_project">Project</string>
     <string name="saveas_mp4_small">Compact MP4</string>
+    <string name="saveas_compact">Compact</string>
     <string name="saveas_xmeml">DaVinci Resolve, Premiere Pro</string>
     <string name="saveas_fcpxml">Final Cut Pro</string>
     <string name="saveas_otio">OpenTimelineIO</string>

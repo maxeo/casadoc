@@ -13,6 +13,7 @@ import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.SaveChoice
 import net.maxeo.casadoc.video.SaveFormat
+import net.maxeo.casadoc.video.SaveGroup
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.VideoCodec
 import net.maxeo.casadoc.video.VideoProject
@@ -120,7 +121,9 @@ class SaveAsDeviceTest {
             var cancel: Progress? = null
             val progress = Progress { done, total, _ -> if (total > 0 && done * 100 / total >= at) cancel?.cancel() }
             cancel = progress
-            assertThrows("$format", CancellationException::class.java) { save("annullato", mixed(), SaveChoice(format), progress) }
+            // il solo suono è così veloce che un montaggio corto finisce prima di arrivarci
+            val p = if (format.group == SaveGroup.SOUND) VideoProject("l", "", List(60) { clip("land.mp4", 0, 10 * s) }) else mixed()
+            assertThrows("$format $at", CancellationException::class.java) { save("annullato", p, SaveChoice(format), progress) }
             assertEquals(emptyList<File>(), out.listFiles().orEmpty().filter { it.name.startsWith("annullato") })
             assertFalse(File(context.cacheDir, "save-as").exists())
         }

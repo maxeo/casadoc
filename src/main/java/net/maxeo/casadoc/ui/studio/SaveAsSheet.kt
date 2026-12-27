@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -99,7 +100,6 @@ internal fun SaveAsHost(model: AppViewModel) {
 }
 
 /** Che cosa fare del montaggio: un video, il suo audio o il progetto. [ready] è la stima già fatta: un foglio che cresce mentre si apre resta tagliato in fondo. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SaveAsSheet(project: VideoProject, document: Boolean, editor: VideoEditor, sources: Sources, close: () -> Unit, ready: SaveEstimate? = null) {
     val context = LocalContext.current.applicationContext
@@ -115,15 +115,18 @@ internal fun SaveAsSheet(project: VideoProject, document: Boolean, editor: Video
 
     Title(stringResource(R.string.saveas_title))
     val groups = SaveGroup.entries.filter { it != SaveGroup.SOUND || heard }
-    Segments(groups.map { stringResource(it.label) }, groups.indexOf(format.group)) { i -> if (groups[i] != format.group) choose(abilities.formats(groups[i], heard, document).first()) }
+    fun open(g: SaveGroup) { if (g != format.group) choose(abilities.formats(g, heard, document).first()) }
+    // coi caratteri grandi in un terzo di riga una parola si spezzerebbe
+    if (LocalDensity.current.fontScale > 1.3f) Chips { for (g in groups) FilterChip(g == format.group, { open(g) }, { Text(stringResource(g.label)) }, Modifier.heightIn(min = 48.dp)) }
+    else Segments(groups.map { stringResource(it.label) }, groups.indexOf(format.group)) { open(groups[it]) }
     val formats = abilities.formats(format.group, heard, document)
-    FlowRow(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
+    Chips {
         for (f in formats) FilterChip(f == format, { choose(f) }, { Text(f.label?.let { stringResource(it) } ?: f.extension.uppercase()) }, Modifier.heightIn(min = 48.dp), enabled = SaveAbilities.fits(f, project))
     }
     if (formats.any { !SaveAbilities.fits(it, project) }) Note(stringResource(R.string.saveas_gif_long, clock(SaveFormat.GIF_LONGEST)))
     Note(stringResource(format.detail))
     if (format.played) {
-        if (format == SaveFormat.MKV && VideoCodec.H265 in abilities.codecs) Switch(stringResource(R.string.saveas_mp4_small), stringResource(R.string.saveas_mp4_small_detail), choice.compact) { choice = choice.copy(compact = it) }
+        if (format == SaveFormat.MKV && VideoCodec.H265 in abilities.codecs) Switch(stringResource(R.string.saveas_compact), stringResource(R.string.saveas_mp4_small_detail), choice.compact) { choice = choice.copy(compact = it) }
         Text(stringResource(R.string.studio_quality), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
         Segments(listOf(stringResource(R.string.studio_same), stringResource(R.string.studio_lighter)), if (choice.light) 1 else 0) { choice = choice.copy(light = it == 1) }
     }
@@ -150,6 +153,11 @@ internal fun SaveAsSheet(project: VideoProject, document: Boolean, editor: Video
         }, Modifier.heightIn(min = 48.dp), enabled = estimate?.possible == true) { Text(stringResource(R.string.common_save)) }
     }
 }
+
+/** Pulsanti uno dopo l'altro, che vanno a capo. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Chips(content: @Composable () -> Unit) = FlowRow(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { content() }
 
 @Composable
 private fun Warning(text: String) = Text(text, Modifier.padding(horizontal = 24.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)

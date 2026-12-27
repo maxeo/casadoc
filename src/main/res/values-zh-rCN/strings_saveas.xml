@@ -5,6 +5,7 @@
     <string name="saveas_sound">仅音频</string>
     <string name="saveas_project">项目</string>
     <string name="saveas_mp4_small">紧凑 MP4</string>
+    <string name="saveas_compact">紧凑</string>
     <string name="saveas_xmeml">DaVinci Resolve、Premiere Pro</string>
     <string name="saveas_fcpxml">Final Cut Pro</string>
     <string name="saveas_otio">OpenTimelineIO</string>

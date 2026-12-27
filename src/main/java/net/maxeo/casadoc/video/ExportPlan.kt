@@ -21,8 +21,8 @@ data class ExportPlan(val width: Int, val height: Int, val bitrate: Long, val by
 
         private const val AUDIO_BITRATE = 128_000L
 
-        /** Quanti byte prende in una GIF ogni punto di ogni fotogramma, in un video che si muove un po'. */
-        private const val GIF_BYTES = 0.4
+        /** Quanti byte prende in una GIF ogni punto di ogni fotogramma: fra 0,07 e 0,27 nei video provati, e si promette il caso peggiore. */
+        private const val GIF_BYTES = 0.3
 
         /**
          * La misura è quella del primo pezzo, con la sua rotazione; gli altri si adattano. [light] scende al massimo a 1080p e a circa metà peso.
