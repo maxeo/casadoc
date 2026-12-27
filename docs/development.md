@@ -62,6 +62,13 @@ adb logcat -s CloudProbe
 bash tools/cloud-servers/servers.sh down
 ```
 
+libarchive, which reads most archives, is an AAR in `libs/`: libarchive-android with a newer libarchive inside. Versions and checksums are in
+`tools/libarchive/versions.txt`; after changing them, rebuild it (it needs the NDK, CMake and Ninja) and run `NativeArchiveTest` on an emulator:
+
+```bash
+ANDROID_NDK=/path/android-ndk-r30 bash tools/libarchive/build.sh /path/work
+```
+
 ## Architecture
 
 One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casadoc/`:
