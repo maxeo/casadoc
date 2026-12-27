@@ -23,7 +23,7 @@ class OwnAddressTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test fun ownAddressesAreNotOpened() {
-        val file = File((context.applicationContext as CasadocApp).shareFolder(), "prova.txt").apply { writeText("prova") }
+        val file = File((context.applicationContext as CasadocApp).shareFolder().also { it.mkdirs() }, "prova.txt").apply { writeText("prova") }
         val uri = ShareOptions.uri(context, file, file.name)
         assertTrue(ShareOptions.isOwn(context, uri))
         assertTrue(ShareOptions.isOwn(context, Uri.parse(uri.toString().replace("://", "://0@"))))
