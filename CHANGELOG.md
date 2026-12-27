@@ -35,6 +35,9 @@ The section of a version becomes the notes of its GitHub release.
 - Some damaged files (spreadsheets, subtitles, CRW photos) no longer close the app or hold up the thumbnails, and a damaged backup is refused before it can touch your library
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
 - When you uninstall CasaDoc, Android can ask whether to keep its data, so your documents are there if you install it again
+- Backups include the vault, manual and automatic ones, even when it's closed. It goes in still encrypted: opening the backup doesn't open the vault
+- A restored vault comes back closed. On another phone it opens with its recovery code; without a code it opens only on the same phone, as long as the same key is there, and the Backup page says so clearly
+- If you already have a vault, nothing in it is replaced: missing documents are added the next time you open it, different ones are kept side by side, and another vault stays separate until you type its code
 
 ## 0.4.11
 

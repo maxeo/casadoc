@@ -1,7 +1,7 @@
 # The CasaDoc backup file
 
-Version 1, file name `*.casadocbackup`. One file with the whole library: documents, folders, optionally the trash, reading positions and
-settings. It never contains cloud accounts, tokens or passwords. The code is in `backup/`; this page is enough to read a backup without it.
+Versions 1 and 2, file name `*.casadocbackup`. One file with the whole library: documents, folders, optionally the trash, reading positions,
+settings, and the vault, still encrypted. Version 2 is written only when there is a vault: without one the file is a version 1, as before. It never contains cloud accounts, tokens or passwords. The code is in `backup/`; this page is enough to read a backup without it.
 
 All integers are big endian and unsigned. JSON is UTF-8.
 
@@ -10,7 +10,7 @@ All integers are big endian and unsigned. JSON is UTF-8.
 | offset | bytes | content |
 | --- | --- | --- |
 | 0 | 8 | magic `89 43 44 42 0D 0A 1A 0A` |
-| 8 | 1 | version: 1. A reader refuses any other |
+| 8 | 1 | version: 1, or 2 if there is a vault. A reader refuses any other, and says it needs an update |
 | 9 | 1 | protection: 0 none, 1 password |
 | 10 | 1 | chunk size, as a power of two: 18 (256 KiB). Accepted: 12 to 22 |
 | 11 | 1 | Argon2 lanes: 4. Accepted: 1 to 16 |
@@ -57,11 +57,33 @@ The content is a sequence of records, each starting with one byte:
 | 3 end of item | nothing |
 | 4 folders | JSON, like `folders.json` of the library |
 | 5 extras | JSON: positions, bookmarks, books (reading place, bookmarks and linked audiobook of each book) and settings |
-| 6 end | JSON: `items` and `files`, how many there were. Nothing can follow |
+| 6 end | JSON: `items` and `files`, how many there were, and `vaults` if there are any. Nothing can follow |
+| 7 vault | only in version 2. JSON: `number`, `id`. Starts a piece of a vault, made of files and closed by an end of item |
 
-JSON is preceded by its length in 4 bytes, at most 64 MiB. Files are only inside an item, and their paths start from its folder: `content/…`
+JSON is preceded by its length in 4 bytes, at most 64 MiB. Files are only inside an item or a piece of a vault, and their paths start from its folder: `content/…`
 for a casadoc, `file/<name>` for any other file, plus the app's own small files. A path can't be absolute, contain `..`, backslashes or
 control characters, or appear twice in the same item. Nothing is compressed, so a file can't expand while it's read.
+
+## The vault
+
+Its files go in as they are on disk ([format](vault-format.md)), encrypted, also when the vault is closed: nothing is opened, and who opens the
+backup doesn't open the vault. A backup without a password shows how many documents the vault has and their sizes, never names or contents.
+
+- The trash of the vault always goes in, also when the one of the library doesn't: from outside they look the same.
+- Vaults are numbered from 0: first the one in use, then those waiting to be joined. A vault comes in many pieces with the same `number` and
+  `id`: the first has `keys` (and `keys.copy` only if the two differ) and `catalog`, then there is one for every document, and at the end `moving`
+  if needed. Paths start from the folder of the vault, and none appears twice.
+- Accepted paths: `keys`, `keys.copy`, `catalog`, `moving`, `items/<document>/meta`, `items/<document>/meta.new`, `items/<document>/<file>`.
+  Never `incoming/`: it holds what isn't finished, and its original is still in the library or in the vault.
+- `keys` loses the phone envelope **if there is a recovery code**: elsewhere it's useless. Without a code it stays, because it's the only thing that
+  can open the vault, on the same phone and as long as the Keystore still has that key.
+- `moving` can only say which documents are gone (`GONE`) while the catalog still remembers them. A move that was interrupted isn't copied:
+  finishing it on another phone could remove a document there. The document is in the backup at least once, maybe twice.
+- Each document is copied as it was at one instant. At the end, with vault and library both held still, everything there must already have been
+  copied, so one that moved in or out meanwhile is never missed. If the keys changed while copying, or a vault was created, the backup fails and
+  is made again: half of its cards might not open.
+- If the keys of a vault can't be read the backup fails before the first byte. Going on without it would let automatic backups remove, one after
+  the other, the last ones that have it.
 
 ## Restoring
 
@@ -74,6 +96,18 @@ Nothing in the library is ever replaced or deleted. An item with the same conten
 added next to it, with another id and name if those are taken. Trash entries start their 30 days again.
 A recording or an attachment deleted from a casadoc is a `file/<name>` entry whose `info.json` says which document it comes from.
 
+**The vault** comes back closed, prepared in the same temporary folder and put in place by the same rename. Paths, sizes, ids and Argon2 numbers
+are checked first, both when a backup is read back and when it is restored; `keys` must be readable, anything else damaged is reported on opening.
+
+| on the phone | the vault of the backup |
+| --- | --- |
+| no vault | takes its place. It opens with the code of that time, or without a code with the key of this phone |
+| the same documents and the same ways to open it | nothing to add |
+| the same vault, but different | waits in `files/vault/.restored-…/`, and is joined at the next opening if the key is still the same. If the code was renewed since, it needs the old one |
+| another vault | waits in the same way until its code is typed |
+
+Joining is described in the [vault format](vault-format.md). Until then waiting vaults go into new backups too.
+
 ## Automatic backups
 
 `backup/auto/` says when and where; what goes in is a `BackupSource`, which knows nothing of either.
@@ -84,7 +118,7 @@ A recording or an attachment deleted from a casadoc is a `file/<name>` entry who
 - **When.** `AutoBackupJob`, a normal job with the phone charging and the battery not low, and on an unmetered network for a connection unless
   the user allows others. Android gives it at least ten minutes. It can't start a foreground service from the background (Android 12), and
   user-initiated jobs only start with the app in front; a library too big for a job is told to use "Back up now", which has the service.
-- **Nothing changed.** If names, sizes and dates of the library's files, folders, settings and key are those of the last backup, and that
+- **Nothing changed.** If names, sizes and dates of the library's files, the fingerprints of the vault's keys, catalog and cards, folders, settings and key are those of the last backup, and that
   backup is still in its place, only the date of the check changes.
 - **Writing.** The file has a temporary name that only this installation uses, is read back in full from where it arrived, and only then takes its
   name. An interrupted backup leaves nothing, or a temporary file that the next one removes.

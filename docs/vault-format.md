@@ -38,6 +38,7 @@ bytes. Written as seven groups of four.
 | `catalog` | sealed: `folders`, `revision`, and `items`, the last known revision of every document |
 | `items/<document>/meta` | sealed: the card |
 | `items/<document>/<random>` | one encrypted file |
+| `items/<document>/meta.new` | only while joining: the card for this vault, beside the one of the vault it came from. Used if `meta` doesn't open |
 | `incoming/` | what is not finished. Anything here that `moving` does not mention can go |
 
 `meta` and `catalog` start with a version byte, 1. All dates on disk are the same. What can be seen without a key: how many documents and files,
@@ -52,6 +53,23 @@ prefix, then the segments, each with its 16-byte tag. The first one is shorter b
 that salt and `bound` as info; the nonce is prefix, segment number in 4 bytes, and 1 in the last byte for the last segment, 0 for the others.
 Tink alone does not notice a truncated file when only its middle is read: the reader compares the size on disk with the one in the card and
 opens the last segment first.
+
+Beside `<id>/` there can be `.restored-…/`: vaults that came back from a backup and couldn't take that place. They have the same content, and their
+name isn't an id, so they are never taken for the vault in use. Their phone keys must not be deleted: `VaultFolder.aliases()` counts them.
+
+## Joining two vaults
+
+`OpenVault.join` moves the documents of a waiting vault, opened with its own code or key, into the open one. If the waiting one is the same vault
+and K hasn't changed, it happens by itself on opening. Files aren't rewritten, because `bound` ties them to where they were born.
+
+1. Folders with the same id, or the same name in the same place, become one; the others are added.
+2. A document with the same files as one already there is skipped. Any other keeps its id, or takes a new one if that is in use.
+3. For each document: the new card is written as `meta.new` in the old folder; the folder is renamed into `items/`; `meta.new` becomes `meta`.
+   Before the rename the document is in the old vault, after it in the new one, where the card is found under either name.
+4. The catalog is written. When nothing is left the old vault is renamed into `incoming/` and removed. A document that can't be read stays there,
+   and so does its vault.
+
+Every step can be interrupted: doing it again goes on from there.
 
 ## Rules
 
