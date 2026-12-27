@@ -1,11 +1,11 @@
 package net.maxeo.casadoc.view.rtf
 
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.input
 import net.maxeo.casadoc.view.PageResource
 import net.maxeo.casadoc.view.word.model.Css
 import net.maxeo.casadoc.view.word.model.Pictures
 import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.RandomAccessFile
 
 /** Un'immagine mentre la si incontra: dov'è nel file, e quanto è grande. Le misure del file sono in ventesimi di punto. */
 internal class RtfPicture {
@@ -46,7 +46,7 @@ internal class RtfPicture {
 }
 
 /** Le immagini di un RTF: stanno in mezzo al testo, quasi sempre in cifre esadecimali, e si rileggono dal file quando la pagina le chiede. */
-internal class RtfPictures(private val file: File) {
+internal class RtfPictures(private val file: Content) {
     private val all = ArrayList<RtfPicture>()
 
     fun address(picture: RtfPicture): String? {
@@ -60,7 +60,7 @@ internal class RtfPictures(private val file: File) {
         val length = p.end - p.start
         if (length > Pictures.MAX_BYTES * if (p.binary) 1L else 2L) return null
         val raw = ByteArray(length.toInt())
-        RandomAccessFile(file, "r").use {
+        file.input().use {
             it.seek(p.start)
             it.readFully(raw)
         }

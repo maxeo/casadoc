@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.card
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
@@ -20,17 +22,21 @@ object TrackReader {
     private const val MAX_JSON = 12L shl 20
     private const val MAX_LISTED = 500
 
-    fun open(file: File, name: String): PageSource = open(file, name, ZoneId.systemDefault())
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
 
-    internal fun open(file: File, name: String, home: ZoneId): PageSource {
+    fun open(file: Content, name: String): PageSource = open(file, name, ZoneId.systemDefault())
+
+    internal fun open(file: File, name: String, home: ZoneId): PageSource = open(file.content(), name, home)
+
+    internal fun open(file: Content, name: String, home: ZoneId): PageSource {
         val out = read(file, name)
         if (out.tracks.isEmpty() && out.places.isEmpty()) throw UnreadableException(tr(R.string.card_no_tracks_or_places))
         val warnings = if (out.cut) listOf(tr(R.string.card_track_cut)) else emptyList()
         return CardPage(Cards.title(name), page(out, name, home), warnings)
     }
 
-    private fun read(file: File, name: String): TrackFile {
-        if (file.length() == 0L) throw UnreadableException(tr(R.string.common_file_empty))
+    private fun read(file: Content, name: String): TrackFile {
+        if (file.size == 0L) throw UnreadableException(tr(R.string.common_file_empty))
         val out = TrackFile()
         when (FileTypes.extensionOf(name)) {
             "geojson" -> TrackJson(out).read(Cards.decode(Cards.bytes(file, MAX_JSON)))
@@ -39,8 +45,8 @@ object TrackReader {
                 zip.open(kml)!!.use { Xml.read(it, TrackXml(out)) }
             }
             else -> {
-                if (file.length() > MAX_XML) throw UnreadableException(tr(R.string.common_file_too_large_here))
-                file.inputStream().buffered().use { Xml.read(it, TrackXml(out)) }
+                if (file.size > MAX_XML) throw UnreadableException(tr(R.string.common_file_too_large_here))
+                file.stream().buffered().use { Xml.read(it, TrackXml(out)) }
             }
         }
         return out

@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.model
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.Layout
@@ -13,8 +15,10 @@ import java.io.File
 
 /** Modelli 3D e disegni tecnici. Ogni formato diventa una sola geometria, che la pagina (model.js) disegna. */
 object ModelReader {
-    fun open(file: File, name: String): PageSource {
-        if (file.length() == 0L) throw UnreadableException(tr(R.string.common_file_empty))
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource {
+        if (file.size == 0L) throw UnreadableException(tr(R.string.common_file_empty))
         return try {
             val known = FileTypes.extensionOf(name).takeIf { it in EXTENSIONS }
             when (known ?: guess(file)) {
@@ -33,9 +37,9 @@ object ModelReader {
     }
 
     /** Il formato di un file arrivato senza estensione, da come comincia. */
-    private fun guess(file: File): String {
+    private fun guess(file: Content): String {
         val head = ByteArray(2048)
-        val start = String(head, 0, file.inputStream().use { it.fill(head) }, Charsets.ISO_8859_1)
+        val start = String(head, 0, file.stream().use { it.fill(head) }, Charsets.ISO_8859_1)
         return when {
             start.startsWith("glTF") || start.trimStart().startsWith("{") -> "glb"
             start.startsWith("PK") -> "3mf"

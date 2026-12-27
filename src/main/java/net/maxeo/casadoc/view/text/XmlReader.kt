@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.text
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.PageSource
 import net.maxeo.casadoc.view.UnreadableException
@@ -14,7 +16,9 @@ import java.io.File
 
 /** XML come albero, coi nomi scritti come nel file. */
 internal object XmlReader {
-    fun open(source: File, file: TextFile): PageSource {
+    fun open(source: File, file: TextFile): PageSource = open(source.content(), file)
+
+    fun open(source: Content, file: TextFile): PageSource {
         if (file.size > Tree.MAX_BYTES) return TextSource(file, Languages.MARKUP, warnings = listOf(tr(R.string.text_too_large_for_tree)))
         return try {
             TreeSource(file, Languages.MARKUP, Tree(tree(source)), null)
@@ -34,9 +38,11 @@ internal object XmlReader {
     }
 
     /** L'elemento principale, con dentro tutti gli altri. */
-    fun tree(source: File): TreeNode {
+    fun tree(source: File): TreeNode = tree(source.content())
+
+    fun tree(source: Content): TreeNode {
         val handler = Handler()
-        source.inputStream().use { Xml.read(it, handler) }
+        source.stream().use { Xml.read(it, handler) }
         return handler.root!!
     }
 

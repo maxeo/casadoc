@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.card
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
@@ -22,9 +24,13 @@ import java.time.ZoneId
 
 /** Biglietti e tessere (pkpass): si vede com'è nel portafoglio del telefono, col codice da far leggere. */
 object PassReader {
-    fun open(file: File, name: String): PageSource = open(file, name, ZoneId.systemDefault(), LocalDateTime.now())
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
 
-    internal fun open(file: File, name: String, home: ZoneId, now: LocalDateTime): PageSource {
+    fun open(file: Content, name: String): PageSource = open(file, name, ZoneId.systemDefault(), LocalDateTime.now())
+
+    internal fun open(file: File, name: String, home: ZoneId, now: LocalDateTime): PageSource = open(file.content(), name, home, now)
+
+    internal fun open(file: Content, name: String, home: ZoneId, now: LocalDateTime): PageSource {
         val pack = OfficePackage.open(file)
         try {
             return PassPage(pack, name, home, now)

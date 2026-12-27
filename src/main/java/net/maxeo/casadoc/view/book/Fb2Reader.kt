@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.book
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.PageResource
 import net.maxeo.casadoc.view.PageSource
@@ -13,10 +15,12 @@ import java.util.Base64
 
 /** Libri FictionBook, anche dentro uno zip (fbz). */
 object Fb2Reader {
-    fun open(file: File, name: String): PageSource {
-        if (file.length() == 0L) throw UnreadableException(tr(R.string.common_file_empty))
-        val zipped = file.inputStream().use { it.read() == 'P'.code && it.read() == 'K'.code }
-        if (!zipped) return BookPage(Fb2Book({ file.inputStream() }, {}).read(name))
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource {
+        if (file.size == 0L) throw UnreadableException(tr(R.string.common_file_empty))
+        val zipped = file.stream().use { it.read() == 'P'.code && it.read() == 'K'.code }
+        if (!zipped) return BookPage(Fb2Book({ file.stream() }, {}).read(name))
         val pack = OfficePackage.open(file)
         try {
             val entry = pack.names.firstOrNull { it.endsWith(".fb2", true) } ?: throw UnreadableException(tr(R.string.book_none_in_file))

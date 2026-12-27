@@ -1,10 +1,12 @@
 package net.maxeo.casadoc.media
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.input
 import net.maxeo.casadoc.l10n.tr
 import java.io.File
 import java.io.IOException
-import java.io.RandomAccessFile
 
 /**
  * Che cosa c'è in un file audio o video, letto dai suoi byte: serve a dire perché non si apre. [video] e [audio] sono i nomi dei
@@ -14,7 +16,9 @@ class Probe(val container: String?, val video: String? = null, val audio: String
     companion object {
         private const val HEAD = 256 * 1024
 
-        fun of(file: File): Probe = try {
+        fun of(file: File): Probe = of(file.content())
+
+        fun of(file: Content): Probe = try {
             read(file)
         } catch (e: IOException) {
             Probe(null)
@@ -22,9 +26,9 @@ class Probe(val container: String?, val video: String? = null, val audio: String
             Probe(null)
         }
 
-        private fun read(file: File): Probe {
-            val b = ByteArray(minOf(file.length(), HEAD.toLong()).toInt())
-            RandomAccessFile(file, "r").use { it.readFully(b) }
+        private fun read(file: Content): Probe {
+            val b = ByteArray(minOf(file.size, HEAD.toLong()).toInt())
+            file.input().use { it.readFully(b) }
             return when {
                 b.has(0, 0x30, 0x26, 0xb2, 0x75, 0x8e, 0x66, 0xcf, 0x11) -> {
                     // il tipo di flusso «video» di ASF

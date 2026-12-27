@@ -1,8 +1,9 @@
 package net.maxeo.casadoc.edit
 
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.input
 import net.maxeo.casadoc.view.sheet.CsvFormat
 import java.io.File
-import java.io.RandomAccessFile
 
 /**
  * Una tabella CSV da modificare. Di ogni cella si tiene anche com'è scritta nel file: quello che non si tocca torna uguale,
@@ -95,7 +96,7 @@ class CsvTable private constructor(
 
         /** Il separatore di [file], o quello solito della sua estensione; null se le colonne sono fatte con gli spazi. */
         fun separatorOf(file: File, extension: String): Char? {
-            val found = RandomAccessFile(file, "r").use { CsvFormat.detect(it, extension).separator }
+            val found = file.content().input().use { CsvFormat.detect(it, extension).separator }
             return when {
                 found == ' '.code -> null
                 found != 0 -> found.toChar()

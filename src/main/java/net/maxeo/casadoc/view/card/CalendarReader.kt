@@ -2,6 +2,8 @@ package net.maxeo.casadoc.view.card
 
 import androidx.annotation.PluralsRes
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.l10n.trCount
@@ -20,9 +22,13 @@ object CalendarReader {
     private const val MAX_LINES = 400
     private const val MAX_DEPTH = 10
 
-    fun open(file: File, name: String): PageSource = open(file, name, ZoneId.systemDefault(), LocalDateTime.now())
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
 
-    internal fun open(file: File, name: String, home: ZoneId, now: LocalDateTime): PageSource {
+    fun open(file: Content, name: String): PageSource = open(file, name, ZoneId.systemDefault(), LocalDateTime.now())
+
+    internal fun open(file: File, name: String, home: ZoneId, now: LocalDateTime): PageSource = open(file.content(), name, home, now)
+
+    internal fun open(file: Content, name: String, home: ZoneId, now: LocalDateTime): PageSource {
         val lines = ContentLines(file)
         val root = Component("")
         val stack = arrayListOf(root)

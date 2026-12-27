@@ -14,6 +14,7 @@ import android.graphics.RectF
 import android.media.ExifInterface
 import android.media.MediaMetadataRetriever
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.l10n.UiText
@@ -172,7 +173,7 @@ class RetouchPhoto private constructor(
                 // i colori HDR a 10 bit nella copia diventano normali
                 if (space !== own && !own.isSrgb || photo.bright) data = PhotoData(data.exif, data.jpeg, data.lossy, bright = true)
                 if (data.exif == null) hiddenExif(file)?.let { data = PhotoData(it, data.jpeg, data.lossy, data.bright) }
-                val regional = PhotoRegion.reads(file) && region(file, photo.width, photo.height)?.also { it.close() } != null
+                val regional = PhotoRegion.reads(file.content()) && region(file, photo.width, photo.height)?.also { it.close() } != null
                 val full = photo.bitmap.width == photo.width && photo.bitmap.height == photo.height
                 val soft = if (photo.bitmap.config == Bitmap.Config.HARDWARE) photo.bitmap.copy(Bitmap.Config.ARGB_8888, false) else photo.bitmap
                 if (!regional && !full && !(byAndroid(file) && fits(context, photo.width, photo.height))) throw FileProblem(TOO_LARGE)
@@ -194,7 +195,7 @@ class RetouchPhoto private constructor(
 
         private fun region(file: File, width: Int, height: Int): PhotoRegion? {
             val orientation = runCatching { ExifInterface(file).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1) }.getOrDefault(1)
-            return PhotoRegion.open(file, orientation, width, height)
+            return PhotoRegion.open(file.content(), null, orientation, width, height)
         }
 
         /** Lo spazio colore della copia: quello della foto (Display P3, Adobe RGB…), tranne quelli HDR che a 8 bit non si possono tenere. */

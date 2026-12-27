@@ -28,6 +28,8 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CompletableDeferred
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
@@ -61,7 +63,7 @@ class OpenedPage(json: JSONObject) {
 
 /** La WebView con un file, che riparte da [place]; le risposte della pagina arrivano su [Host] e da lì sul thread dell'interfaccia. */
 @SuppressLint("SetJavaScriptEnabled")
-class ViewerPage(private val context: Context, file: File, type: String, private val model: AppViewModel, @Volatile private var place: String,
+class ViewerPage(private val context: Context, private val file: Content, type: String, private val model: AppViewModel, @Volatile private var place: String,
     /** Da dove si legge, se non basta aprire [file]: mentre lo si modifica. */
     private val source: () -> PageSource = { Readers.open(file, file.name, type) },
     /** Un'altra interfaccia per la pagina, `reader`: quella del lettore di libri. */
@@ -362,6 +364,8 @@ class ViewerPage(private val context: Context, file: File, type: String, private
         /** Un file dentro il file, come l'allegato di un'email. */
         @JavascriptInterface fun attachment(index: Int) = onMain {
             val name = opened?.attachments?.getOrNull(index) ?: return@onMain
+            // si apre da una copia sua, che qui non si può fare
+            if (!file.leavesTraces) return@onMain model.say(UiText(R.string.common_attachment_unavailable))
             model.openInner(name) { target ->
                 try {
                     server.extract(index, target)

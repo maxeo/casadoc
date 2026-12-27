@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.model
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.File
@@ -13,20 +15,22 @@ object StlReader {
     private const val HEADER = 84
     private const val RECORD = 50
 
-    fun read(file: File, limit: Int = MeshBuilder.LIMIT): Model {
+    fun read(file: File, limit: Int = MeshBuilder.LIMIT): Model = read(file.content(), limit)
+
+    fun read(file: Content, limit: Int = MeshBuilder.LIMIT): Model {
         val head = ByteArray(1024)
-        val got = file.inputStream().use { it.fill(head) }
+        val got = file.stream().use { it.fill(head) }
         val declared = if (got < HEADER) 0L else ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN).getInt(80).toLong() and 0xffffffffL
         val start = String(head, 0, got, Charsets.ISO_8859_1)
         // molti programmi scrivono «solid» anche in testa ai binari: decide prima la misura del file
-        val binary = got >= HEADER && (HEADER + declared * RECORD == file.length() || !(start.trimStart().startsWith("solid", true) && ("facet" in start || "endsolid" in start)))
+        val binary = got >= HEADER && (HEADER + declared * RECORD == file.size || !(start.trimStart().startsWith("solid", true) && ("facet" in start || "endsolid" in start)))
         val builder = MeshBuilder(limit)
         val warnings = ArrayList<String>()
         if (binary) {
-            val there = (file.length() - HEADER) / RECORD
+            val there = (file.size - HEADER) / RECORD
             if (declared > there) warnings += tr(R.string.model_cut)
-            file.inputStream().buffered(1 shl 16).use { binary(it, minOf(declared, there).let { n -> if (n == 0L) there else n }, builder) }
-        } else if (start.trimStart().startsWith("solid", true)) LineScanner(file.inputStream()).use { text(it, builder) }
+            file.stream().buffered(1 shl 16).use { binary(it, minOf(declared, there).let { n -> if (n == 0L) there else n }, builder) }
+        } else if (start.trimStart().startsWith("solid", true)) LineScanner(file.stream()).use { text(it, builder) }
         else throw UnreadableException(tr(R.string.model_damaged, "STL"))
         return Model(builder.build(), warnings = warnings + builder.warnings())
     }

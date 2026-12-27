@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.book
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.Html
 import net.maxeo.casadoc.view.PageResource
@@ -10,8 +12,10 @@ import java.io.File
 
 /** Libri Mobipocket e Kindle senza protezione (mobi, azw, azw3, pdb), e i testi PalmDOC dei vecchi palmari. */
 object MobiReader {
-    fun open(file: File, name: String): PageSource {
-        val head = file.inputStream().use { BookText.read(it, 8) }
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource {
+        val head = file.stream().use { BookText.read(it, 8) }
         if (head.startsWith("CONT") || head.startsWith("\u00eaDRMION")) throw UnreadableException(tr(R.string.book_kfx))
         if (head.startsWith("TPZ")) throw UnreadableException(tr(R.string.book_topaz))
         val db = PalmDatabase.open(file)

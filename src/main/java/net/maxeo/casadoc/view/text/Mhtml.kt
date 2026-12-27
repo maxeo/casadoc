@@ -1,18 +1,18 @@
 package net.maxeo.casadoc.view.text
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.io.InputStream
 import java.net.URI
 import java.nio.charset.Charset
 import java.util.Base64
 
 /** Un archivio web (mht): la pagina e quello che si porta dentro. All'apertura si segna dove sta ogni pezzo, poi si legge quando serve. */
-internal class Mhtml(private val file: File) {
+internal class Mhtml(private val file: Content) {
     class Part(val type: String, val charset: String?, val encoding: String, val location: String, val id: String, val from: Long, var to: Long = 0)
 
     private val parts = ArrayList<Part>()
@@ -20,7 +20,7 @@ internal class Mhtml(private val file: File) {
     val page: Part
 
     init {
-        BufferedInputStream(file.inputStream(), 1 shl 16).use(::index)
+        BufferedInputStream(file.stream(), 1 shl 16).use(::index)
         page = parts.firstOrNull { it.type == "text/html" || it.type == "application/xhtml+xml" } ?: throw UnreadableException(tr(R.string.text_web_archive_empty))
     }
 
@@ -77,7 +77,7 @@ internal class Mhtml(private val file: File) {
 
     fun bytes(p: Part): ByteArray {
         if (p.to - p.from > MAX_PART) throw UnreadableException(tr(R.string.text_web_page_too_large))
-        val raw = file.inputStream().use { input ->
+        val raw = file.stream().use { input ->
             var left = p.from
             while (left > 0) left -= input.skip(left).also { if (it <= 0) return ByteArray(0) }
             val b = ByteArray((p.to - p.from).toInt())

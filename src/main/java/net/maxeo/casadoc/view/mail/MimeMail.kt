@@ -1,11 +1,13 @@
 package net.maxeo.casadoc.view.mail
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content as Source
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import java.io.File
 
 /** Da un'email scritta come viaggia (eml) a [Mail]: sceglie fra le sue parti il corpo e gli allegati. */
-class MimeMail private constructor(private val file: File, private val unescape: Boolean) {
+class MimeMail private constructor(private val file: Source, private val unescape: Boolean) {
     private val body = ArrayList<BodyPart>()
     private val files = ArrayList<MailFile>()
 
@@ -66,7 +68,9 @@ class MimeMail private constructor(private val file: File, private val unescape:
         private val KNOWN = listOf("From", "To", "Subject", "Date", "Received", "Content-Type", "MIME-Version", "Message-ID", "Return-Path")
 
         /** L'email che sta fra [start] e [end]; null se lì non c'è un'email. */
-        fun read(file: File, start: Long, end: Long, mbox: Boolean = false): Mail? {
+        fun read(file: File, start: Long, end: Long, mbox: Boolean = false): Mail? = read(file.content(), start, end, mbox)
+
+        fun read(file: Source, start: Long, end: Long, mbox: Boolean = false): Mail? {
             val root = MimeParser.parse(file, start, end)
             val headers = root.headers
             if (KNOWN.none(headers::has)) return null

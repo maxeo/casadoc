@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.view.data
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.Html
@@ -20,7 +22,9 @@ object FontReader {
     private val accents get() = tr(R.string.data_font_accents)
     private val samples get() = listOf("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789", accents, ".,;:!? «» “” ’ ( ) [ ] & @ € % + − × = / *")
 
-    fun open(file: File, name: String): PageSource = Source(FontFile.faces(file), name.substringBeforeLast('.'))
+    fun open(file: File, name: String): PageSource = open(file.content(), name)
+
+    fun open(file: Content, name: String): PageSource = Source(FontFile.faces(file), name.substringBeforeLast('.'))
 
     private class Source(faces: List<FontFace>, private val fallback: String) : PageSource() {
         private val faces = faces.take(MAX_FACES)

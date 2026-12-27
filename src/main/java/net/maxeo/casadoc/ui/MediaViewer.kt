@@ -35,14 +35,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.ManifestItem
 import net.maxeo.casadoc.ui.retouch.LocalCovered
-import java.io.File
 
 /** Foto e video a schermo intero, da scorrere; in alto titolo e azioni della voce che si guarda. */
 @Composable
-fun MediaViewer(items: List<ManifestItem>, kinds: Map<String, FileKind>, first: String, file: (ManifestItem) -> File, actions: (ManifestItem) -> List<MenuAction>, onClose: () -> Unit) {
+fun MediaViewer(items: List<ManifestItem>, kinds: Map<String, FileKind>, first: String, file: (ManifestItem) -> Content, actions: (ManifestItem) -> List<MenuAction>, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val pager = rememberPagerState(items.indexOfFirst { it.id == first }.coerceAtLeast(0)) { items.size }
     var bars by rememberSaveable { mutableStateOf(true) }
@@ -66,14 +67,14 @@ fun MediaViewer(items: List<ManifestItem>, kinds: Map<String, FileKind>, first: 
             Text(item.title, Modifier.weight(1f), Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (items.size > 1) Text(stringResource(R.string.common_position, pager.currentPage + 1, items.size), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
-                val read = if (kinds[item.id] == FileKind.PHOTO) listOf(MenuAction(Icons.Letter, stringResource(R.string.common_recognize_text)) { reading = item }) else emptyList()
+                val read = if (kinds[item.id] == FileKind.PHOTO && file(item).leavesTraces) listOf(MenuAction(Icons.Letter, stringResource(R.string.common_recognize_text)) { reading = item }) else emptyList()
                 val (share, others) = actions(item).partition { it.icon == Icons.Share }
                 share.forEach { IconAction(it.icon, it.label, onClick = it.run) }
                 if (read.isNotEmpty() || others.isNotEmpty()) OverflowMenu(stringResource(R.string.common_more), read + others)
             }
         }
     }
-    reading?.let { PhotoTextSheet(file(it), it.title) { reading = null } }
+    reading?.let { file(it).file?.let { photo -> PhotoTextSheet(photo, it.title) { reading = null } } }
 }
 
 /** Sopra il nero le icone di sistema vanno chiare ([light] falso: di nuovo quelle del tema, sopra una schermata normale). */

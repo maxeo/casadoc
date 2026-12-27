@@ -57,6 +57,7 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `files/`, `apps/`, `archive/` | the phone's files, installed apps, archives |
 | `edit/` | editing files, without UI: encodings, CSV, safe saving, drafts, templates |
 | `edit/office/` | correcting docx and xlsx in place: only the bytes of the touched XML change |
+| `content/` | what a reader opens (`Content`): a file, or bytes that are not on disk in clear; how Android and the libraries read it |
 | `view/` | the readers: from a file to a page |
 | `cloud/` | remote folders: the `RemoteStore` contract and one folder per service (WebDAV, S3, SFTP, SMB) |
 | `media/`, `audio/`, `photo/`, `pdf/`, `ocr/` | video, sound and read aloud, image decoders, PDF, text recognition |
@@ -96,7 +97,8 @@ Rules that hold everywhere:
 2. If it is shown as a page: a value in `Reader`, a class that returns a `PageSource`, and a line in `view/Readers.kt`.
 3. Styles and scripts, if any, in `src/main/assets/viewer/<style>.css` and `.js`.
 
-Readers use no `android.*` classes, so they are tested on the computer. Related formats share the rendering: text documents produce the model
+Readers use no `android.*` classes, so they are tested on the computer. They take a `Content`, never a path: read it with `stream()`, `input()`
+(like `RandomAccessFile`) or `ZipSource`, and add the reader's tests to `ReadersFromContentTest`, which repeats them without a file. Related formats share the rendering: text documents produce the model
 in `view/word/model/`, spreadsheets the one in `view/sheet/`, presentations the one in `view/powerpoint/model/`.
 
 ## Add a server or cloud service

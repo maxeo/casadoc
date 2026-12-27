@@ -63,10 +63,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.media.HoldSpeed
-import java.io.File
 
 /**
  * Un video a tutto schermo coi suoi comandi. Suona solo quando [playing] è vero (è la pagina che si guarda): allora parte da dove
@@ -75,7 +75,7 @@ import java.io.File
  * «Apri con un'altra app», in evidenza quando il telefono non sa leggere il video.
  */
 @Composable
-fun VideoPlayer(file: File, title: String, playing: Boolean, bars: Boolean, onBars: (Boolean) -> Unit, onLock: (Boolean) -> Unit = {}, openWith: MenuAction? = null) {
+fun VideoPlayer(file: Content, title: String, playing: Boolean, bars: Boolean, onBars: (Boolean) -> Unit, onLock: (Boolean) -> Unit = {}, openWith: MenuAction? = null) {
     // sopra il nero del video i colori sono sempre quelli del tema scuro
     CasadocTheme(dark = true) {
         Box(Modifier.fillMaxSize().background(Color.Black), Alignment.Center) {
@@ -85,7 +85,7 @@ fun VideoPlayer(file: File, title: String, playing: Boolean, bars: Boolean, onBa
 }
 
 @Composable
-private fun Poster(file: File) {
+private fun Poster(file: Content) {
     val poster by rememberPicture(file, 1280, video = true)
     poster?.bitmap?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
 }
@@ -101,7 +101,7 @@ sealed interface Flash {
 }
 
 @Composable
-private fun ActiveVideo(file: File, title: String, bars: Boolean, onBars: (Boolean) -> Unit, onLock: (Boolean) -> Unit, openWith: MenuAction?) {
+private fun ActiveVideo(file: Content, title: String, bars: Boolean, onBars: (Boolean) -> Unit, onLock: (Boolean) -> Unit, openWith: MenuAction?) {
     val context = LocalContext.current
     val activity = LocalActivity.current as? ComponentActivity
     val view = LocalView.current
