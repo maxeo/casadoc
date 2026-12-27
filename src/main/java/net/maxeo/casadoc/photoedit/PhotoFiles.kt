@@ -11,16 +11,22 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.photoedit.gl.Painter
 import net.maxeo.casadoc.photoedit.psd.PsdTooLarge
 import net.maxeo.casadoc.photoedit.psd.PsdWriter
+import net.maxeo.casadoc.photoedit.xcf.XcfWriter
+import net.maxeo.casadoc.photoedit.zip.KraWriter
+import net.maxeo.casadoc.photoedit.zip.OraWriter
+import net.maxeo.casadoc.photoedit.zip.PcraftWriter
 import net.maxeo.casadoc.retouch.Affine
 import net.maxeo.casadoc.retouch.ExifBlock
 import net.maxeo.casadoc.retouch.Geometry
 import net.maxeo.casadoc.retouch.JpegWriter
-import net.maxeo.casadoc.retouch.Look
 import net.maxeo.casadoc.retouch.PngWriter
 import net.maxeo.casadoc.retouch.Retouch
 import net.maxeo.casadoc.retouch.RetouchPhoto
 import net.maxeo.casadoc.retouch.StripWriter
 import java.io.ByteArrayOutputStream
+import android.graphics.Rect
+import java.nio.IntBuffer
+import net.maxeo.casadoc.retouch.PhotoPoints
 import java.io.File
 import java.io.OutputStream
 import kotlin.math.roundToInt
@@ -33,21 +39,36 @@ object PhotoFiles {
     fun space(wide: Boolean): ColorSpace = ColorSpace.get(if (wide) ColorSpace.Named.DISPLAY_P3 else ColorSpace.Named.SRGB)
 
     /** I punti di [photo], dritti e a grandezza vera. */
-    fun bring(context: Context, photo: RetouchPhoto, store: PixelStore, wide: Boolean, progress: Progress): PixelRef = store.create(photo.width, photo.height).use { w ->
-        photo.pixels(context, space(wide), object : StripWriter {
+    fun bring(context: Context, photo: RetouchPhoto, store: PixelStore, wide: Boolean, progress: Progress, points: PhotoPoints? = null): PixelRef = bring(context, photo, store, space(wide), progress, points)
+
+    private fun bring(context: Context, photo: RetouchPhoto, store: PixelStore, space: ColorSpace, progress: Progress, points: PhotoPoints?): PixelRef = store.create(photo.width, photo.height).use { w ->
+        photo.pixels(context, space, object : StripWriter {
             override fun rows(pixels: IntArray, count: Int) = w.rows(pixels, count)
             override fun finish() = Unit
-        }, progress)
+        }, progress, points)
         w.finish()
     }
 
-    /** La foto [ref] col ritocco veloce [r] già fatto, ma ancora da cambiare: il ritaglio è la misura dell'immagine, i colori una regolazione. */
-    fun project(ref: PixelRef, r: Retouch, wide: Boolean, photo: String, colors: String): PhotoProject {
+    /** I punti di [photo] nei colori suoi, per toglierle le macchie nel ritocco veloce. */
+    fun own(context: Context, photo: RetouchPhoto, store: PixelStore) = bring(context, photo, store, photo.space, Progress(), null)
+
+    /** Una zona di [ref], ridotta [level] volte a metà, come immagine nei colori [space]. */
+    fun bitmap(store: PixelStore, ref: PixelRef, area: Rect, space: ColorSpace, level: Int = 0): Bitmap {
+        val b = Bitmap.createBitmap(area.width(), area.height(), Bitmap.Config.ARGB_8888, ref.clear, space)
+        val pixels = store.read(ref, level, area.left, area.top, area.width(), area.height())
+        if (ref.clear) RetouchPhoto.multiply(pixels)
+        b.copyPixelsFromBuffer(IntBuffer.wrap(pixels))
+        return b
+    }
+
+    /** La foto [ref] col ritocco veloce [r] già fatto, ma ancora da cambiare: il ritaglio è la misura dell'immagine, i colori una regolazione, il filtro un'altra. */
+    fun project(ref: PixelRef, r: Retouch, wide: Boolean, photo: String, colors: String, filter: String = ""): PhotoProject {
         val g = Geometry(ref.width, ref.height, r)
         val l = r.look
         return PhotoProject(g.outWidth, g.outHeight, listOfNotNull(
             Layer(Edits.newId(), photo, Picture(ref, g.output)),
-            Layer(Edits.newId(), colors, Adjust(Light(l.light, l.contrast, 0f, 0f, l.saturation, l.warmth))).takeIf { r.look != Look() },
+            Layer(Edits.newId(), colors, Adjust(Light(l.light, l.contrast, 0f, 0f, l.saturation, l.warmth))).takeIf { !l.plain },
+            l.mood?.takeIf { l.filtered }?.let { Layer(Edits.newId(), filter, Adjust(Filter(it)), opacity = l.strength) },
         ), wide)
     }
 
@@ -57,12 +78,22 @@ object PhotoFiles {
         return (p.width * s).roundToInt().coerceAtLeast(1) to (p.height * s).roundToInt().coerceAtLeast(1)
     }
 
-    /** Scrive [p] in [target]; [exif] sono i dati della foto di partenza. */
-    fun write(p: PhotoProject, store: PixelStore, choice: SaveChoice, target: File, work: File, exif: ByteArray?, progress: Progress) {
+    /** Scrive [project] in [target]; [exif] sono i dati della foto di partenza. */
+    fun write(project: PhotoProject, store: PixelStore, choice: SaveChoice, target: File, work: File, exif: ByteArray?, progress: Progress) {
+        val p = project.copy(selection = null)
         try {
             Painter(store).use { painter ->
                 val profile = if (p.wide) RetouchPhoto.profile(space(true)) else null
-                if (choice.format == SaveFormat.PSD) return PsdWriter(store, painter, work).write(p, target, profile) { progress.step((it * 1000).toLong(), 1000, "") }
+                val maker = "CasaDoc ${net.maxeo.casadoc.BuildConfig.VERSION_NAME}"
+                val step = { done: Float -> progress.step((done * 1000).toLong(), 1000, "") }
+                when (choice.format) {
+                    SaveFormat.PSD, SaveFormat.PSB -> return PsdWriter(store, painter, work, choice.format == SaveFormat.PSB).write(p, target, profile, step)
+                    SaveFormat.ORA -> return OraWriter(store, painter, work, profile).write(p, target, step)
+                    SaveFormat.PCRAFT -> return PcraftWriter(store, painter, work, maker).write(p, target, step)
+                    SaveFormat.XCF -> return XcfWriter(store, painter, work, profile).write(p, target, step)
+                    SaveFormat.KRA -> return KraWriter(store, painter, work, profile, maker).write(p, target, step)
+                    SaveFormat.JPG, SaveFormat.PNG, SaveFormat.WEBP -> Unit
+                }
                 val (w, h) = size(p, choice.side)
                 val out = if (w == p.width && h == p.height) p else Edits.resize(p, w, h)
                 val block = exif?.let(ExifBlock::of)?.apply {
@@ -105,7 +136,7 @@ object PhotoFiles {
     /** Può restare qualche punto trasparente: solo una foto intera e opaca in fondo dice di no. */
     fun clear(p: PhotoProject): Boolean = p.layers.none { l ->
         val c = l.content as? Picture ?: return@none false
-        l.visible && l.opacity == 1f && l.mask == null && l.blend == Blend.NORMAL && !c.pixels.clear && c.place.b == 0.0 && c.place.d == 0.0 &&
+        l.visible && l.cover == 1f && l.mask == null && l.blend == Blend.NORMAL && !c.pixels.clear && c.place.b == 0.0 && c.place.d == 0.0 &&
             c.place.around(c.pixels.box).let { it.left <= 0.001 && it.top <= 0.001 && it.right >= p.width - 0.001 && it.bottom >= p.height - 0.001 }
     }
 

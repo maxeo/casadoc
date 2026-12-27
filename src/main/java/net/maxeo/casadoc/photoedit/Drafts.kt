@@ -6,6 +6,8 @@ import net.maxeo.casadoc.format.JsonBool
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
+import net.maxeo.casadoc.photoedit.zip.Kra
+import net.maxeo.casadoc.photoedit.zip.Pcraft
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -14,7 +16,8 @@ import java.nio.file.StandardCopyOption
 
 /** In che formato si salva; quelli con [layers] si riaprono con tutto ancora modificabile. */
 enum class SaveFormat(val extension: String, val mime: String, val layers: Boolean) {
-    PSD("psd", "image/vnd.adobe.photoshop", true),
+    PSD("psd", "image/vnd.adobe.photoshop", true), ORA("ora", "image/openraster", true), PCRAFT("pcraft", "image/x-pcraft", true), PSB("psb", "image/vnd.adobe.photoshop", true),
+    XCF("xcf", "image/x-xcf", true), KRA("kra", "application/x-krita", true),
     JPG("jpg", "image/jpeg", false), PNG("png", "image/png", false), WEBP("webp", "image/webp", false);
 
     companion object {
@@ -22,7 +25,12 @@ enum class SaveFormat(val extension: String, val mime: String, val layers: Boole
         fun ofLayers(file: File): SaveFormat? = runCatching {
             val b = ByteArray(6)
             java.io.DataInputStream(file.inputStream()).use { it.readFully(b) }
-            if (String(b, 0, 4, Charsets.ISO_8859_1) == "8BPS") PSD else null
+            when (String(b, 0, 4, Charsets.ISO_8859_1)) {
+                "8BPS" -> if (b[5].toInt() == 2) PSB else PSD
+                "PK\u0003\u0004" -> java.util.zip.ZipFile(file).use { z -> if (z.getEntry("stack.xml") != null) ORA else if (z.getEntry(Pcraft.MANIFEST) != null && z.getEntry(Pcraft.SMALL) != null) PCRAFT else if (z.getEntry(Kra.DOCUMENT) != null) KRA else null }
+                "gimp" -> XCF
+                else -> null
+            }
         }.getOrNull()
     }
 }

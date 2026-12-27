@@ -22,7 +22,10 @@ class Jpeg(val width: Int, val height: Int, val orientation: Int) {
             if (!f.has(start, 0xff, 0xd8, 0xff)) return null
             var at = start + 2
             var orientation = 0
-            while (at + 4 < end) {
+            var exif = false
+            // le foto vere hanno qualche decina di pezzi
+            var left = MAX_SEGMENTS
+            while (at + 4 < end && left-- > 0) {
                 if (f.u8(at) != 0xff) return null
                 val marker = f.u8(at + 1)
                 if (marker == 0xff) {
@@ -32,7 +35,8 @@ class Jpeg(val width: Int, val height: Int, val orientation: Int) {
                 if (marker == 0xd9 || marker == 0xda) return null
                 val size = f.u16(at + 2)
                 if (size < 2) return null
-                if (marker == 0xe1 && f.has(at + 4, "Exif")) {
+                if (marker == 0xe1 && !exif && f.has(at + 4, "Exif")) {
+                    exif = true
                     orientation = Tiff.open(f, at + 10)?.let { it.folder(it.first)?.int(274) } ?: 0
                     f.little = false
                 }
@@ -42,5 +46,7 @@ class Jpeg(val width: Int, val height: Int, val orientation: Int) {
             }
             return null
         }
+
+        private const val MAX_SEGMENTS = 5_000
     }
 }

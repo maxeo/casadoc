@@ -49,8 +49,9 @@ class RemoteCache(private val folder: File, private val limit: Long = LIMIT, pri
                         progress.step(done, now.size ?: 0, entry.name)
                         val n = input.read(buffer)
                         if (n < 0) break
-                        out.write(buffer, 0, n)
                         done += n
+                        if (now.size != null && done > now.size) break
+                        out.write(buffer, 0, n)
                     }
                     if (now.size != null && done != now.size) throw RemoteException(RemoteProblem.BROKEN, "arrivati $done byte di ${now.size}")
                 }

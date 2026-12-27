@@ -19,6 +19,7 @@ import java.io.OutputStream
 internal class Extraction(private val folder: File, private val skip: Int, private val total: Long, private val progress: Progress) {
     private val created = ArrayList<File>()
     private val folders = HashMap<List<String>, File>()
+    private val copies = HashMap<File, Int>()
     private var done = 0L
     private var good = 0
     private val damaged = ArrayList<String>()
@@ -79,7 +80,14 @@ internal class Extraction(private val folder: File, private val skip: Int, priva
 
     private fun free(parent: File, name: String): File {
         val extension = name.substringAfterLast('.', "").let { if (it.isEmpty() || it.length == name.length - 1) "" else ".$it" }
-        return generateSequence(1) { it + 1 }.map { File(parent, if (it == 1) name else "${name.removeSuffix(extension)} ($it)$extension") }.first { !it.exists() }
+        // tante voci con lo stesso nome: si riparte dall'ultimo numero dato, senza riprovare quelli prima
+        val own = File(parent, name)
+        var n = copies[own] ?: 1
+        while (true) {
+            val file = if (n == 1) own else File(parent, "${name.removeSuffix(extension)} ($n)$extension")
+            n++
+            if (!file.exists()) return file.also { copies[own] = n }
+        }
     }
 
     companion object {

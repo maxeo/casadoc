@@ -10,12 +10,13 @@ import net.maxeo.casadoc.view.sheet.Sheet
 import net.maxeo.casadoc.view.sheet.SheetBuilder
 
 /** Quello che si sa di un foglio scorrendolo senza leggerlo. */
-internal class XlsSurvey(val cells: Int, val pictures: Boolean)
+internal class XlsSurvey(val cells: Int, val pictures: Boolean, val bytes: Long = 0)
 
 /** Legge un foglio di un file BIFF, record per record. */
 internal class XlsSheet(private val book: XlsWorkbook, private val maxCells: Int) {
     private val sheet = SheetBuilder(book.styles)
     private var cells = 0
+    private var linked = 0
 
     // il testo delle note sta in un disegno, che la nota richiama per numero
     private var drawing = -1
@@ -74,8 +75,8 @@ internal class XlsSheet(private val book: XlsWorkbook, private val maxCells: Int
                 val (left, right) = b.u16(at + 4) + 1 to b.u16(at + 6) + 1
                 if (last >= first && right in left..MAX_COLUMNS) sheet.merge(CellRange(first, left, last, right))
             }
-            XlsRecords.HLINK -> linkAddress(b)?.let { address ->
-                for (row in b.u16(0)..minOf(b.u16(2), b.u16(0) + MAX_LINKED)) for (column in b.u16(4)..minOf(b.u16(6), b.u16(4) + MAX_LINKED)) sheet.links[CellName.key(row + 1, column + 1)] = address
+            XlsRecords.HLINK -> if (linked <= MAX_LINKS) linkAddress(b)?.let { address ->
+                for (row in b.u16(0)..minOf(b.u16(2), b.u16(0) + MAX_LINKED)) for (column in b.u16(4)..minOf(b.u16(6), b.u16(4) + MAX_LINKED)) if (++linked <= MAX_LINKS) sheet.links[CellName.key(row + 1, column + 1)] = address
             }
             XlsRecords.OBJ -> drawing = if (b.size >= 8 && b.u16(0) == 0x15) b.u16(6) else -1
             XlsRecords.TXO -> {
@@ -127,6 +128,7 @@ internal class XlsSheet(private val book: XlsWorkbook, private val maxCells: Int
         private const val CHARACTER = 7.0
         private const val MAX_COLUMNS = 256
         private const val MAX_LINKED = 200
+        private const val MAX_LINKS = 2_000_000
         private val ERRORS = mapOf(0 to "#NULL!", 7 to "#DIV/0!", 15 to "#VALUE!", 23 to "#REF!", 29 to "#NAME?", 36 to "#NUM!", 42 to "#N/A")
 
         private fun rk(n: Int): Double {
@@ -148,9 +150,11 @@ internal class XlsSheet(private val book: XlsWorkbook, private val maxCells: Int
         fun survey(book: XlsWorkbook, start: Long): XlsSurvey {
             var cells = 0
             var pictures = false
+            var bytes = 0L
             try {
                 book.records(start).use { r ->
                     forEach(r) {
+                        bytes += r.data.size + 4
                         when (r.id) {
                             XlsRecords.LABELSST, XlsRecords.LABEL, XlsRecords.RSTRING, XlsRecords.NUMBER, XlsRecords.RK, XlsRecords.BLANK, XlsRecords.BOOLERR, XlsRecords.FORMULA -> cells++
                             XlsRecords.MULRK -> cells += (r.data.size - 6) / 6
@@ -163,7 +167,7 @@ internal class XlsSheet(private val book: XlsWorkbook, private val maxCells: Int
             } catch (_: Exception) {
                 // un foglio rovinato lo dice quando lo si apre
             }
-            return XlsSurvey(cells, pictures)
+            return XlsSurvey(cells, pictures, bytes)
         }
     }
 }

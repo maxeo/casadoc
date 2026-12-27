@@ -16,7 +16,7 @@ object EpsDecoder : Decoder {
         if (f.has(0, 0xc5, 0xd0, 0xd3, 0xc6)) {
             val (metafile, metafileSize, tiff, tiffSize) = List(4) { f.u32(12 + it * 4L) }
             if (tiffSize > 0) try {
-                return TiffDecoder.decode(Job(Input(f.bytes(tiff, tiffSize)), job.embedded, job.max))
+                return TiffDecoder.decode(Job(Input(f.bytes(tiff, tiffSize)).also { it.deadline = f.deadline }, job.embedded, job.max))
             } catch (e: IOException) {
                 // può esserci anche l'altra
             }

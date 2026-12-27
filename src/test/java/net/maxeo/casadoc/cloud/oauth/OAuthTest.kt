@@ -121,4 +121,12 @@ class OAuthTest {
         for (s in listOf("root", "abc", "d/abc", "abc>def", "b!x/ab!1>c!y/cd!2")) assertEquals(s, ItemRef.parse(s).toString())
         assertEquals(ItemRef("d", "e"), ItemRef.parse("abc>d/e").real)
     }
+
+    @Test fun onlyTheAnswerOfThisSignInCounts() {
+        val page = Authorization(service()).url
+        val state = page.substringAfter("&state=").substringBefore('&')
+        val back = "net.maxeo.casadoc://oauth/prova"
+        assertTrue(answers(page, "$back?code=1&state=$state") && answers(page, "$back?state=$state&error=access_denied#x"))
+        for (other in listOf(back, "$back?code=1", "$back?code=1&state=", "$back?code=1&state=altro", "$back?code=1#state=$state", "net.maxeo.casadoc:x")) assertFalse(other, answers(page, other))
+    }
 }

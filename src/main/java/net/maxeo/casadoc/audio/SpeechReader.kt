@@ -20,7 +20,11 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.UiText
@@ -224,7 +228,7 @@ class SpeechReader(private val context: Context) : Listening {
         if (!_state.value.playing) play()
     }
 
-    fun pause() {
+    override fun pause() {
         resumeAfterFocus = false
         halt()
         audio.abandonAudioFocusRequest(focus)
@@ -560,6 +564,11 @@ class SpeechReader(private val context: Context) : Listening {
             halt()
             resumeAfterFocus = true
         } else Unit
+    }
+
+    override val outside = (context.applicationContext as CasadocApp).let { app ->
+        OutsideGate({ app.lock.engaged }) { val file = document?.file; withContext(Dispatchers.IO) { app.lock.isLocked(file) } }
+            .also { it.follow(app.scope, state.map { s -> s.key }, app.revision, commands::publish) }
     }
 
     private companion object {

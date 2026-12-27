@@ -1,7 +1,7 @@
 /* Le guide su foto, video e altro. Le frasi sono guide_<id>_<n> in strings_guides_media.xml; [names] riempie i loro segnaposto coi nomi veri dei tasti. */
 'use strict';
 (() => {
-  const { guide, tap, hold, drag, T, A } = CasaGuides;
+  const { guide, tap, hold, type, drag, T, A } = CasaGuides;
   // dove stanno gli strumenti: Strumenti, sotto Foto e video
   const where = key => ({ names: ['tools_title', 'document_photos_videos', key] });
 
@@ -14,6 +14,17 @@
     hold(T('before'), 'before', null, { names: ['retouch_before'] }),
     tap(A('save'), 'save', null, { names: ['common_save'] }),
     tap(A('saved'), 'saved', null, { names: ['common_save'] }),
+  ] });
+
+  guide('photoedit', { topic: 'media', screen: 'photo-editor', icon: 'Gallery', steps: [
+    tap(T('advanced'), 'advanced', null, { names: ['photoedit_advanced'] }),
+    tap(T('filters'), 'tool', 'filters', { names: ['photoedit_filters'] }),
+    tap(T('m-golden'), 'mood', 'golden', { names: ['photoedit_mood_golden'] }),
+    tap(T('text'), 'tool', 'text', { names: ['photoedit_text'] }),
+    tap(T('spot'), 'spot'),
+    type(T('field'), 'field', k => k.d.names.trip),
+    tap(A('done'), 'done', null, { names: ['common_done'] }),
+    tap(T('save'), 'save', null, { names: ['common_save'] }),
   ] });
 
   guide('trim', { topic: 'media', screen: 'media-tools', icon: 'Film', steps: [

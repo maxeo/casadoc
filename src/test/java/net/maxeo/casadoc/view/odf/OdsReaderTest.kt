@@ -171,4 +171,13 @@ class OdsReaderTest {
             }
         }
     }
+
+    /** Una riga di tante celle vuote, ripetuta fino in fondo: contano solo quelle con qualcosa dentro. */
+    @Test(timeout = 10_000) fun emptyCellsCostNothing() = read("", """<table:table table:name="A"><table:table-row table:number-rows-repeated="1048576"><table:table-cell office:value-type="float" office:value="7"/>${"<table:table-cell/>".repeat(16_000)}</table:table-row></table:table>""", 1_000_000) {
+        assertEquals(7.0, it.sheet(0).cell(900_000, 1)!!.number, 0.0)
+    }
+
+    @Test(timeout = 10_000) fun mergedCellsHaveALimit() = read("", """<table:table table:name="A"><table:table-row table:number-rows-repeated="1048576">${"<table:table-cell table:number-columns-spanned=\"2\"/>".repeat(500)}</table:table-row></table:table>""", 100_000) {
+        assertTrue(it.sheet(0).merges.size <= 100_000)
+    }
 }

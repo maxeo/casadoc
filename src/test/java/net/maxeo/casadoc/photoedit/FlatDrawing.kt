@@ -14,13 +14,18 @@ class FlatDrawing(private val store: PixelStore) : Drawing {
 
     private val steps = HashMap<Adjustment, ColorSteps>()
     private val pixels = HashMap<String, IntArray>()
+    private var width = 0
+    private var height = 0
     private fun all(r: PixelRef) = pixels.getOrPut(r.name) { store.read(r, 0, 0, 0, r.width, r.height) }
 
-    override fun strips(p: PhotoProject, ground: Int?, rows: (IntArray, Int, Int) -> Unit) {
+    override fun strips(p: PhotoProject, ground: Int?, only: IntRange?, rows: (IntArray, Int, Int) -> Unit) {
         val high = 16
+        width = p.width
+        height = p.height
         val out = IntArray(p.width * high)
         for (top in 0 until p.height step high) {
             val n = min(high, p.height - top)
+            if (only != null && (top > only.last || top + n <= only.first)) continue
             for (y in 0 until n) for (x in 0 until p.width) {
                 val c = stack(p.layers, Color(0.0, 0.0, 0.0, 0.0), x, top + y)
                 fun byte(v: Double) = Math.round(v.coerceIn(0.0, 1.0) * 255).toInt()
@@ -35,38 +40,62 @@ class FlatDrawing(private val store: PixelStore) : Drawing {
     private fun group(g: List<Layer>, under: Color, x: Int, y: Int): Color {
         val base = g[0]
         if (!base.visible) return under
-        val k = base.opacity * masked(base.mask, x, y)
+        val k = (if (base.blend.filled) base.opacity else base.cover) * masked(base.mask, x, y)
         val content = base.content
-        if (content is Adjust) return adjusted(content.settings, base.blend, under, k)
+        if (content is Adjust) return adjusted(content.settings, base, under, k, x, y)
         if (content is Group && content.through && g.size == 1) return stack(content.layers, under, x, y).let { s -> Color(lerp(under.r, s.r, k), lerp(under.g, s.g, k), lerp(under.b, s.b, k), lerp(under.a, s.a, k)) }
         val empty = Color(0.0, 0.0, 0.0, 0.0)
         var top = if (content is Group) stack(content.layers, empty, x, y) else sample(content as Picture, x, y)
         for (l in g.drop(1)) if (l.visible) {
-            val kl = l.opacity * masked(l.mask, x, y)
+            val kl = (if (l.blend.filled) l.opacity else l.cover) * masked(l.mask, x, y)
             val c = l.content
-            top = if (c is Adjust) adjusted(c.settings, l.blend, top, kl) else {
+            top = if (c is Adjust) adjusted(c.settings, l, top, kl, x, y) else {
                 val s = if (c is Group) stack(c.layers, empty, x, y) else sample(c as Picture, x, y)
-                val over = blended(l.blend, s, top, s.a * kl, inside = true)
+                val over = blended(l, s, top, s.a * kl, inside = true)
                 over
             }
         }
-        return blended(base.blend, top, under, top.a * k, inside = false)
+        return blended(base, top, under, top.a * k, inside = false)
     }
 
-    private fun adjusted(a: Adjustment, blend: Blend, under: Color, k: Double): Color {
-        val v = steps.getOrPut(a) { ColorSteps.of(a)!! }.apply(floatArrayOf(under.r.toFloat(), under.g.toFloat(), under.b.toFloat()))
-        val m = mix(blend, doubleArrayOf(v[0].toDouble(), v[1].toDouble(), v[2].toDouble()), doubleArrayOf(under.r, under.g, under.b))
+    private fun adjusted(a: Adjustment, l: Layer, under: Color, k: Double, x: Int, y: Int): Color {
+        val v = placed(a, under, x + 0.5, y + 0.5) ?: steps.getOrPut(a) { ColorSteps.of(a)!! }.apply(floatArrayOf(under.r.toFloat(), under.g.toFloat(), under.b.toFloat()))
+        val m = mix(l, doubleArrayOf(v[0].toDouble(), v[1].toDouble(), v[2].toDouble()), doubleArrayOf(under.r, under.g, under.b))
         return Color(lerp(under.r, m[0], k), lerp(under.g, m[1], k), lerp(under.b, m[2], k), under.a)
     }
 
-    private fun blended(blend: Blend, top: Color, under: Color, a: Double, inside: Boolean): Color {
+    /** Le due che dipendono dal posto, come in [net.maxeo.casadoc.photoedit.gl.Shaders.EFFECT]. */
+    private fun placed(a: Adjustment, under: Color, x: Double, y: Double): FloatArray? {
+        val b = doubleArrayOf(under.r, under.g, under.b)
+        fun smooth(t: Double) = t.coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+        return when (a) {
+            is Vignette -> {
+                val from = 0.05 + 0.6 * a.size
+                val d = smooth((kotlin.math.hypot(x / width * 2 - 1, y / height * 2 - 1) / 1.4142 - from) / 0.8) * a.amount * 0.95
+                FloatArray(3) { (if (d > 0) b[it] * (1 - d) else b[it] - (1 - b[it]) * d).toFloat() }
+            }
+            is Grain -> {
+                val s = max(0.5, min(width, height) / 1400.0 * (0.5 + 3.5 * a.size))
+                fun random(ix: Int, iy: Int) = java.util.Random(ix * 7919L + iy * 104729L).apply { nextInt() }.nextDouble()
+                val (ix, iy) = floor(x / s).toInt() to floor(y / s).toInt()
+                val (fx, fy) = smooth(x / s - ix) to smooth(y / s - iy)
+                val n = lerp(lerp(random(ix, iy), random(ix + 1, iy), fx), lerp(random(ix, iy + 1), random(ix + 1, iy + 1), fx), fy) - 0.5
+                val l = 0.2126 * b[0] + 0.7152 * b[1] + 0.0722 * b[2]
+                FloatArray(3) { (b[it] + n * a.amount * 0.5 * (1 - 0.6 * abs(2 * l - 1))).coerceIn(0.0, 1.0).toFloat() }
+            }
+            else -> null
+        }
+    }
+
+    private fun blended(l: Layer, top: Color, under: Color, a: Double, inside: Boolean): Color {
         val s = doubleArrayOf(top.r, top.g, top.b)
         val b = doubleArrayOf(under.r, under.g, under.b)
-        val m = mix(blend, s, b)
+        val m = mix(l, s, b)
+        val f = if (l.blend.filled) l.fill.toDouble() else 1.0
         if (inside) return Color(lerp(b[0], m[0], a), lerp(b[1], m[1], a), lerp(b[2], m[2], a), under.a)
-        val out = a + under.a * (1 - a)
+        val out = under.a + a * f * (1 - under.a)
         if (out <= 0) return Color(0.0, 0.0, 0.0, 0.0)
-        fun part(i: Int) = ((1 - under.a) * a * s[i] + under.a * a * m[i] + (1 - a) * under.a * b[i]) / out
+        fun part(i: Int) = ((1 - under.a) * a * f * s[i] + under.a * a * m[i] + (1 - a) * under.a * b[i]) / out
         return Color(part(0), part(1), part(2), out)
     }
 
@@ -104,11 +133,24 @@ class FlatDrawing(private val store: PixelStore) : Drawing {
         return v
     }
 
-    private fun mix(blend: Blend, s: DoubleArray, b: DoubleArray): DoubleArray = when (blend) {
+    private fun mix(l: Layer, s: DoubleArray, b: DoubleArray): DoubleArray = when (l.blend) {
         Blend.COLOR -> lit(s, light(b))
         Blend.LUMINOSITY -> lit(b, light(s))
-        else -> DoubleArray(3) { one(blend, s[it], b[it]) }
+        else -> DoubleArray(3) { one(l.blend, s[it], b[it], l.fill.toDouble()) }
     }
+
+    private fun one(blend: Blend, top: Double, b: Double, fill: Double): Double {
+        val s = when (blend) {
+            Blend.DIFFERENCE, Blend.DODGE, Blend.ADD -> top * fill
+            Blend.BURN, Blend.LINEAR_BURN -> lerp(1.0, top, fill)
+            Blend.VIVID_LIGHT, Blend.LINEAR_LIGHT -> lerp(0.5, top, fill)
+            else -> top
+        }
+        return if (blend == Blend.HARD_MIX) (if (fill < 1) ((b - fill + fill * s) / (1 - fill)).coerceIn(0.0, 1.0) else if (b + s >= 1) 1.0 else 0.0) else one(blend, s, b)
+    }
+
+    private fun dodge(s: Double, b: Double) = if (b <= 0) 0.0 else if (s >= 1) 1.0 else min(1.0, b / (1 - s))
+    private fun burn(s: Double, b: Double) = if (b >= 1) 1.0 else if (s <= 0) 0.0 else 1 - min(1.0, (1 - b) / s)
 
     private fun one(blend: Blend, s: Double, b: Double): Double = when (blend) {
         Blend.NORMAL -> s
@@ -119,6 +161,12 @@ class FlatDrawing(private val store: PixelStore) : Drawing {
         Blend.LIGHTEN -> max(s, b)
         Blend.DARKEN -> min(s, b)
         Blend.DIFFERENCE -> abs(s - b)
+        Blend.DODGE -> dodge(s, b)
+        Blend.BURN -> burn(s, b)
+        Blend.ADD -> min(1.0, b + s)
+        Blend.LINEAR_BURN -> max(0.0, b + s - 1)
+        Blend.VIVID_LIGHT -> if (s < 0.5) burn(2 * s, b) else dodge(2 * s - 1, b)
+        Blend.LINEAR_LIGHT -> (b + 2 * s - 1).coerceIn(0.0, 1.0)
         else -> error("fusione")
     }
 }

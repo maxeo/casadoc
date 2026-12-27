@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import net.maxeo.casadoc.CasadocApp
@@ -50,6 +51,13 @@ open class PlaybackService : Service() {
                 if (key == null) stopSelf() else if (!playing) paused()
             }
         }
+        // il blocco si è chiuso o aperto: cambiano i comandi, se la notifica c'è ancora
+        scope.launch {
+            player.outside.opened.drop(1).collect {
+                val shown = getSystemService(NotificationManager::class.java)
+                if (shown.activeNotifications.any { it.id == number }) shown.notify(number, notification())
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -60,9 +68,10 @@ open class PlaybackService : Service() {
             AppLog.warning(TAG, LogEvent.PLAYBACK_FOREGROUND, e)
         }
         when (intent?.action) {
-            TOGGLE -> player.toggle()
-            BACK -> player.skip(-AudioPlayer.SKIP)
-            FORWARD -> player.skip(AudioPlayer.SKIP)
+            // fermare si può sempre
+            TOGGLE -> if (player.outside.open) player.toggle() else player.pause()
+            BACK -> player.outside.pass { player.skip(-AudioPlayer.SKIP) }
+            FORWARD -> player.outside.pass { player.skip(AudioPlayer.SKIP) }
         }
         val s = player.state.value
         if (s.key == null) stopSelf() else if (!s.playing) paused()
@@ -91,7 +100,11 @@ open class PlaybackService : Service() {
     private fun notification(): Notification {
         val s = player.state.value
         val quiet = (application as CasadocApp).lock.on
+        val open = player.outside.open
         fun action(icon: Int, title: String, action: String) = Notification.Action.Builder(Icon.createWithResource(this, icon), title, command(this, action, javaClass)).build()
+        // protetto e bloccato: per riprendere si apre l'app, che chiede di sbloccare
+        val play = if (open) action(R.drawable.ic_play, tr(R.string.audio_play), TOGGLE)
+            else Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_play), tr(R.string.audio_play), MainActivity.pending(this)).build()
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(if (quiet) tr(R.string.app_name) else s.title)
@@ -101,10 +114,12 @@ open class PlaybackService : Service() {
             .setShowWhen(false)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setCategory(Notification.CATEGORY_TRANSPORT)
-            .addAction(action(R.drawable.ic_back, tr(R.string.audio_back_15), BACK))
-            .addAction(if (s.playing) action(R.drawable.ic_pause, tr(R.string.audio_pause), TOGGLE) else action(R.drawable.ic_play, tr(R.string.audio_play), TOGGLE))
-            .addAction(action(R.drawable.ic_forward, tr(R.string.audio_forward_15), FORWARD))
-            .setStyle(Notification.MediaStyle().setMediaSession(player.session.sessionToken).setShowActionsInCompactView(0, 1, 2))
+            .apply {
+                if (open) addAction(action(R.drawable.ic_back, tr(R.string.audio_back_15), BACK))
+                addAction(if (s.playing) action(R.drawable.ic_pause, tr(R.string.audio_pause), TOGGLE) else play)
+                if (open) addAction(action(R.drawable.ic_forward, tr(R.string.audio_forward_15), FORWARD))
+            }
+            .setStyle(Notification.MediaStyle().setMediaSession(player.session.sessionToken).setShowActionsInCompactView(*if (open) intArrayOf(0, 1, 2) else intArrayOf(0)))
             .build()
     }
 

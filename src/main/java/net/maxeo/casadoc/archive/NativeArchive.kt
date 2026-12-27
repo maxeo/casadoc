@@ -42,6 +42,7 @@ internal class NativeArchive private constructor(private val file: Content, priv
                 try {
                     // di un contenuto senza file si guarda la memoria dell'app
                     val room = (file.file ?: File(System.getProperty("java.io.tmpdir").orEmpty())).totalSpace.takeIf { it > 0 } ?: Long.MAX_VALUE
+                    var all = 0L
                     while (pass.next()) {
                         if (pass.index >= MAX_ENTRIES) {
                             truncated = true
@@ -51,6 +52,12 @@ internal class NativeArchive private constructor(private val file: Content, priv
                         items += item
                         // più grande della memoria del telefono: per andare oltre bisognerebbe scompattarlo, e non finirebbe più
                         if (item.size > room) break
+                        // lo stesso per tanti file che insieme non ci stanno, se l'archivio è troppo piccolo per averli davvero
+                        all += item.size
+                        if (all > room && all / MAX_RATIO > file.size) {
+                            truncated = true
+                            break
+                        }
                     }
                 } catch (e: IOException) {
                     // un archivio tagliato a metà mostra quello che si legge
@@ -69,6 +76,7 @@ internal class NativeArchive private constructor(private val file: Content, priv
             throw CasadocException(UiText(R.string.archive_cannot_open))
         }
 
+        private const val MAX_RATIO = 1000
         private val BROKEN = UiText(R.string.archive_broken)
     }
 }
@@ -109,6 +117,12 @@ private class Pass(private val file: Content, private val password: String?) : A
         for (f in FILTERS) runCatching { Lib.readSupportFilterByCode(archive, f) }
         if (raw) Lib.readSupportFormatRaw(archive) else for (f in FORMATS) runCatching { Lib.readSupportFormatByCode(archive, f) }
         password?.let { Lib.readAddPassphrase(archive, it.toByteArray()) }
+        start()
+        // gli archivi veri hanno una compressione, al massimo due; il conto comprende anche il file com'è
+        if (Lib.filterCount(archive) > MAX_FILTERS + 1) throw ArchiveException(Lib.ERRNO_FATAL, "too many filters")
+    }
+
+    private fun start() {
         file.file?.let { return Lib.readOpenFileName(archive, it.path.toByteArray(), 64 * 1024) }
         feed()
         Lib.readSetCallbackData<Any?>(archive, null)
@@ -212,6 +226,7 @@ private class Pass(private val file: Content, private val password: String?) : A
         const val SEEK_CUR = 1
         const val SEEK_END = 2
 
+        const val MAX_FILTERS = 3
         val FILTERS = listOf(Lib.FILTER_GZIP, Lib.FILTER_BZIP2, Lib.FILTER_COMPRESS, Lib.FILTER_LZMA, Lib.FILTER_XZ, Lib.FILTER_LZIP, Lib.FILTER_LZ4, Lib.FILTER_ZSTD)
 
         // non tutti: «mtree» per esempio è un testo che fa leggere altri file del telefono

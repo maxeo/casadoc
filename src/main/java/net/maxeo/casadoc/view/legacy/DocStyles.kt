@@ -163,8 +163,8 @@ internal class DocStyles(file: DocFile) {
         return if (outline != null && outline in 0..8) outline + 1 else 0
     }
 
-    /** Applica a [run] le modifiche di testo; [base] è il formato dello stile, da cui partono grassetto e simili. */
-    fun apply(run: DocRun, data: ByteArray, from: Int, to: Int, base: RunFormat) {
+    /** Applica a [run] le modifiche di testo; [base] è il formato dello stile, da cui partono grassetto e simili. Con [inside] sono quelle di uno stile di carattere, che non ne richiama altri. */
+    fun apply(run: DocRun, data: ByteArray, from: Int, to: Int, base: RunFormat, inside: Boolean = false) {
         val f = run.format
         fun toggle(s: DocSprm, usual: Boolean?): Boolean? = when (s.byte) {
             0 -> false
@@ -175,7 +175,7 @@ internal class DocStyles(file: DocFile) {
         }
         DocSprm.each(data, from, to) { s ->
             when (s.code) {
-                0x4A30 -> styles.getOrNull(s.word)?.takeIf { it.kind == 2 }?.let { for (c in chain(s.word)) c.run?.let { r -> apply(run, r, 0, r.size, base) } }
+                0x4A30 -> if (!inside) styles.getOrNull(s.word)?.takeIf { it.kind == 2 }?.let { for (c in chain(s.word)) c.run?.let { r -> apply(run, r, 0, r.size, base, true) } }
                 0x2A32, 0x2A33 -> {
                     val kept = base.copy()
                     f.bold = kept.bold

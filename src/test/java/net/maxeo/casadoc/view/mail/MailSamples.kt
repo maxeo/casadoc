@@ -134,6 +134,23 @@ Il giorno 24 Anna ha scritto:
         )
     }
 
+    /** Un messaggio dentro l'altro per [depth] volte, ognuno col suo allegato di 5000 byte. */
+    fun nested(depth: Int): ByteArray {
+        val streams = ArrayList<Pair<String, ByteArray>>()
+        var path = ""
+        for (i in 0..depth) {
+            streams += "${path}__properties_version1.0" to props(if (i == 0) 32 else 24, 0x0039 to FILETIME)
+            text("0037", "Messaggio $i").let { streams += path + it.first to it.second }
+            streams += "${path}__attach_version1.0_#00000000/__properties_version1.0" to props(8, 0x3705 to 1L)
+            streams += "${path}__attach_version1.0_#00000000/__substg1.0_37010102" to FILE
+            if (i == depth) break
+            path += "__attach_version1.0_#00000001/"
+            streams += "${path}__properties_version1.0" to props(8, 0x3705 to 5L)
+            path += "__substg1.0_3701000D/"
+        }
+        return CompoundBuilder.build(*streams.toTypedArray())
+    }
+
     private fun ByteBuffer.value(id: Int, type: Int, data: ByteArray) {
         putShort(type.toShort()).putShort(id.toShort())
         if (id >= 0x8000) put(ByteArray(16)).putInt(1).putInt(6).put("abc".toByteArray(Charsets.UTF_16LE)).putShort(0)

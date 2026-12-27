@@ -171,9 +171,11 @@ class RemoteTransfer(private val operations: FileOperations, private val work: F
                     progress.step(done, total, i.name)
                     val n = input.read(buffer)
                     if (n < 0) break
-                    out.write(buffer, 0, n)
                     written += n
                     done += n
+                    // più di quello che diceva l'elenco: è cambiato, o non finisce più
+                    if (i.size != null && written > i.size) break
+                    out.write(buffer, 0, n)
                 }
                 out.fd.sync()
             }
@@ -338,14 +340,18 @@ class RemoteTransfer(private val operations: FileOperations, private val work: F
     }
 }
 
+/** Quante voci può avere un elenco letto a pezzi. */
+const val MAX_LISTED = 1_000_000
+
 /** Tutta la cartella [folder]; [step] a ogni pezzo d'elenco. */
-fun RemoteStore.all(folder: String, step: () -> Unit): List<RemoteEntry> {
+fun RemoteStore.all(folder: String, most: Int = MAX_LISTED, step: () -> Unit): List<RemoteEntry> {
     val found = ArrayList<RemoteEntry>()
     var next: String? = null
     do {
         step()
         val page = list(folder, next)
         found += page.entries
+        if (found.size > most) throw RemoteException(RemoteProblem.BROKEN, "elenco che non finisce")
         // un servizio che ridà lo stesso punto non finirebbe mai
         next = page.next?.takeIf { it != next }
     } while (next != null)

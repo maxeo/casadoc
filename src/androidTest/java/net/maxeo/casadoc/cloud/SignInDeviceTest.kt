@@ -24,7 +24,7 @@ class SignInDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val server = ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"))
-    private val page = "http://127.0.0.1:${server.localPort}/authorize"
+    private val page = "http://127.0.0.1:${server.localPort}/authorize?state=s"
     /** Dove porta il collegamento della pagina. */
     @Volatile private var back = ""
     @Volatile private var shown = false
@@ -70,14 +70,19 @@ class SignInDeviceTest {
         comesBack(":/oauth2redirect")
     }
 
-    private fun comesBack(path: String) {
+    /** L'indirizzo di un altro accesso, arrivato mentre si entra, non lo chiude: si torna alla pagina e si finisce. */
+    @Test fun addressOfAnotherSignInIsIgnored() = comesBack(":/oauth2redirect") {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("${context.packageName}:/oauth2redirect?code=x&state=y")).setPackage(context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    private fun comesBack(path: String, meanwhile: () -> Unit = {}) {
         back = "${context.packageName}$path?code=c%2F1&state=s"
         val m = context.resources.displayMetrics
-        assertEquals(back, signIn("input tap ${m.widthPixels / 2} ${m.heightPixels / 2}"))
+        assertEquals(back, signIn("input tap ${m.widthPixels / 2} ${m.heightPixels / 2}", meanwhile = meanwhile))
     }
 
     /** Apre la pagina e dà [command] finché l'accesso non finisce: appena arrivata può non essere ancora disegnata. Con [early] il primo parte dopo quei ms. */
-    private fun signIn(command: String, early: Long? = null): String = runBlocking {
+    private fun signIn(command: String, early: Long? = null, meanwhile: () -> Unit = {}): String = runBlocking {
         shown = false
         // un emulatore carico può metterci mezzo minuto solo ad aprire il browser
         withTimeout(90_000) {
@@ -86,6 +91,8 @@ class SignInDeviceTest {
                 delay(early)
                 instrumentation.uiAutomation.executeShellCommand(command).close()
             }
+            while (!answer.isCompleted && early == null && !shown) delay(200)
+            meanwhile()
             while (!answer.isCompleted) {
                 delay(1500)
                 if ((shown || early != null) && !answer.isCompleted) instrumentation.uiAutomation.executeShellCommand(command).close()

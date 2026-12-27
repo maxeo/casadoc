@@ -121,7 +121,7 @@ class Raster(val width: Int, val height: Int, max: Int) {
         try {
             block()
         } catch (e: Exception) {
-            if (e is PhotoException || isEmpty()) throw e
+            if (e is PhotoException || e is TooSlowException || isEmpty()) throw e
             broken = true
         }
         return finish(broken)

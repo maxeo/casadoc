@@ -11,9 +11,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.BuildConfig
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.files.FileTree
 import net.maxeo.casadoc.files.Trash
+import net.maxeo.casadoc.files.Unfinished
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
@@ -53,6 +55,7 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
     private val folder = File(app.cacheDir, "books")
     private val cache = File(folder, "shelf.json")
     private val covers = File(folder, "covers")
+    private val tried = Unfinished(File(folder, "tried"), "${BuildConfig.VERSION_CODE}")
 
     /** null finché non si è letta la cache. */
     var books by mutableStateOf<List<ShelfBook>?>(null)
@@ -142,6 +145,7 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
         // gli audiolibri aggiunti a mano
         for ((key, r) in store.all()) if (r.own) r.audio?.files?.firstOrNull()?.let { candidates += Candidate(File(it), null, null, key, r.audio.files.size > 1) }
         var fresh = 0
+        var saved = System.nanoTime()
         for (c in candidates.distinctBy { it.file.path }) {
             kotlinx.coroutines.currentCoroutineContext().ensureActive()
             val f = c.file
@@ -149,16 +153,45 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
             val modified = f.lastModified()
             if (size <= 0) continue
             val old = known[f.path]
-            val read = if (old != null && old.size == size && old.modified == modified && (c.key == null || old.key == c.key)) old else read(c, size, modified).also { fresh++ }
+            val read = if (old != null && old.size == size && old.modified == modified && (c.key == null || old.key == c.key)) old else first(c, size, modified).also { fresh++ }
             out += Scanned(read.path, read.size, read.modified, read.key, read.title, read.author, read.audio, read.cover, c.document, c.folder, read.narrated)
             // i primi arrivano subito sullo schermo
-            if (fresh > 0 && fresh % 25 == 0) {
-                scanned = out + scanned.filter { s -> out.none { it.path == s.path } }
+            if (read !== old && fresh % 25 == 0) {
+                scanned = out + rest(out)
                 withContext(Dispatchers.Main) { publish() }
+            }
+            // se l'app si chiude prima della fine non si ricomincia da capo
+            if (read !== old && System.nanoTime() - saved > SAVE_EVERY) {
+                writeCache(out + rest(out))
+                saved = System.nanoTime()
             }
         }
         scanned = out
         writeCache(out)
+    }
+
+    // quello che si sapeva già dei file non ancora guardati
+    private fun rest(out: List<Scanned>): List<Scanned> {
+        val done = out.mapTo(HashSet()) { it.path }
+        return scanned.filter { it.path !in done }
+    }
+
+    /** Un file nuovo o cambiato: se non finisce mai di leggersi, o fa cadere l'app, resta sullo scaffale col suo nome e non si riprova. */
+    private suspend fun first(c: Candidate, size: Long, modified: Long): Scanned {
+        val key = Integer.toHexString(c.file.path.hashCode()) + "-$size-$modified"
+        if (!tried.begin(key)) return unreadable(c, size, modified)
+        return try {
+            Unfinished.within(MAX_READING) { read(c, size, modified) }
+        } catch (e: IOException) {
+            unreadable(c, size, modified)
+        } finally {
+            // adesso lo ricorda la cache
+            tried.end(key, failed = false)
+        }
+    }
+
+    private fun unreadable(c: Candidate, size: Long, modified: Long) = unreadable(c.file, size, modified).let {
+        if (AudioBook.isAudio(c.file.name)) Scanned(it.path, size, modified, c.key ?: Books.audioKey(listOf(c.file)), it.title, "", true, false) else it
     }
 
     private class Candidate(val file: File, val document: String?, val folder: String?, val key: String? = null, val many: Boolean = false)
@@ -186,14 +219,14 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
             if (picture == null) picture = f.parentFile?.listFiles()?.firstOrNull { it.isFile && it.nameWithoutExtension.lowercase() in setOf("cover", "folder", "copertina") && it.extension.lowercase() in setOf("jpg", "jpeg", "png") }
                 ?.takeIf { it.length() < MAX_COVER }?.readBytes()
             val shown = title.trim().ifEmpty { if (c.many) f.parentFile?.name.orEmpty() else f.nameWithoutExtension }
-            return Scanned(f.path, size, modified, key, shown, author.trim(), true, picture?.let { writeCover(key, it) } == true)
+            return Scanned(f.path, size, modified, key, shown.take(MAX_NAME), author.trim().take(MAX_NAME), true, picture?.let { writeCover(key, it) } == true)
         }
         return try {
             Readers.open(f, f.name).use { source ->
                 val book = (source as? BookPage)?.book ?: return@use unreadable(f, size, modified)
                 val key = BookStore.keyOf(book.id)
                 val bytes = book.cover?.removePrefix("res/")?.let { runCatching { source.resource(it)?.bytes }.getOrNull() }
-                Scanned(f.path, size, modified, key, book.title.ifBlank { f.nameWithoutExtension }, book.author, false, bytes?.let { writeCover(key, it) } == true, narrated = book.narration != null)
+                Scanned(f.path, size, modified, key, book.title.ifBlank { f.nameWithoutExtension }.take(MAX_NAME), book.author.take(MAX_NAME), false, bytes?.let { writeCover(key, it) } == true, narrated = book.narration != null)
             }
         } catch (e: Exception) {
             unreadable(f, size, modified)
@@ -278,7 +311,9 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
 
         private fun readCache(cache: File): List<Scanned> {
             val items = try {
-                (Json.parse(cache.readText()) as? JsonArray)?.items.orEmpty()
+                if (cache.length() > MAX_CACHE) emptyList() else (Json.parse(cache.readText()) as? JsonArray)?.items.orEmpty()
+            } catch (e: OutOfMemoryError) {
+                emptyList()
             } catch (e: IOException) {
                 emptyList()
             } catch (e: JsonException) {
@@ -289,7 +324,7 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
                 fun long(n: String) = (o[n] as? JsonNumber)?.let { runCatching { it.raw.toLong() }.getOrNull() }
                 // la cache di prima non diceva se c'è l'audio dentro: quegli epub si rileggono
                 val path = o["p"].text ?: return@mapNotNull null
-                Scanned(path, if (o["n"] == null && FileTypes.extensionOf(path) == "epub") -1 else long("s") ?: 0, long("m") ?: 0, o["k"].text ?: return@mapNotNull null, o["t"].text.orEmpty(), o["a"].text.orEmpty(),
+                Scanned(path, if (o["n"] == null && FileTypes.extensionOf(path) == "epub") -1 else long("s") ?: 0, long("m") ?: 0, o["k"].text ?: return@mapNotNull null, o["t"].text.orEmpty().take(MAX_NAME), o["a"].text.orEmpty().take(MAX_NAME),
                     (o["u"] as? JsonBool)?.value == true, (o["c"] as? JsonBool)?.value == true, o["d"].text, o["f"].text, (o["n"] as? JsonBool)?.value == true)
             }
         }
@@ -310,6 +345,12 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
 
         private const val TAG = "CasadocBooks"
         private const val COVER_WIDTH = 300
+        private const val MAX_NAME = 300
+        private const val MAX_CACHE = 32L shl 20
+        private const val SAVE_EVERY = 5_000_000_000L
+
+        /** Per un libro, in millisecondi. */
+        private const val MAX_READING = 60_000L
         private const val MAX_COVER = 8L shl 20
     }
 }

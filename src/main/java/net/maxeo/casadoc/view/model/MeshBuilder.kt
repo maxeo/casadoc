@@ -67,10 +67,10 @@ class MeshBuilder(private val limit: Int = LIMIT) {
     /** Un triangolo: nove coordinate, e facoltativi i colori dei tre vertici e le loro sei coordinate dell'immagine. */
     fun triangle(v: DoubleArray, colorsOf: IntArray? = null, uvOf: FloatArray? = null) {
         for (x in v) if (!(abs(x) < MAX_SIZE)) {
-            broken++
+            if (++broken + total > MAX_TOTAL) throw UnreadableException(tr(R.string.model_too_many_triangles))
             return
         }
-        if (++total > MAX_TOTAL) throw UnreadableException(tr(R.string.model_too_many_triangles))
+        if (++total + broken > MAX_TOTAL) throw UnreadableException(tr(R.string.model_too_many_triangles))
         if (groups.isEmpty()) group("")
         measure(v)
         for (k in 0..2) ids[k] = vertex(even(v[3 * k]), even(v[3 * k + 1]), even(v[3 * k + 2]),

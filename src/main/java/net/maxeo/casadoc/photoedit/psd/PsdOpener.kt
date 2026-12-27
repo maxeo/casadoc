@@ -37,7 +37,7 @@ class PsdOpener(private val file: File, private val store: PixelStore, private v
     private class Shape(val left: Int, val top: Int, val width: Int, val height: Int)
 
     private class Record(
-        val shape: Shape, val channels: List<Pair<Int, Long>>, val blend: String, val opacity: Float, val clipped: Boolean, val hidden: Boolean, val name: String,
+        val shape: Shape, val channels: List<Pair<Int, Long>>, val blend: String, val opacity: Float, val fill: Float, val clipped: Boolean, val hidden: Boolean, val name: String,
         val mask: Shape?, val outside: Int, val maskOn: Boolean, val blocks: Map<String, Block>,
     ) {
         val places = HashMap<Int, Pair<Long, Long>>()
@@ -120,10 +120,9 @@ class PsdOpener(private val file: File, private val store: PixelStore, private v
                 q = data + size + (size and 1)
             }
             blocks["luni"]?.let { b -> f.u32(b.at).let { n -> if (n in 1..2000 && 4 + n * 2 <= b.size) name = String(CharArray(n.toInt()) { f.u16(b.at + 4 + it * 2L).toChar() }).trimEnd('\u0000') } }
-            // il riempimento conta come l'opacità, tranne che per gli effetti, che qui non ci sono
             val fill = blocks["iOpa"]?.let { f.u8(it.at) } ?: 255
             p = end
-            Record(shape, channels, blend, opacity / 255f * fill / 255f, clipped, flags and 2 != 0, name.take(200),
+            Record(shape, channels, blend, opacity / 255f, fill / 255f, clipped, flags and 2 != 0, name.take(200),
                 if (masked) shape(extra + 4) else null, if (masked) f.u8(extra + 20) else 0, !masked || f.u8(extra + 21) and 2 == 0, blocks)
         }
         for (r in all) for ((id, size) in r.channels) {
@@ -163,7 +162,7 @@ class PsdOpener(private val file: File, private val store: PixelStore, private v
         if (r.blocks.keys.any { it in EFFECTS }) lost += Lost.EFFECTS
         val blend = Blend.of(key) ?: Blend.NORMAL.also { lost += Lost.BLENDING }
         val locks = r.blocks["lspf"]?.takeIf { it.size >= 4 }?.let { f.s32(it.at) } ?: 0
-        return Layer(Edits.newId(), r.name, content, r.opacity, blend, !r.hidden, locks < 0 || locks and 6 == 6, r.clipped, mask(r))
+        return Layer(Edits.newId(), r.name, content, r.opacity, blend, !r.hidden, locks < 0 || locks and 6 == 6, r.clipped, mask(r), r.fill)
     }
 
     private fun content(r: Record): Content? {

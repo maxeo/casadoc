@@ -11,6 +11,17 @@
     <string name="guide_retouch_8">「%1$s」をタップします。補正した写真は新しいコピーになります。</string>
     <string name="guide_retouch_end">完了です。コピーは元の写真の隣にあり、元の写真はそのままです。</string>
 
+    <string name="guide_photoedit">写真を編集する</string>
+    <string name="guide_photoedit_detail">高度なエディターでフィルター、文字、レイヤーを使う</string>
+    <string name="guide_photoedit_1">補正画面で%1$sをタップします。それまでの編集はそのまま残ります。</string>
+    <string name="guide_photoedit_2">%1$sをタップします。</string>
+    <string name="guide_photoedit_3">写真に%1$sを試します。強さは下で調整できます。</string>
+    <string name="guide_photoedit_4">%1$sをタップします。</string>
+    <string name="guide_photoedit_5">写真の書きたい場所をタップします。</string>
+    <string name="guide_photoedit_6">文字を入力します。</string>
+    <string name="guide_photoedit_7">%1$sをタップします。その後、指1本で移動、2本で拡大や回転ができます。</string>
+    <string name="guide_photoedit_8">%1$sをタップして保存形式を選びます。PSDはレイヤーを保持し、JPGは完成した画像です。</string>
+    <string name="guide_photoedit_end">完了です。元の写真は変わりません。レイヤー付きのコピーでは、文字やフィルターを後から変更できます。</string>
     <string name="guide_trim">動画をトリミングする</string>
     <string name="guide_trim_detail">必要な部分だけを残す</string>
     <string name="guide_trim_1">「%1$s」の「%2$s」で「%3$s」をタップします。</string>

@@ -213,7 +213,7 @@ class TextPage(context: Context, private val live: LiveText, wrap: Boolean, priv
                 when {
                     // il correttore di Android è un'altra app: quello che si scrive qui non lo deve ricevere
                     path in PAGES -> assets.open("editor/$path").use { it.readBytes() }.let { b -> if (quiet && path == "editor.js") String(b).replace(SPELLING, "spellcheck:\"false\"").toByteArray() else b }
-                    path.startsWith("images/") && image in live.images -> images?.invoke(image)?.stream()?.use { it.readBytes() }
+                    path.startsWith("images/") && image in live.images && type.startsWith("image/") -> images?.invoke(image)?.stream()?.use { it.readBytes() }
                     else -> null
                 }
             } catch (e: IOException) {
