@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -60,6 +62,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -279,10 +282,26 @@ private fun Preview(shown: Shown?, flat: Boolean, zoom: Boolean, modifier: Modif
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Chips(content: @Composable () -> Unit) = FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) { content() }
+private fun Chips(content: @Composable () -> Unit) = FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { content() }
 
 @Composable
 private fun Chip(text: String, on: Boolean, onClick: () -> Unit) = FilterChip(on, onClick, { Text(text) }, Modifier.heightIn(min = 48.dp))
+
+/** Riquadri tutti larghi uguali, tre per riga; due dove lo spazio è poco o i caratteri sono grandi. */
+@Composable
+private fun <T> Tiles(items: List<T>, tile: @Composable (T, Modifier) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    val columns = if (maxWidth / LocalDensity.current.fontScale < 300.dp) 2 else 3
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (line in items.chunked(columns)) Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
+            for (item in line) tile(item, Modifier.weight(1f).fillMaxHeight())
+            repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
+private fun Tile(text: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) =
+    FilterChip(on, onClick, { Text(text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, modifier.heightIn(min = 48.dp))
 
 @Composable
 private fun Line(text: String, error: Boolean = false) =
@@ -361,15 +380,13 @@ private fun Choices(state: ExportState, weighed: Weighed?) {
     Presets(state)
     if (state.layered.isNotEmpty()) {
         SectionTitle(stringResource(R.string.photoedit_with_layers), Modifier.padding(horizontal = 16.dp))
-        Chips { for (l in state.layered) Chip(stringResource(l.label), state.withLayers && state.layers == l.id) { state.pick(l.id) } }
+        Tiles(state.layered) { l, cell -> Tile(stringResource(l.label), state.withLayers && state.layers == l.id, cell) { state.pick(l.id) } }
         state.layered.find { it.id == state.layers }?.takeIf { state.withLayers }?.let { Line(stringResource(it.detail)) }
     }
     SectionTitle(stringResource(R.string.photoedit_finished), Modifier.padding(horizontal = 16.dp))
-    Chips {
-        for (format in state.formats.filter { it.common || others }) Chip(format.label, !state.withLayers && f == format) { state.pick(format) }
-        TextButton({ others = !others }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(if (others) R.string.export_fewer_formats else R.string.export_more_formats)) }
-    }
+    Tiles(state.formats.filter { it.common || others }) { format, cell -> Tile(format.label, !state.withLayers && f == format, cell) { state.pick(format) } }
     if (!state.withLayers) Line(stringResource(f.detail))
+    TextButton({ others = !others }, Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp)) { Text(stringResource(if (others) R.string.export_fewer_formats else R.string.export_more_formats)) }
 
     SectionTitle(stringResource(R.string.export_name), Modifier.padding(horizontal = 16.dp))
     OutlinedTextField(state.name, { state.name = it.take(120) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true, shape = MaterialTheme.shapes.small)
