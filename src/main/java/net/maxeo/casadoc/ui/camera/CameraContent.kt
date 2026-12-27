@@ -242,6 +242,8 @@ internal fun Pill(
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
     removes: Boolean = false,
+    /** In una riga che scorre la scritta non va a capo. */
+    single: Boolean = false,
     extra: @Composable RowScope.() -> Unit = {},
 ) {
     val background = if (active != true) Shade else if (zoom) Color.White else MaterialTheme.colorScheme.primary
@@ -258,7 +260,7 @@ internal fun Pill(
         ) {
             if (icon != null) Icon(icon, null, Modifier.size(18.dp), foreground)
             extra()
-            if (text != null) Text(text, Modifier.weight(1f, fill = false), foreground, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            if (text != null) Text(text, if (single) Modifier else Modifier.weight(1f, fill = false), foreground, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, softWrap = !single)
             if (removes) Icon(Icons.Close, null, Modifier.size(14.dp), foreground)
         }
     }

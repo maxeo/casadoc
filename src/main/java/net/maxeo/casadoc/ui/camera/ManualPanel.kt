@@ -70,7 +70,7 @@ internal fun ManualPanel(c: CameraController, modifier: Modifier = Modifier) {
             IconButton({ c.manualOpen = false }) { Icon(Icons.Close, stringResource(R.string.common_close), Modifier.size(20.dp), Color.White) }
         }
         Row(Modifier.selectableGroup().horizontalScroll(rememberScrollState()).padding(end = 12.dp), Arrangement.spacedBy(6.dp)) {
-            for (k in knobs) Pill(stringResource(R.string.cam_said, stringResource(k.label), shown(k, c.manual)), active = k == knob, enabled = c.free, onClick = { chosen = k })
+            for (k in knobs) Pill(stringResource(R.string.cam_said, stringResource(k.label), shown(k, c.manual)), active = k == knob, enabled = c.free, onClick = { chosen = k }, single = true)
         }
         Text(stringResource(knob.detail), Modifier.padding(end = 12.dp, top = 2.dp, bottom = 2.dp), Color.White.copy(alpha = .85f), style = MaterialTheme.typography.bodySmall)
         Values(c, knob, limits)
@@ -98,7 +98,7 @@ private fun Values(c: CameraController, knob: Knob, limits: ManualLimits) = key(
     val now = c.manual
     Row(Modifier.fillMaxWidth().selectableGroup().then(if (knob == Knob.FOCUS) Modifier else Modifier.horizontalScroll(rememberScrollState())).padding(end = 12.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-        @Composable fun value(text: String, on: Boolean, next: Manual) = Pill(text, active = on, enabled = c.free, zoom = true, onClick = { c.manual(next) })
+        @Composable fun value(text: String, on: Boolean, next: Manual) = Pill(text, active = on, enabled = c.free, zoom = true, onClick = { c.manual(next) }, single = true)
         val auto = stringResource(R.string.cam_auto)
         when (knob) {
             Knob.ISO -> {

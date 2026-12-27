@@ -723,6 +723,7 @@ class SecondCameraTest {
         SystemClock.sleep(1000)
         shot("manual")
         val before = instrumentation.uiAutomation.takeScreenshot()
+        choose(activity.getString(R.string.cam_time))
         choose("1/500")
         SystemClock.sleep(1500)
         shot("manual-time")
