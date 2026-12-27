@@ -155,6 +155,14 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         remember(CameraRequest(CameraOwner.PAGES, making.shot()))
     }
 
+    /** Una foto da aggiungere all'immagine aperta nell'editor. */
+    internal fun layer() {
+        if (request != null || finishing || preparing) return
+        val file = model.cameraFile()
+        pending.edit().putString(SHOT, file.path).apply()
+        remember(CameraRequest(CameraOwner.LAYER, file))
+    }
+
     internal fun fallback() {
         request?.next(CameraStep.FALLBACK)?.let(::remember)
     }
@@ -447,6 +455,12 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
             captureAside(file).delete()
         } else if (!done) {
             discard(file)
+        } else if (current.owner == CameraOwner.LAYER) {
+            finishing = true
+            model.photoEditor.shot(file) {
+                discard(file)
+                finishing = false
+            }
         } else if (current.owner == CameraOwner.ATTACHMENT) {
             finishing = true
             model.attachCamera(checkNotNull(current.document), file).invokeOnCompletion {

@@ -1,0 +1,205 @@
+package net.maxeo.casadoc.photoedit
+
+import net.maxeo.casadoc.photo.decode.Decoders
+import net.maxeo.casadoc.photo.decode.Input
+import net.maxeo.casadoc.photo.decode.PsdDecoder
+import net.maxeo.casadoc.photoedit.psd.PsdOpener
+import net.maxeo.casadoc.photoedit.psd.PsdTooLarge
+import net.maxeo.casadoc.photoedit.psd.PsdWriter
+import net.maxeo.casadoc.retouch.Affine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.io.RandomAccessFile
+
+/** PSD fatti da un altro programma, con tutto quello che può esserci dentro, e i nostri riaperti. */
+class PsdFilesTest {
+    @get:Rule val folder = TemporaryFolder()
+    private lateinit var store: PixelStore
+    private lateinit var drawing: FlatDrawing
+
+    @Before fun start() {
+        store = PixelStore(folder.newFolder("punti"))
+        drawing = FlatDrawing(store)
+    }
+
+    private fun sample(name: String) = folder.newFile(name).apply { writeBytes(PsdFilesTest::class.java.getResourceAsStream("/photoedit/$name")!!.readBytes()) }
+    private fun open(name: String) = PsdOpener(sample(name), store).open()
+    private fun points(r: PixelRef) = store.read(r, 0, 0, 0, r.width, r.height)
+
+    /** La differenza più grande, e quella media, fra i livelli messi insieme qui e l'immagine composta che c'è nel file. */
+    private fun difference(o: Opened): Pair<Int, Double> {
+        val (a, b) = drawing.whole(o.project) to points(o.whole!!)
+        val d = a.indices.map { apart(a[it], b[it]) }
+        return d.max() to d.average()
+    }
+
+    @Test fun `le regolazioni degli altri danno gli stessi colori`() {
+        val kinds = mapOf("levels" to Levels::class, "curves" to Curves::class, "hue" to HueSaturation::class, "bands" to HueSaturation::class, "colorize" to HueSaturation::class, "balance" to Balance::class,
+            "balancekeep" to Balance::class, "bw" to BlackWhite::class, "bwtint" to BlackWhite::class, "exposure" to Exposure::class, "mixer" to Mixer::class, "invert" to Invert::class, "bright" to Curves::class, "brightlegacy" to Curves::class)
+        val wrong = kinds.mapNotNull { (name, kind) ->
+            val o = open("$name.psd")
+            assertEquals(name, kind, o.project.layers.last().adjustment!!::class)
+            assertEquals(name, emptySet<Lost>(), o.lost)
+            val (most, mean) = difference(o)
+            // il cubo dei colori arrotonda un poco dove le tinte girano in fretta
+            "$name $most $mean".takeIf { most > (if (kind == HueSaturation::class || kind == BlackWhite::class) 9 else 4) || mean > (if (name == "bright") 2.2 else 0.8) }
+        }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    @Test fun `gruppi, maschere e agganci si aprono come sono`() {
+        for (name in listOf("groups.psd", "groups.psb")) {
+            val o = open(name)
+            assertEquals(emptySet<Lost>(), o.lost)
+            val (ground, sun, strip, group) = o.project.layers
+            assertEquals(listOf("Background", "Sole è", "Striscia", "Gruppo"), o.project.layers.map { it.name })
+            assertEquals(320 to 200, (ground.content as Picture).pixels.let { it.width to it.height })
+            assertEquals(0.8f, sun.opacity, 0.003f)
+            assertTrue(strip.clipped)
+            assertEquals(Blend.MULTIPLY, strip.blend)
+            val inside = group.content as Group
+            assertTrue(inside.through)
+            assertEquals(0.7f, group.opacity, 0.003f)
+            assertEquals(listOf(Blend.SCREEN, Blend.NORMAL), inside.layers.map { it.blend })
+            assertNotNull(inside.layers[0].mask)
+            assertEquals(Curves::class, inside.layers[1].adjustment!!::class)
+            difference(o).let { (most, mean) -> assertTrue("$name $most $mean", most <= 3 && mean < 1) }
+        }
+    }
+
+    @Test fun `gli altri modi di colore diventano rgb e lo si dice`() {
+        for ((name, lost) in mapOf("small16.psd" to setOf(Lost.DEPTH), "cmyk.psd" to setOf(Lost.COLORS), "smalllab.psd" to setOf(Lost.COLORS), "groupsgrayscale.psd" to emptySet())) {
+            val o = open(name)
+            assertEquals(name, lost, o.lost)
+            assertEquals(name, 4, o.project.layers.size)
+            val (most, mean) = difference(o)
+            assertTrue("$name $most $mean", mean < (if (name == "small16.psd") 1.0 else 12.0))
+        }
+    }
+
+    @Test fun `testo ed effetti restano da vedere, e l'aspetto è quello del file`() {
+        val o = open("extras.psd")
+        assertEquals(setOf(Lost.TEXT, Lost.EFFECTS, Lost.SHAPES, Lost.ADJUSTMENTS), o.lost)
+        val c = o.checked(store, drawing, "Com'era")
+        assertTrue(Lost.LOOK in c.lost)
+        assertEquals("Com'era", c.project.layers.last().name)
+        assertEquals(0, difference(c).first)
+        // tutto quello che si sa leggere non ha bisogno di niente in cima
+        val whole = open("groups.psd")
+        assertEquals(whole.project.layers.size, whole.checked(store, drawing, "Com'era").project.layers.size)
+    }
+
+    // ---------------------------------------------------------------- i nostri
+
+    private fun picture(w: Int, h: Int, color: (Int, Int) -> Int) = store.create(w, h, IntArray(w * h) { color(it % w, it / w) })
+    private fun color(r: Int, g: Int, b: Int, a: Int = 255) = r or (g shl 8) or (b shl 16) or (a shl 24)
+
+    private fun project(): PhotoProject {
+        val ground = picture(90, 70) { x, y -> color(x * 2, y * 3, 120) }
+        val spot = picture(40, 30) { x, y -> color(250, x * 6, y * 8, if ((x - 20) * (x - 20) + (y - 15) * (y - 15) < 180) 255 else x) }
+        val soft = store.create(90, 70, IntArray(90 * 70) { it % 90 * 255 / 89 }, 1)
+        return PhotoProject(90, 70, listOf(
+            Layer("a", "Sfondo", Picture(ground), locked = true),
+            Layer("b", "Macchia girata", Picture(spot, Affine.scale(1.3).then(Affine.turn(20.0, 10.0, 10.0)).then(moved(20, 5))), opacity = 0.8f, blend = Blend.MULTIPLY),
+            Layer("c", "Colori", Adjust(Light(light = 0.3f, saturation = -0.4f)), opacity = 0.6f, mask = Mask(soft)),
+            Layer("d", "Gruppo «è»", Group(listOf(Layer("e", "Dentro", Picture(spot, moved(-5, 20))), Layer("f", "", Adjust(Balance(midtones = listOf(30, 0, -30))), clipped = true)), through = false), opacity = 0.5f),
+            Layer("g", "Nascosto", Picture(spot, moved(60, 50)), visible = false),
+        ), density = 300f)
+    }
+
+    private fun written(p: PhotoProject, name: String = "nostro.psd") = folder.newFile(name).also { PsdWriter(store, drawing, folder.root).write(p, it) }
+
+    @Test fun `un psd scritto qui si riapre uguale, con tutto ancora modificabile`() {
+        val p = project()
+        val o = PsdOpener(written(p), store).open()
+        assertNull(o.whole)
+        // cambiano solo i nomi dei file coi punti
+        val names = HashMap<String, String>()
+        fun same(a: Layer, b: Layer): Layer = b.copy(content = when (val c = b.content) {
+            is Picture -> c.copy(pixels = c.pixels.copy(name = (a.content as Picture).pixels.name)).also { names[it.pixels.name] = c.pixels.name; assertTrue(points(it.pixels).contentEquals(points(c.pixels))) }
+            is Group -> c.copy(layers = c.layers.mapIndexed { i, l -> same((a.content as Group).layers[i], l) })
+            is Adjust -> c
+        }, mask = b.mask?.let { it.copy(pixels = it.pixels.copy(name = a.mask!!.pixels.name)) })
+        assertEquals(p, o.project.copy(layers = o.project.layers.mapIndexed { i, l -> same(p.layers[i], l) }))
+        assertTrue(drawing.whole(p).contentEquals(drawing.whole(o.project)))
+    }
+
+    @Test fun `cambiato da un altro programma valgono i suoi livelli`() {
+        val p = project()
+        val file = written(p)
+        // l'opacità di un livello, cambiata nel file come farebbe un altro
+        RandomAccessFile(file, "rw").use { f ->
+            val all = ByteArray(f.length().toInt()).also(f::readFully)
+            val at = String(all, Charsets.ISO_8859_1).indexOf("8BIMmul ")
+            f.seek(at + 8L)
+            f.write(255)
+        }
+        val o = PsdOpener(file, store).open()
+        assertNotNull(o.whole)
+        assertEquals(1f, o.project.layers[1].opacity, 0f)
+        assertEquals(listOf("Sfondo", "Macchia girata", "Colori", "Gruppo «è»", "Nascosto"), o.project.layers.map { it.name })
+        assertTrue(o.project.layers[0].locked)
+        assertTrue(!o.project.layers[4].visible)
+        assertEquals(300f, o.project.density, 0f)
+    }
+
+    @Test fun `per gli altri programmi l'aspetto è lo stesso`() {
+        val p = project()
+        val file = written(p)
+        // senza i nostri dati in fondo restano i livelli che vedono tutti
+        RandomAccessFile(file, "rw").use { it.setLength(it.length() - 1) }
+        val o = PsdOpener(file, store).open()
+        val (now, was, whole) = listOf(drawing.whole(o.project), drawing.whole(p), points(o.whole!!))
+        assertTrue(now.indices.maxOf { apart(now[it], was[it]) }.let { "$it" }, now.indices.maxOf { apart(now[it], was[it]) } <= 4)
+        assertTrue(now.indices.maxOf { apart(whole[it], was[it]) } <= 1)
+        // e il visore dell'app legge l'immagine composta
+        val seen = Input(file).use { Decoders.decode(PsdDecoder, it, { null }) }
+        assertEquals(90 to 70, seen.width to seen.height)
+    }
+
+    @Test fun `la trasparenza resta trasparente`() {
+        val spot = picture(20, 20) { x, _ -> color(200, 40, 10, x * 13) }
+        val p = PhotoProject(50, 40, listOf(Layer("a", "Solo", Picture(spot, moved(10, 10)))))
+        val file = written(p)
+        RandomAccessFile(file, "rw").use { it.setLength(it.length() - 1) }
+        val o = PsdOpener(file, store).open()
+        val was = drawing.whole(p)
+        assertTrue(drawing.whole(o.project).contentEquals(was))
+        val whole = points(o.whole!!)
+        for (i in was.indices) {
+            assertEquals(was[i] ushr 24, whole[i] ushr 24)
+            assertTrue(apart(was[i], whole[i]) <= 1)
+        }
+    }
+
+    @Test fun `file rotti o finti danno un errore, mai altro`() {
+        val ours = written(project()).readBytes()
+        val theirs = PsdFilesTest::class.java.getResourceAsStream("/photoedit/extras.psd")!!.readBytes()
+        val random = java.util.Random(7)
+        val file = File(folder.root, "rotto.psd")
+        repeat(160) { turn ->
+            val b = (if (turn % 2 == 0) ours else theirs).copyOf()
+            if (turn < 40) file.writeBytes(b.copyOf(random.nextInt(b.size))) else {
+                repeat(1 + turn % 6) { b[26 + random.nextInt(if (turn % 3 == 0) 6000 else b.size - 26)] = random.nextInt(256).toByte() }
+                file.writeBytes(b)
+            }
+            try {
+                val o = PsdOpener(file, store).open()
+                for (l in o.project.all) (l.content as? Picture)?.let { c -> store.read(c.pixels, 0, 0, 0, 1, 1) }
+            } catch (e: Exception) {
+                assertTrue("$turn $e", e is java.io.IOException || e is net.maxeo.casadoc.photo.decode.PhotoException)
+            }
+        }
+    }
+
+    @Test(expected = PsdTooLarge::class) fun `oltre trentamila punti non si scrive`() {
+        PsdWriter(store, drawing, folder.root).write(project().copy(width = 30_001), File(folder.root, "grande.psd"))
+    }
+}

@@ -62,7 +62,7 @@ class RetouchPhoto private constructor(
             if (!keepPlace) dropPlace()
         }
         try {
-            source(context).use { source ->
+            source(context, space).use { source ->
                 target.outputStream().buffered(1 shl 16).use { out ->
                     val writer = if (jpeg) JpegWriter(out, g.outWidth, g.outHeight, exif, profile(space)) else PngWriter(out, g.outWidth, g.outHeight, alpha, exif, profile(space))
                     strips(g, source, LookTable(r.look), writer, progress)
@@ -73,7 +73,7 @@ class RetouchPhoto private constructor(
         }
     }
 
-    private fun strips(g: Geometry, source: Source, look: LookTable, writer: StripWriter, progress: Progress) {
+    private fun strips(g: Geometry, source: Source, look: LookTable, writer: StripWriter, progress: Progress, space: ColorSpace = this.space) {
         val w = g.outWidth
         val high = (STRIP / w / 8 * 8).coerceIn(8, 1024).coerceAtMost((g.outHeight + 7) / 8 * 8)
         val pixels = IntArray(w * high)
@@ -118,6 +118,16 @@ class RetouchPhoto private constructor(
     }
 
     /** Da dove si leggono i punti: tutta la foto se in memoria ci sta comoda, se no una zona per volta. */
+    /** I colori che non sono sRGB, ma più vivi. */
+    val wide get() = !space.isSrgb
+
+    /** Tutta la foto dritta e senza modifiche, coi colori di [to]. */
+    fun pixels(context: Context, to: ColorSpace, writer: StripWriter, progress: Progress) = try {
+        source(context, to).use { strips(Geometry(width, height, Retouch()), it, LookTable(Look()), writer, progress, to) }
+    } catch (e: OutOfMemoryError) {
+        throw FileProblem(TOO_LARGE)
+    }
+
     private class Source(val whole: Bitmap?, private val region: PhotoRegion?, private val space: ColorSpace, private val own: Boolean) : Closeable {
         fun read(area: Rect): Bitmap = region!!.read(area, 1, space) ?: throw FileProblem(UNREADABLE)
         override fun close() {
@@ -126,8 +136,8 @@ class RetouchPhoto private constructor(
         }
     }
 
-    private fun source(context: Context): Source {
-        if (whole != null) return Source(whole, null, space, own = false)
+    private fun source(context: Context, space: ColorSpace): Source {
+        if (whole != null) return if (whole.colorSpace == space) Source(whole, null, space, own = false) else Source(drawn(whole, width, height, space), null, space, own = true)
         val room = fits(context, width, height)
         if (!regional && !room) throw FileProblem(TOO_LARGE)
         if (room) try {
@@ -195,7 +205,7 @@ class RetouchPhoto private constructor(
         }
 
         /** Il profilo da scrivere nella copia: lo prepara Android, dentro un JPEG di pochi punti. Senza, i colori sono sRGB. */
-        private fun profile(space: ColorSpace): ByteArray? {
+        fun profile(space: ColorSpace): ByteArray? {
             if (space.isSrgb) return null
             val out = ByteArrayOutputStream()
             Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888, false, space).compress(Bitmap.CompressFormat.JPEG, 90, out)

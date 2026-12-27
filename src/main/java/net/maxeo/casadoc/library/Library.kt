@@ -773,11 +773,16 @@ class Library(
     }
 
     /** Cambia il contenuto di un file, se quello che c'è va ancora bene a [expected]; altrimenti dà falso. */
-    fun replaceFile(id: String, data: ByteArray, expected: (File) -> Boolean): Boolean = locked {
+    fun replaceFile(id: String, data: ByteArray, expected: (File) -> Boolean): Boolean = replaceFile(id, data.size.toLong(), expected) { write(it, data) }
+
+    /** Come l'altra, ma [source] si sposta al suo posto: un file grande non passa dalla memoria. */
+    fun replaceFile(id: String, source: File, expected: (File) -> Boolean): Boolean = replaceFile(id, 0, expected) { move(source, it) }
+
+    private fun replaceFile(id: String, size: Long, expected: (File) -> Boolean, put: (File) -> Unit): Boolean = locked {
         val file = plain(home(id)) ?: throw CasadocException(GONE)
         if (!expected(file)) return@locked false
-        if (freeSpace() < data.size + CasadocReader.RESERVE) throw StorageException(UiText(CasadocReader.NO_SPACE))
-        write(file, data)
+        if (freeSpace() < size + CasadocReader.RESERVE) throw StorageException(UiText(CasadocReader.NO_SPACE))
+        put(file)
         write(File(home(id), INFO), info(id).copy(changed = now().toInstant().toEpochMilli(), edited = true, touched = true).bytes())
         true
     }
@@ -818,17 +823,22 @@ class Library(
     }
 
     /** Cambia il contenuto di un allegato, se quello che c'è va ancora bene a [expected]; altrimenti dà falso. */
-    fun replaceAttachment(id: String, item: String, data: ByteArray, expected: (File) -> Boolean): Boolean = locked {
+    fun replaceAttachment(id: String, item: String, data: ByteArray, expected: (File) -> Boolean): Boolean = replaceAttachment(id, item, data.size.toLong(), 0, expected) { write(it, data) }
+
+    /** Come l'altra, ma [source] si sposta al suo posto. */
+    fun replaceAttachment(id: String, item: String, source: File, expected: (File) -> Boolean): Boolean = replaceAttachment(id, item, source.length(), source.length(), expected) { move(source, it.also { x -> x.parentFile?.mkdirs() }) }
+
+    private fun replaceAttachment(id: String, item: String, size: Long, ready: Long, expected: (File) -> Boolean, put: (File) -> Unit): Boolean = locked {
         val m = editable(id)
         val old = m.attachments.firstOrNull { it.id == item } ?: throw CasadocException(UiText(R.string.library_attachment_gone))
         if (!expected(File(content(id), old.file))) return@locked false
-        if (freeSpace() < data.size + CasadocReader.RESERVE) throw StorageException(UiText(CasadocReader.NO_SPACE))
+        if (freeSpace() + ready < size + CasadocReader.RESERVE) throw StorageException(UiText(CasadocReader.NO_SPACE))
         // un file nuovo accanto al vecchio: finché il manifesto non lo dice, il documento è ancora quello di prima
         val extension = old.file.substringAfter('/').substringAfterLast('.', "")
         val path = "attachments/${UUID.randomUUID()}${if (extension.isEmpty()) "" else ".$extension"}"
-        write(File(content(id), path), data)
+        put(File(content(id), path))
         save(id, m.raw.with("allegati", JsonArray(items(m.raw, "allegati").map { x ->
-            if (x is JsonObject && x["id"].text == item) x.with("file", JsonText(path)).with("dimensione", JsonNumber(data.size.toLong())) else x
+            if (x is JsonObject && x["id"].text == item) x.with("file", JsonText(path)).with("dimensione", JsonNumber(size)) else x
         })))
         remove(File(content(id), old.file))
         true
