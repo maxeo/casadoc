@@ -5,10 +5,13 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Build
+import android.os.Bundle
+import android.os.Parcel
 import android.os.ParcelFileDescriptor
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -21,6 +24,8 @@ import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.VaultAsk
 import net.maxeo.casadoc.content.BytesContent
 import net.maxeo.casadoc.ui.CasadocTheme
+import net.maxeo.casadoc.ui.NameDialog
+import net.maxeo.casadoc.ui.vault.Discreet
 import net.maxeo.casadoc.ui.vault.VaultItemsDialogs
 import net.maxeo.casadoc.ui.vault.VaultItemsScreen
 import org.junit.After
@@ -81,7 +86,7 @@ class VaultScreensTest {
     private fun show() = scenario.onActivity { a ->
         a.setContent {
             CasadocTheme {
-                Box(Modifier.fillMaxSize()) { VaultItemsScreen(model, { }, { }) }
+                Box(Modifier.fillMaxSize()) { VaultItemsScreen(model, { }, { }, { }) }
                 VaultItemsDialogs(model)
             }
         }
@@ -122,8 +127,29 @@ class VaultScreensTest {
         assertFalse("l'altro no", "contenuto" in read(other))
         assertFalse("nell'indirizzo non c'è il nome", "nota" in uri.toString())
         assertThrows("CasaDoc non riprende un suo file", Exception::class.java) { context.contentResolver.openInputStream(uri)!!.read() }
-        VaultShares.end(context, listOf(uri, other))
+        VaultShares.end(context, uri)
+        VaultShares.end(context, other)
         assertFalse("contenuto" in read(uri))
+    }
+
+    /** Quello che Android salva di una schermata finisce sul disco: i nomi scritti in una finestra della cassaforte lì non ci sono. */
+    @Test fun namesStayOutOfTheSavedState() {
+        val word = "nomeSegreto"
+        fun saved(): Boolean {
+            val state = Bundle()
+            scenario.onActivity { instrumentation.callActivityOnSaveInstanceState(it, state) }
+            return Parcel.obtain().run {
+                writeBundle(state)
+                String(marshall(), Charsets.UTF_16LE).contains(word).also { recycle() }
+            }
+        }
+        val dialog = @Composable { NameDialog("Rinomina", "Nome", word, "Rinomina", { }) { } }
+        scenario.onActivity { a -> a.setContent { CasadocTheme { dialog() } } }
+        Thread.sleep(1500)
+        assertTrue("in Documenti c'è: se no questa prova non prova niente", saved())
+        scenario.onActivity { a -> a.setContent { CasadocTheme { Discreet { dialog() } } } }
+        Thread.sleep(1500)
+        assertFalse(saved())
     }
 
     @Test fun maximumAndScreens() {

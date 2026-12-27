@@ -215,7 +215,7 @@ class VaultTransfers(private val model: AppViewModel, private val items: VaultIt
     fun share(content: Content, name: String, type: String, open: Boolean = false) = warned(whole = false) {
         model.viewModelScope.launch {
             val mime = type.ifEmpty { FileTypes.mimeOf(name) ?: "application/octet-stream" }
-            send(Named(content, name), mime, open)
+            send(content, name, mime, open)
         }
     }
 
@@ -237,7 +237,10 @@ class VaultTransfers(private val model: AppViewModel, private val items: VaultIt
                         folder.deleteRecursively()
                     }
                 }
-                if (vault.open === x) send(CopyContent(Library.fileName(title, CasadocFormat.EXTENSION), copy.file), CasadocFormat.MIME, false) else copy.close()
+                copy.use {
+                    val name = Library.fileName(title, CasadocFormat.EXTENSION)
+                    if (vault.open === x) send(CopyContent(name, it.file), name, CasadocFormat.MIME, false)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -251,18 +254,20 @@ class VaultTransfers(private val model: AppViewModel, private val items: VaultIt
         if (maximum || whole) items.ask = VaultAsk.Share(whole, maximum, then) else then()
     }
 
-    // le chiavi restano finché l'altra app ha finito di leggere, anche se uscendo da qui la cassaforte si è già chiusa
-    private suspend fun send(content: Content, mime: String, open: Boolean) {
-        val uri = VaultShares.add(app, content, mime)
-        try {
-            vault.using { x, _ ->
-                withContext(Dispatchers.Main) { model.launch(intent(uri, mime, open)) }
-                VaultShares.served(listOf(uri)) { vault.open === x }
-            }
+    // uscendo da qui la cassaforte si chiude: all'altra app resta quel file solo, con la sua chiave, finché ha finito di leggerlo
+    private suspend fun send(content: Content, name: String, mime: String, open: Boolean) {
+        val x = vault.open ?: return
+        val lent = try {
+            withContext(Dispatchers.IO) { if (content is VaultContent) content.lend(name) else vault.copies.lend(content as CopyContent, name) }
         } catch (e: VaultException) {
-            model.say(items.explain(e))
+            return model.say(items.explain(e))
+        }
+        val uri = VaultShares.add(app, lent, mime)
+        try {
+            model.launch(intent(uri, mime, open))
+            VaultShares.served(uri) { vault.open === x }
         } finally {
-            VaultShares.end(app, listOf(uri))
+            VaultShares.end(app, uri)
         }
     }
 
@@ -273,8 +278,6 @@ class VaultTransfers(private val model: AppViewModel, private val items: VaultIt
         return Intent.createChooser(own.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)
             .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(app, MainActivity::class.java), ComponentName(app.packageName, ShareOptions.OPENER)))
     }
-
-    private class Named(private val base: Content, override val name: String) : Content by base
 
     /** Il nome con cui [content], un allegato o un file, esce. */
     fun nameOf(v: VaultView): String = if ((v.content as? VaultContent)?.path?.startsWith("${Library.CONTENT}/") == true) Library.nameOf(v.entry) else v.content.name

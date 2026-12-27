@@ -12,7 +12,7 @@ import java.util.UUID
 class CopyNeededException(val canAsk: Boolean) : IOException("serve una copia in chiaro")
 
 /** Una copia in chiaro da guardare come se non fosse un file: così chi la mostra non ne scrive miniature, testo o posizioni. */
-class CopyContent(override val name: String, private val copy: File) : Content {
+class CopyContent(override val name: String, internal val copy: File) : Content {
     override val size get() = copy.length()
     override fun stream(): InputStream = copy.inputStream()
     override fun channel(): SeekableByteChannel = FileInputStream(copy).channel
@@ -21,9 +21,40 @@ class CopyContent(override val name: String, private val copy: File) : Content {
 /** Il solo posto dove un contenuto senza file diventa un file in chiaro, dentro [folder]. All'avvio, e quando si chiude tutto, si svuota con [clear]. */
 class ContentCopies(private val folder: File) {
     /** Un percorso da leggere finché non si chiude. */
-    class Copy internal constructor(val file: File, private val own: File?) : Closeable {
+    inner class Copy internal constructor(val file: File, private val own: File?) : Closeable {
         override fun close() {
-            own?.deleteRecursively()
+            own?.let(::drop)
+        }
+    }
+
+    // quelle che un'altra app sta ancora leggendo, e fra loro quelle da togliere appena ha finito
+    private val lent = HashMap<File, Int>()
+    private val waiting = HashSet<File>()
+
+    private fun drop(own: File) = synchronized(lent) {
+        if (own in lent) waiting += own else own.deleteRecursively()
+        Unit
+    }
+
+    /** [content] dato a un'altra app col nome [name]: la copia resta finché non si chiude questo, anche se intanto la si toglie. */
+    fun lend(content: CopyContent, name: String): Content = synchronized(lent) {
+        val own = content.copy.parentFile!!
+        lent[own] = (lent[own] ?: 0) + 1
+        Lent(CopyContent(name, content.copy)) {
+            synchronized(lent) {
+                val left = lent.getValue(own) - 1
+                if (left > 0) lent[own] = left else {
+                    lent -= own
+                    if (waiting.remove(own)) own.deleteRecursively()
+                }
+            }
+        }
+    }
+
+    private class Lent(base: Content, private var end: (() -> Unit)?) : Content by base, Closeable {
+        override fun close() {
+            end?.invoke()
+            end = null
         }
     }
 
@@ -50,7 +81,5 @@ class ContentCopies(private val folder: File) {
         }
     }
 
-    fun clear() {
-        folder.deleteRecursively()
-    }
+    fun clear() = folder.listFiles().orEmpty().forEach(::drop)
 }

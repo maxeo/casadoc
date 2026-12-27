@@ -26,6 +26,16 @@ Sealing something small means: 12-byte random nonce, ciphertext, 16-byte tag. Th
 key works for 5 seconds after any unlock. A key is never deleted or made again because of an error: only when another one has taken its place, and
 the new envelope has been written and read back.
 
+| change | phone key | backups made before, without a recovery code |
+| --- | --- | --- |
+| Convenient ↔ Recommended, or down from Maximum | the same one, with a new nonce | still open on this phone, the way they did then |
+| up to Maximum, a new password | a new one; the old one is deleted | never open again. The app says so before the change |
+| linking again after the recovery code | a new one | there is a code: they open with it |
+| removing the vault | deleted, unless a waiting vault uses it | never open again. The app says so before removing |
+
+Going up to Maximum can't keep the key: an old envelope, left in the phone's memory or in a backup, would still open without the password.
+With a recovery code none of this matters: every backup opens with the code it had.
+
 **Recovery code.** 128 random bits as 26 Crockford base 32 characters, then 2 check characters: the first 10 bits of the SHA-256 of the 16
 bytes. Written as seven groups of four.
 
@@ -59,6 +69,7 @@ opens the last segment first.
 
 Beside `<id>/` there can be `.restored-…/`: vaults that came back from a backup and couldn't take that place. They have the same content, and their
 name isn't an id, so they are never taken for the vault in use. Their phone keys must not be deleted: `VaultFolder.aliases()` counts them.
+`VaultPlace.ready` runs at startup and after a vault is removed: with no vault in use, a waiting one takes the place.
 
 ## Joining two vaults
 
@@ -74,7 +85,7 @@ because `bound` ties them to where they were born.
 3. For each document: the new card is written as `meta.new` in the old folder; the folder is renamed into `items/`; `meta.new` becomes `meta`.
    Before the rename the document is in the old vault, after it in the new one, where the card is found under either name.
 4. The catalog is written. When nothing is left the old vault is renamed into `incoming/` and removed. A document that can't be read stays there,
-   and so does its vault.
+   and so does its vault; `JoinReport.stuck` names it, because its code wouldn't help.
 
 Every step can be interrupted: doing it again goes on from there.
 

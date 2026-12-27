@@ -1,11 +1,14 @@
 package net.maxeo.casadoc.vault
 
+import net.maxeo.casadoc.files.Progress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CancellationException
 
 class VaultTimerTest {
     private var now = 1_000L
@@ -178,6 +181,23 @@ class VaultTimerTest {
         held.end()
         assertTrue(finished.isEmpty())
         held.end()
+        assertEquals(listOf(x), finished)
+    }
+
+    /** Quello che sa riprendere un'altra volta si ferma, e le chiavi se ne vanno con lui; gli altri finiscono. */
+    @Test fun whatCanWaitIsStopped() {
+        val x = held.put(Any())
+        val done = Progress()
+        val stop = Progress()
+        held.begin(done)
+        held.end(done)
+        held.begin(stop)
+        stop.step(0, 0, "")
+        held.close()
+        assertThrows(CancellationException::class.java) { stop.step(0, 0, "") }
+        done.step(0, 0, "")
+        assertTrue(finished.isEmpty())
+        held.end(stop)
         assertEquals(listOf(x), finished)
     }
 

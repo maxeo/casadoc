@@ -104,7 +104,7 @@
     <string name="vault_ready_create">在这里创建敏感内容</string>
     <string name="vault_ready_create_detail">从一开始就是加密的。</string>
     <string name="vault_ready_move">或移动已有的内容</string>
-    <string name="vault_ready_move_detail">长按文档，然后点按“移到保险箱”。</string>
+    <string name="vault_ready_move_detail">长按文档，然后点按“移入保险箱”。</string>
     <string name="vault_ready_traces">原有的文件可能在手机存储中留下了痕迹，或在其他应用中留有副本。</string>
     <string name="vault_ready_no_code">你还没有恢复码。</string>
     <string name="vault_ready_make_code">立即创建</string>
@@ -167,4 +167,27 @@
     <string name="vault_problem_memory">可用内存不足，无法检查密码。请关闭一些应用后重试。</string>
     <string name="vault_problem_changing">保险箱正在完成另一项操作。请稍后重试。</string>
     <string name="vault_problem_gone">保险箱已不存在。</string>
+    <string name="vault_join_working">正在从备份中取回文档…</string>
+    <string name="vault_join_stopped">已停止。已取回的文档会保留，其余的留待下次</string>
+    <string name="vault_join_failed">备份中的文档尚未全部取回。其余文档是安全的，下次打开保险箱时会再次尝试</string>
+    <string name="vault_join_same">备份中的文档原本就都在这里</string>
+    <plurals name="vault_join_done">
+        <item quantity="other">已从备份中取回 %1$d 个文档</item>
+    </plurals>
+    <plurals name="vault_join_left">
+        <item quantity="other">备份中有 %1$d 个文档无法读取：它们单独保留，未做任何改动。</item>
+    </plurals>
+    <string name="vault_apart_notice">有另一个从备份中恢复的保险箱</string>
+    <string name="vault_apart_title">另一个保险箱</string>
+    <string name="vault_apart_lead">它来自备份，不是你现在使用的保险箱。用备份时的方式打开它，其中的文档就会移入当前保险箱。</string>
+    <string name="vault_apart_safe">在你打开之前，它会保持加密原样，不会丢失任何内容。</string>
+    <string name="vault_apart_code_detail">用当时的恢复码打开</string>
+    <string name="vault_apart_phone_detail">没有恢复码：用这部手机的密钥打开</string>
+    <string name="vault_apart_phone">用指纹或 PIN 码打开</string>
+    <string name="vault_apart_password">那个保险箱的密码</string>
+    <string name="vault_apart_no_way">它没有恢复码，这部手机上也已没有它的密钥，因此无法打开。加密文件会留在这里，你的备份也还在。</string>
+    <string name="vault_apart_key_gone">手机上已没有那个保险箱的密钥，需要当时的恢复码。</string>
+    <string name="vault_old_copies">缺少恢复码：之前做的备份将无法再打开。之后请重新备份一次。</string>
+    <string name="vault_old_copies_remove">缺少恢复码：之前做的备份将无法再打开。</string>
+    <string name="vault_removed_another">所有内容已回到“文档”。现在这里是从备份中恢复的保险箱：它已关闭，用当时的方式打开</string>
 </resources>

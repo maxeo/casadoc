@@ -31,6 +31,9 @@ class VaultKeys internal constructor(
 ) {
     val hasCode get() = code != null
 
+    /** Se passando a [level] la chiave del telefono resta. Verso Massima no: una busta vecchia si aprirebbe ancora senza la password. */
+    fun keeps(level: VaultLevel) = phone != null && level != VaultLevel.MAXIMUM
+
     internal fun with(revision: Long = this.revision, level: VaultLevel = this.level, phone: PhoneEnvelope? = this.phone, code: CodeEnvelope? = this.code, previous: ByteArray? = this.previous) =
         VaultKeys(id, revision, level, phone, code, previous)
 

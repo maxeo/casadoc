@@ -167,4 +167,27 @@
     <string name="vault_problem_memory">비밀번호를 확인할 여유 메모리가 부족합니다. 앱을 몇 개 닫고 다시 시도하세요.</string>
     <string name="vault_problem_changing">금고가 다른 작업을 마치는 중입니다. 잠시 후 다시 시도하세요.</string>
     <string name="vault_problem_gone">금고가 더 이상 없습니다.</string>
+    <string name="vault_join_working">백업에서 문서를 되돌리는 중…</string>
+    <string name="vault_join_stopped">중지했습니다. 이미 돌아온 문서는 그대로 두고 나머지는 다음에 이어집니다</string>
+    <string name="vault_join_failed">백업의 문서 중 일부가 아직 돌아오지 않았습니다. 남은 문서는 안전하며, 다음에 금고를 열 때 다시 시도합니다</string>
+    <string name="vault_join_same">백업의 문서가 이미 모두 있습니다</string>
+    <plurals name="vault_join_done">
+        <item quantity="other">백업에서 문서 %1$d개가 돌아왔습니다</item>
+    </plurals>
+    <plurals name="vault_join_left">
+        <item quantity="other">백업의 문서 %1$d개를 읽을 수 없습니다. 건드리지 않고 따로 보관합니다.</item>
+    </plurals>
+    <string name="vault_apart_notice">백업에서 돌아온 다른 금고가 있습니다</string>
+    <string name="vault_apart_title">다른 금고</string>
+    <string name="vault_apart_lead">백업에서 돌아온 금고로, 지금 쓰는 금고와 다릅니다. 백업할 때 열던 방법으로 열면 안의 문서가 이 금고로 옮겨집니다.</string>
+    <string name="vault_apart_safe">열기 전까지는 암호화된 채 그대로 있고 아무것도 잃지 않습니다.</string>
+    <string name="vault_apart_code_detail">당시의 복구 코드로 열립니다</string>
+    <string name="vault_apart_phone_detail">복구 코드가 없어 이 휴대전화의 키로 열립니다</string>
+    <string name="vault_apart_phone">지문이나 PIN으로 열기</string>
+    <string name="vault_apart_password">그 금고의 비밀번호</string>
+    <string name="vault_apart_no_way">복구 코드가 없고 이 휴대전화에 키도 남아 있지 않아 열 수 없습니다. 암호화된 파일은 여기에 남고 백업도 그대로 있습니다.</string>
+    <string name="vault_apart_key_gone">이 휴대전화에 그 금고의 키가 더 이상 없습니다. 당시의 복구 코드가 필요합니다.</string>
+    <string name="vault_old_copies">복구 코드가 없어서 이미 만든 백업은 더 이상 열리지 않습니다. 이후에 새로 백업하세요.</string>
+    <string name="vault_old_copies_remove">복구 코드가 없어서 이미 만든 백업은 더 이상 열리지 않습니다.</string>
+    <string name="vault_removed_another">모두 문서로 돌아왔습니다. 이제 백업에서 돌아온 금고가 있습니다. 닫혀 있으며 당시와 같은 방법으로 열립니다</string>
 </resources>

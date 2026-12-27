@@ -39,9 +39,9 @@ class Breaker(private val at: Int = Int.MAX_VALUE, private val trouble: Trouble 
 class FakePhone {
     val keys = HashMap<String, SecretKey>()
 
-    fun seal(level: VaultLevel, password: String? = null): PhoneSeal {
-        val alias = "casadoc_vault_" + UUID.randomUUID()
-        val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey().also { keys[alias] = it }
+    /** Con la chiave [alias] se c'è già, se no con una nuova. */
+    fun seal(level: VaultLevel, password: String? = null, alias: String = "casadoc_vault_" + UUID.randomUUID()): PhoneSeal {
+        val key = keys.getOrPut(alias) { KeyGenerator.getInstance("AES").apply { init(256) }.generateKey() }
         return PhoneSeal(alias, Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key) }, level, password)
     }
 

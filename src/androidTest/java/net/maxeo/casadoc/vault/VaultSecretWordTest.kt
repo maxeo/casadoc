@@ -2,6 +2,8 @@ package net.maxeo.casadoc.vault
 
 import android.app.KeyguardManager
 import android.os.Build
+import android.os.Bundle
+import android.os.Parcel
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import android.view.WindowManager
@@ -118,13 +120,24 @@ class VaultSecretWordTest {
     private fun showVault() = scenario.onActivity { a ->
         a.setContent {
             CasadocTheme {
-                Box(Modifier.fillMaxSize()) { VaultItemsScreen(model, { }, { }) }
+                Box(Modifier.fillMaxSize()) { VaultItemsScreen(model, { }, { }, { }) }
                 VaultItemsDialogs(model)
             }
         }
     }
 
     private fun traces(): List<String> = SecretSamples.find(context.dataDir, word) + listOfNotNull(context.externalCacheDir, context.getExternalFilesDir(null)).flatMap { SecretSamples.find(it, word) }
+
+    /** Quello che Android salva della schermata finisce sul disco. */
+    private fun inSavedState(): Boolean {
+        val state = Bundle()
+        scenario.onActivity { instrumentation.callActivityOnSaveInstanceState(it, state) }
+        val bytes = Parcel.obtain().run {
+            writeBundle(state)
+            marshall().also { recycle() }
+        }
+        return word in String(bytes, Charsets.UTF_16LE) || word in String(bytes, Charsets.UTF_8)
+    }
 
     @Test fun nothingStays() {
         val folder = File(context.cacheDir, "secret-samples").apply { mkdirs() }
@@ -182,6 +195,7 @@ class VaultSecretWordTest {
         until("la ricerca") { items.found?.size == plain.size + 1 }
         Thread.sleep(800)
         shot("02-ricerca")
+        assertFalse("la ricerca è nello stato salvato", inSavedState())
         ask { items.search("") }
         var opened = 0
         for (d in rows.filter { it.path != null }) {
@@ -196,6 +210,7 @@ class VaultSecretWordTest {
             until("il visore") { items.views.isNotEmpty() }
             Thread.sleep(3000)
             shot("03-visore-$opened-${d.title.substringAfterLast('.')}")
+            assertFalse("nello stato salvato: ${d.title.substringAfterLast('.')}", inSavedState())
             val v = ask { items.views.first() }
             if (v.kind == FileKind.AUDIO) {
                 ask {
@@ -238,6 +253,7 @@ class VaultSecretWordTest {
         ask { items.editor!!.live.received("prima versione $word", 0, 0, 0) }
         Thread.sleep(2500)
         shot("05-editor")
+        assertFalse("il testo è nello stato salvato", inSavedState())
         ask { assertEquals(net.maxeo.casadoc.VaultEditor.Saving.SAVED, items.editor!!.saving) }
         // «Fatto» chiede il testo alla pagina, che ha ancora il suo: conta quello che sta salvato adesso
         val open = traces().filterNot { "vault-open" in it }

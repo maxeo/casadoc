@@ -5,7 +5,6 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.graphics.Bitmap
 import android.os.PersistableBundle
-import android.view.inputmethod.EditorInfo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -37,27 +36,30 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.PlatformTextInputMethodRequest
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -65,6 +67,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.VaultAsk
@@ -84,6 +87,7 @@ import net.maxeo.casadoc.ui.Loading
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.NothingFound
 import net.maxeo.casadoc.ui.OverflowMenu
+import net.maxeo.casadoc.ui.Panel
 import net.maxeo.casadoc.ui.SearchField
 import net.maxeo.casadoc.ui.SelectablePanel
 import net.maxeo.casadoc.ui.SelectionBar
@@ -105,15 +109,15 @@ sealed interface ItemAsk {
     class Delete(val item: VaultSummary) : ItemAsk
 }
 
-/** La cassaforte aperta. [onSettings] e [onCode] portano alle sue impostazioni e alla creazione del codice. */
+/** La cassaforte aperta. [onSettings] e [onCode] portano alle sue impostazioni e alla creazione del codice, [onAdd] a scegliere file dal telefono. */
 @Composable
-fun VaultItemsScreen(model: AppViewModel, onSettings: () -> Unit, onCode: () -> Unit) = Discreet {
+fun VaultItemsScreen(model: AppViewModel, onSettings: () -> Unit, onCode: () -> Unit, onAdd: () -> Unit) = Discreet {
     val items = model.vaultItems
     Surface(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { }, color = MaterialTheme.colorScheme.background) {
         when {
             items.documents == null -> Loading()
             items.trashOpen -> VaultTrash(model, items)
-            else -> VaultList(model, items, onSettings, onCode)
+            else -> VaultList(model, items, onSettings, onCode, onAdd)
         }
         items.page?.let { VaultPageScreen(model, it) }
         VaultViewers(model)
@@ -122,7 +126,6 @@ fun VaultItemsScreen(model: AppViewModel, onSettings: () -> Unit, onCode: () -> 
 }
 
 /** Dove si scrive senza che la tastiera impari, e quello che si copia è segnato come delicato. */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun Discreet(content: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -140,12 +143,9 @@ internal fun Discreet(content: @Composable () -> Unit) {
         clipboard.addPrimaryClipChangedListener(listener)
         onDispose { clipboard.removePrimaryClipChangedListener(listener) }
     }
-    InterceptPlatformTextInput({ request, next ->
-        next.startInputMethod(object : PlatformTextInputMethodRequest {
-            override fun createInputConnection(outAttributes: EditorInfo) =
-                request.createInputConnection(outAttributes).also { outAttributes.imeOptions = outAttributes.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING }
-        })
-    }, content)
+    // quello che i visori e le finestre comuni ricordano (nomi, ricerche) resta in memoria: lo stato salvato di Android finisce sul disco
+    val memory = remember { SaveableStateRegistry(null) { true } }
+    CompositionLocalProvider(LocalSaveableStateRegistry provides memory) { PrivateKeyboard(content) }
 }
 
 // ClipDescription.EXTRA_IS_SENSITIVE: il nome vale anche prima di Android 13
@@ -155,7 +155,7 @@ private const val SENSITIVE = "android.content.extra.IS_SENSITIVE"
 private fun editable(d: VaultSummary) = if (d.path == null) d.kind == CasadocFormat.KIND_NOTES else FileTypes.of(d.title)?.kind.let { it != FileKind.AUDIO && it != FileKind.ARCHIVE }
 
 @Composable
-private fun VaultList(model: AppViewModel, items: VaultItems, onSettings: () -> Unit, onCode: () -> Unit) {
+private fun VaultList(model: AppViewModel, items: VaultItems, onSettings: () -> Unit, onCode: () -> Unit, onAdd: () -> Unit) {
     val documents = items.documents.orEmpty().filter { it.trashed == null }
     val found = items.found
     val tree = items.folders
@@ -171,6 +171,9 @@ private fun VaultList(model: AppViewModel, items: VaultItems, onSettings: () -> 
     val count = chosen.size + chosenFolders.size
     val toggle = { id: String -> picked = if (id in picked) picked - id else picked + id }
     val grid = rememberLazyGridState()
+    val returns = model.app.vault.returns
+    // con poco posto o a caratteri grandi «Nuovo» sta nell'elenco: sopra coprirebbe gli avvisi
+    val low = LocalConfiguration.current.screenHeightDp.dp < with(LocalDensity.current) { LOW.sp.toDp() }
     val top by remember(grid) { derivedStateOf { grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset < 40 } }
 
     if (here != null) BackHandler { items.enter(here.parent) }
@@ -196,7 +199,7 @@ private fun VaultList(model: AppViewModel, items: VaultItems, onSettings: () -> 
             wide {
                 Column(Modifier.statusBarsPadding().padding(top = 8.dp, bottom = 4.dp), Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        if (here == null) IconAction(Icons.Back, stringResource(R.string.common_back)) { model.vault.shown = false }
+                        if (here == null) IconAction(Icons.Back, stringResource(R.string.common_back)) { model.vault.leave() }
                         else IconAction(Icons.Back, stringResource(R.string.common_back)) { items.enter(here.parent) }
                         Text(here?.name ?: stringResource(R.string.vault_items_title), Modifier.weight(1f).padding(start = 4.dp).semantics { heading() },
                             style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -219,9 +222,14 @@ private fun VaultList(model: AppViewModel, items: VaultItems, onSettings: () -> 
                 }
             }
             if (here == null && found == null) {
-                if (model.app.vault.state?.hasCode == false && !items.codeLater) wide { NoCode(onCode, items::postponeCode) }
-                if (items.warns) wide { Report(items) }
+                if (model.app.vault.state?.hasCode == false && !items.codeLater) wide { Reminder(stringResource(R.string.vault_items_no_code), stringResource(R.string.vault_items_make_code), onCode, items::postponeCode) }
+                returns.joining?.let { done -> wide { Joining(done, returns::cancel) } }
+                if (returns.joining == null && !items.apartLater) returns.apart.firstOrNull()?.let { x ->
+                    wide { Reminder(stringResource(R.string.vault_apart_notice), stringResource(R.string.common_open), { model.vault.apart.open(x) }) { items.apartLater = true } }
+                }
+                if (items.warns) wide { Report(items, returns.unread) }
             }
+            if (low && count == 0 && found == null) wide { MainButton(stringResource(R.string.library_new_document), Icons.Add) { ask = ItemAsk.New } }
             items(inside, { "folder:${it.id}" }) { f ->
                 FolderCard(f, documents.count { it.folder == f.id }, tree.inside(f.id).size, Modifier.animateItem(), if (count > 0) f.id in picked else null, { items.enter(f.id) }, { toggle(f.id) },
                     folderActions(f) { folderAsk = it }.toMutableList().apply { add(size - 1, MenuAction(Icons.Upload, tr(R.string.vault_items_take_out)) { items.ask = VaultAsk.TakeOut(emptyList(), listOf(f.id)) }) })
@@ -239,43 +247,57 @@ private fun VaultList(model: AppViewModel, items: VaultItems, onSettings: () -> 
             IconAction(Icons.Move, stringResource(R.string.library_move_to_folder)) { folderAsk = FolderAsk.Move(chosen, chosenFolders) }
             IconAction(Icons.Upload, stringResource(R.string.vault_items_take_out)) { items.ask = VaultAsk.TakeOut(chosen, chosenFolders.map { it.id }) }
             IconAction(Icons.Trash, stringResource(R.string.common_delete), tint = MaterialTheme.colorScheme.error) { ask = ItemAsk.Trash(chosen, chosenFolders.map { it.id }) }
-        } else ExtendedFloatingActionButton(
+        } else if (!low) ExtendedFloatingActionButton(
             onClick = { ask = ItemAsk.New }, modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp), expanded = top,
             icon = { Icon(Icons.Add, stringResource(R.string.library_new_document), Modifier.size(24.dp)) },
             text = { Text(stringResource(R.string.library_new), style = MaterialTheme.typography.titleMedium) },
             containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
         )
     }
-    ask?.let { ItemDialogs(model, it, { picked = emptySet() }) { ask = null } }
+    ask?.let { ItemDialogs(model, it, { picked = emptySet() }, onAdd) { ask = null } }
     folderAsk?.let { VaultFolderDialogs(items, it, { a -> folderAsk = a }) { picked = emptySet() } }
 }
 
+// come VaultPage, più la barra della ricerca
+private const val LOW = 640
+
 private fun LazyGridScope.wide(content: @Composable () -> Unit) = item(span = { GridItemSpan(maxLineSpan) }) { content() }
 
-/** Finché il codice non c'è lo si ricorda: chi toglie il blocco schermo perderebbe tutto. */
+/** Una cosa da fare, che si può rimandare alla prossima apertura: il codice, perché chi toglie il blocco schermo perderebbe tutto, o un'altra cassaforte da unire. */
 @Composable
-private fun NoCode(onCode: () -> Unit, onLater: () -> Unit) = Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer) {
+private fun Reminder(text: String, action: String, onAction: () -> Unit, onLater: () -> Unit) = Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer) {
     Column(Modifier.padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons.Warning, null, Modifier.size(22.dp))
-            Text(stringResource(R.string.vault_items_no_code), style = MaterialTheme.typography.bodyLarge)
+            Text(text, style = MaterialTheme.typography.bodyLarge)
         }
         Row(Modifier.align(Alignment.End)) {
             TextButton(onLater) { Text(stringResource(R.string.vault_items_later)) }
-            TextButton(onCode) { Text(stringResource(R.string.vault_items_make_code)) }
+            TextButton(onAction) { Text(action) }
         }
+    }
+}
+
+/** I documenti di una copia stanno tornando: si può fare altro, o fermarli. */
+@Composable
+private fun Joining(done: Float, onStop: () -> Unit) = Panel(Modifier.fillMaxWidth()) {
+    Column(Modifier.padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 4.dp), Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.vault_join_working), style = MaterialTheme.typography.bodyMedium)
+        if (done < 0) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ done }, Modifier.fillMaxWidth())
+        TextButton(onStop, Modifier.align(Alignment.End)) { Text(stringResource(R.string.common_cancel)) }
     }
 }
 
 /** Quello che aprendola non tornava. Non si elimina niente. */
 @Composable
-private fun Report(items: VaultItems) {
+private fun Report(items: VaultItems, unread: Int) {
     val r = items.report ?: return
     val lines = listOfNotNull(
         r.damaged.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.vault_items_damaged, it, it) },
         r.missing.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.vault_items_missing, it, it) },
         r.older.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.vault_items_older, it, it) },
         if (r.foldersLost) stringResource(R.string.vault_items_folders_lost) else null,
+        if (unread > 0) pluralStringResource(R.plurals.vault_join_left, unread, unread) else null,
     )
     Banner(Icons.Warning, lines.joinToString("\n\n"))
 }
@@ -329,5 +351,5 @@ private fun VaultTrash(model: AppViewModel, items: VaultItems) {
             VaultCard(items, d, null, Modifier.animateItem(), null, { items.change { it.restore(d.id) } }, null, actions)
         }
     }
-    ask?.let { ItemDialogs(model, ItemAsk.Delete(it), { }) { ask = null } }
+    ask?.let { ItemDialogs(model, ItemAsk.Delete(it), { }, { }) { ask = null } }
 }

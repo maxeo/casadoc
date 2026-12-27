@@ -17,9 +17,12 @@ import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.CancellationException
 
-/** Com'è andata un'unione: [added] documenti passati di qui, [same] che c'erano già, [left] che non si leggono e restano nell'altra cassaforte. */
-class JoinReport(val added: Int, val same: Int, val left: Int) {
-    internal operator fun plus(o: JoinReport) = JoinReport(added + o.added, same + o.same, left + o.left)
+/**
+ * Com'è andata un'unione: [added] documenti passati di qui, [same] che c'erano già, [left] che non si leggono e restano nell'altra cassaforte.
+ * [stuck] sono le cartelle rimaste solo per quelli: aprirle col loro codice non cambierebbe niente.
+ */
+class JoinReport(val added: Int, val same: Int, val left: Int, val stuck: Set<File> = emptySet()) {
+    internal operator fun plus(o: JoinReport) = JoinReport(added + o.added, same + o.same, left + o.left, stuck + o.stuck)
 }
 
 /**
@@ -41,6 +44,7 @@ internal class VaultUnion(private val home: OpenVault) {
         var failed: Exception? = null
         for (f in VaultPlace(home.folder.root.absoluteFile.parentFile!!, home.folder.disk).waiting()) try {
             // la chiave è cambiata solo se si è rifatto il codice: di solito è ancora quella
+            progress.step(0, 0, "")
             if (f.keys().id == home.keys.id) opened(f)?.use { all += join(it, progress, now) }
         } catch (e: CancellationException) {
             throw e
@@ -147,7 +151,7 @@ internal class VaultUnion(private val home: OpenVault) {
             other.close()
             runCatching { home.folder.disk.delete(gone) }
         }
-        return JoinReport(added, kept.size, left.size)
+        return JoinReport(added, kept.size, left.size, if (left.isEmpty()) emptySet() else setOf(other.folder.root))
     }
 
     /** Due documenti con questa uguale sono lo stesso, se i file sono davvero quelli delle schede. */

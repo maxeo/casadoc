@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.vault
 
+import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.lock.LockTimer
 
 /**
@@ -82,13 +83,15 @@ class VaultTimer(now: () -> Long) {
 
 /**
  * Una cosa aperta, e i lavori che la usano: [close] la toglie subito a chi guarda, ma [finish], che azzera le chiavi, arriva quando l'ultimo
- * lavoro è finito. Se intanto la si riapre si riprende la stessa: due insieme non saprebbero l'una dei cambiamenti dell'altra.
+ * lavoro è finito. Se intanto la si riapre si riprende la stessa: due insieme non saprebbero l'una dei cambiamenti dell'altra. Un lavoro che può
+ * riprendere un'altra volta dà il suo [Progress], e chiudendo si annulla: le chiavi non aspettano lui.
  */
 class Held<T : Any>(private val finish: (T) -> Unit) {
     var now: T? = null
         private set
     private var leaving: T? = null
     private var running = 0
+    private val stops = HashSet<Progress>()
 
     /** Aperta [x]; dà quella da usare. Quella che non serve si chiude. */
     fun put(x: T): T {
@@ -102,12 +105,17 @@ class Held<T : Any>(private val finish: (T) -> Unit) {
     fun close() {
         val x = now ?: return
         now = null
+        stops.forEach(Progress::cancel)
         if (running > 0) leaving = x else finish(x)
     }
 
-    fun begin(): T? = now?.also { running++ }
+    fun begin(stop: Progress? = null): T? = now?.also {
+        running++
+        if (stop != null) stops += stop
+    }
 
-    fun end() {
+    fun end(stop: Progress? = null) {
+        if (stop != null) stops -= stop
         if (--running > 0) return
         val x = leaving ?: return
         leaving = null

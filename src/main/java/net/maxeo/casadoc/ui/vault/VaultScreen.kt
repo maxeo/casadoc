@@ -33,7 +33,9 @@ import net.maxeo.casadoc.VaultFlow.Page
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.lock.DeviceAuth
 import net.maxeo.casadoc.ui.ConfirmDialog
+import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.ui.files.SaveAction
+import net.maxeo.casadoc.ui.files.rememberFilePicker
 import net.maxeo.casadoc.ui.files.rememberSavePlace
 
 /** La Cassaforte sopra il resto dell'app. Da chiusa quello che contiene non si compone nemmeno: ci sono solo la porta e il codice. */
@@ -43,18 +45,21 @@ fun VaultHost(model: AppViewModel) {
     val activity = LocalActivity.current ?: return
     // sta qui, e non nella pagina: scegliendo dove salvare quella può cambiare
     val save = rememberSavePlace(SaveAction.SAVE, flow::saveCode)
+    // scegliendo si può uscire dall'app, e intanto la cassaforte si chiude: si riapre, e si aggiungono
+    val add = rememberFilePicker(PickKind.FILES) { uris -> if (uris.isNotEmpty()) flow.ensureOpen { model.vaultItems.transfers.add(uris) } }
     if (flow.shown) Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BackHandler(onBack = flow::back)
         val open = model.app.vault.open
         val setup = flow.setup
         // ogni pagina comincia dall'alto
         when (val page = flow.page) {
-            Page.HOME -> if (open != null) key(open) { VaultItemsScreen(model, flow::openSettings, flow::addCode) } else ClosedPage(model, activity)
+            Page.HOME -> if (open != null) key(open) { VaultItemsScreen(model, flow::openSettings, flow::addCode, add) } else ClosedPage(model, activity)
             Page.SETUP -> if (setup != null) key(setup.step) { SetupPage(flow, setup, activity) }
             Page.CODE, Page.VERIFY -> key(page) { WholeCodePage(flow, activity) }
             Page.SETTINGS -> VaultSettingsPage(model, activity)
             Page.NEW_PASSWORD -> NewPasswordPage(flow, activity)
             Page.PASSWORD -> PasswordPage(flow)
+            Page.APART -> ApartPage(flow, activity)
         }
     }
     Asks(model, activity, save)
@@ -77,7 +82,7 @@ private fun Asks(model: AppViewModel, activity: Activity, save: () -> Unit) {
         Ask.NO_CODE -> Notice(stringResource(R.string.vault_no_code_title), stringResource(R.string.vault_no_code_text), stringResource(R.string.common_understood), dismiss)
         Ask.NEW_CODE -> ConfirmDialog(stringResource(R.string.vault_new_code_title), stringResource(R.string.vault_new_code_text), stringResource(R.string.vault_new_code_make), danger = false, dismiss, flow::newCode)
         Ask.COPIES -> Notice(stringResource(R.string.vault_copies), stringResource(if (coded) R.string.vault_copies_coded else R.string.vault_copies_uncoded), stringResource(R.string.vault_fine), dismiss)
-        Ask.REMOVE -> ConfirmDialog(stringResource(R.string.vault_remove_title), stringResource(R.string.vault_remove_text), stringResource(R.string.vault_remove), danger = true, dismiss) { flow.remove(activity) }
+        Ask.REMOVE -> ConfirmDialog(stringResource(R.string.vault_remove_title), listOfNotNull(stringResource(R.string.vault_remove_text), stringResource(R.string.vault_old_copies_remove).takeIf { !coded }).joinToString("\n\n"), stringResource(R.string.vault_remove), danger = true, dismiss) { flow.remove(activity) }
         Ask.SAVE_CODE -> ConfirmDialog(stringResource(R.string.vault_save_title), stringResource(R.string.vault_save_text), stringResource(R.string.vault_save_where), danger = false, dismiss, save)
     }
     if (flow.setup?.warning == true) RiskDialog(flow, activity)

@@ -14,6 +14,10 @@ class VaultContent(private val store: SealedStore, val item: String, private val
     override val copies = if (level == VaultLevel.MAXIMUM) CopyRule.ASK else CopyRule.FREE
     override fun stream(): InputStream = store.stream(item, entry.path)
     override fun channel(): SeekableByteChannel = store.channel(item, entry.path)
+
+    /** Da dare a un'altra app col nome [name]: resta leggibile anche a cassaforte chiusa, finché non lo si chiude. */
+    fun lend(name: String): LentContent = store.lend(item, path, name)
+
     override fun place(kind: String) = places?.get(item, path, kind)
     override fun keep(kind: String, value: String?) {
         places?.put(item, path, kind, value)

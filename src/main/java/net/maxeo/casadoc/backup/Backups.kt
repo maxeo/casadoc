@@ -225,6 +225,8 @@ class Backups(private val model: AppViewModel) {
                 if (!plan.nothing) opened(r.uri, progress).use { library.restoreBackup(it, r.password, plan, seen = { progress.step(0, 0, "") }) }
             } finally {
                 app.changed()
+                // la cassaforte tornata compare subito in Documenti, e se è aperta riporta i suoi
+                app.scope.launch { app.vault.reload() }
             }
             app.scope.launch { plan.extras?.let { BackupSettings.write(app, it, settings) } }
             val count = plan.added + plan.trashed

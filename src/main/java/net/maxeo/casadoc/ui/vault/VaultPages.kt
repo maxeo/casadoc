@@ -82,6 +82,8 @@ internal fun NewPasswordPage(flow: VaultFlow, activity: Activity) {
     val done = { flow.setPassword(activity) }
     VaultPage(flow, stringResource(R.string.vault_password_title), { MainButton(stringResource(R.string.vault_next), enabled = !flow.busy, onClick = done) }) {
         Lead(stringResource(if (flow.draftFor == NewPassword.LINK) R.string.vault_password_after_code else R.string.vault_password_lead))
+        // la chiave del telefono cambia: chi non ha il codice lo deve sapere prima
+        if (flow.draftFor != NewPassword.LINK && !flow.hasCode) Banner(Icons.Warning, stringResource(R.string.vault_old_copies))
         NewPasswordFields(flow.draft, done)
     }
 }
@@ -93,6 +95,28 @@ internal fun PasswordPage(flow: VaultFlow) = VaultPage(flow, stringResource(R.st
     SecretField(flow.password, stringResource(R.string.vault_password), flow.passwordProblem?.toString(), onDone = flow::confirmPassword, onChange = flow::typePassword)
 }
 
+/** Una cassaforte tornata da una copia: si apre come si apriva allora, e i suoi documenti passano in questa. */
+@Composable
+internal fun ApartPage(flow: VaultFlow, activity: Activity) {
+    val x = flow.apart.chosen ?: return
+    val byCode = flow.apart::byCode
+    val byPhone = { flow.apart.byPhone(activity) }
+    val password = x.hasPhone && x.level == VaultLevel.MAXIMUM
+    VaultPage(flow, stringResource(R.string.vault_apart_title), {
+        if (x.hasCode) MainButton(stringResource(R.string.vault_recover_title), Icons.Key, !flow.busy, byCode)
+        if (x.hasPhone) {
+            if (x.hasCode) LineButton(stringResource(R.string.vault_apart_phone), Icons.Finger, enabled = !flow.busy, onClick = byPhone)
+            else MainButton(stringResource(R.string.vault_apart_phone), Icons.Finger, !flow.busy, byPhone)
+        }
+    }) {
+        Lead(stringResource(R.string.vault_apart_lead))
+        Panel(Modifier.fillMaxWidth()) { Text(stringResource(R.string.vault_apart_safe), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium) }
+        if (x.hasCode) CodeField(flow.code, stringResource(R.string.vault_code), mistakeText(flow.mistake), HINT, singleLine = false, byCode) { if (it.length <= 80) flow.typeCode(it.replace("\n", "")) }
+        if (password) SecretField(flow.password, stringResource(R.string.vault_apart_password), flow.passwordProblem?.toString(), onDone = byPhone, onChange = flow::typePassword)
+        if (!x.hasCode && !x.hasPhone && x.problem == null) Banner(Icons.Warning, stringResource(R.string.vault_apart_no_way))
+    }
+}
+
 @Composable
 internal fun VaultSettingsPage(model: AppViewModel, activity: Activity) {
     val flow = model.vault
@@ -101,6 +125,10 @@ internal fun VaultSettingsPage(model: AppViewModel, activity: Activity) {
     val free = !flow.busy
     VaultPage(flow, stringResource(R.string.vault_title)) {
         if (vault.loose) Rows { Line(Icons.Finger, stringResource(R.string.vault_link), stringResource(R.string.vault_link_detail), enabled = free) { flow.link(activity) } }
+        if (vault.returns.apart.isNotEmpty()) Rows {
+            for (x in vault.returns.apart) Line(Icons.Safe, stringResource(R.string.vault_apart_notice), x.problem?.let { flow.textOf(it).toString() }
+                ?: if (x.hasCode) stringResource(R.string.vault_apart_code_detail) else if (x.hasPhone) stringResource(R.string.vault_apart_phone_detail) else null, enabled = free) { flow.apart.open(x) }
+        }
         SectionTitle(stringResource(R.string.vault_section_level), Modifier.padding(start = 4.dp, top = 6.dp))
         LevelChoice(state.level, free) { flow.changeLevel(activity, it) }
         SectionTitle(stringResource(R.string.vault_code), Modifier.padding(start = 4.dp, top = 6.dp))

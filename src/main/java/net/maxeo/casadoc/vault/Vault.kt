@@ -23,7 +23,6 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.content.ContentCopies
-import net.maxeo.casadoc.developer.roomLeft
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.lock.DeviceAuth
 import net.maxeo.casadoc.log.AppLog
@@ -37,8 +36,7 @@ data class VaultState(val level: VaultLevel, val hasCode: Boolean, val hasPhone:
  * Lo stato si legge e si cambia dal thread principale; il lavoro lungo va altrove.
  */
 class Vault(private val app: CasadocApp) {
-    private val parent = File(app.filesDir, "vault")
-    private val disk = VaultDisk(app.filesDir::roomLeft)
+    private val place = app.vaults
     private val timer = VaultTimer(SystemClock::elapsedRealtime).also { it.listening = { listening() } }
     private val main = Handler(Looper.getMainLooper())
     private val closing = Runnable(::update)
@@ -47,6 +45,7 @@ class Vault(private val app: CasadocApp) {
     private val held = Held(::finish)
     // in Massima quello che la chiave del telefono ha dato: sbagliare password non fa richiedere l'impronta
     private var waiting: PhoneOpening? = null
+    private var waitingFor: File? = null
 
     /** Le copie in chiaro per chi vuole un percorso; vivono finché è aperta. */
     val copies = ContentCopies(File(app.cacheDir, "vault-open"))
@@ -66,6 +65,9 @@ class Vault(private val app: CasadocApp) {
     /** Cresce quando cambia quello che contiene. */
     val revision = MutableStateFlow(0)
 
+    /** Quello che una copia di sicurezza ha riportato. */
+    val returns = VaultReturns(app, this)
+
     /** Chi mostra o legge qualcosa smette qui, prima che le chiavi si azzerino. */
     val onClose = ArrayList<() -> Unit>()
 
@@ -74,6 +76,8 @@ class Vault(private val app: CasadocApp) {
 
     /** All'avvio, prima che qualcuno usi la libreria: gli spostamenti a metà si finiscono anche da chiusa. */
     fun start() {
+        // chi non ha una cassaforte non paga niente: né qui, né un ripristino da finire
+        if (place.parent.isDirectory || app.library.restored.isDirectory) settle()
         find()
         copies.clear()
         folder?.let { f ->
@@ -93,7 +97,7 @@ class Vault(private val app: CasadocApp) {
             override fun onActivityStopped(a: Activity) {
                 timer.stopped(a.isChangingConfigurations)
                 // chi stava ancora scrivendo la password ricomincia dall'impronta
-                if (timer.away && !a.isChangingConfigurations && open == null && !asking) forgetOpening()
+                if (timer.away && !a.isChangingConfigurations && !asking) forgetOpening()
                 update()
             }
 
@@ -123,11 +127,22 @@ class Vault(private val app: CasadocApp) {
         if (!timer.open) close() else if (left != null) main.postDelayed(closing, left)
     }
 
+    /** Via quelle rimaste a metà, e una a parte prende il posto di quella che non c'è. */
+    private fun settle() {
+        try {
+            VaultFolder.all(place.parent, place.disk)
+            place.ready(app.library)
+        } catch (e: IOException) {
+            // passeggero: la cartella resta com'è, e si riprova al prossimo avvio
+            AppLog.warning("CasadocVault", LogEvent.AUTHENTICATION, e)
+        }
+    }
+
     /** Che cassaforte c'è. Se la cartella non si lascia leggere non è come non averla: se no se ne farebbe un'altra. */
     private fun find() {
         try {
             // la stessa cartella vuole lo stesso oggetto: è lui che mette in fila chi scrive
-            val found = VaultFolder.all(parent, disk).firstOrNull()
+            val found = place.home()
             if (found?.root != folder?.root) folder = found
             refresh()
         } catch (e: IOException) {
@@ -178,15 +193,16 @@ class Vault(private val app: CasadocApp) {
     private fun forgetOpening() {
         waiting?.forget()
         waiting = null
+        waitingFor = null
     }
 
-    /** Un lavoro che, cominciato da aperta, può finire anche se intanto si chiude. */
-    suspend fun <T> using(block: suspend (OpenVault, VaultMoves) -> T): T {
-        val now = held.begin() ?: throw VaultException(VaultProblem.CLOSED)
+    /** Un lavoro che, cominciato da aperta, può finire anche se intanto si chiude; uno che sa riprendere un'altra volta dà [stop], e allora chiudendo si ferma. */
+    suspend fun <T> using(stop: Progress? = null, block: suspend (OpenVault, VaultMoves) -> T): T {
+        val now = held.begin(stop) ?: throw VaultException(VaultProblem.CLOSED)
         try {
             return withContext(Dispatchers.IO) { block(now, moves(now.folder)) }
         } finally {
-            held.end()
+            held.end(stop)
             changed()
         }
     }
@@ -234,19 +250,32 @@ class Vault(private val app: CasadocApp) {
         timer.opened()
         update()
         changed()
+        returns.look()
     }
 
     /** Apre col telefono, e con la [password] in Massima. Falso se chi usa il telefono ha rinunciato; lancia [VaultException]. */
     suspend fun unlock(activity: Activity, title: String, password: String?): Boolean {
         if (folder == null) find()
         val f = folder ?: throw VaultException(state?.problem ?: VaultProblem.GONE)
+        opened(byPhone(activity, title, f, password) ?: return false)
+        loose = false
+        // la richiesta della cassaforte è più forte di quella del blocco, e vale per tutti e due
+        app.lock.unlock()
+        tidyKeys()
+        return true
+    }
+
+    /** Apre [f], questa o una a parte; null se chi usa il telefono ha rinunciato. */
+    internal suspend fun byPhone(activity: Activity, title: String, f: VaultFolder, password: String?): OpenVault? {
+        if (waitingFor != f.root) forgetOpening()
         val opening = waiting ?: run {
             val keys = withContext(Dispatchers.IO) { f.keys() }
             val phone = keys.phone ?: throw VaultException(VaultProblem.KEY_GONE)
-            val cipher = ask(activity, title) { PhoneKeys.opening(phone) } ?: return false
+            val cipher = ask(activity, title) { PhoneKeys.opening(phone) } ?: return null
             withContext(Dispatchers.IO) { f.unwrap(keys, cipher) }
         }
         waiting = opening
+        waitingFor = f.root
         val x = try {
             withContext(Dispatchers.IO) { f.open(opening, password) }
         } catch (e: VaultException) {
@@ -254,12 +283,7 @@ class Vault(private val app: CasadocApp) {
             throw e
         }
         forgetOpening()
-        opened(x)
-        loose = false
-        // la richiesta della cassaforte è più forte di quella del blocco, e vale per tutti e due
-        app.lock.unlock()
-        tidyKeys()
-        return true
+        return x
     }
 
     /** Apre col codice, anche senza più la chiave del telefono. Poi [reseal], se no la prossima volta il codice serve ancora. Il Blocco no: non si è riconosciuto nessuno. */
@@ -273,14 +297,18 @@ class Vault(private val app: CasadocApp) {
 
     // ---------------------------------------------------------------- creare e cambiare
 
-    /** Una chiave nuova del telefono, pronta a chiudere; null se chi lo usa ha rinunciato, e allora non resta. */
+    /**
+     * La chiave del telefono pronta a chiudere; null se chi lo usa ha rinunciato. È quella di adesso quando può restare ([VaultKeys.keeps]):
+     * così le copie di sicurezza già fatte senza codice si aprono ancora. Se no è nuova, e se non serve non resta.
+     */
     private suspend fun seal(activity: Activity, title: String, level: VaultLevel, password: String?): PhoneSeal? {
-        val alias = withContext(Dispatchers.IO) { PhoneKeys.create() }
+        val kept = open?.keys?.takeIf { !loose && it.keeps(level) }?.phone?.alias
+        val alias = withContext(Dispatchers.IO) { kept?.takeIf(PhoneKeys::exists) ?: PhoneKeys.create() }
         val cipher = ask(activity, title) { PhoneKeys.sealing(alias) } ?: return null
         return PhoneSeal(alias, cipher, level, password)
     }
 
-    private suspend fun tidyKeys() = withContext(Dispatchers.IO) { runCatching { PhoneKeys.tidy(VaultFolder.all(parent, disk)) } }
+    private suspend fun tidyKeys() = withContext(Dispatchers.IO) { runCatching { PhoneKeys.tidy(place.all()) } }
 
     /** Una cassaforte nuova, che resta aperta. Falso se si è rinunciato. */
     suspend fun create(activity: Activity, title: String, level: VaultLevel, password: String?, code: RecoveryCode?): Boolean {
@@ -288,8 +316,8 @@ class Vault(private val app: CasadocApp) {
         val seal = seal(activity, title, level, password) ?: return false.also { tidyKeys() }
         val x = try {
             withContext(Dispatchers.IO) {
-                parent.mkdirs()
-                VaultFolder.create(parent, disk, seal, code)
+                place.parent.mkdirs()
+                VaultFolder.create(place.parent, place.disk, seal, code)
             }
         } catch (e: Exception) {
             tidyKeys()
@@ -331,16 +359,27 @@ class Vault(private val app: CasadocApp) {
 
     /** Toglie la cassaforte dopo aver rimesso tutto in Documenti (vedi [VaultRemoval]); se si ferma, quello che manca è ancora qui. Da aperta. */
     suspend fun remove(progress: Progress) {
-        using { x, moves -> VaultRemoval(x, app.library, moves).run(progress) }
+        // un'unione a metà metterebbe dentro altri documenti mentre questi escono
+        returns.stop()
+        try {
+            using { x, moves -> VaultRemoval(x, app.library, moves).run(progress) }
+        } catch (e: Exception) {
+            returns.look()
+            throw e
+        }
         close()
+        // una a parte può prendere il suo posto, anche con lo stesso nome: è un'altra
+        folder = null
+        withContext(Dispatchers.IO) { settle() }
         reload()
         // solo adesso che la cartella non c'è più
-        if (folder == null && state == null) tidyKeys()
+        tidyKeys()
     }
 
     /** Rilegge che cassaforte c'è: dopo un ripristino, o dopo averla tolta. */
     fun reload() {
         find()
         changed()
+        returns.look()
     }
 }

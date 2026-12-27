@@ -5,7 +5,7 @@
     <string name="vault_items_open_maximum">開いています。アプリを離れるとすぐに閉じます。</string>
     <string name="vault_items_title">金庫</string>
     <string name="vault_items_search">金庫の中を検索</string>
-    <string name="vault_items_no_code">回復コードがまだありません。</string>
+    <string name="vault_items_no_code">復旧コードがまだありません。</string>
     <string name="vault_items_make_code">作成する</string>
     <string name="vault_items_later">あとで</string>
     <string name="vault_items_later_done">金庫の設定からいつでも作成できます</string>

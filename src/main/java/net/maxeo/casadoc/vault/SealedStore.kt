@@ -69,6 +69,13 @@ class SealedStore internal constructor(internal val folder: VaultFolder, private
         Watched(base).also { channels += it }
     }
 
+    /** Un file solo, da leggere anche dopo che questa si è chiusa: con sé ha la chiave di quello, e nessun'altra. */
+    internal fun lend(item: String, path: String, name: String): LentContent = open {
+        val x = item(item)
+        val e = x[path] ?: throw VaultException(VaultProblem.GONE)
+        LentContent(name, e.size, e.place?.let { File(home(x.id), it) }, e.bound.toByteArray(), (e.key ?: e.data!!).copyOf())
+    }
+
     private inner class Watched(private val base: SeekableByteChannel) : SeekableByteChannel by base {
         override fun close() {
             synchronized(lock) { channels -= this }
@@ -425,7 +432,7 @@ private fun InputStream.readUpTo(max: Int): ByteArray {
 }
 
 /** Un file piccolo, già in memoria. */
-private class MemoryChannel(private val data: ByteArray) : SeekableByteChannel {
+internal class MemoryChannel(private val data: ByteArray) : SeekableByteChannel {
     private var at = 0L
     private var closed = false
 

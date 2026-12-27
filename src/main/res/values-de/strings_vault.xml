@@ -167,4 +167,29 @@
     <string name="vault_problem_memory">Zum Prüfen des Passworts ist nicht genug Arbeitsspeicher frei. Schließ ein paar Apps und versuch es noch einmal.</string>
     <string name="vault_problem_changing">Der Tresor beendet gerade etwas anderes. Versuch es gleich noch einmal.</string>
     <string name="vault_problem_gone">Der Tresor ist nicht mehr da.</string>
+    <string name="vault_join_working">Dokumente aus der Sicherung werden zurückgeholt…</string>
+    <string name="vault_join_stopped">Angehalten. Was schon zurück ist, bleibt; der Rest wartet bis zum nächsten Mal</string>
+    <string name="vault_join_failed">Nicht alle Dokumente aus der Sicherung sind zurück. Die fehlenden sind sicher: CasaDoc versucht es beim nächsten Öffnen noch einmal</string>
+    <string name="vault_join_same">Alle Dokumente aus der Sicherung waren schon da</string>
+    <plurals name="vault_join_done">
+        <item quantity="one">Ein Dokument ist aus der Sicherung zurück</item>
+        <item quantity="other">%1$d Dokumente sind aus der Sicherung zurück</item>
+    </plurals>
+    <plurals name="vault_join_left">
+        <item quantity="one">Ein Dokument aus der Sicherung lässt sich nicht lesen: Es bleibt getrennt und wurde nicht verändert.</item>
+        <item quantity="other">%1$d Dokumente aus der Sicherung lassen sich nicht lesen: Sie bleiben getrennt und wurden nicht verändert.</item>
+    </plurals>
+    <string name="vault_apart_notice">Es gibt einen weiteren Tresor aus einer Sicherung</string>
+    <string name="vault_apart_title">Ein weiterer Tresor</string>
+    <string name="vault_apart_lead">Er stammt aus einer Sicherung und ist nicht der, den du jetzt benutzt. Öffne ihn so, wie er sich damals öffnen ließ: Seine Dokumente kommen dann in diesen.</string>
+    <string name="vault_apart_safe">Bis du ihn öffnest, bleibt er verschlüsselt, wie er ist, und nichts geht verloren.</string>
+    <string name="vault_apart_code_detail">Öffnet sich mit dem Wiederherstellungscode von damals</string>
+    <string name="vault_apart_phone_detail">Er hat keinen Code: Er öffnet sich mit dem Schlüssel dieses Handys</string>
+    <string name="vault_apart_phone">Mit Fingerabdruck oder PIN öffnen</string>
+    <string name="vault_apart_password">Passwort dieses Tresors</string>
+    <string name="vault_apart_no_way">Er hat keinen Wiederherstellungscode, und sein Schlüssel ist nicht mehr auf diesem Handy: So lässt er sich nicht öffnen. Die verschlüsselten Dateien bleiben hier, und deine Sicherung hast du weiterhin.</string>
+    <string name="vault_apart_key_gone">Das Handy hat den Schlüssel dieses Tresors nicht mehr. Du brauchst den Wiederherstellungscode von damals.</string>
+    <string name="vault_old_copies">Der Wiederherstellungscode fehlt: Bereits erstellte Sicherungen lassen sich danach nicht mehr öffnen. Erstelle anschließend eine neue.</string>
+    <string name="vault_old_copies_remove">Der Wiederherstellungscode fehlt: Bereits erstellte Sicherungen lassen sich danach nicht mehr öffnen.</string>
+    <string name="vault_removed_another">Der Inhalt ist wieder in „Dokumente“. Jetzt ist der Tresor aus einer Sicherung da: Er ist geschlossen und öffnet sich wie damals</string>
 </resources>

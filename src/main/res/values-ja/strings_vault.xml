@@ -167,4 +167,27 @@
     <string name="vault_problem_memory">パスワードを確認するための空きメモリが足りません。ほかのアプリを閉じて、もう一度お試しください。</string>
     <string name="vault_problem_changing">金庫が別の作業を終えるところです。少し待ってからもう一度お試しください。</string>
     <string name="vault_problem_gone">金庫はもうありません。</string>
+    <string name="vault_join_working">バックアップからドキュメントを戻しています…</string>
+    <string name="vault_join_stopped">停止しました。戻ったドキュメントはそのまま残り、残りは次回に続けます</string>
+    <string name="vault_join_failed">バックアップのドキュメントの一部がまだ戻っていません。残りは安全に保管されています。次に金庫を開いたときにもう一度試します</string>
+    <string name="vault_join_same">バックアップのドキュメントはすべて揃っています</string>
+    <plurals name="vault_join_done">
+        <item quantity="other">バックアップからドキュメントが%1$d件戻りました</item>
+    </plurals>
+    <plurals name="vault_join_left">
+        <item quantity="other">バックアップのドキュメント%1$d件を読み取れません。変更せずに別に保管しています。</item>
+    </plurals>
+    <string name="vault_apart_notice">バックアップから戻った別の金庫があります</string>
+    <string name="vault_apart_title">別の金庫</string>
+    <string name="vault_apart_lead">バックアップから戻った金庫で、今使っているものとは別です。バックアップしたときと同じ方法で開くと、中のドキュメントがこの金庫に移ります。</string>
+    <string name="vault_apart_safe">開くまでは暗号化されたまま変わらず、何も失われません。</string>
+    <string name="vault_apart_code_detail">当時の復旧コードで開きます</string>
+    <string name="vault_apart_phone_detail">復旧コードがないため、この端末の鍵で開きます</string>
+    <string name="vault_apart_phone">指紋またはPINで開く</string>
+    <string name="vault_apart_password">その金庫のパスワード</string>
+    <string name="vault_apart_no_way">復旧コードがなく、この端末に鍵も残っていないため、開けません。暗号化されたファイルはここに残り、バックアップもそのままです。</string>
+    <string name="vault_apart_key_gone">この端末にはその金庫の鍵がもうありません。当時の復旧コードが必要です。</string>
+    <string name="vault_old_copies">復旧コードがないため、これまでのバックアップは開けなくなります。このあと新しいバックアップを作成してください。</string>
+    <string name="vault_old_copies_remove">復旧コードがないため、これまでのバックアップは開けなくなります。</string>
+    <string name="vault_removed_another">中身を「ドキュメント」に戻しました。バックアップから戻った金庫が代わりに入りました。閉じていて、当時と同じ方法で開けます</string>
 </resources>

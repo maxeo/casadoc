@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.backup.BackupPlace
@@ -31,7 +30,7 @@ import java.io.IOException
 /** Le schermate della Cassaforte: farla, aprirla, cambiarla e toglierla. Quello che contiene è di `VaultItems`. Codici e password stanno solo in memoria. */
 class VaultFlow(private val model: AppViewModel) {
     /** [HOME] è quello che contiene, o la porta se è chiusa. */
-    enum class Page { HOME, SETUP, CODE, VERIFY, SETTINGS, NEW_PASSWORD, PASSWORD }
+    enum class Page { HOME, SETUP, CODE, VERIFY, SETTINGS, NEW_PASSWORD, PASSWORD, APART }
 
     /** Perché si sceglie una password nuova: per passare a Massima, per cambiarla, o per ricollegare il telefono dopo il codice. */
     enum class NewPassword { TO_MAXIMUM, CHANGE, LINK }
@@ -87,6 +86,9 @@ class VaultFlow(private val model: AppViewModel) {
     private var current: String? = null
     private var then: (() -> Unit)? = null
 
+    /** Quelle tornate da una copia, che non sono questa. */
+    val apart = VaultApartFlow(model, this)
+
     var dates by mutableStateOf(CodeDates(0, 0))
         private set
 
@@ -97,7 +99,7 @@ class VaultFlow(private val model: AppViewModel) {
 
     /** Lo schermo non va fotografato: in Massima mai, negli altri livelli solo con un codice o una password davanti. */
     val secret get() = shown && (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || vault.state?.level == VaultLevel.MAXIMUM || when (page) {
-        Page.CODE, Page.VERIFY, Page.NEW_PASSWORD, Page.PASSWORD -> true
+        Page.CODE, Page.VERIFY, Page.NEW_PASSWORD, Page.PASSWORD, Page.APART -> true
         Page.SETUP -> setup?.step in listOf(VaultSetup.Step.PASSWORD, VaultSetup.Step.SHOW, VaultSetup.Step.CHECK)
         else -> false
     })
@@ -110,6 +112,7 @@ class VaultFlow(private val model: AppViewModel) {
         current = null
         draft.clear()
         password = ""
+        code = ""
     }.also(vault.onClose::add)
 
     fun dispose() {
@@ -178,7 +181,7 @@ class VaultFlow(private val model: AppViewModel) {
         draft.clear()
     }
 
-    private fun go(page: Page) {
+    internal fun go(page: Page) {
         tidy()
         chosen = page
     }
@@ -197,6 +200,7 @@ class VaultFlow(private val model: AppViewModel) {
             Page.CODE, Page.SETTINGS -> go(Page.HOME)
             Page.NEW_PASSWORD -> if (draftFor == NewPassword.LINK) inside(UiText(R.string.vault_not_linked)) else go(Page.SETTINGS)
             Page.VERIFY, Page.PASSWORD -> go(Page.SETTINGS)
+            Page.APART -> go(apart.from)
         }
     }
 
@@ -211,7 +215,7 @@ class VaultFlow(private val model: AppViewModel) {
 
     // ---------------------------------------------------------------- lavori ed errori
 
-    private fun run(block: suspend () -> Unit) {
+    internal fun run(block: suspend () -> Unit) {
         if (busy) return
         busy = true
         problem = null
@@ -239,7 +243,7 @@ class VaultFlow(private val model: AppViewModel) {
         when (x) {
             VaultProblem.WRONG_PASSWORD -> passwordProblem = UiText(R.string.vault_password_wrong)
             VaultProblem.WRONG_CODE -> mistake = CodeMistake.Other
-            VaultProblem.KEY_GONE -> if (vault.open != null) tell(textOf(VaultProblem.KEY_BUSY)) else cannotOpen()
+            VaultProblem.KEY_GONE -> if (page == Page.APART) apart.keyGone() else if (vault.open != null) tell(textOf(VaultProblem.KEY_BUSY)) else cannotOpen()
             VaultProblem.NO_CODE -> ask = Ask.NO_CODE
             else -> tell(textOf(x))
         }
@@ -271,12 +275,18 @@ class VaultFlow(private val model: AppViewModel) {
         mistake = null
     }
 
+    /** Se manca la password, che serve, lo dice accanto. */
+    internal fun missing(needed: Boolean): Boolean = (needed && password.isEmpty()).also { if (it) passwordProblem = UiText(R.string.vault_password_missing) }
+
+    /** Il codice scritto, o null dopo averne detto lo sbaglio accanto. */
+    internal fun written(): RecoveryCode? {
+        mistake = CodeMistake.of(code)
+        return if (mistake == null) RecoveryCode.parse(code) else null
+    }
+
     fun unlock(activity: Activity) {
         val maximum = vault.state?.level == VaultLevel.MAXIMUM
-        if (maximum && password.isEmpty()) {
-            passwordProblem = UiText(R.string.vault_password_missing)
-            return
-        }
+        if (missing(maximum)) return
         run {
             val written = password.takeIf { maximum }
             if (vault.unlock(activity, tr(R.string.vault_open_it), written)) {
@@ -304,12 +314,11 @@ class VaultFlow(private val model: AppViewModel) {
     }
 
     fun recover(activity: Activity) {
-        mistake = CodeMistake.of(code)
-        if (mistake != null) return
+        val written = written() ?: return
         run {
             // il codice apre la cassaforte, non il Blocco: quello vuole che ci si faccia riconoscere
             if (!app.lock.ask()) return@run
-            vault.recover(RecoveryCode.parse(code)!!)
+            vault.recover(written)
             note(made = false)
             val maximum = vault.state?.level == VaultLevel.MAXIMUM
             when {
@@ -408,10 +417,7 @@ class VaultFlow(private val model: AppViewModel) {
     }
 
     fun confirmPassword() {
-        if (password.isEmpty()) {
-            passwordProblem = UiText(R.string.vault_password_missing)
-            return
-        }
+        if (missing(true)) return
         run {
             val written = password
             val open = vault.open ?: throw VaultException(VaultProblem.CLOSED)
@@ -456,10 +462,9 @@ class VaultFlow(private val model: AppViewModel) {
     fun openVerify() = go(Page.VERIFY)
 
     fun verifyCode() {
-        mistake = CodeMistake.of(code)
-        if (mistake != null) return
+        val written = written() ?: return
         run {
-            if (!vault.check(RecoveryCode.parse(code)!!)) throw VaultException(VaultProblem.WRONG_CODE)
+            if (!vault.check(written)) throw VaultException(VaultProblem.WRONG_CODE)
             note(made = false)
             go(Page.SETTINGS)
             model.say(UiText(R.string.vault_code_right))
@@ -482,7 +487,8 @@ class VaultFlow(private val model: AppViewModel) {
             }
             saved.edit().clear().apply()
             leave()
-            model.say(UiText(R.string.vault_removed))
+            // una tornata da una copia può averne preso il posto
+            model.say(UiText(if (vault.state == null) R.string.vault_removed else R.string.vault_removed_another))
         } catch (e: CancellationException) {
             model.say(UiText(R.string.vault_remove_stopped))
         } catch (e: VaultException) {

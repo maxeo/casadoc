@@ -4,6 +4,7 @@ import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.library.FolderTree
 import net.maxeo.casadoc.library.LibraryFolder
 import net.maxeo.casadoc.vault.Breaker
+import net.maxeo.casadoc.vault.Held
 import net.maxeo.casadoc.vault.OpenVault
 import net.maxeo.casadoc.vault.RecoveryCode
 import net.maxeo.casadoc.vault.SealedSource
@@ -13,6 +14,7 @@ import net.maxeo.casadoc.vault.VaultFolder
 import net.maxeo.casadoc.vault.VaultKit
 import net.maxeo.casadoc.vault.VaultLevel
 import net.maxeo.casadoc.vault.VaultProblem
+import net.maxeo.casadoc.vault.VaultRemoval
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -228,6 +230,91 @@ class VaultReturnTest : VaultBackupKit() {
     private fun damage(f: VaultFolder) = f.items.walkTopDown().filter { it.isFile }.maxBy { it.length() }.let { b -> b.writeBytes(b.readBytes().also { it[400_000]++ }) }
 
     private fun OpenVault.bigs() = store.items().filter { it["file/$WORD.bin"] != null }.map { x -> runCatching { store.stream(x.id, "file/$WORD.bin").use { it.readBytes() } }.getOrNull() }
+
+    /** Si chiude mentre i suoi documenti tornano: l'unione si ferma, le chiavi si azzerano subito, e riaprendo riprende. */
+    @Test fun closingStopsTheReturn() {
+        for (at in 0..40) {
+            val x = kit()
+            val f = x.fill()
+            val data = x.copy()
+            x.open(f).use { v -> v.store.items().filter { it["file/$WORD.bin"] == null }.forEach { v.store.delete(it.id) } }
+            x.bring(data)
+            val held = Held<OpenVault> { it.close() }
+            val v = held.put(x.open(f))
+            var steps = 0
+            val stop = Progress { _, _, _ -> if (steps++ == at) held.close() }
+            val result = runCatching { held.begin(stop)!!.joinSame(stop) }
+            held.end(stop)
+            if (steps > at) assertFalse("$at", v.store.isOpen)
+            if (result.isFailure) assertTrue("$at", result.exceptionOrNull() is CancellationException)
+            v.close()
+            x.open(f).use { w ->
+                w.joinSame()
+                assertEquals("$at", listOf("a.txt", "buttato.txt", "$WORD.bin"), w.names())
+                assertFine(w, "$at")
+            }
+            assertEquals("$at", 0, x.place.waiting().size)
+            if (steps <= at) return
+        }
+        error("mai in fondo")
+    }
+
+    /** Se resta qualcosa che non si legge, si sa quale cartella: il suo codice non servirebbe. */
+    @Test fun theUnreadableStaysAside() {
+        val x = kit()
+        val f = x.fill()
+        val data = x.copy()
+        x.open(f).use { v -> v.store.items().forEach { v.store.delete(it.id) } }
+        x.bring(data)
+        val waiting = x.place.waiting().single()
+        File(waiting.items, waiting.items.list()!!.first()).let { File(it, "meta").writeText("rovinata") }
+        x.open(f).use { v ->
+            val r = v.joinSame()
+            assertEquals(listOf(2, 0, 1), listOf(r.added, r.same, r.left))
+            assertEquals(setOf(waiting.root), r.stuck)
+        }
+        assertEquals("non si elimina", 1, x.place.waiting().size)
+    }
+
+    /** Senza codice, la copia fatta prima di cambiare livello si apre ancora se la chiave è rimasta; con una chiave nuova no, ed è quello che si dice prima. */
+    @Test fun copiesWithoutACodeAfterAChangeOfLevel() {
+        for (kept in listOf(true, false)) {
+            val x = kit()
+            val f = x.fill(code = null)
+            val data = x.copy()
+            x.open(f).use { v ->
+                if (kept) v.reseal(x.phone.seal(VaultLevel.EASY, alias = v.keys.phone!!.alias)) else v.reseal(x.phone.seal(VaultLevel.MAXIMUM, "una frase lunga"))
+            }
+            // quello che fa PhoneKeys.tidy
+            x.phone.keys.keys.retainAll(f.aliases())
+            x.withoutVault()
+            x.bring(data)
+            val back = runCatching { x.open(x.place.ready(x.library)!!).use { it.names() } }
+            if (kept) assertEquals(listOf("a.txt", "buttato.txt", "$WORD.bin"), back.getOrThrow())
+            else assertEquals(VaultProblem.KEY_GONE, (back.exceptionOrNull() as VaultException).problem)
+        }
+    }
+
+    /** Tolta quella di casa, la sua stessa copia che aspettava prende il posto: stesso nome, ma si usa. */
+    @Test fun afterRemovingTheWaitingOneTakesThePlace() {
+        val x = kit()
+        val f = x.fill()
+        val data = x.copy()
+        // se no la copia non porterebbe niente
+        x.open(f).use { v -> v.store.delete(v.store.items().first { it["file/a.txt"] != null }.id) }
+        x.bring(data)
+        val v = x.open(f)
+        VaultRemoval(v, x.library, x.moves(f)).run(Progress())
+        v.close()
+        val back = x.place.ready(x.library)!!
+        assertEquals(f.root, back.root)
+        back.open(code).use { w ->
+            assertEquals(3, w.store.items().size)
+            w.put("altra.txt")
+            assertFine(w)
+        }
+        assertThrows(VaultException::class.java) { f.working { } }
+    }
 
     @Test fun aDamagedFileHereDoesNotDiscardTheGoodOne() {
         val x = kit()

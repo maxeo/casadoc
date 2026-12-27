@@ -66,7 +66,8 @@ with the recovery code doesn't open the lock: nobody was recognized.
 
 Turning the phone or a second CasaDoc window in split screen is not leaving. Picture in picture is. Android's own request may cover the app
 (Android 10): that is not leaving either, for a minute at most. Closing hides everything at once; the keys are wiped when the jobs already
-running have finished, and new ones can't start.
+running have finished, and new ones can't start. A job that can resume another time, such as joining what a backup brought back, is stopped
+instead, so the keys don't wait for it.
 
 | way in | what happens |
 | --- | --- |
@@ -78,9 +79,13 @@ running have finished, and new ones can't start.
 | keyboard | code and password fields ask it not to learn; the code is never put on the clipboard by CasaDoc |
 | a file opened or shared from another app | leaves the vault's screen first |
 | split screen, two windows | open as long as one is visible, closed for both |
+| a file given to another app | the vault closes when it should. What stays is a copy of the key of that one file (`LentContent`), wiped when sharing ends: when the other app has finished reading, after 60 seconds if it never started, after 10 minutes at most. A plain copy, such as a whole casadoc, stays just as long |
+| names, searches and texts inside the vault | in memory only. `Discreet` replaces Compose's saved state, which Android writes to disk, for the vault's screens and for the shared viewers, dialogs and editor used there |
+| documents brought back by a backup | join the vault in the background after it is opened (`VaultReturns`), with a bar and “Cancel”. Closing stops it, and the next opening goes on. The message at the end has a count, never names |
+| another vault brought back by a backup | waits, closed. A notice in the vault and a line in its settings open it with its own code, or with the phone's key of that time and, in Maximum, that password. It is never deleted, nor offered for deletion |
 | the recovery code | opens without the phone. Then the vault is linked again to the phone's key; if that is refused it stays open, and next time the code is still needed |
 | the phone's screen lock removed, a new phone, app data kept after uninstalling | the key is gone, the files are not: only the code opens it |
-| removing the vault | only while open. Documents go back one at a time and are checked before the encrypted copy goes; the vault is deleted only when, read again from disk, it is empty. It can be stopped and resumed |
+| removing the vault | only while open. Documents go back one at a time and are checked before the encrypted copy goes; the vault is deleted only when, read again from disk, it is empty. It can be stopped and resumed. Without a recovery code the question says that backups made before won't open any more |
 | printing the code | the page is made in memory, but Android's print service keeps its own copy until the print is done |
 
 A passing error (`KEY_BUSY`, an unreadable folder) never deletes or remakes a key or a file: it says so and offers to try again.

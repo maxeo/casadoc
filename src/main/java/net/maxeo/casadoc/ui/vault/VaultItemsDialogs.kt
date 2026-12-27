@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.edit.NewFile
-import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.VaultAsk
 import net.maxeo.casadoc.VaultItems
@@ -38,7 +37,6 @@ import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.NameDialog
 import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.ui.edit.baseName
-import net.maxeo.casadoc.ui.files.rememberFilePicker
 import net.maxeo.casadoc.ui.pdf.PasswordDialog
 
 /** Le domande della cassaforte. Stanno in fondo all'app perché spostare dentro si chiede da Documenti. */
@@ -91,23 +89,21 @@ private fun Question(title: String, text: String, action: String, onDismiss: () 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ItemDialogs(model: AppViewModel, ask: ItemAsk, onGone: () -> Unit, onDismiss: () -> Unit) {
+internal fun ItemDialogs(model: AppViewModel, ask: ItemAsk, onGone: () -> Unit, onAdd: () -> Unit, onDismiss: () -> Unit) {
     val items = model.vaultItems
     when (ask) {
         ItemAsk.New -> {
             var kind by remember { mutableStateOf<NewFile?>(null) }
-            // scegliendo si può uscire dall'app, e intanto la cassaforte si chiude
-            val add = rememberFilePicker(PickKind.FILES) { uris ->
-                onDismiss()
-                if (uris.isNotEmpty()) model.vault.ensureOpen { items.transfers.add(uris) }
-            }
             when (val k = kind) {
                 null -> ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
                         Text(stringResource(R.string.library_new_document), Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                         SheetRow(Icons.Document, stringResource(R.string.vault_items_new_note)) { kind = NewFile.NOTES }
                         SheetRow(Icons.Letter, stringResource(R.string.vault_items_new_text)) { kind = NewFile.TEXT }
-                        SheetRow(Icons.Add, stringResource(R.string.vault_items_add), stringResource(R.string.vault_items_add_detail), add)
+                        SheetRow(Icons.Add, stringResource(R.string.vault_items_add), stringResource(R.string.vault_items_add_detail)) {
+                            onDismiss()
+                            onAdd()
+                        }
                     }
                 }
                 NewFile.NOTES -> NameDialog(stringResource(R.string.vault_items_new_note), stringResource(R.string.common_title), remember { baseName(k) }, stringResource(R.string.common_create), onDismiss) { items.createNote(it) }

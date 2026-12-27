@@ -22,7 +22,7 @@ import net.maxeo.casadoc.content.descriptor
 
 /**
  * I file della cassaforte dati a un'altra app, uno per uno. L'indirizzo è un numero a caso: il nome finirebbe nel registro di Android. Vivono
- * in memoria: se l'app muore, o dopo [end], non li legge più nessuno.
+ * in memoria: se l'app muore, o dopo [end], che chiude il contenuto, non li legge più nessuno.
  */
 object VaultShares {
     internal class Shared(val content: Content, val mime: String) {
@@ -36,19 +36,24 @@ object VaultShares {
 
     fun isOurs(context: Context, uri: Uri?) = uri?.authority == authority(context)
 
-    fun add(context: Context, content: Content, mime: String): Uri {
-        val token = UUID.randomUUID().toString()
-        all[token] = Shared(content, mime)
-        return Uri.Builder().scheme("content").authority(authority(context)).appendPath(token).build()
-    }
+    fun add(context: Context, content: Content, mime: String): Uri = Uri.Builder().scheme("content").authority(authority(context)).appendPath(put(content, mime)).build()
 
-    internal fun find(uri: Uri): Shared? = uri.pathSegments.singleOrNull()?.let(all::get)
+    // l'indirizzo senza Android, così si prova sul PC
+    internal fun put(content: Content, mime: String): String = UUID.randomUUID().toString().also { all[it] = Shared(content, mime) }
+
+    internal fun find(token: String): Shared? = all[token]
+
+    internal fun find(uri: Uri): Shared? = token(uri)?.let(::find)
+
+    private fun token(uri: Uri) = uri.pathSegments.singleOrNull()
 
     /** Aspetta che chi li ha ricevuti li legga: uscendo da CasaDoc la cassaforte si chiude, ma l'app scelta comincia solo allora. */
-    suspend fun served(uris: List<Uri>, open: () -> Boolean) {
+    suspend fun served(uri: Uri, open: () -> Boolean) = served(token(uri)!!, open)
+
+    internal suspend fun served(token: String, open: () -> Boolean) {
         var waited = 0
         while (waited < LONGEST) {
-            val shares = uris.mapNotNull(::find)
+            val shares = listOfNotNull(find(token))
             if (!open() && (shares.all { it.taken && it.reading.get() == 0 } || waited >= PATIENCE && shares.all { it.reading.get() == 0 })) return
             delay(500)
             // da aperta non c'è fretta
@@ -56,11 +61,13 @@ object VaultShares {
         }
     }
 
-    fun end(context: Context, uris: List<Uri>) {
-        for (uri in uris) {
-            uri.pathSegments.singleOrNull()?.let(all::remove)
-            context.revokeUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
+    fun end(context: Context, uri: Uri) {
+        token(uri)?.let(::drop)
+        context.revokeUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    internal fun drop(token: String) {
+        (all.remove(token)?.content as? AutoCloseable)?.close()
     }
 
     // chi non l'ha ancora aperto dopo un minuto dalla chiusura non lo aprirà; chi legge ha dieci minuti

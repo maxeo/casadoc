@@ -167,4 +167,31 @@
     <string name="vault_problem_memory">No hay suficiente memoria libre para comprobar la contraseña. Cierra alguna app y vuelve a probar.</string>
     <string name="vault_problem_changing">La caja fuerte está terminando otra tarea. Vuelve a probar dentro de un momento.</string>
     <string name="vault_problem_gone">La caja fuerte ya no está.</string>
+    <string name="vault_join_working">Recuperando los documentos de la copia de seguridad…</string>
+    <string name="vault_join_stopped">Detenido. Los documentos que ya han vuelto se quedan; los demás esperan a la próxima vez</string>
+    <string name="vault_join_failed">No han vuelto todos los documentos de la copia de seguridad. Los que faltan están a salvo: CasaDoc lo intentará de nuevo la próxima vez que abras la caja fuerte</string>
+    <string name="vault_join_same">Todos los documentos de la copia de seguridad ya estaban aquí</string>
+    <plurals name="vault_join_done">
+        <item quantity="one">Ha vuelto un documento de la copia de seguridad</item>
+        <item quantity="many">Han vuelto %1$d documentos de la copia de seguridad</item>
+        <item quantity="other">Han vuelto %1$d documentos de la copia de seguridad</item>
+    </plurals>
+    <plurals name="vault_join_left">
+        <item quantity="one">Un documento de la copia de seguridad no se puede leer: se queda aparte y no se ha tocado.</item>
+        <item quantity="many">%1$d documentos de la copia de seguridad no se pueden leer: se quedan aparte y no se han tocado.</item>
+        <item quantity="other">%1$d documentos de la copia de seguridad no se pueden leer: se quedan aparte y no se han tocado.</item>
+    </plurals>
+    <string name="vault_apart_notice">Hay otra caja fuerte, recuperada de una copia</string>
+    <string name="vault_apart_title">Otra caja fuerte</string>
+    <string name="vault_apart_lead">Ha vuelto de una copia de seguridad y no es la que usas ahora. Ábrela como se abría cuando hiciste la copia: sus documentos pasarán a esta.</string>
+    <string name="vault_apart_safe">Hasta que la abras se queda como está, cifrada, y no se pierde nada.</string>
+    <string name="vault_apart_code_detail">Se abre con el código de recuperación de entonces</string>
+    <string name="vault_apart_phone_detail">No tiene código: se abre con la clave de este teléfono</string>
+    <string name="vault_apart_phone">Abrir con la huella o el PIN</string>
+    <string name="vault_apart_password">Contraseña de esa caja fuerte</string>
+    <string name="vault_apart_no_way">No tiene código de recuperación y su clave ya no está en este teléfono: así no se puede abrir. Los archivos cifrados se quedan aquí, y sigues teniendo tu copia de seguridad.</string>
+    <string name="vault_apart_key_gone">El teléfono ya no tiene la clave de esa caja fuerte. Hace falta el código de recuperación de entonces.</string>
+    <string name="vault_old_copies">Falta el código de recuperación: las copias de seguridad ya hechas dejarán de abrirse. Después, haz una nueva.</string>
+    <string name="vault_old_copies_remove">Falta el código de recuperación: las copias de seguridad ya hechas dejarán de abrirse.</string>
+    <string name="vault_removed_another">Todo ha vuelto a Documentos. Ahora está la caja fuerte recuperada de una copia: está cerrada y se abre como entonces</string>
 </resources>

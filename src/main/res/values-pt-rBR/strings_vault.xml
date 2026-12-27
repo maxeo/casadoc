@@ -167,4 +167,31 @@
     <string name="vault_problem_memory">Não há memória livre suficiente para conferir a senha. Feche alguns apps e tente de novo.</string>
     <string name="vault_problem_changing">O cofre está terminando outra tarefa. Tente de novo daqui a pouco.</string>
     <string name="vault_problem_gone">O cofre não existe mais.</string>
+    <string name="vault_join_working">Trazendo de volta os documentos da cópia de segurança…</string>
+    <string name="vault_join_stopped">Interrompido. Os documentos que já voltaram ficam; os outros esperam a próxima vez</string>
+    <string name="vault_join_failed">Nem todos os documentos da cópia de segurança voltaram. Os que faltam estão a salvo: o CasaDoc tenta de novo na próxima vez que você abrir o cofre</string>
+    <string name="vault_join_same">Todos os documentos da cópia de segurança já estavam aqui</string>
+    <plurals name="vault_join_done">
+        <item quantity="one">Um documento voltou da cópia de segurança</item>
+        <item quantity="many">%1$d documentos voltaram da cópia de segurança</item>
+        <item quantity="other">%1$d documentos voltaram da cópia de segurança</item>
+    </plurals>
+    <plurals name="vault_join_left">
+        <item quantity="one">Um documento da cópia de segurança não pode ser lido: ele fica separado e não foi alterado.</item>
+        <item quantity="many">%1$d documentos da cópia de segurança não podem ser lidos: eles ficam separados e não foram alterados.</item>
+        <item quantity="other">%1$d documentos da cópia de segurança não podem ser lidos: eles ficam separados e não foram alterados.</item>
+    </plurals>
+    <string name="vault_apart_notice">Há outro cofre, que voltou de uma cópia</string>
+    <string name="vault_apart_title">Outro cofre</string>
+    <string name="vault_apart_lead">Ele voltou de uma cópia de segurança e não é o que você usa agora. Abra-o como ele abria quando a cópia foi feita: os documentos dele passam para este.</string>
+    <string name="vault_apart_safe">Enquanto você não o abrir, ele fica como está, criptografado, e nada se perde.</string>
+    <string name="vault_apart_code_detail">Abre com o código de recuperação daquela época</string>
+    <string name="vault_apart_phone_detail">Não tem código: abre com a chave deste celular</string>
+    <string name="vault_apart_phone">Abrir com a digital ou o PIN</string>
+    <string name="vault_apart_password">Senha daquele cofre</string>
+    <string name="vault_apart_no_way">Ele não tem código de recuperação, e a chave dele não está mais neste celular: assim não dá para abrir. Os arquivos criptografados ficam aqui, e você ainda tem a sua cópia de segurança.</string>
+    <string name="vault_apart_key_gone">O celular não tem mais a chave daquele cofre. É preciso o código de recuperação daquela época.</string>
+    <string name="vault_old_copies">Falta o código de recuperação: as cópias de segurança já feitas não vão mais abrir. Depois, faça uma nova.</string>
+    <string name="vault_old_copies_remove">Falta o código de recuperação: as cópias de segurança já feitas não vão mais abrir.</string>
+    <string name="vault_removed_another">Tudo voltou para Documentos. Agora está aqui o cofre que voltou de uma cópia: está fechado e abre como antes</string>
 </resources>

@@ -13,8 +13,8 @@ class VaultSourcesTest {
         assertTrue(sources.size >= 9)
         // VaultDisk scrive solo quello che gli danno già cifrato, o che non è segreto; VaultMoves mette in chiaro nella libreria quello che si tira fuori
         assertEquals(setOf("Vault.kt", "VaultDisk.kt", "VaultMoves.kt"), sources.filter { writes.containsMatchIn(it.readText()) }.map { it.name }.toSet())
-        // Vault dice solo dove stanno le cose: la cassaforte, e le copie di ContentCopies
-        assertEquals(setOf("filesDir", "cacheDir"), writes.findAll(File("src/main/java/net/maxeo/casadoc/vault/Vault.kt").readText()).map { it.value }.toSet())
+        // Vault dice solo dove stanno le copie di ContentCopies
+        assertEquals(setOf("cacheDir"), writes.findAll(File("src/main/java/net/maxeo/casadoc/vault/Vault.kt").readText()).map { it.value }.toSet())
         assertEquals(1, writes.findAll(File("src/main/java/net/maxeo/casadoc/vault/VaultMoves.kt").readText()).count())
     }
 
@@ -26,7 +26,9 @@ class VaultSourcesTest {
         assertTrue(sources.size >= 8)
         val found = sources.flatMap { f -> writes.findAll(f.readText()).map { f.name to it.value } }
         // il casadoc intero da condividere: i suoi pezzi nascono nella cartella della copia, e se ne vanno con lei
-        assertEquals(listOf("VaultTransfers.kt" to ".outputStream("), found)
+        // e le date del codice, senza il codice, stanno nelle preferenze
+        assertEquals(setOf("VaultTransfers.kt" to ".outputStream(", "VaultFlow.kt" to "getSharedPreferences"), found.toSet())
+        assertEquals(2, found.size)
         val transfers = File(root, "VaultTransfers.kt").readText()
         assertTrue(transfers.indexOf("vault.copies.make(") in 1 until transfers.indexOf(".outputStream("))
     }

@@ -167,4 +167,31 @@
     <string name="vault_problem_memory">Il n\'y a pas assez de mémoire libre pour vérifier le mot de passe. Fermez quelques apps et réessayez.</string>
     <string name="vault_problem_changing">Le coffre-fort termine une autre opération. Réessayez dans un instant.</string>
     <string name="vault_problem_gone">Le coffre-fort n\'est plus là.</string>
+    <string name="vault_join_working">Récupération des documents de la sauvegarde…</string>
+    <string name="vault_join_stopped">Arrêté. Les documents déjà revenus restent, les autres attendent la prochaine fois</string>
+    <string name="vault_join_failed">Tous les documents de la sauvegarde ne sont pas revenus. Ceux qui manquent sont en sécurité : CasaDoc réessaiera à la prochaine ouverture</string>
+    <string name="vault_join_same">Tous les documents de la sauvegarde étaient déjà là</string>
+    <plurals name="vault_join_done">
+        <item quantity="one">Un document est revenu de la sauvegarde</item>
+        <item quantity="many">%1$d documents sont revenus de la sauvegarde</item>
+        <item quantity="other">%1$d documents sont revenus de la sauvegarde</item>
+    </plurals>
+    <plurals name="vault_join_left">
+        <item quantity="one">Un document de la sauvegarde est illisible : il reste à part et n\'a pas été modifié.</item>
+        <item quantity="many">%1$d documents de la sauvegarde sont illisibles : ils restent à part et n\'ont pas été modifiés.</item>
+        <item quantity="other">%1$d documents de la sauvegarde sont illisibles : ils restent à part et n\'ont pas été modifiés.</item>
+    </plurals>
+    <string name="vault_apart_notice">Il y a un autre coffre-fort, revenu d\'une sauvegarde</string>
+    <string name="vault_apart_title">Un autre coffre-fort</string>
+    <string name="vault_apart_lead">Il est revenu d\'une sauvegarde et ce n\'est pas celui que vous utilisez maintenant. Ouvrez-le comme il s\'ouvrait au moment de la sauvegarde : ses documents passeront dans celui-ci.</string>
+    <string name="vault_apart_safe">Tant que vous ne l\'ouvrez pas, il reste tel quel, chiffré, et rien n\'est perdu.</string>
+    <string name="vault_apart_code_detail">S\'ouvre avec le code de récupération de l\'époque</string>
+    <string name="vault_apart_phone_detail">Il n\'a pas de code : il s\'ouvre avec la clé de ce téléphone</string>
+    <string name="vault_apart_phone">Ouvrir avec l\'empreinte ou le code du téléphone</string>
+    <string name="vault_apart_password">Mot de passe de ce coffre-fort</string>
+    <string name="vault_apart_no_way">Il n\'a pas de code de récupération et sa clé n\'est plus sur ce téléphone : il ne peut donc pas s\'ouvrir. Les fichiers chiffrés restent ici, et vous avez toujours votre sauvegarde.</string>
+    <string name="vault_apart_key_gone">Le téléphone n\'a plus la clé de ce coffre-fort. Il faut le code de récupération de l\'époque.</string>
+    <string name="vault_old_copies">Il manque le code de récupération : les sauvegardes déjà faites ne s\'ouvriront plus. Faites-en une nouvelle ensuite.</string>
+    <string name="vault_old_copies_remove">Il manque le code de récupération : les sauvegardes déjà faites ne s\'ouvriront plus.</string>
+    <string name="vault_removed_another">Tout est revenu dans Documents. Le coffre-fort revenu d\'une sauvegarde a pris la place : il est fermé et s\'ouvre comme à l\'époque</string>
 </resources>

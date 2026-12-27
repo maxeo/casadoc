@@ -145,7 +145,8 @@ class VaultFolderTest {
     @Test fun brokenAtEveryStep() {
         val changes = listOf<Pair<String, (OpenVault, VaultKit, RecoveryCode) -> Unit>>(
             "codice" to { v, k, c -> v.renewCode(c, k.phone.seal(VaultLevel.RECOMMENDED)) },
-            "livello" to { v, k, _ -> v.reseal(k.phone.seal(VaultLevel.EASY)) })
+            "livello" to { v, k, _ -> v.reseal(k.phone.seal(VaultLevel.EASY)) },
+            "livello, stessa chiave" to { v, k, _ -> v.reseal(k.phone.seal(VaultLevel.EASY, alias = v.keys.phone!!.alias)) })
         for ((name, change) in changes) for (trouble in Trouble.entries) {
             var at = 0
             while (true) {
@@ -163,6 +164,8 @@ class VaultFolderTest {
 
                 val again = k.again()
                 val f = again.folder
+                // le chiavi si tolgono solo rileggendo le buste dal disco: senza quelle che non servono si apre ancora
+                k.phone.keys.keys.retainAll(f.aliases())
                 again.open().use { w ->
                     assertEquals(case, listOf("nota 0", "nota 1", "nota 2"), ids.map { w.text(it) })
                     assertTrue(case, w.store.report.damaged.isEmpty() && w.store.report.missing.isEmpty() && w.store.report.older.isEmpty())
@@ -179,6 +182,22 @@ class VaultFolderTest {
             }
             assertTrue("$name $trouble: $at passi", at >= 4)
         }
+    }
+
+    /** Quando la chiave del telefono può restare: verso Massima, e per una nuova password, no. */
+    @Test fun whichChangesKeepTheKey() {
+        val k = kit()
+        k.create(VaultLevel.MAXIMUM, "una frase lunga").use { v ->
+            assertEquals(listOf(true, true, false), listOf(VaultLevel.EASY, VaultLevel.RECOMMENDED, VaultLevel.MAXIMUM).map(v.keys::keeps))
+            val alias = v.keys.phone!!.alias
+            val nonce = v.keys.phone!!.nonce
+            v.reseal(k.phone.seal(VaultLevel.RECOMMENDED, alias = alias))
+            assertEquals(alias, v.keys.phone!!.alias)
+            assertFalse("mai lo stesso numero con la stessa chiave", nonce.contentEquals(v.keys.phone!!.nonce))
+            assertFalse(v.keys.with(phone = null).keeps(VaultLevel.EASY))
+        }
+        assertEquals(1, k.phone.keys.size)
+        k.open().close()
     }
 
     @Test fun bornWholeOrNotAtAll() {

@@ -56,6 +56,9 @@ object PhoneKeys {
 
     private fun key(alias: String): SecretKey = store().getKey(alias, null) as SecretKey? ?: throw VaultException(VaultProblem.KEY_GONE)
 
+    /** Falso solo se Android dice che non c'è: se adesso non risponde lancia, e non se ne fa un'altra al suo posto. */
+    fun exists(alias: String): Boolean = guarded { store().containsAlias(alias) }
+
     /** Per chiudere con [alias]. */
     fun sealing(alias: String): Cipher = guarded { cipher().apply { init(Cipher.ENCRYPT_MODE, key(alias)) } }
 

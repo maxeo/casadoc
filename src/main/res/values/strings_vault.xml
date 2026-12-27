@@ -167,4 +167,29 @@
     <string name="vault_problem_memory">There isn\'t enough free memory to check the password. Close some apps and try again.</string>
     <string name="vault_problem_changing">The vault is finishing something else. Try again shortly.</string>
     <string name="vault_problem_gone">The vault is no longer there.</string>
+    <string name="vault_join_working">Bringing back the documents from the backup…</string>
+    <string name="vault_join_stopped">Stopped. Documents already brought back stay; the others wait until next time</string>
+    <string name="vault_join_failed">Not all the documents in the backup came back. The missing ones are safe: CasaDoc will try again the next time you open the vault</string>
+    <string name="vault_join_same">All the documents in the backup were already here</string>
+    <plurals name="vault_join_done">
+        <item quantity="one">One document came back from the backup</item>
+        <item quantity="other">%1$d documents came back from the backup</item>
+    </plurals>
+    <plurals name="vault_join_left">
+        <item quantity="one">One document from the backup can\'t be read: it stays separate and hasn\'t been touched.</item>
+        <item quantity="other">%1$d documents from the backup can\'t be read: they stay separate and haven\'t been touched.</item>
+    </plurals>
+    <string name="vault_apart_notice">There\'s another vault, brought back from a backup</string>
+    <string name="vault_apart_title">Another vault</string>
+    <string name="vault_apart_lead">It came back from a backup and isn\'t the one you use now. Open it the way it opened when the backup was made: its documents move into this one.</string>
+    <string name="vault_apart_safe">Until you open it, it stays as it is, encrypted, and nothing is lost.</string>
+    <string name="vault_apart_code_detail">Opens with the recovery code it had then</string>
+    <string name="vault_apart_phone_detail">It has no code: it opens with this phone\'s key</string>
+    <string name="vault_apart_phone">Open with fingerprint or PIN</string>
+    <string name="vault_apart_password">Password of that vault</string>
+    <string name="vault_apart_no_way">It has no recovery code, and its key is no longer on this phone, so it can\'t be opened. The encrypted files stay here, and you still have your backup.</string>
+    <string name="vault_apart_key_gone">The phone no longer has that vault\'s key. You need the recovery code it had then.</string>
+    <string name="vault_old_copies">There\'s no recovery code: the backups you\'ve already made won\'t open any more. Make a new one afterwards.</string>
+    <string name="vault_old_copies_remove">There\'s no recovery code: the backups you\'ve already made won\'t open any more.</string>
+    <string name="vault_removed_another">Your documents are back in Documents. The vault brought back from a backup is here now: it\'s closed, and opens as it did then</string>
 </resources>

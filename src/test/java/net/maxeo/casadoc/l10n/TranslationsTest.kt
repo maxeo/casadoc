@@ -51,6 +51,12 @@ class TranslationsTest {
         })
     }
 
+    /** «È pronta» manda a una voce del menu: deve chiamarsi proprio così. */
+    @Test fun theVaultMenuIsQuotedAsItIs() = assertNone((languages + ("values" to base)).mapNotNull { (language, texts) ->
+        val all = texts.associate { it.name to it.forms.getValue(it.forms.keys.last()) }
+        if (all.getValue("vault_items_move_in") in all.getValue("vault_ready_move_detail")) null else "$language: la voce del menu ha un altro nome"
+    })
+
     @Test fun eachFolderSaysItsLanguage() {
         for ((folder, texts) in languages) {
             val tag = texts.single { it.name == "language_tag" }.forms.getValue("")

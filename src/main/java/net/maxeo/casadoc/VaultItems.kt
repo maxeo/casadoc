@@ -105,6 +105,8 @@ class VaultItems(private val model: AppViewModel) {
     /** L'avviso del codice, rimandato fino alla prossima apertura. */
     var codeLater by mutableStateOf(false)
         private set
+    /** Lo stesso per una cassaforte a parte. */
+    var apartLater by mutableStateOf(false)
     var ask by mutableStateOf<VaultAsk?>(null)
     var page by mutableStateOf<VaultPage?>(null)
         private set
@@ -127,6 +129,7 @@ class VaultItems(private val model: AppViewModel) {
     init {
         vault.onClose += closing
         model.viewModelScope.launch { vault.revision.collectLatest { load() } }
+        model.viewModelScope.launch { vault.returns.notices.collect(model::say) }
     }
 
     fun release() {
@@ -191,6 +194,7 @@ class VaultItems(private val model: AppViewModel) {
         query = ""
         found = null
         codeLater = false
+        apartLater = false
         // spostare dentro si chiede anche da chiusa
         if (ask !is VaultAsk.MoveIn) ask = null
         pictures.clear()
@@ -484,7 +488,7 @@ class VaultItems(private val model: AppViewModel) {
     }
 
     /** Dentro ci sono documenti di cui dire qualcosa: rovinati, spariti, riportati indietro. */
-    val warns get() = report?.let { it.damaged.isNotEmpty() || it.missing.isNotEmpty() || it.older.isNotEmpty() || it.foldersLost } == true
+    val warns get() = vault.returns.unread > 0 || report?.let { it.damaged.isNotEmpty() || it.missing.isNotEmpty() || it.older.isNotEmpty() || it.foldersLost } == true
 
     /** I documenti da togliere o dare fuori, anche quelli dentro le cartelle scelte. */
     fun under(ids: Collection<String>, chosen: Collection<String>): List<String> {
