@@ -3,6 +3,7 @@ package net.maxeo.casadoc.video.exchange
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.archive.Names
 import net.maxeo.casadoc.archive.ZipDirectory
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
@@ -140,10 +141,10 @@ class ProjectImport private constructor(private val source: File, val format: Ex
             }
         }
 
-        private fun charset(file: File) = ZipDirectory.read(file)?.charset ?: throw UnreadableException(tr(R.string.common_file_damaged))
+        private fun charset(file: File) = ZipDirectory.read(file.content())?.charset ?: throw UnreadableException(tr(R.string.common_file_damaged))
 
         private fun zipped(file: File): ProjectImport {
-            val directory = ZipDirectory.read(file) ?: throw UnreadableException(tr(R.string.common_file_damaged))
+            val directory = ZipDirectory.read(file.content()) ?: throw UnreadableException(tr(R.string.common_file_damaged))
             if (!directory.plain) throw UnreadableException(tr(R.string.common_unreadable_way))
             ZipFile(file, directory.charset).use { zip ->
                 if (zip.size() > MAX_ENTRIES) throw UnreadableException(tr(R.string.office_too_many_parts))
