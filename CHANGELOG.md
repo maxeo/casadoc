@@ -34,6 +34,7 @@ The section of a version becomes the notes of its GitHub release.
 - Open projects made with other video editors: Final Cut Pro 7 XML (DaVinci Resolve, Premiere Pro), FCPXML (Final Cut Pro) and OpenTimelineIO, also inside a ZIP with their videos. Tap “New” in the video editor, or open the file from the phone,
   Documents or another app. Cuts, tracks, positions, volumes, dissolves and texts become a new project; you are told what is different here, and files that are missing can be found from the editor
 - Times in the video editor use the decimal separator of your language
+- Video projects with many clips, dissolves or files open much sooner, dragging the strip is lighter, and closing the editor frees the memory it used
 - The sample book has a new story, also in the guides
 - Secure WebDAV and S3 connections with a regular certificate are recognized without asking you to confirm it, and shared folders (SMB) with a user name check who they are talking to
 - Some damaged files (spreadsheets, subtitles, CRW photos) no longer close the app or hold up the thumbnails, and a damaged backup is refused before it can touch your library
@@ -58,6 +59,11 @@ The section of a version becomes the notes of its GitHub release.
 - You type the password once. It isn't saved: the phone keeps a key made from it, protected by Android, and the password alone restores the backup on any phone
 - Settings always show when the last backup was made and when the next one is, or that there isn't one. If an automatic backup fails, Documents says why and what to do
 - With at least three documents and no backup for 30 days, Documents reminds you, also if you never asked for it. If you had turned the reminder off, it stays off
+- Backups include the vault, manual and automatic ones, even when it's closed. It goes in still encrypted: opening the backup doesn't open the vault
+- A restored vault comes back closed. On another phone it opens with its recovery code; without a code it opens only on the same phone, as long as the same key is there, and the Backup page says so clearly
+- If you already have a vault, nothing in it is replaced: missing documents are added the next time you open it, different ones are kept side by side, and another vault stays separate until you type its code.
+  A document counts as already there only if it can still be read from beginning to end
+- If the vault can't be read, automatic backups stop, say why and remove nothing. By hand you can still back up everything else: the page keeps telling you that the vault isn't saved
 
 ## 0.4.11
 
