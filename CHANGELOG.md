@@ -2,6 +2,12 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.11
+
+- Converting a file you only opened, from another app or from inside an archive, puts the new one in Documents, and “Done” takes you there. It used to end up in the Download folder
+- After a conversion you see where the new file is, and “Show in folder” takes you to it. So does the message shown when you had already left the page
+- Converting the same file in Documents into many pages twice no longer fails because the folder is already there: the second one gets a number
+
 ## 0.4.10.1
 
 - The video editor has as many video and audio tracks as you like. Move a clip to a track above the main one, with “Move to…” or by holding it and dragging it down, and it plays on top of what is below. It

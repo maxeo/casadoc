@@ -298,9 +298,12 @@ class Library(
 
     internal fun writeFolders(all: List<LibraryFolder>) = write(File(root, FOLDERS), FolderTree(all).bytes())
 
-    fun createFolder(name: String, parent: String?): String = locked {
+    /** Se il nome è già preso si ferma; con [numbered] ne prende uno libero, come «Foto (2)». */
+    fun createFolder(name: String, parent: String?, numbered: Boolean = false): String = locked {
         val tree = readFolders()
-        val folder = LibraryFolder(UUID.randomUUID().toString(), freeName(tree, name, parent, null), tree[parent]?.id)
+        val near = tree.inside(tree[parent]?.id)
+        val wanted = if (!numbered) name else FileNames.free(cleanTitle(name.replace('/', '-')), true) { n -> near.any { it.name.equals(n, ignoreCase = true) } }
+        val folder = LibraryFolder(UUID.randomUUID().toString(), freeName(tree, wanted, parent, null), tree[parent]?.id)
         writeFolders(tree.all + folder)
         folder.id
     }
