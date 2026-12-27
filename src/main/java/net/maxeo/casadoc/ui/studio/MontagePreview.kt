@@ -300,6 +300,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                     if (c.file in missing) c.copy(file = blank, still = true, second = null, framing = null, start = 0, end = c.length)
                     else if (c.second?.file in missing) c.copy(second = null) else c
                 }, sounds = project.sounds.filter { it.file !in missing }, overlays = project.overlays.filter { it.file !in missing })
+                sources.prepare(shown.files)
                 // la misura la danno i file che ci sono, non l'immagine vuota
                 val plan = ExportPlan.of(shown.copy(clips = shown.clips.filter { it.file != blank }.ifEmpty { shown.clips }), sources::info, light = true) ?: return@withContext null
                 // l'anteprima non serve grande: basta il lato corto di 720
