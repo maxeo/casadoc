@@ -236,6 +236,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 // la superficie nuova fa avanzare di un fotogramma, e sullo stesso millisecondo non si cerca: da quello prima si ritrova il fotogramma giusto
                 val ms = player.currentPosition
                 if (ms > 0) player.seekTo(ms - 1) else repaint()
+                // a volte il fotogramma arriva prima che la misura nuova sia in uso: a cose ferme si ridisegna
+                delay(400)
+                repaint()
             }
         }
 
