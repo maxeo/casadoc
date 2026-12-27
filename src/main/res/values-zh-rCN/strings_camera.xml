@@ -6,11 +6,8 @@
     <string name="cam_silent">静音录制。开启麦克风</string>
     <string name="cam_quality">视频画质</string>
     <string name="cam_format">%1$s · %2$d</string>
-    <string name="cam_focus">对焦</string>
     <string name="cam_effects">效果</string>
     <string name="cam_dual">双摄</string>
-    <string name="cam_immediate">立即</string>
-    <string name="cam_zoom">变焦时长</string>
     <string name="cam_new">新建项目</string>
     <string name="cam_append">添加到“%1$s”</string>
     <string name="cam_gray">黑白</string>
@@ -40,7 +37,6 @@
     <string name="cam_flash_on">开启闪光灯</string>
     <string name="cam_flash_off">关闭闪光灯</string>
     <string name="cam_grid">网格</string>
-    <string name="cam_photo_format">照片比例</string>
     <string name="cam_timer">定时拍摄</string>
     <string name="cam_retake">重拍</string>
     <string name="cam_use">使用</string>
@@ -53,7 +49,6 @@
     <string name="cam_take_location">位于 %1$s · 项目“%2$s”</string>
     <string name="cam_exported_to">视频已导出到 %1$s</string>
     <string name="cam_saving">正在保存…</string>
-    <string name="cam_photo_lock">锁定对焦和曝光</string>
     <string name="cam_four_three">4:3</string>
     <string name="cam_widescreen">16:9</string>
     <string name="cam_square">1:1</string>
@@ -70,6 +65,27 @@
     <string name="cam_second_limit">此手机在 %1$s 下只能使用一个摄像头。如需使用两个，请选择 %2$s</string>
     <string name="cam_quality_now">双摄画质：%1$s</string>
     <string name="cam_take_location_more">%3$d 个视频位于 %1$s · 项目“%2$s”</string>
+    <string name="cam_auto">自动</string>
+    <string name="cam_flash">闪光灯</string>
+    <string name="cam_light">补光灯</string>
+    <string name="cam_said">%1$s：%2$s</string>
+    <string name="cam_remove">取消“%1$s”</string>
+    <string name="cam_paused">已暂停</string>
+    <string name="cam_tool_lock">锁定对焦和亮度</string>
+    <string name="cam_tool_lock_detail">即使移动也保持现在的状态</string>
+    <string name="cam_timer_detail">倒数几秒后再开始录制</string>
+    <string name="cam_grid_detail">帮助构图的线条，不会出现在成品中</string>
+    <string name="cam_level">水平仪</string>
+    <string name="cam_level_detail">手机端平时线条会变绿</string>
+    <string name="cam_level_straight">已端平</string>
+    <string name="cam_level_tilted">倾斜 %1$d°</string>
+    <string name="cam_slow_zoom">缓慢变焦</string>
+    <string name="cam_slow_zoom_detail">点按变焦倍数后会慢慢到达</string>
+    <string name="cam_mirror">自拍镜像</string>
+    <string name="cam_mirror_detail">前置相机的照片按照镜中的样子保存</string>
+    <string name="cam_steady">防抖</string>
+    <string name="cam_steady_detail">减少手抖。越强，画面范围越窄</string>
+    <string name="cam_steady_strong">强</string>
     <plurals name="cam_pages_taken">
         <item quantity="other">已拍摄 %1$d 页</item>
     </plurals>

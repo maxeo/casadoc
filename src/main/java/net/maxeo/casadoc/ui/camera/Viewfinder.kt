@@ -12,7 +12,6 @@ import android.os.Build
 import android.view.TextureView
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -22,6 +21,7 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -42,14 +42,15 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -70,7 +71,6 @@ import net.maxeo.casadoc.video.PairRect
 import net.maxeo.casadoc.video.PairTarget
 import net.maxeo.casadoc.video.drag
 import net.maxeo.casadoc.video.target
-import kotlin.math.roundToInt
 
 /** Anche girando il telefono di 180° la rotazione cambia, ma le misure restano uguali. */
 @Composable
@@ -196,9 +196,9 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, control
         val lenses = c.lenses
         fun aspect(index: Int) = lenses.getOrNull(index)?.recordingAspect(degrees) ?: frameAspect
         var mark by remember(degrees, look.layout, look.swapped, look.split, look.tilt, lenses) { mutableStateOf<Pair<Int, PairPoint>?>(null) }
-        LaunchedEffect(mark, c.locked) {
-            if (!c.locked && mark != null) {
-                delay(1100)
+        LaunchedEffect(mark, c.exposure) {
+            if (mark != null) {
+                delay(3000)
                 mark = null
             }
         }
@@ -213,7 +213,7 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, control
                 when (target) {
                     PairTarget.Inset -> c.flip()
                     PairTarget.Line -> Unit
-                    is PairTarget.Shot -> if (!c.locked) {
+                    is PairTarget.Shot -> {
                         val rect = geometry.slot(look, target.index)
                         val view = views[target.index] as? Preview
                         if (rect != null && view != null) {
@@ -282,30 +282,34 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, control
                             update = { it.show(lenses.getOrNull(index), degrees, c.effect, dual, crop) },
                         )
                         val point = mark?.takeIf { it.first == index }?.second
-                        if (slot != null && !inset && (point != null || c.locked)) {
-                            val w = frameWidth * rect.width
-                            val h = frameHeight * rect.height
-                            val side = minOf(78.dp, w, h)
-                            val left = (w * (point?.x ?: .5f) - side / 2).coerceIn(0.dp, w - side)
-                            val top = (h * (point?.y ?: .5f) - side / 2).coerceIn(0.dp, h - side)
-                            Box(Modifier.absoluteOffset(left, top).size(side).border(2.dp, Color(0xFFFBE3B0), RoundedCornerShape(10.dp)))
+                        if (slot != null && !inset && (point != null || c.locked && index == 0)) {
+                            FocusMark(c, point ?: PairPoint(.5f, .5f), point != null, frameWidth * rect.width, frameHeight * rect.height)
                         }
                     }
                 }
                 if (dual && look.layout == PairLayout.HALVES) PairDivider(geometry, look, held, Modifier.zIndex(2f))
-                if (c.photo && c.grid) Canvas(Modifier.fillMaxSize()) {
-                    for (i in 1..2) {
-                        val x = size.width * i / 3
-                        val y = size.height * i / 3
-                        val line = Color.White.copy(alpha = .55f)
-                        drawLine(line, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
-                        drawLine(line, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
-                    }
-                }
+                if (c.grid) Box(Modifier.matchParentSize().zIndex(3f)) { Thirds() }
+                if (c.level) Box(Modifier.matchParentSize().zIndex(3f)) { LevelLine() }
             }
             controls()
         }
     }
+}
+
+/** Il cerchio del punto toccato, col cursore della luminosità dal lato dove c'è posto. */
+@Composable
+private fun BoxScope.FocusMark(c: CameraController, point: PairPoint, adjusting: Boolean, w: Dp, h: Dp) {
+    val side = minOf(78.dp, w, h)
+    val left = (w * point.x - side / 2).coerceIn(0.dp, w - side)
+    val top = (h * point.y - side / 2).coerceIn(0.dp, h - side)
+    Box(Modifier.absoluteOffset(left, top).size(side).border(2.dp, Glow, CircleShape))
+    val range = c.exposureRange
+    if (!adjusting || range.first >= range.last) return
+    val width = 48.dp
+    val height = minOf(168.dp, h)
+    val beside = if (left + side + width <= w) left + side else left - width
+    if (beside < 0.dp) return
+    ExposureSlider(c, Modifier.absoluteOffset(beside, (h * point.y - height / 2).coerceIn(0.dp, h - height)).size(width, height))
 }
 
 /** Come offset e misura, ma il riquadro può anche essere più grande del fotogramma e uscirne. */

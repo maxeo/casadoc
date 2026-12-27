@@ -7,6 +7,8 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.SurfaceTexture
 import android.media.AudioDeviceInfo
+import android.hardware.SensorManager
+import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -25,6 +27,7 @@ import net.maxeo.casadoc.VideoStudio
 import net.maxeo.casadoc.camera.*
 import net.maxeo.casadoc.ui.CameraPermission
 import net.maxeo.casadoc.ui.LightSystemIcons
+import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
@@ -40,7 +43,7 @@ import net.maxeo.casadoc.video.PairPoint
 import net.maxeo.casadoc.video.turned
 
 @Composable
-internal fun CameraScreen(studio: VideoStudio, target: CameraTarget, making: CameraMaking? = null, reveal: (File) -> Unit) {
+internal fun CameraScreen(studio: VideoStudio, target: CameraTarget, making: CameraMaking? = null, guided: Boolean = false, guide: () -> Unit = {}, reveal: (File) -> Unit) {
     val photo = target is CameraTarget.Photo
     val project = target as? CameraTarget.Project
     fun leave() {
@@ -71,9 +74,9 @@ internal fun CameraScreen(studio: VideoStudio, target: CameraTarget, making: Cam
                 if (previous != null) activity.requestedOrientation = previous
             }
         }
-        val playback = studio.playback
-        LifecycleResumeEffect(controller, playback) {
-            if (playback == null) controller.resume()
+        val hidden = guided || studio.playback != null
+        LifecycleResumeEffect(controller, hidden) {
+            if (!hidden) controller.resume()
             onPauseOrDispose { controller.pause() }
         }
         LaunchedEffect(controller, controller.counting) {
@@ -87,9 +90,10 @@ internal fun CameraScreen(studio: VideoStudio, target: CameraTarget, making: Cam
             if (controller.recording) view.keepScreenOn = true
             onDispose { view.keepScreenOn = previous }
         }
+        if (!hidden) VolumeKeys(controller::shutter)
         BackHandler { controller.back() }
-        if (photo) PhotoCameraContent(controller, making!!)
-        else CameraContent(controller) {
+        if (photo) PhotoCameraContent(controller, making!!, guide)
+        else CameraContent(controller, guide) {
             studio.lastTake?.let { take ->
                 TakeCard(take, { studio.playback = take.file }, controller::edit, {
                     studio.camera = null
@@ -101,9 +105,28 @@ internal fun CameraScreen(studio: VideoStudio, target: CameraTarget, making: Cam
     }
 }
 
+/** I tasti del volume scattano e avviano la ripresa. Coi fogli aperti sono di nuovo del volume: quelli hanno una finestra loro. */
+@Composable
+private fun VolumeKeys(press: () -> Unit) {
+    val view = LocalView.current
+    val current by rememberUpdatedState(press)
+    DisposableEffect(view) {
+        val listener = View.OnUnhandledKeyEventListener { _, event ->
+            val mine = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+            if (mine && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) current()
+            mine
+        }
+        view.addOnUnhandledKeyEventListener(listener)
+        onDispose { view.removeOnUnhandledKeyEventListener(listener) }
+    }
+}
+
 private fun Context.hasMicPermission() = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
 internal enum class SecondButton { OFF, ON, LIMITED, NOT_READY, UNAVAILABLE }
+
+/** Quello che si dice per un attimo al centro: un oggetto nuovo ogni volta, anche se le parole sono le stesse. */
+internal class Said(val text: String)
 
 internal class CameraController(
     private val context: Context,
@@ -124,6 +147,19 @@ internal class CameraController(
         private set
     var grid by mutableStateOf(preferences.getBoolean("grid", false))
         private set
+    var level by mutableStateOf(preferences.getBoolean("level", false))
+        private set
+    var mirror by mutableStateOf(preferences.getBoolean("mirror", false))
+        private set
+    var steady by mutableStateOf(Steady.valueOf(preferences.getString("steady", Steady.ON.name) ?: Steady.ON.name))
+        private set
+    /** In passi della fotocamera; [exposed] è quella su cui si è toccato. */
+    var exposure by mutableIntStateOf(0)
+        private set
+    private var exposed by mutableIntStateOf(0)
+    var paused by mutableStateOf(false)
+        private set
+    var said by mutableStateOf<Said?>(null)
     var timer by mutableIntStateOf(0)
         private set
     var counting by mutableIntStateOf(0)
@@ -135,7 +171,7 @@ internal class CameraController(
     val hasTorch get() = !photo && (hasFlash || pair != null && company.any { it.flash })
     val saving get() = phase == Phase.SAVING
     val shooting get() = phase == Phase.SHOOTING
-    private var plan: CameraPlan? = null
+    private var plan by mutableStateOf<CameraPlan?>(null)
     private var project by mutableStateOf<VideoProject?>(null)
     private var phase by mutableStateOf(Phase.CLOSED)
     private var point: Point? = null
@@ -168,7 +204,7 @@ internal class CameraController(
         private set
     var seconds by mutableIntStateOf(0)
         private set
-    var level by mutableFloatStateOf(0f)
+    var volume by mutableFloatStateOf(0f)
         private set
     var audio by mutableStateOf(!photo && context.hasMicPermission())
         private set
@@ -184,10 +220,13 @@ internal class CameraController(
     var look by mutableStateOf((VideoProjects.decodeLook(preferences.getString("pair_look", null)) ?: PairLook()).copy(swapped = false))
         private set
     var arranging by mutableStateOf(false)
+    /** Mentre si conta non si cambia niente. */
+    val free get() = ready && counting == 0
     var recordingDegrees by mutableStateOf<Int?>(null)
         private set
     var effect by mutableStateOf<EffectKind?>(null)
-    var zoomSeconds by mutableIntStateOf(3)
+    var zoomSeconds by mutableIntStateOf(0)
+        private set
     private var lock by mutableStateOf(false)
     var locked: Boolean
         get() = lock
@@ -195,7 +234,82 @@ internal class CameraController(
             lock = value
             if (!value) point = null
             adjust(value)
+            say(R.string.cam_tool_lock, onOff(value))
         }
+
+    private val hasLevel = context.getSystemService(SensorManager::class.java).levelSensor() != null
+    private val scene get() = ToolScene(photo, burst, lenses.getOrNull(zoomIndex), plan?.singles?.any { it.front } == true, hasLevel)
+    val tools get() = cameraTools(scene)
+    val marks get() = markedTools(scene, ToolValues(lock, timer.takeIf { !photo } ?: 0, zoomSeconds, mirror, steady))
+    val steadyNow get() = lenses.firstOrNull()?.steady(steady) ?: Steady.ON
+    val canSwitch get() = making?.request?.switchable == true
+    val canSwitchNow get() = phase == Phase.PREVIEW && counting == 0
+    fun switchTo(video: Boolean) { if (canSwitchNow && video == photo) making?.switch(video) }
+
+    /** Tocca un comando del pannello: accende, spegne o passa alla scelta dopo. */
+    fun use(tool: CameraTool) {
+        when (tool) {
+            CameraTool.LOCK -> locked = !locked
+            CameraTool.TIMER -> cycleTimer()
+            CameraTool.GRID -> {
+                grid = !grid
+                remember("grid", grid)
+                say(R.string.cam_grid, onOff(grid))
+            }
+            CameraTool.LEVEL -> {
+                level = !level
+                remember("level", level)
+                say(R.string.cam_level, onOff(level))
+            }
+            CameraTool.SLOW_ZOOM -> slowZoom(SLOW_ZOOMS.after(zoomSeconds))
+            CameraTool.MIRROR -> {
+                mirror = !mirror
+                remember("mirror", mirror)
+                say(R.string.cam_mirror, onOff(mirror))
+            }
+            CameraTool.STEADY -> steady(lenses.firstOrNull()?.steady.orEmpty().ifEmpty { return }.after(steadyNow))
+        }
+    }
+
+    /** Toglie una scelta segnata sull'immagine. */
+    fun clear(tool: CameraTool) = when (tool) {
+        CameraTool.SLOW_ZOOM -> slowZoom(0)
+        CameraTool.TIMER -> timer(0)
+        CameraTool.STEADY -> steady(Steady.ON)
+        else -> use(tool)
+    }
+
+    private fun slowZoom(seconds: Int) {
+        zoomSeconds = seconds
+        say(R.string.cam_slow_zoom, seconds(seconds))
+    }
+
+    private fun steady(next: Steady) {
+        steady = next
+        preferences.edit().putString("steady", next.name).apply()
+        adjust()
+        say(R.string.cam_steady, context.getString(next.label))
+    }
+
+    private fun remember(key: String, on: Boolean) = preferences.edit().putBoolean(key, on).apply()
+    private fun onOff(on: Boolean) = context.getString(if (on) R.string.office_on else R.string.office_off)
+    fun seconds(n: Int) = if (n == 0) onOff(false) else Formats.duration(n.toLong())
+
+    /** Il nome di una scelta e com'è adesso, al centro dello schermo. */
+    fun say(name: Int, value: String) {
+        said = Said(context.getString(R.string.cam_said, context.getString(name), value))
+    }
+
+    val exposureRange get() = lenses.getOrNull(exposed)?.exposure ?: 0..0
+    val exposureStops get() = exposure * (lenses.getOrNull(exposed)?.exposureStep ?: 0f)
+
+    fun expose(steps: Int) {
+        val next = steps.coerceIn(exposureRange)
+        if (next == exposure) return
+        exposure = next
+        adjust()
+        if (point != null) refocusLater()
+    }
     val canRetry get() = active && failed && phase == Phase.CLOSED && lenses.isNotEmpty()
     val ready get() = phase == Phase.PREVIEW || recording
     val recording get() = phase == Phase.RECORDING
@@ -234,12 +348,13 @@ internal class CameraController(
     }, { next ->
         phase = next
         if (next == Phase.PREVIEW || next == Phase.CLOSED) recordingDegrees = null
+        if (next != Phase.RECORDING) paused = false
         if (exit?.leaving == true) {
             if (next == Phase.RECORDING) record()
             if (next == Phase.CLOSED) leaveProject()
         }
     }, { peak, elapsed, inputs ->
-        level = peak
+        volume = peak
         seconds = elapsed
         devices = inputs
         if (mic != null && inputs.none { it.id == mic?.id }) mic = null
@@ -277,7 +392,23 @@ internal class CameraController(
                 preview()
             }
         }
-    }, ::face)
+    }, ::face, { on ->
+        paused = on
+        said = Said(context.getString(if (on) R.string.cam_paused else R.string.audio_resume))
+        if (!on) wish()
+    })
+
+    fun pauseRecording() {
+        if (recording) engine.pause(!paused)
+    }
+
+    /** Un tocco sulla seconda arrivato mentre non si poteva. */
+    private fun wish() {
+        val on = wanted ?: return
+        if (second == Second.STARTING || second == Second.STOPPING || paused) return
+        wanted = null
+        if (recording && second != Second.GONE && on != (second == Second.ON)) engine.second(on)
+    }
 
     /** Questa coppia non va: se è quella del foglio «Due camere» sparisce anche da lì. */
     private fun refuse() {
@@ -291,17 +422,14 @@ internal class CameraController(
     private fun secondNow(state: Second) {
         second = state
         val shown = duo.takeIf { state == Second.ON }
-        val wish = wanted.takeIf { state == Second.ON || state == Second.OFF || state == Second.GONE }
-        if (wish != null) {
-            wanted = null
-            if (recording && state != Second.GONE && wish != (state == Second.ON)) engine.second(wish)
-        }
+        wish()
         if (state == Second.STARTING || shown == pair) return
         val index = zoomIndex
         pair = shown
         if (!hasTorch) torch = false
         if (shown == null) {
             if (point?.index == 1) point = null
+            if (exposed == 1) unexpose()
             rememberLook()
         }
         if (index != zoomIndex) {
@@ -421,7 +549,14 @@ internal class CameraController(
         if (index < lenses.size) preview()
     }
 
-    private fun controls() = Controls(zoom, locked, point, if (hasFlash) flash else Flash.OFF, zoomIndex, torch && hasTorch, following && pair != null)
+    private fun controls() = Controls(zoom, locked, point, if (hasFlash) flash else Flash.OFF, zoomIndex, torch && hasTorch, following && pair != null,
+        exposure, exposed, steady)
+
+    private fun unexpose() {
+        exposure = 0
+        exposed = 0
+    }
+
     private fun preview() {
         if (!active || closed || lenses.isEmpty()) return
         failed = false
@@ -439,6 +574,7 @@ internal class CameraController(
         animation?.cancel()
         point = null
         lock = false
+        unexpose()
         zoom = 1f
         look = look.copy(swapped = false)
         duo = next?.first
@@ -472,7 +608,7 @@ internal class CameraController(
     /** Se la seconda è già pronta cambia solo lei, anche mentre si registra; se non si può lo dice. */
     fun toggleSecond() {
         if (!ready) return
-        if (second == Second.STARTING || second == Second.STOPPING) {
+        if (second == Second.STARTING || second == Second.STOPPING || paused) {
             wanted = !secondShown
             return
         }
@@ -515,6 +651,7 @@ internal class CameraController(
     fun choose(value: Quality) {
         if (phase == Phase.PREVIEW && value in choices.map { it.quality } && value != quality) {
             quality = value
+            say(R.string.convert_quality, context.getString(R.string.cam_format, value.size(), value.fps))
             if (!twoAllowed) pair = null
             preview()
         }
@@ -536,26 +673,36 @@ internal class CameraController(
     fun toggleTorch() {
         torch = !torch
         adjust()
+        say(R.string.cam_light, onOff(torch))
     }
 
     fun cycleFlash() {
         flash = Flash.entries[(flash.ordinal + 1) % Flash.entries.size]
         preferences.edit().putString("flash", flash.name).apply()
         adjust()
+        said = Said(context.getString(when (flash) {
+            Flash.AUTO -> R.string.cam_flash_auto
+            Flash.ON -> R.string.cam_flash_on
+            Flash.OFF -> R.string.cam_flash_off
+        }))
     }
 
     fun cycleFormat() {
         format = PhotoFormat.entries[(format.ordinal + 1) % PhotoFormat.entries.size]
         preferences.edit().putString("format", format.name).apply()
+        say(R.string.model_format, context.getString(format.label))
     }
 
-    fun toggleGrid() {
-        grid = !grid
-        preferences.edit().putBoolean("grid", grid).apply()
+    fun cycleTimer() = timer(TIMERS.after(timer))
+
+    private fun timer(seconds: Int) {
+        timer = seconds
+        say(R.string.cam_timer, seconds(seconds))
     }
 
-    fun cycleTimer() {
-        timer = when (timer) { 0 -> 3; 3 -> 10; else -> 0 }
+    fun choose(kind: EffectKind?) {
+        effect = kind
+        say(R.string.cam_effects, context.getString(kind.label(R.string.cam_none)))
     }
 
     fun shutter() {
@@ -564,13 +711,15 @@ internal class CameraController(
             return
         }
         if (!ready) return
-        if (timer > 0) counting = timer else shoot()
+        if (timer > 0 && !recording) counting = timer else fire()
     }
+
+    private fun fire() = if (photo) shoot() else record()
 
     fun tick() {
         if (counting <= 0) return
         counting--
-        if (counting == 0) shoot()
+        if (counting == 0) fire()
     }
 
     private fun shoot() {
@@ -578,7 +727,7 @@ internal class CameraController(
         val look = effect
         val shape = format
         phase = Phase.SHOOTING
-        engine.shoot(file, (view.display?.rotation ?: 0) * 90) { making.photographed(file, shape, look) }
+        engine.shoot(file, (view.display?.rotation ?: 0) * 90, mirror && CameraTool.MIRROR in marks) { making.photographed(file, shape, look) }
     }
 
     fun edit() {
@@ -611,7 +760,14 @@ internal class CameraController(
     fun focus(index: Int, x: Float, y: Float) {
         if (locked || shooting) return
         point = Point(index, x, y)
+        // un punto nuovo si misura da capo
+        exposure = 0
+        exposed = index
         adjust(true)
+        refocusLater()
+    }
+
+    private fun refocusLater() {
         view.removeCallbacks(continuousFocus)
         view.postDelayed(continuousFocus, 3000)
     }

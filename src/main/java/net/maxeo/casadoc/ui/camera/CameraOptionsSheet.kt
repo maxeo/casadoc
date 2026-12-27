@@ -62,8 +62,7 @@ import net.maxeo.casadoc.video.PairLayout
 @Composable
 internal fun Quality.label() = stringResource(R.string.cam_format, size(), fps)
 
-@Composable
-internal fun effectName(kind: EffectKind?, fallback: Int) = stringResource(when (kind) {
+internal fun EffectKind?.label(fallback: Int) = when (this) {
     null -> fallback
     EffectKind.GRAY -> R.string.cam_gray
     EffectKind.SEPIA -> R.string.books_paper_sepia
@@ -73,7 +72,10 @@ internal fun effectName(kind: EffectKind?, fallback: Int) = stringResource(when 
     EffectKind.BLUR -> R.string.cam_blur
     // con la fotocamera gli altri non ci sono
     else -> fallback
-})
+}
+
+@Composable
+internal fun effectName(kind: EffectKind?, fallback: Int) = stringResource(kind.label(fallback))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -180,7 +182,7 @@ private fun Effects(c: CameraController, view: TextureView?, dismiss: () -> Unit
         runCatching { view?.getBitmap(160, 160 * view.height / view.width.coerceAtLeast(1))?.asImageBitmap() }.getOrNull()
     }
     val effects = listOf(null) + EffectKind.CAMERA.filter { it != EffectKind.BLUR || Build.VERSION.SDK_INT >= 31 }
-    Grid(effects, 3, c.effect, { c.effect = it; dismiss() }) { kind ->
+    Grid(effects, 3, c.effect, { c.choose(it); dismiss() }) { kind ->
         val tile = Modifier.fillMaxWidth().aspectRatio(1.6f).clip(MaterialTheme.shapes.small)
         val blur = if (kind == EffectKind.BLUR) Modifier.blur(EffectColors.BLUR_RADIUS.dp) else Modifier
         val filter = kind?.let { ColorFilter.colorMatrix(ColorMatrix(EffectColors.matrix(it))) }
