@@ -10,14 +10,21 @@ enum class Blend(val key: String) {
     HUE("hue "), SATURATION("sat "), HARD_LIGHT("hLit"), DODGE("div "), BURN("idiv"), ADD("lddg"), LINEAR_BURN("lbrn"), EXCLUSION("smud"), SUBTRACT("fsub"), DIVIDE("fdiv"),
     VIVID_LIGHT("vLit"), LINEAR_LIGHT("lLit"), PIN_LIGHT("pLit"), HARD_MIX("hMix");
 
+    /** Qui il riempimento cambia il colore prima di fonderlo; nelle altre vale quanto l'opacità. */
+    val filled get() = this in FILLED
+
     companion object {
         val OFFERED = entries.take(10)
+        private val FILLED = setOf(BURN, LINEAR_BURN, DODGE, ADD, VIVID_LIGHT, LINEAR_LIGHT, HARD_MIX, DIFFERENCE)
         fun of(key: String) = entries.find { it.key == key }
     }
 }
 
 /** I punti di un livello o di una maschera: il file [name] nella cartella della bozza (vedi [PixelFile]). [clear]: ha punti trasparenti. */
 data class PixelRef(val name: String, val width: Int, val height: Int, val clear: Boolean = true) {
+    /** I punti di quelli che vivono solo in memoria (vedi [PixelStore.loose]): ci sono finché qualcuno usa questo. */
+    internal var held: Any? = null
+
     val box get() = Box(0.0, 0.0, width.toDouble(), height.toDouble())
 }
 
@@ -42,7 +49,15 @@ data class Layer(
     val id: String, val name: String, val content: Content, val opacity: Float = 1f, val blend: Blend = Blend.NORMAL, val visible: Boolean = true, val locked: Boolean = false,
     /** Vale solo dove c'è il livello sotto, il primo che non è agganciato a sua volta. */
     val clipped: Boolean = false, val mask: Mask? = null,
+    /** Il riempimento, che gli altri programmi tengono a parte: vedi [Blend.filled]. Qui si conserva, non si cambia. */
+    val fill: Float = 1f,
 ) {
+    /** Quanto copre in tutto, dove le due cose non si possono dire separate. */
+    val cover get() = opacity * fill
+
+    /** Senza niente che lo attenui. */
+    fun full() = copy(opacity = 1f, fill = 1f)
+
     val adjustment get() = (content as? Adjust)?.settings
 
     /** Tutti i file di punti che usa. */
@@ -66,9 +81,11 @@ data class PhotoProject(
     val wide: Boolean = false,
     /** Punti per pollice, da riscrivere come si sono trovati. */
     val density: Float = 72f,
+    /** La zona scelta: pennelli e regolazioni nuove valgono solo lì. Nei file finiti non c'è. */
+    val selection: Mask? = null,
 ) {
     val box get() = Box(0.0, 0.0, width.toDouble(), height.toDouble())
-    val files get() = layers.flatMapTo(LinkedHashSet()) { it.files }
+    val files get() = layers.flatMapTo(LinkedHashSet()) { it.files }.also { all -> selection?.let { all += it.pixels.name } }
 
     /** Tutti i livelli, anche dentro i gruppi, dal più basso; un gruppo viene dopo quelli che contiene. */
     val all: List<Layer> by lazy { layers.flatMap { it.all } }
@@ -107,6 +124,9 @@ data class Curves(val all: List<Knot> = LINE, val red: List<Knot> = LINE, val gr
 
     companion object {
         val LINE = listOf(Knot(0, 0), Knot(255, 255))
+
+        /** I punti che può avere ogni canale: con uno di più Photoshop butta via la curva. */
+        const val MOST = 16
     }
 }
 
@@ -164,6 +184,16 @@ data class Grain(val amount: Float = 0.4f, val size: Float = 0.3f) : Effect {
 /** Negativa schiarisce i bordi. */
 data class Vignette(val amount: Float = 0.5f, val size: Float = 0.5f) : Effect {
     override val neutral get() = amount == 0f
+    val strength get() = amount * 0.95f
+
+    /** Dove comincia, dal centro (0) agli angoli (1). */
+    val from get() = 0.05f + 0.6f * size
+
+    /** Quanto nero, o quanto bianco, c'è in quel punto (da 0 a 1 per lato): come fa lo shader. */
+    fun cover(x: Double, y: Double): Double {
+        val t = ((kotlin.math.hypot(x * 2 - 1, y * 2 - 1) / 1.4142 - from) / 0.8).coerceIn(0.0, 1.0)
+        return t * t * (3 - 2 * t) * kotlin.math.abs(strength)
+    }
 }
 
 /** I livelli con quelli agganciati a ciascuno. */

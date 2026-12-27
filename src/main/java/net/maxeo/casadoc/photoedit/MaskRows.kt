@@ -27,8 +27,10 @@ fun PixelStore.maskRows(m: Mask, left: Int, top: Int, w: Int, h: Int, into: IntA
         val py = back.y(left + x + 0.5, top + y + 0.5)
         val edge = (minOf(px, pw - px) / stepX + 0.5).coerceIn(0.0, 1.0) * (minOf(py, ph - py) / stepY + 0.5).coerceIn(0.0, 1.0)
         val value = if (edge <= 0) 0.0 else {
-            val (ix, iy) = floor(px - 0.5).toInt() to floor(py - 0.5).toInt()
-            val (fx, fy) = px - 0.5 - ix to py - 0.5 - iy
+            val ix = floor(px - 0.5).toInt()
+            val iy = floor(py - 0.5).toInt()
+            val fx = px - 0.5 - ix
+            val fy = py - 0.5 - iy
             (at(ix, iy) * (1 - fx) + at(ix + 1, iy) * fx) * (1 - fy) + (at(ix, iy + 1) * (1 - fx) + at(ix + 1, iy + 1) * fx) * fy
         }
         into[y * w + x] = Math.round(m.outside + (value - m.outside) * edge).toInt()

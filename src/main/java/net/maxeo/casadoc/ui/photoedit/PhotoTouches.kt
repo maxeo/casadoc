@@ -8,10 +8,13 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.PhotoSession
+import net.maxeo.casadoc.R
 import net.maxeo.casadoc.photoedit.Edits
 import net.maxeo.casadoc.photoedit.Layer
 import net.maxeo.casadoc.photoedit.Picture
+import net.maxeo.casadoc.photoedit.degrees
 import net.maxeo.casadoc.photoedit.gl.Sight
+import net.maxeo.casadoc.photoedit.hit
 import net.maxeo.casadoc.retouch.Affine
 import net.maxeo.casadoc.retouch.Box
 import net.maxeo.casadoc.retouch.Geometry
@@ -41,52 +44,56 @@ private fun knob(shown: List<Offset>, far: Float): Offset {
     return if (long < 1f) top - Offset(0f, far) else top + way * (far / long)
 }
 
-/** Sposta, ingrandisce e gira il livello scelto: il dito dentro lo sposta, sugli angoli lo ingrandisce, sulla maniglia lo gira. */
-internal class MoveTouch(private val session: PhotoSession, private val looking: Looking, private val near: Float, private val far: Float, private val guides: (Edits.Snap?) -> Unit, private val refused: () -> Unit) : Touching {
-    private enum class Way { MOVE, SCALE, TURN }
+/**
+ * Sposta, ingrandisce e gira il livello scelto: trascinando lo si sposta, dagli angoli lo si ingrandisce, dalla maniglia lo si gira. Un tocco sceglie
+ * quello che si vede sotto il dito.
+ */
+internal class MoveTouch(private val session: PhotoSession, private val looking: Looking, private val near: Float, private val far: Float, private val guides: (Edits.Snap?) -> Unit, private val refused: (Int) -> Unit) : Touching {
+    private enum class Way { MOVE, SCALE, TURN, LOOK }
 
     private var way = Way.MOVE
     private var layer: Layer? = null
+    private var still = false
     private var center = Offset.Zero
     private var from = Offset.Zero
+    private var last = Offset.Zero
+    override val holds get() = way == Way.MOVE || way == Way.LOOK
 
     override fun start(at: Offset): Boolean {
         val p = session.project
         val sight = looking.of(p)
         from = looking.point(p, at)
-        layer = session.layer
-        val shown = layer?.let(::corners)?.map(sight::out)
-        if (shown != null) {
+        last = Offset.Zero
+        val l = session.layer
+        layer = l
+        val shown = l?.let(::corners)?.map(sight::out)
+        still = l != null && (l.locked || !Edits.shown(p, l.id))
+        // senza un'immagine scelta si sposta la vista
+        way = if (shown == null) Way.LOOK else {
             center = looking.point(p, shown.middle())
-            way = when {
+            when {
+                still -> Way.MOVE
                 (knob(shown, far) - at).getDistance() <= near -> Way.TURN
                 shown.any { (it - at).getDistance() <= near } -> Way.SCALE
                 else -> Way.MOVE
             }
         }
-        if (shown == null || way == Way.MOVE && !inside(corners(layer!!)!!, from)) {
-            // fuori dal livello scelto si sceglie quello che c'è lì sotto; dove non c'è niente si sposta la vista
-            val hit = p.layers.lastOrNull { l -> l.visible && l.adjustment == null && !l.locked && corners(l)?.let { inside(it, from) } == true } ?: return false
-            session.selected = hit.id
-            layer = hit
-            way = Way.MOVE
-        }
         return true
     }
 
-    private fun inside(q: List<Offset>, p: Offset): Boolean {
-        val sides = q.indices.map { i -> (q[(i + 1) % 4] - q[i]).let { s -> (p - q[i]).let { v -> s.x * v.y - s.y * v.x } } }
-        return sides.all { it >= 0 } || sides.all { it <= 0 }
-    }
-
     override fun move(at: Offset, by: Offset) {
+        if (way == Way.LOOK) {
+            looking.zoom(session.project, 1f, at, by - last)
+            last = by
+            return
+        }
         val l = layer ?: return
-        if (l.locked) return
+        if (still) return
         val p = session.base
         val zoom = looking.of(p).zoom
         val now = looking.point(p, at)
         val change = when (way) {
-            Way.MOVE -> {
+            Way.MOVE, Way.LOOK -> {
                 val (dx, dy) = (by.x / zoom).toDouble() to (by.y / zoom).toDouble()
                 val box = corners(l)!!.let { c -> Box(c.minOf { it.x }.toDouble(), c.minOf { it.y }.toDouble(), c.maxOf { it.x }.toDouble(), c.maxOf { it.y }.toDouble()) }.moved(dx, dy)
                 val snap = Edits.snap(p, box, (SNAP / zoom).toDouble()).also(guides)
@@ -99,7 +106,7 @@ internal class MoveTouch(private val session: PhotoSession, private val looking:
             }
             Way.TURN -> {
                 fun angle(o: Offset) = atan2((o.y - center.y).toDouble(), (o.x - center.x).toDouble()) * 180 / PI
-                val before = (l.content as? Picture)?.place?.let { Math.toDegrees(atan2(it.d, it.a)) } ?: 0.0
+                val before = (l.content as? Picture)?.place?.degrees ?: 0.0
                 var to = before + angle(now) - angle(from)
                 // vicino al dritto ci si ferma
                 (to / 90).roundToInt().let { if (abs(to - it * 90) < 2.5) to = it * 90.0 }
@@ -111,7 +118,9 @@ internal class MoveTouch(private val session: PhotoSession, private val looking:
 
     override fun end(moved: Boolean) {
         guides(null)
-        if (moved && layer?.locked == true) refused()
+        val l = layer
+        if (!moved) runCatching { session.store.hit(session.project, from.x.toDouble(), from.y.toDouble()) }.getOrNull()?.let { session.selected = it.id }
+        else if (still && l != null && way != Way.LOOK) refused(if (l.locked) R.string.photoedit_locked_detail else R.string.photoedit_hidden_detail)
         session.settle()
     }
 

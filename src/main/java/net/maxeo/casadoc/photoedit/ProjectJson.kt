@@ -15,13 +15,13 @@ object ProjectJson {
     const val VERSION = 1
 
     fun write(p: PhotoProject): JsonObject = JsonObject(
-        "version" to number(VERSION), "width" to number(p.width), "height" to number(p.height), "wide" to only(p.wide), "density" to number(p.density), "layers" to JsonArray(p.layers.map(::layer)),
+        "version" to number(VERSION), "width" to number(p.width), "height" to number(p.height), "wide" to only(p.wide), "density" to number(p.density), "layers" to JsonArray(p.layers.map(::layer)), "selection" to p.selection?.let(::mask),
     )
 
     fun read(v: JsonValue): PhotoProject {
         val o = v as? JsonObject ?: throw JsonException("immagine")
         if (o.int("version") != VERSION) throw JsonException("versione")
-        val p = PhotoProject(o.int("width"), o.int("height"), o.list("layers").map(::layer), o.flag("wide"), o.float("density", 72f).takeIf { it in 1f..30_000f } ?: 72f)
+        val p = PhotoProject(o.int("width"), o.int("height"), o.list("layers").map(::layer), o.flag("wide"), o.float("density", 72f).takeIf { it in 1f..30_000f } ?: 72f, o.obj("selection")?.let(::mask))
         if (p.width !in 1..MOST || p.height !in 1..MOST || p.all.distinctBy { it.id }.size != p.all.size) throw JsonException("misure")
         return p
     }
@@ -29,9 +29,9 @@ object ProjectJson {
     private const val MOST = 300_000
 
     private fun layer(l: Layer): JsonObject = JsonObject(
-        "id" to JsonText(l.id), "name" to JsonText(l.name), "opacity" to number(l.opacity).takeIf { l.opacity != 1f }, "blend" to JsonText(l.blend.name).takeIf { l.blend != Blend.NORMAL },
+        "id" to JsonText(l.id), "name" to JsonText(l.name), "opacity" to number(l.opacity).takeIf { l.opacity != 1f }, "fill" to number(l.fill).takeIf { l.fill != 1f }, "blend" to JsonText(l.blend.name).takeIf { l.blend != Blend.NORMAL },
         "hidden" to only(!l.visible), "locked" to only(l.locked), "clipped" to only(l.clipped),
-        "mask" to l.mask?.let { JsonObject("pixels" to pixels(it.pixels), "place" to place(it.place), "outside" to number(it.outside), "off" to only(!it.on)) },
+        "mask" to l.mask?.let(::mask),
         "picture" to (l.content as? Picture)?.let { JsonObject("pixels" to pixels(it.pixels), "place" to place(it.place)) },
         "group" to (l.content as? Group)?.let { g -> JsonObject("through" to JsonBool(g.through), "layers" to JsonArray(g.layers.map(::layer))) },
         "adjust" to l.adjustment?.let(::adjustment),
@@ -41,8 +41,11 @@ object ProjectJson {
         val content = o.obj("picture")?.let { Picture(pixels(it), place(it)) } ?: o.obj("group")?.let { g -> Group(g.list("layers").map(::layer), g.flag("through")) }
             ?: o.obj("adjust")?.let { Adjust(adjustment(it)) } ?: throw JsonException("livello")
         return Layer(o.string("id"), o.string("name"), content, o.float("opacity", 1f).coerceIn(0f, 1f), o["blend"].text?.let { b -> Blend.entries.find { it.name == b } } ?: Blend.NORMAL,
-            !o.flag("hidden"), o.flag("locked"), o.flag("clipped"), o.obj("mask")?.let { Mask(pixels(it), place(it), o.obj("mask")!!.int("outside").coerceIn(0, 255), !it.flag("off")) })
+            !o.flag("hidden"), o.flag("locked"), o.flag("clipped"), o.obj("mask")?.let(::mask), o.float("fill", 1f).coerceIn(0f, 1f))
     }
+
+    private fun mask(m: Mask) = JsonObject("pixels" to pixels(m.pixels), "place" to place(m.place), "outside" to number(m.outside), "off" to only(!m.on))
+    private fun mask(o: JsonObject) = Mask(pixels(o), place(o), o.int("outside").coerceIn(0, 255), !o.flag("off"))
 
     private fun pixels(p: PixelRef) = JsonObject("name" to JsonText(p.name), "width" to number(p.width), "height" to number(p.height), "clear" to only(p.clear))
 

@@ -164,6 +164,148 @@ class PsdFilesTest {
         assertEquals(90 to 70, seen.width to seen.height)
     }
 
+    /** I livelli che vedono gli altri programmi, e quanto l'aspetto è lontano da quello di qui. */
+    private fun forOthers(p: PhotoProject, name: String): Pair<PhotoProject, Int> {
+        val file = written(p, name)
+        assertEquals(p.all.map { it.adjustment }, PsdOpener(file, store).open().project.all.map { it.adjustment })
+        RandomAccessFile(file, "rw").use { it.setLength(it.length() - 1) }
+        val o = PsdOpener(file, store).open().project
+        val (now, was) = drawing.whole(o) to drawing.whole(p)
+        return o to now.indices.maxOf { apart(now[it], was[it]) }
+    }
+
+    /** I blocchi di tutti i livelli di [file], col livello, il nome del blocco e i suoi dati; ogni livello deve finire dove dice. */
+    private fun blocks(file: File): List<Pair<String, ByteArray>> {
+        val b = file.readBytes()
+        val d = java.nio.ByteBuffer.wrap(b)
+        var p = 30 + d.getInt(26)
+        p += 4 + d.getInt(p) + 8
+        val out = ArrayList<Pair<String, ByteArray>>()
+        val count = kotlin.math.abs(d.getShort(p).toInt())
+        p += 2
+        repeat(count) {
+            p += 18 + d.getShort(p + 16) * 6
+            val end = p + 16 + d.getInt(p + 12)
+            var q = p + 16
+            q += 4 + d.getInt(q)
+            q += 4 + d.getInt(q)
+            // il nome corto riempie quattro byte per volta
+            q += (b[q].toInt() + 4) / 4 * 4
+            while (q < end) {
+                assertEquals("8BIM", String(b, q, 4, Charsets.ISO_8859_1))
+                val size = d.getInt(q + 8)
+                out += String(b, q + 4, 4, Charsets.ISO_8859_1) to b.copyOfRange(q + 12, q + 12 + size)
+                q += 12 + size
+            }
+            assertEquals(end, q)
+            p = end
+        }
+        return out
+    }
+
+    /** I punti dei quattro canali e quelli della copia in fondo al blocco. */
+    private fun counts(curve: ByteArray): List<Int> {
+        val d = java.nio.ByteBuffer.wrap(curve)
+        var p = 7
+        val out = ArrayList<Int>()
+        fun channel() = d.getShort(p).toInt().let { out += it; p += 2 + it * 4 }
+        repeat(4) { channel() }
+        p += 10
+        repeat(4) { p += 2; channel() }
+        return out
+    }
+
+    @Test fun `tutti i blocchi di un livello sono lunghi multipli di quattro`() {
+        val all = listOf(Levels(), Curves(all = listOf(Knot(0, 0), Knot(90, 120), Knot(255, 255))), Curves(red = listOf(Knot(0, 9), Knot(80, 60), Knot(120, 130), Knot(255, 255))), HueSaturation(), HueSaturation(colorize = true), Balance(), BlackWhite(), BlackWhite(tint = 0x80a0c0), Exposure(0.4f), Invert, Mixer(), Light(0.3f, warmth = 0.5f, saturation = 0.4f))
+        val ground = picture(20, 10) { x, y -> color(x * 9, y * 9, 40) }
+        // nomi di ogni lunghezza, anche con lettere che nel nome corto non ci sono
+        for (n in 0..9) {
+            val name = "Àbcdefghi".take(n)
+            val p = PhotoProject(20, 10, listOf(Layer("a", name, Picture(ground), locked = true)) + all.mapIndexed { i, a -> Layer("l$i", name + "x".repeat(i % 4), Adjust(a), visible = false) } + Layer("g", name, Group(listOf(Layer("b", name, Picture(ground))))))
+            val found = blocks(written(p, "blocchi$n.psd"))
+            assertEquals(emptyList<String>(), found.filter { it.second.size % 4 != 0 }.map { it.first })
+            assertTrue(found.map { it.first }.toSet().containsAll(setOf("luni", "lspf", "lsct", "levl", "curv", "hue2", "blnc", "blwh", "expA", "nvrt", "mixr")))
+        }
+    }
+
+    private val special = listOf(Blend.BURN, Blend.LINEAR_BURN, Blend.DODGE, Blend.ADD, Blend.VIVID_LIGHT, Blend.LINEAR_LIGHT, Blend.HARD_MIX, Blend.DIFFERENCE)
+
+    @Test fun `opacità e riempimento non sono la stessa cosa in otto fusioni`() {
+        val o = open("fills.psd")
+        assertEquals(special + special, o.project.layers.drop(1).map { it.blend })
+        assertEquals(List(8) { 1f to 77 / 255f } + List(8) { 77 / 255f to 1f }, o.project.layers.drop(1).map { it.opacity to it.fill })
+        val (a, b) = drawing.whole(o.project) to points(o.whole!!)
+        val d = a.indices.map { apart(a[it], b[it]) }
+        // dove Luce vivida e Miscela dura saltano da un colore all'altro un arrotondamento basta a cambiare punto
+        assertTrue("${d.average()}", d.count { it > 2 } < 8 && d.average() < 0.6)
+    }
+
+    @Test fun `opacità e riempimento si riscrivono come stavano`() {
+        val ground = picture(48, 40) { x, y -> color(x * 5, 255 - x * 5, y * 6) }
+        val spot = picture(20, 20) { x, y -> color(x * 12, y * 12, 200, if (x > 15) 120 else 255) }
+        val lights = special.flatMapIndexed { i, b -> listOf(Layer("o$i", "", Picture(spot, moved(i * 4, 0)), opacity = 0.4f, blend = b), Layer("f$i", "", Picture(spot, moved(i * 4, 21)), blend = b, fill = 0.4f)) } +
+            Layer("n", "", Picture(spot, moved(-5, 10)), opacity = 0.8f, fill = 0.4f)
+        val p = PhotoProject(48, 40, listOf(Layer("a", "", Picture(ground))) + lights)
+        assertEquals(p, ProjectJson.read(ProjectJson.write(p)))
+        val file = written(p)
+        assertEquals(p.layers.map { Math.round(it.fill * 255) }, blocks(file).filter { it.first == "iOpa" }.map { it.second[0].toInt() and 255 })
+        val (o, most) = forOthers(p, "altri.psd")
+        assertEquals(p.layers.map { Triple(it.blend, Math.round(it.opacity * 255), Math.round(it.fill * 255)) }, o.layers.map { Triple(it.blend, Math.round(it.opacity * 255), Math.round(it.fill * 255)) })
+        assertTrue("$most", most <= 1)
+        // l'opacità cambiata qui non tocca il riempimento
+        val changed = o.copy(layers = o.layers.map { it.copy(opacity = 0.2f) })
+        assertEquals(o.layers.map { it.fill }, forOthers(changed, "cambiata.psd").first.layers.map { it.fill })
+    }
+
+    @Test fun `una curva non ha mai più di sedici punti, da dovunque arrivi`() {
+        val random = java.util.Random(5)
+        fun rising(n: Int): List<Knot> {
+            val steps = List(n) { 0.3 + random.nextDouble() }
+            return List(n) { i -> Knot(i * 255 / (n - 1), (steps.take(i + 1).sum() / steps.sum() * 255).toInt()) }
+        }
+        val many = List(20) { rising(17 + it % 3) }
+        for (k in many) {
+            val few = Spline.few(k)
+            assertTrue(few.size <= 16)
+            val (a, b) = Spline.of(k) to Spline.of(few)
+            val far = (0..255).maxOf { kotlin.math.abs(a.at(it / 255f) - b.at(it / 255f)) * 255 }
+            assertTrue("$k $far", far <= 1f)
+        }
+        // com'è scritta in un file: nostra, e luminosità e contrasto di un altro programma
+        val ground = Layer("a", "a", Picture(picture(20, 10) { x, y -> color(x * 9, y * 9, 40) }))
+        val bright = listOf("bright.psd", "brightlegacy.psd").map { open(it).project.layers.last().adjustment as Curves }
+        for (c in bright) assertTrue(listOf(c.all, c.red, c.green, c.blue).all { it.size <= 16 })
+        val lights = listOf(Light(1f, 1f, 1f, -1f, 1f, 1f), Light(-1f, -1f, -1f, 1f, -1f, -1f))
+        val curves = many.map { Curves(all = it, blue = it) } + bright + lights
+        val written = blocks(written(PhotoProject(20, 10, listOf(ground) + curves.mapIndexed { i, a -> Layer("c$i", "c", Adjust(a)) }), "curve.psd")).filter { it.first == "curv" }
+        assertTrue(written.size >= curves.size)
+        for ((_, b) in written) assertTrue(counts(b).all { it in 2..16 })
+    }
+
+    @Test fun `vignettatura e grana non coprono quello che c'è sotto`() {
+        val ground = Layer("a", "Foto", Picture(picture(90, 70) { x, y -> color(x * 255 / 89, y * 255 / 69, 120) }))
+        val spot = Layer("b", "Macchia", Picture(picture(50, 40) { x, y -> color(250, x * 5, y * 6, if (x < 10) x * 20 else 255) }, moved(30, 25)))
+        val soft = Mask(store.create(90, 70, IntArray(90 * 70) { it % 90 * 255 / 89 }, 1))
+        for ((i, a) in listOf(Vignette(0.8f, 0.2f), Vignette(-0.6f, 0.4f), Grain(1f, 1f), Grain(0.4f, 0.3f)).withIndex()) {
+            val l = Layer("v", "Sopra", Adjust(a))
+            val blend = if (a is Grain) Blend.LINEAR_LIGHT else Blend.NORMAL
+            val cases = listOf(listOf(ground, l), listOf(ground, spot, l.copy(opacity = 0.6f, mask = soft)), listOf(ground, spot, l.copy(clipped = true)), listOf(ground, Layer("g", "Gruppo", Group(listOf(spot, l)), opacity = 0.5f)))
+            for ((j, layers) in cases.withIndex()) {
+                val (o, far) = forOthers(PhotoProject(90, 70, layers), "sopra$i$j.psd")
+                assertTrue("$a $j: $far", far <= 2)
+                val top = o.all.first { it.name == "Sopra" }
+                assertEquals(blend, top.blend)
+                assertEquals(j == 2, top.clipped)
+                if (a is Vignette) assertTrue((top.content as Picture).pixels.clear)
+            }
+            // dove sotto è trasparente un livello sopra lo riempirebbe: lì resta l'immagine intera
+            val (o, far) = forOthers(PhotoProject(90, 70, listOf(spot, l)), "vuoto$i.psd")
+            assertTrue("$a: $far", far <= 1)
+            assertEquals(Blend.NORMAL, o.layers.last().blend)
+            assertTrue(!o.layers[0].visible)
+        }
+    }
+
     @Test fun `la trasparenza resta trasparente`() {
         val spot = picture(20, 20) { x, _ -> color(200, 40, 10, x * 13) }
         val p = PhotoProject(50, 40, listOf(Layer("a", "Solo", Picture(spot, moved(10, 10)))))

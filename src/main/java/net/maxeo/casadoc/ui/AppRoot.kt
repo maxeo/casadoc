@@ -106,6 +106,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     val barSpace = remember { mutableStateOf(0.dp) }
 
     fun reveal(file: File) {
+        if (!model.photoEditor.unsaved) model.photoEditor.close()
         val id = model.app.library.idOf(file)
         if (id != null) return model.showInDocuments(id)
         model.clearScreens()
@@ -124,7 +125,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
                     return@collectLatest
                 }
                 // andandoci si perderebbero le modifiche non ancora salvate
-                val file = n.file?.takeIf { (model.app.library.idOf(it) != null || files.canVisit(it)) && !model.busy }
+                val file = n.file?.takeIf { (model.app.library.idOf(it) != null || files.canVisit(it)) && !model.engaged }
                 val folder = n.folder?.takeIf { !model.busy }
                 val text = n.text.toString()
                 val action = when {

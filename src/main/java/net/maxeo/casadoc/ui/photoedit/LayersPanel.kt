@@ -80,7 +80,7 @@ internal fun LayersPanel(editor: PhotoEditor, session: PhotoSession, onAdd: () -
         for (l in all.asReversed()) {
             LayerRow(editor, session, l, depth) { renaming = l.id }
             if (l.id == session.selected) Chosen(session, l)
-            (l.content as? Group)?.let { rows(it.layers, depth + 1) }
+            if (l.id in session.opened) (l.content as? Group)?.let { rows(it.layers, depth + 1) }
         }
     }
     rows(p.layers, 0)
@@ -95,7 +95,14 @@ private fun LayerRow(editor: PhotoEditor, session: PhotoSession, l: Layer, depth
         Modifier.fillMaxWidth().background(if (chosen) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent).padding(start = 8.dp + 20.dp * minOf(depth, 4), end = 4.dp),
         Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
     ) {
-        IconAction(if (l.visible) Icons.Eye else HiddenIcon, stringResource(if (l.visible) R.string.photoedit_hide_named else R.string.photoedit_show_named, name)) { session.update(l.id) { it.copy(visible = !it.visible) } }
+        IconAction(if (l.visible) Icons.Eye else HiddenIcon, stringResource(if (l.visible) R.string.photoedit_hide_named else R.string.photoedit_show_named, name)) {
+            session.update(l.id) { it.copy(visible = !it.visible) }
+            // tolta la foto «com'era» si lavora su quello che copriva
+            if (l.visible && chosen && l.name == tr(R.string.photoedit_layer_as_it_was)) Edits.siblings(session.project, l.id).let { all -> all.take(all.indexOfFirst { it.id == l.id }).let { under -> under.lastOrNull { it.visible } ?: under.lastOrNull() } }?.let { session.selected = it.id }
+        }
+        if (l.content is Group) (l.id in session.opened).let { open ->
+            IconAction(if (open) Icons.Down else Icons.Right, stringResource(if (open) R.string.photoedit_close_group else R.string.photoedit_open_group, name)) { session.opened = if (open) session.opened - l.id else session.opened + l.id }
+        }
         Row(Modifier.weight(1f).selectable(chosen, role = Role.RadioButton) { session.selected = l.id }.heightIn(min = 60.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             if (l.clipped) Icon(ClippedIcon, stringResource(R.string.photoedit_clipped), Modifier.size(18.dp))
             Sample(session.store, l)

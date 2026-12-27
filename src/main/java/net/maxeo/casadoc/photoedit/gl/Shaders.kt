@@ -63,6 +63,7 @@ float shown() {
 
     private const val BLEND = """
 uniform int uBlend;
+uniform float uFill;
 float light(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 vec3 kept(vec3 c) {
   float l = light(c);
@@ -81,7 +82,16 @@ vec3 saturated(vec3 c, float s) {
 }
 vec3 burn(vec3 b, vec3 s) { return mix(mix(1.0 - min(vec3(1.0), (1.0 - b) / max(s, 1e-5)), vec3(0.0), lessThanEqual(s, vec3(0.0))), vec3(1.0), greaterThanEqual(b, vec3(1.0))); }
 vec3 dodge(vec3 b, vec3 s) { return mix(mix(min(vec3(1.0), b / max(1.0 - s, 1e-5)), vec3(1.0), greaterThanEqual(s, vec3(1.0))), vec3(0.0), lessThanEqual(b, vec3(0.0))); }
-vec3 blended(vec3 b, vec3 s) {
+vec3 filled(vec3 s) {
+  switch (uBlend) {
+    case 7: case 13: case 15: return s * uFill;
+    case 14: case 16: return mix(vec3(1.0), s, uFill);
+    case 20: case 21: return mix(vec3(0.5), s, uFill);
+    default: return s;
+  }
+}
+vec3 blended(vec3 b, vec3 top) {
+  vec3 s = uFill < 1.0 ? filled(top) : top;
   switch (uBlend) {
     case 1: return b * s;
     case 2: return b + s - b * s;
@@ -105,7 +115,7 @@ vec3 blended(vec3 b, vec3 s) {
     case 20: return mix(burn(b, 2.0 * s), dodge(b, 2.0 * s - 1.0), step(0.5, s));
     case 21: return clamp(b + 2.0 * s - 1.0, 0.0, 1.0);
     case 22: return mix(min(b, 2.0 * s), max(b, 2.0 * s - 1.0), step(0.5, s));
-    case 23: return step(1.0, b + s);
+    case 23: return uFill < 1.0 ? clamp((b - uFill + uFill * s) / (1.0 - uFill), 0.0, 1.0) : step(1.0, b + s);
     default: return s;
   }
 }
@@ -135,8 +145,9 @@ void main() {
     color = vec4(mix(b, blended(b, s), a) * under.a, under.a);
     return;
   }
-  vec3 c = uBlend == 0 ? s : mix(s, blended(straight(under), s), under.a);
-  color = vec4(under.rgb * (1.0 - a) + c * a, a + under.a * (1.0 - a));
+  // dove sotto non c'è niente con cui fondersi, il riempimento torna a essere trasparenza
+  vec3 c = uBlend == 0 ? s : mix(s * uFill, blended(straight(under), s), under.a);
+  color = vec4(under.rgb * (1.0 - a) + c * a, under.a + a * uFill * (1.0 - under.a));
 }"""
 
     /** Da uUnder a uImage, quanto dice la maschera. */

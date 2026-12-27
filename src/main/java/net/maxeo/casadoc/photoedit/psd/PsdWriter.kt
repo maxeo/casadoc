@@ -247,6 +247,8 @@ class PsdWriter(private val store: PixelStore, private val drawing: Drawing, pri
                 out.bytes(data)
             }
             block("luni", ByteArrayOutputStream().also { b -> java.io.DataOutputStream(b).run { l.name.take(250).let { writeInt(it.length); writeChars(it); if (it.length % 2 == 1) writeShort(0) } } }.toByteArray())
+            // sempre: dove manca, per alcune fusioni gli altri prendono l'opacità per il riempimento
+            if (!end) block("iOpa", byteArrayOf((l.fill * 255).roundToInt().toByte(), 0, 0, 0))
             if (l.locked && !end) block("lspf", byteArrayOf(0x80.toByte(), 0, 0, 0))
             if (r.divider == 3) block("lsct", byteArrayOf(0, 0, 0, 3))
             if (r.divider == 1) block("lsct", byteArrayOf(0, 0, 0, 1) + "8BIM${if (g!!.through) "pass" else l.blend.key}".toByteArray(Charsets.US_ASCII))

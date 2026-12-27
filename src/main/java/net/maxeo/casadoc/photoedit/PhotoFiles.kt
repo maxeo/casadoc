@@ -21,6 +21,9 @@ import net.maxeo.casadoc.retouch.Retouch
 import net.maxeo.casadoc.retouch.RetouchPhoto
 import net.maxeo.casadoc.retouch.StripWriter
 import java.io.ByteArrayOutputStream
+import android.graphics.Rect
+import java.nio.IntBuffer
+import net.maxeo.casadoc.retouch.PhotoPoints
 import java.io.File
 import java.io.OutputStream
 import kotlin.math.roundToInt
@@ -33,12 +36,26 @@ object PhotoFiles {
     fun space(wide: Boolean): ColorSpace = ColorSpace.get(if (wide) ColorSpace.Named.DISPLAY_P3 else ColorSpace.Named.SRGB)
 
     /** I punti di [photo], dritti e a grandezza vera. */
-    fun bring(context: Context, photo: RetouchPhoto, store: PixelStore, wide: Boolean, progress: Progress): PixelRef = store.create(photo.width, photo.height).use { w ->
-        photo.pixels(context, space(wide), object : StripWriter {
+    fun bring(context: Context, photo: RetouchPhoto, store: PixelStore, wide: Boolean, progress: Progress, points: PhotoPoints? = null): PixelRef = bring(context, photo, store, space(wide), progress, points)
+
+    private fun bring(context: Context, photo: RetouchPhoto, store: PixelStore, space: ColorSpace, progress: Progress, points: PhotoPoints?): PixelRef = store.create(photo.width, photo.height).use { w ->
+        photo.pixels(context, space, object : StripWriter {
             override fun rows(pixels: IntArray, count: Int) = w.rows(pixels, count)
             override fun finish() = Unit
-        }, progress)
+        }, progress, points)
         w.finish()
+    }
+
+    /** I punti di [photo] nei colori suoi, per toglierle le macchie nel ritocco veloce. */
+    fun own(context: Context, photo: RetouchPhoto, store: PixelStore) = bring(context, photo, store, photo.space, Progress(), null)
+
+    /** Una zona di [ref], ridotta [level] volte a metà, come immagine nei colori [space]. */
+    fun bitmap(store: PixelStore, ref: PixelRef, area: Rect, space: ColorSpace, level: Int = 0): Bitmap {
+        val b = Bitmap.createBitmap(area.width(), area.height(), Bitmap.Config.ARGB_8888, ref.clear, space)
+        val pixels = store.read(ref, level, area.left, area.top, area.width(), area.height())
+        if (ref.clear) RetouchPhoto.multiply(pixels)
+        b.copyPixelsFromBuffer(IntBuffer.wrap(pixels))
+        return b
     }
 
     /** La foto [ref] col ritocco veloce [r] già fatto, ma ancora da cambiare: il ritaglio è la misura dell'immagine, i colori una regolazione. */
@@ -57,8 +74,9 @@ object PhotoFiles {
         return (p.width * s).roundToInt().coerceAtLeast(1) to (p.height * s).roundToInt().coerceAtLeast(1)
     }
 
-    /** Scrive [p] in [target]; [exif] sono i dati della foto di partenza. */
-    fun write(p: PhotoProject, store: PixelStore, choice: SaveChoice, target: File, work: File, exif: ByteArray?, progress: Progress) {
+    /** Scrive [project] in [target]; [exif] sono i dati della foto di partenza. */
+    fun write(project: PhotoProject, store: PixelStore, choice: SaveChoice, target: File, work: File, exif: ByteArray?, progress: Progress) {
+        val p = project.copy(selection = null)
         try {
             Painter(store).use { painter ->
                 val profile = if (p.wide) RetouchPhoto.profile(space(true)) else null
