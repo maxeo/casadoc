@@ -176,7 +176,7 @@ class VaultDocumentsTest {
         val library = x.kit.library
         val outNote = moves.moveOut(x.vault.store, note, null)
         val outFile = moves.moveOut(x.vault.store, file, null)
-        assertEquals("ciao", library.load(outNote).text)
+        assertEquals("ciao", File(library.home(outNote), "${Library.CONTENT}/${CasadocFormat.TEXT}").readText())
         assertEquals("ciao", library.file(outFile)!!.readText())
         assertEquals("la miniatura non esce", setOf("nota.txt", Library.INFO), library.home(outFile).walkTopDown().filter { it.isFile }.map { it.name }.toSet())
         assertEquals(setOf("Quaderno", "nota.txt"), library.list().map { it.title }.toSet())

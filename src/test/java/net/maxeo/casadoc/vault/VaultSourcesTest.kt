@@ -12,7 +12,9 @@ class VaultSourcesTest {
         val sources = File("src/main/java/net/maxeo/casadoc/vault").listFiles()!!.filter { it.extension == "kt" }
         assertTrue(sources.size >= 9)
         // VaultDisk scrive solo quello che gli danno già cifrato, o che non è segreto; VaultMoves mette in chiaro nella libreria quello che si tira fuori
-        assertEquals(setOf("VaultDisk.kt", "VaultMoves.kt"), sources.filter { writes.containsMatchIn(it.readText()) }.map { it.name }.toSet())
+        assertEquals(setOf("Vault.kt", "VaultDisk.kt", "VaultMoves.kt"), sources.filter { writes.containsMatchIn(it.readText()) }.map { it.name }.toSet())
+        // Vault dice solo dove stanno le cose: la cassaforte, e le copie di ContentCopies
+        assertEquals(setOf("filesDir", "cacheDir"), writes.findAll(File("src/main/java/net/maxeo/casadoc/vault/Vault.kt").readText()).map { it.value }.toSet())
         assertEquals(1, writes.findAll(File("src/main/java/net/maxeo/casadoc/vault/VaultMoves.kt").readText()).count())
     }
 
