@@ -321,9 +321,6 @@
     <plurals name="files_pick_merge">
         <item quantity="other">合并 %1$d 个 PDF</item>
     </plurals>
-    <plurals name="files_pick_photo_pdf">
-        <item quantity="other">用 %1$d 张照片制作 PDF</item>
-    </plurals>
     <plurals name="files_pick_convert">
         <item quantity="other">转换 %1$d 个文件</item>
     </plurals>

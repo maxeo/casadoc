@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.files
 
+import net.maxeo.casadoc.format.FileKind
+import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.media.Subtitles
 
 /** Che cosa si sta scegliendo nel selettore di file: da qui vengono i file che si vedono e gli accessi rapidi ai tipi. */
@@ -8,6 +10,7 @@ enum class PickKind(val categories: List<Category>, val mimes: List<String>) {
     MEDIA(listOf(Category.PHOTOS, Category.VIDEOS), listOf("image/*", "video/*")),
     PHOTOS(listOf(Category.PHOTOS), listOf("image/*")),
     AUDIO(listOf(Category.AUDIO), listOf("audio/*")),
+    PDF(listOf(Category.DOCUMENTS), listOf("application/pdf")),
     // i gestori di file danno ai sottotitoli tipi di ogni genere
     SUBTITLES(emptyList(), listOf("*/*"));
 
@@ -15,11 +18,12 @@ enum class PickKind(val categories: List<Category>, val mimes: List<String>) {
     val media get() = this == MEDIA || this == PHOTOS
 
     /** Come si può restringere la ricerca. */
-    val searches: List<Category> get() = when (this) { FILES -> Category.entries; MEDIA -> categories; PHOTOS, AUDIO, SUBTITLES -> emptyList() }
+    val searches: List<Category> get() = when (this) { FILES -> Category.entries; MEDIA -> categories; PHOTOS, AUDIO, PDF, SUBTITLES -> emptyList() }
 
     fun accepts(name: String) = when (this) {
         FILES -> true
         MEDIA, PHOTOS, AUDIO -> Category.of(name) in categories
+        PDF -> FileTypes.of(name)?.kind == FileKind.PDF
         SUBTITLES -> Subtitles.isSubtitles(name)
     }
 

@@ -239,6 +239,17 @@ class PagesTest {
         assertNull(DraftPage.decode(""))
     }
 
+    @Test fun draftLinesTellScansPdfPagesAndCopies() {
+        // una bozza della 0.4.11 non dice se è una scansione
+        assertNull(DraftPage.decode("90 a.jpg a=g")!!.scan)
+        for (p in listOf(DraftPage(0, "a.jpg", scan = true), DraftPage(90, "a.jpg", PageLook(light = 0.5f), false, id = "x1"), DraftPage(180, "b.pdf", scan = false, index = 0), DraftPage(0, "b.pdf", index = 311, id = "x2"), DraftPage(90, "b.pdf", PageLook(contrast = 0.5f), index = 2, cut = "c.jpg")))
+            assertEquals(p, DraftPage.decode(p.encoded()))
+        assertEquals("0 b.pdf s=0 p=4", DraftPage(0, "b.pdf", scan = false, index = 4).encoded())
+        val uri = "content://media/picker/0/1?x=a%20b"
+        for (a in listOf(DraftArrival(uri, true), DraftArrival(uri, false), DraftArrival(uri, null))) assertEquals(a, DraftArrival.decode(a.encoded()))
+        assertEquals(DraftArrival("file:///data/cache/3.jpg", null), DraftArrival.decode("file:///data/cache/3.jpg"))
+    }
+
     @Test fun defaultSheetIsTheSameAsBefore() {
         val setup = SheetSetup()
         for ((w, h) in listOf(2000 to 1000, 900 to 1600, 50 to 50)) {

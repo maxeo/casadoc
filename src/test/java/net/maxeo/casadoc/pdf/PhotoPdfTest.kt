@@ -2,6 +2,7 @@ package net.maxeo.casadoc.pdf
 
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import net.maxeo.casadoc.format.CasadocException
+import net.maxeo.casadoc.pdf.tools.SamplePdf
 import net.maxeo.casadoc.photo.decode.PhotoException
 import net.maxeo.casadoc.l10n.UiText
 import org.junit.Assert.assertEquals
@@ -68,6 +69,45 @@ class PhotoPdfTest {
         PhotoPdf.write(listOf(PhotoPage(File("c"))), target, temp.root, ::read, PhotoPlace::scan, base)
         PDDocument.load(target).use { pdf ->
             assertEquals(listOf("a", "b", "c"), pdf.pages.map { p -> p.resources.xObjectNames.single().let { n -> String(p.resources.getXObject(n).stream.cosObject.createRawInputStream().use { it.readBytes() }) } })
+        }
+        assertTrue(before.contentEquals(base.readBytes()))
+    }
+
+    private fun marks(pdf: PDDocument) = pdf.pages.mapIndexed { i, p ->
+        SamplePdf.texts(pdf)[i].ifEmpty { p.resources.xObjectNames.single().let { n -> String(p.resources.getXObject(n).stream.cosObject.createRawInputStream().use { it.readBytes() }) } }
+    }
+
+    private fun fake(p: PhotoPage) = PhotoPdf.Sheet(PhotoPdf.Jpeg(p.file.name.toByteArray(), 1000, 1414), at = if (p.scan) PhotoPlace.scan(1000, 1414) else null)
+
+    /** Foto e pagine di altri PDF mescolate, girate e ripetute: l'ordine è quello scelto, e il testo resta testo. */
+    @Test fun photosAndPdfPagesTogether() {
+        val x = SamplePdf("x", 4).save(temp.root)
+        val y = SamplePdf("y", 2).apply { pdf.getPage(1).rotation = 270 }.save(temp.root)
+        val target = File(temp.root, "miste.pdf")
+        val steps = ArrayList<Int>()
+        val pages = listOf(PhotoPage(x, 90, index = 3), PhotoPage(File("foto"), 90), PhotoPage(y, 180, index = 1), PhotoPage(x, index = 0), PhotoPage(File("scan"), scan = true), PhotoPage(x, 180, index = 3, id = "copia"))
+        PhotoPdf.write(pages, target, temp.root, ::fake) { steps += it }
+        assertTrue(steps == steps.sorted() && steps.last() == pages.size)
+        PDDocument.load(target).use { pdf ->
+            assertEquals(listOf("x4", "foto", "y2", "x1", "scan", "x4"), marks(pdf))
+            // la foto è già girata da chi la prepara
+            assertEquals(listOf(90, 0, 90, 0, 0, 180), pdf.pages.map { it.rotation })
+        }
+    }
+
+    /** In fondo a un PDF col suo modulo: quello di prima resta e quello che arriva si aggiunge. */
+    @Test fun mixedPagesAreAppendedWithTheirForms() {
+        val base = SamplePdf("b", 2).apply { field("nome", "prima", 0) }.save(temp.root)
+        val more = SamplePdf("m", 3).apply { field("nome", "dopo", 1) }.save(temp.root)
+        val before = base.readBytes()
+        val target = File(temp.root, "copia.pdf")
+        PhotoPdf.write(listOf(PhotoPage(File("foto")), PhotoPage(more, index = 1), PhotoPage(more, index = 0)), target, temp.root, ::fake, PhotoPlace::of, base)
+        PDDocument.load(target).use { pdf ->
+            assertEquals(listOf("b1", "b2", "foto", "m2", "m1"), marks(pdf))
+            val fields = pdf.documentCatalog.getAcroForm(null).fields
+            assertEquals(setOf("prima", "dopo"), fields.map { it.valueAsString }.toSet())
+            assertEquals(2, fields.map { it.fullyQualifiedName }.toSet().size)
+            assertEquals(listOf(1, 0, 0, 1, 0), pdf.pages.map { it.annotations.size })
         }
         assertTrue(before.contentEquals(base.readBytes()))
     }

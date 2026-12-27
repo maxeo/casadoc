@@ -92,16 +92,34 @@ data class PageLook(val corners: Corners? = null, val appearance: Appearance = A
     }
 }
 
-/** Una riga della bozza: «gradi nome», e dopo le regolazioni se ce ne sono. Le bozze di prima, con le sole due parole, si leggono uguali. */
-data class DraftPage(val turn: Int, val name: String, val look: PageLook = PageLook()) {
-    fun encoded() = listOf("$turn", name, look.encoded()).filter { it.isNotEmpty() }.joinToString(" ")
+/**
+ * Una riga della bozza: «gradi nome», e dopo quello che c'è da dire. [scan] è null nelle bozze fino alla 0.4.11, dove valeva per tutto il
+ * documento; [index] è la pagina, da 0, se il file è un PDF, e [cut] il nome della sua immagine; [id] c'è solo se non basta il nome del file.
+ */
+data class DraftPage(val turn: Int, val name: String, val look: PageLook = PageLook(), val scan: Boolean? = null, val index: Int? = null, val cut: String? = null, val id: String? = null) {
+    fun encoded() = listOfNotNull("$turn", name, scan?.let { if (it) "s=1" else "s=0" }, index?.let { "p=$it" }, cut?.let { "k=$it" }, id?.let { "i=$it" }, look.encoded().ifEmpty { null }).joinToString(" ")
 
     companion object {
         fun decode(line: String): DraftPage? {
             val words = line.trim().split(' ').filter { it.isNotEmpty() }
             val turn = words.getOrNull(0)?.toIntOrNull() ?: return null
             val name = words.getOrNull(1) ?: return null
-            return DraftPage(((turn % 360) + 360) % 360 / 90 * 90, name, PageLook.decode(words.drop(2)))
+            fun word(key: String) = words.drop(2).firstOrNull { it.startsWith("$key=") }?.substring(key.length + 1)
+            return DraftPage(((turn % 360) + 360) % 360 / 90 * 90, name, PageLook.decode(words.drop(2)), word("s")?.let { it == "1" }, word("p")?.toIntOrNull(), word("k"), word("i"))
+        }
+    }
+}
+
+/** Una foto ancora da copiare fra i file della bozza; [scan] è null nelle righe fino alla 0.4.11, che hanno solo l'indirizzo. */
+data class DraftArrival(val uri: String, val scan: Boolean?) {
+    fun encoded() = if (scan == null) uri else if (scan) "scan $uri" else "photo $uri"
+
+    companion object {
+        // un indirizzo non ha spazi
+        fun decode(line: String) = when (line.substringBefore(' ', "")) {
+            "scan" -> DraftArrival(line.substringAfter(' '), true)
+            "photo" -> DraftArrival(line.substringAfter(' '), false)
+            else -> DraftArrival(line, null)
         }
     }
 }

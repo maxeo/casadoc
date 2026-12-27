@@ -10,7 +10,6 @@
     <string name="edit_table_detail">Zeilen und Spalten (.csv)</string>
     <string name="edit_table_name">Tabelle vom %1$s</string>
     <string name="edit_photo_pdf">PDF aus Fotos</string>
-    <string name="edit_photo_pdf_detail">Eine Seite pro Foto, neu aufgenommen oder aus der Galerie</string>
     <string name="edit_photo_pdf_name">Fotos vom %1$s</string>
     <string name="edit_recording_detail">Eine Audiodatei, über das Mikrofon</string>
     <string name="edit_recording_name">Aufnahme vom %1$s</string>
@@ -42,11 +41,8 @@
     <string name="edit_clash_title">Die Datei wurde geändert</string>
     <string name="edit_clash_text">Während du „%1$s“ bearbeitet hast, wurde die Datei geändert, verschoben oder gelöscht. Beim Speichern bleibt an ihrer Stelle nur das, was du hier geschrieben hast.</string>
     <string name="edit_save_anyway">Trotzdem speichern</string>
-    <string name="edit_create_pdf">PDF erstellen</string>
-    <string name="edit_add_photos">Füge Fotos hinzu: Jedes wird zu einer Seite.</string>
     <string name="edit_take">Aufnehmen</string>
     <string name="edit_gallery">Galerie</string>
-    <string name="edit_leave_pdf_text">Die hier ausgewählten Fotos werden entfernt; die in der Galerie bleiben, wo sie sind.</string>
     <string name="edit_leave_pdf">Verwerfen</string>
     <string name="edit_photo_unreadable">Foto nicht lesbar</string>
     <string name="edit_page">Seite %1$d</string>

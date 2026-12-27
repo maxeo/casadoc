@@ -69,4 +69,43 @@
     <plurals name="pages_count_size">
         <item quantity="other">%1$d페이지, 약 %2$s</item>
     </plurals>
+    <string name="pages_new">사진이나 스캔으로 PDF</string>
+    <string name="pages_new_detail">스캐너, 카메라, 갤러리 또는 다른 PDF로</string>
+    <string name="pages_name">문서, %1$s</string>
+    <string name="pages_from">페이지를 어디에서 가져올까요?</string>
+    <string name="pages_from_mix">섞어서 쓸 수 있고 나중에 더 추가할 수도 있습니다.</string>
+    <string name="pages_scan_detail">종이 문서: 가장자리를 찾고 텍스트를 인식합니다</string>
+    <string name="pages_take_detail">지금 찍는 사진마다 한 페이지</string>
+    <string name="pages_gallery_detail">이미 있는 사진마다 한 페이지</string>
+    <string name="pages_pdf">PDF</string>
+    <string name="pages_pdf_detail">다른 PDF에서 고른 페이지를 그대로</string>
+    <string name="pages_pdf_phone">휴대전화나 다른 앱에서</string>
+    <string name="pages_pdf_pick">PDF 선택</string>
+    <string name="pages_every">모두</string>
+    <string name="pages_open_pdf">%1$d페이지, PDF에서 가져옴, 탭하여 보기</string>
+    <string name="pages_flat_title">페이지를 이미지로 바꿀까요?</string>
+    <string name="pages_flat_text">자르거나 모양을 바꾸려면 이 페이지가 이미지로 바뀝니다. 텍스트는 다시 인식되며 오류가 있을 수 있습니다. 링크와 입력란은 사라집니다. 모두 원래대로 되돌리면 원본 페이지로 돌아갑니다.</string>
+    <string name="pages_flat_failed">이 페이지를 이미지로 바꿀 수 없습니다</string>
+    <string name="pages_duplicate">복제</string>
+    <string name="pages_move_first">맨 앞으로</string>
+    <string name="pages_move_last">맨 뒤로</string>
+    <string name="pages_move_before">다음 페이지 앞으로</string>
+    <string name="pages_move_number">페이지(1~%1$d)</string>
+    <string name="pages_as_pdf_detail">모든 페이지를 파일 하나로</string>
+    <string name="pages_as_images_mixed">사진이나 스캔마다 JPEG 한 장, PDF 페이지는 제외</string>
+    <plurals name="pages_chosen">
+        <item quantity="other">%1$d페이지 선택됨</item>
+    </plurals>
+    <plurals name="pages_removed_count">
+        <item quantity="other">%1$d페이지를 삭제했습니다</item>
+    </plurals>
+    <plurals name="pages_moved">
+        <item quantity="other">%1$d페이지를 이동했습니다</item>
+    </plurals>
+    <plurals name="pages_duplicated">
+        <item quantity="other">%1$d페이지를 복제했습니다</item>
+    </plurals>
+    <plurals name="pages_turned">
+        <item quantity="other">%1$d페이지를 회전했습니다</item>
+    </plurals>
 </resources>

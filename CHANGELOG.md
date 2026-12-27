@@ -2,6 +2,15 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.12
+
+- Scans, photos and pages of other PDFs now go into the same PDF: there is one “PDF from photos or scans”, and Scan, Take, Gallery and PDF are always there, also when you add pages to a PDF you already have
+- Take only the pages you want from another PDF, on the phone or in Documents, also from one with a password. They stay as they are: text you can select, drawings and quality
+- Touch and hold a page to choose it, then tap the others: turn, duplicate, move or delete them all together, and Undo brings everything back. Dragging one of the chosen pages moves all of them
+- Turn a page straight from its thumbnail
+- Pages of a PDF made of photos or scans can be cropped, straightened and cleaned up like your own photos, and “Find the sheets” works on them too. A page that also has text can become an image, after a warning, and its text is
+  recognized again
+
 ## 0.4.11
 
 - Record your voice in the video editor, from Add: after a 3-2-1 countdown the video plays and you speak over it, while the recording grows on its own audio track and lines up with the picture. Listen to it, redo it or keep it.

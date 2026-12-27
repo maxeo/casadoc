@@ -10,7 +10,6 @@
     <string name="edit_table_detail">行と列（.csv）</string>
     <string name="edit_table_name">表 %1$s</string>
     <string name="edit_photo_pdf">写真からPDF</string>
-    <string name="edit_photo_pdf_detail">写真1枚を1ページに。撮影するかギャラリーから選択</string>
     <string name="edit_photo_pdf_name">写真 %1$s</string>
     <string name="edit_recording_detail">マイクで録音する音声ファイル</string>
     <string name="edit_recording_name">録音 %1$s</string>
@@ -41,11 +40,8 @@
     <string name="edit_clash_title">ファイルが変更されました</string>
     <string name="edit_clash_text">編集中に「%1$s」が変更、移動、または削除されました。保存すると、ここで書いた内容だけが残ります。</string>
     <string name="edit_save_anyway">それでも保存</string>
-    <string name="edit_create_pdf">PDFを作成</string>
-    <string name="edit_add_photos">写真を追加してください。1枚が1ページになります。</string>
     <string name="edit_take">撮影</string>
     <string name="edit_gallery">ギャラリー</string>
-    <string name="edit_leave_pdf_text">ここで選んだ写真は取り除かれます。ギャラリーの写真はそのまま残ります。</string>
     <string name="edit_leave_pdf">破棄</string>
     <string name="edit_photo_unreadable">読み込めない写真</string>
     <string name="edit_page">%1$dページ</string>

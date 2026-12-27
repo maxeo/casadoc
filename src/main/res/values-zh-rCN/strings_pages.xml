@@ -69,4 +69,43 @@
     <plurals name="pages_count_size">
         <item quantity="other">%1$d 页，约 %2$s</item>
     </plurals>
+    <string name="pages_new">用照片或扫描件制作 PDF</string>
+    <string name="pages_new_detail">使用扫描仪、相机、图库或其他 PDF</string>
+    <string name="pages_name">文档 %1$s</string>
+    <string name="pages_from">从哪里添加页面？</string>
+    <string name="pages_from_mix">可以混合使用，之后还能继续添加。</string>
+    <string name="pages_scan_detail">纸质文件：自动找到边缘并识别文字</string>
+    <string name="pages_take_detail">现在拍的每张照片一页</string>
+    <string name="pages_gallery_detail">已有的每张照片一页</string>
+    <string name="pages_pdf">PDF</string>
+    <string name="pages_pdf_detail">从其他 PDF 中选择的页面，保持原样</string>
+    <string name="pages_pdf_phone">来自手机或其他应用</string>
+    <string name="pages_pdf_pick">选择 PDF</string>
+    <string name="pages_every">全部</string>
+    <string name="pages_open_pdf">第 %1$d 页，来自 PDF，点按查看</string>
+    <string name="pages_flat_title">将页面转换为图片？</string>
+    <string name="pages_flat_text">要裁剪或更改外观，此页面会变成图片。文字会重新识别，可能有错误；链接和可填写的字段会丢失。如果全部恢复原样，就会变回原来的页面。</string>
+    <string name="pages_flat_failed">无法将此页面转换为图片</string>
+    <string name="pages_duplicate">复制一份</string>
+    <string name="pages_move_first">移到最前</string>
+    <string name="pages_move_last">移到最后</string>
+    <string name="pages_move_before">移到指定页之前</string>
+    <string name="pages_move_number">页码（1 到 %1$d）</string>
+    <string name="pages_as_pdf_detail">所有页面合为一个文件</string>
+    <string name="pages_as_images_mixed">每张照片或扫描件一张 JPEG，不含 PDF 页面</string>
+    <plurals name="pages_chosen">
+        <item quantity="other">已选 %1$d 页</item>
+    </plurals>
+    <plurals name="pages_removed_count">
+        <item quantity="other">已移除 %1$d 页</item>
+    </plurals>
+    <plurals name="pages_moved">
+        <item quantity="other">已移动 %1$d 页</item>
+    </plurals>
+    <plurals name="pages_duplicated">
+        <item quantity="other">已复制 %1$d 页</item>
+    </plurals>
+    <plurals name="pages_turned">
+        <item quantity="other">已旋转 %1$d 页</item>
+    </plurals>
 </resources>
