@@ -48,6 +48,8 @@ internal class SmbLink(private val account: RemoteAccount) {
     private val client by lazy {
         SMBClient(
             SmbConfig.builder().withSocketFactory(sockets).withTimeout(30, TimeUnit.SECONDS).withEncryptData(true).withDirectoryLeasingEnabled(false)
+                // la firma prova che dall'altra parte c'è chi conosce la password; un ospite non ha con che cosa firmare
+                .withSigningRequired(account.field(RemoteField.USER).isNotEmpty())
                 // solo utente e password: Kerberos vuole classi che Android non ha
                 .withAuthenticators(NtlmAuthenticator.Factory()).build(),
         )
@@ -78,7 +80,12 @@ internal class SmbLink(private val account: RemoteAccount) {
         if (user.isNotEmpty()) {
             // si può scrivere anche «DOMINIO\utente»
             val domain = account.field(RemoteField.DOMAIN).ifEmpty { user.substringBefore('\\', "") }
-            return connect(AuthenticationContext(user.substringAfter('\\'), account.fields[RemoteField.PASSWORD].orEmpty().toCharArray(), domain.ifEmpty { null }))
+            val who = AuthenticationContext(user.substringAfter('\\'), account.fields[RemoteField.PASSWORD].orEmpty().toCharArray(), domain.ifEmpty { null })
+            return try {
+                connect(who)
+            } catch (e: SMB2GuestSigningRequiredException) {
+                throw RemoteException(RemoteProblem.AUTH, "il server fa entrare solo come ospite", e)
+            }
         }
         return try {
             connect(AuthenticationContext.guest())

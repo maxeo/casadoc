@@ -13,7 +13,7 @@ class AppSpace(private val data: File, files: File, private val cache: File, uns
         SpacePart.DOCUMENTS to listOf(File(files, "library")),
         SpacePart.PROJECTS to listOf(File(files, "video-projects")),
         // registrazioni, riprese e bozze ancora da mettere al loro posto
-        SpacePart.UNFINISHED to listOf("recordings", "shots", "draft").map { File(files, it) },
+        SpacePart.UNFINISHED to listOf("recordings", "shots", "draft", "photo-edit").map { File(files, it) },
         SpacePart.INDEX to listOf(File(unsaved, "index")),
         SpacePart.OCR to listOf(File(cache, "ocr")),
         SpacePart.THUMBNAILS to listOf(File(cache, "thumbnails"), File(cache, "remote-thumbnails")),

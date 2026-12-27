@@ -46,6 +46,17 @@ class ContainerTest {
         assertEquals(width, PcImages.read(p.bytes(f))!!.width)
     }
 
+    /** Un crw rovinato, col mucchio che contiene sé stesso: si smette di cercare. */
+    @Test(timeout = 20_000) fun crwInsideItself() {
+        val entries = 500
+        val size = 14 + 2 + entries * 10 + 4
+        assertNull(RawPreview.find(Input(bytes(size) {
+            text("II").putInt(14).text("HEAPCCDR")
+            putShort(entries.toShort())
+            repeat(entries) { putShort(0x2800).putInt(size - 14).putInt(0) }
+        })))
+    }
+
     @Test fun rawWithFolders() {
         val small = jpeg(160, 120)
         val big = jpeg(1200, 800)

@@ -14,6 +14,14 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.12
 
+- An advanced photo editor, one tap away from “Retouch”: tap “Advanced editor” and go on from what you have already done. The simple one stays as quick as before
+- Put several photos on top of each other, from the gallery, Documents or the camera. Move, enlarge and turn them with your fingers, with guides at the center and at the edges; choose how much they show and how
+  they blend with what is below; hide, lock, duplicate, reorder and merge them
+- Adjustments you can change again at any time, on the whole picture or on one layer: light, levels, curves, colors one by one, color balance, black and white, sharpness, blur, grain and vignette
+- Undo as many steps as you like, hold the photo to see it as it was, and pick up where you left off if the app was closed
+- Save with the layers, as a PSD file that other photo programs open too, or as a finished JPG, PNG or WebP picture with the quality and size you choose and an estimate of how much space it takes. A file that already has layers is saved in its
+  own format without asking; “Save as” changes it
+- PSD and PSB files made with other programs open with their layers. If something can't be kept you are told before saving, and your file is never overwritten: you save a copy
 - Scans, photos and pages of other PDFs now go into the same PDF: there is one “PDF from photos or scans”, and Scan, Take, Gallery and PDF are always there, also when you add pages to a PDF you already have
 - Take only the pages you want from another PDF, on the phone or in Documents, also from one with a password. They stay as they are: text you can select, drawings and quality
 - Touch and hold a page to choose it, then tap the others: turn, duplicate, move or delete them all together, and Undo brings everything back. Dragging one of the chosen pages moves all of them
@@ -21,9 +29,13 @@ The section of a version becomes the notes of its GitHub release.
 - Pages of a PDF made of photos or scans can be cropped, straightened and cleaned up like your own photos, and “Find the sheets” works on them too. A page that also has text can become an image, after a warning, and its text is
   recognized again
 - The introduction has a button to allow the camera too, as for the other permissions
+- Documents shows how much space CasaDoc documents and video projects take too, as for the other files
 - Times in the video editor use the decimal separator of your language
 - The sample book has a new story, also in the guides
+- Secure WebDAV and S3 connections with a regular certificate are recognized without asking you to confirm it, and shared folders (SMB) with a user name check who they are talking to
+- Some damaged files (spreadsheets, subtitles, CRW photos) no longer close the app or hold up the thumbnails, and a damaged backup is refused before it can touch your library
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
+- When you uninstall CasaDoc, Android can ask whether to keep its data, so your documents are there if you install it again
 
 ## 0.4.11
 

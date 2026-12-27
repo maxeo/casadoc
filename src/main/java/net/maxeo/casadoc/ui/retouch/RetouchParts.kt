@@ -42,6 +42,8 @@ import net.maxeo.casadoc.ui.ConfirmDialog
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.MenuAction
+import net.maxeo.casadoc.ui.photoedit.PhotoEditorScreen
+import net.maxeo.casadoc.ui.photoedit.UnfinishedDialog
 import java.io.File
 
 /** Vero mentre sopra i visori c'è il taglio di un video: quello sotto deve fermarsi e lasciare il decodificatore. */
@@ -71,6 +73,8 @@ fun retouchActions(model: AppViewModel, file: File, item: ManifestItem, kind: Fi
 fun RetouchScreens(model: AppViewModel) {
     model.retouching.photo?.let { PhotoRetouchScreen(model, it) }
     model.retouching.video?.let { VideoTrimScreen(model, it) }
+    model.photoEditor.session?.let { PhotoEditorScreen(model, it) }
+    if (model.photoEditor.unfinished != null) UnfinishedDialog(model.photoEditor)
 }
 
 @Composable

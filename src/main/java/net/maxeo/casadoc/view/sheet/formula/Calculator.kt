@@ -39,6 +39,8 @@ class Calculator(internal val workbook: Workbook, private val maxTime: Long = 6_
                 } catch (_: TimeUp) {
                 } catch (_: StackOverflowError) {
                 } catch (_: OutOfMemoryError) {
+                } catch (_: Exception) {
+                    // un altro foglio che non si legge: quello che non si è calcolato resta PENDING
                 }
             }, "formule", STACK)
             work.start()

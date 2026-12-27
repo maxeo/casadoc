@@ -201,7 +201,7 @@ private fun DrawScope.picture(bitmap: Bitmap, placed: Affine, spot: Spot) {
     clipRect { drawIntoCanvas { it.nativeCanvas.drawBitmap(bitmap, m, smooth) } }
 }
 
-private fun gripAt(p: Offset, o: Offset, s: Size, near: Float): Grip? {
+internal fun gripAt(p: Offset, o: Offset, s: Size, near: Float): Grip? {
     fun side(v: Float, from: Float, to: Float): Int? {
         val (a, b) = abs(v - from) to abs(v - to)
         return if (a <= near && a <= b) -1 else if (b <= near) 1 else if (v in from..to) 0 else null
@@ -212,7 +212,7 @@ private fun gripAt(p: Offset, o: Offset, s: Size, near: Float): Grip? {
 }
 
 /** Il ritaglio: fuori è scuro, dentro i terzi, agli angoli e ai lati le maniglie. */
-private fun DrawScope.frame(o: Offset, s: Size) {
+internal fun DrawScope.frame(o: Offset, s: Size) {
     val shade = Color.Black.copy(alpha = 0.6f)
     drawRect(shade, Offset.Zero, Size(size.width, o.y.coerceAtLeast(0f)))
     drawRect(shade, Offset(0f, o.y + s.height), Size(size.width, (size.height - o.y - s.height).coerceAtLeast(0f)))
