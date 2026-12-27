@@ -48,6 +48,10 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     internal var photoEffect by mutableStateOf(saved.get<String>(EFFECT)?.let(EffectKind::valueOf))
         private set
     internal val photoFormat get() = saved.get<String>(FORMAT)?.let(PhotoFormat::valueOf) ?: PhotoFormat.CLASSIC
+    /** Le foto di una raffica fra cui scegliere, e se vanno girate come allo specchio. */
+    internal var series by mutableStateOf(request?.takeIf { it.step == CameraStep.REVIEW && it.owner == CameraOwner.NEW_PHOTO }?.let { burstFiles(it.file) }.orEmpty())
+        private set
+    internal val seriesMirror get() = saved.get<Boolean>(MIRROR) == true
     /** Quella proposta è l'ultima usata. */
     internal var videoResult by mutableStateOf(VideoResult.entries.firstOrNull { it.name == pending.getString(RESULT, null) } ?: VideoResult.CASADOC)
     internal var progress by mutableFloatStateOf(0f)
@@ -88,6 +92,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     private fun discard(file: File, forget: Boolean = true) {
         file.delete()
         captureAside(file).delete()
+        burstFiles(file).forEach { it.delete() }
         KeptCapture.file(videoWork(file)).delete()
         recordingFiles(videoWork(file)).forEach { it.delete() }
         if (forget && pending.getString(SHOT, null) == file.path) pending.edit().remove(SHOT).apply()
@@ -178,6 +183,54 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         }
     }
 
+    internal fun burstTaken(file: File, shots: List<File>, format: PhotoFormat, effect: EffectKind?, mirror: Boolean) {
+        val current = request?.takeIf { it.captured(file) }
+        if (current == null) {
+            shots.forEach { it.delete() }
+            return
+        }
+        saved[FORMAT] = format.name
+        saved[MIRROR] = mirror
+        changeEffect(effect)
+        series = shots
+        remember(current.next(CameraStep.REVIEW))
+    }
+
+    /** Tiene le foto [chosen] della raffica e butta le altre. Se qualcosa va male, restano da scegliere quelle non ancora al loro posto. */
+    internal fun keep(chosen: List<File>) = model.task {
+        val current = request?.takeIf { it.step == CameraStep.REVIEW } ?: return@task
+        val format = photoFormat.takeIf { it != PhotoFormat.CLASSIC }
+        val effect = photoEffect
+        val mirror = seriesMirror
+        val name = checkNotNull(saved.get<String>(NAME)).removeSuffix(".jpg")
+        val place = NewPlace.decode(checkNotNull(saved.get<ArrayList<String>>(PLACE)))
+        val phone = mutableListOf<File>()
+        val done = try {
+            working(current.file) { progress ->
+                chosen.forEachIndexed { i, shot ->
+                    progress.step(i.toLong(), chosen.size.toLong(), name)
+                    if (format != null || effect != null || mirror) {
+                        finishPhoto(shot, format, effect, app.freeMemory(), mirror)
+                        publishCapture(shot)
+                    }
+                    land(app, shot, if (i == 0) name else "$name ${i + 1}", place)?.let(phone::add)
+                }
+            }
+        } finally {
+            series = withContext(Dispatchers.IO) { burstFiles(current.file) }
+            phone.forEach(model.editing::changed)
+        }
+        if (done == null) return@task
+        remember(null)
+        clearReview()
+        discard(current.file)
+        if (place is NewPlace.Documents) app.changed()
+        model.say(UiText.plural(R.plurals.cam_burst_saved, chosen.size, chosen.size))
+    }
+
+    /** Dove va una foto scattata mentre si registra: accanto al video che si sta facendo. */
+    internal val snaps get() = Snapshots(app, NewPlace.decode(checkNotNull(saved.get<ArrayList<String>>(PLACE))))
+
     /** La ripresa finita: un pezzo, o più pezzi di fila se la seconda fotocamera si è accesa e spenta. */
     internal fun recorded(clips: List<Clip>) {
         val current = request?.takeIf { it.step == CameraStep.LIVE && videoWork(it.file) == clips.firstOrNull()?.file } ?: return
@@ -220,7 +273,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         when {
             project != null -> finishVideo(current, project, videoResult)
             format == PhotoFormat.CLASSIC && effect == null -> complete(current, true)
-            else -> prepare(current) { finishPhoto(current.file, format, effect) }
+            else -> prepare(current) { finishPhoto(current.file, format, effect, app.freeMemory()) }
         }
     }
 
@@ -378,6 +431,8 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
 
     private fun clearReview() {
         review = null
+        series = emptyList()
+        saved[MIRROR] = null
         saved[FORMAT] = null
         changeEffect(null)
     }
@@ -434,6 +489,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         const val MARGIN = 8L shl 20
         const val REQUEST = "cameraRequest"
         const val EFFECT = "cameraPhotoEffect"
+        const val MIRROR = "cameraPhotoMirror"
         const val FORMAT = "cameraPhotoFormat"
         const val NAME = "cameraName"
         const val PLACE = "cameraPlace"

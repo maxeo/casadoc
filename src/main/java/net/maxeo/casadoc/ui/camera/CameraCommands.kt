@@ -38,6 +38,7 @@ import kotlinx.coroutines.delay
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.camera.CameraTool
 import net.maxeo.casadoc.camera.PhotoFormat
+import net.maxeo.casadoc.camera.PhotoMode
 import net.maxeo.casadoc.camera.Steady
 import net.maxeo.casadoc.ui.Icons
 
@@ -51,6 +52,11 @@ private val RulesIcon = Icons.stroke("Rules", "M4 4h16v16H4zM9.300 4v16M14.700 4
 private val LevelIcon = Icons.stroke("Level", "M2 12h5M17 12h5M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 5v1M12 18v1")
 private val SlowZoomIcon = Icons.stroke("SlowZoom", "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6M10 6.500V10l2.500 1.500")
 private val MirrorIcon = Icons.stroke("Mirror", "M12 3v18M9 7v10H3zM15 7v10h6z")
+private val ModeIcon = Icons.stroke("PhotoMode", "M20 14.500A8.500 8.500 0 1 1 9.500 4 7 7 0 0 0 20 14.500ZM17 3v4M15 5h4")
+private val SpeedIcon = Icons.stroke("VideoSpeed", "M4 18a9 9 0 1 1 16 0M12 14l4-5M12 13a1 1 0 1 0 0 2 1 1 0 0 0 0-2")
+private val ManualIcon = Icons.stroke("Manual", "M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4M9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4")
+private val FullIcon = Icons.stroke("FullSize", "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z")
+internal val ShotIcon = Icons.stroke("Shot", "M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7")
 private val SteadyIcon = Icons.stroke("Steady", "M8 7h8q1 0 1 1v8q0 1-1 1H8q-1 0-1-1V8q0-1 1-1zM4 9q-2 3 0 6M20 9q2 3 0 6")
 
 /** Le scritte in evidenza sul nero: la stessa tinta del cerchio del fuoco. */
@@ -58,6 +64,10 @@ internal val Glow = Color(0xFFFBE3B0)
 internal val Shade = Color.Black.copy(alpha = .64f)
 
 internal val CameraTool.icon get() = when (this) {
+    CameraTool.MODE -> ModeIcon
+    CameraTool.SPEED -> SpeedIcon
+    CameraTool.MANUAL -> ManualIcon
+    CameraTool.FULL -> FullIcon
     CameraTool.LOCK -> Icons.Lock
     CameraTool.TIMER -> Icons.Clock
     CameraTool.GRID -> RulesIcon
@@ -68,6 +78,10 @@ internal val CameraTool.icon get() = when (this) {
 }
 
 internal val CameraTool.label get() = when (this) {
+    CameraTool.MODE -> R.string.cam_mode
+    CameraTool.SPEED -> R.string.cam_speed
+    CameraTool.MANUAL -> R.string.cam_manual
+    CameraTool.FULL -> R.string.cam_full
     CameraTool.LOCK -> R.string.cam_tool_lock
     CameraTool.TIMER -> R.string.cam_timer
     CameraTool.GRID -> R.string.cam_grid
@@ -78,6 +92,10 @@ internal val CameraTool.label get() = when (this) {
 }
 
 internal val CameraTool.detail get() = when (this) {
+    CameraTool.MODE -> R.string.cam_mode_detail
+    CameraTool.SPEED -> R.string.cam_speed_detail
+    CameraTool.MANUAL -> R.string.cam_manual_detail
+    CameraTool.FULL -> R.string.cam_full_detail
     CameraTool.LOCK -> R.string.cam_tool_lock_detail
     CameraTool.TIMER -> R.string.cam_timer_detail
     CameraTool.GRID -> R.string.cam_grid_detail
@@ -93,6 +111,20 @@ internal val Steady.label get() = when (this) {
     Steady.STRONG -> R.string.cam_steady_strong
 }
 
+internal val PhotoMode.label get() = when (this) {
+    PhotoMode.NORMAL -> R.string.cam_normal
+    PhotoMode.NIGHT -> R.string.cam_night
+    PhotoMode.HDR -> R.string.cam_hdr
+    PhotoMode.PORTRAIT -> R.string.cam_portrait
+}
+
+internal val PhotoMode.detail get() = when (this) {
+    PhotoMode.NORMAL -> R.string.cam_normal_detail
+    PhotoMode.NIGHT -> R.string.cam_night_detail
+    PhotoMode.HDR -> R.string.cam_hdr_detail
+    PhotoMode.PORTRAIT -> R.string.cam_portrait_detail
+}
+
 internal val PhotoFormat.label get() = when (this) {
     PhotoFormat.CLASSIC -> R.string.cam_four_three
     PhotoFormat.WIDE -> R.string.cam_widescreen
@@ -102,6 +134,10 @@ internal val PhotoFormat.label get() = when (this) {
 /** Com'è adesso un comando del pannello. */
 @Composable
 internal fun CameraController.state(tool: CameraTool): String = when (tool) {
+    CameraTool.MODE -> stringResource(mode.label)
+    CameraTool.SPEED -> name(speed)
+    CameraTool.MANUAL -> if (manual.any) onOff(true) else stringResource(R.string.cam_auto)
+    CameraTool.FULL -> onOff(full)
     CameraTool.LOCK -> onOff(locked)
     CameraTool.TIMER -> seconds(timer)
     CameraTool.GRID -> onOff(grid)
@@ -186,8 +222,9 @@ internal fun Marks(c: CameraController, modifier: Modifier = Modifier) {
     FlowRow(modifier.padding(4.dp), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
         for (tool in marks) {
             val name = stringResource(tool.label)
-            val text = if (tool == CameraTool.LOCK || tool == CameraTool.MIRROR) name else stringResource(R.string.cam_said, name, c.state(tool))
-            Pill(text, tool.icon, enabled = c.free && !(c.recording && tool == CameraTool.TIMER), description = stringResource(R.string.cam_remove, text), onClick = { c.clear(tool) }, removes = true)
+            val text = if (tool == CameraTool.SPEED || tool == CameraTool.MODE) c.state(tool)
+                else if (tool in listOf(CameraTool.LOCK, CameraTool.MIRROR, CameraTool.MANUAL, CameraTool.FULL)) name else stringResource(R.string.cam_said, name, c.state(tool))
+            Pill(text, tool.icon, enabled = c.free && c.changeable(tool), description = stringResource(R.string.cam_remove, text), onClick = { c.clear(tool) }, removes = true)
         }
         if (c.exposure != 0) {
             val text = stringResource(R.string.cam_said, stringResource(R.string.video_brightness), stops(c.exposureStops))

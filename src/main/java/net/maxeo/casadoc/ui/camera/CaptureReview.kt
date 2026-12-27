@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -74,8 +75,9 @@ internal fun CaptureReview(making: CameraMaking, request: CameraRequest) {
                     else if (!video) PhotoStill(making, request.file)
                 }
             }
+            if (!video && making.series.isNotEmpty()) BurstReview(making) { file, modifier -> Box(modifier, Alignment.Center) { PhotoStill(making, file) } }
             // in orizzontale su un telefono le scelte stanno accanto, se no non resta posto per l'immagine
-            if (video && maxHeight < 480.dp && maxWidth > maxHeight) Row(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            else if (video && maxHeight < 480.dp && maxWidth > maxHeight) Row(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 still(Modifier.weight(2f).fillMaxHeight())
                 ReviewControls(making, true, Modifier.weight(3f), { asking(making::retake) }) { effects = true }
             } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -161,7 +163,7 @@ private fun PhotoStill(making: CameraMaking, file: File) {
     val label = stringResource(R.string.cam_photo_preview)
     picture?.let { bitmap ->
         val ratio = making.photoFormat.ratio(bitmap.width >= bitmap.height)
-        Image(bitmap.asImageBitmap(), label, Modifier.aspectRatio(ratio), contentScale = ContentScale.Crop,
+        Image(bitmap.asImageBitmap(), label, Modifier.aspectRatio(ratio).graphicsLayer { if (making.seriesMirror) scaleX = -1f }, contentScale = ContentScale.Crop,
             colorFilter = making.photoEffect?.let { ColorFilter.colorMatrix(ColorMatrix(EffectColors.matrix(it))) })
     }
 }

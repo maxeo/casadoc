@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.camera
 
+import android.app.ActivityManager
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorMatrixColorFilter
@@ -10,6 +12,7 @@ import android.media.ExifInterface
 import net.maxeo.casadoc.video.EffectColors
 import net.maxeo.casadoc.video.EffectKind
 import java.io.File
+import java.util.Locale
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import kotlin.math.roundToInt
@@ -26,17 +29,30 @@ internal fun recordingFiles(file: File): List<File> {
     return file.parentFile?.listFiles { found -> name.matches(found.name) }.orEmpty().toList()
 }
 
+/** Le foto di una raffica accanto a dove andrebbe quella sola. */
+internal fun burstFile(file: File, number: Int) = File(file.parentFile, "${file.nameWithoutExtension}-burst-${"%03d".format(Locale.ROOT, number)}.jpg")
+
+internal fun burstFiles(file: File): List<File> {
+    val name = Regex("${Regex.escape(file.nameWithoutExtension)}-burst-\\d+\\.jpg")
+    return file.parentFile?.listFiles { found -> name.matches(found.name) }.orEmpty().sortedBy { it.name }
+}
+
+internal fun Context.freeMemory(): Long =
+    ActivityManager.MemoryInfo().also { getSystemService(ActivityManager::class.java).getMemoryInfo(it) }.let { it.availMem - it.threshold }
+
 internal fun publishCapture(file: File) {
     Files.move(captureAside(file).toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
 }
 
-/** Con [format] nullo la foto resta intera; [mirror] la gira come allo specchio. */
-internal fun finishPhoto(file: File, format: PhotoFormat?, effect: EffectKind?, mirror: Boolean = false) {
+/** Con [format] nullo la foto resta intera; [mirror] la gira come allo specchio. Se non sta nella memoria [free] esce più piccola. */
+internal fun finishPhoto(file: File, format: PhotoFormat?, effect: EffectKind?, free: Long, mirror: Boolean = false) {
     val picture = ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         decoder.isMutableRequired = effect != null || mirror
+        val step = decodeStep(info.size.width.toLong() * info.size.height, free)
+        val (w, h) = info.size.let { it.width / step to it.height / step }
+        if (step > 1) decoder.setTargetSize(w, h)
         if (format == null) return@decodeBitmap
-        val (w, h) = info.size.let { it.width to it.height }
         val ratio = format.ratio(w >= h)
         val width = minOf(w, (h * ratio).roundToInt())
         val height = minOf(h, (w / ratio).roundToInt())

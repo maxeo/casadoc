@@ -86,7 +86,64 @@
     <string name="cam_steady">手ぶれ補正</string>
     <string name="cam_steady_detail">手の揺れを抑えます。強くすると写る範囲が狭くなります</string>
     <string name="cam_steady_strong">強</string>
+    <string name="cam_mode">モード</string>
+    <string name="cam_mode_detail">光の条件が難しいとき、複数の写真を合成します</string>
+    <string name="cam_normal">標準</string>
+    <string name="cam_normal_detail">すぐに1枚だけ撮影します</string>
+    <string name="cam_night">夜景</string>
+    <string name="cam_night_detail">暗い場所を明るく写します。スマートフォンを動かさないでください</string>
+    <string name="cam_hdr">HDR</string>
+    <string name="cam_hdr_detail">明るい部分も暗い部分もはっきり写ります</string>
+    <string name="cam_portrait">ポートレート</string>
+    <string name="cam_portrait_detail">人物の背景をぼかします</string>
+    <string name="cam_full">最大解像度</string>
+    <string name="cam_full_detail">%1$sメガピクセルの写真。細部まで写りますが、時間がかかりファイルも大きくなります</string>
+    <string name="cam_speed">速度</string>
+    <string name="cam_speed_detail">動画を遅く、または速くします。音声はありません</string>
+    <string name="cam_slow">スロー %1$d×</string>
+    <string name="cam_slow_detail">毎秒%1$dフレーム。速い動きがよく見えます</string>
+    <string name="cam_fast">タイムラプス %1$d×</string>
+    <string name="cam_fast_detail">%1$s秒ごとに1フレーム</string>
+    <string name="cam_played">動画：%1$s</string>
+    <string name="cam_too_short">短すぎて動画になりません。タイムラプスではもう少し長く撮影してください</string>
+    <string name="cam_manual">マニュアル</string>
+    <string name="cam_manual_detail">明るさ、色、ピントを自分で決めます</string>
+    <string name="cam_iso">ISO</string>
+    <string name="cam_iso_detail">上げると暗い場所で明るくなりますが、ざらつきが増えます</string>
+    <string name="cam_time">時間</string>
+    <string name="cam_time_detail">短いと動きが止まって写り、長いと明るくなりますがぶれやすくなります</string>
+    <string name="cam_time_part">1/%1$d s</string>
+    <string name="cam_white">ホワイトバランス</string>
+    <string name="cam_white_detail">光の黄色みや青みを取り除きます</string>
+    <string name="cam_white_lamp">電球</string>
+    <string name="cam_white_neon">蛍光灯</string>
+    <string name="cam_white_sun">晴れ</string>
+    <string name="cam_white_clouds">曇り</string>
+    <string name="cam_white_shade">日陰</string>
+    <string name="cam_focus">ピント</string>
+    <string name="cam_focus_detail">選んだ距離に固定されます</string>
+    <string name="cam_focus_near">近く</string>
+    <string name="cam_focus_far">遠く</string>
+    <string name="cam_focus_cm">%1$s cm</string>
+    <string name="cam_focus_m">%1$s m</string>
+    <string name="cam_burst">連写する</string>
+    <string name="cam_burst_keep">残す写真をタップしてください</string>
+    <string name="cam_burst_photo">写真 %1$d／%2$d</string>
+    <string name="cam_snap">写真を撮る</string>
+    <string name="cam_snap_detail">録画しながら写真を撮る</string>
+    <string name="cam_snap_saved">写真を保存しました</string>
+    <string name="cam_hold_still">スマートフォンを動かさないでください</string>
+    <string name="cam_mode_failed">このモードは今は使えません</string>
     <plurals name="cam_pages_taken">
         <item quantity="other">%1$d ページを撮影</item>
+    </plurals>
+    <plurals name="cam_burst_save">
+        <item quantity="other">%1$d枚を保存</item>
+    </plurals>
+    <plurals name="cam_burst_saved">
+        <item quantity="other">%1$d枚の写真を保存しました</item>
+    </plurals>
+    <plurals name="cam_burst_count">
+        <item quantity="other">%1$d枚撮影しました</item>
     </plurals>
 </resources>

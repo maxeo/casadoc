@@ -21,10 +21,12 @@ import java.util.Date
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Con due fotocamere, [on] dice se la seconda è accesa o soltanto pronta. [company] è la coppia possibile, anche se non si apre adesso. */
 internal data class Setup(
     val lenses: List<Lens>, val textures: List<SurfaceTexture>, val quality: Quality, val on: Boolean = false, val company: List<Lens> = emptyList(),
+    val speed: Speed = Speed.Normal, val snap: FrameSize? = null,
 ) {
     val waiting get() = lenses.size > 1 && !on
     fun alone() = copy(lenses = lenses.take(1), textures = textures.take(1), on = false)
@@ -51,6 +53,10 @@ internal class CameraEngine(
     private val onLimits: (List<Lens>, Set<Quality>) -> Unit,
     private val onFace: (Lens, PairPoint) -> Unit = { _, _ -> },
     private val onPaused: (Boolean) -> Unit = {},
+    /** Registrando si possono anche scattare foto. */
+    private val onSnap: (Boolean) -> Unit = {},
+    /** L'elaborazione o la risoluzione scelta non è partita: si torna alla foto di sempre. */
+    private val onPlain: () -> Unit = {},
 ) {
     private val app = context.applicationContext
     private val manager = app.getSystemService(CameraManager::class.java)
@@ -74,6 +80,7 @@ internal class CameraEngine(
     private var session: CameraSession? = null
     private var movie: Recording? = null
     private var controls = Controls()
+    private var measured: Exposure? = null
     private var mic: AudioDeviceInfo? = null
     private var sound = false
     // Android può chiedere di liberare spazio prima della soglia per chiudere gli MP4.
@@ -146,6 +153,7 @@ internal class CameraEngine(
                 }
             }
             if (config.on) main.post { onFallback(false) }
+            else if (config.lenses.first().let { it.mode != PhotoMode.NORMAL || it.atFull }) main.post(onPlain)
             else if (target is CameraTarget.Project) message(R.string.capture_unavailable)
             else main.post(onUnavailable)
         }
@@ -165,6 +173,7 @@ internal class CameraEngine(
             announce(config)
             if (target !is CameraTarget.Photo) queue.post(meter)
             queue.post { ask(config) }
+            queue.post { seekSnap(config) }
             return true
         } catch (e: Exception) {
             AppLog.warning("Camera2", LogEvent.RECORDER_START, e)
@@ -196,10 +205,20 @@ internal class CameraEngine(
         main.post { onLimits(company, accepted) }
     }
 
+    /** Quanto grande può essere una foto scattata mentre si registra così, se questo telefono ci riesce. */
+    private fun seekSnap(config: Setup) {
+        if (target is CameraTarget.Photo || config.speed is Speed.Slow || state.phase != Phase.PREVIEW || setup != config) return
+        val lens = config.lenses.first()
+        if (lens.physical != null) return
+        val device = session?.device(lens.id) ?: return
+        val size = snapSizes(lens.snaps, config.quality).firstOrNull { manager.accepts(config.lenses, config.quality, device, it) == true }
+        setup = config.copy(snap = size)
+    }
+
     private fun connect(config: Setup, outputs: List<android.view.Surface>) {
         val token = ++generation
         session = CameraSession(manager, callbacks, config.lenses, config.quality.fps, config.on,
-            { index, face -> main.post { onFace(config.lenses[index], face) } }) { secondOnly ->
+            config.quality.takeIf { config.speed is Speed.Slow && outputs.isNotEmpty() }, config.snap.takeIf { outputs.isNotEmpty() }, measured, { index, face -> main.post { onFace(config.lenses[index], face) } }) { secondOnly ->
             if (secondOnly) secondFailed(token, gone = true) else interrupted(token)
         }
         session!!.configure(config.textures, outputs)
@@ -395,7 +414,7 @@ internal class CameraEngine(
                 checkNotNull(session).shoot(controls, rotation, file)
                 session!!.update(controls)
                 if (mirror) try {
-                    finishPhoto(file, null, null, mirror = true)
+                    finishPhoto(file, null, null, app.freeMemory(), mirror = true)
                     publishCapture(file)
                 } finally {
                     captureAside(file).delete()
@@ -408,6 +427,57 @@ internal class CameraEngine(
                 message(R.string.cam_photo_error)
                 release()
                 openPreview()
+            }
+        }
+    }
+
+    /** Una raffica finché [stop] non diventa vero; [taken] dice via via quante sono. */
+    fun burst(file: File, rotation: Int, most: Int, stop: AtomicBoolean, taken: (Int) -> Unit, complete: (List<File>) -> Unit) {
+        queue.post {
+            if (!move(Phase.SHOOTING)) return@post
+            val done = mutableListOf<File>()
+            try {
+                val room = burstRoom(file.parentFile!!.usableSpace).coerceIn(1, most)
+                checkNotNull(session).burst(controls, rotation, room, stop::get, { burstFile(file, it) }) {
+                    done += it
+                    val count = done.size
+                    main.post { taken(count) }
+                }
+                check(done.isNotEmpty())
+                main.post { complete(done) }
+                move(Phase.PREVIEW)
+            } catch (e: Exception) {
+                AppLog.warning("Camera2", LogEvent.FILE_IO, e)
+                if (done.isEmpty()) message(R.string.cam_photo_error) else main.post { complete(done) }
+                release()
+                openPreview()
+            }
+        }
+    }
+
+    /** Una foto senza fermare la ripresa. [keep] la mette al suo posto, fuori dalla coda. */
+    fun snap(rotation: Int, file: () -> File, keep: (File) -> Unit, done: (Boolean) -> Unit) {
+        queue.post {
+            val live = session
+            val settings = controls
+            if (live == null || state.phase != Phase.RECORDING || setup?.snap == null) {
+                main.post { done(false) }
+                return@post
+            }
+            aside.execute {
+                val saved = runCatching {
+                    val shot = file()
+                    try {
+                        live.snap(settings, rotation, shot)
+                        keep(shot)
+                    } finally {
+                        shot.delete()
+                    }
+                }.onFailure {
+                    AppLog.warning("Camera2", LogEvent.FILE_IO, it)
+                    message(R.string.cam_photo_error)
+                }.isSuccess
+                main.post { done(saved) }
             }
         }
     }
@@ -429,6 +499,8 @@ internal class CameraEngine(
             if (!move(Phase.STARTING)) return@post
             disconnect()
             if (start(config, rotation)) return@post
+            // la foto durante la ripresa è un di più: se non parte così, si riprova senza
+            if (config.snap != null && start(config.copy(snap = null), rotation)) return@post
             if (config.waiting) {
                 val alone = config.alone()
                 if (start(alone, rotation)) {
@@ -456,13 +528,14 @@ internal class CameraEngine(
 
     private fun start(config: Setup, rotation: Int): Boolean {
         try {
-            val tracks = tracksFor(config.lenses, config.quality).mapIndexed { i, quality ->
+            val rate = config.speed.rate
+            val tracks = (if (config.speed is Speed.Slow) listOf(config.quality) else tracksFor(config.lenses, config.quality)).mapIndexed { i, quality ->
                 val lens = config.lenses[i]
-                Track(quality.width, quality.height, quality.fps, recordingRotation(lens.orientation, rotation, lens.front))
+                Track(quality.width, quality.height, if (rate == null) quality.fps else PLAYED_FPS, recordingRotation(lens.orientation, rotation, lens.front))
             }
             own = output(take.project)
             val token = generation + 1
-            val recording = Recording(app, tracks, sound, mic, own, config.on, { secondFailed(token, gone = false) }) { interrupted(token) }
+            val recording = Recording(app, tracks, sound && rate == null, mic, own, config.on, rate, { secondFailed(token, gone = false) }) { interrupted(token) }
             movie = recording
             connect(config, recording.surfaces)
             recording.start()
@@ -473,6 +546,7 @@ internal class CameraEngine(
             secondSince = since
             move(Phase.RECORDING)
             announce(config)
+            main.post { onSnap(config.snap != null) }
             queue.post(meter)
             return true
         } catch (e: Exception) {
@@ -515,7 +589,8 @@ internal class CameraEngine(
             }
         } catch (e: Exception) {
             AppLog.error("Camera2", LogEvent.RECORDING_SAVE, e)
-            message(R.string.capture_error)
+            // accelerando, nei primi secondi non c'è ancora un secondo fotogramma
+            message(if (setup?.speed is Speed.Fast) R.string.cam_too_short else R.string.capture_error)
         } finally {
             release()
         }
@@ -526,6 +601,7 @@ internal class CameraEngine(
         generation++
         queue.removeCallbacks(meter)
         microphones.stop()
+        session?.measured?.let { measured = it }
         session?.close()
         session = null
     }

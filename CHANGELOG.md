@@ -16,6 +16,9 @@ The section of a version becomes the notes of its GitHub release.
 - Pause a recording and go on in the same video, also with two cameras
 - Tap a spot to focus, then drag the sun next to it to brighten or darken. The zoom buttons are the lenses your phone really has, and show the current zoom
 - Grid and level in photos and videos, a timer for videos too, mirrored selfies, and stabilization off, on or strong. A new guide, “Use the camera”, shows how
+- Night, HDR and portrait photos, and full-resolution ones, on phones that offer them. Hold the shutter to take a burst, then pick the photos to keep
+- Slow motion and time-lapse videos, made in the phone and ready for the editor. Where the phone can do it, take a photo while recording
+- Manual controls for those who want them: ISO, exposure time, white balance and focus distance, each with an automatic setting and a line that says what it does
 
 ## 0.4.10.1
 

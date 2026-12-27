@@ -7,7 +7,7 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /** I comandi del pannello «Altro», nell'ordine in cui si vedono. */
-internal enum class CameraTool { LOCK, TIMER, GRID, LEVEL, SLOW_ZOOM, MIRROR, STEADY }
+internal enum class CameraTool { MODE, SPEED, MANUAL, FULL, LOCK, TIMER, GRID, LEVEL, SLOW_ZOOM, MIRROR, STEADY }
 
 /** Di suo la stabilizzazione è accesa; [STRONG] stringe l'inquadratura e la mostra già ferma nell'anteprima. */
 internal enum class Steady { OFF, ON, STRONG }
@@ -19,6 +19,10 @@ internal fun cameraTools(scene: ToolScene): List<CameraTool> {
     val lens = scene.lens ?: return emptyList()
     return CameraTool.entries.filter {
         when (it) {
+            CameraTool.MODE -> scene.photo && !scene.burst && lens.modes.isNotEmpty()
+            CameraTool.SPEED -> !scene.photo
+            CameraTool.MANUAL -> !scene.burst && lens.manual != null
+            CameraTool.FULL -> scene.photo && !scene.burst && lens.fullSize != null
             CameraTool.LOCK -> lens.lockable
             CameraTool.TIMER -> !scene.photo
             CameraTool.GRID -> true
@@ -32,11 +36,16 @@ internal fun cameraTools(scene: ToolScene): List<CameraTool> {
 
 internal data class ToolValues(
     val locked: Boolean = false, val timer: Int = 0, val slowZoom: Int = 0, val mirror: Boolean = false, val steady: Steady = Steady.ON,
+    val mode: PhotoMode = PhotoMode.NORMAL, val full: Boolean = false, val speed: Speed = Speed.Normal, val manual: Boolean = false,
 )
 
 /** Le scelte del pannello che cambiano il risultato: restano scritte sull'immagine. Griglia e livella si vedono da sé e non lo cambiano. */
 internal fun markedTools(scene: ToolScene, values: ToolValues): List<CameraTool> = cameraTools(scene).filter {
     when (it) {
+        CameraTool.MODE -> values.mode != PhotoMode.NORMAL
+        CameraTool.SPEED -> values.speed != Speed.Normal
+        CameraTool.MANUAL -> values.manual
+        CameraTool.FULL -> values.full
         CameraTool.LOCK -> values.locked
         CameraTool.TIMER -> values.timer > 0
         CameraTool.SLOW_ZOOM -> values.slowZoom > 0
