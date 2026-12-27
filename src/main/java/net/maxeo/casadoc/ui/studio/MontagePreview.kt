@@ -30,7 +30,6 @@ import net.maxeo.casadoc.studio.DuckCurves
 import net.maxeo.casadoc.studio.LayersEffect
 import net.maxeo.casadoc.studio.Montage
 import net.maxeo.casadoc.studio.MontageExport
-import net.maxeo.casadoc.studio.MusicProcessor
 import net.maxeo.casadoc.studio.Pace
 import net.maxeo.casadoc.studio.SoftMixer
 import net.maxeo.casadoc.studio.Sources
@@ -308,7 +307,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 val had = stills
                 val used = Collections.synchronizedMap(HashMap<Triple<File, Long, Int>, Bitmap?>())
                 Montage(shown, w, h, { f, t -> Triple(f, t, w).let { k -> used.getOrPut(k) { had[k] ?: Sources.frame(f, t, w, h) } } }, { listOf(ClipSoundProcessor(it.sound)) },
-                    { s -> listOf(MusicProcessor(s.gain, curves.of(s))) }, true, sources::length, sources::aspect, sources::audio, live = true,
+                    curves::processors, true, sources::length, sources::aspect, sources::audio, live = true,
                     trial = { id ->
                         drawn?.complete(Unit)
                         trial?.takeIf { it.first == id }?.second

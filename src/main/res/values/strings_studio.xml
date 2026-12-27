@@ -198,4 +198,8 @@
     <string name="voice_recorded">Recorded %1$s</string>
     <string name="voice_stopped">Recording interrupted. What you said so far is kept.</string>
     <string name="voice_file">Voice %1$s</string>
+    <string name="voice_name">Recorded voice</string>
+    <string name="voice_remove">Remove the voice</string>
+    <string name="voice_choose">Select the recorded voice on audio track %1$d</string>
+    <string name="voice_status">Recorded voice · tap it again to adjust it</string>
 </resources>

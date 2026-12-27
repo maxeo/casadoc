@@ -456,7 +456,7 @@ function checkVideo(m, others) {
     time(x.at, `${w}.at`);
     span(x, w);
     number(x.gain, `${w}.gain`, -60, 24, true);
-    flags(x, w, "duck");
+    flags(x, w, "duck", "recorded", "clean", "voice");
     track(x.track, `${w}.track`);
   }, true);
   if ([...(v.overlays ?? []), ...(v.sounds ?? [])].some((x) => x.track > 1) && !(m.richiede ?? []).includes("tracce")) fail("con più di una traccia sopra la A, o di audio, il manifesto richiede «tracce»");

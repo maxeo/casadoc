@@ -61,7 +61,7 @@ fun VideoDocumentScreen(model: AppViewModel, d: Document, project: VideoProject)
     LaunchedEffect(project) { missing = withContext(Dispatchers.IO) { project.files.filterTo(HashSet()) { !it.isFile } } }
     LaunchedEffect(preview, project, missing) { missing?.let { preview?.show(project, position.coerceIn(0, project.length), it) } }
     LaunchedEffect(preview, project) {
-        if (preview == null || project.sounds.none { it.duck }) return@LaunchedEffect
+        if (preview == null || project.sounds.none { it.ducks }) return@LaunchedEffect
         delay(600)
         val curves = withContext(Dispatchers.IO) { runCatching { DuckCurves.compute(model.app, project) { } }.getOrNull() } ?: return@LaunchedEffect
         preview.curves = curves

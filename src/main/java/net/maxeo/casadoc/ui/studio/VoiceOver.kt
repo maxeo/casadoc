@@ -219,7 +219,7 @@ internal class VoiceOver(private val model: AppViewModel, private val s: EditorS
             s.position = now
             elapsed = now - from
             level = recorder?.level() ?: 0f
-            if (elapsed > 0) growing = Sound(id, name, from, 0, elapsed, duck = false)
+            if (elapsed > 0) growing = Sound(id, name, from, 0, elapsed, duck = false, recorded = true)
             // fermo senza che lo si sia chiesto: è finito il video, o un'altra app ha preso l'audio
             if (!preview.playing || preview.held || calling(mode) || at >= project.length) return stop(if (VoiceTakes.ended(project, at)) null else UiText(R.string.voice_stopped))
             delay(TICK)
@@ -257,7 +257,7 @@ internal class VoiceOver(private val model: AppViewModel, private val s: EditorS
                 recorder.finish()
                 val length = sources.length(file)
                 val start = (clock.start() ?: 0) + VoiceRecorder.DELAY
-                VoiceTakes.place(s.project, Sound(VideoProjects.newId(), file, from, 0, 0, duck = false), from, start, length, watched)?.let {
+                VoiceTakes.place(s.project, Sound(VideoProjects.newId(), file, from, 0, 0, duck = false, recorded = true), from, start, length, watched)?.let {
                     if (s.document) it else it.copy(file = model.studio.voices.publish(file))
                 }
             }

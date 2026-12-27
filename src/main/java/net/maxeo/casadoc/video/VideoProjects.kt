@@ -107,7 +107,8 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                 JsonObject("id" to JsonText(it.id), "text" to JsonText(it.text), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end), "x" to number(it.x), "y" to number(it.y))
             }),
             "sounds" to JsonArray(p.sounds.map {
-                JsonObject("id" to JsonText(it.id), names.field to JsonText(names.name(it.file)), "at" to JsonNumber(it.at), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end), "gain" to number(it.gain), "duck" to flag(it.duck), "track" to track(it.track))
+                JsonObject("id" to JsonText(it.id), names.field to JsonText(names.name(it.file)), "at" to JsonNumber(it.at), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end), "gain" to number(it.gain), "duck" to flag(it.duck), "track" to track(it.track),
+                    "recorded" to only(it.recorded), "clean" to only(it.clean), "voice" to only(it.voice))
             }),
             // sempre, anche vuoti: salvando un documento quello che manca resterebbe com'era
             "overlays" to JsonArray(p.overlays.map { o ->
@@ -162,7 +163,8 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                     },
                 ).also { if (it.length <= 0) throw JsonException("pezzo vuoto") }
             }, p.list("titles").map { Title(it.string("id"), it.string("text"), it.long("start"), it.long("end"), it.float("x"), it.float("y")) },
-                p.list("sounds").map { Sound(it.string("id"), names.file(it.string(names.field)), it.long("at"), it.long("start"), it.long("end"), it.float("gain"), it.flag("duck"), readTrack(it["track"]) ?: 1) }, p.long("changed"),
+                p.list("sounds").map { Sound(it.string("id"), names.file(it.string(names.field)), it.long("at"), it.long("start"), it.long("end"), it.float("gain"), it.flag("duck"), readTrack(it["track"]) ?: 1,
+                    it.flag("recorded"), it.flag("clean"), it.flag("voice")) }, p.long("changed"),
                 p.list("overlays").map { o ->
                     Overlay(o.string("id"), names.file(o.string(names.field)), o.long("at"), o.long("start"), o.long("end"), o.flag("still"), readLook(o), readMoves(o), readSound(o), readEffects(o), readTrack(o["track"]) ?: 1)
                 }.filter { it.length > 0 }, p.flag("hiddenFirst"), p.flag("hiddenSecond"), p.flag("mutedFirst"), p.tracks("hiddenTracks") - 1, p.tracks("mutedTracks"), p.tracks("mutedSounds"))
@@ -230,6 +232,9 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
 
         private inline fun <reified T : Enum<T>> named(name: String?) = enumValues<T>().find { it.name.equals(name, ignoreCase = true) }
         private fun flag(on: Boolean) = JsonBool(on)
+
+        /** Si scrive solo se è acceso: senza, il file è quello di prima. */
+        private fun only(on: Boolean) = if (on) flag(true) else null
         private fun number(value: Float) = JsonNumber(value.toString())
         private fun JsonObject.string(name: String) = this[name].text ?: throw JsonException(name)
         private fun JsonObject.long(name: String) = (this[name] as? JsonNumber)?.raw?.toLongOrNull() ?: throw JsonException(name)
