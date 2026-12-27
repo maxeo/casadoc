@@ -123,7 +123,7 @@ private class Fb2Book(private val source: () -> InputStream, private val onClose
                     if (!notes) cuts += Cut(tag.start, depth, false)
                 }
                 "title" -> if (inBody && (!notes || depth == 0)) titled = cuts.last().takeIf { it.title.isEmpty() }
-                "author" -> if ("title-info" in path) people += ""
+                "author" -> if ("title-info" in path && people.size < 50) people += ""
                 "image" -> if ("coverpage" in path && coverId == null) coverId = tag["href"]?.removePrefix("#")
             }
             if (inBody) tag["id"]?.let { ids.putIfAbsent(it, tag.start) }
@@ -131,14 +131,14 @@ private class Fb2Book(private val source: () -> InputStream, private val onClose
         }
 
         override fun text(s: String) {
-            titled?.title?.append(s)?.append(' ')
+            titled?.title?.let { if (it.length < 1_000) it.append(s).append(' ') }
             if (inBody || s.isBlank()) return
             val inside = path.lastOrNull() ?: return
             val value = Book.oneLine(s)
             when {
-                "title-info" in path && inside == "book-title" -> if (!named) title = "$title $value".trim()
+                "title-info" in path && inside == "book-title" -> if (!named && title.length < MAX_NAME) title = "$title $value".trim().take(MAX_NAME)
                 "title-info" in path && inside == "lang" -> language = value
-                "title-info" in path && "author" in path && inside in NAMES && people.isNotEmpty() -> people[people.size - 1] = "${people.last()} $value".trim()
+                "title-info" in path && "author" in path && inside in NAMES && people.isNotEmpty() -> people[people.size - 1] = "${people.last()} $value".trim().take(MAX_NAME)
                 "document-info" in path && inside == "id" -> identifier = value
             }
             author = people.filter { it.isNotEmpty() }.take(4).joinToString(", ")
@@ -253,6 +253,9 @@ private class Fb2Book(private val source: () -> InputStream, private val onClose
         const val MAX_PICTURES = 5000
         const val MAX_CHAPTERS = 600
         const val MAX_DEPTH = 3
+
+        /** Per titoli e autori, che finiscono anche nello scaffale. */
+        const val MAX_NAME = 300
         val NOTES = setOf("notes", "comments", "footnotes")
         val NAMES = setOf("first-name", "middle-name", "last-name", "nickname")
 

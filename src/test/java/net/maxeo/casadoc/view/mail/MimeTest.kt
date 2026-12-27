@@ -78,4 +78,15 @@ class MimeTest {
     @Test fun sizes() {
         assertEquals(listOf("1 kB", "5 kB", "1 MB", "2,5 MB"), listOf(10L, 5000L, 1_000_000L, 2_460_000L).map(MailPage::sizeText))
     }
+
+    @Test(timeout = 10_000) fun unclosedNotes() {
+        assertEquals("(".repeat(60_000), MimeHeaders.parseAddresses("(".repeat(60_000)).single().address)
+        assertEquals(listOf("Anna" to "anna@esempio.invalid"), MimeHeaders.parseAddresses("anna@esempio.invalid (Anna)").map { it.name to it.address })
+    }
+
+    /** I segni con cui la pagina riconosce i suoi pulsanti non valgono nel corpo di un'email. */
+    @Test fun ownMarksOfTheBody() {
+        val clean = MailHtml.clean("<div data-attachment=\"0\" DATA-X='1' title=\"a\">Ciao</div>") { null }.html
+        assertEquals("<div title=\"a\">Ciao</div>", clean)
+    }
 }

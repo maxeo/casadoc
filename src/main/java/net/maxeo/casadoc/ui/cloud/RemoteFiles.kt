@@ -16,6 +16,7 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.cloud.Arrival
+import net.maxeo.casadoc.cloud.MAX_LISTED
 import net.maxeo.casadoc.cloud.RemoteEntry
 import net.maxeo.casadoc.cloud.RemoteException
 import net.maxeo.casadoc.cloud.RemoteFeature
@@ -115,6 +116,7 @@ class RemoteFiles(private val app: CasadocApp, private val scope: CoroutineScope
                 next = page.next?.takeIf { it != before }
                 if (before == null) shared = page.shared.map { it.name }
                 page.entries.mapTo(found) { it to rowOf(p.account, it) }
+                if (found.size > MAX_LISTED) throw RemoteException(RemoteProblem.BROKEN, "elenco che non finisce")
                 // un elenco lungo si vede dal primo pezzo, ma non si rimette in ordine a ognuno
                 if (before == null && next != null) show(found, true, arrived)
             } while (next != null)

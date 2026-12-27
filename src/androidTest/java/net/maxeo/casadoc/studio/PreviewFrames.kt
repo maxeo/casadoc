@@ -18,9 +18,9 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
-/** Salva in PNG gli istanti [times], in millesimi, come li disegna il lettore dell'anteprima. */
+/** Salva in PNG gli istanti [times], in millesimi, come li disegna il lettore dell'anteprima; con [later] i fermi dei bordi si leggono a mano a mano, come nell'app. */
 @androidx.annotation.OptIn(UnstableApi::class)
-internal fun previewFrames(project: VideoProject, name: String, times: List<Long>, hardware: Int = Int.MAX_VALUE): ExportPlan {
+internal fun previewFrames(project: VideoProject, name: String, times: List<Long>, hardware: Int = Int.MAX_VALUE, later: Boolean = false): ExportPlan {
     val context = InstrumentationRegistry.getInstrumentation().targetContext
     val sources = Sources(context)
     val out = File(context.filesDir, "studio-out")
@@ -38,9 +38,10 @@ internal fun previewFrames(project: VideoProject, name: String, times: List<Long
     }, Handler(worker.looper))
     val main = InstrumentationRegistry.getInstrumentation()
     lateinit var player: CompositionPlayer
+    lateinit var montage: Montage
     val ready = CompletableFuture<Unit>()
     main.runOnMainSync {
-        val montage = Montage(project, plan.width, plan.height, { f, t -> Sources.frame(f, t, plan.width, plan.height) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, { sources.info(it)?.audio == true }, live = true, hardware = hardware)
+        montage = Montage(project, plan.width, plan.height, { f, t -> Sources.frame(f, t, plan.width, plan.height) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, { sources.info(it)?.audio == true }, live = true, edgesLater = later, hardware = hardware)
         player = CompositionPlayer.Builder(context).build()
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_READY) ready.complete(Unit) }
@@ -54,6 +55,7 @@ internal fun previewFrames(project: VideoProject, name: String, times: List<Long
         // un salto chiesto prima che sia pronto non disegna niente
         ready.get(90, TimeUnit.SECONDS)
         times.forEachIndexed { i, at ->
+            while (montage.tend(at * 1000) != Montage.Tended.NOTHING) Unit
             drawn.clear()
             main.runOnMainSync { player.seekTo(at) }
             var last = drawn.poll(20, TimeUnit.SECONDS) ?: error("niente a $at")

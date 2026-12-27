@@ -98,6 +98,9 @@ object ShareOptions {
 
     fun uri(context: Context, file: File, name: String): Uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file, name)
 
+    /** Vero se [uri] porta a un file dato da qui: alle altre app serve per leggerlo, non per rimandarlo indietro. */
+    fun isOwn(context: Context, uri: Uri): Boolean = uri.authority?.substringAfterLast('@') == "${context.packageName}.files"
+
     /** Il file del telefono dietro un indirizzo dato da [uri], null se è di un'altra app o di una copia. */
     fun phoneFile(context: Context, uri: Uri): File? =
         uri.path?.takeIf { uri.authority == "${context.packageName}.files" && it.startsWith("/storage/") }?.let(::File)

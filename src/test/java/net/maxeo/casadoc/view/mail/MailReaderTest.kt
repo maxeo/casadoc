@@ -114,6 +114,28 @@ class MailReaderTest {
         }
     }
 
+    /** I messaggi inoltrati tante volte si aprono uno dentro l'altro, ma quello che se ne estrae resta di una misura ragionevole. */
+    @Test fun outlookInsideOutlook() {
+        open(MailSamples.nested(5), "prova.msg").use { m ->
+            var inner = m.extracted(1)
+            repeat(4) { inner = open(inner).use { it.extracted(1) } }
+            open(inner).use {
+                assertEquals("Messaggio 5", it.info.parts.single())
+                assertArrayEquals(MailSamples.FILE, it.extracted(0))
+            }
+        }
+        open(MailSamples.nested(18), "prova.msg").use { m -> assertTrue(m.extracted(1).size < 2_000_000) }
+    }
+
+    @Test fun halfAttachmentsDoNotStay() {
+        val broken = Content(100) { java.io.SequenceInputStream(ByteArray(50).inputStream(), object : java.io.InputStream() { override fun read() = throw java.io.IOException() }) }
+        val target = folder.newFile()
+        MailPage(listOf(Mail("", emptyList(), emptyList(), emptyList(), emptyList(), null, emptyList(), listOf(MailFile("a", "", "", broken))))).use { m ->
+            assertThrows(UnreadableException::class.java) { m.extract(0, target) }
+        }
+        assertFalse(target.exists())
+    }
+
     @Test fun outlookBodies() {
         open(MailSamples.msg("__substg1.0_10130102" to "<p>Così</p>".toByteArray()), "a.msg").use { has(it.body(), "<p>Così</p>") }
         open(MailSamples.msg("__substg1.0_1000001F" to "Solo testo più".toByteArray(Charsets.UTF_16LE)), "b.oft").use { has(it.body(), "Solo testo più") }

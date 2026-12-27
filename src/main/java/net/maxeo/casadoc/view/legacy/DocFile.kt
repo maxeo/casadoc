@@ -45,7 +45,7 @@ internal class DocFile(private val compound: CompoundFile) {
     private val lengths = IntArray(8) { if (old) 0 else main.i32(0x4C + it * 4).coerceIn(0, MAX_TEXT) }
 
     /** I caratteri di una parte, contati dall'inizio di tutto. */
-    fun story(index: Int): IntRange = lengths.take(index).sum().let { it until it + lengths[index] }
+    fun story(index: Int): IntRange = lengths.take(index).sum().let { it until minOf(it + lengths[index], maxOf(it, pieces.lastOrNull()?.to ?: 0)) }
 
     /** Dove comincia la tabella numero [index] del FIB nel flusso delle tabelle, e quanto è lunga; null se non c'è. */
     fun place(index: Int): IntRange? {
@@ -92,13 +92,18 @@ internal class DocFile(private val compound: CompoundFile) {
         }
         if (at + 5 > clx.size || clx.u8(at) != 2) throw damaged()
         val positions = DocPositions(clx.copyOfRange(at + 5, minOf(clx.size.toLong(), at + 5L + clx.i32(at + 1).coerceAtLeast(0)).toInt()), 8)
+        // ogni carattere ha i suoi byte: un testo molto più lungo del file è una tabella rovinata, e lì ci si ferma
+        var left = main.size * 4L
         return List(positions.count) { i ->
             val fc = positions.data.i32(positions.at(i) + 2)
             val prm = positions.data.u16(positions.at(i) + 6)
             val wide = fc and 0x40000000 == 0
             val offset = fc and 0x3FFFFFFF
             DocPiece(positions.position(i), positions.position(i + 1), if (wide) offset else offset / 2, wide, if (prm and 1 != 0) changes.getOrNull(prm shr 1) else null)
-        }.filter { it.to > it.from && it.from >= 0 }
+        }.filter { it.to > it.from && it.from >= 0 }.takeWhile { p ->
+            left -= (p.to - p.from).toLong() * if (p.wide) 2 else 1
+            left >= 0
+        }
     }
 
     /** Il pezzo in cui sta un carattere. */

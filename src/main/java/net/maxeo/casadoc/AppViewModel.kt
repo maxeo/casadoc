@@ -30,6 +30,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.archive.RoomyOutput
 import net.maxeo.casadoc.backup.BackupHeader
 import net.maxeo.casadoc.backup.Backups
 import net.maxeo.casadoc.convert.ConvertRun
@@ -174,6 +175,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         is PagesGoal.Attach -> g.document
         is PagesGoal.Append -> g.document ?: library.idOf(File(g.item))
     }) + inner.flatMap { x -> (listOf(x.file) + x.siblings).mapNotNull(library::idOf) } + converting.files.orEmpty().mapNotNull(library::idOf) +
+        (pdfTools.merge?.pieces.orEmpty().map { it.file } + listOfNotNull(pdfTools.use?.file)).mapNotNull(library::idOf) +
         // il libro aperto nel lettore, se sta in Documenti
         listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item })
 
@@ -188,6 +190,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         toolViewer = null
         backups.open = false
         converting.close()
+        pdfTools.close()
         inner.clear()
         if (videoEditor.session?.document == true) videoEditor.close()
         if (photoEditor.session?.info?.origin?.path == null) photoEditor.aside()
@@ -451,6 +454,27 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         }
     }
 
+    /** Copia in [target] un file di un'altra app, che può essere grande quanto vuole: ci si ferma prima di riempire il telefono, o annullando. */
+    private fun copy(uri: Uri, target: File) {
+        if (uri.scheme != "content") throw CasadocException(UiText(R.string.library_not_a_file))
+        try {
+            (app.contentResolver.openInputStream(uri) ?: throw CasadocException(UiText(R.string.common_file_gone))).use { input ->
+                RoomyOutput(target).use { out ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        if (cancelled) throw CancellationException()
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        out.write(buffer, 0, n)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            target.delete()
+            throw e
+        }
+    }
+
     /** «Converti» coi file scelti: quelli del telefono dove stanno, quelli di altre app in una copia. */
     fun convert(uris: List<Uri>) {
         if (uris.isEmpty()) return
@@ -459,9 +483,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         runWork(UiText.plural(R.plurals.library_opening_files, uris.size, uris.size)) { progress ->
             val files = uris.mapIndexed { i, uri ->
                 progress.step(i.toLong(), uris.size.toLong(), "")
-                own(uri) ?: File(File(app.shareFolder(), UUID.randomUUID().toString()).also { it.mkdirs() }, Library.fileName(describe(uri).first, "")).also { copy ->
-                    (app.contentResolver.openInputStream(uri) ?: throw CasadocException(UiText(R.string.common_file_gone))).use { input -> copy.outputStream().use { input.copyTo(it, 64 * 1024) } }
-                }
+                own(uri) ?: File(File(app.shareFolder(), UUID.randomUUID().toString()).also { it.mkdirs() }, Library.fileName(describe(uri).first, "")).also { copy(uri, it) }
             }
             withContext(Dispatchers.Main) { converting.start(files) }
             null
@@ -816,11 +838,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         }
     }
 
-    /** Tira fuori un file ([write] ne scrive il contenuto) e lo mostra, o lo dà a un'altra app se qui non si vede. */
-    fun openInner(name: String, origin: Uri? = null, write: (File) -> Unit) = task {
+    /** Tira fuori un file ([write] ne scrive il contenuto) e lo mostra, o lo dà a un'altra app se qui non si vede. Con [cancellable] [write] guarda se si è annullato. */
+    fun openInner(name: String, origin: Uri? = null, cancellable: Boolean = false, write: (File) -> Unit) = task {
+        if (cancellable) cancelled = false
         val wait = viewModelScope.launch {
             delay(350)
-            work = Work(UiText(R.string.library_opening_named, name.take(60)), null, false)
+            work = Work(UiText(R.string.library_opening_named, name.take(60)), null, cancellable)
         }
         val found = try {
             withContext(Dispatchers.IO) {
@@ -864,18 +887,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             viewModelScope.launch { if (lock.ask()) view(uris) }
             return
         }
-        val resolver = app.contentResolver
-        fun copy(uri: Uri, target: File) {
-            if (uri.scheme != "content") throw CasadocException(UiText(R.string.library_not_a_file))
-            (resolver.openInputStream(uri) ?: throw CasadocException(UiText(R.string.common_file_gone))).use { input -> target.outputStream().use { input.copyTo(it, 64 * 1024) } }
-        }
         inner.clear()
         // le impostazioni stanno sopra i visori: resterebbe nascosto
         settingsOpen = false
         if (uris.size == 1) task {
             val name = withContext(Dispatchers.IO) { describe(uris[0]).first }
             if (name.endsWith(Backups.EXTENSION)) return@task backups.receive(uris[0])
-            openInner(name, uris[0]) { copy(uris[0], it) }
+            openInner(name, uris[0], true) { copy(uris[0], it) }
         } else runWork(UiText.plural(R.plurals.library_opening_files, uris.size, uris.size)) { progress ->
             val files = uris.mapIndexed { i, uri ->
                 progress.step(i.toLong(), uris.size.toLong(), "")

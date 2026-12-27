@@ -7,7 +7,7 @@ import net.maxeo.casadoc.view.sheet.Sheet
 /** Le formule come testo, senza calcolarle. */
 internal object FormulaText {
     // testi e nomi fra virgolette, nomi fra parentesi quadre, riferimenti (non le funzioni come LOG10 né i nomi più lunghi), righe intere
-    private val PIECE = Regex(""""[^"]*"|'[^']*'|\[[^\]]*\]|(?<![A-Za-z0-9_.\\])(\$?)([A-Za-z]{1,3})(\$?)([1-9][0-9]{0,6})(?![A-Za-z0-9_.(!])|(?<![A-Za-z0-9_.$\\])(\$?)([A-Za-z]{1,3}):(\$?)([A-Za-z]{1,3})(?![A-Za-z0-9_.(!$])|(?<![A-Za-z0-9_.$\\])(\$?)([0-9]+):(\$?)([0-9]+)(?![A-Za-z0-9_.(])""")
+    private val PIECE = Regex(""""[^"]*"|'[^']*'|\[[^\[\]]*\]|(?<![A-Za-z0-9_.\\])(\$?)([A-Za-z]{1,3})(\$?)([1-9][0-9]{0,6})(?![A-Za-z0-9_.(!])|(?<![A-Za-z0-9_.$\\])(\$?)([A-Za-z]{1,3}):(\$?)([A-Za-z]{1,3})(?![A-Za-z0-9_.(!$])|(?<![A-Za-z0-9_.$\\])(\$?)([0-9]+):(\$?)([0-9]+)(?![A-Za-z0-9_.(])""")
 
     /** La formula di un gruppo scritta una volta sola, come sarebbe [rows] righe più in basso e [columns] colonne più a destra. */
     fun shift(formula: String, rows: Int, columns: Int): String {

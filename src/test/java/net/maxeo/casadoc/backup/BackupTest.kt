@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.backup
 
 import net.maxeo.casadoc.Samples
+import net.maxeo.casadoc.format.JsonBool
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.StorageException
@@ -174,7 +175,7 @@ class BackupTest {
         library().bring(data, "caffe\u0300")
         assertFalse(String(data, Charsets.ISO_8859_1).contains("Bollette"))
         assertEquals(BackupProblem.NOT_BACKUP, problem { library().bring("ciao".toByteArray()) })
-        assertEquals(BackupProblem.NEWER, problem { library().bring(data.copyOf().also { it[8] = 2 }) })
+        assertEquals(BackupProblem.NEWER, problem { library().bring(data.copyOf().also { it[8] = 3 }) })
     }
 
     @Test fun damageIsAlwaysSeen() {
@@ -405,4 +406,27 @@ class BackupTest {
         assertEquals("Tanti", FolderTree(to.folders().all).all.single().name)
         assertArrayEquals(lib.trashed().map { it.documents }.toTypedArray(), arrayOf<Int?>(150))
     }
+
+    /** Quello che in un documento non ci può stare non ci entra, e il resto si ripristina lo stesso. */
+    @Test fun onlyDocumentFilesComeBack() {
+        val root = root()
+        library(root).bring(hostile {
+            item("a", false)
+            put("content/casadoc.json", """{"formato":"casadoc","versione":1,"tipologia":"appunti","titolo":"Prova","data":"2026-12-27","lingua":"it"}""")
+            for (p in listOf("testo.md", "images/a.png", "images/pagina.html", "audio/a.m4a", "attachments/a.html", "extensions/prova/a/b.txt", "extensions/B/c", "video.json", "altro.bin", "images/x/a.png")) put("content/$p")
+            itemEnd()
+        })
+        val content = File(root, "documents/a/content")
+        assertEquals(listOf("attachments/a.html", "audio/a.m4a", "casadoc.json", "extensions/prova/a/b.txt", "images/a.png", "testo.md", "video.json"),
+            content.walkTopDown().filter { it.isFile }.map { it.relativeTo(content).invariantSeparatorsPath }.sorted().toList())
+    }
+
+    @Test fun shortRecordsAreShort() = assertEquals(BackupProblem.DAMAGED, problem { library().bring(hostile { json(Record.ITEM, JsonObject("id" to JsonText("a"), "trash" to JsonBool(false), "x" to JsonText("x".repeat(1_000_000)))); itemEnd() }) })
+
+    /** Finita la memoria si dice, invece di chiudere l'app. */
+    @Test fun memoryRunsOut() = assertEquals(BackupProblem.MEMORY, problem {
+        readBackup(hostile { }.inputStream(), null, object : BackupVisitor {
+            override fun about(o: JsonObject) = throw OutOfMemoryError()
+        })
+    })
 }

@@ -32,9 +32,13 @@ The section of a version becomes the notes of its GitHub release.
 - The introduction has a button to allow the camera too, as for the other permissions
 - Documents shows how much space CasaDoc documents and video projects take too, as for the other files
 - Times in the video editor use the decimal separator of your language
+- Video projects with many clips, dissolves or files open much sooner, dragging the strip is lighter, and closing the editor frees the memory it used
 - The sample book has a new story, also in the guides
 - Secure WebDAV and S3 connections with a regular certificate are recognized without asking you to confirm it, and shared folders (SMB) with a user name check who they are talking to
 - Some damaged files (spreadsheets, subtitles, CRW photos) no longer close the app or hold up the thumbnails, and a damaged backup is refused before it can touch your library
+- Damaged photos, books, documents, spreadsheets, emails and archives no longer hold up the thumbnails, the bookshelf or the app: a file that can't be read is left alone until it changes, and the bookshelf is saved as it is read
+- With the lock closed, a protected recording, document or audio file can only be paused from the notification, the headset and the widget. To go on listening, unlock CasaDoc
+- Opening a big file from another app can be cancelled, and stops before the phone is full
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
 - “Two cameras” is also there on phones that don't say whether they can do it, front and back in Full HD: turn it on to try. If yours can't, it goes back to one camera
 - In the video camera, tap “Microphone” to turn it off and record without sound, and again to turn it back on. With more than one microphone, the list has “Turn off the microphone”
@@ -56,6 +60,11 @@ The section of a version becomes the notes of its GitHub release.
 - “Save as” in the advanced editor is now a full screen: it shows the file you will get, with its size and weight, and keeps the Save button always at hand
 - More formats: AVIF and HEIC where the phone can write them, GIF, and under “Other formats” PDF, TIFF, BMP and TGA. Each one has its own options: quality or a maximum file size, transparency or a background color, fewer colors, print resolution
 - Choose width, height or percentage, with or without keeping the proportions; choose which photo data goes into the file, rename it, and save your favorite settings under a name
+- Backups include the vault, manual and automatic ones, even when it's closed. It goes in still encrypted: opening the backup doesn't open the vault
+- A restored vault comes back closed. On another phone it opens with its recovery code; without a code it opens only on the same phone, as long as the same key is there, and the Backup page says so clearly
+- If you already have a vault, nothing in it is replaced: missing documents are added the next time you open it, different ones are kept side by side, and another vault stays separate until you type its code.
+  A document counts as already there only if it can still be read from beginning to end
+- If the vault can't be read, automatic backups stop, say why and remove nothing. By hand you can still back up everything else: the page keeps telling you that the vault isn't saved
 
 ## 0.4.11
 

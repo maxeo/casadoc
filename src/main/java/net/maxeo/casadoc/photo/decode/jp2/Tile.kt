@@ -108,9 +108,11 @@ internal class Tile(private val stream: Codestream, private val index: Int, priv
     private fun readPackets() {
         val data = stream.data(index)
         var at = 0
+        var seen = 0
         val courses = rules.courses.ifEmpty { listOf(Course(0, 0, rules.layers, 33, components.size, rules.order)) }
         try {
             for (course in courses) for (p in packets(course)) {
+                if (++seen and 0xfff == 0) stream.checkTime()
                 val level = components[p.component][p.level]
                 if (p.layer < level.layers[p.zone]) continue
                 level.layers[p.zone] = p.layer + 1
