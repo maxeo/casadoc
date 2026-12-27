@@ -174,7 +174,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         is PagesGoal.Append -> g.document ?: library.idOf(File(g.item))
     }) + inner.flatMap { x -> (listOf(x.file) + x.siblings).mapNotNull(library::idOf) } + converting.files.orEmpty().mapNotNull(library::idOf) +
         // il libro aperto nel lettore, se sta in Documenti
-        listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id)
+        listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item })
 
     /** Sullo schermo c'è altro di Documenti: foto da mettere in una sua cartella, una copia di sicurezza, la domanda su un documento che c'è già. */
     val showsMore get() = conflict != null || backups.open || toolViewer?.first == Tool.FILL && closed(null) || photoPdf.name != null && ((photoPdf.goal as? PagesGoal.New)?.place as? NewPlace.Documents)?.let { closed(it.folder) } == true
@@ -189,6 +189,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         converting.close()
         inner.clear()
         if (videoEditor.session?.document == true) videoEditor.close()
+        if (photoEditor.session?.info?.origin?.path == null) photoEditor.aside()
         if (session != null) closeDocument()
     }
 
@@ -420,6 +421,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val locks = PdfLocks(app, viewModelScope)
     val pages = PagesSaving(this)
     val retouching = Retouching(this)
+    val photoEditor = PhotoEditor(this)
     val studio = VideoStudio(app)
     val videoEditor = VideoEditor(this)
     val widgets = WidgetRequests(this)
@@ -428,7 +430,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val samples = SampleFiles(this)
 
     /** Si sta modificando o preparando qualcosa che andando altrove si perderebbe. */
-    val busy get() = pdfEdit != null || pdfFill != null || editing.session != null || office.session != null || photoPdf.name != null || templates.place != null || converting.files != null
+    val busy get() = pdfEdit != null || pdfFill != null || editing.session != null || office.session != null || photoPdf.name != null || templates.place != null || converting.files != null || photoEditor.session != null
 
     /** Una cosa nuova di tipo [kind], da scrivere, fotografare o preparare, nella cartella di Documenti che si guarda o in una del telefono. */
     fun create(kind: NewFile, name: String, place: NewPlace = NewPlace.Documents(folder)) {

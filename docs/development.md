@@ -114,6 +114,7 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `camera/` | Camera2 sessions, recording with MediaRecorder, microphone levels and publishing videos to MediaStore |
 | `ui/camera/` | viewfinder, camera controls and lifecycle |
 | `retouch/` | cropping and adjusting photos, trimming videos, without UI: geometry, colors, EXIF, JPEG and PNG written in strips |
+| `photoedit/` | the advanced photo editor, without UI: the project and its undo, pixels in tiles, drafts, adjustments, OpenGL drawing for screen and files, PSD files read and written |
 | `video/` | video editing projects, without Android: the project and its file, the edits (`Edits`), undo, what is seen at each instant (`Looks`), the export plan; `video/sound/` the audio filters (noise reduction, clearer voice, limiter, music ducking) |
 | `studio/` | the video editor on Media3: from a project to a `Composition` (`Montage`) shared by preview and export, the GL effects, the audio processors, the export |
 | `convert/` | conversions between formats: `Converters.kt` is the list, `mp3/` a Kotlin MP3 encoder |
