@@ -301,7 +301,6 @@ class PhotoDeviceTest {
         timed("$w × $h psd") { PhotoFiles.write(p, store, SaveChoice(SaveFormat.PSD), psd, folder, null, Progress()) }
         report("jpg ${jpg.length()} psd ${psd.length()}")
         timed("$w × $h psd riaperto") { assertEquals(5, PsdOpener(psd, store).open().project.layers.size) }
-        timed("$w × $h peso stimato") { report("stima ${PhotoFiles.estimate(p, store, SaveChoice(SaveFormat.JPG))} vero ${jpg.length()}") }
     }
 
     /** Quanto si aspetta ogni strumento su una foto da 12 megapixel; i tempi finiscono nel registro. */

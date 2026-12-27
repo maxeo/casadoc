@@ -44,51 +44,6 @@ import net.maxeo.casadoc.photoedit.SaveFormat
 import net.maxeo.casadoc.ui.retouch.SwitchRow
 import kotlin.math.roundToInt
 
-/** Come salvare: coi livelli, o un'immagine finita. Si propone l'ultima scelta. */
-@Composable
-internal fun SaveDialog(editor: PhotoEditor, session: PhotoSession, onDismiss: () -> Unit, onSave: (SaveChoice) -> Unit) {
-    val p = session.project
-    val last = remember { editor.last }
-    var format by rememberSaveable { mutableStateOf(last.format) }
-    var quality by rememberSaveable { mutableStateOf(last.quality.toFloat()) }
-    var side by rememberSaveable { mutableStateOf<Int?>(null) }
-    var place by rememberSaveable { mutableStateOf(true) }
-    val choice = SaveChoice(format, quality.roundToInt(), side.takeUnless { format.layers }, place)
-    var weight by remember { mutableStateOf<Long?>(null) }
-    LaunchedEffect(choice) {
-        weight = null
-        if (format.layers) return@LaunchedEffect
-        delay(250)
-        weight = withContext(Dispatchers.Default) { runCatching { PhotoFiles.estimate(p, session.store, choice) }.getOrNull() }
-    }
-    AlertDialog(onDismiss, title = { Text(stringResource(R.string.photoedit_save_title), style = MaterialTheme.typography.headlineSmall) }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
-            for (layers in listOf(true, false)) {
-                Text(stringResource(if (layers) R.string.photoedit_with_layers else R.string.photoedit_finished), Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                for (f in SaveFormat.entries.filter { it.layers == layers }) Row(
-                    Modifier.fillMaxWidth().selectable(f == format, role = Role.RadioButton) { format = f }.heightIn(min = 56.dp).padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
-                ) {
-                    RadioButton(f == format, null)
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(f.label), style = MaterialTheme.typography.bodyLarge)
-                        Text(stringResource(f.detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            if (!format.layers) {
-                if (format != SaveFormat.PNG) ValueSlider(stringResource(R.string.photoedit_quality), quality, 40f..100f, 92f, onDone = {}) { quality = it.roundToInt().toFloat() }
-                val long = maxOf(p.width, p.height)
-                Text(stringResource(R.string.photoedit_long_side), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge)
-                Chips(listOf<Int?>(null) + listOf(4096, 2048, 1280).filter { it < long }, side, { if (it == null) stringResource(R.string.photoedit_side_same) else Formats.number(it.toLong()) }) { side = it }
-                val (w, h) = PhotoFiles.size(p, side)
-                Text(listOfNotNull(stringResource(R.string.retouch_size, w, h), weight?.let { stringResource(R.string.photoedit_about, Formats.size(it)) } ?: stringResource(R.string.photoedit_weighing)).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
-                if (session.info.exif && format != SaveFormat.WEBP) SwitchRow(stringResource(R.string.retouch_keep_place), stringResource(R.string.retouch_keep_place_detail), place) { place = it }
-                if (p.layers.size > 1) Text(stringResource(R.string.photoedit_flat_warning), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }, confirmButton = { TextButton({ onSave(choice) }) { Text(stringResource(R.string.common_save)) } }, dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.common_cancel)) } })
-}
-
 /** Uscendo con qualcosa di non salvato: salvare, buttare o restare. */
 @Composable
 internal fun UnsavedDialog(onDismiss: () -> Unit, onDrop: () -> Unit, onSave: () -> Unit) = AlertDialog(
