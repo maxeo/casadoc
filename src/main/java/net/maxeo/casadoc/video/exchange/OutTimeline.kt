@@ -5,7 +5,6 @@ import net.maxeo.casadoc.video.ClipSound
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.ExportPlan
-import net.maxeo.casadoc.video.Overlay
 import net.maxeo.casadoc.video.PairBorder
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
