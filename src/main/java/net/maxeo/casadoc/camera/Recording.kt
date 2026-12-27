@@ -231,7 +231,7 @@ internal class Recording(
             recorder.setVideoEncoder(encoder)
             recorder.setVideoSize(track.width, track.height)
             recorder.setVideoFrameRate(track.fps)
-            // il registratore riscrive i tempi, e accelerando tiene solo i fotogrammi che servono
+            // il registratore riscrive i tempi dei fotogrammi che riceve
             if (rate != null) recorder.setCaptureRate(rate)
             val rate = when {
                 track.width >= 3840 -> 45_000_000

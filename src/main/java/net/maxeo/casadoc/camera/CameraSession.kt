@@ -39,6 +39,8 @@ internal class CameraSession(
     /** Registrando: la qualità del rallentatore, e la misura delle foto che si possono scattare intanto. */
     private val slow: Quality? = null,
     private val snap: FrameSize? = null,
+    /** Accelerando il filmato riceve solo i fotogrammi chiesti con [frame]; gli altri vanno all'anteprima. */
+    private val sparse: Boolean = false,
     /** L'ultima misura automatica della luce, da cui partono i comandi manuali. */
     @Volatile var measured: Exposure? = null,
     private val seen: (index: Int, face: PairPoint) -> Unit = { _, _ -> },
@@ -228,10 +230,10 @@ internal class CameraSession(
         if (1 in streams) secondSequence = sequence
     }
 
-    private fun request(id: String, streams: List<Int>, controls: Controls, template: Int): Q.Builder {
+    private fun request(id: String, streams: List<Int>, controls: Controls, template: Int, movie: Boolean = false): Q.Builder {
         val camera = characteristics.getValue(id)
         val request = devices.getValue(id).createCaptureRequest(template)
-        streams.forEach { i -> targets[i].forEach(request::addTarget) }
+        streams.forEach { i -> (if (sparse && !movie) targets[i].take(1) else targets[i]).forEach(request::addTarget) }
         request.setTag(if (1 in streams) epoch else 0)
         val local = controls.copy(zoom = if (controls.zoomIndex in streams) controls.zoom else 1f,
             point = controls.point?.takeIf { it.index in streams }, exposure = if (controls.exposureIndex in streams) controls.exposure else 0,
@@ -277,6 +279,12 @@ internal class CameraSession(
         val lens = lenses.single()
         checkNotNull(still).burst(sessions.getValue(lens.id), characteristics.getValue(lens.id), lens, targets.single().first(), controls, rotation, measured,
             room, stop, file, taken)
+    }
+
+    /** Un fotogramma nel filmato accelerato. */
+    fun frame(controls: Controls) {
+        val id = lenses.first().id
+        sessions.getValue(id).capture(request(id, streams(id), controls, CameraDevice.TEMPLATE_RECORD, movie = true).build(), timestamps, callbacks)
     }
 
     /** Una foto mentre si registra: nella stessa richiesta c'è anche il filmato, che non perde il fotogramma. */

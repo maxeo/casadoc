@@ -218,7 +218,8 @@ internal class CameraEngine(
     private fun connect(config: Setup, outputs: List<android.view.Surface>) {
         val token = ++generation
         session = CameraSession(manager, callbacks, config.lenses, config.quality.fps, config.on,
-            config.quality.takeIf { config.speed is Speed.Slow && outputs.isNotEmpty() }, config.snap.takeIf { outputs.isNotEmpty() }, measured, { index, face -> main.post { onFace(config.lenses[index], face) } }) { secondOnly ->
+            config.quality.takeIf { config.speed is Speed.Slow && outputs.isNotEmpty() }, config.snap.takeIf { outputs.isNotEmpty() },
+            config.speed is Speed.Fast && outputs.isNotEmpty(), measured, { index, face -> main.post { onFace(config.lenses[index], face) } }) { secondOnly ->
             if (secondOnly) secondFailed(token, gone = true) else interrupted(token)
         }
         session!!.configure(config.textures, outputs)
@@ -387,6 +388,23 @@ internal class CameraEngine(
         }
     }
 
+    /** Un fotogramma a ogni intervallo: il registratore da solo li terrebbe tutti, stretti in un attimo. */
+    private val pacer = object : Runnable {
+        override fun run() {
+            val every = (setup?.speed as? Speed.Fast)?.everyMs ?: return
+            if (state.phase != Phase.RECORDING) return
+            try {
+                session?.frame(controls)
+            } catch (_: Exception) {
+                interrupted(generation)
+                return
+            }
+            next += every
+            queue.postAtTime(this, next)
+        }
+    }
+    private var next = 0L
+
     /** Ferma e riprende la ripresa senza chiuderla. Se il telefono non ci riesce, si salva quello che c'è. */
     fun pause(on: Boolean) {
         queue.post {
@@ -548,6 +566,10 @@ internal class CameraEngine(
             announce(config)
             main.post { onSnap(config.snap != null) }
             queue.post(meter)
+            if (config.speed is Speed.Fast) {
+                next = SystemClock.uptimeMillis()
+                queue.post(pacer)
+            }
             return true
         } catch (e: Exception) {
             AppLog.warning("Camera2", LogEvent.RECORDER_START, e)
@@ -600,6 +622,7 @@ internal class CameraEngine(
     private fun disconnect() {
         generation++
         queue.removeCallbacks(meter)
+        queue.removeCallbacks(pacer)
         microphones.stop()
         session?.measured?.let { measured = it }
         session?.close()
