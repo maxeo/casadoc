@@ -57,6 +57,8 @@ def run(a):
     # le versioni stanno già sul dispositivo: a ogni turno si rimettono da lì
     for name, apk in apps.items():
         adb(a.serial, "push", apk, f"/data/local/tmp/speed-{name}.apk")
+    # i codec scrivono molto: col registro di sempre le prime misure andrebbero perse
+    adb(a.serial, "logcat", "-G", "32M")
     rows = []
     for turn in range(a.turns):
         for name in apps:
