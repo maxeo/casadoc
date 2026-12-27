@@ -9,6 +9,7 @@ import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.JsonValue
 import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.retouch.Affine
+import net.maxeo.casadoc.retouch.Mood
 
 /** Un'immagine a livelli scritta in JSON: nella bozza, e accanto ai livelli nei file che si salvano. Quello che si legge non è fidato: le misure devono tornare. */
 object ProjectJson {
@@ -32,13 +33,13 @@ object ProjectJson {
         "id" to JsonText(l.id), "name" to JsonText(l.name), "opacity" to number(l.opacity).takeIf { l.opacity != 1f }, "fill" to number(l.fill).takeIf { l.fill != 1f }, "blend" to JsonText(l.blend.name).takeIf { l.blend != Blend.NORMAL },
         "hidden" to only(!l.visible), "locked" to only(l.locked), "clipped" to only(l.clipped),
         "mask" to l.mask?.let(::mask),
-        "picture" to (l.content as? Picture)?.let { JsonObject("pixels" to pixels(it.pixels), "place" to place(it.place)) },
+        "picture" to (l.content as? Picture)?.let { JsonObject("pixels" to pixels(it.pixels), "place" to place(it.place), "made" to it.made?.let(::made)) },
         "group" to (l.content as? Group)?.let { g -> JsonObject("through" to JsonBool(g.through), "layers" to JsonArray(g.layers.map(::layer))) },
         "adjust" to l.adjustment?.let(::adjustment),
     )
 
     private fun layer(o: JsonObject): Layer {
-        val content = o.obj("picture")?.let { Picture(pixels(it), place(it)) } ?: o.obj("group")?.let { g -> Group(g.list("layers").map(::layer), g.flag("through")) }
+        val content = o.obj("picture")?.let { Picture(pixels(it), place(it), it.obj("made")?.let(::made)) } ?: o.obj("group")?.let { g -> Group(g.list("layers").map(::layer), g.flag("through")) }
             ?: o.obj("adjust")?.let { Adjust(adjustment(it)) } ?: throw JsonException("livello")
         return Layer(o.string("id"), o.string("name"), content, o.float("opacity", 1f).coerceIn(0f, 1f), o["blend"].text?.let { b -> Blend.entries.find { it.name == b } } ?: Blend.NORMAL,
             !o.flag("hidden"), o.flag("locked"), o.flag("clipped"), o.obj("mask")?.let(::mask), o.float("fill", 1f).coerceIn(0f, 1f))
@@ -65,6 +66,33 @@ object ProjectJson {
         return Affine(v[0], v[1], v[2], v[3], v[4], v[5])
     }
 
+    // ---------------------------------------------------------------- testi, forme e disegni
+
+    private fun made(m: Made) = JsonObject("place" to place(m.by), "art" to when (val a = m.art) {
+        Ink -> JsonObject("kind" to JsonText("ink"))
+        is Words -> JsonObject(
+            "kind" to JsonText("words"), "text" to JsonText(a.text), "size" to number(a.size), "color" to number(a.color), "face" to JsonText(a.face.name), "bold" to only(a.bold), "italic" to only(a.italic), "align" to JsonText(a.align.name),
+            "spacing" to number(a.spacing), "outline" to number(a.outline), "outlineColor" to number(a.outlineColor), "shadow" to only(a.shadow), "back" to a.back?.let(::number),
+        )
+        is Figure -> JsonObject(
+            "kind" to JsonText("figure"), "figure" to JsonText(a.kind.name), "width" to number(a.width), "height" to number(a.height), "color" to number(a.color), "thick" to number(a.thick), "fill" to a.fill?.let(::number), "round" to number(a.round),
+            "shadow" to only(a.shadow),
+        )
+    })
+
+    private fun made(o: JsonObject): Made {
+        val a = o.obj("art") ?: throw JsonException("disegno")
+        fun color(name: String) = (a[name] as? JsonNumber)?.double?.toInt()?.and(0xffffff)
+        fun size(name: String, most: Float = 100_000f) = a.float(name, 0f).coerceIn(-most, most)
+        return Made(when (a["kind"].text) {
+            "ink" -> Ink
+            "words" -> Words(a.string("text").take(5000), size("size").coerceAtLeast(1f), color("color") ?: 0, Face.entries.find { it.name == a["face"].text } ?: Face.PLAIN, a.flag("bold"), a.flag("italic"), Align.entries.find { it.name == a["align"].text } ?: Align.CENTER,
+                a.float("spacing", 1.1f).coerceIn(0.5f, 3f), a.float("outline", 0f).coerceIn(0f, 1f), color("outlineColor") ?: 0, a.flag("shadow"), color("back"))
+            "figure" -> Figure(FigureKind.entries.find { it.name == a["figure"].text } ?: throw JsonException("forma"), size("width"), size("height"), color("color") ?: 0, size("thick", 10_000f).coerceAtLeast(0f), color("fill"), a.float("round", 0f).coerceIn(0f, 1f), a.flag("shadow"))
+            else -> throw JsonException("disegno")
+        }, place(o))
+    }
+
     // ---------------------------------------------------------------- regolazioni
 
     fun adjustment(a: Adjustment): JsonObject = when (a) {
@@ -81,6 +109,8 @@ object ProjectJson {
         is Blur -> JsonObject("kind" to JsonText("blur"), "radius" to number(a.radius))
         is Grain -> JsonObject("kind" to JsonText("grain"), "amount" to number(a.amount), "size" to number(a.size))
         is Vignette -> JsonObject("kind" to JsonText("vignette"), "amount" to number(a.amount), "size" to number(a.size))
+        is Filter -> JsonObject("kind" to JsonText("filter"), "mood" to JsonText(a.mood.name))
+        is Style -> JsonObject("kind" to JsonText("style"), "style" to JsonText(a.kind.name), "amount" to number(a.amount), "size" to number(a.size))
     }
 
     fun adjustment(o: JsonObject): Adjustment {
@@ -102,6 +132,8 @@ object ProjectJson {
             "blur" -> Blur(part("radius"))
             "grain" -> Grain(part("amount"), part("size"))
             "vignette" -> Vignette(part("amount", -1f), part("size"))
+            "filter" -> Filter(Mood.entries.find { it.name == o["mood"].text } ?: throw JsonException("filtro"))
+            "style" -> Style(Trick.entries.find { it.name == o["style"].text } ?: throw JsonException("effetto"), part("amount"), part("size"))
             else -> throw JsonException("regolazione")
         }
     }

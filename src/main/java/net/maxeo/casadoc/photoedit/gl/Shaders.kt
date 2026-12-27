@@ -194,7 +194,7 @@ void main() {
   color = vec4(mix(b, blended(b, c), shown()) * under.a, under.a);
 }"""
 
-    /** Nitidezza (0), sfocato (1), grana (2), vignettatura (3); uSoft è l'immagine già sfocata, più piccola. uStart è dove comincia il disegno nell'immagine intera. */
+    /** Nitidezza (0), sfocato (1), grana (2), vignettatura (3), e poi gli effetti di [net.maxeo.casadoc.photoedit.Trick]; uSoft è l'immagine già sfocata, più piccola. uStart è dove comincia il disegno nell'immagine intera. */
     val EFFECT = HEAD + MASK + BLEND + """
 uniform sampler2D uUnder;
 uniform sampler2D uSoft;
@@ -218,6 +218,45 @@ float grain(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(random(i), random(i + ivec2(1, 0)), f.x), mix(random(i + ivec2(0, 1)), random(i + ivec2(1, 1)), f.x), f.y) - 0.5;
 }
+/** L'immagine sfocata nel punto p del disegno intero. */
+vec3 softAt(vec2 p) { return straight(texture(uSoft, (clamp(p, vec2(0.5), uCanvas - 0.5) - uStart) * uSoftStep)); }
+vec3 styled(vec3 b, vec2 at) {
+  if (uKind == 4) {
+    vec3 s = smoothstep(0.3, 1.0, softAt(at));
+    return 1.0 - (1.0 - b) * (1.0 - s * uAmount);
+  }
+  vec3 c = b;
+  if (uKind == 5) c = softAt((floor(at / uSize) + 0.5) * uSize);
+  else if (uKind == 6) {
+    // le tessere: ogni punto va al centro più vicino, spostato a caso, e dove due centri sono lontani uguale c'è la fuga
+    vec2 g = at / uSize;
+    ivec2 i = ivec2(floor(g));
+    float near = 9.0;
+    float next = 9.0;
+    vec2 middle = g;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+      ivec2 k = i + ivec2(x, y);
+      vec2 o = vec2(k) + 0.5 + 0.7 * (vec2(random(k), random(k + ivec2(57, 113))) - 0.5);
+      float d = distance(g, o);
+      if (d < near) { next = near; near = d; middle = o; } else next = min(next, d);
+    }
+    c = softAt(middle * uSize) * mix(0.5, 1.0, smoothstep(0.03, 0.11, next - near));
+  } else if (uKind == 7) {
+    vec2 size = vec2(textureSize(uUnder, 0));
+    vec2 by = vec2(uSize, 0.0);
+    c = vec3(straight(texture(uUnder, (gl_FragCoord.xy + by) / size)).r, b.g, straight(texture(uUnder, (gl_FragCoord.xy - by) / size)).b);
+  } else if (uKind == 8) {
+    mat2 turned = mat2(0.7071, 0.7071, -0.7071, 0.7071);
+    vec2 g = turned * at / uSize;
+    vec2 middle = floor(g) + 0.5;
+    vec3 s = softAt(transpose(turned) * middle * uSize);
+    float r = sqrt(max(0.0, 1.0 - light(s))) * 0.74;
+    float soft = 0.7 / uSize;
+    c = mix(vec3(1.0), s * 0.7, smoothstep(r + soft, r - soft, distance(g, middle)));
+  } else if (uKind == 9) c = vec3(pow(clamp(light(b) / max(light(softAt(at)), 0.02), 0.0, 1.0), 4.0));
+  else c = clamp(floor(b * uSize) / (uSize - 1.0), 0.0, 1.0);
+  return mix(b, c, uAmount);
+}
 void main() {
   vec4 under = texelFetch(uUnder, ivec2(gl_FragCoord.xy), 0);
   float m = shown();
@@ -236,7 +275,8 @@ void main() {
   } else if (uKind == 2) {
     float l = dot(b, vec3(0.2126, 0.7152, 0.0722));
     c = clamp(b + grain(at / uSize) * uAmount * (1.0 - 0.6 * abs(2.0 * l - 1.0)), 0.0, 1.0);
-  } else {
+  } else if (uKind >= 4) c = styled(b, at);
+  else {
     float d = smoothstep(uSize, uSize + 0.8, length(at / uCanvas * 2.0 - 1.0) / 1.4142);
     c = uAmount > 0.0 ? b * (1.0 - uAmount * d) : b + (1.0 - b) * -uAmount * d;
   }

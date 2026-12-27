@@ -114,11 +114,16 @@ class PsdFilesTest {
         ), density = 300f)
     }
 
-    private fun written(p: PhotoProject, name: String = "nostro.psd") = folder.newFile(name).also { PsdWriter(store, drawing, folder.root).write(p, it) }
+    private fun written(p: PhotoProject, name: String = "nostro.psd") = folder.newFile(name).also { PsdWriter(store, drawing, folder.root, name.endsWith("psb")).write(p, it) }
 
-    @Test fun `un psd scritto qui si riapre uguale, con tutto ancora modificabile`() {
+    @Test fun `un psd scritto qui si riapre uguale, con tutto ancora modificabile`() = same("nostro.psd")
+    @Test fun `anche un psb`() = same("nostro.psb")
+
+    private fun same(name: String) {
         val p = project()
-        val o = PsdOpener(written(p), store).open()
+        val f = written(p, name)
+        assertEquals(name.takeLast(3), SaveFormat.ofLayers(f)?.extension)
+        val o = PsdOpener(f, store).open()
         assertNull(o.whole)
         // cambiano solo i nomi dei file coi punti
         val names = HashMap<String, String>()

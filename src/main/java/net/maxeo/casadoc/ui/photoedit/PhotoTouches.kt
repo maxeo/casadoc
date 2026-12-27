@@ -48,7 +48,9 @@ private fun knob(shown: List<Offset>, far: Float): Offset {
  * Sposta, ingrandisce e gira il livello scelto: trascinando lo si sposta, dagli angoli lo si ingrandisce, dalla maniglia lo si gira. Un tocco sceglie
  * quello che si vede sotto il dito.
  */
-internal class MoveTouch(private val session: PhotoSession, private val looking: Looking, private val near: Float, private val far: Float, private val guides: (Edits.Snap?) -> Unit, private val refused: (Int) -> Unit) : Touching {
+internal class MoveTouch(private val session: PhotoSession, private val looking: Looking, private val near: Float, private val far: Float, private val guides: (Edits.Snap?) -> Unit, private val refused: (Int) -> Unit,
+    /** I soli livelli da prendere, col riquadro intero: una scritta è quasi tutta vuota. [grips]: solo dalle maniglie. */
+    private val only: ((Layer) -> Boolean)? = null, private val grips: Boolean = false) : Touching {
     private enum class Way { MOVE, SCALE, TURN, LOOK }
 
     private var way = Way.MOVE
@@ -64,7 +66,7 @@ internal class MoveTouch(private val session: PhotoSession, private val looking:
         val sight = looking.of(p)
         from = looking.point(p, at)
         last = Offset.Zero
-        val l = session.layer
+        val l = session.layer?.takeIf { only?.invoke(it) != false }
         layer = l
         val shown = l?.let(::corners)?.map(sight::out)
         still = l != null && (l.locked || !Edits.shown(p, l.id))
@@ -78,7 +80,21 @@ internal class MoveTouch(private val session: PhotoSession, private val looking:
                 else -> Way.MOVE
             }
         }
+        if (grips && (way == Way.MOVE || way == Way.LOOK)) return false
+        if (only != null && (shown == null || way == Way.MOVE && !inside(corners(l!!)!!, from))) {
+            // fuori dal livello scelto si prende quello che c'è lì sotto
+            val hit = p.layers.lastOrNull { o -> o.visible && o.adjustment == null && !o.locked && only.invoke(o) && corners(o)?.let { inside(it, from) } == true } ?: return false
+            session.selected = hit.id
+            layer = hit
+            still = false
+            way = Way.MOVE
+        }
         return true
+    }
+
+    private fun inside(q: List<Offset>, p: Offset): Boolean {
+        val sides = q.indices.map { i -> (q[(i + 1) % 4] - q[i]).let { s -> (p - q[i]).let { v -> s.x * v.y - s.y * v.x } } }
+        return sides.all { it >= 0 } || sides.all { it <= 0 }
     }
 
     override fun move(at: Offset, by: Offset) {
@@ -119,7 +135,7 @@ internal class MoveTouch(private val session: PhotoSession, private val looking:
     override fun end(moved: Boolean) {
         guides(null)
         val l = layer
-        if (!moved) runCatching { session.store.hit(session.project, from.x.toDouble(), from.y.toDouble()) }.getOrNull()?.let { session.selected = it.id }
+        if (!moved && only == null) runCatching { session.store.hit(session.project, from.x.toDouble(), from.y.toDouble()) }.getOrNull()?.let { session.selected = it.id }
         else if (still && l != null && way != Way.LOOK) refused(if (l.locked) R.string.photoedit_locked_detail else R.string.photoedit_hidden_detail)
         session.settle()
     }

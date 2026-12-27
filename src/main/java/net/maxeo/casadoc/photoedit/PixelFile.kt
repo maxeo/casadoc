@@ -31,6 +31,14 @@ class PixelFile private constructor(val width: Int, val height: Int, val channel
     fun widthAt(level: Int) = half(width, level)
     fun heightAt(level: Int) = half(height, level)
 
+    /** Le colonne e le righe di riquadri fuori dalle quali è tutto trasparente; null se lo è dappertutto. */
+    internal fun drawn(): Pair<IntRange, IntRange>? {
+        val across = tiles(width)
+        val full = levels[0].indices.filter { i -> levels[0][i].let { it.size != 0 || it.at != 0L } }
+        if (full.isEmpty()) return null
+        return full.minOf { it % across }..full.maxOf { it % across } to full.first() / across..full.last() / across
+    }
+
     internal fun tile(level: Int, x: Int, y: Int) = levels[level][y * tiles(widthAt(level)) + x]
 
     companion object {
@@ -54,7 +62,7 @@ class PixelFile private constructor(val width: Int, val height: Int, val channel
         }
 
         /** Senza riquadri né riduzioni: i punti li ha chi la chiede. */
-        internal fun loose(width: Int, height: Int, name: String) = PixelFile(width, height, 1, listOf(emptyArray()), listOf(name))
+        internal fun loose(width: Int, height: Int, name: String, channels: Int = 1) = PixelFile(width, height, channels, listOf(emptyArray()), listOf(name))
 
         internal fun read(file: File): PixelFile = RandomAccessFile(file, "r").use { f ->
             if (f.length() < 12) throw IOException("file dei punti")
@@ -194,20 +202,37 @@ class PixelStore(val folder: File) : Closeable {
     private val loose = HashMap<String, WeakReference<Pair<PixelFile, IntArray>>>()
     private var made = 0
 
-    /** Una maschera piccola che resta in memoria, finché c'è chi usa il suo [PixelRef]. */
-    fun loose(width: Int, height: Int, data: IntArray): PixelRef = synchronized(loose) {
+    /** Una maschera piccola, o un'immagine, che resta in memoria, finché c'è chi usa il suo [PixelRef]. */
+    fun loose(width: Int, height: Int, data: IntArray, channels: Int = 1): PixelRef = synchronized(loose) {
         val name = "loose-${made++}"
         loose.values.removeIf { it.get() == null }
-        val points = PixelFile.loose(width, height, name) to data
+        val points = PixelFile.loose(width, height, name, channels) to data
         loose[name] = WeakReference(points)
         PixelRef(name, width, height).also { it.held = points }
     }
 
     private fun loose(name: String) = if (name.startsWith("loose-")) synchronized(loose) { loose[name]?.get() ?: throw IOException("maschera passata") } else null
 
-    fun file(name: String): PixelFile = loose(name)?.first ?: open.getOrPut(name) { PixelFile.read(File(folder, name)) }
+    fun file(name: String): PixelFile = loose(name)?.first ?: open.getOrPut(name) { PixelFile.read(where(name)) }
 
-    private fun channel(name: String) = channels.getOrPut(name) { RandomAccessFile(File(folder, name), "r").channel }
+    private fun channel(name: String) = channels.getOrPut(name) { RandomAccessFile(where(name), "r").channel }
+
+    @Volatile private var guest: File? = null
+    private fun where(name: String) = File(folder, name).let { f -> guest?.takeIf { !f.isFile }?.let { File(it, name) } ?: f }
+
+    /** Finché dura [block] si disegnano anche i livelli coi punti nella cartella di passaggio [other]. */
+    internal fun <T> lending(other: PixelStore, block: () -> T): T {
+        guest = other.folder
+        try {
+            return block()
+        } finally {
+            guest = null
+            for (name in open.keys + channels.keys) if (!File(folder, name).isFile) {
+                open.remove(name)
+                channels.remove(name)?.close()
+            }
+        }
+    }
 
     private fun tile(p: PixelFile, level: Int, x: Int, y: Int, w: Int, h: Int): IntArray {
         val t = p.tile(level, x, y)
@@ -256,6 +281,15 @@ class PixelStore(val folder: File) : Closeable {
     fun create(width: Int, height: Int, data: IntArray, channels: Int = 4): PixelRef = create(width, height, channels).use {
         it.rows(data, height)
         it.finish()
+    }
+
+    /** Un'immagine tutta trasparente, che non occupa quasi niente. */
+    fun blank(width: Int, height: Int): PixelRef {
+        val name = newName()
+        RandomAccessFile(File(folder, name), "rw").use { out ->
+            PixelFile.finish(out, width, height, 4, List(PixelFile.levelsOf(width, height)) { l -> Array(PixelFile.tiles(PixelFile.half(width, l)) * PixelFile.tiles(PixelFile.half(height, l))) { PixelFile.Tile(0, 0, 0) } }, emptyList())
+        }
+        return PixelRef(name, width, height)
     }
 
     /**

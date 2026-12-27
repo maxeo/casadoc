@@ -40,7 +40,7 @@ object FileTypes {
     init {
         add(FileKind.PHOTO, null, "jpg jpeg jpe jfif = image/jpeg", "png apng = image/png", "webp = image/webp", "gif = image/gif", "heic = image/heic", "heif hif = image/heif",
             "avif = image/avif", "bmp dib = image/bmp image/x-ms-bmp", "ico cur = image/x-icon image/vnd.microsoft.icon", "wbmp = image/vnd.wap.wbmp", "tif tiff = image/tiff",
-            "psd psb = image/vnd.adobe.photoshop", "dng = image/x-adobe-dng", "cr2 = image/x-canon-cr2", "nef nrw = image/x-nikon-nef", "arw = image/x-sony-arw", "orf = image/x-olympus-orf", "rw2 = image/x-panasonic-rw2",
+            "psd psb = image/vnd.adobe.photoshop", "ora = image/openraster", "pcraft = image/x-pcraft", "xcf = image/x-xcf image/x-compressed-xcf", "kra = application/x-krita", "dng = image/x-adobe-dng", "cr2 = image/x-canon-cr2", "nef nrw = image/x-nikon-nef", "arw = image/x-sony-arw", "orf = image/x-olympus-orf", "rw2 = image/x-panasonic-rw2",
             "pef = image/x-pentax-pef", "srw = image/x-samsung-srw", "raf = image/x-fuji-raf", "3fr bay cr3 crw dcr erf kdc mos mrw raw rwl sr2 x3f = image/x-raw",
             "dds = image/vnd.ms-dds", "jp2 j2k jpx j2c jpc = image/jp2", "hdr = image/vnd.radiance", "jng mng = image/x-jng", "exr = image/x-exr", "pcd = image/x-photo-cd", "pcx = image/x-pcx", "iff = image/x-iff", "ras = image/x-cmu-raster",
             "sgi rgb rgba bw = image/x-sgi", "xbm = image/x-xbitmap", "xpm = image/x-xpixmap", "tga targa = image/x-tga", "eps = image/x-eps", "pbm pgm ppm pnm pam pfm = image/x-portable-anymap")
@@ -123,7 +123,7 @@ object FileTypes {
                 else -> if (known?.kind == FileKind.AUDIO) FileKind.AUDIO else FileKind.VIDEO
             }
             b.has(0, 0x1a, 0x45, 0xdf, 0xa3) -> if (known?.kind == FileKind.AUDIO) FileKind.AUDIO else FileKind.VIDEO
-            b.has(0, "GIF8") -> FileKind.PHOTO
+            b.has(0, "GIF8") || b.has(30, "mimetypeimage/openraster") || b.has(30, "mimetypeapplication/x-krita") || b.has(0, "gimp xcf ") -> FileKind.PHOTO
             b.has(0, "ID3") || b.has(0, "fLaC") || b.has(0, "#!AMR") || b.has(0, "MThd") || b.has(0, "RIFF") && b.has(8, "WAVE") -> FileKind.AUDIO
             b.has(0, "OggS") -> if (known?.kind == FileKind.VIDEO) FileKind.VIDEO else FileKind.AUDIO
             b.has(0, "RIFF") && b.has(8, "AVI ") -> FileKind.VIDEO

@@ -11,6 +11,17 @@
     <string name="guide_retouch_8">点按“%1$s”：修饰后的照片是一个新副本。</string>
     <string name="guide_retouch_end">完成：副本就在原照片旁边，原照片保持不变。</string>
 
+    <string name="guide_photoedit">编辑照片</string>
+    <string name="guide_photoedit_detail">在高级编辑器中使用滤镜、文字和图层</string>
+    <string name="guide_photoedit_1">在修图界面点按%1$s，之前的修改会保留。</string>
+    <string name="guide_photoedit_2">点按%1$s。</string>
+    <string name="guide_photoedit_3">在照片上试试%1$s，在下方调节强度。</string>
+    <string name="guide_photoedit_4">点按%1$s。</string>
+    <string name="guide_photoedit_5">点按照片上要写字的位置。</string>
+    <string name="guide_photoedit_6">输入文字。</string>
+    <string name="guide_photoedit_7">点按%1$s。之后用一根手指移动，用两根手指放大或旋转。</string>
+    <string name="guide_photoedit_8">点按%1$s并选择格式：PSD 保留图层，JPG 是成品图片。</string>
+    <string name="guide_photoedit_end">完成。原图保持不变，在带图层的副本中仍可修改文字和滤镜。</string>
     <string name="guide_trim">裁剪视频</string>
     <string name="guide_trim_detail">只保留需要的部分</string>
     <string name="guide_trim_1">在“%1$s”的“%2$s”下，点按“%3$s”。</string>

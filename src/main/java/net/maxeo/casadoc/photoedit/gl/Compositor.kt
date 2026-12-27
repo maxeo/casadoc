@@ -1,5 +1,10 @@
 package net.maxeo.casadoc.photoedit.gl
 
+import kotlin.math.roundToInt
+import net.maxeo.casadoc.photoedit.reach
+import net.maxeo.casadoc.photoedit.cell
+import net.maxeo.casadoc.photoedit.Trick
+import net.maxeo.casadoc.photoedit.Style
 import android.opengl.GLES30
 import net.maxeo.casadoc.photoedit.Adjust
 import net.maxeo.casadoc.photoedit.Adjustment
@@ -312,6 +317,7 @@ class Compositor(store: PixelStore, fetch: Fetch = Fetch.Now) : Closeable {
             is Blur -> Triple(1, 1f, 1f)
             is Grain -> Triple(2, a.amount * 0.5f, max(0.5, short / 1400 * (0.5 + 3.5 * a.size)).toFloat())
             is Vignette -> Triple(3, a.strength, a.from)
+            is Style -> Triple(4 + a.kind.ordinal, a.amount, if (a.kind == Trick.POSTER) 2f + ((1 - a.size) * 6).roundToInt() else max(if (a.kind == Trick.SPLIT) 0.0 else 1.0, a.cell * short).toFloat())
         }
         effect.int("uKind", kind)
         effect.float("uAmount", amount)
@@ -424,7 +430,7 @@ class Compositor(store: PixelStore, fetch: Fetch = Fetch.Now) : Closeable {
         fun reach(p: PhotoProject): Int {
             fun of(layers: List<Layer>): Double = layers.filter { it.visible }.sumOf { l ->
                 when (val c = l.content) {
-                    is Adjust -> (c.settings as? Effect)?.takeIf { !it.neutral }?.let { it.sigma * minOf(p.width, p.height) * 3 + 2 } ?: 0.0
+                    is Adjust -> (c.settings as? Effect)?.takeIf { !it.neutral }?.let { it.reach * minOf(p.width, p.height) + 2 } ?: 0.0
                     is Group -> of(c.layers)
                     is Picture -> 0.0
                 }

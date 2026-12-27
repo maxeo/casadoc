@@ -30,14 +30,15 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-/** Oltre i 30.000 punti o i due gigabyte che un PSD può avere. */
+/** Oltre i due gigabyte che un PSD può avere. */
 class PsdTooLarge : IOException("PSD troppo grande")
 
 /**
  * Scrive un'immagine a livelli in un PSD a 8 bit che aprono anche gli altri programmi (vedi [PsdPlan]), con l'immagine composta e la miniatura.
+ * [large]: un PSB, che è lo stesso formato coi numeri più lunghi e può passare i due gigabyte.
  * In fondo al file, dove nessuno guarda, c'è quello che serve a riaprirla qui com'era: vale solo se i livelli non sono cambiati (vedi [PsdNotes]).
  */
-class PsdWriter(private val store: PixelStore, private val drawing: Drawing, private val folder: File) {
+class PsdWriter(private val store: PixelStore, private val drawing: Drawing, private val folder: File, private val large: Boolean = false) {
     private class Area(val left: Int, val top: Int, val right: Int, val bottom: Int) {
         val width get() = right - left
         val height get() = bottom - top
@@ -93,7 +94,7 @@ class PsdWriter(private val store: PixelStore, private val drawing: Drawing, pri
 
     /** L'immagine intera, coi colori stesi sul bianco dove è trasparente, e la sua miniatura. */
     private inner class Composite(folder: File) : Closeable {
-        val planes = Planes(folder, p.width, p.height, 4)
+        val planes = Planes(folder, p.width, p.height, 4, large)
         var clear = false
         private val s = minOf(1.0, SMALL.toDouble() / maxOf(p.width, p.height))
         private val w = (p.width * s).roundToInt().coerceAtLeast(1)
@@ -146,7 +147,7 @@ class PsdWriter(private val store: PixelStore, private val drawing: Drawing, pri
     private fun file(out: PsdOut, records: List<Record>, whole: Composite, plan: PsdPlan, made: PixelStore, profile: ByteArray?, temporary: File, progress: (Float) -> Unit) {
         val channels = if (whole.clear) 4 else 3
         out.text("8BPS")
-        out.u16(1)
+        out.u16(if (large) 2 else 1)
         repeat(3) { out.u16(0) }
         out.u16(channels)
         out.u32(p.height)
@@ -177,8 +178,8 @@ class PsdWriter(private val store: PixelStore, private val drawing: Drawing, pri
             notes = resource(PsdNotes.RESOURCE, ByteArray(PsdNotes.SIZE))
         }
         val from = out.at
-        out.sized(2) {
-            if (records.isNotEmpty()) out.sized(4) {
+        out.sized(2, large) {
+            if (records.isNotEmpty()) out.sized(4, large) {
                 out.u16(if (whole.clear) -records.size else records.size)
                 records.forEach { record(out, it) }
                 records.forEachIndexed { i, r ->
@@ -186,15 +187,16 @@ class PsdWriter(private val store: PixelStore, private val drawing: Drawing, pri
                     progress(0.4f + 0.4f * (i + 1) / records.size)
                 }
             }
+            else if (large) out.u64(0)
             out.u32(0)
         }
-        if (out.at - from > Int.MAX_VALUE) throw PsdTooLarge()
+        if (!large && out.at - from > Int.MAX_VALUE) throw PsdTooLarge()
         out.u16(1)
         for (c in 0 until channels) whole.planes.table(c, out)
         for (c in 0 until channels) whole.planes.data(c, out)
         val end = out.at
         ours(out, records, plan, temporary)
-        if (out.at > Int.MAX_VALUE) throw PsdTooLarge()
+        if (!large && out.at > Int.MAX_VALUE) throw PsdTooLarge()
         progress(0.9f)
         out.note(notes, PsdNotes.write(from, end, out.at, out.sum(from, end)))
         out.sync()
@@ -215,7 +217,7 @@ class PsdWriter(private val store: PixelStore, private val drawing: Drawing, pri
         r.lengths = out.at
         for (c in ids) {
             out.u16(c)
-            out.u32(0)
+            if (large) out.u64(0) else out.u32(0)
         }
         val g = l.content as? Group
         val end = r.divider == 3
@@ -259,13 +261,14 @@ class PsdWriter(private val store: PixelStore, private val drawing: Drawing, pri
     private fun channels(out: PsdOut, r: Record, from: PixelStore, temporary: File) {
         var next = 0
         fun done(size: Long) {
+            if (large) return out.patch(r.lengths + next++ * 10L + 2, size)
             if (size > Int.MAX_VALUE) throw PsdTooLarge()
             out.patch(r.lengths + next++ * 6L + 2, size.toInt())
         }
         if (r.area.empty) repeat(4) {
             out.u16(0)
             done(2)
-        } else Planes(temporary, r.area.width, r.area.height, 4).use { planes ->
+        } else Planes(temporary, r.area.width, r.area.height, 4, large).use { planes ->
             val picture = r.picture!!
             if (r.direct) whole(from, picture.pixels, r.area) { pixels, count -> planes.rows(pixels, count, CLEAR_FIRST) }
             else drawing.strips(Edits.canvas(p.copy(layers = listOf(Layer("one", "", picture))), r.area.width, r.area.height, Affine.move(-r.area.left.toDouble(), -r.area.top.toDouble()))) { pixels, count, _ -> planes.rows(pixels, count, CLEAR_FIRST) }
@@ -277,7 +280,7 @@ class PsdWriter(private val store: PixelStore, private val drawing: Drawing, pri
         }
         val m = r.mask ?: return
         val area = r.maskArea!!
-        Planes(temporary, area.width, area.height, 1).use { planes ->
+        Planes(temporary, area.width, area.height, 1, large).use { planes ->
             if (r.maskDirect) whole(store, m.pixels, area) { pixels, count -> planes.rows(pixels, count, ORDER) } else drawn(m, area) { pixels, count -> planes.rows(pixels, count, ORDER) }
             planes.finish()
             planes.write(0, out)

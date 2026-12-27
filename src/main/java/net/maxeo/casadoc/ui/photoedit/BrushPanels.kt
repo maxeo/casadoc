@@ -86,6 +86,7 @@ internal val Brush.icon get() = when (this) {
     Brush.BURN -> BurnIcon
     Brush.BLUR -> SmudgeIcon
     Brush.ERASE -> EraserIcon
+    Brush.PAINT -> BrushIcon
 }
 
 internal val Brush.label get() = when (this) {
@@ -96,6 +97,7 @@ internal val Brush.label get() = when (this) {
     Brush.BURN -> R.string.photoedit_brush_burn
     Brush.BLUR -> R.string.photoedit_brush_blur
     Brush.ERASE -> R.string.photoedit_brush_erase
+    Brush.PAINT -> R.string.photoedit_pen_brush
 }
 
 private fun detail(hand: PhotoHand) = when (hand.brush) {
@@ -106,10 +108,11 @@ private fun detail(hand: PhotoHand) = when (hand.brush) {
     Brush.BURN -> R.string.photoedit_brush_burn_detail
     Brush.BLUR -> R.string.photoedit_brush_blur_detail
     Brush.ERASE -> R.string.photoedit_brush_erase_detail
+    Brush.PAINT -> R.string.photoedit_pen_brush_detail
 }
 
 @Composable
-private fun <T> IconChips(all: List<T>, chosen: T, icon: (T) -> ImageVector, label: (T) -> Int, onChoose: (T) -> Unit) =
+internal fun <T> IconChips(all: List<T>, chosen: T, icon: (T) -> ImageVector, label: (T) -> Int, onChoose: (T) -> Unit) =
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup().padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
         for (x in all) {
             val view = remember { BringIntoViewRequester() }
@@ -119,7 +122,7 @@ private fun <T> IconChips(all: List<T>, chosen: T, icon: (T) -> ImageVector, lab
     }
 
 @Composable
-private fun Part(text: String) = Text(text, Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 2.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+internal fun Part(text: String) = Text(text, Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 2.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
 
 @Composable
 private fun Act(icon: ImageVector, text: String, enabled: Boolean = true, onClick: () -> Unit) = OutlinedButton(onClick, Modifier.heightIn(min = 48.dp), enabled = enabled) {
@@ -197,7 +200,7 @@ private val CutIcon = Icons.stroke("CutOut", "M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9
 @Composable
 internal fun RetouchPanel(session: PhotoSession) {
     val hand = session.hand
-    IconChips(Brush.entries, hand.brush, { it.icon }, { it.label }) {
+    IconChips(Brush.entries - Brush.PAINT, hand.brush, { it.icon }, { it.label }) {
         hand.put()
         hand.brush = it
     }

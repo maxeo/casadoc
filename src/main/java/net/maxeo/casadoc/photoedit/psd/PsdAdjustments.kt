@@ -149,7 +149,7 @@ internal object PsdAdjustments {
     }
 
     /** Luminosità e contrasto diventano una curva. Quelli di una volta ([old]) spostano tutto e basta; quelli nuovi hanno curve loro, qui misurate a tratti. */
-    private fun brightness(b: Int, c: Int, old: Boolean): Curves {
+    fun brightness(b: Int, c: Int, old: Boolean): Curves {
         val at = List(17) { (it * 16).coerceAtMost(255) }
         if (old) {
             val slope = if (c < 0) 1 + c / 100f else 1 / maxOf(0.01f, 1 - c / 100f)
