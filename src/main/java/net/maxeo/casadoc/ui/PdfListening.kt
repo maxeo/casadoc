@@ -27,11 +27,11 @@ import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.audio.Mark
 import net.maxeo.casadoc.audio.SpeechReader
 import net.maxeo.casadoc.audio.SpokenPages
-import net.maxeo.casadoc.ocr.OcrStore
 import net.maxeo.casadoc.pdf.Area
 import net.maxeo.casadoc.pdf.PdfText
 import net.maxeo.casadoc.pdf.SpokenAreas
 import java.io.File
+import java.io.IOException
 
 /** Il testo di un PDF pronto da ascoltare, e dove sta sulle pagine. */
 class SpokenPdf(val document: SpokenPages, val areas: SpokenAreas)
@@ -45,8 +45,13 @@ fun rememberSpokenPdf(file: File, locked: Boolean, text: PdfText?, scanning: Boo
     val spoken by produceState<SpokenPdf?>(null, text, scanning) {
         value = null
         if (text != null && !scanning) value = withContext(Dispatchers.Default) {
-            val document = SpokenPages(text.pages.map { it.text }, file, if (locked) OcrStore.key(file) else null)
-            SpokenPdf(document, SpokenAreas(text, document.read(0)))
+            try {
+                val document = SpokenPages(text.pages.map { it.text }, file, locked)
+                SpokenPdf(document, SpokenAreas(text, document.read(0)))
+            } catch (e: IOException) {
+                // il file intanto è sparito
+                null
+            }
         }
     }
     return spoken

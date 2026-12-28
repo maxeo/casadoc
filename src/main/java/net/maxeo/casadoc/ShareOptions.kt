@@ -21,7 +21,7 @@ import java.io.File
 
 enum class ShareKind { CASADOC, TEXT, DIALOGUE, DATA, AUDIO, FILE }
 
-/** Un file che si può dare a un'altra app o salvare: già pronto ([source]) o da scrivere adesso ([make]). */
+/** Un file che si può dare a un'altra app o salvare: già pronto ([source]) o da scrivere adesso ([make]) da [document]. */
 class ShareOption(
     val id: String,
     val kind: ShareKind,
@@ -30,6 +30,7 @@ class ShareOption(
     val name: String,
     val mime: String,
     val source: File? = null,
+    val document: String? = null,
     val make: ((File) -> Unit)? = null,
 )
 
@@ -45,20 +46,20 @@ object ShareOptions {
         }
         val out = ArrayList<ShareOption>()
         out += ShareOption("casadoc", ShareKind.CASADOC, UiText(R.string.app_name), UiText(inside),
-            Library.fileName(title, CasadocFormat.EXTENSION), CasadocFormat.MIME, make = { library.export(d.id, it) })
+            Library.fileName(title, CasadocFormat.EXTENSION), CasadocFormat.MIME, document = d.id, make = { library.export(d.id, it) })
         // il testo di un video dice solo che cos'è
         d.text?.takeIf { it.isNotBlank() && d.manifest.kind != CasadocFormat.KIND_VIDEO }?.let { text ->
             out += ShareOption("text", ShareKind.TEXT, UiText(R.string.common_text), if (d.visit == null) UiText(R.string.library_share_text_only) else UiText(R.string.library_share_summary),
-                Library.fileName(title, ".md"), "text/markdown", make = { it.writeText(text) })
+                Library.fileName(title, ".md"), "text/markdown", document = d.id, make = { it.writeText(text) })
         }
         d.visit?.let { visit ->
             val dialogue = Dialogue(d.manifest, visit)
             val versions = dialogue.versions()
             val v = version.takeIf { it in versions } ?: versions.firstOrNull() ?: return@let
             out += ShareOption("dialogue-text", ShareKind.DIALOGUE, UiText(R.string.library_share_dialogue_text, UiText(v.label)), UiText(R.string.library_share_dialogue_text_detail),
-                Library.fileName("$title - ${tr(v.label)}", ".txt"), "text/plain", make = { it.writeText(dialogue.text(v)) })
+                Library.fileName("$title - ${tr(v.label)}", ".txt"), "text/plain", document = d.id, make = { it.writeText(dialogue.text(v)) })
             out += ShareOption("dialogue-json", ShareKind.DATA, UiText(R.string.library_share_dialogue_json, UiText(v.label)), UiText(R.string.library_share_dialogue_json_detail),
-                Library.fileName("$title - ${tr(v.label)}", ".json"), "application/json", make = { it.writeText(dialogue.json(v)) })
+                Library.fileName("$title - ${tr(v.label)}", ".json"), "application/json", document = d.id, make = { it.writeText(dialogue.json(v)) })
         }
         for (a in d.manifest.audio) out += audio(d, a)
         return out

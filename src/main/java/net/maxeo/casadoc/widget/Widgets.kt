@@ -37,7 +37,7 @@ import java.io.File
  * ridisegnano quando nell'app cambia qualcosa, quando se ne esce, e quando lo dice Android ([CasadocWidget], [FolderWatch]).
  */
 class Widgets(private val app: CasadocApp) {
-    private val saved = app.getSharedPreferences("widgets", Context.MODE_PRIVATE)
+    private val saved = app.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
     // null sui telefoni senza widget
     private val manager: AppWidgetManager? = AppWidgetManager.getInstance(app)
@@ -180,10 +180,17 @@ class Widgets(private val app: CasadocApp) {
         is WidgetTarget.OnPhone -> app.lock.scope == LockScope.APP
     }
 
-    private companion object {
-        const val TAG = "CasadocWidgets"
-        const val CHOICE = "choice:"
-        const val LISTENED = "listened"
-        const val PREVIEWS = "previews"
+    companion object {
+        /** Toglie dal disco l'ultima cosa ascoltata, se è fra i file [paths]: vale anche all'avvio, quando i widget non ci sono ancora. */
+        fun forget(context: Context, paths: Set<String>) {
+            val saved = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            if (Listened.decode(saved.getString(LISTENED, null))?.path?.let { it in paths } == true) saved.edit().remove(LISTENED).commit()
+        }
+
+        private const val PREFERENCES = "widgets"
+        private const val TAG = "CasadocWidgets"
+        private const val CHOICE = "choice:"
+        private const val LISTENED = "listened"
+        private const val PREVIEWS = "previews"
     }
 }

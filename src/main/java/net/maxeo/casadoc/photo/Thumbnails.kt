@@ -64,7 +64,7 @@ object Thumbnails {
     fun failed(id: String, side: Int) = none.get(key(id, side)) != null
 
     /** La miniatura di [file], al più [side] punti di lato; null se non ne ha una. Chi non la vuole più annulla la coroutine. */
-    suspend fun of(context: Context, file: File, side: Int, id: String = "${file.path}|${file.lastModified()}|${file.length()}"): Bitmap? {
+    suspend fun of(context: Context, file: File, side: Int, id: String = idOf(file)): Bitmap? {
         val key = key(id, side)
         memory.get(key)?.let { return it }
         if (none.get(key) != null) return null
@@ -79,21 +79,21 @@ object Thumbnails {
         }
     }
 
-    /** Toglie quelle di [file], che entra in cassaforte: vanno riconosciute dal percorso e dalla data che aveva. */
-    fun forget(context: Context, file: File, sides: IntRange = 32..MAX_SIDE) {
-        val saved = File(context.cacheDir, "thumbnails").list()?.toHashSet() ?: return
-        val id = "${file.path}|${file.lastModified()}|${file.length()}"
-        for (side in sides) {
-            val key = key(id, side)
-            memory.remove(key)
-            none.remove(key)
-            if (key in saved) File(folder(context), key).delete()
-            if (key + Unfinished.MARK in saved) File(folder(context), key + Unfinished.MARK).delete()
-        }
+    /** Come si chiama [file] qui. Chi ha le miniature di quello che c'è dentro un archivio aggiunge in fondo la voce. */
+    fun idOf(file: File) = "${hash(file.path)}|${file.lastModified()}|${file.length()}"
+
+    /** Toglie quelle di [file], che entra in cassaforte, e di quello che c'è dentro se è un archivio. Il file può non esserci già più. */
+    fun forget(context: Context, file: File) {
+        val own = hash(file.path) + BETWEEN
+        for (key in memory.snapshot().keys) if (key.startsWith(own)) memory.remove(key)
+        for (key in none.snapshot().keys) if (key.startsWith(own)) none.remove(key)
+        File(context.cacheDir, "thumbnails").listFiles { f -> f.name.startsWith(own) }?.forEach { it.delete() }
     }
 
-    // più grande di così nessuna schermata la chiede
-    private const val MAX_SIDE = 1024
+    /** Butta quelle di prima della 0.4.12: dal nome non si sa di che file sono, e non si potrebbero togliere con lui. */
+    fun tidy(context: Context) {
+        File(context.cacheDir, "thumbnails").listFiles { f -> BETWEEN !in f.name }?.forEach { it.delete() }
+    }
 
     private suspend fun first(context: Context, file: File, key: String, side: Int): Bitmap? {
         val tried = unfinished(context)
@@ -117,9 +117,12 @@ object Thumbnails {
         return null
     }
 
-    // il nome cambia se cambia il file: una miniatura vecchia non si vede mai
-    private fun key(id: String, side: Int) = MessageDigest.getInstance("SHA-256").digest("$id|$side".toByteArray())
-        .take(16).joinToString("") { "%02x".format(it) }
+    // il nome cambia se cambia il file: una miniatura vecchia non si vede mai. Comincia col suo percorso, per ritrovarle tutte
+    private fun key(id: String, side: Int) = id.substringBefore('|') + BETWEEN + hash("$id|$side")
+
+    private const val BETWEEN = "_"
+
+    private fun hash(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(16).joinToString("") { "%02x".format(it) }
 
     private fun folder(context: Context) = File(context.cacheDir, "thumbnails").also { it.mkdirs() }
 

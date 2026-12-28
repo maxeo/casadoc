@@ -2,12 +2,14 @@ package net.maxeo.casadoc
 
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.launch
 import net.maxeo.casadoc.audio.SeekableAudio
 import net.maxeo.casadoc.books.ShelfScan
 import net.maxeo.casadoc.ocr.OcrStore
 import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.ReadingPlaces
 import net.maxeo.casadoc.ui.forgetPictures
+import net.maxeo.casadoc.widget.Widgets
 
 /**
  * Toglie quello che l'app ricorda dei file che entrano in cassaforte. Lavora solo su file e su oggetti che nascono da soli: la chiama anche
@@ -30,13 +32,23 @@ class VaultTraces(private val app: CasadocApp) {
         }
         attempt { ShelfScan.forget(File(app.cacheDir, "books"), app.bookStore, files) }
         attempt { shared(files) }
+        val paths = files.map { it.path }.toSet()
+        attempt { Widgets.forget(app, paths) }
+        // non si aspetta: qui si tiene ferma la libreria, e il thread principale può volerla
+        app.scope.launch { attempt { app.forgetListening(paths) } }
     }
 
     /** Le copie già preparate per un'altra app: si buttano comunque al prossimo avvio. */
     private fun shared(files: List<File>) {
         val sizes = files.map { it.name to it.length() }.toSet()
         for (f in app.shareFolder().walkBottomUp()) if (f.isFile && (f.name to f.length()) in sizes) f.delete()
+        // il casadoc intero e i suoi testi hanno altri nomi e altre misure: la loro cartella comincia col documento
+        val documents = files.mapNotNull(::documentOf).toSet()
+        app.shareFolder().listFiles { f -> f.name.substringBefore('_') in documents }?.forEach { it.deleteRecursively() }
     }
+
+    // anche dal cestino: uno spostamento a metà si può finire da lì
+    private fun documentOf(file: File) = app.library.ownerOf(file) ?: app.library.trash.let { t -> if (file.startsWith(t)) file.relativeTo(t).invariantSeparatorsPath.substringBefore('/') else null }
 
     private inline fun attempt(block: () -> Unit) = try {
         block()

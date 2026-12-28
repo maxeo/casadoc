@@ -30,7 +30,7 @@ class ArchiveThumbnails(private val context: Context, private val archive: Archi
         @Volatile var wanted = true
     }
 
-    private val name = "${file.path}|${file.lastModified()}|${file.length()}"
+    private val name = Thumbnails.idOf(file)
     private val queue = LinkedHashSet<Waiting>()
     private var running: Job? = null
     private var off = !archive.direct && file.length() > MAX_SEQUENTIAL
