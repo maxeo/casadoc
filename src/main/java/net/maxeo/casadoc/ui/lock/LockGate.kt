@@ -56,7 +56,6 @@ import android.content.ActivityNotFoundException
 import android.os.Build
 import android.os.CancellationSignal
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.VaultFlow
@@ -88,19 +87,12 @@ fun Secret(lock: AppLock, vault: VaultFlow? = null) {
         if (!on) vault?.safe = false
         // il divieto vale per la finestra, e subito: quello che c'era sullo schermo deve essere già andato via, o non essere ancora arrivato
         repeat(FRAMES) { withFrameNanos { } }
-        if (on) vault?.safe = true else {
-            // Android 12 toglie il divieto prima di mostrare l'ultimo disegno: di una foto appena chiusa si registrerebbe ancora qualche fotogramma
-            delay(SETTLE)
-            activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        }
+        if (on) vault?.safe = true else activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && !recents && !on) CoveredWhenAway()
 }
 
 private const val FRAMES = 4
-
-/** Quanto dura ancora il divieto quando quello che era protetto non c'è più, in millisecondi. */
-private const val SETTLE = 400L
 
 /** Prima di Android 13 l'anteprima fra le app recenti si evita solo col divieto intero: c'è mentre l'app non è quella che si usa, e davanti gli screenshot si fanno. */
 @Composable
@@ -108,7 +100,12 @@ private fun CoveredWhenAway() {
     val window = LocalActivity.current?.window ?: return
     val owner = LocalLifecycleOwner.current
     DisposableEffect(window, owner) {
-        fun cover(away: Boolean) = if (away) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // toglie solo il divieto messo qui: chi osserva riceve subito ON_RESUME, e quello di un file appena chiuso deve durare finché è sullo schermo
+        var covered = false
+        fun cover(away: Boolean) {
+            if (away) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else if (covered) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            covered = away
+        }
         val watch = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_PAUSE) cover(true) else if (e == Lifecycle.Event.ON_RESUME) cover(false)
         }
