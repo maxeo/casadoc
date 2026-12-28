@@ -191,7 +191,7 @@ class Library(
     /** Come [remove], ma o va via intero in un colpo solo o resta com'è, e lancia. [sure] mette sul disco che non c'è più, prima di buttarlo. */
     internal fun withdraw(gone: File, sure: (File) -> Unit) {
         val temp = temporary()
-        if (!gone.renameTo(temp)) throw IOException("originale non tolto")
+        Files.move(gone.toPath(), temp.toPath(), StandardCopyOption.ATOMIC_MOVE)
         sure(gone.parentFile!!)
         dispose(temp)
     }

@@ -70,7 +70,10 @@ fun Library.backupSize(trash: Boolean, withVaults: Boolean = true): BackupSize {
 
 /** Una riga per file, con misura e data: cambia se cambia qualcosa. */
 internal fun Library.stamps(trash: Boolean): List<String> = (listOf(false) + if (trash) listOf(true) else emptyList()).flatMap { binned ->
-    entries(binned).flatMap { home -> home.everyFile().map { "$binned/${home.name}/${it.relativeTo(home).invariantSeparatorsPath}|${it.length()}|${it.lastModified()}" } }
+    entries(binned).flatMap { home ->
+        // col turno in mano: uno eliminato intanto non è uno che non si legge
+        atomically { if (Files.notExists(home.toPath())) emptyList() else home.everyFile().map { "$binned/${home.name}/${it.relativeTo(home).invariantSeparatorsPath}|${it.length()}|${it.lastModified()}" } }
+    }
 }.sorted()
 
 /** Che cosa mettere nella copia oltre ai documenti e alle cartelle. Senza [vaults] solo se una non si legge, e l'ha scelto chi la fa a mano. */
