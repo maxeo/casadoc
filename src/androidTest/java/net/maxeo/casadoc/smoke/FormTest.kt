@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.smoke
 
 import android.content.res.Configuration
+import android.os.SystemClock
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
@@ -30,7 +31,12 @@ class FormTest : SmokeBase() {
         screen.instrumentation.runOnMainSync { ViewModelProvider(activity)[AppViewModel::class.java].toolViewer = Tool.FILL to original }
     }
 
-    private fun next() = screen.press(R.string.pdf_field_next)
+    private fun next() {
+        // dove si scrive la tastiera arriva dopo un po', e sposta il pulsante mentre lo si tocca
+        val end = SystemClock.elapsedRealtime() + 4000
+        while (screen.seen(screen.text(R.string.pdf_make_check)) == null && !keyboard() && SystemClock.elapsedRealtime() < end) SystemClock.sleep(50)
+        screen.press(R.string.pdf_field_next)
+    }
 
     private fun keyboard() = screen.activity?.window?.decorView?.let { ViewCompat.getRootWindowInsets(it)?.isVisible(WindowInsetsCompat.Type.ime()) } == true
 

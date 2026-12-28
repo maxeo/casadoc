@@ -79,6 +79,7 @@ class DuplicatesTest : SmokeBase() {
         if (!alone) return
         // in «Pulizia» c'è lo stesso riquadro, con quanto pesa e perché
         screen.back()
+        screen.reach(screen.text(R.string.files_heaviest_folders))
         val size = sizeText(all[0].length())
         screen.reach(screen.text(R.string.files_heap_title, size))
         screen.reach(screen.text(R.string.files_heap_text))

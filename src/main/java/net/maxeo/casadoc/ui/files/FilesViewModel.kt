@@ -987,6 +987,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         }
         val left = now.map { it.id }.toSet()
         heaped = now
+        // anche nella riga «Cestino», senza aspettare che si rifaccia il conto
+        cleanup = cleanup?.run { CleanupHome(Amount(now.size, now.sumOf { it.entry.size }), old, used, system) }
         if (before != null) just = left - before
         freed = emptied?.filter { it.id !in left }?.sumOf { it.entry.size }?.takeIf { it > 0 }
     }
