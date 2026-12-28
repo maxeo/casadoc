@@ -92,6 +92,61 @@ class VaultDocumentsTest {
         assertNotNull(x.vault.store.folders()[health])
     }
 
+    @Test fun aCoveredFileStaysCoveredUntilItLeaves() {
+        val x = Made()
+        val note = x.d.createNote("Quaderno", null).also { x.d.saveText(it, "Testo $WORD".toByteArray()) }
+        val file = x.file("conto.csv", "a;b")
+        val before = x.d.list().associate { it.id to it.changed }
+        assertTrue("all'inizio nessuno", x.d.list().none { it.covered })
+        for (id in listOf(note, file)) x.d.cover(id, true)
+        x.d.cover(file, true)
+        x.again()
+        assertTrue(x.d.list().all { it.covered })
+        assertEquals("non è una modifica del documento", before, x.d.list().associate { it.id to it.changed })
+        assertEquals("nell'elenco solo il nome", "Quaderno" to "", x.row(note).run { title to preview })
+        assertTrue("si cerca ancora", x.d.matches(note, WORD))
+        // rinominare, spostare, scrivere, il punto a cui si era, il cestino
+        val folder = x.d.createFolder("Salute", null)
+        x.d.rename(file, "spese.csv")
+        x.d.move(folder, listOf(file, note))
+        x.d.saveText(file, "c;d".toByteArray())
+        VaultPlaces(x.vault.store).run { put(file, x.d.textPath(file), "page", "3"); flush() }
+        x.d.trash(file)
+        x.d.restore(file)
+        x.again()
+        assertTrue(x.row(file).run { covered && title == "spese.csv" && this.folder == folder })
+        x.hidden("covered")
+        x.d.cover(note, false)
+        assertEquals(false to "Testo $WORD", x.row(note).run { covered to preview })
+        // fuori non resta niente, e rientrando si ricomincia
+        val out = x.kit.moves(x.vault.folder).moveOut(x.vault.store, file, null)
+        assertTrue(VaultKit.find(File(x.kit.root, "library"), "covered").isEmpty())
+        val back = x.kit.moves(x.vault.folder).moveIn(x.vault.store, out, null)
+        assertFalse(x.row(back).covered)
+    }
+
+    @Test fun theWholeVaultCovered() {
+        val x = Made()
+        fun all() = VaultLevel.entries.map { VaultCover.all(x.vault.store, it) }
+        assertEquals("parte accesa solo in Massima", listOf(false, false, true), all())
+        // anche in Massima si spegne, e la scelta degli altri livelli non la tocca
+        VaultCover.setAll(x.vault.store, VaultLevel.MAXIMUM, false)
+        assertEquals(listOf(false, false, false), all())
+        VaultCover.setAll(x.vault.store, VaultLevel.EASY, true)
+        x.d.createFolder("Salute", null)
+        x.file("a.txt", "uno")
+        x.again()
+        assertEquals("resta col resto del catalogo", listOf(true, true, false), all())
+        VaultCover.setAll(x.vault.store, VaultLevel.RECOMMENDED, false)
+        VaultCover.setAll(x.vault.store, VaultLevel.MAXIMUM, true)
+        x.again()
+        assertEquals(listOf(false, false, true), all())
+        assertEquals("Salute", x.vault.store.folders().all.single().name)
+        x.hidden("covered")
+        x.vault.close()
+        assertThrows("per cambiarla serve aperta", VaultException::class.java) { VaultCover.setAll(x.vault.store, VaultLevel.EASY, true) }
+    }
+
     @Test fun trashCountsTheDaysWhenOpening() {
         val x = Made()
         val old = x.file("vecchio.txt", "a")

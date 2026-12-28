@@ -19,6 +19,8 @@
     <string name="vault_how_files_text">Ogni file ha una chiave sua a 256 bit ed è cifrato a blocchi con AES-256-GCM: se un blocco viene cambiato, spostato o tagliato, CasaDoc se ne accorge. Anche nomi, titoli e date sono cifrati.</string>
     <string name="vault_how_key">Dove sta la chiave</string>
     <string name="vault_how_key_text">Nell\'archivio delle chiavi di Android (Keystore), che la usa solo dopo l\'impronta o il PIN. Non passa mai dalla rete.</string>
+    <string name="vault_how_shots">Screenshot e registrazioni</string>
+    <string name="vault_how_shots_text">Puoi nascondere tutta la Cassaforte dalle sue impostazioni, o un solo file dal suo menu: negli screenshot, nelle registrazioni e condividendo lo schermo si vede nero. Con un solo file l\'elenco si può ancora fotografare, col suo nome e senza anteprima. Le pagine col codice di recupero o una password sono sempre nascoste. L\'audio si può registrare lo stesso, e un\'app a cui dai un file lo mostra a modo suo. Un file che togli dalla Cassaforte non è più nascosto. Col Blocco attivo resta nero tutto CasaDoc.</string>
     <string name="vault_how_limits">Che cosa non può fare</string>
     <string name="vault_how_limits_text">Mentre la cassaforte è aperta, un telefono compromesso può leggere quello che leggi tu. Da chiusa si vedono ancora quanti file ci sono, quanto pesano e quando il disco li ha scritti.</string>
     <string name="vault_how_copies">Copie temporanee</string>
@@ -54,7 +56,14 @@
     <string name="vault_level_tag">Va bene per quasi tutti</string>
     <string name="vault_level_maximum">Massima</string>
     <string name="vault_level_maximum_pro">Serve anche una password tua: il PIN del telefono da solo non basta. Si chiude appena esci.</string>
-    <string name="vault_level_maximum_con">Password a ogni apertura, niente foto dello schermo, anteprime più lente e un avviso prima di condividere.</string>
+    <string name="vault_level_maximum_con">Password a ogni apertura, niente screenshot se non li permetti tu, anteprime più lente e un avviso prima di condividere.</string>
+    <string name="vault_shots">Nascondi in screenshot e registrazioni</string>
+    <string name="vault_shots_detail">La Cassaforte e i file che ci apri si vedono neri, anche quando condividi lo schermo. L\'audio si può registrare lo stesso. Da spenta puoi nascondere un solo file, dal suo menu.</string>
+    <string name="vault_shots_file_hide">Nascondi negli screenshot</string>
+    <string name="vault_shots_file_show">Mostra negli screenshot</string>
+    <string name="vault_shots_file_mark">Nascosto negli screenshot</string>
+    <string name="vault_shots_file_done">Quando è aperto, screenshot e registrazioni sono neri. Nell\'elenco l\'anteprima non c\'è più, ma il nome si vede ancora</string>
+    <string name="vault_shots_file_all">È già nascosto: lo sono tutti, dalle impostazioni della cassaforte</string>
     <string name="vault_password_title">La tua password</string>
     <string name="vault_password_lead">La scriverai a ogni apertura, insieme all\'impronta o al PIN. Non usare il PIN del telefono.</string>
     <string name="vault_password_after_code">Quella di prima non serve più: scegline una nuova. La scriverai a ogni apertura, insieme all\'impronta o al PIN.</string>
