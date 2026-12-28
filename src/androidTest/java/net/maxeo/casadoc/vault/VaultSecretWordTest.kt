@@ -172,7 +172,8 @@ class VaultSecretWordTest {
         Log.i(TAG, "in Documenti: ${before.size} file con la parola, in ${before.map { it.substringBeforeLast('/').replace(word, "*").take(40) }.distinct()}")
         assertTrue("la ricerca deve prima trovarla: ${before.size}", before.size > plain.size)
 
-        // ---- in cassaforte
+        // ---- in cassaforte: il registro si guarda da qui, perché un audio di Documenti il suo nome ad Android lo dice
+        shell("logcat -c")
         recognized("creata") { a -> app.vault.create(a, "Prova", VaultLevel.RECOMMENDED, null, null) }
         ask { model.vaultItems.transfers.askMoveIn((plain + note).toSet(), emptyList()) }
         val asked = ask { model.vaultItems.ask as VaultAsk.MoveIn }

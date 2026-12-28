@@ -3,9 +3,14 @@ package net.maxeo.casadoc.smoke
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.media.MediaScannerConnection
+import android.net.Uri
 import androidx.activity.compose.setContent
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.TimeUnit
 import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
@@ -153,6 +158,14 @@ class SmokeTest : SmokeBase() {
         screen.wait("il testo del file") { true.takeIf { screen.contains(Samples.SENTENCE) } }
     }
 
+    /** Apre [file] come fa un'altra app: con un indirizzo di Android, che [MainActivity] riceve. */
+    private fun arrives(file: File) {
+        val found = SynchronousQueue<Uri>()
+        MediaScannerConnection.scanFile(app, arrayOf(file.path), null) { _, uri -> found.offer(uri ?: Uri.EMPTY, 5, TimeUnit.SECONDS) }
+        val uri = found.poll(20, TimeUnit.SECONDS)
+        screen.shell("am start -n ${app.packageName}/${MainActivity::class.java.name} -a ${Intent.ACTION_VIEW} -t text/plain -d $uri")
+    }
+
     /** Un file aperto da un'altra app si vede, anche se nel lettore c'era un libro: quello stava sopra e lo copriva. */
     @Test fun unFileSopraUnLibro() {
         val book = document("fb2", Samples::book).let { title -> app.library.list().single { it.title == title }.file!! }
@@ -162,8 +175,7 @@ class SmokeTest : SmokeBase() {
             app.books.read(book.path, tag)
         }
         screen.wait("il libro") { true.takeIf { screen.contains(Samples.BOOK) } }
-        val file = download(Samples.SENTENCE)
-        screen.shell("am start -n ${app.packageName}/${MainActivity::class.java.name} -a ${Intent.ACTION_VIEW} -t text/plain -d file://${file.path}")
+        arrives(download(Samples.SENTENCE))
         screen.wait("il testo del file") { true.takeIf { screen.contains(Samples.SENTENCE) } }
         assertNull(app.books.session)
         assertFalse(app.books.shelfOpen)
@@ -174,8 +186,7 @@ class SmokeTest : SmokeBase() {
         screen.launch()
         screen.press(R.string.common_settings)
         screen.press(R.string.backup_title)
-        val file = download(Samples.SENTENCE)
-        screen.shell("am start -n ${app.packageName}/${MainActivity::class.java.name} -a ${Intent.ACTION_VIEW} -t text/plain -d file://${file.path}")
+        arrives(download(Samples.SENTENCE))
         screen.wait("il testo del file") { true.takeIf { screen.contains(Samples.SENTENCE) } }
     }
 
