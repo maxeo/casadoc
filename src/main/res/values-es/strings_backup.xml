@@ -142,4 +142,40 @@
     <string name="backup_without_vault">Hacer la copia sin la caja fuerte</string>
     <string name="backup_made_without_vault">Copia hecha y comprobada: %1$s. La caja fuerte no está incluida</string>
     <string name="backup_vault_unsaved">La caja fuerte no se puede copiar: sus documentos no están guardados. Guarda las copias anteriores, porque puede que aún la contengan.</string>
+    <plurals name="backup_projects">
+        <item quantity="one">También entra %1$d proyecto del editor de vídeo (%2$s): cortes, textos, efectos y movimientos.</item>
+        <item quantity="many">También entran %1$d proyectos del editor de vídeo (%2$s): cortes, textos, efectos y movimientos.</item>
+        <item quantity="other">También entran %1$d proyectos del editor de vídeo (%2$s): cortes, textos, efectos y movimientos.</item>
+    </plurals>
+    <plurals name="backup_projects_outside">
+        <item quantity="one">%1$d archivo que usan, de vídeo, foto o audio, no está en la copia: se queda en las carpetas del teléfono (%2$s).</item>
+        <item quantity="many">%1$d archivos que usan, de vídeo, foto y audio, no están en la copia: se quedan en las carpetas del teléfono (%2$s).</item>
+        <item quantity="other">%1$d archivos que usan, de vídeo, foto y audio, no están en la copia: se quedan en las carpetas del teléfono (%2$s).</item>
+    </plurals>
+    <string name="backup_projects_how">Copia también esos archivos y ponlos en las mismas carpetas. O, en la lista de proyectos, abre el menú de un proyecto y elige «%1$s» › «%2$s»: va a Documentos con sus archivos dentro, y por tanto a la copia.</string>
+    <plurals name="backup_ready_projects">
+        <item quantity="one">%1$d proyecto del editor de vídeo por añadir</item>
+        <item quantity="many">%1$d proyectos del editor de vídeo por añadir</item>
+        <item quantity="other">%1$d proyectos del editor de vídeo por añadir</item>
+    </plurals>
+    <plurals name="backup_ready_projects_same">
+        <item quantity="one">%1$d proyecto del editor de vídeo que ya tienes, idéntico</item>
+        <item quantity="many">%1$d proyectos del editor de vídeo que ya tienes, idénticos</item>
+        <item quantity="other">%1$d proyectos del editor de vídeo que ya tienes, idénticos</item>
+    </plurals>
+    <plurals name="backup_ready_projects_missing">
+        <item quantity="one">%1$d archivo que usan los proyectos no se encuentra en este teléfono. El proyecto vuelve igualmente: pon el archivo en su carpeta o búscalo desde el editor.</item>
+        <item quantity="many">%1$d archivos que usan los proyectos no se encuentran en este teléfono. Los proyectos vuelven igualmente: pon los archivos en sus carpetas o búscalos desde el editor.</item>
+        <item quantity="other">%1$d archivos que usan los proyectos no se encuentran en este teléfono. Los proyectos vuelven igualmente: pon los archivos en sus carpetas o búscalos desde el editor.</item>
+    </plurals>
+    <plurals name="backup_projects_restored">
+        <item quantity="one">%1$d proyecto del editor de vídeo restaurado.</item>
+        <item quantity="many">%1$d proyectos del editor de vídeo restaurados.</item>
+        <item quantity="other">%1$d proyectos del editor de vídeo restaurados.</item>
+    </plurals>
+    <plurals name="backup_projects_gone">
+        <item quantity="one">Falta %1$d de los archivos usados.</item>
+        <item quantity="many">Faltan %1$d de los archivos usados.</item>
+        <item quantity="other">Faltan %1$d de los archivos usados.</item>
+    </plurals>
 </resources>

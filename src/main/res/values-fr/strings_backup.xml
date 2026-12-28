@@ -142,4 +142,40 @@
     <string name="backup_without_vault">Sauvegarder sans le coffre-fort</string>
     <string name="backup_made_without_vault">Sauvegarde faite et vérifiée : %1$s. Le coffre-fort n\'y est pas</string>
     <string name="backup_vault_unsaved">Le coffre-fort ne peut pas être sauvegardé : ses documents ne sont pas à l\'abri. Gardez les sauvegardes précédentes, car elles le contiennent peut-être encore.</string>
+    <plurals name="backup_projects">
+        <item quantity="one">%1$d projet de l\'éditeur vidéo y entre aussi (%2$s)\u00A0: coupes, textes, effets et mouvements.</item>
+        <item quantity="many">%1$d projets de l\'éditeur vidéo y entrent aussi (%2$s)\u00A0: coupes, textes, effets et mouvements.</item>
+        <item quantity="other">%1$d projets de l\'éditeur vidéo y entrent aussi (%2$s)\u00A0: coupes, textes, effets et mouvements.</item>
+    </plurals>
+    <plurals name="backup_projects_outside">
+        <item quantity="one">%1$d fichier utilisé, vidéo, photo ou audio, n\'est pas dans la sauvegarde\u00A0: il reste dans les dossiers du téléphone (%2$s).</item>
+        <item quantity="many">%1$d fichiers utilisés, vidéos, photos et audio, ne sont pas dans la sauvegarde\u00A0: ils restent dans les dossiers du téléphone (%2$s).</item>
+        <item quantity="other">%1$d fichiers utilisés, vidéos, photos et audio, ne sont pas dans la sauvegarde\u00A0: ils restent dans les dossiers du téléphone (%2$s).</item>
+    </plurals>
+    <string name="backup_projects_how">Copiez aussi ces fichiers et remettez-les dans les mêmes dossiers. Ou, dans la liste des projets, ouvrez le menu d\'un projet et choisissez «\u00A0%1$s\u00A0» › «\u00A0%2$s\u00A0»\u00A0: il va dans Documents avec ses fichiers à l\'intérieur, et donc dans la sauvegarde.</string>
+    <plurals name="backup_ready_projects">
+        <item quantity="one">%1$d projet de l\'éditeur vidéo à ajouter</item>
+        <item quantity="many">%1$d projets de l\'éditeur vidéo à ajouter</item>
+        <item quantity="other">%1$d projets de l\'éditeur vidéo à ajouter</item>
+    </plurals>
+    <plurals name="backup_ready_projects_same">
+        <item quantity="one">%1$d projet de l\'éditeur vidéo que vous avez déjà, identique</item>
+        <item quantity="many">%1$d projets de l\'éditeur vidéo que vous avez déjà, identiques</item>
+        <item quantity="other">%1$d projets de l\'éditeur vidéo que vous avez déjà, identiques</item>
+    </plurals>
+    <plurals name="backup_ready_projects_missing">
+        <item quantity="one">%1$d fichier utilisé par les projets est introuvable sur ce téléphone. Le projet revient quand même\u00A0: remettez le fichier dans son dossier ou cherchez-le depuis l\'éditeur.</item>
+        <item quantity="many">%1$d fichiers utilisés par les projets sont introuvables sur ce téléphone. Les projets reviennent quand même\u00A0: remettez les fichiers dans leurs dossiers ou cherchez-les depuis l\'éditeur.</item>
+        <item quantity="other">%1$d fichiers utilisés par les projets sont introuvables sur ce téléphone. Les projets reviennent quand même\u00A0: remettez les fichiers dans leurs dossiers ou cherchez-les depuis l\'éditeur.</item>
+    </plurals>
+    <plurals name="backup_projects_restored">
+        <item quantity="one">%1$d projet de l\'éditeur vidéo restauré.</item>
+        <item quantity="many">%1$d projets de l\'éditeur vidéo restaurés.</item>
+        <item quantity="other">%1$d projets de l\'éditeur vidéo restaurés.</item>
+    </plurals>
+    <plurals name="backup_projects_gone">
+        <item quantity="one">Il manque %1$d des fichiers utilisés.</item>
+        <item quantity="many">Il manque %1$d des fichiers utilisés.</item>
+        <item quantity="other">Il manque %1$d des fichiers utilisés.</item>
+    </plurals>
 </resources>

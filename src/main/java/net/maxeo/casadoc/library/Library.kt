@@ -40,6 +40,7 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+import net.maxeo.casadoc.video.ProjectPlace
 import net.maxeo.casadoc.video.VideoDocument
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.view.text.TextFile
@@ -141,6 +142,8 @@ class Library(
     private val dispose: (File) -> Unit = { it.deleteRecursively() },
     /** Le cassaforti: una copia prende anche loro, e un ripristino le rimette insieme ai documenti. */
     internal val vaults: VaultPlace? = null,
+    /** I progetti dell'editor video: anche loro vanno e tornano con una copia. */
+    internal val projects: ProjectPlace? = null,
 ) {
     private val lock = Any()
     private var ready = false
