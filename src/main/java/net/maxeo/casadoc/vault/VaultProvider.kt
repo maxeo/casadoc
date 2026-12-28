@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Binder
 import android.os.ParcelFileDescriptor
 import android.os.Process
+import android.os.SystemClock
 import android.provider.OpenableColumns
 import java.io.FileNotFoundException
 import java.nio.channels.SeekableByteChannel
@@ -47,17 +48,23 @@ object VaultShares {
 
     private fun token(uri: Uri) = uri.pathSegments.singleOrNull()
 
-    /** Aspetta che chi li ha ricevuti li legga: uscendo da CasaDoc la cassaforte si chiude, ma l'app scelta comincia solo allora. */
-    suspend fun served(uri: Uri, open: () -> Boolean) = served(token(uri)!!, open)
+    /**
+     * Aspetta che chi li ha ricevuti li legga: uscendo da CasaDoc la cassaforte si chiude, ma l'app scelta comincia solo allora. Da aperta non c'è
+     * fretta: si chiude da sola uscendo, e fermare prima chi legge taglierebbe un video o un documento lungo che si sta guardando.
+     */
+    suspend fun served(uri: Uri, open: () -> Boolean) = served(token(uri)!!, SystemClock::elapsedRealtime, open)
 
-    internal suspend fun served(token: String, open: () -> Boolean) {
-        var waited = 0
-        while (waited < LONGEST) {
-            val shares = listOfNotNull(find(token))
-            if (!open() && (shares.all { it.taken && it.reading.get() == 0 } || waited >= PATIENCE && shares.all { it.reading.get() == 0 })) return
+    // [now] va avanti anche col telefono addormentato: contando le attese i dieci minuti diventerebbero ore
+    internal suspend fun served(token: String, now: () -> Long, open: () -> Boolean) {
+        var closed: Long? = null
+        while (true) {
+            if (!open()) {
+                val at = now()
+                val waited = at - (closed ?: at.also { closed = it })
+                val shares = listOfNotNull(find(token))
+                if (waited >= LONGEST || shares.all { it.reading.get() == 0 && (it.taken || waited >= PATIENCE) }) return
+            }
             delay(500)
-            // da aperta non c'è fretta
-            if (!open()) waited += 500
         }
     }
 

@@ -84,7 +84,7 @@ class Reading(val paragraphs: List<Paragraph>, start: Place? = null) {
 /** Un punto da cui riprendere: [place] nella sezione [section] del testo. */
 data class Mark(val place: Place, val section: Int = 0)
 
-/** Dove si era arrivati nei testi ascoltati, in [file] perché valga anche la volta dopo. Il testo si riconosce dal suo contenuto: né nomi né percorsi. */
+/** Dove si era arrivati nei testi ascoltati, in [file] perché valga anche la volta dopo. Il testo si riconosce dal suo contenuto: né nomi né percorsi. Da qualunque thread. */
 class Bookmarks(private val file: File) {
     private val places by lazy {
         val saved = object : LinkedHashMap<String, Mark>(16, 0.75f, true) {
@@ -109,19 +109,26 @@ class Bookmarks(private val file: File) {
     private fun line(key: String, m: Mark) = "$key ${m.place.paragraph} ${m.place.offset}${if (m.section > 0) " ${m.section}" else ""}"
 
     /** Le righe del file, per la copia di sicurezza. */
-    fun lines(): List<String> = places.entries.map { (k, m) -> line(k, m) }
+    @Synchronized fun lines(): List<String> = places.entries.map { (k, m) -> line(k, m) }
 
     /** Aggiunge quelle di una copia; dove qui ce n'è già una vale la nostra. */
-    fun add(lines: List<String>) {
+    @Synchronized fun add(lines: List<String>) {
         val new = lines.mapNotNull(::parse).filter { (key, _) -> KEY.matches(key) && key !in places }.takeLast(maxOf(0, MAX - places.size))
         for ((key, mark) in new) places[key] = mark
         save()
     }
 
-    operator fun get(key: String): Mark? = places[key]
+    @Synchronized operator fun get(key: String): Mark? = places[key]
+
+    /** Il segnalibro [from] da qui in poi si chiama [to]; se c'è già, vale quello. */
+    @Synchronized fun rename(from: String, to: String) {
+        val mark = places.remove(from) ?: return
+        if (to !in places) places[to] = mark
+        save()
+    }
 
     /** Con null si ricomincerà da capo. */
-    operator fun set(key: String, mark: Mark?) {
+    @Synchronized operator fun set(key: String, mark: Mark?) {
         if (mark == null) places.remove(key) else places[key] = mark
         save()
     }
@@ -138,7 +145,8 @@ class Bookmarks(private val file: File) {
 
     companion object {
         private const val MAX = 300
-        private val KEY = Regex("[0-9a-f]{32}")
+        // l'impronta di un testo, o quella di un file
+        private val KEY = Regex("[0-9a-f]{32}([0-9a-f]{32})?")
 
         fun key(paragraphs: List<Paragraph>): String {
             val digest = MessageDigest.getInstance("SHA-256")

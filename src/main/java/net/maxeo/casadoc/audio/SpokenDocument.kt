@@ -37,6 +37,9 @@ abstract class SpokenDocument : Closeable {
     abstract val titles: List<String>
     abstract val sections: Int
 
+    /** Il nome che aveva il segnalibro prima della 0.4.12, se era un altro. */
+    open val before: String? get() = null
+
     /** Da dove viene, se è un file. */
     open val file: File? get() = null
 
@@ -54,10 +57,14 @@ abstract class SpokenDocument : Closeable {
     fun name(page: Int) = titles.getOrNull(page)?.trim()?.ifEmpty { null } ?: tr(unit.number, page + 1)
 }
 
-/** Il testo delle pagine di un PDF. Il punto a cui si è arrivati si conserva sotto [mark], preso dal testo; di un PDF protetto se ne dà uno che non lo riveli. */
-class SpokenPages(pages: List<String>, override val file: File? = null, mark: String? = null) : SpokenDocument() {
+/**
+ * Il testo delle pagine di un PDF. Il punto a cui si è arrivati si conserva sotto l'impronta del file, come per gli altri testi: così lo si
+ * ritrova anche senza rifare il testo. Prima era quella del testo, che di un PDF protetto ([locked]) non si è mai scritta.
+ */
+class SpokenPages(pages: List<String>, override val file: File? = null, locked: Boolean = false) : SpokenDocument() {
     private val paragraphs = SpokenText.of(pages)
-    override val key = mark ?: Bookmarks.key(paragraphs)
+    override val key = file?.let { OcrStore.key(it) } ?: Bookmarks.key(paragraphs)
+    override val before = if (file == null || locked) null else Bookmarks.key(paragraphs)
     override val unit get() = SpokenUnit.PAGE
     override val titles = pages.map { "" }
     override val sections get() = 1

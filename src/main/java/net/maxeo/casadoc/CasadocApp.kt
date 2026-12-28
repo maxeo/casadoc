@@ -31,6 +31,7 @@ import net.maxeo.casadoc.lock.AppLock
 import net.maxeo.casadoc.media.Positions
 import net.maxeo.casadoc.ocr.OcrEngine
 import net.maxeo.casadoc.ocr.OcrStore
+import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.files.FileJobs
 import net.maxeo.casadoc.vault.Vault
 import net.maxeo.casadoc.vault.VaultContent
@@ -75,7 +76,8 @@ class CasadocApp : Application() {
     /** La voce che legge i testi. */
     val bookmarks by lazy { net.maxeo.casadoc.audio.Bookmarks(File(filesDir, "spoken.txt")) }
     val bookStore by lazy { net.maxeo.casadoc.books.BookStore(File(filesDir, "books.txt")) }
-    val speech by lazy { SpeechReader(this).also(widgets::follow) }
+    private val speaking = lazy { SpeechReader(this).also(widgets::follow) }
+    val speech by speaking
 
     /** Lo scaffale, il libro aperto nel lettore e il suo ascolto. */
     val books by lazy { net.maxeo.casadoc.books.Books(this) }
@@ -146,6 +148,7 @@ class CasadocApp : Application() {
         scope.launch {
             withContext(Dispatchers.IO) {
                 shareFolder().deleteRecursively()
+                Thumbnails.tidy(this@CasadocApp)
                 // il passaggio fra due collegamenti interrotto dalla chiusura dell'app
                 remoteWork().deleteRecursively()
                 // i pezzi di un audio che si stava salvando quando l'app è caduta
@@ -164,6 +167,12 @@ class CasadocApp : Application() {
 
     // un file per volta, e chi elimina non aspetta
     private val disposal = Executors.newSingleThreadExecutor()
+
+    /** Chi ascoltava quei file, che entrano in cassaforte, smette e se ne dimentica. Sul thread principale; all'avvio non c'è ancora nessuno. */
+    fun forgetListening(paths: Set<String>) {
+        if (speaking.isInitialized()) speech.forget(paths)
+        if (::widgets.isInitialized) widgets.listening.forget(paths)
+    }
 
     /** Butta quello che è stato eliminato, dopo il testo riconosciuto dalle sue immagini: può contenere dati sanitari. */
     private fun dispose(gone: File) = disposal.execute {

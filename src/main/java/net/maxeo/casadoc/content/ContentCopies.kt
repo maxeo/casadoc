@@ -5,6 +5,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.nio.channels.Channels
 import java.nio.channels.SeekableByteChannel
 import java.util.UUID
 
@@ -51,8 +52,20 @@ class ContentCopies(private val folder: File) {
         }
     }
 
-    private class Lent(base: Content, private var end: (() -> Unit)?) : Content by base, Closeable {
-        override fun close() {
+    /** Chiudendolo si chiudono anche i canali: un file tolto si leggerebbe ancora da chi l'ha già aperto. */
+    private class Lent(private val base: Content, private var end: (() -> Unit)?) : Content by base, Closeable {
+        private val channels = HashSet<SeekableByteChannel>()
+
+        override fun stream(): InputStream = Channels.newInputStream(channel())
+
+        @Synchronized override fun channel(): SeekableByteChannel {
+            if (end == null) throw IOException("prestito finito")
+            return base.channel().also { channels += it }
+        }
+
+        @Synchronized override fun close() {
+            channels.forEach { runCatching { it.close() } }
+            channels.clear()
             end?.invoke()
             end = null
         }

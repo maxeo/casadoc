@@ -29,7 +29,7 @@ class WidgetLogicTest {
     @Test fun listeningIsRemembered() {
         val scope = CoroutineScope(Dispatchers.Unconfined)
         var clock = 0L
-        var stored = ""
+        var stored: String? = ""
         var position = 10.0
         val memory = ListeningMemory(scope, { stored }, { stored = it }, { clock }) { }
         val player = MutableStateFlow(now(null, false))
@@ -69,6 +69,34 @@ class WidgetLogicTest {
         // si ritrova al prossimo avvio
         assertEquals(memory.last, Listened.decode(stored))
         assertFalse(ListeningMemory(scope, { stored }, { }, { 0 }) { }.ready)
+        scope.cancel()
+    }
+
+    /** Il file entra in cassaforte mentre suona: non resta niente, e chi suona ancora non lo riscrive. */
+    @Test fun forgottenForGood() {
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        var stored: String? = null
+        var position = 10.0
+        val player = MutableStateFlow(now("k", true))
+        val memory = ListeningMemory(scope, { stored }, { stored = it }, { 0 }) { }
+        memory.follow(ListeningSource.FILE, player, { position }) { "/$it.ogg" }
+        memory.forget(setOf("/altro.ogg"))
+        assertEquals("k", Listened.decode(stored)!!.key)
+        memory.forget(setOf("/altro.ogg", "/k.ogg"))
+        memory.forget(setOf("/k.ogg"))
+        assertNull(memory.last)
+        assertNull(stored)
+        assertFalse(memory.playing)
+        position = 20.0
+        memory.moved()
+        player.value = now("k", false)
+        player.value = now("k", true)
+        player.value = now("k", false)
+        assertNull(memory.last)
+        assertNull(stored)
+        // un altro si ricorda come sempre
+        player.value = now("altro", true)
+        assertEquals("altro", Listened.decode(stored)!!.key)
         scope.cancel()
     }
 

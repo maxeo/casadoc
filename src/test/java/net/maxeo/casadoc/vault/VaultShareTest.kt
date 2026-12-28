@@ -53,8 +53,43 @@ class VaultShareTest {
     @Test fun servedOnceRead() = runBlocking {
         val token = VaultShares.put(CopyContent("a", temp.newFile()), "text/plain")
         VaultShares.find(token)!!.taken = true
-        withTimeout(5_000) { VaultShares.served(token) { false } }
+        withTimeout(5_000) { VaultShares.served(token, { 0 }) { false } }
         VaultShares.drop(token)
+    }
+
+    /** Chi legge ha dieci minuti veri dalla chiusura, anche se il telefono intanto dorme; da aperta non lo ferma nessuno. */
+    @Test fun tenMinutesFromTheClosing() = runBlocking {
+        val token = VaultShares.put(CopyContent("a", temp.newFile()), "text/plain")
+        VaultShares.find(token)!!.run { taken = true; reading.incrementAndGet() }
+        var clock = 0L
+        var turns = 0
+        withTimeout(10_000) {
+            // ogni giro sono quattro minuti: per tre è aperta, poi chiusa
+            VaultShares.served(token, { clock }) { clock += 240_000; ++turns <= 3 }
+        }
+        assertEquals("tre da aperta, poi zero, quattro, otto e dodici minuti", 7, turns)
+        VaultShares.drop(token)
+    }
+
+    /** Finita la condivisione, chi aveva già aperto una copia in chiaro non ne legge più niente. */
+    @Test fun aLentCopyIsCutOffAtTheEnd() {
+        val copies = ContentCopies(temp.newFolder("cut"))
+        val copy = copies.make("a.txt") { it.writeText("ciao a tutti") }
+        val token = VaultShares.put(copies.lend(CopyContent("a.txt", copy.file), "Nome.txt"), "text/plain")
+        val shared = VaultShares.find(token)!!.content
+        val reading = shared.channel()
+        val stream = shared.stream()
+        assertEquals(4, reading.read(ByteBuffer.allocate(4)))
+        copies.clear()
+        copy.close()
+        // tolta mentre la si legge: si finisce
+        assertEquals(4, reading.read(ByteBuffer.allocate(4)))
+        assertEquals('c'.code, stream.read())
+        VaultShares.drop(token)
+        assertThrows(IOException::class.java) { reading.read(ByteBuffer.allocate(4)) }
+        assertThrows(IOException::class.java) { stream.read() }
+        assertThrows(IOException::class.java) { shared.channel() }
+        assertFalse(copy.file.exists())
     }
 
     /** Lo stesso per una copia in chiaro: chiudendo se ne vanno tutte, tranne quella che un'altra app sta leggendo. */
