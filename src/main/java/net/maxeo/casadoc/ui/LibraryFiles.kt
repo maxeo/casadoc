@@ -80,7 +80,7 @@ fun LibraryViewer(model: AppViewModel, x: InnerFile, onCopy: (File) -> Unit, onC
         MediaViewer(items, kinds, x.item.id, { byId.getValue(it.id).content() }, { item ->
             val file = byId.getValue(item.id)
             listOf(MenuAction(Icons.Share, tr(R.string.common_share)) { model.shareFiles(listOf(file)) }) + actions(file, kinds.getValue(item.id))
-        }, onClose)
+        }, model::say, onClose)
     } else if (x.kind == FileKind.PDF) PdfViewer(model.locks, x.item, x.file.content(), actions(x.file, x.kind), share, model::say, true,
         model.pdfEdit?.takeIf { it.item == x.item.id }, { model.pdfEdit = it }, { model.saveEdit(null, x.item, x.file, it) },
         model.pdfFill?.takeIf { it.item == x.item.id }, { model.pdfFill = it }, { model.saveFill(null, x.item, x.file, it) }, onClose, model.copiedSignature,

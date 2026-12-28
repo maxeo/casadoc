@@ -73,6 +73,7 @@ The section of a version becomes the notes of its GitHub release.
 - “Save as” in the advanced editor is now a full screen: it shows the file you will get, with its size and weight, and keeps the Save button always at hand
 - More formats: AVIF and HEIC where the phone can write them, GIF, and under “Other formats” PDF, TIFF, BMP and TGA. Each one has its own options: quality or a maximum file size, transparency or a background color, fewer colors, print resolution
 - Choose width, height or percentage, with or without keeping the proportions; choose which photo data goes into the file, rename it, and save your favorite settings under a name
+- Print photos and pictures too, from the menu of the open picture: whole and centered on the page, with the paper already turned the right way. Files with several pages print them all, or only the ones you choose
 - Archives (7z, RAR, TAR, ISO and the others) are read with libarchive 3.8.12 in place of 3.8.8, and names with emoji inside RAR archives are shown
 
 ## 0.4.11

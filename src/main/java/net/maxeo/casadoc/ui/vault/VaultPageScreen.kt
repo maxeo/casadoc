@@ -220,7 +220,7 @@ internal fun VaultViewers(model: AppViewModel) {
             if (v.kind.media && v.around.size > 1) MediaViewer(v.around.map { it.first }, v.around.associate { it.first.id to it.third }, v.entry.id, { a -> v.around.first { it.first.id == a.id }.second }, { a ->
                 val content = v.around.first { it.first.id == a.id }.second
                 sharing(model, if (own) a.title else Library.nameOf(a), a, content)
-            }, close)
+            }, model::say, close)
             else FileViewer(model, v.entry, v.content, v.kind, listOfNotNull(edit) + sharing(model, name, v.entry, v.content).drop(1), { items.transfers.share(v.content, name, v.entry.type) },
                 v.around.map { it.second }.ifEmpty { listOf(v.content) }, null, close)
         }

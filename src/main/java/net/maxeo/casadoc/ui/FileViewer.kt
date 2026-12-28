@@ -42,7 +42,7 @@ fun FileViewer(model: AppViewModel, item: ManifestItem, content: Content, kind: 
                     onClose()
                 }, model.copiedSignature, search = search, info = file?.let { { facts, close -> InfoSheet(listOf(it), model::say, facts, close) } })
         }
-        FileKind.PHOTO, FileKind.VIDEO -> MediaViewer(listOf(item), mapOf(item.id to kind), item.id, { content }, { all }, onClose)
+        FileKind.PHOTO, FileKind.VIDEO -> MediaViewer(listOf(item), mapOf(item.id to kind), item.id, { content }, { all }, model::say, onClose)
         FileKind.ARCHIVE -> ArchiveViewer(model, item, content, all, onClose)
         FileKind.AUDIO -> AudioFileScreen(model, item, content, queue, all, onClose)
         // i libri si leggono e si ascoltano nel loro lettore, che sta sopra a tutto

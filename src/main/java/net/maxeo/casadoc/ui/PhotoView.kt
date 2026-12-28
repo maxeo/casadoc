@@ -78,12 +78,13 @@ import kotlin.math.min
 /** Una foto aperta, o perché non si apre. */
 private class OpenedPhoto(val photo: Photo?, val problem: String?)
 
-/** Una foto di qualunque formato; con le barre in vista, in basso i suoi comandi: gira, pagine, video della foto in movimento. Girare cambia solo la vista: [onTurned] la salva così, passando dal ritocco. */
+/** Una foto di qualunque formato; con le barre in vista, in basso i suoi comandi: gira, pagine, video della foto in movimento. Girare cambia solo la vista: [onTurned] la salva così, passando dal ritocco. [onOpened] riceve la foto quando è aperta, null quando non lo è. */
 @Composable
-fun PhotoPage(file: Content, title: String, current: Boolean, bars: Boolean, onZoomed: (Boolean) -> Unit, onTurned: ((Int) -> Unit)? = null, onTap: () -> Unit) {
+fun PhotoPage(file: Content, title: String, current: Boolean, bars: Boolean, onZoomed: (Boolean) -> Unit, onTurned: ((Int) -> Unit)? = null, onOpened: (Photo?) -> Unit = {}, onTap: () -> Unit) {
     var page by rememberSaveable(file) { mutableIntStateOf(0) }
     val opened = rememberPhoto(file, page)
     val photo = opened?.photo
+    LaunchedEffect(photo) { onOpened(photo) }
     val state = remember(file) { ZoomState() }
     if (photo != null) state.shape = Size(photo.width.toFloat(), photo.height.toFloat())
     val details = remember(photo) { photo?.region?.let { Details(it) } }
@@ -174,7 +175,7 @@ private fun PhotoBar(file: Content, title: String, photo: Photo, page: Int, onPa
         }
         val item = remember(video) { ManifestItem("motion", video.name, title, JsonObject()) }
         Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            MediaViewer(listOf(item), mapOf(item.id to FileKind.VIDEO), item.id, { video.content() }, { emptyList() }, close)
+            MediaViewer(listOf(item), mapOf(item.id to FileKind.VIDEO), item.id, { video.content() }, { emptyList() }, {}, close)
         }
     }
 }
