@@ -1,10 +1,12 @@
 package net.maxeo.casadoc.smoke
 
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import androidx.activity.compose.setContent
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
 import net.maxeo.casadoc.Tool
@@ -149,6 +151,22 @@ class SmokeTest : SmokeBase() {
         screen.enter()
         screen.press(file.name)
         screen.wait("il testo del file") { true.takeIf { screen.contains(Samples.SENTENCE) } }
+    }
+
+    /** Un file aperto da un'altra app si vede, anche se nel lettore c'era un libro: quello stava sopra e lo copriva. */
+    @Test fun unFileSopraUnLibro() {
+        val book = document("fb2", Samples::book).let { title -> app.library.list().single { it.title == title }.file!! }
+        screen.launch()
+        screen.instrumentation.runOnMainSync {
+            app.books.openShelf()
+            app.books.read(book.path, tag)
+        }
+        screen.wait("il libro") { true.takeIf { screen.contains(Samples.BOOK) } }
+        val file = download(Samples.SENTENCE)
+        screen.shell("am start -n ${app.packageName}/${MainActivity::class.java.name} -a ${Intent.ACTION_VIEW} -t text/plain -d file://${file.path}")
+        screen.wait("il testo del file") { true.takeIf { screen.contains(Samples.SENTENCE) } }
+        assertNull(app.books.session)
+        assertFalse(app.books.shelfOpen)
     }
 
     /** Strumenti ha tutte le sue voci, si apre una di quelle in fondo e tornando indietro si è di nuovo lì. */

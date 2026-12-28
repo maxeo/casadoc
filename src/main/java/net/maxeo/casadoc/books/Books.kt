@@ -69,6 +69,12 @@ class Books(private val app: CasadocApp) {
         shelf.changed()
     }
 
+    /** Lascia libri e scaffale, per quello che si apre da un'altra app: stanno sopra tutto e lo coprirebbero. */
+    fun leave() {
+        close()
+        closeShelf()
+    }
+
     companion object {
         /** I libri di testo che entrano nello scaffale e nel lettore; i fumetti restano al loro visore. */
         val TEXT = setOf("epub", "fb2", "fbz", "mobi", "azw", "azw3")

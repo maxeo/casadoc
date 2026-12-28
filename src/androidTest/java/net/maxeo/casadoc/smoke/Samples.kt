@@ -19,6 +19,7 @@ internal object Samples {
     val GREEN = Color.rgb(0, 160, 70)
     val BLUE = Color.rgb(30, 40, 220)
     const val SENTENCE = "Settantadue castagne sul tavolo"
+    const val BOOK = "Quaranta mirtilli nel cestino"
 
     /** Due pagine quasi tutte rosa. */
     fun pdf(file: File) = file.also {
@@ -49,6 +50,11 @@ internal object Samples {
             entry("_rels/.rels", """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>""")
             entry("word/document.xml", """<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>$SENTENCE</w:t></w:r></w:p></w:body></w:document>""")
         }
+    }
+
+    /** Un libro di una pagina, con dentro [BOOK]. */
+    fun book(file: File) = file.also {
+        file.writeText("""<?xml version="1.0"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><book-title>Prova</book-title></title-info></description><body><section><p>$BOOK</p></section></body></FictionBook>""")
     }
 
     /** Tre secondi di blu, 320×240: basta il codificatore H.264 che ogni telefono ha. */

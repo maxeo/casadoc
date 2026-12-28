@@ -1,6 +1,6 @@
 # The CasaDoc vault
 
-Version 1. A vault is a folder of encrypted documents, `files/vault/<id>/`. The code is in `vault/`. No screen uses it yet.
+Version 1. A vault is a folder of encrypted documents, `files/vault/<id>/`. The code is in `vault/`, the screens in `ui/vault/`.
 
 Everything is AES-256-GCM. Keys and nonces come from `SecureRandom`. Binary values inside JSON are Base64; JSON is UTF-8.
 

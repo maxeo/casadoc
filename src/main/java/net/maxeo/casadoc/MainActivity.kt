@@ -93,6 +93,8 @@ class MainActivity : ComponentActivity() {
         model.photoEditor.aside()
         // né dietro la Cassaforte, che copre tutto
         model.vault.leave()
+        // né dietro un libro aperto o lo scaffale
+        model.app.books.leave()
         val some = uris.filterNot { ShareOptions.isOwn(this, it) }.distinct().take(MAX_FILES)
         val note = if (some.isEmpty() && intent.action == Intent.ACTION_SEND) SharedNote.of(intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: intent.getStringExtra(Intent.EXTRA_TITLE), intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()) else null
         when {
