@@ -138,4 +138,33 @@
     <string name="backup_without_vault">Back up without the vault</string>
     <string name="backup_made_without_vault">Backup created and checked: %1$s. The vault isn\'t in it</string>
     <string name="backup_vault_unsaved">The vault can\'t be backed up: its documents aren\'t saved. Keep the earlier backups, because they may still have it.</string>
+    <plurals name="backup_projects">
+        <item quantity="one">%1$d video editor project goes in too (%2$s): cuts, text, effects and movements.</item>
+        <item quantity="other">%1$d video editor projects go in too (%2$s): cuts, text, effects and movements.</item>
+    </plurals>
+    <plurals name="backup_projects_outside">
+        <item quantity="one">%1$d video, photo or audio file they use isn\'t in the backup: it stays in the phone\'s folders (%2$s).</item>
+        <item quantity="other">%1$d videos, photos and audio files they use aren\'t in the backup: they stay in the phone\'s folders (%2$s).</item>
+    </plurals>
+    <string name="backup_projects_how">Copy those files too, and put them back in the same folders. Or, in the list of projects, open a project\'s menu and choose “%1$s” › “%2$s”: it goes into Documents with its files inside, and so into the backup.</string>
+    <plurals name="backup_ready_projects">
+        <item quantity="one">%1$d video editor project to add</item>
+        <item quantity="other">%1$d video editor projects to add</item>
+    </plurals>
+    <plurals name="backup_ready_projects_same">
+        <item quantity="one">%1$d video editor project you already have, identical</item>
+        <item quantity="other">%1$d video editor projects you already have, identical</item>
+    </plurals>
+    <plurals name="backup_ready_projects_missing">
+        <item quantity="one">%1$d file used by the projects isn\'t found on this phone. The project comes back all the same: put the file back in its folder, or look for it from the editor.</item>
+        <item quantity="other">%1$d files used by the projects aren\'t found on this phone. The projects come back all the same: put the files back in their folders, or look for them from the editor.</item>
+    </plurals>
+    <plurals name="backup_projects_restored">
+        <item quantity="one">%1$d video editor project restored.</item>
+        <item quantity="other">%1$d video editor projects restored.</item>
+    </plurals>
+    <plurals name="backup_projects_gone">
+        <item quantity="one">%1$d of the files used is missing.</item>
+        <item quantity="other">%1$d of the files used are missing.</item>
+    </plurals>
 </resources>

@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.audio.AudioPlayer
-import net.maxeo.casadoc.audio.FastVoice
 import net.maxeo.casadoc.audio.FileAudioPlayer
 import net.maxeo.casadoc.audio.Recordings
 import net.maxeo.casadoc.audio.SpeechExport
@@ -19,6 +18,7 @@ import net.maxeo.casadoc.audio.SpeechReader
 import net.maxeo.casadoc.backup.auto.AutoBackups
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.CopyContent
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.files.index.Indexer
 import net.maxeo.casadoc.l10n.AndroidTexts
 import net.maxeo.casadoc.l10n.AppLanguage
@@ -37,8 +37,10 @@ import net.maxeo.casadoc.vault.Vault
 import net.maxeo.casadoc.vault.VaultContent
 import net.maxeo.casadoc.vault.VaultDisk
 import net.maxeo.casadoc.vault.VaultPlace
+import net.maxeo.casadoc.video.ProjectPlace
 import net.maxeo.casadoc.widget.Widgets
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.Executors
 
 /** Le cose che durano più di una schermata: la libreria, il lettore audio, le registrazioni, le operazioni sui file. */
@@ -101,7 +103,7 @@ class CasadocApp : Application() {
     val vaults by lazy { VaultPlace(File(filesDir, "vault"), VaultDisk(filesDir::roomLeft)) }
 
     /** Dove passano i file da un collegamento a un altro. */
-    fun remoteWork() = File(cacheDir, "remote-work")
+    fun remoteWork() = WorkFiles.folder("remote")
 
     /** I file aperti adesso nei visori: la loro copia non si butta. */
     @Volatile var shown: Set<File> = emptySet()
@@ -120,6 +122,7 @@ class CasadocApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        WorkFiles.start(cacheDir)
         net.maxeo.casadoc.log.AppLog.start(this)
         Texts.current = AndroidTexts(this)
         // se Android chiude l'app mentre lo scanner di Google è davanti, la prima a rinascere è la sua schermata, che senza cade
@@ -127,7 +130,7 @@ class CasadocApp : Application() {
         // subito: nate mentre la schermata si compone, un'altra parte dell'app non le potrebbe ancora leggere
         settings = AppSettings(this)
         DeveloperTools.start(this) { settings }
-        library = File(filesDir, "library").let { Library(it, freeSpace = it::roomLeft, dispose = ::dispose, vaults = vaults) }
+        library = File(filesDir, "library").let { Library(it, freeSpace = it::roomLeft, dispose = ::dispose, vaults = vaults, projects = ProjectPlace(filesDir)) }
         lock = AppLock(this)
         vault = Vault(this).also {
             it.forget = VaultTraces(this)::forget
@@ -149,14 +152,9 @@ class CasadocApp : Application() {
             withContext(Dispatchers.IO) {
                 shareFolder().deleteRecursively()
                 Thumbnails.tidy(this@CasadocApp)
-                // il passaggio fra due collegamenti interrotto dalla chiusura dell'app
-                remoteWork().deleteRecursively()
-                // i pezzi di un audio che si stava salvando quando l'app è caduta
-                SpeechExport.folder(this@CasadocApp).deleteRecursively()
-                FastVoice.folder(this@CasadocApp).deleteRecursively()
-                PdfTooling.folder(this@CasadocApp).deleteRecursively()
-                PdfLocks.folder(this@CasadocApp).deleteRecursively()
-                Retouching.folder(this@CasadocApp).deleteRecursively()
+                // quello che si stava facendo quando l'app è caduta
+                WorkFiles.tidy()
+                CameraMaking.tidy(this@CasadocApp)
                 library.tidyTrash(settings.keepTrash)
             }
             recordings.recover()
@@ -201,4 +199,12 @@ class CasadocApp : Application() {
 
     /** I file preparati per la condivisione: si buttano al prossimo avvio (chi li riceve può leggerli con calma). */
     fun shareFolder() = File(cacheDir, "share")
+
+    /** Una cartella nuova lì, già fatta, per qualcosa di [document]: ha il suo nome, e se entra in cassaforte se ne va anche lei. */
+    fun sharing(document: String?) = File(shareFolder(), listOfNotNull(document, UUID.randomUUID()).joinToString("_")).also { it.mkdirs() }
+
+    /** Il documento di cui è [file], anche se è una copia aperta da dentro un suo archivio. */
+    fun documentOf(file: File): String? = library.ownerOf(file) ?: shareFolder().let { s ->
+        if (file.startsWith(s)) file.relativeTo(s).invariantSeparatorsPath.substringBefore('/').substringBefore('_', "").ifEmpty { null } else null
+    }
 }

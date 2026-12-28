@@ -73,6 +73,7 @@ import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.Loading
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.OverflowMenu
@@ -107,6 +108,7 @@ fun ReaderScreen(model: AppViewModel, books: Books, session: BookSession, onLink
     })
     session.look = look
     LaunchedEffect(look) { session.applyLook(look) }
+    LightSystemIcons(false)
     BackHandler { if (sheet != null) sheet = null else books.close() }
     val info = session.info
     LaunchedEffect(info) {

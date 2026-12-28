@@ -20,10 +20,11 @@ import java.time.temporal.ChronoUnit
 
 /**
  * Quanto c'è da copiare. [vaults] sono le cassaforti; [codeless] se una non ha il codice di recupero, e altrove non si aprirebbe; [unreadable]
- * se una non si legge, e nella copia non può entrare.
+ * se una non si legge, e nella copia non può entrare. [projects] sono i progetti dell'editor video, già contati in [files] e [bytes].
  */
-class BackupSize(val documents: Int, val files: Int, val bytes: Long, val vaults: Int = 0, val codeless: Boolean = false, val unreadable: Boolean = false) {
-    val nothing get() = documents + vaults == 0
+class BackupSize(val documents: Int, val files: Int, val bytes: Long, val vaults: Int = 0, val codeless: Boolean = false, val unreadable: Boolean = false,
+    val projects: ProjectsSize = ProjectsSize()) {
+    val nothing get() = documents + vaults + projects.count == 0
 
     /** Quanto peserà la copia, abbondando: i nomi, le impronte e la chiusura dei blocchi. */
     val whole get() = bytes + bytes / 4096 + files * 400L + (1 shl 20)
@@ -65,7 +66,8 @@ fun Library.backupSize(trash: Boolean, withVaults: Boolean = true): BackupSize {
             v.keysToCopy().first().hasCode
         }.getOrNull()
     }
-    return BackupSize(documents, files, bytes, if (unreadable) 1 else safes.size, false in codes, unreadable || null in codes)
+    val own = runCatching { projectsSize() }.getOrDefault(ProjectsSize())
+    return BackupSize(documents, files + own.files, bytes + own.bytes, if (unreadable) 1 else safes.size, false in codes, unreadable || null in codes, own)
 }
 
 /** Una riga per file, con misura e data: cambia se cambia qualcosa. */
@@ -88,7 +90,7 @@ fun Library.writeBackup(out: OutputStream, password: String?, contents: BackupCo
  * passaggio, e intanto la libreria si può usare: di ogni documento si copia com'era quando è toccato a lui. Non chiude [out].
  */
 fun Library.writeSealed(out: OutputStream, key: BackupKey?, contents: BackupContents, app: String, step: (Int, String) -> Unit) {
-    val header = BackupHeader.create(key, versionFor(vaults.takeIf { contents.vaults }))
+    val header = BackupHeader.create(key, versionFor(vaults.takeIf { contents.vaults }).let { if (projects?.all().isNullOrEmpty()) it else BackupHeader.WITH_PROJECTS })
     writeSealed(out, header, key, OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME), contents, app, step)
 }
 
@@ -120,6 +122,8 @@ internal fun Library.writeSealed(out: OutputStream, header: BackupHeader, key: B
         val left = !some && !more && !safe && !vaults.holding { atomically { vaults.complete() && (entries(false) + if (contents.trash) entries(true) else emptyList()).all { it.name in done } } }
     } while (some || more || safe || left)
     vaults.finish()
+    // dopo i documenti: se uno è entrato in cassaforte mentre si copiava, qui si sa già. Il primo progetto nato intanto aspetta la prossima copia
+    if (header.version >= BackupHeader.WITH_PROJECTS) writeProjects(records, step)
     records.json(Record.FOLDERS, Json.parse(String(folders().bytes())) as JsonObject)
     contents.extras?.let { records.json(Record.EXTRAS, it) }
     records.end()

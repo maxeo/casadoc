@@ -72,6 +72,7 @@ private val strokesSaver = listSaver<List<List<Spot>>, FloatArray>(
 @Composable
 fun SignaturePad(before: List<List<Spot>>, onClose: () -> Unit, onDone: (Content.Ink) -> Unit) = Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
     val pen = with(LocalDensity.current) { 4.dp.toPx() }
+    LightSystemIcons(false)
     BackHandler(onBack = onClose)
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) { Pad(before, pen, onClose) { onDone(Content.Ink(it, Signature.of(it, pen))) } }
 }

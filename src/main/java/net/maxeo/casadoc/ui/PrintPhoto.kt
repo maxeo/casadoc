@@ -11,6 +11,7 @@ import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.convert.PhotoConverter
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.pdf.PhotoPage
 import net.maxeo.casadoc.pdf.PhotoPdf
@@ -19,7 +20,6 @@ import net.maxeo.casadoc.photo.decode.Job
 import net.maxeo.casadoc.photo.decode.PhotoException
 import java.io.File
 import java.io.OutputStream
-import java.util.UUID
 import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors
 
@@ -102,11 +102,10 @@ class PhotoPrintAdapter(private val context: Context, private val file: File, pr
     }
 
     private fun write(wanted: List<Int>, sheet: PrintSheet, check: () -> Unit, out: OutputStream) {
-        val folder = File(context.cacheDir, "print/${UUID.randomUUID()}")
+        val folder = WorkFiles.fresh("print")
         var problem: PhotoException? = null
         try {
             check()
-            folder.mkdirs()
             val pdf = File(folder, "photo.pdf")
             var next = 0
             PhotoPdf.write(wanted.map { PhotoPage(file) }, pdf, folder, {

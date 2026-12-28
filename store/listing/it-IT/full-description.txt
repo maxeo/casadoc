@@ -1,19 +1,17 @@
-CasaDoc è un gestore di file con i visori già dentro. Sfogli le cartelle del telefono, tocchi un file e lo apri lì, senza cercare un'altra app. Non chiede un account e non mostra pubblicità.
+CasaDoc è un gestore di file con i visori dentro. Sfogli le cartelle del telefono, tocchi un file e lo apri lì, senza cercare un'altra app. Niente account e niente pubblicità.
 
 GESTORE DI FILE
 • Memoria interna e schede SD, preferiti, file recenti, categorie
 • Ricerca per nome e, se la accendi, dentro i file
-• Copia, sposta, rinomina, condividi; le operazioni lunghe proseguono a schermo spento
-• Cestino: quello che elimini resta recuperabile per 30 giorni, o per quanto decidi tu
+• Copia, sposta, rinomina, condividi, anche a schermo spento
+• Cestino: recuperi quello che elimini per 30 giorni, o per quanto decidi tu
 • Crea ed estrae archivi: zip, 7z, tar; apre anche rar, iso, cab
 • Pulizia: che cosa occupa spazio, file più grandi, doppioni, foto simili
 • Converte documenti, foto, libri, tabelle, video, audio e archivi in altri formati
 
 APPLICAZIONI INSTALLATE
-• Elenco delle app con permessi, ultimo uso e spazio occupato
-• Trova quelle che non usi da tempo e le disinstalla, con la conferma di Android
-• Salva l'APK di un'app per conservarlo o condividerlo
-• Mostra che cosa contiene un APK prima di installarlo
+• Permessi, ultimo uso e spazio di ogni app; trova quelle che non usi da tempo
+• Salva l'APK di un'app e mostra che cosa contiene un APK prima di installarlo
 
 PDF
 • Scorrimento continuo, ricerca, stampa, lettura come solo testo
@@ -21,28 +19,33 @@ PDF
 • Aggiunge testo, spunte ed evidenziature; ruota, sposta ed elimina le pagine
 • Unisce, divide, comprime, mette o toglie la password
 • Salva sempre una copia: l'originale non si tocca
-• Riconosce il testo delle scansioni direttamente sul telefono: alfabeto latino, cinese, giapponese e coreano
+• Riconosce sul telefono il testo delle scansioni: alfabeto latino, cinese, giapponese e coreano
 
 DOCUMENTI E LIBRI
 • DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP
 • Corregge i paragrafi dei DOCX e le celle degli XLSX
 • EPUB, FB2, MOBI, AZW3, CBZ e CBR, che si riaprono dove eri rimasto
-• Email salvate EML, MSG e MBOX con i loro allegati
+• Email EML, MSG e MBOX con gli allegati
 • Codice, log, JSON, XML, Markdown, database SQLite, contatti, calendari, percorsi GPS
 
 FOTO, VIDEO E AUDIO
 • Foto anche RAW, PSD, TIFF, HEIC, AVIF e SVG, con i dati di scatto e la stampa
-• Ritocca una foto e taglia un video, sempre in una copia
-• Fa un PDF dalle foto, raddrizzando i fogli
+• Taglia un video, sempre in una copia
+• Fa un PDF da foto, scansioni e pagine di altri PDF, raddrizzando i fogli
 • Video con velocità regolabile, sottotitoli, tracce audio e finestra piccola
 • Audio con copertina, capitoli, testi e timer di spegnimento, anche a schermo spento
 
+EDITOR DI FOTO
+• Ritocco veloce, oppure editor avanzato con livelli, maschere, selezioni e regolazioni che puoi cambiare quando vuoi
+• Pennello correttivo, timbro, testi, disegno, filtri ed effetti
+• Apre e salva con i livelli PSD, GIMP, Krita e OpenRaster
+
 FOTOCAMERA ED EDITOR VIDEO
-• Foto e video con zoom, griglia, livella e timer; fuoco e luminosità si regolano con un tocco
-• Sui telefoni che lo permettono: comandi manuali (ISO, tempo, bilanciamento del bianco, fuoco), notte, HDR, ritratto, rallentatore, due fotocamere insieme
+• Foto e video con zoom, griglia, livella e timer
+• Sui telefoni che lo permettono: comandi manuali, notte, HDR, ritratto, rallentatore, due fotocamere insieme
 • Raffica e video accelerati
 • Editor con più tracce video e audio: tagli, effetti, transizioni, testi, musica, riduzione del rumore
-• Registri la tua voce mentre guardi il video
+• Registri la voce guardando il video
 
 MODELLI 3D
 • STL, 3MF, OBJ, PLY, GLB, GCODE, STEP e DXF, con misure, volume e sezione
@@ -55,18 +58,19 @@ I TUOI DOCUMENTI
 • Una libreria privata in cartelle, separata dal resto del telefono
 • Appunti con caselle da spuntare, foto, allegati e registrazioni audio
 • Scanner: dalla carta a un PDF in cui si può cercare
-• Blocco con l'impronta e copia di sicurezza con password
+• Cassaforte: una cartella cifrata che si apre con l'impronta o il PIN del telefono
+• Blocco con l'impronta e copie di sicurezza con password, anche automatiche
 • Widget per la schermata iniziale
 
 I TUOI SERVER
-• Cartelle di rete Windows e NAS (SMB), SFTP, WebDAV, Nextcloud e archivi S3, da sfogliare come le cartelle del telefono
+• Cartelle di rete Windows e NAS (SMB), SFTP, WebDAV, Nextcloud e archivi S3
 
 PERMESSI, CHIESTI SOLO QUANDO SERVONO
-• Accesso a tutti i file: per il gestore di file. Se non lo dai, puoi comunque aprire i file da altre app e usare la tua libreria
-• Elenco delle app installate e dati di utilizzo: per la schermata Applicazioni e per calcolare lo spazio
+• Accesso a tutti i file: per il gestore di file. Senza, puoi comunque aprire i file da altre app e usare la tua libreria
+• App installate e dati di utilizzo: per la schermata Applicazioni e per calcolare lo spazio
 • Installazione di pacchetti: per installare un APK che apri tu
 • Fotocamera: solo mentre la sua schermata è aperta
-• Microfono: per le registrazioni, i video e la voce che registri tu, e per il livello dell'audio nella fotocamera
+• Microfono: per quello che registri tu e per il livello dell'audio nella fotocamera
 • Notifiche: per i comandi dell'audio e l'avanzamento delle operazioni
 
-Niente di quello che apri, scrivi o registri arriva a noi. I file escono dal telefono solo se li condividi o li copi tu su un server che hai collegato.
+Niente di quello che apri, scrivi o registri arriva a noi. I file escono dal telefono solo se li condividi o li copi su un server che hai collegato.

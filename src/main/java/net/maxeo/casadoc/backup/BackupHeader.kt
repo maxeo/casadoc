@@ -74,6 +74,9 @@ internal class BackupHeader private constructor(val bytes: ByteArray) {
 
         /** Con almeno una cassaforte dentro: chi conosce solo la prima chiede di aggiornare, invece di dirla rovinata. */
         const val WITH_VAULT = 2
+
+        /** Con almeno un progetto dell'editor video, e magari anche una cassaforte. */
+        const val WITH_PROJECTS = 3
         private const val ARGON2_AES = 1
         private const val NUMBERS = 11
         private const val CHECK = 44
@@ -106,7 +109,7 @@ internal class BackupHeader private constructor(val bytes: ByteArray) {
             val b = ByteArray(SIZE)
             val n = input.fill(b)
             if (n < MAGIC.size || !isBackup(b)) throw BackupException(BackupProblem.NOT_BACKUP)
-            if (n > 8 && b[8].toInt() !in VERSION..WITH_VAULT) throw BackupException(BackupProblem.NEWER)
+            if (n > 8 && b[8].toInt() !in VERSION..WITH_PROJECTS) throw BackupException(BackupProblem.NEWER)
             if (n < SIZE) throw BackupException(BackupProblem.CUT)
             val h = BackupHeader(b)
             if (h.view.getInt(CRC) != crc(b) || b[9].toInt() !in 0..ARGON2_AES || b[10].toInt() !in 12..22) throw BackupException(BackupProblem.DAMAGED)

@@ -107,6 +107,14 @@ version. The smoke tests (`smoke/`) open the app and touch it, on every configur
 work in every language, and wait for conditions, never for a fixed time. A smoke test extends `SmokeBase`, creates its own files and deletes only
 those. `low-memory` also kills the process in the background and checks that the open note comes back, which a test cannot do from inside.
 
+`LeftoversTest` also has a part in two runs, by hand: `-e leftovers die` kills the app while it is drawing layers and printing (the run ends with
+“Process crashed”), then `-e leftovers check` looks for copies left in the cache:
+
+```bash
+for step in die check; do adb shell am instrument -w -e class net.maxeo.casadoc.files.LeftoversTest#$step -e leftovers $step \
+  net.maxeo.casadoc.test/androidx.test.runner.AndroidJUnitRunner; done
+```
+
 **Adding a configuration** is a line in `tools/device-tests/matrix.py`: size in pixels, density (dp = pixels × 160 / density), rotation, font,
 theme, language, and which tests. Combine conditions instead of adding lines: each one costs a few minutes.
 
@@ -167,6 +175,9 @@ Rules that hold everywhere:
 - **Files are not trusted.** Whatever comes from a file goes through `Html.text`, `Html.attribute` or `Html.link`; scripts in a file never run;
   rows, images and depth have limits. A broken file gives an `UnreadableException` with a clear message, never a crash.
 - **Nothing is half written.** Files are written aside and take their name only when complete.
+- **Working copies come from `files/WorkFiles.kt`**, never from `cacheDir` or `File.createTempFile`. Each process has a folder of its own, so
+  what a killed app left behind is deleted at the next start, and when a document enters the vault, without touching copies in use. Delete yours
+  as soon as you are done. `WorkFilesTest` holds the closed list of who uses the cache for something else.
 - **Tests use invented data**, built inside the test when possible. Never commit real files or people's data.
 
 ## Add a file format

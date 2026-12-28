@@ -13,6 +13,10 @@ The section of a version becomes the notes of its GitHub release.
 - In a note, tapping a checkbox, a list, a heading or a quote on an empty line puts the cursor after the mark: what you type no longer ends up before it. Bold and italic keep the cursor in the word instead of selecting it, and a numbered list goes on from the one above
 - The vault can be hidden in screenshots, screen recordings and screen sharing: from its settings, all of it, or from the menu of a single file, only when that file is open. In Maximum it starts hidden, as before, but now you can turn it off;
   pages with the recovery code or a password are always hidden
+- If the app is closed in the middle of something, the temporary copies it was using are deleted the next time it opens, including those left by earlier versions, and always when a document enters the vault: no readable copy stays outside. The same goes for files opened from inside an archive or an email, and for the audio of a book
+- With the light theme, the time and the system icons can be read again on “Save as” in the advanced editor, and on the other light screens that open above a dark one: guides, archives and audio files attached to an email, the page where you sign
+- Backups, automatic ones too, include the projects of the video editor. The videos, photos and audio files they use stay on the phone: the Backup page tells you how many projects go in, what stays out and how to include it. When you restore,
+  nothing you have is replaced and you are told if a file is missing. A backup with projects needs this version or a later one: 0.4.12 asks you to update
 
 ## 0.4.12
 
