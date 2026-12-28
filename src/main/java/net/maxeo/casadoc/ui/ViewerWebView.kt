@@ -59,6 +59,9 @@ class OpenedPage(json: JSONObject) {
 
     // di un foglio si disegna solo il pezzo che si guarda: non c'è niente di intero da stampare
     val printable: Boolean get() = error == null && layout != "sheet" && layout != "canvas"
+
+    /** Un disegno svg, emf o wmf: si stampa come una foto, intero su un foglio. */
+    val drawing: Boolean = error == null && json.optString("style") == "svg"
 }
 
 /** La WebView con un file, che riparte da [place]; le risposte della pagina arrivano su [Host] e da lì sul thread dell'interfaccia. */
@@ -253,6 +256,9 @@ class ViewerPage(private val context: Context, private val file: Content, type: 
     fun print(title: String) = drawn {
         val manager = context.getSystemService(PrintManager::class.java)
         if (manager == null) model.say(UiText(R.string.common_cannot_print))
+        else if (opened?.drawing == true) view.evaluateJavascript("(d => d.naturalWidth > d.naturalHeight)(document.querySelector('.drawing'))") { wide ->
+            if (!closed) manager.print(title, view.createPrintDocumentAdapter(title), PrintAttributes.Builder().setMediaSize(paperTurn(wide == "true")).build())
+        }
         else manager.print(title, view.createPrintDocumentAdapter(title), PrintAttributes.Builder().apply {
             if (opened?.layout == "slides") setMediaSize(PrintAttributes.MediaSize.ISO_A4.asLandscape())
         }.build())

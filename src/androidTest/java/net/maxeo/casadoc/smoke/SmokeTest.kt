@@ -107,6 +107,17 @@ class SmokeTest : SmokeBase() {
         assertNull(screen.seen(screen.text(R.string.common_print)))
     }
 
+    /** Un disegno svg si apre nel visore delle pagine, ma si stampa anche lui. */
+    @Test fun laStampaDiUnDisegno() {
+        open(document("svg") { f -> f.also { it.writeText("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><rect width="300" height="200" fill="#00a046"/></svg>""") } }, Samples.GREEN)
+        drawn("il disegno", Samples.GREEN)
+        screen.press(R.string.common_more)
+        screen.press(R.string.common_print)
+        screen.wait("la finestra di stampa") { true.takeIf { screen.instrumentation.uiAutomation.rootInActiveWindow?.packageName?.contains("printspooler") == true } }
+        screen.back()
+        screen.wait("l'app davanti") { screen.activity }
+    }
+
     @Test fun unVideo() {
         open(document("mp4", Samples::video), Samples.BLUE)
         drawn("il video", Samples.BLUE)

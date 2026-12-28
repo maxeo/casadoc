@@ -29,11 +29,12 @@ data class PhotoShape(val width: Int, val height: Int, val pages: Int)
 /** Apre la stampa di Android per una foto, proponendo il foglio nel suo verso; falso se il telefono non ce l'ha. */
 fun printPhoto(context: Context, file: File, title: String, shape: PhotoShape): Boolean {
     val manager = context.getSystemService(PrintManager::class.java) ?: return false
-    // solo il verso: la carta la sceglie Android, secondo il paese e la stampante
-    val size = if (shape.width > shape.height) PrintAttributes.MediaSize.UNKNOWN_LANDSCAPE else PrintAttributes.MediaSize.UNKNOWN_PORTRAIT
-    manager.print(title, PhotoPrintAdapter(context.applicationContext, file, title, shape.pages), PrintAttributes.Builder().setMediaSize(size).build())
+    manager.print(title, PhotoPrintAdapter(context.applicationContext, file, title, shape.pages), PrintAttributes.Builder().setMediaSize(paperTurn(shape.width > shape.height)).build())
     return true
 }
+
+/** Il foglio da proporre per un'immagine: solo il verso, la carta la sceglie Android secondo il paese e la stampante. */
+fun paperTurn(wide: Boolean): PrintAttributes.MediaSize = if (wide) PrintAttributes.MediaSize.UNKNOWN_LANDSCAPE else PrintAttributes.MediaSize.UNKNOWN_PORTRAIT
 
 /** Un foglio di [width] × [height] millesimi di pollice, coi margini che la stampante non sa coprire. */
 class PrintSheet(private val width: Int, private val height: Int, left: Int = 0, top: Int = 0, right: Int = 0, bottom: Int = 0) {
