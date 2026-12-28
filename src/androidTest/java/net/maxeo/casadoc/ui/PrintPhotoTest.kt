@@ -120,7 +120,7 @@ class PrintPhotoTest {
         page().let { p ->
             paper(595, 842, p)
             assertEquals(1200f / 1800, p.shown.width().toFloat() / p.shown.height(), 0.01f)
-            assertEquals("margine", 36f, p.shown.left.toFloat(), 2f)
+            assertEquals("margine", 36f, p.shown.top.toFloat(), 2f)
             centered(p)
             colors("in piedi", p, p.shown, blue, red, yellow, green)
         }
