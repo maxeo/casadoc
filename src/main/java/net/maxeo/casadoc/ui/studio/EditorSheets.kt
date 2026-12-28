@@ -39,7 +39,6 @@ import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.video.Edits
-import net.maxeo.casadoc.video.ExportPlan
 import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.SoundEdits
@@ -66,7 +65,7 @@ internal fun EditorSheet(
             is Sheet.OverSound -> OverSoundSheet(sheet.id, s)
             is Sheet.Music -> MusicSheet(sheet.id, s, sources, close)
             Sheet.Add -> AddSheet(editor, pick, voice.takeIf { s.project.clips.isNotEmpty() }, close)
-            Sheet.Export -> ExportSheet(s.project, s.document, editor, sources, close)
+            Sheet.Export -> SaveAsSheet(s.project, s.document, editor, sources, close)
         }
     }
 }
@@ -85,10 +84,10 @@ private fun DarkSheetIcons() {
 }
 
 @Composable
-private fun Title(text: String) = Text(text, Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+internal fun Title(text: String) = Text(text, Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 
 @Composable
-private fun Note(text: String) = Text(text, Modifier.padding(horizontal = 24.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun Note(text: String) = Text(text, Modifier.padding(horizontal = 24.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 private fun Radio(label: String, on: Boolean, onClick: () -> Unit) =
@@ -98,7 +97,7 @@ private fun Radio(label: String, on: Boolean, onClick: () -> Unit) =
     }
 
 @Composable
-private fun Segments(labels: List<String>, chosen: Int, enabled: (Int) -> Boolean = { true }, onChoose: (Int) -> Unit) =
+internal fun Segments(labels: List<String>, chosen: Int, enabled: (Int) -> Boolean = { true }, onChoose: (Int) -> Unit) =
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp)) {
         labels.forEachIndexed { i, l ->
             SegmentedButton(i == chosen, { onChoose(i) }, SegmentedButtonDefaults.itemShape(i, labels.size), Modifier.heightIn(min = 48.dp), enabled = enabled(i)) { Text(l, maxLines = 2, textAlign = TextAlign.Center) }
@@ -106,7 +105,7 @@ private fun Segments(labels: List<String>, chosen: Int, enabled: (Int) -> Boolea
     }
 
 @Composable
-private fun Switch(title: String, detail: String?, on: Boolean, onChange: (Boolean) -> Unit) =
+internal fun Switch(title: String, detail: String?, on: Boolean, onChange: (Boolean) -> Unit) =
     Row(Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = 60.dp).padding(horizontal = 24.dp, vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
@@ -326,38 +325,4 @@ private fun AddSheet(editor: VideoEditor, pick: (Int) -> Unit, voice: (() -> Uni
     SheetRow(Icons.Gallery, stringResource(R.string.studio_add_photo), stringResource(R.string.studio_add_photo_detail)) { pick(1) }
     if (voice != null) SheetRow(Icons.Mic, stringResource(R.string.voice_record), stringResource(R.string.voice_record_detail), onClick = voice)
     SheetRow(Icons.Music, stringResource(R.string.studio_add_audio), stringResource(R.string.studio_add_audio_detail)) { pick(2) }
-}
-
-/** [ready] è la stima già fatta: un foglio che cresce mentre si apre resta tagliato in fondo. */
-@Composable
-internal fun ExportSheet(project: VideoProject, document: Boolean, editor: VideoEditor, sources: Sources, close: () -> Unit, ready: ExportPlan? = null) {
-    var light by remember { mutableStateOf(false) }
-    val plan by produceState(ready, light, project) { value = withContext(Dispatchers.IO) { ExportPlan.of(project, sources::info, light) } }
-    Title(stringResource(R.string.studio_export_title))
-    Text(stringResource(R.string.studio_quality), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
-    Segments(listOf(stringResource(R.string.studio_same), stringResource(R.string.studio_lighter)), if (light) 1 else 0) { light = it == 1 }
-    // quello che si è spento nelle strisce manca anche nel file
-    val tracks = (1..Tracks.last(project)).filter { t -> project.overlays.any { it.track == t } || t == Tracks.SECOND && project.clips.any { it.second != null } }
-    val hidden = listOfNotNull(0.takeIf { project.hiddenFirst }) + tracks.filter(project::hidden)
-    val muted = (listOfNotNull(0.takeIf { project.mutedFirst }) + tracks.filter { t -> t in project.mutedTracks && project.overlays.any { it.track == t } }).map { stringResource(R.string.over_track, shotLetter(it)) } +
-        project.mutedSounds.sorted().map { stringResource(R.string.over_track_sound, it) }
-    val off = listOfNotNull(if (hidden.isEmpty()) null else stringResource(R.string.over_export_hidden, hidden.map { stringResource(R.string.over_track, shotLetter(it)) }.joinToString(", ")),
-        if (muted.isEmpty()) null else stringResource(R.string.over_export_muted, muted.joinToString(", ")))
-    for (note in off) Text(note, Modifier.padding(horizontal = 24.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
-    val p = plan
-    if (p != null) {
-        Note(stringResource(R.string.studio_export_detail, clock(project.length), Formats.size(p.bytes)))
-        if (p.plainCut) Note(stringResource(R.string.studio_export_plain))
-        if (p.losesHdr) Text(stringResource(R.string.studio_export_hdr), Modifier.padding(horizontal = 24.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
-    }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
-        Button({
-            close()
-            editor.export(project, light)
-        }, Modifier.heightIn(min = 48.dp), enabled = p != null) { Text(stringResource(R.string.studio_export)) }
-    }
-    if (!document) SheetRow(Icons.Document, stringResource(R.string.videodoc_save_as), stringResource(R.string.videodoc_save_as_detail)) {
-        close()
-        editor.saveAsDocument(project)
-    }
 }

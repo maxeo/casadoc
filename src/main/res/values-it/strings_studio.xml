@@ -10,7 +10,6 @@
     <string name="studio_record_detail">Apre la fotocamera e attacca la ripresa in fondo</string>
     <string name="studio_delete_title">Eliminare il progetto?</string>
     <string name="studio_delete_text">«%1$s» sparisce dall’elenco. I video che usa restano dove sono.</string>
-    <string name="studio_export_menu">Esporta…</string>
     <string name="studio_duplicate">Crea una copia</string>
     <string name="studio_copy_name">%1$s (copia)</string>
     <string name="studio_copy_name_number">%1$s (copia %2$d)</string>
@@ -134,7 +133,6 @@
     <string name="studio_no_audio">«%1$s» non ha un audio che si può usare</string>
     <string name="studio_cannot_replace">«%1$s» non va bene: serve un file dello stesso tipo e lungo almeno altrettanto</string>
     <string name="studio_cannot_separate">In questo tratto la seconda ripresa non c’è: non c’è niente da separare</string>
-    <string name="studio_export_title">Esporta una copia</string>
     <string name="studio_quality">Qualità</string>
     <string name="studio_same">Come l’originale</string>
     <string name="studio_lighter">Più leggero</string>
@@ -143,7 +141,6 @@
     <string name="studio_export_hdr">Il video è in HDR: la copia sarà in SDR, coi colori di tutti i giorni.</string>
     <string name="studio_exporting">Esporto il video</string>
     <string name="studio_export_started">Esporto il video: puoi uscire dall’app, va avanti da solo</string>
-    <string name="studio_exported">Video esportato in Film/CasaDoc</string>
     <string name="studio_export_failed">Non sono riuscito a esportare il video</string>
     <string name="studio_missing_export">Manca un file del progetto: cercalo o toglilo</string>
     <string name="studio_missing">Manca il file «%1$s»</string>

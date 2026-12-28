@@ -76,7 +76,7 @@ class Sources(private val context: Context) {
             require(w > 0 && h > 0)
             val transfer = if (video.containsKey(MediaFormat.KEY_COLOR_TRANSFER)) video.getInteger(MediaFormat.KEY_COLOR_TRANSFER) else 0
             val bits = if (length > 0) file.length() * 8_000_000 / length else 8_000_000
-            return SourceInfo(w, h, rotation, (bits - if (audio) 128_000 else 0).coerceIn(300_000, 200_000_000), transfer == MediaFormat.COLOR_TRANSFER_HLG || transfer == MediaFormat.COLOR_TRANSFER_ST2084, audio)
+            return SourceInfo(w, h, rotation, (bits - if (audio) 128_000 else 0).coerceIn(300_000, 200_000_000), transfer == MediaFormat.COLOR_TRANSFER_HLG || transfer == MediaFormat.COLOR_TRANSFER_ST2084, audio, mime(video))
         } finally {
             r.release()
         }

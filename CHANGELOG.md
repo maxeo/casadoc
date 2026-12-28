@@ -36,6 +36,8 @@ The section of a version becomes the notes of its GitHub release.
 - Pages of a PDF made of photos or scans can be cropped, straightened and cleaned up like your own photos, and “Find the sheets” works on them too. A page that also has text can become an image, after a warning, and its text is
   recognized again
 - The introduction has a button to allow the camera too, as for the other permissions
+- “Save as…” for videos too, from the open video, its row in Documents, the list of projects and the editor. Choose MP4, a compact MP4 at about half the size, MKV, WebM or an animated GIF, or only the sound as M4A, MP3, Opus, FLAC or WAV
+- Take a video project to other programs: DaVinci Resolve and Premiere Pro, Final Cut Pro, or any that reads OpenTimelineIO. You get a ZIP with the project and the original files, and you are told first what doesn't carry over
 - Documents shows how much space CasaDoc documents and video projects take too, as for the other files
 - Open projects made with other video editors: Final Cut Pro 7 XML (DaVinci Resolve, Premiere Pro), FCPXML (Final Cut Pro) and OpenTimelineIO, also inside a ZIP with their videos. Tap “New” in the video editor, or open the file from the phone,
   Documents or another app. Cuts, tracks, positions, volumes, dissolves and texts become a new project; you are told what is different here, and files that are missing can be found from the editor
@@ -53,6 +55,7 @@ The section of a version becomes the notes of its GitHub release.
 - “Two cameras” is also there on phones that don't say whether they can do it, front and back in Full HD: turn it on to try. If yours can't, it goes back to one camera
 - In the video camera, tap “Microphone” to turn it off and record without sound, and again to turn it back on. With more than one microphone, the list has “Turn off the microphone”
 - Stopping a voice recording no longer freezes the app on phones that take long to close the microphone
+- Recording a video, a tap on “Pause” or “Resume” while the second camera is turning on or off is no longer lost: it takes effect as soon as the camera is done
 - When you uninstall CasaDoc, Android can ask whether to keep its data, so your documents are there if you install it again
 - Tables made with Excel have the text color of their style: headers are white on color again, instead of black
 - Spreadsheets show more of Excel's conditional colors: those decided by a formula, by the text in the cell, by the highest or lowest values,

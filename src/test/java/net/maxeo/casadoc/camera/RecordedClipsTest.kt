@@ -161,4 +161,12 @@ class RecordedClipsTest {
         assertEquals(listOf(0L, -40_000L), clips.map { it.second!!.offset })
         assertTrue(clips.all { it.second!!.file == b })
     }
+
+    /** La seconda si è bloccata in pausa: il suo filmato si chiude lì, il primo continua. */
+    @Test fun laSecondaPersaInPausaLasciaInteraLaPrima() {
+        val second = shot(b, 0, 3 * s, fromStart = true).copy(pauses = Pauses().apply { pause(ns(2 * s)) })
+        val clips = recordedClips(main, 10 * s, zero, 0, null, look, null, listOf(second), pauses(2 * s to 5 * s))
+        check(clips, 0, 2 * s)
+        assertEquals(listOf(b, null), clips.map { it.second?.file })
+    }
 }

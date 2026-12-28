@@ -259,6 +259,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
             if (!barred) add(MenuAction(Icons.Share, tr(R.string.common_share)) { share(d) })
             add(MenuAction(Icons.Save, tr(R.string.common_copy_to)) { if (d.file != null) save(d.id, ShareOptions.inner(d.file)) else sharing = ShareRequest(d.id, save = true) })
         }
+        if (d.montage) add(MenuAction(Icons.Film, tr(R.string.photoedit_save_as)) { model.videoEditor.saveAs(d.id) })
         if (d.file != null) addAll(convertActions(model, listOf(d.file)) { picked = emptyList() })
         if (!barred) add(MenuAction(Icons.Move, tr(R.string.library_move_to_folder)) { ask = FolderAsk.Move(listOf(d.id)) })
         if (d.kind.isNotEmpty()) addAll(bundleActions(model, listOf(d.id), emptyList(), { picked = emptyList() }) { bundling = it })

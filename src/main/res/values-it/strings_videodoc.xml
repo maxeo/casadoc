@@ -4,7 +4,6 @@
     <string name="videodoc_kind">Progetto video</string>
     <string name="videodoc_name_detail">Tiene le riprese intere: effetti, disposizione e montaggio si cambiano anche dopo</string>
     <string name="videodoc_simple_detail">Un MP4 solo, già unito com’è stato registrato. Le riprese separate si buttano</string>
-    <string name="videodoc_save_as">Salva come Video CasaDoc</string>
     <string name="videodoc_save_as_detail">Un documento in Documenti con dentro i file interi, da modificare ancora quando vuoi</string>
     <string name="videodoc_saving">Salvo il Video CasaDoc</string>
     <string name="videodoc_saved">Video CasaDoc salvato in Documenti</string>

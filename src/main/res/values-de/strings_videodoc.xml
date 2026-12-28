@@ -4,7 +4,6 @@
     <string name="videodoc_kind">Videoprojekt</string>
     <string name="videodoc_name_detail">Behält die ganzen Aufnahmen: Effekte, Anordnung und Schnitt lassen sich später noch ändern</string>
     <string name="videodoc_simple_detail">Eine einzige MP4-Datei, fertig zusammengesetzt wie aufgenommen. Die einzelnen Aufnahmen werden verworfen</string>
-    <string name="videodoc_save_as">Als CasaDoc-Video speichern</string>
     <string name="videodoc_save_as_detail">Ein Dokument unter „Dokumente“ mit den ganzen Dateien darin, das du weiter bearbeiten kannst</string>
     <string name="videodoc_saving">CasaDoc-Video wird gespeichert</string>
     <string name="videodoc_saved">CasaDoc-Video unter „Dokumente“ gespeichert</string>

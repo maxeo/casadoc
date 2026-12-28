@@ -11,9 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,7 +36,6 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Tool
 import net.maxeo.casadoc.VideoEditor
 import net.maxeo.casadoc.files.PickKind
-import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.ConfirmDialog
@@ -57,8 +54,6 @@ import net.maxeo.casadoc.ui.files.rememberFilePicker
 import net.maxeo.casadoc.ui.relativeDay
 import net.maxeo.casadoc.ui.rememberPicture
 import net.maxeo.casadoc.video.CopyName
-import net.maxeo.casadoc.video.Edits
-import net.maxeo.casadoc.video.ExportPlan
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
 import java.io.File
@@ -71,6 +66,7 @@ fun StudioScreens(model: AppViewModel) {
     LaunchedEffect(Unit) { model.videoEditor.restore() }
     if (model.videoEditor.listOpen) ProjectsScreen(model)
     if (model.studio.open != null) VideoEditorScreen(model)
+    SaveAsHost(model)
     ProjectImportSheets(model)
 }
 
@@ -88,16 +84,8 @@ private fun ProjectsScreen(model: AppViewModel) {
     var creating by rememberSaveable { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<VideoProject?>(null) }
     var deleting by remember { mutableStateOf<VideoProject?>(null) }
-    var exporting by remember { mutableStateOf<Pair<VideoProject, ExportPlan?>?>(null) }
     val sources = remember { Sources(context.applicationContext) }
     val rows = rememberLazyListState()
-    fun export(p: VideoProject) {
-        scope.launch {
-            val missing = withContext(Dispatchers.IO) { p.files.filterTo(HashSet()) { !it.isFile } }
-            if (Edits.firstMissing(p, missing) != null) return@launch model.say(UiText(R.string.studio_missing_export))
-            exporting = p to withContext(Dispatchers.IO) { ExportPlan.of(p, sources::info, false) }
-        }
-    }
     fun duplicate(p: VideoProject) {
         scope.launch {
             projects = editor.writing {
@@ -137,7 +125,7 @@ private fun ProjectsScreen(model: AppViewModel) {
             if (list != null && list.isEmpty()) Text(stringResource(R.string.studio_projects_empty), Modifier.padding(24.dp), style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(Modifier.fillMaxWidth().weight(1f), rows, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(list.orEmpty(), key = { it.id }) { p -> ProjectRow(p, { studio.open = p.id }, { renaming = p }, { export(p) }, { duplicate(p) }, { deleting = p }) }
+                items(list.orEmpty(), key = { it.id }) { p -> ProjectRow(p, { studio.open = p.id }, { renaming = p }, { editor.saveAs(p.id) }, { duplicate(p) }, { deleting = p }) }
             }
             // l'esportazione in corso, da seguire e fermare anche da qui
             val job by model.app.files.state.collectAsState()
@@ -162,12 +150,6 @@ private fun ProjectsScreen(model: AppViewModel) {
             }
         }
     }
-    exporting?.let { (p, plan) ->
-        val close = { exporting = null }
-        ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-            Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) { ExportSheet(p, false, editor, sources, close, plan) }
-        }
-    }
     renaming?.let { p ->
         NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), p.name, stringResource(R.string.common_rename), { renaming = null }) { name ->
             scope.launch {
@@ -187,7 +169,7 @@ private fun ProjectsScreen(model: AppViewModel) {
 }
 
 @Composable
-private fun ProjectRow(p: VideoProject, open: () -> Unit, rename: () -> Unit, export: () -> Unit, duplicate: () -> Unit, delete: () -> Unit) =
+private fun ProjectRow(p: VideoProject, open: () -> Unit, rename: () -> Unit, saveAs: () -> Unit, duplicate: () -> Unit, delete: () -> Unit) =
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(Modifier.clickable(role = Role.Button, onClick = open).heightIn(min = 72.dp).padding(start = 12.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             val first = p.clips.firstOrNull()
@@ -204,7 +186,7 @@ private fun ProjectRow(p: VideoProject, open: () -> Unit, rename: () -> Unit, ex
             OverflowMenu(stringResource(R.string.common_more_for, p.name), listOfNotNull(
                 MenuAction(Icons.Open, stringResource(R.string.common_open), run = open),
                 MenuAction(Icons.Edit, stringResource(R.string.common_rename), run = rename),
-                MenuAction(Icons.Save, stringResource(R.string.studio_export_menu), run = export).takeIf { p.clips.isNotEmpty() },
+                MenuAction(Icons.Save, stringResource(R.string.photoedit_save_as), run = saveAs).takeIf { p.clips.isNotEmpty() },
                 MenuAction(Icons.Copy, stringResource(R.string.studio_duplicate), run = duplicate),
                 MenuAction(Icons.Trash, stringResource(R.string.common_delete), true, delete),
             ))

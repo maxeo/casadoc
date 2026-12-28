@@ -67,6 +67,8 @@ data class DocumentSummary(
     val file: File? = null,
     /** Quando è nato nella libreria, in millisecondi; null se non si sa. */
     val created: Long? = null,
+    /** È un video montato che si legge, con almeno un pezzo. */
+    val montage: Boolean = false,
     /** L'immagine di un Video CasaDoc, se c'è. */
     val cover: File? = null,
 )
@@ -213,7 +215,8 @@ class Library(
                     File(content(id), "images").listFiles().orEmpty().sumOf { it.length() },
                 // il testo di un video è uguale per tutti: dice solo che cos'è
                 if (m.kind == CasadocFormat.KIND_VIDEO) "" else Markdown.preview(text.replace("\uFFFD", ""), 160), Document.canRename(m), folder, created = born(info, m),
-                cover = if (m.kind == CasadocFormat.KIND_VIDEO) File(content(id), VideoDocument.COVER).takeIf { it.isFile } else null)
+                cover = if (m.kind == CasadocFormat.KIND_VIDEO) File(content(id), VideoDocument.COVER).takeIf { it.isFile } else null,
+                montage = videoOf(id, m)?.clips?.isNotEmpty() == true)
         } catch (e: Exception) {
             // non dovrebbe succedere: si vede comunque nell'elenco, così si può eliminare
             DocumentSummary(id, tr(R.string.library_document_unreadable), "", null, changed, touched, 0.0, 0, 0, 0, "", false, folder, created = born(info, null))

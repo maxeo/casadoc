@@ -4,7 +4,6 @@
     <string name="videodoc_kind">Projet vidéo</string>
     <string name="videodoc_name_detail">Garde les prises entières : effets, disposition et montage restent modifiables</string>
     <string name="videodoc_simple_detail">Un seul MP4, déjà assemblé tel qu’il a été filmé. Les prises séparées sont supprimées</string>
-    <string name="videodoc_save_as">Enregistrer comme vidéo CasaDoc</string>
     <string name="videodoc_save_as_detail">Un document dans Documents avec les fichiers entiers à l’intérieur, toujours modifiable</string>
     <string name="videodoc_saving">Enregistrement de la vidéo CasaDoc</string>
     <string name="videodoc_saved">Vidéo CasaDoc enregistrée dans Documents</string>
