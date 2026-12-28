@@ -11,8 +11,8 @@ const LIGHT = { dark: false, sheet: "#f3f7f9", panel: "#e9f0f3", text: "#10242e"
 const WORDS = { lang: "it", label: "Testo", empty: "Scrivi qui…", phrases: { Find: "Cerca", "replace all": "Tutti", "replace all matches": "Sostituisci tutti", "replaced $ matches": "Sostituiti: $" } };
 const browser = await chromium.launch({ channel: "chrome" });
 
-async function open(start, colors = LIGHT) {
-  const page = await browser.newPage({ viewport: { width: 412, height: 700 }, hasTouch: true });
+async function open(start, colors = LIGHT, userAgent) {
+  const page = await browser.newPage({ viewport: { width: 412, height: 700 }, hasTouch: true, userAgent });
   page.on("pageerror", (e) => { throw e; });
   await page.route("**/*", (route) => {
     const name = new URL(route.request().url()).pathname.slice(1);
@@ -82,9 +82,10 @@ const tests = {
     await e.run("format", "bold");
     await e.page.keyboard.type("X");
     assert.equal(await e.text(), "uno **ciaoX**");
+    // in fondo a quello che si è scritto, lo stesso tasto ne esce
     await e.run("format", "bold");
     await e.page.keyboard.type("Y");
-    assert.equal(await e.text(), "uno ciaoXY");
+    assert.equal(await e.text(), "uno **ciaoX**Y");
     await e.page.close();
     // una scelta fatta apposta resta scelta
     const chosen = await open({ text: "uno ciao", from: 4, to: 8 });
@@ -92,6 +93,142 @@ const tests = {
     await chosen.page.keyboard.type("X");
     assert.equal(await chosen.text(), "uno *X*");
     await chosen.page.close();
+  },
+  async "il secondo tocco su uno stile smette di scriverci, con gli spazi fuori"() {
+    for (const [command, sign] of [["bold", "**"], ["italic", "*"], ["underline", "++"], ["strike", "~~"], ["highlight", "=="]]) {
+      for (const [word, then, result] of [["forte", " piano", `${sign}forte${sign} piano`], ["mare ", "blu", `${sign}mare${sign} blu`]]) {
+        const e = await open({ text: "" });
+        await e.run("format", command);
+        await e.page.keyboard.type(word);
+        assert.ok((await e.last()).formats.includes(command) || word.endsWith(" "));
+        await e.run("format", command);
+        assert.ok(!(await e.last()).formats.includes(command), `${command} resta acceso`);
+        await e.page.keyboard.type(then);
+        assert.equal(await e.text(), result);
+        assert.equal(await e.page.locator(".cm-line").innerText(), `${word.trim()}${word.endsWith(" ") ? " " : ""}${then}`);
+        await e.page.close();
+      }
+    }
+  },
+  async "subito dopo uno stile il tasto ci rientra; aperto e mai scritto si toglie"() {
+    const e = await open({ text: "" });
+    await e.run("format", "bold");
+    await e.page.keyboard.type("ab");
+    await e.run("format", "bold");
+    await e.run("format", "bold");
+    await e.page.keyboard.type("c");
+    assert.equal(await e.text(), "**abc**");
+    await e.page.close();
+    for (const typed of ["", " "]) {
+      const empty = await open({ text: "" });
+      await empty.run("format", "bold");
+      if (typed) await empty.page.keyboard.type(typed);
+      await empty.run("format", "bold");
+      await empty.page.keyboard.type("x");
+      assert.equal(await empty.text(), `${typed}x`);
+      await empty.page.close();
+    }
+    // una parola già scritta: si mette e si toglie, anche col cursore in fondo o in mezzo
+    for (const at of [6, 8]) {
+      const word = await open({ text: "uno ciao", from: at, to: at });
+      await word.run("format", "bold");
+      assert.equal(await word.text(), "uno **ciao**");
+      await word.run("format", "bold");
+      assert.equal(await word.text(), "uno ciao");
+      await word.page.close();
+    }
+    const inside = await open({ text: "uno **ciao** due", from: 8, to: 8 });
+    await inside.run("format", "bold");
+    assert.equal(await inside.text(), "uno ciao due");
+    await inside.page.close();
+  },
+  async "grassetto e corsivo insieme si lasciano senza asterischi in più"() {
+    for (const [first, second] of [["bold", "italic"], ["italic", "bold"]]) {
+      // tolto il grassetto, che è fuori, si esce da tutti e due; tolto il corsivo il grassetto continua
+      for (const [off, left, results] of [["bold", [], ["***forte*** piano", "***mare*** blu"]], ["italic", ["bold"], ["***forte* piano**", "***mare* blu**"]]]) {
+        for (const [i, [word, then]] of [["forte", " piano"], ["mare ", "blu"]].entries()) {
+          const e = await open({ text: "" });
+          await e.run("format", first);
+          await e.run("format", second);
+          await e.page.keyboard.type(word);
+          await e.run("format", off);
+          if (!word.endsWith(" ")) assert.deepEqual((await e.last()).formats, left);
+          await e.page.keyboard.type(then);
+          assert.equal(await e.text(), results[i]);
+          assert.equal(await e.page.locator(".cm-line").innerText().then((x) => x.includes("*") && !left.length), false);
+          await e.page.close();
+        }
+      }
+    }
+    // scritto già così, e il cursore altrove: nessun segno in vista
+    const shown = await open({ text: "***tre*** e\n", from: 12, to: 12 });
+    assert.equal(await shown.page.locator(".cm-line").first().innerText(), "tre e");
+    assert.equal(await shown.page.locator(".cm-cd-strong .cm-cd-em, .cm-cd-em .cm-cd-strong").innerText(), "tre");
+    await shown.page.close();
+    // uno dentro l'altro: chiuso quello dentro, si continua in quello fuori
+    const e = await open({ text: "" });
+    await e.run("format", "bold");
+    await e.page.keyboard.type("a ");
+    await e.run("format", "underline");
+    await e.page.keyboard.type("b");
+    await e.run("format", "underline");
+    await e.page.keyboard.type(" c");
+    await e.run("format", "bold");
+    await e.page.keyboard.type(" d");
+    assert.equal(await e.text(), "**a ++b++ c** d");
+    await e.page.close();
+  },
+  async "un pulsante mentre la tastiera compone conferma prima la parola"() {
+    // detto Android, CodeMirror scrive con EditContext come nella WebView
+    const e = await open({ text: "" }, LIGHT, "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/133.0.0.0 Mobile Safari/537.36");
+    assert.ok(await e.page.evaluate(() => !!document.querySelector(".cm-content").editContext));
+    await e.run("format", "bold");
+    // la composizione di una tastiera vera, fatta dal protocollo di Chrome
+    const cdp = await e.page.context().newCDPSession(e.page);
+    await cdp.send("Input.imeSetComposition", { text: "forte", selectionStart: 5, selectionEnd: 5 });
+    await e.page.evaluate(() => {
+      window.ended = false;
+      document.querySelector(".cm-content").editContext.addEventListener("compositionend", () => { window.ended = true; });
+    });
+    await e.run("format", "bold");
+    assert.equal(await e.page.evaluate(() => window.ended), true);
+    await e.page.keyboard.type(" piano");
+    assert.equal(await e.text(), "**forte** piano");
+    await e.page.close();
+  },
+  async "uscendo da un elenco il testo è un paragrafo a sé, e Annulla torna indietro in un colpo"() {
+    for (const [text, before, result] of [
+      ["- uno\n- due", "- uno\n- due\n- ", "- uno\n- due\n\nforte"],
+      ["1. uno", "1. uno\n2. ", "1. uno\n\nforte"],
+      ["- [x] uno", "- [x] uno\n- [ ] ", "- [x] uno\n\nforte"],
+      ["- a\n  - b", "- a\n  - b\n  - ", "- a\n  - b\n\nforte"],
+      ["> - a", "> - a\n> - ", "> - a\n>\n> forte"],
+      [">> 1. a", ">> 1. a\n>> 2. ", ">> 1. a\n>>\n>> forte"],
+    ]) {
+      const e = await open({ text, from: text.length, to: text.length });
+      await e.page.keyboard.press("Enter");
+      await e.page.keyboard.press("Enter");
+      await e.run("undo");
+      assert.equal(await e.text(), before);
+      await e.run("redo");
+      await e.page.keyboard.type("forte");
+      assert.equal(await e.text(), result);
+      await e.page.close();
+    }
+    // a metà nota, con la riga vuota già lì, e senza niente sopra: niente righe doppie
+    for (const [text, at, result] of [
+      ["- a\n- \n- b", 6, "- a\n\nx\n- b"],
+      ["- a\n\n- \n\nfine", 7, "- a\n\nx\n\nfine"],
+      ["> - a\n>\n> - ", 12, "> - a\n>\n> x"],
+      ["- ", 2, "x"],
+      ["# Titolo\n- ", 11, "# Titolo\nx"],
+    ]) {
+      const e = await open({ text, from: at, to: at });
+      await e.page.keyboard.press("Enter");
+      await e.page.keyboard.type("x");
+      assert.equal(await e.text(), result);
+      await e.page.close();
+    }
   },
   async "A capo in fondo a uno stile non ne spezza i segni"() {
     const e = await open({ text: "- ciao", from: 6, to: 6 });
