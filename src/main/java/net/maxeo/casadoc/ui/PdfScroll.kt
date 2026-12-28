@@ -102,6 +102,7 @@ class PdfScrollState(val list: LazyListState) : PdfSight {
     }
 
     override suspend fun show(page: Int, area: Area, whole: Area) = coroutineScope {
+        moved()
         val job = launch {
             val height = list.layoutInfo.viewportEndOffset
             val item = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == page }
@@ -115,11 +116,28 @@ class PdfScrollState(val list: LazyListState) : PdfSight {
         job.join()
     }
 
-    /** La pagina che sta in mezzo allo schermo. */
+    /** La pagina a cui si è voluti andare: vicino al fondo non arriva in cima allo schermo, ma finché non ci si sposta è quella che si guarda. */
+    private var chosen by mutableStateOf<Int?>(null)
+
+    /** La pagina che si sta guardando. */
     val page by derivedStateOf {
         val info = list.layoutInfo
-        val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
-        info.visibleItemsInfo.minByOrNull { if (middle in it.offset..it.offset + it.size) 0 else minOf(abs(it.offset - middle), abs(it.offset + it.size - middle)) }?.index ?: list.firstVisibleItemIndex
+        val rows = info.visibleItemsInfo
+        // le barre coprono le pagine sopra e sotto
+        val end = info.viewportEndOffset - info.afterContentPadding
+        if (rows.isEmpty()) list.firstVisibleItemIndex
+        else chosen?.takeIf { c -> rows.any { it.index == c && it.offset < end && it.offset + it.size > 0 } }
+            ?: rows[watched(rows.map { it.offset..it.offset + it.size }, end, !list.canScrollBackward, !list.canScrollForward)].index
+    }
+
+    suspend fun goTo(page: Int) {
+        chosen = page
+        list.scrollToItem(page)
+    }
+
+    /** Ci si sposta col dito o seguendo la lettura: conta di nuovo quello che si vede. */
+    internal fun moved() {
+        chosen = null
     }
 
     internal fun shift(by: Float) {
@@ -144,6 +162,17 @@ class PdfScrollState(val list: LazyListState) : PdfSight {
 
     internal companion object {
         const val LARGEST = 6f
+
+        /**
+         * Quale delle pagine [rows], coi loro bordi sopra e sotto, si guarda in uno schermo che va da 0 a [end]: in cima al documento la prima, in
+         * fondo l'ultima, se no quella che si vede di più. Fra due che si vedono quasi uguali è la più in alto: un piccolo spostamento non la cambia.
+         */
+        fun watched(rows: List<IntRange>, end: Int, top: Boolean, bottom: Boolean): Int {
+            if (top) return 0
+            if (bottom) return rows.lastIndex
+            val seen = rows.map { minOf(it.last, end) - maxOf(it.first, 0) }
+            return seen.indexOfFirst { it >= seen.max() * 0.9f }
+        }
     }
 }
 
@@ -177,6 +206,7 @@ fun PdfScroll(pages: PdfPages, title: String, state: PdfScrollState, bars: Paddi
         val to = if (from > 1.01f) 1f else 2.5f
         state.moving?.cancel()
         state.moves++
+        state.moved()
         state.moving = scope.launch { Animatable(from).animateTo(to) { state.zoom(value, at) } }
     }
     LazyColumn(
@@ -203,6 +233,7 @@ fun PdfScroll(pages: PdfPages, title: String, state: PdfScrollState, bars: Paddi
                         if (!dragging && (pressed > 1 || gone.getDistance() > viewConfiguration.touchSlop)) {
                             dragging = true
                             state.held = true
+                            state.moved()
                         }
                         if (dragging && pressed > 0) {
                             if (pressed > 1) event.calculateCentroid(useCurrent = false).takeIf { it != Offset.Unspecified }?.let { state.zoom(state.scale * event.calculateZoom(), it) }

@@ -7,6 +7,7 @@ The section of a version becomes the notes of its GitHub release.
 - Duplicates: if you select every copy of a file you are warned before deleting, even with the trash confirmation turned off, and you can keep one copy of each
 - Search in Phone: when there are more than 5,000 results you are told that the list stops there, and how to narrow it down
 - The switch for automatic backups shows only once they are really on. Until then you see “Set up”, the page says they aren't on yet, and so does a message if you leave halfway
+- In a PDF that scrolls down, the page number at the top and the page “Edit” opens are now those of the page you are looking at: the first at the top of the document, the last at the bottom
 
 ## 0.4.12
 
