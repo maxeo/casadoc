@@ -25,7 +25,6 @@
     <string name="pdf_scroll_down">垂直滚动</string>
     <string name="pdf_pages">页面</string>
     <string name="pdf_text_only">仅文本</string>
-    <string name="pdf_field">填写框</string>
     <string name="pdf_leave_fill">已填写的内容会丢失。</string>
     <string name="pdf_back_to_page">返回页面</string>
     <string name="pdf_go_to_page">转到页面</string>
@@ -74,4 +73,13 @@
     <string name="pdf_write">书写</string>
     <string name="pdf_fill_hint">点按蓝色方框即可填写</string>
     <string name="pdf_copy_in_documents">副本已保存到“文档”：原文件保持不变</string>
+    <string name="pdf_field_of">第 %1$d 项，共 %2$d 项</string>
+    <string name="pdf_field_next">下一项</string>
+    <string name="pdf_field_previous">上一项</string>
+    <string name="pdf_fields_close">停止填写</string>
+    <string name="pdf_fields_done">所有项都已填写。</string>
+    <string name="pdf_fields_missing">还有未填写的项。</string>
+    <string name="pdf_choice_of">选项 %1$d</string>
+    <string name="pdf_sign_again">重新签名</string>
+    <string name="pdf_today_short">今天</string>
 </resources>

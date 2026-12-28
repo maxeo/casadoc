@@ -172,7 +172,7 @@ fun FilesScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel,
         is Ask.Info -> InfoSheet(a.files, model::say, onDismiss = close)
         is Ask.Forever -> ConfirmDialog(if (a.items.size == 1) stringResource(R.string.files_forever_one_title) else pluralStringResource(R.plurals.files_forever_many_title, a.items.size, a.items.size),
             (if (a.items.size == 1) stringResource(R.string.files_forever_one_text, a.items[0].origin.name) else stringResource(R.string.files_forever_many_text)), stringResource(R.string.files_delete_forever), danger = true, close) { files.deleteForever(a.items) }
-        Ask.Empty -> EmptyTrashDialog(files, close)
+        Ask.Empty -> EmptyTrashDialog(files.trashed.orEmpty(), files.trashPart, close, files::deleteForever)
         null -> {}
     }
 }

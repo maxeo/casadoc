@@ -333,4 +333,13 @@
     <plurals name="files_pick_upload">
         <item quantity="other">上传 %1$d 个文件</item>
     </plurals>
+    <string name="files_heap_title">回收站中有 %1$s</string>
+    <string name="files_heap_text">清空回收站之前，它们仍占用空间。</string>
+    <string name="files_heap_more">它们仍占用空间。刚刚删除了 %1$s，其余的之前就在：清空回收站会全部删除。</string>
+    <string name="files_heap_empty">清空并释放 %1$s</string>
+    <string name="files_largest_three">前三个：%1$s</string>
+    <string name="files_show_less">收起</string>
+    <plurals name="files_copies_size">
+        <item quantity="other">%1$d 个副本，共 %2$s</item>
+    </plurals>
 </resources>

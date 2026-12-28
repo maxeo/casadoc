@@ -2,10 +2,10 @@
     <string name="guide_fill">Compilare e firmare un modulo</string>
     <string name="guide_fill_detail">Si scrive nei campi e si firma col dito</string>
     <string name="guide_fill_1">In %1$s, %2$s fa scegliere il PDF: tocca il modulo.</string>
-    <string name="guide_fill_2">Tocca un campo e scrivi.</string>
-    <string name="guide_fill_3">Tocca %1$s: il testo va sul modulo.</string>
-    <string name="guide_fill_4">Le caselle basta toccarle.</string>
-    <string name="guide_fill_5">Tocca lo spazio per la firma.</string>
+    <string name="guide_fill_2">Scrivi nel riquadro in basso: il testo va subito sul foglio.</string>
+    <string name="guide_fill_3">Tocca %1$s: si accende il campo seguente.</string>
+    <string name="guide_fill_4">Tocca un campo per andarci subito: qui, lo spazio per la firma.</string>
+    <string name="guide_fill_5">Tocca %1$s.</string>
     <string name="guide_fill_6">Il telefono si mette di traverso: firma col dito nel riquadro.</string>
     <string name="guide_fill_7">Tocca %1$s: la firma va al suo posto.</string>
     <string name="guide_fill_8">Tocca %1$s.</string>

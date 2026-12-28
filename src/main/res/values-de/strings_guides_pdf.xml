@@ -2,10 +2,10 @@
     <string name="guide_fill">Ein Formular ausfüllen und unterschreiben</string>
     <string name="guide_fill_detail">In die Felder schreiben und mit dem Finger unterschreiben</string>
     <string name="guide_fill_1">In %1$s fragt %2$s nach dem PDF: Tippe auf das Formular.</string>
-    <string name="guide_fill_2">Tippe auf ein Feld und schreib.</string>
-    <string name="guide_fill_3">Tippe auf %1$s: Der Text kommt aufs Formular.</string>
-    <string name="guide_fill_4">Kästchen brauchen nur einen Tipp.</string>
-    <string name="guide_fill_5">Tippe auf das Feld für die Unterschrift.</string>
+    <string name="guide_fill_2">Schreib in das Feld unten: Der Text steht sofort auf dem Formular.</string>
+    <string name="guide_fill_3">Tippe auf %1$s: Das nächste Feld wird hervorgehoben.</string>
+    <string name="guide_fill_4">Tippe auf ein Feld, um direkt dorthin zu springen: hier das Feld für die Unterschrift.</string>
+    <string name="guide_fill_5">Tippe auf %1$s.</string>
     <string name="guide_fill_6">Das Handy dreht sich quer: Unterschreib mit dem Finger im Rahmen.</string>
     <string name="guide_fill_7">Tippe auf %1$s: Die Unterschrift kommt an ihren Platz.</string>
     <string name="guide_fill_8">Tippe auf %1$s.</string>

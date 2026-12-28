@@ -25,13 +25,13 @@
     <string name="guide_space_detail">Was den Speicher füllt und was weg kann</string>
     <string name="guide_space_1">Scrolle in %1$s nach unten bis %2$s.</string>
     <string name="guide_space_2">Tippe auf %1$s. Das gibt es auch unter %2$s.</string>
-    <string name="guide_space_3">Oben siehst du, was den Speicher füllt. Scrolle nach unten bis zum App-Cache.</string>
-    <string name="guide_space_4">Tippe auf %1$s: Android fragt nach einer Bestätigung, dann sagt CasaDoc, wie viel frei geworden ist.</string>
-    <string name="guide_space_5">Weiter unten steht, was gelöscht werden kann: Nichts verschwindet, bevor du es entscheidest. Tippe auf %1$s.</string>
-    <string name="guide_space_6">Tippe auf %1$s: Von jeder Gruppe bleibt die älteste Kopie.</string>
-    <string name="guide_space_7">Tippe unten in der Leiste auf %1$s.</string>
-    <string name="guide_space_8">Bestätige mit %1$s.</string>
-    <string name="guide_space_end">Fertig: Die Kopien sind im Papierkorb. Von dort kannst du sie wiederherstellen, und wenn du ihn leerst, wird der Platz frei.</string>
+    <string name="guide_space_3">Oben steht, was gelöscht werden kann, mit der Größe, sofern bekannt: Nichts verschwindet, bevor du es entscheidest. Tippe auf %1$s.</string>
+    <string name="guide_space_4">Tippe auf %1$s: Von jeder Gruppe bleibt die älteste Kopie.</string>
+    <string name="guide_space_5">Tippe unten in der Leiste auf %1$s.</string>
+    <string name="guide_space_6">Bestätige mit %1$s.</string>
+    <string name="guide_space_7">Im Papierkorb belegen die Kopien weiterhin Speicherplatz. Diese Schaltfläche leert ihn, mit allem, was darin ist.</string>
+    <string name="guide_space_8">Bestätige mit %1$s: Danach lässt sich nichts mehr wiederherstellen.</string>
+    <string name="guide_space_end">Fertig: Jetzt ist der Speicherplatz wirklich frei. Weiter unten kannst du auch den App-Cache leeren und sehen, was den Speicher füllt.</string>
 
     <string name="guide_remote">Einen Server oder eine Cloud verbinden</string>
     <string name="guide_remote_detail">Ein NAS, Nextcloud, Google Drive und mehr</string>

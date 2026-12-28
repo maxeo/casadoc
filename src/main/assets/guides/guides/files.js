@@ -46,12 +46,12 @@
   guide('space', { topic: 'files', screen: 'cleanup', icon: 'Weight', steps: [
     scroll('home', 1400, { names: ['common_phone', 'files_space'] }),
     tap(T('clean'), 'clean', null, { names: ['files_cleanup', 'tools_title'] }),
-    scroll('clean', 680),
-    tap(A('cache'), 'cache', null, { names: ['files_cache_clear'] }),
     tap(T('same'), 'same', null, { names: ['files_duplicates'] }),
     tap(A('copies'), 'copies', null, { names: ['files_choose_copies'] }),
     tap(A('trash'), 'trash', null, { names: ['common_delete'] }),
     tap(A('sure'), 'sure', null, { names: ['common_delete'] }),
+    tap(A('heap'), 'heap'),
+    tap(A('empty'), 'empty', null, { names: ['files_delete_forever'] }),
   ] });
 
   guide('remote', { topic: 'files', screen: 'remote', icon: 'Cloud', endNames: ['common_phone'], steps: [

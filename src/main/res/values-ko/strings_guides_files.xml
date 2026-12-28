@@ -25,13 +25,13 @@
     <string name="guide_space_detail">무엇이 저장공간을 차지하고, 무엇을 지울지</string>
     <string name="guide_space_1">%1$s 화면을 %2$s 항목까지 스크롤하세요.</string>
     <string name="guide_space_2">%1$s 버튼을 탭하세요. %2$s에도 있습니다.</string>
-    <string name="guide_space_3">위쪽에서 무엇이 저장공간을 차지하는지 볼 수 있습니다. 앱 캐시까지 스크롤하세요.</string>
-    <string name="guide_space_4">%1$s 버튼을 탭하세요. Android가 확인을 요청하고, CasaDoc이 확보된 용량을 알려 줍니다.</string>
-    <string name="guide_space_5">더 아래에는 삭제할 수 있는 항목이 있습니다. 직접 정하기 전에는 아무것도 지워지지 않습니다. %1$s 항목을 탭하세요.</string>
-    <string name="guide_space_6">%1$s 버튼을 탭하세요. 그룹마다 가장 오래된 사본이 남습니다.</string>
-    <string name="guide_space_7">아래쪽 바에서 %1$s 버튼을 탭하세요.</string>
-    <string name="guide_space_8">%1$s 버튼을 탭해 확인하세요.</string>
-    <string name="guide_space_end">완료: 사본이 휴지통으로 옮겨졌습니다. 휴지통에서 복원할 수 있고, 휴지통을 비우면 공간이 확보됩니다.</string>
+    <string name="guide_space_3">위쪽에 삭제할 수 있는 항목이, 크기를 알면 크기와 함께 나옵니다. 직접 정하기 전에는 아무것도 지워지지 않습니다. %1$s 항목을 탭하세요.</string>
+    <string name="guide_space_4">%1$s 버튼을 탭하세요. 그룹마다 가장 오래된 사본이 남습니다.</string>
+    <string name="guide_space_5">아래쪽 바에서 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_space_6">%1$s 버튼을 탭해 확인하세요.</string>
+    <string name="guide_space_7">휴지통 안에서도 사본은 저장공간을 차지합니다. 이 버튼을 누르면 안에 있는 모든 것이 비워집니다.</string>
+    <string name="guide_space_8">%1$s 버튼으로 확인하세요. 그 후에는 아무것도 복구할 수 없습니다.</string>
+    <string name="guide_space_end">완료되었습니다. 이제 공간이 정말로 비었습니다. 더 아래에서 앱 캐시를 지우고 무엇이 저장공간을 차지하는지도 볼 수 있습니다.</string>
 
     <string name="guide_remote">서버나 클라우드 연결하기</string>
     <string name="guide_remote_detail">NAS, Nextcloud, Google Drive 등</string>

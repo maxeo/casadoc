@@ -23,6 +23,9 @@ class Duplicates(val sha256: String, val files: List<FileEntry>) {
     }
 }
 
+/** Quante copie di troppo ci sono, e quanto si libera eliminandole. */
+class Waste(val copies: Int, val size: Long)
+
 class Digests(val md5: String, val sha256: String)
 
 /** Ricerche su una cartella e tutto quello che sta sotto; [Progress.step] le ferma. */
@@ -72,24 +75,42 @@ object FileSearch {
     }
 
     /** I file uguali, prima quelli che sprecano di più; in ogni gruppo dal più vecchio (a pari data il nome più corto, senza « (2)»), che di solito è l'originale. */
-    fun duplicates(roots: List<File>, progress: Progress): List<Duplicates> {
+    fun duplicates(roots: List<File>, progress: Progress, read: MutableMap<String, String>? = null): List<Duplicates> = compared(sameSize(roots, progress), progress) { e, sha -> read?.put(keyOf(e), sha) }
+
+    /**
+     * Quanto si libera senza le copie, per dirlo prima che si cerchino: un file già letto non si rilegge ([read], che si riempie). Null se da
+     * leggere c'è più di [limit]: ci vorrebbe troppo.
+     */
+    fun waste(roots: List<File>, read: MutableMap<String, String>, limit: Long, progress: Progress): Waste? {
+        val candidates = sameSize(roots, progress)
+        if (candidates.sumOf { g -> g.filter { keyOf(it) !in read }.sumOf { it.size } } > limit) return null
+        val groups = compared(candidates, progress, { read[keyOf(it)] }) { e, sha -> read[keyOf(e)] = sha }
+        return Waste(groups.sumOf { it.files.size - 1 }, groups.sumOf { it.waste })
+    }
+
+    // un file cambiato si rilegge
+    private fun keyOf(e: FileEntry) = "${e.path}|${e.size}|${e.modified}"
+
+    // solo quelli che pesano uguale possono essere uguali
+    private fun sameSize(roots: List<File>, progress: Progress): List<List<FileEntry>> {
         val bySize = HashMap<Long, MutableList<FileEntry>>()
-        var seen = 0L
         for (root in roots) FileTree.walk(root, hidden = false) { f, a ->
             progress.step(0, 0, f.name)
-            seen++
             if (a.size() > 0) bySize.getOrPut(a.size()) { ArrayList(1) } += FileEntry(f, false, a.size(), a.lastModifiedTime().toMillis())
         }
-        val candidates = bySize.values.filter { it.size > 1 }
+        return bySize.values.filter { it.size > 1 }
+    }
+
+    private fun compared(candidates: List<List<FileEntry>>, progress: Progress, known: (FileEntry) -> String? = { null }, found: (FileEntry, String) -> Unit): List<Duplicates> {
         val total = candidates.sumOf { g -> g.sumOf { it.size } }
         var done = 0L
         return candidates.flatMap { group ->
             group.groupBy { e ->
-                try {
+                known(e)?.also { done += e.size } ?: try {
                     digest(e.file, listOf("SHA-256")) { n ->
                         done += n
                         progress.step(done, total, e.name)
-                    }[0]
+                    }[0].also { found(e, it) }
                 } catch (x: IOException) {
                     // non si legge: non è uguale a nessuno
                     "? ${e.path}"

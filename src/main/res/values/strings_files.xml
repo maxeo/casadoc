@@ -366,4 +366,14 @@
         <item quantity="one">Upload %1$d file</item>
         <item quantity="other">Upload %1$d files</item>
     </plurals>
+    <string name="files_heap_title">%1$s in the trash</string>
+    <string name="files_heap_text">They still take up space, until you empty the trash.</string>
+    <string name="files_heap_more">They still take up space. You deleted %1$s just now, the rest was already there: emptying the trash removes everything.</string>
+    <string name="files_heap_empty">Empty the trash and free %1$s</string>
+    <string name="files_largest_three">The top three: %1$s</string>
+    <string name="files_show_less">Show less</string>
+    <plurals name="files_copies_size">
+        <item quantity="one">%2$s in %1$d copy</item>
+        <item quantity="other">%2$s in %1$d copies</item>
+    </plurals>
 </resources>

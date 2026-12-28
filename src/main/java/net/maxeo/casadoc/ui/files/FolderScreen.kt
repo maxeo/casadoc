@@ -101,6 +101,7 @@ fun FolderScreen(model: AppViewModel, files: FilesViewModel, folder: File, selec
                 add(settingsAction(model))
             })
         }
+        if (!selecting) HeapCard(files, above = true, Modifier.padding(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 8.dp))
         PastePlaces(files)
         Box(Modifier.weight(1f)) {
             val creates = canCreate(files)
@@ -217,6 +218,7 @@ fun ListScreen(model: AppViewModel, files: FilesViewModel, place: Place, selecti
         else -> stringResource(R.string.files_largest)
     }
     if (!selecting) FilesTop(title, files::back) { if (files.place != Place.Largest) IconAction(if (files.grid) Icons.List else Icons.Grid, if (files.grid) stringResource(R.string.files_show_list) else stringResource(R.string.settings_grid), onClick = files::toggleGrid) }
+    if (!selecting) HeapCard(files, above = true, Modifier.padding(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 8.dp))
     ListContent(files, menu) { open(model, files, it, files.entries.orEmpty()) }
 }
 
@@ -234,6 +236,7 @@ fun DuplicatesScreen(model: AppViewModel, files: FilesViewModel, selecting: Bool
         // il più vecchio di ogni gruppo resta
         if (!groups.isNullOrEmpty()) TextButton({ files.select(groups.flatMap { g -> g.files.drop(1).map { it.path } }) }) { Text(stringResource(R.string.files_choose_copies)) }
     }
+    if (!selecting) HeapCard(files, above = true, Modifier.padding(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 8.dp))
     Looking(files)
     when {
         groups == null -> if (files.looking == null) Loading()

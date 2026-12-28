@@ -399,4 +399,15 @@
         <item quantity="many">Envoyer %1$d fichiers</item>
         <item quantity="other">Envoyer %1$d fichiers</item>
     </plurals>
+    <string name="files_heap_title">%1$s dans la corbeille</string>
+    <string name="files_heap_text">Ils occupent encore de la place tant que vous ne videz pas la corbeille.</string>
+    <string name="files_heap_more">Ils occupent encore de la place. Vous venez de supprimer %1$s, le reste y était déjà\u00A0: vider la corbeille efface tout.</string>
+    <string name="files_heap_empty">Vider et libérer %1$s</string>
+    <string name="files_largest_three">Les trois premiers\u00A0: %1$s</string>
+    <string name="files_show_less">Afficher moins</string>
+    <plurals name="files_copies_size">
+        <item quantity="one">%2$s en %1$d copie</item>
+        <item quantity="many">%2$s en %1$d copies</item>
+        <item quantity="other">%2$s en %1$d copies</item>
+    </plurals>
 </resources>

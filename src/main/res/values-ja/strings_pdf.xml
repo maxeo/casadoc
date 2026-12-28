@@ -25,7 +25,6 @@
     <string name="pdf_scroll_down">縦スクロール</string>
     <string name="pdf_pages">ページ</string>
     <string name="pdf_text_only">テキストのみ</string>
-    <string name="pdf_field">入力欄</string>
     <string name="pdf_leave_fill">記入した内容は失われます。</string>
     <string name="pdf_back_to_page">ページに戻る</string>
     <string name="pdf_go_to_page">ページへ移動</string>
@@ -74,4 +73,13 @@
     <string name="pdf_write">書き込む</string>
     <string name="pdf_fill_hint">青い枠をタップして記入します</string>
     <string name="pdf_copy_in_documents">「ドキュメント」にコピーを保存しました。元のファイルは変わりません</string>
+    <string name="pdf_field_of">入力欄 %1$d／%2$d</string>
+    <string name="pdf_field_next">次へ</string>
+    <string name="pdf_field_previous">前の入力欄</string>
+    <string name="pdf_fields_close">記入をやめる</string>
+    <string name="pdf_fields_done">すべての欄に記入しました。</string>
+    <string name="pdf_fields_missing">まだ空の欄があります。</string>
+    <string name="pdf_choice_of">選択肢 %1$d</string>
+    <string name="pdf_sign_again">署名をやり直す</string>
+    <string name="pdf_today_short">今日</string>
 </resources>

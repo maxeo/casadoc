@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +50,10 @@ private class Slice(val label: String, val size: Long, val light: Color, val dar
 /** Un «di cui»; senza [color] il pallino non c'è. */
 private class Part(val label: String, val size: Long, val color: Color?, val onOpen: (() -> Unit)? = null)
 
-/** Che cosa occupa la memoria interna: una barra e, sotto, quanto prende ogni cosa. I colori non cambiano con l'ordine. */
+/** Quante fette hanno la loro riga finché non si chiede di vederle tutte. */
+private const val FIRST = 2
+
+/** Che cosa occupa la memoria interna: una barra e, sotto, quanto prende ogni cosa, a cominciare dalle più grandi che si possono aprire. I colori non cambiano con l'ordine. */
 @Composable
 fun SpacePanel(files: FilesViewModel, apps: AppsViewModel, home: CleanupHome, onApps: (AppSort) -> Unit) = Panel(Modifier.fillMaxWidth()) {
     val space = files.space
@@ -99,7 +103,9 @@ fun SpacePanel(files: FilesViewModel, apps: AppsViewModel, home: CleanupHome, on
             for (s in all) if (s.size * 100 >= total) Spacer(Modifier.weight(s.size.toFloat()).fillMaxHeight().background(if (dark) s.dark else s.light))
         }
         var opened by rememberSaveable { mutableStateOf<String?>(null) }
-        for (s in all.sortedByDescending { it.size }) {
+        var whole by rememberSaveable { mutableStateOf(false) }
+        val sorted = all.sortedByDescending { it.size }
+        for (s in if (whole) sorted else sorted.filter { it.onOpen != null || it.parts.any { p -> p.onOpen != null } }.take(FIRST)) {
             val open = s.label == opened
             val toggle = { opened = if (open) null else s.label }
             val action = s.onOpen ?: toggle.takeIf { s.parts.isNotEmpty() }
@@ -124,5 +130,6 @@ fun SpacePanel(files: FilesViewModel, apps: AppsViewModel, home: CleanupHome, on
                 if (s.note != null) Text(s.note, Modifier.padding(end = 16.dp, top = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
         }
+        if (sorted.size > FIRST) TextButton({ whole = !whole }, Modifier.padding(horizontal = 4.dp).heightIn(min = 48.dp)) { Text(stringResource(if (whole) R.string.files_show_less else R.string.files_trash_show_all)) }
     }
 }

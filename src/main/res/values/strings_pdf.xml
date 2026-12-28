@@ -25,7 +25,6 @@
     <string name="pdf_scroll_down">Vertical scrolling</string>
     <string name="pdf_pages">Pages</string>
     <string name="pdf_text_only">Text only</string>
-    <string name="pdf_field">Field</string>
     <string name="pdf_leave_fill">What you filled in will be lost.</string>
     <string name="pdf_back_to_page">Back to the page</string>
     <string name="pdf_go_to_page">Go to page</string>
@@ -74,4 +73,13 @@
     <string name="pdf_write">Write</string>
     <string name="pdf_fill_hint">Tap a blue box to fill it in</string>
     <string name="pdf_copy_in_documents">Copy saved in Documents: the original is unchanged</string>
+    <string name="pdf_field_of">Field %1$d of %2$d</string>
+    <string name="pdf_field_next">Next</string>
+    <string name="pdf_field_previous">Previous field</string>
+    <string name="pdf_fields_close">Stop filling in</string>
+    <string name="pdf_fields_done">All the fields are filled in.</string>
+    <string name="pdf_fields_missing">Some fields are still empty.</string>
+    <string name="pdf_choice_of">Choice %1$d</string>
+    <string name="pdf_sign_again">Sign again</string>
+    <string name="pdf_today_short">Today</string>
 </resources>

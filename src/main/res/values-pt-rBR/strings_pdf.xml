@@ -25,7 +25,6 @@
     <string name="pdf_scroll_down">Rolagem vertical</string>
     <string name="pdf_pages">Páginas</string>
     <string name="pdf_text_only">Só texto</string>
-    <string name="pdf_field">Campo</string>
     <string name="pdf_leave_fill">O que você preencheu será perdido.</string>
     <string name="pdf_back_to_page">Voltar à página</string>
     <string name="pdf_go_to_page">Ir para a página</string>
@@ -74,4 +73,13 @@
     <string name="pdf_write">Escrever</string>
     <string name="pdf_fill_hint">Toque em um quadro azul para preenchê-lo</string>
     <string name="pdf_copy_in_documents">Cópia salva em Documentos: o original continua como estava</string>
+    <string name="pdf_field_of">Campo %1$d de %2$d</string>
+    <string name="pdf_field_next">Avançar</string>
+    <string name="pdf_field_previous">Campo anterior</string>
+    <string name="pdf_fields_close">Parar de preencher</string>
+    <string name="pdf_fields_done">Todos os campos estão preenchidos.</string>
+    <string name="pdf_fields_missing">Ainda há campos vazios.</string>
+    <string name="pdf_choice_of">Opção %1$d</string>
+    <string name="pdf_sign_again">Refazer a assinatura</string>
+    <string name="pdf_today_short">Hoje</string>
 </resources>

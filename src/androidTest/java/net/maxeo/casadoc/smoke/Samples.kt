@@ -9,6 +9,23 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import androidx.test.platform.app.InstrumentationRegistry
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.cos.COSDictionary
+import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.PDResources
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDCheckBox
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDSignatureField
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTerminalField
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
+import com.tom_roush.pdfbox.util.Matrix
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -34,6 +51,72 @@ internal object Samples {
         file.outputStream().use(pdf::writeTo)
         pdf.close()
     }
+
+    /**
+     * Un modulo: nome, data, più righe, una casella e un campo di sola lettura; nella seconda pagina, girata di 90 gradi, uno senza niente scritto
+     * accanto e la firma.
+     */
+    fun form(file: File) = file.also {
+        PDFBoxResourceLoader.init(InstrumentationRegistry.getInstrumentation().targetContext)
+        PDDocument().use { pdf ->
+            val pages = List(2) { PDPage(PDRectangle.A4).also(pdf::addPage) }
+            pages[1].rotation = 90
+            val form = PDAcroForm(pdf)
+            pdf.documentCatalog.acroForm = form
+            form.defaultResources = PDResources().apply { put(COSName.getPDFName("Helv"), PDType1Font.HELVETICA) }
+            fun PDTerminalField.at(page: PDPage, name: String, x: Float, y: Float, width: Float, height: Float) {
+                partialName = name
+                widgets[0].let {
+                    it.rectangle = PDRectangle(x, y, width, height)
+                    it.page = page
+                    page.annotations = page.annotations + it
+                }
+                form.fields = form.fields + this
+            }
+            fun text(name: String, page: PDPage, y: Float, height: Float = 24f, change: PDTextField.() -> Unit = {}) = PDTextField(form).run {
+                defaultAppearance = "/Helv 12 Tf 0 g"
+                at(page, name, 60f, y, 300f, height)
+                change()
+            }
+            text("fld_name", pages[0], 700f)
+            text("fld_start", pages[0], 640f)
+            text("fld_notes", pages[0], 540f, 60f) { isMultiline = true }
+            text("fld_code", pages[0], 440f) { isReadOnly = true }
+            PDCheckBox(form).run {
+                at(pages[0], "fld_ok", 60f, 500f, 14f, 14f)
+                val on = PDAppearanceStream(pdf).apply { bBox = PDRectangle(14f, 14f) }
+                val off = PDAppearanceStream(pdf).apply { bBox = PDRectangle(14f, 14f) }
+                widgets[0].cosObject.setItem(COSName.AP, COSDictionary().apply { setItem(COSName.N, COSDictionary().apply { setItem(COSName.getPDFName("Yes"), on); setItem(COSName.getPDFName("Off"), off) }) })
+                widgets[0].setAppearanceState("Off")
+            }
+            text("fld_x", pages[1], 700f)
+            PDSignatureField(form).at(pages[1], "fld_sign", 420f, 300f, 60f, 200f)
+            PDPageContentStream(pdf, pages[0]).use { c ->
+                for ((x, y, words) in listOf(Triple(60f, 728f, NAME), Triple(60f, 668f, START), Triple(60f, 604f, NOTES), Triple(82f, 503f, AGREE))) {
+                    c.beginText()
+                    c.setFont(PDType1Font.HELVETICA, 11f)
+                    c.newLineAtOffset(x, y)
+                    c.showText(words)
+                    c.endText()
+                }
+            }
+            // di traverso sul foglio: girata la pagina si legge diritto
+            PDPageContentStream(pdf, pages[1]).use { c ->
+                c.beginText()
+                c.setFont(PDType1Font.HELVETICA, 11f)
+                c.setTextMatrix(Matrix(0f, 1f, -1f, 0f, 415f, 300f))
+                c.showText(SIGNER)
+                c.endText()
+            }
+            pdf.save(file)
+        }
+    }
+
+    const val NAME = "Nome e cognome"
+    const val START = "Data di inizio"
+    const val NOTES = "Note"
+    const val AGREE = "Accetto le regole"
+    const val SIGNER = "Firma di chi partecipa"
 
     /** Otto pagine più larghe che alte: su un telefono in piedi se ne vedono più di una insieme. */
     fun widePdf(file: File) = file.also {
