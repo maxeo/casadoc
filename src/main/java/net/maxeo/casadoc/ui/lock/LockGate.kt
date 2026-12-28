@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.ui.lock
 
+import android.view.ViewTreeObserver
 import android.view.WindowManager
+import android.view.inspector.WindowInspector
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -46,6 +49,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import android.content.ActivityNotFoundException
 import android.os.Build
 import android.os.CancellationSignal
@@ -71,12 +77,44 @@ import kotlinx.coroutines.launch
 fun Secret(lock: AppLock, vault: VaultFlow? = null) {
     val activity = LocalActivity.current
     val on = lock.on || vault?.secret == true
-    // la Cassaforte non lascia l'anteprima fra le app recenti in nessun livello: finirebbe sul disco. Prima di Android 13 serve per forza il divieto intero
+    // la Cassaforte non lascia l'anteprima fra le app recenti in nessun livello: finirebbe sul disco
     val recents = vault?.shown != true
     SideEffect {
-        val window = activity?.window
-        if (on) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (on) activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) activity?.setRecentsScreenshotEnabled(recents)
+    }
+    LaunchedEffect(activity, on) {
+        if (!on) vault?.safe = false
+        // il divieto vale per la finestra, e subito: quello che c'era sullo schermo deve essere già andato via, o non essere ancora arrivato
+        repeat(FRAMES) { withFrameNanos { } }
+        if (on) vault?.safe = true else activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && !recents && !on) CoveredWhenAway()
+}
+
+private const val FRAMES = 4
+
+/** Prima di Android 13 l'anteprima fra le app recenti si evita solo col divieto intero: c'è mentre l'app non è quella che si usa, e davanti gli screenshot si fanno. */
+@Composable
+private fun CoveredWhenAway() {
+    val window = LocalActivity.current?.window ?: return
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(window, owner) {
+        fun cover(away: Boolean) = if (away) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val watch = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_PAUSE) cover(true) else if (e == Lifecycle.Event.ON_RESUME) cover(false)
+        }
+        // coi gesti le recenti arrivano prima della pausa; un menu o una finestra nostra prendono il fuoco, ma l'app è ancora davanti
+        val focus = ViewTreeObserver.OnWindowFocusChangeListener { has ->
+            if (has) cover(false) else if (WindowInspector.getGlobalWindowViews().size == 1) cover(true)
+        }
+        val tree = window.decorView.viewTreeObserver
+        owner.lifecycle.addObserver(watch)
+        tree.addOnWindowFocusChangeListener(focus)
+        onDispose {
+            owner.lifecycle.removeObserver(watch)
+            if (tree.isAlive) tree.removeOnWindowFocusChangeListener(focus)
+        }
     }
 }
 

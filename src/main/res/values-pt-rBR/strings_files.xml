@@ -399,4 +399,15 @@
         <item quantity="many">Enviar %1$d arquivos</item>
         <item quantity="other">Enviar %1$d arquivos</item>
     </plurals>
+    <string name="files_heap_title">%1$s na lixeira</string>
+    <string name="files_heap_text">Continuam ocupando espaço até você esvaziar a lixeira.</string>
+    <string name="files_heap_more">Continuam ocupando espaço. Você acabou de excluir %1$s, o resto já estava lá: ao esvaziar a lixeira, tudo é apagado.</string>
+    <string name="files_heap_empty">Esvaziar e liberar %1$s</string>
+    <string name="files_largest_three">Os três primeiros: %1$s</string>
+    <string name="files_show_less">Mostrar menos</string>
+    <plurals name="files_copies_size">
+        <item quantity="one">%2$s em %1$d cópia</item>
+        <item quantity="many">%2$s em %1$d cópias</item>
+        <item quantity="other">%2$s em %1$d cópias</item>
+    </plurals>
 </resources>

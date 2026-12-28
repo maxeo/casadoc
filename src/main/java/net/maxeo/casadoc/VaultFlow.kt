@@ -2,7 +2,6 @@ package net.maxeo.casadoc
 
 import android.app.Activity
 import android.content.Context
-import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -97,13 +96,19 @@ class VaultFlow(private val model: AppViewModel) {
         private set
     private var removal: Progress? = null
 
-    /** Lo schermo non va fotografato: in Massima mai, negli altri livelli solo con un codice o una password davanti. */
-    val secret get() = shown && (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || vault.state?.level == VaultLevel.MAXIMUM || when (page) {
+    /** Lo schermo non va fotografato: se lo si è scelto per tutta la cassaforte o per il file aperto, e sempre con un codice o una password davanti. */
+    val secret get() = shown && (vault.covered || when (page) {
+        // alla porta, in Massima, si scrive la password
+        Page.HOME -> if (vault.open == null) vault.state?.level == VaultLevel.MAXIMUM else model.vaultItems.covered
         Page.CODE, Page.VERIFY, Page.NEW_PASSWORD, Page.PASSWORD -> true
         Page.APART -> apart.secret
         Page.SETUP -> setup?.step in listOf(VaultSetup.Step.PASSWORD, VaultSetup.Step.SHOW, VaultSetup.Step.CHECK)
         else -> false
     })
+
+    /** Il divieto di fotografare vale già: prima, di quello che è [secret] non si disegna niente (vedi `ui/lock/LockGate`). */
+    var safe by mutableStateOf(false)
+        internal set
 
     /** Sullo schermo c'è solo la porta: non mostra niente di quello che sta dentro, e la sua richiesta vale anche per il Blocco. */
     val atDoor get() = shown && vault.state != null && vault.open == null
@@ -462,6 +467,9 @@ class VaultFlow(private val model: AppViewModel) {
     }
 
     fun openVerify() = go(Page.VERIFY)
+
+    /** Tutta nera negli screenshot, o no. */
+    fun cover(on: Boolean) = run { vault.cover(on) }
 
     fun verifyCode() {
         val written = written() ?: return

@@ -25,13 +25,13 @@
     <string name="guide_space_detail">What fills the storage, and what to remove</string>
     <string name="guide_space_1">Scroll %1$s down to %2$s.</string>
     <string name="guide_space_2">Tap %1$s. It is in %2$s too.</string>
-    <string name="guide_space_3">At the top you see what fills the storage. Scroll down to the app cache.</string>
-    <string name="guide_space_4">Tap %1$s: Android asks you to confirm, then CasaDoc says how much was freed.</string>
-    <string name="guide_space_5">Further down are the things to delete: nothing goes until you decide. Tap %1$s.</string>
-    <string name="guide_space_6">Tap %1$s: the oldest copy of each group stays.</string>
-    <string name="guide_space_7">Tap %1$s, in the bar at the bottom.</string>
-    <string name="guide_space_8">Confirm with %1$s.</string>
-    <string name="guide_space_end">Done: the copies are in the trash. You can restore them from there, and emptying it frees the space.</string>
+    <string name="guide_space_3">At the top are the things to delete, with their size when it is known: nothing goes until you decide. Tap %1$s.</string>
+    <string name="guide_space_4">Tap %1$s: the oldest copy of each group stays.</string>
+    <string name="guide_space_5">Tap %1$s, in the bar at the bottom.</string>
+    <string name="guide_space_6">Confirm with %1$s.</string>
+    <string name="guide_space_7">In the trash the copies still take up space. This button empties it, with everything in it.</string>
+    <string name="guide_space_8">Confirm with %1$s: after this nothing can be recovered.</string>
+    <string name="guide_space_end">Done: now the space is really free. Further down you can also clear the app cache and see what fills the storage.</string>
 
     <string name="guide_remote">Connect a server or a cloud</string>
     <string name="guide_remote_detail">A NAS, Nextcloud, Google Drive and more</string>

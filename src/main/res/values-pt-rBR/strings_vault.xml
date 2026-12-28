@@ -19,6 +19,8 @@
     <string name="vault_how_files_text">Cada arquivo tem uma chave própria de 256 bits e é criptografado em blocos com AES-256-GCM: se um bloco for alterado, movido ou cortado, o CasaDoc percebe. Nomes, títulos e datas também são criptografados.</string>
     <string name="vault_how_key">Onde fica a chave</string>
     <string name="vault_how_key_text">No armazenamento de chaves do Android (Keystore), que só a usa depois da digital ou do PIN. Ela nunca passa pela rede.</string>
+    <string name="vault_how_shots">Capturas e gravações de tela</string>
+    <string name="vault_how_shots_text">Você pode ocultar o cofre inteiro nas configurações dele, ou um arquivo só pelo menu dele: nas capturas, nas gravações e ao compartilhar a tela aparece preto. Com um arquivo só, a lista ainda pode ser capturada, com o nome dele e sem miniatura. As páginas com o código de recuperação ou uma senha estão sempre ocultas. O som ainda pode ser gravado, e um app que recebe um arquivo o mostra do jeito dele. Um arquivo que você tira do cofre deixa de estar oculto. Com o bloqueio ligado, todo o CasaDoc fica preto.</string>
     <string name="vault_how_limits">O que ele não pode fazer</string>
     <string name="vault_how_limits_text">Enquanto o cofre está aberto, um celular comprometido pode ler o que você lê. Fechado, ainda dá para ver quantos arquivos existem, o tamanho e quando foram gravados.</string>
     <string name="vault_how_copies">Cópias temporárias</string>
@@ -54,7 +56,14 @@
     <string name="vault_level_tag">Serve para quase todo mundo</string>
     <string name="vault_level_maximum">Máximo</string>
     <string name="vault_level_maximum_pro">Pede também uma senha sua: só o PIN do celular não basta. Fecha assim que você sai.</string>
-    <string name="vault_level_maximum_con">Senha a cada abertura, sem capturas de tela, miniaturas mais lentas e um aviso antes de compartilhar.</string>
+    <string name="vault_level_maximum_con">Senha a cada abertura, sem capturas de tela se você não permitir, miniaturas mais lentas e um aviso antes de compartilhar.</string>
+    <string name="vault_shots">Ocultar em capturas e gravações</string>
+    <string name="vault_shots_detail">O cofre e os arquivos que você abre nele aparecem pretos, também quando você compartilha a tela. O som ainda pode ser gravado. Com a opção desligada, dá para ocultar um arquivo só, pelo menu dele.</string>
+    <string name="vault_shots_file_hide">Ocultar nas capturas</string>
+    <string name="vault_shots_file_show">Mostrar nas capturas</string>
+    <string name="vault_shots_file_mark">Oculto nas capturas</string>
+    <string name="vault_shots_file_done">Quando está aberto, capturas e gravações ficam pretas. Na lista a miniatura some, mas o nome ainda aparece</string>
+    <string name="vault_shots_file_all">Já está oculto: todos estão, pelas configurações do cofre</string>
     <string name="vault_password_title">Sua senha</string>
     <string name="vault_password_lead">Você vai digitá-la a cada abertura, junto com a digital ou o PIN. Não use o PIN do celular.</string>
     <string name="vault_password_after_code">A anterior não serve mais: escolha uma nova. Você vai digitá-la a cada abertura, junto com a digital ou o PIN.</string>

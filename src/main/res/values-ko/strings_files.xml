@@ -333,4 +333,13 @@
     <plurals name="files_pick_upload">
         <item quantity="other">파일 %1$d개 업로드</item>
     </plurals>
+    <string name="files_heap_title">휴지통에 %1$s</string>
+    <string name="files_heap_text">휴지통을 비울 때까지 저장공간을 계속 차지합니다.</string>
+    <string name="files_heap_more">아직 저장공간을 차지합니다. 방금 삭제한 것은 %1$s이고 나머지는 이미 있던 것입니다. 휴지통을 비우면 모두 사라집니다.</string>
+    <string name="files_heap_empty">비우고 %1$s 확보</string>
+    <string name="files_largest_three">상위 3개: %1$s</string>
+    <string name="files_show_less">간단히 표시</string>
+    <plurals name="files_copies_size">
+        <item quantity="other">사본 %1$d개, %2$s</item>
+    </plurals>
 </resources>

@@ -42,6 +42,7 @@ class SealedStore internal constructor(internal val folder: VaultFolder, interna
     private val revisions = HashMap<String, Long>()
     private var tree = FolderTree()
     private var catalogRevision = 0L
+    private var extra = JsonObject()
     private val channels = HashSet<SeekableByteChannel>()
 
     var report = StoreReport(emptySet(), emptySet(), emptySet(), false)
@@ -61,6 +62,9 @@ class SealedStore internal constructor(internal val folder: VaultFolder, interna
     fun items(): List<SealedItem> = open { known.values.toList() }
     fun item(item: String): SealedItem = open { known[item] ?: throw VaultException(VaultProblem.GONE) }
     fun folders(): FolderTree = open { tree }
+
+    /** Le cose di tutta la cassaforte che sono di chi usa l'archivio, come [SealedItem.extra] per un documento. */
+    fun extra(): JsonObject = open { extra }
 
     fun channel(item: String, path: String): SeekableByteChannel = item(item).let { channel(home(it.id), it[path] ?: throw VaultException(VaultProblem.GONE)) }
 
@@ -123,11 +127,13 @@ class SealedStore internal constructor(internal val folder: VaultFolder, interna
         known.clear()
         revisions.clear()
         tree = FolderTree()
+        extra = JsonObject()
         val lost = text == null && (bytes != null || names.isNotEmpty())
         if (text != null) {
             val o = Json.parse(text) as JsonObject
             catalogRevision = o.number("revision")
             tree = FolderTree.parse(text)
+            extra = o["extra"] as? JsonObject ?: JsonObject()
             for ((item, r) in (o["items"] as JsonObject).fields) revisions[item] = (r as JsonNumber).raw.toLong()
         }
         for (gone in folder.moves.all().filter { it.kind == Move.Kind.GONE }) if (gone.item !in names) revisions -= gone.item
@@ -384,11 +390,22 @@ class SealedStore internal constructor(internal val folder: VaultFolder, interna
         }
     }
 
+    fun writeExtra(next: JsonObject) = folder.working {
+        val before = open { extra.also { extra = next } }
+        try {
+            saveCatalog()
+        } catch (e: Exception) {
+            synchronized(lock) { extra = before }
+            throw e
+        }
+    }
+
     internal fun saveCatalog() {
         val bytes = open {
             catalogRevision++
             val o = Json.parse(String(tree.bytes())) as JsonObject
-            Json.compact(o.with("revision", JsonNumber(catalogRevision)).with("items", JsonObject(revisions.toSortedMap().mapValues { JsonNumber(it.value) }))).toByteArray()
+            val all = o.with("revision", JsonNumber(catalogRevision)).with("items", JsonObject(revisions.toSortedMap().mapValues { JsonNumber(it.value) }))
+            Json.compact(if (extra.fields.isEmpty()) all else all.with("extra", extra)).toByteArray()
         }
         // uno che non si legge si tiene da parte: era l'unico a sapere le cartelle
         if (report.foldersLost && folder.catalog.exists() && openCard(folder.catalog.readBytes(), CATALOG) == null) disk.move(folder.catalog, File(folder.root, "catalog.damaged"))

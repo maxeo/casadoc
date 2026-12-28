@@ -2,10 +2,10 @@
     <string name="guide_fill">Preencher e assinar um formulário</string>
     <string name="guide_fill_detail">Você escreve nos campos e assina com o dedo</string>
     <string name="guide_fill_1">Em %1$s, %2$s pede o PDF: toque no formulário.</string>
-    <string name="guide_fill_2">Toque em um campo e escreva.</string>
-    <string name="guide_fill_3">Toque em %1$s: o texto vai para o formulário.</string>
-    <string name="guide_fill_4">Nas caixas, basta tocar.</string>
-    <string name="guide_fill_5">Toque no espaço da assinatura.</string>
+    <string name="guide_fill_2">Escreva no quadro de baixo: o texto vai direto para o formulário.</string>
+    <string name="guide_fill_3">Toque em %1$s: o campo seguinte fica destacado.</string>
+    <string name="guide_fill_4">Toque em um campo para ir direto a ele: aqui, o espaço da assinatura.</string>
+    <string name="guide_fill_5">Toque em %1$s.</string>
     <string name="guide_fill_6">O celular fica de lado: assine com o dedo no quadro.</string>
     <string name="guide_fill_7">Toque em %1$s: a assinatura vai para o lugar dela.</string>
     <string name="guide_fill_8">Toque em %1$s.</string>

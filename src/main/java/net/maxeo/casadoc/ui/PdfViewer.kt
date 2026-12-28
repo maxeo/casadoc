@@ -6,7 +6,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +19,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
@@ -65,6 +65,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -78,6 +79,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -91,6 +93,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.PdfLocks
@@ -104,8 +108,10 @@ import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.pdf.Area
 import net.maxeo.casadoc.pdf.FieldKind
+import net.maxeo.casadoc.pdf.FieldNames
 import net.maxeo.casadoc.pdf.FormBox
 import net.maxeo.casadoc.pdf.FormField
+import net.maxeo.casadoc.pdf.FormNames
 import net.maxeo.casadoc.pdf.FormSteps
 import net.maxeo.casadoc.pdf.PdfForm
 import net.maxeo.casadoc.pdf.PdfPages
@@ -124,7 +130,7 @@ private enum class PdfPanel { NONE, PAGES, SEARCH, TEXT, INFO }
 private class Hit(val page: Int, val areas: List<Area>)
 
 /** Un PDF a schermo intero, una pagina alla volta. Le modifiche ([edit]) si aprono dalla barra in basso; i campi di un modulo ([fill])
- *  si compilano subito, toccandoli. Le une e gli altri solo se [editable]. Con [search] si apre già cercandolo; con [guided] si è qui per
+ *  si compilano subito, uno alla volta in un riquadro in basso, col campo acceso sul foglio. Le une e gli altri solo se [editable]. Con [search] si apre già cercandolo; con [guided] si è qui per
  *  compilare e firmare: la barra comincia da lì, e un modulo si apre sul primo campo. [info] mostra le informazioni del file, con in più
  *  quelle del PDF. Con [reading] si è qui per ascoltarlo o, se è vero, per salvarlo come audio: chiusa la lettura si va via.
  *  Se è protetto si chiede la password, e da lì in poi si guarda la copia in chiaro che ne tiene [locks]: fuori di qui va sempre [content].
@@ -209,7 +215,30 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     suspend fun goTo(index: Int) = if (settings.pdfDown) scroll.goTo(index) else pager.scrollToPage(index)
     var boxes by rememberSaveable { mutableStateOf(true) }
     fun refused(allowed: Boolean?) = (allowed == false).also { if (it) say(UiText(R.string.pdftools_owner_needed)) }
-    var asking by remember { mutableStateOf<FormField?>(null) }
+    val steps = remember(form) { form?.let { FormSteps.all(it.boxes) }.orEmpty() }
+    // il campo che si sta compilando in basso, -1 se nessuno, e quante volte si è voluta la tastiera
+    var current by rememberSaveable { mutableIntStateOf(-1) }
+    var asked by remember { mutableIntStateOf(0) }
+    var signing by rememberSaveable { mutableStateOf(false) }
+    val step = steps.getOrNull(current)
+    // il nome dei campi è scritto sul foglio: si cerca nel PDF di partenza, che i valori non li ha stampati
+    val names by produceState<FormNames?>(null, readable, steps) {
+        if (steps.isEmpty()) return@produceState
+        value = withContext(Dispatchers.IO) {
+            val pages = try {
+                PdfText.pages(readable, temporary, steps.flatMap { s -> s.boxes.map { it.page } }.toSet())
+            } catch (e: Exception) {
+                emptyMap()
+            } catch (e: OutOfMemoryError) {
+                emptyMap()
+            } catch (e: StackOverflowError) {
+                emptyMap()
+            }
+            FieldNames.of(steps, pages)
+        }
+    }
+    var arrived by rememberSaveable { mutableStateOf(!guided) }
+    var hint by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     val filling = fill?.changed == true
     fun close() {
@@ -225,17 +254,17 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     }
     BackHandler {
         when {
+            step != null && panel == PdfPanel.NONE && !aloud -> current = -1
             panel != PdfPanel.NONE && panel != PdfPanel.TEXT -> panel = PdfPanel.NONE
             aloud || panel == PdfPanel.TEXT -> silence()
             else -> close()
         }
     }
 
-    val signing = asking?.takeIf { it.kind == FieldKind.SIGNATURE }
-    if (signing != null) {
-        SignaturePad(fill?.signatures?.get(signing.name)?.raw.orEmpty(), { asking = null }) {
-            (fill ?: PdfFill(item.id).also(onFill)).signatures[signing.name] = it
-            asking = null
+    if (signing && step != null) {
+        SignaturePad(fill?.signatures?.get(step.field.name)?.raw.orEmpty(), { signing = false }) {
+            (fill ?: PdfFill(item.id).also(onFill)).signatures[step.field.name] = it
+            signing = false
         }
         return
     }
@@ -243,6 +272,14 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
             .minByOrNull { kotlin.math.hypot((it.area.left + it.area.right) / 2 - at.x, (it.area.top + it.area.bottom) / 2 - at.y) }
     fun signatureIn(field: FormField) = fill?.signatures?.get(field.name)?.takeIf { it.signature != null }
     var held by remember { mutableStateOf<FormField?>(null) }
+    fun go(index: Int) {
+        if (refused(open?.access?.fill)) return
+        boxes = true
+        bars = true
+        current = index
+        asked++
+    }
+    fun go(box: FormBox) = go(steps.indexOfFirst { it.field === box.field })
     fun touch(page: Int, at: Offset): Boolean {
         val box = boxAt(page, at) ?: return false
         if (refused(open?.access?.fill)) return true
@@ -251,27 +288,10 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         when (field.kind) {
             FieldKind.CHECK -> state.set(field, if (state.valueOf(field) == box.option) PdfForm.OFF else box.option)
             FieldKind.RADIO -> state.set(field, box.option)
-            else -> asking = field
+            else -> Unit
         }
-        bars = true
+        go(box)
         return true
-    }
-    // porta sullo schermo un riquadro del modulo, anche se è in fondo a una pagina alta
-    suspend fun show(box: FormBox) {
-        boxes = true
-        goTo(box.page)
-        if (!settings.pdfDown) return
-        val view = list.layoutInfo.viewportSize.height
-        val shown = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == box.page } ?: return
-        val top = shown.offset + shown.size * box.area.top
-        if (top > view * 0.6f) list.scrollBy(top - view * 0.3f)
-    }
-    fun ask(box: FormBox) {
-        if (refused(open?.access?.fill)) return
-        scope.launch {
-            show(box)
-            asking = box.field
-        }
     }
     fun change(sign: Boolean = false, write: Boolean = false) {
         if (refused(open?.access?.edit)) return
@@ -282,17 +302,36 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         })
     }
     // se il modulo ha già il posto della firma, o un campo vuoto, si va lì
-    fun sign() = form?.let { FormSteps.toSign(it.boxes, fill?.signatures?.filterValues { ink -> ink.signature != null }?.keys.orEmpty()) }?.let(::ask) ?: change(sign = true)
-    fun write() = form?.let { FormSteps.toWrite(it.boxes, fill?.values.orEmpty()) }?.let(::ask) ?: change(write = true)
-    var arrived by rememberSaveable { mutableStateOf(!guided) }
-    var hint by rememberSaveable { mutableStateOf(false) }
+    fun sign() = form?.let { FormSteps.toSign(it.boxes, fill?.signatures?.filterValues { ink -> ink.signature != null }?.keys.orEmpty()) }?.let {
+        go(it)
+        signing = open?.access?.fill != false
+    } ?: change(sign = true)
+    fun write() = form?.let { FormSteps.toWrite(it.boxes, fill?.values.orEmpty()) }?.let(::go) ?: change(write = true)
     LaunchedEffect(form, opened) {
         val f = form ?: return@LaunchedEffect
         // i valori stampati fanno riaprire le pagine: si aspetta che siano quelle
         if (arrived || pages == null || opened?.source != (f.shown ?: readable)) return@LaunchedEffect
         arrived = true
         hint = true
-        show(FormSteps.first(f.boxes))
+        // un modulo che non si può compilare si guarda e basta
+        if (open?.access?.fill != false) go(0)
+    }
+    val compiling = step != null && panel == PdfPanel.NONE && !aloud && pages != null
+    // il campo resta in vista anche quando arriva la tastiera, o si gira il telefono
+    LaunchedEffect(step, compiling, pages, settings.pdfDown) {
+        val box = step?.box?.takeIf { compiling } ?: return@LaunchedEffect
+        // con la scritta che ha sopra
+        val area = box.area.let { Area(it.left, (it.top - 0.03f).coerceAtLeast(0f), it.right, it.bottom) }
+        snapshotFlow { if (settings.pdfDown) list.layoutInfo.viewportSize else sideways.zooms[box.page]?.size }.collectLatest {
+            // finché la tastiera sale lo spazio cambia di continuo
+            delay(60)
+            if (!settings.pdfDown) sideways.approach(box.page, area)
+            else {
+                if (list.layoutInfo.visibleItemsInfo.none { it.index == box.page }) scroll.goTo(box.page)
+                snapshotFlow { list.layoutInfo.visibleItemsInfo.any { it.index == box.page } }.first { it }
+                if (!scroll.sees(box.page, area)) scroll.show(box.page, area, area)
+            }
+        }
     }
     // il testo si legge a pagina già aperta, subito se serve
     var wantsText by rememberSaveable { mutableStateOf(false) }
@@ -333,7 +372,12 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     val listening = rememberPdfListening(spoken.takeIf { inPlace }, app.speech, sight, there)
     val menu = remember(spoken) { SpeechMenu(item.title, spoken?.document, app.speech, say) }
     val typing = WindowInsets.isImeVisible
-    val docked = inPlace && !typing
+    val docked = compiling || inPlace && !typing
+    val density = LocalDensity.current
+    val room = with(density) { (LocalWindowInfo.current.containerSize.height - WindowInsets.ime.getBottom(this)).toDp() }
+    val low = room < 440.dp
+    // di traverso con la tastiera aperta la testata lascerebbe al foglio una striscia
+    val topless = compiling && low && typing
     LightSystemIcons(!textOnly && panel != PdfPanel.PAGES, !textOnly && panel != PdfPanel.PAGES && !docked)
     // aumenta quando la pagina deve andare al risultato
     var jump by remember { mutableIntStateOf(0) }
@@ -363,12 +407,11 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         var zoomed by remember { mutableStateOf(false) }
         // la barra in basso può andare su due righe
         var barHeight by remember { mutableStateOf(0.dp) }
-        val density = LocalDensity.current
         fun DrawScope.above(i: Int) {
             for (h in hits.orEmpty()) if (h.page == i) for (a in h.areas) drawRect(if (h === hit) Color(0xFFFF9F40) else Color(0xFFFFE850),
                 Offset(a.left * size.width, a.top * size.height), Size((a.right - a.left) * size.width, (a.bottom - a.top) * size.height), blendMode = BlendMode.Multiply)
             listening?.apply { draw(i) }
-            form?.let { drawForm(it, i, fill, boxes, size) }
+            form?.let { drawForm(it, i, fill, boxes, size, step?.field?.takeIf { compiling }) }
         }
         fun hold(i: Int, at: Offset) {
             val field = boxAt(i, at)?.field?.takeIf { boxes && it.kind == FieldKind.SIGNATURE } ?: return
@@ -379,14 +422,14 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         val heard by rememberUpdatedState(listening)
         fun tap(i: Int?, at: Offset) {
             if (i != null && (boxes && touch(i, at) || heard?.tapped(i, at) == true)) return
-            bars = !bars
+            if (compiling) current = -1 else bars = !bars
         }
         if (pages != null && settings.pdfDown) {
             val edges = WindowInsets.safeDrawing.asPaddingValues()
-            PdfScroll(pages, item.title, scroll, PaddingValues(top = edges.calculateTopPadding() + 56.dp, bottom = if (docked) 12.dp else maxOf(edges.calculateBottomPadding() + 72.dp, barHeight + 12.dp)), { above(it) }, ::hold) { i, at -> tap(i, at) }
+            PdfScroll(pages, item.title, scroll, PaddingValues(top = edges.calculateTopPadding() + if (topless) 4.dp else 56.dp, bottom = if (docked) 12.dp else maxOf(edges.calculateBottomPadding() + 72.dp, barHeight + 12.dp)), { above(it) }, ::hold) { i, at -> tap(i, at) }
         } else if (pages != null) HorizontalPager(pager, Modifier.fillMaxSize()
             // in lettura le barre restano: la pagina sta fra loro
-            .then(if (docked) Modifier.windowInsetsPadding(topInsets()).padding(top = 56.dp) else Modifier), userScrollEnabled = !zoomed) { i ->
+            .then(if (docked) Modifier.windowInsetsPadding(topInsets()).padding(top = if (topless) 4.dp else 56.dp) else Modifier), userScrollEnabled = !zoomed) { i ->
             val current = pager.settledPage == i
             // quella che si guarda è molto più fitta, così ingrandendola resta nitida
             val picture by rememberPage(pages, i, if (current) 4000 else 1600)
@@ -446,11 +489,14 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
                         menu.Buttons()
                         OverflowMenu(stringResource(R.string.common_more), listOf(MenuAction(Icons.Letter, stringResource(R.string.pdf_text_only)) { settings.readAsText(true) }) + menu.actions())
                     }
-                } else if (bars || pages == null) Row(bar.windowInsetsPadding(topInsets()).padding(4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                } else if ((bars || pages == null) && !topless) Row(bar.windowInsetsPadding(topInsets()).padding(4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                     IconAction(Icons.Back, stringResource(R.string.common_back), onClick = ::close)
                     Text(item.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (pages != null && pages.count > 1) Text(stringResource(R.string.common_position, page + 1, pages.count), style = MaterialTheme.typography.labelLarge)
-                    if (filling) Button({ fill?.let(onSaveFill) }) { Text(stringResource(R.string.common_save)) }
+                    if (filling) Button({
+                        current = -1
+                        fill?.let(onSaveFill)
+                    }) { Text(stringResource(R.string.common_save)) }
                     else IconAction(Icons.Share, stringResource(R.string.common_share), onClick = onShare)
                     OverflowMenu(stringResource(R.string.common_more), menuGroups(buildList {
                         if (pages != null) {
@@ -477,8 +523,8 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
                     stopped = true
                     ocr.cancel()
                 }
-                if (hint && bars && !filling && pages != null && !inPlace) FillHint(Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = barHeight + 12.dp))
-                if (bars && pages != null && !inPlace) ViewerBar(buildList {
+                if (hint && bars && !filling && pages != null && !docked) FillHint(Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = barHeight + 12.dp))
+                if (bars && pages != null && !inPlace && !compiling) ViewerBar(buildList {
                     val signing = MenuAction(Icons.Sign, stringResource(R.string.pdf_signature)) { sign() }
                     if (guided) {
                         add(signing)
@@ -498,7 +544,11 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         }
         if (listening != null) PdfBackToPlace(listening, sight, app.speech, Modifier.align(Alignment.BottomCenter)) { scope.launch { listening.back(sight) } }
     }
-        if (docked) when {
+        if (compiling) FillPanel(steps, current, names, fill, low, asked, FillActions(
+            write = { field, text -> (fill ?: PdfFill(item.id).also(onFill)).write(field, text) },
+            set = { field, value -> (fill ?: PdfFill(item.id).also(onFill)).set(field, value) },
+            sign = { signing = true }, go = ::go, close = { current = -1 }))
+        else if (docked) when {
             ocr?.progress != null && scanning -> WaitingDock(null) { OcrProgress(ocr) }
             spoken == null || app.speech.paragraphs == null -> WaitingDock(null)
             app.speech.paragraph < 0 -> WaitingDock(stringResource(R.string.audio_no_words))
@@ -512,19 +562,6 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         val ink = signatureIn(field)
         SignatureSheet(if (ink == null) null else { { copied.value = CopiedSignature(ink, null) } },
             copied.value?.let { c -> { (fill ?: PdfFill(item.id).also(onFill)).signatures[field.name] = c.ink } }) { held = null }
-    }
-    asking?.let { field ->
-        val state = fill ?: PdfFill(item.id)
-        val title = field.label.ifEmpty { stringResource(R.string.pdf_field) }
-        if (field.kind == FieldKind.CHOICE) ChoiceDialog(title, field.options, state.valueOf(field), { asking = null }) {
-            state.set(field, it)
-            onFill(state)
-            asking = null
-        } else TextDialog(title, state.valueOf(field), { asking = null }, field.multiline, field.maxLength, blank = true) {
-            state.set(field, it)
-            onFill(state)
-            asking = null
-        }
     }
     if (leaving) ConfirmDialog(stringResource(R.string.common_leave_title), stringResource(R.string.pdf_leave_fill), stringResource(R.string.common_leave), danger = true, { leaving = false }) {
         onFill(null)

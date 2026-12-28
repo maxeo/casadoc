@@ -2,10 +2,10 @@
     <string name="guide_fill">フォームに記入して署名する</string>
     <string name="guide_fill_detail">欄に入力して、指で署名</string>
     <string name="guide_fill_1">「%1$s」の「%2$s」でPDFを選びます。フォームをタップします。</string>
-    <string name="guide_fill_2">欄をタップして入力します。</string>
-    <string name="guide_fill_3">「%1$s」をタップします。文字がフォームに入ります。</string>
-    <string name="guide_fill_4">チェックボックスはタップするだけです。</string>
-    <string name="guide_fill_5">署名欄をタップします。</string>
+    <string name="guide_fill_2">下の枠に入力します。文字はすぐにフォームに入ります。</string>
+    <string name="guide_fill_3">「%1$s」をタップすると、次の欄が強調表示されます。</string>
+    <string name="guide_fill_4">欄をタップすると、直接そこへ移動します。ここでは署名欄です。</string>
+    <string name="guide_fill_5">「%1$s」をタップします。</string>
     <string name="guide_fill_6">端末が横向きになります。枠の中に指で署名します。</string>
     <string name="guide_fill_7">「%1$s」をタップします。署名が所定の位置に入ります。</string>
     <string name="guide_fill_8">「%1$s」をタップします。</string>

@@ -25,7 +25,6 @@
     <string name="pdf_scroll_down">Défilement vertical</string>
     <string name="pdf_pages">Pages</string>
     <string name="pdf_text_only">Texte seul</string>
-    <string name="pdf_field">Champ</string>
     <string name="pdf_leave_fill">Ce que vous avez rempli sera perdu.</string>
     <string name="pdf_back_to_page">Retour à la page</string>
     <string name="pdf_go_to_page">Aller à la page</string>
@@ -74,4 +73,13 @@
     <string name="pdf_write">Écrire</string>
     <string name="pdf_fill_hint">Appuyez sur une case bleue pour la remplir</string>
     <string name="pdf_copy_in_documents">Copie enregistrée dans Documents\u00A0: l\'original reste inchangé</string>
+    <string name="pdf_field_of">Champ %1$d sur %2$d</string>
+    <string name="pdf_field_next">Suivant</string>
+    <string name="pdf_field_previous">Champ précédent</string>
+    <string name="pdf_fields_close">Arrêter de remplir</string>
+    <string name="pdf_fields_done">Tous les champs sont remplis.</string>
+    <string name="pdf_fields_missing">Il reste des champs vides.</string>
+    <string name="pdf_choice_of">Choix %1$d</string>
+    <string name="pdf_sign_again">Refaire la signature</string>
+    <string name="pdf_today_short">Aujourd\'hui</string>
 </resources>

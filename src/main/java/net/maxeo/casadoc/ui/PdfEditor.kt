@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -83,7 +82,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -465,14 +463,14 @@ private fun PageMenu(edit: PdfEdit, open: Boolean, say: (UiText) -> Unit, onDrop
 
 /** Chiede un testo da scrivere nel PDF; un segno che nemmeno il telefono sa disegnare si rifiuta con un avviso. */
 @Composable
-fun TextDialog(title: String, initial: String, onDismiss: () -> Unit, multiline: Boolean = true, maxLength: Int? = null, blank: Boolean = false, onConfirm: (String) -> Unit) {
+fun TextDialog(title: String, initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     val context = LocalContext.current
     var value by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     fun confirm() {
         val text = value.text.trim().replace("\t", " ")
-        if (text.isEmpty() && !blank) return
+        if (text.isEmpty()) return
         val bad = TextShape.unwritable(text)
         if (bad == null) onConfirm(text) else Toast.makeText(context, tr(R.string.pdf_character_unsupported, bad), Toast.LENGTH_LONG).show()
     }
@@ -480,19 +478,16 @@ fun TextDialog(title: String, initial: String, onDismiss: () -> Unit, multiline:
         title = { Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis) },
         text = {
             Column {
-                OutlinedTextField(value, { if (maxLength == null || it.text.length <= maxLength) value = it }, Modifier.fillMaxWidth().focusRequester(focus),
-                    label = { Text(stringResource(R.string.pdf_what_to_write)) }, singleLine = !multiline, maxLines = if (multiline) 5 else 1,
-                    supportingText = maxLength?.let { { Text(stringResource(R.string.pdf_characters_of, value.text.length, it)) } },
-                    keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = if (multiline) ImeAction.Default else ImeAction.Done),
-                    keyboardActions = KeyboardActions { confirm() })
-                if (maxLength == null || maxLength >= 10) TextButton({
+                OutlinedTextField(value, { value = it }, Modifier.fillMaxWidth().focusRequester(focus),
+                    label = { Text(stringResource(R.string.pdf_what_to_write)) }, maxLines = 5, keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences))
+                TextButton({
                     val date = Formats.numericDate(LocalDate.now())
                     val text = value.text.replaceRange(value.selection.min, value.selection.max, date)
-                    if (maxLength == null || text.length <= maxLength) value = TextFieldValue(text, TextRange(value.selection.min + date.length))
+                    value = TextFieldValue(text, TextRange(value.selection.min + date.length))
                 }) { Text(stringResource(R.string.pdf_today)) }
             }
         },
-        confirmButton = { TextButton(::confirm, enabled = blank || value.text.isNotBlank()) { Text(stringResource(R.string.common_done)) } },
+        confirmButton = { TextButton(::confirm, enabled = value.text.isNotBlank()) { Text(stringResource(R.string.common_done)) } },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.common_cancel)) } })
 }
 

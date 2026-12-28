@@ -66,6 +66,8 @@ fun VaultHost(model: AppViewModel) {
             Page.PASSWORD -> PasswordPage(flow)
             Page.APART -> ApartPage(flow, activity)
         }
+        // un istante, finché Android non sa del divieto: se no di una registrazione resterebbe un fotogramma
+        if (flow.secret && !flow.safe) Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { }
     }
     Asks(model, activity, save)
 }
