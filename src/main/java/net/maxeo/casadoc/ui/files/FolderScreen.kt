@@ -181,6 +181,9 @@ fun SearchScreen(files: FilesViewModel, root: File?, selecting: Boolean, categor
         }
         files.inside?.let { InsideSwitch(it.indexer, files::insideChanged) }
         Looking(files)
+        files.stoppedAt?.let {
+            Text(stringResource(R.string.files_search_more, Formats.number(it.toLong())), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
         val entries = files.entries
         if (entries == null) Note(stringResource(R.string.files_search_hint))
         else {

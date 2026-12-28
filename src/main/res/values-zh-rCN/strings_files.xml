@@ -190,6 +190,7 @@
     <string name="files_search_name">文件名</string>
     <string name="files_search_hint">输入名称的一部分，或选择类型。</string>
     <string name="files_search_none">未找到文件。</string>
+    <string name="files_search_more">还有更多结果：按名称和类型最多显示 %1$s 个。请添加关键词、选择类型或在文件夹中搜索。</string>
     <string name="files_comparing">正在比较“%1$s”</string>
     <plurals name="files_looked_at">
         <item quantity="other">已检查 %1$s 个文件</item>

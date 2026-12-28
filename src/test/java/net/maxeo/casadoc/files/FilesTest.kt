@@ -144,6 +144,31 @@ class FilesTest {
         assertThrows(CancellationException::class.java) { FileSearch.find(volume, "x", null, false, stopped) {} }
     }
 
+    @Test fun findsUpToALimit() {
+        for (i in 1..3) file("prima/nota $i.txt")
+        for (i in 4..5) file("seconda/nota $i.txt")
+        file("seconda/altro.txt")
+        val roots = listOf(File(volume, "prima"), File(volume, "seconda"))
+        val out = ArrayList<String>()
+        fun more(limit: Int, wanted: (FileEntry) -> Boolean = { true }): Boolean {
+            out.clear()
+            return FileSearch.find(roots, "nota", null, false, limit, Progress(), wanted) { out += it.name }
+        }
+        assertTrue(more(4))
+        assertEquals(4, out.size)
+        assertTrue(more(3))
+        assertEquals(3, out.size)
+        // arrivare giusto al limite non vuol dire che ce ne siano altri
+        assertFalse(more(5))
+        assertEquals(5, out.size)
+        assertFalse(more(6))
+        // quelli che non si mostrerebbero non contano
+        assertFalse(more(4) { it.name != "nota 5.txt" })
+        assertEquals(4, out.size)
+        // chi annulla non riceve un elenco a metà come se fosse finito
+        assertThrows(CancellationException::class.java) { FileSearch.find(roots, "nota", null, false, 1, Progress().apply { cancel() }, { true }) {} }
+    }
+
     @Test fun largestAndDuplicates() {
         file("a.bin", "x".repeat(100))
         file("sotto/a copia.bin", "x".repeat(100))

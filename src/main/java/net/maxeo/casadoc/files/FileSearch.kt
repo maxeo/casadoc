@@ -37,6 +37,26 @@ object FileSearch {
         }
     }
 
+    /** Lo stesso in tutte le [roots], ma dà al più [limit] file, fra quelli che vanno bene a [wanted]; vero se ce ne sono altri. */
+    fun find(roots: List<File>, query: String, category: Category?, hidden: Boolean, limit: Int, progress: Progress, wanted: (FileEntry) -> Boolean, found: (FileEntry) -> Unit): Boolean {
+        var count = 0
+        try {
+            for (root in roots) find(root, query, category, hidden, progress) {
+                if (wanted(it)) {
+                    // solo trovandone uno in più si sa che ce ne sono altri
+                    if (count == limit) throw Enough()
+                    count++
+                    found(it)
+                }
+            }
+        } catch (e: Enough) {
+            return true
+        }
+        return false
+    }
+
+    private class Enough : RuntimeException()
+
     /** I [count] file più grandi, dal più grande. */
     fun largest(roots: List<File>, count: Int, progress: Progress): List<FileEntry> {
         val best = PriorityQueue<FileEntry>(compareBy { it.size })

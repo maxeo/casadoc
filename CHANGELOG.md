@@ -5,6 +5,7 @@ The section of a version becomes the notes of its GitHub release.
 ## 0.4.13
 
 - Duplicates: if you select every copy of a file you are warned before deleting, even with the trash confirmation turned off, and you can keep one copy of each
+- Search in Phone: when there are more than 5,000 results you are told that the list stops there, and how to narrow it down
 
 ## 0.4.12
 
