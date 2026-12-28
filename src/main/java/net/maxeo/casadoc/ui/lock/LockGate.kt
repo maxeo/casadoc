@@ -100,7 +100,12 @@ private fun CoveredWhenAway() {
     val window = LocalActivity.current?.window ?: return
     val owner = LocalLifecycleOwner.current
     DisposableEffect(window, owner) {
-        fun cover(away: Boolean) = if (away) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // toglie solo il divieto messo qui: chi osserva riceve subito ON_RESUME, e quello di un file appena chiuso deve durare finché è sullo schermo
+        var covered = false
+        fun cover(away: Boolean) {
+            if (away) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else if (covered) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            covered = away
+        }
         val watch = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_PAUSE) cover(true) else if (e == Lifecycle.Event.ON_RESUME) cover(false)
         }
