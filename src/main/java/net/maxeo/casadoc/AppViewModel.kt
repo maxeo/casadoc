@@ -41,6 +41,7 @@ import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.edit.SharedNote
 import net.maxeo.casadoc.files.OpenedFile
 import net.maxeo.casadoc.ui.Notice
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.ui.files.AppOutside
 import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.delivery
@@ -865,8 +866,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         }
     }
 
-    /** Tira fuori un file ([write] ne scrive il contenuto) e lo mostra, o lo dà a un'altra app se qui non si vede. Con [cancellable] [write] guarda se si è annullato, con [offer] di un progetto di un altro editor video si chiede se farne un montaggio. */
-    fun openInner(name: String, origin: Uri? = null, cancellable: Boolean = false, offer: Boolean = true, write: (File) -> Unit) = task {
+    /** Tira fuori un file ([write] ne scrive il contenuto) e lo mostra, o lo dà a un'altra app se qui non si vede. [from] è il file in cui stava. Con [cancellable] [write] guarda se si è annullato, con [offer] di un progetto di un altro editor video si chiede se farne un montaggio. */
+    fun openInner(name: String, origin: Uri? = null, cancellable: Boolean = false, offer: Boolean = true, from: File? = null, write: (File) -> Unit) = task {
         if (cancellable) cancelled = false
         val wait = viewModelScope.launch {
             delay(350)
@@ -875,7 +876,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         val found = try {
             withContext(Dispatchers.IO) {
                 val clean = Library.fileName(name.substringAfterLast('/').substringAfterLast('\\').ifBlank { tr(R.string.common_file) }, "")
-                val file = File(File(app.shareFolder(), UUID.randomUUID().toString()).also { it.mkdirs() }, clean)
+                val file = File(app.sharing(from?.let(app::documentOf)), clean)
                 write(file)
                 val inner = innerOf(file)
                 val shared = origin?.let { editing.sharedTarget(it, file, inner.kind) }
@@ -1055,7 +1056,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         val message = UiText(if (d == null && library.idOf(file) == null) R.string.pdf_copy_in_documents else R.string.library_copy_saved_original_kept)
         work = Work(UiText(R.string.library_saving_pdf), null, false)
         val lock = locks.of(file)
-        val folder = File(lock?.folder ?: app.cacheDir, "pdf-edit/${UUID.randomUUID()}")
+        val folder = File(lock?.folder ?: WorkFiles.folder("pdf"), "edit/${UUID.randomUUID()}")
         try {
             val word = CopyName.word(item.title, done)
             val base = CopyName.base(item.title).take(CasadocFormat.MAX_TITLE - 25)
@@ -1104,8 +1105,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 val side = maxOf(info.size.width, info.size.height)
                 if (side > 4096) d.setTargetSize(maxOf(1, info.size.width * 4096 / side), maxOf(1, info.size.height * 4096 / side))
             }
-            File(app.cacheDir, "camera").mkdirs()
-            File(app.cacheDir, "camera/${UUID.randomUUID()}.jpg").also { f -> f.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) } }
+            WorkFiles.file("photo", "jpg").also { f -> f.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) } }
         }.getOrNull()
     }
 
@@ -1124,8 +1124,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             return withContext(Dispatchers.IO) {
                 // le copie già condivise da un'ora non servono più a nessuno
                 app.shareFolder().listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 3_600_000 }?.forEach { it.deleteRecursively() }
-                // col documento nel nome: se entra in cassaforte se ne vanno anche loro
-                val folder = File(app.shareFolder(), listOfNotNull(o.document, UUID.randomUUID()).joinToString("_")).also { it.mkdirs() }
+                val folder = app.sharing(o.document)
                 File(folder, o.name).also { o.make!!(it) }
             }
         } finally {

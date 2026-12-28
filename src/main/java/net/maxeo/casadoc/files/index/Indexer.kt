@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.files.Category
 import net.maxeo.casadoc.files.FileEntry
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.ui.files.PhoneStorage
 import java.io.File
 import java.util.concurrent.CancellationException
@@ -53,7 +54,7 @@ class Indexer(private val app: CasadocApp) {
 
     // fuori da ogni copia di sicurezza, anche se un giorno l'app ne facesse
     private val file = File(app.noBackupFilesDir, "index/files.db")
-    private val temporaries = File(app.cacheDir, "index")
+    private val temporaries = WorkFiles.folder("index")
 
     /** La funzione è accesa. */
     var on by mutableStateOf(saved.getBoolean("on", false))

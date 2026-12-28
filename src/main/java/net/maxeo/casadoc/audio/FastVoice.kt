@@ -20,6 +20,7 @@ import java.nio.ByteOrder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import net.maxeo.casadoc.files.WorkFiles
 
 /**
  * Oltre [ENGINE]× la voce del telefono non accelera più: misurata, una frase a 5× dura quanto a 4×. Quello che manca lo si toglie
@@ -109,7 +110,7 @@ class FastVoice(context: Context, private val attributes: AudioAttributes, priva
 
     private class Sound(val piece: Piece, val rate: Int, val pcm: ByteArray, val marks: List<WordMark>)
 
-    private val folder = folder(context)
+    private val folder = folder()
     private val pieces = ConcurrentHashMap<String, Piece>()
     private var player: Player? = null
     private var count = 0
@@ -245,7 +246,7 @@ class FastVoice(context: Context, private val attributes: AudioAttributes, priva
         /** Ogni quanto si guarda che cosa si sente: cinquanta volte al secondo. */
         private const val STEPS = 50
 
-        /** I pezzi possono dire cose private: si tolgono appena detti, e quando l'app si riapre. */
-        fun folder(context: Context) = File(context.cacheDir, "speech-live")
+        /** I pezzi possono dire cose private: si tolgono appena detti. */
+        fun folder() = WorkFiles.folder("speech-live")
     }
 }

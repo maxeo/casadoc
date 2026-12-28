@@ -16,6 +16,7 @@ import net.maxeo.casadoc.files.FileNames
 import net.maxeo.casadoc.files.FileOperations
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.Library
@@ -277,7 +278,7 @@ class PdfTooling(private val model: AppViewModel, private val scope: CoroutineSc
 
     private fun <T> working(block: (File) -> T): T {
         PDFBoxResourceLoader.init(app)
-        val work = File(folder(app), UUID.randomUUID().toString()).also { it.mkdirs() }
+        val work = File(folder(), UUID.randomUUID().toString()).also { it.mkdirs() }
         try {
             return block(work)
         } finally {
@@ -326,7 +327,7 @@ class PdfTooling(private val model: AppViewModel, private val scope: CoroutineSc
     companion object {
         private const val MAX_NAME = 180
 
-        /** Gli appoggi dei lavori: quello che resta di uno interrotto si butta all'avvio. */
-        fun folder(app: CasadocApp) = File(app.cacheDir, "pdf-tools")
+        /** Gli appoggi dei lavori. */
+        fun folder() = WorkFiles.folder("pdf-tools")
     }
 }

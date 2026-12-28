@@ -52,6 +52,11 @@ internal fun Library.finishRestore(step: () -> Unit = {}) {
         step()
         move(d, home(free(d.name)))
     }
+    // prima le voci e poi i montaggi che le usano; che i posti siano liberi l'ha già guardato chi prepara
+    for ((name, to) in listOf(VOICES_TO_ADD to projects?.voices, PROJECTS_TO_ADD to projects?.folder)) for (f in waiting(name)) {
+        step()
+        move(f, File(to ?: throw IOException("nessun posto per i progetti"), f.name).also { it.parentFile!!.mkdirs() })
+    }
     trash.mkdirs()
     for (d in waiting("trash")) {
         step()
@@ -65,3 +70,5 @@ internal fun Library.finishRestore(step: () -> Unit = {}) {
 
 internal const val FOLDERS_TO_ADD = "folders.json"
 internal const val VAULTS_TO_ADD = "vaults"
+internal const val VOICES_TO_ADD = "voices"
+internal const val PROJECTS_TO_ADD = "projects"

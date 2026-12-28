@@ -27,6 +27,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.ui.files.Delivered
 import net.maxeo.casadoc.ui.files.FileJobs
 import net.maxeo.casadoc.ui.files.SavePlace
@@ -86,7 +87,7 @@ class SpeechExport(private val context: Context, private val scope: CoroutineSco
                 withContext(NonCancellable) {
                     withContext(Dispatchers.IO) {
                         // i pezzi possono dire cose private: non restano mai
-                        folder(context).deleteRecursively()
+                        folder().deleteRecursively()
                         document.close()
                     }
                     wake.release()
@@ -106,7 +107,7 @@ class SpeechExport(private val context: Context, private val scope: CoroutineSco
         withContext(Dispatchers.IO) { make(document, title, plan, voice, speed) }
         coroutineContext.ensureActive()
         _state.value = ExportState(title, 1f)
-        val whole = File(folder(context), "audio.m4a")
+        val whole = File(folder(), "audio.m4a")
         // il posto si è scelto prima: l'esportazione è lunga e va avanti a schermo spento
         val progress = Progress { done, total, _ -> if (total > 0) _state.value = ExportState(title, done.toFloat() / total) }
         return try {
@@ -132,7 +133,7 @@ class SpeechExport(private val context: Context, private val scope: CoroutineSco
     }
 
     private suspend fun make(document: SpokenDocument, title: String, plan: ExportPlan, voice: Voice, speed: Float) {
-        val folder = folder(context)
+        val folder = folder()
         folder.deleteRecursively()
         if (!folder.mkdirs()) throw ExportException(FULL)
         val whole = File(folder, "audio.m4a")
@@ -208,8 +209,8 @@ class SpeechExport(private val context: Context, private val scope: CoroutineSco
         private val BROKEN = UiText(R.string.audio_cannot_write)
         val VOICE_STOPPED = UiText(R.string.audio_voice_stopped)
 
-        /** Dove stanno i pezzi mentre si salva; si svuota anche quando l'app si riapre. */
-        fun folder(context: Context) = File(context.cacheDir, "speech-audio")
+        /** Dove stanno i pezzi mentre si salva. */
+        fun folder() = WorkFiles.folder("speech-audio")
     }
 
     /** La voce che scrive nei file, separata da quella che si ascolta. */

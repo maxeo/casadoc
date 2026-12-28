@@ -20,6 +20,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
 import net.maxeo.casadoc.export.TiffWriter
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.photo.Photos
 import net.maxeo.casadoc.retouch.JpegWriter
 import net.maxeo.casadoc.retouch.PngWriter
@@ -51,7 +52,7 @@ class PrintPhotoTest {
     /** Comunque sia andata, di passaggio non resta niente. */
     @After fun end() {
         folder.deleteRecursively()
-        assertEquals(emptyList<String>(), File(context.cacheDir, "print").list().orEmpty().toList())
+        assertEquals(emptyList<String>(), WorkFiles.folder("print").list().orEmpty().toList())
     }
 
     private val red = Color.rgb(200, 40, 40)

@@ -6,6 +6,7 @@ import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.content.head
 import net.maxeo.casadoc.content.leavesTraces
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
@@ -77,7 +78,7 @@ private class SignedPage(file: Content, name: String, private val home: ZoneId) 
     }
 
     private fun aside(write: (OutputStream) -> Unit): Content {
-        if (onDisk) return File.createTempFile("signed", null).also(temporary::add).also { it.outputStream().buffered().use(write) }.content()
+        if (onDisk) return WorkFiles.file("signed", "tmp").also(temporary::add).also { it.outputStream().buffered().use(write) }.content()
         val out = object : ByteArrayOutputStream() {
             override fun write(b: ByteArray, off: Int, len: Int) = if (size() + len > MAX_ASIDE) throw UnreadableException(tr(R.string.common_file_too_large_here)) else super.write(b, off, len)
         }

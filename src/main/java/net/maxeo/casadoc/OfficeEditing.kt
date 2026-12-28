@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.delivery
 import net.maxeo.casadoc.edit.SafeFile
@@ -34,7 +35,7 @@ class OfficeEditing(
     // la bozza: il file com'era aprendolo e i cambi fatti
     private val home = File(app.filesDir, "draft/office")
     private val draft = File(home, "draft.json")
-    private val copies = File(app.cacheDir, "office-edit")
+    private val copies = WorkFiles.folder("office-edit")
     private val draftLock = Mutex()
     private var opening = true
 

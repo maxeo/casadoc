@@ -138,6 +138,28 @@ class VaultTracesTest {
         }
     }
 
+    /** Quello che si è aperto da dentro un archivio resta fra i file di passaggio finché l'app è viva: col suo documento se ne va prima. */
+    @Test fun openedFromInside() {
+        app.shareFolder().deleteRecursively()
+        val archives = List(2) { file("archivio$it.zip", zip(Color.RED + it)) }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            lateinit var model: AppViewModel
+            scenario.onActivity { model = ViewModelProvider(it)[AppViewModel::class.java] }
+            fun open(from: File, name: String): File {
+                ask { model.openInner(name, from = from) { it.writeText("in chiaro") } }
+                until(name) { model.inner.lastOrNull()?.file?.name == name }
+                return ask { model.inner.last().file }
+            }
+            val other = open(archives[0], "altro.txt")
+            val inside = open(archives[1], "dentro.zip")
+            val deeper = open(inside, "in fondo.txt")
+            assertTrue(other.isFile && inside.isFile && deeper.isFile)
+            ask { model.inner.clear() }
+            forget(archives[1].parentFile!!.parentFile!!)
+            assertEquals("restano solo quelli dell'altro archivio", listOf(other), app.shareFolder().walk().filter { it.isFile }.toList())
+        }
+    }
+
     @Test fun readingAloud() {
         val pdfs = List(2) { file("testo$it.pdf", "%PDF-1.4 ${UUID.randomUUID()}".toByteArray()) }
         val before = ask { app.bookmarks.lines().toSet() }

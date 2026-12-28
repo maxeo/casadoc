@@ -25,6 +25,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.studio.ClipSoundProcessor
@@ -82,7 +83,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     private var surface: SurfaceView? = null
     /** Gli ultimi fermi letti: rifacendo la composizione servono quasi sempre gli stessi. */
     private val stills = LruCache<Triple<File, Long, Int>, Bitmap>(4 * Montage.NEAR)
-    private val blank = File(context.cacheDir, "studio-blank.png")
+    private val blank = File(WorkFiles.folder("studio"), "blank.png")
 
     var playing by mutableStateOf(false)
         private set

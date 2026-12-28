@@ -14,11 +14,11 @@ import net.maxeo.casadoc.archive.Archive
 import net.maxeo.casadoc.archive.ArchiveEntry
 import net.maxeo.casadoc.archive.PasswordException
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.photo.Thumbnails
 import java.io.File
-import java.util.UUID
 
 /**
  * Le miniature delle foto dentro un archivio, solo delle righe che si stanno guardando. Un archivio che si legge solo dall'inizio
@@ -84,7 +84,7 @@ class ArchiveThumbnails(private val context: Context, private val archive: Archi
     }
 
     private suspend fun make(entries: List<ArchiveEntry>, turn: List<Waiting>): Map<String, Bitmap> = withContext(Dispatchers.IO) {
-        val folder = File(context.cacheDir, "extract/${UUID.randomUUID()}")
+        val folder = WorkFiles.fresh("extract")
         lateinit var progress: Progress
         // anche se le foto si rivelano molto più grandi di quanto dice l'indice
         val limit = entries.sumOf { it.size + (1L shl 20) }

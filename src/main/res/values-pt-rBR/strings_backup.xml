@@ -142,4 +142,40 @@
     <string name="backup_without_vault">Fazer a cópia sem o cofre</string>
     <string name="backup_made_without_vault">Cópia feita e verificada: %1$s. O cofre não está nela</string>
     <string name="backup_vault_unsaved">Não é possível copiar o cofre: os documentos dele não estão salvos. Guarde as cópias anteriores, porque elas ainda podem ter o cofre.</string>
+    <plurals name="backup_projects">
+        <item quantity="one">%1$d projeto do editor de vídeo também entra (%2$s): cortes, textos, efeitos e movimentos.</item>
+        <item quantity="many">%1$d projetos do editor de vídeo também entram (%2$s): cortes, textos, efeitos e movimentos.</item>
+        <item quantity="other">%1$d projetos do editor de vídeo também entram (%2$s): cortes, textos, efeitos e movimentos.</item>
+    </plurals>
+    <plurals name="backup_projects_outside">
+        <item quantity="one">%1$d arquivo que eles usam, de vídeo, foto ou áudio, não está na cópia: fica nas pastas do celular (%2$s).</item>
+        <item quantity="many">%1$d arquivos que eles usam, de vídeo, foto e áudio, não estão na cópia: ficam nas pastas do celular (%2$s).</item>
+        <item quantity="other">%1$d arquivos que eles usam, de vídeo, foto e áudio, não estão na cópia: ficam nas pastas do celular (%2$s).</item>
+    </plurals>
+    <string name="backup_projects_how">Copie também esses arquivos e coloque-os nas mesmas pastas. Ou, na lista de projetos, abra o menu de um projeto e escolha “%1$s” › “%2$s”: ele vai para Documentos com os arquivos dentro e, portanto, para a cópia.</string>
+    <plurals name="backup_ready_projects">
+        <item quantity="one">%1$d projeto do editor de vídeo para adicionar</item>
+        <item quantity="many">%1$d projetos do editor de vídeo para adicionar</item>
+        <item quantity="other">%1$d projetos do editor de vídeo para adicionar</item>
+    </plurals>
+    <plurals name="backup_ready_projects_same">
+        <item quantity="one">%1$d projeto do editor de vídeo que você já tem, idêntico</item>
+        <item quantity="many">%1$d projetos do editor de vídeo que você já tem, idênticos</item>
+        <item quantity="other">%1$d projetos do editor de vídeo que você já tem, idênticos</item>
+    </plurals>
+    <plurals name="backup_ready_projects_missing">
+        <item quantity="one">%1$d arquivo usado pelos projetos não foi encontrado neste celular. O projeto volta mesmo assim: coloque o arquivo na pasta dele ou procure-o no editor.</item>
+        <item quantity="many">%1$d arquivos usados pelos projetos não foram encontrados neste celular. Os projetos voltam mesmo assim: coloque os arquivos nas pastas deles ou procure-os no editor.</item>
+        <item quantity="other">%1$d arquivos usados pelos projetos não foram encontrados neste celular. Os projetos voltam mesmo assim: coloque os arquivos nas pastas deles ou procure-os no editor.</item>
+    </plurals>
+    <plurals name="backup_projects_restored">
+        <item quantity="one">%1$d projeto do editor de vídeo restaurado.</item>
+        <item quantity="many">%1$d projetos do editor de vídeo restaurados.</item>
+        <item quantity="other">%1$d projetos do editor de vídeo restaurados.</item>
+    </plurals>
+    <plurals name="backup_projects_gone">
+        <item quantity="one">Falta %1$d dos arquivos usados.</item>
+        <item quantity="many">Faltam %1$d dos arquivos usados.</item>
+        <item quantity="other">Faltam %1$d dos arquivos usados.</item>
+    </plurals>
 </resources>

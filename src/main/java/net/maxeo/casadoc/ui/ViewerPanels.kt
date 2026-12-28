@@ -50,6 +50,7 @@ import kotlinx.coroutines.launch
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.InnerFile
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.ui.files.SaveAction
 import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.rememberSavePlace
@@ -59,7 +60,6 @@ import net.maxeo.casadoc.format.ManifestItem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.library.Library
 import java.io.File
-import java.util.UUID
 
 /** Mentre il lettore lavora; dopo un secondo dice che cosa sta aprendo e si può lasciar perdere. */
 @Composable
@@ -126,6 +126,7 @@ fun SaveAsPdf(model: AppViewModel, page: ViewerPage, item: ManifestItem, onDone:
     var attach by rememberSaveable { mutableStateOf(if (document == null) false else null) }
     // il PDF pronto, mentre si sceglie dove salvarlo
     var ready by rememberSaveable { mutableStateOf<String?>(null) }
+    remember { ready?.let { WorkFiles.hold(File(it).parentFile!!) } }
     val pick = rememberSavePlace(SaveAction.SAVE) { target ->
         ready?.let { copyPdf(model, File(it), target) }
         onDone()
@@ -139,7 +140,7 @@ fun SaveAsPdf(model: AppViewModel, page: ViewerPage, item: ManifestItem, onDone:
         }
     } else if (ready == null) {
         DisposableEffect(page) {
-            val target = pdfTarget(model, item.title)
+            val target = pdfTarget(item.title)
             var running = true
             val cancel = page.pdf(item.title, target) { written ->
                 running = false
@@ -171,12 +172,8 @@ fun SaveAsPdf(model: AppViewModel, page: ViewerPage, item: ManifestItem, onDone:
     }
 }
 
-// una cartella per volta, col nome giusto dentro; quelle rimaste da un salvataggio interrotto si buttano
-private fun pdfTarget(model: AppViewModel, title: String): File {
-    val folder = File(model.app.cacheDir, "viewer-pdf")
-    folder.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 3_600_000 }?.forEach { it.deleteRecursively() }
-    return File(File(folder, UUID.randomUUID().toString()).also { it.mkdirs() }, Library.fileName(title, ".pdf"))
-}
+// una cartella per volta, col nome giusto dentro
+private fun pdfTarget(title: String) = File(WorkFiles.waiting(), Library.fileName(title, ".pdf"))
 
 /** Copia il PDF nel posto scelto, anche se intanto si chiude la schermata; [target] null: si è lasciato perdere. */
 private fun copyPdf(model: AppViewModel, file: File, target: SavePlace?) {
