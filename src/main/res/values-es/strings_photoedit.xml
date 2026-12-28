@@ -176,6 +176,7 @@
     <string name="photoedit_save_as">Guardar como…</string>
     <string name="photoedit_save_title">Cómo guardar</string>
     <string name="photoedit_with_layers">Con las capas</string>
+    <string name="photoedit_keep_layers">Con las capas, para seguir después</string>
     <string name="photoedit_finished">Imagen terminada</string>
     <string name="photoedit_format_psd">PSD</string>
     <string name="photoedit_format_psd_detail">Conserva capas, máscaras y ajustes. Lo abren muchos programas de fotos.</string>
@@ -191,6 +192,7 @@
     <string name="photoedit_about">Unos %1$s</string>
     <string name="photoedit_weighing">Calculando el tamaño…</string>
     <string name="photoedit_flat_warning">En este archivo las capas se combinan. Para seguir editándolas, guarda también una copia con las capas.</string>
+    <string name="photoedit_layers_note">Conserva las capas, pero muchas apps no lo abren. Para enviarla o verla en cualquier parte, elige una imagen terminada.</string>
     <string name="photoedit_saved">Guardado</string>
     <string name="photoedit_saved_documents">Guardado en los Documentos de CasaDoc</string>
     <string name="photoedit_saved_copy_changed">El archivo se había cambiado en otro sitio: se ha guardado una copia al lado.</string>

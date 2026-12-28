@@ -176,6 +176,7 @@
     <string name="photoedit_save_as">Salvar como…</string>
     <string name="photoedit_save_title">Como salvar</string>
     <string name="photoedit_with_layers">Com as camadas</string>
+    <string name="photoedit_keep_layers">Com as camadas, para continuar depois</string>
     <string name="photoedit_finished">Imagem pronta</string>
     <string name="photoedit_format_psd">PSD</string>
     <string name="photoedit_format_psd_detail">Mantém camadas, máscaras e ajustes. Muitos programas de foto abrem.</string>
@@ -191,6 +192,7 @@
     <string name="photoedit_about">Cerca de %1$s</string>
     <string name="photoedit_weighing">Calculando o tamanho…</string>
     <string name="photoedit_flat_warning">Neste arquivo as camadas são mescladas. Para continuar editando depois, salve também uma cópia com as camadas.</string>
+    <string name="photoedit_layers_note">Mantém as camadas, mas muitos apps não abrem. Para enviar ou ver em qualquer lugar, escolha uma imagem pronta.</string>
     <string name="photoedit_saved">Salvo</string>
     <string name="photoedit_saved_documents">Salvo nos Documentos do CasaDoc</string>
     <string name="photoedit_saved_copy_changed">O arquivo tinha sido alterado em outro lugar: uma cópia foi salva ao lado.</string>

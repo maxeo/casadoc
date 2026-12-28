@@ -2,6 +2,10 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.13
+
+- Saving from the advanced editor starts from a finished picture, JPG or PNG if parts are see-through, with the layered formats one tap below. If you added text, drawings or other photos it starts from PSD, so the layers aren't lost; the format you pick is remembered
+
 ## 0.4.12
 
 - The vault: a locked folder inside Documents, where what you put in is encrypted. Create it from the menu of Documents; it opens with your fingerprint, face or the phone's PIN, and you can remove it whenever you like: everything goes back to Documents

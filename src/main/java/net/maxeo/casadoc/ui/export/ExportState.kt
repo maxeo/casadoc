@@ -29,18 +29,22 @@ class Weighed(val bytes: Long, val quality: Int, val exact: Boolean, val unreach
 
 /** Le scelte di una schermata «Salva con nome». Formato e opzioni si ricordano, misure e nome no. */
 class ExportState(context: Context, val source: ExportSource, val exif: ByteArray?, private val work: File, val layered: List<LayeredChoice>,
+    /** Da dove si parte finché nessuno ha scelto: il formato coi livelli [keep], o senza quello un'immagine finita in [first]. */
+    keep: String?, first: ExportFormat,
     /** Il nome che nascerebbe scrivendo questo (null: niente), col formato coi livelli o con l'estensione dell'immagine finita. */
     private val naming: (String?, String?, String) -> String,
 ) {
     private val prefs = context.getSharedPreferences("export", 0)
     val formats = Exporter.formats()
 
-    var layers by mutableStateOf(layered.find { it.id == prefs.getString("layered", null) }?.id ?: layered.firstOrNull()?.id)
+    var layers by mutableStateOf(layered.find { it.id == prefs.getString("layered", null) }?.id ?: keep ?: layered.firstOrNull()?.id)
         private set
-    var picture by mutableStateOf(formats.find { it.name == prefs.getString("picture", null) } ?: ExportFormat.JPG)
+    var picture by mutableStateOf(formats.find { it.name == prefs.getString("picture", null) } ?: first)
         private set
+    // si ricorda solo un formato toccato: quello proposto dipende dalla foto, e salvarlo così com'è non vuol dire volerlo sempre
+    private var chosen = prefs.contains("layers")
     /** Si sta salvando coi livelli. */
-    var withLayers by mutableStateOf(layered.isNotEmpty() && prefs.getBoolean("layers", true))
+    var withLayers by mutableStateOf(layered.isNotEmpty() && prefs.getBoolean("layers", keep != null))
         private set
     var options by mutableStateOf(remembered(picture))
         private set
@@ -67,12 +71,14 @@ class ExportState(context: Context, val source: ExportSource, val exif: ByteArra
     fun pick(id: String) {
         layers = id
         withLayers = true
+        chosen = true
     }
 
     fun pick(f: ExportFormat) {
         if (f != picture) options = remembered(f)
         picture = f
         withLayers = false
+        chosen = true
     }
 
     fun change(o: FormatOptions) {
@@ -87,6 +93,7 @@ class ExportState(context: Context, val source: ExportSource, val exif: ByteArra
         if (p.format !in formats) return
         picture = p.format
         withLayers = false
+        chosen = true
         options = p.options
         sizing = p.size(sizing)
     }
@@ -117,7 +124,7 @@ class ExportState(context: Context, val source: ExportSource, val exif: ByteArra
     /** La scelta fatta, da ricordare e da salvare. */
     fun choose(): ExportChoice {
         val named = typed?.trim()?.takeIf { it.isNotEmpty() && it != proposed }
-        prefs.edit().putBoolean("layers", withLayers).putString("layered", layers).putString("picture", picture.name)
+        prefs.edit().apply { if (chosen) putBoolean("layers", withLayers).putString("layered", layers).putString("picture", picture.name) }
             .putInt("layered-dpi", layeredDpi ?: 0).putString("options-${picture.name}", ExportText.write(options)).apply()
         return if (withLayers) ExportChoice.Layered(layers!!, layeredDpi, named) else ExportChoice.Flat(picture, options, sizing.width, sizing.height, named)
     }
