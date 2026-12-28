@@ -50,7 +50,7 @@ The section of a version becomes the notes of its GitHub release.
 - If Android closes the app while a document is open and you have not seen the introduction yet, you find the document again, not the introduction over it
 - Damaged photos, books, documents, spreadsheets, emails and archives no longer hold up the thumbnails, the bookshelf or the app: a file that can't be read is left alone until it changes, and the bookshelf is saved as it is read
 - With the lock closed, a protected recording, document or audio file can only be paused from the notification, the headset and the widget. To go on listening, unlock CasaDoc
-- A file opened from another app while you have a book or the bookshelf open is shown at once. It used to stay hidden behind the book
+- A file opened from another app while a book, the bookshelf, the Backup page or the video editor is open is shown at once. It used to stay hidden behind them
 - Opening a big file from another app can be cancelled, and stops before the phone is full
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
 - “Two cameras” is also there on phones that don't say whether they can do it, front and back in Full HD: turn it on to try. If yours can't, it goes back to one camera

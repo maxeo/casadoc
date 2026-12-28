@@ -95,6 +95,10 @@ class MainActivity : ComponentActivity() {
         model.vault.leave()
         // né dietro un libro aperto o lo scaffale
         model.app.books.leave()
+        // né dietro la pagina delle copie o l'editor video, che salva da sé
+        model.backups.close()
+        model.videoEditor.listOpen = false
+        if (model.studio.open != null && model.studio.camera == null) model.videoEditor.close()
         val some = uris.filterNot { ShareOptions.isOwn(this, it) }.distinct().take(MAX_FILES)
         val note = if (some.isEmpty() && intent.action == Intent.ACTION_SEND) SharedNote.of(intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: intent.getStringExtra(Intent.EXTRA_TITLE), intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()) else null
         when {

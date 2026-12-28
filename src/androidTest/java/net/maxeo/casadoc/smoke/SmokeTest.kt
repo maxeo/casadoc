@@ -169,6 +169,16 @@ class SmokeTest : SmokeBase() {
         assertFalse(app.books.shelfOpen)
     }
 
+    /** Lo stesso con la pagina delle copie aperta. */
+    @Test fun unFileSopraLeCopie() {
+        screen.launch()
+        screen.press(R.string.common_settings)
+        screen.press(R.string.backup_title)
+        val file = download(Samples.SENTENCE)
+        screen.shell("am start -n ${app.packageName}/${MainActivity::class.java.name} -a ${Intent.ACTION_VIEW} -t text/plain -d file://${file.path}")
+        screen.wait("il testo del file") { true.takeIf { screen.contains(Samples.SENTENCE) } }
+    }
+
     /** Strumenti ha tutte le sue voci, si apre una di quelle in fondo e tornando indietro si è di nuovo lì. */
     @Test fun gliStrumenti() {
         screen.launch()
