@@ -6,7 +6,7 @@
 // Le regole sono quelle di ./casadoc-markdown.ts, lo stile è in ./casadoc-style.ts. Sopra CodeMirror 6.
 import { EditorSelection, EditorState, Annotation, StateEffect, StateField, Transaction, type ChangeSpec, type Range, type SelectionRange, type Text } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, WidgetType, keymap, placeholder, type DecorationSet, type KeyBinding, type ViewUpdate } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap, redo, undo } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, isolateHistory, redo, undo } from "@codemirror/commands";
 import { BARRATO, CASELLA, CORSIVO, ESCAPE, EVIDENZIATO, GRASSETTO, IMMAGINE, IMMAGINE_AMMESSA, LINK, LINK_AMMESSO, NUMERO, PUNTO, RIGA,
   SOTTOLINEATO, TITOLO, inizioBlocco,
   type ImmaginiCasadoc } from "./casadoc-markdown";
@@ -138,9 +138,14 @@ function scanInline(s: string, base: number, emit: (kind: "escape" | "image" | "
     }
     if (found) {
       const at = base + i;
-      emit(found.style.kind, found.m, at);
-      scanInline(found.m[1], at + found.style.sign.length, emit, inLink);
-      i += found.m[0].length;
+      let hit: RegExpExecArray = found.m;
+      // «***testo***»: la regola del grassetto lascia fuori l'ultimo asterisco, che invece chiude il corsivo di dentro
+      if (found.style.kind === "strong" && /^\*(?!\*)/.test(hit[1]) && s[i + hit[0].length] === "*") {
+        hit = Object.assign([`${hit[0]}*`, `${hit[1]}*`], { index: i, input: s }) as RegExpExecArray;
+      }
+      emit(found.style.kind, hit, at);
+      scanInline(hit[1], at + found.style.sign.length, emit, inLink);
+      i += hit[0].length;
       continue;
     }
     i++;
@@ -152,6 +157,15 @@ function spansOf(doc: Text, info: LineInfo): Span[] {
   const out: Span[] = [];
   scanInline(doc.sliceString(info.from, info.to), info.from, (kind, m, at) => {
     if (kind !== "escape" && kind !== "image") out.push({ kind, from: at, to: at + m[0].length });
+  });
+  return out;
+}
+
+// gli stili di un testo con quanto sono larghi i loro segni, quello di fuori prima di quelli che contiene
+function stylesIn(text: string): { kind: StyleKind; from: number; to: number; w: number }[] {
+  const out: ReturnType<typeof stylesIn> = [];
+  scanInline(text, 0, (kind, m, from) => {
+    if (kind !== "escape" && kind !== "image" && kind !== "link") out.push({ kind, from, to: from + m[0].length, w: STYLES.find((x) => x.kind === kind)!.sign.length });
   });
   return out;
 }
@@ -338,16 +352,53 @@ function setLineKind(view: EditorView, kind: "h1" | "h2" | "h3" | "bullet" | "nu
   replaceCaret(view);
 }
 
+// Il tasto di uno stile mentre lo si scrive: in fondo se ne esce (gli spazi finali restano fuori), subito dopo ci si
+// rientra, e se è aperto ma ci sono solo spazi si toglie. Altrove niente: ci pensa toggleWrap
+function stepStyle(state: EditorState, head: number, sign: string) {
+  const info = lineOf(state, head), kind = STYLES.find((x) => x.sign === sign)!.kind, w = sign.length;
+  if (head < info.from) return null;
+  const before = state.sliceDoc(info.from, head), kept = before.trimEnd(), after = state.sliceDoc(head, info.to);
+  const gap = before.length - kept.length, styles = stylesIn(kept + after), end = info.from + kept.length;
+  // dal più interno: due stili possono chiudersi insieme
+  let at = kept.length;
+  for (const s of [...styles].reverse()) {
+    if (s.to - s.w !== at) continue;
+    at = s.to;
+    if (s.kind !== kind) continue;
+    const out = info.from + at + gap;
+    const changes = gap ? [{ from: end, to: head }, { from: out, insert: before.slice(kept.length) }] : [];
+    return { changes, range: EditorSelection.cursor(out) };
+  }
+  if (gap) {
+    if (!kept.endsWith(sign) || !after.startsWith(sign) || styles.some((s) => s.from === kept.length || s.to === kept.length)) return null;
+    return { changes: [{ from: end - w, to: end }, { from: head, to: head + w }], range: EditorSelection.cursor(head - w) };
+  }
+  at = kept.length;
+  for (const s of styles) {
+    if (s.to !== at) continue;
+    at -= s.w;
+    if (s.kind === kind) return { range: EditorSelection.cursor(info.from + at) };
+  }
+  return null;
+}
+
+// l'ultima parola già scritta messa nello stile: lo stesso tasto, subito dopo, la toglie anche se il cursore è in fondo
+let wrappedWord: { doc: Text; head: number } | null = null;
+
 // ** o * intorno alla scelta (o alla parola del cursore); se c'è già, si toglie
 function toggleWrap(view: EditorView, sign: string) {
   const { state } = view, w = sign.length;
+  const again = wrappedWord?.doc === state.doc && wrappedWord.head === state.selection.main.head;
+  let word = false;
   view.dispatch(state.changeByRange((range) => {
+    const step = range.empty && !again ? stepStyle(state, range.head, sign) : null;
+    if (step) return step;
     let { from, to } = range;
     // senza una scelta il cursore resta dov'era nella parola: sceglierla la farebbe sostituire dalla lettera dopo
     const keep = (r: SelectionRange, by: number) => range.empty && to > from ? EditorSelection.cursor(Math.max(r.from, Math.min(range.head + by, r.to))) : r;
     if (range.empty) {
-      const word = state.wordAt(from);
-      if (word) ({ from, to } = word);
+      const at = state.wordAt(from);
+      if (at) ({ from, to } = at);
     }
     // gli spazi ai bordi restano fuori: «** parola**» non sarebbe grassetto
     const text = state.sliceDoc(from, to);
@@ -365,8 +416,11 @@ function toggleWrap(view: EditorView, sign: string) {
     if (inner.startsWith(sign) && inner.endsWith(sign) && inner.length >= 2 * w + 1) {
       return { changes: [{ from, to: from + w }, { from: to - w, to }], range: keep(EditorSelection.range(from, to - 2 * w), -w) };
     }
+    word = range.empty && to > from;
     return { changes: [{ from, insert: sign }, { from: to, insert: sign }], range: keep(EditorSelection.range(from + w, to + w), w) };
   }), { userEvent: "input.format", scrollIntoView: true });
+  wrappedWord = word ? { doc: view.state.doc, head: view.state.selection.main.head } : null;
+  replaceCaret(view);
 }
 
 // [scelta](https://) con l'indirizzo scelto, da scrivere; senza scelta, un testo da cambiare
@@ -401,9 +455,15 @@ function continueBlock(view: EditorView): boolean {
   if (range.head < info.from) return false;
   const lead = state.sliceDoc(line.from, info.from);
   if (info.from === info.to || !state.sliceDoc(info.from, info.to).trim()) {
-    // voce vuota: via il segno (in una citazione vuota, via un livello)
-    const keep = listy ? state.sliceDoc(line.from, info.markFrom) : state.sliceDoc(line.from, info.quoteMarks.at(-1)?.[0] ?? line.from);
-    view.dispatch({ changes: { from: line.from, to: line.to, insert: keep }, selection: { anchor: line.from + keep.length }, userEvent: "input" });
+    // voce vuota: via il segno (in una citazione vuota, via un livello). Uscendo da un elenco serve una riga vuota, se no
+    // quello che si scrive continua l'ultima voce
+    let keep = state.sliceDoc(line.from, listy ? info.markFrom : info.quoteMarks.at(-1)?.[0] ?? line.from);
+    const above = listy && line.number > 1 ? analyse(state.doc)[line.number - 2] : null;
+    if (above && ["task", "bullet", "number", "more", "text"].includes(above.kind) && state.sliceDoc(above.from, above.to).trim()) {
+      keep = `${keep.trimEnd()}\n${keep}`;
+    }
+    view.dispatch({ changes: { from: line.from, to: line.to, insert: keep }, selection: { anchor: line.from + keep.length }, userEvent: "input",
+      annotations: listy ? isolateHistory.of("full") : [], scrollIntoView: true });
     return true;
   }
   let next = lead;
@@ -424,8 +484,6 @@ function leaveStyle(view: EditorView): boolean {
     const w = STYLES.find((x) => x.kind === s.kind)?.sign.length;
     if (w && s.to - w === at) at = s.to;
   }
-  // grassetto e corsivo insieme: «***» si legge come grassetto e un asterisco
-  while (at !== range.head && state.sliceDoc(at - 1, at + 1) === "**") at++;
   if (at !== range.head) view.dispatch({ selection: { anchor: at } });
   return false;
 }
@@ -449,6 +507,13 @@ function removeMark(view: EditorView): boolean {
 }
 
 export function runCommand(view: EditorView, c: FormatCommand) {
+  // Con la tastiera che compone ancora la parola, cambiare i segni la fa riscrivere dove stava prima (Gboard 8):
+  // tolto e ridato il fuoco, la parola è confermata. Solo dove c'è EditContext (Android): senza, ci pensa Chrome, e il
+  // fuoco tolto farebbe sostituire la parola dal tasto dopo
+  if (view.compositionStarted && (view.contentDOM as { editContext?: unknown }).editContext) {
+    view.contentDOM.blur();
+    view.contentDOM.focus({ preventScroll: true });
+  }
   switch (c) {
     case "bold": case "italic": case "underline": case "strike": case "highlight":
       toggleWrap(view, STYLES.find((x) => x.command === c)!.sign);
@@ -466,9 +531,11 @@ export function activeFormats(state: EditorState): Set<FormatCommand> {
   const out = new Set<FormatCommand>(), head = state.selection.main.head, info = lineOf(state, head);
   if (info.kind === "h1" || info.kind === "h2" || info.kind === "h3" || info.kind === "bullet" || info.kind === "number" || info.kind === "task") out.add(info.kind);
   if (info.quote) out.add("quote");
-  for (const s of spansOf(state.doc, info)) {
-    if (head < s.from || head > s.to) continue;
-    out.add(s.kind === "link" ? "link" : STYLES.find((x) => x.kind === s.kind)!.command);
+  for (const s of spansOf(state.doc, info)) if (s.kind === "link" && head >= s.from && head <= s.to) out.add("link");
+  // prima e dopo i segni quello che si scrive è fuori dallo stile: il tasto è spento
+  const at = head - info.from;
+  for (const s of stylesIn(state.sliceDoc(info.from, info.to))) {
+    if (at > s.from && at < s.to) out.add(STYLES.find((x) => x.kind === s.kind)!.command);
   }
   return out;
 }
