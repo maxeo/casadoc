@@ -19,6 +19,8 @@
     <string name="vault_how_files_text">Jede Datei hat einen eigenen 256-Bit-Schlüssel und wird blockweise mit AES-256-GCM verschlüsselt: Wird ein Block verändert, verschoben oder abgeschnitten, merkt CasaDoc es. Auch Namen, Titel und Daten sind verschlüsselt.</string>
     <string name="vault_how_key">Wo der Schlüssel liegt</string>
     <string name="vault_how_key_text">Im Schlüsselspeicher von Android (Keystore), der ihn erst nach Fingerabdruck oder PIN benutzt. Er geht nie über das Netz.</string>
+    <string name="vault_how_shots">Screenshots und Aufnahmen</string>
+    <string name="vault_how_shots_text">Du kannst den ganzen Tresor in seinen Einstellungen verbergen oder eine einzelne Datei über ihr Menü: In Screenshots, Aufnahmen und beim Teilen des Bildschirms ist es dann schwarz. Bei einer einzelnen Datei bleibt die Liste sichtbar, mit dem Namen und ohne Vorschau. Seiten mit dem Wiederherstellungscode oder einem Passwort sind immer verborgen. Ton lässt sich trotzdem aufnehmen, und eine App, der du eine Datei gibst, zeigt sie auf ihre Weise. Eine Datei, die du aus dem Tresor nimmst, ist nicht mehr verborgen. Ist die App-Sperre an, bleibt ganz CasaDoc schwarz.</string>
     <string name="vault_how_limits">Was er nicht kann</string>
     <string name="vault_how_limits_text">Solange der Tresor offen ist, kann ein kompromittiertes Handy mitlesen, was du liest. Auch geschlossen bleibt sichtbar, wie viele Dateien es sind, wie groß sie sind und wann sie gespeichert wurden.</string>
     <string name="vault_how_copies">Temporäre Kopien</string>
@@ -54,7 +56,14 @@
     <string name="vault_level_tag">Passt für fast alle</string>
     <string name="vault_level_maximum">Maximal</string>
     <string name="vault_level_maximum_pro">Verlangt auch ein eigenes Passwort: Die PIN des Handys allein genügt nicht. Schließt sich, sobald du gehst.</string>
-    <string name="vault_level_maximum_con">Passwort bei jedem Öffnen, keine Bildschirmfotos, langsamere Vorschaubilder und eine Warnung vor dem Teilen.</string>
+    <string name="vault_level_maximum_con">Passwort bei jedem Öffnen, keine Screenshots, solange du sie nicht erlaubst, langsamere Vorschaubilder und eine Warnung vor dem Teilen.</string>
+    <string name="vault_shots">In Screenshots und Aufnahmen verbergen</string>
+    <string name="vault_shots_detail">Der Tresor und die darin geöffneten Dateien erscheinen schwarz, auch wenn du den Bildschirm teilst. Ton lässt sich trotzdem aufnehmen. Ist das aus, kannst du eine einzelne Datei über ihr Menü verbergen.</string>
+    <string name="vault_shots_file_hide">In Screenshots verbergen</string>
+    <string name="vault_shots_file_show">In Screenshots zeigen</string>
+    <string name="vault_shots_file_mark">In Screenshots verborgen</string>
+    <string name="vault_shots_file_done">Wenn sie offen ist, sind Screenshots und Aufnahmen schwarz. In der Liste fehlt die Vorschau, der Name bleibt sichtbar</string>
+    <string name="vault_shots_file_all">Sie ist schon verborgen: In den Einstellungen des Tresors sind es alle</string>
     <string name="vault_password_title">Dein Passwort</string>
     <string name="vault_password_lead">Du gibst es bei jedem Öffnen ein, zusammen mit Fingerabdruck oder PIN. Nimm nicht die PIN des Handys.</string>
     <string name="vault_password_after_code">Das alte brauchst du nicht mehr: Wähle ein neues. Du gibst es bei jedem Öffnen ein, zusammen mit Fingerabdruck oder PIN.</string>

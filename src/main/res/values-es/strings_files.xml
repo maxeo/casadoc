@@ -399,4 +399,15 @@
         <item quantity="many">Subir %1$d archivos</item>
         <item quantity="other">Subir %1$d archivos</item>
     </plurals>
+    <string name="files_heap_title">%1$s en la papelera</string>
+    <string name="files_heap_text">Siguen ocupando espacio hasta que vacíes la papelera.</string>
+    <string name="files_heap_more">Siguen ocupando espacio. Acabas de eliminar %1$s, el resto ya estaba ahí: al vaciar la papelera se borra todo.</string>
+    <string name="files_heap_empty">Vaciar y liberar %1$s</string>
+    <string name="files_largest_three">Los tres primeros: %1$s</string>
+    <string name="files_show_less">Mostrar menos</string>
+    <plurals name="files_copies_size">
+        <item quantity="one">%2$s en %1$d copia</item>
+        <item quantity="many">%2$s en %1$d copias</item>
+        <item quantity="other">%2$s en %1$d copias</item>
+    </plurals>
 </resources>

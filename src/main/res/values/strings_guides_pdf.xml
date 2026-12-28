@@ -2,10 +2,10 @@
     <string name="guide_fill">Fill in and sign a form</string>
     <string name="guide_fill_detail">Type in the fields and sign with your finger</string>
     <string name="guide_fill_1">In %1$s, %2$s asks for the PDF: tap the form.</string>
-    <string name="guide_fill_2">Tap a field and type.</string>
-    <string name="guide_fill_3">Tap %1$s: the text goes on the form.</string>
-    <string name="guide_fill_4">Check boxes just need a tap.</string>
-    <string name="guide_fill_5">Tap the space for the signature.</string>
+    <string name="guide_fill_2">Type in the box at the bottom: the text goes straight onto the form.</string>
+    <string name="guide_fill_3">Tap %1$s: the next field lights up.</string>
+    <string name="guide_fill_4">Tap any field to go straight to it: here, the space for the signature.</string>
+    <string name="guide_fill_5">Tap %1$s.</string>
     <string name="guide_fill_6">The phone turns sideways: sign with your finger in the box.</string>
     <string name="guide_fill_7">Tap %1$s: the signature goes in its place.</string>
     <string name="guide_fill_8">Tap %1$s.</string>

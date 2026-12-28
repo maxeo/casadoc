@@ -1,6 +1,6 @@
 /*
  * Gli strumenti PDF: la parte «Strumenti» (ui/ToolsScreen.kt), la scelta del file (ui/files/PickerScreen.kt), il visore che compila e
- * firma (ui/PdfViewer.kt, ui/PdfFill.kt, ui/SignaturePad.kt), «Unisci in un PDF» (ui/pdf/PdfMergeScreen.kt), «Dividi»
+ * firma (ui/PdfViewer.kt, ui/FillPanel.kt, ui/SignaturePad.kt), «Unisci in un PDF» (ui/pdf/PdfMergeScreen.kt), «Dividi»
  * (ui/pdf/PdfSplitScreen.kt) e le finestre di «Comprimi» e della password (ui/pdf/PdfToolSheets.kt).
  */
 'use strict';
@@ -40,6 +40,9 @@
   // una firma qualunque, nel riquadro di SignaturePad (744 × 292)
   const INK = 'M196 206c14-58 40-76 38-28-2 34 14 44 30 6 12-30 30-28 26 8-3 26 18 24 30-6 13-32 32-30 26 12-3 24 22 20 34-10 13-30 30-22 30 8 0 22 26 18 40-14 14-30 30-18 26 16-2 20 30 6 52-22 12-16 28-24 40-30';
 
+  // i campi nell'ordine in cui si compilano, e a che altezza stanno sul foglio
+  const steps = k => [...FORM.map(f => [f[0], f[2]]), ...k.d.form.choices.map((c, n) => ['c-' + n, CHECKS + n * 38]), ['signature', SIGN[1]]];
+
   const tile = (k, id) => {
     const [icon, label, c] = TOOLS[id], mine = PDF_TOOLS.includes(id);
     return `<button class="pf-tile${id == 'fill' ? ' w' : ''}"${k.on(mine ? 'tool' : 'none', mine ? id : null, { t: id })}><span class="pf-badge ${c}">${k.ico(icon)}</span><b>${k.w(label)}</b></button>`;
@@ -74,35 +77,46 @@
     return k.status() + top + `<div class="pf-chips">${chips}</div><div class="list pf-pick" data-scroll="pick">${rows}</div>` + add;
   }
 
-  /** Il modulo come lo mostra il visore: i riquadri da compilare in azzurro, i valori nuovi sopra. */
+  /** Il modulo come lo mostra il visore: i riquadri da compilare in azzurro, quello acceso col bordo, i valori nuovi sopra. */
   function page(s, k) {
+    const lit = id => s.field == id ? ' lit' : '';
     const f = k.d.form, box = (x, y, w, h) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
     const fields = FORM.map(([id, x, y, w, h]) => {
       const v = s.values[id];
       return `<p class="pf-l" style="left:${x}px;top:${y - 21}px">${k.esc(f[id])}</p><i class="pf-in" style="${box(x, y, w, h)}"></i>`
-        + `<button class="pf-box" style="${box(x, y, w, h)}"${k.on('field', id, { t: 'f-' + id })}>${v ? `<span>${k.esc(v)}</span>` : ''}</button>`;
+        + `<button class="pf-box${lit(id)}" style="${box(x, y, w, h)}"${k.on('field', id, { t: 'f-' + id })}>${v ? `<span>${k.esc(v)}</span>` : ''}</button>`;
     }).join('');
     const checks = f.choices.map((c, n) => `<i class="pf-in" style="${box(64, CHECKS + n * 38, 22, 22)}"></i><p class="pf-c" style="left:98px;top:${CHECKS + n * 38}px">${k.esc(c)}</p>`
-      + `<button class="pf-box" style="${box(64, CHECKS + n * 38, 22, 22)}"${k.on('check', n, { t: 'c-' + n })}>${s.checks.includes(n) ? `<svg viewBox="0 0 24 24" class="pf-tick"><path d="M4 13l5 5L20 6"/></svg>` : ''}</button>`).join('');
+      + `<button class="pf-box${lit('c-' + n)}" style="${box(64, CHECKS + n * 38, 22, 22)}"${k.on('check', n, { t: 'c-' + n })}>${s.checks.includes(n) ? `<svg viewBox="0 0 24 24" class="pf-tick"><path d="M4 13l5 5L20 6"/></svg>` : ''}</button>`).join('');
     const [x, y, w, h] = SIGN;
     const sign = `<p class="pf-l" style="left:${x}px;top:${y - 21}px">${k.esc(f.signature)}</p><i class="pf-in" style="${box(x, y, w, h)}"></i>`
-      + `<button class="pf-box" style="${box(x, y, w, h)}"${k.on('sign', null, { t: 'f-signature' })}>${s.sign ? `<svg viewBox="180 110 400 140" class="pf-ink"><path d="${INK}"/></svg>`
+      + `<button class="pf-box${lit('signature')}" style="${box(x, y, w, h)}"${k.on('field', 'signature', { t: 'f-signature' })}>${s.sign ? `<svg viewBox="180 110 400 140" class="pf-ink"><path d="${INK}"/></svg>`
         : `<span style="color:#3B6FB6">${k.w('pdf_signature')}</span>`}</button>`;
     return `<div class="pf-sheet" style="height:${1123 * PAGE}px"><div class="pf-page" style="transform:scale(${PAGE})"><header><h1>${k.esc(f.title)}</h1><p>${k.esc(f.subtitle)}</p></header>`
       + `<p class="pf-intro">${k.esc(f.intro)}</p><h2 style="top:290px">${k.esc(f.who)}</h2><h2 style="top:${CHECKS - 46}px">${k.esc(f.what)}</h2>${fields}${checks}${sign}<footer>${k.esc(f.footer)}</footer></div></div>`;
   }
 
+  // il riquadro in basso, come FillPanel: nome del campo, dove si scrive, avanti e indietro
+  function fillPanel(s, k, all, at, text) {
+    const f = k.d.form, sign = s.field == 'signature', n = at - FORM.length, on = s.checks.includes(n), last = at == all.length - 1;
+    const what = text ? `<div class="pf-of on"><input data-in="write" data-t="writing" value="${k.esc(s.values[s.field] || '')}"></div>`
+      : sign ? `<button class="btn wide" data-a="sign">${k.w(s.sign ? 'pdf_sign_again' : 'pdf_sign_with_finger')}</button>`
+        : `<button class="pf-ck${on ? ' on' : ''}"${k.on('check', n)}><i>${on ? k.ico('Check', 16) : ''}</i>${k.w('pdf_make_check')}</button>`;
+    return `<div class="pf-fill"><div class="pf-fh"><b>${k.esc(text || sign ? f[s.field] : f.choices[n])}</b>${k.w('common_position', at + 1, all.length)}${k.btn('leave', 'Close', k.w('pdf_fields_close'))}</div>${what}`
+      + `<div class="pf-ff">${s.field == 'date' ? `<button class="tb" data-a="none">${k.w('pdf_today_short')}</button>` : ''}<span>${last ? k.w(FORM.some(x => !s.values[x[0]]) ? 'pdf_fields_missing' : 'pdf_fields_done') : ''}</span>`
+      + `${k.btn('before', 'Back', k.w('pdf_field_previous'))}${last ? '' : `<button class="btn" data-a="next">${k.w('pdf_field_next')}</button>`}</div></div>`;
+  }
+
   function viewer(s, k) {
-    const ask = s.ask == 'text' && `<div class="pf-dlg"><div class="pf-mid"><div class="pf-box2"><h4>${k.esc(k.d.form[s.field])}</h4>`
-      + `<div class="pf-of on"><label>${k.w('pdf_what_to_write')}</label><input data-in="draft" value="${k.esc(s.draft)}"></div>`
-      + `<button class="tb" data-a="none" style="margin-top:6px">${k.w('pdf_today')}</button>`
-      + `<div class="end"><button class="tb" data-a="cancel">${k.w('common_cancel')}</button><button class="tb" data-a="done">${k.w('common_done')}</button></div></div></div>${k.keyboard()}</div>`;
+    const all = steps(k), at = all.findIndex(x => x[0] == s.field), text = at >= 0 && at < FORM.length;
     const bar = l => `<button data-a="none">${k.ico(l[0])}${k.w(l[1])}</button>`;
     return `<div class="pf-view">${k.status()}<div class="top">${k.btn('vback', 'Back', k.w('common_back'))}<b style="font-size:16px">${k.esc(s.title)}</b>`
       + (s.dirty ? `<button class="btn" data-a="save" style="margin-right:4px">${k.w('common_save')}</button>` : k.btn('none', 'Share', k.w('common_share'))) + k.btn('none', 'More', k.w('common_more')) + '</div>'
-      + `<div class="pf-stage">${page(s, k)}</div><div class="pf-vbar">${[['Sign', 'pdf_signature'], ['Letter', 'pdf_write'], ['Search', 'common_search']].map(bar).join('')}</div>`
-      + (s.dirty ? '' : `<div class="pf-hint">${k.ico('Edit')}${k.w('pdf_fill_hint')}</div>`) + '</div>'
-      + k.toast(s) + (ask || '');
+      + (at < 0 ? `<div class="pf-stage">${page(s, k)}</div><div class="pf-vbar">${[['Sign', 'pdf_signature'], ['Letter', 'pdf_write'], ['Search', 'common_search']].map(bar).join('')}</div>`
+        + (s.dirty ? '' : `<div class="pf-hint">${k.ico('Edit')}${k.w('pdf_fill_hint')}</div>`)
+        // il foglio sale quanto basta a vedere il campo, e in fondo si ferma
+        : `<div class="pf-stage near"><div style="margin-top:${-Math.round(Math.max(0, Math.min(all[at][1] - 150, 560)) * PAGE)}px">${page(s, k)}</div></div>${fillPanel(s, k, all, at, text)}${text ? k.keyboard() : ''}`) + '</div>'
+      + k.toast(s);
   }
 
   // dove si firma: di traverso, come fa l'app; si disegna in orizzontale e si gira
@@ -182,7 +196,7 @@
 .pf-chips{display:flex;gap:8px;padding:0 12px 10px;overflow:hidden;flex:none}.pf-chips .chip svg{width:18px;height:18px}
 .pf-pick .row small+small{margin-top:1px}.pf-foot{background:var(--surfaceContainer);padding:10px 16px 26px;flex:none}
 .pf-view{flex:1;display:flex;flex-direction:column;background:#202124;color:#fff;position:relative;min-height:0}.pf-view .st{color:#ddd}
-.pf-view .top{background:#000b}.pf-stage{flex:1;display:flex;align-items:center;min-height:0}
+.pf-view .top{background:#000b}.pf-stage{flex:1;display:flex;align-items:center;min-height:0;overflow:hidden}.pf-stage.near{align-items:flex-start}
 .pf-vbar{display:flex;background:#000b;padding:6px 0 24px}.pf-vbar button{flex:1;display:grid;justify-items:center;gap:3px;font-size:12px;text-align:center}
 .pf-hint{position:absolute;left:16px;right:16px;bottom:88px;margin:auto;width:fit-content;display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:16px;background:var(--primaryContainer);color:var(--onPrimaryContainer);font-size:14px;pointer-events:none}.pf-hint svg{width:20px;height:20px;flex:none}
 .pf-sheet{width:360px;position:relative;overflow:hidden;background:#fff}
@@ -194,6 +208,11 @@
 .pf-in{position:absolute;border:1.4px solid #a9bcc6;border-radius:6px;background:#f7fafb}
 .pf-box{position:absolute!important;background:#d6e6ff99!important;border:1.6px solid #7FA6E0!important;display:flex!important;align-items:center;padding:0 4px!important;color:#000;font:16px Helvetica,Arial,sans-serif!important}
 .pf-box svg{width:100%!important;height:100%!important}.pf-tick{fill:none;stroke:#0F2378;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pf-box.lit{outline:5px solid #0B6B88}
+.pf-fill{background:var(--surfaceContainer);color:var(--onSurface);border-radius:22px 22px 0 0;padding:4px 14px 12px;flex:none;position:relative}.pf-fill:last-child{padding-bottom:26px}
+.pf-fh{display:flex;align-items:center;gap:8px;color:var(--onSurfaceVariant);font-size:14px}.pf-fh b{flex:1;font-size:16px;font-weight:500;color:var(--onSurface)}
+.pf-ff{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--onSurfaceVariant)}.pf-ff>span{flex:1}
+.pf-ck{display:flex!important;align-items:center;gap:14px;min-height:48px;font-size:16px}.pf-ck i{width:20px;height:20px;border:2px solid var(--onSurfaceVariant);border-radius:3px;display:grid;place-items:center}.pf-ck.on i{background:var(--primary);border-color:var(--primary);color:var(--onPrimary)}
 .pf-ink{fill:none;stroke:#0F2378;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .pf-dlg{position:absolute;inset:0;background:#0006;display:flex;flex-direction:column;z-index:4;animation:cg-fade .2s}.pf-mid{flex:1;display:grid;place-items:center;min-height:0}
 .pf-box2{background:var(--surfaceContainerHigh);border-radius:24px;padding:22px 22px 12px;width:304px;display:grid;gap:12px}.pf-box2 h4{margin:0 0 2px;font-size:22px;font-weight:400}
@@ -232,7 +251,7 @@
     pick(s, id, k) {
       if (s.tool == 'merge') return void (s.sel = s.sel.includes(id) ? s.sel.filter(x => x != id) : [...s.sel, id]);
       s.file = id;
-      if (s.tool == 'fill') Object.assign(s, { view: 'viewer', title: base(k, id) });
+      if (s.tool == 'fill') Object.assign(s, { view: 'viewer', title: base(k, id), field: 'name' });
       else if (s.tool == 'split') Object.assign(s, { view: 'split', pages: [], mode: 'chosen' });
       else Object.assign(s, { view: 'tools', ask: s.tool == 'compress' ? 'compress' : 'lock', level: 'medium', pw: '', pw2: '' });
     },
@@ -279,24 +298,22 @@
       s.ask = null;
     },
     cancel(s) { s.ask = null; },
-    // il visore: un campo di testo chiede cosa scrivere, le caselle si spuntano, la firma apre il riquadro di traverso
-    field(s, id) { Object.assign(s, { ask: 'text', field: id, draft: s.values[id] || '' }); },
+    // il visore: si scrive in basso, col campo acceso sul foglio; le caselle si spuntano toccandole, la firma apre il riquadro di traverso
+    field(s, id) { s.field = id; },
     write(s, v) {
-      if (s.ask != 'text') Object.assign(s, { ask: 'text', field: 'name' });
-      s.draft = v;
+      if (v) s.values[s.field] = v; else delete s.values[s.field];
+      s.dirty = 1;
     },
-    draft(s, v) { s.draft = v; },
-    done(s) {
-      if (s.draft) s.values[s.field] = s.draft; else delete s.values[s.field];
-      Object.assign(s, { ask: null, dirty: 1 });
-    },
-    check(s, n) { n = +n; s.checks = s.checks.includes(n) ? s.checks.filter(x => x != n) : [...s.checks, n]; s.dirty = 1; },
+    next(s, v, k) { const all = steps(k).map(x => x[0]); s.field = all[all.indexOf(s.field) + 1] || null; },
+    before(s, v, k) { const all = steps(k).map(x => x[0]); s.field = all[Math.max(0, all.indexOf(s.field) - 1)]; },
+    leave(s) { s.field = null; },
+    check(s, n) { n = +n; s.field = 'c-' + n; s.checks = s.checks.includes(n) ? s.checks.filter(x => x != n) : [...s.checks, n]; s.dirty = 1; },
     sign(s) { s.view = 'pad'; },
     ink(s, v) { s.ink = Math.min(1, +v); },
     unsign(s) { s.view = 'viewer'; s.ink = s.sign; },
     signed(s) { Object.assign(s, { view: 'viewer', sign: 1, dirty: 1 }); },
     save(s, v, k) {
-      Object.assign(s, { title: `${s.title} (${k.w(s.sign ? 'library_suffix_signed' : 'library_suffix_filled')})`, dirty: 0, toast: k.w('library_copy_saved_original_kept') });
+      Object.assign(s, { title: `${s.title} (${k.w(s.sign ? 'library_suffix_signed' : 'library_suffix_filled')})`, dirty: 0, field: null, toast: k.w('library_copy_saved_original_kept') });
     },
     vback(s) { if (!s.dirty) s.view = 'tools'; },
     // i tasti che le guide non usano: non fanno niente, come in una foto

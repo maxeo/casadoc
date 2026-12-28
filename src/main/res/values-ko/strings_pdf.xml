@@ -25,7 +25,6 @@
     <string name="pdf_scroll_down">세로 스크롤</string>
     <string name="pdf_pages">페이지</string>
     <string name="pdf_text_only">텍스트만</string>
-    <string name="pdf_field">필드</string>
     <string name="pdf_leave_fill">작성한 내용이 사라집니다.</string>
     <string name="pdf_back_to_page">페이지로 돌아가기</string>
     <string name="pdf_go_to_page">페이지로 이동</string>
@@ -74,4 +73,13 @@
     <string name="pdf_write">쓰기</string>
     <string name="pdf_fill_hint">파란색 칸을 탭해 작성하세요</string>
     <string name="pdf_copy_in_documents">문서에 사본 저장됨: 원본은 변경되지 않았습니다</string>
+    <string name="pdf_field_of">입력란 %1$d/%2$d</string>
+    <string name="pdf_field_next">다음</string>
+    <string name="pdf_field_previous">이전 입력란</string>
+    <string name="pdf_fields_close">작성 그만하기</string>
+    <string name="pdf_fields_done">모든 입력란을 작성했습니다.</string>
+    <string name="pdf_fields_missing">아직 빈 입력란이 있습니다.</string>
+    <string name="pdf_choice_of">선택 항목 %1$d</string>
+    <string name="pdf_sign_again">다시 서명</string>
+    <string name="pdf_today_short">오늘</string>
 </resources>

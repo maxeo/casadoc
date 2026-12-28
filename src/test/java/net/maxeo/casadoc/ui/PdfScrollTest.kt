@@ -35,6 +35,12 @@ class PdfScrollTest {
         assertEquals(1, watched(rows(-2990, 3000, 3000)))
     }
 
+    /** Su uno schermo basso, mentre sale la tastiera, fra la barra e il riquadro del modulo non resta posto. */
+    @Test fun senzaPostoLaPrima() {
+        assertEquals(0, PdfScrollState.watched(rows(-100, 900, 900), -12, top = false, bottom = false))
+        assertEquals(0, PdfScrollState.watched(rows(40, 900), -12, top = false, bottom = false))
+    }
+
     @Test fun fraPagineIntereQuellaPiuInAlto() {
         assertEquals(0, watched(rows(0, 300, 300, 300, 300)))
         // spostata appena

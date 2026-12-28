@@ -25,13 +25,13 @@
     <string name="guide_space_detail">Che cosa occupa la memoria, e che cosa togliere</string>
     <string name="guide_space_1">Scorri %1$s fino a %2$s.</string>
     <string name="guide_space_2">Tocca %1$s. C\'è anche fra gli %2$s.</string>
-    <string name="guide_space_3">In cima vedi che cosa occupa la memoria. Scorri fino alla cache delle app.</string>
-    <string name="guide_space_4">Tocca %1$s: Android chiede di confermare, poi CasaDoc dice quanto si è liberato.</string>
-    <string name="guide_space_5">Più giù ci sono le cose da eliminare: non si toglie niente finché non lo decidi tu. Tocca %1$s.</string>
-    <string name="guide_space_6">Tocca %1$s: di ogni gruppo resta la copia più vecchia.</string>
-    <string name="guide_space_7">Tocca %1$s, nella barra in basso.</string>
-    <string name="guide_space_8">Conferma con %1$s.</string>
-    <string name="guide_space_end">Fatto: le copie sono nel cestino. Da lì si possono ripristinare, e svuotandolo lo spazio si libera.</string>
+    <string name="guide_space_3">In cima ci sono le cose da eliminare, con quanto occupano quando si sa: non si toglie niente finché non lo decidi tu. Tocca %1$s.</string>
+    <string name="guide_space_4">Tocca %1$s: di ogni gruppo resta la copia più vecchia.</string>
+    <string name="guide_space_5">Tocca %1$s, nella barra in basso.</string>
+    <string name="guide_space_6">Conferma con %1$s.</string>
+    <string name="guide_space_7">Nel cestino le copie occupano ancora spazio. Questo pulsante lo svuota, con tutto quello che c\'è dentro.</string>
+    <string name="guide_space_8">Conferma con %1$s: dopo non si recupera più niente.</string>
+    <string name="guide_space_end">Fatto: adesso lo spazio è libero davvero. Più giù puoi anche svuotare la cache delle app e vedere che cosa occupa la memoria.</string>
 
     <string name="guide_remote">Collegare un server o un cloud</string>
     <string name="guide_remote_detail">Un NAS, Nextcloud, Google Drive e altri</string>

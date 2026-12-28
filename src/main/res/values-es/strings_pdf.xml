@@ -25,7 +25,6 @@
     <string name="pdf_scroll_down">Desplazamiento vertical</string>
     <string name="pdf_pages">Páginas</string>
     <string name="pdf_text_only">Solo texto</string>
-    <string name="pdf_field">Campo</string>
     <string name="pdf_leave_fill">Se perderá lo que has rellenado.</string>
     <string name="pdf_back_to_page">Volver a la página</string>
     <string name="pdf_go_to_page">Ir a la página</string>
@@ -74,4 +73,13 @@
     <string name="pdf_write">Escribir</string>
     <string name="pdf_fill_hint">Toca un recuadro azul para rellenarlo</string>
     <string name="pdf_copy_in_documents">Copia guardada en Documentos: el original sigue igual</string>
+    <string name="pdf_field_of">Campo %1$d de %2$d</string>
+    <string name="pdf_field_next">Siguiente</string>
+    <string name="pdf_field_previous">Campo anterior</string>
+    <string name="pdf_fields_close">Dejar de rellenar</string>
+    <string name="pdf_fields_done">Todos los campos están rellenados.</string>
+    <string name="pdf_fields_missing">Aún quedan campos vacíos.</string>
+    <string name="pdf_choice_of">Opción %1$d</string>
+    <string name="pdf_sign_again">Repetir la firma</string>
+    <string name="pdf_today_short">Hoy</string>
 </resources>

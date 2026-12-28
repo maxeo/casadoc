@@ -50,6 +50,18 @@ class PdfText(val pages: List<PageText>, val title: String?, val author: String?
         /** Prima di ogni pagina chiede a [more], coi caratteri letti fin lì, se andare avanti: dopo un no le altre pagine mancano. */
         fun read(file: File, temporaries: File, more: (Int) -> Boolean = { true }): PdfText = read(file.content(), temporaries, more)
 
+        /** Il testo delle sole pagine [wanted], che in un documento lungo sono poche. */
+        fun pages(file: Source, temporaries: File, wanted: Set<Int>): Map<Int, FormPage> = file.pdf(temporaries).use { pdf ->
+            wanted.filter { it in 0 until pdf.numberOfPages }.sorted().associateWith { i ->
+                val pages = mutableListOf<PageText>()
+                Collector(pages) { true }.apply {
+                    setStartPage(i + 1)
+                    setEndPage(i + 1)
+                }.getText(pdf)
+                FormPage(pages.single(), pdf.getPage(i).let { p -> p.cropBox.let { PageFrame(0f, 0f, it.width, it.height, p.rotation) } }.let { it.shownWidth / it.shownHeight })
+            }
+        }
+
         fun read(file: Source, temporaries: File, more: (Int) -> Boolean = { true }): PdfText = file.pdf(temporaries).use { pdf ->
             val pages = mutableListOf<PageText>()
             Collector(pages, more).getText(pdf)

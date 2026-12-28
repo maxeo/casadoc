@@ -101,6 +101,14 @@ class ZoomState {
         }
     }
 
+    /** Ingrandisce quanto basta a riempire la larghezza, e porta in vista [area]: in un riquadro basso la pagina intera sarebbe minuscola. */
+    suspend fun approach(area: Area) {
+        if (shape.minDimension <= 0 || size.width == 0 || size.height == 0) return
+        val wide = size.width / (turned.width * fit)
+        if (scale < wide) move(wide, Offset.Zero, Offset(size.width / 2f, size.height / 2f))
+        show(area)
+    }
+
     /** Il riquadro ha cambiato altezza: se è largo uguale l'ingrandimento resta. */
     fun resize(next: IntSize) {
         val same = size.width == next.width && scale > 1.01f

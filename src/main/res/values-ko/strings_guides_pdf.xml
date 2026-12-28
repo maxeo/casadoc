@@ -2,10 +2,10 @@
     <string name="guide_fill">양식 작성하고 서명하기</string>
     <string name="guide_fill_detail">칸에 입력하고 손가락으로 서명</string>
     <string name="guide_fill_1">%1$s 화면의 %2$s 기능에서 PDF를 고릅니다. 양식을 탭하세요.</string>
-    <string name="guide_fill_2">칸을 탭하고 입력하세요.</string>
-    <string name="guide_fill_3">%1$s 버튼을 탭하세요. 텍스트가 양식에 들어갑니다.</string>
-    <string name="guide_fill_4">체크 칸은 탭하기만 하면 됩니다.</string>
-    <string name="guide_fill_5">서명란을 탭하세요.</string>
+    <string name="guide_fill_2">아래 칸에 입력하세요. 텍스트가 바로 양식에 들어갑니다.</string>
+    <string name="guide_fill_3">%1$s 버튼을 탭하면 다음 입력란이 강조됩니다.</string>
+    <string name="guide_fill_4">입력란을 탭하면 바로 그곳으로 이동합니다. 여기서는 서명란입니다.</string>
+    <string name="guide_fill_5">%1$s 버튼을 탭하세요.</string>
     <string name="guide_fill_6">휴대전화가 가로로 바뀝니다. 상자 안에 손가락으로 서명하세요.</string>
     <string name="guide_fill_7">%1$s 버튼을 탭하세요. 서명이 제자리에 들어갑니다.</string>
     <string name="guide_fill_8">%1$s 버튼을 탭하세요.</string>

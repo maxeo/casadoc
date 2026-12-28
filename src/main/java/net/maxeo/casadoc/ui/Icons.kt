@@ -116,6 +116,7 @@ object Icons {
     val Weight = stroke("Weight", "M4 20V10M10 20V4M16 20v-8M21 20H3")
     val Power = stroke("Power", "M12 3v9M7 6.5a8 8 0 1 0 10 0")
     val Eye = stroke("Eye", "M2 12q4-7 10-7t10 7q-4 7-10 7T2 12zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0")
+    val EyeOff = stroke("EyeOff", "M9.500 5.300Q10.700 5 12 5q6 0 10 7-1.300 2.300-3 3.900M6.300 6.800Q3.700 8.600 2 12q4 7 10 7 2.800 0 5.200-1.600M9.900 9.900a3 3 0 0 0 4.200 4.200M3 3l18 18")
     val Restore = stroke("Restore", "M4 4v5h5M4 9a8.500 8.500 0 1 1-.5 5M12 8v4.500l3 2")
 
     val Safe = stroke("Safe", "M5 4h14q1 0 1 1v13q0 1-1 1H5q-1 0-1-1V5q0-1 1-1M15.500 11.500a3.500 3.500 0 1 1-7 0 3.500 3.500 0 1 1 7 0M12 11.500V8M7 19v2M17 19v2")

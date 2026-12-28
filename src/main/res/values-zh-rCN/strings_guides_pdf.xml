@@ -2,10 +2,10 @@
     <string name="guide_fill">填写并签署表格</string>
     <string name="guide_fill_detail">在字段中输入，用手指签名</string>
     <string name="guide_fill_1">在“%1$s”中，“%2$s”会让你选择 PDF：点按表格。</string>
-    <string name="guide_fill_2">点按一个字段并输入。</string>
-    <string name="guide_fill_3">点按“%1$s”：文字会填到表格上。</string>
-    <string name="guide_fill_4">复选框点按即可。</string>
-    <string name="guide_fill_5">点按签名处。</string>
+    <string name="guide_fill_2">在下方的框中输入：文字会直接填到表格上。</string>
+    <string name="guide_fill_3">点按“%1$s”：下一项会高亮显示。</string>
+    <string name="guide_fill_4">点按任意一项即可直接跳到那里：这里是签名处。</string>
+    <string name="guide_fill_5">点按“%1$s”。</string>
     <string name="guide_fill_6">手机会切换为横屏：在框内用手指签名。</string>
     <string name="guide_fill_7">点按“%1$s”：签名会放到对应位置。</string>
     <string name="guide_fill_8">点按“%1$s”。</string>

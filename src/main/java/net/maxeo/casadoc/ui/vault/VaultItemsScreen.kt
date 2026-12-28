@@ -75,6 +75,7 @@ import net.maxeo.casadoc.VaultItems
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
+import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.ui.Banner
 import net.maxeo.casadoc.ui.FolderAsk
@@ -186,6 +187,8 @@ private fun VaultList(model: AppViewModel, items: VaultItems, onSettings: () -> 
         if (d.kind.isNotEmpty()) add(MenuAction(Icons.Share, tr(R.string.common_share)) { items.give(d, open = false) })
         if (d.path != null) add(MenuAction(Icons.Open, tr(R.string.common_open_with_other_app)) { items.give(d, open = true) })
         add(MenuAction(Icons.Move, tr(R.string.library_move_to_folder)) { folderAsk = FolderAsk.Move(listOf(d.id)) })
+        if (model.app.vault.covered) add(MenuAction(Icons.EyeOff, tr(R.string.vault_shots_file_mark)) { model.say(UiText(R.string.vault_shots_file_all)) })
+        else add(MenuAction(if (d.covered) Icons.Eye else Icons.EyeOff, tr(if (d.covered) R.string.vault_shots_file_show else R.string.vault_shots_file_hide)) { items.cover(d, !d.covered) })
         add(MenuAction(Icons.Upload, tr(R.string.vault_items_take_out)) { items.ask = VaultAsk.TakeOut(listOf(d.id)) })
         add(MenuAction(Icons.Trash, tr(R.string.common_delete), danger = true) { ask = ItemAsk.Trash(listOf(d.id)) })
     }
@@ -304,10 +307,10 @@ private fun Report(items: VaultItems, unread: Int) {
 
 @Composable
 private fun VaultCard(items: VaultItems, d: VaultSummary, where: String?, modifier: Modifier, selected: Boolean?, onOpen: () -> Unit, onSelect: (() -> Unit)?, actions: List<MenuAction>) {
-    val picture by produceState<Bitmap?>(null, d.id, d.size, d.path) { value = items.picture(d) }
+    val picture by produceState<Bitmap?>(null, d.id, d.size, d.path, d.covered) { value = items.picture(d) }
     SelectablePanel(modifier.fillMaxWidth(), selected, onOpen, onSelect) {
         Row(Modifier.padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 2.dp)) {
-            val image = picture
+            val image = picture.takeIf { !d.covered }
             if (selected == true) IconTile(Icons.Check, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
             else if (image != null) Image(image.asImageBitmap(), null, Modifier.size(44.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop)
             else kindColors(d.kind).let { (container, content) -> IconTile(kindIcon(d.kind), container, content) }
@@ -315,6 +318,10 @@ private fun VaultCard(items: VaultItems, d: VaultSummary, where: String?, modifi
                 Text(d.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val type = if (d.path == null) kindName(d.kind) else d.title.substringAfterLast('.', "").uppercase().ifEmpty { tr(R.string.common_file) }
                 Text(listOfNotNull(type, d.date?.let(::shortDate), sizeText(d.size)).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (d.covered) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.EyeOff, null, Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.vault_shots_file_mark), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                }
                 if (where != null) Text(where, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (d.preview.isNotEmpty()) Text(d.preview, Modifier.padding(top = 3.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val moment = d.trashed?.let { stringResource(R.string.vault_items_deleted_when, relativeDay(it)) } ?: d.changed.takeIf { it > 0 }?.let { stringResource(R.string.library_edited_when, relativeDay(it)) }

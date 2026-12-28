@@ -170,7 +170,8 @@ class PdfScrollState(val list: LazyListState) : PdfSight {
         fun watched(rows: List<IntRange>, end: Int, top: Boolean, bottom: Boolean): Int {
             if (top) return 0
             if (bottom) return rows.lastIndex
-            val seen = rows.map { minOf(it.last, end) - maxOf(it.first, 0) }
+            // mentre sale la tastiera può non restare posto per nessuna
+            val seen = rows.map { (minOf(it.last, end) - maxOf(it.first, 0)).coerceAtLeast(0) }
             return seen.indexOfFirst { it >= seen.max() * 0.9f }
         }
     }

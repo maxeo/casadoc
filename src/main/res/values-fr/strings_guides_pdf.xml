@@ -2,10 +2,10 @@
     <string name="guide_fill">Remplir et signer un formulaire</string>
     <string name="guide_fill_detail">On écrit dans les champs et on signe avec le doigt</string>
     <string name="guide_fill_1">Dans %1$s, %2$s demande le PDF\u00A0: appuyez sur le formulaire.</string>
-    <string name="guide_fill_2">Appuyez sur un champ et écrivez.</string>
-    <string name="guide_fill_3">Appuyez sur %1$s\u00A0: le texte va sur le formulaire.</string>
-    <string name="guide_fill_4">Pour les cases, il suffit de les toucher.</string>
-    <string name="guide_fill_5">Appuyez sur l\'espace prévu pour la signature.</string>
+    <string name="guide_fill_2">Écrivez dans l\'encadré du bas\u00A0: le texte va directement sur le formulaire.</string>
+    <string name="guide_fill_3">Appuyez sur %1$s\u00A0: le champ suivant s\'allume.</string>
+    <string name="guide_fill_4">Appuyez sur un champ pour y aller directement\u00A0: ici, l\'espace prévu pour la signature.</string>
+    <string name="guide_fill_5">Appuyez sur %1$s.</string>
     <string name="guide_fill_6">Le téléphone passe à l\'horizontale\u00A0: signez avec le doigt dans le cadre.</string>
     <string name="guide_fill_7">Appuyez sur %1$s\u00A0: la signature va à sa place.</string>
     <string name="guide_fill_8">Appuyez sur %1$s.</string>

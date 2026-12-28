@@ -41,6 +41,7 @@ import net.maxeo.casadoc.vault.OpenVault
 import net.maxeo.casadoc.vault.StoreReport
 import net.maxeo.casadoc.vault.UnsavedText
 import net.maxeo.casadoc.vault.VaultContent
+import net.maxeo.casadoc.vault.VaultCover
 import net.maxeo.casadoc.vault.VaultDocuments
 import net.maxeo.casadoc.vault.VaultException
 import net.maxeo.casadoc.vault.VaultLevel
@@ -115,6 +116,13 @@ class VaultItems(private val model: AppViewModel) {
     var editor by mutableStateOf<VaultEditor?>(null)
         private set
     val transfers = VaultTransfers(model, this)
+
+    /** Quello che si sta guardando va nascosto negli screenshot. Lo dice la sua scheda, che cambia prima dell'elenco. */
+    val covered: Boolean get() {
+        val x = vault.open ?: return false
+        documents
+        return (views.map { it.item } + listOfNotNull(page?.id, editor?.item)).any { id -> runCatching { VaultCover.of(x.store.item(id)) }.getOrDefault(true) }
+    }
 
     private var seen: OpenVault? = null
     private var places: VaultPlaces? = null
@@ -260,9 +268,12 @@ class VaultItems(private val model: AppViewModel) {
         }
     }
 
+    /** Un documento da nascondere negli screenshot quando è aperto, o non più. */
+    fun cover(d: VaultSummary, on: Boolean) = change(if (on) UiText(R.string.vault_shots_file_done) else null) { it.cover(d.id, on) }
+
     suspend fun picture(d: VaultSummary): Bitmap? {
         val x = vault.open ?: return null
-        val path = d.path ?: return null
+        val path = d.path?.takeIf { !d.covered } ?: return null
         return pictures.of(x, d) { content(x, d.id, path) }.takeIf { vault.open === x }
     }
 
@@ -281,7 +292,8 @@ class VaultItems(private val model: AppViewModel) {
         }
         val own = content(x, d.id, d.path) ?: throw VaultException(VaultProblem.GONE)
         val kind = withContext(Dispatchers.IO) { of(x).kind(d.id, d.path) }
-        val others = around.filter { it.folder == d.folder && it.path != null && it.trashed == null }.mapNotNull { o ->
+        // sfogliando da uno che si può fotografare non si arriva a uno nascosto: passando dall'uno all'altro si vedrebbe
+        val others = around.filter { (vault.covered || it.covered == d.covered) && it.folder == d.folder && it.path != null && it.trashed == null }.mapNotNull { o ->
             val k = if (o.id == d.id) kind else FileTypes.of(o.title)?.kind ?: return@mapNotNull null
             if (k.media && kind.media || k == FileKind.AUDIO && kind == FileKind.AUDIO) content(x, o.id, o.path!!)?.let { Triple(entry(o.id, o.path, o.title), it, k) } else null
         }

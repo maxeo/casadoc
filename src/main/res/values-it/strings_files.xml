@@ -399,4 +399,15 @@
         <item quantity="many">Carica %1$d file</item>
         <item quantity="other">Carica %1$d file</item>
     </plurals>
+    <string name="files_heap_title">%1$s nel cestino</string>
+    <string name="files_heap_text">Occupano ancora spazio, finché non svuoti il cestino.</string>
+    <string name="files_heap_more">Occupano ancora spazio. %1$s li hai eliminati adesso, il resto c\'era già: svuotando il cestino va via tutto.</string>
+    <string name="files_heap_empty">Svuota e libera %1$s</string>
+    <string name="files_largest_three">I primi tre: %1$s</string>
+    <string name="files_show_less">Mostra meno</string>
+    <plurals name="files_copies_size">
+        <item quantity="one">%2$s in %1$d copia</item>
+        <item quantity="many">%2$s in %1$d copie</item>
+        <item quantity="other">%2$s in %1$d copie</item>
+    </plurals>
 </resources>

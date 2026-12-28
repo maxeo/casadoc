@@ -20,8 +20,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.audio.Mark
@@ -86,6 +88,12 @@ class PagerSight(private val pager: PagerState) : PdfSight {
     override suspend fun show(page: Int, area: Area, whole: Area) {
         if (pager.currentPage != page) pager.animateScrollToPage(page)
         zooms[page]?.show(area)
+    }
+
+    /** Come [show], ma abbastanza vicino da leggere anche in poco posto; aspetta che la pagina ci sia. */
+    suspend fun approach(page: Int, area: Area) {
+        if (pager.currentPage != page) pager.scrollToPage(page)
+        snapshotFlow { zooms[page]?.takeIf { pager.settledPage == page && it.shape != Size.Zero && it.size != IntSize.Zero } }.filterNotNull().first().approach(area)
     }
 }
 

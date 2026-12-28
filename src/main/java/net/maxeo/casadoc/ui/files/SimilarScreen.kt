@@ -71,6 +71,7 @@ fun SimilarScreen(model: AppViewModel, files: FilesViewModel, selecting: Boolean
             FilterChip(k == kind, { files.showSimilar(k) }, { Text(stringResource(k.label) + if (count > 0) " · $count" else "") })
         }
     }
+    if (!selecting) HeapCard(files, above = true, Modifier.padding(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 8.dp))
     Looking(files)
     if (found == null) return@Column if (files.looking == null) Loading() else Unit
     val groups = found.groups(kind)

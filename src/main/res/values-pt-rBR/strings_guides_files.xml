@@ -25,13 +25,13 @@
     <string name="guide_space_detail">O que ocupa o armazenamento e o que remover</string>
     <string name="guide_space_1">Role %1$s até %2$s.</string>
     <string name="guide_space_2">Toque em %1$s. Também fica em %2$s.</string>
-    <string name="guide_space_3">No alto você vê o que ocupa o armazenamento. Role até o cache dos apps.</string>
-    <string name="guide_space_4">Toque em %1$s: o Android pede para confirmar, depois o CasaDoc diz quanto foi liberado.</string>
-    <string name="guide_space_5">Mais abaixo estão as coisas que podem ser excluídas: nada sai até você decidir. Toque em %1$s.</string>
-    <string name="guide_space_6">Toque em %1$s: de cada grupo fica a cópia mais antiga.</string>
-    <string name="guide_space_7">Toque em %1$s, na barra de baixo.</string>
-    <string name="guide_space_8">Confirme com %1$s.</string>
-    <string name="guide_space_end">Pronto: as cópias estão na lixeira. Dá para restaurá-las de lá, e esvaziar a lixeira libera o espaço.</string>
+    <string name="guide_space_3">No alto estão as coisas que podem ser excluídas, com o tamanho quando se sabe: nada sai até você decidir. Toque em %1$s.</string>
+    <string name="guide_space_4">Toque em %1$s: de cada grupo fica a cópia mais antiga.</string>
+    <string name="guide_space_5">Toque em %1$s, na barra de baixo.</string>
+    <string name="guide_space_6">Confirme com %1$s.</string>
+    <string name="guide_space_7">Na lixeira, as cópias ainda ocupam espaço. Este botão a esvazia, com tudo o que há nela.</string>
+    <string name="guide_space_8">Confirme com %1$s: depois disso, nada pode ser recuperado.</string>
+    <string name="guide_space_end">Pronto: agora o espaço está livre de verdade. Mais abaixo você também pode limpar o cache dos apps e ver o que ocupa o armazenamento.</string>
 
     <string name="guide_remote">Conectar um servidor ou uma nuvem</string>
     <string name="guide_remote_detail">Um NAS, Nextcloud, Google Drive e outros</string>

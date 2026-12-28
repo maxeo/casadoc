@@ -9,6 +9,7 @@ import net.maxeo.casadoc.vault.OpenVault
 import net.maxeo.casadoc.vault.RecoveryCode
 import net.maxeo.casadoc.vault.SealedSource
 import net.maxeo.casadoc.vault.Trouble
+import net.maxeo.casadoc.vault.VaultCover
 import net.maxeo.casadoc.vault.VaultException
 import net.maxeo.casadoc.vault.VaultFolder
 import net.maxeo.casadoc.vault.VaultKit
@@ -39,6 +40,31 @@ class VaultReturnTest : VaultBackupKit() {
         val to = kit()
         to.bring(data)
         assertTrue(to.bring(data).nothing)
+    }
+
+    @Test fun whatIsCoveredComesBackCovered() {
+        val x = kit()
+        val f = x.fill(code = null)
+        val id = x.open(f).use { v ->
+            VaultCover.setAll(v.store, VaultLevel.RECOMMENDED, true)
+            v.store.items().first { it["file/a.txt"] != null }.id.also { VaultCover.set(v.store, it, true) }
+        }
+        val data = x.copy()
+        // dove non c'è più torna tutto
+        x.withoutVault()
+        x.bring(data)
+        val back = x.place.ready(x.library)!!
+        x.open(back).use { v -> assertTrue(VaultCover.all(v.store, VaultLevel.RECOMMENDED) && VaultCover.of(v.store.item(id))) }
+        // dove c'è già, la scelta di qui resta, e il documento tolto torna nascosto
+        x.open(back).use { v ->
+            VaultCover.setAll(v.store, VaultLevel.RECOMMENDED, false)
+            v.store.delete(id)
+        }
+        x.bring(data)
+        x.open(back).use { v ->
+            assertEquals(1, v.joinSame().added)
+            assertTrue(!VaultCover.all(v.store, VaultLevel.RECOMMENDED) && VaultCover.of(v.store.item(id)))
+        }
     }
 
     @Test fun theSameVaultGetsWhatIsMissing() {

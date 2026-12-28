@@ -89,14 +89,13 @@ internal fun TrashPanel(items: List<TrashItem>, shown: TrashPart?, onShow: (Tras
     }
 }
 
-/** Che cosa svuotare: tutto o uno solo dei due cestini, se c'è qualcosa in entrambi. */
+/** Che cosa svuotare di [items]: tutto o uno solo dei due cestini, se c'è qualcosa in entrambi; [shown] è la parte che si sta guardando. */
 @Composable
-internal fun EmptyTrashDialog(files: FilesViewModel, onDismiss: () -> Unit) {
-    val items = files.trashed.orEmpty()
+internal fun EmptyTrashDialog(items: List<TrashItem>, shown: TrashPart?, onDismiss: () -> Unit, onEmpty: (List<TrashItem>) -> Unit) {
     val totals = remember(items) { TrashTotals(items) }
     val both = totals[TrashPart.ANDROID].count > 0 && totals[TrashPart.CASADOC].count > 0
     // si parte dal cestino che si sta guardando
-    var chosen by remember { mutableStateOf(files.trashPart?.let { if (it == TrashPart.ANDROID) it else TrashPart.CASADOC }.takeIf { both }) }
+    var chosen by remember { mutableStateOf(shown?.let { if (it == TrashPart.ANDROID) it else TrashPart.CASADOC }.takeIf { both }) }
     AlertDialog(onDismiss,
         title = { Text(stringResource(R.string.files_trash_empty_title), style = MaterialTheme.typography.headlineSmall) },
         text = {
@@ -117,7 +116,7 @@ internal fun EmptyTrashDialog(files: FilesViewModel, onDismiss: () -> Unit) {
         confirmButton = {
             TextButton({
                 onDismiss()
-                files.deleteForever(items.filter { chosen?.holds(it) != false })
+                onEmpty(items.filter { chosen?.holds(it) != false })
             }, enabled = items.isNotEmpty(), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.files_delete_forever)) }
         },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.common_cancel)) } })

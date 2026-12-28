@@ -20,4 +20,5 @@
     <plurals name="similar_whole_groups">
         <item quantity="other">%1$d個のグループですべての写真が選択されているため、1枚も残りません。</item>
     </plurals>
+    <string name="similar_waste">各グループの最良の1枚を残すと最大%1$s</string>
 </resources>

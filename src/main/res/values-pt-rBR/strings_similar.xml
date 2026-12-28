@@ -24,4 +24,5 @@
         <item quantity="many">Não sobraria nenhuma foto de %1$d grupos: você escolheu todas.</item>
         <item quantity="other">Não sobraria nenhuma foto de %1$d grupos: você escolheu todas.</item>
     </plurals>
+    <string name="similar_waste">Até %1$s, mantendo a melhor de cada grupo</string>
 </resources>

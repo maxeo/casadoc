@@ -22,4 +22,5 @@
         <item quantity="one">No photo would be left of %1$d group: you have selected them all.</item>
         <item quantity="other">No photo would be left of %1$d groups: you have selected them all.</item>
     </plurals>
+    <string name="similar_waste">Up to %1$s, keeping the best of each group</string>
 </resources>

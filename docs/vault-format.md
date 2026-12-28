@@ -46,7 +46,7 @@ bytes. Written as seven groups of four.
 | --- | --- |
 | `keys`, `keys.copy` | the same JSON twice, followed by the SHA-256 of that JSON in hex. Fields: `format`, `version`, `id`, `revision`, `level` (`easy`, `recommended`, `maximum`), `phone`, `code`, `previous`. The readable copy with the highest revision counts |
 | `moving` | plain JSON, the moves to finish: `kind`, `item`, `document`, `stamp` |
-| `catalog` | sealed: `folders`, `revision`, and `items`, the last known revision of every document |
+| `catalog` | sealed: `folders`, `revision`, `items`, the last known revision of every document, and `extra` (for the app), only if there is something in it |
 | `items/<document>/meta` | sealed: the card |
 | `items/<document>/<random>` | one encrypted file |
 | `items/<document>/meta.new` | only while joining: the card for this vault, beside the one of the vault it came from. Used if `meta` doesn't open |
@@ -62,6 +62,11 @@ associated data of the encrypted file: it stays the one the file was born with, 
 
 `extra.places` keeps reading positions: file path, then `seconds` (audio and video) or `page` (the viewers' place). `derived/picture` is the
 thumbnail in WebP; at the `maximum` level it is never written, and it is removed when the level is raised.
+
+**Hidden in screenshots.** `extra.covered`, `true`, in the card of a document; in the catalog `extra.covered` is an object with `maximum` and `other`,
+the choice for the whole vault at that level and at the other two. When missing, a document isn't covered and the vault is only in Maximum. An older
+CasaDoc ignores the fields: it keeps the one in the card and drops the one in the catalog at its next write. Joining two vaults keeps the catalog's
+choice of the open one.
 
 **Encrypted file.** Tink's AES256-GCM-HKDF streaming format, 256 KiB segments: one byte with the header size (40), 32 bytes of salt, 7 of nonce
 prefix, then the segments, each with its 16-byte tag. The first one is shorter by the header. The segment key is HKDF-SHA256 of the file key with

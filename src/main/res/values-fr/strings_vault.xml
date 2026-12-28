@@ -19,6 +19,8 @@
     <string name="vault_how_files_text">Chaque fichier a sa propre clé de 256 bits et est chiffré par blocs avec AES-256-GCM : si un bloc est modifié, déplacé ou coupé, CasaDoc s\'en aperçoit. Les noms, les titres et les dates sont chiffrés aussi.</string>
     <string name="vault_how_key">Où se trouve la clé</string>
     <string name="vault_how_key_text">Dans le magasin de clés d\'Android (Keystore), qui ne l\'utilise qu\'après l\'empreinte ou le code du téléphone. Elle ne passe jamais par le réseau.</string>
+    <string name="vault_how_shots">Captures et enregistrements d\'écran</string>
+    <string name="vault_how_shots_text">Vous pouvez masquer tout le coffre-fort dans ses réglages, ou un seul fichier depuis son menu : les captures, les enregistrements et le partage d\'écran montrent du noir. Avec un seul fichier, la liste peut encore être capturée, avec son nom et sans aperçu. Les pages avec le code de récupération ou un mot de passe sont toujours masquées. Le son peut quand même être enregistré, et une application à qui vous donnez un fichier l\'affiche à sa façon. Un fichier sorti du coffre-fort n\'est plus masqué. Si le verrouillage est activé, tout CasaDoc reste noir.</string>
     <string name="vault_how_limits">Ce qu\'il ne peut pas faire</string>
     <string name="vault_how_limits_text">Quand le coffre-fort est ouvert, un téléphone compromis peut lire ce que vous lisez. Une fois fermé, on voit encore combien de fichiers il contient, leur taille et quand ils ont été écrits.</string>
     <string name="vault_how_copies">Copies temporaires</string>
@@ -54,7 +56,14 @@
     <string name="vault_level_tag">Convient à presque tout le monde</string>
     <string name="vault_level_maximum">Maximal</string>
     <string name="vault_level_maximum_pro">Demande aussi un mot de passe à vous : le code du téléphone ne suffit pas. Se ferme dès que vous sortez.</string>
-    <string name="vault_level_maximum_con">Mot de passe à chaque ouverture, pas de captures d\'écran, aperçus plus lents et un avertissement avant de partager.</string>
+    <string name="vault_level_maximum_con">Mot de passe à chaque ouverture, pas de captures d\'écran sauf si vous les autorisez, aperçus plus lents et un avertissement avant de partager.</string>
+    <string name="vault_shots">Masquer dans les captures et enregistrements</string>
+    <string name="vault_shots_detail">Le coffre-fort et les fichiers que vous y ouvrez apparaissent en noir, même quand vous partagez l\'écran. Le son peut quand même être enregistré. Si l\'option est désactivée, vous pouvez masquer un seul fichier depuis son menu.</string>
+    <string name="vault_shots_file_hide">Masquer dans les captures</string>
+    <string name="vault_shots_file_show">Montrer dans les captures</string>
+    <string name="vault_shots_file_mark">Masqué dans les captures</string>
+    <string name="vault_shots_file_done">Quand il est ouvert, les captures et les enregistrements sont noirs. Dans la liste, l\'aperçu a disparu mais le nom reste visible</string>
+    <string name="vault_shots_file_all">Il est déjà masqué : ils le sont tous, dans les réglages du coffre-fort</string>
     <string name="vault_password_title">Votre mot de passe</string>
     <string name="vault_password_lead">Vous l\'écrirez à chaque ouverture, avec l\'empreinte ou le code du téléphone. N\'utilisez pas ce code comme mot de passe.</string>
     <string name="vault_password_after_code">L\'ancien ne sert plus : choisissez-en un nouveau. Vous l\'écrirez à chaque ouverture, avec l\'empreinte ou le code du téléphone.</string>

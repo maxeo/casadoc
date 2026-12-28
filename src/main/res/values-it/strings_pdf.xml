@@ -25,7 +25,6 @@
     <string name="pdf_scroll_down">Scorri dall\'alto in basso</string>
     <string name="pdf_pages">Pagine</string>
     <string name="pdf_text_only">Solo testo</string>
-    <string name="pdf_field">Campo</string>
     <string name="pdf_leave_fill">Quello che hai compilato andrà perso.</string>
     <string name="pdf_back_to_page">Torna alla pagina</string>
     <string name="pdf_go_to_page">Vai alla pagina</string>
@@ -74,4 +73,13 @@
     <string name="pdf_write">Scrivi</string>
     <string name="pdf_fill_hint">Tocca un riquadro azzurro per compilarlo</string>
     <string name="pdf_copy_in_documents">Copia salvata in Documenti: l\'originale resta com\'era</string>
+    <string name="pdf_field_of">Campo %1$d di %2$d</string>
+    <string name="pdf_field_next">Avanti</string>
+    <string name="pdf_field_previous">Campo precedente</string>
+    <string name="pdf_fields_close">Smetti di compilare</string>
+    <string name="pdf_fields_done">I campi sono tutti compilati.</string>
+    <string name="pdf_fields_missing">Manca ancora qualche campo.</string>
+    <string name="pdf_choice_of">Scelta %1$d</string>
+    <string name="pdf_sign_again">Rifai la firma</string>
+    <string name="pdf_today_short">Oggi</string>
 </resources>

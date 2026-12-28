@@ -7,10 +7,10 @@
 
   guide('fill', { topic: 'pdf', screen: 'pdf-fill', icon: 'Sign', steps: [
     tap(T('form'), 'pick', 'form', { names: ['tools_title', 'tools_fill'] }),
-    type(T('f-name'), 'write', k => k.d.form.name_value),
-    tap(A('done'), 'done', null, { names: ['common_done'] }),
-    tap(T('c-1'), 'check', 1),
-    tap(T('f-signature'), 'sign'),
+    type(T('writing'), 'write', k => k.d.form.name_value),
+    tap(A('next'), 'next', null, { names: ['pdf_field_next'] }),
+    tap(T('f-signature'), 'field', 'signature'),
+    tap(A('sign'), 'sign', null, { names: ['pdf_sign_with_finger'] }),
     drag(T('ink-a'), T('ink-b'), 'ink', 1, { from: 0 }),
     tap(A('signed'), 'signed', null, { names: ['common_done'] }),
     tap(A('save'), 'save', null, { names: ['common_save'] }),

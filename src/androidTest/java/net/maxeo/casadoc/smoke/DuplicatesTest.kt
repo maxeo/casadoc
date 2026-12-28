@@ -6,6 +6,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
 import net.maxeo.casadoc.Tool
 import net.maxeo.casadoc.files.Trash
+import net.maxeo.casadoc.ui.sizeText
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -49,7 +50,11 @@ class DuplicatesTest : SmokeBase() {
         screen.press(R.string.files_duplicates)
     }
 
-    private fun trashed(vararg files: File) { screen.wait("i file nel cestino") { true.takeIf { files.none(File::exists) } } }
+    // il file si sposta prima che il cestino ne abbia la scheda: senza, alla fine resterebbe lì
+    private fun trashed(vararg files: File) { screen.wait("i file nel cestino") {
+        @Suppress("DEPRECATION") val names = Trash(Environment.getExternalStorageDirectory()).list().map { it.origin.name }
+        true.takeIf { files.none(File::exists) && files.all { it.name in names } }
+    } }
 
     @Test fun neRestaSempreUna() {
         duplicates()
@@ -57,6 +62,34 @@ class DuplicatesTest : SmokeBase() {
         screen.press(R.string.files_keep_one)
         trashed(all[1], all[2])
         assertTrue(all[0].exists())
+    }
+
+    /** Dopo un'eliminazione si dice che il cestino occupa ancora spazio, e si svuota da lì; con la conferma, che dice quanto c'è in tutto. */
+    @Test fun ilCestinoSiSvuotaDaQui() {
+        val alone = Trash(Environment.getExternalStorageDirectory()).list().isEmpty() && app.library.trashed().isEmpty()
+        duplicates()
+        choose(all[1])
+        trashed(all[1])
+        val start = screen.text(R.string.files_heap_empty, "|").substringBefore('|')
+        screen.wait("quanto occupa il cestino") { true.takeIf { screen.contains(start) } }
+        screen.press("svuota") { screen.starting(start) }
+        screen.find(R.string.files_trash_empty_title)
+        // quello che c'era già non è di questa prova: non si tocca
+        screen.press(R.string.common_cancel)
+        if (!alone) return
+        // in «Pulizia» c'è lo stesso riquadro, con quanto pesa e perché
+        screen.gone(screen.text(R.string.files_trash_empty_title))
+        screen.back()
+        screen.find(R.string.files_cleanup)
+        screen.reach(screen.text(R.string.files_heaviest_folders))
+        val size = sizeText(all[0].length())
+        screen.reach(screen.text(R.string.files_heap_title, size))
+        screen.reach(screen.text(R.string.files_heap_text))
+        screen.press(screen.text(R.string.files_heap_empty, size))
+        screen.press(R.string.files_delete_forever)
+        screen.gone(screen.text(R.string.files_trash_empty_title))
+        screen.wait("lo spazio liberato") { true.takeIf { screen.contains(screen.text(R.string.files_cache_freed, "|").split('|').maxBy { it.length }) } }
+        assertTrue(all[0].exists() && all[2].exists())
     }
 
     /** Se una copia resta non si chiede niente; del gruppo già in parte eliminato si avvisa quando si scelgono le ultime. */
