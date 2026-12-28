@@ -49,6 +49,7 @@ The section of a version becomes the notes of its GitHub release.
 - “Two cameras” is also there on phones that don't say whether they can do it, front and back in Full HD: turn it on to try. If yours can't, it goes back to one camera
 - In the video camera, tap “Microphone” to turn it off and record without sound, and again to turn it back on. With more than one microphone, the list has “Turn off the microphone”
 - Stopping a voice recording no longer freezes the app on phones that take long to close the microphone
+- Recording a video, a tap on “Pause” or “Resume” while the second camera is turning on or off is no longer lost: it takes effect as soon as the camera is done
 - When you uninstall CasaDoc, Android can ask whether to keep its data, so your documents are there if you install it again
 - Tables made with Excel have the text color of their style: headers are white on color again, instead of black
 - Spreadsheets show more of Excel's conditional colors: those decided by a formula, by the text in the cell, by the highest or lowest values,

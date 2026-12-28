@@ -24,6 +24,29 @@ internal class TakeClock(start: Long) {
     fun elapsed(now: Long) = if (paused) counted else counted + now - since
 }
 
+/** L'ultimo tocco su Pausa o Riprendi: se arriva mentre non si può fermare o riprendere, resta qui finché si può. */
+internal class PauseWish {
+    private var wanted: Boolean? = null
+
+    fun ask(on: Boolean) { wanted = on }
+
+    fun forget() { wanted = null }
+
+    /**
+     * Che cosa fare adesso, una volta sola; null se niente, o se bisogna ancora aspettare. [first] e [other] dicono se la prima e la
+     * seconda hanno già dato un fotogramma: fermato prima, un filmato comincerebbe alla ripresa, sfasato rispetto all'altro.
+     */
+    fun take(paused: Boolean, second: Second, first: Boolean, other: Boolean): Boolean? {
+        val on = wanted ?: return null
+        if (on != paused) {
+            if (second == Second.STARTING || second == Second.STOPPING) return null
+            if (on && (!first || second == Second.ON && !other)) return null
+        }
+        wanted = null
+        return on.takeIf { it != paused }
+    }
+}
+
 /**
  * Le pause di un filmato, in nanosecondi del sensore. MediaRecorder le toglie dal file ma lascia [KEPT] per non accavallare i fotogrammi.
  * Ogni registratore ha le sue: con due fotocamere non si fermano nello stesso istante.
