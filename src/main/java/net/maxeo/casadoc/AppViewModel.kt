@@ -1062,7 +1062,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             return withContext(Dispatchers.IO) {
                 // le copie già condivise da un'ora non servono più a nessuno
                 app.shareFolder().listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 3_600_000 }?.forEach { it.deleteRecursively() }
-                val folder = File(app.shareFolder(), UUID.randomUUID().toString()).also { it.mkdirs() }
+                // col documento nel nome: se entra in cassaforte se ne vanno anche loro
+                val folder = File(app.shareFolder(), listOfNotNull(o.document, UUID.randomUUID()).joinToString("_")).also { it.mkdirs() }
                 File(folder, o.name).also { o.make!!(it) }
             }
         } finally {

@@ -40,7 +40,7 @@ data class ListeningNow(val key: String?, val title: String, val subtitle: Strin
  * Ricorda che cosa si ascoltava, anche dopo che il lettore si è chiuso con la sua schermata o l'app è stata tolta dalla memoria. Tutto
  * sul thread principale.
  */
-class ListeningMemory(private val scope: CoroutineScope, private val load: () -> String?, private val save: (String) -> Unit, private val clock: () -> Long = SystemClock::elapsedRealtime, private val changed: () -> Unit) {
+class ListeningMemory(private val scope: CoroutineScope, private val load: () -> String?, private val save: (String?) -> Unit, private val clock: () -> Long = SystemClock::elapsedRealtime, private val changed: () -> Unit) {
     @Volatile var last: Listened? = Listened.decode(load())
         private set
 
@@ -53,6 +53,9 @@ class ListeningMemory(private val scope: CoroutineScope, private val load: () ->
     val ready: Boolean get() = last?.let { synchronized(loaded) { loaded[it.source] } == it.key } == true
 
     private var ticking: Job? = null
+
+    // quello che è entrato in cassaforte: chi lo sta ancora suonando non lo fa ricordare di nuovo
+    private val gone = HashSet<String>()
     private var sampled = 0.0
     private var at = 0L
 
@@ -62,7 +65,7 @@ class ListeningMemory(private val scope: CoroutineScope, private val load: () ->
             val before = Triple(last?.key, playing, ready)
             val title = last?.title
             synchronized(loaded) { loaded[source] = s.key }
-            if (s.playing && s.key != null) {
+            if (s.playing && s.key != null && path(s.key) !in gone) {
                 fun sample() {
                     sampled = position()
                     at = clock()
@@ -89,6 +92,17 @@ class ListeningMemory(private val scope: CoroutineScope, private val load: () ->
             }
             if (before != Triple(last?.key, playing, ready) || title != last?.title) changed()
         }
+    }
+
+    /** Quei file entrano in cassaforte: se l'ultima cosa ascoltata è fra loro non se ne ricorda più niente, nemmeno alla prossima volta che si salva. */
+    fun forget(paths: Set<String>) {
+        val path = last?.path?.takeIf { it in paths } ?: return
+        gone += path
+        ticking?.cancel()
+        playing = false
+        last = null
+        save(null)
+        changed()
     }
 
     /** Da fermi ci si è spostati: il lettore non cambia stato, e da solo non lo direbbe. */

@@ -129,6 +129,7 @@ class SpeechReader(private val context: Context) : Listening {
             return
         }
         stop()
+        document.before?.let { bookmarks.rename(it, document.key) }
         playOnArrive = play
         this.document = document
         _state.value = PlayerState(title = title, speed = preferences.getFloat(SPEED, 1f))
@@ -332,6 +333,14 @@ class SpeechReader(private val context: Context) : Listening {
         main.removeCallbacks(sleep)
         timer.set(choice)
         sleeping = choice
+    }
+
+    /** Se si sta leggendo uno di quei file, che entrano in cassaforte, smette e non ne tiene il segno. */
+    fun forget(paths: Set<String>) {
+        val key = document?.takeIf { it.file?.path in paths }?.key ?: return
+        // fermandosi lo scriverebbe
+        stop()
+        bookmarks[key] = null
     }
 
     /** Toglie il testo (si esce dal documento). */
