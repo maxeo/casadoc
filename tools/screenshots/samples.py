@@ -2,7 +2,7 @@
 
     python samples.py <cartella>      →  <cartella>/it-IT/… e <cartella>/en-US/…: Phone/ va sul telefono, Library/ nella libreria
 
-Le immagini di pictures/ (la scena della fotocamera e i filmati dell'editor) sono foto vere, ritagliate:
+Le immagini di pictures/ (la scena della fotocamera e i filmati dell'editor) sono foto vere, ritagliate; il tramonto di cliff.jpg è fotoritocco:
 autori e licenze stanno in src/main/assets/THIRD-PARTY-NOTICES.txt. Niente immagini fatte con l'IA: il Play Store le segnala.
 Servono pillow, numpy, pypdf, playwright con Chrome, ffmpeg e node."""
 import io

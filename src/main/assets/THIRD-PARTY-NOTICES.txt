@@ -37,7 +37,7 @@ Not open source
   Google Play services, ODML Image         Google LLC. They come with ML Kit, under the Android SDK License,
                                            https://developer.android.com/studio/terms.html
 
-Photographs in the store screenshots (cropped; not part of the app)
+Photographs in the store screenshots (cropped, and the lighthouse of the video editor recolored as a sunset; not part of the app)
   Lighthouse, camera and video editor: "Faro Les Eclaireurs (5466931524)", Leandro Neumann Ciuffo, CC BY 2.0, https://creativecommons.org/licenses/by/2.0/
     https://commons.wikimedia.org/wiki/File:Faro_Les_Eclaireurs_(5466931524).jpg
   Seagulls: "Seagulls on the rock (Unsplash)", Stephy Miehle, CC0 1.0
