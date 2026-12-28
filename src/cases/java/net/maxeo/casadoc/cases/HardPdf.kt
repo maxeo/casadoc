@@ -48,14 +48,25 @@ class HardPdf private constructor(private val out: OutputStream) {
         put("trailer\n<</Size ${places.size + 1}/Root $catalog 0 R>>\nstartxref\n$table\n%%EOF\n")
     }
 
-    /** Un documento con le pagine date: per ognuna i comandi e le voci in più del suo dizionario. */
-    private fun document(fonts: Int, pages: List<Pair<String, String>>, catalog: String = "", properties: String = "") {
+    /**
+     * Un documento con le pagine date: per ognuna i comandi e le voci in più del suo dizionario. Con [group] le pagine stanno in un albero a
+     * gruppi di quella grandezza, come fanno i programmi coi documenti lunghi, invece che in un elenco solo.
+     */
+    private fun document(fonts: Int, pages: List<Pair<String, String>>, catalog: String = "", properties: String = "", group: Int = 0) {
         val tree = reserve()
-        val kids = pages.map { (commands, more) ->
+        val groups = if (group > 0) List((pages.size + group - 1) / group) { reserve() } else emptyList()
+        val kids = pages.indices.map { i ->
+            val (commands, more) = pages[i]
             val drawing = content(commands)
-            add("<</Type/Page/Parent $tree 0 R/Contents $drawing 0 R/Resources<</Font $fonts 0 R$properties>>${if ("/MediaBox" in more) "" else "/MediaBox[0 0 595 842]"}$more>>")
+            val parent = if (group > 0) groups[i / group] else tree
+            add("<</Type/Page/Parent $parent 0 R/Contents $drawing 0 R/Resources<</Font $fonts 0 R$properties>>${if ("/MediaBox" in more) "" else "/MediaBox[0 0 595 842]"}$more>>")
         }
-        write(tree, "<</Type/Pages/Count ${kids.size}/Kids[${kids.joinToString(" ") { "$it 0 R" }}]>>")
+        fun list(numbers: List<Int>) = numbers.joinToString(" ") { "$it 0 R" }
+        groups.forEachIndexed { g, number ->
+            val own = kids.subList(g * group, minOf(kids.size, (g + 1) * group))
+            write(number, "<</Type/Pages/Parent $tree 0 R/Count ${own.size}/Kids[${list(own)}]>>")
+        }
+        write(tree, "<</Type/Pages/Count ${kids.size}/Kids[${list(if (group > 0) groups else kids)}]>>")
         finish(add("<</Type/Catalog/Pages $tree 0 R$catalog>>"))
     }
 
@@ -71,10 +82,21 @@ class HardPdf private constructor(private val out: OutputStream) {
 
         private const val HELVETICA = "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>"
 
-        /** Migliaia di pagine, ognuna col suo testo. */
-        fun pages(file: File, count: Int) = save(file) {
+        /**
+         * Migliaia di pagine, ognuna col suo testo. [long]: per decine di migliaia, con le pagine a gruppi e «zafferano» solo nell'ultima. Il
+         * testo di una pagina si compone quando la si scrive: tutte insieme non starebbero nella memoria di un telefono.
+         */
+        fun pages(file: File, count: Int, long: Boolean = false) = save(file) {
             val fonts = add("<</F1 ${add(HELVETICA)} 0 R>>")
-            document(fonts, List(count) { p -> text(60, 780, 18, "Pagina ${p + 1} di $count") + (1..45).joinToString("") { text(60, 760 - it * 15, 10, "Riga $it della pagina ${p + 1}, con parole inventate per riempirla fino in fondo.") } to "" })
+            document(fonts, object : AbstractList<Pair<String, String>>() {
+                override val size = count
+
+                override fun get(index: Int): Pair<String, String> {
+                    val p = index + 1
+                    val last = if (long && p == count) text(60, 60, 10, "Qui si parla di zafferano.") else ""
+                    return text(60, 780, 18, "Pagina $p di $count") + (1..45).joinToString("") { text(60, 760 - it * 15, 10, "Riga $it della pagina $p, con parole inventate per riempirla fino in fondo.") } + last to ""
+                }
+            }, group = if (long) 50 else 0)
         }
 
         /** Un modulo coi campi di ogni tipo, alcuni senza il disegno del valore, e una pagina girata. */

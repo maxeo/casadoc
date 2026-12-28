@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import net.maxeo.casadoc.archive.Archives
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.pdf.PdfForm
@@ -24,8 +25,8 @@ import kotlin.concurrent.thread
 
 /**
  * Apre i file difficili sul dispositivo e scrive tempo e memoria di ognuno nel log («HardCases») e in results.md, accanto alle immagini
- * delle pagine dei PDF, in Android/data/<app>/files/hard-cases. I file messi in hard-cases/more si misurano con gli altri. Come si lancia e
- * che cosa misura: docs/development.md.
+ * delle pagine dei PDF, in Android/data/<app>/files/hard-cases. I file messi in hard-cases/more si misurano con gli altri, e con `-e large 1`
+ * anche quelli molto grandi ([HardCases.large]). Come si lancia e che cosa misura: docs/development.md.
  */
 @RunWith(AndroidJUnit4::class)
 class HardCasesDeviceTest {
@@ -34,6 +35,7 @@ class HardCasesDeviceTest {
     private val folder = File(context.getExternalFilesDir(null), "hard-cases").apply { mkdirs() }
     private val work = File(context.cacheDir, "hard-cases").apply { mkdirs() }
     private val only = InstrumentationRegistry.getArguments().getString("only").orEmpty().split(',').filter { it.isNotEmpty() }
+    private val large = InstrumentationRegistry.getArguments().getString("large") == "1"
 
     /** Il massimo di memoria usato mentre si apre un file: quella di Java, che ha un limite, e quella nativa, dove Android disegna i PDF. */
     private class Peak {
@@ -68,7 +70,9 @@ class HardCasesDeviceTest {
         results.writeText("Memoria di Java al massimo: $limit MB\n\n| File | MB | Apertura ms | Prima parte ms | Tutto ms | Java MB | Nativa MB | Esito |\n|---|--:|--:|--:|--:|--:|--:|---|\n")
         val failed = ArrayList<String>()
         fun wanted(name: String) = only.isEmpty() || only.any(name::contains)
-        val files = HardCases.all.filter { wanted(it.name) }.map { it.name to { it.file(work) } } + File(folder, "more").listFiles().orEmpty().filter { wanted(it.name) }.map { it.name to { it } }
+        val big = if (large) HardCases.large else emptyList()
+        val cases = (HardCases.all + big).associateBy { it.name }
+        val files = (HardCases.all + big).filter { wanted(it.name) }.map { it.name to { it.file(work) } } + File(folder, "more").listFiles().orEmpty().filter { wanted(it.name) }.map { it.name to { it } }
         for ((name, make) in files) {
             val file = make()
             Runtime.getRuntime().gc()
@@ -79,13 +83,21 @@ class HardCasesDeviceTest {
             val before = Debug.getNativeHeapAllocatedSize()
             val peak = Peak()
             val outcome = try {
-                if (FileTypes.of(name, "")?.kind == FileKind.PDF) pdf(file, ::mark) else page(file, ::mark)
+                when (FileTypes.of(name, "")?.kind) {
+                    FileKind.PDF -> pdf(file, ::mark, readText = big.none { it.name == name })
+                    FileKind.ARCHIVE -> archive(file, ::mark)
+                    else -> page(file, ::mark)
+                }
             } catch (e: OutOfMemoryError) {
-                failed += "$name: memoria finita"
-                "MEMORIA FINITA"
+                if (cases[name]?.outOfMemory == true) {
+                    "MEMORIA FINITA (atteso)"
+                } else {
+                    failed += "$name: memoria finita"
+                    "MEMORIA FINITA"
+                }
             } catch (e: Exception) {
                 // un file rovinato può non aprirsi, gli altri no
-                if (HardCases.all.none { it.broken && it.name == name }) failed += "$name: $e"
+                if (cases[name]?.broken != true) failed += "$name: $e"
                 "${e.javaClass.simpleName}: ${e.message}"
             }
             peak.stop()
@@ -106,6 +118,16 @@ class HardCasesDeviceTest {
         "${page.info.parts.size} parti, $length" + page.info.warnings.joinToString("") { "; $it" }
     }
 
+    // apertura, prima la cartella principale, poi tutti i file: quello che fa il visore e quello che fa «Estrai tutto»
+    private fun archive(file: File, mark: () -> Unit): String = Archives.open(file).use { archive ->
+        mark()
+        val root = archive.list("").size
+        mark()
+        val all = archive.files().size
+        mark()
+        "$root righe in cima, $all file" + if (archive.truncated) ", elenco tagliato" else ""
+    }
+
     private fun draw(page: PageSource, part: Int): Long {
         if (page !is SheetSource) return page.html(part).length.toLong()
         val size = page.select(part)
@@ -113,7 +135,7 @@ class HardCasesDeviceTest {
     }
 
     // apertura e prima pagina come nel visore; «tutto» è il testo per la ricerca, che si legge a parte
-    private fun pdf(file: File, mark: () -> Unit): String = PdfPages(file).use { pdf ->
+    private fun pdf(file: File, mark: () -> Unit, readText: Boolean): String = PdfPages(file).use { pdf ->
         mark()
         var drawn = 0
         for (p in 0 until minOf(pdf.count, SHOWN)) {
@@ -129,7 +151,8 @@ class HardCasesDeviceTest {
             PdfPages(shown).use { p -> for (n in 0 until minOf(p.count, SHOWN)) p.render(n, SIDE)?.let { image -> File(folder, "${file.nameWithoutExtension}-shown-${n + 1}.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) } } }
             shown.delete()
         }
-        val text = runCatching { PdfText.read(file, work) }.fold({ t -> "${t.pages.sumOf { it.text.length }} caratteri" }, { "testo: $it" })
+        // nei PDF molto lunghi il testo intero non sta in memoria: la prova cadrebbe prima di finire
+        val text = if (!readText) "testo non letto" else runCatching { PdfText.read(file, work) }.fold({ t -> "${t.pages.sumOf { it.text.length }} caratteri" }, { "testo: $it" })
         mark()
         "$drawn pagine disegnate di ${pdf.count}, $boxes, $text"
     }

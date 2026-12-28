@@ -34,6 +34,12 @@ powershell -File tools/hard-cases/office.ps1 /path/cases   # optional: more file
 ./gradlew testDebugUnitTest --tests '*HardCasesTest' -Pmeasure=/path/cases            # -Ponly=xlsx,ods for some of them
 ```
 
+Very big files (20,000 pages, 60 MB of text, a million rows…) are in `HardCases.large`: the computer skips them, a device opens them only
+with `-e large 1` added to the command below. They are written and deleted one at a time in the app's cache, and take a few minutes more.
+The PDF text is not read for them, and a case marked `outOfMemory` may run out of memory without failing the test.
+`python tools/large-files/gen.py <folder> [names]` writes more sizes and types to measure by hand ([how](../tools/large-files/README.md));
+generated files are never tracked.
+
 On a device, `HardCasesDeviceTest` opens the same documents, PDFs included, and writes time and memory to the log (`HardCases`) and to
 `results.md` in the app's `files/hard-cases` folder on the shared storage; files put in `hard-cases/more` are opened too:
 
