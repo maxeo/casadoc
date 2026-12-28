@@ -56,6 +56,7 @@
     <string name="settings_keys_doc_order">sortieren sortierung reihenfolge datum name</string>
     <string name="settings_keys_doc_reverse">umgekehrt absteigend aufsteigend reihenfolge sortieren</string>
     <string name="settings_keys_keep_opened">öffnen mit importieren teilen behalten speichern</string>
+    <string name="settings_keys_recent_files">zuletzt verlauf letzte geöffnet liste datenschutz</string>
     <string name="settings_keys_file_order">sortieren sortierung reihenfolge datum name größe typ</string>
     <string name="settings_keys_file_reverse">umgekehrt absteigend aufsteigend reihenfolge sortieren</string>
     <string name="settings_keys_folders_first">ordner verzeichnisse zuerst oben</string>

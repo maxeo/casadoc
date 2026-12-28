@@ -2,7 +2,7 @@
 <resources>
     <string name="guide_search">Buscar também dentro dos arquivos</string>
     <string name="guide_search_detail">Pelo nome ou pelas palavras que eles contêm</string>
-    <string name="guide_search_1">Em %1$s, toque na lupa lá em cima.</string>
+    <string name="guide_search_1">Em %1$s, toque no campo de busca lá em cima.</string>
     <string name="guide_search_2">Digite parte do nome: os arquivos aparecem enquanto você digita.</string>
     <string name="guide_search_3">O X apaga o que você digitou.</string>
     <string name="guide_search_4">Agora uma palavra que só está dentro de um arquivo: pelo nome, nada aparece.</string>
@@ -35,12 +35,13 @@
 
     <string name="guide_remote">Conectar um servidor ou uma nuvem</string>
     <string name="guide_remote_detail">Um NAS, Nextcloud, Google Drive e outros</string>
-    <string name="guide_remote_1">Em %1$s, toque em %2$s.</string>
-    <string name="guide_remote_2">Escolha o serviço: aqui WebDAV, o do Nextcloud e de muitos NAS.</string>
-    <string name="guide_remote_3">Digite o endereço do servidor.</string>
-    <string name="guide_remote_4">Depois o seu usuário…</string>
-    <string name="guide_remote_5">…e a senha: ela fica neste celular, criptografada.</string>
-    <string name="guide_remote_6">Toque em %1$s: o CasaDoc testa a conexão e, se funcionar, salva.</string>
-    <string name="guide_remote_7">As pastas do servidor abrem como as do celular.</string>
+    <string name="guide_remote_1">Role %1$s até o fim.</string>
+    <string name="guide_remote_2">Toque em %1$s.</string>
+    <string name="guide_remote_3">Escolha o serviço: aqui WebDAV, o do Nextcloud e de muitos NAS.</string>
+    <string name="guide_remote_4">Digite o endereço do servidor.</string>
+    <string name="guide_remote_5">Depois o seu usuário…</string>
+    <string name="guide_remote_6">…e a senha: ela fica neste celular, criptografada.</string>
+    <string name="guide_remote_7">Toque em %1$s: o CasaDoc testa a conexão e, se funcionar, salva.</string>
+    <string name="guide_remote_8">As pastas do servidor abrem como as do celular.</string>
     <string name="guide_remote_end">Pronto: a conexão fica na primeira página de %1$s. Já no Google Drive, Dropbox e OneDrive, você entra pela página deles, no navegador.</string>
 </resources>

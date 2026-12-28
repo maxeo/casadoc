@@ -310,9 +310,9 @@ class VideoEditor(private val model: AppViewModel) {
     fun saveAsDocument(project: VideoProject) {
         val folder = model.folder.takeIf { !model.closed(it) }
         app.files.start(UiText(R.string.videodoc_saving)) { progress ->
-            app.library.createVideo(project, project.name.ifBlank { tr(R.string.common_video) }, folder, take = false, progress, studio::cover)
+            val id = app.library.createVideo(project, project.name.ifBlank { tr(R.string.common_video) }, folder, take = false, progress, studio::cover)
             app.changed()
-            Notice(UiText(R.string.videodoc_saved))
+            Notice(UiText(R.string.videodoc_saved), document = id)
         }
     }
 

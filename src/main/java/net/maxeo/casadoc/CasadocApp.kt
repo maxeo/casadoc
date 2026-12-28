@@ -85,6 +85,9 @@ class CasadocApp : Application() {
     /** Le operazioni lunghe sui file del telefono. */
     val files by lazy { FileJobs(this).also { widgets.follow(it.revision) } }
 
+    /** I file aperti di recente. */
+    val recents by lazy { RecentFiles(this) }
+
     /** L'indice del testo dei file del telefono. */
     val indexer by lazy { Indexer(this) }
 

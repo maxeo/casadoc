@@ -32,6 +32,7 @@ class VaultTraces(private val app: CasadocApp) {
         }
         attempt { ShelfScan.forget(File(app.cacheDir, "books"), app.bookStore, files) }
         attempt { shared(files) }
+        attempt { app.recents.forget(files, files.mapNotNullTo(HashSet(), ::documentOf)) }
         val paths = files.map { it.path }.toSet()
         attempt { Widgets.forget(app, paths) }
         // non si aspetta: qui si tiene ferma la libreria, e il thread principale può volerla

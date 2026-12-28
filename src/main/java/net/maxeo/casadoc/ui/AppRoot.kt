@@ -106,10 +106,14 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     // e quello della barra «Documenti / Telefono / Applicazioni»
     val barSpace = remember { mutableStateOf(0.dp) }
 
-    fun reveal(file: File) {
+    fun reveal(id: String) {
         if (!model.photoEditor.unsaved) model.photoEditor.close()
-        val id = model.app.library.idOf(file)
-        if (id != null) return model.showInDocuments(id)
+        model.showInDocuments(id)
+    }
+
+    fun reveal(file: File) {
+        model.app.library.idOf(file)?.let { return reveal(it) }
+        if (!model.photoEditor.unsaved) model.photoEditor.close()
         model.clearScreens()
         files.visit(file)
     }
@@ -118,7 +122,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     LaunchedEffect(owner) {
         // solo quando si vede: mentre si sceglie un posto gli avvisi li mostra il selettore
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            merge(model.messages.map { Notice(it) }, files.jobs.messages, model.vaultItems.transfers.notices).collectLatest { n ->
+            merge(model.messages, files.jobs.messages, model.vaultItems.transfers.notices).collectLatest { n ->
                 // coprirebbe il pulsante per andare avanti; com'è andata con gli esempi lo dice già la pagina
                 if (model.intro != null) return@collectLatest
                 if (n.videoExport && n.file != null) {
@@ -126,10 +130,12 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
                     return@collectLatest
                 }
                 // andandoci si perderebbero le modifiche non ancora salvate
-                val file = n.file?.takeIf { (model.app.library.idOf(it) != null || files.canVisit(it)) && !model.engaged }
+                val document = (n.document ?: n.file?.let(model.app.library::idOf))?.takeIf { !model.engaged }
+                val file = n.file?.takeIf { document == null && files.canVisit(it) && !model.engaged }
                 val folder = n.folder?.takeIf { !model.busy }
                 val text = n.text.toString()
                 val action = when {
+                    document != null -> tr(R.string.common_show)
                     file != null -> tr(R.string.files_go_to_folder)
                     folder != null -> tr(R.string.common_open)
                     n.retry != null -> tr(R.string.common_retry)
@@ -138,6 +144,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
                 }
                 val answer = snackbar.showSnackbar(text, action, duration = if (action != null || text.length > 50) SnackbarDuration.Long else SnackbarDuration.Short)
                 if (answer == SnackbarResult.ActionPerformed) when {
+                    document != null -> reveal(document)
                     file != null -> reveal(file)
                     folder != null -> model.samples.open(folder)
                     else -> (n.retry ?: n.undo)?.invoke()

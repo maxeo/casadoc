@@ -373,6 +373,7 @@ private fun SettingRow(s: Setting, model: AppViewModel, files: FilesViewModel, a
         }
         Setting.DOCUMENT_REVERSE -> Toggle(stringResource(s.title), stringResource(model.sort.run { if (model.descending) down else up }), model.descending, m) { model.arrange(model.sort, it) }
         Setting.KEEP_OPENED -> Toggle(stringResource(s.title), stringResource(R.string.settings_keep_opened_detail), settings.keepOpened, m, settings::keepOpened)
+        Setting.RECENT_FILES -> Toggle(stringResource(s.title), stringResource(R.string.settings_recent_files_detail), settings.recentFiles, m, model::keepRecents)
         Setting.FILE_ORDER -> Choice(stringResource(s.title), SortBy.entries, files.order.by, { stringResource(it.label) }, sheet = true, modifier = m) {
             if (it != files.order.by) files.sort(it)
         }

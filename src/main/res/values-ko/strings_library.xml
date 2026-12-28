@@ -89,6 +89,10 @@
     <string name="library_new_document">새 문서</string>
     <string name="library_new_document_title">메모, %1$s</string>
     <string name="library_welcome">내 문서를 여기에</string>
+    <string name="library_recent">최근에 연 파일</string>
+    <string name="library_recent_remove">목록에서 제거</string>
+    <string name="library_recent_other_app">다른 앱에서</string>
+    <string name="library_yours">내 문서</string>
     <string name="library_welcome_text">casadoc, PDF, Word, Excel, PowerPoint 문서, 사진 등 원하는 파일을 열거나 새로 만드세요. casadoc 하나에 메모, 할 일, 녹음, 사진을 함께 보관할 수 있습니다.</string>
     <string name="library_move_to_folder">폴더로 이동</string>
     <string name="library_search">제목 및 텍스트 검색</string>

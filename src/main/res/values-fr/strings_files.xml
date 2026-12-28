@@ -281,6 +281,7 @@
     <string name="files_internal_storage">Mémoire interne</string>
     <string name="files_sd_card">Carte SD</string>
     <string name="files_downloads">Téléchargements</string>
+    <string name="files_documents_folder">Dossier Documents</string>
     <string name="files_pictures">Images</string>
     <string name="files_music">Musique</string>
     <string name="files_old_downloads">Anciens téléchargements</string>

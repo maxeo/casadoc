@@ -12,6 +12,8 @@
     <string name="settings_reverse">Ordem inversa</string>
     <string name="settings_keep_opened">Manter os arquivos abertos por outros apps</string>
     <string name="settings_keep_opened_detail">Com “Abrir com”, vão também para os documentos; senão, são apenas abertos</string>
+    <string name="settings_recent_files">Mostrar os arquivos abertos recentemente</string>
+    <string name="settings_recent_files_detail">No topo de Documentos, para reabri-los com um toque. Os bloqueados e os que estão no cofre nunca aparecem. Ao desativar, a lista é esvaziada</string>
     <string name="settings_folders_first">Pastas antes dos arquivos</string>
     <string name="settings_confirm_delete">Pedir confirmação antes de excluir</string>
     <string name="settings_confirm_delete_detail">Os arquivos vão para a lixeira de qualquer forma, de onde podem ser restaurados</string>

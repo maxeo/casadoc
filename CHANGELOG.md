@@ -11,6 +11,10 @@ The section of a version becomes the notes of its GitHub release.
 - Saving from the advanced editor starts from a finished picture, JPG or PNG if parts are see-through, with the layered formats one tap below. If you added text, drawings or other photos it starts from PSD, so the layers aren't lost; the format you pick is remembered
 - With a clip selected in the video editor, “Split” is the first button of the bar, as it already was with nothing selected: no need to deselect the clip first. If the playhead is on another clip you are told, and nothing is cut
 - In a note, tapping a checkbox, a list, a heading or a quote on an empty line puts the cursor after the mark: what you type no longer ends up before it. Bold and italic keep the cursor in the word instead of selecting it, and a numbered list goes on from the one above
+- “Recently opened” at the top of Documents: the last files you opened, on the phone or in Documents, one tap away. They are only shortcuts, nothing is copied. Files in the vault, locked with your fingerprint or in the trash never appear there. Remove one from its menu, or turn the list off, which also empties it, in Settings
+- “New” starts with “Note”: one tap and you are writing, with a title only if you want one. A note you leave without writing anything isn't kept. Text, Markdown and table files are under “Other file types”
+- Phone starts with the search field, then storage, recent files, categories and folders. Links to network and cloud folders are at the top if you have any, otherwise at the bottom. “Convert” is in Tools and in the menu of each file
+- The phone's own Documents folder is now called “Documents folder”, so it isn't mistaken for Documents in CasaDoc, and messages about something saved in Documents have “Show”
 
 ## 0.4.12
 

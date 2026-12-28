@@ -3,12 +3,11 @@
     <string name="guide_note_detail">チェックボックス付きのメモ、写真、録音</string>
     <string name="guide_note_1">「%1$s」で「%2$s」をタップします。</string>
     <string name="guide_note_2">「%1$s」を選びます。メモ、写真、録音をまとめておけます。</string>
-    <string name="guide_note_3">日付入りのタイトルのままで大丈夫です。「%1$s」をタップします。</string>
-    <string name="guide_note_4">キーボードの上の「%1$s」をタップして、やることを書きます。</string>
-    <string name="guide_note_5">「%1$s」をタップします。ドキュメントは自動で保存されます。</string>
-    <string name="guide_note_6">写真を入れるには「%1$s」をタップします。</string>
-    <string name="guide_note_7">「%1$s」を選んで撮影します。写真は添付ファイルに入ります。</string>
-    <string name="guide_note_8">音声メモを残すには「%1$s」をタップします。</string>
+    <string name="guide_note_3">キーボードの上の「%1$s」をタップして、やることを書きます。</string>
+    <string name="guide_note_4">「%1$s」をタップします。ドキュメントは自動で保存されます。</string>
+    <string name="guide_note_5">写真を入れるには「%1$s」をタップします。</string>
+    <string name="guide_note_6">「%1$s」を選んで撮影します。写真は添付ファイルに入ります。</string>
+    <string name="guide_note_7">音声メモを残すには「%1$s」をタップします。</string>
     <string name="guide_note_end">完了です。話し終えたら「%1$s」をタップすると、録音がドキュメントに残ります。</string>
 
     <string name="guide_template">テンプレートから始める</string>

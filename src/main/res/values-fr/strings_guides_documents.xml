@@ -3,12 +3,11 @@
     <string name="guide_note_detail">Des notes avec cases à cocher, photos et enregistrements</string>
     <string name="guide_note_1">Dans %1$s, appuyez sur %2$s.</string>
     <string name="guide_note_2">Choisissez %1$s\u00A0: notes, photos et enregistrements restent ensemble.</string>
-    <string name="guide_note_3">Le titre avec la date convient\u00A0: appuyez sur %1$s.</string>
-    <string name="guide_note_4">Appuyez sur %1$s au-dessus du clavier et écrivez la chose à faire.</string>
-    <string name="guide_note_5">Appuyez sur %1$s\u00A0: le document s\'enregistre tout seul.</string>
-    <string name="guide_note_6">Pour une photo, appuyez sur %1$s.</string>
-    <string name="guide_note_7">Choisissez %1$s et prenez-la\u00A0: elle rejoint les pièces jointes.</string>
-    <string name="guide_note_8">Pour une note vocale, appuyez sur %1$s.</string>
+    <string name="guide_note_3">Appuyez sur %1$s au-dessus du clavier et écrivez la chose à faire.</string>
+    <string name="guide_note_4">Appuyez sur %1$s\u00A0: le document s\'enregistre tout seul.</string>
+    <string name="guide_note_5">Pour une photo, appuyez sur %1$s.</string>
+    <string name="guide_note_6">Choisissez %1$s et prenez-la\u00A0: elle rejoint les pièces jointes.</string>
+    <string name="guide_note_7">Pour une note vocale, appuyez sur %1$s.</string>
     <string name="guide_note_end">C\'est fait\u00A0: quand vous avez fini de parler, appuyez sur %1$s, et l\'enregistrement reste dans le document.</string>
 
     <string name="guide_template">Partir d\'un modèle</string>

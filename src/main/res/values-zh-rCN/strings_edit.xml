@@ -107,8 +107,11 @@
     <string name="edit_selection_deleted">已删除所选内容</string>
     <string name="edit_task_done">已完成</string>
     <string name="edit_task_to_do">待办</string>
-    <string name="edit_casadoc">CasaDoc</string>
-    <string name="edit_casadoc_detail">将笔记、待办事项、照片和录音放在同一个文档中</string>
+    <string name="edit_note">笔记</string>
+    <string name="edit_note_detail">将笔记、待办事项、照片和录音放在同一个文档中</string>
+    <string name="edit_other_kinds">其他文件类型</string>
+    <string name="edit_other_kinds_detail">文本、Markdown、表格</string>
+    <string name="edit_title_optional">标题（可选）</string>
     <string name="edit_photo_detail">用相机现在拍一张</string>
     <string name="edit_photo_name">照片 %1$s</string>
     <string name="edit_video_detail">用相机现在录一段</string>

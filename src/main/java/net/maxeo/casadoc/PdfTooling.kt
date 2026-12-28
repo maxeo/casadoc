@@ -285,7 +285,7 @@ class PdfTooling(private val model: AppViewModel, private val scope: CoroutineSc
         }
     }
 
-    /** Mette [made] al suo posto col nome [name], o uno libero; il percorso è intero solo se è un file del telefono. */
+    /** Mette [made] al suo posto col nome [name], o uno libero; il percorso è intero se lo si può andare a vedere: non per un allegato. */
     private fun keep(made: File, name: String, place: PdfPlace): File = when (place) {
         is PdfPlace.Attachments -> {
             val taken = app.library.open(place.document).manifest.attachments.filter { it.folder == place.inside }.mapTo(HashSet()) { "${it.title}.pdf".lowercase() }
@@ -294,7 +294,7 @@ class PdfTooling(private val model: AppViewModel, private val scope: CoroutineSc
             File(free)
         }
         is PdfPlace.Folder -> when (val p = place.place) {
-            is NewPlace.Documents -> File(app.library.file(app.library.createFile(made, name, p.folder))?.name ?: name)
+            is NewPlace.Documents -> app.library.file(app.library.createFile(made, name, p.folder)) ?: File(name)
             is NewPlace.Phone -> p.create(name, made.length()) { made.copyTo(it) }.also(model.editing::changed)
         }
     }.also { made.delete() }

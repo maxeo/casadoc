@@ -3,12 +3,11 @@
     <string name="guide_note_detail">체크박스가 있는 메모, 사진, 녹음</string>
     <string name="guide_note_1">%1$s 화면에서 %2$s 버튼을 탭하세요.</string>
     <string name="guide_note_2">%1$s 항목을 고르세요. 메모, 사진, 녹음을 한곳에 모아 둘 수 있습니다.</string>
-    <string name="guide_note_3">날짜가 들어간 제목 그대로도 괜찮습니다. %1$s 버튼을 탭하세요.</string>
-    <string name="guide_note_4">키보드 위의 %1$s 버튼을 탭하고 할 일을 쓰세요.</string>
-    <string name="guide_note_5">%1$s 버튼을 탭하세요. 문서는 자동으로 저장됩니다.</string>
-    <string name="guide_note_6">사진을 넣으려면 %1$s 버튼을 탭하세요.</string>
-    <string name="guide_note_7">%1$s 항목을 고르고 사진을 찍으세요. 사진은 첨부 파일에 들어갑니다.</string>
-    <string name="guide_note_8">음성 메모를 남기려면 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_note_3">키보드 위의 %1$s 버튼을 탭하고 할 일을 쓰세요.</string>
+    <string name="guide_note_4">%1$s 버튼을 탭하세요. 문서는 자동으로 저장됩니다.</string>
+    <string name="guide_note_5">사진을 넣으려면 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_note_6">%1$s 항목을 고르고 사진을 찍으세요. 사진은 첨부 파일에 들어갑니다.</string>
+    <string name="guide_note_7">음성 메모를 남기려면 %1$s 버튼을 탭하세요.</string>
     <string name="guide_note_end">완료: 말을 다 하면 %1$s 버튼을 탭하세요. 녹음이 문서에 남습니다.</string>
 
     <string name="guide_template">템플릿으로 시작하기</string>

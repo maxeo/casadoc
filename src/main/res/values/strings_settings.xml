@@ -12,6 +12,8 @@
     <string name="settings_reverse">Reverse order</string>
     <string name="settings_keep_opened">Keep files opened from other apps</string>
     <string name="settings_keep_opened_detail">With “Open with” they also go into your documents; otherwise they\'re only opened</string>
+    <string name="settings_recent_files">Show recently opened files</string>
+    <string name="settings_recent_files_detail">At the top of Documents, to open them again with one tap. Locked files and those in the vault never appear. Turning this off empties the list</string>
     <string name="settings_folders_first">Folders before files</string>
     <string name="settings_confirm_delete">Ask before deleting</string>
     <string name="settings_confirm_delete_detail">Files go to the trash anyway, where you can restore them</string>
