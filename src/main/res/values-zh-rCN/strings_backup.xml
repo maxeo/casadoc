@@ -134,4 +134,26 @@
     <string name="backup_without_vault">不含保险箱的备份</string>
     <string name="backup_made_without_vault">备份已创建并核对：%1$s。其中不含保险箱</string>
     <string name="backup_vault_unsaved">无法备份保险箱：其中的文档尚未保存。请保留之前的备份，其中可能仍有保险箱。</string>
+    <plurals name="backup_projects">
+        <item quantity="other">视频编辑器的 %1$d 个项目也会放入备份（%2$s）：剪辑、文字、效果和动作。</item>
+    </plurals>
+    <plurals name="backup_projects_outside">
+        <item quantity="other">项目使用的 %1$d 个视频、照片和音频文件不在备份中，仍保留在手机的文件夹里（%2$s）。</item>
+    </plurals>
+    <string name="backup_projects_how">请同时复制这些文件，并放回相同的文件夹。或者在项目列表中打开项目的菜单，选择“%1$s”›“%2$s”：项目会连同文件一起存入“文档”，从而进入备份。</string>
+    <plurals name="backup_ready_projects">
+        <item quantity="other">待添加 %1$d 个视频编辑器项目</item>
+    </plurals>
+    <plurals name="backup_ready_projects_same">
+        <item quantity="other">已有 %1$d 个相同的视频编辑器项目</item>
+    </plurals>
+    <plurals name="backup_ready_projects_missing">
+        <item quantity="other">在此手机上找不到项目使用的 %1$d 个文件。项目仍会恢复：请将文件放回原文件夹，或在编辑器中查找。</item>
+    </plurals>
+    <plurals name="backup_projects_restored">
+        <item quantity="other">已恢复 %1$d 个视频编辑器项目。</item>
+    </plurals>
+    <plurals name="backup_projects_gone">
+        <item quantity="other">缺少其使用的 %1$d 个文件。</item>
+    </plurals>
 </resources>

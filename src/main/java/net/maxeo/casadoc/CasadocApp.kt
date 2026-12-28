@@ -37,6 +37,7 @@ import net.maxeo.casadoc.vault.Vault
 import net.maxeo.casadoc.vault.VaultContent
 import net.maxeo.casadoc.vault.VaultDisk
 import net.maxeo.casadoc.vault.VaultPlace
+import net.maxeo.casadoc.video.ProjectPlace
 import net.maxeo.casadoc.widget.Widgets
 import java.io.File
 import java.util.UUID
@@ -129,7 +130,7 @@ class CasadocApp : Application() {
         // subito: nate mentre la schermata si compone, un'altra parte dell'app non le potrebbe ancora leggere
         settings = AppSettings(this)
         DeveloperTools.start(this) { settings }
-        library = File(filesDir, "library").let { Library(it, freeSpace = it::roomLeft, dispose = ::dispose, vaults = vaults) }
+        library = File(filesDir, "library").let { Library(it, freeSpace = it::roomLeft, dispose = ::dispose, vaults = vaults, projects = ProjectPlace(filesDir)) }
         lock = AppLock(this)
         vault = Vault(this).also {
             it.forget = VaultTraces(this)::forget

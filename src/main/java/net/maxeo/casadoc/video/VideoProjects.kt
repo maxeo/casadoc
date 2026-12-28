@@ -80,6 +80,8 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
     companion object {
         private val ID = Regex("[0-9a-f-]{1,40}")
 
+        internal fun validId(id: String) = ID.matches(id)
+
         fun newId() = UUID.randomUUID().toString()
 
         internal fun write(p: VideoProject, names: ProjectNames = ProjectNames) = JsonObject(
