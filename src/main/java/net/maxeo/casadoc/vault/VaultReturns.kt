@@ -41,6 +41,10 @@ class VaultReturns internal constructor(private val app: CasadocApp, private val
     var unread by mutableStateOf(0)
         private set
 
+    /** Aperta, si è guardato fino in fondo e non aspetta più niente. */
+    var settled by mutableStateOf(false)
+        private set
+
     private val _notices = Channel<UiText>(Channel.BUFFERED)
 
     /** Com'è andata, senza nomi. */
@@ -55,6 +59,7 @@ class VaultReturns internal constructor(private val app: CasadocApp, private val
     /** Guarda che cosa è tornato, e se è aperta riporta i suoi. */
     internal fun look() {
         again = true
+        settled = false
         if (job?.isActive != true) job = app.scope.launch { pass() }
     }
 
@@ -75,11 +80,13 @@ class VaultReturns internal constructor(private val app: CasadocApp, private val
             }
             refresh()
         }
+        settled = vault.open != null && apart.isEmpty()
     }
 
     /** Unisce [other], appena aperta, e la chiude. */
     internal fun join(other: OpenVault) {
         val before = job
+        settled = false
         job = app.scope.launch {
             before?.join()
             try {

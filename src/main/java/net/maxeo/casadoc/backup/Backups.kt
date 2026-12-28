@@ -67,7 +67,7 @@ class Backups(private val model: AppViewModel) {
 
     init {
         // aperta e senza niente che aspetta, quello che c'era da fare è fatto
-        model.viewModelScope.launch { snapshotFlow { app.vault.run { open != null && returns.joining == null && returns.apart.isEmpty() } }.collect { if (it) vaultBack = null } }
+        model.viewModelScope.launch { snapshotFlow { app.vault.returns.settled }.collect { if (it) vaultBack = null } }
     }
 
     /** Una copia a mano che la cassaforte ha fermato: si può rifare senza, ma lo sceglie chi la fa. Sta solo in memoria, come [wanted]. */
@@ -227,8 +227,11 @@ class Backups(private val model: AppViewModel) {
         ready = null
         val plan = r.plan
         app.files.start(UiText(R.string.backup_restoring)) { progress ->
+            val back = plan.vaults.map { it.back }.firstOrNull { it != VaultBack.SAME }
             try {
                 if (!plan.nothing) opened(r.uri, progress).use { library.restoreBackup(it, r.password, plan, seen = { progress.step(0, 0, "") }) }
+                // prima di guardare che cosa è tornato: a togliere l'avviso ci pensa chi guarda
+                app.scope.launch { vaultBack = back }
             } finally {
                 app.changed()
                 // la cassaforte tornata compare subito in Documenti, e se è aperta riporta i suoi
@@ -236,8 +239,6 @@ class Backups(private val model: AppViewModel) {
             }
             app.scope.launch { plan.extras?.let { BackupSettings.write(app, it, settings) } }
             val count = plan.added + plan.trashed
-            val back = plan.vaults.map { it.back }.firstOrNull { it != VaultBack.SAME }
-            app.scope.launch { vaultBack = back }
             Notice(UiText.plain(listOfNotNull(
                 if (count > 0) trCount(R.plurals.backup_restored, count, count) else if (back == null) tr(R.string.backup_nothing_new) else null,
                 back?.text?.let { tr(it) },
