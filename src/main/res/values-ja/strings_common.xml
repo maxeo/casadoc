@@ -153,4 +153,6 @@
     <string name="common_sort">並べ替え</string>
     <string name="common_password_show">パスワードを表示</string>
     <string name="common_password_hide">パスワードを隠す</string>
+    <string name="common_webview_old">このスマートフォンの Android System WebView は古いため、表示できません。更新してから CasaDoc を開き直してください。</string>
+    <string name="common_webview_update">Android System WebView を更新</string>
 </resources>

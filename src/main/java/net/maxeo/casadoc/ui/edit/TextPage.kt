@@ -56,6 +56,8 @@ import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.ui.SealedWeb
+import net.maxeo.casadoc.ui.OldWebView
+import net.maxeo.casadoc.ui.WebEngine
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.edit.EditorState
 import net.maxeo.casadoc.edit.LiveText
@@ -277,6 +279,8 @@ fun TextEditor(live: LiveText, label: String, wrap: Boolean, focus: Boolean, ima
 @Composable
 fun TextEditor(live: LiveText, label: String, wrap: Boolean, focus: Boolean, images: ((String) -> Content?)?, quiet: Boolean) {
     val context = LocalContext.current
+    // il testo resta com'è: senza l'editor non lo tocca nessuno
+    if (remember { WebEngine.tooOld(context) }) return OldWebView()
     val colors = pageColors()
     val words = pageWords(label)
     var falls by remember(live) { mutableIntStateOf(0) }

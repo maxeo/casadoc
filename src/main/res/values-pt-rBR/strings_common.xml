@@ -163,4 +163,6 @@
     <string name="common_sort">Ordenar</string>
     <string name="common_password_show">Mostrar a senha</string>
     <string name="common_password_hide">Ocultar a senha</string>
+    <string name="common_webview_old">O Android System WebView deste telefone é antigo demais para mostrar isto. Atualize-o e abra o CasaDoc de novo.</string>
+    <string name="common_webview_update">Atualizar o Android System WebView</string>
 </resources>

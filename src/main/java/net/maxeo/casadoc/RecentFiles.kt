@@ -24,7 +24,7 @@ class RecentFile(val opened: OpenedFile, val name: String, val entry: FileEntry?
  * né quello che entra in Cassaforte o sta nel cestino. Quello che viene protetto dopo si toglie anche dal disco. Non entra nelle copie di
  * sicurezza: vale per questo telefono, e direbbe che cosa si è guardato.
  *
- * Nasce da solo: [forget] può arrivare da `Vault.start`, prima del resto dell'app. Le funzioni sono bloccanti.
+ * Nasce senza chiedere niente al resto dell'app: [forget] può arrivare da `Vault.start`. Le funzioni sono bloccanti.
  */
 class RecentFiles(private val app: CasadocApp) {
     private val store = OpenedFiles(File(app.filesDir, "opened.json"))

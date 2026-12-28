@@ -19,6 +19,7 @@ import net.maxeo.casadoc.l10n.Texts
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.ui.SealedWeb
+import net.maxeo.casadoc.ui.WebEngine
 import net.maxeo.casadoc.ui.pdfPaper
 import net.maxeo.casadoc.view.Answer
 import net.maxeo.casadoc.view.Layout
@@ -96,6 +97,8 @@ private class Offscreen(private val context: Context, private val page: PageSour
 
     /** Disegna tutto il file e aspetta che le immagini ci siano. */
     private fun draw(notes: Notes) {
+        // la pagina non partirebbe, e si aspetterebbe per sempre
+        if (WebEngine.tooOld(context)) throw UnreadableException(tr(R.string.common_webview_old))
         main.post { failing { create() } }
         await { ready }
         ready = false

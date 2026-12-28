@@ -83,6 +83,8 @@ import net.maxeo.casadoc.ui.SeekBar
 import net.maxeo.casadoc.ui.SkipButton
 import net.maxeo.casadoc.ui.SpeedButton
 import net.maxeo.casadoc.ui.ViewerPage
+import net.maxeo.casadoc.ui.OldWebView
+import net.maxeo.casadoc.ui.WebEngine
 import net.maxeo.casadoc.format.clock
 
 /** Lo sfondo del testo: quello del tema dell'app, seppia o nero. */
@@ -191,6 +193,7 @@ private fun TopBar(model: AppViewModel, session: BookSession, ready: Boolean, on
 @Composable
 private fun TextPage(model: AppViewModel, session: BookSession, listening: BookListening, paper: Color) {
     val context = LocalContext.current
+    if (remember { WebEngine.tooOld(context) }) return OldWebView(if (paper.luminance() < 0.5f) Color.White else Color.Black)
     var attempt by remember { mutableIntStateOf(0) }
     val page = remember(session, attempt) { ViewerPage(context, session.file.content(), "", model, "", reader = session.bridge) }
     DisposableEffect(page) {

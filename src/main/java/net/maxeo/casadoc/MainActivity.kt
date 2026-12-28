@@ -12,6 +12,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.content.IntentCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.edit.SharedNote
 import net.maxeo.casadoc.l10n.UiText
@@ -87,6 +89,11 @@ class MainActivity : ComponentActivity() {
         }
         // un file della cassaforte tornato indietro: aprendolo da qui se ne farebbe una copia in chiaro
         if (uris.any { VaultShares.isOurs(this, it) }) return model.say(UiText(R.string.vault_items_already_inside))
+        // quello che arriva sta sopra a dove si stava scrivendo: la tastiera resterebbe aperta a coprirlo. Il testo scritto resta dov'è
+        currentFocus?.let {
+            it.clearFocus()
+            WindowCompat.getInsetsController(window, it).hide(WindowInsetsCompat.Type.ime())
+        }
         // chi apre un file vuole vedere quello: la presentazione resta per la prossima volta
         model.closeIntro()
         // e non un'immagine rimasta aperta: quella si ritrova

@@ -88,7 +88,8 @@ class CasadocApp : Application() {
     val files by lazy { FileJobs(this).also { widgets.follow(it.revision) } }
 
     /** I file aperti di recente. */
-    val recents by lazy { RecentFiles(this) }
+    lateinit var recents: RecentFiles
+        private set
 
     /** L'indice del testo dei file del telefono. */
     val indexer by lazy { Indexer(this) }
@@ -135,6 +136,9 @@ class CasadocApp : Application() {
         DeveloperTools.start(this) { settings }
         library = File(filesDir, "library").let { Library(it, freeSpace = it::roomLeft, dispose = ::dispose, vaults = vaults, projects = ProjectPlace(filesDir)) }
         lock = AppLock(this)
+        // subito, e prima di Vault.start che può dimenticare: nato alla prima lettura da un altro thread, la schermata che si stava
+        // componendo non poteva leggerne l'elenco e l'app si chiudeva. Dal disco non legge ancora niente
+        recents = RecentFiles(this)
         vault = Vault(this).also {
             it.forget = VaultTraces(this)::forget
             it.start()
