@@ -53,6 +53,7 @@
     <string name="settings_keys_doc_order">並べ替え 順序 ソート 日付 名前</string>
     <string name="settings_keys_doc_reverse">逆順 降順 昇順 並べ替え ソート</string>
     <string name="settings_keys_keep_opened">アプリで開く インポート 共有 保存 残す</string>
+    <string name="settings_keys_recent_files">最近 履歴 開いた リスト プライバシー</string>
     <string name="settings_keys_file_order">並べ替え 順序 ソート 日付 名前 サイズ 種類</string>
     <string name="settings_keys_file_reverse">逆順 降順 昇順 並べ替え ソート</string>
     <string name="settings_keys_folders_first">フォルダ ディレクトリ 先 上</string>

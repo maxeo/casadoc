@@ -38,6 +38,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -49,6 +51,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -71,11 +75,14 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -190,13 +197,15 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
     // di traverso, con la tastiera aperta, resta posto solo per quello che si scrive
     val tight = editor != null && LocalConfiguration.current.screenHeightDp < 480 && WindowInsets.isImeVisible
     DisposableEffect(Unit) { onDispose { raised.value = 0.dp } }
-    if (editor != null) BackHandler { if (editor.state.searching) editor.page?.run("search") else session.finishEditing() }
+    // da un foglio nuovo rimasto bianco si esce e basta: non c'è un documento da vedere
+    val leave = { if (session.blank) model.closeDocument() else session.finishEditing() }
+    if (editor != null) BackHandler { if (editor.state.searching) editor.page?.run("search") else leave() }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).imePadding()) {
             if (editor == null) TopBar(d.manifest.title, scrolled, model::closeDocument) { DocumentActions(model, d) }
             else if (tight) Spacer(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)))
-            else TopBar(d.manifest.title, true, session::finishEditing) {
+            else TopBar(d.manifest.title, session.title == null, leave) {
                 // coi caratteri grandi su uno schermo stretto si accorcia la scritta, non il pulsante
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(when (session.saving) {
@@ -209,6 +218,7 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
                     Button(session::finishEditing, Modifier.padding(end = 8.dp).heightIn(min = 48.dp)) { Text(stringResource(R.string.common_done)) }
                 }
             }
+            session.title?.takeIf { editor != null && !tight }?.let { TitleField(it, session::title) }
             Box(Modifier.weight(1f)) {
                 if (editor != null) TextEditor(editor, stringResource(R.string.document_text_field), model.app.settings.wrapCode, focus = true, images = d.file("images")) else NotesContent(model, session, open, list, inside, { inside = it }) { viewing = it }
             }
@@ -260,6 +270,17 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
         }
         ItemDialogs(session)
     }
+}
+
+/** Il titolo di una nota nuova, in cima al foglio; lasciato vuoto vale quello con la data. */
+@Composable
+private fun TitleField(title: String, onChange: (String) -> Unit) {
+    val focus = LocalFocusManager.current
+    TextField(title, { onChange(it.replace('\n', ' ').take(CasadocFormat.MAX_TITLE)) }, Modifier.fillMaxWidth(), singleLine = true, textStyle = MaterialTheme.typography.titleLarge,
+        placeholder = { Text(stringResource(R.string.edit_title_optional), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions { focus.clearFocus() },
+        colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, unfocusedIndicatorColor = MaterialTheme.colorScheme.outlineVariant))
 }
 
 // ---------------------------------------------------------------- barra delle azioni

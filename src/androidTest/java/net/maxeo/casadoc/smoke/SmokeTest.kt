@@ -231,13 +231,13 @@ class SmokeTest : SmokeBase() {
         }
     }
 
-    /** Una nota nuova: il nome, il testo nell'editor, e la si ritrova nell'elenco e sul disco. */
+    /** Una nota nuova: il titolo dal foglio, il testo nell'editor, e la si ritrova nell'elenco e sul disco. */
     @Test fun unaNota() {
         screen.launch()
         screen.press(R.string.library_new_document)
-        screen.press(R.string.edit_casadoc)
+        screen.press(R.string.edit_note)
+        screen.find(R.string.edit_title_optional)
         screen.write(tag)
-        screen.press(R.string.common_create)
         screen.paste("castagne e mirtilli")
         screen.press(R.string.common_done)
         screen.wait("il testo nella pagina") { true.takeIf { screen.contains("castagne e mirtilli") } }

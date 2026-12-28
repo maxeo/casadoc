@@ -3,12 +3,11 @@
     <string name="guide_note_detail">Appunti con caselle da spuntare, foto e registrazioni</string>
     <string name="guide_note_1">In %1$s tocca %2$s.</string>
     <string name="guide_note_2">Scegli %1$s: appunti, foto e registrazioni stanno insieme.</string>
-    <string name="guide_note_3">Il titolo con la data va già bene: tocca %1$s.</string>
-    <string name="guide_note_4">Tocca %1$s sopra la tastiera e scrivi la cosa da fare.</string>
-    <string name="guide_note_5">Tocca %1$s: il documento si salva da solo.</string>
-    <string name="guide_note_6">Per una foto tocca %1$s.</string>
-    <string name="guide_note_7">Scegli %1$s e scattala: finisce fra gli allegati.</string>
-    <string name="guide_note_8">Per una nota a voce tocca %1$s.</string>
+    <string name="guide_note_3">Tocca %1$s sopra la tastiera e scrivi la cosa da fare.</string>
+    <string name="guide_note_4">Tocca %1$s: il documento si salva da solo.</string>
+    <string name="guide_note_5">Per una foto tocca %1$s.</string>
+    <string name="guide_note_6">Scegli %1$s e scattala: finisce fra gli allegati.</string>
+    <string name="guide_note_7">Per una nota a voce tocca %1$s.</string>
     <string name="guide_note_end">Fatto: quando hai finito di parlare tocca %1$s, e la registrazione resta nel documento.</string>
 
     <string name="guide_template">Partire da un modello</string>

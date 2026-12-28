@@ -99,6 +99,10 @@
     <string name="library_new_document">Nuevo documento</string>
     <string name="library_new_document_title">Notas del %1$s</string>
     <string name="library_welcome">Tus documentos, aquí</string>
+    <string name="library_recent">Abiertos recientemente</string>
+    <string name="library_recent_remove">Quitar de la lista</string>
+    <string name="library_recent_other_app">De otra aplicación</string>
+    <string name="library_yours">Tus documentos</string>
     <string name="library_welcome_text">Abre un casadoc, un PDF, un documento de Word, Excel o PowerPoint, una foto o cualquier otro archivo, o crea uno nuevo. Un casadoc reúne notas, tareas, grabaciones y fotos.</string>
     <string name="library_move_to_folder">Mover a una carpeta</string>
     <string name="library_search">Buscar en títulos y textos</string>

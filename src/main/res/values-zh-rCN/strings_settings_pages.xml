@@ -53,6 +53,7 @@
     <string name="settings_keys_doc_order">排序 顺序 日期 名称</string>
     <string name="settings_keys_doc_reverse">反转 倒序 降序 升序 排序</string>
     <string name="settings_keys_keep_opened">打开方式 导入 分享 保留 保存</string>
+    <string name="settings_keys_recent_files">最近 历史 记录 打开 列表 隐私</string>
     <string name="settings_keys_file_order">排序 顺序 日期 名称 大小 类型</string>
     <string name="settings_keys_file_reverse">反转 倒序 降序 升序 排序</string>
     <string name="settings_keys_folders_first">文件夹 目录 优先 置顶</string>

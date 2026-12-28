@@ -41,6 +41,7 @@ enum class Setting(val page: SettingsPage, @StringRes val title: Int, @StringRes
     DOCUMENT_ORDER(SettingsPage.DOCUMENTS, R.string.settings_order, R.string.settings_keys_doc_order, options = DocumentSort.entries.map { it.label }),
     DOCUMENT_REVERSE(SettingsPage.DOCUMENTS, R.string.settings_reverse, R.string.settings_keys_doc_reverse, options = DocumentSort.entries.flatMap { listOf(it.up, it.down) }.distinct()),
     KEEP_OPENED(SettingsPage.DOCUMENTS, R.string.settings_keep_opened, R.string.settings_keys_keep_opened, R.string.settings_keep_opened_detail),
+    RECENT_FILES(SettingsPage.DOCUMENTS, R.string.settings_recent_files, R.string.settings_keys_recent_files, R.string.settings_recent_files_detail),
 
     FILE_ORDER(SettingsPage.PHONE, R.string.settings_order, R.string.settings_keys_file_order, options = SortBy.entries.map { it.label }),
     FILE_REVERSE(SettingsPage.PHONE, R.string.settings_reverse, R.string.settings_keys_file_reverse, options = SortBy.entries.flatMap { listOf(it.up, it.down) }.distinct()),

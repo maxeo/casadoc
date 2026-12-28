@@ -53,6 +53,7 @@
     <string name="settings_keys_doc_order">정렬 순서 날짜 이름</string>
     <string name="settings_keys_doc_reverse">역순 내림차순 오름차순 정렬 순서</string>
     <string name="settings_keys_keep_opened">다른 앱으로 열기 가져오기 공유 보관 저장</string>
+    <string name="settings_keys_recent_files">최근 기록 마지막 연 목록 개인정보</string>
     <string name="settings_keys_file_order">정렬 순서 날짜 이름 크기 유형</string>
     <string name="settings_keys_file_reverse">역순 내림차순 오름차순 정렬 순서</string>
     <string name="settings_keys_folders_first">폴더 디렉터리 먼저 위</string>

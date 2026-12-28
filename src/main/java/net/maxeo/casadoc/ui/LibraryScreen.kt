@@ -111,6 +111,12 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onSearchPhone: (Stri
     val microphone = rememberMicrophone(model) { model.create(NewFile.RECORDING, baseName(NewFile.RECORDING)) }
     val raised = LocalRaised.current
     val documents = model.documents ?: return
+    // un file può essere sparito, o un permesso scaduto, mentre si era altrove
+    LifecycleResumeEffect(Unit) {
+        model.refreshRecents()
+        onPauseOrDispose { }
+    }
+    if (model.recentsOpen && !model.widgets.searching) return RecentScreen(model) { model.recentsOpen = false }
     val empty = documents.isEmpty() && model.folders.all.isEmpty()
     LaunchedEffect(empty) {
         raised.value = if (empty) 0.dp else 76.dp
@@ -126,7 +132,7 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onSearchPhone: (Stri
     )
 
     if (empty) Box(Modifier.fillMaxSize()) {
-        EmptyLibrary(model, openFile) { creating = true }
+        EmptyLibrary(model, openFile, { model.recentsOpen = true }) { creating = true }
         Row(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, end = 16.dp)) {
             IconAction(Icons.Templates, stringResource(R.string.library_templates)) { model.templates.start(NewPlace.Documents(null)) }
             SettingsButton(model)
@@ -134,7 +140,7 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onSearchPhone: (Stri
                 MenuAction(Icons.Trash, stringResource(R.string.common_trash), run = onTrash))
         }
     }
-    else DocumentGrid(model, documents, starting, onTrash, onSearchPhone, { ask = FolderAsk.Create }) { creating = true }
+    else DocumentGrid(model, documents, starting, onTrash, onSearchPhone, { model.recentsOpen = true }, { ask = FolderAsk.Create }) { creating = true }
 
     if (ask != null) FolderDialogs(model, FolderAsk.Create, { ask = it }) { }
 
@@ -145,7 +151,7 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onSearchPhone: (Stri
 
 @Composable
 private fun VaultCard(model: AppViewModel, modifier: Modifier, enabled: Boolean) =
-    SpecialFolderCard(Icons.Safe, stringResource(R.string.vault_title), stringResource(if (model.app.vault.open != null) R.string.vault_state_open else R.string.vault_state_closed), modifier, enabled, model.vault::enter)
+    SpecialFolderCard(Icons.Safe, stringResource(R.string.vault_title), stringResource(if (model.app.vault.open != null) R.string.vault_state_open else R.string.vault_state_closed), modifier, enabled, onOpen = model.vault::enter)
 
 /** Riconta i modelli ogni volta che si torna qui, anche dalla loro schermata. */
 @Composable
@@ -158,15 +164,17 @@ private fun CountTemplates(model: AppViewModel) {
 }
 
 @Composable
-private fun EmptyLibrary(model: AppViewModel, openFile: () -> Unit, create: () -> Unit) {
+private fun EmptyLibrary(model: AppViewModel, openFile: () -> Unit, onRecents: () -> Unit, create: () -> Unit) {
     Column(
         // scorrendo non passa sotto le icone in alto
         Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 56.dp).verticalScroll(rememberScrollState()).padding(start = 28.dp, end = 28.dp, bottom = 28.dp),
-        Arrangement.Center, Alignment.CenterHorizontally,
+        if (model.recents.isEmpty()) Arrangement.Center else Arrangement.Top, Alignment.CenterHorizontally,
     ) {
+        if (model.recents.isNotEmpty()) RecentStrip(model, Modifier.padding(bottom = 28.dp), onRecents)
         // senza documenti fuori può averne dentro
         if (model.app.vault.state != null) VaultCard(model, Modifier.widthIn(max = 420.dp).padding(bottom = 20.dp), true)
-        Image(painterResource(R.drawable.empty_library), null, Modifier.size(190.dp))
+        // sotto i recenti è più piccola, così i pulsanti si vedono senza scorrere
+        Image(painterResource(R.drawable.empty_library), null, Modifier.size(if (model.recents.isEmpty()) 190.dp else 84.dp))
         Spacer(Modifier.height(20.dp))
         Text(stringResource(R.string.library_welcome), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
@@ -188,7 +196,7 @@ private fun ButtonContent(icon: androidx.compose.ui.graphics.vector.ImageVector,
 }
 
 @Composable
-private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, starting: List<MenuAction>, onTrash: () -> Unit, onSearchPhone: (String) -> Unit, createFolder: () -> Unit, create: () -> Unit) {
+private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, starting: List<MenuAction>, onTrash: () -> Unit, onSearchPhone: (String) -> Unit, onRecents: () -> Unit, createFolder: () -> Unit, create: () -> Unit) {
     val found = model.found
     val tree = model.folders
     val here = tree[model.folder]
@@ -214,6 +222,9 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
     if (templates) CountTemplates(model)
     // la Cassaforte sta prima di tutto; cercando non c'è, perché la ricerca non ci guarda dentro
     val vault = model.app.vault.state != null && here == null && found == null
+    val recents = here == null && found == null && model.recents.isNotEmpty()
+    // le voci prima dei documenti e delle cartelle, di qualunque tipo
+    val above = 1 + (if (here == null && found == null && model.backups.card != null) 1 else 0) + if (recents) 1 else 0
     val special = (if (vault) 1 else 0) + if (templates) 1 else 0
     val grid = model.grid
     val top by remember(grid) { derivedStateOf { grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset < 40 } }
@@ -292,7 +303,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
         val id = model.revealing
         if (target < 0 || id == null) return@LaunchedEffect
         model.newest = documents.firstOrNull()?.id
-        val before = 1 + (if (here == null && model.backups.card != null) 1 else 0) + special + inside.size
+        val before = above + special + inside.size
         grid.scrollToItem(before + target, -grid.layoutInfo.viewportSize.height / 3)
         picked = listOf(id)
         model.revealing = null
@@ -330,6 +341,12 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
                 }
             }
             if (here == null && found == null && model.backups.card != null) item("backup", { GridItemSpan(maxLineSpan) }) { BackupCard(model) }
+            if (recents) item("recents", { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    RecentStrip(model, Modifier, onRecents)
+                    SectionTitle(stringResource(R.string.library_yours), Modifier.padding(start = 4.dp, top = 14.dp))
+                }
+            }
             if (vault) item("vault") { VaultCard(model, Modifier.animateItem(), !selecting) }
             if (templates) item("templates") {
                 TemplatesCard(model.templates.count, Modifier.animateItem(), !selecting) { model.templates.start(NewPlace.Documents(null)) }
@@ -354,7 +371,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
         } }
         val marks = remember(shown, model.sort) { ScrollMarks() }
         val folders = stringResource(R.string.files_folders)
-        FastScroller(grid, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, bottom = 88.dp), if (here == null && found == null && model.backups.card != null) 2 else 1) { i ->
+        FastScroller(grid, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp, bottom = 88.dp), above) { i ->
             val before = inside.size + special
             if (i < before) ScrollMark(folders, null) else shown.getOrNull(i - before)?.let { d ->
                 when (model.sort) {

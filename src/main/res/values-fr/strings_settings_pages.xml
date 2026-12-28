@@ -59,6 +59,7 @@
     <string name="settings_keys_doc_order">trier tri ordre date nom</string>
     <string name="settings_keys_doc_reverse">inverse décroissant croissant ordre tri</string>
     <string name="settings_keys_keep_opened">ouvrir avec importer partager garder enregistrer</string>
+    <string name="settings_keys_recent_files">récents historique derniers ouverts liste confidentialité</string>
     <string name="settings_keys_file_order">trier tri ordre date nom taille type</string>
     <string name="settings_keys_file_reverse">inverse décroissant croissant ordre tri</string>
     <string name="settings_keys_folders_first">dossiers répertoires d\'abord en haut</string>

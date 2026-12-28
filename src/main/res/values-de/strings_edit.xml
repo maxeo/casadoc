@@ -108,8 +108,11 @@
     <string name="edit_selection_deleted">Auswahl gelöscht</string>
     <string name="edit_task_done">Erledigt</string>
     <string name="edit_task_to_do">Zu erledigen</string>
-    <string name="edit_casadoc">CasaDoc</string>
-    <string name="edit_casadoc_detail">Notizen, Aufgaben, Fotos und Aufnahmen in einem Dokument</string>
+    <string name="edit_note">Notiz</string>
+    <string name="edit_note_detail">Notizen, Aufgaben, Fotos und Aufnahmen in einem Dokument</string>
+    <string name="edit_other_kinds">Andere Dateitypen</string>
+    <string name="edit_other_kinds_detail">Text, Markdown, Tabelle</string>
+    <string name="edit_title_optional">Titel (optional)</string>
     <string name="edit_photo_detail">Jetzt mit der Kamera aufnehmen</string>
     <string name="edit_photo_name">Foto vom %1$s</string>
     <string name="edit_video_detail">Jetzt mit der Kamera drehen</string>

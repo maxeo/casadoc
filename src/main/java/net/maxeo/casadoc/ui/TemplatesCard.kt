@@ -33,18 +33,18 @@ internal fun templatesShown(folder: String?, searching: Boolean, closed: Boolean
  */
 @Composable
 fun TemplatesCard(count: Int?, modifier: Modifier, enabled: Boolean, onOpen: () -> Unit) = SpecialFolderCard(Icons.Templates, stringResource(R.string.library_templates),
-    if (count == null) stringResource(R.string.common_counting) else pluralStringResource(R.plurals.library_templates_count, count, count), modifier, enabled, onOpen)
+    if (count == null) stringResource(R.string.common_counting) else pluralStringResource(R.plurals.library_templates_count, count, count), modifier, enabled, onOpen = onOpen)
 
 /** Una cartella che non è vera, in cima a quelle vere e col suo colore. */
 @Composable
-fun SpecialFolderCard(icon: ImageVector, title: String, detail: String, modifier: Modifier, enabled: Boolean, onOpen: () -> Unit) {
+fun SpecialFolderCard(icon: ImageVector, title: String, detail: String, modifier: Modifier, enabled: Boolean, lines: Int = 2, onOpen: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val content: @Composable () -> Unit = {
         Row(Modifier.heightIn(min = 68.dp).padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconTile(icon, colors.primary, colors.onPrimary)
             Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp), Arrangement.spacedBy(3.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onPrimaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.onPrimaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.onPrimaryContainer, maxLines = lines, overflow = TextOverflow.Ellipsis)
             }
             Icon(Icons.Right, null, Modifier.size(22.dp), colors.onPrimaryContainer)
         }

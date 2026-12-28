@@ -107,8 +107,11 @@
     <string name="edit_selection_deleted">選択範囲を削除しました</string>
     <string name="edit_task_done">完了</string>
     <string name="edit_task_to_do">未完了</string>
-    <string name="edit_casadoc">CasaDoc</string>
-    <string name="edit_casadoc_detail">メモ、やること、写真、録音を1つのドキュメントに</string>
+    <string name="edit_note">メモ</string>
+    <string name="edit_note_detail">メモ、やること、写真、録音を1つのドキュメントに</string>
+    <string name="edit_other_kinds">その他のファイル形式</string>
+    <string name="edit_other_kinds_detail">テキスト、Markdown、表</string>
+    <string name="edit_title_optional">タイトル（省略可）</string>
     <string name="edit_photo_detail">カメラで今すぐ撮影</string>
     <string name="edit_photo_name">写真 %1$s</string>
     <string name="edit_video_detail">カメラで今すぐ撮影</string>

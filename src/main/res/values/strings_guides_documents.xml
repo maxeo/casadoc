@@ -3,12 +3,11 @@
     <string name="guide_note_detail">Notes with checkboxes, photos and recordings</string>
     <string name="guide_note_1">In %1$s, tap %2$s.</string>
     <string name="guide_note_2">Choose %1$s: notes, photos and recordings stay together.</string>
-    <string name="guide_note_3">The title with the date is fine: tap %1$s.</string>
-    <string name="guide_note_4">Tap %1$s above the keyboard and write the thing to do.</string>
-    <string name="guide_note_5">Tap %1$s: the document saves itself.</string>
-    <string name="guide_note_6">For a photo, tap %1$s.</string>
-    <string name="guide_note_7">Choose %1$s and take it: it goes among the attachments.</string>
-    <string name="guide_note_8">For a voice note, tap %1$s.</string>
+    <string name="guide_note_3">Tap %1$s above the keyboard and write the thing to do.</string>
+    <string name="guide_note_4">Tap %1$s: the document saves itself.</string>
+    <string name="guide_note_5">For a photo, tap %1$s.</string>
+    <string name="guide_note_6">Choose %1$s and take it: it goes among the attachments.</string>
+    <string name="guide_note_7">For a voice note, tap %1$s.</string>
     <string name="guide_note_end">Done: when you have finished talking, tap %1$s, and the recording stays in the document.</string>
 
     <string name="guide_template">Start from a template</string>

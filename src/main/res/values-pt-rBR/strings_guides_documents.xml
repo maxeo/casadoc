@@ -3,12 +3,11 @@
     <string name="guide_note_detail">Anotações com caixas de seleção, fotos e gravações</string>
     <string name="guide_note_1">Em %1$s, toque em %2$s.</string>
     <string name="guide_note_2">Escolha %1$s: anotações, fotos e gravações ficam juntas.</string>
-    <string name="guide_note_3">O título com a data já serve: toque em %1$s.</string>
-    <string name="guide_note_4">Toque em %1$s acima do teclado e escreva o que fazer.</string>
-    <string name="guide_note_5">Toque em %1$s: o documento se salva sozinho.</string>
-    <string name="guide_note_6">Para uma foto, toque em %1$s.</string>
-    <string name="guide_note_7">Escolha %1$s e tire a foto: ela vai para os anexos.</string>
-    <string name="guide_note_8">Para uma nota de voz, toque em %1$s.</string>
+    <string name="guide_note_3">Toque em %1$s acima do teclado e escreva o que fazer.</string>
+    <string name="guide_note_4">Toque em %1$s: o documento se salva sozinho.</string>
+    <string name="guide_note_5">Para uma foto, toque em %1$s.</string>
+    <string name="guide_note_6">Escolha %1$s e tire a foto: ela vai para os anexos.</string>
+    <string name="guide_note_7">Para uma nota de voz, toque em %1$s.</string>
     <string name="guide_note_end">Pronto: quando terminar de falar, toque em %1$s, e a gravação fica no documento.</string>
 
     <string name="guide_template">Começar de um modelo</string>

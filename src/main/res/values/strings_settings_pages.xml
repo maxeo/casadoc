@@ -56,6 +56,7 @@
     <string name="settings_keys_doc_order">sort sorting order date name</string>
     <string name="settings_keys_doc_reverse">reverse descending ascending order sort</string>
     <string name="settings_keys_keep_opened">open with import share keep save</string>
+    <string name="settings_keys_recent_files">recent history last opened list privacy</string>
     <string name="settings_keys_file_order">sort sorting order date name size type</string>
     <string name="settings_keys_file_reverse">reverse descending ascending order sort</string>
     <string name="settings_keys_folders_first">folders directories first top</string>

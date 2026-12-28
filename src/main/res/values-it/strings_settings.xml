@@ -12,6 +12,8 @@
     <string name="settings_reverse">Ordine inverso</string>
     <string name="settings_keep_opened">Tieni i file aperti da altre app</string>
     <string name="settings_keep_opened_detail">Con «Apri con» finiscono anche fra i documenti; se no si aprono soltanto</string>
+    <string name="settings_recent_files">Mostra i file aperti di recente</string>
+    <string name="settings_recent_files_detail">In cima a Documenti, per riaprirli con un tocco. Quelli bloccati e quelli nella cassaforte non ci sono mai. Spegnendo, l\'elenco si svuota</string>
     <string name="settings_folders_first">Cartelle prima dei file</string>
     <string name="settings_confirm_delete">Chiedi conferma prima di eliminare</string>
     <string name="settings_confirm_delete_detail">I file vanno comunque nel cestino, da cui si ripristinano</string>

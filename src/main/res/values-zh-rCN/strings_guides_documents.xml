@@ -3,12 +3,11 @@
     <string name="guide_note_detail">带复选框的笔记、照片和录音</string>
     <string name="guide_note_1">在“%1$s”中，点按“%2$s”。</string>
     <string name="guide_note_2">选择“%1$s”：笔记、照片和录音放在一起。</string>
-    <string name="guide_note_3">带日期的标题就可以：点按“%1$s”。</string>
-    <string name="guide_note_4">点按键盘上方的“%1$s”，写下要做的事。</string>
-    <string name="guide_note_5">点按“%1$s”：文档会自动保存。</string>
-    <string name="guide_note_6">要添加照片，点按“%1$s”。</string>
-    <string name="guide_note_7">选择“%1$s”并拍摄：照片会放进附件。</string>
-    <string name="guide_note_8">要录语音笔记，点按“%1$s”。</string>
+    <string name="guide_note_3">点按键盘上方的“%1$s”，写下要做的事。</string>
+    <string name="guide_note_4">点按“%1$s”：文档会自动保存。</string>
+    <string name="guide_note_5">要添加照片，点按“%1$s”。</string>
+    <string name="guide_note_6">选择“%1$s”并拍摄：照片会放进附件。</string>
+    <string name="guide_note_7">要录语音笔记，点按“%1$s”。</string>
     <string name="guide_note_end">完成：说完后点按“%1$s”，录音就会保存在文档中。</string>
 
     <string name="guide_template">从模板开始</string>
