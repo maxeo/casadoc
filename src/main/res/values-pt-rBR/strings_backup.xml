@@ -95,6 +95,9 @@
     <string name="backup_auto_password_kept">A senha não é salva: no celular fica só uma chave derivada dela, protegida pelo Android. Para restaurar, é preciso a senha.</string>
     <string name="backup_auto_password_change">Mudar a senha</string>
     <string name="backup_auto_activate">Ativar</string>
+    <string name="backup_auto_setup">Configurar</string>
+    <string name="backup_auto_unfinished">As cópias automáticas ainda não estão ativas: escolha as opções e toque em “Ativar” abaixo.</string>
+    <string name="backup_auto_not_on">As cópias automáticas ainda não estão ativas</string>
     <string name="backup_auto_now">Fazer agora</string>
     <string name="backup_auto_same">Nada mudou: a última cópia ainda serve</string>
     <string name="backup_auto_options">Opções</string>

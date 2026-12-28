@@ -95,6 +95,9 @@
     <string name="backup_auto_password_kept">Le mot de passe n\'est pas enregistré : le téléphone ne garde qu\'une clé qui en dérive, protégée par Android. Pour restaurer, il faut le mot de passe.</string>
     <string name="backup_auto_password_change">Changer le mot de passe</string>
     <string name="backup_auto_activate">Activer</string>
+    <string name="backup_auto_setup">Configurer</string>
+    <string name="backup_auto_unfinished">Les sauvegardes automatiques ne sont pas encore actives : choisissez les options, puis touchez « Activer » plus bas.</string>
+    <string name="backup_auto_not_on">Les sauvegardes automatiques ne sont pas encore actives</string>
     <string name="backup_auto_now">Sauvegarder maintenant</string>
     <string name="backup_auto_same">Rien n\'a changé : la dernière sauvegarde est toujours bonne</string>
     <string name="backup_auto_options">Options</string>

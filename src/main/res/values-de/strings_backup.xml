@@ -91,6 +91,9 @@
     <string name="backup_auto_password_kept">Das Passwort wird nicht gespeichert: Auf dem Handy bleibt nur ein daraus abgeleiteter Schlüssel, geschützt von Android. Zum Wiederherstellen brauchst du das Passwort.</string>
     <string name="backup_auto_password_change">Passwort ändern</string>
     <string name="backup_auto_activate">Aktivieren</string>
+    <string name="backup_auto_setup">Einrichten</string>
+    <string name="backup_auto_unfinished">Automatische Sicherungen sind noch nicht aktiv: Wähle die Optionen und tippe dann unten auf „Aktivieren“.</string>
+    <string name="backup_auto_not_on">Automatische Sicherungen sind noch nicht aktiv</string>
     <string name="backup_auto_now">Jetzt sichern</string>
     <string name="backup_auto_same">Nichts hat sich geändert: Die letzte Sicherung ist noch aktuell</string>
     <string name="backup_auto_options">Optionen</string>

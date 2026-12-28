@@ -91,6 +91,9 @@
     <string name="backup_auto_password_kept">The password isn\'t saved: the phone keeps only a key made from it, protected by Android. To restore you need the password.</string>
     <string name="backup_auto_password_change">Change password</string>
     <string name="backup_auto_activate">Turn on</string>
+    <string name="backup_auto_setup">Set up</string>
+    <string name="backup_auto_unfinished">Automatic backups aren\'t on yet: choose the options, then tap “Turn on” below.</string>
+    <string name="backup_auto_not_on">Automatic backups aren\'t on yet</string>
     <string name="backup_auto_now">Back up now</string>
     <string name="backup_auto_same">Nothing has changed: the last backup is still good</string>
     <string name="backup_auto_options">Options</string>

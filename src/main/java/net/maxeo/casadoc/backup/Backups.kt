@@ -47,6 +47,8 @@ class Backups(private val model: AppViewModel) {
     var open by mutableStateOf(false)
 
     fun close() {
+        // chi esce prima di «Attiva» deve sapere che non è partito niente
+        if (open && setup?.busy == false && !auto.state.on) model.say(UiText(R.string.backup_auto_not_on))
         open = false
         // la password scritta a metà non resta in giro
         setup = null

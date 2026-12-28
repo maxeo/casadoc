@@ -6,6 +6,7 @@ The section of a version becomes the notes of its GitHub release.
 
 - Duplicates: if you select every copy of a file you are warned before deleting, even with the trash confirmation turned off, and you can keep one copy of each
 - Search in Phone: when there are more than 5,000 results you are told that the list stops there, and how to narrow it down
+- The switch for automatic backups shows only once they are really on. Until then you see “Set up”, the page says they aren't on yet, and so does a message if you leave halfway
 
 ## 0.4.12
 
