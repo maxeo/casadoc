@@ -19,6 +19,8 @@
     <string name="vault_how_files_text">Cada archivo tiene su propia clave de 256 bits y se cifra por bloques con AES-256-GCM: si un bloque se cambia, se mueve o se corta, CasaDoc lo detecta. También se cifran nombres, títulos y fechas.</string>
     <string name="vault_how_key">Dónde está la clave</string>
     <string name="vault_how_key_text">En el almacén de claves de Android (Keystore), que solo la usa después de la huella o el PIN. Nunca pasa por la red.</string>
+    <string name="vault_how_shots">Capturas y grabaciones</string>
+    <string name="vault_how_shots_text">Puedes ocultar toda la caja fuerte desde sus ajustes, o un solo archivo desde su menú: en las capturas, en las grabaciones y al compartir la pantalla se ve negro. Con un solo archivo la lista se puede capturar, con su nombre y sin miniatura. Las páginas con el código de recuperación o una contraseña están siempre ocultas. El sonido se puede grabar igualmente, y una app a la que das un archivo lo muestra a su manera. Un archivo que sacas de la caja fuerte deja de estar oculto. Con el bloqueo activado, todo CasaDoc se ve en negro.</string>
     <string name="vault_how_limits">Lo que no puede hacer</string>
     <string name="vault_how_limits_text">Mientras la caja fuerte está abierta, un teléfono comprometido puede leer lo mismo que tú. Cerrada, aún se ve cuántos archivos hay, cuánto ocupan y cuándo se escribieron en el disco.</string>
     <string name="vault_how_copies">Copias temporales</string>
@@ -54,7 +56,14 @@
     <string name="vault_level_tag">Va bien para casi todos</string>
     <string name="vault_level_maximum">Máxima</string>
     <string name="vault_level_maximum_pro">Pide además una contraseña tuya: el PIN del teléfono por sí solo no basta. Se cierra en cuanto sales.</string>
-    <string name="vault_level_maximum_con">Contraseña cada vez que la abres, sin capturas de pantalla, miniaturas más lentas y un aviso antes de compartir.</string>
+    <string name="vault_level_maximum_con">Contraseña cada vez que la abres, sin capturas de pantalla si no las permites, miniaturas más lentas y un aviso antes de compartir.</string>
+    <string name="vault_shots">Ocultar en capturas y grabaciones</string>
+    <string name="vault_shots_detail">La caja fuerte y los archivos que abres en ella se ven en negro, también cuando compartes la pantalla. El sonido se puede grabar igualmente. Si está desactivado, puedes ocultar un solo archivo desde su menú.</string>
+    <string name="vault_shots_file_hide">Ocultar en las capturas</string>
+    <string name="vault_shots_file_show">Mostrar en las capturas</string>
+    <string name="vault_shots_file_mark">Oculto en las capturas</string>
+    <string name="vault_shots_file_done">Cuando está abierto, las capturas y grabaciones salen en negro. En la lista ya no hay miniatura, pero el nombre se sigue viendo</string>
+    <string name="vault_shots_file_all">Ya está oculto: lo están todos, desde los ajustes de la caja fuerte</string>
     <string name="vault_password_title">Tu contraseña</string>
     <string name="vault_password_lead">La escribirás cada vez que la abras, junto con la huella o el PIN. No uses el PIN del teléfono.</string>
     <string name="vault_password_after_code">La anterior ya no hace falta: elige una nueva. La escribirás cada vez que la abras, junto con la huella o el PIN.</string>

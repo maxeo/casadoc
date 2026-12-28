@@ -19,6 +19,8 @@
     <string name="vault_how_files_text">ファイルごとに256ビットの専用の鍵があり、AES-256-GCMでブロック単位に暗号化されます。ブロックが変更、移動、切断されるとCasaDocが検知します。名前、タイトル、日付も暗号化されます。</string>
     <string name="vault_how_key">鍵のある場所</string>
     <string name="vault_how_key_text">Androidの鍵の保管場所（Keystore）です。指紋またはPINで確認したあとにだけ使われ、ネットワークを通ることはありません。</string>
+    <string name="vault_how_shots">スクリーンショットと録画</string>
+    <string name="vault_how_shots_text">金庫全体は設定から、ファイル1つだけならそのメニューから隠せます。スクリーンショット、録画、画面共有では黒く表示されます。1つだけ隠した場合、一覧は撮影でき、名前は見えますがプレビューは出ません。復元コードやパスワードのページは常に隠れます。音声は録音でき、ファイルを渡したアプリでは、そのアプリの方法で表示されます。金庫から出したファイルは隠れなくなります。アプリのロックがオンのときは、CasaDoc全体が黒くなります。</string>
     <string name="vault_how_limits">できないこと</string>
     <string name="vault_how_limits_text">金庫が開いている間は、不正に操作された端末があなたの見ている内容を読み取るおそれがあります。閉じていても、ファイルの数、サイズ、書き込まれた日時は見えます。</string>
     <string name="vault_how_copies">一時的なコピー</string>
@@ -54,7 +56,14 @@
     <string name="vault_level_tag">ほとんどの方に最適</string>
     <string name="vault_level_maximum">最高</string>
     <string name="vault_level_maximum_pro">自分で決めたパスワードも必要です。端末のPINだけでは開きません。離れるとすぐに閉じます。</string>
-    <string name="vault_level_maximum_con">開くたびにパスワードを入力します。スクリーンショットは撮れず、プレビューは遅くなり、共有前に確認が出ます。</string>
+    <string name="vault_level_maximum_con">開くたびにパスワードを入力します。許可しない限りスクリーンショットは撮れず、プレビューは遅くなり、共有前に確認が出ます。</string>
+    <string name="vault_shots">スクリーンショットと録画で隠す</string>
+    <string name="vault_shots_detail">金庫と、その中で開いたファイルは黒く表示されます。画面を共有しているときも同じです。音声は録音できます。オフのときは、ファイルのメニューから1つだけ隠せます。</string>
+    <string name="vault_shots_file_hide">スクリーンショットで隠す</string>
+    <string name="vault_shots_file_show">スクリーンショットに表示する</string>
+    <string name="vault_shots_file_mark">スクリーンショットで非表示</string>
+    <string name="vault_shots_file_done">開いている間、スクリーンショットと録画は黒くなります。一覧のプレビューは消えますが、名前は見えます</string>
+    <string name="vault_shots_file_all">すでに隠れています。金庫の設定ですべてのファイルが隠れています</string>
     <string name="vault_password_title">あなたのパスワード</string>
     <string name="vault_password_lead">開くたびに、指紋またはPINと一緒に入力します。端末のPINは使わないでください。</string>
     <string name="vault_password_after_code">以前のパスワードはもう使いません。新しいものを決めてください。開くたびに、指紋またはPINと一緒に入力します。</string>

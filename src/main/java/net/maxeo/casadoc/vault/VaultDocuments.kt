@@ -38,6 +38,8 @@ class VaultSummary(
     val path: String?,
     /** Quando è finita nel cestino. */
     val trashed: Long?,
+    /** Aperto, negli screenshot si vede nero: qui se ne dice solo il nome (vedi [VaultCover]). */
+    val covered: Boolean = false,
 )
 
 /** Un testo rimasto da scrivere quando la cassaforte [vault] si è chiusa: [bytes] prende il posto di quello con l'impronta [before], e di nessun altro. */
@@ -74,12 +76,12 @@ class VaultDocuments(val store: SealedStore, private val library: Library, priva
         val changed = (info["changed"] as? JsonNumber)?.raw?.toLongOrNull() ?: 0
         if (!isCasadoc(x)) {
             val file = plain(x)
-            return VaultSummary(x.id, file?.path?.substringAfterLast('/') ?: tr(R.string.library_file_unreadable), if (file == null) "" else "file", null, changed, file?.size ?: 0, "", file != null, folder, file?.path, x.trashed)
+            return VaultSummary(x.id, file?.path?.substringAfterLast('/') ?: tr(R.string.library_file_unreadable), if (file == null) "" else "file", null, changed, file?.size ?: 0, "", file != null, folder, file?.path, x.trashed, VaultCover.of(x))
         }
         return try {
             val m = manifest(x.id)
-            val text = if (m.kind == CasadocFormat.KIND_VIDEO || x[TEXT] == null) "" else store.stream(x.id, TEXT).use { s -> String(ByteArray(8 * 1024).let { b -> b.copyOf(maxOf(0, s.readFully(b))) }) }
-            VaultSummary(x.id, m.title, m.kind, m.date, changed, x.size, Markdown.preview(text.replace("\uFFFD", ""), 160), Document.canRename(m), folder, null, x.trashed)
+            val text = if (VaultCover.of(x) || m.kind == CasadocFormat.KIND_VIDEO || x[TEXT] == null) "" else store.stream(x.id, TEXT).use { s -> String(ByteArray(8 * 1024).let { b -> b.copyOf(maxOf(0, s.readFully(b))) }) }
+            VaultSummary(x.id, m.title, m.kind, m.date, changed, x.size, Markdown.preview(text.replace("\uFFFD", ""), 160), Document.canRename(m), folder, null, x.trashed, VaultCover.of(x))
         } catch (e: VaultException) {
             if (e.problem == VaultProblem.CLOSED) throw e
             unreadable(x, changed, folder)
@@ -89,7 +91,7 @@ class VaultDocuments(val store: SealedStore, private val library: Library, priva
     }
 
     // si vede comunque, così si può portare fuori o eliminare
-    private fun unreadable(x: SealedItem, changed: Long, folder: String?) = VaultSummary(x.id, tr(R.string.library_document_unreadable), "", null, changed, x.size, "", false, folder, null, x.trashed)
+    private fun unreadable(x: SealedItem, changed: Long, folder: String?) = VaultSummary(x.id, tr(R.string.library_document_unreadable), "", null, changed, x.size, "", false, folder, null, x.trashed, VaultCover.of(x))
 
     private fun java.io.InputStream.readFully(b: ByteArray): Int {
         var n = 0
@@ -199,6 +201,9 @@ class VaultDocuments(val store: SealedStore, private val library: Library, priva
         val text = if (m.kind == CasadocFormat.KIND_NOTES) null else bytes(id, TEXT)?.let(::String)?.takeIf { it.startsWith(head) }
         change(id, text?.let { mapOf(TEXT to ("# ${VisitText.inline(name)}\n" + it.removePrefix(head)).toByteArray()) }.orEmpty(), m.raw.with("titolo", JsonText(name)))
     }
+
+    /** Se aperto si vede nero negli screenshot; non è una modifica del documento. */
+    fun cover(id: String, on: Boolean) = VaultCover.set(store, id, on)
 
     // ---------------------------------------------------------------- miniature
 

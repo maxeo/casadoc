@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -131,6 +133,7 @@ internal fun VaultSettingsPage(model: AppViewModel, activity: Activity) {
         }
         SectionTitle(stringResource(R.string.vault_section_level), Modifier.padding(start = 4.dp, top = 6.dp))
         LevelChoice(state.level, free) { flow.changeLevel(activity, it) }
+        Rows { SwitchLine(Icons.EyeOff, stringResource(R.string.vault_shots), stringResource(R.string.vault_shots_detail), vault.covered, free, flow::cover) }
         SectionTitle(stringResource(R.string.vault_code), Modifier.padding(start = 4.dp, top = 6.dp))
         if (!state.hasCode) Banner(Icons.Warning, stringResource(R.string.vault_risk_text))
         Rows {
@@ -167,6 +170,17 @@ private fun datesText(d: VaultFlow.CodeDates): String? = when {
 
 @Composable
 private fun Rows(content: @Composable () -> Unit) = Panel(Modifier.fillMaxWidth()) { Column { content() } }
+
+@Composable
+private fun SwitchLine(icon: ImageVector, title: String, detail: String, on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().toggleable(on, enabled, Role.Switch, onChange).heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+    Icon(icon, null, Modifier.size(24.dp), MaterialTheme.colorScheme.primary)
+    Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    }
+    Switch(on, null)
+}
 
 @Composable
 private fun Line(icon: ImageVector, title: String, detail: String?, danger: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {

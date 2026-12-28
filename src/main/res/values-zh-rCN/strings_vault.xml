@@ -19,6 +19,8 @@
     <string name="vault_how_files_text">每个文件都有自己的 256 位密钥，并用 AES-256-GCM 分块加密：任何一块被更改、移动或截断，CasaDoc 都会发现。名称、标题和日期也会加密。</string>
     <string name="vault_how_key">密钥在哪里</string>
     <string name="vault_how_key_text">在 Android 的密钥库（Keystore）中，只有验证指纹或 PIN 码后才会使用。密钥从不经过网络。</string>
+    <string name="vault_how_shots">截屏和录屏</string>
+    <string name="vault_how_shots_text">可以在设置中隐藏整个保险箱，也可以在文件的菜单中只隐藏一个文件：截屏、录屏和共享屏幕时显示为黑色。只隐藏一个文件时，列表仍可截屏，能看到名称，但没有预览。含有恢复码或密码的页面始终隐藏。声音仍可能被录下，收到文件的其他应用会按自己的方式显示。移出保险箱的文件不再隐藏。开启应用锁定时，整个 CasaDoc 都显示为黑色。</string>
     <string name="vault_how_limits">它做不到什么</string>
     <string name="vault_how_limits_text">保险箱打开时，被入侵的手机可以读取你正在看的内容。关闭时，仍能看到有多少文件、文件大小以及写入时间。</string>
     <string name="vault_how_copies">临时副本</string>
@@ -54,7 +56,14 @@
     <string name="vault_level_tag">适合绝大多数人</string>
     <string name="vault_level_maximum">最高</string>
     <string name="vault_level_maximum_pro">还需要你自己的密码：仅有手机的 PIN 码是不够的。离开后立即关闭。</string>
-    <string name="vault_level_maximum_con">每次打开都要输入密码，不能截屏，预览较慢，分享前会有提醒。</string>
+    <string name="vault_level_maximum_con">每次打开都要输入密码，除非你允许，否则不能截屏，预览较慢，分享前会有提醒。</string>
+    <string name="vault_shots">在截屏和录屏中隐藏</string>
+    <string name="vault_shots_detail">保险箱以及在其中打开的文件会显示为黑色，共享屏幕时也一样。声音仍可能被录下。关闭时，可以在文件的菜单中单独隐藏一个文件。</string>
+    <string name="vault_shots_file_hide">在截屏中隐藏</string>
+    <string name="vault_shots_file_show">在截屏中显示</string>
+    <string name="vault_shots_file_mark">截屏中已隐藏</string>
+    <string name="vault_shots_file_done">打开时，截屏和录屏显示为黑色。列表中不再有预览，但仍能看到名称</string>
+    <string name="vault_shots_file_all">已经隐藏：保险箱设置中已隐藏所有文件</string>
     <string name="vault_password_title">你的密码</string>
     <string name="vault_password_lead">每次打开时都要输入，并配合指纹或 PIN 码。请不要使用手机的 PIN 码。</string>
     <string name="vault_password_after_code">之前的密码不再需要：请设置一个新密码。每次打开时都要输入，并配合指纹或 PIN 码。</string>
