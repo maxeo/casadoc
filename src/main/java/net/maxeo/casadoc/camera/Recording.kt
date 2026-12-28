@@ -17,6 +17,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.provider.MediaStore.Video.Media
 import android.view.Surface
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.retouch.VideoSource
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.EffectKind
@@ -143,7 +144,7 @@ internal class Recording(
         secondInput = input
         if (on) prepareSecond(true) else {
             // La superficie prende la misura dal primo registratore che la usa: la fotocamera la deve già trovare giusta.
-            val trial = File(context.cacheDir, "second-$stamp.mp4")
+            val trial = WorkFiles.file("camera", "mp4")
             try {
                 prepare(track, false, input) { it.prepareInto(trial) }.release()
             } finally {

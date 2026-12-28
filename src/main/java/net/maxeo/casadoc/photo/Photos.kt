@@ -18,6 +18,7 @@ import net.maxeo.casadoc.content.descriptor
 import net.maxeo.casadoc.content.exif
 import net.maxeo.casadoc.content.image
 import net.maxeo.casadoc.content.leavesTraces
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.photo.decode.Apng
@@ -213,7 +214,7 @@ object Photos {
     }
 
     private fun composed(file: File, side: Int): Layered {
-        val folder = File.createTempFile("livelli", "").also { it.delete() }
+        val folder = WorkFiles.fresh("layers")
         try {
             return PixelStore(folder).use { store ->
                 val p = LayerFiles.open(file, store).project
@@ -268,7 +269,7 @@ object Photos {
     /** Un disegno EPS che dentro ha un PDF: la prima pagina. */
     private fun pdf(f: Input, file: Content, context: Context?, max: Int): Pixels {
         val at = EpsDecoder.pdf(f) ?: throw PhotoException(EpsDecoder.NO_PREVIEW)
-        val copy = if (file.leavesTraces) File.createTempFile("disegno", ".pdf") else null
+        val copy = if (file.leavesTraces) WorkFiles.file("drawing", "pdf") else null
         try {
             copy?.outputStream()?.use { f.stream(at).copyTo(it) }
             return PdfRenderer((copy?.content() ?: BytesContent("", f.bytes(at, f.size - at))).descriptor(context)).use { pdf ->

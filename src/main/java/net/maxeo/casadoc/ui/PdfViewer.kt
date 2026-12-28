@@ -1,7 +1,6 @@
 package net.maxeo.casadoc.ui
 
 import android.app.Activity
-import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -103,6 +102,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.content.leavesTraces
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.format.ManifestItem
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.UiText
@@ -148,7 +148,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     val open = lock?.open
     val readable = open?.copy?.content() ?: content
     // gli appoggi di un PDF protetto dicono quello che c'è scritto: si buttano con la copia
-    val temporary = lock?.folder ?: context.cacheDir
+    val temporary = lock?.folder ?: WorkFiles.folder("pdf")
     DisposableEffect(file) {
         file?.let(locks::show)
         onDispose { if (file != null) locks.hide(file, (context as? Activity)?.isChangingConfigurations == true) }
@@ -156,7 +156,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     // il modulo si cerca a pagina già aperta: per un PDF grande ci vuole un po'
     val form by produceState<PdfForm?>(null, readable, canEdit) {
         if (!canEdit) return@produceState
-        val folder = File(temporary, "pdf-form/${UUID.randomUUID()}")
+        val folder = File(temporary, "form/${UUID.randomUUID()}")
         try {
             value = withContext(Dispatchers.IO) {
                 PDFBoxResourceLoader.init(context.applicationContext)
@@ -345,6 +345,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         if (wantsText && value == null) value = withContext(Dispatchers.IO) {
             PDFBoxResourceLoader.init(context.applicationContext)
             ReadText(try {
+                if (lock == null) temporary.mkdirs()
                 PdfText.read(readable, temporary)
             } catch (e: Exception) {
                 null
@@ -614,6 +615,8 @@ private fun FillHint(modifier: Modifier) = Surface(modifier.semantics { liveRegi
 @Composable
 fun PanelScreen(title: String, onClose: () -> Unit, back: String = stringResource(R.string.pdf_back_to_page), action: @Composable () -> Unit = {}, insets: WindowInsets = WindowInsets.safeDrawing, content: @Composable () -> Unit) =
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        // può aprirsi sopra un visore, che sta sul nero
+        LightSystemIcons(false)
         Column(Modifier.fillMaxSize().windowInsetsPadding(insets)) {
             Row(Modifier.fillMaxWidth().padding(4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                 IconAction(Icons.Back, back, onClick = onClose)

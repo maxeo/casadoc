@@ -54,6 +54,7 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.leavesTraces
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.ui.files.SaveAction
 import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.rememberSavePlace
@@ -70,7 +71,6 @@ import net.maxeo.casadoc.format.ManifestItem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import java.io.File
-import java.util.UUID
 import java.util.concurrent.CancellationException
 import net.maxeo.casadoc.library.MAX_ARRIVALS
 import net.maxeo.casadoc.library.adopt
@@ -124,7 +124,7 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: Content, action
     fun view(a: Archive, e: ArchiveEntry) {
         val write = { target: File -> guarded({ view(it, e) }) { a.extract(e, target) } }
         // un progetto video chiuso in un archivio troverebbe i suoi file solo aprendo l'archivio intero
-        if (inner != null) inner(e.name, write) else model.openInner(e.name, offer = false, write = write)
+        if (inner != null) inner(e.name, write) else model.openInner(e.name, offer = false, from = file.file, write = write)
     }
 
     // un archivio di Documenti si può estrarre lì, accanto a lui
@@ -135,7 +135,7 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: Content, action
         model.runWork(if (what.entries == null) UiText(R.string.archive_extracting_all) else UiText(R.string.archive_extracting_files)) { progress ->
             if (what.library && (what.entries?.sumOf { it.count } ?: a.files().size) > MAX_ARRIVALS)
                 throw CasadocException(UiText(R.string.archive_too_many_for_documents, MAX_ARRIVALS))
-            val folder = File(context.cacheDir, "extract/${UUID.randomUUID()}")
+            val folder = WorkFiles.fresh("extract")
             try {
                 var damaged: DamagedException? = null
                 try {
@@ -157,7 +157,7 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: Content, action
     fun share(a: Archive, entries: List<ArchiveEntry>) {
         model.runWork(UiText(R.string.archive_preparing_files)) { progress ->
             if (entries.sumOf { it.count } > MAX_SHARED) throw CasadocException(UiText(R.string.archive_too_many_to_share, MAX_SHARED))
-            val folder = File(model.app.shareFolder(), UUID.randomUUID().toString())
+            val folder = model.app.sharing(file.file?.let(model.app::documentOf))
             try {
                 guarded({ share(it, entries) }) { a.extract(entries, folder, progress) }
             } catch (e: Throwable) {

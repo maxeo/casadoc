@@ -6,6 +6,7 @@ import net.maxeo.casadoc.files.FileNames
 import net.maxeo.casadoc.files.FileOperations
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.ui.files.PhoneStorage
@@ -44,8 +45,8 @@ class ConvertRun(private val app: CasadocApp) {
     }
 
     private fun inLibrary(folder: String?, name: String, write: (File) -> Unit): List<File> {
-        val all = File(app.cacheDir, "convert")
-        // quello che ha lasciato un'app chiusa a metà: di conversioni ce n'è una per volta
+        val all = WorkFiles.folder("convert")
+        // di conversioni ce n'è una per volta
         all.deleteRecursively()
         val work = File(all, "${UUID.randomUUID()}")
         try {

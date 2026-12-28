@@ -26,6 +26,7 @@ import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.FileOperations
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.library.Library
@@ -112,9 +113,9 @@ class MontageExport(
         }
     }
 
-    /** Dà una cartella provvisoria nostra: quello che ci resta di un'app chiusa a metà si butta la volta dopo. */
+    /** Dà una cartella provvisoria nostra. */
     private fun working(block: (File) -> Unit) {
-        val all = File(context.cacheDir, "save-as")
+        val all = WorkFiles.folder("save-as")
         all.deleteRecursively()
         val work = File(all, UUID.randomUUID().toString())
         try {
@@ -273,6 +274,7 @@ class MontageExport(
         fun writeBlank(file: File) {
             if (file.isFile && file.length() > 0) return
             val b = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
+            file.parentFile!!.mkdirs()
             val aside = File(file.parentFile, file.name + ".tmp")
             aside.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
             aside.renameTo(file)

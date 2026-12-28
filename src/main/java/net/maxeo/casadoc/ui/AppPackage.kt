@@ -21,13 +21,13 @@ import net.maxeo.casadoc.apps.AppPermission
 import net.maxeo.casadoc.archive.Archive
 import net.maxeo.casadoc.archive.ArchiveEntry
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.format.ManifestItem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import java.io.File
-import java.util.UUID
 
 private val RELEASES = mapOf(24 to "7.0", 25 to "7.1", 26 to "8.0", 27 to "8.1", 28 to "9", 29 to "10", 30 to "11", 31 to "12", 32 to "12L", 33 to "13", 34 to "14", 35 to "15", 36 to "16", 37 to "17")
 
@@ -67,7 +67,7 @@ internal class AppPackage private constructor(
         val app = context.applicationContext
         val installer = app.packageManager.packageInstaller
         val session = installer.createSession(PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply { setAppPackageName(id) })
-        val temp = File(app.cacheDir, "extract/${UUID.randomUUID()}.apk").also { it.parentFile!!.mkdirs() }
+        val temp = WorkFiles.file("extract", "apk")
         try {
             installer.openSession(session).use { s ->
                 if (parts.isEmpty()) write(s, "base.apk", file) else {
@@ -132,7 +132,7 @@ internal class AppPackage private constructor(
             // bundletool ci mette anche le versioni intere per i telefoni vecchi
             val parts = all.filter { it.path.startsWith("splits/") }.ifEmpty { all }
             val base = parts.firstOrNull { it.name == "base.apk" || it.name == "base-master.apk" } ?: parts.maxByOrNull { it.size } ?: return null
-            val temp = File(context.cacheDir, "extract/${UUID.randomUUID()}.apk").also { it.parentFile!!.mkdirs() }
+            val temp = WorkFiles.file("extract", "apk")
             return try {
                 archive.extract(base, temp)
                 describe(context, file, temp, archive, parts)

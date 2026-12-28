@@ -31,6 +31,15 @@ object NarratedBook {
         }
     }
 
+    /** La cartella di [file], col libro che si riconosce da [book]. */
+    fun key(book: String, file: File) = "$book-${file.length()}-${file.lastModified()}"
+
+    /** Toglie da [root] l'audio copiato da [file], che dev'esserci ancora. */
+    fun forget(file: File, root: File) {
+        val end = key("", file)
+        root.listFiles().orEmpty().filter { it.name.endsWith(end) }.forEach { it.deleteRecursively() }
+    }
+
     private fun copy(narration: BookNarration, name: String, target: File) {
         val part = File(target.path + ".part")
         try {

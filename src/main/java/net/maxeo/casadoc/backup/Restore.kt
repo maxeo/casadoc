@@ -62,9 +62,13 @@ class RestorePlan internal constructor(
     val added: Int, val trashed: Int, val bytes: Long, internal val files: Int, val extras: JsonObject?,
     /** Le cassaforti della copia, nell'ordine. */
     val vaults: List<VaultPlan> = emptyList(),
+    /** I progetti dell'editor video. */
+    val projects: ProjectsPlan = ProjectsPlan(),
+    /** L'id che qui ha, o prenderà, ogni documento della copia. */
+    internal val places: Map<String, String> = emptyMap(),
 ) {
     val present get() = same.size
-    val nothing get() = added + trashed == 0 && newFolders.isEmpty() && vaults.all { it.name == null }
+    val nothing get() = added + trashed == 0 && newFolders.isEmpty() && vaults.all { it.name == null } && projects.added == 0
 }
 
 internal fun digestOf(parts: Iterable<String>) = hex(MessageDigest.getInstance("SHA-256").digest(parts.joinToString("\n").toByteArray()))
@@ -109,6 +113,17 @@ private class Contents(files: List<BackupFile>) {
     val size = "${own.size}|${own.sumOf { it.size }}"
 }
 
+internal fun shaOf(f: File): String = f.inputStream().use { input ->
+    val sha = MessageDigest.getInstance("SHA-256")
+    val buffer = ByteArray(64 * 1024)
+    while (true) {
+        val n = input.read(buffer)
+        if (n < 0) break
+        sha.update(buffer, 0, n)
+    }
+    hex(sha.digest())
+}
+
 private val NUMBERED = Regex(" \\(\\d+\\)$")
 
 private fun sameName(a: String?, b: String?): Boolean {
@@ -125,16 +140,7 @@ private class Known(val home: File, private val files: List<File>) {
     // quello che c'è si legge solo se potrebbe essere uguale; se intanto cambia, uguale non è
     val digest: String? by lazy {
         try {
-            Contents(list { f -> f.inputStream().use { input ->
-                val sha = MessageDigest.getInstance("SHA-256")
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    val n = input.read(buffer)
-                    if (n < 0) break
-                    sha.update(buffer, 0, n)
-                }
-                hex(sha.digest())
-            } }).digest
+            Contents(list(::shaOf)).digest
         } catch (e: IOException) {
             null
         }
@@ -154,7 +160,9 @@ fun Library.planRestore(source: InputStream, password: String?, trash: Boolean, 
         val bin = this.trash.listFiles().orEmpty().filter { it.isDirectory }
         (documents.listFiles().orEmpty().filter { present(it.name) } + bin).map { home -> Known(home, home.walkTopDown().filter { it.isFile }.toList()) }
     }
-    val taken = known.flatMapTo(HashSet()) { k -> listOf(k.home.name) + File(k.home, Library.DOCUMENTS).list().orEmpty() }
+    // anche quelli dei progetti: uno con l'id di un documento sarebbe scambiato per lui
+    val taken = projects?.folder?.list().orEmpty().mapTo(HashSet()) { it.removeSuffix(".json") }
+    known.flatMapTo(taken) { k -> listOf(k.home.name) + File(k.home, Library.DOCUMENTS).list().orEmpty() }
     val alike = known.groupByTo(HashMap()) { (it.home.parentFile == this.trash) to it.contents.size }
     val same = LinkedHashMap<File, ByteArray>()
     val renamed = HashMap<String, String>()
@@ -167,6 +175,8 @@ fun Library.planRestore(source: InputStream, password: String?, trash: Boolean, 
     var bytes = 0L
     var count = 0
     var safes = emptyList<VaultPlan>()
+    val places = HashMap<String, String>()
+    val montages = ArrayList<ProjectFound>()
 
     fun fresh(id: String) = (if (id in taken) UUID.randomUUID().toString() else id).also { taken += it }
 
@@ -197,10 +207,11 @@ fun Library.planRestore(source: InputStream, password: String?, trash: Boolean, 
             val twin = near.firstOrNull { k -> k.home !in same && (k.home.name == id || sameName(k.contents.name, contents.name)) && k.digest == contents.digest }
             if (twin != null) {
                 same[twin.home] = stamp(twin.home)
+                places[id] = twin.home.name
                 items += contents.digest to null
                 return
             }
-            items += contents.digest to fresh(id)
+            items += contents.digest to fresh(id).also { places[id] = it }
             files.filter { it.path.startsWith(DOC) }.map { it.path.removePrefix(DOC).substringBefore('/') }.distinct().forEach { inner -> fresh(inner).let { if (it != inner) renamed["$id/$inner"] = it } }
             if (binned) trashed++ else added++
             bytes += files.sumOf { it.size }
@@ -223,9 +234,25 @@ fun Library.planRestore(source: InputStream, password: String?, trash: Boolean, 
         override fun vaults(all: List<VaultFound>) {
             safes = planVaults(all, seen)
         }
+
+        private var base = ""
+        private var montage = ByteArray(0)
+
+        override fun project(id: String, base: String) {
+            this.id = id
+            this.base = base
+        }
+
+        override fun projectFile(path: String, size: Long, input: InputStream) {
+            if (path == PROJECT) montage = input.readBytes()
+        }
+
+        override fun projectEnd(files: List<BackupFile>) {
+            montages += ProjectFound.of(id, base, montage, files)
+        }
     })
     val (map, new) = matchFolders(theirs, folders())
-    return RestorePlan(about["created"].text, items, map, new, same, renamed, added, trashed, bytes, count, extras, safes)
+    return RestorePlan(about["created"].text, items, map, new, same, renamed, added, trashed, bytes, count, extras, safes, planProjects(montages, places, ::fresh), places)
 }
 
 private fun Library.planVaults(all: List<VaultFound>, seen: (Int) -> Unit): List<VaultPlan> {
@@ -252,12 +279,13 @@ fun Library.restoreBackup(source: InputStream, password: String?, plan: RestoreP
     if (plan.nothing) return
     // ogni file occupa blocchi interi del disco
     val safes = plan.vaults.filter { it.name != null }
-    if (plan.bytes + safes.sumOf { it.bytes } + (plan.files + safes.sumOf { it.files }) * 4096L > free() - CasadocReader.RESERVE) throw StorageException(UiText(CasadocReader.NO_SPACE))
+    if (plan.bytes + plan.projects.size + safes.sumOf { it.bytes } + (plan.files + plan.projects.files + safes.sumOf { it.files }) * 4096L > free() - CasadocReader.RESERVE) throw StorageException(UiText(CasadocReader.NO_SPACE))
     val staged = atomically { temporary() }
     try {
         staged.mkdirs()
         var index = 0
         var found = emptyList<VaultFound>()
+        val montages = ProjectsBack(this, plan, staged)
         readBackup(source, password, object : BackupVisitor {
             private var home: File? = null
             private var id = ""
@@ -307,8 +335,23 @@ fun Library.restoreBackup(source: InputStream, password: String?, plan: RestoreP
             override fun vaults(all: List<VaultFound>) {
                 found = all
             }
+
+            private var base = ""
+            private var montage = ByteArray(0)
+
+            override fun project(id: String, base: String) {
+                this.id = id
+                this.base = base
+            }
+
+            override fun projectFile(path: String, size: Long, input: InputStream) {
+                if (path == PROJECT) montage = input.readBytes() else if (montages.wanted) store(montages.aside(path.substringAfterLast('/')), size, input)
+            }
+
+            override fun projectEnd(files: List<BackupFile>) = montages.settle(ProjectFound.of(id, base, montage, files))
         })
         if (index != plan.items.size) throw BackupException(BackupProblem.CHANGED)
+        montages.finish()
         if (found.map { it.digest } != plan.vaults.map { it.digest }) throw BackupException(BackupProblem.CHANGED)
         File(staged, VAULTS_TO_ADD).walkBottomUp().forEach { if (it.isDirectory) vaults!!.disk.sync(it) }
         write(File(staged, FOLDERS_TO_ADD), JsonFolders.bytes(plan.newFolders))
@@ -319,6 +362,7 @@ fun Library.restoreBackup(source: InputStream, password: String?, plan: RestoreP
             // quello che si era trovato identico dev'essere ancora qui: se no mancherebbe senza che si sappia
             if (plan.same.any { (home, before) -> !home.isDirectory || !stamp(home).contentEquals(before) }) throw BackupException(BackupProblem.CHANGED)
             if (same.any { !it.isIn(vaults!!) }) throw BackupException(BackupProblem.CHANGED)
+            montages.check()
         }, step)
     } finally {
         // a cose fatte non c'è già più

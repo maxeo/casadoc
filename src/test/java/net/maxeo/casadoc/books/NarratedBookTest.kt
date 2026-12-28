@@ -65,6 +65,13 @@ class NarratedBookTest {
         assertEquals(written, book.files.single().lastModified())
     } }
 
+    @Test fun `entrando in cassaforte si toglie solo l'audio di quel libro`() = inFolder { root ->
+        val books = listOf("uno", "due!").map { File(root, "$it.epub").apply { writeText(it) } }
+        for (b in books) File(root, "${NarratedBook.key("k", b)}/0.mp3").apply { parentFile!!.mkdirs() }.writeText("suono")
+        NarratedBook.forget(books[0], root)
+        assertEquals(listOf(NarratedBook.key("k", books[1])), root.list()!!.filter { it.startsWith("k-") })
+    }
+
     @Test fun `senza audio, o con l'audio che manca, resta un libro da leggere`() {
         epub(overlay = false).use { assertNull(it.book.narration) }
         epub().use { page ->

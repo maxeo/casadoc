@@ -497,15 +497,23 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         }
     }
 
-    private companion object {
-        const val SHOT = "cameraShot"
-        const val RESULT = "videoResult"
-        const val MARGIN = 8L shl 20
-        const val REQUEST = "cameraRequest"
-        const val EFFECT = "cameraPhotoEffect"
-        const val MIRROR = "cameraPhotoMirror"
-        const val FORMAT = "cameraPhotoFormat"
-        const val NAME = "cameraName"
-        const val PLACE = "cameraPlace"
+    companion object {
+        /** Le foto scattate per un documento o per l'editor e rimaste indietro: serve solo quella che si sta facendo. Bloccante. */
+        fun tidy(app: CasadocApp) {
+            val left = File(app.cacheDir, "camera").listFiles().orEmpty()
+            // letta dopo l'elenco: di una scattata adesso si sa già il nome
+            val now = app.getSharedPreferences("camera", Context.MODE_PRIVATE).getString(SHOT, null)?.let { File(it).nameWithoutExtension }
+            for (f in left) if (now == null || !f.name.startsWith(now)) f.delete()
+        }
+
+        private const val SHOT = "cameraShot"
+        private const val RESULT = "videoResult"
+        private const val MARGIN = 8L shl 20
+        private const val REQUEST = "cameraRequest"
+        private const val EFFECT = "cameraPhotoEffect"
+        private const val MIRROR = "cameraPhotoMirror"
+        private const val FORMAT = "cameraPhotoFormat"
+        private const val NAME = "cameraName"
+        private const val PLACE = "cameraPlace"
     }
 }

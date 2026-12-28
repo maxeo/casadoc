@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.content
 
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.media.Positions
 import net.maxeo.casadoc.view.Readers
 import net.maxeo.casadoc.view.UnreadableException
@@ -140,13 +141,12 @@ class ContentTest {
     }
 
     @Test fun everyChannelIsClosed() {
-        val before = File(System.getProperty("java.io.tmpdir")!!).list().orEmpty().toSet()
         for ((name, b) in samples()) for (n in listOf(b.size, b.size / 2, b.size - 1, 40, 0)) {
             val c = HiddenContent(name, b.copyOf(minOf(n, b.size)))
             attempt("$name $n") { readAll(c) }
             assertEquals("$name tagliato a $n", 0, c.open.get())
         }
-        assertEquals("file lasciati in giro", emptyList<String>(), File(System.getProperty("java.io.tmpdir")!!).list().orEmpty().filter { it !in before && it.startsWith("signed") })
+        assertEquals("file lasciati in giro", emptyList<String>(), WorkFiles.folder("signed").list().orEmpty().toList())
     }
 
     @Test fun lockedAfterOpening() {

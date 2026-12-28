@@ -15,6 +15,10 @@ The section of a version becomes the notes of its GitHub release.
 - Fields go by the words printed next to them. When it isn't clear which words belong to a field you see “Field 2 of 6”, never the internal name written in the PDF
 - Clean up tells you when the space is really free: after deleting something you see how much the trash still takes up, with a button to empty it right there. If there was already something else in the trash you are told, because emptying removes everything
 - In Clean up the things to delete come first, with how much space the largest files, the duplicates and the similar photos take when it is known. The chart shows the two largest items, and “Show all” the rest
+- If the app is closed in the middle of something, the temporary copies it was using are deleted the next time it opens, including those left by earlier versions, and always when a document enters the vault: no readable copy stays outside. The same goes for files opened from inside an archive or an email, and for the audio of a book
+- With the light theme, the time and the system icons can be read again on “Save as” in the advanced editor, and on the other light screens that open above a dark one: guides, archives and audio files attached to an email, the page where you sign
+- Backups, automatic ones too, include the projects of the video editor. The videos, photos and audio files they use stay on the phone: the Backup page tells you how many projects go in, what stays out and how to include it. When you restore,
+  nothing you have is replaced and you are told if a file is missing. A backup with projects needs this version or a later one: 0.4.12 asks you to update
 
 ## 0.4.12
 

@@ -63,6 +63,7 @@ import net.maxeo.casadoc.ui.files.JobCard
 import net.maxeo.casadoc.ui.files.PhoneStorage
 import net.maxeo.casadoc.ui.files.rememberFilePicker
 import net.maxeo.casadoc.ui.shortDate
+import net.maxeo.casadoc.ui.studio.EditorIcon
 import net.maxeo.casadoc.ui.sizeText
 import net.maxeo.casadoc.ui.guides.HowToButton
 
@@ -82,6 +83,7 @@ fun BackupScreen(model: AppViewModel) {
                 // senza documenti si è qui per ripristinare; l'ordine poi non cambia sotto le dita
                 val restoreFirst = rememberSaveable { model.documents.isNullOrEmpty() }
                 VaultNotes(backups)
+                ProjectNotes(backups)
                 if (restoreFirst) Restoring(pick, idle = job == null)
                 AutoBackupPanel(model, idle = job == null)
                 NewBackup(model, idle = job == null)
@@ -109,6 +111,15 @@ private fun VaultNotes(backups: Backups) {
     if (backups.vaultUnsaved) return Banner(Icons.Warning, stringResource(R.string.backup_vault_unsaved))
     if (size.codeless) Banner(Icons.Warning, stringResource(R.string.backup_vault_no_code) + " " + stringResource(R.string.backup_vault_no_code_detail))
     Banner(Icons.Lock, stringResource(R.string.backup_vault_included))
+}
+
+/** I progetti dell'editor video: quanti entrano, e che cosa di loro resta nel telefono. Vale per tutte le copie. */
+@Composable
+private fun ProjectNotes(backups: Backups) {
+    val p = backups.size?.projects?.takeIf { it.count > 0 } ?: return
+    Banner(EditorIcon, pluralStringResource(R.plurals.backup_projects, p.count, p.count, sizeText(p.bytes)))
+    if (p.outside > 0) Banner(Icons.Warning, pluralStringResource(R.plurals.backup_projects_outside, p.outside, p.outside, sizeText(p.outsideBytes)) + " " +
+        stringResource(R.string.backup_projects_how, stringResource(R.string.photoedit_save_as).trimEnd('…'), stringResource(R.string.videodoc_name)))
 }
 
 @Composable
@@ -217,6 +228,9 @@ private fun ReadyDialog(backups: Backups, r: Backups.Ready) {
                     if (plan.present > 0) pluralStringResource(R.plurals.backup_ready_same, plan.present, plan.present) else null,
                     plan.vaults.filter { it.back != VaultBack.SAME }.takeIf { it.isNotEmpty() }?.let { all -> stringResource(R.string.backup_ready_vault, sizeText(all.sumOf { it.bytes })) },
                     if (plan.vaults.isNotEmpty() && plan.vaults.all { it.back == VaultBack.SAME }) stringResource(R.string.backup_ready_vault_same) else null,
+                    plan.projects.added.let { if (it > 0) pluralStringResource(R.plurals.backup_ready_projects, it, it) else null },
+                    plan.projects.missing.let { if (it > 0) pluralStringResource(R.plurals.backup_ready_projects_missing, it, it) else null },
+                    plan.projects.present.let { if (it > 0) pluralStringResource(R.plurals.backup_ready_projects_same, it, it) else null },
                     if (plan.nothing) stringResource(R.string.backup_nothing_new) else null,
                 )
                 for (l in lines) Text(l, style = MaterialTheme.typography.bodyLarge)
