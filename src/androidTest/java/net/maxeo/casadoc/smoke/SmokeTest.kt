@@ -76,6 +76,26 @@ class SmokeTest : SmokeBase() {
         screen.reach(title)
     }
 
+    /** Il numero in alto, e la pagina che si apre con «Modifica», sono quelli della pagina che si guarda: in cima la prima, in fondo l'ultima, e quella scelta fra le pagine. */
+    @Test fun laPaginaCheSiGuarda() {
+        fun position(n: Int) = screen.text(R.string.common_position, n, Samples.WIDE)
+        fun edits(n: Int) {
+            screen.press(R.string.common_edit)
+            screen.find(screen.text(R.string.audio_page_of, n, Samples.WIDE))
+            screen.press(R.string.pdf_leave_editing)
+        }
+        open(document("pdf", Samples::widePdf), Samples.PINK)
+        screen.find(position(1))
+        edits(1)
+        screen.wait("l'ultima pagina, scorrendo") { screen.seen(position(Samples.WIDE)) ?: null.also { screen.nudge(down = true) } }
+        edits(Samples.WIDE)
+        // vicino al fondo non può arrivare in cima allo schermo: resta comunque quella scelta
+        screen.press(R.string.pdf_pages)
+        screen.press("${Samples.WIDE - 1}")
+        screen.find(position(Samples.WIDE - 1))
+        edits(Samples.WIDE - 1)
+    }
+
     @Test fun unDocumentoOffice() {
         val title = document("docx", Samples::docx)
         open(title)

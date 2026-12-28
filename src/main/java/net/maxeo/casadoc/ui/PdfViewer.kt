@@ -206,7 +206,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     val sideways = rememberPagerSight(pager)
     val sight = if (settings.pdfDown) scroll else sideways
     val page = if (settings.pdfDown) scroll.page else pager.currentPage
-    suspend fun goTo(index: Int) = if (settings.pdfDown) list.scrollToItem(index) else pager.scrollToPage(index)
+    suspend fun goTo(index: Int) = if (settings.pdfDown) scroll.goTo(index) else pager.scrollToPage(index)
     var boxes by rememberSaveable { mutableStateOf(true) }
     fun refused(allowed: Boolean?) = (allowed == false).also { if (it) say(UiText(R.string.pdftools_owner_needed)) }
     var asking by remember { mutableStateOf<FormField?>(null) }

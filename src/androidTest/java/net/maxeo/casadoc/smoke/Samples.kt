@@ -35,6 +35,22 @@ internal object Samples {
         pdf.close()
     }
 
+    /** Otto pagine più larghe che alte: su un telefono in piedi se ne vedono più di una insieme. */
+    fun widePdf(file: File) = file.also {
+        val pdf = PdfDocument()
+        for (n in 1..WIDE) {
+            val page = pdf.startPage(PdfDocument.PageInfo.Builder(842, 595, n).create())
+            page.canvas.drawColor(Color.WHITE)
+            page.canvas.drawRect(30f, 30f, 812f, 480f, Paint().apply { color = PINK })
+            page.canvas.drawText("$SENTENCE, pagina $n", 40f, 540f, Paint().apply { textSize = 30f })
+            pdf.finishPage(page)
+        }
+        file.outputStream().use(pdf::writeTo)
+        pdf.close()
+    }
+
+    const val WIDE = 8
+
     fun photo(file: File) = file.also {
         val sheet = Bitmap.createBitmap(1200, 1200, Bitmap.Config.ARGB_8888)
         Canvas(sheet).drawColor(GREEN)
