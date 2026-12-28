@@ -96,6 +96,9 @@ class PrintPhotoTest {
     private fun colors(what: String, p: Page, r: Rect, vararg expected: Int) =
         expected.forEachIndexed { i, c -> near("$what $i", c, p.image.getPixel(r.left + r.width() * (1 + i % 2 * 2) / 4, r.top + r.height() * (1 + i / 2 * 2) / 4)) }
 
+    /** PdfRenderer tronca le misure: un A4 è alto 841,9. */
+    private fun paper(width: Int, height: Int, p: Page) = assertTrue("${p.image.width} x ${p.image.height}", p.image.width in width - 1..width && p.image.height in height - 1..height)
+
     private fun centered(p: Page) {
         assertEquals(p.image.width - p.shown.right.toFloat(), p.shown.left.toFloat(), 2f)
         assertEquals(p.image.height - p.shown.bottom.toFloat(), p.shown.top.toFloat(), 2f)
@@ -115,7 +118,7 @@ class PrintPhotoTest {
         assertEquals("ok", driver.write(target))
         assertEquals(1, driver.info!!.pageCount)
         page().let { p ->
-            assertEquals(595 to 842, p.image.width to p.image.height)
+            paper(595, 842, p)
             assertEquals(1200f / 1800, p.shown.width().toFloat() / p.shown.height(), 0.01f)
             assertEquals("margine", 36f, p.shown.left.toFloat(), 2f)
             centered(p)
@@ -125,7 +128,7 @@ class PrintPhotoTest {
         driver.layout(look(MediaSize.ISO_A4.asLandscape()))
         assertEquals("ok", driver.write(target))
         page().let { p ->
-            assertEquals(842 to 595, p.image.width to p.image.height)
+            paper(842, 595, p)
             assertEquals(1200f / 1800, p.shown.width().toFloat() / p.shown.height(), 0.01f)
             assertEquals("margine", 36f, p.shown.top.toFloat(), 2f)
             centered(p)
@@ -133,7 +136,7 @@ class PrintPhotoTest {
         }
         driver.layout(look(MediaSize.NA_LETTER))
         assertEquals("ok", driver.write(target))
-        assertEquals(612 to 792, page().image.let { it.width to it.height })
+        paper(612, 792, page())
     }
 
     @Suppress("DEPRECATION")

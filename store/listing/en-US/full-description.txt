@@ -31,7 +31,7 @@ DOCUMENTS AND BOOKS
 • Code, logs, JSON, XML, Markdown, SQLite databases, contacts, calendars, GPS tracks
 
 PHOTOS, VIDEO AND AUDIO
-• Photos including RAW, PSD, TIFF, HEIC, AVIF and SVG, with shooting data
+• Photos including RAW, PSD, TIFF, HEIC, AVIF and SVG, with shooting data and printing
 • Retouch a photo and trim a video, always in a copy
 • Make a PDF from photos, straightening the sheets
 • Video with adjustable speed, subtitles, audio tracks and picture-in-picture

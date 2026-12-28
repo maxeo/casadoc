@@ -31,7 +31,7 @@ PDF
 • 代码、日志、JSON、XML、Markdown、SQLite 数据库、联系人、日历、GPS 轨迹
 
 照片、视频和音频
-• 照片，包括 RAW、PSD、TIFF、HEIC、AVIF 和 SVG，并显示拍摄信息
+• 照片，包括 RAW、PSD、TIFF、HEIC、AVIF 和 SVG，并显示拍摄信息，可打印
 • 视频，支持调节速度、字幕、音轨和画中画
 • 音频，支持封面、章节、歌词和睡眠定时器，屏幕关闭时也能播放
 • 修饰照片、剪辑视频，始终另存副本
