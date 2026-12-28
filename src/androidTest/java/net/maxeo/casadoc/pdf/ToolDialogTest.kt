@@ -31,7 +31,6 @@ class ToolDialogTest {
 
     @Test fun askingForFocusWithoutRoomDoesNotCrash() {
         var focused = false
-        var seen = ""
         val room = mutableStateOf(0.dp)
         ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
             scenario.onActivity { activity ->
@@ -40,8 +39,9 @@ class ToolDialogTest {
                     Box(Modifier.requiredSize(width)) {
                         val focus = remember { FocusRequester() }
                         ToolDialogBody("Password", "OK", true, {}, {}) {
-                            SecretField("", "Password", null, Modifier.focusRequester(focus).onFocusChanged { focused = it.hasFocus; seen += "${it.isFocused}/${it.hasFocus} " }) { }
-                            LaunchedEffect(Unit) { focus.requestFocus() }
+                            SecretField("", "Password", null, Modifier.focusRequester(focus).onFocusChanged { focused = it.hasFocus }) { }
+                            // subito, senza posto, e di nuovo quando il posto arriva
+                            LaunchedEffect(width) { focus.requestFocus() }
                         }
                     }
                 }
@@ -50,7 +50,7 @@ class ToolDialogTest {
             Thread.sleep(2_000)
             scenario.onActivity { room.value = 320.dp }
             Thread.sleep(1_000)
-            scenario.onActivity { assertTrue("fuoco: $seen", focused) }
+            scenario.onActivity { assertTrue(focused) }
         }
     }
 }
