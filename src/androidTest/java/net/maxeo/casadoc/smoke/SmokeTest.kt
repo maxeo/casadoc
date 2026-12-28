@@ -133,7 +133,6 @@ class SmokeTest : SmokeBase() {
         drawn("il video", Samples.BLUE)
     }
 
-    /** Una nota nuova: il nome, il testo nell'editor, e la si ritrova nell'elenco e sul disco. */
     /** Il pezzo scelto si divide dalla barra senza lasciarlo: resta scelto, ed è la parte prima del taglio. Annulla lo rimette intero. */
     @Test fun ilPezzoSceltoSiDivide() {
         val file = File(app.cacheDir, "$tag.mp4").also(Samples::video)
@@ -176,6 +175,7 @@ class SmokeTest : SmokeBase() {
         }
     }
 
+    /** Una nota nuova: il nome, il testo nell'editor, e la si ritrova nell'elenco e sul disco. */
     @Test fun unaNota() {
         screen.launch()
         screen.press(R.string.library_new_document)
