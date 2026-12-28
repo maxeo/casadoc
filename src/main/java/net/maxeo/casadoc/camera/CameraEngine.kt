@@ -93,6 +93,7 @@ internal class CameraEngine(
     }
     private var since = 0L
     private var clock = TakeClock(0)
+    private val pauseWish = PauseWish()
     private var generation = 0
     @Volatile var take = Take(null, null, PairLook())
     private var pairCapture: PairCapture? = null
@@ -383,6 +384,7 @@ internal class CameraEngine(
                     if (!stalled && (!saved || target is CameraTarget.Project)) openPreview()
                     return
                 }
+                settlePause()
             }
             queue.postDelayed(this, 160)
         }
@@ -405,23 +407,32 @@ internal class CameraEngine(
     }
     private var next = 0L
 
-    /** Ferma e riprende la ripresa senza chiuderla. Se il telefono non ci riesce, si salva quello che c'è. */
+    /**
+     * Ferma e riprende la ripresa senza chiuderla. Se la seconda si sta accendendo o spegnendo si aspetta che finisca, e vale l'ultimo
+     * tocco. Se il telefono non ci riesce, si salva quello che c'è.
+     */
     fun pause(on: Boolean) {
         queue.post {
-            val live = session ?: return@post
-            val recording = movie ?: return@post
-            if (state.phase != Phase.RECORDING || on == clock.paused || second.now == Second.STARTING || second.now == Second.STOPPING) return@post
-            // prima che arrivi un fotogramma non c'è niente da fermare
-            if (live.firstNs(0) == 0L) return@post
-            try {
-                if (on) recording.pause(live::nowNs) else recording.resume(live::nowNs)
-                val now = SystemClock.elapsedRealtime()
-                if (on) clock.pause(now) else clock.resume(now)
-                main.post { onPaused(on) }
-            } catch (e: Exception) {
-                AppLog.warning("Camera2", LogEvent.RECORDER_START, e)
-                interrupted(generation)
-            }
+            if (state.phase != Phase.RECORDING) return@post
+            pauseWish.ask(on)
+            settlePause()
+        }
+    }
+
+    /** Chiamata anche da [meter], così un tocco rimasto in sospeso si applica appena si può. */
+    private fun settlePause() {
+        val live = session ?: return
+        val recording = movie ?: return
+        if (state.phase != Phase.RECORDING) return
+        val on = pauseWish.take(clock.paused, second.now, live.firstNs(0) > 0, live.firstNs(1) > 0) ?: return
+        try {
+            if (on) recording.pause(live::nowNs) else recording.resume(live::nowNs)
+            val now = SystemClock.elapsedRealtime()
+            if (on) clock.pause(now) else clock.resume(now)
+            main.post { onPaused(on) }
+        } catch (e: Exception) {
+            AppLog.warning("Camera2", LogEvent.RECORDER_START, e)
+            interrupted(generation)
         }
     }
 
@@ -624,6 +635,7 @@ internal class CameraEngine(
 
     private fun disconnect() {
         generation++
+        pauseWish.forget()
         queue.removeCallbacks(meter)
         queue.removeCallbacks(pacer)
         microphones.stop()
