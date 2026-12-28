@@ -12,6 +12,8 @@
     <string name="settings_reverse">Umgekehrte Reihenfolge</string>
     <string name="settings_keep_opened">Aus anderen Apps geöffnete Dateien behalten</string>
     <string name="settings_keep_opened_detail">Mit „Öffnen mit“ kommen sie auch zu den Dokumenten; sonst werden sie nur geöffnet</string>
+    <string name="settings_recent_files">Zuletzt geöffnete Dateien anzeigen</string>
+    <string name="settings_recent_files_detail">Oben in „Dokumente“, um sie mit einem Tippen wieder zu öffnen. Gesperrte Dateien und die im Tresor erscheinen nie. Beim Ausschalten wird die Liste geleert</string>
     <string name="settings_folders_first">Ordner vor Dateien</string>
     <string name="settings_confirm_delete">Vor dem Löschen nachfragen</string>
     <string name="settings_confirm_delete_detail">Dateien kommen ohnehin in den Papierkorb und lassen sich wiederherstellen</string>

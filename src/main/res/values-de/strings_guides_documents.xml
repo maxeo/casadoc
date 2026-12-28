@@ -3,12 +3,11 @@
     <string name="guide_note_detail">Notizen mit Kontrollkästchen, Fotos und Aufnahmen</string>
     <string name="guide_note_1">Tippe in %1$s auf %2$s.</string>
     <string name="guide_note_2">Wähle %1$s: Notizen, Fotos und Aufnahmen bleiben beisammen.</string>
-    <string name="guide_note_3">Der Titel mit dem Datum passt schon: Tippe auf %1$s.</string>
-    <string name="guide_note_4">Tippe über der Tastatur auf %1$s und schreib auf, was zu tun ist.</string>
-    <string name="guide_note_5">Tippe auf %1$s: Das Dokument speichert sich von selbst.</string>
-    <string name="guide_note_6">Für ein Foto tippe auf %1$s.</string>
-    <string name="guide_note_7">Wähle %1$s und mach das Foto: Es landet bei den Anhängen.</string>
-    <string name="guide_note_8">Für eine Sprachnotiz tippe auf %1$s.</string>
+    <string name="guide_note_3">Tippe über der Tastatur auf %1$s und schreib auf, was zu tun ist.</string>
+    <string name="guide_note_4">Tippe auf %1$s: Das Dokument speichert sich von selbst.</string>
+    <string name="guide_note_5">Für ein Foto tippe auf %1$s.</string>
+    <string name="guide_note_6">Wähle %1$s und mach das Foto: Es landet bei den Anhängen.</string>
+    <string name="guide_note_7">Für eine Sprachnotiz tippe auf %1$s.</string>
     <string name="guide_note_end">Fertig: Wenn du fertig gesprochen hast, tippe auf %1$s, und die Aufnahme bleibt im Dokument.</string>
 
     <string name="guide_template">Mit einer Vorlage beginnen</string>

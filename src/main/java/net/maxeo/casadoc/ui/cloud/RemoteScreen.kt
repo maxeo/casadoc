@@ -88,7 +88,7 @@ import net.maxeo.casadoc.ui.sizeText
 
 // ---------------------------------------------------------------- nella prima pagina
 
-/** I collegamenti, sotto le memorie, e «Aggiungi collegamento» se c'è almeno un servizio. */
+/** I collegamenti e, se c'è almeno un servizio, «Aggiungi collegamento». */
 internal fun LazyGridScope.remoteCards(files: FilesViewModel) {
     wide { RemoteCards(files) }
 }

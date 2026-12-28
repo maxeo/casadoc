@@ -233,6 +233,7 @@
     <string name="files_internal_storage">内部ストレージ</string>
     <string name="files_sd_card">SDカード</string>
     <string name="files_downloads">ダウンロード</string>
+    <string name="files_documents_folder">Documentsフォルダ</string>
     <string name="files_pictures">画像</string>
     <string name="files_music">音楽</string>
     <string name="files_old_downloads">古いダウンロード</string>

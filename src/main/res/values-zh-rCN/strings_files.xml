@@ -233,6 +233,7 @@
     <string name="files_internal_storage">内部存储空间</string>
     <string name="files_sd_card">SD 卡</string>
     <string name="files_downloads">下载</string>
+    <string name="files_documents_folder">Documents 文件夹</string>
     <string name="files_pictures">图片</string>
     <string name="files_music">音乐</string>
     <string name="files_old_downloads">旧的下载内容</string>

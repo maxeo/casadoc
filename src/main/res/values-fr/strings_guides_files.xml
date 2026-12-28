@@ -2,7 +2,7 @@
 <resources>
     <string name="guide_search">Chercher aussi dans les fichiers</string>
     <string name="guide_search_detail">Par nom, ou par les mots qu\'ils contiennent</string>
-    <string name="guide_search_1">Dans %1$s, appuyez sur la loupe en haut.</string>
+    <string name="guide_search_1">Dans %1$s, appuyez sur le champ de recherche en haut.</string>
     <string name="guide_search_2">Tapez une partie du nom\u00A0: les fichiers apparaissent au fil de la saisie.</string>
     <string name="guide_search_3">La croix efface ce que vous avez tapé.</string>
     <string name="guide_search_4">Maintenant un mot qui n\'est que dans un fichier\u00A0: par nom, rien ne sort.</string>
@@ -35,12 +35,13 @@
 
     <string name="guide_remote">Connecter un serveur ou un cloud</string>
     <string name="guide_remote_detail">Un NAS, Nextcloud, Google Drive et d\'autres</string>
-    <string name="guide_remote_1">Dans %1$s, appuyez sur %2$s.</string>
-    <string name="guide_remote_2">Choisissez le service\u00A0: ici WebDAV, celui de Nextcloud et de nombreux NAS.</string>
-    <string name="guide_remote_3">Tapez l\'adresse du serveur.</string>
-    <string name="guide_remote_4">Puis votre nom d\'utilisateur…</string>
-    <string name="guide_remote_5">…et le mot de passe\u00A0: il reste sur ce téléphone, chiffré.</string>
-    <string name="guide_remote_6">Appuyez sur %1$s\u00A0: CasaDoc essaie la connexion et, si elle marche, l\'enregistre.</string>
-    <string name="guide_remote_7">Les dossiers du serveur s\'ouvrent comme ceux du téléphone.</string>
+    <string name="guide_remote_1">Faites défiler %1$s jusqu\'en bas.</string>
+    <string name="guide_remote_2">Appuyez sur %1$s.</string>
+    <string name="guide_remote_3">Choisissez le service\u00A0: ici WebDAV, celui de Nextcloud et de nombreux NAS.</string>
+    <string name="guide_remote_4">Tapez l\'adresse du serveur.</string>
+    <string name="guide_remote_5">Puis votre nom d\'utilisateur…</string>
+    <string name="guide_remote_6">…et le mot de passe\u00A0: il reste sur ce téléphone, chiffré.</string>
+    <string name="guide_remote_7">Appuyez sur %1$s\u00A0: CasaDoc essaie la connexion et, si elle marche, l\'enregistre.</string>
+    <string name="guide_remote_8">Les dossiers du serveur s\'ouvrent comme ceux du téléphone.</string>
     <string name="guide_remote_end">C\'est fait\u00A0: la connexion reste sur la première page de %1$s. Pour Google Drive, Dropbox et OneDrive, en revanche, on se connecte sur leur propre page, dans le navigateur.</string>
 </resources>

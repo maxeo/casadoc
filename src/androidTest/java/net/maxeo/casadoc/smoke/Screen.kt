@@ -168,9 +168,13 @@ internal class Screen {
 
     private fun still(what: String, long: Boolean, get: () -> AccessibilityNodeInfo?) {
         var before: Rect? = null
+        var since = 0L
         val at = wait("«$what» fermo") {
             val now = get()?.box()
-            now.takeIf { it != null && it == before }.also { before = now }
+            if (now != before) since = SystemClock.elapsedRealtime()
+            before = now
+            // su un telefono lento lo scorrimento sembra fermo fra un fotogramma e l'altro, e toccando lo si fermerebbe soltanto
+            now?.takeIf { SystemClock.elapsedRealtime() - since > 300 }
         }
         touch(at.exactCenterX(), at.exactCenterY(), long)
     }

@@ -9,7 +9,7 @@
   // i pezzi di Telefono che il motore non ha: titoli di sezione, schede, riquadri, interruttori
   const css = `<style>
 .fx-head{display:flex;align-items:center;padding:8px 0 4px}.fx-head b{flex:1;font-size:30px;font-weight:400;padding-left:4px}
-.fx-head .ib{color:var(--primary)}.fx-head .ib+.ib{color:inherit}
+.fx-find{display:flex!important;width:100%;align-items:center;gap:14px;min-height:56px;padding:0 16px!important;margin:4px 0 12px;border-radius:28px!important;background:var(--surfaceContainerHigh)!important;color:var(--onSurfaceVariant)!important;font-size:16px}
 .fx-sec{margin:18px 4px 8px;font-size:16px;font-weight:500}
 .fx-pan{display:block;width:100%;background:var(--surfaceContainerLow)!important;border-radius:16px!important;margin-bottom:8px}
 .fx-line{display:flex!important;width:100%;align-items:center;gap:16px;padding:12px 12px 12px 16px!important;border-radius:16px!important;background:var(--surfaceContainerLow)!important;margin-bottom:8px}
@@ -51,22 +51,24 @@
     const tile = (icon, label, kind = '') => `<div class="fx-tile"><div class="ic${kind}">${k.ico(icon)}</div>${label}</div>`;
     const recent = ['lighthouse', 'lake', 'dunes', 'aurora'].map(n => `<div style="width:112px;flex:none;padding:6px;border-radius:16px;background:var(--surfaceContainerLow);text-align:center;font-size:13.5px;font-weight:500">
       <img src="${k.img(n)}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block"><div style="height:36px;overflow:hidden;margin-top:6px">${k.esc(k.d.names[n])}.jpg</div></div>`).join('');
+    const add = line(k, k.on(o.add, null, { t: 'add' }), 'Add', k.w('cloud_add'), k.w('cloud_add_detail'));
     return `${css}${k.status()}<div class="list" data-scroll="home" style="padding:0 16px 24px">
-      <div class="fx-head"><b>${k.w('common_phone')}</b>${k.btn(o.search, 'Search', k.w('files_search_phone'), null, { t: 'search' })}${k.btn(null, 'Settings', k.w('common_settings'))}${k.btn(null, 'More', k.w('common_more'))}</div>
+      <div class="fx-head"><b>${k.w('common_phone')}</b>${k.btn(null, 'Settings', k.w('common_settings'))}</div>
+      <button class="fx-find"${k.on(o.search, null, { t: 'search' })}>${k.ico('Search', 22)}<span>${k.w('files_search_phone')}</span></button>
       <div class="fx-pan" style="display:flex;gap:14px;align-items:center;padding:16px"><div class="ic">${k.ico('Phone')}</div><div style="flex:1">
         <div style="font-size:16px;font-weight:500">${k.w('files_internal_storage')}</div><div class="fx-meter"><i style="width:41%"></i></div>
         <div class="fx-mute">${k.w('files_space_used', size(k, 52.6), size(k, 128))}</div></div></div>
-      ${o.remotes || ''}${line(k, k.on(o.add, null, { t: 'add' }), 'Add', k.w('cloud_add'), k.w('cloud_add_detail'))}
-      <div class="fx-sec">${k.w('files_categories')}</div>
-      <div class="fx-grid" style="margin-bottom:8px">${tile('Gallery', k.w('files_all_photos'), ' a')}${tile('Film', k.w('files_all_videos'), ' a')}${tile('Music', k.w('files_all_audio'), ' g')}${tile('Document', k.w('files_all_documents'))}${tile('Archive', k.w('files_all_archives'), ' a')}${tile('App', k.w('files_installers'), ' g')}</div>
-      ${line(k, '', 'Convert', k.w('convert_action'), k.w('convert_home_detail'))}
-      <div class="fx-sec">${k.w('files_folders')}</div>
-      <div class="fx-grid">${tile('Save', k.w('files_downloads'))}${tile('Photo', k.w('common_photos'))}${tile('Gallery', k.w('files_pictures'))}${tile('Document', k.w('common_documents'))}${tile('Film', k.w('common_videos'))}${tile('Music', k.w('files_music'))}</div>
+      ${o.remotes ? o.remotes + add : ''}
       <div style="display:flex;align-items:center;margin-top:14px"><div class="fx-sec" style="flex:1;margin:0 4px">${k.w('files_recent')}</div><button class="tb">${k.w('files_see_all')}</button></div>
       <div style="display:flex;gap:8px;overflow:hidden">${recent}</div>
+      <div class="fx-sec">${k.w('files_categories')}</div>
+      <div class="fx-grid" style="margin-bottom:8px">${tile('Gallery', k.w('files_all_photos'), ' a')}${tile('Film', k.w('files_all_videos'), ' a')}${tile('Music', k.w('files_all_audio'), ' g')}${tile('Document', k.w('files_all_documents'))}${tile('Archive', k.w('files_all_archives'), ' a')}${tile('App', k.w('files_installers'), ' g')}</div>
+      <div class="fx-sec">${k.w('files_folders')}</div>
+      <div class="fx-grid">${tile('Save', k.w('files_downloads'))}${tile('Photo', k.w('common_photos'))}${tile('Gallery', k.w('files_pictures'))}${tile('Document', k.w('files_documents_folder'))}${tile('Film', k.w('common_videos'))}${tile('Music', k.w('files_music'))}</div>
       <div class="fx-sec">${k.w('files_space')}</div>
       ${line(k, k.on(o.clean, null, { t: 'clean' }), 'Weight', k.w('files_cleanup'), k.w('files_cleanup_detail'))}
       ${line(k, '', 'Trash', k.w('common_trash'), k.w('files_trash_empty_short'))}
+      ${o.remotes ? '' : add}
     </div>${k.toast(o.s || {})}${k.nav(1)}`;
   };
 

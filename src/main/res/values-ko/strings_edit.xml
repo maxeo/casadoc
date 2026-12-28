@@ -107,8 +107,11 @@
     <string name="edit_selection_deleted">선택 영역 삭제됨</string>
     <string name="edit_task_done">완료</string>
     <string name="edit_task_to_do">할 일</string>
-    <string name="edit_casadoc">CasaDoc</string>
-    <string name="edit_casadoc_detail">메모, 할 일, 사진, 녹음을 문서 하나에</string>
+    <string name="edit_note">메모</string>
+    <string name="edit_note_detail">메모, 할 일, 사진, 녹음을 문서 하나에</string>
+    <string name="edit_other_kinds">다른 파일 형식</string>
+    <string name="edit_other_kinds_detail">텍스트, Markdown, 표</string>
+    <string name="edit_title_optional">제목(선택 사항)</string>
     <string name="edit_photo_detail">지금 카메라로 촬영</string>
     <string name="edit_photo_name">사진, %1$s</string>
     <string name="edit_video_detail">지금 카메라로 녹화</string>

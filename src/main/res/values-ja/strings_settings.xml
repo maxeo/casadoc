@@ -12,6 +12,8 @@
     <string name="settings_reverse">逆順</string>
     <string name="settings_keep_opened">他のアプリから開いたファイルを残す</string>
     <string name="settings_keep_opened_detail">「アプリで開く」で開いたファイルをドキュメントにも追加します。オフの場合は開くだけです</string>
+    <string name="settings_recent_files">最近開いたファイルを表示</string>
+    <string name="settings_recent_files_detail">「ドキュメント」の一番上に表示され、1回のタップで開き直せます。ロックされたファイルと金庫の中のファイルは表示されません。オフにするとリストは空になります</string>
     <string name="settings_folders_first">フォルダをファイルより先に表示</string>
     <string name="settings_confirm_delete">削除前に確認</string>
     <string name="settings_confirm_delete_detail">オフでもファイルはゴミ箱に移動し、復元できます</string>

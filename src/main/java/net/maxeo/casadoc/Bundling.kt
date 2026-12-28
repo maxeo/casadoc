@@ -67,8 +67,9 @@ class Bundling(private val model: AppViewModel) {
     }
 
     fun copyOut(document: String, item: String) = model.runWork(UiText(R.string.library_copying_out)) { progress ->
-        library.copyOut(document, item, progress)
-        UiText(R.string.library_copied_out)
+        val id = library.copyOut(document, item, progress)
+        model.say(Notice(UiText(R.string.library_copied_out), document = id))
+        null
     }
 
     /** Copia fra gli allegati dei file di Documenti. */

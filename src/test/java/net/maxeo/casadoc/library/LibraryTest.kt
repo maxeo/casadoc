@@ -49,6 +49,22 @@ class LibraryTest {
         assertEquals(inside, library.list().single().size)
     }
 
+    /** Una nota nuova lasciata bianca se ne va; appena c'è qualcosa, anche solo il titolo, resta. */
+    @Test fun onlyBlankNotesLeave() {
+        fun note() = library.create("Appunti del 21 dicembre")
+        val blank = note()
+        val written = note().also { library.saveText(it, "latte") }
+        val titled = note().also { library.rename(it, "Spesa") }
+        val attached = note().also { library.addAttachment(it, "x".byteInputStream(), "a.txt", "text/plain") }
+        val file = library.createFile("x".byteInputStream(), "Appunti del 21 dicembre", null)
+        assertTrue(library.deleteIfBlank(blank, "Appunti del 21 dicembre"))
+        for (id in listOf(written, titled, attached, file, blank)) assertFalse(library.deleteIfBlank(id, "Appunti del 21 dicembre"))
+        assertEquals(setOf(written, titled, attached, file), library.list().map { it.id }.toSet())
+        // svuotata, torna una nota bianca
+        library.saveText(written, " \n")
+        assertTrue(library.deleteIfBlank(written, "Appunti del 21 dicembre"))
+    }
+
     @Test fun reopeningNeverDuplicatesNorOverwrites() {
         val id = added(Samples.full())
         assertEquals(id, (import(Samples.full()) as ImportResult.Existing).id)

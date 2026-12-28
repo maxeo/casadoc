@@ -2,7 +2,7 @@
 <resources>
     <string name="guide_search">Search inside files too</string>
     <string name="guide_search_detail">By name, or by the words they contain</string>
-    <string name="guide_search_1">In %1$s, tap the magnifier at the top.</string>
+    <string name="guide_search_1">In %1$s, tap the search field at the top.</string>
     <string name="guide_search_2">Type part of the name: files show up as you type.</string>
     <string name="guide_search_3">The X clears what you typed.</string>
     <string name="guide_search_4">Now a word that is only inside a file: by name nothing turns up.</string>
@@ -35,12 +35,13 @@
 
     <string name="guide_remote">Connect a server or a cloud</string>
     <string name="guide_remote_detail">A NAS, Nextcloud, Google Drive and more</string>
-    <string name="guide_remote_1">In %1$s, tap %2$s.</string>
-    <string name="guide_remote_2">Choose the service: here WebDAV, the one of Nextcloud and many NAS.</string>
-    <string name="guide_remote_3">Type the server address.</string>
-    <string name="guide_remote_4">Then your user name…</string>
-    <string name="guide_remote_5">…and the password: it stays on this phone, encrypted.</string>
-    <string name="guide_remote_6">Tap %1$s: CasaDoc tries the connection and, if it works, saves it.</string>
-    <string name="guide_remote_7">The server folders open like the phone ones.</string>
+    <string name="guide_remote_1">Scroll %1$s to the bottom.</string>
+    <string name="guide_remote_2">Tap %1$s.</string>
+    <string name="guide_remote_3">Choose the service: here WebDAV, the one of Nextcloud and many NAS.</string>
+    <string name="guide_remote_4">Type the server address.</string>
+    <string name="guide_remote_5">Then your user name…</string>
+    <string name="guide_remote_6">…and the password: it stays on this phone, encrypted.</string>
+    <string name="guide_remote_7">Tap %1$s: CasaDoc tries the connection and, if it works, saves it.</string>
+    <string name="guide_remote_8">The server folders open like the phone ones.</string>
     <string name="guide_remote_end">Done: the connection stays on the first page of %1$s. Google Drive, Dropbox and OneDrive instead sign you in on their own page, in the browser.</string>
 </resources>

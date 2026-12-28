@@ -12,6 +12,8 @@
     <string name="settings_reverse">反转顺序</string>
     <string name="settings_keep_opened">保留从其他应用打开的文件</string>
     <string name="settings_keep_opened_detail">使用“打开方式”打开的文件也会添加到文档中；否则仅打开</string>
+    <string name="settings_recent_files">显示最近打开的文件</string>
+    <string name="settings_recent_files_detail">显示在“文档”顶部，轻点一下即可再次打开。已锁定的文件和保险箱中的文件不会显示。关闭后列表会清空</string>
     <string name="settings_folders_first">文件夹排在文件之前</string>
     <string name="settings_confirm_delete">删除前询问</string>
     <string name="settings_confirm_delete_detail">关闭后，文件仍会移至回收站，可以从中恢复</string>

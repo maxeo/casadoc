@@ -109,8 +109,11 @@
     <string name="edit_selection_deleted">Selezione eliminata</string>
     <string name="edit_task_done">Fatto</string>
     <string name="edit_task_to_do">Da fare</string>
-    <string name="edit_casadoc">CasaDoc</string>
-    <string name="edit_casadoc_detail">Appunti, cose da fare, foto e registrazioni in un documento solo</string>
+    <string name="edit_note">Nota</string>
+    <string name="edit_note_detail">Appunti, cose da fare, foto e registrazioni in un documento solo</string>
+    <string name="edit_other_kinds">Altri tipi di file</string>
+    <string name="edit_other_kinds_detail">Testo, Markdown, tabella</string>
+    <string name="edit_title_optional">Titolo (facoltativo)</string>
     <string name="edit_photo_detail">Da scattare adesso con la fotocamera</string>
     <string name="edit_photo_name">Foto del %1$s</string>
     <string name="edit_video_detail">Da girare adesso con la fotocamera</string>

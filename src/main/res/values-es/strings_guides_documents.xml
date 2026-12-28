@@ -3,12 +3,11 @@
     <string name="guide_note_detail">Notas con casillas, fotos y grabaciones</string>
     <string name="guide_note_1">En %1$s, toca %2$s.</string>
     <string name="guide_note_2">Elige %1$s: notas, fotos y grabaciones van juntas.</string>
-    <string name="guide_note_3">El título con la fecha ya vale: toca %1$s.</string>
-    <string name="guide_note_4">Toca %1$s encima del teclado y escribe lo que hay que hacer.</string>
-    <string name="guide_note_5">Toca %1$s: el documento se guarda solo.</string>
-    <string name="guide_note_6">Para una foto, toca %1$s.</string>
-    <string name="guide_note_7">Elige %1$s y hazla: va a los adjuntos.</string>
-    <string name="guide_note_8">Para una nota de voz, toca %1$s.</string>
+    <string name="guide_note_3">Toca %1$s encima del teclado y escribe lo que hay que hacer.</string>
+    <string name="guide_note_4">Toca %1$s: el documento se guarda solo.</string>
+    <string name="guide_note_5">Para una foto, toca %1$s.</string>
+    <string name="guide_note_6">Elige %1$s y hazla: va a los adjuntos.</string>
+    <string name="guide_note_7">Para una nota de voz, toca %1$s.</string>
     <string name="guide_note_end">Listo: cuando termines de hablar, toca %1$s y la grabación se queda en el documento.</string>
 
     <string name="guide_template">Empezar desde una plantilla</string>

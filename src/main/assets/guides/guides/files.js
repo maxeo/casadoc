@@ -55,7 +55,8 @@
   ] });
 
   guide('remote', { topic: 'files', screen: 'remote', icon: 'Cloud', endNames: ['common_phone'], steps: [
-    tap(T('add'), 'add', null, { names: ['common_phone', 'cloud_add'] }),
+    scroll('home', 2400, { names: ['common_phone'] }),
+    tap(T('add'), 'add', null, { names: ['cloud_add'] }),
     tap(T('webdav'), 'kind'),
     type(T('address'), 'address', 'https://nas.example.com/dav'),
     type(T('user'), 'user', k => k.d.form.email_value.split('@')[0]),

@@ -191,6 +191,7 @@ class VaultTransfers(private val model: AppViewModel, private val items: VaultIt
                                 val (name, size) = model.describe(uri)
                                 d.createFile(name, folder, { path -> SealedSource(path, size, System.currentTimeMillis()) { app.contentResolver.openInputStream(uri) ?: throw VaultException(VaultProblem.GONE) } }, progress)
                                 added++
+                                app.recents.forget(uri, name)
                             }
                         } catch (e: CancellationException) {
                             throw e

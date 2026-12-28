@@ -35,6 +35,7 @@ class VaultTraces(private val app: CasadocApp) {
         }
         attempt { ShelfScan.forget(File(app.cacheDir, "books"), app.bookStore, files) }
         attempt { shared(files) }
+        attempt { app.recents.forget(files, files.mapNotNullTo(HashSet(), ::documentOf)) }
         // le copie di un'app morta a metà non dicono di chi sono: se ne vanno tutte, tranne quelle in uso
         attempt { WorkFiles.clear() }
         attempt { CameraMaking.tidy(app) }

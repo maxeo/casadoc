@@ -30,11 +30,7 @@ class FormTest : SmokeBase() {
         screen.instrumentation.runOnMainSync { ViewModelProvider(activity)[AppViewModel::class.java].toolViewer = Tool.FILL to original }
     }
 
-    // la tastiera che sale sposta il riquadro: a toccare prima si finirebbe sui tasti
-    private fun next() {
-        runCatching { screen.wait("la tastiera", 5) { true.takeIf { screen.seen(screen.text(R.string.pdf_make_check)) != null || keyboard() } } }
-        screen.press(R.string.pdf_field_next)
-    }
+    private fun next() = screen.press(R.string.pdf_field_next)
 
     private fun keyboard() = screen.activity?.window?.decorView?.let { ViewCompat.getRootWindowInsets(it)?.isVisible(WindowInsetsCompat.Type.ime()) } == true
 
