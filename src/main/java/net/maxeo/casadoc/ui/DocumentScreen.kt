@@ -249,7 +249,7 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
         } else if (shown != null) {
             if (media.none { it.id == shown }) viewing = null
             // la copia ritoccata si apre al posto dell'originale
-            else key(shown) { MediaViewer(media, open.attachments, shown, { d.file(it.file).content() }, { attachmentActions(model, session, d, it, save) }) { viewing = null } }
+            else key(shown) { MediaViewer(media, open.attachments, shown, { d.file(it.file).content() }, { attachmentActions(model, session, d, it, save) }, model::say) { viewing = null } }
         }
         for (x in model.inner) key(x.option.id) {
             FileViewer(model, x.item, x.file, x.kind, buildList {

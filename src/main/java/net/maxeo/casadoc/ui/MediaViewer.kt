@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,16 +41,20 @@ import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.ManifestItem
+import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ui.retouch.LocalCovered
 
 /** Foto e video a schermo intero, da scorrere; in alto titolo e azioni della voce che si guarda. */
 @Composable
-fun MediaViewer(items: List<ManifestItem>, kinds: Map<String, FileKind>, first: String, file: (ManifestItem) -> Content, actions: (ManifestItem) -> List<MenuAction>, onClose: () -> Unit) {
+fun MediaViewer(items: List<ManifestItem>, kinds: Map<String, FileKind>, first: String, file: (ManifestItem) -> Content, actions: (ManifestItem) -> List<MenuAction>, say: (UiText) -> Unit, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val pager = rememberPagerState(items.indexOfFirst { it.id == first }.coerceAtLeast(0)) { items.size }
     var bars by rememberSaveable { mutableStateOf(true) }
     var zoomed by remember { mutableStateOf(false) }
     var reading by remember { mutableStateOf<ManifestItem?>(null) }
+    // le foto aperte: solo quelle si stampano
+    val shapes = remember { mutableStateMapOf<String, PhotoShape>() }
+    val context = LocalContext.current
 
     LightSystemIcons()
 
@@ -56,7 +62,9 @@ fun MediaViewer(items: List<ManifestItem>, kinds: Map<String, FileKind>, first: 
         HorizontalPager(pager, Modifier.fillMaxSize(), key = { items.getOrNull(it)?.id ?: it }, userScrollEnabled = !zoomed) { i ->
             val item = items.getOrNull(i) ?: return@HorizontalPager
             if (kinds[item.id] == FileKind.VIDEO) VideoPlayer(file(item), item.title, pager.settledPage == i && !LocalCovered.current, bars, { bars = it }, { zoomed = it }, actions(item).firstOrNull { it.icon == Icons.Open })
-            else PhotoPage(file(item), item.title, pager.settledPage == i, bars, { zoomed = it }, actions(item).firstNotNullOfOrNull { it.turned }) { bars = !bars }
+            else PhotoPage(file(item), item.title, pager.settledPage == i, bars, { zoomed = it }, actions(item).firstNotNullOfOrNull { it.turned }, { photo ->
+                if (photo == null) shapes.remove(item.id) else shapes[item.id] = PhotoShape(photo.width, photo.height, photo.pages)
+            }) { bars = !bars }
         }
         val item = items.getOrNull(pager.currentPage)
         if (bars && item != null) Row(
@@ -68,9 +76,12 @@ fun MediaViewer(items: List<ManifestItem>, kinds: Map<String, FileKind>, first: 
             if (items.size > 1) Text(stringResource(R.string.common_position, pager.currentPage + 1, items.size), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
                 val read = if (kinds[item.id] == FileKind.PHOTO && file(item).leavesTraces) listOf(MenuAction(Icons.Letter, stringResource(R.string.common_recognize_text)) { reading = item }) else emptyList()
+                val print = shapes[item.id]?.let { shape ->
+                    file(item).takeIf { it.leavesTraces }?.file?.let { f -> listOf(MenuAction(Icons.Print, stringResource(R.string.common_print)) { if (!printPhoto(context, f, item.title, shape)) say(UiText(R.string.common_cannot_print)) }) }
+                }.orEmpty()
                 val (share, others) = actions(item).partition { it.icon == Icons.Share }
                 share.forEach { IconAction(it.icon, it.label, onClick = it.run) }
-                if (read.isNotEmpty() || others.isNotEmpty()) OverflowMenu(stringResource(R.string.common_more), read + others)
+                OverflowMenu(stringResource(R.string.common_more), read + print + others)
             }
         }
     }

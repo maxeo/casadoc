@@ -104,12 +104,13 @@ object Photos {
             return@guarded Whole(l.bitmap, 1, maxOf(l.bitmap.width, l.bitmap.height) < minOf(if (longest > 0) longest else Int.MAX_VALUE, maxOf(l.width, l.height)), false, null)
         }
         fun fit(b: Bitmap) = if (longest > 0) shrink(b, longest).also { if (it !== b) b.recycle() } else b
+        fun preview(f: Input): Whole {
+            val p = RawPreview.find(f) ?: throw PhotoException(UiText(R.string.photo_raw_no_preview))
+            val (b, reduced) = whole(ImageDecoder.createSource(ByteBuffer.wrap(p.bytes(f))), longest, points)
+            return Whole(turned(b, if (p.written) 1 else p.orientation), 1, reduced, false, RAW_NOTE)
+        }
         Input(file).use { f ->
-            if (isRaw(f, file)) {
-                val p = RawPreview.find(f) ?: throw PhotoException(UiText(R.string.photo_raw_no_preview))
-                val (b, reduced) = whole(ImageDecoder.createSource(ByteBuffer.wrap(p.bytes(f))), longest, points)
-                return@guarded Whole(turned(b, if (p.written) 1 else p.orientation), 1, reduced, false, RAW_NOTE)
-            }
+            if (isRaw(f, file)) return@guarded preview(f)
             own(f, file, context, page, Job.MAX_PIXELS)?.let { (p, pages) ->
                 val b = bitmap(p)
                 val wanted = if (longest > 0) minOf(longest, maxOf(p.sourceWidth, p.sourceHeight)) else maxOf(p.sourceWidth, p.sourceHeight)
@@ -120,9 +121,23 @@ object Photos {
         val moving = Input(file).use { f -> Apng.open(f, embedded) } != null
         var partial = false
         var animated = false
-        val (b, reduced) = whole(file.image(context), longest, points) { info, cut ->
-            animated = animated || info
-            partial = partial || cut
+        val dng = extension(file) == "dng"
+        val (b, reduced) = try {
+            whole(file.image(context), longest, points) { info, cut ->
+                animated = animated || info
+                partial = partial || cut
+            }
+        } catch (e: IOException) {
+            if (!dng) throw e
+            return@guarded Input(file).use { preview(it) }
+        }
+        // come aprendola: se Android dà un'anteprima e nel file ce n'è una più grande, si prende quella
+        if (dng && !reduced && (longest == 0 || maxOf(b.width, b.height) < longest)) Input(file).use { f ->
+            val p = RawPreview.find(f)
+            if (p != null && p.width.toLong() * p.height >= b.width.toLong() * b.height) {
+                b.recycle()
+                return@guarded preview(f)
+            }
         }
         Whole(b, 1, reduced, moving || animated, if (partial) PARTIAL_NOTE else null)
     }

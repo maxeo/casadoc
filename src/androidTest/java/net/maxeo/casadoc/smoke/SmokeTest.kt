@@ -2,16 +2,26 @@ package net.maxeo.casadoc.smoke
 
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import androidx.activity.compose.setContent
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
 import net.maxeo.casadoc.Tool
+import net.maxeo.casadoc.content.BytesContent
+import net.maxeo.casadoc.format.FileKind
+import net.maxeo.casadoc.format.JsonObject
+import net.maxeo.casadoc.format.ManifestItem
+import net.maxeo.casadoc.ui.CasadocTheme
+import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.MediaViewer
+import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.settings.SettingsPage
 import net.maxeo.casadoc.ui.settings.homeGroups
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,6 +80,42 @@ class SmokeTest : SmokeBase() {
     @Test fun unaFoto() {
         open(document("jpg", Samples::photo), Samples.GREEN)
         drawn("la foto", Samples.GREEN)
+    }
+
+    /** «Stampa» apre la finestra di Android; di una foto che sul disco non c'è in chiaro, come quelle della cassaforte, la voce manca. */
+    @Test fun laStampaDiUnaFoto() {
+        val photo = Samples.photo(java.io.File(app.cacheDir, "$tag.jpg"))
+        val bytes = photo.readBytes()
+        photo.delete()
+        open(document("jpg", Samples::photo), Samples.GREEN)
+        drawn("la foto", Samples.GREEN)
+        screen.press(R.string.common_more)
+        screen.press(R.string.common_print)
+        screen.wait("la finestra di stampa") { true.takeIf { screen.instrumentation.uiAutomation.rootInActiveWindow?.packageName?.contains("printspooler") == true } }
+        screen.back()
+        val activity = screen.wait("l'app davanti") { screen.activity }
+        screen.instrumentation.runOnMainSync {
+            activity.setContent {
+                CasadocTheme {
+                    MediaViewer(listOf(ManifestItem("x", "x.jpg", tag, JsonObject())), mapOf("x" to FileKind.PHOTO), "x", { BytesContent("x.jpg", bytes) }, { listOf(MenuAction(Icons.Info, "voce") { }) }, { }) { }
+                }
+            }
+        }
+        drawn("la foto senza file", Samples.GREEN)
+        screen.press(R.string.common_more)
+        screen.find("voce")
+        assertNull(screen.seen(screen.text(R.string.common_print)))
+    }
+
+    /** Un disegno svg si apre nel visore delle pagine, ma si stampa anche lui. */
+    @Test fun laStampaDiUnDisegno() {
+        open(document("svg") { f -> f.also { it.writeText("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><rect width="300" height="200" fill="#00a046"/></svg>""") } }, Samples.GREEN)
+        drawn("il disegno", Samples.GREEN)
+        screen.press(R.string.common_more)
+        screen.press(R.string.common_print)
+        screen.wait("la finestra di stampa") { true.takeIf { screen.instrumentation.uiAutomation.rootInActiveWindow?.packageName?.contains("printspooler") == true } }
+        screen.back()
+        screen.wait("l'app davanti") { screen.activity }
     }
 
     @Test fun unVideo() {

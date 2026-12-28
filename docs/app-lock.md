@@ -87,6 +87,7 @@ instead, so the keys don't wait for it.
 | the recovery code | opens without the phone. Then the vault is linked again to the phone's key; if that is refused it stays open, and next time the code is still needed |
 | the phone's screen lock removed, a new phone, app data kept after uninstalling | the key is gone, the files are not: only the code opens it |
 | removing the vault | only while open. Documents go back one at a time and are checked before the encrypted copy goes; the vault is deleted only when, read again from disk, it is empty. It can be stopped and resumed. Without a recovery code the question says that backups made before won't open any more |
+| printing a file inside | there is no “Print”, for PDFs, pages and photos alike: Android's print service would keep a plain copy on disk |
 | printing the code | the page is made in memory, but Android's print service keeps its own copy until the print is done |
 
 A passing error (`KEY_BUSY`, an unreadable folder) never deletes or remakes a key or a file: it says so and offers to try again.

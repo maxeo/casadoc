@@ -73,12 +73,13 @@ object PhotoConverter : Converter {
     }
 
     /** Quanti punti può avere una foto in memoria: ognuno occupa quattro byte, e la metà di quella libera resta al telefono. */
-    private fun points(context: Context): Long {
+    internal fun points(context: Context): Long {
         val memory = ActivityManager.MemoryInfo().also { context.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
         return ((memory.availMem - memory.threshold) / 2 / 4).coerceIn(8_000_000, 220_000_000)
     }
 
-    private fun jpeg(file: File, page: Int, side: Int, quality: Int, points: Long): PhotoPdf.Jpeg {
+    /** La pagina [page] di [file] pronta per un PDF, col lato più lungo di [side] punti al massimo. */
+    internal fun jpeg(file: File, page: Int, side: Int, quality: Int, points: Long): PhotoPdf.Jpeg {
         val photo = opaque(Photos.whole(file, page, side, points).bitmap)
         val out = ByteArrayOutputStream()
         photo.compress(Bitmap.CompressFormat.JPEG, quality, out)

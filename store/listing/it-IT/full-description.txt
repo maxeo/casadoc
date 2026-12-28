@@ -31,7 +31,7 @@ DOCUMENTI E LIBRI
 • Codice, log, JSON, XML, Markdown, database SQLite, contatti, calendari, percorsi GPS
 
 FOTO, VIDEO E AUDIO
-• Foto anche RAW, PSD, TIFF, HEIC, AVIF e SVG, con i dati di scatto
+• Foto anche RAW, PSD, TIFF, HEIC, AVIF e SVG, con i dati di scatto e la stampa
 • Ritocca una foto e taglia un video, sempre in una copia
 • Fa un PDF dalle foto, raddrizzando i fogli
 • Video con velocità regolabile, sottotitoli, tracce audio e finestra piccola

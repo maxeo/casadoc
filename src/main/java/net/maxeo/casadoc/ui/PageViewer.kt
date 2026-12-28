@@ -197,9 +197,9 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: Content, actions: 
                             aloud = true
                         })
                         if (layout == "flow" && !opened.ownReading) add(MenuAction(Icons.Letter, stringResource(R.string.viewer_text_size)) { panel = PagePanel.TEXT_SIZE })
-                        if (opened?.printable == true && file.leavesTraces) {
+                        if (opened != null && (opened.printable || opened.drawing) && file.leavesTraces) {
                             add(MenuAction(Icons.Print, stringResource(R.string.common_print)) { page.print(item.title) })
-                            add(MenuAction(Icons.Document, stringResource(R.string.viewer_save_pdf)) { panel = PagePanel.PDF })
+                            if (opened.printable) add(MenuAction(Icons.Document, stringResource(R.string.viewer_save_pdf)) { panel = PagePanel.PDF })
                         }
                         addAll(actions)
                     })
