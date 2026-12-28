@@ -16,6 +16,7 @@ import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.ui.files.SavePlace
 import net.maxeo.casadoc.ui.files.Step
+import net.maxeo.casadoc.video.ProjectPlace
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -86,7 +87,8 @@ class AutoBackupDeviceTest {
     private fun restored(file: File, password: String): List<String> {
         val home = File(app.cacheDir, "auto-backup-restored").also { it.deleteRecursively() }
         try {
-            val to = Library(home)
+            // i progetti che l'app ha già sono nella copia: serve un posto anche per loro
+            val to = Library(File(home, "library").also { it.mkdirs() }, projects = ProjectPlace(home))
             val plan = file.inputStream().use { to.planRestore(it, password, true) }
             file.inputStream().use { to.restoreBackup(it, password, plan) }
             return to.list().mapNotNull { d -> to.file(d.id)?.takeIf { it.name.startsWith("Nota di prova") }?.readText() }.sorted()

@@ -134,4 +134,26 @@
     <string name="backup_without_vault">金庫なしでバックアップ</string>
     <string name="backup_made_without_vault">バックアップを作成し、確認しました：%1$s。金庫は含まれていません</string>
     <string name="backup_vault_unsaved">金庫をバックアップできないため、その中のドキュメントは保存されていません。以前のバックアップには金庫が残っている可能性があるため、保管しておいてください。</string>
+    <plurals name="backup_projects">
+        <item quantity="other">動画エディターのプロジェクト%1$d件もバックアップに入ります（%2$s）：カット、テキスト、エフェクト、動き。</item>
+    </plurals>
+    <plurals name="backup_projects_outside">
+        <item quantity="other">プロジェクトで使っている動画、写真、音声のファイル%1$d件はバックアップに入らず、端末のフォルダーに残ります（%2$s）。</item>
+    </plurals>
+    <string name="backup_projects_how">これらのファイルもコピーして、同じフォルダーに戻してください。または、プロジェクト一覧でプロジェクトのメニューを開き、「%1$s」›「%2$s」を選ぶと、ファイルごと「ドキュメント」に保存され、バックアップにも入ります。</string>
+    <plurals name="backup_ready_projects">
+        <item quantity="other">追加する動画エディターのプロジェクト：%1$d件</item>
+    </plurals>
+    <plurals name="backup_ready_projects_same">
+        <item quantity="other">すでに同じものがある動画エディターのプロジェクト：%1$d件</item>
+    </plurals>
+    <plurals name="backup_ready_projects_missing">
+        <item quantity="other">プロジェクトで使っているファイル%1$d件がこの端末に見つかりません。プロジェクトは復元されます。ファイルを元のフォルダーに戻すか、エディターから探してください。</item>
+    </plurals>
+    <plurals name="backup_projects_restored">
+        <item quantity="other">動画エディターのプロジェクト%1$d件を復元しました。</item>
+    </plurals>
+    <plurals name="backup_projects_gone">
+        <item quantity="other">使っているファイル%1$d件が見つかりません。</item>
+    </plurals>
 </resources>

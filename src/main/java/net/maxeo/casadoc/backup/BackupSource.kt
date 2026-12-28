@@ -33,6 +33,7 @@ class LibraryBackup(private val library: Library, private val contents: BackupCo
         if (contents.vaults) readable { library.vaults?.all().orEmpty().flatMap { it.stamps() } }.forEach { add("vault/$it") }
         // un file della libreria non cambia mai sul posto: se ne scrive uno nuovo, con la sua data
         library.stamps(contents.trash).forEach(::add)
+        library.projects?.stamps()?.forEach { add("project/$it") }
         add(String(library.folders().bytes()))
         add("${contents.trash}|${contents.extras?.let(Json::compact)}")
         return hex(sha.digest())

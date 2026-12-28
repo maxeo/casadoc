@@ -251,8 +251,11 @@ class Backups(private val model: AppViewModel) {
             }
             app.scope.launch { plan.extras?.let { BackupSettings.write(app, it, settings) } }
             val count = plan.added + plan.trashed
+            val projects = plan.projects
             Notice(UiText.plain(listOfNotNull(
-                if (count > 0) trCount(R.plurals.backup_restored, count, count) else if (back == null) tr(R.string.backup_nothing_new) else null,
+                if (count > 0) trCount(R.plurals.backup_restored, count, count) else if (back == null && projects.added == 0) tr(R.string.backup_nothing_new) else null,
+                if (projects.added > 0) trCount(R.plurals.backup_projects_restored, projects.added, projects.added) else null,
+                if (projects.missing > 0) trCount(R.plurals.backup_projects_gone, projects.missing, projects.missing) else null,
                 back?.text?.let { tr(it) },
                 if (settings) tr(R.string.backup_settings_later) else null,
             ).joinToString(" ")))

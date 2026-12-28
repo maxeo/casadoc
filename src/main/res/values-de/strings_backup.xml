@@ -138,4 +138,33 @@
     <string name="backup_without_vault">Ohne den Tresor sichern</string>
     <string name="backup_made_without_vault">Sicherung erstellt und geprüft: %1$s. Der Tresor ist nicht darin</string>
     <string name="backup_vault_unsaved">Der Tresor lässt sich nicht sichern: Seine Dokumente sind nicht gesichert. Behalte die früheren Sicherungen, denn darin kann er noch enthalten sein.</string>
+    <plurals name="backup_projects">
+        <item quantity="one">%1$d Projekt des Videoeditors kommt mit hinein (%2$s): Schnitte, Texte, Effekte und Bewegungen.</item>
+        <item quantity="other">%1$d Projekte des Videoeditors kommen mit hinein (%2$s): Schnitte, Texte, Effekte und Bewegungen.</item>
+    </plurals>
+    <plurals name="backup_projects_outside">
+        <item quantity="one">%1$d verwendete Video-, Foto- oder Audiodatei ist nicht in der Sicherung: Sie bleibt in den Ordnern des Handys (%2$s).</item>
+        <item quantity="other">%1$d verwendete Video-, Foto- und Audiodateien sind nicht in der Sicherung: Sie bleiben in den Ordnern des Handys (%2$s).</item>
+    </plurals>
+    <string name="backup_projects_how">Kopiere auch diese Dateien und leg sie wieder in dieselben Ordner. Oder öffne in der Projektliste das Menü eines Projekts und wähle „%1$s“ › „%2$s“: Dann kommt es mit seinen Dateien in die Dokumente und damit in die Sicherung.</string>
+    <plurals name="backup_ready_projects">
+        <item quantity="one">%1$d Projekt des Videoeditors wird hinzugefügt</item>
+        <item quantity="other">%1$d Projekte des Videoeditors werden hinzugefügt</item>
+    </plurals>
+    <plurals name="backup_ready_projects_same">
+        <item quantity="one">%1$d Projekt des Videoeditors hast du schon, identisch</item>
+        <item quantity="other">%1$d Projekte des Videoeditors hast du schon, identisch</item>
+    </plurals>
+    <plurals name="backup_ready_projects_missing">
+        <item quantity="one">%1$d von den Projekten verwendete Datei ist auf diesem Handy nicht zu finden. Das Projekt kommt trotzdem zurück: Leg die Datei wieder in ihren Ordner oder such sie im Editor.</item>
+        <item quantity="other">%1$d von den Projekten verwendete Dateien sind auf diesem Handy nicht zu finden. Die Projekte kommen trotzdem zurück: Leg die Dateien wieder in ihre Ordner oder such sie im Editor.</item>
+    </plurals>
+    <plurals name="backup_projects_restored">
+        <item quantity="one">%1$d Projekt des Videoeditors wiederhergestellt.</item>
+        <item quantity="other">%1$d Projekte des Videoeditors wiederhergestellt.</item>
+    </plurals>
+    <plurals name="backup_projects_gone">
+        <item quantity="one">%1$d verwendete Datei fehlt.</item>
+        <item quantity="other">%1$d verwendete Dateien fehlen.</item>
+    </plurals>
 </resources>
