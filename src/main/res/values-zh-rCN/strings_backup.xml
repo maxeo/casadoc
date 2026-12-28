@@ -15,6 +15,7 @@
     <string name="backup_about">CasaDoc 仅将文档保存在此手机上：卸载应用或丢失手机后，文档也会丢失。备份会将所有文档存入一个文件，便于保存在别处。</string>
     <string name="backup_new_section">新建备份</string>
     <string name="backup_never">尚无备份</string>
+    <string name="backup_never_whole">尚无完整备份</string>
     <string name="backup_last">上次备份：%1$s</string>
     <string name="backup_with_trash">包含回收站</string>
     <string name="backup_protect">用密码保护</string>

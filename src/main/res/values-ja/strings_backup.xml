@@ -15,6 +15,7 @@
     <string name="backup_about">CasaDocのドキュメントはこの端末にだけ保存されます。アンインストールしたり端末をなくしたりすると失われます。バックアップを作成すると、すべてを1つのファイルにまとめて別の場所に保管できます。</string>
     <string name="backup_new_section">新しいバックアップ</string>
     <string name="backup_never">バックアップはまだありません</string>
+    <string name="backup_never_whole">完全なバックアップはまだありません</string>
     <string name="backup_last">前回のバックアップ：%1$s</string>
     <string name="backup_with_trash">ゴミ箱を含める</string>
     <string name="backup_protect">パスワードで保護</string>

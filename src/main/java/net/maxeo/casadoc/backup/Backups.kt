@@ -85,6 +85,9 @@ class Backups(private val model: AppViewModel) {
     /** L'ultima copia fatta e riletta, a mano o da sé, in millisecondi; 0 se mai. */
     val last get() = maxOf(manual, auto.state.made)
 
+    /** Una copia c'è, ma senza la cassaforte: dire che non ce n'è nessuna confonderebbe. */
+    val onlyPartial get() = last == 0L && leftOut > 0
+
     // prima era spento finché non lo si accendeva: uno zero scritto vuol dire che qualcuno l'ha spento, un'altra data da quando contare
     var reminding by mutableStateOf(saved.getLong(REMIND, -1) != 0L)
         private set
