@@ -144,7 +144,7 @@ class PagesFromPdf(private val app: CasadocApp, private val making: PhotoPdfMaki
 
     private fun <T> working(block: (File) -> T): T {
         PDFBoxResourceLoader.init(app)
-        val work = File(PdfTooling.folder(app), UUID.randomUUID().toString()).also { it.mkdirs() }
+        val work = File(PdfTooling.folder(), UUID.randomUUID().toString()).also { it.mkdirs() }
         try {
             return block(work)
         } finally {

@@ -21,6 +21,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.edit.PagesGoal
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.format.longDay
 import net.maxeo.casadoc.l10n.UiText
@@ -99,7 +100,6 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
     private val inspecting = Mutex()
 
     init {
-        app.scope.launch(Dispatchers.IO) { work.listFiles()?.forEach { it.deleteRecursively() } }
         val kept = keptPhotos()
         val coming = lines(ARRIVING)
         when {
@@ -227,7 +227,7 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
             for ((file, pages) in photos.filter { !it.picture && kind(it) == null }.groupBy({ it.file }, { it.index!! })) {
                 withContext(Dispatchers.IO) {
                     runCatching {
-                        PDDocument.load(file, MemoryUsageSetting.setupTempFileOnly().setTempDir(app.cacheDir)).use { pdf ->
+                        PDDocument.load(file, MemoryUsageSetting.setupTempFileOnly().setTempDir(WorkFiles.folder("pdf").also { it.mkdirs() })).use { pdf ->
                             for (i in pages.distinct()) {
                                 val found = SheetContents.of(pdf.getPage(i))
                                 // intanto si è chiuso
@@ -457,10 +457,8 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
 
     // ---------------------------------------------------------------- scrittura
 
-    private val work get() = File(app.cacheDir, "photo-pdf")
-
     private fun <T> working(block: (File) -> T): T {
-        val here = File(work, "${UUID.randomUUID()}").also { it.mkdirs() }
+        val here = WorkFiles.fresh("photo-pdf")
         try {
             return block(here)
         } finally {

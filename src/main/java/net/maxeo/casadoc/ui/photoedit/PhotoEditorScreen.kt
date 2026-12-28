@@ -109,7 +109,7 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
     // si apre con le scelte di adesso, e finché c'è copre l'editor
     val exporting = remember(asking, session) { if (asking) editor.export() else null }
     LaunchedEffect(asking) { if (!asking) editor.endExport() }
-    if (exporting == null) LightSystemIcons()
+    LightSystemIcons(exporting == null)
     TopBackHandler(model) {
         when {
             editor.saving -> Unit

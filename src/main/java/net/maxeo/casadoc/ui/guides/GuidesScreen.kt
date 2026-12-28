@@ -46,6 +46,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.Loading
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.MenuAction
@@ -85,6 +86,8 @@ fun GuidesCard(model: AppViewModel) {
 fun GuidesScreen(model: AppViewModel) {
     val state = model.guides
     if (!state.open) return
+    // dalla fotocamera e dal taglio di un video si apre sopra il nero
+    LightSystemIcons(false)
     BackHandler { state.back() }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val guide = state.guide

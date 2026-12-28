@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -64,6 +65,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.content.leavesTraces
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.ManifestItem
@@ -149,18 +151,22 @@ private fun PhotoBar(file: Content, title: String, photo: Photo, page: Int, onPa
             }
             if (photo.motion != null && file.leavesTraces) IconAction(Icons.Play, stringResource(R.string.common_play)) {
                 scope.launch {
-                    playing = withContext(Dispatchers.IO) {
-                        val target = File(context.cacheDir, "motion/${file.name.substringBeforeLast('.').take(60)}.mp4")
-                        try {
-                            target.parentFile?.mkdirs()
-                            photo.motion.extract(file, target)
-                            target
-                        } catch (e: IOException) {
-                            target.delete()
-                            null
+                    val own = withContext(Dispatchers.IO) { WorkFiles.fresh("motion") }
+                    try {
+                        playing = withContext(Dispatchers.IO) {
+                            val target = File(own, "${file.name.substringBeforeLast('.').take(60)}.mp4")
+                            try {
+                                photo.motion.extract(file, target)
+                                target
+                            } catch (e: IOException) {
+                                null
+                            }
                         }
+                        failed = playing == null
+                    } finally {
+                        // rovinato, o intanto si è chiusa la foto
+                        if (playing == null) withContext(Dispatchers.IO + NonCancellable) { own.deleteRecursively() }
                     }
-                    failed = playing == null
                 }
             }
             if (onKeep != null) TextButton(onKeep, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Text(stringResource(R.string.photo_keep_turned)) }
@@ -168,11 +174,9 @@ private fun PhotoBar(file: Content, title: String, photo: Photo, page: Int, onPa
         }
     }
     playing?.let { video ->
-        val close = {
-            playing = null
-            video.delete()
-            Unit
-        }
+        val close = { playing = null }
+        // anche se la schermata si rifà o si chiude da sola
+        DisposableEffect(video) { onDispose { video.parentFile?.deleteRecursively() } }
         val item = remember(video) { ManifestItem("motion", video.name, title, JsonObject()) }
         Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             MediaViewer(listOf(item), mapOf(item.id to FileKind.VIDEO), item.id, { video.content() }, { emptyList() }, {}, close)

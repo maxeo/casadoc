@@ -379,7 +379,7 @@ class ViewerPage(private val context: Context, private val file: Content, type: 
         @JavascriptInterface fun attachment(index: Int) = onMain {
             val name = opened?.attachments?.getOrNull(index) ?: return@onMain
             // si apre da una copia sua: di un contenuto senza file la fa chi lo mostra, se può
-            val open = openInner ?: if (file.leavesTraces) { n, write -> model.openInner(n, write = write) } else return@onMain model.say(UiText(R.string.common_attachment_unavailable))
+            val open = openInner ?: if (file.leavesTraces) { n, write -> model.openInner(n, from = file.file, write = write) } else return@onMain model.say(UiText(R.string.common_attachment_unavailable))
             open(name) { target ->
                 try {
                     server.extract(index, target)

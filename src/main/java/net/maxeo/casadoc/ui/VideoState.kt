@@ -5,6 +5,7 @@ package net.maxeo.casadoc.ui
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.content.setContent
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.media.QuietPlayer
@@ -32,6 +33,7 @@ import androidx.media3.common.text.CueGroup
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.session.MediaSession
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -396,22 +398,25 @@ class VideoState(private val context: Context, private val content: Content, pri
         notice = null
     }
 
-    private var extracted: File? = null
+    @Volatile private var extracted: File? = null
 
     // un `.ogv`: Android non legge il Theora, ma l'audio che sta nello stesso file sì
     private suspend fun soundOnly(file: File) {
         val copy = withContext(Dispatchers.IO) {
-            val target = File(context.cacheDir, "video-sound/${UUID.randomUUID()}.ogg")
+            val target = WorkFiles.file("video-sound", "ogg")
             try {
                 val job = currentCoroutineContext()
                 val track = Ogg.tracks(file).firstOrNull { it.codec in setOf("Opus", "Vorbis", "FLAC") } ?: return@withContext null
-                target.parentFile?.deleteRecursively()
-                target.parentFile?.mkdirs()
+                // da subito, così chiudendo se ne va anche a metà
+                extracted = target
                 Ogg.extract(file, track.serial, target) { job.ensureActive() }
                 target
             } catch (e: IOException) {
                 target.delete()
                 null
+            } catch (e: CancellationException) {
+                target.delete()
+                throw e
             }
         }
         if (closed) {
@@ -419,7 +424,6 @@ class VideoState(private val context: Context, private val content: Content, pri
             return
         }
         if (copy == null) return fail(MediaProblem.of(title, true, probe, null))
-        extracted = copy
         source = MediaItem.Builder().setUri(Uri.fromFile(copy))
         load(player.currentPosition)
     }

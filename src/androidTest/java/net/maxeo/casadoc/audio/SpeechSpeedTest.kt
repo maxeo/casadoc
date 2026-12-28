@@ -104,7 +104,7 @@ class SpeechSpeedTest {
         assertTrue(words.size == text.split(" ").size && words.zipWithNext().all { (a, b) -> a <= b } && words.last() <= to - from)
         fast.stop()
         speech.shutdown()
-        assertTrue(!FastVoice.folder(context).exists())
+        assertTrue(!FastVoice.folder().exists())
     }
 
     private companion object {
