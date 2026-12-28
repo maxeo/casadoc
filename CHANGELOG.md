@@ -2,6 +2,10 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.13
+
+- In a note, tapping a checkbox, a list, a heading or a quote on an empty line puts the cursor after the mark: what you type no longer ends up before it. Bold and italic keep the cursor in the word instead of selecting it, and a numbered list goes on from the one above
+
 ## 0.4.12
 
 - The vault: a locked folder inside Documents, where what you put in is encrypted. Create it from the menu of Documents; it opens with your fingerprint, face or the phone's PIN, and you can remove it whenever you like: everything goes back to Documents

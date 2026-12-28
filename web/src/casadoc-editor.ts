@@ -4,7 +4,7 @@
 // cursore, quelli in linea quando il cursore è dentro, quelli di elenchi e caselle con il cursore sul segno. Il testo
 // resta quello scritto, carattere per carattere: niente si riscrive da solo (le caselle si contano sulle righe).
 // Le regole sono quelle di ./casadoc-markdown.ts, lo stile è in ./casadoc-style.ts. Sopra CodeMirror 6.
-import { EditorSelection, EditorState, Annotation, StateEffect, StateField, Transaction, type ChangeSpec, type Range, type Text } from "@codemirror/state";
+import { EditorSelection, EditorState, Annotation, StateEffect, StateField, Transaction, type ChangeSpec, type Range, type SelectionRange, type Text } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, WidgetType, keymap, placeholder, type DecorationSet, type KeyBinding, type ViewUpdate } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, redo, undo } from "@codemirror/commands";
 import { BARRATO, CASELLA, CORSIVO, ESCAPE, EVIDENZIATO, GRASSETTO, IMMAGINE, IMMAGINE_AMMESSA, LINK, LINK_AMMESSO, NUMERO, PUNTO, RIGA,
@@ -302,12 +302,22 @@ function selectedLines(state: EditorState): number[] {
 // le citazioni in testa alla riga (restano come sono quando si cambia il resto)
 const quoteLength = (t: string) => { let at = 0, m; while ((m = QUOTE_MARK.exec(t.slice(at)))) at += m[0].length; return at; };
 
+// Con un segno nuovo subito prima, Chrome dice che il cursore è già al suo posto ma scrive ancora prima del segno: lo si sposta e lo si rimette
+function replaceCaret(view: EditorView) {
+  const selection = view.contentDOM.ownerDocument.getSelection(), node = selection?.focusNode, at = selection?.focusOffset;
+  if (!view.hasFocus || !selection?.isCollapsed || !node || at === undefined || !view.contentDOM.contains(node)) return;
+  selection.collapse(view.contentDOM, 0);
+  selection.collapse(node, at);
+}
+
 // titolo, elenco, casella o citazione sulle righe scelte: se ce l'hanno già tutte si toglie, se no si mette
 function setLineKind(view: EditorView, kind: "h1" | "h2" | "h3" | "bullet" | "number" | "task" | "quote") {
   const { state } = view, infos = analyse(state.doc), lines = selectedLines(state);
   const has = (n: number) => kind === "quote" ? infos[n - 1].quote > 0 : infos[n - 1].kind === kind;
   const remove = lines.every(has);
   const changes: ChangeSpec[] = [];
+  // sotto un elenco numerato si va avanti a contare
+  const above = kind === "number" && lines[0] > 1 && infos[lines[0] - 2].kind === "number" ? Number(/\d+/.exec(state.doc.line(lines[0] - 1).text)![0]) : 0;
   lines.forEach((n, k) => {
     const line = state.doc.line(n), t = line.text;
     if (kind === "quote") {
@@ -318,11 +328,14 @@ function setLineKind(view: EditorView, kind: "h1" | "h2" | "h3" | "bullet" | "nu
     }
     const q = quoteLength(t), rest = t.slice(q);
     const old = HEADING_MARK.exec(rest)?.[0] ?? LIST_MARK.exec(rest)?.[0] ?? "";
-    const fresh = remove ? "" : kind === "bullet" ? "- " : kind === "task" ? "- [ ] " : kind === "number" ? `${k + 1}. `
+    const fresh = remove ? "" : kind === "bullet" ? "- " : kind === "task" ? "- [ ] " : kind === "number" ? `${above + k + 1}. `
       : `${"#".repeat(Number(kind[1]))} `;
     if (old !== fresh) changes.push({ from: line.from + q, to: line.from + q + old.length, insert: fresh });
   });
-  view.dispatch({ changes, userEvent: "input.format" });
+  // il cursore in testa alla riga va dopo il segno appena messo: se no si scriverebbe prima
+  const set = state.changes(changes);
+  view.dispatch({ changes: set, selection: state.selection.map(set, 1), userEvent: "input.format" });
+  replaceCaret(view);
 }
 
 // ** o * intorno alla scelta (o alla parola del cursore); se c'è già, si toglie
@@ -330,6 +343,8 @@ function toggleWrap(view: EditorView, sign: string) {
   const { state } = view, w = sign.length;
   view.dispatch(state.changeByRange((range) => {
     let { from, to } = range;
+    // senza una scelta il cursore resta dov'era nella parola: sceglierla la farebbe sostituire dalla lettera dopo
+    const keep = (r: SelectionRange, by: number) => range.empty && to > from ? EditorSelection.cursor(Math.max(r.from, Math.min(range.head + by, r.to))) : r;
     if (range.empty) {
       const word = state.wordAt(from);
       if (word) ({ from, to } = word);
@@ -344,13 +359,13 @@ function toggleWrap(view: EditorView, sign: string) {
     const wrapped = before === sign && after === sign
       && (sign === "**" || state.sliceDoc(from - 2, from) !== "**" || state.sliceDoc(from - 3, from) === "***");
     if (wrapped) {
-      return { changes: [{ from: from - w, to: from }, { from: to, to: to + w }], range: EditorSelection.range(from - w, to - w) };
+      return { changes: [{ from: from - w, to: from }, { from: to, to: to + w }], range: keep(EditorSelection.range(from - w, to - w), -w) };
     }
     const inner = state.sliceDoc(from, to);
     if (inner.startsWith(sign) && inner.endsWith(sign) && inner.length >= 2 * w + 1) {
-      return { changes: [{ from, to: from + w }, { from: to - w, to }], range: EditorSelection.range(from, to - 2 * w) };
+      return { changes: [{ from, to: from + w }, { from: to - w, to }], range: keep(EditorSelection.range(from, to - 2 * w), -w) };
     }
-    return { changes: [{ from, insert: sign }, { from: to, insert: sign }], range: EditorSelection.range(from + w, to + w) };
+    return { changes: [{ from, insert: sign }, { from: to, insert: sign }], range: keep(EditorSelection.range(from + w, to + w), w) };
   }), { userEvent: "input.format", scrollIntoView: true });
 }
 
@@ -358,7 +373,7 @@ function toggleWrap(view: EditorView, sign: string) {
 function insertLink(view: EditorView) {
   const { state } = view;
   view.dispatch(state.changeByRange((range) => {
-    const text = state.sliceDoc(range.from, range.to).trim() || "collegamento", url = "https://";
+    const text = state.sliceDoc(range.from, range.to).trim() || state.phrase("collegamento"), url = "https://";
     const insert = `[${text}](${url})`;
     const urlAt = range.from + text.length + 3;
     return { changes: { from: range.from, to: range.to, insert },
