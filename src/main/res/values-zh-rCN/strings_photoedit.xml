@@ -176,6 +176,7 @@
     <string name="photoedit_save_as">另存为…</string>
     <string name="photoedit_save_title">保存方式</string>
     <string name="photoedit_with_layers">保留图层</string>
+    <string name="photoedit_keep_layers">保留图层，以便以后继续</string>
     <string name="photoedit_finished">成品图片</string>
     <string name="photoedit_format_psd">PSD</string>
     <string name="photoedit_format_psd_detail">保留图层、蒙版和调整。许多图像软件都能打开。</string>
@@ -191,6 +192,7 @@
     <string name="photoedit_about">约 %1$s</string>
     <string name="photoedit_weighing">正在估算大小…</string>
     <string name="photoedit_flat_warning">此文件中的图层会合并。如需以后继续编辑，请另存一份保留图层的副本。</string>
+    <string name="photoedit_layers_note">会保留图层，但许多应用无法打开。如需发送或随处查看，请选择成品图片。</string>
     <string name="photoedit_saved">已保存</string>
     <string name="photoedit_saved_documents">已保存到 CasaDoc 的“文档”</string>
     <string name="photoedit_saved_copy_changed">该文件已在别处被修改：已在旁边另存一份副本。</string>

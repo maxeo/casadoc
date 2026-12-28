@@ -7,11 +7,13 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import androidx.activity.compose.setContent
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
+import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
@@ -109,6 +111,40 @@ class SmokeTest : SmokeBase() {
     @Test fun unaFoto() {
         open(document("jpg", Samples::photo), Samples.GREEN)
         drawn("la foto", Samples.GREEN)
+    }
+
+    /** Una foto semplice si salva dall'editor avanzato come JPG, coi formati a livelli chiusi sotto; poi vale il formato scelto a mano. */
+    @Test fun laFotoDallEditorAvanzato() {
+        val prefs = app.getSharedPreferences("export", 0)
+        val before = prefs.all
+        prefs.edit().clear().commit()
+        fun chosen(format: String) = generateSequence(screen.find(format)) { it.parent }.take(3).any { it.isSelected || it.isCheckable && it.isChecked }
+        fun save() {
+            screen.press(R.string.common_save)
+            screen.reach(screen.text(R.string.photoedit_finished))
+        }
+        try {
+            open(document("jpg", Samples::photo), Samples.GREEN)
+            drawn("la foto", Samples.GREEN)
+            screen.press(R.string.common_more)
+            screen.press(R.string.retouch_photo)
+            screen.press(R.string.photoedit_advanced)
+            screen.find(R.string.photoedit_layers)
+            save()
+            assertTrue("si parte da un altro formato", chosen("JPG"))
+            assertNull(screen.seen("PSD"))
+            screen.press("PNG")
+            // salvata: l'editor resta aperto, e la volta dopo si riparte dalla scelta fatta
+            screen.press(R.string.common_save)
+            screen.gone(screen.text(R.string.photoedit_finished))
+            screen.find(R.string.photoedit_layers)
+            save()
+            assertTrue("non si ricorda la scelta", chosen("PNG"))
+        } finally {
+            // la foto lasciata nell'editor si riaprirebbe nella prova dopo
+            screen.activity?.let { a -> screen.instrumentation.runOnMainSync { ViewModelProvider(a)[AppViewModel::class.java].photoEditor.close() } }
+            prefs.edit().clear().apply { for ((k, v) in before) when (v) { is Boolean -> putBoolean(k, v); is Int -> putInt(k, v); is String -> putString(k, v) } }.commit()
+        }
     }
 
     /** «Stampa» apre la finestra di Android; di una foto che sul disco non c'è in chiaro, come quelle della cassaforte, la voce manca. */

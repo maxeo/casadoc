@@ -176,6 +176,7 @@
     <string name="photoedit_save_as">Speichern unter…</string>
     <string name="photoedit_save_title">Wie speichern</string>
     <string name="photoedit_with_layers">Mit Ebenen</string>
+    <string name="photoedit_keep_layers">Mit Ebenen, um später weiterzumachen</string>
     <string name="photoedit_finished">Fertiges Bild</string>
     <string name="photoedit_format_psd">PSD</string>
     <string name="photoedit_format_psd_detail">Behält Ebenen, Masken und Korrekturen. Viele Fotoprogramme öffnen es.</string>
@@ -191,6 +192,7 @@
     <string name="photoedit_about">Etwa %1$s</string>
     <string name="photoedit_weighing">Größe wird geschätzt…</string>
     <string name="photoedit_flat_warning">In dieser Datei werden die Ebenen zusammengefügt. Um sie später weiter zu bearbeiten, speichere auch eine Kopie mit Ebenen.</string>
+    <string name="photoedit_layers_note">Behält die Ebenen, aber viele Apps können es nicht öffnen. Zum Verschicken oder Ansehen wähle ein fertiges Bild.</string>
     <string name="photoedit_saved">Gespeichert</string>
     <string name="photoedit_saved_documents">In den CasaDoc-Dokumenten gespeichert</string>
     <string name="photoedit_saved_copy_changed">Die Datei wurde anderswo geändert: Daneben wurde eine Kopie gespeichert.</string>

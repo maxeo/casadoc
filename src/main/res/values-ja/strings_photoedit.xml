@@ -176,6 +176,7 @@
     <string name="photoedit_save_as">名前を付けて保存…</string>
     <string name="photoedit_save_title">保存方法</string>
     <string name="photoedit_with_layers">レイヤーあり</string>
+    <string name="photoedit_keep_layers">レイヤーを残して後で続ける</string>
     <string name="photoedit_finished">完成画像</string>
     <string name="photoedit_format_psd">PSD</string>
     <string name="photoedit_format_psd_detail">レイヤー、マスク、調整を保持します。多くの写真ソフトで開けます。</string>
@@ -191,6 +192,7 @@
     <string name="photoedit_about">約%1$s</string>
     <string name="photoedit_weighing">サイズを計算中…</string>
     <string name="photoedit_flat_warning">このファイルではレイヤーが結合されます。後で編集するには、レイヤー付きのコピーも保存してください。</string>
+    <string name="photoedit_layers_note">レイヤーは残りますが、開けないアプリも多くあります。送ったりどこでも表示したりするには、完成画像を選んでください。</string>
     <string name="photoedit_saved">保存しました</string>
     <string name="photoedit_saved_documents">CasaDoc の「ドキュメント」に保存しました</string>
     <string name="photoedit_saved_copy_changed">ファイルが別の場所で変更されていたため、同じ場所にコピーを保存しました。</string>

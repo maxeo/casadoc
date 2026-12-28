@@ -176,6 +176,7 @@
     <string name="photoedit_save_as">Salva come…</string>
     <string name="photoedit_save_title">Come salvare</string>
     <string name="photoedit_with_layers">Con i livelli</string>
+    <string name="photoedit_keep_layers">Con i livelli, per continuarla dopo</string>
     <string name="photoedit_finished">Immagine finita</string>
     <string name="photoedit_format_psd">PSD</string>
     <string name="photoedit_format_psd_detail">Tiene livelli, maschere e regolazioni. Lo aprono molti programmi di foto.</string>
@@ -191,6 +192,7 @@
     <string name="photoedit_about">Circa %1$s</string>
     <string name="photoedit_weighing">Calcolo del peso…</string>
     <string name="photoedit_flat_warning">In questo file i livelli si uniscono. Per poterli ancora modificare salva anche una copia con i livelli.</string>
+    <string name="photoedit_layers_note">Tiene i livelli, ma molte app non lo aprono. Per mandarla o vederla dappertutto scegli un\'immagine finita.</string>
     <string name="photoedit_saved">Salvato</string>
     <string name="photoedit_saved_documents">Salvato nei Documenti di CasaDoc</string>
     <string name="photoedit_saved_copy_changed">Il file era stato cambiato altrove: è stata salvata una copia accanto.</string>

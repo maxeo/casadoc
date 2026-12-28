@@ -66,6 +66,7 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.photoedit.Brush
 import net.maxeo.casadoc.photoedit.Edits
 import net.maxeo.casadoc.photoedit.Figure
+import net.maxeo.casadoc.photoedit.PhotoFiles
 import net.maxeo.casadoc.photoedit.Words
 import net.maxeo.casadoc.retouch.Geometry
 import net.maxeo.casadoc.retouch.Retouch
@@ -183,7 +184,7 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
         if (editor.dot == true && !editor.saving) QuickDot(quickItems(editor, session), editor.dotPlace, editor::moveDot, Modifier.safeDrawingPadding())
     }
     if (exporting != null) CasadocTheme {
-        ExportScreen(exporting, if (project.layers.size > 1) stringResource(R.string.photoedit_flat_warning) else null, { asking = false }) {
+        ExportScreen(exporting, if (project.layers.size > 1 || PhotoFiles.layered(project)) stringResource(R.string.photoedit_flat_warning) else null, { asking = false }) {
             asking = false
             editor.saveAs(it, last)
         }

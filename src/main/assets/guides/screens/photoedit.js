@@ -39,8 +39,8 @@
     return top(s, k, k.esc(k.d.names.lighthouse)) + `<div class="pe-area"><div class="pe-photo">${picture(s)}${words}${spot}</div></div><div class="pe-panel">${panel}</div><div class="pe-tools">${tools}</div>` + ask;
   }
 
-  const saving = (s, k) => `<div class="dialog"><div><h4>${k.w('photoedit_save_title')}</h4><small>${k.w('photoedit_with_layers')}</small><div class="pe-pick on"><b>PSD</b><small>${k.w('photoedit_format_psd_detail')}</small></div>`
-    + `<small>${k.w('photoedit_finished')}</small><div class="pe-row flat"><span class="chip">JPG</span><span class="chip">PNG</span><span class="chip">WebP</span></div>`
+  const saving = (s, k) => `<div class="dialog"><div><h4>${k.w('photoedit_save_title')}</h4><small>${k.w('photoedit_finished')}</small><div class="pe-row flat"><span class="chip">JPG</span><span class="chip">PNG</span><span class="chip">WebP</span></div>`
+    + `<small>${k.w('photoedit_with_layers')}</small><div class="pe-pick on"><b>PSD</b><small>${k.w('photoedit_format_psd_detail')}</small></div>`
     + `<div class="end"><button class="tb" data-a="cancel">${k.w('common_cancel')}</button><button class="tb"${k.on('saved')}>${k.w('common_save')}</button></div></div></div>`;
 
   const STYLE = `<style>
