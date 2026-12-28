@@ -2,6 +2,7 @@ package net.maxeo.casadoc.ui
 
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.KeepsPlace
 import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.l10n.tr
 import java.io.File
@@ -12,9 +13,10 @@ import kotlin.math.ceil
 /** Dove si era arrivati nei file guardati da quando l'app è accesa: la nota la scrive e la rilegge page.js. */
 object ReadingPlaces {
     private const val MAX = 200
-    private val places = object : LinkedHashMap<String, String>(16, 0.75f, true) {
+    // la cassaforte dimentica da un altro thread
+    private val places = java.util.Collections.synchronizedMap(object : LinkedHashMap<String, String>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: Map.Entry<String, String>) = size > MAX
-    }
+    })
 
     operator fun get(file: File): String = places[key(file)].orEmpty()
 
@@ -22,10 +24,14 @@ object ReadingPlaces {
         places[key(file)] = place
     }
 
-    operator fun get(content: Content): String = content.file?.takeIf { content.leavesTraces }?.let(::get).orEmpty()
+    operator fun get(content: Content): String = (if (content.leavesTraces) content.file?.let(::get) else (content as? KeepsPlace)?.place(KeepsPlace.PAGE)).orEmpty()
 
     operator fun set(content: Content, place: String) {
-        if (content.leavesTraces) content.file?.let { set(it, place) }
+        if (content.leavesTraces) content.file?.let { set(it, place) } else (content as? KeepsPlace)?.keep(KeepsPlace.PAGE, place)
+    }
+
+    fun forget(file: File) {
+        synchronized(places) { places.keys.removeAll { it.startsWith("${file.path}|") } }
     }
 
     // un file cambiato non è più quello di prima

@@ -21,8 +21,10 @@ import net.maxeo.casadoc.vault.VaultFolder
 import net.maxeo.casadoc.vault.VaultLevel
 import net.maxeo.casadoc.vault.VaultPlace
 import net.maxeo.casadoc.vault.VaultProblem
+import net.maxeo.casadoc.vault.clearPhoneKeys
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -63,7 +65,7 @@ class VaultBackupDeviceTest {
         activity?.finish()
         shell("locksettings clear --old $PIN")
         root.deleteRecursively()
-        PhoneKeys.tidy(emptyList())
+        clearPhoneKeys()
     }
 
     /** La richiesta vera di Android, a cui risponde il PIN scritto da qui. */
@@ -118,8 +120,10 @@ class VaultBackupDeviceTest {
         val code = RecoveryCode.create()
         create(code).use { it.store.add(listOf(SealedSource("file/grande.bin", big, 1))) }
         copy()
+        val old = place.home()!!.aliases()
         place.home()!!.root.deleteRecursively()
-        PhoneKeys.tidy(place.all())
+        PhoneKeys.tidy(old, place.all())
+        assertFalse(PhoneKeys.exists(old.single()))
         assertEquals(VaultBack.CODE, bring().vaults.single().back)
         val f = place.home()!!
         assertNull(f.keys().phone)
@@ -127,8 +131,8 @@ class VaultBackupDeviceTest {
             assertBig(v)
             val alias = PhoneKeys.create()
             v.reseal(PhoneSeal(alias, ask { PhoneKeys.sealing(alias) }, VaultLevel.RECOMMENDED))
+            PhoneKeys.tidy(listOf(alias), place.all())
         }
-        PhoneKeys.tidy(place.all())
         open(f).use(::assertBig)
     }
 
@@ -136,10 +140,11 @@ class VaultBackupDeviceTest {
     @Test fun theWaitingOneIsJoined() {
         create(null).use { it.store.add(listOf(SealedSource("file/grande.bin", big, 1))) }
         copy()
+        val old = place.home()!!.aliases()
         place.home()!!.root.deleteRecursively()
         create(null).close()
         assertEquals(VaultBack.OTHER_PHONE, bring().vaults.single().back)
-        PhoneKeys.tidy(listOf(place.home()!!))
+        PhoneKeys.tidy(old, listOf(place.home()!!))
         open(place.home()!!).use { v ->
             open(place.waiting().single()).use { assertEquals(1, v.join(it).added) }
             assertBig(v)

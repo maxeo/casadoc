@@ -5,7 +5,7 @@
     <string name="lock_scope_off">从不</string>
     <string name="lock_scope_app">整个应用</string>
     <string name="lock_scope_folders">仅部分文件夹</string>
-    <string name="lock_about">使用指纹、面孔或手机自身的 PIN 码。它可以防范拿到已解锁手机的人，但不能抵御攻击：CasaDoc 本身不会加密文档。“文档”以外的文件不会锁定。</string>
+    <string name="lock_about">使用指纹、面孔或手机自身的 PIN 码。它可以防范拿到已解锁手机的人，但不能抵御攻击：只有放进保险箱的内容才会加密。“文档”以外的文件不会锁定。</string>
     <plurals name="lock_folders_count">
         <item quantity="other">已选择 %1$d 个文件夹（含其中所有内容）</item>
     </plurals>

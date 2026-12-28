@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_items_open_easy">Ouvert. Il se ferme 5 minutes après votre départ.</string>
+    <string name="vault_items_open_recommended">Ouvert. Il se ferme 30 secondes après votre départ.</string>
+    <string name="vault_items_open_maximum">Ouvert. Il se ferme dès que vous partez.</string>
+    <string name="vault_items_title">Coffre-fort</string>
+    <string name="vault_items_search">Chercher dans le coffre-fort</string>
+    <string name="vault_items_no_code">Il manque le code de récupération.</string>
+    <string name="vault_items_make_code">Le créer</string>
+    <string name="vault_items_later">Plus tard</string>
+    <string name="vault_items_later_done">Vous le trouverez dans les réglages du coffre-fort</string>
+    <string name="vault_items_close_now">Fermer le coffre-fort maintenant</string>
+    <string name="vault_items_settings">Réglages du coffre-fort</string>
+    <string name="vault_items_empty">Le coffre-fort est vide.</string>
+    <string name="vault_items_new_note">Nouvelle note</string>
+    <string name="vault_items_new_text">Nouveau fichier texte</string>
+    <string name="vault_items_add">Ajouter depuis le téléphone</string>
+    <string name="vault_items_add_detail">L\'original reste où il est</string>
+    <string name="vault_items_adding">Ajout au coffre-fort…</string>
+    <plurals name="vault_items_added">
+        <item quantity="one">Ajouté. L\'original est toujours à sa place, sans protection.</item>
+        <item quantity="many">%1$d fichiers ajoutés. Les originaux sont toujours à leur place, sans protection.</item>
+        <item quantity="other">%1$d fichiers ajoutés. Les originaux sont toujours à leur place, sans protection.</item>
+    </plurals>
+    <string name="vault_items_take_out">Sortir du coffre-fort</string>
+    <plurals name="vault_items_take_out_title">
+        <item quantity="one">Le sortir du coffre-fort ?</item>
+        <item quantity="many">Sortir %1$d documents du coffre-fort ?</item>
+        <item quantity="other">Sortir %1$d documents du coffre-fort ?</item>
+    </plurals>
+    <plurals name="vault_items_take_out_text">
+        <item quantity="one">Il retourne dans Documents et n\'est plus chiffré.</item>
+        <item quantity="many">Ils retournent dans Documents et ne sont plus chiffrés.</item>
+        <item quantity="other">Ils retournent dans Documents et ne sont plus chiffrés.</item>
+    </plurals>
+    <string name="vault_items_take_out_action">Sortir</string>
+    <plurals name="vault_items_taken_out">
+        <item quantity="one">De retour dans Documents</item>
+        <item quantity="many">%1$d documents de retour dans Documents</item>
+        <item quantity="other">%1$d documents de retour dans Documents</item>
+    </plurals>
+    <string name="vault_items_delete_detail">Va dans la corbeille du coffre-fort</string>
+    <string name="vault_items_delete_folder_text">Son contenu va dans la corbeille du coffre-fort.</string>
+    <string name="vault_items_trash">Corbeille du coffre-fort</string>
+    <string name="vault_items_trash_note">Après 30 jours, tout est supprimé définitivement à la prochaine ouverture du coffre-fort.</string>
+    <string name="vault_items_trash_empty">La corbeille est vide.</string>
+    <string name="vault_items_deleted_when">Supprimé : %1$s</string>
+    <plurals name="vault_items_damaged">
+        <item quantity="one">Un document est illisible. Il n\'a pas été modifié.</item>
+        <item quantity="many">%1$d documents sont illisibles. Ils n\'ont pas été modifiés.</item>
+        <item quantity="other">%1$d documents sont illisibles. Ils n\'ont pas été modifiés.</item>
+    </plurals>
+    <plurals name="vault_items_missing">
+        <item quantity="one">Un document n\'est plus là.</item>
+        <item quantity="many">%1$d documents ne sont plus là.</item>
+        <item quantity="other">%1$d documents ne sont plus là.</item>
+    </plurals>
+    <plurals name="vault_items_older">
+        <item quantity="one">Un document est plus ancien que prévu : quelqu\'un a peut-être remis une version antérieure.</item>
+        <item quantity="many">%1$d documents sont plus anciens que prévu : quelqu\'un a peut-être remis des versions antérieures.</item>
+        <item quantity="other">%1$d documents sont plus anciens que prévu : quelqu\'un a peut-être remis des versions antérieures.</item>
+    </plurals>
+    <string name="vault_items_folders_lost">La liste des dossiers est illisible : les documents sont ici, hors des dossiers.</string>
+    <string name="vault_items_move_in">Déplacer dans le coffre-fort</string>
+    <plurals name="vault_items_move_in_title">
+        <item quantity="one">Le déplacer dans le coffre-fort ?</item>
+        <item quantity="many">Déplacer %1$d documents dans le coffre-fort ?</item>
+        <item quantity="other">Déplacer %1$d documents dans le coffre-fort ?</item>
+    </plurals>
+    <string name="vault_items_traces">Les fichiers qui existaient déjà ont pu laisser des traces dans la mémoire du téléphone, ou des copies dans d\'autres applis.</string>
+    <string name="vault_items_move_action">Déplacer</string>
+    <string name="vault_items_moving">Déplacement %1$d sur %2$d…</string>
+    <plurals name="vault_items_moved_in">
+        <item quantity="one">Déplacé dans le coffre-fort</item>
+        <item quantity="many">%1$d documents déplacés dans le coffre-fort</item>
+        <item quantity="other">%1$d documents déplacés dans le coffre-fort</item>
+    </plurals>
+    <string name="vault_items_moved_some">%1$d sur %2$d déplacés. Les autres sont restés à leur place.</string>
+    <string name="vault_items_busy">Il est en cours d\'enregistrement ou de modification : terminez d\'abord, puis déplacez-le.</string>
+    <string name="vault_items_copy_title">Une copie est nécessaire</string>
+    <string name="vault_items_copy_text">Pour l\'ouvrir, il faut une copie non chiffrée, le temps que vous le regardiez.</string>
+    <string name="vault_items_edit_outside">Pour le modifier, sortez-le du coffre-fort.</string>
+    <string name="vault_items_share_title">Le laisser sortir du coffre-fort ?</string>
+    <string name="vault_items_share_text">L\'appli qui le reçoit en aura une copie non protégée. CasaDoc ne pourra plus la reprendre.</string>
+    <string name="vault_items_share_whole">Pour le partager en entier, CasaDoc fait une copie non chiffrée, qu\'il retire à la fermeture du coffre-fort.</string>
+    <string name="vault_items_already_inside">Il est déjà dans le coffre-fort : ouvrez-le de là.</string>
+    <string name="vault_items_closed">Le coffre-fort s\'est fermé.</string>
+    <string name="vault_items_changing">Le document a changé entre-temps : réessayez.</string>
+    <string name="vault_items_unreadable">Impossible de le lire. Rien n\'a été supprimé.</string>
+</resources>

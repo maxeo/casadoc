@@ -50,7 +50,10 @@ data class PlayerState(
     val waiting: Boolean = false,
     /** Falso per quello di cui non deve restare né vedersi niente fuori dall'app. */
     val traces: Boolean = true,
-)
+) {
+    /** Se fuori dall'app, nella notifica e sulla schermata di blocco, il titolo non si deve leggere. */
+    fun hidden(locked: Boolean) = locked || !traces
+}
 
 /**
  * Il lettore audio, uno per tutta l'app, col MediaPlayer di Android (legge tutti i formati del casadoc). Quando suona tiene
@@ -340,7 +343,7 @@ class AudioPlayer(private val context: Context, private val scope: CoroutineScop
         val s = _state.value
         if (!sessionUsed && !s.playing) return
         sessionUsed = true
-        val quiet = app.lock.on || !s.traces
+        val quiet = s.hidden(app.lock.on)
         session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, if (quiet) tr(R.string.app_name) else s.title)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, if (quiet) "" else s.subtitle)
             .putLong(MediaMetadata.METADATA_KEY_DURATION, (s.duration * 1000).toLong()).build())

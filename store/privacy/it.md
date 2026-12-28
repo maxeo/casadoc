@@ -22,7 +22,7 @@ L'app usa questi dati sul telefono, per le funzioni che scegli di usare.
 | Microfono | Registrare l’audio, i video e la tua voce sopra un video, e mostrare il livello del suono prima della ripresa | Durante le registrazioni che avvii tu e mentre è aperta la fotocamera di CasaDoc, se dai il permesso |
 | Rete | I collegamenti a server e servizi cloud, e sapere se la connessione è a consumo per non scaricare file interi solo per le anteprime; i file di esempio | Solo per i collegamenti che aggiungi tu, e per gli esempi quando li chiedi |
 
-Foto e video si fanno con la fotocamera di CasaDoc; se non può partire, le foto passano dall'app fotocamera del telefono. L'impronta o il volto, se attivi il blocco dell'app, li controlla Android: CasaDoc sa solo se lo sblocco è riuscito.
+Foto e video si fanno con la fotocamera di CasaDoc; se non può partire, le foto passano dall'app fotocamera del telefono. L'impronta o il volto, se attivi il blocco dell'app, li controlla Android: CasaDoc sa solo se lo sblocco è riuscito. Lo stesso vale per la Cassaforte.
 
 I tuoi documenti possono contenere informazioni delicate, anche sulla salute, se ce le metti tu. L'app le mostra come ogni altro testo: non le analizza, non ne ricava nulla e non ce le manda.
 
@@ -68,13 +68,14 @@ Se segnali un problema dall'app, si apre GitHub nel browser con il testo già sc
 
 - I video che registri con «Registra un video» restano sul telefono in `Movies/CasaDoc`. Sono visibili nella galleria e restano anche se elimini il progetto o disinstalli l’app. CasaDoc non li invia a nessuno.
 - I documenti, gli appunti e le registrazioni della libreria stanno nello spazio privato dell'app, protetto da Android. Non vengono inclusi nei backup di Android.
+- Quello che metti nella Cassaforte è cifrato sul telefono. La chiave la custodisce Android; noi non abbiamo né la password né il codice di recupero, e non possiamo aprirla. Se perdi l'accesso e non hai il codice di recupero, quello che contiene è perso. Per aprire certi file l'app fa una copia temporanea non cifrata, che cancella quando la Cassaforte si chiude; nella memoria del telefono possono restarne tracce.
 - Se fai una copia di sicurezza dall'app, il file va dove scegli tu. Puoi proteggerlo con una password, che non conosciamo e non possiamo recuperare.
 - Se accendi le copie automatiche, l'app ne fa una da sola nella cartella o nel collegamento che hai scelto. La password non viene salvata: sul telefono resta una chiave che ne deriva, cifrata con una custodita da Android, e si cancella quando le spegni.
 - I widget mostrano titoli e testi nella schermata iniziale, solo se li aggiungi.
 - L'app conserva sul telefono le impostazioni, il punto a cui eri arrivato nei file e copie temporanee, come le miniature.
 - Quello che elimini dal telefono va nel cestino e viene cancellato dopo il tempo indicato nelle impostazioni (30 giorni, se non lo cambi). Puoi svuotarlo quando vuoi. Quello che elimini da un server segue le regole di quel server, e l'app ti dice prima se si può recuperare.
 - Il registro degli errori resta sul telefono, è escluso dalle copie di sicurezza di CasaDoc e di Android e viene condiviso solo se lo decidi tu.
-- Disinstallando l'app si cancella tutto quello che sta nel suo spazio privato, compresi i dati di accesso. I file del telefono restano dove sono, compresi quelli nel cestino dei file.
+- Disinstallando l'app si cancella tutto quello che sta nel suo spazio privato, compresi i dati di accesso. I file del telefono restano dove sono, compresi quelli nel cestino dei file. Android può chiederti se tenere i dati dell'app: se li tieni restano anche i file cifrati della Cassaforte, ma li apre solo il codice di recupero.
 
 Noi non abbiamo copie dei tuoi dati, quindi non possiamo consultarli, recuperarli o cancellarli.
 

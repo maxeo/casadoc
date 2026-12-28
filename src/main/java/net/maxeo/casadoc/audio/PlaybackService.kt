@@ -99,7 +99,7 @@ open class PlaybackService : Service() {
 
     private fun notification(): Notification {
         val s = player.state.value
-        val quiet = (application as CasadocApp).lock.on
+        val quiet = s.hidden((application as CasadocApp).lock.on)
         val open = player.outside.open
         fun action(icon: Int, title: String, action: String) = Notification.Action.Builder(Icon.createWithResource(this, icon), title, command(this, action, javaClass)).build()
         // protetto e bloccato: per riprendere si apre l'app, che chiede di sbloccare

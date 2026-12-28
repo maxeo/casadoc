@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.backup
 
+import net.maxeo.casadoc.files.entries
 import net.maxeo.casadoc.vault.CARDS
 import net.maxeo.casadoc.vault.Move
 import net.maxeo.casadoc.vault.MoveLog
@@ -89,7 +90,10 @@ internal class VaultWriter(private val place: VaultPlace?, private val records: 
                 val copied = records.snapshot({ f.working(it) }, step = { n, _ -> step(n, "") }, read = ::VaultInput) {
                     if (!home.isDirectory) null else {
                         records.vault(one.number, one.id)
-                        home.listFiles().orEmpty().filter { it.isFile && inItem(it.name) }.map { "items/$item/${it.name}" to it }
+                        val files = readable { home.entries() }.filter { inItem(it.name) }
+                        // un documento senza scheda là non si aprirebbe: meglio nessuna copia nuova, e restano quelle di prima
+                        if (files.none { it.name in CARDS }) throw BackupException(BackupProblem.VAULT)
+                        files.map { "items/$item/${it.name}" to it }
                     }
                 }
                 if (copied) {

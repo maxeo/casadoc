@@ -56,8 +56,9 @@ class VaultDisk(private val freeSpace: () -> Long, private val step: () -> Unit 
         move(temp, target)
     }
 
-    fun move(from: File, to: File) = act {
-        Files.move(from.toPath(), to.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+    /** Se lancia può essersi già spostato, ma non si sa se resterà: chi chiama non elimina niente finché non riesce. */
+    fun move(from: File, to: File) {
+        act { Files.move(from.toPath(), to.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING) }
         sync(to.parentFile!!)
         if (from.parentFile != to.parentFile) sync(from.parentFile!!)
     }
@@ -71,26 +72,26 @@ class VaultDisk(private val freeSpace: () -> Long, private val step: () -> Unit 
     /** Un'operazione sulla libreria, che non è cosa di qui ma è un passo anche lei. */
     fun outside(block: () -> Unit) = act(block)
 
+    /** Mette sul disco anche i nomi: senza, dopo uno spegnimento una rinomina può non esserci stata. Se non riesce lancia. */
+    fun sync(folder: File) {
+        syncOnly(folder)
+        hide(folder)
+    }
+
+    /** Come sopra, senza toccare la data: per le cartelle della libreria. */
+    fun syncOnly(folder: File) = act {
+        if (!WINDOWS) FileChannel.open(folder.toPath(), StandardOpenOption.READ).use { it.force(true) }
+    }
+
     companion object {
+        // lì una cartella non si può aprire: ci girano solo le prove
+        private val WINDOWS = File.separatorChar == '\\'
+
         // il 1° gennaio 2020: una data qualsiasi, uguale per tutti
         private const val DATE = 1_577_836_800_000L
 
         fun hide(file: File) {
             file.setLastModified(DATE)
-        }
-
-        /** Mette sul disco anche i nomi: senza, dopo uno spegnimento una rinomina può non esserci stata. Dove non si può (Windows, nelle prove) si va avanti. */
-        fun sync(folder: File) {
-            syncOnly(folder)
-            hide(folder)
-        }
-
-        /** Come sopra, senza toccare la data: per le cartelle della libreria. */
-        fun syncOnly(folder: File) {
-            try {
-                FileChannel.open(folder.toPath(), StandardOpenOption.READ).use { it.force(true) }
-            } catch (_: IOException) {
-            }
         }
     }
 }

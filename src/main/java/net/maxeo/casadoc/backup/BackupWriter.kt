@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.backup
 
+import net.maxeo.casadoc.files.entries
+import net.maxeo.casadoc.files.everyFile
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonBool
 import net.maxeo.casadoc.format.JsonObject
@@ -11,6 +13,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.io.OutputStream
+import java.nio.file.Files
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -27,18 +30,19 @@ class BackupSize(val documents: Int, val files: Int, val bytes: Long, val vaults
 }
 
 private fun Library.entries(trashed: Boolean): List<File> = atomically {
-    if (trashed) trash.listFiles().orEmpty().filter { it.isDirectory } else documents.listFiles().orEmpty().filter { present(it.name) }
+    // una che non si legge non è vuota: la copia riuscirebbe senza documenti, e toglierebbe le ultime in cui c'erano
+    if (trashed) if (Files.notExists(trash.toPath())) emptyList() else trash.entries().filter { it.isDirectory } else documents.entries().filter { present(it.name) }
 }
-
-private fun filesOf(home: File): List<File> = home.walkTopDown().filter { it.isFile }.toList()
 
 fun Library.backupSize(trash: Boolean, withVaults: Boolean = true): BackupSize {
     var documents = 0
     var files = 0
     var bytes = 0L
-    for (home in entries(false) + if (trash) entries(true) else emptyList()) {
+    // qui è solo una misura: a fermarsi, se qualcosa non si legge, è la copia
+    fun counted(trashed: Boolean) = runCatching { entries(trashed) }.getOrDefault(emptyList())
+    for (home in counted(false) + if (trash) counted(true) else emptyList()) {
         documents++
-        for (f in filesOf(home)) {
+        for (f in home.walkTopDown().filter { it.isFile }) {
             files++
             bytes += f.length()
         }
@@ -66,7 +70,10 @@ fun Library.backupSize(trash: Boolean, withVaults: Boolean = true): BackupSize {
 
 /** Una riga per file, con misura e data: cambia se cambia qualcosa. */
 internal fun Library.stamps(trash: Boolean): List<String> = (listOf(false) + if (trash) listOf(true) else emptyList()).flatMap { binned ->
-    entries(binned).flatMap { home -> filesOf(home).map { "$binned/${home.name}/${it.relativeTo(home).invariantSeparatorsPath}|${it.length()}|${it.lastModified()}" } }
+    entries(binned).flatMap { home ->
+        // col turno in mano: uno eliminato intanto non è uno che non si legge
+        atomically { if (Files.notExists(home.toPath())) emptyList() else home.everyFile().map { "$binned/${home.name}/${it.relativeTo(home).invariantSeparatorsPath}|${it.length()}|${it.lastModified()}" } }
+    }
 }.sorted()
 
 /** Che cosa mettere nella copia oltre ai documenti e alle cartelle. Senza [vaults] solo se una non si legge, e l'ha scelto chi la fa a mano. */
@@ -123,7 +130,7 @@ internal fun Library.writeSealed(out: OutputStream, header: BackupHeader, key: B
 private fun Library.item(records: RecordWriter, home: File, trashed: Boolean, step: (Int, String) -> Unit): Boolean = records.snapshot({ atomically(it) }, step) {
     if (!home.isDirectory || !trashed && !present(home.name)) null else {
         records.item(home.name, trashed)
-        filesOf(home).map { it.relativeTo(home).invariantSeparatorsPath to it }
+        home.everyFile().map { it.relativeTo(home).invariantSeparatorsPath to it }
     }
 }
 

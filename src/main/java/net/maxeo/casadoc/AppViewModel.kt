@@ -191,6 +191,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         lock.giveUp()
         toolViewer = null
         backups.open = false
+        vault.leave()
         converting.close()
         pdfTools.close()
         inner.clear()
@@ -232,6 +233,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** Cose da aprire con un'altra app, appena pronte. */
     private val _launches = Channel<Intent>(Channel.BUFFERED)
     val launches = _launches.receiveAsFlow()
+
+    internal suspend fun launch(intent: Intent) = _launches.send(intent)
 
     private var importing: Job? = null
 
@@ -290,7 +293,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     override fun onCleared() {
         session?.close()
+        vaultItems.release()
         locks.closeAll()
+        vault.dispose()
     }
 
     fun search(text: String) {
@@ -433,6 +438,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val projectImporting = ProjectImporting(this)
     val widgets = WidgetRequests(this)
     val backups = Backups(this)
+    val vault = VaultFlow(this)
+    val vaultItems = VaultItems(this)
     val guides = GuidesState()
     val samples = SampleFiles(this)
 
@@ -504,6 +511,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** Chiude quello che sta sopra le parti dell'app. */
     fun clearScreens() {
         settingsOpen = false
+        vault.leave()
         inner.clear()
         toolViewer = null
         if (session != null) closeDocument()
@@ -1054,7 +1062,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             return withContext(Dispatchers.IO) {
                 // le copie già condivise da un'ora non servono più a nessuno
                 app.shareFolder().listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 3_600_000 }?.forEach { it.deleteRecursively() }
-                val folder = File(app.shareFolder(), UUID.randomUUID().toString()).also { it.mkdirs() }
+                // col documento nel nome: se entra in cassaforte se ne vanno anche loro
+                val folder = File(app.shareFolder(), listOfNotNull(o.document, UUID.randomUUID()).joinToString("_")).also { it.mkdirs() }
                 File(folder, o.name).also { o.make!!(it) }
             }
         } finally {

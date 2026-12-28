@@ -104,7 +104,7 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
             val file = content.file.takeIf { content.leavesTraces }
             val source = withContext(Dispatchers.IO) { if (file != null && runCatching { SeekableAudio.needed(file) }.getOrDefault(false)) runCatching { SeekableAudio.copy(file, File(context.cacheDir, "audio")) }.getOrNull()?.content() else null }
             val from = start ?: withContext(Dispatchers.IO) { positions.get(content) }
-            val items = withContext(Dispatchers.IO) { contents.mapIndexed { i, c -> LocalPlayer.item(if (c == content) source ?: c else c).setMediaId(c.file?.path ?: "content-$i").build() } }
+            val items = withContext(Dispatchers.IO) { contents.mapIndexed { i, c -> LocalPlayer.item(if (c == content) source ?: c else c).setMediaId("content-$i").build() } }
             val p = LocalPlayer.create(context, video = false)
             player = p
             p.setWakeMode(C.WAKE_MODE_LOCAL)
@@ -112,7 +112,7 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
             p.addListener(this@FileAudioPlayer)
             p.setMediaItems(items, contents.indexOf(content), (from * 1000).toLong())
             p.setPlaybackSpeed(_state.value.speed)
-            session = MediaSession.Builder(context, QuietPlayer(context, p) { outside.open }).setId("files").setSessionActivity(MainActivity.pending(context)).setMediaButtonPreferences(buttons(contents.size > 1)).build()
+            session = MediaSession.Builder(context, QuietPlayer(context, p, { outside.open }) { _state.value.content?.let(::nameOf) }).setId("files").setSessionActivity(MainActivity.pending(context)).setMediaButtonPreferences(buttons(contents.size > 1)).build()
             p.prepare()
             // il servizio si avvia adesso, che l'app è davanti: poi pensa da solo a mettersi in primo piano quando suona
             try {
@@ -269,15 +269,9 @@ class FileAudioPlayer(private val context: Context, private val scope: Coroutine
         if (!events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_AVAILABLE_COMMANDS_CHANGED)) return
         val s = _state.value
         _state.value = s.copy(duration = if (p.duration == C.TIME_UNSET) 0.0 else p.duration / 1000.0, seekable = p.isCurrentMediaItemSeekable)
-        if (p.playbackState == Player.STATE_READY) {
-            // senza un titolo nei tag la notifica resterebbe vuota
-            val item = p.currentMediaItem
-            if (p.mediaMetadata.title.isNullOrBlank() && item != null)
-                p.replaceMediaItem(p.currentMediaItemIndex, item.buildUpon().setMediaMetadata(MediaMetadata.Builder().setTitle(contentOf(item)?.let(::nameOf)).build()).build())
-        }
     }
 
-    private fun contentOf(item: MediaItem?) = item?.let { i -> _state.value.contents.withIndex().firstOrNull { (n, c) -> (c.file?.path ?: "content-$n") == i.mediaId }?.value }
+    private fun contentOf(item: MediaItem?) = item?.let { i -> _state.value.contents.withIndex().firstOrNull { (n, _) -> "content-$n" == i.mediaId }?.value }
 
     fun nameOf(content: Content) = names[content] ?: content.name.substringBeforeLast('.')
 

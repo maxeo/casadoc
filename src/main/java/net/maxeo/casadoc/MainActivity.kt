@@ -21,6 +21,7 @@ import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.developer.DeveloperFrame
 import net.maxeo.casadoc.ui.files.FilesViewModel
 import net.maxeo.casadoc.ui.lock.LockGate
+import net.maxeo.casadoc.vault.VaultShares
 
 class MainActivity : ComponentActivity() {
     private val model: AppViewModel by viewModels()
@@ -55,6 +56,12 @@ class MainActivity : ComponentActivity() {
         receive(intent)
     }
 
+    override fun onPause() {
+        // prima che la cassaforte si chiuda, che può essere appena si esce
+        model.vaultItems.flush()
+        super.onPause()
+    }
+
     override fun onStop() {
         super.onStop()
         model.session?.flush()
@@ -67,6 +74,7 @@ class MainActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(inside: Boolean, config: Configuration) {
         super.onPictureInPictureModeChanged(inside, config)
         model.app.lock.pictured(inside)
+        model.app.vault.pictured(inside)
     }
 
     private fun receive(intent: Intent) {
@@ -77,10 +85,14 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty().filterNotNull()
             else -> return model.offerIntro()
         }
+        // un file della cassaforte tornato indietro: aprendolo da qui se ne farebbe una copia in chiaro
+        if (uris.any { VaultShares.isOurs(this, it) }) return model.say(UiText(R.string.vault_items_already_inside))
         // chi apre un file vuole vedere quello: la presentazione resta per la prossima volta
         model.closeIntro()
         // e non un'immagine rimasta aperta: quella si ritrova
         model.photoEditor.aside()
+        // né dietro la Cassaforte, che copre tutto
+        model.vault.leave()
         val some = uris.filterNot { ShareOptions.isOwn(this, it) }.distinct().take(MAX_FILES)
         val note = if (some.isEmpty() && intent.action == Intent.ACTION_SEND) SharedNote.of(intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: intent.getStringExtra(Intent.EXTRA_TITLE), intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()) else null
         when {

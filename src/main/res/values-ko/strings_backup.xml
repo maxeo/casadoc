@@ -15,6 +15,7 @@
     <string name="backup_about">CasaDoc은 문서를 이 휴대전화에만 보관합니다. 앱을 제거하거나 휴대전화를 잃어버리면 문서도 사라집니다. 백업하면 모든 문서를 파일 하나에 담아 다른 곳에 보관할 수 있습니다.</string>
     <string name="backup_new_section">새 백업</string>
     <string name="backup_never">아직 백업이 없음</string>
+    <string name="backup_never_whole">아직 전체 백업이 없음</string>
     <string name="backup_last">마지막 백업: %1$s</string>
     <string name="backup_with_trash">휴지통 포함</string>
     <string name="backup_protect">비밀번호로 보호</string>

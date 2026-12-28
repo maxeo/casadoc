@@ -9,6 +9,8 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
@@ -49,6 +51,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.ui.SealedWeb
@@ -68,7 +72,7 @@ import kotlin.coroutines.resume
  * pagina e lo rimanda lei, sempre come dato: negli script che si eseguono qui ci sono solo comandi.
  */
 @SuppressLint("SetJavaScriptEnabled")
-class TextPage(context: Context, private val live: LiveText, wrap: Boolean, private val focus: Boolean, private val images: File?, @Volatile private var colors: String, @Volatile private var words: String) : LiveText.Page {
+class TextPage(context: Context, private val live: LiveText, wrap: Boolean, private val focus: Boolean, private val images: ((String) -> Content?)?, @Volatile private var colors: String, @Volatile private var words: String, private val quiet: Boolean = false) : LiveText.Page {
     // la WebView resta quando la schermata si rifà, per esempio cambiando tema: cambia solo il contesto che ha sotto
     private val base = MutableContextWrapper(context)
     private val main = Handler(Looper.getMainLooper())
@@ -88,7 +92,11 @@ class TextPage(context: Context, private val live: LiveText, wrap: Boolean, priv
         .put("mode", live.mode.script).put("name", live.name).put("markdown", live.markdown).put("formats", live.canLive).put("wrap", wrap).put("focus", focus)
         .put("images", JSONArray(live.images)).toString()
 
-    val view = WebView(base).apply {
+    // [quiet]: la tastiera non impara le parole che si scrivono qui
+    val view = object : WebView(base) {
+        override fun onCreateInputConnection(attributes: EditorInfo): InputConnection? =
+            super.onCreateInputConnection(attributes).also { if (quiet) attributes.imeOptions = attributes.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING }
+    }.apply {
         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         setBackgroundColor(Color.TRANSPARENT)
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
@@ -203,15 +211,16 @@ class TextPage(context: Context, private val live: LiveText, wrap: Boolean, priv
             val bytes = if (type == null) null else try {
                 val image = path.removePrefix("images/")
                 when {
-                    path in PAGES -> assets.open("editor/$path").use { it.readBytes() }
-                    path.startsWith("images/") && image in live.images && type.startsWith("image/") -> images?.let { File(it, image).readBytes() }
+                    // il correttore di Android è un'altra app: quello che si scrive qui non lo deve ricevere
+                    path in PAGES -> assets.open("editor/$path").use { it.readBytes() }.let { b -> if (quiet && path == "editor.js") String(b).replace(SPELLING, "spellcheck:\"false\"").toByteArray() else b }
+                    path.startsWith("images/") && image in live.images && type.startsWith("image/") -> images?.invoke(image)?.stream()?.use { it.readBytes() }
                     else -> null
                 }
             } catch (e: IOException) {
                 null
             }
             return if (bytes == null) SealedWeb.nothing()
-            else WebResourceResponse(type, "utf-8", 200, "OK", emptyMap(), bytes.inputStream())
+            else WebResourceResponse(type, "utf-8", 200, "OK", if (quiet) mapOf("Cache-Control" to "no-store") else emptyMap(), bytes.inputStream())
         }
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
@@ -227,6 +236,7 @@ class TextPage(context: Context, private val live: LiveText, wrap: Boolean, priv
 
     private companion object {
         const val SEND_TIMEOUT = 2000L
+        const val SPELLING = "spellcheck:\"true\""
         val PAGES = setOf("index.html", "editor.js", "editor.css")
         val TYPES = mapOf("html" to "text/html", "js" to "text/javascript", "css" to "text/css", "jpg" to "image/jpeg", "png" to "image/png", "webp" to "image/webp")
     }
@@ -260,7 +270,12 @@ private val PHRASES = mapOf(
 
 /** L'editor di [live] a tutta altezza; con [focus] si comincia subito a scrivere. [images] è la cartella delle immagini del documento. */
 @Composable
-fun TextEditor(live: LiveText, label: String, wrap: Boolean, focus: Boolean, images: File? = null) {
+fun TextEditor(live: LiveText, label: String, wrap: Boolean, focus: Boolean, images: File? = null) =
+    TextEditor(live, label, wrap, focus, images?.let { folder -> { name -> File(folder, name).content() } }, quiet = false)
+
+/** Come sopra, con le immagini da dovunque; [quiet] se il testo non deve lasciare tracce. */
+@Composable
+fun TextEditor(live: LiveText, label: String, wrap: Boolean, focus: Boolean, images: ((String) -> Content?)?, quiet: Boolean) {
     val context = LocalContext.current
     val colors = pageColors()
     val words = pageWords(label)
@@ -271,7 +286,7 @@ fun TextEditor(live: LiveText, label: String, wrap: Boolean, focus: Boolean, ima
         Text(stringResource(R.string.edit_crashed), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         Button({ stopped = false }) { Text(stringResource(R.string.common_retry)) }
     }
-    val page = remember(live, falls) { (live.page as? TextPage)?.takeIf { !it.gone } ?: TextPage(context, live, wrap, focus || falls > 0, images, colors, words).also { live.page = it } }
+    val page = remember(live, falls) { (live.page as? TextPage)?.takeIf { !it.gone } ?: TextPage(context, live, wrap, focus || falls > 0, images, colors, words, quiet).also { live.page = it } }
     LaunchedEffect(page.gone) {
         if (!page.gone) return@LaunchedEffect
         stopped = falls > 0

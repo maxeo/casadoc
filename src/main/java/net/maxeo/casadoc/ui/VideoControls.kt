@@ -164,7 +164,7 @@ fun FlashView(flash: Flash, modifier: Modifier = Modifier) = Box(modifier.backgr
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VideoSheets(video: VideoState, sheet: VideoSheet, onSheet: (VideoSheet?) -> Unit, onSubtitles: (Boolean) -> Unit, onSmall: () -> Unit, onFrame: () -> Unit) {
+fun VideoSheets(video: VideoState, sheet: VideoSheet, onSheet: (VideoSheet?) -> Unit, onSubtitles: (Boolean) -> Unit, onSmall: (() -> Unit)?, onFrame: (() -> Unit)?) {
     val scope = rememberCoroutineScope()
     val pick = rememberFilePicker(PickKind.SUBTITLES, multiple = false) { uris ->
         val uri = uris.firstOrNull()
@@ -199,8 +199,8 @@ fun VideoSheets(video: VideoState, sheet: VideoSheet, onSheet: (VideoSheet?) -> 
                         video.toggleRepeat()
                         onSheet(null)
                     }
-                    SheetRow(PlayerIcons.Small, stringResource(R.string.video_small_window), stringResource(R.string.video_small_window_detail), onSmall)
-                    if (video.shown) SheetRow(Icons.Photo, stringResource(R.string.video_save_frame), stringResource(R.string.video_save_frame_detail), onFrame)
+                    if (onSmall != null) SheetRow(PlayerIcons.Small, stringResource(R.string.video_small_window), stringResource(R.string.video_small_window_detail), onSmall)
+                    if (video.shown && onFrame != null) SheetRow(Icons.Photo, stringResource(R.string.video_save_frame), stringResource(R.string.video_save_frame_detail), onFrame)
                 }
             }
         }

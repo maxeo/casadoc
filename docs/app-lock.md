@@ -4,8 +4,8 @@
 Android's `BiometricPrompt`. It covers the whole app, Documents, or some folders with everything inside them.
 
 **What it protects from:** someone who picks up the unlocked phone. **What it doesn't:** root, an unlocked bootloader, a flaw in Android, or
-someone who knows the phone's PIN. The files stay in the app's private folder, encrypted by Android with the rest of the phone, not by
-CasaDoc. Files of the phone outside Documents are visible to other apps anyway, so only the "whole app" choice hides them here.
+someone who knows the phone's PIN. The files stay in the app's private folder, encrypted by Android with the rest of the phone; CasaDoc
+itself encrypts only what is in the [vault](#the-vault). Files of the phone outside Documents are visible to other apps anyway, so only the "whole app" choice hides them here.
 
 It closes when the app is left (at once, or after 1 or 5 minutes), when the screen turns off, and when the process ends. If the phone's
 screen lock is removed the app stays closed and says so; nothing is deleted. Setting a new screen lock opens it again: whoever can do that on
@@ -30,7 +30,7 @@ Every way to reach a document, and what stops it while the lock is closed. A new
 | backup and restore | wait for the unlock |
 | automatic backups | run while locked, and include what is locked. Turning them on, changing them and "Back up now" wait for the unlock. The file is protected by its password, whose derived key is in the Keystore, not bound to unlocking; without a password a warning says that locked documents can be read too. The notice of a failure names no document |
 | lock settings | every change asks to be recognised, even with the app open |
-| notifications, media controls, lock screen, headset | no titles or covers as long as a lock is set. While it is closed what is protected can only be paused: play, skip and seek do nothing (`OutsideGate`), and the play button of the notification opens the app, which asks. What was already playing goes on, also after a call that interrupted it |
+| notifications, media controls, lock screen, headset | no titles or covers as long as a lock is set. Names never go into the `MediaItem`s: the system also reads those from the session's queue. While it is closed what is protected can only be paused: play, skip and seek do nothing (`OutsideGate`), and the play button of the notification opens the app, which asks. What was already playing goes on, also after a call that interrupted it |
 | picture in picture | the video goes on; going back to the app asks to unlock |
 | search inside the files of the phone | only files of the phone: the library is in the app's private folder, and `.casadoc` files and backups are never read. Whole app: `LockGate` hides results and excerpts, also coming back from the recent apps; the index is still kept up to date |
 | documents opened or shared in another app before closing | out of reach: Android's grant ends with that app |
@@ -50,8 +50,46 @@ Anyone can see the home screen, so a widget never shows what the lock covers, no
   no skip buttons; pause always works.
 - Recording can start without unlocking: it only adds.
 
-## Encrypting the library
+## The vault
 
-Not done. It would need a key in the Android Keystore bound to the screen lock, a reader that decrypts by blocks for every viewer, player and
-search, and a migration that never leaves a document half done. And removing the screen lock, or a Keystore fault, would lose everything not
-in a backup.
+The lock hides documents on screen; the vault keeps some of them encrypted on disk ([format](vault-format.md)), with a key that Android gives
+only after a fingerprint, a strong face or the PIN. They are separate: `vault/Vault` holds the vault's state and keys, `ui/vault/VaultScreen`
+draws it. Opening the vault opens the lock too, because its request is the stricter one; opening the lock never opens the vault. Opening it
+with the recovery code doesn't open the lock: nobody was recognized.
+
+`VaultTimer` says when it closes. It is separate from the lock's own delay.
+
+| level | closes | asks for |
+| --- | --- | --- |
+| Convenient | 5 minutes after leaving; not while something inside is playing | fingerprint or PIN |
+| Recommended | 30 seconds after leaving, or when the screen turns off | fingerprint or PIN |
+| Maximum | on leaving, or when the screen turns off | password, then fingerprint or PIN |
+
+Turning the phone or a second CasaDoc window in split screen is not leaving. Picture in picture is. Android's own request may cover the app
+(Android 10): that is not leaving either, for a minute at most. Closing hides everything at once; the keys are wiped when the jobs already
+running have finished, and new ones can't start. A job that can resume another time, such as joining what a backup brought back, is stopped
+instead, so the keys don't wait for it.
+
+| way in | what happens |
+| --- | --- |
+| launcher, recent apps, restored after process death | a new process starts closed; which page was open is not kept |
+| the vault's screen while it is closed | only the request to open it is composed: no names, no counts |
+| the card in Documents | says only open or closed. With Documents locked it isn't there |
+| recent apps preview | left out at every level while the vault is on screen |
+| screenshots, screen recording, casting | `FLAG_SECURE` in Maximum, and at every level on pages with the code or a password. Leaving the vault puts back what the lock wants |
+| keyboard | code and password fields ask it not to learn; the code is never put on the clipboard by CasaDoc |
+| a file opened or shared from another app | leaves the vault's screen first |
+| split screen, two windows | open as long as one is visible, closed for both |
+| a file given to another app | the vault closes when it should. What stays is a copy of the key of that one file (`LentContent`), wiped when sharing ends: when the other app has finished reading, after 60 seconds if it never started, after 10 minutes at most. A plain copy, such as a whole casadoc, stays just as long. At the end whoever is still reading is cut off. The minutes count from the closing: while the vault is open there is no limit |
+| names, searches and texts inside the vault | in memory only. `Discreet` replaces Compose's saved state, which Android writes to disk, for the vault's screens and for the shared viewers, dialogs and editor used there |
+| documents brought back by a backup | join the vault in the background after it is opened (`VaultReturns`), with a bar and “Cancel”. Closing stops it, and the next opening goes on. The message at the end has a count, never names |
+| another vault brought back by a backup | waits, closed. A notice in the vault and a line in its settings open it with its own code, or with the phone's key of that time and, in Maximum, that password. It is never deleted, nor offered for deletion |
+| the recovery code | opens without the phone. Then the vault is linked again to the phone's key; if that is refused it stays open, and next time the code is still needed |
+| the phone's screen lock removed, a new phone, app data kept after uninstalling | the key is gone, the files are not: only the code opens it |
+| removing the vault | only while open. Documents go back one at a time and are checked before the encrypted copy goes; the vault is deleted only when, read again from disk, it is empty. It can be stopped and resumed. Without a recovery code the question says that backups made before won't open any more |
+| printing the code | the page is made in memory, but Android's print service keeps its own copy until the print is done |
+
+A passing error (`KEY_BUSY`, an unreadable folder) never deletes or remakes a key or a file: it says so and offers to try again.
+
+The recovery code and the password are only in memory, never in saved state, preferences or the log. The preferences keep the dates on which
+the code was made and checked.

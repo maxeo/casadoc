@@ -15,6 +15,7 @@
     <string name="backup_about">CasaDoc tiene i documenti solo su questo telefono: se la disinstalli o perdi il telefono, spariscono. Una copia li mette tutti in un file solo, da tenere altrove.</string>
     <string name="backup_new_section">Nuova copia</string>
     <string name="backup_never">Ancora nessuna copia</string>
+    <string name="backup_never_whole">Ancora nessuna copia completa</string>
     <string name="backup_last">Ultima copia: %1$s</string>
     <string name="backup_with_trash">Anche il cestino</string>
     <string name="backup_protect">Proteggi con una password</string>

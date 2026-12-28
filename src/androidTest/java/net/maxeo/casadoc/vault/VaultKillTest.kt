@@ -10,13 +10,15 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.Random
 import javax.crypto.Cipher
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * L'app uccisa davvero, o il telefono spento, mentre sposta documenti avanti e indietro. In due volte, da fuori: `-e vault fill` non
+ * L'app uccisa davvero, o il telefono spento, mentre sposta documenti avanti e indietro ([fill], [check]) o unisce due cassaforti con chiavi
+ * diverse ([fillJoin], [checkJoin]). In due volte, da fuori: `-e vault fill` non
  * finisce mai e va fermato (`kill -9`, o spegnendo); poi `-e vault check` guarda che ci sia ancora tutto, una volta sola. Senza `-e vault`
  * non fa niente.
  */
@@ -66,6 +68,80 @@ class VaultKillTest {
             val r = v.store.report
             assertTrue(r.damaged.isEmpty() && r.older.isEmpty() && r.missing.isEmpty() && !r.foldersLost)
         }
+    }
+
+    // ---------------------------------------------------------------- unire
+
+    private val joinRoot = File(context.filesDir, "vault-kill-join")
+    private val place = VaultPlace(File(joinRoot, "vault"), VaultDisk({ joinRoot.usableSpace }))
+    private val codes = File(joinRoot, "codes")
+
+    /** Una cassaforte vuota, con chiave e codice nuovi. Il codice è sul disco prima di lei: chi controlla deve poterla aprire sempre. */
+    private fun another(): OpenVault {
+        val code = RecoveryCode.create()
+        FileOutputStream(codes, true).use {
+            it.write("${code.text}\n".toByteArray())
+            it.fd.sync()
+        }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, SecretKeySpec(ByteArray(32), "AES")) }
+        return VaultFolder.create(place.parent, place.disk, PhoneSeal("prova", cipher, VaultLevel.EASY), code)
+    }
+
+    /**
+     * I documenti di due cassaforti passano di continuo in una nuova: quella di casa si mette da parte, come una tornata da una copia, e si
+     * unisce a un'altra con una chiave sua. Ogni giro ne riscrive tutte le schede.
+     */
+    @Test fun fillJoin() {
+        assumeTrue(asked == "fill")
+        joinRoot.deleteRecursively()
+        place.parent.mkdirs()
+        val random = Random(2)
+        val all = List(80) { ByteArray(if (it < 70) 6_000 + random.nextInt(30_000) else 500_000 + random.nextInt(1_000_000)).also(random::nextBytes) }
+        var now = another()
+        for ((i, b) in all.withIndex()) {
+            if (i == all.size / 2) {
+                // metà nascono in una, metà nell'altra
+                now = joined(now)
+            }
+            now.store.add(listOf(SealedSource("file/$i.bin", b, 1_000)))
+        }
+        File(joinRoot, "expected").writeText(all.map(::digest).sorted().joinToString("\n"))
+        Log.i(TAG, "pronto")
+        while (true) now = joined(now)
+    }
+
+    private fun joined(old: OpenVault): OpenVault {
+        val code = RecoveryCode.parse(codes.readLines().last())!!
+        old.close()
+        place.disk.move(old.folder.root, File(place.parent, "${VaultPlace.WAITING}000-${old.folder.root.name}"))
+        val new = another()
+        new.join(place.waiting().single(), code)
+        return new
+    }
+
+    @Test fun checkJoin() {
+        assumeTrue(asked == "check")
+        val expected = File(joinRoot, "expected").readLines()
+        // i codici di tutte quelle fatte: una riga tagliata a metà è di una che non c'è ancora
+        val all = codes.readLines().mapNotNull(RecoveryCode::parse).takeLast(3)
+        fun opened(f: VaultFolder): Pair<OpenVault, RecoveryCode> = all.firstNotNullOf { c -> runCatching { f.open(c) to c }.getOrNull() }
+        fun inside(v: OpenVault) = v.store.items().map { i -> digest(v.store.stream(i.id, i.entries.single().path).use { it.readBytes() }) }
+        fun OpenVault.fine() = store.report.run { damaged.isEmpty() && older.isEmpty() && missing.isEmpty() && !foldersLost }
+        // com'è all'avvio
+        VaultFolder.all(place.parent, place.disk)
+        val library = Library(File(joinRoot, "library").also { it.mkdirs() }, vaults = place)
+        val home = place.ready(library)!!
+        VaultMoves(home, library) {}.settle()
+        val there = place.all().map { f -> opened(f).first.use { v -> inside(v).also { assertTrue(v.store.report.damaged.isEmpty()) } } }
+        Log.i(TAG, "dentro ${there.map { it.size }}")
+        assertEquals("ognuno c'è, una volta sola", expected, there.flatten().sorted())
+        opened(home).first.use { v ->
+            place.waiting().forEach { v.join(it, opened(it).run { first.close(); second }) }
+            assertEquals("e unendole un'altra volta", expected, inside(v).sorted())
+            assertTrue(v.fine())
+        }
+        assertEquals(0, place.waiting().size)
+        opened(home).first.use { assertTrue(it.fine()) }
     }
 
     private companion object {

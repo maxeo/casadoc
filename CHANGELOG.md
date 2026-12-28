@@ -4,6 +4,12 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.12
 
+- The vault: a locked folder inside Documents, where what you put in is encrypted. Create it from the menu of Documents; it opens with your fingerprint, face or the phone's PIN, and you can remove it whenever you like: everything goes back to Documents
+- Three levels: Convenient closes 5 minutes after you leave, Recommended after 30 seconds, Maximum at once and also asks for a password of your own
+- A recovery code, to write down, print or save elsewhere, opens the vault on another phone or if the screen lock is gone. You can go without it, but then removing the screen lock, resetting the phone or losing it means losing what is inside forever
+- Backups include the vault, still encrypted, even when it's closed. Once restored it opens with its code; without a code, only on the same phone and as long as its key is there. If you already have a vault nothing is replaced: missing documents
+  come back when you open it, and a different vault waits until you open that one too
+- If the vault can't be read, automatic backups stop, say why and remove nothing. By hand you can still back up everything else: the page keeps telling you that the vault isn't saved
 - An advanced photo editor, one tap away from “Retouch”: tap “Advanced editor” and go on from what you have already done. The simple one stays as quick as before
 - Put several photos on top of each other, from the gallery, Documents or the camera. Move, enlarge and turn them with your fingers, with guides at the center and at the edges; choose how much they show and how
   they blend with what is below; hide, lock, duplicate, reorder and merge them
@@ -67,11 +73,6 @@ The section of a version becomes the notes of its GitHub release.
 - “Save as” in the advanced editor is now a full screen: it shows the file you will get, with its size and weight, and keeps the Save button always at hand
 - More formats: AVIF and HEIC where the phone can write them, GIF, and under “Other formats” PDF, TIFF, BMP and TGA. Each one has its own options: quality or a maximum file size, transparency or a background color, fewer colors, print resolution
 - Choose width, height or percentage, with or without keeping the proportions; choose which photo data goes into the file, rename it, and save your favorite settings under a name
-- Backups include the vault, manual and automatic ones, even when it's closed. It goes in still encrypted: opening the backup doesn't open the vault
-- A restored vault comes back closed. On another phone it opens with its recovery code; without a code it opens only on the same phone, as long as the same key is there, and the Backup page says so clearly
-- If you already have a vault, nothing in it is replaced: missing documents are added the next time you open it, different ones are kept side by side, and another vault stays separate until you type its code.
-  A document counts as already there only if it can still be read from beginning to end
-- If the vault can't be read, automatic backups stop, say why and remove nothing. By hand you can still back up everything else: the page keeps telling you that the vault isn't saved
 - Archives (7z, RAR, TAR, ISO and the others) are read with libarchive 3.8.12 in place of 3.8.8, and names with emoji inside RAR archives are shown
 
 ## 0.4.11

@@ -15,7 +15,7 @@ import kotlin.concurrent.thread
  * dell'ascolto riporta al lettore anche se Android ha rifatto la schermata. Dal thread principale.
  */
 class Books(private val app: CasadocApp) {
-    val store = BookStore(File(app.filesDir, "books.txt"))
+    val store = app.bookStore
 
     /** Gli avvisi da mostrare in basso. */
     val messages = MutableSharedFlow<UiText>(extraBufferCapacity = 8)

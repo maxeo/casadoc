@@ -15,6 +15,7 @@
     <string name="backup_about">CasaDoc speichert Dokumente nur auf diesem Handy: Wird die App deinstalliert oder geht das Handy verloren, sind sie weg. Eine Sicherung packt alles in eine Datei, die du woanders aufbewahrst.</string>
     <string name="backup_new_section">Neue Sicherung</string>
     <string name="backup_never">Noch keine Sicherung</string>
+    <string name="backup_never_whole">Noch keine vollständige Sicherung</string>
     <string name="backup_last">Letzte Sicherung: %1$s</string>
     <string name="backup_with_trash">Papierkorb einschließen</string>
     <string name="backup_protect">Mit Passwort schützen</string>

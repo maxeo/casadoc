@@ -11,10 +11,15 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.l10n.tr
 
-/** Il lettore come lo vedono la notifica e i comandi di sistema: col blocco attivo, o se di quello che suona non deve restare traccia, non dicono titolo né copertina. Se [open] è falso si può solo fermare. */
-class QuietPlayer(private val context: Context, player: Player, private val open: () -> Boolean = { true }) : ForwardingPlayer(player) {
+/**
+ * Il lettore come lo vedono la notifica e i comandi di sistema: col blocco attivo, o se di quello che suona non deve restare traccia, non dicono
+ * titolo né copertina. Il [name] di chi non ha un titolo suo si dà solo qui e mai nei `MediaItem`: quelli il sistema li legge anche dalla coda, e il
+ * Bluetooth li scrive nel registro. Se [open] è falso si può solo fermare.
+ */
+class QuietPlayer(private val context: Context, player: Player, private val open: () -> Boolean = { true }, private val name: () -> String?) : ForwardingPlayer(player) {
     override fun getMediaMetadata(): MediaMetadata =
-        if ((context.applicationContext as CasadocApp).lock.on || LocalPlayer.contentOf(currentMediaItem)?.leavesTraces == false) MediaMetadata.Builder().setTitle(tr(R.string.app_name)).build() else super.getMediaMetadata()
+        if ((context.applicationContext as CasadocApp).lock.on || LocalPlayer.contentOf(currentMediaItem)?.leavesTraces == false) MediaMetadata.Builder().setTitle(tr(R.string.app_name)).build()
+        else super.getMediaMetadata().let { if (it.title.isNullOrBlank()) it.buildUpon().setTitle(name()).build() else it }
 
     override fun play() = pass { super.play() }
     override fun setPlayWhenReady(playWhenReady: Boolean) = if (playWhenReady) pass { super.setPlayWhenReady(true) } else super.setPlayWhenReady(false)

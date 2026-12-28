@@ -54,7 +54,7 @@ fun backupStatus(model: AppViewModel): BackupStatus {
     val auto = model.app.autoBackups
     val state = auto.state
     val last = model.backups.last
-    val lastly = if (last == 0L) stringResource(R.string.backup_never) else stringResource(R.string.backup_last, relativeDay(last))
+    val lastly = if (last == 0L) stringResource(if (model.backups.onlyPartial) R.string.backup_never_whole else R.string.backup_never) else stringResource(R.string.backup_last, relativeDay(last))
     if (auto.running) return BackupStatus(BackupMood.CALM, listOf(stringResource(R.string.backup_making), lastly))
     val next = state.next(System.currentTimeMillis())?.let {
         when {

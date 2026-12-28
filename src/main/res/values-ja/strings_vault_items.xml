@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_items_open_easy">開いています。アプリを離れて5分後に閉じます。</string>
+    <string name="vault_items_open_recommended">開いています。アプリを離れて30秒後に閉じます。</string>
+    <string name="vault_items_open_maximum">開いています。アプリを離れるとすぐに閉じます。</string>
+    <string name="vault_items_title">金庫</string>
+    <string name="vault_items_search">金庫の中を検索</string>
+    <string name="vault_items_no_code">復旧コードがまだありません。</string>
+    <string name="vault_items_make_code">作成する</string>
+    <string name="vault_items_later">あとで</string>
+    <string name="vault_items_later_done">金庫の設定からいつでも作成できます</string>
+    <string name="vault_items_close_now">金庫を今すぐ閉じる</string>
+    <string name="vault_items_settings">金庫の設定</string>
+    <string name="vault_items_empty">金庫は空です。</string>
+    <string name="vault_items_new_note">新しいメモ</string>
+    <string name="vault_items_new_text">新しいテキストファイル</string>
+    <string name="vault_items_add">スマートフォンから追加</string>
+    <string name="vault_items_add_detail">元のファイルはそのまま残ります</string>
+    <string name="vault_items_adding">金庫に追加しています…</string>
+    <plurals name="vault_items_added">
+        <item quantity="other">%1$d件追加しました。元のファイルは保護されないまま、元の場所に残っています。</item>
+    </plurals>
+    <string name="vault_items_take_out">金庫から取り出す</string>
+    <plurals name="vault_items_take_out_title">
+        <item quantity="other">金庫から%1$d件取り出しますか？</item>
+    </plurals>
+    <plurals name="vault_items_take_out_text">
+        <item quantity="other">「ドキュメント」に戻り、暗号化されなくなります。</item>
+    </plurals>
+    <string name="vault_items_take_out_action">取り出す</string>
+    <plurals name="vault_items_taken_out">
+        <item quantity="other">%1$d件を「ドキュメント」に戻しました</item>
+    </plurals>
+    <string name="vault_items_delete_detail">金庫のゴミ箱に移動します</string>
+    <string name="vault_items_delete_folder_text">中身は金庫のゴミ箱に移動します。</string>
+    <string name="vault_items_trash">金庫のゴミ箱</string>
+    <string name="vault_items_trash_note">30日を過ぎると、次に金庫を開いたときに完全に削除されます。</string>
+    <string name="vault_items_trash_empty">ゴミ箱は空です。</string>
+    <string name="vault_items_deleted_when">削除: %1$s</string>
+    <plurals name="vault_items_damaged">
+        <item quantity="other">読み取れないドキュメントが%1$d件あります。変更はしていません。</item>
+    </plurals>
+    <plurals name="vault_items_missing">
+        <item quantity="other">%1$d件のドキュメントが見つかりません。</item>
+    </plurals>
+    <plurals name="vault_items_older">
+        <item quantity="other">本来より古いドキュメントが%1$d件あります。以前の版に戻された可能性があります。</item>
+    </plurals>
+    <string name="vault_items_folders_lost">フォルダの一覧を読み取れません。ドキュメントはフォルダの外に表示しています。</string>
+    <string name="vault_items_move_in">金庫に移動</string>
+    <plurals name="vault_items_move_in_title">
+        <item quantity="other">%1$d件を金庫に移動しますか？</item>
+    </plurals>
+    <string name="vault_items_traces">以前からあるファイルは、スマートフォンのメモリに痕跡が残っていたり、ほかのアプリにコピーがあったりすることがあります。</string>
+    <string name="vault_items_move_action">移動</string>
+    <string name="vault_items_moving">移動中 %1$d / %2$d…</string>
+    <plurals name="vault_items_moved_in">
+        <item quantity="other">%1$d件を金庫に移動しました</item>
+    </plurals>
+    <string name="vault_items_moved_some">%2$d件中%1$d件を移動しました。残りは元の場所にあります。</string>
+    <string name="vault_items_busy">録音または編集中です。終えてから移動してください。</string>
+    <string name="vault_items_copy_title">コピーが必要です</string>
+    <string name="vault_items_copy_text">開くには、見ているあいだだけ暗号化されていないコピーが必要です。</string>
+    <string name="vault_items_edit_outside">編集するには金庫から取り出してください。</string>
+    <string name="vault_items_share_title">金庫の外に出しますか？</string>
+    <string name="vault_items_share_text">受け取ったアプリには保護されていないコピーが残ります。CasaDocから取り戻すことはできません。</string>
+    <string name="vault_items_share_whole">丸ごと共有するため、CasaDocは暗号化されていないコピーを作り、金庫が閉じると削除します。</string>
+    <string name="vault_items_already_inside">すでに金庫に入っています。そこから開いてください。</string>
+    <string name="vault_items_closed">金庫が閉じました。</string>
+    <string name="vault_items_changing">ドキュメントが途中で変更されました。もう一度お試しください。</string>
+    <string name="vault_items_unreadable">読み取れません。何も削除していません。</string>
+</resources>

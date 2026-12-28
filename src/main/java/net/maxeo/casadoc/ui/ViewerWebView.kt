@@ -102,6 +102,9 @@ class ViewerPage(private val context: Context, private val file: Content, type: 
     var onPick: (Int) -> Unit = {}
     var onPlace: (String) -> Unit = {}
 
+    /** Vedi [LocalOpenInner]. */
+    var openInner: ((String, (File) -> Unit) -> Unit)? = null
+
     /** Leggendo ad alta voce, quello che si sente è fuori dallo schermo e non lo si sta seguendo. */
     var away by mutableStateOf(false)
         private set
@@ -147,7 +150,7 @@ class ViewerPage(private val context: Context, private val file: Content, type: 
             settings.apply {
                 javaScriptEnabled = true
                 // i libri ricordano il punto di lettura e l'aspetto del testo (book.js)
-                domStorageEnabled = true
+                domStorageEnabled = file.leavesTraces
                 useWideViewPort = true
                 loadWithOverviewMode = true
                 setSupportZoom(true)
@@ -287,9 +290,14 @@ class ViewerPage(private val context: Context, private val file: Content, type: 
         run("viewer.drawAll()")
     }
 
+    private var destroyed = false
+
     fun close() {
+        if (destroyed) return
+        destroyed = true
         closed = true
         main.removeCallbacksAndMessages(null)
+        (view.parent as? ViewGroup)?.removeView(view)
         view.destroy()
         release()
     }
@@ -364,9 +372,9 @@ class ViewerPage(private val context: Context, private val file: Content, type: 
         /** Un file dentro il file, come l'allegato di un'email. */
         @JavascriptInterface fun attachment(index: Int) = onMain {
             val name = opened?.attachments?.getOrNull(index) ?: return@onMain
-            // si apre da una copia sua, che qui non si può fare
-            if (!file.leavesTraces) return@onMain model.say(UiText(R.string.common_attachment_unavailable))
-            model.openInner(name) { target ->
+            // si apre da una copia sua: di un contenuto senza file la fa chi lo mostra, se può
+            val open = openInner ?: if (file.leavesTraces) { n, write -> model.openInner(n, write = write) } else return@onMain model.say(UiText(R.string.common_attachment_unavailable))
+            open(name) { target ->
                 try {
                     server.extract(index, target)
                 } catch (e: UnreadableException) {
@@ -382,7 +390,7 @@ class ViewerPage(private val context: Context, private val file: Content, type: 
             val url = request.url
             val answer = if (url.scheme == "https" && url.host == SealedWeb.HOST) server.answer(url.path.orEmpty().removePrefix("/"), url.queryParameterNames.associateWith { url.getQueryParameter(it).orEmpty() })
             else Answer(404, "text/plain", ByteArray(0))
-            return WebResourceResponse(answer.type, "utf-8", answer.status, if (answer.status == 200) "OK" else "Not found", answer.headers, answer.bytes.inputStream())
+            return WebResourceResponse(answer.type, "utf-8", answer.status, if (answer.status == 200) "OK" else "Not found", if (file.leavesTraces) answer.headers else answer.headers + ("Cache-Control" to "no-store"), answer.bytes.inputStream())
         }
 
         // i collegamenti scritti nel file si aprono fuori, e solo se toccati

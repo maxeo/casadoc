@@ -6,6 +6,7 @@ import android.os.Environment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -64,6 +65,11 @@ class Backups(private val model: AppViewModel) {
     var vaultBack by mutableStateOf<VaultBack?>(null)
         private set
 
+    init {
+        // aperta e senza niente che aspetta, quello che c'era da fare è fatto
+        model.viewModelScope.launch { snapshotFlow { app.vault.returns.settled }.collect { if (it) vaultBack = null } }
+    }
+
     /** Una copia a mano che la cassaforte ha fermato: si può rifare senza, ma lo sceglie chi la fa. Sta solo in memoria, come [wanted]. */
     class Stuck(val place: SavePlace, val password: String?, val trash: Boolean)
 
@@ -78,6 +84,9 @@ class Backups(private val model: AppViewModel) {
 
     /** L'ultima copia fatta e riletta, a mano o da sé, in millisecondi; 0 se mai. */
     val last get() = maxOf(manual, auto.state.made)
+
+    /** Una copia c'è, ma senza la cassaforte: dire che non ce n'è nessuna confonderebbe. */
+    val onlyPartial get() = last == 0L && leftOut > 0
 
     // prima era spento finché non lo si accendeva: uno zero scritto vuol dire che qualcuno l'ha spento, un'altra data da quando contare
     var reminding by mutableStateOf(saved.getLong(REMIND, -1) != 0L)
@@ -221,15 +230,18 @@ class Backups(private val model: AppViewModel) {
         ready = null
         val plan = r.plan
         app.files.start(UiText(R.string.backup_restoring)) { progress ->
+            val back = plan.vaults.map { it.back }.firstOrNull { it != VaultBack.SAME }
             try {
                 if (!plan.nothing) opened(r.uri, progress).use { library.restoreBackup(it, r.password, plan, seen = { progress.step(0, 0, "") }) }
+                // prima di guardare che cosa è tornato: a togliere l'avviso ci pensa chi guarda
+                app.scope.launch { vaultBack = back }
             } finally {
                 app.changed()
+                // la cassaforte tornata compare subito in Documenti, e se è aperta riporta i suoi
+                app.scope.launch { app.vault.reload() }
             }
             app.scope.launch { plan.extras?.let { BackupSettings.write(app, it, settings) } }
             val count = plan.added + plan.trashed
-            val back = plan.vaults.map { it.back }.firstOrNull { it != VaultBack.SAME }
-            app.scope.launch { vaultBack = back }
             Notice(UiText.plain(listOfNotNull(
                 if (count > 0) trCount(R.plurals.backup_restored, count, count) else if (back == null) tr(R.string.backup_nothing_new) else null,
                 back?.text?.let { tr(it) },

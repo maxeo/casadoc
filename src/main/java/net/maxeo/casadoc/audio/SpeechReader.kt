@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.audio
 
+import net.maxeo.casadoc.CasadocApp
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -23,7 +24,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.UiText
@@ -80,7 +80,7 @@ class SpeechReader(private val context: Context) : Listening {
 
     private val main = Handler(Looper.getMainLooper())
     private val preferences = context.getSharedPreferences("speech", Context.MODE_PRIVATE)
-    internal val bookmarks = Bookmarks(File(context.filesDir, "spoken.txt"))
+    internal val bookmarks = (context.applicationContext as? CasadocApp)?.bookmarks ?: Bookmarks(File(context.filesDir, "spoken.txt"))
     private var reading: Reading? = null
 
     /** La sezione di [paragraphs]: cambia insieme a loro. */
@@ -129,6 +129,7 @@ class SpeechReader(private val context: Context) : Listening {
             return
         }
         stop()
+        document.before?.let { bookmarks.rename(it, document.key) }
         playOnArrive = play
         this.document = document
         _state.value = PlayerState(title = title, speed = preferences.getFloat(SPEED, 1f))
@@ -332,6 +333,14 @@ class SpeechReader(private val context: Context) : Listening {
         main.removeCallbacks(sleep)
         timer.set(choice)
         sleeping = choice
+    }
+
+    /** Se si sta leggendo uno di quei file, che entrano in cassaforte, smette e non ne tiene il segno. */
+    fun forget(paths: Set<String>) {
+        val key = document?.takeIf { it.file?.path in paths }?.key ?: return
+        // fermandosi lo scriverebbe
+        stop()
+        bookmarks[key] = null
     }
 
     /** Toglie il testo (si esce dal documento). */

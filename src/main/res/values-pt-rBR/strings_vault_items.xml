@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_items_open_easy">Aberto. Fecha 5 minutos depois que você sai.</string>
+    <string name="vault_items_open_recommended">Aberto. Fecha 30 segundos depois que você sai.</string>
+    <string name="vault_items_open_maximum">Aberto. Fecha assim que você sai.</string>
+    <string name="vault_items_title">Cofre</string>
+    <string name="vault_items_search">Buscar no cofre</string>
+    <string name="vault_items_no_code">Falta o código de recuperação.</string>
+    <string name="vault_items_make_code">Criar</string>
+    <string name="vault_items_later">Mais tarde</string>
+    <string name="vault_items_later_done">Você o encontra nas configurações do cofre</string>
+    <string name="vault_items_close_now">Fechar o cofre agora</string>
+    <string name="vault_items_settings">Configurações do cofre</string>
+    <string name="vault_items_empty">O cofre está vazio.</string>
+    <string name="vault_items_new_note">Nova nota</string>
+    <string name="vault_items_new_text">Novo arquivo de texto</string>
+    <string name="vault_items_add">Adicionar do telefone</string>
+    <string name="vault_items_add_detail">O original fica onde está</string>
+    <string name="vault_items_adding">Adicionando ao cofre…</string>
+    <plurals name="vault_items_added">
+        <item quantity="one">Adicionado. O original continua onde estava, sem proteção.</item>
+        <item quantity="many">%1$d arquivos adicionados. Os originais continuam onde estavam, sem proteção.</item>
+        <item quantity="other">%1$d arquivos adicionados. Os originais continuam onde estavam, sem proteção.</item>
+    </plurals>
+    <string name="vault_items_take_out">Tirar do cofre</string>
+    <plurals name="vault_items_take_out_title">
+        <item quantity="one">Tirar do cofre?</item>
+        <item quantity="many">Tirar %1$d documentos do cofre?</item>
+        <item quantity="other">Tirar %1$d documentos do cofre?</item>
+    </plurals>
+    <plurals name="vault_items_take_out_text">
+        <item quantity="one">Volta para Documentos e deixa de ser criptografado.</item>
+        <item quantity="many">Voltam para Documentos e deixam de ser criptografados.</item>
+        <item quantity="other">Voltam para Documentos e deixam de ser criptografados.</item>
+    </plurals>
+    <string name="vault_items_take_out_action">Tirar</string>
+    <plurals name="vault_items_taken_out">
+        <item quantity="one">De volta em Documentos</item>
+        <item quantity="many">%1$d documentos de volta em Documentos</item>
+        <item quantity="other">%1$d documentos de volta em Documentos</item>
+    </plurals>
+    <string name="vault_items_delete_detail">Vai para a lixeira do cofre</string>
+    <string name="vault_items_delete_folder_text">O que ela contém vai para a lixeira do cofre.</string>
+    <string name="vault_items_trash">Lixeira do cofre</string>
+    <string name="vault_items_trash_note">Depois de 30 dias, é eliminado para sempre na próxima vez que você abrir o cofre.</string>
+    <string name="vault_items_trash_empty">A lixeira está vazia.</string>
+    <string name="vault_items_deleted_when">Excluído: %1$s</string>
+    <plurals name="vault_items_damaged">
+        <item quantity="one">Um documento não pode ser lido. Ele não foi alterado.</item>
+        <item quantity="many">%1$d documentos não podem ser lidos. Eles não foram alterados.</item>
+        <item quantity="other">%1$d documentos não podem ser lidos. Eles não foram alterados.</item>
+    </plurals>
+    <plurals name="vault_items_missing">
+        <item quantity="one">Um documento não está mais aqui.</item>
+        <item quantity="many">%1$d documentos não estão mais aqui.</item>
+        <item quantity="other">%1$d documentos não estão mais aqui.</item>
+    </plurals>
+    <plurals name="vault_items_older">
+        <item quantity="one">Um documento está mais antigo do que deveria: alguém pode ter recolocado uma versão anterior.</item>
+        <item quantity="many">%1$d documentos estão mais antigos do que deveriam: alguém pode ter recolocado versões anteriores.</item>
+        <item quantity="other">%1$d documentos estão mais antigos do que deveriam: alguém pode ter recolocado versões anteriores.</item>
+    </plurals>
+    <string name="vault_items_folders_lost">A lista de pastas não pode ser lida: os documentos estão aqui, fora das pastas.</string>
+    <string name="vault_items_move_in">Mover para o cofre</string>
+    <plurals name="vault_items_move_in_title">
+        <item quantity="one">Mover para o cofre?</item>
+        <item quantity="many">Mover %1$d documentos para o cofre?</item>
+        <item quantity="other">Mover %1$d documentos para o cofre?</item>
+    </plurals>
+    <string name="vault_items_traces">Arquivos que já existiam podem ter deixado rastros na memória do telefone, ou cópias em outros apps.</string>
+    <string name="vault_items_move_action">Mover</string>
+    <string name="vault_items_moving">Movendo %1$d de %2$d…</string>
+    <plurals name="vault_items_moved_in">
+        <item quantity="one">Movido para o cofre</item>
+        <item quantity="many">%1$d documentos movidos para o cofre</item>
+        <item quantity="other">%1$d documentos movidos para o cofre</item>
+    </plurals>
+    <string name="vault_items_moved_some">Movidos %1$d de %2$d. Os outros continuam onde estavam.</string>
+    <string name="vault_items_busy">Está sendo gravado ou editado: termine primeiro e depois mova.</string>
+    <string name="vault_items_copy_title">É necessária uma cópia</string>
+    <string name="vault_items_copy_text">Para abrir, é necessária uma cópia não criptografada enquanto você o vê.</string>
+    <string name="vault_items_edit_outside">Para editar, tire-o do cofre.</string>
+    <string name="vault_items_share_title">Deixar sair do cofre?</string>
+    <string name="vault_items_share_text">O app que o receber terá uma cópia sem proteção. O CasaDoc não pode mais recuperá-la.</string>
+    <string name="vault_items_share_whole">Para compartilhar por inteiro, o CasaDoc faz uma cópia não criptografada, que remove quando o cofre fecha.</string>
+    <string name="vault_items_already_inside">Já está no cofre: abra por lá.</string>
+    <string name="vault_items_closed">O cofre foi fechado.</string>
+    <string name="vault_items_changing">O documento mudou enquanto isso: tente de novo.</string>
+    <string name="vault_items_unreadable">Não é possível ler. Nada foi excluído.</string>
+</resources>

@@ -57,7 +57,7 @@ class VaultDeviceTest {
         shell("locksettings clear --old $PIN")
         shell("locksettings clear --old $OTHER")
         root.deleteRecursively()
-        PhoneKeys.tidy(emptyList())
+        clearPhoneKeys()
     }
 
     /** La richiesta vera di Android, a cui risponde il PIN scritto da qui; con [pin] null si rinuncia. */
@@ -119,7 +119,7 @@ class VaultDeviceTest {
         val opened = open()
         val alias = PhoneKeys.create()
         opened.reseal(PhoneSeal(alias, ask { PhoneKeys.sealing(alias) }!!, VaultLevel.MAXIMUM, "lunga e difficile"))
-        PhoneKeys.tidy(listOf(folder()))
+        PhoneKeys.tidy(listOf(old, alias), listOf(folder()))
         assertEquals(VaultProblem.KEY_GONE, problem { PhoneKeys.opening(keys.phone!!) })
         assertFalse(old == folder().keys().phone!!.alias)
         opened.close()

@@ -5,7 +5,7 @@
     <string name="lock_scope_off">Never</string>
     <string name="lock_scope_app">For the whole app</string>
     <string name="lock_scope_folders">Only for some folders</string>
-    <string name="lock_about">Fingerprint, face or the phone\'s own PIN. It protects from anyone who picks up your unlocked phone, not from an attack: CasaDoc doesn\'t encrypt the documents itself. Files outside Documents aren\'t locked.</string>
+    <string name="lock_about">Fingerprint, face or the phone\'s own PIN. It protects from anyone who picks up your unlocked phone, not from an attack: only what you put in the vault is encrypted. Files outside Documents aren\'t locked.</string>
     <plurals name="lock_folders_count">
         <item quantity="one">%1$d folder chosen, with everything inside it</item>
         <item quantity="other">%1$d folders chosen, with everything inside them</item>

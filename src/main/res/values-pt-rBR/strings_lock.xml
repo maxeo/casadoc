@@ -5,7 +5,7 @@
     <string name="lock_scope_off">Nunca</string>
     <string name="lock_scope_app">Para o app inteiro</string>
     <string name="lock_scope_folders">Só para algumas pastas</string>
-    <string name="lock_about">Digital, rosto ou o PIN do celular. Protege de quem pega seu celular desbloqueado, não de um ataque: o CasaDoc não criptografa os documentos por conta própria. Os arquivos fora de Documentos não são bloqueados.</string>
+    <string name="lock_about">Digital, rosto ou o PIN do celular. Protege de quem pega seu celular desbloqueado, não de um ataque: só o que você coloca no cofre é criptografado. Os arquivos fora de Documentos não são bloqueados.</string>
     <plurals name="lock_folders_count">
         <item quantity="one">%1$d pasta escolhida, com tudo o que há nela</item>
         <item quantity="many">%1$d pastas escolhidas, com tudo o que há nelas</item>

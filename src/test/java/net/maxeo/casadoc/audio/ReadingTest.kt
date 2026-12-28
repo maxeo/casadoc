@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.audio
 
+import net.maxeo.casadoc.ocr.OcrStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -86,6 +87,20 @@ class ReadingTest {
         file.writeText("riga a caso\n$key x 1\nbuona 2 5\n")
         assertNull(Bookmarks(file)[key])
         assertEquals(Mark(Place(2, 5)), Bookmarks(file)["buona"])
+    }
+
+    @Test fun `il segnalibro di un PDF passa al nome nuovo`() {
+        val file = folder.root.resolve("a.pdf").apply { writeText("prova") }
+        val pages = SpokenPages(listOf("Una frase."), file)
+        assertEquals(OcrStore.key(file), pages.key)
+        val marks = Bookmarks(folder.root.resolve("spoken.txt"))
+        marks[pages.before!!] = Mark(Place(3, 14))
+        marks.rename(pages.before!!, pages.key)
+        assertEquals(listOf("${pages.key} 3 14"), marks.lines())
+        // torna anche da una copia di sicurezza
+        assertEquals(marks.lines(), Bookmarks(folder.root.resolve("altro.txt")).apply { add(marks.lines()) }.lines())
+        // di uno protetto l'impronta del testo non si scrive
+        assertNull(SpokenPages(listOf("Una frase."), file, locked = true).before)
     }
 
     @Test fun `il timer scade ai minuti scelti`() {

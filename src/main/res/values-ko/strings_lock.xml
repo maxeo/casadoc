@@ -5,7 +5,7 @@
     <string name="lock_scope_off">안함</string>
     <string name="lock_scope_app">앱 전체</string>
     <string name="lock_scope_folders">일부 폴더만</string>
-    <string name="lock_about">지문, 얼굴 또는 휴대전화의 PIN을 사용합니다. 잠금 해제된 휴대전화를 집어 든 사람으로부터 보호하지만 공격을 막지는 못합니다. CasaDoc 자체는 문서를 암호화하지 않습니다. 문서 밖의 파일은 잠기지 않습니다.</string>
+    <string name="lock_about">지문, 얼굴 또는 휴대전화의 PIN을 사용합니다. 잠금 해제된 휴대전화를 집어 든 사람으로부터 보호하지만 공격을 막지는 못합니다. 금고에 넣은 것만 암호화됩니다. 문서 밖의 파일은 잠기지 않습니다.</string>
     <plurals name="lock_folders_count">
         <item quantity="other">폴더 %1$d개 선택됨(안에 있는 모든 항목 포함)</item>
     </plurals>

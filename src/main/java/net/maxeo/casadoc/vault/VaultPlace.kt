@@ -1,8 +1,10 @@
 package net.maxeo.casadoc.vault
 
+import net.maxeo.casadoc.files.entries
 import net.maxeo.casadoc.library.Library
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 
 /**
  * Dove stanno le cassaforti del telefono: quella di casa in `<id>/`, e in `.restored-…/` quelle tornate da una copia che non hanno potuto
@@ -11,8 +13,8 @@ import java.io.IOException
  */
 class VaultPlace(val parent: File, internal val disk: VaultDisk) {
     // una cartella che non si lascia leggere non è una cartella vuota: la copia riuscirebbe senza la cassaforte
-    private fun folders(wanted: (String) -> Boolean): List<VaultFolder> = if (!parent.exists()) emptyList() else
-        (parent.listFiles() ?: throw IOException("cassaforti non lette")).filter { it.isDirectory && wanted(it.name) }.sortedBy { it.name }.map { VaultFolder(it, disk) }
+    private fun folders(wanted: (String) -> Boolean): List<VaultFolder> = if (Files.notExists(parent.toPath())) emptyList() else
+        parent.entries().filter { wanted(it.name) }.sortedBy { it.name }.onEach { if (!it.isDirectory) throw IOException("cassaforte non letta") }.map { VaultFolder(it, disk) }
 
     /** Quella di casa: di solito una, o nessuna. */
     fun home(): VaultFolder? = homes().firstOrNull()
@@ -33,7 +35,7 @@ class VaultPlace(val parent: File, internal val disk: VaultDisk) {
     /** Porta qui quelle che un ripristino ha preparato in [prepared]. Rifatto, dà lo stesso risultato. */
     internal fun adopt(prepared: File, step: () -> Unit) {
         parent.mkdirs()
-        for (d in prepared.listFiles().orEmpty().sortedBy { it.name }) {
+        for (d in prepared.entries().sortedBy { it.name }) {
             step()
             disk.move(d, File(parent, WAITING + d.name))
         }
@@ -42,13 +44,18 @@ class VaultPlace(val parent: File, internal val disk: VaultDisk) {
     }
 
     private fun promote() {
-        if (homes().isNotEmpty()) return
+        val homes = homes()
+        // una creazione che sembrava non riuscita può averne lasciate due: resta quella coi documenti, e le altre si uniscono come quelle tornate da una copia
+        if (homes.size > 1) homes.sortedByDescending { it.itemNames().size }.drop(1).forEach { disk.move(it.root, File(parent, WAITING + it.root.name)) }
+        if (homes.isNotEmpty()) return
         for (f in waiting()) {
             val id = try {
                 f.keys().id
             } catch (e: VaultException) {
                 continue
             }
+            // prima di diventare quella di casa: chi la apre deve sapere che i giorni del suo cestino non contano
+            disk.create(f.returned) {}
             return disk.move(f.root, File(parent, id))
         }
     }

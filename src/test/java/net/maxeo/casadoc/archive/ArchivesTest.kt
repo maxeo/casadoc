@@ -159,7 +159,8 @@ class ArchivesTest {
     }
 
     // su un disco solo una di queste può chiamarsi così: le altre prendono un numero
-    @Test(timeout = 20_000) fun manyFilesWithTheSameName() {
+    // il limite scopre solo chi riprova ogni numero da capo: largo, perché a computer pieno 20 secondi non bastavano
+    @Test(timeout = 60_000) fun manyFilesWithTheSameName() {
         val to = File(temp.root, "out")
         // nomi tutti diversi, fatti di segni che sul disco diventano lo stesso
         val names = Array(3000) { n -> List(12) { if (n shr it and 1 == 0) '?' else '*' }.joinToString("") + ".txt" }

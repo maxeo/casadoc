@@ -22,7 +22,7 @@ The app uses this data on your phone, for the features you choose to use.
 | Microphone | Recording audio, videos and your voice over a video, and showing the audio level before filming | During recordings that you start and while the CasaDoc camera is open, if you allow it |
 | Network | Connections to servers and cloud services, and knowing whether the connection is metered so that whole files are not downloaded just for previews; the sample files | Only for the connections you add, and for the samples when you ask for them |
 
-Photos and videos are taken with the CasaDoc camera; if it cannot start, photos go through your phone's camera app. If you turn on the app lock, Android checks your fingerprint or face: CasaDoc only learns whether unlocking succeeded.
+Photos and videos are taken with the CasaDoc camera; if it cannot start, photos go through your phone's camera app. If you turn on the app lock, Android checks your fingerprint or face: CasaDoc only learns whether unlocking succeeded. The same goes for the vault.
 
 Your documents may contain sensitive information, including about health, if you put it there. The app shows it like any other text: it does not analyze it, derive anything from it or send it to us.
 
@@ -68,13 +68,14 @@ If you report a problem from the app, it opens GitHub in your browser with the t
 
 - Videos you make with “Record a video” stay on your phone in `Movies/CasaDoc`. They appear in your gallery and remain there even if you delete the project or uninstall the app. CasaDoc does not send them to anyone.
 - Documents, notes and recordings from your library are kept in the app's private storage, protected by Android. They are not included in Android backups.
+- What you put in the vault is encrypted on your phone. The key is kept by Android; we have neither the password nor the recovery code, and we cannot open it. If you lose access and have no recovery code, its contents are lost. To open some files the app makes a temporary unencrypted copy and deletes it when the vault closes; traces may remain in the phone's storage.
 - If you make a backup from the app, the file goes where you choose. You can protect it with a password, which we do not know and cannot recover.
 - If you turn on automatic backups, the app makes one by itself in the folder or connection you chose. The password is not saved: the phone keeps a key derived from it, encrypted with a key held by Android, and deletes it when you turn them off.
 - Widgets show titles and text on your home screen, only if you add them.
 - The app keeps its settings, your place in files and temporary copies, such as thumbnails, on your phone.
 - What you delete from your phone goes to the trash and is erased after the time set in the settings (30 days unless you change it). You can empty it whenever you like. What you delete from a server follows that server's rules, and the app tells you beforehand whether it can be recovered.
 - The error log stays on your phone, is excluded from CasaDoc and Android backups and is shared only if you choose to share it.
-- Uninstalling the app erases everything in its private storage, including sign-in details. The files on your phone stay where they are, including those in the file trash.
+- Uninstalling the app erases everything in its private storage, including sign-in details. The files on your phone stay where they are, including those in the file trash. Android may ask whether to keep the app's data: if you do, the vault's encrypted files stay too, but only the recovery code opens them.
 
 We hold no copies of your data, so we cannot view, recover or delete it.
 
