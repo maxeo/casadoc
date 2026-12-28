@@ -20,4 +20,5 @@
     <plurals name="similar_whole_groups">
         <item quantity="other">그룹 %1$d개에서 사진을 모두 선택하여 남는 사진이 없습니다.</item>
     </plurals>
+    <string name="similar_waste">그룹마다 가장 좋은 사진만 남기면 최대 %1$s</string>
 </resources>

@@ -985,7 +985,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** Una copia compilata del modulo [file]. */
     fun saveFill(document: Document?, item: ManifestItem, file: File, fill: PdfFill) {
-        val values = fill.values.toMap()
+        val values = fill.finished()
         val signatures = fill.signatures.toMap()
         saveCopy(document, item, file, if (signatures.isEmpty()) tr(R.string.library_suffix_filled) else tr(R.string.library_suffix_signed)) { target, folder -> PdfForm.fill(file, target, values, signatures, folder, locks.of(file)?.open?.password.orEmpty()) }
     }

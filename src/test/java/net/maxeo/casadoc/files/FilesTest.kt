@@ -58,6 +58,11 @@ class FilesTest {
         file("vario.bin", "x".repeat(5))
         val s = SpaceScan.of(listOf(volume), 2, Progress())
         assertEquals(mapOf(Category.PHOTOS to 60L, Category.VIDEOS to 70L, null to 5L), s.kinds)
+        assertEquals(listOf(70L, 50L, 10L), s.largest)
+        // delle altre memorie contano solo i più grandi
+        val both = SpaceScan.of(listOf(File(volume, "DCIM/dentro")), 2, Progress(), listOf(volume))
+        assertEquals(mapOf(Category.PHOTOS to 10L), both.kinds)
+        assertEquals(listOf(70L, 50L, 10L), both.largest)
         assertEquals(listOf(File(volume, "DCIM") to 120L, File(volume, "DCIM/dentro") to 10L), s.folders)
     }
 
@@ -184,6 +189,27 @@ class FilesTest {
         // a pari data resta quello senza « (2)»
         for (f in d.files) f.file.setLastModified(1_000_000_000_000)
         assertEquals("a.bin", FileSearch.duplicates(listOf(volume), Progress()).single().files[0].name)
+    }
+
+    /** Quanto pesano le copie si dice prima di cercarle, se non c'è troppo da leggere; quello già letto non conta. */
+    @Test fun wasteOfTheCopies() {
+        for (n in listOf("a", "b", "c")) file("$n.bin", "x".repeat(100))
+        file("d.bin", "y".repeat(100))
+        file("e.bin", "z".repeat(30))
+        val read = HashMap<String, String>()
+        assertNull(FileSearch.waste(listOf(volume), read, 399, Progress()))
+        assertTrue(read.isEmpty())
+        FileSearch.waste(listOf(volume), read, 400, Progress())!!.let { assertEquals(2 to 200L, it.copies to it.size) }
+        assertEquals(4, read.size)
+        FileSearch.waste(listOf(volume), read, 0, Progress())!!.let { assertEquals(2 to 200L, it.copies to it.size) }
+        // un file cambiato si rilegge
+        File(volume, "a.bin").apply { writeText("w".repeat(100)); setLastModified(1_000_000_000_000) }
+        assertNull(FileSearch.waste(listOf(volume), read, 99, Progress()))
+        assertEquals(1, FileSearch.waste(listOf(volume), read, 100, Progress())!!.copies)
+        // la ricerca vera rilegge tutto, e lascia le impronte per la volta dopo
+        val after = HashMap<String, String>()
+        assertEquals(1, FileSearch.duplicates(listOf(volume), Progress(), after).size)
+        assertEquals(1, FileSearch.waste(listOf(volume), after, 0, Progress())!!.copies)
     }
 
     @Test fun lastCopies() {

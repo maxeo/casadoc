@@ -25,13 +25,13 @@
     <string name="guide_space_detail">Qué ocupa la memoria y qué quitar</string>
     <string name="guide_space_1">Desplaza %1$s hasta %2$s.</string>
     <string name="guide_space_2">Toca %1$s. También está en %2$s.</string>
-    <string name="guide_space_3">Arriba ves qué ocupa la memoria. Desplázate hasta la caché de las aplicaciones.</string>
-    <string name="guide_space_4">Toca %1$s: Android te pide que lo confirmes y luego CasaDoc te dice cuánto espacio se ha liberado.</string>
-    <string name="guide_space_5">Más abajo están las cosas que se pueden eliminar: no se quita nada hasta que tú lo decidas. Toca %1$s.</string>
-    <string name="guide_space_6">Toca %1$s: de cada grupo se queda la copia más antigua.</string>
-    <string name="guide_space_7">Toca %1$s, en la barra de abajo.</string>
-    <string name="guide_space_8">Confirma con %1$s.</string>
-    <string name="guide_space_end">Listo: las copias están en la papelera. Desde ahí puedes restaurarlas, y al vaciarla se libera el espacio.</string>
+    <string name="guide_space_3">Arriba están las cosas que se pueden eliminar, con lo que ocupan cuando se sabe: no se quita nada hasta que tú lo decidas. Toca %1$s.</string>
+    <string name="guide_space_4">Toca %1$s: de cada grupo se queda la copia más antigua.</string>
+    <string name="guide_space_5">Toca %1$s, en la barra de abajo.</string>
+    <string name="guide_space_6">Confirma con %1$s.</string>
+    <string name="guide_space_7">En la papelera las copias siguen ocupando espacio. Este botón la vacía, con todo lo que contiene.</string>
+    <string name="guide_space_8">Confirma con %1$s: después no se podrá recuperar nada.</string>
+    <string name="guide_space_end">Listo: ahora el espacio está libre de verdad. Más abajo también puedes vaciar la caché de las aplicaciones y ver qué ocupa la memoria.</string>
 
     <string name="guide_remote">Conectar un servidor o una nube</string>
     <string name="guide_remote_detail">Un NAS, Nextcloud, Google Drive y otros</string>

@@ -32,9 +32,12 @@ enum class FieldKind { TEXT, CHECK, RADIO, CHOICE, SIGNATURE }
 /** Un riquadro da compilare: il suo campo, la pagina (da 0), dove sta e, per caselle e scelte, il valore che dà. */
 class FormBox(val field: FormField, val page: Int, val area: Area, val option: String)
 
-/** Un campo di un modulo; [options] sono i valori possibili di un elenco, con quello che si legge. */
-class FormField(val name: String, val label: String, val kind: FieldKind, val value: String, val multiline: Boolean = false,
-                val maxLength: Int? = null, val options: List<Pair<String, String>> = emptyList())
+/**
+ * Un campo di un modulo. [name] è quello interno, che non si mostra mai; [hint] il nome che gli dà chi ha fatto il modulo, se è scritto per chi
+ * compila. [options] sono i valori possibili di un elenco, con quello che si legge; [date] se il modulo ci vuole una data.
+ */
+class FormField(val name: String, val hint: String?, val kind: FieldKind, val value: String, val multiline: Boolean = false,
+                val maxLength: Int? = null, val options: List<Pair<String, String>> = emptyList(), val date: Boolean = false)
 
 /** I riquadri da compilare di un PDF, e una copia ([shown]) coi valori stampati sulla pagina: Android da solo non li disegna. */
 class PdfForm(val boxes: List<FormBox>, val shown: Source?) {
@@ -110,8 +113,8 @@ class PdfForm(val boxes: List<FormBox>, val shown: Source?) {
                 else -> ""
             }
             val choices = if (field is PDChoice) field.optionsExportValues.zip(field.optionsDisplayValues) else emptyList()
-            val shared = FormField(field.fullyQualifiedName, field.alternateFieldName?.trim()?.ifEmpty { null } ?: field.partialName.orEmpty(), kind, value,
-                field is PDTextField && field.isMultiline, (field as? PDTextField)?.maxLen?.takeIf { it > 0 }, choices)
+            val shared = FormField(field.fullyQualifiedName, FieldNames.hint(field.alternateFieldName, listOf(field.fullyQualifiedName, field.partialName.orEmpty())), kind, value,
+                field is PDTextField && field.isMultiline, (field as? PDTextField)?.maxLen?.takeIf { it > 0 }, choices, isDate(field))
             return widgets.mapIndexedNotNull { i, w ->
                 if (w.isHidden || w.isNoView || (field is PDButton && options[i].isEmpty())) return@mapIndexedNotNull null
                 val page = pageOf(pdf, w)
@@ -122,6 +125,14 @@ class PdfForm(val boxes: List<FormBox>, val shown: Source?) {
                 val b = frame.unmap(r.upperRightX, r.upperRightY)
                 FormBox(shared, page, Area(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y)), options[i])
             }
+        }
+
+        // i moduli di Acrobat controllano le date con «AFDate_FormatEx»; se no lo dice, a volte, il nome interno
+        private fun isDate(field: PDTerminalField): Boolean {
+            if (field !is PDTextField) return false
+            val actions = field.cosObject.getDictionaryObject(COSName.AA) as? COSDictionary
+            val scripts = actions?.keySet().orEmpty().map { (actions?.getDictionaryObject(it) as? COSDictionary)?.getString(COSName.JS).orEmpty() }
+            return !FieldNames.isBirth(field.partialName.orEmpty()) && (scripts.any { "AFDate" in it } || FieldNames.isDate(field.partialName.orEmpty()))
         }
 
         // il valore che una casella dà al campo quando è accesa

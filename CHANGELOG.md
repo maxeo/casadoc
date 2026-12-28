@@ -11,6 +11,10 @@ The section of a version becomes the notes of its GitHub release.
 - Saving from the advanced editor starts from a finished picture, JPG or PNG if parts are see-through, with the layered formats one tap below. If you added text, drawings or other photos it starts from PSD, so the layers aren't lost; the format you pick is remembered
 - With a clip selected in the video editor, “Split” is the first button of the bar, as it already was with nothing selected: no need to deselect the clip first. If the playhead is on another clip you are told, and nothing is cut
 - In a note, tapping a checkbox, a list, a heading or a quote on an empty line puts the cursor after the mark: what you type no longer ends up before it. Bold and italic keep the cursor in the word instead of selecting it, and a numbered list goes on from the one above
+- Fill in a PDF form without windows over the page: you write in a box at the bottom while the field lights up on the page and stays in view above the keyboard. “Next” takes you from field to field up to the signature, and tapping a field goes straight to it
+- Fields go by the words printed next to them. When it isn't clear which words belong to a field you see “Field 2 of 6”, never the internal name written in the PDF
+- Clean up tells you when the space is really free: after deleting something you see how much the trash still takes up, with a button to empty it right there. If there was already something else in the trash you are told, because emptying removes everything
+- In Clean up the things to delete come first, with how much space the largest files, the duplicates and the similar photos take when it is known. The chart shows the two largest items, and “Show all” the rest
 
 ## 0.4.12
 

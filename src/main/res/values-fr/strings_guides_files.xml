@@ -25,13 +25,13 @@
     <string name="guide_space_detail">Ce qui remplit la mémoire, et quoi enlever</string>
     <string name="guide_space_1">Faites défiler %1$s jusqu\'à %2$s.</string>
     <string name="guide_space_2">Appuyez sur %1$s. C\'est aussi dans %2$s.</string>
-    <string name="guide_space_3">En haut, vous voyez ce qui remplit la mémoire. Faites défiler jusqu\'au cache des applis.</string>
-    <string name="guide_space_4">Appuyez sur %1$s\u00A0: Android demande de confirmer, puis CasaDoc indique combien d\'espace a été libéré.</string>
-    <string name="guide_space_5">Plus bas se trouvent les éléments à supprimer\u00A0: rien ne part tant que vous ne l\'avez pas décidé. Appuyez sur %1$s.</string>
-    <string name="guide_space_6">Appuyez sur %1$s\u00A0: de chaque groupe, la copie la plus ancienne reste.</string>
-    <string name="guide_space_7">Appuyez sur %1$s, dans la barre du bas.</string>
-    <string name="guide_space_8">Confirmez avec %1$s.</string>
-    <string name="guide_space_end">C\'est fait\u00A0: les copies sont dans la corbeille. Vous pouvez les y restaurer, et la vider libère l\'espace.</string>
+    <string name="guide_space_3">En haut se trouvent les éléments à supprimer, avec leur taille quand elle est connue\u00A0: rien ne part tant que vous ne l\'avez pas décidé. Appuyez sur %1$s.</string>
+    <string name="guide_space_4">Appuyez sur %1$s\u00A0: de chaque groupe, la copie la plus ancienne reste.</string>
+    <string name="guide_space_5">Appuyez sur %1$s, dans la barre du bas.</string>
+    <string name="guide_space_6">Confirmez avec %1$s.</string>
+    <string name="guide_space_7">Dans la corbeille, les copies occupent encore de la place. Ce bouton la vide, avec tout ce qu\'elle contient.</string>
+    <string name="guide_space_8">Confirmez avec %1$s\u00A0: ensuite, plus rien ne pourra être récupéré.</string>
+    <string name="guide_space_end">Terminé\u00A0: maintenant la place est vraiment libre. Plus bas, vous pouvez aussi vider le cache des applis et voir ce qui remplit la mémoire.</string>
 
     <string name="guide_remote">Connecter un serveur ou un cloud</string>
     <string name="guide_remote_detail">Un NAS, Nextcloud, Google Drive et d\'autres</string>

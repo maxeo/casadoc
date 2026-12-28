@@ -332,4 +332,13 @@
     <plurals name="files_pick_upload">
         <item quantity="other">%1$d件のファイルをアップロード</item>
     </plurals>
+    <string name="files_heap_title">ゴミ箱に%1$s</string>
+    <string name="files_heap_text">ゴミ箱を空にするまで、容量を使い続けます。</string>
+    <string name="files_heap_more">まだ容量を使っています。今削除したのは%1$sで、残りは前から入っていたものです。ゴミ箱を空にすると、すべて消えます。</string>
+    <string name="files_heap_empty">空にして%1$sを空ける</string>
+    <string name="files_largest_three">上位3件：%1$s</string>
+    <string name="files_show_less">一部だけ表示</string>
+    <plurals name="files_copies_size">
+        <item quantity="other">コピー%1$d件で%2$s</item>
+    </plurals>
 </resources>

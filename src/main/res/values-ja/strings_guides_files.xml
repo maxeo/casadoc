@@ -25,13 +25,13 @@
     <string name="guide_space_detail">何が容量を使っていて、何を消せるか</string>
     <string name="guide_space_1">「%1$s」を「%2$s」までスクロールします。</string>
     <string name="guide_space_2">「%1$s」をタップします。「%2$s」にもあります。</string>
-    <string name="guide_space_3">上には容量を使っているものが表示されます。アプリのキャッシュまでスクロールします。</string>
-    <string name="guide_space_4">「%1$s」をタップします。Androidが確認を求め、CasaDocが空いた容量を表示します。</string>
-    <string name="guide_space_5">その下は削除できるものです。決めるまで何も消えません。「%1$s」をタップします。</string>
-    <string name="guide_space_6">「%1$s」をタップします。各グループで一番古いコピーが残ります。</string>
-    <string name="guide_space_7">下のバーの「%1$s」をタップします。</string>
-    <string name="guide_space_8">「%1$s」で確定します。</string>
-    <string name="guide_space_end">完了です。コピーはゴミ箱に移りました。ゴミ箱から元に戻せます。ゴミ箱を空にすると容量が空きます。</string>
+    <string name="guide_space_3">上には削除できるものが、わかる場合は容量とともに並びます。決めるまで何も消えません。「%1$s」をタップします。</string>
+    <string name="guide_space_4">「%1$s」をタップします。各グループで一番古いコピーが残ります。</string>
+    <string name="guide_space_5">下のバーの「%1$s」をタップします。</string>
+    <string name="guide_space_6">「%1$s」で確定します。</string>
+    <string name="guide_space_7">ゴミ箱の中でもコピーは容量を使います。このボタンで、中身をすべて空にします。</string>
+    <string name="guide_space_8">「%1$s」で確定します。この後は元に戻せません。</string>
+    <string name="guide_space_end">完了です。これで本当に容量が空きました。下では、アプリのキャッシュの消去や、容量を使っているものの確認もできます。</string>
 
     <string name="guide_remote">サーバーやクラウドに接続する</string>
     <string name="guide_remote_detail">NAS、Nextcloud、Google Driveなど</string>

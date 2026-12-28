@@ -42,9 +42,11 @@ import net.maxeo.casadoc.files.SortOrder
 import net.maxeo.casadoc.files.Space
 import net.maxeo.casadoc.files.SpaceScan
 import net.maxeo.casadoc.files.Trash
+import net.maxeo.casadoc.files.TrashHeap
 import net.maxeo.casadoc.files.TrashItem
 import net.maxeo.casadoc.files.TrashPart
 import net.maxeo.casadoc.files.Trashing
+import net.maxeo.casadoc.files.Waste
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
@@ -78,6 +80,31 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     var cleanup by mutableStateOf<CleanupHome?>(null)
         private set
     var space by mutableStateOf<Space?>(null)
+        private set
+
+    /** Quanto si libera senza i doppioni e, dopo averle cercate, senza le foto simili; null se non si sa. */
+    var waste by mutableStateOf<Waste?>(null)
+        private set
+    var similarWaste by mutableStateOf<Long?>(null)
+        private set
+
+    // le impronte dei file letti cercando i doppioni, e le ultime foto simili trovate
+    private val read = ConcurrentHashMap<String, String>()
+    private var likenesses: SimilarPhotos? = null
+
+    private var heaped by mutableStateOf<List<TrashItem>?>(null)
+
+    /** Gli id di quello che è arrivato nel cestino con l'ultima eliminazione, finché si resta in «Pulizia». */
+    private var just by mutableStateOf(emptySet<String>())
+
+    /** Il cestino da svuotare, da ricordare in «Pulizia» e, dopo un'eliminazione, negli elenchi che si aprono da lì. */
+    val heap: TrashHeap? get() = when {
+        place != Place.Cleanup && (!tidying || just.isEmpty()) -> null
+        else -> heaped?.filter(::open)?.let { TrashHeap(it, just) }?.takeIf { it.size > 0 }
+    }
+
+    /** Quanto si è liberato svuotandolo da «Pulizia»; null se non è successo adesso. */
+    var freed by mutableStateOf<Long?>(null)
         private set
 
     /** I file del posto in cui ci si trova; null finché non si sono letti. */
@@ -250,6 +277,9 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
 
     private var cleaning = false
 
+    // in «Pulizia» o in un elenco aperto da lì, dove del cestino si dice sempre quanto occupa
+    private val tidying get() = place == Place.Cleanup || cleaning && place != Place.Bin
+
     /** Torna in una cartella di sopra, dove si era arrivati a scorrere. */
     fun up(to: File) = move(Place.Folder(to))
 
@@ -289,6 +319,12 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
             filter = null
             // può essere arrivato qualcosa da altre app
             app.indexer.wake()
+        }
+        if (similar != null && looking == null) likenesses = similar
+        // finita la pulizia, quello che si è eliminato è cestino come il resto
+        if (place == Place.Cleanup && to == Place.Home) {
+            just = emptySet()
+            freed = null
         }
         choice?.moved(place, to, (to as? Place.Folder)?.let { volumeOf(it.file) })
         cleaning = false
@@ -510,14 +546,18 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
                     is Place.Old -> entries = withContext(Dispatchers.IO) { storage.old(p.kind) }
                     Place.Cleanup -> cleanup = withContext(Dispatchers.IO) {
                         fun amount(all: List<FileEntry>) = Amount(all.size, all.sumOf { it.size })
-                        CleanupHome(amount(weighed(bin()) { ensureActive() }.map { it.entry }), OldFiles.entries.associateWith { amount(storage.old(it)) }, storage.volumes().first().let { it.total - it.free }, storage.system())
+                        val bin = weighed(bin()) { ensureActive() }
+                        withContext(Dispatchers.Main) { heaped = bin }
+                        CleanupHome(amount(bin.map { it.entry }), OldFiles.entries.associateWith { amount(storage.old(it)) }, storage.volumes().first().let { it.total - it.free }, storage.system())
                     }.also {
                         // il giro lungo riempie il resto della pagina quando finisce
                         cleanup = it
-                        space = long { progress -> SpaceScan.of(volumes.take(1).map { v -> v.root }, 6, progress) }
+                        space = long { progress -> SpaceScan.of(volumes.take(1).map { v -> v.root }, 6, progress, volumes.drop(1).map { v -> v.root }) }
+                        similarWaste = likenesses?.let { found -> withContext(Dispatchers.IO) { found.keeping(::unchanged).waste } }
+                        waste = long { progress -> FileSearch.waste(volumes.map { v -> v.root }, read, READ_LIMIT, progress) }
                     }
                     Place.Largest -> entries = long { FileSearch.largest(volumes.map { v -> v.root }, 100, it) }
-                    Place.Same -> groups = long { FileSearch.duplicates(volumes.map { v -> v.root }, it) }
+                    Place.Same -> groups = long { FileSearch.duplicates(volumes.map { v -> v.root }, it, read) }
                     Place.Similar -> showSimilar(long { progress ->
                         similarSearch(getApplication()).run(volumes.map { v -> v.root }, progress) { some ->
                             viewModelScope.launch { if (finding === progress && looking != null) showSimilar(some.after(similar)) }
@@ -936,7 +976,23 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         jobs.start(label, secret) { progress -> block(progress)?.let(::Notice) }
     }
 
+    // rilegge il cestino e quanto pesa: [before] è quello che c'era prima di eliminare altro, [emptied] quello che si voleva togliere
+    private suspend fun weighHeap(before: Set<String>? = null, emptied: List<TrashItem>? = null) {
+        val now = try {
+            withContext(Dispatchers.IO) { weighed(bin()) { ensureActive() } }
+        } catch (e: RuntimeException) {
+            // annullato, o l'indice di Android non risponde: lo si rilegge tornando in «Pulizia»
+            if (e is CancellationException) throw e
+            return
+        }
+        val left = now.map { it.id }.toSet()
+        heaped = now
+        if (before != null) just = left - before
+        freed = emptied?.filter { it.id !in left }?.sumOf { it.entry.size }?.takeIf { it > 0 }
+    }
+
     private fun trash(files: List<File>) = several(files.size, UiText.plural(R.plurals.files_job_trashing, files.size, files.size)) { progress ->
+        val before = if (tidying) bin().map { it.id }.toSet() else null
         val all = FileOperations.topmost(files)
         val paths = all.map { it.path }.toSet()
         leaving += paths
@@ -946,6 +1002,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
             leaving -= paths
         }
         storage.scan(result.moved)
+        if (before != null) viewModelScope.launch { weighHeap(before) }
         val refused = result.refused
         when {
             result.cancelled -> if (result.done == 0) UiText(R.string.common_cancelled) else UiText.plural(R.plurals.files_trash_stopped, result.done, result.done)
@@ -956,6 +1013,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
                     else -> UiText.plain(Formats.join(listOf("$why", trCount(R.plurals.files_others_trashed, result.done, result.done))))
                 }
             }
+            // lo dice già il riquadro del cestino, con quanto occupa
+            before != null && tidying -> null
             all.size == 1 -> UiText(R.string.files_trashed_one, all[0].name.take(40))
             else -> UiText.plural(R.plurals.files_trashed_many, result.done, result.done)
         }
@@ -997,16 +1056,22 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
     fun deleteForever(items: List<TrashItem>) {
         selected = emptySet()
         jobs.start(if (items.size == 1) UiText(R.string.files_job_deleting_named, items[0].origin.name.take(40)) else UiText.plural(R.plurals.files_job_deleting_many, items.size, items.size), items.any { it.locked }) { progress ->
-            items.forEachIndexed { i, item ->
-                val step = { name: String -> progress.step(i.toLong(), if (items.size > 1) items.size.toLong() else 0, name) }
-                if (item.document != null) getApplication<CasadocApp>().library.deleteTrashed(item.document)
-                else if (item.uri == null) trashOf(item).delete(item, step)
-                else {
-                    step(item.origin.name)
-                    storage.erase(item)
+            try {
+                items.forEachIndexed { i, item ->
+                    val step = { name: String -> progress.step(i.toLong(), if (items.size > 1) items.size.toLong() else 0, name) }
+                    if (item.document != null) getApplication<CasadocApp>().library.deleteTrashed(item.document)
+                    else if (item.uri == null) trashOf(item).delete(item, step)
+                    else {
+                        step(item.origin.name)
+                        storage.erase(item)
+                    }
                 }
+            } finally {
+                // anche fermandosi a metà qualcosa si è liberato
+                if (tidying) viewModelScope.launch { weighHeap(emptied = items) }
             }
-            Notice(UiText.plural(R.plurals.files_deleted_forever, items.size, items.size))
+            // in «Pulizia» lo dice il riquadro, con quanto si è liberato
+            if (tidying) null else Notice(UiText.plural(R.plurals.files_deleted_forever, items.size, items.size))
         }
     }
 
@@ -1062,5 +1127,8 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
 
         /** Fino a quanti file si eliminano o si ripristinano senza mostrare l'avanzamento. */
         const val FEW = 20
+
+        /** Quanto si legge, aprendo «Pulizia», per dire quanto pesano i doppioni: pochi secondi. */
+        const val READ_LIMIT = 200_000_000L
     }
 }

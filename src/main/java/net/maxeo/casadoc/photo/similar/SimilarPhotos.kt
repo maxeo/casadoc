@@ -19,6 +19,9 @@ class SimilarGroup(val kind: SimilarKind, val photos: List<SimilarPhoto>) {
 class SimilarPhotos(private val all: List<SimilarGroup>, val blurred: List<SimilarPhoto>) {
     fun groups(kind: SimilarKind) = all.filter { it.kind == kind && it.photos.size > 1 }
 
+    /** Quanto si libera tenendo di ogni gruppo solo la foto migliore; le mosse non contano, che una per una vanno guardate. */
+    val waste: Long get() = (groups(SimilarKind.SHOTS) + groups(SimilarKind.COPIES)).sumOf { it.waste }
+
     fun entries(kind: SimilarKind) = (if (kind == SimilarKind.BLURRED) blurred else groups(kind).flatMap { it.photos }).map { it.entry }
 
     /** Quanti gruppi sparirebbero del tutto senza [paths], compresi quelli di cui è già rimasta una foto sola. */

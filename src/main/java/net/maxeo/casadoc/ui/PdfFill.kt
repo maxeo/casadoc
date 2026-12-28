@@ -44,6 +44,17 @@ class PdfFill(val item: String) {
     val signatures = mutableStateMapOf<String, Content.Ink>()
     val changed get() = values.isNotEmpty() || signatures.isNotEmpty()
 
+    // quelli scritti a mano: uno spazio in fondo, intanto che si scrive, ci può stare
+    private val written = HashSet<String>()
+
+    /** Quello che va nella copia. */
+    fun finished(): Map<String, String> = values.mapValues { (name, value) -> if (name in written) value.trim() else value }
+
+    fun write(field: FormField, value: String) {
+        written += field.name
+        set(field, value)
+    }
+
     fun valueOf(field: FormField) = values[field.name] ?: field.value
 
     fun set(field: FormField, value: String) {
@@ -66,8 +77,8 @@ fun ChoiceDialog(title: String, options: List<Pair<String, String>>, chosen: Str
         }
     })
 
-/** Sulla pagina [page], grande [size]: i riquadri da compilare, se [boxes], e quello che si è già scritto. */
-fun DrawScope.drawForm(form: PdfForm, page: Int, fill: PdfFill?, boxes: Boolean, size: Size) {
+/** Sulla pagina [page], grande [size]: i riquadri da compilare, se [boxes], e quello che si è già scritto. Il campo [now], che si sta compilando, è acceso. */
+fun DrawScope.drawForm(form: PdfForm, page: Int, fill: PdfFill?, boxes: Boolean, size: Size, now: FormField? = null) {
     for (box in form.boxes) if (box.page == page) {
         val at = Offset(box.area.left * size.width, box.area.top * size.height)
         val area = Size((box.area.right - box.area.left) * size.width, (box.area.bottom - box.area.top) * size.height)
@@ -77,6 +88,10 @@ fun DrawScope.drawForm(form: PdfForm, page: Int, fill: PdfFill?, boxes: Boolean,
         if (boxes) {
             drawRect(Color(0xFFD6E6FF), at, area, blendMode = BlendMode.Multiply)
             drawRect(Color(0xFF7FA6E0), at, area, style = Stroke(0.7.dp.toPx()))
+        }
+        if (box.field === now) {
+            val line = 2.5.dp.toPx()
+            drawRect(Color(0xFF0B6B88), at - Offset(line / 2, line / 2), Size(area.width + line, area.height + line), style = Stroke(line))
         }
         val signature = fill?.signatures?.get(box.field.name)
         when {

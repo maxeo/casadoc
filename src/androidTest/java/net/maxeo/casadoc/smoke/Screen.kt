@@ -107,6 +107,9 @@ internal class Screen {
 
     fun seen(wanted: String): AccessibilityNodeInfo? = nodes().firstOrNull { it.shown && it.says(wanted) }
 
+    /** Un elemento la cui scritta comincia con [start]: il resto è un numero che non si sa. */
+    fun starting(start: String): AccessibilityNodeInfo? = nodes().firstOrNull { it.shown && it.text?.startsWith(start) == true }
+
     /** [part] in mezzo a un testo più lungo, anche dentro una pagina web. */
     fun contains(part: String) = nodes().any { it.shown && (it.text?.contains(part) == true || it.contentDescription?.contains(part) == true) }
 

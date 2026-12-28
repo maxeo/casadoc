@@ -32,6 +32,15 @@ class TrashTotals(items: List<TrashItem>) {
     private fun part(items: List<TrashItem>) = Part(items.size, items.sumOf { it.entry.size })
 }
 
+/** Il cestino mentre si fa pulizia: occupa spazio finché non si svuota, e svuotandolo va via tutto, non solo quello che ci è arrivato adesso ([just], gli id). */
+class TrashHeap(val items: List<TrashItem>, just: Set<String>) {
+    private val fresh = items.filter { it.id in just }
+    val size = items.sumOf { it.entry.size }
+
+    /** Quanto pesa quello appena eliminato, se nel cestino c'era già altro; null se non c'è niente da distinguere. */
+    val arrived = if (fresh.isEmpty() || fresh.size == items.size) null else fresh.sumOf { it.entry.size }
+}
+
 /** Il cestino di Android, che si raggiunge solo dal suo indice dei file. */
 interface SystemTrash {
     /** Gli indirizzi di [files] nell'indice, facendoci prima mettere quelli che mancano; chi non c'è neanche dopo non è nel risultato. */

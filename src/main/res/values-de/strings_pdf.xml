@@ -25,7 +25,6 @@
     <string name="pdf_scroll_down">Vertikal scrollen</string>
     <string name="pdf_pages">Seiten</string>
     <string name="pdf_text_only">Nur Text</string>
-    <string name="pdf_field">Feld</string>
     <string name="pdf_leave_fill">Deine Eingaben gehen verloren.</string>
     <string name="pdf_back_to_page">Zurück zur Seite</string>
     <string name="pdf_go_to_page">Zur Seite gehen</string>
@@ -74,4 +73,13 @@
     <string name="pdf_write">Schreiben</string>
     <string name="pdf_fill_hint">Tippe auf ein blaues Feld, um es auszufüllen</string>
     <string name="pdf_copy_in_documents">Kopie in Dokumente gespeichert: Das Original bleibt unverändert</string>
+    <string name="pdf_field_of">Feld %1$d von %2$d</string>
+    <string name="pdf_field_next">Weiter</string>
+    <string name="pdf_field_previous">Vorheriges Feld</string>
+    <string name="pdf_fields_close">Ausfüllen beenden</string>
+    <string name="pdf_fields_done">Alle Felder sind ausgefüllt.</string>
+    <string name="pdf_fields_missing">Einige Felder sind noch leer.</string>
+    <string name="pdf_choice_of">Auswahl %1$d</string>
+    <string name="pdf_sign_again">Neu unterschreiben</string>
+    <string name="pdf_today_short">Heute</string>
 </resources>

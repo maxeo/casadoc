@@ -57,6 +57,23 @@ class TrashBinsTest {
         assertTrue(all.none { it.exists() })
     }
 
+    /** Svuotando va via tutto: se nel cestino c'era già altro si dice quanto è arrivato adesso. */
+    @Test fun theHeapTellsWhatWasAlreadyThere() {
+        fun put(name: String): String {
+            val before = Trash(phone).list().map { it.id }.toSet()
+            Trash(phone).put(file(name))
+            return Trash(phone).list().single { it.id !in before }.id
+        }
+        val old = put("vecchio.txt")
+        val fresh = put("nuovo")
+        val all = Trash(phone).list()
+        assertEquals("vecchio.txtnuovo".length.toLong(), TrashHeap(all, setOf(fresh)).size)
+        assertEquals("nuovo".length.toLong(), TrashHeap(all, setOf(fresh)).arrived)
+        // tutto di adesso, o niente: non c'è da distinguere
+        assertEquals(null, TrashHeap(all, setOf(old, fresh)).arrived)
+        assertEquals(null, TrashHeap(all, emptySet()).arrived)
+    }
+
     @Test fun whatAndroidRefusesIsNeverLost() {
         val r = trashing(Fake(refuses = setOf("a.jpg"), unknown = setOf("b.jpg"))).put(listOf(file("a.jpg"), file("b.jpg"), file("c.jpg")), Progress())
         assertEquals(3, r.done)

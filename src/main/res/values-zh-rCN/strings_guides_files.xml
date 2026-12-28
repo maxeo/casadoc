@@ -25,13 +25,13 @@
     <string name="guide_space_detail">看看什么占用了存储空间，删掉什么</string>
     <string name="guide_space_1">在“%1$s”中向下滚动到“%2$s”。</string>
     <string name="guide_space_2">点按“%1$s”。“%2$s”中也有。</string>
-    <string name="guide_space_3">顶部显示占用存储空间的内容。向下滚动到应用缓存。</string>
-    <string name="guide_space_4">点按“%1$s”：Android 会请你确认，然后 CasaDoc 会显示释放了多少空间。</string>
-    <string name="guide_space_5">再往下是可以删除的内容：在你决定之前，什么都不会删除。点按“%1$s”。</string>
-    <string name="guide_space_6">点按“%1$s”：每组保留最早的那个副本。</string>
-    <string name="guide_space_7">点按底部栏中的“%1$s”。</string>
-    <string name="guide_space_8">点按“%1$s”确认。</string>
-    <string name="guide_space_end">完成：副本已移到回收站。可以从那里恢复，清空回收站后空间就会释放。</string>
+    <string name="guide_space_3">顶部是可以删除的内容，能算出大小时会一并显示：在你决定之前，什么都不会删除。点按“%1$s”。</string>
+    <string name="guide_space_4">点按“%1$s”：每组保留最早的那个副本。</string>
+    <string name="guide_space_5">点按底部栏中的“%1$s”。</string>
+    <string name="guide_space_6">点按“%1$s”确认。</string>
+    <string name="guide_space_7">副本在回收站中仍占用空间。此按钮会清空回收站中的所有内容。</string>
+    <string name="guide_space_8">点按“%1$s”确认：之后将无法恢复任何内容。</string>
+    <string name="guide_space_end">完成：现在空间真正释放了。再往下还可以清除应用缓存，并查看占用存储空间的内容。</string>
 
     <string name="guide_remote">连接服务器或云盘</string>
     <string name="guide_remote_detail">NAS、Nextcloud、Google Drive 等</string>

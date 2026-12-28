@@ -12,10 +12,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.files.SpaceScan
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.l10n.trCount
 import net.maxeo.casadoc.ui.Icons
@@ -41,9 +43,8 @@ fun CleanupScreen(files: FilesViewModel, apps: AppsViewModel, onUnused: () -> Un
     val home = files.cleanup
     if (home == null) Loading() else Refreshable(files.refreshing, files::reload) {
         LazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize(), rememberPlaceState(files, Place.Cleanup), PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { SpacePanel(files, apps, home, onApps) }
-            item { CacheCard(apps, onApps) }
-            item { SectionTitle(stringResource(R.string.files_cleanup_section), Modifier.padding(start = 4.dp, top = 12.dp)) }
+            if (files.heap != null || files.freed != null) item { HeapCard(files) }
+            item { SectionTitle(stringResource(R.string.files_cleanup_section), Modifier.padding(start = 4.dp, top = 4.dp)) }
             item { Text(stringResource(R.string.files_cleanup_hint), Modifier.padding(4.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
             item {
                 val unused = apps.unused()
@@ -55,9 +56,23 @@ fun CleanupScreen(files: FilesViewModel, apps: AppsViewModel, onUnused: () -> Un
                 }, onUnused)
             }
             item { Line(Icons.Trash, stringResource(R.string.common_trash), if (home.bin.count == 0) stringResource(R.string.files_trash_empty_short) else amountText(home.bin)) { files.clean(Place.Bin) } }
-            item { Line(Icons.Weight, stringResource(R.string.files_largest), stringResource(R.string.files_largest_detail)) { files.clean(Place.Largest) } }
-            item { Line(Icons.Copy, stringResource(R.string.files_duplicates), stringResource(R.string.files_duplicates_detail)) { files.clean(Place.Same) } }
-            item { Line(Icons.Gallery, stringResource(R.string.similar_title), stringResource(R.string.similar_detail)) { files.clean(Place.Similar) } }
+            // quanto pesano si dice quando si sa: intanto la riga dice che cosa sono
+            item {
+                val top = files.space?.largest?.takeIf { it.size == SpaceScan.TOP }
+                Line(Icons.Weight, stringResource(R.string.files_largest), if (top == null) stringResource(R.string.files_largest_detail) else stringResource(R.string.files_largest_three, sizeText(top.sum()))) { files.clean(Place.Largest) }
+            }
+            item {
+                val waste = files.waste
+                Line(Icons.Copy, stringResource(R.string.files_duplicates), when {
+                    waste == null -> stringResource(R.string.files_duplicates_detail)
+                    waste.copies == 0 -> stringResource(R.string.files_no_duplicates)
+                    else -> pluralStringResource(R.plurals.files_copies_size, waste.copies, waste.copies, sizeText(waste.size))
+                }) { files.clean(Place.Same) }
+            }
+            item {
+                val waste = files.similarWaste?.takeIf { it > 0 }
+                Line(Icons.Gallery, stringResource(R.string.similar_title), if (waste == null) stringResource(R.string.similar_detail) else stringResource(R.string.similar_waste, sizeText(waste))) { files.clean(Place.Similar) }
+            }
             for (kind in OldFiles.entries) item {
                 val a = home.old.getValue(kind)
                 val icon = when (kind) {
@@ -67,6 +82,8 @@ fun CleanupScreen(files: FilesViewModel, apps: AppsViewModel, onUnused: () -> Un
                 }
                 Line(icon, stringResource(kind.label), stringResource(R.string.files_old_detail, stringResource(kind.detail), if (a.count == 0) stringResource(R.string.files_old_none) else amountText(a))) { files.clean(Place.Old(kind)) }
             }
+            item { CacheCard(apps, onApps) }
+            item { SpacePanel(files, apps, home, onApps) }
             files.space?.folders?.takeIf { it.isNotEmpty() }?.let { folders ->
                 item { SectionTitle(stringResource(R.string.files_heaviest_folders), Modifier.padding(start = 4.dp, top = 12.dp)) }
                 for ((folder, size) in folders) item(folder.path) {
