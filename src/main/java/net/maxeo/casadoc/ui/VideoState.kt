@@ -21,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackGroup
@@ -74,7 +73,7 @@ class VideoState(private val context: Context, private val content: Content, pri
     /** Null per un contenuto senza file: intorno non ha niente, e di lui non resta niente. */
     private val file = content.file.takeIf { content.leavesTraces }
     val player = LocalPlayer.create(context, video = true)
-    private val session = MediaSession.Builder(context, QuietPlayer(context, player)).setId("video-${UUID.randomUUID()}").setSessionActivity(MainActivity.pending(context)).build()
+    private val session = MediaSession.Builder(context, QuietPlayer(context, player) { title }).setId("video-${UUID.randomUUID()}").setSessionActivity(MainActivity.pending(context)).build()
 
     var playing by mutableStateOf(false)
         private set
@@ -165,8 +164,7 @@ class VideoState(private val context: Context, private val content: Content, pri
     }
 
     private fun load(at: Long) {
-        player.setMediaItem(source.setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
-            .setSubtitleConfigurations(side.mapIndexed { i, s -> LocalPlayer.subtitle(s, "side-$i", i == chosen) }).build(), at)
+        player.setMediaItem(source.setSubtitleConfigurations(side.mapIndexed { i, s -> LocalPlayer.subtitle(s, "side-$i", i == chosen) }).build(), at)
         if (!away) player.prepare()
     }
 
