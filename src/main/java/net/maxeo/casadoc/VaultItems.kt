@@ -39,6 +39,7 @@ import net.maxeo.casadoc.pdf.tools.PdfSource
 import net.maxeo.casadoc.pdf.tools.PdfTools
 import net.maxeo.casadoc.vault.OpenVault
 import net.maxeo.casadoc.vault.StoreReport
+import net.maxeo.casadoc.vault.UnsavedText
 import net.maxeo.casadoc.vault.VaultContent
 import net.maxeo.casadoc.vault.VaultDocuments
 import net.maxeo.casadoc.vault.VaultException
@@ -120,7 +121,7 @@ class VaultItems(private val model: AppViewModel) {
     private var pending: Pending? = null
 
     // un testo che chiudendosi non si è riusciti a scrivere: si riprova alla prossima apertura, e intanto sta solo in memoria
-    private var lost: Pair<String, ByteArray>? = null
+    private var lost: UnsavedText? = null
 
     private val pictures = VaultPictures(app)
 
@@ -153,7 +154,11 @@ class VaultItems(private val model: AppViewModel) {
                 if (fresh) {
                     // le date del cestino si leggono solo aprendo
                     runCatching { d.tidyTrash() }
-                    lost?.let { (id, bytes) -> runCatching { d.saveText(id, bytes) }.onSuccess { lost = null } }
+                    lost?.takeIf { it.vault == x.keys.id }?.let { text -> runCatching { d.save(text) }.onSuccess { saved ->
+                        lost = null
+                        // il documento non è più quello: si tiene com'è, e si dice
+                        if (!saved) withContext(Dispatchers.Main) { model.say(UiText(R.string.document_not_saved)) }
+                    } }
                 }
                 if (x.keys.level == VaultLevel.MAXIMUM) runCatching { d.dropPictures() }
                 d.list() to x.store.folders()
@@ -453,7 +458,7 @@ class VaultItems(private val model: AppViewModel) {
             p?.waiting = false
             e.saving = VaultEditor.Saving.FAILED
             // chiusa: il testo non si vede più, e si riprova quando si riapre
-            if (editor !== e) lost = e.item to e.live.text.toByteArray()
+            if (editor !== e) lost = runCatching { e.unsaved() }.getOrNull()
             model.say(if (editor === e) explain(x) else UiText(R.string.document_not_saved))
             false
         }

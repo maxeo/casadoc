@@ -153,6 +153,30 @@ class VaultDocumentsTest {
         assertEquals("quello di prima è intero", "$WORD\nultima riga", x.kit.open().use { v -> VaultDocuments(v.store, x.kit.library).run { String(read(note, textPath(note), 100)) } })
     }
 
+    /** Un testo rimasto da scrivere arriva alla prossima apertura com'era il file, e mai sopra una versione più nuova o in un'altra cassaforte. */
+    @Test fun whatWasNotSavedComesBackAsItWas() {
+        val x = Made()
+        for ((charset, start) in listOf(Charsets.UTF_8 to "\uFEFF", Charsets.UTF_16LE to "\uFEFF", Charsets.ISO_8859_1 to "")) {
+            val file = x.d.createFile("righe.txt", null, { SealedSource(it, "${start}perché\r\ndue\r\n".toByteArray(charset), time) })
+            fun lost(text: String) = VaultEditor(file, "", x.d, code = false) { }.let { e ->
+                e.live.received(text, 0, 0, 0)
+                x.vault.close()
+                e.unsaved().also { x.again() }
+            }
+            val first = lost("però\nultima")
+            // una miniatura fatta intanto non è un'altra versione del testo
+            x.d.savePicture(file, Samples.JPEG)
+            assertTrue(x.d.save(first))
+            assertArrayEquals("$charset", "${start}però\r\nultima".toByteArray(charset), x.d.read(file, x.d.textPath(file), 1000))
+            assertTrue("due volte è lo stesso", x.d.save(first))
+            val late = lost("vecchio")
+            x.d.saveText(file, "più nuovo".toByteArray())
+            assertFalse(x.d.save(late))
+            assertEquals("più nuovo", String(x.d.read(file, x.d.textPath(file), 1000)))
+            assertFalse(x.d.save(UnsavedText("altra", file, x.vault.store.item(file)[x.d.textPath(file)]!!.sha256, ByteArray(1))))
+        }
+    }
+
     @Test fun editsOnlyTexts() {
         val x = Made()
         assertTrue(x.d.canEdit(x.d.createNote("a", null)))
@@ -188,6 +212,8 @@ class VaultDocumentsTest {
         x.d.savePicture(file, Samples.JPEG)
         assertArrayEquals(Samples.JPEG, x.d.picture(file))
         x.d.dropPictures()
+        // disegnata prima di passare a Massima, e pronta dopo
+        x.d.savePicture(file, Samples.JPEG) { false }
         x.again()
         assertNull(x.d.picture(file))
         assertEquals("%PDF", String(x.d.read(file, x.d.textPath(file), 100)))

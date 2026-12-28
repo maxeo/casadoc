@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.vault
 
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.UUID
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.edit.TextFiles
@@ -38,6 +39,9 @@ class VaultSummary(
     /** Quando è finita nel cestino. */
     val trashed: Long?,
 )
+
+/** Un testo rimasto da scrivere quando la cassaforte [vault] si è chiusa: [bytes] prende il posto di quello con l'impronta [before], e di nessun altro. */
+class UnsavedText(val vault: String, val item: String, val before: String?, val bytes: ByteArray)
 
 /**
  * I documenti di una cassaforte aperta come li conosce la libreria: titoli, cartelle, ricerca, cestino, scrittura. Quello che sta sul disco
@@ -167,6 +171,14 @@ class VaultDocuments(val store: SealedStore, private val library: Library, priva
         change(id, mapOf(path to data), if (isCasadoc(x)) manifest(id).raw else null)
     }
 
+    /** Scrive [x] se il suo documento è ancora quello di allora; falso se intanto è cambiato, e allora non tocca niente. */
+    fun save(x: UnsavedText): Boolean = store.folder.working {
+        val now = store.item(x.item)[textPath(x.item)]?.sha256
+        val same = x.vault == store.id && (now == x.before || now == MessageDigest.getInstance("SHA-256").digest(x.bytes).hex())
+        if (same) saveText(x.item, x.bytes)
+        same
+    }
+
     fun rename(id: String, title: String) {
         val x = store.item(id)
         if (!isCasadoc(x)) {
@@ -193,7 +205,8 @@ class VaultDocuments(val store: SealedStore, private val library: Library, priva
     /** La miniatura messa da parte per [id], che portandolo fuori non esce. */
     fun picture(id: String): ByteArray? = bytes(id, PICTURE)
 
-    fun savePicture(id: String, image: ByteArray) = store.folder.working { store.edit(id, store.item(id).revision, listOf(SealedSource(PICTURE, image, now(), derived = true))) }
+    /** [allowed] si guarda col turno in mano: se intanto si è passati a Massima, le miniature sono già state tolte e non devono tornare. */
+    fun savePicture(id: String, image: ByteArray, allowed: () -> Boolean = { true }) = store.folder.working { if (allowed()) store.edit(id, store.item(id).revision, listOf(SealedSource(PICTURE, image, now(), derived = true))) }
 
     /** In Massima non ne resta nessuna. */
     fun dropPictures() = store.items().filter { it[PICTURE] != null }.forEach { x -> store.folder.working { store.edit(x.id, store.item(x.id).revision, remove = setOf(PICTURE)) } }
@@ -266,7 +279,7 @@ class VaultDocuments(val store: SealedStore, private val library: Library, priva
     fun delete(id: String) = store.delete(id)
 
     /** Le date sono cifrate: i giorni si contano aprendo. */
-    fun tidyTrash() = store.tidyTrash(now() - KEEP_DAYS * 24L * 60 * 60 * 1000)
+    fun tidyTrash() = now().let { store.tidyTrash(it - KEEP_DAYS * 24L * 60 * 60 * 1000, it) }
 
     companion object {
         const val KEEP_DAYS = 30

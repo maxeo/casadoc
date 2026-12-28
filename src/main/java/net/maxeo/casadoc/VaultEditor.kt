@@ -12,6 +12,7 @@ import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.vault.UnsavedText
 import net.maxeo.casadoc.vault.VaultDocuments
 
 /**
@@ -29,6 +30,10 @@ class VaultEditor(val item: String, val title: String, private val documents: Va
     // un appunto è sempre Markdown, anche se il suo nome qui non si vede
     private val name = if (note) CasadocFormat.TEXT else path.substringAfterLast('/')
 
+    // l'impronta del testo da cui si è partiti, o dell'ultimo scritto
+    private var before = print()
+    private fun print() = documents.store.item(item)[path]?.sha256
+
     var saving by mutableStateOf(Saving.SAVED)
         internal set
 
@@ -39,12 +44,19 @@ class VaultEditor(val item: String, val title: String, private val documents: Va
         }
     }
 
+    // con la codifica, il segno all'inizio e gli a capo che aveva
+    private fun ready() = LineEndings.restore(original.text, live.text).let { it to original.encoding.encode(it) }
+
+    /** Quello che non si è riusciti a scrivere, pronto per la prossima apertura. */
+    @Synchronized fun unsaved() = UnsavedText(documents.store.id, item, before, ready().second.first)
+
     /** Scrive l'ultimo testo arrivato; se è uguale non fa niente. */
     @Synchronized fun save() {
-        val text = LineEndings.restore(original.text, live.text)
-        val (bytes, encoding) = original.encoding.encode(text)
+        val (text, ready) = ready()
+        val (bytes, encoding) = ready
         if (note && bytes.size > CasadocFormat.MAX_TEXT_BYTES) throw CasadocException(UiText(R.string.library_text_over_limit))
         documents.saveText(item, bytes)
         original = EditableText(text, encoding)
+        before = print()
     }
 }

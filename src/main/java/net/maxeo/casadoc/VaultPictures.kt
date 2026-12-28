@@ -42,7 +42,7 @@ internal class VaultPictures(private val app: CasadocApp) {
                     val documents = VaultDocuments(x.store, app.library)
                     val maximum = x.keys.level == VaultLevel.MAXIMUM
                     (if (maximum) null else documents.picture(d.id))?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-                        ?: content()?.let { Thumbnails.make(app, it, SIDE) }?.also { if (!maximum) documents.savePicture(d.id, Thumbnails.encode(it)) }
+                        ?: content()?.let { Thumbnails.make(app, it, SIDE) }?.also { if (!maximum) documents.savePicture(d.id, Thumbnails.encode(it)) { x.keys.level != VaultLevel.MAXIMUM } }
                 } catch (e: IOException) {
                     null
                 }
