@@ -2,6 +2,10 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.13
+
+- Duplicates: if you select every copy of a file you are warned before deleting, even with the trash confirmation turned off, and you can keep one copy of each
+
 ## 0.4.12
 
 - The vault: a locked folder inside Documents, where what you put in is encrypted. Create it from the menu of Documents; it opens with your fingerprint, face or the phone's PIN, and you can remove it whenever you like: everything goes back to Documents

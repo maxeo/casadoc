@@ -367,17 +367,31 @@ fun SheetRow(icon: ImageVector, title: String, detail: String? = null, onClick: 
 // ---------------------------------------------------------------- finestre
 
 @Composable
-fun ConfirmDialog(title: String, text: String, action: String, danger: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
+fun ConfirmDialog(title: String, text: String, action: String, danger: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) = ConfirmDialog(title, text, action, danger, onDismiss, null, onConfirm)
+
+/** [instead] è una scelta più prudente: sta per prima, coi pulsanti uno sotto l'altro. */
+@Composable
+fun ConfirmDialog(title: String, text: String, action: String, danger: Boolean, onDismiss: () -> Unit, instead: Pair<String, () -> Unit>?, onConfirm: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
     text = { Text(text, style = MaterialTheme.typography.bodyLarge) },
     confirmButton = {
-        TextButton({
-            onDismiss()
-            onConfirm()
-        }, colors = if (danger) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error) else ButtonDefaults.textButtonColors()) { Text(action) }
+        val confirm = @Composable {
+            TextButton({
+                onDismiss()
+                onConfirm()
+            }, colors = if (danger) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error) else ButtonDefaults.textButtonColors()) { Text(action) }
+        }
+        if (instead == null) confirm() else Column(horizontalAlignment = Alignment.End) {
+            TextButton({
+                onDismiss()
+                instead.second()
+            }) { Text(instead.first) }
+            confirm()
+            TextButton(onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        }
     },
-    dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    dismissButton = if (instead != null) null else ({ TextButton(onDismiss) { Text(stringResource(R.string.common_cancel)) } }),
 )
 
 /** Chiede un nome: il testo (di un file, fino a prima dell'estensione) è già selezionato, Invio conferma. */

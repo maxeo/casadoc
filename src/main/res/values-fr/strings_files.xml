@@ -246,6 +246,12 @@
     <string name="files_choose_copies">Choisir les copies</string>
     <string name="files_no_duplicates">Il n\'y a pas de fichiers identiques.</string>
     <string name="files_duplicates_total">Vous pouvez libérer %1$s en tout.</string>
+    <plurals name="files_whole_groups">
+        <item quantity="one">Il ne resterait aucune copie de %1$d fichier\u00A0: vous les avez toutes choisies.</item>
+        <item quantity="many">Il ne resterait aucune copie de %1$d fichiers\u00A0: vous les avez toutes choisies.</item>
+        <item quantity="other">Il ne resterait aucune copie de %1$d fichiers\u00A0: vous les avez toutes choisies.</item>
+    </plurals>
+    <string name="files_keep_one">Garder une copie de chacun</string>
     <string name="files_empty_trash">Vider</string>
     <string name="files_trash_empty">La corbeille est vide. %1$s</string>
     <string name="files_deleted_when">Supprimé\u00A0: %1$s, de %2$s</string>
