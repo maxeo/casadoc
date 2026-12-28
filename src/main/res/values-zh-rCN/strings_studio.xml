@@ -54,6 +54,7 @@
     <string name="studio_remove">删除</string>
     <string name="studio_leave">取消选择</string>
     <string name="studio_split_inside">移到片段内部才能分割</string>
+    <string name="studio_split_chosen">移到选中的片段内部才能分割</string>
     <string name="studio_split_done">已分成两段</string>
     <string name="studio_mark_move">请先移到选段的结束位置</string>
     <string name="studio_copied">已复制：移到目标位置后点按“粘贴”</string>

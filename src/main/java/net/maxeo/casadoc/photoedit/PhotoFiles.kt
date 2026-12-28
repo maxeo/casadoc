@@ -154,4 +154,15 @@ object PhotoFiles {
             c.place.around(c.pixels.box).let { it.left <= 0.001 && it.top <= 0.001 && it.right >= p.width - 0.001 && it.bottom >= p.height - 0.001 }
     }
 
+    /** Come [clear], ma una foto intera e opaca in fondo vale anche girata o raddrizzata: per proporre il formato, dove i bordi sfumati non contano. */
+    fun holed(p: PhotoProject): Boolean = clear(p) && p.layers.none { l ->
+        val c = l.content as? Picture ?: return@none false
+        l.visible && l.cover == 1f && l.mask == null && l.blend == Blend.NORMAL && !c.pixels.clear && c.place.inverse().let { back ->
+            // un punto di margine: il ritaglio di una foto raddrizzata arriva proprio al bordo
+            p.box.corners().all { (x, y) -> back.x(x, y) in -1.0..c.pixels.width + 1.0 && back.y(x, y) in -1.0..c.pixels.height + 1.0 }
+        }
+    }
+
+    /** Ci sono livelli che in un'immagine finita andrebbero persi: altre immagini, testi, disegni, gruppi, maschere. Le regolazioni di tutta la foto si rifanno in un attimo. */
+    fun layered(p: PhotoProject): Boolean = p.layers.count { it.content !is Adjust } > 1 || p.layers.any { it.mask != null || it.content is Group || (it.content as? Picture)?.made != null }
 }

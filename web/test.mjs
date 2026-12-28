@@ -53,6 +53,67 @@ const tests = {
     assert.deepEqual((await e.last()).formats.sort(), ["bold", "bullet"]);
     await e.page.close();
   },
+  async "i pulsanti di riga lasciano il cursore dopo il segno, anche in testa alla riga"() {
+    for (const [kind, sign] of [["task", "- [ ] "], ["number", "1. "], ["bullet", "- "], ["quote", "> "], ["h1", "# "]]) {
+      const e = await open({ text: "" });
+      await e.run("format", kind);
+      await e.page.keyboard.type("Ciao");
+      assert.equal(await e.text(), `${sign}Ciao`);
+      await e.page.close();
+      const full = await open({ text: "latte", from: 0, to: 0 });
+      await full.run("format", kind);
+      await full.page.keyboard.type("X");
+      assert.equal(await full.text(), `${sign}Xlatte`);
+      // tolto e rimesso, il cursore resta dov'era nel testo
+      await full.run("format", kind);
+      await full.page.keyboard.type("Y");
+      assert.equal(await full.text(), "XYlatte");
+      await full.page.close();
+    }
+    // da un segno all'altro
+    const e = await open({ text: "- ", from: 2, to: 2 });
+    await e.run("format", "task");
+    await e.page.keyboard.type("Ciao");
+    assert.equal(await e.text(), "- [ ] Ciao");
+    await e.page.close();
+  },
+  async "grassetto su una parola: il cursore resta dov'era e la parola non si perde"() {
+    const e = await open({ text: "uno ciao", from: 8, to: 8 });
+    await e.run("format", "bold");
+    await e.page.keyboard.type("X");
+    assert.equal(await e.text(), "uno **ciaoX**");
+    await e.run("format", "bold");
+    await e.page.keyboard.type("Y");
+    assert.equal(await e.text(), "uno ciaoXY");
+    await e.page.close();
+    // una scelta fatta apposta resta scelta
+    const chosen = await open({ text: "uno ciao", from: 4, to: 8 });
+    await chosen.run("format", "italic");
+    await chosen.page.keyboard.type("X");
+    assert.equal(await chosen.text(), "uno *X*");
+    await chosen.page.close();
+  },
+  async "A capo in fondo a uno stile non ne spezza i segni"() {
+    const e = await open({ text: "- ciao", from: 6, to: 6 });
+    await e.run("format", "bold");
+    await e.run("format", "italic");
+    await e.page.keyboard.type("X");
+    await e.page.keyboard.press("Enter");
+    await e.page.keyboard.type("due");
+    assert.equal(await e.text(), "- ***ciaoX***\n- due");
+    await e.page.close();
+    const half = await open({ text: "un **testo forte** qui", from: 10, to: 10 });
+    await half.page.keyboard.press("Enter");
+    assert.equal(await half.text(), "un **testo \nforte** qui".replace("testo \n", "testo\n "));
+    await half.page.close();
+  },
+  async "un elenco numerato continua quello sopra"() {
+    const e = await open({ text: "1. uno\n2. due\n", from: 14, to: 14 });
+    await e.run("format", "number");
+    await e.page.keyboard.type("tre");
+    assert.equal(await e.text(), "1. uno\n2. due\n3. tre");
+    await e.page.close();
+  },
   async "dal vivo al codice e ritorno: stesso testo, cursore, storia e punto"() {
     const text = Array.from({ length: 400 }, (_, i) => `Riga **${i}** di prova`).join("\n\n");
     const at = text.indexOf("Riga **200**");

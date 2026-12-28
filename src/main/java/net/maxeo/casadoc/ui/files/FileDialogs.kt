@@ -57,8 +57,12 @@ fun FileDialogs(files: FilesViewModel) {
         val one = r.files.singleOrNull()
         val text = if (one == null) stringResource(R.string.files_delete_many_text) else stringResource(if (one.isDirectory) R.string.files_delete_folder_text else R.string.files_delete_one_text, one.name)
         ConfirmDialog(if (one == null) pluralStringResource(R.plurals.files_delete_many_title, r.files.size, r.files.size) else if (one.isDirectory) stringResource(R.string.library_delete_folder_title) else stringResource(R.string.files_delete_one_title),
-            if (r.wiped > 0) pluralStringResource(R.plurals.similar_whole_groups, r.wiped, r.wiped) + "\n\n" + text else text,
-            stringResource(R.string.common_delete), danger = true, files::dismissRemoval, r.confirmed)
+            when {
+                r.wiped > 0 -> pluralStringResource(R.plurals.similar_whole_groups, r.wiped, r.wiped) + "\n\n" + text
+                r.copies > 0 -> pluralStringResource(R.plurals.files_whole_groups, r.copies, r.copies) + "\n\n" + text
+                else -> text
+            },
+            stringResource(R.string.common_delete), danger = true, files::dismissRemoval, r.keepOne?.let { stringResource(R.string.files_keep_one) to it }, r.confirmed)
     }
     files.locked?.let { l ->
         PasswordDialog(l.archive.name, l.wrong, stringResource(R.string.archive_extract), { files.locked = null }) { files.extract(l.archive, l.folder, it) }

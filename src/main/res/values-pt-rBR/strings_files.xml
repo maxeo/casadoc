@@ -234,6 +234,7 @@
     <string name="files_search_name">Nome do arquivo</string>
     <string name="files_search_hint">Digite parte do nome ou escolha um tipo.</string>
     <string name="files_search_none">Nenhum arquivo encontrado.</string>
+    <string name="files_search_more">Há mais resultados: por nome e tipo aparecem no máximo %1$s. Acrescente uma palavra, escolha um tipo ou busque dentro de uma pasta.</string>
     <string name="files_comparing">Comparando %1$s</string>
     <plurals name="files_looked_at">
         <item quantity="one">%1$s arquivo verificado</item>
@@ -246,6 +247,12 @@
     <string name="files_choose_copies">Escolher as cópias</string>
     <string name="files_no_duplicates">Não há arquivos iguais.</string>
     <string name="files_duplicates_total">Ao todo dá para liberar %1$s.</string>
+    <plurals name="files_whole_groups">
+        <item quantity="one">Não sobraria nenhuma cópia de %1$d arquivo: você escolheu todas.</item>
+        <item quantity="many">Não sobraria nenhuma cópia de %1$d arquivos: você escolheu todas.</item>
+        <item quantity="other">Não sobraria nenhuma cópia de %1$d arquivos: você escolheu todas.</item>
+    </plurals>
+    <string name="files_keep_one">Manter uma cópia de cada</string>
     <string name="files_empty_trash">Esvaziar</string>
     <string name="files_trash_empty">A lixeira está vazia. %1$s</string>
     <string name="files_deleted_when">Excluído: %1$s, de %2$s</string>

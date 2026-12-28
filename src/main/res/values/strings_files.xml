@@ -212,6 +212,7 @@
     <string name="files_search_name">File name</string>
     <string name="files_search_hint">Type part of the name, or choose a type.</string>
     <string name="files_search_none">No files found.</string>
+    <string name="files_search_more">There are more results: by name and type, up to %1$s are shown. Add a word, choose a type or search inside a folder.</string>
     <string name="files_comparing">Comparing %1$s</string>
     <plurals name="files_looked_at">
         <item quantity="one">%1$s file checked</item>
@@ -223,6 +224,11 @@
     <string name="files_choose_copies">Select copies</string>
     <string name="files_no_duplicates">There are no identical files.</string>
     <string name="files_duplicates_total">You can free up %1$s in all.</string>
+    <plurals name="files_whole_groups">
+        <item quantity="one">No copy would be left of %1$d file: you have selected them all.</item>
+        <item quantity="other">No copy would be left of %1$d files: you have selected them all.</item>
+    </plurals>
+    <string name="files_keep_one">Keep one copy of each</string>
     <string name="files_empty_trash">Empty</string>
     <string name="files_trash_empty">The trash is empty. %1$s</string>
     <string name="files_deleted_when">Deleted %1$s, from %2$s</string>

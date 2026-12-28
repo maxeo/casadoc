@@ -130,6 +130,31 @@ class EditsTest {
         assertTrue(Edits.shown(p, "a"))
     }
 
+    @Test fun aPlainPhotoHasNoLayersToKeep() {
+        val photo = picture("a", 100, 100)
+        fun layered(vararg l: Layer) = PhotoFiles.layered(PhotoProject(100, 100, l.toList()))
+        val light = Layer("l", "", Adjust(Light(0.3f)))
+        assertFalse(layered(photo))
+        assertFalse(layered(photo, light, light.copy(id = "m")))
+        assertTrue(layered(photo, picture("b")))
+        assertTrue(layered(photo.copy(mask = Mask(PixelRef("m.px", 100, 100)))))
+        assertTrue(layered(photo, light.copy(mask = Mask(PixelRef("m.px", 100, 100)))))
+        assertTrue(layered(Layer("g", "", Group(listOf(photo)))))
+        assertTrue(layered(photo.copy(content = Picture(PixelRef("t.px", 9, 9), made = Made(Words("Ciao", 20f), STILL)))))
+    }
+
+    @Test fun onlySeeThroughPicturesAreHoled() {
+        fun holed(w: Int, h: Int, place: Affine = STILL, clear: Boolean = false) = PhotoFiles.holed(PhotoProject(w, h, listOf(Layer("a", "", Picture(PixelRef("a.px", 100, 50, clear), place)))))
+        assertFalse(holed(100, 50))
+        assertTrue(holed(100, 50, clear = true))
+        // girata di un quarto, e raddrizzata con un ritaglio che ci sta tutto
+        assertFalse(holed(50, 100, Affine(0.0, -1.0, 50.0, 1.0, 0.0, 0.0)))
+        assertFalse(holed(60, 30, Affine.turn(5.0, 50.0, 25.0).then(Affine.move(-20.0, -10.0))))
+        // girata senza ritaglio, o più piccola del foglio: gli angoli restano vuoti
+        assertTrue(holed(100, 50, Affine.turn(5.0, 50.0, 25.0)))
+        assertTrue(holed(100, 80))
+    }
+
     @Test fun curvesPassThroughTheirPointsAndNeverLeaveTheRange() {
         val k = listOf(Knot(0, 0), Knot(40, 200), Knot(60, 20), Knot(255, 255))
         val s = Spline.of(k)

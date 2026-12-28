@@ -7,10 +7,13 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import androidx.activity.compose.setContent
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
+import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
@@ -25,11 +28,13 @@ import net.maxeo.casadoc.ui.MediaViewer
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.settings.SettingsPage
 import net.maxeo.casadoc.ui.settings.homeGroups
+import net.maxeo.casadoc.video.Clip
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -76,6 +81,26 @@ class SmokeTest : SmokeBase() {
         screen.reach(title)
     }
 
+    /** Il numero in alto, e la pagina che si apre con «Modifica», sono quelli della pagina che si guarda: in cima la prima, in fondo l'ultima, e quella scelta fra le pagine. */
+    @Test fun laPaginaCheSiGuarda() {
+        fun position(n: Int) = screen.text(R.string.common_position, n, Samples.WIDE)
+        fun edits(n: Int) {
+            screen.press(R.string.common_edit)
+            screen.find(screen.text(R.string.audio_page_of, n, Samples.WIDE))
+            screen.press(R.string.pdf_leave_editing)
+        }
+        open(document("pdf", Samples::widePdf), Samples.PINK)
+        screen.find(position(1))
+        edits(1)
+        screen.wait("l'ultima pagina, scorrendo") { screen.seen(position(Samples.WIDE)) ?: null.also { screen.nudge(down = true) } }
+        edits(Samples.WIDE)
+        // vicino al fondo non può arrivare in cima allo schermo: resta comunque quella scelta
+        screen.press(R.string.pdf_pages)
+        screen.press("${Samples.WIDE - 1}")
+        screen.find(position(Samples.WIDE - 1))
+        edits(Samples.WIDE - 1)
+    }
+
     @Test fun unDocumentoOffice() {
         val title = document("docx", Samples::docx)
         open(title)
@@ -87,6 +112,40 @@ class SmokeTest : SmokeBase() {
     @Test fun unaFoto() {
         open(document("jpg", Samples::photo), Samples.GREEN)
         drawn("la foto", Samples.GREEN)
+    }
+
+    /** Una foto semplice si salva dall'editor avanzato come JPG, coi formati a livelli chiusi sotto; poi vale il formato scelto a mano. */
+    @Test fun laFotoDallEditorAvanzato() {
+        val prefs = app.getSharedPreferences("export", 0)
+        val before = prefs.all
+        prefs.edit().clear().commit()
+        fun chosen(format: String) = generateSequence(screen.find(format)) { it.parent }.take(3).any { it.isSelected || it.isCheckable && it.isChecked }
+        fun save() {
+            screen.press(R.string.common_save)
+            screen.reach(screen.text(R.string.photoedit_finished))
+        }
+        try {
+            open(document("jpg", Samples::photo), Samples.GREEN)
+            drawn("la foto", Samples.GREEN)
+            screen.press(R.string.common_more)
+            screen.press(R.string.retouch_photo)
+            screen.press(R.string.photoedit_advanced)
+            screen.find(R.string.photoedit_layers)
+            save()
+            assertTrue("si parte da un altro formato", chosen("JPG"))
+            assertNull(screen.seen("PSD"))
+            screen.press("PNG")
+            // salvata: l'editor resta aperto, e la volta dopo si riparte dalla scelta fatta
+            screen.press(R.string.common_save)
+            screen.gone(screen.text(R.string.photoedit_finished))
+            screen.find(R.string.photoedit_layers)
+            save()
+            assertTrue("non si ricorda la scelta", chosen("PNG"))
+        } finally {
+            // la foto lasciata nell'editor si riaprirebbe nella prova dopo
+            screen.activity?.let { a -> screen.instrumentation.runOnMainSync { ViewModelProvider(a)[AppViewModel::class.java].photoEditor.close() } }
+            prefs.edit().clear().apply { for ((k, v) in before) when (v) { is Boolean -> putBoolean(k, v); is Int -> putInt(k, v); is String -> putString(k, v) } }.commit()
+        }
     }
 
     /** «Stampa» apre la finestra di Android; di una foto che sul disco non c'è in chiaro, come quelle della cassaforte, la voce manca. */
@@ -128,6 +187,48 @@ class SmokeTest : SmokeBase() {
     @Test fun unVideo() {
         open(document("mp4", Samples::video), Samples.BLUE)
         drawn("il video", Samples.BLUE)
+    }
+
+    /** Il pezzo scelto si divide dalla barra senza lasciarlo: resta scelto, ed è la parte prima del taglio. Annulla lo rimette intero. */
+    @Test fun ilPezzoSceltoSiDivide() {
+        val file = File(app.cacheDir, "$tag.mp4").also(Samples::video)
+        val activity = screen.launch()
+        lateinit var model: AppViewModel
+        screen.instrumentation.runOnMainSync { model = ViewModelProvider(activity)[AppViewModel::class.java] }
+        val project = model.studio.projects.create(tag, listOf(Clip("uno", file, 0, 3_000_000), Clip("due", file, 0, 3_000_000)))
+        try {
+            screen.instrumentation.runOnMainSync { model.studio.open = project.id }
+            val session = screen.wait("l'editor video") { model.videoEditor.session }
+            fun lengths() = session.project.clips.map { it.length }
+            fun at(position: Long, clip: Int) = screen.instrumentation.runOnMainSync {
+                session.clear()
+                session.selected = clip
+                session.position = position
+            }
+            // sul taglio fra i due non si può
+            at(3_000_000, 1)
+            screen.press(R.string.studio_split)
+            screen.find(R.string.studio_split_inside)
+            assertEquals(project.clips, session.project.clips)
+            assertEquals(1, session.selected)
+            at(4_000_000, 1)
+            screen.press(R.string.studio_split)
+            screen.wait("il pezzo diviso") { true.takeIf { lengths() == listOf(3_000_000L, 1_000_000L, 2_000_000L) } }
+            assertEquals(1, session.selected)
+            // l'indicatore è su un altro pezzo: non si taglia niente, e quello scelto resta scelto
+            at(1_000_000, 1)
+            screen.press(R.string.studio_split)
+            screen.find(R.string.studio_split_chosen)
+            assertEquals(listOf(3_000_000L, 1_000_000L, 2_000_000L), lengths())
+            assertEquals("due", session.project.clips[session.selected].id)
+            screen.press(R.string.document_undo)
+            screen.wait("il montaggio com'era") { true.takeIf { session.project.clips == project.clips } }
+        } finally {
+            screen.instrumentation.runOnMainSync { model.videoEditor.close() }
+            screen.wait("l'editor chiuso") { true.takeIf { model.videoEditor.session == null } }
+            model.studio.projects.delete(project.id)
+            file.delete()
+        }
     }
 
     /** Una nota nuova: il nome, il testo nell'editor, e la si ritrova nell'elenco e sul disco. */
@@ -188,6 +289,29 @@ class SmokeTest : SmokeBase() {
         screen.press(R.string.backup_title)
         arrives(download(Samples.SENTENCE))
         screen.wait("il testo del file") { true.takeIf { screen.contains(Samples.SENTENCE) } }
+    }
+
+    /** L'interruttore delle copie automatiche è acceso solo quando lo sono: mentre si impostano no, e chi esce a metà lo legge. */
+    @Test fun leCopieAutomaticheAMeta() {
+        assumeFalse("qui le copie automatiche sono già accese", app.autoBackups.state.on)
+        fun switched() = generateSequence(screen.reach(screen.text(R.string.backup_auto_title))) { it.parent }.take(3).any { it.isCheckable && it.isChecked }
+        screen.launch()
+        screen.press(R.string.common_settings)
+        screen.press(R.string.backup_title)
+        screen.press(R.string.backup_auto_title)
+        screen.find(R.string.backup_auto_every)
+        assertFalse("l'interruttore è già acceso", switched())
+        screen.back()
+        screen.find(R.string.backup_auto_not_on)
+        assertFalse(app.autoBackups.state.on)
+        screen.press(R.string.backup_title)
+        assertFalse(switched())
+        try {
+            screen.instrumentation.runOnMainSync { runBlocking { app.autoBackups.protect(null) } }
+            screen.wait("l'interruttore acceso") { true.takeIf { switched() } }
+        } finally {
+            screen.instrumentation.runOnMainSync { app.autoBackups.turnOff() }
+        }
     }
 
     /** Strumenti ha tutte le sue voci, si apre una di quelle in fondo e tornando indietro si è di nuovo lì. */

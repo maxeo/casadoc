@@ -190,6 +190,7 @@
     <string name="files_search_name">파일 이름</string>
     <string name="files_search_hint">이름의 일부를 입력하거나 유형을 선택하세요.</string>
     <string name="files_search_none">파일을 찾을 수 없습니다.</string>
+    <string name="files_search_more">결과가 더 있습니다. 이름과 유형으로 찾은 결과는 최대 %1$s개까지 표시됩니다. 단어를 추가하거나, 유형을 선택하거나, 폴더 안에서 검색하세요.</string>
     <string name="files_comparing">%1$s 비교 중</string>
     <plurals name="files_looked_at">
         <item quantity="other">파일 %1$s개 확인함</item>
@@ -200,6 +201,10 @@
     <string name="files_choose_copies">사본 선택</string>
     <string name="files_no_duplicates">동일한 파일이 없습니다.</string>
     <string name="files_duplicates_total">총 %1$s의 공간을 확보할 수 있습니다.</string>
+    <plurals name="files_whole_groups">
+        <item quantity="other">파일 %1$d개의 사본을 모두 선택하여 남는 사본이 없습니다.</item>
+    </plurals>
+    <string name="files_keep_one">하나씩 남기기</string>
     <string name="files_empty_trash">비우기</string>
     <string name="files_trash_empty">휴지통이 비어 있습니다. %1$s</string>
     <string name="files_deleted_when">%1$s 삭제됨, 원래 위치: %2$s</string>

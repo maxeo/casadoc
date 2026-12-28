@@ -424,17 +424,24 @@ private fun Choices(state: ExportState, weighed: Weighed?) {
     val f = state.picture
     var others by rememberSaveable { mutableStateOf(!state.picture.common) }
     var more by rememberSaveable { mutableStateOf(false) }
+    var keeping by rememberSaveable { mutableStateOf(state.withLayers) }
 
     Presets(state)
-    if (state.layered.isNotEmpty()) {
-        SectionTitle(stringResource(R.string.photoedit_with_layers), Modifier.padding(horizontal = 16.dp))
-        Tiles(state.layered) { l, cell -> Tile(stringResource(l.label), state.withLayers && state.layers == l.id, cell) { state.pick(l.id) } }
-        state.layered.find { it.id == state.layers }?.takeIf { state.withLayers }?.let { Line(stringResource(it.detail)) }
-    }
     SectionTitle(stringResource(R.string.photoedit_finished), Modifier.padding(horizontal = 16.dp))
     Tiles(state.formats.filter { it.common || others }) { format, cell -> Tile(format.label, !state.withLayers && f == format, cell) { state.pick(format) } }
     if (!state.withLayers) Line(stringResource(f.detail))
     TextButton({ others = !others }, Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp)) { Text(stringResource(if (others) R.string.export_fewer_formats else R.string.export_more_formats)) }
+    if (state.layered.isNotEmpty()) {
+        // i formati per continuare servono a pochi: finché non se ne usa uno stanno chiusi
+        if (!keeping) TextButton({ keeping = true }, Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp)) {
+            Icon(Icons.Down, null)
+            Text(stringResource(R.string.photoedit_keep_layers), Modifier.padding(start = 8.dp))
+        } else {
+            SectionTitle(stringResource(R.string.photoedit_with_layers), Modifier.padding(horizontal = 16.dp))
+            Tiles(state.layered) { l, cell -> Tile(stringResource(l.label), state.withLayers && state.layers == l.id, cell) { state.pick(l.id) } }
+            state.layered.find { it.id == state.layers }?.takeIf { state.withLayers }?.let { Line(stringResource(it.detail)) }
+        }
+    }
 
     SectionTitle(stringResource(R.string.export_name), Modifier.padding(horizontal = 16.dp))
     LaunchedEffect(state, state.withLayers, state.layers, f, state.typed) { withContext(Dispatchers.IO) { attempt { state.name() } } }
@@ -611,7 +618,8 @@ private fun Presets(state: ExportState) {
 @Composable
 private fun Bottom(state: ExportState, weighed: Weighed?, warning: String?, onSave: (ExportChoice) -> Unit) = Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        if (!state.withLayers && warning != null) Text(warning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val note = if (state.withLayers) stringResource(R.string.photoedit_layers_note) else warning
+        if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             val s = state.sizing
             val text = when {

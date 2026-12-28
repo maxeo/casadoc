@@ -212,6 +212,7 @@
     <string name="files_search_name">Dateiname</string>
     <string name="files_search_hint">Gib einen Teil des Namens ein oder wähle einen Typ.</string>
     <string name="files_search_none">Keine Dateien gefunden.</string>
+    <string name="files_search_more">Es gibt weitere Ergebnisse: Nach Name und Typ werden höchstens %1$s angezeigt. Ergänze ein Wort, wähle einen Typ oder suche in einem Ordner.</string>
     <string name="files_comparing">%1$s wird verglichen</string>
     <plurals name="files_looked_at">
         <item quantity="one">%1$s Datei geprüft</item>
@@ -223,6 +224,11 @@
     <string name="files_choose_copies">Kopien auswählen</string>
     <string name="files_no_duplicates">Es gibt keine gleichen Dateien.</string>
     <string name="files_duplicates_total">Insgesamt lassen sich %1$s freigeben.</string>
+    <plurals name="files_whole_groups">
+        <item quantity="one">Von %1$d Datei bliebe keine Kopie übrig: Du hast alle ausgewählt.</item>
+        <item quantity="other">Von %1$d Dateien bliebe keine Kopie übrig: Du hast alle ausgewählt.</item>
+    </plurals>
+    <string name="files_keep_one">Je eine Kopie behalten</string>
     <string name="files_empty_trash">Leeren</string>
     <string name="files_trash_empty">Der Papierkorb ist leer. %1$s</string>
     <string name="files_deleted_when">Gelöscht: %1$s, aus %2$s</string>

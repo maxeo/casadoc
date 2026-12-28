@@ -176,6 +176,7 @@
     <string name="photoedit_save_as">Enregistrer sous…</string>
     <string name="photoedit_save_title">Comment enregistrer</string>
     <string name="photoedit_with_layers">Avec les calques</string>
+    <string name="photoedit_keep_layers">Avec les calques, pour continuer plus tard</string>
     <string name="photoedit_finished">Image finale</string>
     <string name="photoedit_format_psd">PSD</string>
     <string name="photoedit_format_psd_detail">Conserve calques, masques et réglages. De nombreux logiciels photo l\'ouvrent.</string>
@@ -191,6 +192,7 @@
     <string name="photoedit_about">Environ %1$s</string>
     <string name="photoedit_weighing">Estimation de la taille…</string>
     <string name="photoedit_flat_warning">Dans ce fichier, les calques sont fusionnés. Pour pouvoir les modifier plus tard, enregistrez aussi une copie avec les calques.</string>
+    <string name="photoedit_layers_note">Conserve les calques, mais beaucoup d\'applis ne l\'ouvrent pas. Pour l\'envoyer ou la voir partout, choisissez une image finale.</string>
     <string name="photoedit_saved">Enregistré</string>
     <string name="photoedit_saved_documents">Enregistré dans les Documents de CasaDoc</string>
     <string name="photoedit_saved_copy_changed">Le fichier avait été modifié ailleurs\u00A0: une copie a été enregistrée à côté.</string>

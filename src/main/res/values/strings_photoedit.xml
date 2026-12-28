@@ -176,6 +176,7 @@
     <string name="photoedit_save_as">Save as…</string>
     <string name="photoedit_save_title">How to save</string>
     <string name="photoedit_with_layers">With the layers</string>
+    <string name="photoedit_keep_layers">With the layers, to go on later</string>
     <string name="photoedit_finished">Finished image</string>
     <string name="photoedit_format_psd">PSD</string>
     <string name="photoedit_format_psd_detail">Keeps layers, masks and adjustments. Many photo programs open it.</string>
@@ -191,6 +192,7 @@
     <string name="photoedit_about">About %1$s</string>
     <string name="photoedit_weighing">Estimating the size…</string>
     <string name="photoedit_flat_warning">The layers are merged in this file. To go on editing them later, also save a copy with the layers.</string>
+    <string name="photoedit_layers_note">It keeps the layers, but many apps can\'t open it. To send it or view it anywhere, choose a finished image.</string>
     <string name="photoedit_saved">Saved</string>
     <string name="photoedit_saved_documents">Saved in CasaDoc’s Documents</string>
     <string name="photoedit_saved_copy_changed">The file had been changed elsewhere: a copy was saved next to it.</string>

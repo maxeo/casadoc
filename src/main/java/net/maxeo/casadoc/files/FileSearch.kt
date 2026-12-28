@@ -10,6 +10,17 @@ import java.util.PriorityQueue
 class Duplicates(val sha256: String, val files: List<FileEntry>) {
     /** Quanto si libera tenendone uno solo. */
     val waste: Long get() = files.first().size * (files.size - 1)
+
+    companion object {
+        /**
+         * Di ogni gruppo di cui, tolti [paths], non resterebbe niente, la copia da tenere: la prima, come in «Scegli le copie». Conta solo
+         * quello che c'è ancora ([there]): di un gruppo già in parte eliminato può bastare togliere l'ultimo file.
+         */
+        fun lastOnes(groups: List<Duplicates>, paths: Set<String>, there: (FileEntry) -> Boolean): List<FileEntry> = groups.mapNotNull { g ->
+            val (chosen, others) = g.files.partition { it.path in paths }
+            if (chosen.isEmpty() || others.any(there)) null else chosen.firstOrNull(there)
+        }
+    }
 }
 
 class Digests(val md5: String, val sha256: String)
@@ -25,6 +36,26 @@ object FileSearch {
                 found(FileEntry(f, a.isDirectory, if (a.isDirectory) 0 else a.size(), a.lastModifiedTime().toMillis()))
         }
     }
+
+    /** Lo stesso in tutte le [roots], ma dà al più [limit] file, fra quelli che vanno bene a [wanted]; vero se ce ne sono altri. */
+    fun find(roots: List<File>, query: String, category: Category?, hidden: Boolean, limit: Int, progress: Progress, wanted: (FileEntry) -> Boolean, found: (FileEntry) -> Unit): Boolean {
+        var count = 0
+        try {
+            for (root in roots) find(root, query, category, hidden, progress) {
+                if (wanted(it)) {
+                    // solo trovandone uno in più si sa che ce ne sono altri
+                    if (count == limit) throw Enough()
+                    count++
+                    found(it)
+                }
+            }
+        } catch (e: Enough) {
+            return true
+        }
+        return false
+    }
+
+    private class Enough : RuntimeException()
 
     /** I [count] file più grandi, dal più grande. */
     fun largest(roots: List<File>, count: Int, progress: Progress): List<FileEntry> {

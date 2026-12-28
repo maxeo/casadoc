@@ -81,9 +81,9 @@ abstract class SmokeBase {
         return app.library.list().single { it.id == id }.title
     }
 
-    /** Un file di testo in Download. */
+    /** Un file di testo in Download; [more] va in fondo al nome. */
     @Suppress("DEPRECATION")
-    internal fun download(text: String): File = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).apply { mkdirs() }, "$tag.txt").also {
+    internal fun download(text: String, more: String = ""): File = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).apply { mkdirs() }, "$tag$more.txt").also {
         files += it
         it.writeText(text)
     }

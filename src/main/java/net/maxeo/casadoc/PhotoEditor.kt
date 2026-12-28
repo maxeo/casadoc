@@ -45,6 +45,7 @@ import net.maxeo.casadoc.photoedit.PixelStore
 import net.maxeo.casadoc.photoedit.SaveChoice
 import net.maxeo.casadoc.photoedit.ProjectSource
 import net.maxeo.casadoc.export.ExportChoice
+import net.maxeo.casadoc.export.ExportFormat
 import net.maxeo.casadoc.ui.export.ExportState
 import net.maxeo.casadoc.ui.export.LayeredChoice
 import net.maxeo.casadoc.ui.photoedit.detail
@@ -396,7 +397,10 @@ class PhotoEditor(private val model: AppViewModel) {
         s.settle()
         val exif = drafts.exif(s.id).takeIf { s.info.exif && it.isFile }?.readBytes()
         val layered = SaveFormat.entries.filter { it.layers }.map { LayeredChoice(it.name, it.label, it.detail, it == SaveFormat.PSD) }
-        return ExportState(app, ProjectSource(s.project, s.store), exif, Retouching.folder(app), layered) { typed, layer, extension ->
+        // un file che ha già i livelli parte dal suo formato; una foto dove se ne sono aggiunti da PSD, perché unirli non si può disfare
+        val keep = s.info.format ?: SaveFormat.PSD.takeIf { PhotoFiles.layered(s.project) }
+        val first = if (PhotoFiles.holed(s.project)) ExportFormat.PNG else ExportFormat.JPG
+        return ExportState(app, ProjectSource(s.project, s.store), exif, Retouching.folder(app), layered, keep?.name, first) { typed, layer, extension ->
             named(s, typed, layer?.let { SaveFormat.valueOf(it).extension } ?: extension, layer != null)
         }.also { exported = s to it }
     }

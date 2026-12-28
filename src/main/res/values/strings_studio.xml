@@ -54,6 +54,7 @@
     <string name="studio_remove">Delete</string>
     <string name="studio_leave">Deselect</string>
     <string name="studio_split_inside">Move inside a clip to split it</string>
+    <string name="studio_split_chosen">Move inside the selected clip to split it</string>
     <string name="studio_split_done">Split in two</string>
     <string name="studio_mark_move">First move to the end of the range</string>
     <string name="studio_copied">Copied: move and tap “Paste”</string>

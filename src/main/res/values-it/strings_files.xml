@@ -234,6 +234,7 @@
     <string name="files_search_name">Nome del file</string>
     <string name="files_search_hint">Scrivi un pezzo del nome, o scegli un tipo.</string>
     <string name="files_search_none">Nessun file trovato.</string>
+    <string name="files_search_more">Ci sono altri risultati: per nome e tipo se ne mostrano al massimo %1$s. Aggiungi una parola, scegli un tipo o cerca dentro una cartella.</string>
     <string name="files_comparing">Confronto %1$s</string>
     <plurals name="files_looked_at">
         <item quantity="one">%1$s file guardati</item>
@@ -246,6 +247,12 @@
     <string name="files_choose_copies">Scegli le copie</string>
     <string name="files_no_duplicates">Non ci sono file uguali.</string>
     <string name="files_duplicates_total">In tutto si possono liberare %1$s.</string>
+    <plurals name="files_whole_groups">
+        <item quantity="one">Di %1$d file non resterebbe nessuna copia: le hai scelte tutte.</item>
+        <item quantity="many">Di %1$d file non resterebbe nessuna copia: le hai scelte tutte.</item>
+        <item quantity="other">Di %1$d file non resterebbe nessuna copia: le hai scelte tutte.</item>
+    </plurals>
+    <string name="files_keep_one">Tieni una copia di ognuno</string>
     <string name="files_empty_trash">Svuota</string>
     <string name="files_trash_empty">Il cestino è vuoto. %1$s</string>
     <string name="files_deleted_when">Eliminato %1$s, da %2$s</string>

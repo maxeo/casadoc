@@ -54,6 +54,7 @@
     <string name="studio_remove">削除</string>
     <string name="studio_leave">選択解除</string>
     <string name="studio_split_inside">分割するにはクリップの中へ移動してください</string>
+    <string name="studio_split_chosen">分割するには選択中のクリップの中へ移動してください</string>
     <string name="studio_split_done">2つに分割しました</string>
     <string name="studio_mark_move">先に範囲の終わりへ移動してください</string>
     <string name="studio_copied">コピーしました。移動して「貼り付け」をタップ</string>

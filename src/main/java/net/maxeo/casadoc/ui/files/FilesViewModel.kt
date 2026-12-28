@@ -55,6 +55,7 @@ import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.ui.cloud.RemoteFiles
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Lo stato di «Telefono»: dove ci si trova, che cosa c'è, che cosa si è scelto. Le operazioni lunghe le fa [FileJobs]. Con [choice] è lo
@@ -639,8 +640,13 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
 
     private fun rootsOf(p: Place.Search) = p.root?.let(::listOf) ?: volumes.map { it.root }
 
+    /** A quanti risultati si è fermata la ricerca per nome e tipo, se ce ne sono altri; quelli trovati dentro i file non contano. */
+    var stoppedAt by mutableStateOf<Int?>(null)
+        private set
+
     private suspend fun find(roots: List<File>) {
         inside?.clear()
+        stoppedAt = null
         if (query.isBlank() && filter == null) {
             entries = null
             return
@@ -650,29 +656,21 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         insideChanged()
         val found = ArrayList<FileEntry>()
         var shown = 0L
-        var enough = false
-        try {
-            long { progress ->
-                for (root in roots) FileSearch.find(root, query, filter, hidden, progress) {
-                    if (choice == null || choice.shows(it)) found += it
-                    val now = System.nanoTime()
-                    if (now - shown > 300_000_000) {
-                        shown = now
-                        val some = found.toList()
-                        viewModelScope.launch { if (finding === progress && looking != null) entries = inside?.after(some, order) ?: some }
-                    }
-                    // oltre, l'elenco non serve più a trovare niente
-                    if (found.size >= MAX_FOUND) {
-                        enough = true
-                        progress.cancel()
-                    }
+        // oltre MAX_FOUND l'elenco non serve più a trovare niente
+        val more = long { progress ->
+            FileSearch.find(roots, query, filter, hidden, MAX_FOUND, progress, { choice == null || choice.shows(it) }) {
+                found += it
+                val now = System.nanoTime()
+                if (now - shown > 300_000_000) {
+                    shown = now
+                    val some = found.toList()
+                    viewModelScope.launch { if (finding === progress && looking != null) entries = inside?.after(some, order) ?: some }
                 }
             }
-        } catch (e: CancellationException) {
-            if (!enough) throw e
         }
         val sorted = withContext(Dispatchers.IO) { FileList.sort(dated(found), order) }
         entries = inside?.after(sorted, order) ?: sorted
+        if (more) stoppedAt = MAX_FOUND
     }
 
     // ---------------------------------------------------------------- come si vede
@@ -888,21 +886,43 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         null
     }
 
-    /** I file che si sta chiedendo se eliminare, di quanti gruppi di foto simili non resterebbe niente, e che cosa fare appena detto di sì. */
-    class Removal(val files: List<File>, val wiped: Int, val confirmed: () -> Unit)
+    /**
+     * I file che si sta chiedendo se eliminare, di quanti gruppi di foto simili ([wiped]) o di file uguali ([copies]) non resterebbe
+     * niente, e che cosa fare appena detto di sì; [keepOne] elimina il resto, lasciando una copia per gruppo.
+     */
+    class Removal(val files: List<File>, val wiped: Int, val copies: Int, val keepOne: (() -> Unit)?, val confirmed: () -> Unit)
 
     var removal by mutableStateOf<Removal?>(null)
         private set
 
     /** Manda nel cestino, chiedendo prima se così dicono le impostazioni; [then] quando è deciso. */
     fun remove(files: List<File>, then: () -> Unit = {}) {
-        val go = {
+        val same = groups ?: return remove(files, emptyList(), then)
+        // un secondo tocco mentre si guarda che cosa resta
+        if (checking?.isActive == true) return
+        checking = viewModelScope.launch {
+            val paths = files.map { it.path }.toSet()
+            remove(files, withContext(Dispatchers.IO) { Duplicates.lastOnes(same, paths) { it.path !in leaving && unchanged(it) } }, then)
+        }
+    }
+
+    private var checking: Job? = null
+
+    /** I file che stanno andando nel cestino: ci sono ancora, ma non sono copie che restano. */
+    private val leaving = ConcurrentHashMap.newKeySet<String>()
+
+    // [last] sono le ultime copie di un file, una per gruppo
+    private fun remove(files: List<File>, last: List<FileEntry>, then: () -> Unit) {
+        fun go(what: List<File>) = {
             then()
-            trash(files)
+            trash(what)
         }
         // di tutto un gruppo si avvisa anche chi non vuole domande
         val wiped = similar?.wiped(files.map { it.path }.toSet()) ?: 0
-        if (wiped > 0 || getApplication<CasadocApp>().settings.confirmTrash) removal = Removal(files, wiped, go) else go()
+        if (wiped == 0 && last.isEmpty() && !getApplication<CasadocApp>().settings.confirmTrash) return go(files)()
+        val kept = last.map { it.path }.toSet()
+        val others = files.filter { it.path !in kept }
+        removal = Removal(files, wiped, last.size, if (last.isEmpty() || others.isEmpty()) null else go(others), go(files))
     }
 
     fun dismissRemoval() {
@@ -918,7 +938,13 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
 
     private fun trash(files: List<File>) = several(files.size, UiText.plural(R.plurals.files_job_trashing, files.size, files.size)) { progress ->
         val all = FileOperations.topmost(files)
-        val result = Trashing(::volumeOf, storage.primary, storage.systemTrash).put(all, progress)
+        val paths = all.map { it.path }.toSet()
+        leaving += paths
+        val result = try {
+            Trashing(::volumeOf, storage.primary, storage.systemTrash).put(all, progress)
+        } finally {
+            leaving -= paths
+        }
         storage.scan(result.moved)
         val refused = result.refused
         when {

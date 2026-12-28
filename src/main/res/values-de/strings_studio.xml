@@ -54,6 +54,7 @@
     <string name="studio_remove">Löschen</string>
     <string name="studio_leave">Abwählen</string>
     <string name="studio_split_inside">Geh in einen Clip, um ihn zu teilen</string>
+    <string name="studio_split_chosen">Geh in den ausgewählten Clip, um ihn zu teilen</string>
     <string name="studio_split_done">In zwei geteilt</string>
     <string name="studio_mark_move">Geh zuerst zum Ende des Abschnitts</string>
     <string name="studio_copied">Kopiert: Geh weiter und tippe auf „Einfügen“</string>

@@ -54,6 +54,7 @@
     <string name="studio_remove">Supprimer</string>
     <string name="studio_leave">Désélectionner</string>
     <string name="studio_split_inside">Placez-vous dans un clip pour le diviser</string>
+    <string name="studio_split_chosen">Placez-vous dans le clip sélectionné pour le diviser</string>
     <string name="studio_split_done">Divisé en deux</string>
     <string name="studio_mark_move">Allez d’abord à la fin du passage</string>
     <string name="studio_copied">Copié\u00A0: déplacez-vous et touchez «\u00A0Coller\u00A0»</string>

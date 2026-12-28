@@ -87,6 +87,9 @@
     <string name="backup_auto_password_kept">비밀번호는 저장하지 않습니다. 비밀번호로 만든 키만 Android의 보호를 받아 휴대전화에 남습니다. 복원하려면 비밀번호가 필요합니다.</string>
     <string name="backup_auto_password_change">비밀번호 변경</string>
     <string name="backup_auto_activate">켜기</string>
+    <string name="backup_auto_setup">설정하기</string>
+    <string name="backup_auto_unfinished">자동 백업이 아직 켜지지 않았습니다. 옵션을 선택한 뒤 아래의 “켜기”를 누르세요.</string>
+    <string name="backup_auto_not_on">자동 백업이 아직 켜지지 않았습니다</string>
     <string name="backup_auto_now">지금 백업</string>
     <string name="backup_auto_same">바뀐 내용이 없습니다. 마지막 백업이 여전히 유효합니다</string>
     <string name="backup_auto_options">옵션</string>
