@@ -72,6 +72,10 @@ class Vault(private val app: CasadocApp) {
     var loose by mutableStateOf(false)
         private set
 
+    /** Aperta, negli screenshot si vede tutta nera (vedi [VaultCover]). */
+    var covered by mutableStateOf(false)
+        private set
+
     /** Cresce quando cambia quello che contiene. */
     val revision = MutableStateFlow(0)
 
@@ -166,6 +170,7 @@ class Vault(private val app: CasadocApp) {
     private fun refresh() {
         state = folder?.let { f -> VaultState.of(open?.keys, f::keys) }
         state?.let { timer.level = it.level }
+        covered = open?.let { x -> runCatching { VaultCover.all(x.store, x.keys.level) }.getOrDefault(true) } == true
     }
 
     fun changed() {
@@ -180,6 +185,7 @@ class Vault(private val app: CasadocApp) {
         if (open == null) return
         open = null
         loose = false
+        covered = false
         tell(onClose)
         held.close()
         changed()
@@ -379,6 +385,12 @@ class Vault(private val app: CasadocApp) {
         refresh()
         update()
         return true
+    }
+
+    /** Tutta nera negli screenshot, o no. Da aperta. */
+    suspend fun cover(on: Boolean) {
+        using { x, _ -> VaultCover.setAll(x.store, x.keys.level, on) }
+        refresh()
     }
 
     /** [block] mette [seal] al posto della chiave di adesso: poi se ne va quella delle due che non serve. */

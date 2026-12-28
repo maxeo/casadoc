@@ -46,6 +46,8 @@ class VaultFormatTest {
         assertEquals(1_798_000_000_000L, gone.single().trashed)
         val x = there.single()
         assertEquals("12", x.extra["page"].text)
+        // nata prima di queste scelte: vale quello che faceva allora
+        assertTrue(VaultCover.all(v.store, VaultLevel.MAXIMUM) && !VaultCover.all(v.store, VaultLevel.RECOMMENDED) && !VaultCover.of(x))
         assertEquals(listOf("content/testo.md", "content/attachments/a.bin"), x.entries.map { it.path })
         assertEquals("Però è così", v.store.stream(x.id, "content/testo.md").use { String(it.readBytes()) })
         assertArrayEquals(big, v.store.stream(x.id, "content/attachments/a.bin").use { it.readBytes() })

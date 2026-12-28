@@ -189,6 +189,7 @@ internal fun HowItWorks(parts: List<Pair<Int, Int>>) {
 }
 
 internal val HOW_FILES = listOf(R.string.vault_how_files to R.string.vault_how_files_text, R.string.vault_how_key to R.string.vault_how_key_text,
+    R.string.vault_how_shots to R.string.vault_how_shots_text,
     R.string.vault_how_limits to R.string.vault_how_limits_text, R.string.vault_how_copies to R.string.vault_how_copies_text, R.string.vault_how_lock to R.string.vault_how_lock_text)
 internal val HOW_LEVELS = listOf(R.string.vault_how_levels to R.string.vault_how_levels_text, R.string.vault_how_biometric to R.string.vault_how_biometric_text,
     R.string.vault_level_maximum to R.string.vault_how_maximum_text, R.string.vault_how_pin to R.string.vault_how_pin_text)

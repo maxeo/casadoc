@@ -75,8 +75,11 @@ instead, so the keys don't wait for it.
 | launcher, recent apps, restored after process death | a new process starts closed; which page was open is not kept |
 | the vault's screen while it is closed | only the request to open it is composed: no names, no counts |
 | the card in Documents | says only open or closed. With Documents locked it isn't there |
-| recent apps preview | left out at every level while the vault is on screen |
-| screenshots, screen recording, casting | `FLAG_SECURE` in Maximum, and at every level on pages with the code or a password. Leaving the vault puts back what the lock wants |
+| recent apps preview | left out at every level while the vault is on screen. Before Android 13 that takes `FLAG_SECURE`, set only while CasaDoc is not the app in use |
+| screenshots, screen recording, casting | `FLAG_SECURE` on pages with the code or a password, always; on the whole vault if its switch is on (off at first, on in Maximum: `VaultCover`); while a file covered from its menu is open. Leaving the vault puts back what the lock wants: with the lock set, the whole app is black anyway |
+| going between covered and not | the flag comes first and goes last. `Secret` in `LockGate` waits a few frames: nothing covered is drawn until Android knows, and the flag stays until what was covered is gone. Dialogs, menus and sheets take it from the window below |
+| a covered file in the list | its name shows, its preview and picture don't. Swiping from a file never crosses between covered and not |
+| not covered | the sound in a recording, and what another app does with a file given to it |
 | keyboard | code and password fields ask it not to learn; the code is never put on the clipboard by CasaDoc |
 | a file opened or shared from another app | leaves the vault's screen first |
 | split screen, two windows | open as long as one is visible, closed for both |

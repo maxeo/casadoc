@@ -19,6 +19,8 @@
     <string name="vault_how_files_text">Each file has its own 256-bit key and is encrypted in blocks with AES-256-GCM: if a block is changed, moved or cut off, CasaDoc notices. Names, titles and dates are encrypted too.</string>
     <string name="vault_how_key">Where the key is</string>
     <string name="vault_how_key_text">In Android\'s key store (Keystore), which uses it only after your fingerprint or PIN. It never travels over the network.</string>
+    <string name="vault_how_shots">Screenshots and recordings</string>
+    <string name="vault_how_shots_text">You can hide the whole vault from its settings, or a single file from its menu: screenshots, recordings and screen sharing show black instead. With a single file the list can still be captured, with its name and without its preview. Pages with the recovery code or a password are always hidden. Sound can still be recorded, and an app you give a file to shows it its own way. A file you take out of the vault is no longer hidden. If the app lock is on, all of CasaDoc stays black.</string>
     <string name="vault_how_limits">What it can\'t do</string>
     <string name="vault_how_limits_text">While the vault is open, a compromised phone can read whatever you read. When it\'s closed, one can still see how many files there are, how big they are and when they were written to disk.</string>
     <string name="vault_how_copies">Temporary copies</string>
@@ -54,7 +56,14 @@
     <string name="vault_level_tag">Right for almost everyone</string>
     <string name="vault_level_maximum">Maximum</string>
     <string name="vault_level_maximum_pro">Also needs a password of your own: the phone\'s PIN alone isn\'t enough. Closes as soon as you leave.</string>
-    <string name="vault_level_maximum_con">Password at every opening, no screenshots, slower previews and a warning before sharing.</string>
+    <string name="vault_level_maximum_con">Password at every opening, no screenshots unless you allow them, slower previews and a warning before sharing.</string>
+    <string name="vault_shots">Hide in screenshots and recordings</string>
+    <string name="vault_shots_detail">The vault and the files you open in it show up black, also when you share your screen. Sound can still be recorded. With this off, you can hide a single file from its menu.</string>
+    <string name="vault_shots_file_hide">Hide in screenshots</string>
+    <string name="vault_shots_file_show">Show in screenshots</string>
+    <string name="vault_shots_file_mark">Hidden in screenshots</string>
+    <string name="vault_shots_file_done">When it\'s open, screenshots and recordings show black. In the list its preview is gone, but its name can still be seen</string>
+    <string name="vault_shots_file_all">It\'s already hidden: every file is, from the vault\'s settings</string>
     <string name="vault_password_title">Your password</string>
     <string name="vault_password_lead">You\'ll type it at every opening, along with your fingerprint or PIN. Don\'t use the phone\'s PIN.</string>
     <string name="vault_password_after_code">The old one is no longer needed: choose a new one. You\'ll type it at every opening, along with your fingerprint or PIN.</string>

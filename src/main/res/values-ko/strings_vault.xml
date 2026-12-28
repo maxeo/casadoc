@@ -19,6 +19,8 @@
     <string name="vault_how_files_text">파일마다 256비트 전용 키가 있고 AES-256-GCM으로 블록 단위로 암호화됩니다. 블록이 바뀌거나 옮겨지거나 잘리면 CasaDoc이 알아챕니다. 이름, 제목, 날짜도 암호화됩니다.</string>
     <string name="vault_how_key">키가 있는 곳</string>
     <string name="vault_how_key_text">Android의 키 저장소(Keystore)입니다. 지문이나 PIN을 확인한 뒤에만 사용되며 네트워크로 전송되지 않습니다.</string>
+    <string name="vault_how_shots">스크린샷과 녹화</string>
+    <string name="vault_how_shots_text">금고 전체는 설정에서, 파일 하나는 그 메뉴에서 숨길 수 있습니다. 스크린샷, 녹화, 화면 공유에서는 검게 보입니다. 파일 하나만 숨기면 목록은 캡처할 수 있으며, 이름은 보이고 미리보기는 보이지 않습니다. 복구 코드나 비밀번호가 있는 페이지는 항상 숨겨집니다. 소리는 녹음될 수 있고, 파일을 받은 앱은 자기 방식대로 표시합니다. 금고에서 꺼낸 파일은 더 이상 숨겨지지 않습니다. 앱 잠금이 켜져 있으면 CasaDoc 전체가 검게 보입니다.</string>
     <string name="vault_how_limits">할 수 없는 일</string>
     <string name="vault_how_limits_text">금고가 열려 있는 동안에는 침해된 휴대전화가 내가 읽는 내용을 읽을 수 있습니다. 닫혀 있어도 파일의 수와 크기, 저장된 시각은 보입니다.</string>
     <string name="vault_how_copies">임시 사본</string>
@@ -54,7 +56,14 @@
     <string name="vault_level_tag">거의 모두에게 적합</string>
     <string name="vault_level_maximum">최고</string>
     <string name="vault_level_maximum_pro">직접 정한 비밀번호도 필요합니다. 휴대전화의 PIN만으로는 열리지 않습니다. 나가면 바로 닫힙니다.</string>
-    <string name="vault_level_maximum_con">열 때마다 비밀번호를 입력하고, 화면 캡처를 할 수 없으며, 미리보기가 느리고, 공유하기 전에 경고가 나옵니다.</string>
+    <string name="vault_level_maximum_con">열 때마다 비밀번호를 입력하고, 허용하지 않으면 화면 캡처를 할 수 없으며, 미리보기가 느리고, 공유하기 전에 경고가 나옵니다.</string>
+    <string name="vault_shots">스크린샷과 녹화에서 숨기기</string>
+    <string name="vault_shots_detail">금고와 그 안에서 연 파일이 검게 보입니다. 화면을 공유할 때도 마찬가지입니다. 소리는 녹음될 수 있습니다. 꺼져 있으면 파일 메뉴에서 파일 하나만 숨길 수 있습니다.</string>
+    <string name="vault_shots_file_hide">스크린샷에서 숨기기</string>
+    <string name="vault_shots_file_show">스크린샷에 표시하기</string>
+    <string name="vault_shots_file_mark">스크린샷에서 숨김</string>
+    <string name="vault_shots_file_done">열려 있는 동안 스크린샷과 녹화가 검게 나옵니다. 목록에서 미리보기는 사라지지만 이름은 계속 보입니다</string>
+    <string name="vault_shots_file_all">이미 숨겨져 있습니다. 금고 설정에서 모든 파일이 숨겨져 있습니다</string>
     <string name="vault_password_title">내 비밀번호</string>
     <string name="vault_password_lead">열 때마다 지문이나 PIN과 함께 입력합니다. 휴대전화의 PIN은 사용하지 마세요.</string>
     <string name="vault_password_after_code">예전 비밀번호는 더 이상 필요 없습니다. 새로 정하세요. 열 때마다 지문이나 PIN과 함께 입력합니다.</string>
