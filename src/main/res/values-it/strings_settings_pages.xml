@@ -59,6 +59,7 @@
     <string name="settings_keys_doc_order">ordinamento ordina ordine data nome</string>
     <string name="settings_keys_doc_reverse">inverso decrescente crescente ordine ordinamento</string>
     <string name="settings_keys_keep_opened">apri con importa condividi tieni salva</string>
+    <string name="settings_keys_recent_files">recenti cronologia ultimi aperti elenco privacy</string>
     <string name="settings_keys_file_order">ordinamento ordina ordine data nome dimensione tipo</string>
     <string name="settings_keys_file_reverse">inverso decrescente crescente ordine ordinamento</string>
     <string name="settings_keys_folders_first">cartelle directory prima sopra</string>

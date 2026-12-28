@@ -89,6 +89,10 @@
     <string name="library_new_document">新建文档</string>
     <string name="library_new_document_title">笔记 %1$s</string>
     <string name="library_welcome">文档都在这里</string>
+    <string name="library_recent">最近打开</string>
+    <string name="library_recent_remove">从列表中移除</string>
+    <string name="library_recent_other_app">来自其他应用</string>
+    <string name="library_yours">你的文档</string>
     <string name="library_welcome_text">打开 casadoc、PDF、Word、Excel 或 PowerPoint 文档、照片或任何其他文件，也可以新建文档。casadoc 可将笔记、待办事项、录音和照片放在一起。</string>
     <string name="library_move_to_folder">移动到文件夹</string>
     <string name="library_search">搜索标题和文本</string>

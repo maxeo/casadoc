@@ -8,7 +8,7 @@ import net.maxeo.casadoc.format.Reader
 
 /** Quello che si può creare; [extension] c'è solo per i file da scrivere, [proposal] è il nome proposto, da completare con la data. */
 enum class NewFile(@StringRes val title: Int, @StringRes val detail: Int, val extension: String?, @StringRes val proposal: Int) {
-    NOTES(R.string.edit_casadoc, R.string.edit_casadoc_detail, null, R.string.library_new_document_title),
+    NOTES(R.string.edit_note, R.string.edit_note_detail, null, R.string.library_new_document_title),
     TEXT(R.string.edit_text_file, R.string.edit_text_file_detail, "txt", R.string.edit_text_file_name),
     MARKDOWN(R.string.edit_markdown, R.string.edit_markdown_detail, "md", R.string.edit_text_file_name),
     TABLE(R.string.edit_table, R.string.edit_table_detail, "csv", R.string.edit_table_name),
@@ -18,8 +18,11 @@ enum class NewFile(@StringRes val title: Int, @StringRes val detail: Int, val ex
     RECORDING(R.string.common_recording, R.string.edit_recording_detail, null, R.string.edit_recording_name),
     TEMPLATE(R.string.edit_from_template, R.string.edit_from_template_detail, null, R.string.common_file);
 
-    /** Se il nome si chiede prima: ai PDF di foto e scansioni e alle registrazioni si dà alla fine, le foto e i video si rinominano dopo, e coi modelli si sceglie prima quale. */
-    val asksName get() = this != PDF && this != PHOTO && this != VIDEO && this != RECORDING && this != TEMPLATE
+    /** Un file da scrivere com'è: accanto alla nota sta fra gli «altri tipi». */
+    val plain get() = this == TEXT || this == MARKDOWN || this == TABLE
+
+    /** Se il nome si chiede prima: alla nota si dà scrivendola, ai PDF di foto e scansioni e alle registrazioni alla fine, le foto e i video si rinominano dopo, e coi modelli si sceglie prima quale. */
+    val asksName get() = plain
 
     /** Il nome del file: resta l'estensione scritta, se è di quelle giuste, altrimenti si aggiunge la solita. */
     fun fileName(typed: String): String {

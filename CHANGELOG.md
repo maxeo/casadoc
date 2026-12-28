@@ -15,6 +15,10 @@ The section of a version becomes the notes of its GitHub release.
 - With the light theme, the time and the system icons can be read again on “Save as” in the advanced editor, and on the other light screens that open above a dark one: guides, archives and audio files attached to an email, the page where you sign
 - Backups, automatic ones too, include the projects of the video editor. The videos, photos and audio files they use stay on the phone: the Backup page tells you how many projects go in, what stays out and how to include it. When you restore,
   nothing you have is replaced and you are told if a file is missing. A backup with projects needs this version or a later one: 0.4.12 asks you to update
+- “Recently opened” at the top of Documents: the last files you opened, on the phone or in Documents, one tap away. They are only shortcuts, nothing is copied. Files in the vault, locked with your fingerprint or in the trash never appear there. Remove one from its menu, or turn the list off, which also empties it, in Settings
+- “New” starts with “Note”: one tap and you are writing, with a title only if you want one. A note you leave without writing anything isn't kept. Text, Markdown and table files are under “Other file types”
+- Phone starts with the search field, then storage, recent files, categories and folders. Links to network and cloud folders are at the top if you have any, otherwise at the bottom. “Convert” is in Tools and in the menu of each file
+- The phone's own Documents folder is now called “Documents folder”, so it isn't mistaken for Documents in CasaDoc, and messages about something saved in Documents have “Show”
 
 ## 0.4.12
 

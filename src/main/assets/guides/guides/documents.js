@@ -5,8 +5,7 @@
 
   guide('note', { topic: 'documents', screen: 'documents', icon: 'Document', endNames: ['audio_recording_stop'], steps: [
     tap(T('new'), 'create', null, { names: ['common_documents', 'library_new'] }),
-    tap(T('notes'), 'kind', 'notes', { names: ['edit_casadoc'] }),
-    tap(T('create'), 'make', null, { names: ['common_create'] }),
+    tap(T('notes'), 'kind', 'notes', { names: ['edit_note'] }),
     type(T('task'), 'task', k => CasaGuides.documents.todo(k), { names: ['document_checkbox'] }),
     tap(T('done'), 'done', null, { names: ['common_done'] }),
     tap(T('add'), 'add', null, { names: ['common_add'] }),

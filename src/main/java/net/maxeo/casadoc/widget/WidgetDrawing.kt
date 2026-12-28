@@ -275,7 +275,7 @@ class WidgetDrawing(private val app: CasadocApp, private val widgets: Widgets, p
         val BUNDLED get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
         private val NEW = listOf(
-            Triple(NewFile.NOTES, R.drawable.ic_widget_document, R.string.edit_casadoc), Triple(NewFile.RECORDING, R.drawable.ic_mic, R.string.widget_new_audio),
+            Triple(NewFile.NOTES, R.drawable.ic_widget_document, R.string.edit_note), Triple(NewFile.RECORDING, R.drawable.ic_mic, R.string.widget_new_audio),
             Triple(NewFile.PHOTO, R.drawable.ic_widget_photo, R.string.common_photo), Triple(NewFile.TEXT, R.drawable.ic_widget_text, R.string.common_text),
             Triple(NewFile.PDF, R.drawable.ic_widget_gallery, R.string.widget_new_pdf))
     }

@@ -23,12 +23,16 @@ import net.maxeo.casadoc.format.StorageException
 import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.library.Document
+import net.maxeo.casadoc.library.Library
 
 /** Un documento aperto con quello che serve per mostrarlo. */
 class OpenDocument(val document: Document, val attachments: Map<String, FileKind>, val files: List<Pair<String, Long>>)
 
+/** Una nota appena creata: [title] è quello che ha se chi scrive non ne dà uno. */
+class NewNote(val id: String, val title: String)
+
 /** Il documento sullo schermo: i dati riletti a ogni modifica e il testo che si sta scrivendo, salvato da solo. */
-class DocumentSession(val id: String, private val app: CasadocApp, private val say: (UiText) -> Unit, private val editingChanged: (Boolean) -> Unit) {
+class DocumentSession(val id: String, private val app: CasadocApp, private val say: (UiText) -> Unit, private val newborn: NewNote? = null, private val editingChanged: (Boolean) -> Unit) {
     private val scope = CoroutineScope(app.scope.coroutineContext + Job(app.scope.coroutineContext[Job]))
 
     var open by mutableStateOf<OpenDocument?>(null)
@@ -40,6 +44,13 @@ class DocumentSession(val id: String, private val app: CasadocApp, private val s
     var editor by mutableStateOf<LiveText?>(null)
         private set
 
+    /** Il titolo mentre si scrive una nota nuova: vuoto finché vale quello della data; null se il titolo non si scrive dal foglio. */
+    var title by mutableStateOf<String?>(null)
+        private set
+
+    /** Una nota nuova in cui non si è scritto né messo niente: uscendo se ne va. */
+    val blank get() = newborn != null && title.isNullOrBlank() && editor?.text.isNullOrBlank() && open?.document?.run { text.isNullOrBlank() && manifest.audio.isEmpty() && manifest.attachments.isEmpty() } != false
+
     enum class Saving { SAVED, PENDING, FAILED }
     var saving by mutableStateOf(Saving.SAVED)
         private set
@@ -47,6 +58,7 @@ class DocumentSession(val id: String, private val app: CasadocApp, private val s
     /** L'ultimo testo salvato, con gli a capo del documento, e lo stesso come sta nell'editor. */
     private var base = ""
     private var saved = ""
+    private var savedTitle = ""
     private val saveLock = Mutex()
     private var pending: Job? = null
 
@@ -130,12 +142,24 @@ class DocumentSession(val id: String, private val app: CasadocApp, private val s
         editor = LiveText(saved, "$id.md", true, if (saved.length > LiveText.MAX_LIVE) TextMode.CODE else TextMode.LIVE, saved.length,
             d.images.filterTo(HashSet(), CasadocFormat::validImageName), ::typed)
         saving = Saving.SAVED
+        savedTitle = d.manifest.title
+        if (newborn != null) title = d.manifest.title.takeIf { it != Library.cleanTitle(newborn.title) }.orEmpty()
         app.writing = this
         editingChanged(true)
     }
 
+    fun title(typed: String) {
+        title = typed
+        saving = Saving.PENDING
+        later()
+    }
+
     private fun typed() {
         if (editor?.text != saved) saving = Saving.PENDING
+        later()
+    }
+
+    private fun later() {
         pending?.cancel()
         pending = scope.launch {
             delay(400)
@@ -146,6 +170,7 @@ class DocumentSession(val id: String, private val app: CasadocApp, private val s
     private suspend fun save(text: String) = saveLock.withLock { store(text) }
 
     private suspend fun store(text: String) {
+        if (!storeTitle()) return
         if (text == saved) {
             saving = Saving.SAVED
             return
@@ -159,6 +184,21 @@ class DocumentSession(val id: String, private val app: CasadocApp, private val s
         } catch (e: Exception) {
             if (saving != Saving.FAILED) say((e as? ShownProblem)?.text ?: UiText(R.string.library_text_not_saved))
             saving = Saving.FAILED
+        }
+    }
+
+    /** Salva il titolo scritto dal foglio; falso se non ci si riesce. */
+    private suspend fun storeTitle(): Boolean {
+        val name = (title ?: return true).ifBlank { newborn!!.title }
+        if (name == savedTitle) return true
+        try {
+            withContext(Dispatchers.IO) { app.library.rename(id, name) }
+            savedTitle = name
+            return true
+        } catch (e: Exception) {
+            if (saving != Saving.FAILED) say((e as? ShownProblem)?.text ?: UiText(R.string.library_text_not_saved))
+            saving = Saving.FAILED
+            return false
         }
     }
 
@@ -184,6 +224,7 @@ class DocumentSession(val id: String, private val app: CasadocApp, private val s
             pending?.cancel()
             live.close()
             editor = null
+            title = null
             if (app.writing === this@DocumentSession) app.writing = null
             editingChanged(false)
             app.changed()
@@ -196,6 +237,9 @@ class DocumentSession(val id: String, private val app: CasadocApp, private val s
             settle()
             live?.close()
             if (app.writing === this@DocumentSession) app.writing = null
+            // si sta registrando qui dentro: arriverà la registrazione
+            if (newborn == null || app.recordings.state.value?.document == id) return@launch
+            if (withContext(Dispatchers.IO) { runCatching { app.library.deleteIfBlank(id, newborn.title) }.getOrDefault(false) }) app.changed()
         }
         app.player.stop()
         scope.cancel()

@@ -33,11 +33,12 @@ import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.NameDialog
 import net.maxeo.casadoc.ui.SheetRow
+import net.maxeo.casadoc.ui.SpecialFolderCard
 import java.io.File
 import java.time.LocalDate
 
 private val NewFile.icon get() = when (this) {
-    NewFile.NOTES -> Icons.Document
+    NewFile.NOTES -> Icons.Notes
     NewFile.TEXT -> Icons.Letter
     NewFile.MARKDOWN -> Icons.Heading
     NewFile.TABLE -> Icons.Grid
@@ -56,6 +57,7 @@ internal fun baseName(kind: NewFile) = tr(kind.proposal, longDay(LocalDate.now()
 @Composable
 fun NewFileSheet(title: String, kinds: List<NewFile>, onDismiss: () -> Unit, propose: (String) -> String = { it }, start: NewFile? = null, onFolder: (() -> Unit)? = null, onCreate: (NewFile, String) -> Unit) {
     var chosen by rememberSaveable { mutableStateOf(start) }
+    var more by rememberSaveable { mutableStateOf(false) }
     val kind = chosen
     if (kind == null) ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
@@ -64,13 +66,19 @@ fun NewFileSheet(title: String, kinds: List<NewFile>, onDismiss: () -> Unit, pro
                 onDismiss()
                 onFolder()
             }
-            for (k in kinds) SheetRow(k.icon, stringResource(k.title), stringResource(k.detail)) {
+            val pick = { k: NewFile ->
                 if (k.asksName) chosen = k
                 else {
                     onDismiss()
                     onCreate(k, baseName(k))
                 }
             }
+            // dove c'è la nota è lei la prima, e i file da scrivere come sono stanno in fondo, chiusi
+            val note = NewFile.NOTES in kinds
+            if (note) SpecialFolderCard(NewFile.NOTES.icon, stringResource(R.string.edit_note), stringResource(R.string.edit_note_detail), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), true, lines = 6) { pick(NewFile.NOTES) }
+            val (others, main) = kinds.filter { it != NewFile.NOTES }.partition { note && it.plain }
+            for (k in if (more) main + others else main) SheetRow(k.icon, stringResource(k.title), stringResource(k.detail)) { pick(k) }
+            if (others.isNotEmpty() && !more) SheetRow(Icons.File, stringResource(R.string.edit_other_kinds), stringResource(R.string.edit_other_kinds_detail)) { more = true }
         }
     } else {
         val base = remember(kind) { baseName(kind) }

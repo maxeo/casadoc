@@ -63,6 +63,10 @@ class AppSettings(private val context: Context) {
     var keepOpened by mutableStateOf(saved.getBoolean("keepOpened", false))
         private set
 
+    /** In cima a Documenti ci sono gli ultimi file aperti; se no non si ricordano nemmeno. */
+    var recentFiles by mutableStateOf(saved.getBoolean("recentFiles", true))
+        private set
+
     /** Dopo quanti giorni senza aprirla un'app conta come non usata. */
     var unusedDays by mutableStateOf(saved.getInt("unusedDays", InstalledApp.UNUSED_DAYS))
         private set
@@ -151,6 +155,11 @@ class AppSettings(private val context: Context) {
     fun keepOpened(x: Boolean) {
         keepOpened = x
         saved.edit().putBoolean("keepOpened", x).apply()
+    }
+
+    fun recentFiles(x: Boolean) {
+        recentFiles = x
+        saved.edit().putBoolean("recentFiles", x).apply()
     }
 
     fun unusedDays(x: Int) {

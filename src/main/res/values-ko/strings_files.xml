@@ -233,6 +233,7 @@
     <string name="files_internal_storage">내부 저장소</string>
     <string name="files_sd_card">SD 카드</string>
     <string name="files_downloads">다운로드</string>
+    <string name="files_documents_folder">Documents 폴더</string>
     <string name="files_pictures">이미지</string>
     <string name="files_music">음악</string>
     <string name="files_old_downloads">오래된 다운로드</string>

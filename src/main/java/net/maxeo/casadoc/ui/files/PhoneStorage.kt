@@ -73,7 +73,7 @@ class PhoneStorage(private val context: Context) {
             of(R.string.files_downloads, Icons.Save, Environment.DIRECTORY_DOWNLOADS),
             of(R.string.common_photos, Icons.Photo, Environment.DIRECTORY_DCIM),
             of(R.string.files_pictures, Icons.Gallery, Environment.DIRECTORY_PICTURES),
-            of(R.string.common_documents, Icons.Document, Environment.DIRECTORY_DOCUMENTS),
+            of(R.string.files_documents_folder, Icons.Document, Environment.DIRECTORY_DOCUMENTS),
             of(R.string.common_videos, Icons.Film, Environment.DIRECTORY_MOVIES),
             of(R.string.files_music, Icons.Music, Environment.DIRECTORY_MUSIC),
             of(R.string.files_whatsapp, Icons.Chat, "Android/media/com.whatsapp/WhatsApp/Media", "WhatsApp/Media"),

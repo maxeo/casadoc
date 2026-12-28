@@ -25,12 +25,16 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
@@ -39,7 +43,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -48,9 +54,7 @@ import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.Category
-import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.l10n.tr
-import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.IconTile
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.Loading
@@ -62,7 +66,7 @@ import net.maxeo.casadoc.ui.SettingsButton
 import net.maxeo.casadoc.ui.cloud.remoteCards
 import net.maxeo.casadoc.ui.sizeText
 
-/** La prima pagina di «Telefono»: memorie, scorciatoie, preferiti, recenti, categorie, pulizie. */
+/** La prima pagina di «Telefono»: ricerca, memorie, recenti, categorie, cartelle, preferiti, pulizie e collegamenti. */
 @Composable
 fun PhoneHomeScreen(model: AppViewModel, files: FilesViewModel, menu: (FileEntry) -> List<MenuAction>) {
     val home = files.home ?: return Loading()
@@ -71,7 +75,8 @@ fun PhoneHomeScreen(model: AppViewModel, files: FilesViewModel, menu: (FileEntry
 
 @Composable
 private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome, menu: (FileEntry) -> List<MenuAction>) {
-    val choose = rememberFilePicker(PickKind.FILES, verb = PickVerb.CONVERT, onPicked = model::convert)
+    // null finché non si sa se ce ne sono: mostrandoli prima salterebbero da un capo all'altro
+    val remotes by files.remote.list.collectAsState()
     // coi caratteri grandi le tessere sono meno e più larghe: le parole ci stanno
     val tile = 100.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
     LazyVerticalGrid(GridCells.Adaptive(tile), Modifier.fillMaxSize(), rememberPlaceState(files, Place.Home), PaddingValues(16.dp, 0.dp, 16.dp, 24.dp),
@@ -79,25 +84,13 @@ private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome
         wide {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.common_phone), Modifier.weight(1f).padding(start = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-                IconAction(Icons.Search, stringResource(R.string.files_search_phone), tint = MaterialTheme.colorScheme.primary) { files.go(Place.Search(null)) }
                 SettingsButton(model)
             }
         }
+        wide { SearchButton(stringResource(R.string.files_search_phone)) { files.go(Place.Search(null)) } }
         items(home.volumes, { "volume ${it.root}" }, { GridItemSpan(maxLineSpan) }) { v -> VolumeCard(v) { files.go(Place.Folder(v.root)) } }
-        remoteCards(files)
-        title(tr(R.string.files_categories))
-        items(Category.entries, { "category $it" }) { c -> Tile(iconOf(c), stringResource(c.all), colorsOf(c)) { files.go(Place.Kind(c)) } }
-        wide { Line(Icons.Convert, stringResource(R.string.convert_action), stringResource(R.string.convert_home_detail), choose) }
-        title(tr(R.string.files_folders))
-        items(home.shortcuts, { "folder ${it.folder}" }) { s -> Tile(s.icon, stringResource(s.label), colorsOf(null, true)) { files.go(Place.Folder(s.folder)) } }
-        // i libri sono sparsi fra le cartelle: lo scaffale li raccoglie
-        item("books") { Tile(net.maxeo.casadoc.ui.books.BookIcons.Book, stringResource(R.string.books_title), colorsOf(null, true)) { model.app.books.openShelf() } }
-        if (home.favorites.isNotEmpty()) {
-            title(tr(R.string.files_favorites))
-            items(home.favorites, { "favorite ${it.path}" }, { GridItemSpan(maxLineSpan) }) { e ->
-                FileRow(e, null, files.pathText(e), Modifier, { open(model, files, e, home.favorites) }, menu = { menu(e) }, onSelect = null)
-            }
-        }
+        // chi ha già dei collegamenti li usa come le memorie
+        if (!remotes.isNullOrEmpty()) remoteCards(files)
         if (home.recent.isNotEmpty()) {
             wide {
                 Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -111,13 +104,37 @@ private fun HomeGrid(model: AppViewModel, files: FilesViewModel, home: PhoneHome
                 }
             }
         }
+        title(tr(R.string.files_categories))
+        items(Category.entries, { "category $it" }) { c -> Tile(iconOf(c), stringResource(c.all), colorsOf(c)) { files.go(Place.Kind(c)) } }
+        title(tr(R.string.files_folders))
+        items(home.shortcuts, { "folder ${it.folder}" }) { s -> Tile(s.icon, stringResource(s.label), colorsOf(null, true)) { files.go(Place.Folder(s.folder)) } }
+        // i libri sono sparsi fra le cartelle: lo scaffale li raccoglie
+        item("books") { Tile(net.maxeo.casadoc.ui.books.BookIcons.Book, stringResource(R.string.books_title), colorsOf(null, true)) { model.app.books.openShelf() } }
+        if (home.favorites.isNotEmpty()) {
+            title(tr(R.string.files_favorites))
+            items(home.favorites, { "favorite ${it.path}" }, { GridItemSpan(maxLineSpan) }) { e ->
+                FileRow(e, null, files.pathText(e), Modifier, { open(model, files, e, home.favorites) }, menu = { menu(e) }, onSelect = null)
+            }
+        }
         title(tr(R.string.files_space))
         wide { Line(Icons.Weight, stringResource(R.string.files_cleanup), stringResource(R.string.files_cleanup_detail)) { files.go(Place.Cleanup) } }
         wide {
             Line(Icons.Trash, stringResource(R.string.common_trash), if (home.trashed == 0) stringResource(R.string.files_trash_empty_short) else elements(home.trashed)) { files.go(Place.Bin) }
         }
+        if (remotes?.isEmpty() == true) remoteCards(files)
     }
 }
+
+/** Sembra il campo per cercare, e porta dove si cerca davvero. */
+@Composable
+private fun SearchButton(label: String, onClick: () -> Unit) =
+    Surface(onClick, Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics { role = Role.Button }, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            val color = MaterialTheme.colorScheme.onSurfaceVariant
+            Icon(Icons.Search, null, Modifier.size(22.dp), color)
+            Text(label, color = color, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
 
 /** Dove si era arrivati a scorrere in [place]: tornandoci ci si ritrova lì. */
 @Composable

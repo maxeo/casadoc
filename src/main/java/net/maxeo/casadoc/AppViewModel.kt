@@ -39,6 +39,8 @@ import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.edit.SharedNote
+import net.maxeo.casadoc.files.OpenedFile
+import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.ui.files.AppOutside
 import net.maxeo.casadoc.ui.files.SavePlace
@@ -228,7 +230,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         private set
     private var conflictAnswer: Channel<Boolean?> = Channel(1)
 
-    private val _messages = Channel<UiText>(Channel.BUFFERED)
+    private val _messages = Channel<Notice>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
 
     /** Cose da aprire con un'altra app, appena pronte. */
@@ -264,8 +266,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         }
     }
 
-    fun say(message: UiText) {
-        _messages.trySend(message)
+    fun say(message: UiText) = say(Notice(message))
+
+    /** Un avviso con un pulsante. */
+    fun say(notice: Notice) {
+        _messages.trySend(notice)
     }
 
     // ---------------------------------------------------------------- navigazione
@@ -274,13 +279,15 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         session?.let { if (it.id == id) return it else it.close() }
         saved[OPEN] = id
         saved[EDITING] = editing
-        return DocumentSession(id, app, ::say) { saved[EDITING] = it }.also { session = it }
+        remember { recents.opened(id) }
+        return DocumentSession(id, app, ::say, newborn?.takeIf { it.id == id }) { saved[EDITING] = it }.also { session = it }
     }
 
     fun closeDocument() {
         copiedSignature.value = null
         session?.close()
         session = null
+        newborn = null
         saved[OPEN] = null
         saved[EDITING] = false
         app.changed()
@@ -364,6 +371,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (tree.way(folder).none { it.id == id } && id != null) grids.remove(id)
         folder = id
         revealing = null
+        recentsOpen = false
         saved[FOLDER] = id
     }
 
@@ -393,12 +401,19 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun moveToNew(name: String, parent: String?, documents: List<String>, moved: List<String>) =
         task(UiText(R.string.library_moved_to, name.take(55))) { withContext(Dispatchers.IO) { library.moveTo(library.createFolder(name, parent), documents, moved) } }
 
-    fun create(title: String) = task {
+    /** Una nota nuova: si scrive subito, e il titolo, se si vuole, dal foglio. Chi esce senza scrivere niente non la trova. */
+    private fun createNote(title: String) = task {
         val id = withContext(Dispatchers.IO) { library.create(title, folder) }
+        newborn = NewNote(id, title)
         val s = show(id, editing = true)
         while (s.open == null && s.problem == null) delay(20)
         s.edit()
     }
+
+    /** L'ultima nota creata. Si scrive sul disco: se l'app muore col foglio ancora bianco, lo si toglie alla prossima apertura. */
+    private var newborn: NewNote?
+        get() = settings.getString(NEWBORN, null)?.split('\n', limit = 2)?.takeIf { it.size == 2 }?.let { (id, title) -> NewNote(id, title) }
+        set(x) = settings.edit().putString(NEWBORN, x?.let { "${it.id}\n${it.title}" }).apply()
 
     /** Un testo arrivato da un'altra app: diventa una nota nuova, che si apre. */
     fun addNote(note: SharedNote) = task {
@@ -453,7 +468,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** Una cosa nuova di tipo [kind], da scrivere, fotografare o preparare, nella cartella di Documenti che si guarda o in una del telefono. */
     fun create(kind: NewFile, name: String, place: NewPlace = NewPlace.Documents(folder)) {
         when (kind) {
-            NewFile.NOTES -> create(name)
+            NewFile.NOTES -> createNote(name)
             NewFile.PHOTO, NewFile.VIDEO -> camera.start(kind == NewFile.VIDEO, name, place)
             NewFile.TEMPLATE -> templates.start(place)
             NewFile.PDF -> photoPdf.start(PagesGoal.New(place))
@@ -744,7 +759,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             is ImportResult.Added -> {
                 // un file è già nella sua cartella
                 val file = withContext(Dispatchers.IO) { (library.file(result.id) != null).also { if (!it && target != null) library.moveTo(target, listOf(result.id)) } }
-                if (file && single) say(UiText(R.string.library_added_to_documents))
+                if (file && single) say(Notice(UiText(R.string.library_added_to_documents), document = result.id))
                 result.id
             }
             is ImportResult.Existing -> {
@@ -874,9 +889,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         when {
             offer && projectImporting.offer(found.file) { inner += found } -> {}
             found.kind != FileKind.OTHER -> inner += found
-            withContext(Dispatchers.IO) { found.file.inputStream().use { s -> CasadocFormat.isCasadoc(ByteArray(8).also { s.read(it) }) } } -> import(listOf(ShareOptions.uri(app, found.file, found.option.name)))
+            withContext(Dispatchers.IO) { found.file.inputStream().use { s -> CasadocFormat.isCasadoc(ByteArray(8).also { s.read(it) }) } } -> return@task import(listOf(ShareOptions.uri(app, found.file, found.option.name)))
             else -> inner += found
         }
+        if (origin != null) remember { recents.opened(origin, found.file.name) }
     }
 
     internal fun innerOf(file: File, siblings: List<File> = emptyList()): InnerFile {
@@ -893,6 +909,49 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         val file = ShareOptions.phoneFile(app, uri)
         if (file != null) openFile(file) else view(listOf(uri))
     }
+
+    // ---------------------------------------------------------------- aperti di recente
+
+    /** Gli ultimi file aperti che adesso si possono far vedere, dal più recente. */
+    val recents: List<RecentFile> by derivedStateOf {
+        app.recents.shown(documents.orEmpty()) { id -> lock.scope == LockScope.OFF || lock.scope == LockScope.FOLDERS && coveredBy == lock.folders && id !in covered }
+    }
+
+    /** Si vede l'elenco intero, al posto dei documenti. */
+    var recentsOpen by mutableStateOf(false)
+
+    // sul disco, e senza farlo aspettare a chi apre
+    private fun remember(block: CasadocApp.() -> Unit) {
+        app.scope.launch(Dispatchers.IO) { app.block() }
+    }
+
+    /** Riapre [x] dov'è; se intanto non c'è più lo si dice, e se ne va dall'elenco. */
+    fun openRecent(x: RecentFile) {
+        when (val o = x.opened) {
+            is OpenedFile.InLibrary -> openEntry(o.id)
+            is OpenedFile.OnPhone -> openFile(File(o.path))
+            is OpenedFile.Shared -> viewModelScope.launch {
+                val uri = Uri.parse(o.uri)
+                // qualunque cosa vada storta nell'altra app, qui il file non si apre più
+                val there = withContext(Dispatchers.IO) { runCatching { app.contentResolver.openInputStream(uri)?.use { true } }.getOrNull() == true }
+                if (there) return@launch view(listOf(uri))
+                say(UiText(R.string.common_named_file_gone, x.name))
+                forgetRecent(x)
+            }
+        }
+    }
+
+    fun forgetRecent(x: RecentFile) = remember { recents.remove(x.opened) }
+
+    /** Accende o spegne l'elenco; spento si svuota. */
+    fun keepRecents(on: Boolean) {
+        app.settings.recentFiles(on)
+        remember { recents.refresh() }
+    }
+
+    fun refreshRecents() = remember { recents.refresh() }
+
+    // ---------------------------------------------------------------- file di altre app
 
     /** Mostra i file arrivati con «Apri» senza metterli nella libreria; di più foto e video insieme si passa dall'uno all'altro. */
     fun view(uris: List<Uri>) {
@@ -933,6 +992,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             if (casadoc) null else innerOf(file, siblings).let { InnerFile(it.option, it.item, it.kind, siblings, shared(it.kind)) }
         }
         if (found == null) addFiles(listOf(file)) else {
+            remember { recents.opened(file) }
             fun show() {
                 inner.removeAll { it.file == file }
                 found.search = search
@@ -992,7 +1052,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     internal fun saveCopy(d: Document?, item: ManifestItem, file: File, done: String, onSaved: () -> Unit = {}, write: (File, File) -> Unit) =
-        task(UiText(if (d == null && library.idOf(file) == null) R.string.pdf_copy_in_documents else R.string.library_copy_saved_original_kept)) {
+        task {
+        val message = UiText(if (d == null && library.idOf(file) == null) R.string.pdf_copy_in_documents else R.string.library_copy_saved_original_kept)
         work = Work(UiText(R.string.library_saving_pdf), null, false)
         val lock = locks.of(file)
         val folder = File(lock?.folder ?: WorkFiles.folder("pdf"), "edit/${UUID.randomUUID()}")
@@ -1025,6 +1086,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 val copy = withContext(Dispatchers.IO) { innerOf(library.file(made)!!) }
                 if (at >= 0) inner[at] = copy else inner += copy
             }
+            say(Notice(message, document = made.takeIf { d == null }))
         } finally {
             work = null
             withContext(Dispatchers.IO + NonCancellable) { folder.deleteRecursively() }
@@ -1136,6 +1198,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         viewModelScope.launch {
             app.revision.collectLatest {
                 val (list, now) = withContext(Dispatchers.IO) { library.list() to library.folders() }
+                refreshRecents()
                 // prima quali sono protetti, poi l'elenco: mai il contrario
                 val chosen = lock.folders
                 val some = if (lock.scope == LockScope.FOLDERS) withContext(Dispatchers.IO) { list.map { it.id }.filterTo(HashSet(), lock::isLocked) } else emptySet()
@@ -1151,6 +1214,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         }
         viewModelScope.launch { app.recordings.messages.collect { say(it) } }
         viewModelScope.launch { snapshotFlow { inner.map { it.file }.toSet() }.collect { app.shown = it } }
+        // un foglio rimasto bianco quando l'app è morta, se non è quello a cui si torna adesso
+        newborn?.takeIf { it.id != saved.get<String>(OPEN) }?.let { n ->
+            newborn = null
+            viewModelScope.launch { if (withContext(Dispatchers.IO) { library.deleteIfBlank(n.id, n.title) }) app.changed() }
+        }
         // l'app è stata chiusa da Android con un documento aperto: si torna lì
         saved.get<String>(OPEN)?.let { id ->
             restoring += viewModelScope.launch {
@@ -1171,5 +1239,6 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         const val EDITING = "editing"
         const val SAVE = "save"
         const val INTRO = "intro"
+        const val NEWBORN = "newborn"
     }
 }

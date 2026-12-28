@@ -12,6 +12,8 @@
     <string name="settings_reverse">Orden inverso</string>
     <string name="settings_keep_opened">Conservar los archivos abiertos desde otras aplicaciones</string>
     <string name="settings_keep_opened_detail">Con «Abrir con» van también a los documentos; si no, solo se abren</string>
+    <string name="settings_recent_files">Mostrar los archivos abiertos recientemente</string>
+    <string name="settings_recent_files_detail">Arriba en Documentos, para volver a abrirlos con un toque. Los bloqueados y los de la caja fuerte no aparecen nunca. Al desactivarlo, la lista se vacía</string>
     <string name="settings_folders_first">Carpetas antes que archivos</string>
     <string name="settings_confirm_delete">Pedir confirmación antes de eliminar</string>
     <string name="settings_confirm_delete_detail">Los archivos van de todos modos a la papelera, desde donde se restauran</string>

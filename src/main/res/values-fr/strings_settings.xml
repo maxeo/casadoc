@@ -12,6 +12,8 @@
     <string name="settings_reverse">Ordre inverse</string>
     <string name="settings_keep_opened">Garder les fichiers ouverts depuis d\'autres applications</string>
     <string name="settings_keep_opened_detail">Avec «\u00A0Ouvrir avec\u00A0», ils vont aussi dans les documents\u00A0; sinon, ils sont seulement ouverts</string>
+    <string name="settings_recent_files">Afficher les fichiers ouverts récemment</string>
+    <string name="settings_recent_files_detail">En haut de Documents, pour les rouvrir en un geste. Les fichiers verrouillés et ceux du coffre-fort n\'y figurent jamais. Désactiver vide la liste</string>
     <string name="settings_folders_first">Dossiers avant les fichiers</string>
     <string name="settings_confirm_delete">Demander confirmation avant de supprimer</string>
     <string name="settings_confirm_delete_detail">Les fichiers vont de toute façon dans la corbeille, d\'où ils peuvent être restaurés</string>

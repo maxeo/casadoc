@@ -82,14 +82,16 @@
   };
 
   // le scelte di «Nuovo documento», con le icone di ui/edit/NewFileSheet.kt
-  const KINDS = [['notes', 'Document', 'edit_casadoc', 'edit_casadoc_detail'], ['text', 'Letter', 'edit_text_file', 'edit_text_file_detail'], ['md', 'Heading', 'edit_markdown', 'edit_markdown_detail'],
-    ['table', 'Grid', 'edit_table', 'edit_table_detail'], ['pdf', 'Scan', 'pages_new', 'pages_new_detail'], ['photo', 'Photo', 'common_photo', 'edit_photo_detail'],
+  const KINDS = [['pdf', 'Scan', 'pages_new', 'pages_new_detail'], ['photo', 'Photo', 'common_photo', 'edit_photo_detail'],
     ['video', 'Film', 'common_video', 'edit_video_detail'], ['rec', 'Mic', 'common_recording', 'edit_recording_detail'],
-    ['tpl', 'Templates', 'edit_from_template', 'edit_from_template_detail']];
+    ['tpl', 'Templates', 'edit_from_template', 'edit_from_template_detail'], ['other', 'File', 'edit_other_kinds', 'edit_other_kinds_detail']];
   const ADD = [['scan', 'Scan', 'pages_new', 'pages_new_detail'], ['camera', 'Photo', 'document_take_photo', 'document_take_photo_detail'],
     ['gallery', 'Gallery', 'document_photos_videos', 'document_photos_videos_detail'], ['docs', 'Document', 'library_from_documents', 'document_from_documents_detail'], ['file', 'File', 'common_file', 'document_file_detail']];
-  const sheet = (k, title, rows, act) => `<div class="sheet"><div><h4 style="margin-left:24px">${title}</h4>${rows.map(([v, i, t, d]) =>
+  const sheet = (k, title, rows, act, first = '') => `<div class="sheet"><div><h4 style="margin-left:24px">${title}</h4>${first}${rows.map(([v, i, t, d]) =>
     `<button class="dc-row"${k.on(act, v, { t: v })}>${k.ico(i)}<span><b>${k.w(t)}</b><small>${k.w(d)}</small></span></button>`).join('')}</div></div>`;
+  // la nota, in cima e in evidenza
+  const noteCard = k => `<div style="padding:6px 16px"><button class="dc-tpl" style="background:var(--primaryContainer)!important;color:var(--onPrimaryContainer)!important"${k.on('kind', 'notes', { t: 'notes' })}><div class="ic" style="background:var(--primary);color:var(--onPrimary)">${k.ico('Notes')}</div>`
+    + `<span><b>${k.w('edit_note')}</b><small>${k.w('edit_note_detail')}</small></span>${k.ico('Right', 22)}</button></div>`;
   const nameDialog = (k, title, label, value, chosen, act) => `<div class="dialog"><div><h4 style="font-size:23px;font-weight:400">${title}</h4><div class="dc-in"><i>${label}</i><span class="sel">${value.slice(0, chosen)}</span>${value.slice(chosen)}</div>`
     + `<div class="end"><button class="tb" data-a="cancel">${k.w('common_cancel')}</button><button class="tb"${k.on(act, null, { t: 'create' })}>${k.w('common_create')}</button></div></div></div>`;
 
@@ -105,11 +107,12 @@
   const notes = (s, k) => {
     const title = s.doc;
     if (s.editing) {
-      const top = `<div class="top">${k.btn('done', 'Back', k.w('document_back'))}<b style="font-size:16px;font-weight:500">${title}</b><span style="font-size:13px;font-weight:500;color:var(--onSurfaceVariant);padding:0 6px">${k.w('document_saved')}</span>`
+      const top = `<div class="top">${k.btn('done', 'Back', k.w('document_back'))}<b style="font-size:16px;font-weight:500">${s.newborn ? '' : title}</b><span style="font-size:13px;font-weight:500;color:var(--onSurfaceVariant);padding:0 6px">${k.w('document_saved')}</span>`
         + `${k.btn('none', 'Code', k.w('edit_show_code'))}<button class="btn" style="margin:0 8px 0 2px"${k.on('done', null, { t: 'done' })}>${k.w('common_done')}</button></div>`;
       const text = s.task == null ? `<div class="caret" style="padding:6px 0"></div>`
         : `<div class="dc-task"><span class="dc-box"></span><span class="caret">${k.esc(s.task)}</span></div>`;
-      return top + `<div class="dc-body" style="padding-top:12px">${text}</div>` + `<div class="dc-bars" style="padding:0">${s.rec ? recorder(k) : ''}${textBar(s, k)}</div>` + k.keyboard();
+      const name = s.newborn ? `<div style="padding:14px 16px;font-size:22px;color:var(--onSurfaceVariant);border-bottom:1px solid var(--outlineVariant)">${k.w('edit_title_optional')}</div>` : '';
+      return top + name + `<div class="dc-body" style="padding-top:12px">${text}</div>` + `<div class="dc-bars" style="padding:0">${s.rec ? recorder(k) : ''}${textBar(s, k)}</div>` + k.keyboard();
     }
     const chips = [s.recs ? `<span>${k.ico('Mic')}${k.n('common_recordings_count', s.recs)}</span>` : '', s.photo ? `<span>${k.ico('Clip')}${k.n('common_attachments_count', 1)}</span>` : ''].join('');
     const body = `<h1>${title}</h1><div class="dc-meta">${k.w('library_kind_notes')} · ${today(k)} · ${k.w('document_modified_when', k.w('common_now'))}</div>${chips ? `<div class="dc-chips">${chips}</div>` : ''}`
@@ -167,17 +170,17 @@
   };
 
   G.screen('documents', {
-    start: () => ({ at: 'library', sheet: null, ask: null, doc: null, editing: false, task: null, ticked: false, photo: false, rec: false, recs: 0, saved: true, checks: [], made: false, lock: 'off', wait: 0, auth: null }),
+    start: () => ({ at: 'library', sheet: null, ask: null, doc: null, editing: false, newborn: false, task: null, ticked: false, photo: false, rec: false, recs: 0, saved: true, checks: [], made: false, lock: 'off', wait: 0, auth: null }),
     act: {
       none() {},
       cancel(s) { s.ask = null; },
       home(s) { s.at = 'library'; s.sheet = null; },
       // un documento nuovo: che cosa, poi il nome, poi si scrive
       create(s) { s.sheet = 'new'; },
-      kind(s, v) { s.sheet = null; if (v == 'notes') s.ask = 'name'; },
-      make(s, v, k) { s.ask = null; s.at = 'doc'; s.doc = k.w('library_new_document_title', today(k)); s.editing = true; },
+      // la nota si apre subito, col titolo da scrivere se si vuole
+      kind(s, v, k) { s.sheet = null; if (v == 'notes') { s.at = 'doc'; s.doc = k.w('library_new_document_title', today(k)); s.editing = s.newborn = true; } },
       task(s, v) { s.task = v; },
-      done(s) { s.editing = false; },
+      done(s) { s.editing = s.newborn = false; },
       edit(s) { s.editing = true; },
       tick(s) { s.ticked = !s.ticked; },
       add(s) { s.sheet = 'add'; },
@@ -208,8 +211,7 @@
       else if (s.at == 'settings') html = settings(s, k);
       else if (s.at == 'lock') html = lockPage(s, k);
       else html = library(s, k, s.made ? [{ t: 'made', title: k.esc(template(k)), sub: `${k.w('viewer_document')} · ${short(k, '2026-12-26')} · 310 byte`, icon: 'Heading', fresh: s.fresh.includes('made'), when: k.w('library_added_when', k.w('common_now')) }] : [])
-        + (s.sheet == 'new' ? sheet(k, k.w('library_new_document'), KINDS, 'kind') : '')
-        + (s.ask == 'name' ? nameDialog(k, k.w('edit_casadoc'), k.w('common_title'), k.w('library_new_document_title', today(k)), Infinity, 'make') : '');
+        + (s.sheet == 'new' ? sheet(k, k.w('library_new_document'), KINDS, 'kind', noteCard(k)) : '');
       return CSS + k.status() + html;
     },
   });

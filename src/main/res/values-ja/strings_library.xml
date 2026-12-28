@@ -89,6 +89,10 @@
     <string name="library_new_document">新しいドキュメント</string>
     <string name="library_new_document_title">メモ %1$s</string>
     <string name="library_welcome">ドキュメントをここに</string>
+    <string name="library_recent">最近開いたファイル</string>
+    <string name="library_recent_remove">リストから削除</string>
+    <string name="library_recent_other_app">他のアプリから</string>
+    <string name="library_yours">あなたのドキュメント</string>
     <string name="library_welcome_text">casadoc、PDF、Word、Excel、PowerPoint、写真などのファイルを開くか、新しく作成してください。casadocには、メモ、やること、録音、写真をまとめられます。</string>
     <string name="library_move_to_folder">フォルダに移動</string>
     <string name="library_search">タイトルと本文を検索</string>

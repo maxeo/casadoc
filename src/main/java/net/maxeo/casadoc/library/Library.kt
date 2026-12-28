@@ -516,6 +516,18 @@ class Library(
         dispose(gone)
     }
 
+    /** Elimina la nota [id] se è rimasta com'è nata, col titolo [title] e nient'altro; vero se lo ha fatto. */
+    fun deleteIfBlank(id: String, title: String): Boolean {
+        locked {
+            if (!content(id).isDirectory) return false
+            val d = open(id)
+            val m = d.manifest
+            if (!d.canEdit || m.title != cleanTitle(title) || !d.text.isNullOrBlank() || m.audio.isNotEmpty() || m.attachments.isNotEmpty() || d.images.isNotEmpty()) return false
+        }
+        delete(id)
+        return true
+    }
+
     // ---------------------------------------------------------------- cestino
 
     internal val trash get() = File(root, "trash")
