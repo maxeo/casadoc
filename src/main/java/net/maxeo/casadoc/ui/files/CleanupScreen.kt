@@ -11,11 +11,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.flow.drop
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.SpaceScan
 import net.maxeo.casadoc.l10n.tr
@@ -42,7 +45,10 @@ fun CleanupScreen(files: FilesViewModel, apps: AppsViewModel, onUnused: () -> Un
     if (files.space == null) Looking(files)
     val home = files.cleanup
     if (home == null) Loading() else Refreshable(files.refreshing, files::reload) {
-        LazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize(), rememberPlaceState(files, Place.Cleanup), PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val state = rememberPlaceState(files, Place.Cleanup)
+        // quanto si è liberato si legge in cima: più in giù nella pagina non si vedrebbe
+        LaunchedEffect(state) { snapshotFlow { files.freed }.drop(1).collect { if (it != null) state.animateScrollToItem(0) } }
+        LazyVerticalGrid(GridCells.Fixed(1), Modifier.fillMaxSize(), state, PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (files.heap != null || files.freed != null) item { HeapCard(files) }
             item { SectionTitle(stringResource(R.string.files_cleanup_section), Modifier.padding(start = 4.dp, top = 4.dp)) }
             item { Text(stringResource(R.string.files_cleanup_hint), Modifier.padding(4.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }

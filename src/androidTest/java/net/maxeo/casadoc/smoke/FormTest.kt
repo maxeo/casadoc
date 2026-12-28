@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.smoke
 
 import android.content.res.Configuration
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -28,7 +30,23 @@ class FormTest : SmokeBase() {
         screen.instrumentation.runOnMainSync { ViewModelProvider(activity)[AppViewModel::class.java].toolViewer = Tool.FILL to original }
     }
 
-    private fun next() = screen.press(R.string.pdf_field_next)
+    // la tastiera che sale sposta il riquadro: a toccare prima si finirebbe sui tasti
+    private fun next() {
+        runCatching { screen.wait("la tastiera", 5) { true.takeIf { screen.seen(screen.text(R.string.pdf_make_check)) != null || keyboard() } } }
+        screen.press(R.string.pdf_field_next)
+    }
+
+    private fun keyboard() = screen.activity?.window?.decorView?.let { ViewCompat.getRootWindowInsets(it)?.isVisible(WindowInsetsCompat.Type.ime()) } == true
+
+    /** Con la X o, dove c'è poco posto e non si vede, tornando indietro: la prima volta può chiudersi solo la tastiera. */
+    private fun shut() {
+        val close = screen.text(R.string.pdf_fields_close)
+        if (keyboard()) {
+            screen.back()
+            screen.wait("la tastiera chiusa") { true.takeIf { !keyboard() } }
+        }
+        if (screen.seen(close) != null) screen.press(close) else screen.back()
+    }
 
     @Test fun finoAllaFirma() {
         fill()
@@ -92,7 +110,7 @@ class FormTest : SmokeBase() {
         } finally {
             before.forEach { (key, value) -> screen.shell("settings put system $key $value") }
         }
-        screen.press(R.string.pdf_fields_close)
+        shut()
         screen.press(R.string.pdf_write)
         screen.find(Samples.NAME)
         next()
