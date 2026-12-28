@@ -4,7 +4,9 @@ import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.launch
 import net.maxeo.casadoc.audio.SeekableAudio
+import net.maxeo.casadoc.books.NarratedBook
 import net.maxeo.casadoc.books.ShelfScan
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.ocr.OcrStore
 import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.ReadingPlaces
@@ -26,12 +28,16 @@ class VaultTraces(private val app: CasadocApp) {
             attempt { SeekableAudio.forget(f, File(app.cacheDir, "audio")) }
             if (!f.isFile) continue
             attempt { app.positions.forget(f) }
+            attempt { NarratedBook.forget(f, File(app.cacheDir, "books-audio")) }
             // queste si riconoscono dal contenuto: solo finché l'originale c'è
             attempt { app.ocr.forget(f) }
             attempt { app.bookmarks[OcrStore.key(f)] = null }
         }
         attempt { ShelfScan.forget(File(app.cacheDir, "books"), app.bookStore, files) }
         attempt { shared(files) }
+        // le copie di un'app morta a metà non dicono di chi sono: se ne vanno tutte, tranne quelle in uso
+        attempt { WorkFiles.clear() }
+        attempt { CameraMaking.tidy(app) }
         val paths = files.map { it.path }.toSet()
         attempt { Widgets.forget(app, paths) }
         // non si aspetta: qui si tiene ferma la libreria, e il thread principale può volerla
@@ -42,7 +48,7 @@ class VaultTraces(private val app: CasadocApp) {
     private fun shared(files: List<File>) {
         val sizes = files.map { it.name to it.length() }.toSet()
         for (f in app.shareFolder().walkBottomUp()) if (f.isFile && (f.name to f.length()) in sizes) f.delete()
-        // il casadoc intero e i suoi testi hanno altri nomi e altre misure: la loro cartella comincia col documento
+        // il casadoc intero, i suoi testi e quello che si è aperto da dentro hanno altri nomi e altre misure: la loro cartella comincia col documento
         val documents = files.mapNotNull(::documentOf).toSet()
         app.shareFolder().listFiles { f -> f.name.substringBefore('_') in documents }?.forEach { it.deleteRecursively() }
     }

@@ -22,6 +22,7 @@ import net.maxeo.casadoc.backup.Backups
 import net.maxeo.casadoc.backup.LibraryBackup
 import net.maxeo.casadoc.cloud.RemoteSecrets
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.log.AppLog
@@ -53,7 +54,7 @@ class AutoBackups(private val app: CasadocApp) {
             SavePlace.Downloads -> use(DownloadsShelf(app, part))
             is SavePlace.Remote -> {
                 if (app.remotes.find(place.account)?.locked != false) throw AutoException(AutoProblem.ACCOUNT)
-                app.remotes.use(place.account) { use(RemoteShelf(it, place.steps.last().id, part, File(app.cacheDir, "auto-backup"))) }
+                app.remotes.use(place.account) { use(RemoteShelf(it, place.steps.last().id, part, WorkFiles.folder("auto-backup"))) }
             }
         }
     }

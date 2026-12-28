@@ -22,6 +22,7 @@ import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.FileOperations
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.ManifestItem
@@ -56,7 +57,7 @@ class RetouchTarget(val file: File, val item: ManifestItem, val document: Docume
 /** La foto aperta nel ritocco, e i passi fatti. */
 class PhotoEditing(private val app: Context, val target: RetouchTarget, val photo: RetouchPhoto) {
     /** I punti della foto a cui si tolgono le macchie; servono solo se si comincia a farlo. */
-    private val folder = File(Retouching.folder(app), "points-${UUID.randomUUID()}")
+    private val folder = File(Retouching.folder(), "points-${UUID.randomUUID()}")
     val store by lazy { PixelStore(folder) }
     private var whole: PixelRef? = null
     private val previews = HashMap<String?, LookPreview>()
@@ -248,7 +249,7 @@ class Retouching(private val model: AppViewModel) {
             val folder = file!!.parentFile!!
             return NewPlace.Phone(folder, volume!!).create(Library.fileName(free(onPhone(folder, extension)), ".$extension"), size, write)
         }
-        val work = folder(app)
+        val work = folder()
         // un allegato si copia dentro il suo documento: per un momento ce ne sono due
         if (app.cacheDir.roomLeft() < size * (if (document != null) 2 else 1) + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
         val temp = File(work, UUID.randomUUID().toString())
@@ -318,7 +319,7 @@ class Retouching(private val model: AppViewModel) {
     }
 
     companion object {
-        /** Dove nasce una copia prima di entrare nella libreria; si svuota anche quando l'app si riapre. */
-        fun folder(context: Context) = File(context.cacheDir, "retouch")
+        /** Dove nasce una copia prima di entrare nella libreria. */
+        fun folder() = WorkFiles.folder("retouch")
     }
 }

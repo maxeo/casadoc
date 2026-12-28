@@ -400,7 +400,7 @@ class PhotoEditor(private val model: AppViewModel) {
         // un file che ha già i livelli parte dal suo formato; una foto dove se ne sono aggiunti da PSD, perché unirli non si può disfare
         val keep = s.info.format ?: SaveFormat.PSD.takeIf { PhotoFiles.layered(s.project) }
         val first = if (PhotoFiles.holed(s.project)) ExportFormat.PNG else ExportFormat.JPG
-        return ExportState(app, ProjectSource(s.project, s.store), exif, Retouching.folder(app), layered, keep?.name, first) { typed, layer, extension ->
+        return ExportState(app, ProjectSource(s.project, s.store), exif, Retouching.folder(), layered, keep?.name, first) { typed, layer, extension ->
             named(s, typed, layer?.let { SaveFormat.valueOf(it).extension } ?: extension, layer != null)
         }.also { exported = s to it }
     }
@@ -433,7 +433,7 @@ class PhotoEditor(private val model: AppViewModel) {
         val project = s.project
         if (app.files.state.value == null) saving = true
         app.files.start(UiText(R.string.retouch_saving_photo)) { progress ->
-            val work = Retouching.folder(app)
+            val work = Retouching.folder()
             val temp = File(work, UUID.randomUUID().toString())
             try {
                 if (!work.isDirectory && !work.mkdirs()) throw FileProblem(net.maxeo.casadoc.files.FileOperations.NO_SPACE)
@@ -507,7 +507,7 @@ class PhotoEditor(private val model: AppViewModel) {
                 val title = model.describe(uri).first.substringBeforeLast('.')
                 val own = uri.takeIf { it.scheme == "file" || it.authority == "${app.packageName}.files" }?.path?.let(::File)?.takeIf { it.isFile }
                 if (own != null) return@map bring(s, own, title)
-                val copy = File(Retouching.folder(app).also { it.mkdirs() }, UUID.randomUUID().toString())
+                val copy = File(Retouching.folder().also { it.mkdirs() }, UUID.randomUUID().toString())
                 try {
                     (app.contentResolver.openInputStream(uri) ?: throw FileProblem(UiText(R.string.common_file_gone))).use { input -> copy.outputStream().use { input.copyTo(it, 1 shl 16) } }
                     bring(s, copy, title)

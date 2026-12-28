@@ -6,6 +6,7 @@ import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.edit.PagesGoal
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
@@ -86,7 +87,7 @@ class PagesSaving(private val model: AppViewModel) {
         val item = if (document == null) model.itemOf(File(goal.item)) else document.manifest.attachments.firstOrNull { it.id == goal.item }
         val file = if (item == null) null else document?.file(item.file) ?: File(goal.item)
         if (item == null || file?.isFile != true) throw CasadocException(UiText(R.string.common_file_gone))
-        val whole = File(app.cacheDir, "photo-pdf/whole-${System.nanoTime()}.pdf")
+        val whole = WorkFiles.file("photo-pdf", "pdf")
         try {
             making.make(making.photos.toList(), progress, file, model.locks.of(file)?.open?.password.orEmpty()) { it.copyTo(whole) }
             withContext(Dispatchers.Main) { model.saveCopy(document, item, file, tr(R.string.library_suffix_edited), making::close) { target, _ -> whole.copyTo(target, true) }.join() }

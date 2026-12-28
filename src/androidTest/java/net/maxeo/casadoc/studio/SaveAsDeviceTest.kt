@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.retouch.VideoSource
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.ClipSound
@@ -50,7 +51,7 @@ class SaveAsDeviceTest {
         val guess = SaveEstimate.of(context, p, choice, sources).bytes
         Log.i("SaveAsTest", "${made.name}: ${made.length()} byte (previsti $guess) in ${System.currentTimeMillis() - started} ms")
         assertEquals(name + "." + choice.format.extension, made.name)
-        assertFalse(File(context.cacheDir, "save-as").exists())
+        assertFalse(WorkFiles.folder("save-as").exists())
         return made
     }
 
@@ -125,7 +126,7 @@ class SaveAsDeviceTest {
             val p = if (format.group == SaveGroup.SOUND) VideoProject("l", "", List(60) { clip("land.mp4", 0, 10 * s) }) else mixed()
             assertThrows("$format $at", CancellationException::class.java) { save("annullato", p, SaveChoice(format), progress) }
             assertEquals(emptyList<File>(), out.listFiles().orEmpty().filter { it.name.startsWith("annullato") })
-            assertFalse(File(context.cacheDir, "save-as").exists())
+            assertFalse(WorkFiles.folder("save-as").exists())
         }
     }
 

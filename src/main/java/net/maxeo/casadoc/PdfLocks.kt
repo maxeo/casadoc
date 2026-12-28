@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.files.FileOperations
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.pdf.PageText
 import net.maxeo.casadoc.pdf.tools.PdfAccess
@@ -69,7 +70,7 @@ class PdfLocks(private val app: CasadocApp, private val scope: CoroutineScope) {
         if (all[file] == null) all[file] = new(false)
     }
 
-    private fun new(known: Boolean) = PdfLock(File(folder(app), UUID.randomUUID().toString()), known)
+    private fun new(known: Boolean) = PdfLock(File(folder(), UUID.randomUUID().toString()), known)
 
     /** Prova ad aprirlo con la password scritta. */
     fun open(file: File) {
@@ -143,6 +144,6 @@ class PdfLocks(private val app: CasadocApp, private val scope: CoroutineScope) {
     fun closeAll() = all.keys.toList().forEach(::close)
 
     companion object {
-        fun folder(app: CasadocApp) = File(app.cacheDir, "pdf-open")
+        fun folder() = WorkFiles.folder("pdf-open")
     }
 }
