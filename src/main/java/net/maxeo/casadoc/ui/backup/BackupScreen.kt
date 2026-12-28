@@ -70,12 +70,7 @@ import net.maxeo.casadoc.ui.guides.HowToButton
 @Composable
 fun BackupScreen(model: AppViewModel) {
     val backups = model.backups
-    val close = {
-        backups.open = false
-        // la password scritta a metà non resta in giro
-        backups.setup = null
-        backups.stuck = null
-    }
+    val close = backups::close
     BackHandler(onBack = close)
     val job by model.app.files.state.collectAsState()
     val pick = rememberFilePicker(PickKind.FILES, multiple = false) { uris -> uris.firstOrNull()?.let { backups.check(it, null) } }

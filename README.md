@@ -18,12 +18,16 @@ opens right there. No account, no ads and no analytics.
   in `Movies/CasaDoc` on your phone; nothing is sent to anyone.
 - **Video editor**: several video and audio tracks, cuts, effects, transitions, text, two-camera layouts, music, noise reduction and your voice
   recorded while you watch, all on the phone.
+- **Photo editor**: layers, masks, selections, adjustments, healing and clone, text and shapes. Opens and saves PSD, OpenRaster, GIMP and Krita
+  files with their layers.
 - **Convert**: documents, photos, books, tables, video, audio and archives to other formats.
 - **Document scanner**: paper to PDF with searchable text, or to images; more pages can be added to an existing PDF. It needs Google Play
   services; without them, photos can be used.
 - **Text recognition and read aloud**. The word being read is highlighted on the page, and the reading can be saved as an audio file.
 - **Library**: files, notes with checkboxes, photos and recordings, in folders. Notes can be packed in a single `.casadoc` file, an
   [open format](docs/casadoc-format.md) (specification in Italian).
+- **Vault**: a folder of the library where documents are encrypted, opened with the fingerprint, face or PIN ([how](docs/vault-format.md)).
+- **Backups**: the whole library in one file, also automatic, on the phone or on a server, with a password if you want one.
 - **Servers and cloud**: add your own connections, then browse, open, edit and copy their files like the ones on the phone.
 - **Installed apps**: size, permissions and last use; extract an APK or uninstall.
 
@@ -40,8 +44,8 @@ notifications are all optional: the app explains them at the first start and ask
 ## Install
 
 Android 10 or later, 64-bit. Download the APK from the releases page of this repository, compare its SHA-256 with the `.sha256` file next to
-it, then open it on the phone. Updates install over the previous version. Uninstalling the app deletes its library: export what you want to
-keep first.
+it, then open it on the phone. Updates install over the previous version. Uninstalling the app deletes its library, unless you tell
+Android to keep its data: make a backup first.
 
 ## Build
 

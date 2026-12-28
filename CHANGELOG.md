@@ -50,6 +50,7 @@ The section of a version becomes the notes of its GitHub release.
 - If Android closes the app while a document is open and you have not seen the introduction yet, you find the document again, not the introduction over it
 - Damaged photos, books, documents, spreadsheets, emails and archives no longer hold up the thumbnails, the bookshelf or the app: a file that can't be read is left alone until it changes, and the bookshelf is saved as it is read
 - With the lock closed, a protected recording, document or audio file can only be paused from the notification, the headset and the widget. To go on listening, unlock CasaDoc
+- A file opened from another app while a book, the bookshelf, the Backup page or the video editor is open is shown at once. It used to stay hidden behind them
 - Opening a big file from another app can be cancelled, and stops before the phone is full
 - A “Thanks” page in Settings names the apps that gave us ideas, and for what
 - “Two cameras” is also there on phones that don't say whether they can do it, front and back in Full HD: turn it on to try. If yours can't, it goes back to one camera
@@ -69,7 +70,7 @@ The section of a version becomes the notes of its GitHub release.
 - Each automatic backup is read back and checked where it arrived. Only then is the oldest one removed, and only among those made automatically by this phone: the ones you made yourself are never touched
 - You type the password once. It isn't saved: the phone keeps a key made from it, protected by Android, and the password alone restores the backup on any phone
 - Settings always show when the last backup was made and when the next one is, or that there isn't one. If an automatic backup fails, Documents says why and what to do
-- With at least three documents and no backup for 30 days, Documents reminds you, also if you never asked for it. If you had turned the reminder off, it stays off
+- With at least three documents and no backup for 30 days, or for a week if you never made one, Documents reminds you, also if you never asked for it. If you had turned the reminder off, it stays off
 - “Save as” in the advanced editor is now a full screen: it shows the file you will get, with its size and weight, and keeps the Save button always at hand
 - More formats: AVIF and HEIC where the phone can write them, GIF, and under “Other formats” PDF, TIFF, BMP and TGA. Each one has its own options: quality or a maximum file size, transparency or a background color, fewer colors, print resolution
 - Choose width, height or percentage, with or without keeping the proportions; choose which photo data goes into the file, rename it, and save your favorite settings under a name

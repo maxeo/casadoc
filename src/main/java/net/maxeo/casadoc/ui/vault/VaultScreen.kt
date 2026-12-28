@@ -18,9 +18,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -51,6 +53,9 @@ fun VaultHost(model: AppViewModel) {
         BackHandler(onBack = flow::back)
         val open = model.app.vault.open
         val setup = flow.setup
+        // il riconoscimento di Android, chiudendosi, ridarebbe la tastiera alla pagina dopo, che non ha niente da scrivere
+        val keyboard = LocalSoftwareKeyboardController.current
+        if (flow.busy) LaunchedEffect(Unit) { keyboard?.hide() }
         // ogni pagina comincia dall'alto
         when (val page = flow.page) {
             Page.HOME -> if (open != null) key(open) { VaultItemsScreen(model, flow::openSettings, flow::addCode, add) } else ClosedPage(model, activity)

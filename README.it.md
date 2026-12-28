@@ -12,16 +12,20 @@ apre lì. Non chiede account, non ha pubblicità né statistiche.
   Strumenti restano sul telefono in `Movies/CasaDoc`; niente viene inviato a nessuno.
 - **Editor video**: più tracce video e audio, tagli, effetti, transizioni, testi, due fotocamere, musica, riduzione del rumore e la tua voce
   registrata mentre guardi, tutto sul telefono.
+- **Editor foto**: livelli, maschere, selezioni, regolazioni, cerotto e timbro, testi e forme. Apre e salva PSD, OpenRaster, GIMP e Krita coi
+  loro livelli.
 - **Conversioni**: documenti, foto, libri, tabelle, video, audio e archivi in altri formati.
 - **Scanner**: i fogli diventano un PDF col testo da cercare, o immagini. Usa i servizi di Google del telefono; senza, bastano le foto.
 - **Libreria**: file, appunti con caselle, foto e registrazioni, in cartelle. Il formato `.casadoc` è [aperto](docs/casadoc-format.md).
+- **Cassaforte**: una cartella della libreria coi documenti cifrati, che si apre con l'impronta, il volto o il PIN ([come](docs/vault-format.md)).
+- **Copie di sicurezza**: tutta la libreria in un file, anche in automatico, sul telefono o su un server, e se vuoi con una password.
 - **Server e cloud**: aggiungi i tuoi collegamenti e ne sfogli, apri, modifichi e copi i file come quelli del telefono.
 - **Testo e voce**: riconosce il testo nelle immagini e legge i documenti ad alta voce, evidenziando la parola.
 
 Che cosa succede ai tuoi dati è scritto nell'[informativa](store/privacy/it.md).
 
 **Installare**: Android 10 o successivo, a 64 bit. Si scarica l'APK dalla pagina delle release, si confronta l'impronta SHA-256 e lo si apre
-sul telefono. Disinstallando l'app si cancella la sua libreria: prima esporta quello che vuoi tenere.
+sul telefono. Disinstallando l'app si cancella la sua libreria, a meno di dire ad Android di tenerne i dati: prima fai una copia di sicurezza.
 
 **Compilare**: JDK 17 e Android SDK, poi `./gradlew testDebugUnitTest assembleDebug`. Il resto è in
 [docs/development.md](docs/development.md) (in inglese).
