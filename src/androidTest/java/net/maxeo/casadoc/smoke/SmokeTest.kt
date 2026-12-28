@@ -215,12 +215,12 @@ class SmokeTest : SmokeBase() {
             screen.press(R.string.studio_split)
             screen.wait("il pezzo diviso") { true.takeIf { lengths() == listOf(3_000_000L, 1_000_000L, 2_000_000L) } }
             assertEquals(1, session.selected)
-            // l'indicatore è su un altro pezzo: si divide quello, e quello scelto resta scelto
+            // l'indicatore è su un altro pezzo: non si taglia niente, e quello scelto resta scelto
             at(1_000_000, 1)
             screen.press(R.string.studio_split)
-            screen.wait("l'altro pezzo diviso") { true.takeIf { lengths() == listOf(1_000_000L, 2_000_000L, 1_000_000L, 2_000_000L) } }
+            screen.find(R.string.studio_split_chosen)
+            assertEquals(listOf(3_000_000L, 1_000_000L, 2_000_000L), lengths())
             assertEquals("due", session.project.clips[session.selected].id)
-            screen.press(R.string.document_undo)
             screen.press(R.string.document_undo)
             screen.wait("il montaggio com'era") { true.takeIf { session.project.clips == project.clips } }
         } finally {

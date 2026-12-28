@@ -414,6 +414,22 @@ function continueBlock(view: EditorView): boolean {
   return true;
 }
 
+// A capo in fondo a un grassetto o a un altro stile: prima si esce dal segno che lo chiude, se no resterebbe sulla riga dopo
+function leaveStyle(view: EditorView): boolean {
+  const { state } = view, range = state.selection.main;
+  if (state.selection.ranges.length > 1 || !range.empty) return false;
+  let at = range.head;
+  // dal più interno: due stili possono chiudersi insieme
+  for (const s of spansOf(state.doc, lineOf(state, at)).reverse()) {
+    const w = STYLES.find((x) => x.kind === s.kind)?.sign.length;
+    if (w && s.to - w === at) at = s.to;
+  }
+  // grassetto e corsivo insieme: «***» si legge come grassetto e un asterisco
+  while (at !== range.head && state.sliceDoc(at - 1, at + 1) === "**") at++;
+  if (at !== range.head) view.dispatch({ selection: { anchor: at } });
+  return false;
+}
+
 // Cancella all'inizio del testo di un titolo, di una voce o di una citazione: via il segno, non un carattere alla volta
 function removeMark(view: EditorView): boolean {
   const { state } = view, range = state.selection.main;
@@ -510,6 +526,7 @@ const peers = StateField.define<{ list: PlacedPeer[]; deco: DecorationSet }>({
 
 // i tasti e l'aspetto dal vivo: li usa ./editor.ts, che l'aspetto lo accende e lo spegne
 export const liveKeys: readonly KeyBinding[] = [
+  { key: "Enter", run: leaveStyle },
   { key: "Enter", run: continueBlock },
   { key: "Backspace", run: removeMark },
   { key: "Mod-b", run: (v) => { toggleWrap(v, "**"); return true; } },

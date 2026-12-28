@@ -93,6 +93,20 @@ const tests = {
     assert.equal(await chosen.text(), "uno *X*");
     await chosen.page.close();
   },
+  async "A capo in fondo a uno stile non ne spezza i segni"() {
+    const e = await open({ text: "- ciao", from: 6, to: 6 });
+    await e.run("format", "bold");
+    await e.run("format", "italic");
+    await e.page.keyboard.type("X");
+    await e.page.keyboard.press("Enter");
+    await e.page.keyboard.type("due");
+    assert.equal(await e.text(), "- ***ciaoX***\n- due");
+    await e.page.close();
+    const half = await open({ text: "un **testo forte** qui", from: 10, to: 10 });
+    await half.page.keyboard.press("Enter");
+    assert.equal(await half.text(), "un **testo \nforte** qui".replace("testo \n", "testo\n "));
+    await half.page.close();
+  },
   async "un elenco numerato continua quello sopra"() {
     const e = await open({ text: "1. uno\n2. due\n", from: 14, to: 14 });
     await e.run("format", "number");

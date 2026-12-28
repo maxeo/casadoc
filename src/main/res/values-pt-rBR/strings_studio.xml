@@ -54,6 +54,7 @@
     <string name="studio_remove">Excluir</string>
     <string name="studio_leave">Soltar</string>
     <string name="studio_split_inside">Vá para dentro de um clipe para dividi-lo</string>
+    <string name="studio_split_chosen">Vá para dentro do clipe selecionado para dividi-lo</string>
     <string name="studio_split_done">Dividido em dois</string>
     <string name="studio_mark_move">Primeiro vá até o fim do trecho</string>
     <string name="studio_copied">Copiado: mova-se e toque em “Colar”</string>

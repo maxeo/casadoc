@@ -735,10 +735,12 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
             val sound = SoundEdits.find(s.project, s.selectedSound)
             // il pezzo scelto resta scelto: è la parte prima del taglio, come per voci e pezzi sovrapposti
             fun split() {
-                val chosen = s.project.clips.getOrNull(s.selected)?.id
+                val chosen = s.project.clips.getOrNull(s.selected)
                 val next = Edits.split(s.project, s.position) { VideoProjects.newId() } ?: return say(UiText(R.string.studio_split_inside))
+                // l'indicatore è su un altro pezzo: tagliare quello sarebbe una sorpresa
+                if (chosen != null && chosen in next.clips) return say(UiText(R.string.studio_split_chosen))
                 s.step(next)
-                s.selected = s.project.clips.indexOfFirst { it.id == chosen }
+                s.selected = s.project.clips.indexOfFirst { it.id == chosen?.id }
                 say(UiText(R.string.studio_split_done))
             }
             if (sound != null) {

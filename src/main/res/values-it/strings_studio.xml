@@ -54,6 +54,7 @@
     <string name="studio_remove">Elimina</string>
     <string name="studio_leave">Lascia</string>
     <string name="studio_split_inside">Spostati dentro un pezzo per dividerlo</string>
+    <string name="studio_split_chosen">Spostati dentro il pezzo scelto per dividerlo</string>
     <string name="studio_split_done">Diviso in due</string>
     <string name="studio_mark_move">Spostati prima sulla fine del tratto</string>
     <string name="studio_copied">Copiato: spostati e tocca «Incolla»</string>

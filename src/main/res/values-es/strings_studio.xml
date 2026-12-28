@@ -54,6 +54,7 @@
     <string name="studio_remove">Eliminar</string>
     <string name="studio_leave">Soltar</string>
     <string name="studio_split_inside">Ponte dentro de un fragmento para dividirlo</string>
+    <string name="studio_split_chosen">Ponte dentro del fragmento seleccionado para dividirlo</string>
     <string name="studio_split_done">Dividido en dos</string>
     <string name="studio_mark_move">Ve primero hasta el final del tramo</string>
     <string name="studio_copied">Copiado: muévete y toca «Pegar»</string>
