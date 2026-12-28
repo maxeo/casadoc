@@ -26,6 +26,7 @@ The section of a version becomes the notes of its GitHub release.
 - Phone starts with the search field, then storage, recent files, categories and folders. Links to network and cloud folders are at the top if you have any, otherwise at the bottom. “Convert” is in Tools and in the menu of each file
 - The phone's own Documents folder is now called “Documents folder”, so it isn't mistaken for Documents in CasaDoc, and messages about something saved in Documents have “Show”
 - On Android 12 the app could close while asking for the password of a PDF opened from another app
+- The app could close while starting, for example when you opened a file from another app with no documents yet
 - With a very old Android System WebView, notes, texts, Office files, books, 3D models and guides stayed blank or on “Opening…”: now you are told why, with a button to update it
 - On Android 12 the widgets “Recent” and “To do” and others have their preview again, instead of a grey box, when you add them
 - Opening a file from another app while you are writing closes the keyboard, so it no longer covers the file. What you wrote stays
