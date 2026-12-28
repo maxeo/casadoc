@@ -10,6 +10,7 @@ The section of a version becomes the notes of its GitHub release.
 - In a PDF that scrolls down, the page number at the top and the page “Edit” opens are now those of the page you are looking at: the first at the top of the document, the last at the bottom
 - Saving from the advanced editor starts from a finished picture, JPG or PNG if parts are see-through, with the layered formats one tap below. If you added text, drawings or other photos it starts from PSD, so the layers aren't lost; the format you pick is remembered
 - With a clip selected in the video editor, “Split” is the first button of the bar, as it already was with nothing selected: no need to deselect the clip first
+- In a note, tapping a checkbox, a list, a heading or a quote on an empty line puts the cursor after the mark: what you type no longer ends up before it. Bold and italic keep the cursor in the word instead of selecting it, and a numbered list goes on from the one above
 
 ## 0.4.12
 

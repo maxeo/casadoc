@@ -265,7 +265,7 @@ private val PHRASES = mapOf(
     "match case" to R.string.edit_match_case, "regexp" to R.string.edit_regex, "by word" to R.string.edit_whole_word, "replace" to R.string.edit_replace, "replace all" to R.string.edit_replace_all,
     "close" to R.string.edit_close_find, "current match" to R.string.edit_current_match, "on line" to R.string.edit_on_line, "replaced match on line $" to R.string.edit_replaced_on_line,
     "replaced $ matches" to R.string.edit_replaced_count, "Go to line" to R.string.edit_go_to_line, "go" to R.string.edit_go, "Selection deleted" to R.string.edit_selection_deleted,
-    "replace all matches" to R.string.edit_replace_all_label, "Fatto" to R.string.edit_task_done, "Da fare" to R.string.edit_task_to_do,
+    "replace all matches" to R.string.edit_replace_all_label, "Fatto" to R.string.edit_task_done, "Da fare" to R.string.edit_task_to_do, "collegamento" to R.string.edit_link,
 )
 
 /** L'editor di [live] a tutta altezza; con [focus] si comincia subito a scrivere. [images] è la cartella delle immagini del documento. */
