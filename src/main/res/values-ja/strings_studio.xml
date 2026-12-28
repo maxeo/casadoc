@@ -10,7 +10,6 @@
     <string name="studio_record_detail">カメラを開き、撮影した映像を最後に追加します</string>
     <string name="studio_delete_title">プロジェクトを削除しますか？</string>
     <string name="studio_delete_text">「%1$s」は一覧から消えます。使っている動画はそのまま残ります。</string>
-    <string name="studio_export_menu">書き出す…</string>
     <string name="studio_duplicate">コピーを作成</string>
     <string name="studio_copy_name">%1$s（コピー）</string>
     <string name="studio_copy_name_number">%1$s（コピー %2$d）</string>
@@ -134,7 +133,6 @@
     <string name="studio_no_audio">「%1$s」には使える音声がありません</string>
     <string name="studio_cannot_replace">「%1$s」は使えません。同じ種類で、同じ長さ以上のファイルが必要です</string>
     <string name="studio_cannot_separate">この区間には2つ目の映像がないため、分けるものがありません</string>
-    <string name="studio_export_title">コピーを書き出す</string>
     <string name="studio_quality">画質</string>
     <string name="studio_same">元と同じ</string>
     <string name="studio_lighter">軽め</string>
@@ -143,7 +141,6 @@
     <string name="studio_export_hdr">動画はHDRです。コピーは通常の色のSDRになります。</string>
     <string name="studio_exporting">動画を書き出しています</string>
     <string name="studio_export_started">動画を書き出しています。アプリを離れても続きます</string>
-    <string name="studio_exported">動画をMovies/CasaDocに書き出しました</string>
     <string name="studio_export_failed">動画を書き出せませんでした</string>
     <string name="studio_missing_export">プロジェクトのファイルが見つかりません。探すか、取り除いてください</string>
     <string name="studio_missing">ファイル「%1$s」が見つかりません</string>

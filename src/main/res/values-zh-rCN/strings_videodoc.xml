@@ -4,7 +4,6 @@
     <string name="videodoc_kind">视频项目</string>
     <string name="videodoc_name_detail">保留完整的原始素材：效果、布局和剪辑以后仍可修改</string>
     <string name="videodoc_simple_detail">一个 MP4 文件，按录制时的样子合成。单独的素材会被丢弃</string>
-    <string name="videodoc_save_as">另存为 CasaDoc 视频</string>
     <string name="videodoc_save_as_detail">保存在“文档”中的文档，内含全部原始文件，可以继续编辑</string>
     <string name="videodoc_saving">正在保存 CasaDoc 视频</string>
     <string name="videodoc_saved">CasaDoc 视频已保存到“文档”</string>

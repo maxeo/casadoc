@@ -10,7 +10,6 @@
     <string name="studio_record_detail">카메라를 열고 촬영한 영상을 끝에 붙입니다</string>
     <string name="studio_delete_title">프로젝트를 삭제하시겠습니까?</string>
     <string name="studio_delete_text">“%1$s” 프로젝트가 목록에서 사라집니다. 사용한 동영상은 그대로 남습니다.</string>
-    <string name="studio_export_menu">내보내기…</string>
     <string name="studio_duplicate">사본 만들기</string>
     <string name="studio_copy_name">%1$s (사본)</string>
     <string name="studio_copy_name_number">%1$s (사본 %2$d)</string>
@@ -134,7 +133,6 @@
     <string name="studio_no_audio">“%1$s”에 사용할 수 있는 오디오가 없습니다</string>
     <string name="studio_cannot_replace">“%1$s”은(는) 맞지 않습니다. 같은 종류이고 길이가 같거나 더 긴 파일이어야 합니다</string>
     <string name="studio_cannot_separate">이 구간에는 두 번째 영상이 없어 분리할 것이 없습니다</string>
-    <string name="studio_export_title">사본 내보내기</string>
     <string name="studio_quality">화질</string>
     <string name="studio_same">원본과 같게</string>
     <string name="studio_lighter">더 가볍게</string>
@@ -143,7 +141,6 @@
     <string name="studio_export_hdr">HDR 동영상입니다. 사본은 일반 색상의 SDR이 됩니다.</string>
     <string name="studio_exporting">동영상 내보내는 중</string>
     <string name="studio_export_started">동영상 내보내는 중: 앱을 나가도 계속됩니다</string>
-    <string name="studio_exported">동영상을 Movies/CasaDoc에 내보냈습니다</string>
     <string name="studio_export_failed">동영상을 내보내지 못했습니다</string>
     <string name="studio_missing_export">프로젝트 파일이 없습니다. 파일을 찾거나 제거하세요</string>
     <string name="studio_missing">“%1$s” 파일이 없습니다</string>

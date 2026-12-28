@@ -10,7 +10,6 @@
     <string name="studio_record_detail">Ouvre l’appareil photo et ajoute la séquence à la fin</string>
     <string name="studio_delete_title">Supprimer le projet\u00A0?</string>
     <string name="studio_delete_text">«\u00A0%1$s\u00A0» disparaît de la liste. Les vidéos qu’il utilise restent où elles sont.</string>
-    <string name="studio_export_menu">Exporter…</string>
     <string name="studio_duplicate">Créer une copie</string>
     <string name="studio_copy_name">%1$s (copie)</string>
     <string name="studio_copy_name_number">%1$s (copie %2$d)</string>
@@ -134,7 +133,6 @@
     <string name="studio_no_audio">«\u00A0%1$s\u00A0» n’a pas de son utilisable</string>
     <string name="studio_cannot_replace">«\u00A0%1$s\u00A0» ne convient pas\u00A0: il faut un fichier du même type et au moins aussi long</string>
     <string name="studio_cannot_separate">La seconde prise n’a rien dans ce passage\u00A0: il n’y a rien à séparer</string>
-    <string name="studio_export_title">Exporter une copie</string>
     <string name="studio_quality">Qualité</string>
     <string name="studio_same">Comme l’original</string>
     <string name="studio_lighter">Plus léger</string>
@@ -143,7 +141,6 @@
     <string name="studio_export_hdr">La vidéo est en HDR\u00A0: la copie sera en SDR, avec des couleurs ordinaires.</string>
     <string name="studio_exporting">Exportation de la vidéo</string>
     <string name="studio_export_started">Exportation de la vidéo\u00A0: vous pouvez quitter l’appli, cela continue</string>
-    <string name="studio_exported">Vidéo exportée dans Movies/CasaDoc</string>
     <string name="studio_export_failed">Impossible d’exporter la vidéo</string>
     <string name="studio_missing_export">Il manque un fichier du projet\u00A0: cherchez-le ou retirez-le</string>
     <string name="studio_missing">Le fichier «\u00A0%1$s\u00A0» est introuvable</string>

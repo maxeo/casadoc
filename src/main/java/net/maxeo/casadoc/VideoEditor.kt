@@ -15,14 +15,23 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.createVideo
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.studio.MontageExport
+import net.maxeo.casadoc.studio.SaveEstimate
+import net.maxeo.casadoc.studio.Sources
+import net.maxeo.casadoc.studio.abilities
+import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.ui.files.FileJobs
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.History
 import net.maxeo.casadoc.video.Overlay
+import net.maxeo.casadoc.video.SaveChoice
+import net.maxeo.casadoc.video.SaveFormat
+import net.maxeo.casadoc.video.SaveGroup
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
+import net.maxeo.casadoc.video.heard
 import java.io.File
 import java.io.IOException
 
@@ -303,7 +312,7 @@ class VideoEditor(private val model: AppViewModel) {
         app.files.start(UiText(R.string.videodoc_saving)) { progress ->
             app.library.createVideo(project, project.name.ifBlank { tr(R.string.common_video) }, folder, take = false, progress, studio::cover)
             app.changed()
-            net.maxeo.casadoc.ui.Notice(UiText(R.string.videodoc_saved))
+            Notice(UiText(R.string.videodoc_saved))
         }
     }
 
@@ -340,21 +349,49 @@ class VideoEditor(private val model: AppViewModel) {
         }
     }
 
-    /** Esporta [project] come le altre operazioni sui file: va avanti anche uscendo dall'app, e si annulla. */
-    fun export(project: VideoProject, light: Boolean) {
-        if (app.files.state.value != null) return model.say(UiText(R.string.files_busy))
-        app.files.start(UiText(R.string.studio_exporting), secret = studio.projects.isDocument(project.id)) { progress ->
-            val made = net.maxeo.casadoc.studio.MontageExport(app, net.maxeo.casadoc.studio.Sources(app), project, light).run(progress)
-            val folder = made.parentFile?.let { "${it.parentFile?.name}/${it.name}" }.orEmpty()
-            net.maxeo.casadoc.ui.Notice(UiText(R.string.cam_exported_to, folder), made, videoExport = true)
+    /** Il montaggio per cui è aperto «Salva come…»; [folder] è la cartella del documento. */
+    class SavingAs(val project: VideoProject, val document: Boolean, val folder: String?, val sources: Sources, val ready: SaveEstimate)
+
+    var savingAs by mutableStateOf<SavingAs?>(null)
+
+    /** Apre «Salva come…» sul progetto o sul documento [id], con l'ultima scelta fatta. */
+    fun saveAs(id: String) {
+        app.scope.launch(Dispatchers.Main) {
+            flush()
+            val asked = withContext(Dispatchers.IO) {
+                val p = studio.projects.load(id)?.takeIf { it.clips.isNotEmpty() } ?: return@withContext null
+                if (p.files.any { !it.isFile }) return@withContext UiText(R.string.studio_missing_export)
+                val sources = Sources(app)
+                val document = studio.projects.isDocument(id)
+                SavingAs(p, document, if (document) app.library.folderOf(id) else null, sources, SaveEstimate.of(app, p, abilities.possible(lastChoice, p, p.heard(sources::audio), document), sources))
+            }
+            if (asked is SavingAs) savingAs = asked else model.say(asked as? UiText ?: UiText(R.string.common_damaged_or_unreadable))
         }
-        model.say(UiText(R.string.studio_export_started))
+    }
+
+    private var lastChoice: SaveChoice
+        get() = SaveChoice(SaveFormat.entries.firstOrNull { it.name == prefs.getString(SAVED_AS, null) } ?: SaveFormat.MP4, prefs.getBoolean(LIGHT, false), prefs.getBoolean(COMPACT, false))
+        set(value) = prefs.edit().putString(SAVED_AS, value.format.name).putBoolean(LIGHT, value.light).putBoolean(COMPACT, value.compact).apply()
+
+    /** Fa [choice] di [project] come le altre operazioni sui file: va avanti anche uscendo dall'app, e si annulla. */
+    fun save(project: VideoProject, choice: SaveChoice) {
+        lastChoice = choice
+        val format = choice.format
+        if (format == SaveFormat.CASADOC) return saveAsDocument(project)
+        if (app.files.state.value != null) return model.say(UiText(R.string.files_busy))
+        app.files.start(UiText(if (format.group == SaveGroup.VIDEO) R.string.studio_exporting else R.string.saveas_saving), secret = studio.projects.isDocument(project.id)) { progress ->
+            val made = if (format.group == SaveGroup.PROJECT) SaveEstimate.writeProject(app, project, format, progress)
+                else MontageExport(app, Sources(app), project, choice.light, format = format, codec = abilities.codec(choice)).run(progress)
+            val folder = made.parentFile?.let { "${it.parentFile?.name}/${it.name}" }.orEmpty()
+            Notice(UiText(if (format.played) R.string.cam_exported_to else R.string.saveas_saved, folder), made, videoExport = format.played)
+        }
+        model.say(UiText(if (format.group == SaveGroup.VIDEO) R.string.studio_export_started else R.string.saveas_started))
     }
 
     /** Un progetto nuovo col video [file], aperto nell'editor; il nome è quello del file. */
     fun openFile(file: File) {
         app.scope.launch(Dispatchers.Main) {
-            val clip = withContext(Dispatchers.IO) { clipOf(file) { net.maxeo.casadoc.studio.Sources(app).length(it) } }
+            val clip = withContext(Dispatchers.IO) { clipOf(file) { Sources(app).length(it) } }
             if (clip == null) return@launch model.say(UiText(R.string.studio_cannot_use, file.name))
             val p = writing { studio.projects.create(file.nameWithoutExtension, listOf(clip)) } ?: return@launch
             studio.open = p.id
@@ -364,10 +401,13 @@ class VideoEditor(private val model: AppViewModel) {
     companion object {
         private const val OPEN = "open"
         private const val POSITION = "position"
+        private const val SAVED_AS = "saved_as"
+        private const val LIGHT = "light"
+        private const val COMPACT = "compact"
 
         /** Un pezzo con tutto [file]: una foto resta ferma 3 secondi. Null se il video non dice quanto dura. */
         fun clipOf(file: File, length: (File) -> Long): Clip? {
-            if (net.maxeo.casadoc.studio.Sources.isPhoto(file)) return Clip(VideoProjects.newId(), file, 0, Edits.PHOTO, still = true)
+            if (Sources.isPhoto(file)) return Clip(VideoProjects.newId(), file, 0, Edits.PHOTO, still = true)
             val l = length(file)
             return if (l <= 0) null else Clip(VideoProjects.newId(), file, 0, l)
         }

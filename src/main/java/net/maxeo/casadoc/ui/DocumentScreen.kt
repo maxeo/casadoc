@@ -158,6 +158,7 @@ fun DocumentActions(model: AppViewModel, d: Document) {
     IconAction(Icons.Share, stringResource(R.string.common_share)) { sharing = ShareRequest(d.id, save = false) }
     OverflowMenu(stringResource(R.string.common_more), buildList {
         add(MenuAction(Icons.Save, stringResource(R.string.common_copy_to)) { sharing = ShareRequest(d.id, save = true) })
+        if (d.video?.clips?.isNotEmpty() == true) add(MenuAction(Icons.Film, stringResource(R.string.photoedit_save_as)) { model.videoEditor.saveAs(d.id) })
         if (d.canRename) add(MenuAction(Icons.Edit, stringResource(R.string.common_rename)) { renaming = true })
         if (d.manifest.attachments.isNotEmpty()) add(MenuAction(Icons.Open, stringResource(R.string.library_unpack)) { model.bundles.unpack(d.id) })
         add(MenuAction(Icons.Info, stringResource(R.string.common_info)) { informing = true })
