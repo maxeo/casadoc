@@ -57,11 +57,15 @@ internal fun AutoBackupPanel(model: AppViewModel, idle: Boolean) {
         Column(Modifier.padding(vertical = 8.dp)) {
             Status(model)
             SettingsDivider()
-            Toggle(stringResource(R.string.backup_auto_title), stringResource(R.string.backup_auto_detail), state.on || setup != null) { on ->
-                if (on) backups.setup = AutoSetup() else {
-                    backups.setup = null
-                    if (state.on) auto.turnOff()
+            // l'interruttore c'è solo quando le copie sono accese: prima si impostano, e finché non si tocca «Attiva» non ne parte nessuna
+            if (state.on) Toggle(stringResource(R.string.backup_auto_title), stringResource(R.string.backup_auto_detail), true) {
+                backups.setup = null
+                auto.turnOff()
+            } else {
+                PickRow(stringResource(R.string.backup_auto_title), stringResource(R.string.backup_auto_detail), stringResource(if (setup == null) R.string.backup_auto_setup else R.string.common_cancel)) {
+                    if (setup?.busy != true) backups.setup = if (setup == null) AutoSetup() else null
                 }
+                if (setup != null) Banner(Icons.Info, stringResource(R.string.backup_auto_unfinished), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }
             if (state.on || setup != null) {
                 Options(model)

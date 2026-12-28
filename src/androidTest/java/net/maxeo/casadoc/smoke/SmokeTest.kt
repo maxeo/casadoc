@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
 import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.Section
@@ -30,6 +31,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -188,6 +190,29 @@ class SmokeTest : SmokeBase() {
         screen.press(R.string.backup_title)
         arrives(download(Samples.SENTENCE))
         screen.wait("il testo del file") { true.takeIf { screen.contains(Samples.SENTENCE) } }
+    }
+
+    /** L'interruttore delle copie automatiche è acceso solo quando lo sono: mentre si impostano no, e chi esce a metà lo legge. */
+    @Test fun leCopieAutomaticheAMeta() {
+        assumeFalse("qui le copie automatiche sono già accese", app.autoBackups.state.on)
+        fun switched() = generateSequence(screen.reach(screen.text(R.string.backup_auto_title))) { it.parent }.take(3).any { it.isCheckable && it.isChecked }
+        screen.launch()
+        screen.press(R.string.common_settings)
+        screen.press(R.string.backup_title)
+        screen.press(R.string.backup_auto_title)
+        screen.find(R.string.backup_auto_every)
+        assertFalse("l'interruttore è già acceso", switched())
+        screen.back()
+        screen.find(R.string.backup_auto_not_on)
+        assertFalse(app.autoBackups.state.on)
+        screen.press(R.string.backup_title)
+        assertFalse(switched())
+        try {
+            screen.instrumentation.runOnMainSync { runBlocking { app.autoBackups.protect(null) } }
+            screen.wait("l'interruttore acceso") { true.takeIf { switched() } }
+        } finally {
+            screen.instrumentation.runOnMainSync { app.autoBackups.turnOff() }
+        }
     }
 
     /** Strumenti ha tutte le sue voci, si apre una di quelle in fondo e tornando indietro si è di nuovo lì. */

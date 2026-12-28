@@ -39,7 +39,7 @@
         <div class="fx-mute" style="padding:0 4px;font-size:16px">${k.w('backup_about')}</div>
         <div class="fx-pan" style="padding:8px 0;margin-top:10px">
           <div style="padding:4px 16px 12px;font-size:16px;font-weight:500">${s.made ? k.w('backup_last', k.w('common_now')) : k.w('backup_never')}</div>
-          ${toggle('', k.w('backup_auto_title'), false, k.w('backup_auto_detail'))}</div>
+          <div style="padding:8px 16px;font-size:16px">${k.w('backup_auto_title')}<div class="fx-mute">${k.w('backup_auto_detail')}</div><div style="color:var(--primary);font-size:14px">${k.w('backup_auto_setup')}</div></div></div>
         <div class="fx-sec" style="margin-top:12px">${k.w('backup_new_section')}</div>
         <div class="fx-pan" style="padding:8px 0">
           ${toggle('', k.w('backup_with_trash'), false)}${toggle('', k.w('backup_protect'), true, k.w('backup_protect_detail'))}

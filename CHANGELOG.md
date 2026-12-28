@@ -2,6 +2,10 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.13
+
+- The switch for automatic backups shows only once they are really on. Until then you see “Set up”, the page says they aren't on yet, and so does a message if you leave halfway
+
 ## 0.4.12
 
 - The vault: a locked folder inside Documents, where what you put in is encrypted. Create it from the menu of Documents; it opens with your fingerprint, face or the phone's PIN, and you can remove it whenever you like: everything goes back to Documents

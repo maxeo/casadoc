@@ -87,6 +87,9 @@
     <string name="backup_auto_password_kept">パスワードは保存しません。端末に残るのは、パスワードから作られAndroidが保護する鍵だけです。復元にはパスワードが必要です。</string>
     <string name="backup_auto_password_change">パスワードを変更</string>
     <string name="backup_auto_activate">オンにする</string>
+    <string name="backup_auto_setup">設定する</string>
+    <string name="backup_auto_unfinished">自動バックアップはまだオンになっていません。項目を選んでから、下の「オンにする」をタップしてください。</string>
+    <string name="backup_auto_not_on">自動バックアップはまだオンになっていません</string>
     <string name="backup_auto_now">今すぐ実行</string>
     <string name="backup_auto_same">変更はありません。前回のバックアップで問題ありません</string>
     <string name="backup_auto_options">オプション</string>

@@ -95,6 +95,9 @@
     <string name="backup_auto_password_kept">La contraseña no se guarda: en el teléfono solo queda una clave derivada de ella, protegida por Android. Para restaurar hace falta la contraseña.</string>
     <string name="backup_auto_password_change">Cambiar contraseña</string>
     <string name="backup_auto_activate">Activar</string>
+    <string name="backup_auto_setup">Configurar</string>
+    <string name="backup_auto_unfinished">Las copias automáticas aún no están activas: elige las opciones y toca «Activar» más abajo.</string>
+    <string name="backup_auto_not_on">Las copias automáticas aún no están activas</string>
     <string name="backup_auto_now">Hacer ahora</string>
     <string name="backup_auto_same">No ha cambiado nada: la última copia sigue sirviendo</string>
     <string name="backup_auto_options">Opciones</string>

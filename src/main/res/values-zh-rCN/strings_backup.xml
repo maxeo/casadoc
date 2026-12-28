@@ -87,6 +87,9 @@
     <string name="backup_auto_password_kept">密码不会保存：手机上只保留由密码生成、受 Android 保护的密钥。恢复时需要密码。</string>
     <string name="backup_auto_password_change">更改密码</string>
     <string name="backup_auto_activate">开启</string>
+    <string name="backup_auto_setup">设置</string>
+    <string name="backup_auto_unfinished">自动备份尚未开启：请选择各项设置，然后点按下方的“开启”。</string>
+    <string name="backup_auto_not_on">自动备份尚未开启</string>
     <string name="backup_auto_now">立即备份</string>
     <string name="backup_auto_same">没有任何变化：上次的备份仍然有效</string>
     <string name="backup_auto_options">选项</string>
