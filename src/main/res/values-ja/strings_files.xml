@@ -200,6 +200,10 @@
     <string name="files_choose_copies">コピーを選択</string>
     <string name="files_no_duplicates">重複するファイルはありません。</string>
     <string name="files_duplicates_total">合計%1$sの空き容量を増やせます。</string>
+    <plurals name="files_whole_groups">
+        <item quantity="other">%1$d個のファイルですべてのコピーが選択されているため、1つも残りません。</item>
+    </plurals>
+    <string name="files_keep_one">1つずつ残す</string>
     <string name="files_empty_trash">空にする</string>
     <string name="files_trash_empty">ゴミ箱は空です。%1$s</string>
     <string name="files_deleted_when">削除：%1$s（元の場所：%2$s）</string>

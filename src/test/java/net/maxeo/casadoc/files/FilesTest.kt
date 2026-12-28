@@ -161,6 +161,28 @@ class FilesTest {
         assertEquals("a.bin", FileSearch.duplicates(listOf(volume), Progress()).single().files[0].name)
     }
 
+    @Test fun lastCopies() {
+        for (n in listOf("a", "b", "c")) file("$n.bin", "x".repeat(100)).setLastModified(1_000_000_000_000)
+        for (n in listOf("d", "e")) file("$n.bin", "y".repeat(50)).setLastModified(1_000_000_000_000)
+        val groups = FileSearch.duplicates(listOf(volume), Progress())
+        fun last(vararg names: String) = Duplicates.lastOnes(groups, names.map { File(volume, "$it.bin").path }.toSet()) { it.file.exists() }.map { it.name }
+        // se di ogni gruppo resta una copia non c'è niente da dire
+        assertEquals(emptyList<String>(), last("b", "c", "e"))
+        assertEquals(emptyList<String>(), last("a", "c", "d"))
+        assertEquals(emptyList<String>(), last())
+        // la copia da tenere è quella che lascia «Scegli le copie»
+        assertEquals(listOf("a.bin", "d.bin"), last("a", "b", "c", "d", "e"))
+        assertEquals(listOf("d.bin"), last("a", "b", "d", "e"))
+        // di un gruppo già in parte eliminato conta quello che c'è ancora
+        File(volume, "a.bin").delete()
+        assertEquals(listOf("b.bin"), last("b", "c"))
+        assertEquals(listOf("b.bin"), last("a", "b", "c"))
+        assertEquals(emptyList<String>(), last("b"))
+        File(volume, "c.bin").delete()
+        assertEquals(listOf("b.bin"), last("b"))
+        assertEquals(emptyList<String>(), last("a", "c"))
+    }
+
     @Test fun digestsAreTheKnownOnes() {
         val d = FileSearch.digests(file("abc", "abc"), Progress())
         assertEquals("900150983cd24fb0d6963f7d28e17f72", d.md5)

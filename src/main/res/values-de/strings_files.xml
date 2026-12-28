@@ -223,6 +223,11 @@
     <string name="files_choose_copies">Kopien auswählen</string>
     <string name="files_no_duplicates">Es gibt keine gleichen Dateien.</string>
     <string name="files_duplicates_total">Insgesamt lassen sich %1$s freigeben.</string>
+    <plurals name="files_whole_groups">
+        <item quantity="one">Von %1$d Datei bliebe keine Kopie übrig: Du hast alle ausgewählt.</item>
+        <item quantity="other">Von %1$d Dateien bliebe keine Kopie übrig: Du hast alle ausgewählt.</item>
+    </plurals>
+    <string name="files_keep_one">Je eine Kopie behalten</string>
     <string name="files_empty_trash">Leeren</string>
     <string name="files_trash_empty">Der Papierkorb ist leer. %1$s</string>
     <string name="files_deleted_when">Gelöscht: %1$s, aus %2$s</string>
