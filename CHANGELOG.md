@@ -2,6 +2,10 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.13
+
+- Search in Phone: when there are more than 5,000 results you are told that the list stops there, and how to narrow it down
+
 ## 0.4.12
 
 - The vault: a locked folder inside Documents, where what you put in is encrypted. Create it from the menu of Documents; it opens with your fingerprint, face or the phone's PIN, and you can remove it whenever you like: everything goes back to Documents

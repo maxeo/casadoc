@@ -234,6 +234,7 @@
     <string name="files_search_name">Nome del file</string>
     <string name="files_search_hint">Scrivi un pezzo del nome, o scegli un tipo.</string>
     <string name="files_search_none">Nessun file trovato.</string>
+    <string name="files_search_more">Ci sono altri risultati: per nome e tipo se ne mostrano al massimo %1$s. Aggiungi una parola, scegli un tipo o cerca dentro una cartella.</string>
     <string name="files_comparing">Confronto %1$s</string>
     <plurals name="files_looked_at">
         <item quantity="one">%1$s file guardati</item>

@@ -639,8 +639,13 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
 
     private fun rootsOf(p: Place.Search) = p.root?.let(::listOf) ?: volumes.map { it.root }
 
+    /** A quanti risultati si è fermata la ricerca per nome e tipo, se ce ne sono altri; quelli trovati dentro i file non contano. */
+    var stoppedAt by mutableStateOf<Int?>(null)
+        private set
+
     private suspend fun find(roots: List<File>) {
         inside?.clear()
+        stoppedAt = null
         if (query.isBlank() && filter == null) {
             entries = null
             return
@@ -650,29 +655,21 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
         insideChanged()
         val found = ArrayList<FileEntry>()
         var shown = 0L
-        var enough = false
-        try {
-            long { progress ->
-                for (root in roots) FileSearch.find(root, query, filter, hidden, progress) {
-                    if (choice == null || choice.shows(it)) found += it
-                    val now = System.nanoTime()
-                    if (now - shown > 300_000_000) {
-                        shown = now
-                        val some = found.toList()
-                        viewModelScope.launch { if (finding === progress && looking != null) entries = inside?.after(some, order) ?: some }
-                    }
-                    // oltre, l'elenco non serve più a trovare niente
-                    if (found.size >= MAX_FOUND) {
-                        enough = true
-                        progress.cancel()
-                    }
+        // oltre MAX_FOUND l'elenco non serve più a trovare niente
+        val more = long { progress ->
+            FileSearch.find(roots, query, filter, hidden, MAX_FOUND, progress, { choice == null || choice.shows(it) }) {
+                found += it
+                val now = System.nanoTime()
+                if (now - shown > 300_000_000) {
+                    shown = now
+                    val some = found.toList()
+                    viewModelScope.launch { if (finding === progress && looking != null) entries = inside?.after(some, order) ?: some }
                 }
             }
-        } catch (e: CancellationException) {
-            if (!enough) throw e
         }
         val sorted = withContext(Dispatchers.IO) { FileList.sort(dated(found), order) }
         entries = inside?.after(sorted, order) ?: sorted
+        if (more) stoppedAt = MAX_FOUND
     }
 
     // ---------------------------------------------------------------- come si vede
