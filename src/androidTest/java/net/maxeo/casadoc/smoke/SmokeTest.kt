@@ -28,6 +28,7 @@ import net.maxeo.casadoc.ui.MediaViewer
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.settings.SettingsPage
 import net.maxeo.casadoc.ui.settings.homeGroups
+import net.maxeo.casadoc.video.Clip
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
@@ -186,6 +187,48 @@ class SmokeTest : SmokeBase() {
     @Test fun unVideo() {
         open(document("mp4", Samples::video), Samples.BLUE)
         drawn("il video", Samples.BLUE)
+    }
+
+    /** Il pezzo scelto si divide dalla barra senza lasciarlo: resta scelto, ed è la parte prima del taglio. Annulla lo rimette intero. */
+    @Test fun ilPezzoSceltoSiDivide() {
+        val file = File(app.cacheDir, "$tag.mp4").also(Samples::video)
+        val activity = screen.launch()
+        lateinit var model: AppViewModel
+        screen.instrumentation.runOnMainSync { model = ViewModelProvider(activity)[AppViewModel::class.java] }
+        val project = model.studio.projects.create(tag, listOf(Clip("uno", file, 0, 3_000_000), Clip("due", file, 0, 3_000_000)))
+        try {
+            screen.instrumentation.runOnMainSync { model.studio.open = project.id }
+            val session = screen.wait("l'editor video") { model.videoEditor.session }
+            fun lengths() = session.project.clips.map { it.length }
+            fun at(position: Long, clip: Int) = screen.instrumentation.runOnMainSync {
+                session.clear()
+                session.selected = clip
+                session.position = position
+            }
+            // sul taglio fra i due non si può
+            at(3_000_000, 1)
+            screen.press(R.string.studio_split)
+            screen.find(R.string.studio_split_inside)
+            assertEquals(project.clips, session.project.clips)
+            assertEquals(1, session.selected)
+            at(4_000_000, 1)
+            screen.press(R.string.studio_split)
+            screen.wait("il pezzo diviso") { true.takeIf { lengths() == listOf(3_000_000L, 1_000_000L, 2_000_000L) } }
+            assertEquals(1, session.selected)
+            // l'indicatore è su un altro pezzo: si divide quello, e quello scelto resta scelto
+            at(1_000_000, 1)
+            screen.press(R.string.studio_split)
+            screen.wait("l'altro pezzo diviso") { true.takeIf { lengths() == listOf(1_000_000L, 2_000_000L, 1_000_000L, 2_000_000L) } }
+            assertEquals("due", session.project.clips[session.selected].id)
+            screen.press(R.string.document_undo)
+            screen.press(R.string.document_undo)
+            screen.wait("il montaggio com'era") { true.takeIf { session.project.clips == project.clips } }
+        } finally {
+            screen.instrumentation.runOnMainSync { model.videoEditor.close() }
+            screen.wait("l'editor chiuso") { true.takeIf { model.videoEditor.session == null } }
+            model.studio.projects.delete(project.id)
+            file.delete()
+        }
     }
 
     /** Una nota nuova: il nome, il testo nell'editor, e la si ritrova nell'elenco e sul disco. */

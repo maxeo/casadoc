@@ -726,13 +726,21 @@ private fun HereChip(icon: ImageVector, label: String, container: Color, content
 @Composable
 private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, say: (UiText) -> Unit, seek: (Long) -> Unit, effects: () -> Unit, open: (Sheet) -> Unit) =
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        // i pulsanti si dividono la barra, sette quando c'è «Incolla» e otto per un pezzo delle altre tracce; con parole lunghe o caratteri grandi la barra scorre invece di tagliarle
+        // i pulsanti si dividono la barra, sette per un pezzo scelto o quando c'è «Incolla», e otto per un pezzo delle altre tracce; con parole lunghe o caratteri grandi la barra scorre invece di tagliarle
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-        CompositionLocalProvider(LocalToolWidth provides (maxWidth - 4.dp) / if (s.selectedOver != null) 8 else if (s.selectedSound != null) 5 else if (editor.clipboard != null || editor.overClipboard != null) 7 else 6) {
+        CompositionLocalProvider(LocalToolWidth provides (maxWidth - 4.dp) / if (s.selectedOver != null) 8 else if (s.selectedSound != null) 5 else if (s.selected >= 0 || editor.clipboard != null || editor.overClipboard != null) 7 else 6) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 2.dp)) {
             val active = s.markEnd != null || s.selected >= 0
             val over = OverlayEdits.find(s.project, s.selectedOver)
             val sound = SoundEdits.find(s.project, s.selectedSound)
+            // il pezzo scelto resta scelto: è la parte prima del taglio, come per voci e pezzi sovrapposti
+            fun split() {
+                val chosen = s.project.clips.getOrNull(s.selected)?.id
+                val next = Edits.split(s.project, s.position) { VideoProjects.newId() } ?: return say(UiText(R.string.studio_split_inside))
+                s.step(next)
+                s.selected = s.project.clips.indexOfFirst { it.id == chosen }
+                say(UiText(R.string.studio_split_done))
+            }
             if (sound != null) {
                 ToolButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.Music(sound.id)) }
                 ToolButton(MoveIcon, stringResource(R.string.over_move)) { tools.choose() }
@@ -772,7 +780,10 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
                 ToolButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.OverSound(over.id)) }
                 ToolButton(Icons.Close, stringResource(R.string.studio_leave)) { s.clear() }
             } else if (active) {
-                if (s.markEnd == null) ToolButton(MoveIcon, stringResource(R.string.over_move)) { tools.choose() }
+                if (s.markEnd == null) {
+                    ToolButton(SplitIcon, stringResource(R.string.studio_split)) { split() }
+                    ToolButton(MoveIcon, stringResource(R.string.over_move)) { tools.choose() }
+                }
                 ToolButton(Icons.Copy, stringResource(R.string.studio_copy)) {
                     val r = s.span ?: return@ToolButton
                     editor.clipboard = Edits.copy(s.project, r.first, r.last)
@@ -795,13 +806,7 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
                 ToolButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.Audio) }
                 ToolButton(Icons.Close, stringResource(R.string.studio_leave)) { s.clear() }
             } else {
-                ToolButton(SplitIcon, stringResource(R.string.studio_split)) {
-                    val next = Edits.split(s.project, s.position) { VideoProjects.newId() }
-                    if (next == null) say(UiText(R.string.studio_split_inside)) else {
-                        s.step(next)
-                        say(UiText(R.string.studio_split_done))
-                    }
-                }
+                ToolButton(SplitIcon, stringResource(R.string.studio_split)) { split() }
                 val marking = s.markStart != null
                 ToolButton(RangeIcon, stringResource(if (marking) R.string.studio_mark_end else R.string.studio_mark), color = MaterialTheme.colorScheme.primary) {
                     val a = s.markStart
