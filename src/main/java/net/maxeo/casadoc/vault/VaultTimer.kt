@@ -93,6 +93,17 @@ class Held<T : Any>(private val finish: (T) -> Unit) {
     private var running = 0
     private val stops = HashSet<Progress>()
 
+    /** Cresce quando si chiude, o si sarebbe chiuso: un'apertura cominciata prima non vale più ([still]). */
+    var closings = 0
+        private set
+
+    fun interrupt() {
+        closings++
+    }
+
+    /** [x], che si è cominciato ad aprire quando [closings] era [since]; null, e la si chiude, se intanto si doveva chiudere. */
+    fun still(x: T, since: Int): T? = if (since == closings) x else null.also { finish(x) }
+
     /** Aperta [x]; dà quella da usare. Quella che non serve si chiude. */
     fun put(x: T): T {
         val kept = now ?: leaving
@@ -103,6 +114,7 @@ class Held<T : Any>(private val finish: (T) -> Unit) {
     }
 
     fun close() {
+        closings++
         val x = now ?: return
         now = null
         stops.forEach(Progress::cancel)

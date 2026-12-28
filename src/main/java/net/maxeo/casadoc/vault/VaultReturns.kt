@@ -104,8 +104,9 @@ class VaultReturns internal constructor(private val app: CasadocApp, private val
         progress = stop
         asked = false
         joining = -1f
+        val keys = vault.waitingKeys()
         return try {
-            vault.using(stop) { x, _ -> block(x, stop) }
+            vault.using(stop) { x, _ -> block(x, stop) }.also { vault.tidyKeys(keys) }
         } catch (e: CancellationException) {
             // fermata perché si è chiusa: riprende da sé, e non c'è niente da dire
             if (asked) _notices.send(UiText(R.string.vault_join_stopped))

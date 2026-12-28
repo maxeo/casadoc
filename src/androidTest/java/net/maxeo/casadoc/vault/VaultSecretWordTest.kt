@@ -101,7 +101,7 @@ class VaultSecretWordTest {
         app.library.list().forEach { app.library.delete(it.id) }
         File(context.filesDir, "vault").deleteRecursively()
         ask { app.vault.reload() }
-        PhoneKeys.tidy(emptyList())
+        clearPhoneKeys()
     }
 
     /** Fa [block], che chiede di farsi riconoscere, e scrive il PIN finché non ha finito. */

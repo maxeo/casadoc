@@ -23,11 +23,13 @@ class VaultPlaces(private val store: SealedStore) {
     val dirty @Synchronized get() = changed.isNotEmpty()
 
     /** Un punto che non si riesce a scrivere si perde, e basta. */
-    @Synchronized fun flush() {
-        for ((item, places) in changed.toMap()) runCatching {
-            store.folder.working { store.item(item).let { store.edit(item, it.revision, extra = it.extra.with(PLACES, places)) } }
+    fun flush() {
+        // si scrive senza tenere fermo nessuno: chi chiude guarda [dirty] dal thread principale
+        for ((item, places) in synchronized(this) { changed.toMap() }) {
+            runCatching { store.folder.working { store.item(item).let { store.edit(item, it.revision, extra = it.extra.with(PLACES, places)) } } }
+            // cambiato mentre si scriveva: lo prende il prossimo giro
+            synchronized(this) { if (changed[item] === places) changed -= item }
         }
-        changed.clear()
     }
 
     private companion object {

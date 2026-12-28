@@ -8,6 +8,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 import java.util.concurrent.CancellationException
 
 class VaultTimerTest {
@@ -156,6 +157,15 @@ class VaultTimerTest {
         assertFalse(timer.open)
     }
 
+    /** Le chiavi che non si rileggono non abbassano il livello: né da aperta, che lo sa già, né da chiusa, che dice il più severo. */
+    @Test fun theLevelIsNeverGuessedLower() {
+        val open = VaultKeys("abcdefgh", 1, VaultLevel.MAXIMUM, null, null)
+        assertEquals(VaultState(VaultLevel.MAXIMUM, hasCode = false, hasPhone = false), VaultState.of(open) { throw IOException("finto") })
+        assertEquals(VaultState(VaultLevel.MAXIMUM, false, false, VaultProblem.KEY_BUSY), VaultState.of(null) { throw IOException("finto") })
+        assertEquals(VaultState(VaultLevel.MAXIMUM, false, false, VaultProblem.DAMAGED), VaultState.of(null) { throw VaultException(VaultProblem.DAMAGED) })
+        assertEquals(VaultLevel.EASY, VaultState.of(null) { VaultKeys("abcdefgh", 1, VaultLevel.EASY, null, null) }.level)
+    }
+
     @Test fun theScreenClosesAllButTheEasyOne() = assertEquals(listOf(VaultLevel.RECOMMENDED, VaultLevel.MAXIMUM), listOf(VaultLevel.EASY, VaultLevel.RECOMMENDED, VaultLevel.MAXIMUM).filter { timer.level = it; timer.closesWithScreen })
 
     // ---------------------------------------------------------------- chi la sta usando
@@ -170,6 +180,22 @@ class VaultTimerTest {
         held.close()
         assertNull(held.now)
         assertEquals(listOf(x), finished)
+    }
+
+    /** Un'apertura finita dopo che si è chiusa, o che si è usciti, non ricompare: si chiude e basta. */
+    @Test fun openedTooLate() {
+        val x = Any()
+        var since = held.closings
+        assertSame(x, held.still(x, since))
+        assertTrue(finished.isEmpty())
+        // da chiusa, spento lo schermo
+        held.close()
+        assertNull(held.still(x, since))
+        assertEquals(listOf(x), finished)
+        since = held.closings
+        held.interrupt()
+        assertNull(held.still(x, since))
+        assertSame(x, held.still(x, held.closings))
     }
 
     @Test fun jobsFinishWithTheirKeys() {

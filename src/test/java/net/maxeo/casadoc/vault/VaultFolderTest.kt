@@ -213,6 +213,18 @@ class VaultFolderTest {
         }
     }
 
+    /** Si eliminano solo le chiavi appena sostituite; una che non si riconosce resta, e se una cassaforte non si legge restano tutte. */
+    @Test fun onlyReplacedKeysGoAway() {
+        val k = kit()
+        k.create().close()
+        val f = k.folder
+        val used = f.keys().phone!!.alias
+        assertEquals(setOf("vecchia"), PhoneKeys.unused(listOf("vecchia", used), listOf(f)))
+        assertEquals("cartella non trovata, o tolta apposta: solo quelle dette", setOf("vecchia"), PhoneKeys.unused(listOf("vecchia"), emptyList()))
+        File(f.root, "keys.copy").writeText("rovinato")
+        assertEquals(VaultProblem.DAMAGED, problem { PhoneKeys.unused(listOf("vecchia"), listOf(f)) })
+    }
+
     @Test fun otherFoldersAreLeftAlone() {
         val k = kit()
         File(k.vaults, "x").mkdirs()

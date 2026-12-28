@@ -92,12 +92,16 @@ object PhoneKeys {
     }
 
     /**
-     * Elimina le chiavi che nessuna cassaforte usa più. Da chiamare solo con [folders] tutte quelle del telefono, e solo dopo averne appena
-     * aperta o scritta una: se le chiavi di una non si leggono, non si elimina niente.
+     * Elimina quelle di [gone], appena sostituite o fatte e non usate, che non servono a nessuna di [folders], che sono tutte le cassaforti del
+     * telefono. Le altre che non si riconoscono restano: possono aprire una copia di sicurezza senza codice. Se le chiavi di una non si
+     * leggono, non si elimina niente.
      */
-    fun tidy(folders: List<VaultFolder>) {
-        val wanted = folders.flatMapTo(HashSet()) { it.aliases() }
+    fun tidy(gone: Collection<String>, folders: List<VaultFolder>) {
+        val left = unused(gone, folders)
+        if (left.isEmpty()) return
         val store = store()
-        for (alias in store.aliases().toList()) if (alias.startsWith(PREFIX) && alias !in wanted) store.deleteEntry(alias)
+        for (alias in left) if (alias.startsWith(PREFIX)) store.deleteEntry(alias)
     }
+
+    internal fun unused(gone: Collection<String>, folders: List<VaultFolder>): Set<String> = gone.toSet() - folders.flatMapTo(HashSet()) { it.aliases() }
 }

@@ -108,17 +108,18 @@ class VaultFlow(private val model: AppViewModel) {
     /** Sullo schermo c'è solo la porta: non mostra niente di quello che sta dentro, e la sua richiesta vale anche per il Blocco. */
     val atDoor get() = shown && vault.state != null && vault.open == null
 
-    // chiusa da sola mentre si scriveva una password: non resta in memoria
+    // chiusa da sola mentre si scriveva una password, o si è usciti dalla porta: non resta in memoria
     private val closing = {
         current = null
         draft.clear()
         password = ""
         code = ""
-    }.also(vault.onClose::add)
+    }.also(vault.onClose::add).also(vault.onLeave::add)
 
     fun dispose() {
         setup?.forget()
         vault.onClose -= closing
+        vault.onLeave -= closing
     }
 
     // ---------------------------------------------------------------- entrare e uscire

@@ -111,7 +111,7 @@ class VaultScreensTest {
         app.library.list().forEach { app.library.delete(it.id) }
         File(context.filesDir, "vault").deleteRecursively()
         ask { app.vault.reload() }
-        PhoneKeys.tidy(emptyList())
+        clearPhoneKeys()
     }
 
     /** Un'altra app legge solo il file che le si dà, e solo finché glielo si dà: qui è la shell, che ha un altro utente. */
@@ -241,7 +241,35 @@ class VaultScreensTest {
         until("chiusa uscendo") { app.vault.open == null && items.editor == null }
         shell("am start -n net.maxeo.casadoc/.MainActivity")
         Thread.sleep(2000)
+
+        // alla porta: uscendo, o spegnendo lo schermo, quello che si stava scrivendo non resta in memoria
+        val door = model.vault
+        for (key in listOf(3, 223)) {
+            ask {
+                door.enter()
+                door.typePassword("una lunga pass")
+                door.typeCode("ABCD-EFGH")
+            }
+            shell("input keyevent $key")
+            until("dimenticati, tasto $key") { door.password.isEmpty() && door.code.isEmpty() }
+            shell("input keyevent 224")
+            shell("wm dismiss-keyguard")
+            Thread.sleep(1500)
+            shell("input text $PIN")
+            shell("input keyevent 66")
+            shell("am start -n net.maxeo.casadoc/.MainActivity")
+            Thread.sleep(2000)
+        }
+        ask { door.leave() }
+
         recognized { a -> app.vault.unlock(a, "Prova", "una lunga password") }
+
+        // il file delle chiavi non si legge più: da aperta il livello resta quello che si sa, da chiusa vale il più severo
+        val files = listOf("keys", "keys.copy").map { File(ask { app.vault.open!! }.folder.root, it) }.map { it to it.readBytes() }
+        files.forEach { (f, _) -> f.writeText("rovinato") }
+        ask { app.vault.reload() }
+        assertEquals(VaultLevel.MAXIMUM to null, ask { app.vault.state!!.run { level to problem } })
+        files.forEach { (f, b) -> f.writeBytes(b) }
         val again = ask { app.vault.open!! }
         assertEquals("scritto uscendo", VaultDocuments(again.store, app.library).run { String(read(note, textPath(note), 1000)) })
         assertTrue("in Massima nessuna miniatura sul disco", again.store.items().none { i -> i.entries.any { it.derived } })
