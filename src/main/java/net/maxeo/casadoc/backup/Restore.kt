@@ -310,7 +310,7 @@ fun Library.restoreBackup(source: InputStream, password: String?, plan: RestoreP
         })
         if (index != plan.items.size) throw BackupException(BackupProblem.CHANGED)
         if (found.map { it.digest } != plan.vaults.map { it.digest }) throw BackupException(BackupProblem.CHANGED)
-        File(staged, VAULTS_TO_ADD).walkBottomUp().forEach { if (it.isDirectory) VaultDisk.sync(it) }
+        File(staged, VAULTS_TO_ADD).walkBottomUp().forEach { if (it.isDirectory) vaults!!.disk.sync(it) }
         write(File(staged, FOLDERS_TO_ADD), JsonFolders.bytes(plan.newFolders))
         // rileggere i file può essere lungo: si fa prima di fermare la libreria, e lì si guarda solo che non sia cambiato niente
         val same = found.filter { v -> plan.vaults[v.number].name == null }

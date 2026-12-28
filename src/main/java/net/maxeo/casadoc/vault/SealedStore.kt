@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.vault
 
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.files.entries
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonNumber
 import net.maxeo.casadoc.format.JsonObject
@@ -10,6 +11,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.channels.SeekableByteChannel
+import java.nio.file.Files
 import java.security.DigestOutputStream
 import java.security.MessageDigest
 import java.util.UUID
@@ -31,7 +33,7 @@ class StoreReport(
  * cassaforte: potrà servire anche alla libreria intera. Si scrive sempre accanto e poi si rinomina: se l'app muore resta il documento di
  * prima o quello nuovo. Tutto bloccante. Chiudendolo le chiavi si azzerano e chi sta leggendo riceve un errore.
  */
-class SealedStore internal constructor(internal val folder: VaultFolder, private val id: String, private val key: ByteArray, private var previous: ByteArray?) : AutoCloseable {
+class SealedStore internal constructor(internal val folder: VaultFolder, internal val id: String, private val key: ByteArray, private var previous: ByteArray?) : AutoCloseable {
     private val disk get() = folder.disk
     private val lock = Any()
     private var closed = false
@@ -93,9 +95,22 @@ class SealedStore internal constructor(internal val folder: VaultFolder, private
     }
 
     private fun card(item: String): SealedItem? {
-        fun read(name: String) = runCatching { SealedItem.parse(item, openCard(File(home(item), name).readBytes(), "item/$item")!!) }.getOrNull()
+        val own = try {
+            read(item, CARD)
+        } catch (e: IOException) {
+            // adesso non si lascia leggere: metterle sopra l'altra scheda cancellerebbe quella buona
+            return null
+        }
         // arrivato da un'altra cassaforte, e interrotto prima dell'ultimo passo: la scheda di qui è ancora accanto a quella di là
-        return read(CARD) ?: read(NEXT)?.also { runCatching { disk.move(File(home(item), NEXT), File(home(item), CARD)) } }
+        return own ?: runCatching { read(item, NEXT) }.getOrNull()?.also { runCatching { disk.move(File(home(item), NEXT), File(home(item), CARD)) } }
+    }
+
+    /** Null se non c'è, o se non è una scheda di qui; lancia se il disco non la dà. */
+    private fun read(item: String, name: String): SealedItem? {
+        val file = File(home(item), name)
+        if (Files.notExists(file.toPath())) return null
+        val bytes = file.readBytes()
+        return runCatching { SealedItem.parse(item, openCard(bytes, "item/$item")!!) }.getOrNull()
     }
 
     private fun sealCard(what: String, plain: ByteArray): ByteArray = open { byteArrayOf(VERSION) + Seals.seal(key, Seals.about(id, what), plain) }
@@ -136,7 +151,10 @@ class SealedStore internal constructor(internal val folder: VaultFolder, private
 
     private fun sweep(card: SealedItem) {
         val wanted = card.entries.mapNotNullTo(hashSetOf(CARD)) { it.place }
-        for (f in home(card.id).listFiles().orEmpty()) if (f.name !in wanted) disk.delete(f)
+        val files = home(card.id).entries()
+        // ancora sotto l'altro nome: finché non è al suo posto, e si rilegge, è l'unica scheda che c'è
+        if (files.any { it.name == NEXT } && read(card.id, CARD)?.revision != card.revision) return
+        for (f in files) if (f.name !in wanted) disk.delete(f)
     }
 
     /** Si può chiamare da ogni thread: un'operazione lunga che scrive si ferma da sola al primo passo che vuole la chiave. */
@@ -186,9 +204,11 @@ class SealedStore internal constructor(internal val folder: VaultFolder, private
     }
 
     private fun writeCard(target: File, card: SealedItem) {
-        val sealed = sealCard("item/${card.id}", card.bytes())
-        disk.write(target, folder.temp(), sealed)
-        if (!target.readBytes().contentEquals(sealed)) throw IOException("scheda non riletta")
+        val plain = card.bytes()
+        disk.write(target, folder.temp(), sealCard("item/${card.id}", plain))
+        // non basta che ci sia: si deve riaprire, prima di toccare quello di cui è la copia
+        val read = target.readBytes()
+        if (open { openCard(read, "item/${card.id}") }?.contentEquals(plain) != true) throw IOException("scheda non riletta")
     }
 
     /** Lo spazio che serve per [sources]. */
@@ -203,7 +223,7 @@ class SealedStore internal constructor(internal val folder: VaultFolder, private
             disk.folder(home)
             val card = SealedItem(item, 1, sources.map { s -> seal(item, home, s, meter(sources, progress, s.path)) }, null, extra)
             writeCard(File(home, CARD), card)
-            VaultDisk.sync(home)
+            disk.sync(home)
             return Staged(home, card)
         } catch (e: Exception) {
             home.deleteRecursively()
@@ -276,6 +296,8 @@ class SealedStore internal constructor(internal val folder: VaultFolder, private
             open { disk.move(x.home, home(x.item.id)) }
         } catch (e: Exception) {
             discard(x)
+            // spostato, ma non si sa se resterà: chi chiama lo rifà, e qui non deve restarne un altro
+            runCatching { folder.remove(x.item.id) }
             throw e
         }
         adopt(x.item)
@@ -297,7 +319,7 @@ class SealedStore internal constructor(internal val folder: VaultFolder, private
             for (s in put) fresh += seal(item, home(item), s, meter(put, progress, s.path))
             val gone = remove + put.map { it.path }
             next = old.with(nextRevision(old), old.entries.filter { it.path !in gone } + fresh, extra = extra ?: old.extra)
-            VaultDisk.sync(home(item))
+            disk.sync(home(item))
             rewrite(next)
         } catch (e: Exception) {
             // la scheda dice ancora i file di prima: quelli nuovi non li cita nessuno
@@ -326,7 +348,14 @@ class SealedStore internal constructor(internal val folder: VaultFolder, private
     fun delete(item: String) = folder.working {
         item(item)
         folder.moves.change(add = Move(Move.Kind.GONE, item))
-        folder.remove(item)
+        try {
+            folder.remove(item)
+        } catch (e: IOException) {
+            if (home(item).exists()) throw e
+            // andato, ma dopo uno spegnimento potrebbe tornare: la riga resta, e lo toglie la prossima volta
+            left(item)
+            return@working
+        }
         // i file non ci sono più: se il catalogo non si scrive, la riga basta a farlo la prossima volta
         runCatching {
             drop(item)
@@ -335,8 +364,14 @@ class SealedStore internal constructor(internal val folder: VaultFolder, private
         Unit
     }
 
-    /** Via per sempre quello che era nel cestino prima di [limit]. */
-    fun tidyTrash(limit: Long) = items().filter { (it.trashed ?: Long.MAX_VALUE) < limit }.forEach { delete(it.id) }
+    /**
+     * Via per sempre quello che era nel cestino prima di [limit]. In una tornata da una copia i giorni ripartono da [now], come in Documenti:
+     * coi giorni di prima se ne andrebbe tutto la prima volta che la si apre.
+     */
+    fun tidyTrash(limit: Long, now: Long = System.currentTimeMillis()) = if (folder.returned.exists()) folder.working {
+        for (x in items()) if (x.trashed != null) rewrite(x.with(nextRevision(x), trashed = now))
+        disk.delete(folder.returned)
+    } else items().filter { (it.trashed ?: Long.MAX_VALUE) < limit }.forEach { delete(it.id) }
 
     /** Le cartelle, tutte insieme. */
     fun writeFolders(all: FolderTree) = folder.working {

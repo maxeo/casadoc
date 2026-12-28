@@ -168,7 +168,7 @@ class VaultMovesTest {
         assertTrue(x.kit.library.has(again) && x.vault.store.items().isEmpty())
     }
 
-    /** Fra la verifica e il riavvio l'originale è cambiato (una versione vecchia dell'app, un ripristino): vale lui. */
+    /** Fra la verifica e il riavvio l'originale è cambiato (una versione vecchia dell'app, un ripristino, un originale tolto a metà): non si sa quale sia quello buono, e restano tutti e due. */
     @Test fun changedAfterTheLine() {
         var at = 0
         var seen = false
@@ -186,7 +186,8 @@ class VaultMovesTest {
                 again.library.file(x.file)!!.writeText("cambiato dopo")
                 again.moves(f).settle()
                 assertEquals("cambiato dopo", again.library.file(x.file)!!.readText())
-                again.open(f).use { assertTrue(it.store.items().isEmpty()) }
+                again.open(f).use { v -> assertTrue(big.contentEquals(v.store.stream(v.store.items().single().id, "file/$WORD.bin").use { it.readBytes() })) }
+                assertEquals(emptyList<Move>(), f.moves.all())
             }
             assertTrue("mai trovato il passo giusto", b.hit)
         }

@@ -27,6 +27,8 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
     internal val items = File(root, "items")
     internal val incoming = File(root, "incoming")
     internal val catalog = File(root, "catalog")
+    /** C'è finché una tornata da una copia, diventata quella di casa, non ha fatto ripartire i giorni del cestino. */
+    internal val returned = File(root, "returned")
     internal val moves = MoveLog(this)
     private val keyFiles = listOf(File(root, "keys"), File(root, "keys.copy"))
     // chi mostra la cassaforte e chi ne fa una copia hanno ognuno la sua: il turno, e se è stata tolta, dev'essere lo stesso per tutti
@@ -58,7 +60,12 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
         store.load(tidy = false)
         if (items.list()?.isEmpty() != true || moves.all().any { it.kind != Move.Kind.GONE }) throw VaultException(VaultProblem.DAMAGED)
         val left = File(root.parentFile, UNFINISHED + root.name)
-        disk.move(root, left)
+        try {
+            disk.move(root, left)
+        } catch (e: IOException) {
+            // andata, anche se non si sa se per sempre: dentro non c'è niente, e se torna è vuota
+            if (root.exists()) throw e
+        }
         turn.gone = true
         // una con lo stesso id può tornare da una copia: è un'altra, e ha un turno suo
         turns.remove(place(root), turn)
@@ -78,12 +85,16 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
     fun keys(): VaultKeys = copies().first()
 
     /** I nomi delle chiavi del telefono che servono ancora, in tutte e due le copie; anche a quelle tornate da una copia di sicurezza, che nessuno ha ancora aperto. */
-    fun aliases(): Set<String> = (listOf(this) + VaultPlace(root.absoluteFile.parentFile!!, disk).waiting()).flatMap { it.copies() }.mapNotNullTo(HashSet()) { it.phone?.alias }
+    fun aliases(): Set<String> = (listOf(this) + VaultPlace(root.absoluteFile.parentFile!!, disk).waiting()).flatMap { it.everyCopy() }.mapNotNullTo(HashSet()) { it.phone?.alias }
+
+    // chi elimina deve saperle tutte: di una copia rovinata non si sa che chiave voleva
+    private fun everyCopy() = copies().also { if (it.size < keyFiles.count(File::exists)) throw VaultException(VaultProblem.DAMAGED) }
 
     /** Scrive [keys] nelle due copie e le rilegge; se non riesce rimette [before]. Dà quelle scritte, con la loro revisione. */
     internal fun save(keys: VaultKeys, before: VaultKeys?): VaultKeys {
         fun put(k: VaultKeys): VaultKeys {
-            val next = k.with(revision = (runCatching { copies() }.getOrNull()?.first()?.revision ?: 0) + 1)
+            // se adesso non si rileggono vale il numero che si sa: ripartendo da uno, una copia di prima sembrerebbe la più nuova
+            val next = k.with(revision = maxOf(runCatching { copies() }.getOrNull()?.first()?.revision ?: 0, k.revision, before?.revision ?: 0) + 1)
             val bytes = next.bytes()
             for (f in keyFiles) {
                 disk.write(f, temp(), bytes)
@@ -138,9 +149,12 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
 
     fun open(opening: PhoneOpening, password: String? = null): OpenVault {
         val keys = opening.keys
-        val numbers = keys.phone!!.password ?: return started(keys, opening.inner.copyOf())
-        val key = Seals.open(numbers.key(password ?: throw VaultException(VaultProblem.WRONG_PASSWORD)), Seals.about(keys.id, "password"), opening.inner)
-        return started(keys, key ?: throw VaultException(VaultProblem.WRONG_PASSWORD)).also { keys.phone.inner = opening.inner.copyOf() }
+        // una copia nostra: se intanto si esce dall'app, quella di là si azzera
+        val inner = opening.take()
+        val numbers = keys.phone!!.password ?: return started(keys, inner)
+        val key = password?.let { Seals.open(numbers.key(it), Seals.about(keys.id, "password"), inner) }
+        if (key == null) inner.fill(0)
+        return started(keys, key ?: throw VaultException(VaultProblem.WRONG_PASSWORD)).also { keys.phone.inner = inner }
     }
 
     fun open(code: RecoveryCode): OpenVault {
@@ -181,19 +195,31 @@ class VaultFolder internal constructor(val root: File, internal val disk: VaultD
             for (f in listOf(making.items, making.incoming)) disk.folder(f)
             making.save(VaultKeys(id, 0, phone.level, making.seal(id, key, phone), code?.let { making.seal(id, key, it) }), null)
             if (code != null && !making.check(code)) throw VaultException(VaultProblem.DAMAGED)
+            // anche il catalogo prima di comparire: da lì in poi non c'è più niente che possa non riuscire
+            making.started(making.keys(), key.copyOf()).use { it.store.writeFolders(FolderTree()) }
+            making.started(making.keys(), key.copyOf()).use { if (it.store.report.foldersLost || !making.catalog.isFile) throw VaultException(VaultProblem.DAMAGED) }
+            turns.remove(place(making.root))
             disk.move(making.root, File(parent, id))
             val made = VaultFolder(File(parent, id), disk)
-            return made.started(made.keys(), key).also { it.store.writeFolders(FolderTree()) }
+            return made.started(made.keys(), key)
         }
     }
 }
 
 /** Quello che è uscito dalla chiave del telefono; [needsPassword] se manca ancora la password. */
-class PhoneOpening internal constructor(internal val keys: VaultKeys, internal val inner: ByteArray) {
+class PhoneOpening internal constructor(internal val keys: VaultKeys, private val inner: ByteArray) {
+    private var gone = false
+
     val needsPassword get() = keys.phone?.password != null
 
+    // mai a metà: chi apre mentre un altro azzera non deve ritrovarsi una chiave di zeri, e scriverci
+    @Synchronized internal fun take(): ByteArray = if (gone) throw VaultException(VaultProblem.CLOSED) else inner.copyOf()
+
     /** Quando non serve più. */
-    fun forget() = inner.fill(0)
+    @Synchronized fun forget() {
+        gone = true
+        inner.fill(0)
+    }
 }
 
 /** Uno spostamento da finire. Non dice nomi: solo due id a caso, e [stamp] per sapere se l'originale è ancora quello copiato. */

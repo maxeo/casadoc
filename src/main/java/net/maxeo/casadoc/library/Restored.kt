@@ -1,7 +1,9 @@
 package net.maxeo.casadoc.library
 
+import net.maxeo.casadoc.files.entries
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import java.util.UUID
 
 // L'ultimo passo di un ripristino. Quello che si aggiunge si prepara a parte (backup/Restore.kt) con la stessa forma della libreria, e diventa
@@ -42,18 +44,22 @@ internal fun Library.finishRestore(step: () -> Unit = {}) {
     if (new.isNotEmpty()) writeFolders(tree.all)
     val names = TakenNames()
     fun free(id: String) = if (home(id).exists() || File(trash, id).exists()) UUID.randomUUID().toString() else id
-    for (d in File(from, Library.DOCUMENTS).listFiles().orEmpty()) {
+    // un elenco che non si legge non è vuoto: si lancia, e si riprova quando si potrà
+    fun waiting(name: String) = File(from, name).let { if (Files.notExists(it.toPath())) emptyList() else it.entries() }
+    for (d in waiting(Library.DOCUMENTS)) {
         step()
         plain(d)?.let { called(it, names.take(it.name, tree[folderIn(d)]?.id)) }
         step()
         move(d, home(free(d.name)))
     }
     trash.mkdirs()
-    for (d in File(from, "trash").listFiles().orEmpty()) {
+    for (d in waiting("trash")) {
         step()
         move(d, File(trash, free(d.name)))
     }
     step()
+    // se ne va solo vuota: quello che è rimasto non è da nessun'altra parte
+    if (from.entries().any { it.name != FOLDERS_TO_ADD && it.entries().isNotEmpty() }) throw IOException("ripristino non finito")
     remove(from)
 }
 
