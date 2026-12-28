@@ -100,6 +100,7 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: Content, actions: 
     var mode by rememberSaveable { mutableStateOf(ViewerMode.SCROLL) }
     val problem = page.problem ?: page.opened?.error
     val opened = page.opened?.takeIf { problem == null }
+    val tooOld = remember { WebEngine.tooOld(context) }
     val layout = opened?.layout
     val index = remember(opened) { opened?.takeUnless { it.ownReading }?.let { indexEntries(it.layout, it.parts) }.orEmpty() }
     val searching = panel == PagePanel.SEARCH
@@ -206,7 +207,8 @@ fun PageViewer(model: AppViewModel, item: ManifestItem, file: Content, actions: 
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-                if (problem != null) Column(Modifier.padding(32.dp), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
+                if (tooOld) OldWebView(Color.White)
+                else if (problem != null) Column(Modifier.padding(32.dp), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
                     Text(problem, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                     if (page.problem != null) Button({ attempt++ }) { Text(stringResource(R.string.common_retry)) }
                 } else {

@@ -58,6 +58,8 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.OfficeEditSession
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.ui.OldWebView
+import net.maxeo.casadoc.ui.WebEngine
 import net.maxeo.casadoc.edit.office.Choice
 import net.maxeo.casadoc.edit.office.RunText
 import net.maxeo.casadoc.l10n.UiText
@@ -90,6 +92,7 @@ fun OfficeEditorScreen(model: AppViewModel, session: OfficeEditSession) {
     page.onEdit = { session.choose(it) }
     val opened = page.opened
     val problem = page.problem ?: opened?.error
+    val tooOld = remember { WebEngine.tooOld(context) }
     LaunchedEffect(page.lost) { if (page.lost) attempt++ }
     LaunchedEffect(opened) {
         if (opened == null || problem != null) return@LaunchedEffect
@@ -141,7 +144,8 @@ fun OfficeEditorScreen(model: AppViewModel, session: OfficeEditSession) {
                 Button({ office.save() }, Modifier.heightIn(min = 48.dp), enabled = session.dirty && !session.saving) { Text(stringResource(R.string.common_save)) }
             }
             Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-                if (problem != null) Column(Modifier.padding(32.dp), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
+                if (tooOld) OldWebView()
+                else if (problem != null) Column(Modifier.padding(32.dp), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
                     Text(problem, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                     Button({ attempt++ }) { Text(stringResource(R.string.common_retry)) }
                 } else key(page) { AndroidView({ page.view }, Modifier.fillMaxSize()) }

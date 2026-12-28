@@ -51,6 +51,8 @@ import net.maxeo.casadoc.ui.Loading
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.SearchField
+import net.maxeo.casadoc.ui.OldWebView
+import net.maxeo.casadoc.ui.WebEngine
 import net.maxeo.casadoc.ui.files.FilesTop
 import net.maxeo.casadoc.ui.settings.SettingsSearch
 import kotlin.math.abs
@@ -146,6 +148,10 @@ private fun GuideRow(g: Guide, onClick: () -> Unit) {
 private fun GuidePlayer(model: AppViewModel, guide: Guide) {
     val state = model.guides
     val context = LocalContext.current
+    if (remember { WebEngine.tooOld(context) }) return Column(Modifier.fillMaxSize()) {
+        FilesTop(stringResource(guide.title), state::back)
+        OldWebView()
+    }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val lang = stringResource(R.string.language_tag)
     var renewals by remember { mutableIntStateOf(0) }

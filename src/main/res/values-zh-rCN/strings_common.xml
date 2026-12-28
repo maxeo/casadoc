@@ -153,4 +153,6 @@
     <string name="common_sort">排序</string>
     <string name="common_password_show">显示密码</string>
     <string name="common_password_hide">隐藏密码</string>
+    <string name="common_webview_old">此手机上的 Android System WebView 版本过旧，无法显示此内容。请更新后重新打开 CasaDoc。</string>
+    <string name="common_webview_update">更新 Android System WebView</string>
 </resources>

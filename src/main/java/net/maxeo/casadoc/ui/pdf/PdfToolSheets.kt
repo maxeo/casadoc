@@ -40,11 +40,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import java.io.File
@@ -147,22 +151,39 @@ private fun ToolSheet(u: PdfToolUse, onDismiss: () -> Unit, onPages: (() -> Unit
 @Composable
 private fun ToolDialog(title: String, action: String, enabled: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit, content: @Composable () -> Unit) =
     BasicAlertDialog(onDismiss, Modifier.safeDrawingPadding(), DialogProperties(decorFitsSystemWindows = false)) {
-        BoxWithConstraints {
-            val tight = maxHeight < 320.dp
-            Surface(shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor) {
-                Column((if (tight) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(24.dp), Arrangement.spacedBy(16.dp)) {
-                    Text(title, Modifier.semantics { heading() }, AlertDialogDefaults.titleContentColor, style = MaterialTheme.typography.headlineSmall)
-                    Column(if (tight) Modifier else Modifier.weight(1f, false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
-                        CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.textContentColor) { content() }
-                    }
-                    FlowRow(Modifier.align(Alignment.End), Arrangement.spacedBy(8.dp, Alignment.End)) {
-                        TextButton(onDismiss) { Text(stringResource(R.string.common_cancel)) }
-                        TextButton(onConfirm, enabled = enabled) { Text(action) }
-                    }
+        ToolDialogBody(title, action, enabled, onDismiss, onConfirm, content)
+    }
+
+/** Quello che sta nella finestra di [ToolDialog]; a sé perché le prove lo possano misurare senza posto. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ToolDialogBody(title: String, action: String, enabled: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit, content: @Composable () -> Unit) =
+    BoxWithConstraints(Modifier.neverWithoutRoom()) {
+        val tight = maxHeight < 320.dp
+        Surface(shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor) {
+            Column((if (tight) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(24.dp), Arrangement.spacedBy(16.dp)) {
+                Text(title, Modifier.semantics { heading() }, AlertDialogDefaults.titleContentColor, style = MaterialTheme.typography.headlineSmall)
+                Column(if (tight) Modifier else Modifier.weight(1f, false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+                    CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.textContentColor) { content() }
+                }
+                FlowRow(Modifier.align(Alignment.End), Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    TextButton(onDismiss) { Text(stringResource(R.string.common_cancel)) }
+                    TextButton(onConfirm, enabled = enabled) { Text(action) }
                 }
             }
         }
     }
+
+/**
+ * Una finestra appena aperta si può misurare una volta con zero posto (visto su Android 12, aprendo da fuori un PDF con password): un
+ * contenitore che scorre grande zero chiude l'app appena il campo dentro chiede il fuoco. Il contenuto si misura allora con un posto
+ * qualsiasi, e alla finestra si risponde quello che ha chiesto.
+ */
+private fun Modifier.neverWithoutRoom() = layout { measurable, constraints ->
+    val room = if (constraints.maxWidth > 0 && constraints.maxHeight > 0) constraints else Constraints(maxWidth = 280.dp.roundToPx(), maxHeight = 640.dp.roundToPx())
+    val placeable = measurable.measure(room)
+    layout(constraints.constrainWidth(placeable.width), constraints.constrainHeight(placeable.height)) { placeable.place(0, 0) }
+}
 
 @Composable
 internal fun ReadingDialog(onDismiss: () -> Unit) = AlertDialog(onDismiss, properties = DialogProperties(dismissOnClickOutside = false),
