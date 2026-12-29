@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hide_data">隐藏信息</string>
+    <string name="hide_searching">正在查找信息和人脸…</string>
+    <string name="hide_found">已找到：%1$d。发送前请检查照片。</string>
+    <string name="hide_none">没有找到信息，仍请自行检查。</string>
+    <string name="hide_text_failed">未能读取全部文字，请手动遮住其余部分。</string>
+    <string name="hide_faces_failed">无法查找人脸，请手动遮住。</string>
+    <string name="hide_solid">遮盖</string>
+    <string name="hide_pixels">马赛克</string>
+    <string name="hide_blur">模糊</string>
+    <string name="hide_phone">电话</string>
+    <string name="hide_email">邮箱</string>
+    <string name="hide_iban">IBAN</string>
+    <string name="hide_card">银行卡</string>
+    <string name="hide_tax_code">意大利税号</string>
+    <string name="hide_face">人脸</string>
+    <string name="hide_drawn">方框</string>
+    <string name="hide_hint">点按方框可遮住或显示下面的内容。用一根手指拖动可再画一个，用两根手指放大。</string>
+    <string name="hide_add">添加方框</string>
+    <string name="hide_smaller">缩小</string>
+    <string name="hide_bigger">放大</string>
+    <string name="hide_remove">移除方框</string>
+    <string name="hide_suffix">已隐藏信息</string>
+    <string name="hide_save_text">发送前请仔细查看照片，可能有遗漏。副本不含地点、日期等拍摄信息，也不含动态照片中的视频。原照片保持不变。</string>
+    <string name="hide_saved">副本已保存。发送前请检查：原照片没有改变</string>
+    <string name="hide_saved_vault">副本已保存到保险箱。发送前请检查：原照片没有改变</string>
+</resources>

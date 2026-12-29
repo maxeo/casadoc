@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hide_data">Hide data</string>
+    <string name="hide_searching">Looking for data and faces…</string>
+    <string name="hide_found">Found: %1$d. Check the photo before you send it.</string>
+    <string name="hide_none">I found no data: check anyway.</string>
+    <string name="hide_text_failed">I couldn\'t read all the text: cover what is missing by hand.</string>
+    <string name="hide_faces_failed">I couldn\'t look for faces: cover them by hand.</string>
+    <string name="hide_solid">Cover</string>
+    <string name="hide_pixels">Pixelate</string>
+    <string name="hide_blur">Blur</string>
+    <string name="hide_phone">Phone</string>
+    <string name="hide_email">Email</string>
+    <string name="hide_iban">IBAN</string>
+    <string name="hide_card">Card</string>
+    <string name="hide_tax_code">Italian tax code</string>
+    <string name="hide_face">Face</string>
+    <string name="hide_drawn">Box</string>
+    <string name="hide_hint">Tap a box to cover or show what is under it. Drag a finger to draw another, use two to zoom.</string>
+    <string name="hide_add">Add a box</string>
+    <string name="hide_smaller">Smaller</string>
+    <string name="hide_bigger">Larger</string>
+    <string name="hide_remove">Remove the box</string>
+    <string name="hide_suffix">data hidden</string>
+    <string name="hide_save_text">Look at the photo carefully before you send it: something may have been missed. The copy has no place, date or other shot data, and no video from a motion photo. The original stays as it is.</string>
+    <string name="hide_saved">Copy saved. Check it before you send it: the original hasn\'t changed</string>
+    <string name="hide_saved_vault">Copy saved in the vault. Check it before you send it: the original hasn\'t changed</string>
+</resources>

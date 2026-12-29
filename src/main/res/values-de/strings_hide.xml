@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hide_data">Daten verbergen</string>
+    <string name="hide_searching">Suche nach Daten und Gesichtern…</string>
+    <string name="hide_found">Gefunden: %1$d. Prüfe das Foto, bevor du es verschickst.</string>
+    <string name="hide_none">Keine Daten gefunden: Prüfe trotzdem selbst.</string>
+    <string name="hide_text_failed">Nicht aller Text ließ sich lesen: Verdecke den Rest von Hand.</string>
+    <string name="hide_faces_failed">Die Suche nach Gesichtern ging nicht: Verdecke sie von Hand.</string>
+    <string name="hide_solid">Abdecken</string>
+    <string name="hide_pixels">Verpixeln</string>
+    <string name="hide_blur">Unscharf</string>
+    <string name="hide_phone">Telefon</string>
+    <string name="hide_email">E-Mail</string>
+    <string name="hide_iban">IBAN</string>
+    <string name="hide_card">Karte</string>
+    <string name="hide_tax_code">Italienische Steuernummer</string>
+    <string name="hide_face">Gesicht</string>
+    <string name="hide_drawn">Rahmen</string>
+    <string name="hide_hint">Tippe auf einen Rahmen, um zu verdecken oder zu zeigen, was darunter ist. Ziehe mit einem Finger einen neuen, mit zweien vergrößerst du.</string>
+    <string name="hide_add">Rahmen hinzufügen</string>
+    <string name="hide_smaller">Kleiner</string>
+    <string name="hide_bigger">Größer</string>
+    <string name="hide_remove">Rahmen entfernen</string>
+    <string name="hide_suffix">Daten verborgen</string>
+    <string name="hide_save_text">Sieh dir das Foto genau an, bevor du es verschickst: Etwas kann übersehen worden sein. Die Kopie enthält weder Ort, Datum und andere Aufnahmedaten noch das Video eines bewegten Fotos. Das Original bleibt, wie es ist.</string>
+    <string name="hide_saved">Kopie gespeichert. Prüfe sie, bevor du sie verschickst: Das Original ist unverändert</string>
+    <string name="hide_saved_vault">Kopie im Tresor gespeichert. Prüfe sie, bevor du sie verschickst: Das Original ist unverändert</string>
+</resources>
