@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.view.sheet
 
+import net.maxeo.casadoc.content.HiddenContent
+import net.maxeo.casadoc.content.MemoryBudget
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.format.Reader
@@ -68,6 +70,25 @@ class CsvSheetTest {
             val found = book.names.indices.flatMap { p -> book.sheet(p).let { s -> assertEquals("Nome", s.cell(1, 1)!!.text); (2..s.lastRow).map { s.cell(it, 2)!!.text.toInt() } } }
             assertEquals((1..1000).toList(), found)
             assertEquals(1, book.warnings.size)
+        }
+    }
+
+    // il contenuto senza file è quello della Cassaforte: i pezzi si contano allo stesso modo
+    @Test fun splitsInSmallerPartsWithLessMemory() {
+        val before = MemoryBudget.heapMb
+        val bytes = "a;b;c;d\n".repeat(150_000).toByteArray()
+        fun parts(heap: Int): Pair<Int, Int> {
+            MemoryBudget.heapMb = heap
+            val onDisk = CsvSheet.workbook(file(bytes), "a.csv").use { it.names.size }
+            val hidden = CsvSheet.workbook(HiddenContent("a.csv", bytes), "a.csv").use { it.names.size }
+            return onDisk to hidden
+        }
+        try {
+            assertEquals(1 to 1, parts(256))
+            assertEquals(2 to 2, parts(192))
+            assertEquals(3 to 3, parts(128))
+        } finally {
+            MemoryBudget.heapMb = before
         }
     }
 

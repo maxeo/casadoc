@@ -2,6 +2,7 @@ package net.maxeo.casadoc.view.legacy
 
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.MemoryBudget
 import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.content.head
 import net.maxeo.casadoc.l10n.Formats
@@ -38,9 +39,9 @@ object XlsReader {
         }
     }
 
-    internal fun workbook(file: File, name: String = file.name, maxCells: Int = Sheet.MAX_CELLS): Workbook = workbook(file.content(), name, maxCells)
+    internal fun workbook(file: File, name: String = file.name, maxCells: Int = MemoryBudget.cells(Sheet.MAX_CELLS)): Workbook = workbook(file.content(), name, maxCells)
 
-    internal fun workbook(file: Content, name: String = file.name, maxCells: Int = Sheet.MAX_CELLS): Workbook {
+    internal fun workbook(file: Content, name: String = file.name, maxCells: Int = MemoryBudget.cells(Sheet.MAX_CELLS)): Workbook {
         val head = file.head(HEAD)
         if (head.isEmpty()) throw UnreadableException(tr(R.string.common_file_empty))
         if (CompoundFile.isCompound(head)) return compound(file, maxCells)
