@@ -883,6 +883,8 @@ internal fun effectName(k: EffectKind) = when (k) {
     EffectKind.GRAIN -> R.string.studio_fx_grain
     EffectKind.SPLIT -> R.string.studio_fx_split
     EffectKind.KEY -> R.string.studio_fx_key
+    EffectKind.GRADE -> R.string.studio_fx_colors
+    EffectKind.STYLE -> R.string.studio_fx_styles
 }
 
 internal fun transitionName(k: net.maxeo.casadoc.video.TransitionKind) = when (k) {

@@ -208,6 +208,9 @@ class Library(
             .map { summary(it.name, tree) }.sortedByDescending { it.changed }
     }
 
+    /** La riga di un documento solo, senza leggere tutti gli altri; null se non c'è. */
+    fun summaryOf(id: String): DocumentSummary? = locked { if (present(id)) summary(id) else null }
+
     private fun summary(id: String, tree: FolderTree = readFolders()): DocumentSummary {
         val info = info(id)
         val folder = tree[info.folder]?.id
@@ -768,12 +771,15 @@ class Library(
         return if (extension == null) name else "$name.$extension"
     }
 
-    /** Un file nuovo in [folder], e ne dà l'id. A differenza di uno importato non se ne cerca uno uguale: due file nuovi sono vuoti tutti e due. */
-    fun createFile(input: InputStream, name: String, folder: String?): String {
+    /** Un file nuovo in [folder], e ne dà l'id. A differenza di uno importato non se ne cerca uno uguale: due file nuovi sono vuoti tutti e due. [sure] può ancora fermare tutto: poi nasce, e in mezzo la libreria non cambia. */
+    fun createFile(input: InputStream, name: String, folder: String?, sure: () -> Unit = {}): String {
         val temp = locked { temporary() }
         try {
             receive(input, name, temp)
-            return locked { place(temp, name, folder, emptyList()) }
+            return locked {
+                sure()
+                place(temp, name, folder, emptyList())
+            }
         } finally {
             temp.delete()
         }
@@ -818,7 +824,8 @@ class Library(
     }
 
     /** Un documento nuovo in [folder], copia di un casadoc usato come modello: ha un'identità sua, e non se ne cerca uno uguale. */
-    fun createFrom(input: InputStream, title: String, folder: String?): String = renewed(input, title) { temp ->
+    fun createFrom(input: InputStream, title: String, folder: String?, sure: () -> Unit = {}): String = renewed(input, title) { temp ->
+        sure()
         val born = now().toInstant().toEpochMilli()
         write(File(temp, INFO), Info(born, emptyList(), edited = true, touched = true, readFolders()[folder]?.id, born).bytes())
         UUID.randomUUID().toString().also { move(temp, home(it)) }

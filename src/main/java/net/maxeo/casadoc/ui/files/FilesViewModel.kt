@@ -219,7 +219,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
             withContext(Dispatchers.IO) {
                 volumes = if (granted) storage.volumes() else emptyList()
                 if (choice == null) for (v in volumes) {
-                    if (jobs.state.value == null) FileOperations.clean(v.root)
+                    if (jobs.state.value == null && getApplication<CasadocApp>().webOrNull?.busy != true) FileOperations.clean(v.root)
                     Trash(v.root).tidy(getApplication<CasadocApp>().settings.keepTrash)
                 }
             }

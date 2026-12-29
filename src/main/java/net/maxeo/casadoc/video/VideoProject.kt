@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.video
 
+import net.maxeo.casadoc.photoedit.Adjustment
+import net.maxeo.casadoc.photoedit.Trick
 import java.io.File
 
 /**
@@ -143,6 +145,11 @@ data class Effect(
     val tuning: ColorTuning = ColorTuning(),
     /** Solo per [EffectKind.KEY]. */
     val key: ColorKey = ColorKey(),
+    /** Solo per [EffectKind.GRADE]: le regolazioni dell'editor di foto, nell'ordine in cui si applicano, una per tipo. */
+    val grade: List<Graded> = emptyList(),
+    /** Solo per [EffectKind.STYLE]: quale disegno, e quanto sono grandi i suoi pezzi, da 0 a 1. */
+    val style: Trick = Trick.DOTS,
+    val size: Float = .3f,
 ) {
     /** Lo stesso effetto, coi tempi di un altro. */
     fun during(start: Long, end: Long) = copy(start = start, end = end)
@@ -153,7 +160,7 @@ data class Effect(
 /** L'ordine è quello in cui i colori si combinano: i nuovi vanno in fondo. */
 enum class EffectKind {
     GRAY, SEPIA, BRIGHTER, VIVID, FILM, BLUR,
-    COLOR, SHARPEN, GLOW, VIGNETTE, MOSAIC, GRAIN, SPLIT, KEY;
+    COLOR, SHARPEN, GLOW, VIGNETTE, MOSAIC, GRAIN, SPLIT, KEY, GRADE, STYLE;
 
     /** Lavora sui pixel vicini o sulla posizione: non basta una matrice dei colori. */
     val textured get() = this >= SHARPEN
@@ -162,10 +169,16 @@ enum class EffectKind {
         /** Quelli che si possono usare già filmando. */
         val CAMERA = listOf(GRAY, SEPIA, BRIGHTER, VIVID, FILM, BLUR)
 
+        /** I disegni di [STYLE]: gli altri dell'editor di foto ([Trick]) il video li ha già come effetti suoi. */
+        val STYLES = listOf(Trick.DOTS, Trick.SKETCH, Trick.POSTER, Trick.MOSAIC)
+
         /** Gli aspetti già pronti: scegliendone uno prende il posto dell'altro. */
         val PRESETS = listOf(GRAY, SEPIA, BRIGHTER, VIVID, FILM)
     }
 }
+
+/** Una regolazione dell'editor di foto dentro [EffectKind.GRADE]; [strength] è quanto si vede, come l'intensità di un livello. */
+data class Graded(val adjustment: Adjustment, val strength: Float = 1f)
 
 /** Le regolazioni del colore, da -1 a 1; a 0 non cambiano niente. */
 data class ColorTuning(val brightness: Float = 0f, val contrast: Float = 0f, val saturation: Float = 0f, val warmth: Float = 0f)

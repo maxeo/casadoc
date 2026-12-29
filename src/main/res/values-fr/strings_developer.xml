@@ -72,6 +72,7 @@
     <string name="dev_event_video_read">Impossible de lire la vidéo</string>
     <string name="dev_event_trim">Impossible de découper la vidéo</string>
     <string name="dev_event_trim_check">Vidéo rejetée après vérification</string>
+    <string name="dev_event_web">Depuis l\'ordinateur</string>
     <string name="dev_event_widget">Impossible d’afficher le widget</string>
     <string name="dev_group_performance">Performances</string>
     <string name="dev_group_media">Vidéo et audio</string>
