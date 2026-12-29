@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
+import android.graphics.RenderEffect
 import android.os.Build
 import android.os.Environment
 import android.os.SystemClock
@@ -195,8 +196,9 @@ class CameraFilterDeviceTest {
         }
         val made = Mood.entries.map { mood ->
             val strength = if (mood.ordinal % 2 == 0) 1f else .6f
-            val live = LiveShader(mood).effect(strength)
-            screen.instrumentation.runOnMainSync { view.setRenderEffect(live) }
+            // Any: prima di Android 12 JUnit, leggendo i metodi della classe, non troverebbe il tipo
+            val live: Any = LiveShader(mood).effect(strength)
+            screen.instrumentation.runOnMainSync { view.setRenderEffect(live as RenderEffect) }
             screen.instrumentation.waitForIdleSync()
             SystemClock.sleep(400)
             val at = IntArray(2).also(view::getLocationInWindow)
