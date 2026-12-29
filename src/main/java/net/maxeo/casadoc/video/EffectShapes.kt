@@ -57,5 +57,5 @@ internal object EffectShapes {
     }
 
     /** Le regolazioni con cui un effetto comincia: a metà, così si può andare in tutti e due i versi; i vecchi restano pieni. */
-    fun first(kind: EffectKind) = Effect(kind, 0, 0, if (kind in EffectKind.CAMERA || kind == EffectKind.COLOR || kind == EffectKind.KEY) 1f else .5f)
+    fun first(kind: EffectKind) = Effect(kind, 0, 0, if (kind in EffectKind.CAMERA || kind >= EffectKind.KEY || kind == EffectKind.COLOR) 1f else .5f)
 }

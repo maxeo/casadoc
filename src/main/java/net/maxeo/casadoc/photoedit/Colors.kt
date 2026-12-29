@@ -17,31 +17,34 @@ class ColorSteps(
     val cube: FloatArray? = null,
 ) {
     /** Il conto su un colore, per le prove e le miniature: lo stesso degli shader. */
-    fun apply(c: FloatArray): FloatArray {
-        var v = c.copyOf()
+    fun apply(c: FloatArray): FloatArray = c.copyOf().also { applyTo(it, FloatArray(3)) }
+
+    /** Come [apply], sopra [v] stesso: chi ne fa centinaia di migliaia non lascia memoria da raccogliere. [room] è un appoggio di tre posti. */
+    fun applyTo(v: FloatArray, room: FloatArray) {
         curves?.let { t ->
             for (i in 0..2) v[i] = at(t, i * CURVE, v[i])
         }
-        matrix?.let { m -> v = FloatArray(3) { r -> (m[r * 4] * v[0] + m[r * 4 + 1] * v[1] + m[r * 4 + 2] * v[2] + m[r * 4 + 3]).coerceIn(0f, 1f) } }
+        matrix?.let { m ->
+            for (r in 0..2) room[r] = (m[r * 4] * v[0] + m[r * 4 + 1] * v[1] + m[r * 4 + 2] * v[2] + m[r * 4 + 3]).coerceIn(0f, 1f)
+            room.copyInto(v, 0, 0, 3)
+        }
         cube?.let { t ->
-            val p = FloatArray(3) { v[it].coerceIn(0f, 1f) * (CUBE - 1) }
-            val low = IntArray(3) { min(p[it].toInt(), CUBE - 2) }
-            v = FloatArray(3) { channel ->
+            for (i in 0..2) room[i] = v[i].coerceIn(0f, 1f) * (CUBE - 1)
+            val r = min(room[0].toInt(), CUBE - 2)
+            val g = min(room[1].toInt(), CUBE - 2)
+            val b = min(room[2].toInt(), CUBE - 2)
+            val rf = room[0] - r
+            val gf = room[1] - g
+            val bf = room[2] - b
+            for (channel in 0..2) {
                 var sum = 0f
                 for (corner in 0..7) {
-                    var weight = 1f
-                    var index = 0
-                    for (axis in 2 downTo 0) {
-                        val high = corner shr axis and 1
-                        weight *= (p[axis] - low[axis]).let { if (high == 1) it else 1 - it }
-                        index = index * CUBE + low[axis] + high
-                    }
-                    if (weight > 0) sum += weight * t[index * 3 + channel]
+                    val weight = (if (corner and 1 == 1) rf else 1 - rf) * (if (corner and 2 == 2) gf else 1 - gf) * (if (corner and 4 == 4) bf else 1 - bf)
+                    if (weight > 0) sum += weight * t[(((b + (corner shr 2 and 1)) * CUBE + g + (corner shr 1 and 1)) * CUBE + r + (corner and 1)) * 3 + channel]
                 }
-                sum
+                v[channel] = sum
             }
         }
-        return v
     }
 
     private fun at(t: FloatArray, from: Int, v: Float): Float {

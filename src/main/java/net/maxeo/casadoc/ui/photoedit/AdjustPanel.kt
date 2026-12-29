@@ -137,6 +137,16 @@ private fun Settings(session: PhotoSession, layer: Layer, a: Adjustment, room: D
     val live = { x: Adjustment -> session.adjust(layer.id, true, x) }
     val step = { x: Adjustment -> session.adjust(layer.id, false, x) }
     val done = session::settle
+    AdjustControls(a, { histogram(session, layer) }, room, live, step, done)
+    PartSlider(stringResource(R.string.photoedit_strength), layer.opacity, done, 0f, 1f) { v -> session.update(layer.id, live = true) { it.copy(opacity = v) } }
+}
+
+/**
+ * I cursori di una regolazione, senza sapere da dove viene: li usano l'editor di foto e il colore dei video. [bars] è l'istogramma di quello che sta
+ * sotto, contato solo dove serve; [live] prova, [step] fa un passo intero, [done] chiude quello provato.
+ */
+@Composable
+internal fun AdjustControls(a: Adjustment, bars: @Composable () -> List<IntArray>?, room: Dp, live: (Adjustment) -> Unit, step: (Adjustment) -> Unit, done: () -> Unit) {
     when (a) {
         is Light -> {
             PartSlider(stringResource(R.string.retouch_light), a.light, done) { live(a.copy(light = it)) }
@@ -146,8 +156,8 @@ private fun Settings(session: PhotoSession, layer: Layer, a: Adjustment, room: D
             PartSlider(stringResource(R.string.retouch_saturation), a.saturation, done) { live(a.copy(saturation = it)) }
             PartSlider(stringResource(R.string.retouch_warmth), a.warmth, done) { live(a.copy(warmth = it)) }
         }
-        is Levels -> LevelsPanel(session, layer, a, live, done)
-        is Curves -> CurvesPanel(session, layer, a, room, live, step, done)
+        is Levels -> LevelsPanel(a, bars(), live, done)
+        is Curves -> CurvesPanel(a, bars(), room, live, step, done)
         is HueSaturation -> HuePanel(a, live, step, done)
         is Balance -> BalancePanel(a, live, step, done)
         is BlackWhite -> GrayPanel(a, live, step, done)
@@ -177,7 +187,6 @@ private fun Settings(session: PhotoSession, layer: Layer, a: Adjustment, room: D
         }
         Invert -> Hint(stringResource(R.string.photoedit_invert_detail))
     }
-    PartSlider(stringResource(R.string.photoedit_strength), layer.opacity, done, 0f, 1f) { v -> session.update(layer.id, live = true) { it.copy(opacity = v) } }
 }
 
 @Composable
@@ -193,15 +202,18 @@ private fun histogram(session: PhotoSession, layer: Layer): List<IntArray>? {
             runCatching {
                 val b: Bitmap = Painter(session.store).use { it.small(under, 400) }
                 val pixels = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
-                List(4) { IntArray(256) }.also { all ->
-                    for (p in pixels) if (p ushr 24 > 127) for (c in 0..2) (p ushr 16 - c * 8 and 255).let { v ->
-                        all[c + 1][v]++
-                        all[0][v]++
-                    }
-                }
+                counts(pixels)
             }.getOrNull()
         }
     }.value
+}
+
+/** Quanti punti di [pixels] ci sono per ogni valore, contando solo quelli che si vedono. */
+internal fun counts(pixels: IntArray): List<IntArray> = List(4) { IntArray(256) }.also { all ->
+    for (p in pixels) if (p ushr 24 > 127) for (c in 0..2) (p ushr 16 - c * 8 and 255).let { v ->
+        all[c + 1][v]++
+        all[0][v]++
+    }
 }
 
 /** [p] fino a quello che sta sotto il livello [id]. */
@@ -211,12 +223,11 @@ private fun below(p: PhotoProject, id: String): PhotoProject {
 }
 
 @Composable
-private fun LevelsPanel(session: PhotoSession, layer: Layer, a: Levels, live: (Adjustment) -> Unit, done: () -> Unit) {
+private fun LevelsPanel(a: Levels, bars: List<IntArray>?, live: (Adjustment) -> Unit, done: () -> Unit) {
     var c by rememberSaveable { mutableStateOf(0) }
     Chips(List(4) { it }, c, { channel(it) }) { c = it }
     val r = listOf(a.all, a.red, a.green, a.blue)[c]
     fun with(x: Range) = when (c) { 0 -> a.copy(all = x); 1 -> a.copy(red = x); 2 -> a.copy(green = x); else -> a.copy(blue = x) }
-    val bars = histogram(session, layer)
     val label = stringResource(R.string.photoedit_histogram)
     val back = MaterialTheme.colorScheme.surfaceContainerLowest
     Canvas(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp).heightIn(min = 72.dp).clip(MaterialTheme.shapes.small).background(back).semantics { contentDescription = label }) {
@@ -235,7 +246,7 @@ private fun LevelsPanel(session: PhotoSession, layer: Layer, a: Levels, live: (A
 }
 
 @Composable
-private fun CurvesPanel(session: PhotoSession, layer: Layer, a: Curves, room: Dp, live: (Adjustment) -> Unit, step: (Adjustment) -> Unit, done: () -> Unit) {
+private fun CurvesPanel(a: Curves, bars: List<IntArray>?, room: Dp, live: (Adjustment) -> Unit, step: (Adjustment) -> Unit, done: () -> Unit) {
     var c by rememberSaveable { mutableStateOf(0) }
     var chosen by remember(c) { mutableStateOf(-1) }
     val now by rememberUpdatedState(a)
@@ -244,7 +255,6 @@ private fun CurvesPanel(session: PhotoSession, layer: Layer, a: Curves, room: Dp
     val change by rememberUpdatedState(live)
     val finished by rememberUpdatedState(done)
     val points = knots(a)
-    val bars = histogram(session, layer)
     val grid = MaterialTheme.colorScheme.outlineVariant
     val label = stringResource(R.string.photoedit_curves)
     // tutto nel pannello, sotto il titolo: se si dovesse scorrere, il dito piegherebbe la linea

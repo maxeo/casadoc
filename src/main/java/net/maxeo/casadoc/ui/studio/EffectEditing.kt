@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import net.maxeo.casadoc.EditorSession
+import net.maxeo.casadoc.photoedit.Adjustment
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Edits
@@ -41,6 +42,9 @@ internal class EffectEditing(private val session: EditorSession, private val pre
 
     var current by mutableStateOf<EffectKind?>(null)
         private set
+
+    /** Fra le regolazioni di [EffectKind.GRADE], quella di cui si vedono i cursori; null per la prima. */
+    var picked by mutableStateOf<Class<out Adjustment>?>(null)
 
     private var draft by mutableStateOf<Effect?>(null)
 
@@ -127,6 +131,15 @@ internal class EffectEditing(private val session: EditorSession, private val pre
         settle(commit = true)
         if (at(kind) == null) session.step(over.let { if (it == null) Edits.choose(session.project, span.first, span.last, first) else OverlayEdits.choose(session.project, it, span.first, span.last, first) })
         current = kind
+    }
+
+    /** [to] nel tratto, in un passo solo: per le scelte che si fanno con un tocco, anche se l'effetto non c'è ancora. */
+    fun change(to: Effect) {
+        val span = target ?: return
+        settle(commit = true)
+        val next = session.project.with(to, span)
+        if (next != session.project) session.step(next)
+        current = to.kind
     }
 
     /** Fa vedere [to] sul video, senza toccare il progetto. */

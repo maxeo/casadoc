@@ -1,5 +1,18 @@
 package net.maxeo.casadoc.library
 
+import net.maxeo.casadoc.photoedit.Balance
+import net.maxeo.casadoc.photoedit.BlackWhite
+import net.maxeo.casadoc.photoedit.Curves
+import net.maxeo.casadoc.photoedit.Exposure
+import net.maxeo.casadoc.photoedit.Filter
+import net.maxeo.casadoc.photoedit.HueSaturation
+import net.maxeo.casadoc.photoedit.Levels
+import net.maxeo.casadoc.photoedit.Light
+import net.maxeo.casadoc.photoedit.Mixer
+import net.maxeo.casadoc.photoedit.Range
+import net.maxeo.casadoc.photoedit.Trick
+import net.maxeo.casadoc.retouch.Mood
+import net.maxeo.casadoc.video.Graded
 import net.maxeo.casadoc.Samples
 import net.maxeo.casadoc.Samples.Entry
 import net.maxeo.casadoc.Samples.entry
@@ -39,7 +52,7 @@ class VideoDocumentsTest {
             listOf(PairMove(900_000, PairLook(PairLayout.HALVES))))
         return VideoProject("p", "Prova", listOf(
             Clip("c1", a, 0, 2_000_000, second = pair, effects = listOf(Effect(EffectKind.SEPIA, 100_000, 900_000)), sound = ClipSound(-6.5f, clean = true)),
-            Clip("c2", a, 3_000_000, 4_000_000, second = pair, effects = EffectKind.entries.map { Effect(it, 3_000_000, 4_000_000, .4f, if (it == EffectKind.COLOR) ColorTuning(.1f, -.2f, .3f, -1f) else ColorTuning(), if (it == EffectKind.KEY) ColorKey(0x12AB34, .3f, .1f, 1f) else ColorKey()) }, transition = Transition(TransitionKind.WIPE, 400_000),
+            Clip("c2", a, 3_000_000, 4_000_000, second = pair, effects = EffectKind.entries.filter { it <= EffectKind.KEY }.map { Effect(it, 3_000_000, 4_000_000, .4f, if (it == EffectKind.COLOR) ColorTuning(.1f, -.2f, .3f, -1f) else ColorTuning(), if (it == EffectKind.KEY) ColorKey(0x12AB34, .3f, .1f, 1f) else ColorKey()) }, transition = Transition(TransitionKind.WIPE, 400_000),
                 framing = FramingTrack(Framing(), listOf(FramingMove(3_500_000, Framing(.2f, .3f, 1.5f))))),
         ), listOf(Title("t", "Ciao «mare»", 0, 1_000_000, .1f, .9f)), listOf(Sound("s", music, 0, 0, 3_000_000, -12f, true, recorded = true, clean = true, voice = true)))
     }
@@ -324,6 +337,25 @@ class VideoDocumentsTest {
         assertFalse(old.canEdit)
         val out = File(temp.root, "o.casadoc").also { other.export(old.id, it) }
         assertEquals(CasadocReader().read(data.inputStream()).digest, CasadocReader().read(out.inputStream()).digest)
+    }
+
+    /** Il colore e gli stili passano il verificatore, che vuole il nome delle novità nel manifesto. */
+    @Test fun theToolChecksColorsAndStyles() {
+        val tool = File(System.getProperty("casadoc.tool") ?: "")
+        assumeTrue(tool.isFile && runCatching { ProcessBuilder("node", "--version").start().waitFor() == 0 }.getOrDefault(false))
+        val effects = listOf(
+            Effect(EffectKind.GRADE, 0, 2_000_000, grade = listOf(Graded(Light(.2f, .3f)), Graded(Levels(Range(10, 1.2f, 240)), .5f), Graded(Curves()), Graded(HueSaturation()),
+                Graded(Balance()), Graded(BlackWhite(tint = 0xe1d3b3)), Graded(Exposure(.5f)), Graded(Mixer()), Graded(Filter(Mood.CINEMA), .6f))),
+            Effect(EffectKind.STYLE, 0, 2_000_000, style = Trick.MOSAIC, size = .6f),
+        )
+        val id = create(layered().let { p -> p.copy(clips = p.clips.map { it.copy(effects = effects) }) })
+        assertEquals(listOf("montaggio-2"), requires(id))
+        val out = File(temp.root, "g.casadoc").also { library.export(id, it) }
+        val p = ProcessBuilder("node", tool.path, "verifica", out.path).redirectErrorStream(true).start()
+        val log = p.inputStream.readBytes().toString(Charsets.UTF_8)
+        assertTrue(p.waitFor(60, TimeUnit.SECONDS))
+        assertEquals(log, 0, p.exitValue())
+        assertFalse(log, "avviso" in log)
     }
 
     @Test fun theToolChecksVideos() {
