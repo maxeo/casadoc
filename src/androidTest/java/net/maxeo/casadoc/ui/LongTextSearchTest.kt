@@ -80,6 +80,32 @@ class LongTextSearchTest {
         }
     }
 
+    /** Sul telefono l'espressione regolare è un'altra che sul PC: gli accenti, uniti o staccati, vanno provati anche qui. */
+    @Test fun accentsDoNotCount() {
+        val text = buildString {
+            append("perché sì\nperche\u0301 no, PERCHÉ\n")
+            var i = 0
+            while (length < 3 shl 18) append("riga ${i++} di un testo qualunque, lunga quanto serve a fare molte parti\n")
+            append("città e citta\u0300\n")
+        }
+        val file = File(folder, "accents.txt").apply { writeText(text) }
+        open(file.content()) { page ->
+            fun find(query: String, count: Int) {
+                main { page.find(query) }
+                waitFor("«$query»") { page.hits != null && !page.more }
+                assertEquals(query, count, main { page.hits?.second })
+            }
+            // quanti caratteri copre il segno: l'accento staccato ci sta dentro
+            val marked = { SystemClock.sleep(1000); page.ask("[...CSS.highlights.get('find-now')][0].toString().length") }
+            find("citta", 2)
+            find("perché", 3)
+            find("perche", 3)
+            assertEquals("6", marked())
+            main { page.step(1) }
+            assertEquals("7", marked())
+        }
+    }
+
     private fun <T> main(block: () -> T): T {
         var result: T? = null
         instrumentation.runOnMainSync { result = block() }

@@ -77,6 +77,43 @@ class TextSearchTest {
         }
     }
 
+    // «é» e «à» sono unite, «e\u0301» ha l'accento a parte
+    private fun found(query: String, vararg lines: String) = TextSearch.step(query, 0, 1) { listOf(lines.joinToString("\n")) }.hits
+        .map { it.line to lines[it.line].substring(it.column, it.column + it.length) }
+
+    @Test fun `gli accenti non contano, né nel testo né nella parola cercata`() {
+        val lines = arrayOf("perché perche", "perche\u0301, poi PERCHÉ", "PERCHE\u0301 città citta\u0300")
+        val all = listOf(0 to "perché", 0 to "perche", 1 to "perche\u0301", 1 to "PERCHÉ", 2 to "PERCHE\u0301")
+        for (query in listOf("perche", "perché", "perche\u0301", "PERCHÈ")) assertEquals(query, all, found(query, *lines))
+        assertEquals(listOf(2 to "città", 2 to "citta\u0300"), found("citta", *lines))
+    }
+
+    @Test fun `dopo un accento staccato le colonne sono ancora quelle del testo`() {
+        val hits = TextSearch.step("qui", 0, 1) { listOf("e\u0301 gia\u0300 qui e qui\nqui sotto") }.hits
+        assertEquals(listOf(0 to 8, 0 to 14, 1 to 0), hits.map { it.line to it.column })
+    }
+
+    @Test fun `il greco e la ë russa sì, le lettere diverse no`() {
+        assertEquals(listOf(0 to "Άλφα"), found("αλφα", "Άλφα"))
+        assertEquals(listOf(0 to "ёлка", 0 to "елка"), found("елка", "ёлка елка"))
+        assertEquals(emptyList<Pair<Int, String>>(), found("мои", "мой"))
+        assertEquals(emptyList<Pair<Int, String>>(), found("か", "が"))
+        assertEquals(listOf(0 to "𝄞 (a+b)?"), found("𝄞 (a+b)?", "𝄞 (a+b)? ab"))
+    }
+
+    @Test fun `il limite vale anche con gli accenti`() {
+        val step = TextSearch.step("e", 0, 3, now = { 0L }) { listOf("é e\u0301 ".repeat(4000)) }
+        assertEquals(TextSearch.MAX_HITS, step.hits.size)
+        assertEquals(-1, step.next)
+    }
+
+    @Test fun `nel log una voce su più righe conta i caratteri dall'inizio della voce`() {
+        val records = listOf("INFO\nniente", "ERROR\nperche\u0301 no, perché sì")
+        val hits = TextSearch.step("perche", 0, 1, split = false) { records }.hits
+        assertEquals(listOf(1, 1), hits.map { it.line })
+        assertEquals(listOf("perche\u0301", "perché"), hits.map { records[it.line].substring(it.column, it.column + it.length) })
+    }
+
     @Test fun `in una riga spezzata si trova nelle due parti`() = open("a.txt", ("zafferano " + "parola ".repeat(80_000) + "zafferano").toByteArray()) { s ->
         val hits = s.every("zafferano")
         assertEquals(2, hits.size)
