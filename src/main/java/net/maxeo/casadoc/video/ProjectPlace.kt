@@ -15,8 +15,21 @@ internal sealed interface Spot {
     /** Del telefono: sta dov'è. */
     data object Phone : Spot
 
+    /** Uno dei progetti e di nessun altro: in una copia va con loro. [path] parte dalla cartella dei file dell'app. */
+    sealed interface Own : Spot {
+        val name: String
+        val path: String
+    }
+
     /** Una voce registrata nell'editor e rimasta nell'app. */
-    class Voice(val name: String) : Spot
+    class Voice(override val name: String) : Own {
+        override val path get() = "${ProjectPlace.VOICES}/$name"
+    }
+
+    /** Un'immagine fatta dall'editor (vedi `library/MadeFiles.kt`). */
+    class Made(override val name: String) : Own {
+        override val path get() = "${ProjectPlace.MADE}/$name"
+    }
 
     /** Di un documento della libreria: [rest] parte dalla sua cartella. */
     class Document(val id: String, val rest: String) : Spot
@@ -33,6 +46,7 @@ class ProjectPlace(files: File) {
     internal val files: File = files.absoluteFile.normalize()
     internal val folder = File(this.files, "video-projects")
     internal val voices = File(this.files, VOICES)
+    internal val made = File(this.files, MADE)
     internal val base: String = this.files.invariantSeparatorsPath
 
     /** Quelli che l'editor mostra. Uno che non è un progetto si salta, uno che il disco non dà ferma tutto: chi copia lo crederebbe eliminato. */
@@ -49,6 +63,40 @@ class ProjectPlace(files: File) {
         return parse(bytes, file.nameWithoutExtension)?.let { SavedProject(file, bytes, it) }
     }
 
+    /** Quali dei [names] di `shots/made` sono citati da un progetto. In uno che non si legge, rovinato o più nuovo, basta che ci sia scritto il nome. */
+    internal fun citing(names: Set<String>): Set<String> {
+        val found = HashSet<String>()
+        if (Files.notExists(folder.toPath())) return found
+        for (file in folder.entries()) if (file.isFile && file.extension == "json") {
+            val bytes = try {
+                file.readBytes()
+            } catch (e: IOException) {
+                if (Files.notExists(file.toPath())) continue else throw e
+            }
+            val text = String(bytes)
+            names.filterTo(found) { it in text }
+            parse(bytes, file.nameWithoutExtension)?.files?.mapNotNullTo(found) { f -> (spot(f, base) as? Spot.Made)?.name?.takeIf { it in names } }
+        }
+        return found
+    }
+
+    private var readers = 0
+
+    /** Mentre [block] legge i progetti e i loro file, [changing] non fa niente. */
+    internal fun <T> reading(block: () -> T): T {
+        synchronized(this) { readers++ }
+        try {
+            return block()
+        } finally {
+            synchronized(this) { readers-- }
+        }
+    }
+
+    /** Fa [block], che toglie dei file, solo se nessuno li sta leggendo. */
+    @Synchronized internal fun changing(block: () -> Unit) {
+        if (readers == 0) block()
+    }
+
     /** Il file [rest] del documento [id]. */
     internal fun inDocument(id: String, rest: String) = File(files, "$DOCUMENTS$id/$rest")
 
@@ -62,6 +110,7 @@ class ProjectPlace(files: File) {
 
     internal companion object {
         const val VOICES = "shots/voice"
+        const val MADE = "shots/made"
         private const val DOCUMENTS = "library/documents/"
         private const val MISSING = "video-projects/missing/"
 
@@ -73,6 +122,12 @@ class ProjectPlace(files: File) {
             null
         }
 
+        /** Di quale cartella dei progetti è [path], che parte da quella dei file dell'app; null se non è di nessuna. */
+        fun own(path: String): Spot.Own? {
+            fun name(folder: String) = path.removePrefix("$folder/").takeIf { path.startsWith("$folder/") && it.isNotEmpty() && '/' !in it }
+            return name(VOICES)?.let(Spot::Voice) ?: name(MADE)?.let(Spot::Made)
+        }
+
         /** Dove porta [file], scritto da un'app che aveva i suoi file in [base]. */
         fun spot(file: File, base: String): Spot {
             val path = file.normalize().invariantSeparatorsPath
@@ -80,7 +135,7 @@ class ProjectPlace(files: File) {
             if (!path.startsWith("$base/")) return if (path.startsWith("/data/")) Spot.Nowhere else Spot.Phone
             val inner = path.removePrefix("$base/")
             fun after(prefix: String) = inner.removePrefix(prefix).takeIf { inner.startsWith(prefix) && it.isNotEmpty() }
-            after("$VOICES/")?.let { return if ('/' in it) Spot.Nowhere else Spot.Voice(it) }
+            own(inner)?.let { return it }
             after(DOCUMENTS)?.let { return if ('/' in it) Spot.Document(it.substringBefore('/'), it.substringAfter('/')) else Spot.Nowhere }
             return after(MISSING)?.takeIf { '/' in it }?.let(Spot::Missing) ?: Spot.Nowhere
         }

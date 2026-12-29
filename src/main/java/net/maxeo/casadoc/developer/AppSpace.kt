@@ -11,7 +11,8 @@ enum class SpacePart(val renewable: Boolean = false) {
 class AppSpace(private val data: File, files: File, private val cache: File, unsaved: File) {
     private val own = mapOf(
         SpacePart.DOCUMENTS to listOf(File(files, "library")),
-        SpacePart.PROJECTS to listOf(File(files, "video-projects")),
+        // coi file che sono solo loro
+        SpacePart.PROJECTS to listOf("video-projects", "shots/voice", "shots/made").map { File(files, it) },
         // registrazioni, riprese e bozze ancora da mettere al loro posto
         SpacePart.UNFINISHED to listOf("recordings", "shots", "draft", "photo-edit").map { File(files, it) },
         SpacePart.INDEX to listOf(File(unsaved, "index")),
@@ -20,7 +21,8 @@ class AppSpace(private val data: File, files: File, private val cache: File, uns
     )
 
     fun measure(): Map<SpacePart, Long> {
-        val known = own.mapValues { (_, folders) -> folders.sumOf(::size) }
+        // una cartella dentro un'altra è solo della sua parte
+        val known = own.mapValues { (_, folders) -> folders.sumOf { f -> size(f) - own.values.flatten().filter { it != f && it.startsWith(f) }.sumOf(::size) } }
         val temporary = (size(cache) - (known.getValue(SpacePart.OCR) + known.getValue(SpacePart.THUMBNAILS))).coerceAtLeast(0)
         val other = (size(data) - known.values.sum() - temporary).coerceAtLeast(0)
         return known + mapOf(SpacePart.TEMPORARY to temporary, SpacePart.OTHER to other)

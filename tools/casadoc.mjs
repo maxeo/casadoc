@@ -23,7 +23,9 @@ const VIDEO_WORDS = { layout: ["inset", "halves", "first", "second"], shape: ["t
   effect: ["gray", "sepia", "brighter", "vivid", "film", "blur", "color", "sharpen", "glow", "vignette", "mosaic", "grain", "split", "key"],
   transition: ["dissolve", "black", "wipe", "streak", "flash", "blur"] };
 const LONGEST = 10_000_000_000_000;   // microsecondi
-const KNOWN_FEATURES = ["caselle", "audio", "allegati", "tracce"];
+const KNOWN_FEATURES = ["caselle", "audio", "allegati", "tracce", "montaggio-2"];
+// le novità del montaggio che una versione vecchia, salvando, perderebbe: ognuna dice se video.json la usa, come ProjectNeeds nell'app
+const EDITING_2 = [];
 // tetti solo per quello che si legge in memoria; audio, allegati e archivio non ne hanno
 export const LIMITI = { totale: 20 * 1024 * 1024, testo: 1024 * 1024, json: 1024 * 1024, titolo: 200 };
 const BEST_FROM = 5 * 1024 * 1024;
@@ -460,6 +462,7 @@ function checkVideo(m, others) {
     track(x.track, `${w}.track`);
   }, true);
   if ([...(v.overlays ?? []), ...(v.sounds ?? [])].some((x) => x.track > 1) && !(m.richiede ?? []).includes("tracce")) fail("con più di una traccia sopra la A, o di audio, il manifesto richiede «tracce»");
+  if (EDITING_2.some((uses) => uses(v)) && !(m.richiede ?? []).includes("montaggio-2")) fail("con le novità del montaggio il manifesto richiede «montaggio-2»");
   if (v.unused != null && !(Array.isArray(v.unused) && v.unused.every((x) => typeof x === "string"))) fail("unused: un elenco di id di allegati");
   return v;
 }

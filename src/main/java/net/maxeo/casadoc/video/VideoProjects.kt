@@ -84,8 +84,8 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
 
         fun newId() = UUID.randomUUID().toString()
 
-        internal fun write(p: VideoProject, names: ProjectNames = ProjectNames) = JsonObject(
-            "version" to JsonNumber(1L), "id" to JsonText(p.id), "name" to JsonText(p.name), "changed" to JsonNumber(p.changed),
+        internal fun write(p: VideoProject, names: ProjectNames = ProjectNames, needs: List<String> = ProjectNeeds.of(p)) = JsonObject(
+            "version" to JsonNumber(1L), ProjectNeeds.FIELD to if (needs.isEmpty()) null else JsonArray(needs.map(::JsonText)), "id" to JsonText(p.id), "name" to JsonText(p.name), "changed" to JsonNumber(p.changed),
             "clips" to JsonArray(p.clips.map { c ->
                 JsonObject(
                     "id" to JsonText(c.id), names.field to JsonText(names.name(c.file)), "start" to JsonNumber(c.start), "end" to JsonNumber(c.end), "still" to flag(c.still),
@@ -125,7 +125,7 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
         )
 
         /** I campi che ci sono solo se servono: salvando un documento, quelli che non si scrivono si tolgono. */
-        internal val OPTIONAL = listOf("hiddenTracks", "mutedTracks", "mutedSounds")
+        internal val OPTIONAL = listOf(ProjectNeeds.FIELD, "hiddenTracks", "mutedTracks", "mutedSounds")
 
         /** La traccia si scrive solo se non è la prima, e gli elenchi se non sono vuoti: con una B e un audio il file è quello di prima. */
         private fun track(n: Int) = if (n == 1) null else JsonNumber(n.toLong())
@@ -147,9 +147,10 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
 
         private fun readMoves(o: JsonObject) = o.list("moves").mapNotNull { m -> (m["look"] as? JsonObject)?.let { PairMove(m.long("at"), readLook(it)) } }.sortedBy { it.at }.distinctBy { it.at }
 
-        /** Quello che una versione più nuova sa fare e questa no (un effetto, una transizione) si salta. */
+        /** Quello che una versione più nuova sa fare e questa no (un effetto, una transizione) si salta; ma se il progetto dice in `needs` che così si rovinerebbe, non si legge. */
         internal fun read(value: JsonValue, names: ProjectNames = ProjectNames): VideoProject {
             val p = value as? JsonObject ?: throw JsonException("progetto")
+            if (ProjectNeeds.unknown(p).isNotEmpty()) throw JsonException(ProjectNeeds.FIELD)
             return VideoProject(p.string("id"), p.string("name"), p.list("clips").map { c ->
                 Clip(
                     c.string("id"), names.file(c.string(names.field)), c.long("start"), c.long("end"), c.flag("still"),

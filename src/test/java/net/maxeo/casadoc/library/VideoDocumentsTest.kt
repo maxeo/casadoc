@@ -11,6 +11,8 @@ import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.format.CasadocReader
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
+import net.maxeo.casadoc.format.JsonObject
+import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.video.*
 import org.junit.Assert.*
@@ -110,6 +112,43 @@ class VideoDocumentsTest {
         library.saveVideo(video.copy(overlays = video.overlays.take(1), sounds = video.sounds.take(1), hiddenTracks = emptySet(), mutedTracks = emptySet(), mutedSounds = emptySet()), emptyMap(), none)
         assertTrue(requires().isEmpty())
         for (field in listOf("track", "hiddenTracks", "mutedTracks", "mutedSounds")) assertFalse(field, "\"$field\"" in text(json(id)))
+    }
+
+    private fun requires(id: String) = (library.open(id).manifest.raw["richiede"] as? JsonArray)?.items.orEmpty().map { it.text }
+    private fun require(id: String, vararg names: String) = File(library.open(id).folder, CasadocFormat.MANIFEST).let { f ->
+        f.writeText(Json.write((Json.parse(f.readText()) as JsonObject).with("richiede", JsonArray(names.map(::JsonText)))))
+    }
+
+    /** «montaggio-2» c'è finché serve, e non tocca gli altri nomi. */
+    @Test fun newsAreRequiredOnlyWhileTheyAreUsed() {
+        val plain = library.open(create()).manifest.raw
+        assertFalse("richiede" in plain.fields)
+        assertSame(plain, library.requiring(plain, emptyList()))
+        fun names(o: JsonObject) = (o["richiede"] as? JsonArray)?.items?.map { it.text }
+        val both = library.requiring(plain.with("richiede", JsonArray(listOf(JsonText("caselle")))), listOf("tracce", "montaggio-2"))
+        assertEquals(listOf("caselle", "tracce", "montaggio-2"), names(both))
+        assertEquals(listOf("caselle", "montaggio-2"), names(library.requiring(both, listOf("montaggio-2"))))
+        assertEquals(listOf("caselle"), names(library.requiring(both, emptyList())))
+        assertNull(names(library.requiring(library.requiring(plain, listOf("montaggio-2")), emptyList())))
+        // un documento che lo dice si apre, e salvato senza novità non lo dice più
+        val id = create()
+        require(id, "montaggio-2", "caselle")
+        library.saveVideo(library.video(id)!!, emptyMap(), none)
+        assertEquals(listOf("caselle"), requires(id))
+    }
+
+    /** Quello di una versione dopo resta in sola lettura, com'è. */
+    @Test fun aNewerDocumentIsNotTouched() {
+        val id = create()
+        val p = library.video(id)!!
+        require(id, "montaggio-2", "montaggio-3")
+        val folder = library.open(id).folder
+        fun all() = folder.walkTopDown().filter { it.isFile }.associate { it.name to it.readBytes().toList() }
+        val before = all()
+        assertNull(library.video(id))
+        assertThrows(CasadocException::class.java) { library.saveVideo(p.copy(titles = emptyList()), emptyMap(), none) }
+        library.tidyVideo(id, cover)
+        assertEquals(before, all())
     }
 
     @Test fun takesMoveOnlyIfAllGoesWell() {

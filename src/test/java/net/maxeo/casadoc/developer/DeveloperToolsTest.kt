@@ -129,9 +129,12 @@ class DeveloperToolsTest {
         put("cache/remote-thumbnails/conto/k", 5)
         val edited = put("cache/remote/conto/h/nota.txt", 11)
         put("shared_prefs/settings.xml", 2)
+        // quello che è solo di un progetto conta con lui
+        put("files/shots/voice/Voce.m4a", 3)
+        put("files/shots/made/fermo.jpg", 4)
         val space = AppSpace(data, File(data, "files"), File(data, "cache"), File(data, "no_backup"))
         val sizes = space.measure()
-        assertEquals(mapOf(SpacePart.DOCUMENTS to 100L, SpacePart.PROJECTS to 20L, SpacePart.UNFINISHED to 7L, SpacePart.INDEX to 50L, SpacePart.OCR to 8L,
+        assertEquals(mapOf(SpacePart.DOCUMENTS to 100L, SpacePart.PROJECTS to 27L, SpacePart.UNFINISHED to 7L, SpacePart.INDEX to 50L, SpacePart.OCR to 8L,
             SpacePart.THUMBNAILS to 35L, SpacePart.TEMPORARY to 11L, SpacePart.OTHER to 2L), sizes)
         space.empty(SpacePart.THUMBNAILS)
         assertEquals(sizes + (SpacePart.THUMBNAILS to 0L), space.measure())

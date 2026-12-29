@@ -161,7 +161,7 @@ private fun ProjectsScreen(model: AppViewModel) {
     deleting?.let { p ->
         ConfirmDialog(stringResource(R.string.studio_delete_title), stringResource(R.string.studio_delete_text, p.name), stringResource(R.string.common_delete), true, { deleting = null }) {
             scope.launch {
-                withContext(Dispatchers.IO) { studio.projects.delete(p.id) }
+                withContext(Dispatchers.IO) { studio.delete(p.id) }
                 revision++
             }
         }
