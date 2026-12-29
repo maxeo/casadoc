@@ -71,9 +71,15 @@ async function openPaper() {
 
 const drawn = new WeakMap();   // quanto testo c'è in ogni parte disegnata
 let drawing = Promise.resolve();
+// i blocchi che il browser dispone solo vicino allo schermo, e quanto erano alti nelle parti svuotate
+const blocksOf = part => part.querySelectorAll('.code, .log');
+const heights = new WeakMap();
 
 function fill(part, content) {
   part.innerHTML = content;
+  // tornano alti com'erano: con l'altezza presunta la parte cambierebbe misura sopra chi legge, e il testo salterebbe
+  const old = heights.get(part);
+  if (old) blocksOf(part).forEach((block, i) => block.style.containIntrinsicHeight = `auto ${old[i]}px`);
   part.style.minHeight = '';
   drawn.set(part, part.textContent.length);
   full.add(part);
@@ -82,8 +88,11 @@ function fill(part, content) {
 
 const draw = part => drawing = drawing.catch(() => {}).then(async () => {
   if (drawn.has(part)) return;
+  let above = null;   // dov'è il suo fondo, se la parte comincia sopra lo schermo e sotto di lei c'è quello che si legge
   try {
-    fill(part, await text(`part/${part.dataset.index}`));
+    const content = await text(`part/${part.dataset.index}`), box = part.getBoundingClientRect();
+    if (box.top < 0 && box.bottom < innerHeight) above = box.bottom;
+    fill(part, content);
   } catch (e) {
     // le altre si vedono lo stesso
     const missing = info.layout === 'slides' ? texts.slideFailed : texts.partFailed;
@@ -92,6 +101,9 @@ const draw = part => drawing = drawing.catch(() => {}).then(async () => {
   }
   // le parti di un testo sono alte più o meno uguali
   if (info.layout === 'flow' && part.offsetHeight > innerHeight) root.style.setProperty('--part', `${Math.min(part.offsetHeight, tallest())}px`);
+  // cambiando altezza non deve spostare quello che si legge, e l'ancoraggio del browser non sempre ci pensa
+  const shift = above === null ? 0 : part.getBoundingClientRect().bottom - above;
+  if (Math.abs(shift) > 1) scrollBy(0, shift);
   if (found.length) paintHits();
   farLater();
   await frame();
@@ -141,6 +153,7 @@ function sweep() {
     if (box.bottom > -far && box.top < innerHeight + far || held(part)) continue;
     // resta alta com'era, se ci sta, e torna a disegnarsi quando ci si avvicina
     part.style.minHeight = `${Math.min(box.height, tallest())}px`;
+    heights.set(part, Array.from(blocksOf(part), block => block.offsetHeight));
     part.replaceChildren();
     drawn.delete(part);
     full.delete(part);
