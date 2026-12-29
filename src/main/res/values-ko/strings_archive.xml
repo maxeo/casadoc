@@ -39,7 +39,7 @@
     <string name="archive_nothing_here">여기에 파일이 없습니다.</string>
     <string name="archive_extract">압축 풀기</string>
     <string name="archive_extract_all">모두 압축 풀기</string>
-    <string name="archive_truncated">파일이 매우 많아 처음 50,000개만 표시되고 압축이 풀립니다.</string>
+    <string name="archive_truncated">파일이 매우 많아 처음 300,000개만 표시됩니다.</string>
     <string name="archive_where_all">어디에 압축을 푸시겠습니까?</string>
     <string name="archive_where">선택한 파일을 어디에 푸시겠습니까?</string>
     <string name="archive_where_text">파일은 “%1$s” 폴더에 저장됩니다. 이미 있는 파일은 변경되지 않습니다.</string>

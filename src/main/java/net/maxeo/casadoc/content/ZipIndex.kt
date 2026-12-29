@@ -151,7 +151,7 @@ internal class ZipIndex private constructor(private val input: ContentInput, pri
         private const val LOCATOR = 0x07064b50L
         private const val FULL = 0xffffffffL
 
-        /** Oltre, un indice è fatto apposta per riempire la memoria: gli zip d'ufficio si fermano a 20.000 voci, gli archivi ne mostrano 50.000. */
+        /** Oltre, un indice è fatto apposta per riempire la memoria: gli zip d'ufficio si fermano a 20.000 voci, gli archivi ne mostrano altrettante. */
         private const val MAX_INDEX = 64L shl 20
         private const val MAX_ENTRIES = 300_000L
 

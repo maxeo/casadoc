@@ -159,6 +159,7 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `code/` | QR codes and barcodes without Android: from an image to the codes in it (`CodeReader`; how the image is prepared is in `CodePrep`, where a code may be in `CodeSpots`), what they say and how to write them |
 | `cloud/` | remote folders: the `RemoteStore` contract and one folder per service (WebDAV, S3, SFTP, SMB) |
 | `media/`, `audio/`, `photo/`, `pdf/`, `ocr/` | video, sound and read aloud, image decoders, PDF, text recognition |
+| `vision/` | what a picture shows, without UI, found on the phone: `FaceFinder` gives the faces. LiteRT runs the models of `assets/vision/`, on the processor only; `tools/vision/yunet.py` makes the one for faces |
 | `camera/` | Camera2 sessions, recording with MediaRecorder, microphone levels and publishing videos to MediaStore |
 | `ui/camera/` | viewfinder, camera controls and lifecycle |
 | `retouch/` | cropping and adjusting photos, trimming videos, without UI: geometry, colors, EXIF, JPEG and PNG written in strips |

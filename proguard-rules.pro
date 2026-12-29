@@ -37,3 +37,7 @@
 -dontwarn org.bouncycastle.jsse.**
 -dontwarn org.conscrypt.**
 -dontwarn org.openjsse.**
+
+# LiteRT: il codice nativo cerca queste classi per nome, e le costruisce. Lo scaricamento dei modelli dal Play Store non è nell'app
+-keep class com.google.ai.edge.litert.LiteRtException,com.google.ai.edge.litert.TensorBufferRequirements,com.google.ai.edge.litert.TensorType,com.google.ai.edge.litert.TensorType$* { *; }
+-dontwarn com.google.ai.edge.litert.deployment.**

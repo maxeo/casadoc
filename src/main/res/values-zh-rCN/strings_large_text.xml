@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="large_text_long_print">文件非常长：只打印开头部分。</string>
+    <plurals name="large_text_searching">
+        <item quantity="other">%1$d 个结果，仍在搜索…</item>
+    </plurals>
+</resources>

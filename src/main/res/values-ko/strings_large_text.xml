@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="large_text_long_print">파일이 매우 길어 앞부분만 인쇄됩니다.</string>
+    <plurals name="large_text_searching">
+        <item quantity="other">결과 %1$d개, 계속 검색 중…</item>
+    </plurals>
+</resources>
