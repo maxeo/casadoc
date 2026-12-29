@@ -59,6 +59,10 @@ class Cutouts(private val model: AppViewModel) {
     var failure by mutableStateOf<UiText?>(null)
         private set
 
+    /** Quello che c'era si è rovinato: la domanda di scaricarlo dice perché torna. */
+    var damaged by mutableStateOf(false)
+        private set
+
     /** Quanto si scarica, e quanto occupa dopo. */
     val weight get() = CutoutModel.PACK.size
     val size get() = files.size
@@ -73,6 +77,7 @@ class Cutouts(private val model: AppViewModel) {
         if (running || present) return
         if (app.files.state.value != null) return model.say(UiText(R.string.files_busy))
         failure = null
+        damaged = false
         running = true
         app.files.start(UiText(R.string.cutout_downloading)) { progress ->
             val zip = File(app.noBackupFilesDir, "cutout.zip")
@@ -174,6 +179,7 @@ class Cutouts(private val model: AppViewModel) {
             close()
             throw FileProblem(UiText(R.string.cutout_no_memory))
         } catch (e: CutoutDamaged) {
+            damaged = true
             present = false
             throw FileProblem(UiText(R.string.cutout_damaged))
         } catch (e: LiteRtException) {

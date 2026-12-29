@@ -112,6 +112,7 @@ private fun Missing(model: AppViewModel, cutouts: Cutouts) {
     if (asking) AlertDialog({ asking = false }, title = { Text(stringResource(R.string.cutout_ask_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall) }, text = {
         val metered = remember { cutouts.metered }
         Column(Modifier.verticalScroll(rememberScrollState())) {
+            if (cutouts.damaged) Text(stringResource(R.string.cutout_damaged), Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
             Text(stringResource(R.string.cutout_ask_text, sizeText(cutouts.weight)), style = MaterialTheme.typography.bodyLarge)
             if (metered) Text(stringResource(R.string.cutout_ask_metered), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
         }
