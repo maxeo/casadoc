@@ -9,6 +9,7 @@ import net.maxeo.casadoc.view.PageSource
 import net.maxeo.casadoc.view.UnreadableException
 import net.maxeo.casadoc.view.ooxml.OfficePackage
 import net.maxeo.casadoc.view.ooxml.PackageImages
+import net.maxeo.casadoc.view.ooxml.Xml
 import net.maxeo.casadoc.view.word.model.FontFace
 import net.maxeo.casadoc.view.word.model.TextDocument
 import java.io.File
@@ -44,7 +45,9 @@ object WordReader {
 
     internal fun read(pack: OfficePackage, images: PackageImages, maxBlocks: Int = MAX_BLOCKS): Read {
         val main = pack.related("", "officeDocument") ?: "word/document.xml"
-        val body = pack.xml(main)?.takeIf { it.name == "document" }?.child("body") ?: throw UnreadableException(tr(R.string.office_not_word))
+        // un blocco in più di quelli che si mostrano, così si sa che il documento continua; il resto non si tiene in memoria
+        val cut = Xml.Cut("body", setOf("p", "tbl"), WRAPPERS, maxBlocks + 1)
+        val body = pack.open(main)?.use { Xml.parse(it, cut) }?.takeIf { it.name == "document" }?.child("body") ?: throw UnreadableException(tr(R.string.office_not_word))
         val context = WordContext(pack, main, images, maxBlocks)
         val document = TextDocument((context.settings?.child("defaultTabStop").twips("val") ?: DEFAULT_TAB).coerceIn(4.0, 1000.0))
         PagesReader(context, document).read(body)
