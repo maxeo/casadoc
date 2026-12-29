@@ -2,6 +2,10 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.14
+
+- PDFs use much less memory: pages are drawn as sharp as the screen needs, stay sharp at any zoom, and very long documents open without waiting
+
 ## 0.4.13
 
 - Duplicates: if you select every copy of a file you are warned before deleting, even with the trash confirmation turned off, and you can keep one copy of each
