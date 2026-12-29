@@ -71,10 +71,15 @@ class DocumentShelf(
     private fun served(d: DocumentSummary): Served = served(d.id, d.file?.name ?: Library.realName(d.title + CasadocFormat.EXTENSION), d.size, d.changed, d.file, d.kind)
 
     private fun served(id: String, name: String, size: Long, modified: Long, file: File?, kind: String): Served = when {
-        file != null -> Served(name, file.length(), modified, file)
+        file != null -> Served(name, file.length(), modified, file, homes(id))
         kind.isEmpty() -> throw CasadocException(UiText(R.string.library_bundle_damaged))
-        else -> Served(name, size, modified, library.fileIn(id, CasadocFormat.MANIFEST).parentFile!!) { library.writeCasadoc(id, it, null, name) }
+        else -> Served(name, size, modified, library.fileIn(id, CasadocFormat.MANIFEST).parentFile!!, homes(id)) { library.writeCasadoc(id, it, null, name) }
     }
+
+    // la sua cartella, qui o nel Cestino: la Cassaforte può prenderlo anche da lì. Il file dentro può cambiare nome, lei no
+    private fun homes(id: String) = listOf(library.home(id), File(library.trash, id))
+
+    override fun origins(at: String) = homes(document(at).id)
 
     override fun serve(at: String): Served = served(document(at))
 
@@ -148,11 +153,11 @@ class DocumentShelf(
         fun copy(d: DocumentSummary, into: String?) {
             progress.step(done.toLong(), total.toLong(), d.title)
             val s = served(d)
-            passage.from(listOf(s.source))
+            passage.from(s.origins)
             // chiamato a libreria ferma: se l'originale c'è ancora, non è entrato in cassaforte
             fun sure() {
                 passage.check()
-                if (!s.source.exists()) throw Missing()
+                if (!s.origins.first().exists()) throw Missing()
             }
             if (s.make == null) s.source.inputStream().use { library.createFile(passage.watched(it), s.name, into, ::sure) } else passage.through(WorkFiles.file("web", "casadoc")) { piece ->
                 s.make.invoke(piece)

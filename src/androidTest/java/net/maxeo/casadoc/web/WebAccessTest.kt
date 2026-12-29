@@ -311,6 +311,38 @@ class WebAccessTest {
         }
     }
 
+    /** Un file cambia nome mentre esce, dal browser o dal telefono, e poi va in Cassaforte: si ferma lo stesso. Android lascerebbe leggerlo fino in fondo. */
+    @Test fun aRenamedFileMovingIntoTheVaultStops() = withVault { moveIn ->
+        login()
+        val name = "$word.mp4"
+        for (how in listOf("rinominato dal browser", "a pezzi, spostato dove il nome è preso", "in uno ZIP, rinominato dal telefono")) {
+            val id = app.library.createFile(random(12_000_000).inputStream(), name, null)
+            val old = app.library.file(id)!!
+            val c = URL(if ("ZIP" in how) "$base/api/zip?ticket=" + (Json.parse(post("/api/zip", ats("docs:i/$id")).text) as JsonObject)["ticket"].text!! else "$base/api/file?at=docs:i/$id").openConnection() as HttpURLConnection
+            c.setRequestProperty("Cookie", cookie)
+            if ("pezzi" in how) c.setRequestProperty("Range", "bytes=5-")
+            var got = 1
+            c.inputStream.use { input ->
+                input.read()
+                when {
+                    "browser" in how -> assertEquals(200, post("/api/rename", JsonObject("at" to JsonText("docs:i/$id"), "name" to JsonText("altro"))).status)
+                    "pezzi" in how -> {
+                        val folder = app.library.createFolder("Presi", null)
+                        app.library.createFile("x".byteInputStream(), name, folder)
+                        app.library.moveTo(folder, listOf(id))
+                    }
+                    else -> app.library.rename(id, "altro")
+                }
+                assertFalse("$how: il nome non è cambiato", old.exists())
+                moveIn(id)
+                val buffer = ByteArray(1 shl 16)
+                assertTrue("$how: è arrivato intero", runCatching { while (true) got += input.read(buffer).also { if (it < 0) return@runCatching } }.isFailure || got < 11_000_000)
+            }
+            assertTrue("$how: è uscito quasi tutto, $got", got < 10_000_000)
+            for (d in app.library.list()) app.library.delete(d.id)
+        }
+    }
+
     /** Un documento va in Cassaforte mentre lo si copia: dopo non deve nascerne nessuna copia. */
     @Test fun movingIntoTheVaultStopsACopy() = withVault { moveIn ->
         login()

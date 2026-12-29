@@ -157,9 +157,11 @@ class PhoneShelf(
 
     override fun serve(at: String): Served = served(file(at))
 
-    private fun served(f: File) = Served(f.name, f.length(), f.lastModified(), f)
+    private fun served(f: File) = Served(f.name, f.length(), f.lastModified(), f, listOf(f))
 
     override fun picture(at: String) = file(at)
+
+    override fun origins(at: String) = listOf(file(at))
 
     override fun text(at: String): String? = null
 

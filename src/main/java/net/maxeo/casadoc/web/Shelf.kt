@@ -24,8 +24,11 @@ class Item(
 /** Una cartella aperta: [trail] sono quelle da attraversare, dalla cima fino a lei. Con [more] non è tutto. */
 class Opened(val trail: List<Pair<String, String>>, val items: List<Item>, val more: Boolean = false)
 
-/** Un file da mandare. [source] è l'originale; con [make] è un documento, e il file da mandare lo si scrive al momento. */
-class Served(val name: String, val size: Long, val modified: Long, val source: File, val make: ((File) -> Unit)? = null)
+/**
+ * Un file da mandare. [source] è dove si legge adesso; con [make] è un documento, e il file da mandare lo si scrive al momento. [origins] sono i
+ * posti che dicono di chi è anche se intanto cambia nome: è quello che si dà a [Passage.from].
+ */
+class Served(val name: String, val size: Long, val modified: Long, val source: File, val origins: List<File>, val make: ((File) -> Unit)? = null)
 
 /** Una voce di uno ZIP: [path] coi suoi percorsi, e una cartella se non ha [served]. */
 class Packed(val path: String, val modified: Long, val served: Served?)
@@ -45,7 +48,7 @@ class Passage(private val alive: () -> Boolean) {
     @Volatile var stopped = false
         private set
 
-    /** Da adesso si lavora su [files], e non più su quelli di prima. */
+    /** Da adesso si lavora su [files], e non più su quelli di prima. Di un documento la sua cartella, non il file: quello può cambiare nome. */
     fun from(files: Collection<File>) {
         sources = files
     }
@@ -116,6 +119,9 @@ interface Shelf {
 
     fun serve(at: String): Served
     fun picture(at: String): File
+
+    /** I posti che dicono di chi è [at], come [Served.origins]. */
+    fun origins(at: String): List<File>
 
     /** Il testo di un documento CasaDoc, o null se [at] è un file. */
     fun text(at: String): String?

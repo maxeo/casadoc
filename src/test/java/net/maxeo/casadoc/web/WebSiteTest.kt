@@ -316,6 +316,62 @@ class WebSiteTest {
         }
     }
 
+    // chiede [path], legge appena un po', fa [meanwhile] e dà quanti byte arrivano in tutto
+    private fun slowly(b: Browser, path: String, vararg headers: String, meanwhile: () -> Unit): Long = Socket(HERE, kit.server.port).use { s ->
+        s.soTimeout = 20_000
+        s.getOutputStream().write("GET $path HTTP/1.1\r\nHost: ${kit.server.host}\r\nConnection: close\r\nCookie: ${b.cookies.entries.joinToString("; ") { "${it.key}=${it.value}" }}\r\n${headers.joinToString("") { "$it\r\n" }}\r\n".toByteArray())
+        val input = s.getInputStream()
+        var n = input.read(ByteArray(1000)).toLong()
+        Thread.sleep(300)
+        meanwhile()
+        val buffer = ByteArray(1 shl 16)
+        while (true) {
+            val k = runCatching { input.read(buffer) }.getOrDefault(-1)
+            if (k < 0) break
+            n += k
+        }
+        n
+    }
+
+    /** Il file ha cambiato nome mentre usciva, e in Cassaforte entra con quello nuovo; anche passando dal cestino. Un altro documento che entra non c'entra. */
+    @Test fun aRenamedFileStillStops() {
+        val b = kit.inside()
+        val size = 60_000_000L
+        fun new() = kit.library.createFile(ByteArray(size.toInt()).inputStream(), "lungo.mp4", null)
+        val id = new()
+        val other = new()
+        val whole = "/api/file?at=docs:i/$id"
+        fun zip() = "/api/zip?ticket=" + b.post("/api/zip", ats("docs:i/$id")).json["ticket"].text!!
+        val entering = listOf(File(kit.library.home(id), "file/nome nuovo.mp4"), File(kit.library.trash, "$id/file/lungo.mp4"))
+        val out = ArrayList<String>()
+        for (now in entering) for (what in listOf("intero", "una parte", "ZIP")) {
+            // il biglietto si chiede adesso: quello di prima l'ha annullato chi è entrato
+            val n = slowly(b, if (what == "ZIP") zip() else whole, *(if (what == "una parte") arrayOf("Range: bytes=10-") else emptyArray())) { kit.site.forget(listOf(now)) }
+            assertTrue("$what non è partito: $n", n > 10_000)
+            if (n > size - 1000) out += "$what, ${now.relativeTo(kit.vault.root)}"
+        }
+        assertTrue("usciti interi: $out", out.isEmpty())
+        for (what in listOf("intero", "ZIP")) slowly(b, if (what == "ZIP") zip() else whole) { kit.site.forget(listOf(File(kit.library.home(other), "file/lungo.mp4"))) }.let { assertTrue("$what fermato per niente: $it", it > size) }
+    }
+
+    /** Entra mentre se ne fa l'anteprima: l'anteprima non esce, comunque si chiami adesso il file. */
+    @Test fun aPictureOfWhatEntersIsNotSent() {
+        lateinit var own: WebKit
+        var id = ""
+        var enters = false
+        own = WebKit(temp.newFolder(), picture = { _, _ ->
+            if (enters) own.site.forget(listOf(File(own.library.home(id), "file/nome nuovo.jpg")))
+            byteArrayOf(1, 2, 3)
+        })
+        own.use {
+            val b = own.inside()
+            id = own.library.createFile(byteArrayOf(1).inputStream(), "mare.jpg", null)
+            assertEquals(200, b.get("/api/picture", "at" to "docs:i/$id").status)
+            enters = true
+            assertEquals(404, b.get("/api/picture", "at" to "docs:i/$id").status)
+        }
+    }
+
     // ---------------------------------------------------------------- guardare e scaricare
 
     @Test fun filesAndRanges() {
@@ -605,8 +661,7 @@ class WebSiteTest {
         val note = kit.library.create("Quaderno", folder).also { id -> large(File(temp.root, "allegato.bin"), 200_000_000).inputStream().use { kit.library.addAttachment(id, it, "allegato.bin", null) } }
         val known = kit.library.list().map { it.id }.toSet()
         fun working() = File(kit.vault.root, "library/.temp").walkTopDown().any { it.isFile && it.length() > 0 } || kit.work.walkTopDown().any { it.isFile && it.length() > 0 }
-        for (id in listOf(file, note)) {
-            val source = kit.library.file(id) ?: kit.library.fileIn(id, "testo.md")
+        for ((id, source) in listOf(file to kit.library.file(file)!!, file to File(kit.library.home(file), "file/nome nuovo.bin"), note to kit.library.fileIn(note, "testo.md"))) {
             // come fa la Cassaforte: tenendo ferma la libreria
             val a = during(::working, { kit.library.atomically { kit.site.forget(listOf(source)) } }) { b.post("/api/copy", ats("docs:i/$id", to = "docs")) }.getOrThrow()
             assertEquals(known, kit.library.list().map { it.id }.toSet())

@@ -87,8 +87,8 @@ class WebSite(
             "/api/ask" -> knock(r) { ask(r) }
             "/api/list" -> inside(r) { _ -> r.at().let { json(listing(shelf(it).open(it))) } }
             "/api/search" -> inside(r) { g -> json(listing(search(r, g))) }
-            "/api/picture" -> inside(r) { _ -> small(r) }
-            "/api/text" -> inside(r) { _ -> text(r) }
+            "/api/picture" -> inside(r) { g -> small(r, g) }
+            "/api/text" -> inside(r) { g -> text(r, g) }
             "/api/file" -> inside(r) { g -> r.at().let { file(r, g, shelf(it).serve(it)) } }
             "/api/zip" -> if (r.method == "POST") change(r) { g -> prepare(g, body(r)) } else inside(r) { g -> zip(r, g) }
             "/api/leave" -> change(r) { g -> access.disconnect(g).let { ok("Set-Cookie" to cookie(SESSION, "", 0)) } }
@@ -237,15 +237,33 @@ class WebSite(
 
     private fun pictured(x: Item) = x.picture != null && (x.document || Category.of(x.name) in PICTURED || FileTypes.of(x.name)?.kind == FileKind.PDF)
 
-    private fun small(r: HttpRequest): HttpResponse {
-        val at = r.at()
-        val bytes = picture(shelf(at).picture(at), if (r.query["large"] == "1") LARGE else SMALL) ?: throw HttpProblem(404)
-        return HttpResponse.bytes(200, "image/webp", bytes)
+    private fun small(r: HttpRequest, g: Guest): HttpResponse = r.at().let { at ->
+        ready(g, at) { shelf -> HttpResponse.bytes(200, "image/webp", picture(shelf.picture(at), if (r.query["large"] == "1") LARGE else SMALL) ?: throw HttpProblem(404)) }
     }
 
-    private fun text(r: HttpRequest): HttpResponse {
-        val at = r.at()
+    /** Una risposta già tutta in memoria, presa da [at]: se entra in cassaforte mentre la si prepara, o prima che parta, non esce. */
+    private fun ready(g: Guest, at: String, make: (Shelf) -> HttpResponse): HttpResponse {
         val shelf = shelf(at)
+        val origins = shelf.origins(at)
+        val passage = Passage { g.inside }
+        passage.from(origins)
+        sending += passage
+        try {
+            val a = make(shelf)
+            if (passage.stopped || !origins.first().exists()) throw Missing()
+            return HttpResponse(a.status, a.headers, a.length, { sending -= passage }) { out ->
+                passage.check()
+                a.write(out)
+            }
+        } catch (e: Throwable) {
+            sending -= passage
+            throw e
+        }
+    }
+
+    private fun text(r: HttpRequest, g: Guest): HttpResponse = r.at().let { at -> ready(g, at) { text(it, at) } }
+
+    private fun text(shelf: Shelf, at: String): HttpResponse {
         shelf.text(at)?.let { return HttpResponse.bytes(200, TEXT, it.toByteArray()) }
         val s = shelf.serve(at)
         val bytes = s.source.inputStream().use { input -> ByteArray(minOf(s.size, MAX_TEXT).toInt()).let { b -> var n = 0; while (n < b.size) { val k = input.read(b, n, b.size - n); if (k < 0) break; n += k }; b.copyOf(n) } }
@@ -269,7 +287,7 @@ class WebSite(
         val length = if (range == null) s.size else range.last - range.first + 1
         return HttpResponse(if (range == null) 200 else 206, if (range == null) more else more + ("Content-Range" to "bytes $from-${range.last}/${s.size}"), length) { out ->
             out(g) { passage ->
-                passage.from(listOf(s.source))
+                passage.from(s.origins)
                 RandomAccessFile(s.source, "r").use { f ->
                     f.seek(from)
                     pour(passage, length, out) { b, n -> f.read(b, 0, n) }
@@ -283,7 +301,7 @@ class WebSite(
         val copy = WorkFiles.file("web", "casadoc")
         // già mentre si scrive può entrare in cassaforte
         val passage = Passage { g.inside }
-        passage.from(listOf(s.source))
+        passage.from(s.origins)
         sending += passage
         var input: InputStream? = null
         fun leave() {
@@ -367,7 +385,7 @@ class WebSite(
     }
 
     private fun put(passage: Passage, s: Served, zip: ZipOutputStream) {
-        passage.from(listOf(s.source))
+        passage.from(s.origins)
         if (s.make == null) return s.source.inputStream().use { passage.watched(it).copyTo(zip, 64 * 1024) }
         passage.through(WorkFiles.file("web", "casadoc")) { piece ->
             try {
