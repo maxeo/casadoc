@@ -47,6 +47,7 @@ object PageRender {
             Appearance.DOCUMENT -> Appearances.document(out)
             Appearance.GREY -> Appearances.grey(out)
             Appearance.BLACK_WHITE -> Appearances.blackWhite(out)
+            Appearance.VIVID -> Appearances.vivid(out)
         }
         // con calore e saturazione a zero i tre canali hanno la stessa curva: l'ordine dei byte non conta
         if (look.light != 0f || look.contrast != 0f) LookTable(Look(look.light, look.contrast)).apply(out.argb, end = outW * outH)

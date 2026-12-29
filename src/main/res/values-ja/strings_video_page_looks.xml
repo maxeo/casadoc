@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pages_look_vivid">鮮やか</string>
+    <string name="pages_look_live_hint">影は撮影した写真でのみ消えます。サムネイルで確認してください。</string>
+</resources>

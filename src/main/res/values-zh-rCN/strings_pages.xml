@@ -42,7 +42,7 @@
     <string name="pages_page_preview">第 %1$d 页在 PDF 中的样子</string>
     <string name="pages_all">应用于所有页面</string>
     <string name="pages_look_original">原图</string>
-    <string name="pages_look_document">文档</string>
+    <string name="pages_look_document">清晰</string>
     <string name="pages_look_grey">灰度</string>
     <string name="pages_look_black_white">黑白</string>
     <string name="pages_corner_top_left">左上角</string>

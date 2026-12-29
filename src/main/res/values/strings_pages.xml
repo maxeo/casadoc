@@ -43,7 +43,7 @@
     <string name="pages_page_preview">Page %1$d as it will be in the PDF</string>
     <string name="pages_all">Applies to all pages</string>
     <string name="pages_look_original">Original</string>
-    <string name="pages_look_document">Document</string>
+    <string name="pages_look_document">Clean</string>
     <string name="pages_look_grey">Greys</string>
     <string name="pages_look_black_white">Black and white</string>
     <string name="pages_corner_top_left">Top left corner</string>

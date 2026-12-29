@@ -230,7 +230,7 @@ private class RecordReader(private val input: DataInputStream, private val visit
             vaults.file(path, size, kept)
             visitor.vaultFile(path, size, kept?.inputStream() ?: content)
         } else if (kind == Record.PROJECT) {
-            if (!inProject(path, size)) bad()
+            if (!inProject(path, size, version)) bad()
             visitor.projectFile(path, size, content)
         } else visitor.file(path, size, content)
         while (content.read(buffer) >= 0) Unit

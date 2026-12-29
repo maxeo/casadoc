@@ -4,9 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.l10n.ShownProblem
@@ -25,6 +27,7 @@ import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.History
 import net.maxeo.casadoc.video.Overlay
+import net.maxeo.casadoc.video.PhotoEdits
 import net.maxeo.casadoc.video.SaveChoice
 import net.maxeo.casadoc.video.SaveFormat
 import net.maxeo.casadoc.video.SaveGroup
@@ -44,6 +47,9 @@ class EditorSession(
     var history by mutableStateOf(History(start))
         private set
     val project get() = history.now
+
+    /** Tutti i file che servono ancora, coi passi da annullare e da ripetere. */
+    internal val files get() = history.run { past + now + future + listOfNotNull(before) }.flatMapTo(HashSet()) { it.files }
 
     /** Dove si è nel montaggio. */
     var position by mutableLongStateOf(position.coerceIn(0, start.length))
@@ -227,6 +233,8 @@ class VideoEditor(private val model: AppViewModel) {
                 it.names = names
                 selectRecorded(it)
             }
+            // una foto finita e mai arrivata qui, perché l'app si era chiusa prima
+            model.photoEditor.arrive(id)
         } finally {
             opening = false
         }
@@ -271,7 +279,10 @@ class VideoEditor(private val model: AppViewModel) {
                     session.names = names
                     session.moved(studio.projects.moved(project.id))
                     studio.voices.entered(studio.projects.moved(project.id).keys)
+                    val inside = studio.projects.moved(project.id).keys
+                    if (inside.isNotEmpty()) app.scope.launch(Dispatchers.IO) { app.made.entered(inside) }
                     session.savedNow(it)
+                    if (session.saved) model.photoEditor.landed(project.id)
                 }.onFailure { model.say((it as? ShownProblem)?.text ?: UiText(R.string.studio_not_saved)) }
             }
         }
@@ -283,19 +294,20 @@ class VideoEditor(private val model: AppViewModel) {
         saving?.join()
     }
 
-    fun close() {
+    fun close(): Job {
         session?.let { remember(it.position) }
-        app.scope.launch(Dispatchers.Main) {
+        return app.scope.launch(Dispatchers.Main) {
             flush()
             val id = session?.takeIf { it.document }?.project?.id
             if (id != null) {
                 withContext(Dispatchers.IO) { runCatching { studio.projects.finish(id) } }
                 // il pezzo copiato userebbe le riprese dentro il documento, che può sparire o essere protetto
-                if (clipboard.orEmpty().any { c -> listOfNotNull(c.file, c.second?.file).any { app.library.ownerOf(it) == id } }) clipboard = null
+                if (clipboard.orEmpty().any { c -> c.files.any { app.library.ownerOf(it) == id } }) clipboard = null
                 if (overClipboard?.let { app.library.ownerOf(it.file) } == id) overClipboard = null
                 app.changed()
             }
             closed()
+            withContext(Dispatchers.IO) { app.made.tidy() }
         }
     }
 
@@ -310,10 +322,31 @@ class VideoEditor(private val model: AppViewModel) {
     fun saveAsDocument(project: VideoProject) {
         val folder = model.folder.takeIf { !model.closed(it) }
         app.files.start(UiText(R.string.videodoc_saving)) { progress ->
-            val id = app.library.createVideo(project, project.name.ifBlank { tr(R.string.common_video) }, folder, take = false, progress, studio::cover)
+            val id = app.made.using { app.library.createVideo(project, project.name.ifBlank { tr(R.string.common_video) }, folder, take = false, progress, studio::cover) }
             app.changed()
             Notice(UiText(R.string.videodoc_saved), document = id)
         }
+    }
+
+    /** La foto [clip] del progetto [project], se è quello aperto. */
+    internal fun photo(project: String, clip: String) = session?.takeIf { it.project.id == project }?.let { PhotoEdits.find(it.project, clip) }
+
+    /**
+     * Mette [photo], che si riapre da [layers], al posto della foto [clip] del progetto [project]: un passo solo da annullare. Se il progetto non è aperto lo si
+     * apre. Falso se la foto o il progetto non ci sono più. Che sia anche sul disco lo si saprà con [PhotoEditor.landed].
+     */
+    internal suspend fun put(project: String, clip: String, photo: File, layers: File): Boolean {
+        if (session?.project?.id != project) {
+            // quello aperto finisce di salvare e si chiude; a leggere l'altro ci pensa la schermata
+            if (session != null) close().join()
+            studio.open = project
+            snapshotFlow { session?.project?.id to studio.open }.first { (now, open) -> now == project || open != project }
+        }
+        val s = session?.takeIf { it.project.id == project } ?: return false
+        s.settle()
+        val next = PhotoEdits.edited(s.project, clip, photo, layers) ?: return false
+        s.step(next)
+        return true
     }
 
     /** Smette di modificare il documento [id], se è quello aperto: sta per essere sostituito. */
@@ -354,13 +387,26 @@ class VideoEditor(private val model: AppViewModel) {
 
     var savingAs by mutableStateOf<SavingAs?>(null)
 
+    // dopo tutto quello che legge: può essere chiamato subito, da un altro thread
+    private val holding = app.made.hold {
+        session?.files.orEmpty() + savingAs?.project?.files.orEmpty() + clipboard.orEmpty().flatMap { it.files } + overClipboard?.files.orEmpty()
+    }
+
+    /** La schermata non c'è più: finito l'ultimo salvataggio, a dire che cosa serve ci sono i progetti. */
+    internal fun release() {
+        app.scope.launch(Dispatchers.Main) {
+            flush()
+            holding.close()
+        }
+    }
+
     /** Apre «Salva come…» sul progetto o sul documento [id], con l'ultima scelta fatta. */
     fun saveAs(id: String) {
         app.scope.launch(Dispatchers.Main) {
             flush()
             val asked = withContext(Dispatchers.IO) {
                 val p = studio.projects.load(id)?.takeIf { it.clips.isNotEmpty() } ?: return@withContext null
-                if (p.files.any { !it.isFile }) return@withContext UiText(R.string.studio_missing_export)
+                if (p.media.any { !it.isFile }) return@withContext UiText(R.string.studio_missing_export)
                 val sources = Sources(app)
                 val document = studio.projects.isDocument(id)
                 SavingAs(p, document, if (document) app.library.folderOf(id) else null, sources, SaveEstimate.of(app, p, abilities.possible(lastChoice, p, p.heard(sources::audio), document), sources))
@@ -380,8 +426,10 @@ class VideoEditor(private val model: AppViewModel) {
         if (format == SaveFormat.CASADOC) return saveAsDocument(project)
         if (app.files.state.value != null) return model.say(UiText(R.string.files_busy))
         app.files.start(UiText(if (format.group == SaveGroup.VIDEO) R.string.studio_exporting else R.string.saveas_saving), secret = studio.projects.isDocument(project.id)) { progress ->
-            val made = if (format.group == SaveGroup.PROJECT) SaveEstimate.writeProject(app, project, format, progress)
+            val made = app.made.using {
+                if (format.group == SaveGroup.PROJECT) SaveEstimate.writeProject(app, project, format, progress)
                 else MontageExport(app, Sources(app), project, choice.light, format = format, codec = abilities.codec(choice)).run(progress)
+            }
             val folder = made.parentFile?.let { "${it.parentFile?.name}/${it.name}" }.orEmpty()
             Notice(UiText(if (format.played) R.string.cam_exported_to else R.string.saveas_saved, folder), made, videoExport = format.played)
         }
