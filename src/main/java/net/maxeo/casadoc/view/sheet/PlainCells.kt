@@ -1,12 +1,14 @@
 package net.maxeo.casadoc.view.sheet
 
+import net.maxeo.casadoc.content.MemoryBudget
+
 /** Quello che serve ai fogli senza un aspetto loro (csv, tabelle di un database, HTML): riconoscere i numeri, larghezze, testi uguali tenuti una volta sola. */
 internal object PlainCells {
     /** Una cella più lunga si taglia, come in Excel. */
     const val MAX_TEXT = 32_767
 
-    /** Quante celle stanno in un pezzo di un file grande: meno di [Sheet.MAX_CELLS], perché cambiando pezzo ce ne sono due in memoria. */
-    const val PIECE_CELLS = Sheet.MAX_CELLS / 2
+    /** Quante celle stanno in un pezzo di un file grande: metà di un foglio, perché cambiando pezzo ce ne sono due in memoria. */
+    val pieceCells get() = MemoryBudget.cells(Sheet.MAX_CELLS / 2)
 
     private const val CURRENCY = "€$£"
 
