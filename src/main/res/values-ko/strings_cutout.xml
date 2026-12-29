@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cutout_title">배경 제거</string>
+    <string name="cutout_tap">남길 것을 탭하세요</string>
+    <string name="cutout_more">탭하여 더 추가하거나 필요 없는 부분을 지우세요.</string>
+    <string name="cutout_keep">남기기</string>
+    <string name="cutout_remove">지우기</string>
+    <string name="cutout_center">가운데 있는 피사체</string>
+    <string name="cutout_correct">브러시로 고치기</string>
+    <string name="cutout_backdrop">배경</string>
+    <string name="cutout_transparent">투명</string>
+    <string name="cutout_photo">다른 사진</string>
+    <string name="cutout_blurred">흐리게</string>
+    <string name="cutout_blur_amount">흐린 정도</string>
+    <string name="cutout_ask_title">배경 제거에 필요한 파일을 다운로드할까요?</string>
+    <string name="cutout_ask_text">피사체를 알아보려면 GitHub의 파일(%1$s)이 필요합니다. 한 번만 다운로드하면 그다음부터는 인터넷 없이도 됩니다. 사진은 절대 휴대전화 밖으로 나가지 않습니다.</string>
+    <string name="cutout_ask_metered">데이터 요금제 네트워크에 연결되어 있습니다. 요금이 나올 수 있습니다.</string>
+    <string name="cutout_download">다운로드</string>
+    <string name="cutout_later">나중에</string>
+    <string name="cutout_downloading">배경 제거에 필요한 파일 다운로드 중</string>
+    <string name="cutout_ready">준비됐습니다. 배경을 제거할 수 있습니다</string>
+    <string name="cutout_offline">연결되어 있지 않습니다. 네트워크에 연결한 뒤 다시 시도하세요. 이번 한 번만 필요합니다.</string>
+    <string name="cutout_mismatch">다운로드한 파일이 예상과 달라서 버렸습니다. 다시 시도하세요.</string>
+    <string name="cutout_failed_download">다운로드하지 못했습니다. 나중에 다시 시도하세요.</string>
+    <string name="cutout_nothing">거기서는 아무것도 찾지 못했습니다. 피사체를 탭하세요.</string>
+    <string name="cutout_no_memory">휴대전화의 남은 메모리가 부족합니다. 앱을 몇 개 닫고 다시 시도하세요. 변경 내용은 그대로 있습니다.</string>
+    <string name="cutout_failed">이 휴대전화에서는 배경을 제거하지 못했습니다. 변경 내용은 그대로 있습니다.</string>
+    <string name="cutout_damaged">다운로드한 파일이 손상되었습니다. 다시 다운로드해야 합니다.</string>
+    <string name="cutout_removed">휴대전화에서 삭제했습니다</string>
+    <string name="cutout_row">배경 제거용 파일</string>
+    <string name="cutout_row_detail">사진의 배경을 제거할 때 씁니다. 탭하여 삭제</string>
+    <string name="cutout_row_size">%1$s 사용 중. 탭하여 삭제</string>
+    <string name="cutout_remove_title">배경 제거용 파일을 삭제할까요?</string>
+    <string name="cutout_remove_text">%1$s가 비워집니다. 다시 필요하면 새로 다운로드합니다.</string>
+    <string name="settings_keys_cutout">배경 제거 누끼 투명 모델 피사체 다운로드 공간 사진</string>
+</resources>

@@ -159,7 +159,7 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `code/` | QR codes and barcodes without Android: from an image to the codes in it (`CodeReader`; how the image is prepared is all in `CodePrep`), what they say and how to write them |
 | `cloud/` | remote folders: the `RemoteStore` contract and one folder per service (WebDAV, S3, SFTP, SMB) |
 | `media/`, `audio/`, `photo/`, `pdf/`, `ocr/` | video, sound and read aloud, image decoders, PDF, text recognition |
-| `vision/` | what a picture shows, without UI, found on the phone: `FaceFinder` gives the faces. LiteRT runs the models of `assets/vision/`, on the processor only; `tools/vision/yunet.py` makes the one for faces |
+| `vision/` | what a picture shows, without UI, found on the phone: `FaceFinder` gives the faces. LiteRT runs the models of `assets/vision/`, on the processor only; `tools/vision/yunet.py` makes the one for faces. `CutoutEngine` finds the thing tapped in a photo, with a model that is not in the app: `CutoutModel` holds its address, size and SHA-256, `tools/vision/cutout.py` packs it |
 | `camera/` | Camera2 sessions, recording with MediaRecorder, microphone levels and publishing videos to MediaStore |
 | `ui/camera/` | viewfinder, camera controls and lifecycle |
 | `retouch/` | cropping and adjusting photos, trimming videos, without UI: geometry, colors, EXIF, JPEG and PNG written in strips |
@@ -174,7 +174,8 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `widget/` | the home screen widgets (`RemoteViews`, no library): `Widgets` says when to redraw, `WidgetReader` what to show, `WidgetDrawing` how |
 
 The sample files offered in the introduction are made by `tools/samples/pack.py` and published in a GitHub release of their own
-(`samples-N`); `samplefiles/SamplePack.kt` holds their address, size and SHA-256. Changed files go under a new tag, never over published ones.
+(`samples-N`); `samplefiles/SamplePack.kt` holds their address, size and SHA-256. The model for cutting out photos works the same way (`cutout-N`,
+`vision/CutoutModel.kt`). Changed files go under a new tag, never over published ones.
 
 Outside the app: `web/` is the source of the text editor (TypeScript, CodeMirror 6), `visit-view/` holds the functions shared by those who
 show a recorded visit, `tools/casadoc.mjs` creates and checks `.casadoc` files.
@@ -182,7 +183,8 @@ show a recorded visit, `tools/casadoc.mjs` creates and checks `.casadoc` files.
 Rules that hold everywhere:
 
 - **Network only for the user's connections.** Only the code in `cloud/` opens connections, and only to servers the user has added; the one
-  exception is `samplefiles/`, which downloads the sample files from GitHub when the user asks for them. The APK's
+  exception is `samplefiles/`, which downloads from GitHub the sample files and the model for cutting out photos, each only when the user asks
+  for it. Nothing of the photo is sent. The APK's
   permissions must be exactly those in `.github/permissions.txt`: the workflows check it, so a library cannot slip one in.
 - **Pages have no network.** Every WebView goes through `ui/SealedWeb.kt`, and its client answers every request. After touching one, run
   `SealedWebTest` on a device: hostile files try every way out, and a local server must hear nothing.
