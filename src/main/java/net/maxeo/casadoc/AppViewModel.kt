@@ -444,6 +444,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val templates = TemplateMaking(this, saved)
     val bundles = Bundling(this)
     val tools = ToolHistory(app)
+    val codes = net.maxeo.casadoc.ui.code.Codes()
     var toolViewer by mutableStateOf<Pair<Tool, File>?>(null)
     val pdfTools = PdfTooling(this, viewModelScope)
     val locks = PdfLocks(app, viewModelScope)
@@ -531,6 +532,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         vault.leave()
         inner.clear()
         toolViewer = null
+        codes.close()
         if (session != null) closeDocument()
         videoEditor.listOpen = false
         if (studio.open != null) videoEditor.close()
