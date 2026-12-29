@@ -1,9 +1,6 @@
 package net.maxeo.casadoc.ui.camera
 
 import android.media.AudioDeviceInfo
-import android.os.Build
-import android.view.TextureView
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -24,22 +20,15 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -52,34 +41,16 @@ import net.maxeo.casadoc.camera.Duo
 import net.maxeo.casadoc.camera.Quality
 import net.maxeo.casadoc.camera.size
 import net.maxeo.casadoc.ui.ChoiceSheet
-import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.PairLookOptions
 import net.maxeo.casadoc.ui.retouch.SwitchRow
-import net.maxeo.casadoc.video.EffectColors
-import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.PairLayout
 
 @Composable
 internal fun Quality.label() = stringResource(R.string.cam_format, size(), fps)
 
-internal fun EffectKind?.label(fallback: Int) = when (this) {
-    null -> fallback
-    EffectKind.GRAY -> R.string.cam_gray
-    EffectKind.SEPIA -> R.string.books_paper_sepia
-    EffectKind.BRIGHTER -> R.string.cam_brighter
-    EffectKind.VIVID -> R.string.cam_vivid
-    EffectKind.FILM -> R.string.cam_film
-    EffectKind.BLUR -> R.string.cam_blur
-    // con la fotocamera gli altri non ci sono
-    else -> fallback
-}
-
-@Composable
-internal fun effectName(kind: EffectKind?, fallback: Int) = stringResource(kind.label(fallback))
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun CameraOptionsSheet(sheet: CameraSheet, c: CameraController, view: TextureView?, dismiss: () -> Unit) {
+internal fun CameraOptionsSheet(sheet: CameraSheet, c: CameraController, dismiss: () -> Unit) {
     when (sheet) {
         CameraSheet.MIC -> {
             val current = c.devices.firstOrNull { it.id == c.mic?.id } ?: c.devices.firstOrNull()
@@ -118,15 +89,13 @@ internal fun CameraOptionsSheet(sheet: CameraSheet, c: CameraController, view: T
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ) {
             Column(
-                Modifier.fillMaxWidth().then(if (sheet == CameraSheet.PAIR) Modifier.fillMaxHeight(.60f) else Modifier)
+                Modifier.fillMaxWidth().fillMaxHeight(.60f)
                     .verticalScroll(rememberScrollState()).navigationBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                val dual = sheet == CameraSheet.PAIR
-                Text(stringResource(if (dual) R.string.cam_together else R.string.cam_while),
-                    Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                if (dual) PairOptions(c) else Effects(c, view, dismiss)
+                Text(stringResource(R.string.cam_together), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                PairOptions(c)
             }
         }
     }
@@ -177,24 +146,6 @@ private fun PairOptions(c: CameraController) {
     if (c.canFollow) SwitchRow(stringResource(R.string.cam_follow), stringResource(R.string.cam_follow_detail), c.following, onChange = c::follow)
     if (c.pair != null) PairLookOptions(c.look, { change -> c.changeLook(change(c.look)) })
     Text(stringResource(R.string.cam_later), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-private fun Effects(c: CameraController, view: TextureView?, dismiss: () -> Unit) {
-    Text(stringResource(R.string.cam_undo), style = MaterialTheme.typography.bodyMedium)
-    // Una sola miniatura, mai salvata, per confrontare gli effetti sulla stessa inquadratura.
-    val frame = remember(view) {
-        runCatching { view?.getBitmap(160, 160 * view.height / view.width.coerceAtLeast(1))?.asImageBitmap() }.getOrNull()
-    }
-    val effects = listOf(null) + EffectKind.CAMERA.filter { it != EffectKind.BLUR || Build.VERSION.SDK_INT >= 31 }
-    Grid(effects, 3, c.effect, { c.choose(it); dismiss() }) { kind ->
-        val tile = Modifier.fillMaxWidth().aspectRatio(1.6f).clip(MaterialTheme.shapes.small)
-        val blur = if (kind == EffectKind.BLUR) Modifier.blur(EffectColors.BLUR_RADIUS.dp) else Modifier
-        val filter = kind?.let { ColorFilter.colorMatrix(ColorMatrix(EffectColors.matrix(it))) }
-        if (frame == null) Icon(Icons.Gallery, null, tile)
-        else Image(frame, null, tile.then(blur), contentScale = ContentScale.Crop, colorFilter = filter)
-        Text(effectName(kind, R.string.cam_none), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
-    }
 }
 
 @Composable
