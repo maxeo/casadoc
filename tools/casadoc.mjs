@@ -20,13 +20,18 @@ export const VERSIONE = 1;
 export const CONTAINER_VERSION = 1;
 const MAGIC = Buffer.from("CASADOC\0", "latin1");
 const VIDEO_WORDS = { layout: ["inset", "halves", "first", "second"], shape: ["tall", "square", "circle"], border: ["none", "white", "accent"],
-  effect: ["gray", "sepia", "brighter", "vivid", "film", "blur", "color", "sharpen", "glow", "vignette", "mosaic", "grain", "split", "key"],
+  effect: ["gray", "sepia", "brighter", "vivid", "film", "blur", "color", "sharpen", "glow", "vignette", "mosaic", "grain", "split", "key", "grade", "style"],
+  grade: ["light", "levels", "curves", "hue", "balance", "gray", "exposure", "mixer", "filter"], style: ["dots", "sketch", "poster", "mosaic"],
+  mood: ["VIVID", "WARM", "COLD", "GOLDEN", "PASTEL", "FADED", "VINTAGE", "CINEMA", "DRAMA", "NIGHT", "SEPIA", "MONO", "NOIR", "SILVER"],
   transition: ["dissolve", "black", "wipe", "streak", "flash", "blur"] };
 const LONGEST = 10_000_000_000_000;   // microsecondi
 const KNOWN_FEATURES = ["caselle", "audio", "allegati", "tracce", "montaggio-2"];
 // le novità del montaggio che una versione vecchia, salvando, perderebbe: ognuna dice se video.json la usa, come ProjectNeeds nell'app
 const EDITING_2 = [
   (v) => [...v.clips, ...(v.overlays ?? [])].some((x) => x.made != null),   // foto cambiate nell'editor avanzato
+  // il colore e gli stili
+  (v) => [...(v.clips ?? []).flatMap((c) => [...(c.effects ?? []), ...(c.second?.effects ?? [])]), ...(v.overlays ?? []).flatMap((o) => o.effects ?? [])]
+    .some((e) => e?.kind === "grade" || e?.kind === "style"),
 ];
 // tetti solo per quello che si legge in memoria; audio, allegati e archivio non ne hanno
 export const LIMITI = { totale: 20 * 1024 * 1024, testo: 1024 * 1024, json: 1024 * 1024, titolo: 200 };
@@ -387,6 +392,13 @@ function checkVideo(m, others) {
       object(e.tuning, `${at}.tuning`);
       for (const n of ["brightness", "contrast", "saturation", "warmth"]) number(e.tuning[n], `${at}.tuning.${n}`, -1, 1);
     }
+    if (e.grade != null) list(e.grade, `${at}.grade`, (g, w) => {
+      word(g.kind, `${w}.kind`, VIDEO_WORDS.grade, true);
+      number(g.strength, `${w}.strength`, 0, 1);
+      if (g.kind === "filter") word(g.mood, `${w}.mood`, VIDEO_WORDS.mood, true);
+    });
+    word(e.style, `${at}.style`, VIDEO_WORDS.style, e.kind === "style");
+    number(e.size, `${at}.size`, 0, 1);
     if (e.key != null) {
       object(e.key, `${at}.key`);
       if (e.key.color != null && !/^#[0-9a-f]{6}$/i.test(e.key.color)) fail(`${at}.key.color: un colore come #00b140`);

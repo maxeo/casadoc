@@ -3,16 +3,11 @@ package net.maxeo.casadoc
 import android.app.ActivityManager
 import android.net.ConnectivityManager
 import android.net.Uri
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.google.ai.edge.litert.LiteRtException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import net.maxeo.casadoc.developer.roomLeft
-import net.maxeo.casadoc.files.FileOperations
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
@@ -27,18 +22,11 @@ import net.maxeo.casadoc.photoedit.Picture
 import net.maxeo.casadoc.photoedit.PixelStore
 import net.maxeo.casadoc.photoedit.Spot
 import net.maxeo.casadoc.photoedit.gl.Painter
-import net.maxeo.casadoc.samplefiles.SampleDownload
-import net.maxeo.casadoc.samplefiles.SampleException
-import net.maxeo.casadoc.samplefiles.SampleProblem
-import net.maxeo.casadoc.ui.Notice
-import net.maxeo.casadoc.ui.files.FileJobs
 import net.maxeo.casadoc.ui.photoedit.Trace
 import net.maxeo.casadoc.vision.CutoutDamaged
 import net.maxeo.casadoc.vision.CutoutEngine
 import net.maxeo.casadoc.vision.CutoutModel
 import net.maxeo.casadoc.vision.Dot
-import java.io.File
-import java.util.concurrent.CancellationException
 
 /**
  * «Scontorna»: lo scaricamento del modello, solo se lo si chiede, e i tocchi sulla foto. Alla rete si chiede quel file e basta: la foto si guarda sul
@@ -47,21 +35,12 @@ import java.util.concurrent.CancellationException
 class Cutouts(private val model: AppViewModel) {
     private val app = model.app
     private val editor get() = model.photoEditor
-    private val files = CutoutModel(File(app.noBackupFilesDir, "cutout"))
-
-    /** Il modello è sul telefono. */
-    var present by mutableStateOf(files.present)
-        private set
-    var running by mutableStateOf(false)
-        private set
-
-    /** Perché l'ultima volta non è andata; null se non è andata male. */
-    var failure by mutableStateOf<UiText?>(null)
-        private set
-
-    /** Quello che c'era si è rovinato: la domanda di scaricarlo dice perché torna. */
-    var damaged by mutableStateOf(false)
-        private set
+    private val state = app.cutout
+    private val files = state.files
+    val present get() = state.present
+    val running get() = state.running
+    val failure get() = state.failure
+    val damaged get() = state.damaged
 
     /** Quanto si scarica, e quanto occupa dopo. */
     val weight get() = CutoutModel.PACK.size
@@ -70,39 +49,11 @@ class Cutouts(private val model: AppViewModel) {
     /** Scaricare adesso può costare. Senza rete Android direbbe di sì. */
     val metered get() = app.getSystemService(ConnectivityManager::class.java)?.let { it.activeNetwork != null && it.isActiveNetworkMetered } ?: false
 
-    /** Com'è andata lo dice già il pannello, se è aperto. */
-    private fun told(notice: Notice) = notice.takeIf { editor.session?.tool != PhotoTool.CUTOUT }
+    fun download() = state.download()
 
-    fun download() {
-        if (running || present) return
-        if (app.files.state.value != null) return model.say(UiText(R.string.files_busy))
-        failure = null
-        damaged = false
-        running = true
-        app.files.start(UiText(R.string.cutout_downloading)) { progress ->
-            val zip = File(app.noBackupFilesDir, "cutout.zip")
-            try {
-                if (app.noBackupFilesDir.roomLeft() < weight + size + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
-                SampleDownload().fetch(CutoutModel.PACK, zip, progress)
-                files.install(zip, progress)
-                present = true
-                told(Notice(UiText(R.string.cutout_ready)))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val text = when ((e as? SampleException)?.problem) {
-                    SampleProblem.OFFLINE -> UiText(R.string.cutout_offline)
-                    SampleProblem.MISMATCH -> UiText(R.string.cutout_mismatch)
-                    SampleProblem.BROKEN -> UiText(R.string.cutout_failed_download)
-                    null -> FileJobs.explain(e)
-                }
-                failure = text
-                told(Notice(text, retry = ::download))
-            } finally {
-                zip.delete()
-                running = false
-            }
-        }
+    /** Il pannello si apre o si chiude. */
+    fun watch(open: Boolean) {
+        state.watching += if (open) 1 else -1
     }
 
     /** Toglie il modello dal telefono: se serve ancora si riscarica. */
@@ -112,7 +63,7 @@ class Cutouts(private val model: AppViewModel) {
                 close()
                 files.remove()
             }
-            present = files.present
+            state.gone()
         }
     }
 
@@ -179,8 +130,7 @@ class Cutouts(private val model: AppViewModel) {
             close()
             throw FileProblem(UiText(R.string.cutout_no_memory))
         } catch (e: CutoutDamaged) {
-            damaged = true
-            present = false
+            state.gone(broken = true)
             throw FileProblem(UiText(R.string.cutout_damaged))
         } catch (e: LiteRtException) {
             close()

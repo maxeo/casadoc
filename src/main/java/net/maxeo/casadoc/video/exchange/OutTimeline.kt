@@ -222,8 +222,8 @@ internal class OutTimeline(
         private fun effects(all: List<Effect>) {
             val on = all.filter { it.amount > 0 }.map { it.kind }
             if (EffectKind.KEY in on) losses.add(LossKind.GREEN_SCREEN)
-            if (on.any { it == EffectKind.COLOR || it in EffectKind.PRESETS }) losses.add(LossKind.COLORS)
-            if (on.any { it != EffectKind.KEY && it != EffectKind.COLOR && it !in EffectKind.PRESETS }) losses.add(LossKind.EFFECTS)
+            if (on.any { it == EffectKind.COLOR || it == EffectKind.GRADE || it in EffectKind.PRESETS }) losses.add(LossKind.COLORS)
+            if (on.any { it != EffectKind.KEY && it != EffectKind.COLOR && it != EffectKind.GRADE && it !in EffectKind.PRESETS }) losses.add(LossKind.EFFECTS)
         }
 
         private fun sound(s: ClipSound) {
