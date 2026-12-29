@@ -11,7 +11,12 @@ import android.media.MediaMuxer
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.photoedit.Filter
+import net.maxeo.casadoc.retouch.Mood
 import net.maxeo.casadoc.video.Clip
+import net.maxeo.casadoc.video.Effect
+import net.maxeo.casadoc.video.EffectKind
+import net.maxeo.casadoc.video.Graded
 import net.maxeo.casadoc.video.Overlay
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
@@ -24,6 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.nio.ByteBuffer
+import kotlin.math.abs
 
 /**
  * Pezzi girati e specchiati e formato del video, sul dispositivo: si parte da un'immagine con un colore per angolo e si guarda dove finisce ognuno, nel
@@ -175,6 +181,54 @@ class ShapeDeviceTest {
             val still = PairStill(b.width, b.height, { f, t, pose -> Sources.frame(f, t, b.width, b.height, pose) }, sources::aspect, sources::length, fill = fill).of(p.clips[0], s / 2)!!
             assertEquals("fermo $tag", corners(b, .04f), corners(still, .04f))
         }
+    }
+
+    /** Colore e stili vedono il pezzo già girato: il risultato è quello della stessa foto girata prima, sul pezzo, sull'altra ripresa e su un'altra traccia. */
+    @Test fun stiliEColoreSulPezzoGirato() {
+        val source = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888).also { b ->
+            val c = Canvas(b)
+            val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            p.shader = android.graphics.LinearGradient(0f, 0f, 640f, 360f, intArrayOf(Color.rgb(200, 60, 40), Color.rgb(40, 170, 90), Color.rgb(50, 70, 190)), null, android.graphics.Shader.TileMode.CLAMP)
+            c.drawPaint(p)
+            p.shader = null
+            p.color = Color.rgb(240, 220, 90)
+            c.drawCircle(150f, 110f, 80f, p)
+            p.color = Color.rgb(30, 30, 40)
+            c.drawRect(420f, 210f, 560f, 320f, p)
+        }
+        fun save(b: Bitmap, name: String) = File(out, name).also { file -> file.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        val picture = save(source, "disegno.png")
+        val looks = listOf("colore" to Effect(EffectKind.GRADE, 0, s, grade = listOf(Graded(Filter(Mood.CINEMA))))) +
+            EffectKind.STYLES.map { it.name.lowercase() to Effect(EffectKind.STYLE, 0, s, style = it) }
+        for (pose in listOf(Pose(90), Pose(270, true))) {
+            val m = android.graphics.Matrix().apply { postRotate(pose.turn.toFloat()); if (pose.mirror) postScale(-1f, 1f) }
+            val already = save(Bitmap.createBitmap(source, 0, 0, source.width, source.height, m, true), "disegno-${pose.turn}.png")
+            val base = Clip("a", picture, 0, s, still = true)
+            for ((name, effect) in looks) {
+                val tag = "$name-${pose.turn}"
+                same("pezzo $tag",
+                    export(clip(picture, pose, true).let { p -> p.copy(clips = p.clips.map { it.copy(effects = listOf(effect)) }) }, "girato-$tag"),
+                    export(VideoProject("x", "x", listOf(Clip("a", already, 0, s, still = true, effects = listOf(effect)))), "dritto-$tag"))
+                val full = PairLook(PairLayout.SECOND)
+                fun over(file: File, pose: Pose) = VideoProject("x", "x", listOf(base), overlays = listOf(Overlay("o", file, 0, 0, s, true, look = full, effects = listOf(effect), pose = pose)))
+                same("traccia $tag", export(over(picture, pose), "traccia-girata-$tag"), export(over(already, Pose()), "traccia-dritta-$tag"))
+            }
+        }
+    }
+
+    private fun same(what: String, a: File, b: File) {
+        val (x, y) = frame(a) to frame(b)
+        assertEquals(what, y.width to y.height, x.width to x.height)
+        var total = 0L
+        var n = 0
+        for (i in 0 until x.width step 3) for (j in 0 until x.height step 3) {
+            val (p, q) = x.getPixel(i, j) to y.getPixel(i, j)
+            total += abs(Color.red(p) - Color.red(q)) + abs(Color.green(p) - Color.green(q)) + abs(Color.blue(p) - Color.blue(q))
+            n += 3
+        }
+        val mean = total.toFloat() / n
+        android.util.Log.i("ShapeTest", "$what: differenza $mean")
+        org.junit.Assert.assertTrue("$what: differenza media $mean", mean < 6f)
     }
 
     @Test fun copertina() {
