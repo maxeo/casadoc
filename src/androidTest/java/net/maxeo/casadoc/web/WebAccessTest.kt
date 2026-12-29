@@ -102,6 +102,7 @@ class WebAccessTest {
         ask { app.web.stop() }
         scenario.close()
         app.library.list().forEach { app.library.delete(it.id) }
+        while (true) app.library.deleteFolder(app.library.folders().all.firstOrNull()?.id ?: break)
         folder.deleteRecursively()
     }
 
@@ -312,18 +313,20 @@ class WebAccessTest {
             val id = if (kind == "file") app.library.createFile(random(60_000_000).inputStream(), "grande.bin", null)
             else app.library.create("Quaderno").also { app.library.addAttachment(it, random(40_000_000).inputStream(), "grande.bin", null) }
             var then: Set<String>? = null
-            var copies = 0
+            val copies = java.util.concurrent.atomic.AtomicInteger()
             // una copia dopo l'altra: quando il documento sparisce ce n'è una a metà
-            val copier = Thread { while (""""count":1""" in post("/api/copy", ats("docs:i/$id")).text) copies++ }
+            val copier = Thread { while (""""count":1""" in post("/api/copy", ats("docs:i/$id")).text) copies.incrementAndGet() }
             val watcher = Thread {
                 while (then == null) app.library.atomically { if (app.library.summaryOf(id) == null) then = app.library.list().map { it.id }.toSet() }
             }
             copier.start()
             watcher.start()
+            // una copia intera, se no non si sa se la prossima è cominciata
+            until("una copia") { copies.get() > 0 || !copier.isAlive }
+            assertTrue("si copiava", copies.get() > 0)
             moveIn(id)
             copier.join()
             watcher.join()
-            assertTrue("si copiava", copies > 0)
             assertEquals("$kind: nato dopo", then, app.library.list().map { it.id }.toSet())
             assertTrue(File(context.cacheDir, "work").walkTopDown().none { it.isFile && it.length() > 1_000_000 })
             for (d in app.library.list()) app.library.delete(d.id)
