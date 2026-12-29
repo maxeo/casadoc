@@ -21,11 +21,14 @@ export const CONTAINER_VERSION = 1;
 const MAGIC = Buffer.from("CASADOC\0", "latin1");
 const VIDEO_WORDS = { layout: ["inset", "halves", "first", "second"], shape: ["tall", "square", "circle"], border: ["none", "white", "accent"],
   effect: ["gray", "sepia", "brighter", "vivid", "film", "blur", "color", "sharpen", "glow", "vignette", "mosaic", "grain", "split", "key"],
-  transition: ["dissolve", "black", "wipe", "streak", "flash", "blur"] };
+  transition: ["dissolve", "black", "wipe", "streak", "flash", "blur"], videoShape: ["vertical", "square", "portrait", "horizontal"] };
 const LONGEST = 10_000_000_000_000;   // microsecondi
 const KNOWN_FEATURES = ["caselle", "audio", "allegati", "tracce", "montaggio-2"];
 // le novità del montaggio che una versione vecchia, salvando, perderebbe: ognuna dice se video.json la usa, come ProjectNeeds nell'app
-const EDITING_2 = [];
+const EDITING_2 = [
+  // formato del video, pezzi girati e specchiati
+  (v) => v.shape != null || !!v.fill || [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => !!x.turn || !!x.mirror),
+];
 // tetti solo per quello che si legge in memoria; audio, allegati e archivio non ne hanno
 export const LIMITI = { totale: 20 * 1024 * 1024, testo: 1024 * 1024, json: 1024 * 1024, titolo: 200 };
 const BEST_FROM = 5 * 1024 * 1024;
@@ -401,7 +404,13 @@ function checkVideo(m, others) {
   if (v.version !== 1) fail(`version ${JSON.stringify(v.version)}: si legge la versione 1`);
   if (v.cover != null && !(typeof v.cover === "string" && v.cover.startsWith("images/") && NOME_IMMAGINE.test(v.cover.slice(7)))) fail("cover: un'immagine di images/");
   if (!Array.isArray(v.clips)) fail("clips: un elenco");
+  // un quarto di giro in senso orario, e lo specchio: dei pezzi e di quelli sopra
+  const posed = (x, where) => {
+    if (x.turn != null && ![0, 90, 180, 270].includes(x.turn)) fail(`${where}.turn: 0, 90, 180 o 270`);
+    flags(x, where, "mirror");
+  };
   list(v.clips, "clips", (c, w) => {
+    posed(c, w);
     source(c.source, `${w}.source`);
     span(c, w);
     flags(c, w, "still");
@@ -435,6 +444,7 @@ function checkVideo(m, others) {
   };
   v.clips.reduce((at, c) => { if (c.second != null) tracks.get(1).push([at, at + c.end - c.start]); return at + c.end - c.start; }, 0);
   list(v.overlays, "overlays", (o, w) => {
+    posed(o, w);
     source(o.source, `${w}.source`);
     time(o.at, `${w}.at`);
     span(o, w);
@@ -445,7 +455,8 @@ function checkVideo(m, others) {
     sound(o.sound, `${w}.sound`);
     place(tracks, track(o.track, `${w}.track`), o.at, o.at + o.end - o.start, `${w}: si sovrappone a un altro pezzo della sua traccia o a una ripresa a due camere`);
   }, true);
-  flags(v, "il montaggio", "hiddenFirst", "hiddenSecond", "mutedFirst");
+  flags(v, "il montaggio", "hiddenFirst", "hiddenSecond", "mutedFirst", "fill");
+  word(v.shape, "shape", VIDEO_WORDS.videoShape);
   for (const n of ["hiddenTracks", "mutedTracks", "mutedSounds"])
     if (v[n] != null && !(Array.isArray(v[n]) && v[n].every((x) => Number.isInteger(x) && x >= 1))) fail(`${n}: un elenco di tracce, da 1`);
   list(v.titles, "titles", (x, w) => {

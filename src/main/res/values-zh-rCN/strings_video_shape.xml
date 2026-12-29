@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_edit">编辑</string>
+    <string name="studio_rotate">旋转</string>
+    <string name="studio_mirror">镜像</string>
+    <string name="studio_shape">视频比例</string>
+    <string name="studio_shape_first">与第一个视频相同</string>
+    <string name="studio_shape_vertical">竖屏</string>
+    <string name="studio_shape_square">方形</string>
+    <string name="studio_shape_horizontal">横屏</string>
+    <string name="studio_shape_fit">完整</string>
+    <string name="studio_shape_fill">填满</string>
+</resources>

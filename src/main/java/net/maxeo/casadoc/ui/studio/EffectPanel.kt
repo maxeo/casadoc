@@ -146,7 +146,7 @@ private class Samples(val pictures: Map<EffectKind, ImageBitmap>, val background
 private const val SAMPLE = 256
 
 private fun samples(sources: Sources, shots: Shots, aspect: Float): Samples? {
-    val picture = sources.aspect(shots.file(shots.subject)) ?: aspect
+    val picture = shots.shape(sources, shots.subject) ?: aspect
     val at = shots.at(shots.subject)
     val frame = shots.frame(sources, shots.subject, picture, SAMPLE) ?: return null
     val kinds = COLORS + PICTURE
@@ -155,7 +155,7 @@ private fun samples(sources: Sources, shots: Shots, aspect: Float): Samples? {
     val all = kinds.zip(made.map { it.asImageBitmap() }).toMap()
     if (!shots.keyed) return Samples(all, null)
     val top = if (shots.subject == 1) 1 else shots.front ?: 1
-    val shape = sources.aspect(shots.file(top)) ?: aspect
+    val shape = shots.shape(sources, top) ?: aspect
     val upper = shots.frame(sources, top, picture, SAMPLE) ?: return Samples(all, null)
     val lower = shots.frame(sources, 1 - top, picture, SAMPLE)
     val color = KeyColors.background(upper, shape)

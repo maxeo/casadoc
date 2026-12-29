@@ -39,9 +39,13 @@ import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.ExportPlan
 import net.maxeo.casadoc.video.PairLook
+import net.maxeo.casadoc.video.Pose
 import net.maxeo.casadoc.video.VideoProject
 import java.io.File
 import java.util.concurrent.TimeoutException
+
+/** Di quale fermo si tratta. */
+private data class StillKey(val file: File, val at: Long, val width: Int, val height: Int, val pose: Pose)
 
 /**
  * L'anteprima del montaggio: lo stesso [Montage] dell'esportazione, suonato da [CompositionPlayer]. Ogni modifica ricostruisce la composizione e
@@ -82,7 +86,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     private var requestedMs: Long? = null
     private var surface: SurfaceView? = null
     /** Gli ultimi fermi letti: rifacendo la composizione servono quasi sempre gli stessi. */
-    private val stills = LruCache<Triple<File, Long, Int>, Bitmap>(4 * Montage.NEAR)
+    private val stills = LruCache<StillKey, Bitmap>(4 * Montage.NEAR)
     private val blank = File(WorkFiles.folder("studio"), "blank.png")
 
     var playing by mutableStateOf(false)
@@ -315,7 +319,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 val w = (plan.width * scale / 2).toInt() * 2
                 val h = (plan.height * scale / 2).toInt() * 2
                 size = plan.width to plan.height
-                Montage(shown, w, h, { f, t -> Triple(f, t, w).let { k -> stills.get(k) ?: Sources.frame(f, t, w, h)?.also { stills.put(k, it) } } }, { listOf(ClipSoundProcessor(it.sound)) },
+                Montage(shown, w, h, { f, t, pose -> StillKey(f, t, w, h, pose).let { k -> stills.get(k) ?: Sources.frame(f, t, w, h, pose)?.also { stills.put(k, it) } } }, { listOf(ClipSoundProcessor(it.sound)) },
                     curves::processors, true, sources::length, sources::aspect, sources::audio, live = true, edgesLater = true,
                     trial = { id ->
                         drawn?.complete(Unit)

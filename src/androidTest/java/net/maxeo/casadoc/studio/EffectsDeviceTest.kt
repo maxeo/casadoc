@@ -119,7 +119,7 @@ class EffectsDeviceTest {
         File(out, "striscia-b.mp4").delete()
         MontageExport(context, sources, project, false, out).run(Progress { _, _, _ -> })
         val plan = previewFrames(project, "b-anteprima", List(8) { it * 500L + 250 })
-        val still = PairStill(plan.width, plan.height, { file, t -> Sources.frame(file, t, plan.width, plan.height) }, sources::aspect, sources::length)
+        val still = PairStill(plan.width, plan.height, { file, t, pose -> Sources.frame(file, t, plan.width, plan.height, pose) }, sources::aspect, sources::length)
         for (part in project.flattened()) {
             val i = overlays.indexOf(part.over ?: continue)
             val at = part.clip.start + 250_000

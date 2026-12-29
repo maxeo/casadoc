@@ -102,7 +102,7 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                     },
                     "effects" to effects(c.effects, names),
                     "transition" to c.transition?.let { JsonObject("kind" to JsonText(names.word(it.kind)), "length" to JsonNumber(it.length)) },
-                    "sound" to sound(c.sound),
+                    "sound" to sound(c.sound), "turn" to turn(c.pose), "mirror" to only(c.pose.mirror),
                 )
             }),
             "titles" to JsonArray(p.titles.map {
@@ -118,19 +118,24 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                     "id" to JsonText(o.id), names.field to JsonText(names.name(o.file)), "at" to JsonNumber(o.at), "start" to JsonNumber(o.start), "end" to JsonNumber(o.end),
                     "still" to flag(o.still), "moves" to JsonArray(o.moves.map { JsonObject("at" to JsonNumber(it.at), "look" to writeLook(it.look, names)) }),
                     "sound" to sound(o.sound), "effects" to effects(o.effects, names),
-                ) + listOfNotNull(track(o.track)?.let { "track" to it }))
+                ) + listOfNotNull(track(o.track)?.let { "track" to it }, turn(o.pose)?.let { "turn" to it }, only(o.pose.mirror)?.let { "mirror" to it }))
             }),
             "hiddenFirst" to flag(p.hiddenFirst), "hiddenSecond" to flag(p.hiddenSecond), "mutedFirst" to flag(p.mutedFirst),
             "hiddenTracks" to tracks(p.hiddenTracks), "mutedTracks" to tracks(p.mutedTracks), "mutedSounds" to tracks(p.mutedSounds),
+            "shape" to p.shape?.let { JsonText(names.word(it)) }, "fill" to only(p.fill),
         )
 
         /** I campi che ci sono solo se servono: salvando un documento, quelli che non si scrivono si tolgono. */
-        internal val OPTIONAL = listOf(ProjectNeeds.FIELD, "hiddenTracks", "mutedTracks", "mutedSounds")
+        internal val OPTIONAL = listOf(ProjectNeeds.FIELD, "hiddenTracks", "mutedTracks", "mutedSounds", "shape", "fill")
 
         /** La traccia si scrive solo se non è la prima, e gli elenchi se non sono vuoti: con una B e un audio il file è quello di prima. */
         private fun track(n: Int) = if (n == 1) null else JsonNumber(n.toLong())
 
         private fun tracks(all: Set<Int>) = if (all.isEmpty()) null else JsonArray(all.sorted().map { JsonNumber(it.toLong()) })
+
+        private fun turn(pose: Pose) = if (pose.turn == 0) null else JsonNumber(pose.turn.toLong())
+
+        private fun readPose(o: JsonObject) = Pose.of((o["turn"] as? JsonNumber)?.raw?.toIntOrNull() ?: 0, o.flag("mirror"))
 
         private fun readTrack(value: JsonValue?) = (value as? JsonNumber)?.raw?.toIntOrNull()?.takeIf { it >= 1 }
 
@@ -164,13 +169,15 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                         FramingTrack(readFraming(f["initial"]), f.list("moves").map { FramingMove(it.long("at"), readFraming(it["framing"])) }
                             .sortedBy { it.at }.distinctBy { it.at })
                     },
+                    readPose(c),
                 ).also { if (it.length <= 0) throw JsonException("pezzo vuoto") }
             }, p.list("titles").map { Title(it.string("id"), it.string("text"), it.long("start"), it.long("end"), it.float("x"), it.float("y")) },
                 p.list("sounds").map { Sound(it.string("id"), names.file(it.string(names.field)), it.long("at"), it.long("start"), it.long("end"), it.float("gain"), it.flag("duck"), readTrack(it["track"]) ?: 1,
                     it.flag("recorded"), it.flag("clean"), it.flag("voice")) }, p.long("changed"),
                 p.list("overlays").map { o ->
-                    Overlay(o.string("id"), names.file(o.string(names.field)), o.long("at"), o.long("start"), o.long("end"), o.flag("still"), readLook(o), readMoves(o), readSound(o), readEffects(o), readTrack(o["track"]) ?: 1)
-                }.filter { it.length > 0 }, p.flag("hiddenFirst"), p.flag("hiddenSecond"), p.flag("mutedFirst"), p.tracks("hiddenTracks") - 1, p.tracks("mutedTracks"), p.tracks("mutedSounds"))
+                    Overlay(o.string("id"), names.file(o.string(names.field)), o.long("at"), o.long("start"), o.long("end"), o.flag("still"), readLook(o), readMoves(o), readSound(o), readEffects(o), readTrack(o["track"]) ?: 1, readPose(o))
+                }.filter { it.length > 0 }, p.flag("hiddenFirst"), p.flag("hiddenSecond"), p.flag("mutedFirst"), p.tracks("hiddenTracks") - 1, p.tracks("mutedTracks"), p.tracks("mutedSounds"),
+                named<VideoShape>(p["shape"].text), p.flag("fill"))
                 .let(SoundEdits::settle).let(Tracks::compact)
         }
 

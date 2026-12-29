@@ -30,8 +30,8 @@ data class ExportPlan(val width: Int, val height: Int, val bitrate: Long, val by
          */
         fun of(p: VideoProject, info: (File) -> SourceInfo?, light: Boolean, format: SaveFormat = SaveFormat.MP4, codec: VideoCodec = VideoCodec.H264): ExportPlan? {
             val first = p.clips.firstOrNull() ?: return null
-            val main = info(first.file) ?: p.clips.firstNotNullOfOrNull { info(it.file) } ?: return null
-            var (w, h) = main.shown
+            val (model, main) = info(first.file)?.let { first to it } ?: p.clips.firstNotNullOfOrNull { c -> info(c.file)?.let { c to it } } ?: return null
+            var (w, h) = main.shown.let { if (model.pose.sideways) it.second to it.first else it }
             val short = minOf(w, h)
             val most = if (light) LIGHT_SHORT_SIDE else if (first.still) PHOTO_SHORT_SIDE else short
             if (short > most) {
@@ -43,6 +43,20 @@ data class ExportPlan(val width: Int, val height: Int, val bitrate: Long, val by
             if (first.still && long > PHOTO_LONG_SIDE) {
                 w = even(w.toLong() * PHOTO_LONG_SIDE / long)
                 h = even(h.toLong() * PHOTO_LONG_SIDE / long)
+            }
+            p.shape?.let { shape ->
+                // il lato corto resta quello di adesso, l'altro lo dà la forma, fino al 4K
+                val side = minOf(w, h).toLong()
+                val (sw, sh) = shape.w.toLong() to shape.h.toLong()
+                var newW = even(side * sw / minOf(sw, sh))
+                var newH = even(side * sh / minOf(sw, sh))
+                val most4k = maxOf(newW, newH)
+                if (most4k > PHOTO_LONG_SIDE) {
+                    newW = even(newW.toLong() * PHOTO_LONG_SIDE / most4k)
+                    newH = even(newH.toLong() * PHOTO_LONG_SIDE / most4k)
+                }
+                w = newW
+                h = newH
             }
             if (format == SaveFormat.GIF) {
                 val scale = minOf(1.0, SaveFormat.GIF_SIDE.toDouble() / maxOf(w, h))
@@ -72,7 +86,7 @@ data class ExportPlan(val width: Int, val height: Int, val bitrate: Long, val by
         /** Solo un tratto di un file, senza nient'altro: si può copiare senza ricomprimere. */
         fun plainCut(p: VideoProject): Boolean {
             val c = p.clips.singleOrNull() ?: return false
-            return !c.still && c.second == null && c.framing == null && c.effects.isEmpty() && c.sound == ClipSound() && p.titles.isEmpty() && p.sounds.isEmpty() &&
+            return !c.still && c.second == null && c.framing == null && !c.pose.changes && p.shape == null && !p.fill && c.effects.isEmpty() && c.sound == ClipSound() && p.titles.isEmpty() && p.sounds.isEmpty() &&
                 p.overlays.isEmpty() && !p.hiddenFirst && !p.mutedFirst
         }
 

@@ -33,6 +33,7 @@
     <string name="saveas_loss_frame_style">Border, corners and soft edges of the clips on top</string>
     <string name="saveas_loss_slanted_split">Slanted line between the two halves: it becomes straight</string>
     <string name="saveas_loss_composite">Layouts where what’s below shrinks: it stays full size</string>
+    <string name="saveas_loss_turn">Rotated or mirrored clips: there they look as they were</string>
     <string name="saveas_loss_transition_kind">Transitions that become dissolves</string>
     <string name="saveas_loss_transition_shortened">Dissolves made shorter: there’s no more video at the edges</string>
     <string name="saveas_loss_transition_dropped">Transitions removed: there’s no more video at the edges</string>

@@ -26,6 +26,10 @@ data class VideoProject(
     /** Le tracce video, B compresa, e quelle audio che non si sentono. */
     val mutedTracks: Set<Int> = emptySet(),
     val mutedSounds: Set<Int> = emptySet(),
+    /** La forma del video; null se è quella del primo pezzo. */
+    val shape: VideoShape? = null,
+    /** I pezzi riempiono il video tagliando i lati, invece di starci interi con le bande; le inquadrature fatte a mano vincono. */
+    val fill: Boolean = false,
 ) {
     /** Se la traccia video [track] non si vede. */
     fun hidden(track: Int) = if (track == Tracks.SECOND) hiddenSecond else track in hiddenTracks
@@ -41,7 +45,7 @@ data class VideoProject(
 
     /** Il file da cui viene tutto, se una ripresa appena fatta è com'è stata registrata (il primo pezzo può cominciare qualche istante dopo); null se bisogna montarla. */
     val asRecorded: File? get() = clips.firstOrNull()?.file?.takeIf {
-        titles.isEmpty() && overlays.isEmpty() && !hiddenFirst && !mutedFirst && files.size == 1 && clips.all { c -> c == Clip(c.id, it, c.start, c.end) } && clips.zipWithNext().all { (a, b) -> a.end == b.start }
+        titles.isEmpty() && overlays.isEmpty() && shape == null && !fill && !hiddenFirst && !mutedFirst && files.size == 1 && clips.all { c -> c == Clip(c.id, it, c.start, c.end) } && clips.zipWithNext().all { (a, b) -> a.end == b.start }
     }
 
     fun plus(clip: Clip) = copy(clips = clips + clip)
@@ -67,6 +71,8 @@ data class Clip(
     val transition: Transition? = null,
     val sound: ClipSound = ClipSound(),
     val framing: FramingTrack? = null,
+    /** Vale anche per l'altra ripresa. */
+    val pose: Pose = Pose(),
 ) {
     val length get() = end - start
 }
@@ -81,6 +87,8 @@ data class SecondView(
     override val moves: List<PairMove> = emptyList(),
     /** I suoi effetti, coi tempi del file del pezzo; null se ha quelli del pezzo. */
     val effects: List<Effect>? = null,
+    /** Come si mette dritta; null se come il pezzo. Ce l'ha solo chi viene da un pezzo di un'altra traccia, e non si scrive. */
+    val pose: Pose? = null,
 ) : PairTrack {
     constructor(file: File, offset: Long, layout: PairLayout, x: Float, y: Float, swapped: Boolean) :
         this(file, offset, PairLook(layout, x, y, swapped))
@@ -112,6 +120,7 @@ data class Overlay(
     val sound: ClipSound = ClipSound(),
     val effects: List<Effect> = emptyList(),
     val track: Int = Tracks.SECOND,
+    val pose: Pose = Pose(),
 ) : PairTrack {
     val length get() = end - start
 

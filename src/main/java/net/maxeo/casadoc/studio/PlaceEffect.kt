@@ -29,9 +29,11 @@ internal class PlaceEffect(
     private val framingAt: ((Long) -> Framing)? = null,
     /** Quando nel riquadro c'è del trasparente: allora l'altra ripresa si disegna anche lì sotto. */
     private val seeThrough: (Long) -> Boolean = { false },
+    /** A tutto schermo, e senza un'inquadratura sua, riempie invece di lasciare le bande. */
+    private val fill: Boolean = false,
 ) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
-        PlaceProgram(sourceAspect, index, lookAt, framingAt, seeThrough)
+        PlaceProgram(sourceAspect, index, lookAt, framingAt, seeThrough, fill)
 }
 
 private class PlaceProgram(
@@ -40,6 +42,7 @@ private class PlaceProgram(
     private val lookAt: ((Long) -> PairLook)?,
     private val framingAt: ((Long) -> Framing)?,
     private val seeThrough: (Long) -> Boolean,
+    private val fill: Boolean,
 ) : BaseGlShaderProgram(false, 1) {
     private val program = try {
         GlProgram(VERTEX, FRAGMENT).apply {
@@ -65,13 +68,13 @@ private class PlaceProgram(
             val clear = seeThrough(presentationTimeUs)
             // attraverso la seconda a tutto schermo si vede la prima, anche lei intera
             val look = lookAt?.invoke(presentationTimeUs)?.let { if (clear && index == 0 && it.layout == PairLayout.SECOND) it.copy(layout = PairLayout.FIRST) else it }
-            val rect = if (look != null) geometry.slot(look, index) else PairRect.FULL.takeIf { framingAt != null }
+            val rect = if (look != null) geometry.slot(look, index) else PairRect.FULL.takeIf { framingAt != null || fill }
             val framing = look?.framing(index) ?: framingAt?.invoke(presentationTimeUs) ?: Framing()
             val inset = look?.inset(index) == true
             val radius = if (look?.layout == PairLayout.INSET) geometry.radius(look) else 0f
             // Il bordo resta pulito qualunque sequenza Media3 registri per prima nel compositore.
             val hole = if (look?.layout == PairLayout.INSET && !inset && !clear) geometry.inset(look) else null
-            val uv = rect?.let { geometry.crop(it, sourceAspect ?: geometry.aspect, framing, framed = framingAt != null, fill = look?.layout == PairLayout.HALVES) } ?: PairRect.FULL
+            val uv = rect?.let { geometry.crop(it, sourceAspect ?: geometry.aspect, framing, framed = framingAt != null || fill && framing == Framing(), fill = look?.layout == PairLayout.HALVES) } ?: PairRect.FULL
             val soft = look?.soft == true
             val border = if (inset && look?.feather == 0f) look.border else PairBorder.NONE
             val line = look?.takeIf { it.layout == PairLayout.HALVES }?.let(geometry::line)?.takeIf { !it.straight || soft }

@@ -14,6 +14,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.studio.Sources
+import net.maxeo.casadoc.video.Pose
 import java.io.File
 
 /**
@@ -23,7 +24,7 @@ import java.io.File
 class FrameCache(private val side: Int) {
     private val frames = object : LruCache<String, ImageBitmap>(240) {}
     private val failed = HashSet<String>()
-    private val wanted = LinkedHashSet<Pair<File, Long>>()
+    private val wanted = LinkedHashSet<Triple<File, Long, Pose>>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,15 +38,15 @@ class FrameCache(private val side: Int) {
 
     val revision = mutableIntStateOf(0)
 
-    private fun key(file: File, at: Long) = "${file.path}|$at"
+    private fun key(file: File, at: Long, pose: Pose) = "${file.path}|$at|${pose.turn}${pose.mirror}"
 
-    /** Il fotogramma di [file] all'istante [at] (già arrotondato da chi chiede), o null finché non c'è. */
-    fun get(file: File, at: Long): ImageBitmap? {
-        val k = key(file, at)
+    /** Il fotogramma di [file] all'istante [at] (già arrotondato da chi chiede), messo dritto con [pose], o null finché non c'è. */
+    fun get(file: File, at: Long, pose: Pose = Pose()): ImageBitmap? {
+        val k = key(file, at, pose)
         frames.get(k)?.let { return it }
         if (k in failed) return null
         if (wanted.size > 60) wanted.remove(wanted.first())
-        wanted += file to at
+        wanted += Triple(file, at, pose)
         if (!working) work()
         return null
     }
@@ -57,10 +58,10 @@ class FrameCache(private val side: Int) {
                 // prima gli ultimi chiesti: sono quelli che si guardano adesso
                 val next = wanted.last()
                 wanted.remove(next)
-                val (file, at) = next
-                val k = key(file, at)
+                val (file, at, pose) = next
+                val k = key(file, at, pose)
                 if (frames.get(k) != null || k in failed) continue
-                val image = withContext(reader) { read(file, at) }
+                val image = withContext(reader) { read(file, at, pose) }
                 if (image == null) failed += k else frames.put(k, image)
                 revision.intValue++
             }
@@ -68,14 +69,14 @@ class FrameCache(private val side: Int) {
         }
     }
 
-    private fun read(file: File, at: Long): ImageBitmap? = try {
-        if (Sources.isPhoto(file)) Sources.frame(file, 0, side * 16 / 9, side)?.asImageBitmap()
+    private fun read(file: File, at: Long, pose: Pose): ImageBitmap? = try {
+        if (Sources.isPhoto(file)) Sources.frame(file, 0, side * 16 / 9, side, pose)?.asImageBitmap()
         else {
             val r = readers.get(file.path) ?: MediaMetadataRetriever().also {
                 it.setDataSource(file.path)
                 readers.put(file.path, it)
             }
-            r.getScaledFrameAtTime(at, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, side * 2, side * 2)?.let(::shrink)?.asImageBitmap()
+            r.getScaledFrameAtTime(at, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, side * 2, side * 2)?.let { Sources.posed(shrink(it), pose) }?.asImageBitmap()
         }
     } catch (e: Exception) {
         null

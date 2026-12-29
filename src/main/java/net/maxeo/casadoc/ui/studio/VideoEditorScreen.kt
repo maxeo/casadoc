@@ -98,6 +98,9 @@ private enum class Picking { VIDEO, PHOTO, AUDIO, FIND }
 /** I fogli dal basso dell'editor. */
 internal sealed interface Sheet {
     data object Zoom : Sheet
+    /** «Modifica», sul pezzo [id]. */
+    data class Clip(val id: String) : Sheet
+    data object Shape : Sheet
     data class Cut(val clip: Int) : Sheet
     data class Text(val id: String?) : Sheet
     data object Audio : Sheet
@@ -350,7 +353,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             else if (voice.open) VoiceTitle()
             else if (pair.open) PairBar(s, pair)
             else if (effects.open) EffectBar(s, effects)
-            else TopBar(s, editor, preview, missing, onClose = { say(UiText(closeNote(s))) }, onRename = { renaming = true }, onExport = {
+            else TopBar(s, editor, preview, missing, onClose = { say(UiText(closeNote(s))) }, onRename = { renaming = true }, onShape = { preview.pause(); sheet = Sheet.Shape }, onExport = {
                 preview.pause()
                 val gap = Edits.firstMissing(s.project, missing)
                 if (gap == null) sheet = Sheet.Export
@@ -438,15 +441,24 @@ private fun EditorFrame(beside: Boolean, space: Boolean, modifier: Modifier, pic
 private fun closeNote(s: EditorSession) = if (s.document) R.string.videodoc_close_note else R.string.studio_close_note
 
 @Composable
-private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePreview, missing: Set<File>, onClose: () -> Unit, onRename: () -> Unit, onExport: () -> Unit) =
+private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePreview, missing: Set<File>, onClose: () -> Unit, onRename: () -> Unit, onShape: () -> Unit, onExport: () -> Unit) =
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp, end = 8.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
         IconAction(Icons.Close, stringResource(R.string.common_close)) {
             preview.pause()
             onClose()
             editor.close()
         }
-        Column(Modifier.weight(1f).clickable(role = Role.Button, onClick = onRename).padding(vertical = 4.dp)) {
-            Text(s.project.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // il menu del progetto: si apre toccando il nome
+        var menu by remember { mutableStateOf(false) }
+        Column(Modifier.weight(1f).clickable(role = Role.Button) { menu = true }.padding(vertical = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(s.project.name, Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(Icons.Down, null, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            DropdownMenu(menu, { menu = false }) {
+                DropdownMenuItem({ Text(stringResource(R.string.common_rename)) }, { menu = false; onRename() })
+                DropdownMenuItem({ Text(stringResource(R.string.studio_shape)) }, { menu = false; onShape() }, enabled = s.project.clips.isNotEmpty())
+            }
             Text(pluralStringResource(R.plurals.studio_clips, s.project.clips.size, s.project.clips.size) + " · " + stringResource(if (s.saved) R.string.studio_saved else R.string.studio_saving),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall.copy(hyphens = Hyphens.Auto), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
@@ -726,9 +738,9 @@ private fun HereChip(icon: ImageVector, label: String, container: Color, content
 @Composable
 private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, say: (UiText) -> Unit, seek: (Long) -> Unit, effects: () -> Unit, open: (Sheet) -> Unit) =
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        // i pulsanti si dividono la barra, sette per un pezzo scelto o quando c'è «Incolla», e otto per un pezzo delle altre tracce; con parole lunghe o caratteri grandi la barra scorre invece di tagliarle
+        // i pulsanti si dividono la barra, otto per un pezzo scelto, sette quando c'è «Incolla» e nove per un pezzo delle altre tracce; con parole lunghe o caratteri grandi la barra scorre invece di tagliarle
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-        CompositionLocalProvider(LocalToolWidth provides (maxWidth - 4.dp) / if (s.selectedOver != null) 8 else if (s.selectedSound != null) 5 else if (s.selected >= 0 || editor.clipboard != null || editor.overClipboard != null) 7 else 6) {
+        CompositionLocalProvider(LocalToolWidth provides (maxWidth - 4.dp) / if (s.selectedOver != null) 9 else if (s.selectedSound != null) 5 else if (s.selected >= 0) 8 else if (editor.clipboard != null || editor.overClipboard != null) 7 else 6) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 2.dp)) {
             val active = s.markEnd != null || s.selected >= 0
             val over = OverlayEdits.find(s.project, s.selectedOver)
@@ -759,6 +771,7 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
                 }
                 ToolButton(Icons.Close, stringResource(R.string.studio_leave)) { s.clear() }
             } else if (over != null) {
+                ToolButton(Icons.Edit, stringResource(R.string.studio_edit)) { open(Sheet.Clip(over.id)) }
                 ToolButton(TwoIcon, stringResource(R.string.studio_two_views)) { tools.style(over.id) }
                 ToolButton(SparkIcon, stringResource(R.string.studio_effects)) { effects() }
                 ToolButton(MoveIcon, stringResource(R.string.over_move)) { tools.choose() }
@@ -782,6 +795,9 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
                 ToolButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.OverSound(over.id)) }
                 ToolButton(Icons.Close, stringResource(R.string.studio_leave)) { s.clear() }
             } else if (active) {
+                s.project.clips.getOrNull(s.selected)?.takeIf { s.markEnd == null }?.let { chosen ->
+                    ToolButton(Icons.Edit, stringResource(R.string.studio_edit)) { open(Sheet.Clip(chosen.id)) }
+                }
                 if (s.markEnd == null) {
                     ToolButton(SplitIcon, stringResource(R.string.studio_split)) { split() }
                     ToolButton(MoveIcon, stringResource(R.string.over_move)) { tools.choose() }

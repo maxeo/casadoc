@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_edit">Modifier</string>
+    <string name="studio_rotate">Pivoter</string>
+    <string name="studio_mirror">Miroir</string>
+    <string name="studio_shape">Format de la vidéo</string>
+    <string name="studio_shape_first">Comme la première vidéo</string>
+    <string name="studio_shape_vertical">Vertical</string>
+    <string name="studio_shape_square">Carré</string>
+    <string name="studio_shape_horizontal">Horizontal</string>
+    <string name="studio_shape_fit">Entier</string>
+    <string name="studio_shape_fill">Remplir</string>
+</resources>

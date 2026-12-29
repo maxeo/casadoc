@@ -5,6 +5,7 @@ The section of a version becomes the notes of its GitHub release.
 ## 0.4.14
 
 - Taking the pages of a PDF with the camera you can now pick an effect: Clean, Greys, Black and white or Vivid colors. The photo is kept as you took it, so you can change or remove the effect later from the pages, where “Document” is now called “Clean”
+- Videos can be vertical, square or horizontal (9:16, 4:5, 1:1, 16:9), showing each clip whole or filling the frame: tap the project name at the top. A new “Edit” button on a clip lets you rotate or mirror it
 
 ## 0.4.13
 

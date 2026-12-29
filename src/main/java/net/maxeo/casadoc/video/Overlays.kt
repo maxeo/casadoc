@@ -118,14 +118,14 @@ object OverlayEdits {
     /** Il pezzo di A passa sopra, nella traccia [track]: è lo stesso, con la sua inquadratura. */
     private fun Clip.over(at: Long, track: Int): Overlay {
         val look = PairLook(other = framing?.initial ?: Framing())
-        return Overlay(id, file, at, start, end, still, look, framing?.moves.orEmpty().map { PairMove(it.at, look.copy(other = it.framing)) }, sound, effects, track)
+        return Overlay(id, file, at, start, end, still, look, framing?.moves.orEmpty().map { PairMove(it.at, look.copy(other = it.framing)) }, sound, effects, track, pose)
     }
 
     /** Tornando su A tiene l'inquadratura; dove stava sopra l'altra non serve più, né il colore tolto: sotto non c'è più niente. */
     private fun Overlay.clip(): Clip {
         val track = moves.map { FramingMove(it.at, it.look.other) }
         return Clip(id, file, start, end, still, null, effects.filter { it.kind != EffectKind.KEY }, null, sound,
-            if (look.other == Framing() && track.all { it.framing == look.other }) null else FramingTrack(look.other, track))
+            if (look.other == Framing() && track.all { it.framing == look.other }) null else FramingTrack(look.other, track), pose)
     }
 
     /** A senza un pezzo, e che cosa stava tutto sopra di lui: scritte e audio che lo seguono dove va. */
@@ -304,7 +304,7 @@ fun VideoProject.flattened(): List<FlatClip> {
             val piece = if (a == from && b == to) c else (c.start + a - from).let { s -> (c.start + b - from).let { e -> c.copy(start = s, end = e, effects = c.effects.within(s, e)) } }
             // sotto un altro pezzo il colore si toglie a lui, non ad A
             val single = overs.singleOrNull()?.takeIf { c.second == null }
-            return FlatClip(if (single == null) piece else piece.copy(second = single.under(c.start - from), effects = piece.effects.filter { it.kind != EffectKind.KEY }), i, overs.sortedBy { it.track })
+            return FlatClip(if (single == null) piece else piece.copy(second = single.under(c.start - from).let { if (it.pose == c.pose) it.copy(pose = null) else it }, effects = piece.effects.filter { it.kind != EffectKind.KEY }), i, overs.sortedBy { it.track })
         }
         buildList {
             var done = from
@@ -329,5 +329,5 @@ fun VideoProject.flattened(): List<FlatClip> {
 /** Come seconda ripresa di un pezzo il cui file sta [shift] avanti rispetto al montaggio. */
 internal fun Overlay.under(shift: Long): SecondView {
     val offset = start - at - shift
-    return SecondView(file, offset, look, moves.map { it.copy(at = it.at - offset) }, effects.map { it.copy(start = it.start - offset, end = it.end - offset) })
+    return SecondView(file, offset, look, moves.map { it.copy(at = it.at - offset) }, effects.map { it.copy(start = it.start - offset, end = it.end - offset) }, pose)
 }
