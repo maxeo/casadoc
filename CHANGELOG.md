@@ -11,6 +11,7 @@ The section of a version becomes the notes of its GitHub release.
 - Very large CSV, spreadsheet and database tables are split into smaller parts, or cut sooner, on phones that give the app less memory, so they no longer run out of it
 - Very long Word documents open and show their beginning, instead of being refused because they don't fit in the phone's memory
 - Tools: read QR codes and barcodes with the camera or from a photo, and create them (text or link, Wi-Fi, contact, product number) to save, share, print or put in a note or on a photo. A web address never opens by itself.
+- In very long texts, code and logs, search looks through the whole file and takes you to each result, with the count growing while it works. Scrolling a long file no longer makes the page use more and more memory
 
 ## 0.4.13
 

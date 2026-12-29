@@ -53,6 +53,8 @@ class OpenedPage(json: JSONObject) {
     val parts: List<String> = json.optJSONArray("parts")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
     val attachments: List<String> = json.optJSONArray("attachments")?.let { a -> List(a.length()) { a.getJSONObject(it).getString("name") } }.orEmpty()
     val locate: Boolean = json.optBoolean("locate")
+    /** Un testo lungo: cerca il lettore, non la WebView. */
+    val searchable: Boolean = json.optBoolean("searchable")
     val ownReading: Boolean = json.optBoolean("ownReading")
     val width: Double = json.optDouble("width", 0.0)
     val height: Double = json.optDouble("height", 0.0)
@@ -84,6 +86,10 @@ class ViewerPage(private val context: Context, private val file: Content, type: 
 
     /** Il risultato mostrato e quanti sono; null mentre si cerca. */
     var hits by mutableStateOf<Pair<Int, Int>?>(null)
+        private set
+
+    /** Il conto di [hits] può ancora crescere. */
+    var more by mutableStateOf(false)
         private set
 
     /** La parte che si sta guardando, o il foglio. */
@@ -124,8 +130,10 @@ class ViewerPage(private val context: Context, private val file: Content, type: 
     private val main = Handler(Looper.getMainLooper())
     private var closed = false
     private var whenDrawn: (() -> Unit)? = null
-    // nei fogli cerca il lettore, che vede anche le celle non disegnate; nel resto la WebView
-    private val byReader get() = opened?.layout == "sheet"
+    // nei fogli e nei testi lunghi cerca il lettore, che vede anche quello che non è disegnato; nel resto la WebView.
+    // [byReader] è la strada dell'ultima ricerca: in un testo lungo la pagina può rimandare alla WebView (un albero, un filtro)
+    private var byReader = false
+    private var sought = ""
     private val assets = context.applicationContext.assets
     private val server = PageServer(source) { name ->
         try {
@@ -183,14 +191,23 @@ class ViewerPage(private val context: Context, private val file: Content, type: 
 
     fun find(text: String) {
         hits = null
+        more = false
+        sought = text
+        val sheet = opened?.layout == "sheet"
+        // i segni della ricerca di prima, se erano della WebView
+        if (!sheet && !closed && (text.isEmpty() || opened?.searchable == true)) view.clearMatches()
+        byReader = sheet || opened?.searchable == true
         when {
             byReader -> run("viewer.find(${JSONObject.quote(text)})")
-            text.isEmpty() -> if (!closed) view.clearMatches()
-            else -> drawn {
-                run("viewer.leave()")
-                view.findAllAsync(text)
-            }
+            // la pagina può lasciare le parti che aveva tenuto per la ricerca
+            text.isEmpty() -> run("viewer.find('')")
+            else -> findInView()
         }
+    }
+
+    private fun findInView() = drawn {
+        run("viewer.leave()")
+        view.findAllAsync(sought)
     }
 
     /** Le lettere della parte [part], per ritrovarci quello che si legge ad alta voce (read.js). */
@@ -328,7 +345,22 @@ class ViewerPage(private val context: Context, private val file: Content, type: 
 
         @JavascriptInterface fun opened(json: String) = onMain { opened = OpenedPage(JSONObject(json)) }
 
-        @JavascriptInterface fun hits(at: Int, count: Int) = onMain { hits = at to count }
+        @JavascriptInterface fun hits(at: Int, count: Int) = onMain {
+            more = false
+            hits = at to count
+        }
+
+        /** Trovati fin qui: la ricerca del lettore va avanti. */
+        @JavascriptInterface fun searching(at: Int, count: Int) = onMain {
+            more = true
+            hits = at to count
+        }
+
+        /** La vista che si guarda non è quella di testo: cerca la WebView. */
+        @JavascriptInterface fun browser() = onMain {
+            byReader = false
+            findInView()
+        }
 
         @JavascriptInterface fun edit(id: String) = onMain { onEdit(id) }
 

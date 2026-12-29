@@ -19,6 +19,12 @@
 .head.foreign { margin: 0 -14px; }
 .hint { margin: 8px 0; color: var(--muted); font-size: 14px; }
 
+/* i risultati della ricerca nei testi lunghi (page.js): gli stessi colori di quella del browser */
+::highlight(find) { background-color: #ffe066; color: #202124; }
+::highlight(find-now) { background-color: #ff9632; color: #202124; }
+mark.find { background: #ffe066; color: #202124; }
+mark.find.now { background: #ff9632; }
+
 /* codice: blocchi di righe; quelli fuori dallo schermo non si dispongono */
 .text pre { margin: 0; font: 13px/20px monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
 .code { content-visibility: auto; contain-intrinsic-size: auto 4000px; }
