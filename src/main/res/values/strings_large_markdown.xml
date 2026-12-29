@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_markdown_parts">The file is very long: the table of contents only shows the chapters already opened.</string>
+</resources>

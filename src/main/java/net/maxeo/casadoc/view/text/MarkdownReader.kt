@@ -5,18 +5,113 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.Html
 import net.maxeo.casadoc.view.PageSource
 
-/** Un file Markdown impaginato. */
+/** Un file Markdown impaginato. Oltre il tetto non si impagina tutto insieme: ogni pezzo quando la pagina lo chiede. */
 internal object MarkdownReader {
     private const val MAX_CHARACTERS = 3_000_000
 
     fun open(file: TextFile): PageSource {
-        val long = file.size > MAX_CHARACTERS
-        val text = if (!long) file.whole() else buildString {
-            var part = 0
-            while (length < MAX_CHARACTERS && part < file.parts) append(file.text(part++)).append('\n')
+        if (file.size <= MAX_CHARACTERS) {
+            val parts = MarkdownHtml(file.whole()).parts()
+            return HtmlSource(parts.size) { parts[it] }
         }
-        val parts = MarkdownHtml(text).parts()
-        return HtmlSource(parts.size, if (long) listOf(tr(R.string.text_markdown_long)) else emptyList()) { parts[it] }
+        val long = MarkdownPieces(file)
+        // in memoria resta solo l'ultimo chiesto
+        var last = -1
+        var html = ""
+        return HtmlSource(long.count, listOf(tr(R.string.text_markdown_parts))) {
+            if (it != last) {
+                html = long.html(it)
+                last = it
+            }
+            html
+        }
+    }
+}
+
+/**
+ * Un Markdown diviso in pezzi di circa [CHUNK] caratteri, che cominciano dopo una riga vuota fuori dai blocchi di codice. Una sola passata
+ * segna dove sono e raccoglie i riferimenti `[nome]: indirizzo` di tutto il file. Un pezzo che non si è potuto tagliare e supera [PLAIN]
+ * si mostra come testo semplice, una parte di [TextFile] alla volta.
+ */
+private class MarkdownPieces(private val file: TextFile) {
+    /** Dalla riga [line] della parte [part] del file (compresa) alla riga [endLine] di [endPart] (esclusa). */
+    private class Piece(val part: Int, val line: Int, val endPart: Int, val endLine: Int, val plain: Boolean = false)
+
+    private val pieces = ArrayList<Piece>()
+    private val references = HashMap<String, String>()
+
+    val count get() = pieces.size
+
+    init {
+        var part = 0
+        var line = 0
+        var length = 0L
+        var fence = ""
+        var comment = false
+        var blank = false
+        fun close(endPart: Int, endLine: Int) {
+            if (length <= PLAIN) pieces += Piece(part, line, endPart, endLine)
+            else for (p in part..endPart) {
+                val from = if (p == part) line else 0
+                val to = if (p == endPart) endLine else Int.MAX_VALUE
+                if (to > from) pieces += Piece(p, from, p, to, true)
+            }
+            part = endPart
+            line = endLine
+            length = 0
+        }
+        for (p in 0 until file.parts) {
+            for ((n, l) in file.text(p).split('\n').withIndex()) {
+                // il seguito di una riga lunghissima, spezzata fra due parti
+                if (n == 0 && file.startsInside(p)) {
+                    length += l.length
+                    continue
+                }
+                val t = l.trimStart()
+                // un commento mai chiuso non deve impedire di tagliare
+                if (length >= 2 * CHUNK) comment = false
+                if (length >= CHUNK && fence.isEmpty() && !comment && (blank && t.isNotEmpty() && t.length == l.length || length >= 2 * CHUNK && '|' !in l)) close(p, n)
+                length += l.length + 1
+                blank = t.isEmpty()
+                when {
+                    comment -> comment = "-->" !in l
+                    fence.isNotEmpty() -> if (t.startsWith(fence) && l.trim().all { it == fence[0] }) fence = ""
+                    l.length - t.length >= 4 || t.isEmpty() -> {}
+                    t.startsWith("```") || t.startsWith("~~~") -> {
+                        val mark = t.takeWhile { it == t[0] }
+                        if (t[0] == '~' || '`' !in t.substring(mark.length)) fence = mark
+                    }
+                    t.startsWith("<!--") -> comment = "-->" !in t
+                    t[0] == '[' && l.length < 3000 && references.size < MAX_REFERENCES -> MarkdownHtml.REFERENCE.find(l)?.let { references.putIfAbsent(it.groupValues[1].lowercase(), it.groupValues[2]) }
+                }
+            }
+        }
+        close(file.parts - 1, Int.MAX_VALUE)
+    }
+
+    fun html(index: Int): String {
+        val piece = pieces[index]
+        val text = StringBuilder()
+        for (p in piece.part..piece.endPart) {
+            if (p == piece.endPart && piece.endLine == 0) break
+            val lines = file.text(p).split('\n')
+            val goesOn = p + 1 < file.parts && file.startsInside(p + 1)
+            for (i in (if (p == piece.part) piece.line else 0) until (if (p == piece.endPart) minOf(piece.endLine, lines.size) else lines.size)) {
+                text.append(lines[i])
+                if (i < lines.size - 1 || !goesOn) text.append('\n')
+            }
+        }
+        if (!piece.plain) return MarkdownHtml(text.toString(), references, index == 0).html()
+        val rows = CodeLines(0, piece.line == 0 && file.startsInside(piece.part))
+        val whole = text.toString().removeSuffix("\n")
+        rows.put(whole, 0, whole.length, null)
+        return "<article class=\"markdown\"><div class=\"box\">${rows.html()}</div></article>"
+    }
+
+    private companion object {
+        const val CHUNK = 1_000_000
+        const val PLAIN = 8_000_000
+        const val MAX_REFERENCES = 50_000
     }
 }
 
@@ -24,13 +119,20 @@ internal object MarkdownReader {
  * Markdown come lo si scrive nei file (tabelle, elenchi uno dentro l'altro, caselle, blocchi di codice), in HTML. Quello del formato
  * casadoc (format/Markdown.kt) è più piccolo e serve anche a scrivere: sono due cose diverse.
  */
-internal class MarkdownHtml(text: String) {
+internal class MarkdownHtml(
+    text: String,
+    /** I riferimenti di tutto il file, quando questo è solo un pezzo. */
+    known: Map<String, String> = emptyMap(),
+    /** Solo in testa al file ci possono essere le proprietà. */
+    private val first: Boolean = true,
+) {
     private val references = HashMap<String, String>()
     private val lines = TextFile.newlines(text).split('\n')
     private val inline: MarkdownInline
     private val names = HashMap<String, Int>()
 
     init {
+        references.putAll(known)
         for (l in lines) if (l.length < 3000 && l.trimStart().startsWith('[')) REFERENCE.find(l)?.let { references.putIfAbsent(it.groupValues[1].lowercase(), it.groupValues[2]) }
         inline = MarkdownInline(references)
     }
@@ -55,7 +157,7 @@ internal class MarkdownHtml(text: String) {
 
     // le proprietà scritte in testa fra due righe di trattini
     private fun front(): List<String> {
-        if (lines.first().trimEnd() != "---") return lines
+        if (!first || lines.first().trimEnd() != "---") return lines
         val end = (1 until minOf(lines.size, 200)).firstOrNull { lines[it].trimEnd() == "---" } ?: return lines
         return listOf("```yaml") + lines.subList(1, end) + "```" + lines.subList(end + 1, lines.size)
     }
@@ -286,9 +388,9 @@ internal class MarkdownHtml(text: String) {
         return t[0] == '>' || fence(t) > 0 || isRule(t) || t[0] == '#' && t.trimStart('#').let { it.isEmpty() || it[0].isWhitespace() } || marker(line).let { it > 0 && t.length > it - indent(line) - 1 }
     }
 
-    private companion object {
-        const val MAX_DEPTH = 12
+    companion object {
+        private const val MAX_DEPTH = 12
         val REFERENCE = Regex("^ {0,3}\\[([^\\]]{1,200})\\]:\\s*<?([^\\s>]{1,2000})")
-        val BOX = Regex("^\\[([ xX])\\]\\s+")
+        private val BOX = Regex("^\\[([ xX])\\]\\s+")
     }
 }

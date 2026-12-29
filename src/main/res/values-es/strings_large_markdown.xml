@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_markdown_parts">El archivo es muy largo: el índice solo muestra los capítulos ya abiertos.</string>
+</resources>

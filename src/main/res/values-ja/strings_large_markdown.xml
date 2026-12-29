@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_markdown_parts">ファイルが非常に長いため、目次には開いた章だけが表示されます。</string>
+</resources>

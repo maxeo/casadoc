@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_markdown_parts">Le fichier est très long\u00A0: le sommaire n\'affiche que les chapitres déjà ouverts.</string>
+</resources>
