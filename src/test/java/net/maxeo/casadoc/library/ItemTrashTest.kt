@@ -68,6 +68,25 @@ class ItemTrashTest {
         assertEquals(emptyList<String>(), File(x.root, ".temp").list()!!.toList())
     }
 
+    /** Chi ricorda qualcosa di un file sa dove è finito: col nome nuovo, nel cestino e di nuovo al suo posto. */
+    @Test fun whoRemembersIsTold() {
+        val x = made()
+        val told = ArrayList<Pair<File, File>>()
+        val library = Library(x.root, { time }, moved = { from, to -> assertTrue(to.isFile && !from.exists()); told += from to to })
+        val own = library.open(x.document).let { d -> d.file(d.manifest.audio[1].file) }
+        library.trashItem(x.document, AUDIO, "a1")
+        val item = library.trashed().single().id
+        val binned = library.file(item) ?: told.single().second
+        assertEquals(listOf(own to binned), told)
+        library.restore(item)
+        assertEquals(listOf(own to binned, binned to own), told)
+        told.clear()
+        val id = library.createFile("voce".byteInputStream(), "prima.mp3", null)
+        val before = library.file(id)!!
+        library.rename(id, "dopo")
+        assertEquals(listOf(before to library.file(id)!!), told)
+    }
+
     @Test fun severalTogetherAndForever() {
         val x = made()
         val items = x.library.open(x.document).manifest.attachments.map { it.id }

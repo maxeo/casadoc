@@ -82,7 +82,9 @@ class Books(private val app: CasadocApp) {
         fun isText(name: String) = FileTypes.extensionOf(name) in TEXT
 
         /** Come si riconosce un audiolibro: un file da nome e misura, più file dalla loro cartella. */
-        fun audioKey(files: List<File>): String = if (files.size == 1) BookStore.keyOf("audio:${files[0].name}|${files[0].length()}")
+        fun audioKey(files: List<File>): String = if (files.size == 1) audioKey(files[0].name, files[0].length())
         else BookStore.keyOf("audio-folder:${files[0].parent}")
+
+        fun audioKey(name: String, size: Long) = BookStore.keyOf("audio:$name|$size")
     }
 }

@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui
 
+import androidx.annotation.StringRes
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -130,8 +131,11 @@ fun partAt(place: String, part: Int): Double {
     return if (json.optInt("part") == part) json.optDouble("read", json.optDouble("at", 0.0)).coerceIn(0.0, 1.0) else 0.0
 }
 
+/** Quello che si copia di un documento: come si chiama la voce del menu, e il testo con quello che si dice dopo averlo copiato. */
+class CopyText(@StringRes val label: Int, val text: () -> Pair<String, UiText>)
+
 /** Le scelte sull'ascolto, uguali sul documento e come solo testo: i pulsanti in alto, le voci del menu e i fogli che si aprono. */
-class SpeechMenu(private val title: String, private val document: SpokenDocument?, private val speech: SpeechReader, private val say: (UiText) -> Unit, private val copy: (() -> String)? = null) {
+class SpeechMenu(private val title: String, private val document: SpokenDocument?, private val speech: SpeechReader, private val say: (UiText) -> Unit, private val copy: CopyText? = null) {
     private enum class Choice { NONE, VOICE, TIMER, PAGES, AUDIO }
 
     private var choice by mutableStateOf(Choice.NONE)
@@ -152,10 +156,11 @@ class SpeechMenu(private val title: String, private val document: SpokenDocument
             if (ready) add(MenuAction(Icons.Save, stringResource(R.string.audio_save_as)) {
                 if (speech.voice != null) choice = Choice.AUDIO else say(speech.missing ?: UiText(R.string.audio_voice_preparing))
             })
-            if (copy != null || !paragraphs.isNullOrEmpty()) add(MenuAction(Icons.Copy, if (copy != null || document?.sections == 1) stringResource(R.string.audio_copy_all) else stringResource(R.string.audio_copy_this)) {
+            if (copy != null || !paragraphs.isNullOrEmpty()) add(MenuAction(Icons.Copy, stringResource(copy?.label ?: if (document?.sections == 1) R.string.audio_copy_all else R.string.audio_copy_this)) {
                 try {
-                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(title, copy?.invoke() ?: paragraphs.orEmpty().joinToString("\n\n") { it.text }))
-                    say(UiText(R.string.audio_text_copied))
+                    val (text, done) = copy?.text?.invoke() ?: (paragraphs.orEmpty().joinToString("\n\n") { it.text } to UiText(R.string.audio_text_copied))
+                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(title, text))
+                    say(done)
                 } catch (e: RuntimeException) {
                     // oltre circa un megabyte gli appunti di Android non lo accettano
                     say(UiText(R.string.audio_text_too_long))
@@ -193,7 +198,7 @@ class SpeechMenu(private val title: String, private val document: SpokenDocument
  * menu porta a leggerlo sul documento.
  */
 @Composable
-fun ReadingPanel(title: String, document: SpokenDocument?, page: Int, say: (UiText) -> Unit, onClose: () -> Unit, copy: (() -> String)? = null, instead: (@Composable () -> Unit)? = null,
+fun ReadingPanel(title: String, document: SpokenDocument?, page: Int, say: (UiText) -> Unit, onClose: () -> Unit, copy: CopyText? = null, instead: (@Composable () -> Unit)? = null,
                  export: Boolean = false, howTo: MenuAction? = null, onPage: (() -> Unit)? = null, above: @Composable () -> Unit = {}, abovePage: @Composable (Int) -> Unit = {}) {
     val speech = (LocalContext.current.applicationContext as CasadocApp).speech
     val menu = remember(document, title) { SpeechMenu(title, document, speech, say, copy) }
@@ -272,7 +277,7 @@ fun SpeechDock(document: SpokenDocument, speech: SpeechReader, flat: Boolean = f
                     val at = speech.paragraphs?.getOrNull(speech.paragraph)?.page ?: 0
                     val where = if (pages > 1) stringResource(unit.of, at + 1, pages) else null
                     // le pagine di un PDF non hanno titoli: si scorrono e basta
-                    val listed = pages > 1 && document.sections > 1
+                    val listed = pages > 1 && !document.paged
                     Text(listOfNotNull(where, sleeping).joinToString("\n"),
                         Modifier.weight(1f).then(if (listed) Modifier.heightIn(min = 48.dp).clickable(onClickLabel = stringResource(R.string.audio_open_index), role = Role.Button, onClick = onPages).wrapContentHeight() else Modifier),
                         if (listed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
@@ -319,6 +324,7 @@ private fun Paragraphs(document: SpokenDocument, paragraphs: List<Paragraph>, pa
                 follow()
                 speech.playFrom(i)
             }) {
+                if (i == 0) OtherPages(document, speech, -1)
                 if (p.page != paragraphs.getOrNull(i - 1)?.page) {
                     if (document.titles.size > 1) Text(document.name(p.page), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     abovePage(p.page)
@@ -327,7 +333,17 @@ private fun Paragraphs(document: SpokenDocument, paragraphs: List<Paragraph>, pa
                 else ParagraphText(p.text, speech.word.takeIf { i == current }) { if (i == speech.paragraph) layout = i to it }
             }
         }
+        item { OtherPages(document, speech, 1) }
     }
+}
+
+/** Di un testo diviso in gruppi di pagine, ai bordi di uno: per passare a quello accanto anche solo leggendo. */
+@Composable
+private fun OtherPages(document: SpokenDocument, speech: SpeechReader, by: Int) {
+    val to = speech.section + by
+    if (!document.paged || to !in 0 until document.sections) return
+    if (speech.loading) CircularProgressIndicator(Modifier.padding(8.dp).size(28.dp), strokeWidth = 3.dp)
+    else TextButton({ speech.toPage(if (by > 0) document.firstPage(to) else document.firstPage(speech.section) - 1) }) { Text(stringResource(if (by > 0) document.unit.next else document.unit.previous)) }
 }
 
 @Composable

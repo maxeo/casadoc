@@ -144,6 +144,8 @@ class Library(
     internal val vaults: VaultPlace? = null,
     /** I progetti dell'editor video: anche loro vanno e tornano con una copia. */
     internal val projects: ProjectPlace? = null,
+    /** Un file ha cambiato nome, o è passato da un casadoc al cestino e ritorno: com'era e com'è adesso. Si chiama con la libreria ferma. */
+    private val moved: (File, File) -> Unit = { _, _ -> },
 ) {
     private val lock = Any()
     private var ready = false
@@ -414,7 +416,13 @@ class Library(
     }
 
     internal fun called(file: File, name: String) {
-        if (file.name != name) move(file, File(file.parentFile, name))
+        if (file.name != name) relocate(file, File(file.parentFile, name))
+    }
+
+    /** Come [move], ma lo dice a chi del file ricorda qualcosa. */
+    internal fun relocate(from: File, to: File) {
+        move(from, to)
+        moved(from, to)
     }
 
     // cambiare cartella non è una modifica del documento: resta la sua data

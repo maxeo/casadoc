@@ -28,15 +28,40 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.audio.Mark
 import net.maxeo.casadoc.audio.SpeechReader
+import net.maxeo.casadoc.audio.Paragraph
+import net.maxeo.casadoc.audio.SpokenDocument
 import net.maxeo.casadoc.audio.SpokenPages
+import net.maxeo.casadoc.audio.SpokenWindows
+import net.maxeo.casadoc.ocr.OcrPlan
 import net.maxeo.casadoc.pdf.Area
+import net.maxeo.casadoc.pdf.PageText
 import net.maxeo.casadoc.pdf.PdfText
+import net.maxeo.casadoc.pdf.PdfWindows
 import net.maxeo.casadoc.pdf.SpokenAreas
 import java.io.File
 import java.io.IOException
 
-/** Il testo di un PDF pronto da ascoltare, e dove sta sulle pagine. */
-class SpokenPdf(val document: SpokenPages, val areas: SpokenAreas)
+/** Il testo di un PDF pronto da ascoltare, e dove sta sulle pagine: [make] lo ritrova per i paragrafi che si stanno ascoltando, tutti o un gruppo di pagine. [placed]: se si può segnare sulle pagine. */
+class SpokenPdf(val document: SpokenDocument, val placed: Boolean, private val make: (List<Paragraph>) -> SpokenAreas) {
+    @Volatile private var last: Pair<List<Paragraph>, SpokenAreas>? = null
+
+    /** Quello che si sa già di [paragraphs], senza aspettare. */
+    fun ready(paragraphs: List<Paragraph>?): SpokenAreas? = last?.takeIf { it.first === paragraphs }?.second
+
+    /** Le pagine di prima non servono più: due gruppi insieme sono tanta memoria. */
+    fun forget() {
+        last = null
+    }
+
+    /** Può rileggere il file: mai dal thread principale. Null se intanto non si legge più. */
+    @Synchronized fun areas(paragraphs: List<Paragraph>?): SpokenAreas? = if (paragraphs.isNullOrEmpty()) null else ready(paragraphs) ?: try {
+        make(paragraphs).also { last = paragraphs to it }
+    } catch (e: IOException) {
+        null
+    } catch (e: OutOfMemoryError) {
+        null
+    }
+}
 
 /** Se le pagine di un PDF si stanno ancora riconoscendo. Il testo cambia a ogni pagina: si ascolta quando ha finito. */
 fun scanning(text: PdfText?, ocr: PdfOcr?) = ocr != null && text != null && (text.isBlank || ocr.progress != null)
@@ -49,9 +74,41 @@ fun rememberSpokenPdf(file: File, locked: Boolean, text: PdfText?, scanning: Boo
         if (text != null && !scanning) value = withContext(Dispatchers.Default) {
             try {
                 val document = SpokenPages(text.pages.map { it.text }, file, locked)
-                SpokenPdf(document, SpokenAreas(text, document.read(0)))
+                SpokenPdf(document, text.pages.any { it.placed }) { SpokenAreas(text, it) }.also { it.areas(document.read(0)) }
             } catch (e: IOException) {
                 // il file intanto è sparito
+                null
+            }
+        }
+    }
+    return spoken
+}
+
+/**
+ * Come [rememberSpokenPdf] per un PDF molto lungo: la voce prende da sé da [windows] un gruppo di pagine dopo l'altro. Si comincia quando il primo è
+ * [ready], con le sue scansioni già riconosciute; poi quello che succede nelle pagine attorno non la ferma. [redo] cambia se va rifatto.
+ */
+@Composable
+fun rememberSpokenWindows(file: File, windows: PdfWindows, ready: Boolean, redo: Int, page: Int, recognized: (IntRange) -> Map<Int, PageText>): SpokenPdf? {
+    var begun by remember(windows, redo) { mutableStateOf(false) }
+    if (ready) begun = true
+    val spoken by produceState<SpokenPdf?>(null, windows, redo, begun) {
+        value = null
+        val size = windows.size
+        if (begun && size != null) value = withContext(Dispatchers.IO) {
+            try {
+                fun text(first: Int): PdfText = windows.read(first).let { own ->
+                    if (OcrPlan.missing(own.pages).isEmpty()) own else OcrPlan.merge(own, recognized(own.window!!))
+                }
+                var made: SpokenPdf? = null
+                val document = SpokenWindows(windows.count, size, file) { range ->
+                    made?.forget()
+                    text(range.first).pages.subList(range.first, range.last + 1).map { it.text }
+                }
+                SpokenPdf(document, text(page).pages.any { it.placed }) { SpokenAreas(text(it.first().page), it) }.also { made = it }
+            } catch (e: IOException) {
+                null
+            } catch (e: OutOfMemoryError) {
                 null
             }
         }
@@ -106,7 +163,7 @@ fun rememberPagerSight(pager: PagerState): PagerSight {
 }
 
 /** Quello che si sente su una pagina di un PDF. */
-private class Spoken(val page: Int, val paragraph: Int, val lines: List<Area>, val word: List<Area>) {
+private class Spoken(val page: Int, val all: List<Paragraph>, val paragraph: Int, val lines: List<Area>, val word: List<Area>) {
     // di un paragrafo conta dove comincia
     val line = word.firstOrNull() ?: lines.first()
     val whole = Area(lines.minOf { it.left }, lines.minOf { it.top }, lines.maxOf { it.right }, lines.maxOf { it.bottom })
@@ -136,23 +193,32 @@ class PdfListening(private val spoken: SpokenPdf, private val speech: SpeechRead
 
     /** Vero se al punto [at] della pagina [page] c'è del testo: si legge da lì. */
     fun tapped(page: Int, at: Offset): Boolean {
-        val place = spoken.areas.at(page, at.x, at.y) ?: return false
+        val from = speech.document
+        if (from?.paged == true && from.sectionOf(page) != speech.section) {
+            // è in un altro gruppo di pagine, ancora da leggere: si riprende dall'inizio della pagina toccata
+            following = true
+            speech.toPage(page)
+            speech.play()
+            return true
+        }
+        val place = spoken.ready(speech.paragraphs)?.at(page, at.x, at.y) ?: return false
         following = true
-        speech.playFrom(Mark(place))
+        speech.playFrom(Mark(place, speech.section))
         return true
     }
 
     /** Segue la voce finché non si annulla; con [there] comincia dal punto a cui si era, se no da quello che si guarda. */
     suspend fun follow(sight: PdfSight, there: Boolean, playing: () -> Boolean) {
         snapshotFlow { speech.paragraphs }.first { it != null }
-        if (!speech.started) withContext(Dispatchers.Default) { sight.top.let { (page, y) -> spoken.areas.below(page, y) ?: spoken.areas.below(page + 1, 0f) } }?.let(speech::aim)
+        val shown = speech.paragraphs
+        if (!speech.started) withContext(Dispatchers.IO) { spoken.areas(shown)?.let { areas -> sight.top.let { (page, y) -> areas.below(page, y) ?: areas.below(page + 1, 0f) } } }?.let(speech::aim)
         moves = sight.moves
         var before: Spoken? = null
         // senza annullare: le parole sono tante, e uno spostamento cominciato va finito
-        snapshotFlow { Shown(speech.paragraph, speech.word, speech.started, playing(), sight.moves, sight.idle, following) }.conflate().collect { s ->
+        snapshotFlow { Shown(speech.paragraphs, speech.paragraph, speech.word, speech.started, playing(), sight.moves, sight.idle, following) }.conflate().collect { s ->
             val next = when {
                 !s.started -> null
-                else -> withContext(Dispatchers.Default) { spoken(s.paragraph, s.word) } ?: now
+                else -> withContext(Dispatchers.IO) { s.all?.let { spoken(it, s.paragraph, s.word) } } ?: now
             }
             now = next
             if (next == null || !s.idle) return@collect
@@ -162,19 +228,20 @@ class PdfListening(private val spoken: SpokenPdf, private val speech: SpeechRead
             }
             // aprendo si resta su quello che si guardava, finché non si comincia o ci si muove coi comandi
             val first = before == null
-            val moved = !first && (before?.paragraph != next.paragraph || before?.line?.top != next.line.top)
+            val moved = !first && (before?.all !== next.all || before?.paragraph != next.paragraph || before?.line?.top != next.line.top)
             before = next
             if (following && (s.playing || moved || first && there) && !sight.sees(next.page, next.line)) sight.show(next.page, next.line, next.whole)
         }
     }
 
-    private data class Shown(val paragraph: Int, val word: IntRange?, val started: Boolean, val playing: Boolean, val moves: Int, val idle: Boolean, val following: Boolean)
+    private data class Shown(val all: List<Paragraph>?, val paragraph: Int, val word: IntRange?, val started: Boolean, val playing: Boolean, val moves: Int, val idle: Boolean, val following: Boolean)
 
     // null se il paragrafo sulla pagina non si è ritrovato: resta segnato quello di prima
-    private fun spoken(paragraph: Int, word: IntRange?): Spoken? {
-        val lines = now?.takeIf { it.paragraph == paragraph }?.lines ?: spoken.areas.of(paragraph)
+    private fun spoken(all: List<Paragraph>, paragraph: Int, word: IntRange?): Spoken? {
+        val areas = spoken.areas(all) ?: return null
+        val lines = now?.takeIf { it.all === all && it.paragraph == paragraph }?.lines ?: areas.of(paragraph)
         if (lines.isEmpty()) return null
-        return Spoken(speech.paragraphs?.getOrNull(paragraph)?.page ?: return null, paragraph, lines, if (word == null) emptyList() else spoken.areas.of(paragraph, word))
+        return Spoken(all.getOrNull(paragraph)?.page ?: return null, all, paragraph, lines, if (word == null) emptyList() else areas.of(paragraph, word))
     }
 
     /** Il segno sulla pagina [page], grande [size]. Le pagine sono carta bianca anche col tema scuro. */

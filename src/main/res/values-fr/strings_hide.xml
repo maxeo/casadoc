@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hide_data">Masquer les données</string>
+    <string name="hide_searching">Recherche de données et de visages…</string>
+    <string name="hide_found">Trouvés\u00A0: %1$d. Vérifiez la photo avant de l\'envoyer.</string>
+    <string name="hide_none">Aucune donnée trouvée\u00A0: vérifiez quand même.</string>
+    <string name="hide_text_failed">Tout le texte n\'a pas pu être lu\u00A0: couvrez le reste à la main.</string>
+    <string name="hide_faces_failed">Impossible de chercher les visages\u00A0: couvrez-les à la main.</string>
+    <string name="hide_solid">Couvrir</string>
+    <string name="hide_pixels">Pixeliser</string>
+    <string name="hide_blur">Flouter</string>
+    <string name="hide_phone">Téléphone</string>
+    <string name="hide_email">E-mail</string>
+    <string name="hide_iban">IBAN</string>
+    <string name="hide_card">Carte</string>
+    <string name="hide_tax_code">Code fiscal italien</string>
+    <string name="hide_face">Visage</string>
+    <string name="hide_drawn">Cadre</string>
+    <string name="hide_hint">Touchez un cadre pour couvrir ou montrer ce qu\'il y a dessous. Faites glisser un doigt pour en ajouter un, deux pour agrandir.</string>
+    <string name="hide_add">Ajouter un cadre</string>
+    <string name="hide_smaller">Plus petit</string>
+    <string name="hide_bigger">Plus grand</string>
+    <string name="hide_remove">Retirer le cadre</string>
+    <string name="hide_suffix">données masquées</string>
+    <string name="hide_save_text">Regardez bien la photo avant de l\'envoyer\u00A0: quelque chose a pu échapper. La copie n\'a ni lieu, ni date, ni autres données de prise de vue, ni la vidéo des photos animées. L\'original reste tel quel.</string>
+    <string name="hide_saved">Copie enregistrée. Vérifiez-la avant de l\'envoyer\u00A0: l\'original n\'a pas changé</string>
+    <string name="hide_saved_vault">Copie enregistrée dans le coffre-fort. Vérifiez-la avant de l\'envoyer\u00A0: l\'original n\'a pas changé</string>
+</resources>

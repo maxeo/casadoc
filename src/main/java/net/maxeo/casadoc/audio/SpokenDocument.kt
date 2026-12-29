@@ -51,7 +51,13 @@ abstract class SpokenDocument : Closeable {
     /** Una lettura dopo la chiusura riapre quello che serve. */
     override fun close() {}
 
-    fun sectionOf(page: Int) = if (sections == 1) 0 else page.coerceIn(0, sections - 1)
+    /** Se una sezione ha più pagine: allora da una all'altra ci si muove anche dentro la sezione. */
+    open val paged: Boolean get() = sections == 1
+
+    open fun sectionOf(page: Int) = if (sections == 1) 0 else page.coerceIn(0, sections - 1)
+
+    /** La pagina con cui comincia la sezione [section]. */
+    open fun firstPage(section: Int) = section
 
     /** «Capitolo 3», o il suo titolo. */
     fun name(page: Int) = titles.getOrNull(page)?.trim()?.ifEmpty { null } ?: tr(unit.number, page + 1)
@@ -70,6 +76,21 @@ class SpokenPages(pages: List<String>, override val file: File? = null, locked: 
     override val sections get() = 1
 
     override fun read(section: Int) = paragraphs
+}
+
+/**
+ * Un PDF molto lungo, letto a gruppi di [size] pagine: ogni gruppo è una sezione, che [text] prende dal file quando serve. Così la voce passa
+ * da sé da uno all'altro fino in fondo, anche a schermo spento, e il segnalibro sa in quale si era.
+ */
+class SpokenWindows(count: Int, private val size: Int, override val file: File, private val text: (IntRange) -> List<String>) : SpokenDocument() {
+    override val key = OcrStore.key(file)
+    override val unit get() = SpokenUnit.PAGE
+    override val titles = List(count) { "" }
+    override val sections = (count + size - 1) / size
+    override val paged get() = true
+    override fun sectionOf(page: Int) = page.coerceIn(titles.indices) / size
+    override fun firstPage(section: Int) = section * size
+    override fun read(section: Int) = firstPage(section).let { SpokenText.of(text(it until minOf(titles.size, it + size)), it) }
 }
 
 /** Il testo di un file del visore a pagine, preso dal suo lettore. Il file si apre qui: può volerci qualche secondo. */

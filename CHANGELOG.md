@@ -5,6 +5,7 @@ The section of a version becomes the notes of its GitHub release.
 ## 0.4.14
 
 - PDFs use much less memory: pages are drawn as sharp as the screen needs, stay sharp at any zoom, and very long documents open without waiting
+- Search now works in very long PDFs, thousands of pages: it looks through every page and shows results as it finds them. “Text only” and reading aloud, which stayed empty there, work on about 300 pages at a time, and the voice goes on by itself to the end
 - Taking the pages of a PDF with the camera you can now pick an effect: Clean, Greys, Black and white or Vivid colors. The photo is kept as you took it, so you can change or remove the effect later from the pages, where “Document” is now called “Clean”
 - In the video editor, a photo of the montage opens in the advanced photo editor: select it, then “Edit” and “Open in the photo editor”. “Done” takes you back to the montage with the photo changed, only in that clip. Texts, drawings and layers stay editable the next time you open it, and “Back to the original” removes every change
 - Videos can be vertical, square or horizontal (9:16, 4:5, 1:1, 16:9), showing each clip whole or filling the frame: tap the project name at the top. With “Edit” you can also rotate or mirror any clip
@@ -14,8 +15,11 @@ The section of a version becomes the notes of its GitHub release.
 - Very large CSV, spreadsheet and database tables are split into smaller parts, or cut sooner, on phones that give the app less memory, so they no longer run out of it
 - Very long Word documents open and show their beginning, instead of being refused because they don't fit in the phone's memory
 - Tools: read QR codes and barcodes with the camera or from a photo, and create them (text or link, Wi-Fi, contact, product number) to save, share, print or put in a note or on a photo. A web address never opens by itself.
+- Hide data in a photo: from its menu or from “Edit photo”, CasaDoc finds phone numbers, emails, IBANs, card numbers, Italian tax codes and faces and suggests what to cover. You choose which ones, add others with a finger, and cover them with a solid color, pixels or a blur. You always get a new copy, without location, camera data or hidden thumbnails: check it before sending it
 - Cut out a photo with a tap: “Cut out”, in “Retouch” and in the advanced editor, keeps what you tap and lets you make the background transparent, a color, another photo or blurred. The edge can be corrected with the brushes. The first time it asks to download a file from GitHub (27 MB); your photo never leaves the phone, and afterwards it also works without a connection
 - When a document enters the vault, the thumbnails made while it had another name, or was in the trash, are deleted too, along with the cover on the bookshelf and the copy used to listen to it. Those left by earlier versions go the first time you open the app
+- When a document enters the vault, nothing stays outside any more of the bookmarks of an audiobook you rename, the text recognized in a layered picture before you changed it, or the thumbnails of an attachment deleted from a document and restored as a file
+- An audiobook in Documents keeps your place and bookmarks when you rename it
 - In very long texts, code and logs, search looks through the whole file and takes you to each result, with the count growing while it works. Scrolling a long file no longer makes the page use more and more memory
 - Markdown files over 3 MB can be read to the end, instead of showing only the beginning
 

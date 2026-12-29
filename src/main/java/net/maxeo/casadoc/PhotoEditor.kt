@@ -486,7 +486,11 @@ class PhotoEditor(private val model: AppViewModel) {
             val done = when {
                 target.path != null -> SafeFile.replace(File(target.path), temp.length(), { out -> temp.inputStream().use { it.copyTo(out, 1 shl 16) } }, still)
                 target.document != null -> library.replaceAttachment(target.document, target.item!!, temp, still)
-                else -> library.replaceFile(target.item!!, temp, still)
+                else -> {
+                    // il testo riconosciuto si ritrova dal contenuto: quello di adesso, dopo, non lo cercherebbe più nessuno
+                    library.file(target.item!!)?.let(app.ocr::forget)
+                    library.replaceFile(target.item, temp, still)
+                }
             }
             // intanto l'ha cambiato qualcun altro: il suo resta, e il nostro va accanto
             if (done) target to UiText(R.string.photoedit_saved) else fresh(s, temp, choice) to UiText(R.string.photoedit_saved_copy_changed)

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pdf_long">Este PDF é muito longo: “Só texto” e a leitura em voz alta trabalham com %1$d páginas por vez. A busca percorre todas.</string>
+    <string name="pdf_search_long">Buscando em todas as páginas: pode levar alguns minutos. Os resultados aparecem aos poucos.</string>
+    <string name="pdf_search_going">Ainda buscando…</string>
+    <string name="pdf_search_stopped">Resultados demais: a busca para em %1$d</string>
+    <string name="pdf_search_too_long">Este PDF é longo demais para fazer buscas neste celular.</string>
+    <string name="pdf_text_too_long">Este PDF é longo demais para ler o texto neste celular.</string>
+    <string name="pdf_copied_pages">Páginas %1$d a %2$d de %3$d copiadas: o texto é longo demais para copiar de uma vez</string>
+    <string name="pdf_copy_from_here">Copiar o texto a partir desta página</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pdf_long">이 PDF는 매우 길어서 ‘텍스트만’와 소리 내어 읽기는 한 번에 %1$d페이지씩 처리합니다. 검색은 모든 페이지를 살펴봅니다.</string>
+    <string name="pdf_search_long">모든 페이지를 검색하는 중입니다. 몇 분 걸릴 수 있습니다. 결과는 찾는 대로 표시됩니다.</string>
+    <string name="pdf_search_going">계속 검색 중…</string>
+    <string name="pdf_search_stopped">결과가 너무 많아 %1$d개에서 검색을 멈췄습니다</string>
+    <string name="pdf_search_too_long">이 PDF는 너무 길어서 이 휴대전화에서 검색할 수 없습니다.</string>
+    <string name="pdf_text_too_long">이 PDF는 너무 길어서 이 휴대전화에서 텍스트를 읽을 수 없습니다.</string>
+    <string name="pdf_copied_pages">전체 %3$d페이지 중 %1$d~%2$d페이지를 복사했습니다. 텍스트가 너무 길어 한 번에 복사할 수 없습니다</string>
+    <string name="pdf_copy_from_here">이 페이지부터 텍스트 복사</string>
+</resources>

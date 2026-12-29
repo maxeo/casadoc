@@ -40,15 +40,16 @@ object SpokenText {
     private val SHORTENED = setOf("art", "artt", "sig", "sigg", "dott", "prof", "avv", "ing", "geom", "arch", "rag", "pag", "pagg", "nr", "tel", "cfr", "es", "vol", "cap", "fig", "tab", "all", "lett", "ss", "mr", "mrs", "dr", "vs", "no")
     private val LINK = Regex("(?<![\\w@.])((https?://|www\\.)[^\\s<>\"]+|[a-z0-9-]+(\\.[a-z0-9-]+)*\\.(it|com|org|net|eu|gov|edu|info)(/[^\\s<>\"]*)?(?![\\w@-]))", RegexOption.IGNORE_CASE)
 
-    fun of(pages: List<String>): List<Paragraph> {
+    /** I paragrafi di [pages]; [first] è il numero della prima, se sono solo una parte del documento. */
+    fun of(pages: List<String>, first: Int = 0): List<Paragraph> {
         val lines = pages.map { page -> page.lines().map { it.replace(SPACES, " ").trim() } }
         val repeated = repeated(lines)
         return lines.flatMapIndexed { page, all ->
             val edges = repeated[page]
             val kept = all.filterIndexed { i, _ -> i !in edges }
-            val first = edges.filter { i -> all.take(i).withIndex().all { (j, x) -> x.isEmpty() || j in edges } }
-            first.map { Paragraph(page, all[it], true) } + paragraphs(kept).map { Paragraph(page, it, it.none(Char::isLetterOrDigit)) } +
-                (edges - first.toSet()).map { Paragraph(page, all[it], true) }
+            val top = edges.filter { i -> all.take(i).withIndex().all { (j, x) -> x.isEmpty() || j in edges } }
+            top.map { Paragraph(first + page, all[it], true) } + paragraphs(kept).map { Paragraph(first + page, it, it.none(Char::isLetterOrDigit)) } +
+                (edges - top.toSet()).map { Paragraph(first + page, all[it], true) }
         }
     }
 

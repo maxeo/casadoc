@@ -16,12 +16,12 @@ class OcrStore(private val folder: File, private val limit: Long = 40_000_000, p
     // col solo latino resta il numero di sempre: il testo già conservato vale ancora
     private val version get() = VERSION + 256 * (scripts().sumOf { 1 shl it.ordinal } - 1)
 
-    /** Le pagine già riconosciute del file [key]. Una voce rovinata è come se non ci fosse. */
-    fun read(key: String): Map<Int, PageText> {
+    /** Le pagine già riconosciute del file [key], o le sole fra queste che stanno in [only]. Una voce rovinata è come se non ci fosse. */
+    fun read(key: String, only: IntRange? = null): Map<Int, PageText> {
         val own = File(folder, key)
         val files = own.listFiles() ?: return emptyMap()
         own.setLastModified(System.currentTimeMillis())
-        return files.mapNotNull { f -> f.name.toIntOrNull()?.let { i -> page(f)?.let { i to it } } }.toMap()
+        return files.mapNotNull { f -> f.name.toIntOrNull()?.takeIf { only == null || it in only }?.let { i -> page(f)?.let { i to it } } }.toMap()
     }
 
     /** Se lo spazio è finito non si conserva, e basta. */
