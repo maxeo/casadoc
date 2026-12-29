@@ -21,6 +21,8 @@ internal object ProjectNeeds {
     private val EDITING: List<(VideoProject) -> Boolean> = listOf(
         // le foto cambiate nell'editor avanzato
         { p -> p.clips.any { it.made != null } || p.overlays.any { it.made != null } },
+        // il colore e gli stili sui video
+        { p -> (p.clips.flatMap { it.effects + it.second?.effects.orEmpty() } + p.overlays.flatMap { it.effects }).any { it.kind == EffectKind.GRADE || it.kind == EffectKind.STYLE } },
     )
 
     fun of(p: VideoProject, editing: List<(VideoProject) -> Boolean> = EDITING): List<String> = if (editing.any { it(p) }) listOf(CasadocFormat.EDITING) else emptyList()

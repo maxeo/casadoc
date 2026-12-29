@@ -84,7 +84,7 @@ internal fun Library.requireSpace(size: Long) {
 }
 
 // scrive il casadoc di un documento senza segnarlo come uscito: l'originale non cambia
-private fun Library.writeCasadoc(id: String, target: File, meter: Meter?, name: String) = atomically {
+internal fun Library.writeCasadoc(id: String, target: File, meter: Meter?, name: String) = atomically {
     CasadocWriter.write(open(id).folder, target) { meter?.through(it, name) ?: it }
 }
 
