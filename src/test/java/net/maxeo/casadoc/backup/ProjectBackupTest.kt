@@ -9,6 +9,7 @@ import net.maxeo.casadoc.vault.RecoveryCode
 import net.maxeo.casadoc.vault.VaultKit
 import net.maxeo.casadoc.vault.VaultPlace
 import net.maxeo.casadoc.video.Clip
+import net.maxeo.casadoc.video.MadePhoto
 import net.maxeo.casadoc.video.ProjectPlace
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.VideoProject
@@ -61,6 +62,22 @@ class ProjectBackupTest {
 
     /** Un progetto con un fermo immagine fatto dall'editor, e una voce che si chiama allo stesso modo. */
     private fun Phone.fillMade() = make("Fermo", film("a.mp4"), made("uno.jpg", "un fermo"), voice = voice("uno.jpg", "una voce"))
+    /** Una foto del telefono cambiata nell'editor avanzato: il risultato e i livelli sono del progetto, quella di partenza resta dov'è. */
+    @Test fun editedPhotosGoAndComeBack() {
+        val from = Phone()
+        val clip = clip(from.made("fatta.jpg", "risultato")).copy(still = true, made = MadePhoto(film("mare.jpg"), from.made("fatta.ora", "livelli")))
+        val p = from.projects.create("Foto", listOf(clip))
+        val data = from.copy()
+        val to = Phone()
+        to.bring(data)
+        val back = to.projects.load(p.id)!!.clips.single()
+        assertEquals(film("mare.jpg"), back.made!!.original)
+        assertEquals("risultato" to "livelli", back.file.readText() to back.made!!.layers.readText())
+        assertTrue(back.made!!.layers.startsWith(to.files))
+        assertTrue(to.bring(data).nothing)
+        assertTrue(from.plan(to.copy()).nothing)
+    }
+
     private fun problem(block: () -> Unit) = assertThrows(BackupException::class.java) { block() }.problem
 
     /** Un filmato del telefono, un documento e una voce rimasta nell'app. */

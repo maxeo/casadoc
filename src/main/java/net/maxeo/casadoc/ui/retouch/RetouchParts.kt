@@ -102,13 +102,13 @@ internal fun LeaveDialog(onDismiss: () -> Unit, onLeave: () -> Unit) =
 
 /** L'attesa mentre si scrive la copia: va avanti anche uscendo dall'app. */
 @Composable
-internal fun SavingDialog(label: String, hint: String?) {
+internal fun SavingDialog(label: String, hint: String?, /** Di un lavoro che non è fra quelli sui file. */ done: Float? = null, stop: (() -> Unit)? = null) {
     val jobs = (LocalContext.current.applicationContext as CasadocApp).files
     val job by jobs.state.collectAsState()
-    AlertDialog({}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false), confirmButton = { TextButton(jobs::cancel) { Text(stringResource(R.string.common_cancel)) } }, text = {
+    AlertDialog({}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false), confirmButton = { TextButton(stop ?: jobs::cancel) { Text(stringResource(R.string.common_cancel)) } }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(14.dp)) {
             Text(label, style = MaterialTheme.typography.titleMedium)
-            val fraction = job?.fraction
+            val fraction = if (stop != null) done else job?.fraction
             if (fraction == null) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ fraction }, Modifier.fillMaxWidth())
             if (hint != null) Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

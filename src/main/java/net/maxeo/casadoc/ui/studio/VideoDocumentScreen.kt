@@ -58,7 +58,7 @@ fun VideoDocumentScreen(model: AppViewModel, d: Document, project: VideoProject)
     val preview = remember(covered) { if (covered) null else MontagePreview(context, Sources(context), scope) }
     DisposableEffect(preview) { onDispose { preview?.release() } }
     var missing by remember { mutableStateOf<Set<File>?>(null) }
-    LaunchedEffect(project) { missing = withContext(Dispatchers.IO) { project.files.filterTo(HashSet()) { !it.isFile } } }
+    LaunchedEffect(project) { missing = withContext(Dispatchers.IO) { project.media.filterTo(HashSet()) { !it.isFile } } }
     LaunchedEffect(preview, project, missing) { missing?.let { preview?.show(project, position.coerceIn(0, project.length), it) } }
     LaunchedEffect(preview, project) {
         if (preview == null || project.sounds.none { it.ducks }) return@LaunchedEffect

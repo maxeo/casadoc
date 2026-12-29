@@ -99,8 +99,10 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
     val looking = remember(session) { Looking() }
     var crop by remember(session, project.width, project.height) { mutableStateOf(Retouch(tall = project.height > project.width)) }
     val leave = { if (editor.unsaved) leaving = true else editor.close() }
+    // una foto del montaggio non si salva da nessuna parte: torna lì
+    val clip = session.info.origin.clip != null
     val save = { away: Boolean ->
-        if (editor.direct) editor.save(away) else {
+        if (clip) editor.done() else if (editor.direct) editor.save(away) else {
             last = away
             asking = true
         }
@@ -138,7 +140,7 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
                     MenuAction(Icons.Photo, tr(R.string.photoedit_take_photo)) { model.camera.layer() },
                     if (project.layers.size > 1) MenuAction(Icons.Merge, tr(R.string.photoedit_merge_all)) { editor.merge(project.layers, project.layers.first()) } else null,
                 ))
-                Button({ save(false) }, Modifier.heightIn(min = 48.dp), enabled = !editor.saving && session.waiting.isEmpty()) { Text(stringResource(R.string.common_save), maxLines = 1) }
+                Button({ save(false) }, Modifier.heightIn(min = 48.dp), enabled = !editor.saving && session.waiting.isEmpty()) { Text(stringResource(if (clip) R.string.video_photo_done else R.string.common_save), maxLines = 1) }
             }
             BoxWithConstraints(Modifier.weight(1f)) {
                 val wide = maxWidth > maxHeight * 1.1f || maxWidth >= 840.dp
@@ -199,7 +201,7 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
     }
     if (session.writing != null || session.rewriting) WordsDialog(editor, session, looking.of(project).zoom)
     if (editor.warn) LostDialog(session.info.lost) { editor.warn = false }
-    if (editor.saving) SavingDialog(stringResource(R.string.retouch_saving_photo), null)
+    if (editor.saving) SavingDialog(stringResource(R.string.retouch_saving_photo), null, editor.finishing, editor::stop.takeIf { editor.finishing != null })
 }
 
 /** L'immagine, con sopra quello che serve allo strumento in mano. */

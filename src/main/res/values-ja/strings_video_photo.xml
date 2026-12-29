@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_clip_edit">編集</string>
+    <string name="video_photo_open">写真エディターで開く</string>
+    <string name="video_photo_original">元の写真に戻す</string>
+    <string name="video_photo_done">完了</string>
+    <string name="video_photo_gone">この写真はもう動画にありません。コピーを保存できます。</string>
+</resources>

@@ -18,7 +18,10 @@ internal object ProjectNeeds {
      * Le novità della 0.4.14, tutte sotto [CasadocFormat.EDITING]: ogni campo nuovo del progetto aggiunge qui la sua condizione, vera se il progetto lo usa,
      * e la stessa in `EDITING_2` di `tools/casadoc.mjs`. Senza, la 0.4.13 aprirebbe il progetto e lo perderebbe salvando.
      */
-    private val EDITING: List<(VideoProject) -> Boolean> = listOf()
+    private val EDITING: List<(VideoProject) -> Boolean> = listOf(
+        // le foto cambiate nell'editor avanzato
+        { p -> p.clips.any { it.made != null } || p.overlays.any { it.made != null } },
+    )
 
     fun of(p: VideoProject, editing: List<(VideoProject) -> Boolean> = EDITING): List<String> = if (editing.any { it(p) }) listOf(CasadocFormat.EDITING) else emptyList()
 
