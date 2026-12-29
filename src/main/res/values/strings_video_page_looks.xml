@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pages_look_vivid">Vivid colors</string>
+    <string name="pages_look_live_hint">Shadows are removed only on the photo taken: check the thumbnail.</string>
+</resources>

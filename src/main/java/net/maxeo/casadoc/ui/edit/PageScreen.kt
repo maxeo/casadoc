@@ -326,11 +326,12 @@ private fun LookPanel(model: AppViewModel, page: PhotoPage) {
     }
 }
 
-private fun appearanceName(a: Appearance) = when (a) {
+internal fun appearanceName(a: Appearance) = when (a) {
     Appearance.ORIGINAL -> R.string.pages_look_original
     Appearance.DOCUMENT -> R.string.pages_look_document
     Appearance.GREY -> R.string.pages_look_grey
     Appearance.BLACK_WHITE -> R.string.pages_look_black_white
+    Appearance.VIVID -> R.string.pages_look_vivid
 }
 
 /** Luce e contrasto, coi conti del ritocco delle foto. */

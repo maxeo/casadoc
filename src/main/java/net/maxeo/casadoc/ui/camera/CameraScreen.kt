@@ -28,6 +28,8 @@ import net.maxeo.casadoc.camera.*
 import net.maxeo.casadoc.ui.CameraPermission
 import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.l10n.Formats
+import net.maxeo.casadoc.pages.Appearance
+import net.maxeo.casadoc.ui.edit.appearanceName
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.PairLayout
@@ -226,6 +228,9 @@ internal class CameraController(
     var recordingDegrees by mutableStateOf<Int?>(null)
         private set
     var effect by mutableStateOf<EffectKind?>(null)
+    /** Nelle pagine di un PDF l'aspetto scelto; dal vivo se ne vedono solo i colori. */
+    val pageLook get() = making?.takeIf { burst }?.pageLook
+    fun name(look: Appearance) = context.getString(appearanceName(look))
     var zoomSeconds by mutableIntStateOf(0)
         private set
     private var lock by mutableStateOf(false)

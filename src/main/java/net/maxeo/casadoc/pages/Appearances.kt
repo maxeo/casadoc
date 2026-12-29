@@ -34,6 +34,18 @@ internal object Appearances {
         for (i in 0 until p.width * p.height) a[i] = grey(luma(a[i]))
     }
 
+    /** Carta pulita e colori più accesi: ogni canale si allontana dal grigio dello stesso punto, così i grigi restano grigi. */
+    fun vivid(p: Pixels) {
+        document(p)
+        val a = p.argb
+        for (i in 0 until p.width * p.height) {
+            val v = a[i]
+            val l = luma(v)
+            fun far(c: Int) = (l + (c - l) * VIVID / 10).coerceIn(0, 255)
+            a[i] = -0x1000000 or (far(v shr 16 and 255) shl 16) or (far(v shr 8 and 255) shl 8) or far(v and 255)
+        }
+    }
+
     /**
      * Bianco e nero con una soglia locale: ogni punto si confronta con la media dei vicini, non con un valore uguale per tutta la pagina.
      * Il passaggio fra i due è una rampa breve, così i bordi delle lettere restano morbidi; il rumore sulla carta non arriva alla soglia.
@@ -56,6 +68,9 @@ internal object Appearances {
     }
 
     private const val SOFT = 14.0
+
+    /** In decimi: quanto si allontanano i colori dal grigio. */
+    private const val VIVID = 16
 
     private fun luma(v: Int) = ((v shr 16 and 255) * 77 + (v shr 8 and 255) * 150 + (v and 255) * 29 + 128) shr 8
     private fun grey(l: Int) = -0x1000000 or (l shl 16) or (l shl 8) or l
