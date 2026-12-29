@@ -32,11 +32,10 @@ object Edits {
         val i = clipAt(p, at)
         if (i < 0) return null
         val c = p.clips[i]
-        val d = at - p.starts[i]
-        if (d < SHORTEST || c.length - d < SHORTEST) return null
-        val cut = c.start + d
+        val cut = c.fileAt(at - p.starts[i])
         val first = c.copy(end = cut, effects = c.effects.within(c.start, cut))
         val second = c.copy(id = newId(), start = cut, effects = c.effects.within(cut, c.end), transition = null)
+        if (first.length < SHORTEST || second.length < SHORTEST) return null
         return p.copy(clips = p.clips.toMutableList().apply { set(i, first); add(i + 1, second) })
     }
 
@@ -74,12 +73,12 @@ object Edits {
                 return@forEachIndexed
             }
             if (s < from) {
-                val end = c.start + (from - s)
+                val end = c.fileAt(from - s)
                 kept += c.copy(end = end, effects = c.effects.within(c.start, end))
                 before += Triple(p.clips.getOrNull(i - 1)?.id, c.start, p.clips.getOrNull(i - 1)?.end ?: 0)
             }
             if (e > to) {
-                val start = c.start + (to - s)
+                val start = c.fileAt(to - s)
                 kept += c.copy(id = if (s < from) "${c.id}+" else c.id, start = start, effects = c.effects.within(start, c.end))
                 before += Triple(null, start, 0)
             }
@@ -96,7 +95,7 @@ object Edits {
         fun move(t: Long) = if (t <= from) t else if (t >= to) t - gone else from
         val titles = p.titles.map { it.copy(start = move(it.start), end = move(it.end)) }.filter { it.end - it.start >= SHORTEST }
         val sounds = p.sounds.mapNotNull { s ->
-            val end = s.at + s.end - s.start
+            val end = s.until
             when {
                 end <= from -> s
                 s.at >= to -> s.copy(at = s.at - gone)
@@ -119,10 +118,10 @@ object Edits {
             val s = starts[i]
             val e = s + c.length
             if (e <= from || s >= to) return@forEachIndexed
-            val start = c.start + (maxOf(from, s) - s)
-            val end = c.start + (minOf(to, e) - s)
-            if (end - start < SHORTEST) return@forEachIndexed
-            out += c.copy(start = start, end = end, effects = c.effects.within(start, end), transition = if (out.isEmpty() || start != c.start) null else c.transition)
+            val start = c.fileAt(maxOf(from, s) - s)
+            val end = c.fileAt(minOf(to, e) - s)
+            val part = c.copy(start = start, end = end, effects = c.effects.within(start, end), transition = if (out.isEmpty() || start != c.start) null else c.transition)
+            if (part.length >= SHORTEST) out += part
         }
         return out
     }
@@ -160,8 +159,8 @@ object Edits {
             val s = starts[i]
             val e = s + c.length
             if (e <= from || s >= to) return@mapIndexed c
-            val start = c.start + (maxOf(from, s) - s)
-            val end = c.start + (minOf(to, e) - s)
+            val start = c.fileAt(maxOf(from, s) - s)
+            val end = c.fileAt(minOf(to, e) - s)
             if (end <= start) c else c.copy(effects = merge(c.effects + effect.during(start, end)))
         })
     }
@@ -182,8 +181,8 @@ object Edits {
         val starts = p.starts
         return p.copy(clips = p.clips.mapIndexed { i, c ->
             val s = starts[i]
-            val cutFrom = c.start + (from - s)
-            val cutTo = c.start + (to - s)
+            val cutFrom = c.fileAt(from - s)
+            val cutTo = c.fileAt(to - s)
             c.copy(effects = c.effects.without(kind, cutFrom, cutTo))
         })
     }
@@ -199,8 +198,8 @@ object Edits {
         val runs = ArrayList<EffectRun>()
         p.clips.forEachIndexed { i, c ->
             for (x in c.effects.sortedBy { it.start }) {
-                val a = starts[i] + (x.start - c.start).coerceAtLeast(0)
-                val b = starts[i] + (x.end - c.start).coerceAtMost(c.length)
+                val a = starts[i] + c.elapsedAt(x.start).coerceAtLeast(0)
+                val b = starts[i] + c.elapsedAt(x.end).coerceAtMost(c.length)
                 if (b <= a) continue
                 val joined = runs.indexOfLast { abs(it.end - a) <= 1 && it.style.sameStyle(x) }
                 if (joined >= 0) runs[joined] = runs[joined].copy(end = b) else runs += EffectRun(x.kind, a, b, x.during(0, 0))
@@ -296,9 +295,9 @@ object Edits {
         val c = p.clips.getOrNull(index) ?: return p
         val changed = if (c.still) {
             if (!end) return p
-            c.copy(end = fileTime.coerceIn(c.start + SHORTEST, c.start + MAX_STILL))
-        } else if (end) c.copy(end = fileTime.coerceIn(c.start + SHORTEST, maxOf(c.start + SHORTEST, fileLength)))
-        else c.copy(start = fileTime.coerceIn(0, maxOf(0, c.end - SHORTEST)))
+            c.copy(end = fileTime.coerceIn(c.fileAt(SHORTEST), c.start + MAX_STILL))
+        } else if (end) c.copy(end = fileTime.coerceIn(c.fileAt(SHORTEST), maxOf(c.fileAt(SHORTEST), fileLength)))
+        else c.copy(start = fileTime.coerceIn(0, maxOf(0, c.end - c.covers(SHORTEST))))
         val moved = changed.length - c.length
         if (moved == 0L) return p
         val clip = changed.copy(effects = changed.effects.within(changed.start, changed.end))
@@ -313,7 +312,7 @@ object Edits {
             // una musica che comincia col pezzo resta lì anche se il pezzo comincia da un altro punto
             sounds = p.sounds.map {
                 if (it.at > from || end && it.at == from) it.copy(at = maxOf(from, it.at + moved))
-                else if (moved > 0 && it.at + it.end - it.start == p.length) it.copy(end = maxOf(it.end, minOf(it.end + moved, soundLength(it.file))))
+                else if (moved > 0 && it.until == p.length) it.copy(end = maxOf(it.end, minOf(it.end + moved, soundLength(it.file))))
                 else it
             },
             overlays = if (moved < 0) p.overlays.withoutSpan(from, from - moved, from - moved >= p.length) else p.overlays.pushed(from, moved)))
@@ -345,7 +344,7 @@ object Edits {
         val c = p.clips.getOrNull(clipAt(p, at))
         return c?.file?.takeIf { it in missing } ?: c?.second?.file?.takeIf { it in missing }
             ?: OverlayEdits.all(p, at).firstOrNull { it.file in missing }?.file
-            ?: p.sounds.firstOrNull { it.file in missing && at >= it.at && at < it.at + it.end - it.start }?.file
+            ?: p.sounds.firstOrNull { it.file in missing && at >= it.at && at < it.until }?.file
     }
 
     /** Toglie quello che manca all'istante [at]: il pezzo, la sola seconda ripresa o la musica. */
@@ -417,11 +416,11 @@ object Edits {
         }
         for (r in effectRuns(p) + OverlayEdits.effectRuns(p)) if (at >= r.start && at < r.end) add(Here.Look(r))
         for (t in p.titles) if (at >= t.start && at < t.end) add(Here.Text(t))
-        for (s in p.sounds) if (at >= s.at && at < s.at + s.end - s.start) add(Here.Music(s))
+        for (s in p.sounds) if (at >= s.at && at < s.until) add(Here.Music(s))
     }
 
     /** L'istante del file del pezzo [index] che si vede all'istante [at] del montaggio. */
-    fun fileTime(p: VideoProject, index: Int, at: Long): Long = p.clips[index].start + (at - p.starts[index]).coerceIn(0, p.clips[index].length)
+    fun fileTime(p: VideoProject, index: Int, at: Long): Long = p.clips[index].let { it.fileAt((at - p.starts[index]).coerceIn(0, it.length)) }
 
     /** Gli effetti uguali che si toccano diventano uno. */
     internal fun merge(effects: List<Effect>): List<Effect> = effects.groupBy { it.during(0, 0) }.flatMap { (_, same) ->

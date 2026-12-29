@@ -4,6 +4,7 @@ package net.maxeo.casadoc.studio
 
 import android.content.Context
 import net.maxeo.casadoc.convert.media.SoundReader
+import net.maxeo.casadoc.video.FileSpan
 import net.maxeo.casadoc.video.sound.DuckCurve
 import net.maxeo.casadoc.video.sound.Ducking
 import net.maxeo.casadoc.video.sound.VoiceMeter
@@ -11,7 +12,7 @@ import java.io.File
 import java.util.concurrent.CancellationException
 
 /** Un pezzo del montaggio da ascoltare: da [start] a [end] di [file], in µs. Muto, senza audio o una foto conta come silenzio. */
-data class VoicePiece(val file: File, val start: Long, val end: Long, val muted: Boolean = false)
+data class VoicePiece(val file: File, override val start: Long, override val end: Long, val muted: Boolean = false) : FileSpan
 
 object VoiceLevels {
     /**
@@ -31,7 +32,7 @@ object VoiceLevels {
         var at = 0L
         for (piece in pieces) {
             ensureActive()
-            at += maxOf(0, piece.end - piece.start)
+            at += maxOf(0, piece.length)
             // le finestre che ci devono essere alla fine di questo pezzo: così un pezzo non sposta quelli dopo
             val want = ((at + VoiceMeter.STEP / 2) / VoiceMeter.STEP).toInt()
             if (levels.size < want) levels = levels.copyOf(maxOf(want, levels.size * 2))

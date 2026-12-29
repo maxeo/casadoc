@@ -256,9 +256,9 @@ internal data class Shots(
             val index = Edits.clipAt(p, here)
             val c = p.clips.getOrNull(index) ?: return null
             val at = Edits.fileTime(p, index, here)
-            if (o != null) return (o.start + here - o.at).let {
+            if (o != null) return o.fileAt(here - o.at).let {
                 val below = Tracks.below(p, o.track, here)
-                Shots(below?.file ?: c.file, below?.let { b -> b.start + here - b.at } ?: at, o.file, it, o.lookAt(it), 1, null, below?.pose ?: c.pose, o.pose, p.fill)
+                Shots(below?.file ?: c.file, below?.let { b -> b.fileAt(here - b.at) } ?: at, o.file, it, o.lookAt(it), 1, null, below?.pose ?: c.pose, o.pose, p.fill)
             }
             val s = c.second
             return Shots(c.file, at, s?.file, at + (s?.offset ?: 0), s?.lookAt(at), 0, c.copy(effects = emptyList(), second = s?.copy(effects = null)).takeIf { s != null },
