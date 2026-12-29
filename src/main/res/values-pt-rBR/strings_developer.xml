@@ -72,6 +72,7 @@
     <string name="dev_event_video_read">Não foi possível reproduzir o vídeo</string>
     <string name="dev_event_trim">Não foi possível cortar o vídeo</string>
     <string name="dev_event_trim_check">Vídeo descartado após a verificação</string>
+    <string name="dev_event_web">Pelo computador</string>
     <string name="dev_event_widget">Não foi possível exibir o widget</string>
     <string name="dev_group_performance">Desempenho</string>
     <string name="dev_group_media">Vídeo e áudio</string>

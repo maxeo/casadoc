@@ -132,6 +132,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val documentCount get() = all?.size ?: 0
     /** Si vede la pagina delle impostazioni. */
     var settingsOpen by mutableStateOf(false)
+    /** Si vede «Dal computer». */
+    var webOpen by mutableStateOf(false)
 
     /** La presentazione, se si vede. Android chiude spesso l'app mentre si danno i permessi: al ritorno dev'essere ancora lì. */
     var intro by mutableStateOf(saved.get<String>(INTRO)?.let(IntroMode::valueOf))
@@ -185,7 +187,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item })
 
     /** Sullo schermo c'è altro di Documenti: foto da mettere in una sua cartella, una copia di sicurezza, la domanda su un documento che c'è già. */
-    val showsMore get() = conflict != null || backups.open || toolViewer?.first == Tool.FILL && closed(null) || photoPdf.name != null && ((photoPdf.goal as? PagesGoal.New)?.place as? NewPlace.Documents)?.let { closed(it.folder) } == true
+    val showsMore get() = conflict != null || backups.open || webOpen || toolViewer?.first == Tool.FILL && closed(null) || photoPdf.name != null && ((photoPdf.goal as? PagesGoal.New)?.place as? NewPlace.Documents)?.let { closed(it.folder) } == true
 
     /** Lascia quello che è chiuso e torna al resto dell'app; falso se si perderebbe qualcosa di non salvato. */
     val canLeave get() = editing.session == null && office.session == null && pdfEdit == null && pdfFill == null && photoPdf.name == null && conflict == null
@@ -194,6 +196,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         lock.giveUp()
         toolViewer = null
         backups.open = false
+        webOpen = false
         vault.leave()
         converting.close()
         pdfTools.close()
@@ -528,6 +531,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** Chiude quello che sta sopra le parti dell'app. */
     fun clearScreens() {
         settingsOpen = false
+        webOpen = false
         vault.leave()
         inner.clear()
         toolViewer = null

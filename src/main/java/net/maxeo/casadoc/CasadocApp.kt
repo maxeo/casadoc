@@ -34,11 +34,13 @@ import net.maxeo.casadoc.ocr.OcrEngine
 import net.maxeo.casadoc.ocr.OcrStore
 import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.files.FileJobs
+import net.maxeo.casadoc.ui.web.CodeReader
 import net.maxeo.casadoc.vault.Vault
 import net.maxeo.casadoc.vault.VaultContent
 import net.maxeo.casadoc.vault.VaultDisk
 import net.maxeo.casadoc.vault.VaultPlace
 import net.maxeo.casadoc.video.ProjectPlace
+import net.maxeo.casadoc.web.WebAccess
 import net.maxeo.casadoc.widget.Widgets
 import java.io.File
 import java.util.UUID
@@ -100,6 +102,14 @@ class CasadocApp : Application() {
 
     /** I collegamenti ai posti in rete. */
     val remotes by lazy { Remotes(this, scope, ::dispose) { shown } }
+
+    private val serving = lazy { WebAccess(this) { CodeReader.scans(this) } }
+
+    /** «Dal computer»: la pagina che si apre dal browser, sulla stessa rete. */
+    val web by serving
+
+    /** Lo stesso, se è già servito a qualcosa. */
+    val webOrNull get() = if (serving.isInitialized()) web else null
 
     /** Le copie di sicurezza che si fanno da sole. */
     val autoBackups by lazy { AutoBackups(this) }

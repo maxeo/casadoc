@@ -146,6 +146,8 @@ class AppLock(private val app: CasadocApp) {
             app.speech.stop()
             app.fileAudio.close()
         }
+        // chi è entrato dal computer vedrebbe quello che adesso è protetto
+        if (new != LockScope.OFF) app.webOrNull?.stop()
         update()
         app.changed()
         app.widgets.refresh()
