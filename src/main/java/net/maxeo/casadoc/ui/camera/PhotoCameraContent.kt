@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.ui.camera
 
 import android.view.TextureView
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,26 +19,32 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.CameraMaking
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.camera.Flash
 import net.maxeo.casadoc.camera.PhotoMode
 import net.maxeo.casadoc.l10n.Formats
+import net.maxeo.casadoc.pages.Appearance
+import net.maxeo.casadoc.ui.edit.PagePreviews
+import net.maxeo.casadoc.ui.edit.appearanceName
+import net.maxeo.casadoc.ui.edit.rememberPage
 import net.maxeo.casadoc.ui.ChoiceSheet
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.video.EffectKind
 
-private enum class PhotoSheet { EFFECTS, TOOLS }
+private enum class PhotoSheet { EFFECTS, PAGE_LOOK, TOOLS }
 
 @Composable
 internal fun PhotoCameraContent(c: CameraController, making: CameraMaking, guide: () -> Unit) {
     val views = remember(c) { arrayOfNulls<TextureView>(2) }
     var sheet by remember { mutableStateOf<PhotoSheet?>(null) }
-    val commands = photoCommands(c) { sheet = it }
+    val commands = photoCommands(c, making) { sheet = it }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding().padding(8.dp)) {
         val picture: @Composable (Modifier) -> Unit = { modifier ->
             Box(modifier, contentAlignment = Alignment.Center) {
@@ -70,13 +77,17 @@ internal fun PhotoCameraContent(c: CameraController, making: CameraMaking, guide
     }
     when (sheet) {
         PhotoSheet.EFFECTS -> PhotoEffects(c.effect, { sheet = null }, c::choose)
+        PhotoSheet.PAGE_LOOK -> PageLooks(making.pageLook, { sheet = null }) {
+            making.choosePageLook(it)
+            c.say(R.string.cam_effects, c.name(it))
+        }
         PhotoSheet.TOOLS -> CameraToolsSheet(c, guide) { sheet = null }
         null -> Unit
     }
 }
 
 @Composable
-private fun photoCommands(c: CameraController, show: (PhotoSheet) -> Unit): List<Command> {
+private fun photoCommands(c: CameraController, making: CameraMaking, show: (PhotoSheet) -> Unit): List<Command> {
     val more = moreCommand(c) { show(PhotoSheet.TOOLS) }
     val state = when (c.flash) {
         Flash.AUTO -> stringResource(R.string.cam_auto)
@@ -84,8 +95,9 @@ private fun photoCommands(c: CameraController, show: (PhotoSheet) -> Unit): List
     }
     val flash = Command(if (c.flash == Flash.OFF) FlashOffIcon else FlashIcon, stringResource(R.string.cam_flash), state, c.flash == Flash.ON, c.free, onClick = c::cycleFlash)
         .takeIf { c.hasFlash }
-    // le pagine di un PDF escono intere e senza effetti
+    // le pagine di un PDF escono intere: l'effetto si segna sulla pagina e la foto resta com'è
     if (c.burst) return listOfNotNull(flash,
+        Command(Spark, stringResource(R.string.cam_effects), stringResource(appearanceName(making.pageLook)), making.pageLook != Appearance.ORIGINAL, c.free) { show(PhotoSheet.PAGE_LOOK) },
         Command(Flip, stringResource(R.string.cam_flip), null, enabled = c.free, onClick = c::flip).takeIf { c.canFlip }, more)
     return listOfNotNull(flash,
         Command(Icons.Clock, stringResource(R.string.cam_timer), c.seconds(c.timer), c.timer > 0, c.free) { c.cycleTimer() },
@@ -104,22 +116,33 @@ private fun PhotoShutter(c: CameraController, making: CameraMaking, wide: Boolea
         Spacer(Modifier.size(58.dp).background(Color.White, CircleShape))
     }
 }, {
-    if (c.burst) {
-        val count = making.burstCount
-        val last = making.lastPage
-        Row(Modifier.heightIn(min = 76.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            if (last != null && count > 0) CaptureThumbnail(last, 128, Modifier.size(44.dp))
-            val described = pluralStringResource(R.plurals.cam_pages_taken, count, count)
-            Text(Formats.number(count.toDouble(), 0), Modifier.semantics {
-                contentDescription = described
-                liveRegion = LiveRegionMode.Polite
-            }, Color.White)
-        }
-    } else Round(Icons.Close, stringResource(R.string.common_close), true, c::back)
+    if (c.burst) PagesTaken(making) else Round(Icons.Close, stringResource(R.string.common_close), true, c::back)
 }) {
     if (c.burst) TextButton(c::back, Modifier.heightIn(min = 76.dp), enabled = !c.shooting) {
-        Text(stringResource(R.string.common_done), color = Color.White)
+        Text(stringResource(if (making.burstCount > 0) R.string.common_done else R.string.common_close), color = Color.White)
     } else if (c.canFlip) Round(Flip, stringResource(R.string.cam_flip), c.free, c::flip)
+}
+
+/** Niente finché non si scatta, poi la miniatura dell'ultima pagina, col suo effetto, e quante sono. */
+@Composable
+private fun PagesTaken(making: CameraMaking) {
+    val count = making.burstCount
+    val described = if (count > 0) pluralStringResource(R.plurals.cam_pages_taken, count, count) else ""
+    // la regione resta anche vuota: TalkBack legge quello che cambia, non quello che compare
+    Column(Modifier.heightIn(min = 76.dp).clearAndSetSemantics {
+        contentDescription = described
+        liveRegion = LiveRegionMode.Polite
+    }, Arrangement.Center, Alignment.CenterHorizontally) {
+        if (count > 0) {
+            making.lastShot?.let { page ->
+                val shown by rememberPage(page, PagePreviews.SMALL, out = 160)
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(6.dp))) {
+                    shown?.let { Image(it.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                }
+            }
+            Text(pluralStringResource(R.plurals.pages_count, count, count), color = Color.White, textAlign = TextAlign.Center)
+        }
+    }
 }
 
 /** Un tocco scatta; tenendo premuto si scatta finché non si lascia. Con TalkBack, che non può tener premuto, la raffica è di dieci. */
@@ -145,6 +168,16 @@ private fun BurstCount(count: Int) {
     Text(Formats.number(count.toDouble(), 0), Modifier.background(Color.Black.copy(alpha = .7f), RoundedCornerShape(16.dp)).padding(horizontal = 24.dp, vertical = 12.dp)
         .semantics { contentDescription = described; liveRegion = LiveRegionMode.Polite }, Color.White, style = MaterialTheme.typography.displaySmall)
 }
+
+/** Gli effetti di una pagina: servono a leggerla meglio, e si cambiano anche dopo, dalle pagine. */
+@Composable
+private fun PageLooks(chosen: Appearance, close: () -> Unit, choose: (Appearance) -> Unit) =
+    ChoiceSheet(stringResource(R.string.cam_effects), Appearance.entries, chosen, close, choose) {
+        Text(stringResource(appearanceName(it)))
+        // dal vivo si vedono solo i colori
+        if (it == Appearance.DOCUMENT) Text(stringResource(R.string.pages_look_live_hint), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 
 @Composable
 internal fun PhotoEffects(effect: EffectKind?, close: () -> Unit, choose: (EffectKind?) -> Unit) {

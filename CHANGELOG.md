@@ -2,6 +2,10 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.14
+
+- Taking the pages of a PDF with the camera you can now pick an effect: Clean, Greys, Black and white or Vivid colors. The photo is kept as you took it, so you can change or remove the effect later from the pages, where “Document” is now called “Clean”
+
 ## 0.4.13
 
 - Duplicates: if you select every copy of a file you are warned before deleting, even with the trash confirmation turned off, and you can keep one copy of each

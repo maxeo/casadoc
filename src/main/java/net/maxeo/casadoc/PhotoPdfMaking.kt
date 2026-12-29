@@ -31,6 +31,7 @@ import net.maxeo.casadoc.ocr.OcrEngine
 import net.maxeo.casadoc.ocr.OcrLayout
 import net.maxeo.casadoc.ocr.OcrLine
 import net.maxeo.casadoc.ocr.ScanTitle
+import net.maxeo.casadoc.pages.Appearance
 import net.maxeo.casadoc.pages.Corners
 import net.maxeo.casadoc.pages.DraftArrival
 import net.maxeo.casadoc.pages.DraftPage
@@ -81,6 +82,9 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
     var sameLook by mutableStateOf(false)
         private set
 
+    /** L'aspetto scelto in fotocamera: vale per gli scatti seguenti di questo PDF. */
+    private var taking by mutableStateOf(Appearance.ORIGINAL)
+
     /** Quante pagine sono rimaste da quando l'app si è chiusa: si chiede che farne. */
     var left by mutableIntStateOf(0)
         private set
@@ -130,6 +134,7 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
         photos += keptPhotos()
         sheet = SheetSetup.decode(draft.getString(SHEET, null) ?: remembered.getString(SHEET, null))
         sameLook = draft.getBoolean(SAME, false)
+        taking = PageLook.decode(listOfNotNull(draft.getString(TAKING, null))).appearance
         name = draft.getString(NAME, null)
         saved[OPEN] = true
         inspect()
@@ -168,11 +173,13 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
         left = 0
         photos.clear()
         arriving.clear()
+        taking = Appearance.ORIGINAL
         draft.edit().clear().apply()
         app.scope.launch(Dispatchers.IO) { old.forEach { it.delete() } }
     }
 
     private fun keep() = draft.edit().putString(NAME, name).putString(GOAL, goal.encoded()).putBoolean(AUTOMATIC, automatic).putString(SHEET, sheet.encoded()).putBoolean(SAME, sameLook)
+        .putString(TAKING, PageLook(appearance = taking).encoded())
         .putString(PHOTOS, photos.joinToString("\n") { DraftPage(it.turn, it.file.name, it.look, it.scan.takeIf { _ -> it.picture }, it.index, it.cut?.name, it.id.takeIf { id -> id != PhotoPage.idOf(it.file, it.index) }).encoded() })
         .putString(ARRIVING, arriving.joinToString("\n") { it.encoded() }).apply()
 
@@ -321,13 +328,24 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
         if (saved.get<String>(SHOT) == file.path) saved[SHOT] = null
         if (photos.any { it.file == file }) return
         if (taken && name != null && file.length() > 0) {
-            put(listOf(arrived(file, false)))
+            val look = shotLook
+            put(listOf(arrived(file, false).let { it.copy(look = it.look.copy(appearance = look)) }))
             keep()
         } else file.delete()
     }
 
     // una pagina nuova prende l'aspetto comune, se vale per tutte; il ritaglio mai da solo
     private fun arrived(file: File, scan: Boolean) = PhotoPage(file, scan = scan).let { p -> if (sameLook) photos.firstOrNull { it.picture }?.let { p.copy(look = p.look.styledAs(it.look)) } ?: p else p }
+
+    /** L'aspetto del prossimo scatto: con «vale per tutte» è quello che hanno già le pagine. */
+    val shotLook: Appearance get() = photos.firstOrNull { sameLook && it.picture }?.look?.appearance ?: taking
+
+    /** Sceglie l'aspetto degli scatti seguenti; con «vale per tutte» passa anche alle pagine che ci sono. */
+    fun chooseShotLook(next: Appearance) {
+        taking = next
+        val first = photos.firstOrNull { sameLook && it.picture }
+        if (first == null) keep() else adjust(first, first.look.copy(appearance = next))
+    }
 
     private fun arrange(next: List<PhotoPage>) {
         photos.clear()
@@ -510,5 +528,6 @@ class PhotoPdfMaking(private val app: CasadocApp, private val saved: SavedStateH
         const val ARRIVING = "arriving"
         const val SHEET = "sheet"
         const val SAME = "same"
+        const val TAKING = "taking"
     }
 }
