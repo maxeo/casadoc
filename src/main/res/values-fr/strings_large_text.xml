@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="large_text_long_print">Le fichier est très long\u00A0: seule la première partie est imprimée.</string>
+    <plurals name="large_text_searching">
+        <item quantity="one">%1$d résultat, recherche en cours…</item>
+        <item quantity="many">%1$d résultats, recherche en cours…</item>
+        <item quantity="other">%1$d résultats, recherche en cours…</item>
+    </plurals>
+</resources>

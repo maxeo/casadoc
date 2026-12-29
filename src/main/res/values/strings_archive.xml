@@ -40,7 +40,7 @@
     <string name="archive_nothing_here">There are no files here.</string>
     <string name="archive_extract">Extract</string>
     <string name="archive_extract_all">Extract all</string>
-    <string name="archive_truncated">There are a great many files: only the first 50,000 are shown and extracted.</string>
+    <string name="archive_truncated">There are a great many files: only the first 300,000 are shown.</string>
     <string name="archive_where_all">Where should everything be extracted?</string>
     <string name="archive_where">Where should they be extracted?</string>
     <string name="archive_where_text">The files go in a folder named “%1$s”. Files already there aren\'t touched.</string>

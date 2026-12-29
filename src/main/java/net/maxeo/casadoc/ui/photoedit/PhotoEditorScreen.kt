@@ -158,6 +158,7 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
                                     PhotoTool.FILTERS -> FilterPanel(session)
                                     PhotoTool.TEXT -> TextPanel(editor, session, looking.of(project).zoom)
                                     PhotoTool.DRAW -> DrawPanel(editor, session, looking.of(project).zoom)
+                                    PhotoTool.CUTOUT -> CutoutPanel(model, session)
                                     PhotoTool.SELECT -> SelectPanel(editor, session)
                                     PhotoTool.RETOUCH -> RetouchPanel(session)
                                     PhotoTool.MASK -> MaskPanel(editor, session)
@@ -228,6 +229,7 @@ private fun View(
             PhotoTool.DRAW -> if (freehand) SheetTouch(model.photoEditor, session, looking, dp, model::say)
                 else FigureTouch(model.photoEditor, session, looking, dp, MoveTouch(session, looking, near, far, { setSnap(it) }, refused, { session.artOf(it) is Figure }, grips = true))
             PhotoTool.MOVE, PhotoTool.LAYERS -> MoveTouch(session, looking, near, far, { setSnap(it) }, refused)
+            PhotoTool.CUTOUT -> CutoutTouch(model.cutouts, session, looking, dp)
             PhotoTool.SELECT -> PickTouch(model.photoEditor, session, looking, dp)
             PhotoTool.RETOUCH, PhotoTool.MASK -> BrushTouch(model.photoEditor, session, looking, dp, tool == PhotoTool.MASK, model::say)
             PhotoTool.CROP -> CropTouch(session, looking, near, { cut }) { setCut(it) }
@@ -243,7 +245,7 @@ private fun View(
     Box(modifier) {
         PhotoCanvas(session, shown, looking, touching, stringResource(R.string.photoedit_image, project.width, project.height), onBefore, { model.say(UiText(R.string.photoedit_not_shown)) }, Modifier.fillMaxSize(), { surface = it }) {
             if (!before) when (tool) {
-                PhotoTool.SELECT, PhotoTool.RETOUCH, PhotoTool.MASK -> traces(session, looking.of(project), ring, accent)
+                PhotoTool.SELECT, PhotoTool.RETOUCH, PhotoTool.MASK, PhotoTool.CUTOUT -> traces(session, looking.of(project), ring, accent)
                 PhotoTool.DRAW -> if (freehand) traces(session, looking.of(project), ring, accent) else if (session.artOf(session.layer) is Figure && session.preview == null) handles(session.layer, looking.of(project), snap, far, accent)
                 PhotoTool.TEXT -> if (session.artOf(session.layer) is Words) handles(session.layer, looking.of(project), snap, far, accent)
                 PhotoTool.MOVE, PhotoTool.LAYERS -> handles(session.layer, looking.of(project), snap, far, accent)
@@ -368,7 +370,7 @@ private fun quickItems(editor: PhotoEditor, session: PhotoSession): List<QuickIt
     val adjustments = listOf(tool(PhotoTool.FILTERS)) + ADJUSTMENTS.take(7).map { k -> QuickItem(k.icon, stringResource(k.label)) { addAdjustment(session, k) } }
     val undo = stringResource(R.string.pages_undo)
     return listOf(
-        QuickItem(SelectIcon, stringResource(R.string.photoedit_select), session.tool == PhotoTool.SELECT, picks),
+        QuickItem(SelectIcon, stringResource(R.string.photoedit_select), session.tool == PhotoTool.SELECT || session.tool == PhotoTool.CUTOUT, picks + tool(PhotoTool.CUTOUT)),
         group(listOf(Brush.HEAL, Brush.PATCH, Brush.CLONE, Brush.ERASE), HealIcon, stringResource(R.string.photoedit_brush_heal)),
         group(listOf(Brush.DODGE, Brush.BURN, Brush.BLUR), Brush.DODGE.icon, stringResource(R.string.photoedit_dot_light)),
         QuickItem(PencilIcon, stringResource(R.string.photoedit_draw), pens.any { it.on }, pens),

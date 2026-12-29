@@ -77,6 +77,7 @@ import net.maxeo.casadoc.lock.AppLock
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.ocr.OcrScript
+import net.maxeo.casadoc.ui.photoedit.CutoutIcon
 import net.maxeo.casadoc.ui.Choice
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.IconTile
@@ -130,7 +131,7 @@ fun SettingsHome(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel
                 unfocusedIndicatorColor = Color.Transparent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }))
         if (query.isBlank()) {
-            for (group in homeGroups(model.app.settings.developer)) {
+            for (group in homeGroups(model.app.settings.developer, model.cutouts.present)) {
                 GroupTitle(stringResource(group.title))
                 Panel(Modifier.fillMaxWidth()) {
                     Column {
@@ -165,7 +166,7 @@ private fun Results(model: AppViewModel, query: String, onOpen: (SettingsTarget)
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val extra = extras()
-    val groups = homeGroups(model.app.settings.developer)
+    val groups = homeGroups(model.app.settings.developer, model.cutouts.present)
     val entries = remember(configuration, shown, extra, groups) { SettingsSearch.entries(context.resources::getString, extra::getValue, shown, groups) }
     val hits = remember(entries, query) { SettingsSearch.find(entries, query) }
     GroupTitle(stringResource(R.string.settings_results))
@@ -229,6 +230,7 @@ private fun HomeItem.icon() = when (this) {
     HomeItem.PDF -> Icons.File
     HomeItem.VIDEO -> Icons.Film
     HomeItem.BACKUP -> Icons.Save
+    HomeItem.CUTOUT -> CutoutIcon
     HomeItem.INTRO -> Icons.Info
     HomeItem.GUIDES -> Icons.Play
     HomeItem.SAMPLES -> Icons.Folder
@@ -244,7 +246,7 @@ private fun HomeItem.icon() = when (this) {
 private fun HomeItem.tone(): Pair<Color, Color> = MaterialTheme.colorScheme.run {
     when (this@tone) {
         HomeItem.LOCK -> errorContainer to onErrorContainer
-        HomeItem.PHONE, HomeItem.SEARCH, HomeItem.APPS, HomeItem.BACKUP -> secondaryContainer to onSecondaryContainer
+        HomeItem.PHONE, HomeItem.SEARCH, HomeItem.APPS, HomeItem.BACKUP, HomeItem.CUTOUT -> secondaryContainer to onSecondaryContainer
         HomeItem.PDF, HomeItem.VIDEO, HomeItem.COFFEE -> tertiaryContainer to onTertiaryContainer
         else -> primaryContainer to onPrimaryContainer
     }
@@ -273,6 +275,7 @@ private fun summary(item: HomeItem, model: AppViewModel, files: FilesViewModel, 
         HomeItem.PDF -> stringResource(if (settings.pdfDown) R.string.settings_pdf_down else R.string.settings_pdf_side)
         HomeItem.VIDEO -> pluralStringResource(R.plurals.settings_summary_jump, settings.videoJump, settings.videoJump)
         HomeItem.PROBLEMS -> stringResource(if (AppLog.kept()) R.string.problems_summary_on else R.string.problems_summary_off)
+        HomeItem.CUTOUT -> stringResource(R.string.cutout_row_size, sizeText(model.cutouts.size))
         HomeItem.SAMPLES -> model.samples.let { s ->
             val folder = s.folder
             when {

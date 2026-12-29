@@ -35,6 +35,9 @@ class PhotoHand {
     /** Sulla maschera: far riapparire invece di nascondere. */
     var reveal by mutableStateOf(false)
 
+    /** Scontornando: il prossimo tocco tiene, o toglie. */
+    var keeping by mutableStateOf(true)
+
     /** Per clonare: il punto toccato da cui copiare, e poi di quanto è lontano da dove si dipinge. */
     var source by mutableStateOf<Spot?>(null)
     var apart by mutableStateOf<Spot?>(null)

@@ -6,6 +6,7 @@ import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.ContentInput
 import net.maxeo.casadoc.content.input
 import net.maxeo.casadoc.format.CasadocException
+import net.maxeo.casadoc.format.StorageException
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import java.io.File
@@ -19,55 +20,88 @@ import me.zhanghai.android.libarchive.ArchiveEntry as LibEntry
  * Un archivio letto con libarchive, che va solo in avanti: l'elenco si fa una volta all'apertura, poi ogni lettura riparte
  * dall'inizio. Fra una lettura e l'altra non resta aperto niente.
  */
-internal class NativeArchive private constructor(private val file: Content, private val password: String?, tree: EntryTree, truncated: Boolean, override val cut: Boolean) : TreeArchive(tree, truncated) {
+internal class NativeArchive private constructor(private val file: Content, private val password: String?, tree: EntryTree, truncated: Boolean, beyond: Boolean, override val cut: Boolean) :
+    TreeArchive(tree, truncated, beyond) {
     override fun each(items: List<Item>, use: (Item, () -> InputStream) -> Unit) {
         if (items.isEmpty()) return
-        val wanted = items.associateByTo(HashMap()) { it.index }
         Pass(file, password).use { pass ->
-            while (wanted.isNotEmpty() && pass.next()) {
-                val item = wanted.remove(pass.index) ?: continue
-                use(item) { pass.content() }
+            var i = 0
+            while (i < items.size && pass.next()) if (pass.index == items[i].index) use(items[i++]) { pass.content() }
+        }
+    }
+
+    override fun stream(use: (Found, () -> InputStream) -> Unit) = Pass(file, password).use { all(it, use) }
+
+    private fun all(pass: Pass, use: (Found, () -> InputStream) -> Unit): Boolean {
+        val room = Room(file)
+        while (true) {
+            val more = try {
+                pass.next()
+            } catch (e: IOException) {
+                // tagliato o rovinato da qui in poi
+                return false
+            } catch (e: CasadocException) {
+                return false
             }
+            if (!more) return true
+            val found = pass.found() ?: continue
+            if (found.size > room.total) throw StorageException(Extraction.NO_SPACE)
+            if (!room.believes(found)) return false
+            use(found) { pass.content() }
+        }
+    }
+
+    /** Lo spazio che c'è in tutto, per non dare retta alle misure di un archivio fatto apposta. */
+    private class Room(private val file: Content) {
+        // di un contenuto senza file si guarda la memoria dell'app
+        val total = (file.file ?: File(System.getProperty("java.io.tmpdir").orEmpty())).totalSpace.takeIf { it > 0 } ?: Long.MAX_VALUE
+        private var all = 0L
+
+        /** Falso se le voci fin qui insieme non ci stanno e l'archivio è troppo piccolo per averle davvero. */
+        fun believes(found: Found): Boolean {
+            all += found.size
+            return all <= total || all / MAX_RATIO <= file.size
         }
     }
 
     override fun close() {}
 
     companion object {
-        fun open(file: Content, password: String?): NativeArchive = try {
+        fun open(file: Content, password: String?, max: Int = MAX_ENTRIES): NativeArchive = try {
             Pass(file, password).use { pass ->
-                val items = ArrayList<Item>()
+                val tree = EntryTree()
+                var empty = true
                 var truncated = false
+                var beyond = false
                 var cut = false
                 try {
-                    // di un contenuto senza file si guarda la memoria dell'app
-                    val room = (file.file ?: File(System.getProperty("java.io.tmpdir").orEmpty())).totalSpace.takeIf { it > 0 } ?: Long.MAX_VALUE
-                    var all = 0L
+                    val room = Room(file)
                     while (pass.next()) {
-                        if (pass.index >= MAX_ENTRIES) {
+                        if (pass.index >= max || tree.full) {
                             truncated = true
+                            beyond = true
                             break
                         }
-                        val item = pass.item() ?: continue
-                        items += item
+                        val found = pass.found() ?: continue
+                        tree.add(found)
+                        empty = false
                         // più grande della memoria del telefono: per andare oltre bisognerebbe scompattarlo, e non finirebbe più
-                        if (item.size > room) break
+                        if (found.size > room.total) break
                         // lo stesso per tanti file che insieme non ci stanno, se l'archivio è troppo piccolo per averli davvero
-                        all += item.size
-                        if (all > room && all / MAX_RATIO > file.size) {
+                        if (!room.believes(found)) {
                             truncated = true
                             break
                         }
                     }
                 } catch (e: IOException) {
                     // un archivio tagliato a metà mostra quello che si legge
-                    if (items.isEmpty()) throw e
+                    if (empty) throw e
                     cut = true
                 } catch (e: CasadocException) {
-                    if (items.isEmpty()) throw e
+                    if (empty) throw e
                     cut = true
                 }
-                NativeArchive(file, password, EntryTree(items), truncated, cut)
+                NativeArchive(file, password, tree.close(), truncated, beyond, cut)
             }
         } catch (e: IOException) {
             throw CasadocException(BROKEN)
@@ -172,7 +206,7 @@ private class Pass(private val file: Content, private val password: String?) : A
     }
 
     /** La voce corrente; null se è da saltare: collegamenti, dispositivi, nomi senza senso. */
-    fun item(): Item? {
+    fun found(): Found? {
         val type = LibEntry.filetype(entry)
         val folder = type == LibEntry.AE_IFDIR
         if (!folder && type != LibEntry.AE_IFREG && type != 0) return null
@@ -180,7 +214,7 @@ private class Pass(private val file: Content, private val password: String?) : A
         if (size == 0L && LibEntry.hardlink(entry) != null) return null
         // mai pathnameUtf8: un nome che non è UTF-8 farebbe chiudere l'app
         val name = if (raw) file.name.substringBeforeLast('.') else LibEntry.pathname(entry)?.let(Names::decode) ?: tr(R.string.archive_file_number, index + 1)
-        return Names.split(name)?.let { Item(index, it, folder, size, maxOf(0, LibEntry.mtime(entry)) * 1000) }
+        return Names.split(name)?.let { Found(index, it, folder, size, maxOf(0, LibEntry.mtime(entry)) * 1000) }
     }
 
     fun content() = object : InputStream() {

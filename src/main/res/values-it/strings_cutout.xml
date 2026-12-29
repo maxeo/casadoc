@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cutout_title">Scontorna</string>
+    <string name="cutout_tap">Tocca quello che vuoi tenere</string>
+    <string name="cutout_more">Tocca per aggiungere altro, o per togliere quello che non c’entra.</string>
+    <string name="cutout_keep">Tieni</string>
+    <string name="cutout_remove">Togli</string>
+    <string name="cutout_center">Il soggetto al centro</string>
+    <string name="cutout_correct">Correggi coi pennelli</string>
+    <string name="cutout_backdrop">Sfondo</string>
+    <string name="cutout_transparent">Trasparente</string>
+    <string name="cutout_photo">Un’altra foto</string>
+    <string name="cutout_blurred">Sfocato</string>
+    <string name="cutout_blur_amount">Quanto sfocato</string>
+    <string name="cutout_ask_title">Scaricare quello che serve per scontornare?</string>
+    <string name="cutout_ask_text">Per riconoscere i soggetti serve un file da GitHub, %1$s. Si scarica una volta sola, poi funziona anche senza rete. La foto non lascia mai il telefono.</string>
+    <string name="cutout_ask_metered">Sei su una rete a consumo: potrebbe costarti.</string>
+    <string name="cutout_download">Scarica</string>
+    <string name="cutout_later">Non ora</string>
+    <string name="cutout_downloading">Scarico quello che serve per scontornare</string>
+    <string name="cutout_ready">Pronto: puoi scontornare</string>
+    <string name="cutout_offline">Nessuna connessione. Collegati a una rete e riprova: serve solo questa volta.</string>
+    <string name="cutout_mismatch">Il file scaricato non era quello atteso ed è stato buttato via. Riprova.</string>
+    <string name="cutout_failed_download">Non è stato possibile scaricare. Riprova più tardi.</string>
+    <string name="cutout_nothing">Lì non ho trovato niente. Tocca il soggetto.</string>
+    <string name="cutout_no_memory">Il telefono non ha abbastanza memoria libera. Chiudi qualche app e riprova: le modifiche sono ancora qui.</string>
+    <string name="cutout_failed">Su questo telefono non è stato possibile scontornare. Le modifiche sono ancora qui.</string>
+    <string name="cutout_damaged">Il file scaricato si è rovinato. Va scaricato di nuovo.</string>
+    <string name="cutout_removed">Tolto dal telefono</string>
+    <string name="cutout_row">File per scontornare</string>
+    <string name="cutout_row_detail">Serve a scontornare le foto. Tocca per toglierlo</string>
+    <string name="cutout_row_size">Occupa %1$s. Tocca per toglierlo</string>
+    <string name="cutout_remove_title">Togliere il file per scontornare?</string>
+    <string name="cutout_remove_text">Si liberano %1$s. Se servirà ancora, si scarica di nuovo.</string>
+    <string name="settings_keys_cutout">scontorna scontornare sfondo togliere trasparente modello soggetto scaricare spazio foto</string>
+</resources>

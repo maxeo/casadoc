@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="large_text_long_print">ファイルが非常に長いため、印刷されるのは最初の部分だけです。</string>
+    <plurals name="large_text_searching">
+        <item quantity="other">%1$d件、検索を続けています…</item>
+    </plurals>
+</resources>
