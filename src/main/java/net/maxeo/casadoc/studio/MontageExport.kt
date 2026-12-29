@@ -68,7 +68,7 @@ class MontageExport(
     } + (8L shl 20)
 
     fun run(progress: Progress): File {
-        if (project.files.any { !it.isFile }) throw FileProblem(UiText(R.string.studio_missing_export))
+        if (project.media.any { !it.isFile }) throw FileProblem(UiText(R.string.studio_missing_export))
         val name = Library.fileName(project.name.ifBlank { "Video" }, "." + format.extension)
         val to = folder ?: File(Environment.getExternalStoragePublicDirectory(if (format.group == SaveGroup.SOUND) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_MOVIES), "CasaDoc")
         val volume = if (to.path.startsWith(context.filesDir.path)) context.filesDir else Environment.getExternalStorageDirectory()

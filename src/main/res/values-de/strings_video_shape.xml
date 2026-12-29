@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="studio_edit">Bearbeiten</string>
     <string name="studio_rotate">Drehen</string>
     <string name="studio_mirror">Spiegeln</string>
     <string name="studio_shape">Videoformat</string>

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.EditorSession
+import net.maxeo.casadoc.PhotoEditor
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.VideoEditor
 import net.maxeo.casadoc.l10n.Formats
@@ -51,19 +52,19 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EditorSheet(
-    sheet: Sheet, s: EditorSession, editor: VideoEditor, preview: MontagePreview, sources: Sources, say: (UiText) -> Unit, seek: (Long) -> Unit,
+    sheet: Sheet, s: EditorSession, editor: VideoEditor, photos: PhotoEditor, preview: MontagePreview, sources: Sources, say: (UiText) -> Unit, seek: (Long) -> Unit,
     open: (Sheet) -> Unit, pick: (Int) -> Unit, move: (Held, Int) -> Unit, voice: () -> Unit, close: () -> Unit,
 ) = ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
     DarkSheetIcons()
     Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
         when (sheet) {
             Sheet.Zoom -> ZoomSheet(s, close)
-            is Sheet.Clip -> ClipSheet(sheet.id, s)
             Sheet.Shape -> ShapeSheet(s)
             is Sheet.Cut -> CutSheet(sheet.clip, s, say, close)
             is Sheet.Text -> TextSheet(sheet.id, s, say, close)
             Sheet.Audio -> AudioSheet(s, open, pick, voice)
             is Sheet.Move -> MoveSheet(sheet.held, s, move, close)
+            is Sheet.Clip -> ClipSheet(sheet.id, s, photos, close)
             is Sheet.OverSound -> OverSoundSheet(sheet.id, s)
             is Sheet.Music -> MusicSheet(sheet.id, s, sources, close)
             Sheet.Add -> AddSheet(editor, pick, voice.takeIf { s.project.clips.isNotEmpty() }, close)

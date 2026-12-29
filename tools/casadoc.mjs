@@ -28,6 +28,7 @@ const KNOWN_FEATURES = ["caselle", "audio", "allegati", "tracce", "montaggio-2"]
 const EDITING_2 = [
   // formato del video, pezzi girati e specchiati
   (v) => v.shape != null || !!v.fill || [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => !!x.turn || !!x.mirror),
+  (v) => [...v.clips, ...(v.overlays ?? [])].some((x) => x.made != null),   // foto cambiate nell'editor avanzato
 ];
 // tetti solo per quello che si legge in memoria; audio, allegati e archivio non ne hanno
 export const LIMITI = { totale: 20 * 1024 * 1024, testo: 1024 * 1024, json: 1024 * 1024, titolo: 200 };
@@ -400,6 +401,13 @@ function checkVideo(m, others) {
     number(x.gain, `${where}.gain`, -60, 24, true);
     flags(x, where, "muted", "clean", "voice");
   };
+  // una foto cambiata nell'editor avanzato: quella di partenza e il file coi livelli
+  const made = (x, where) => {
+    if (x.made == null) return;
+    object(x.made, `${where}.made`);
+    if (x.still !== true) fail(`${where}.made: solo per una foto`);
+    source(x.made.original, `${where}.made.original`); source(x.made.layers, `${where}.made.layers`);
+  };
   object(v, "il montaggio");
   if (v.version !== 1) fail(`version ${JSON.stringify(v.version)}: si legge la versione 1`);
   if (v.cover != null && !(typeof v.cover === "string" && v.cover.startsWith("images/") && NOME_IMMAGINE.test(v.cover.slice(7)))) fail("cover: un'immagine di images/");
@@ -433,6 +441,7 @@ function checkVideo(m, others) {
       time(c.transition.length, `${w}.transition.length`, 1);
     }
     sound(c.sound, `${w}.sound`);
+    made(c, w);
   }, true);
   // i tratti già occupati in ogni traccia sopra la A, nei tempi del montaggio: nella prima, la B, anche le riprese a due camere
   const tracks = new Map([[1, []]]);
@@ -453,6 +462,7 @@ function checkVideo(m, others) {
     moves(o.moves, `${w}.moves`);
     effects(o.effects, `${w}.effects`);
     sound(o.sound, `${w}.sound`);
+    made(o, w);
     place(tracks, track(o.track, `${w}.track`), o.at, o.at + o.end - o.start, `${w}: si sovrappone a un altro pezzo della sua traccia o a una ripresa a due camere`);
   }, true);
   flags(v, "il montaggio", "hiddenFirst", "hiddenSecond", "mutedFirst", "fill");
@@ -480,7 +490,8 @@ function checkVideo(m, others) {
 
 // allegati che il montaggio non usa e immagine che manca: si accettano, ma chi scrive non deve lasciarli
 export function videoWarnings(video, attachments, images) {
-  const used = new Set([...video.clips.flatMap((c) => [c.source, c.second?.source]), ...(video.overlays ?? []).map((x) => x.source), ...(video.sounds ?? []).map((x) => x.source)]);
+  const used = new Set([...video.clips.flatMap((c) => [c.source, c.second?.source]), ...(video.overlays ?? []).map((x) => x.source),
+    ...[...video.clips, ...(video.overlays ?? [])].flatMap((x) => [x.made?.original, x.made?.layers]), ...(video.sounds ?? []).map((x) => x.source)]);
   const out = attachments.filter((x) => !used.has(x.id)).map((x) => `«${corto(x.titolo)}» non è nel montaggio`);
   if (video.cover && !images.has(video.cover.slice("images/".length))) out.push(`${video.cover} non è nell'archivio`);
   return out;

@@ -64,7 +64,7 @@ internal class OutTimeline(
     }
 
     private class Builder(val p: VideoProject, info: (File) -> MediaInfo?, val losses: Tally<LossKind>, val name: String) {
-        private val infos = p.files.associateWith(info)
+        private val infos = p.media.associateWith(info)
         private val stills = (p.clips.filter { it.still }.map { it.file } + p.overlays.filter { it.still }.map { it.file }).toSet()
         private val rate = (p.clips.filter { !it.still }.map { it.file } + p.overlays.map { it.file }).firstNotNullOfOrNull { f -> infos[f]?.let { FrameRate.timeline(it.fps) } } ?: FrameRate.DEFAULT
         private val plan = ExportPlan.of(p, { f -> infos[f]?.takeIf { it.width > 0 && it.height > 0 }?.let { SourceInfo(it.width, it.height, it.rotation, 0, false, it.audio) } }, false)
@@ -73,7 +73,7 @@ internal class OutTimeline(
         private val aspect = width.toDouble() / height
         private val length = rate.frame(p.length)
         private val names = MediaNames()
-        private val media = p.files.withIndex().associate { (i, f) ->
+        private val media = p.media.withIndex().associate { (i, f) ->
             val known = infos[f]
             val still = known?.let { it.kind == MediaKind.PHOTO } ?: (f in stills)
             val (w, h) = known?.shown?.takeIf { it.first > 0 && it.second > 0 } ?: (width to height)
@@ -83,7 +83,7 @@ internal class OutTimeline(
         }
 
         fun build(): OutTimeline {
-            for (f in p.files) {
+            for (f in p.media) {
                 val known = infos[f]
                 if (known == null) losses.add(LossKind.MISSING_FILES) else if (known.variable && known.kind == MediaKind.VIDEO) losses.add(LossKind.VARIABLE_RATE)
             }

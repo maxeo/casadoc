@@ -19,6 +19,8 @@ internal object ProjectNeeds {
      * e la stessa in `EDITING_2` di `tools/casadoc.mjs`. Senza, la 0.4.13 aprirebbe il progetto e lo perderebbe salvando.
      */
     private val EDITING: List<(VideoProject) -> Boolean> = listOf(
+        // le foto cambiate nell'editor avanzato
+        { p -> p.clips.any { it.made != null } || p.overlays.any { it.made != null } },
         // formato del video, pezzi girati e specchiati
         { p -> p.shape != null || p.fill || p.clips.any { it.pose.changes } || p.overlays.any { it.pose.changes } },
     )

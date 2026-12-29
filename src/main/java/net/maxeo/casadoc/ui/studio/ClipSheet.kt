@@ -3,18 +3,39 @@ package net.maxeo.casadoc.ui.studio
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import net.maxeo.casadoc.EditorSession
+import net.maxeo.casadoc.PhotoEditor
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.SheetRow
+import net.maxeo.casadoc.video.PhotoEdits
 import net.maxeo.casadoc.video.Pose
 import net.maxeo.casadoc.video.poseOf
 import net.maxeo.casadoc.video.posed
 
-/** «Modifica»: quello che si fa al pezzo scelto, di A o di un'altra traccia, una riga per funzione. Ogni tocco è un passo da annullare. */
+/** «Modifica»: quello che si può fare al pezzo [id], di A o di un'altra traccia. Ogni novità è una riga. */
 @Composable
-internal fun ClipSheet(id: String, s: EditorSession) {
-    val pose = s.project.poseOf(id) ?: return
-    Title(stringResource(R.string.studio_edit))
+internal fun ClipSheet(id: String, s: EditorSession, photos: PhotoEditor, close: () -> Unit) {
+    Title(stringResource(R.string.video_clip_edit))
+    s.project.poseOf(id)?.let { PoseRows(id, it, s) }
+    PhotoEdits.find(s.project, id)?.let { PhotoRows(it, s, photos, close) }
+}
+
+/** Il foglio resta aperto: si può girare più volte, e ogni tocco è un passo da annullare. */
+@Composable
+private fun PoseRows(id: String, pose: Pose, s: EditorSession) {
     SheetRow(Icons.Rotate, stringResource(R.string.studio_rotate), pose.turn.takeIf { it != 0 }?.let { "$it°" }) { s.step(s.project.posed(id, Pose::turned)) }
     Switch(stringResource(R.string.studio_mirror), null, pose.mirror) { s.step(s.project.posed(id, Pose::mirrored)) }
+}
+
+/** Solo per le foto: l'editor avanzato, e il ritorno a quella di partenza. */
+@Composable
+private fun PhotoRows(photo: PhotoEdits.Piece, s: EditorSession, photos: PhotoEditor, close: () -> Unit) {
+    SheetRow(Icons.Retouch, stringResource(R.string.video_photo_open), null) {
+        close()
+        photos.open(s.project.id, photo.id)
+    }
+    if (photo.made != null) SheetRow(Icons.Undo, stringResource(R.string.video_photo_original), null) {
+        close()
+        photos.original(s, photo)
+    }
 }

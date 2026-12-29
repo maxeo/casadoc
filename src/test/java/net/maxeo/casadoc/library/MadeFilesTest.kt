@@ -1,7 +1,18 @@
 package net.maxeo.casadoc.library
 
+import net.maxeo.casadoc.photoedit.Adjust
+import net.maxeo.casadoc.photoedit.ClipPlace
+import net.maxeo.casadoc.photoedit.DraftInfo
+import net.maxeo.casadoc.photoedit.Drafts
+import net.maxeo.casadoc.photoedit.Invert
+import net.maxeo.casadoc.photoedit.Layer
+import net.maxeo.casadoc.photoedit.PhotoPlace
+import net.maxeo.casadoc.photoedit.PhotoProject
+import net.maxeo.casadoc.photoedit.ReadyPhoto
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.History
+import net.maxeo.casadoc.video.MadePhoto
+import net.maxeo.casadoc.video.PhotoEdits
 import net.maxeo.casadoc.video.ProjectPlace
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
@@ -127,5 +138,48 @@ class MadeFilesTest {
         projects.create("a", listOf(clip(shared)))
         made.entered(listOf(f, shared, File("altro.mp4")))
         assertEquals(setOf(shared.name), left())
+    }
+
+    /** I livelli e la foto di partenza servono quanto il risultato: se ne vanno tutti insieme. */
+    @Test fun thePartsOfAnEditedPhotoStayWithIt() {
+        val (first, layers, result) = Triple(make("partenza"), make("livelli"), make("risultato"))
+        val p = projects.create("a", listOf(clip(result).copy(made = MadePhoto(first, layers))))
+        restarted().tidy()
+        assertEquals(setOf(first.name, layers.name, result.name), left())
+        projects.save(PhotoEdits.original(p, p.clips[0].id)!!)
+        restarted().tidy()
+        assertEquals(setOf(first.name), left())
+    }
+
+    /** Finita ma non ancora nel montaggio, la dice solo la bozza dell'editor di foto: resta anche se l'app riparte, finché la bozza c'è. */
+    @Test fun aDraftKeepsWhatOnlyItKnows() {
+        val drafts = Drafts(File(files, Drafts.FOLDER))
+        val (photo, layers) = make("risultato") to make("livelli")
+        val other = make("di nessuno")
+        val p = projects.create("a", emptyList())
+        val draft = PhotoProject(4, 4, listOf(Layer("a", "", Adjust(Invert))))
+        val info = DraftInfo("Mare", PhotoPlace(null, clip = ClipPlace(p.id, "c")), changed = true, ready = ReadyPhoto(photo.path, layers.path))
+        drafts.save("bozza", draft, info)
+        repeat(2) { restarted().tidy() }
+        assertEquals(setOf(photo.name, layers.name), left())
+        assertTrue(!other.exists())
+        assertEquals(info, drafts.load("bozza")!!.second)
+        // una bozza rovinata non si riprende, ma quello che cita non si tocca; una mai scritta non dice niente
+        val json = File(drafts.folder("bozza"), "project.json")
+        json.writeText(json.readText().dropLast(30))
+        File(files, "${Drafts.FOLDER}/vuota").mkdirs()
+        restarted().tidy()
+        assertEquals(setOf(photo.name, layers.name), left())
+        drafts.delete("bozza")
+        restarted().tidy()
+        assertEquals(emptySet<String>(), left())
+    }
+
+    /** Un tentativo andato a vuoto non lascia niente, e non porta via quello degli altri. */
+    @Test fun aFailedAttemptLeavesNothing() {
+        val (photo, layers) = make("risultato") to make("livelli")
+        val waiting = make("di un altro lavoro in corso")
+        made.unused(listOf(photo, layers))
+        assertEquals(setOf(waiting.name), left())
     }
 }

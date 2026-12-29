@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="studio_edit">編集</string>
     <string name="studio_rotate">回転</string>
     <string name="studio_mirror">左右反転</string>
     <string name="studio_shape">動画の形式</string>

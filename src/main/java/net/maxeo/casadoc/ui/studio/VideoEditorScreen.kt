@@ -98,8 +98,6 @@ private enum class Picking { VIDEO, PHOTO, AUDIO, FIND }
 /** I fogli dal basso dell'editor. */
 internal sealed interface Sheet {
     data object Zoom : Sheet
-    /** «Modifica», sul pezzo [id]. */
-    data class Clip(val id: String) : Sheet
     data object Shape : Sheet
     data class Cut(val clip: Int) : Sheet
     data class Text(val id: String?) : Sheet
@@ -107,6 +105,8 @@ internal sealed interface Sheet {
     data class Music(val id: String) : Sheet
     data class OverSound(val id: String) : Sheet
     data class Move(val held: Held) : Sheet
+    /** «Modifica», sul pezzo [id]. */
+    data class Clip(val id: String) : Sheet
     data object Add : Sheet
     data object Export : Sheet
 }
@@ -130,6 +130,8 @@ fun VideoEditorScreen(model: AppViewModel) {
     if (studio.open != session.project.id) return
     // con la fotocamera sopra l'anteprima si chiude, così lascia liberi i decodificatori; si riapre nello stesso punto
     if (studio.camera != null) return
+    // lo stesso con l'editor di foto: quando ha finito si torna qui, e l'anteprima legge la foto nuova
+    if (model.photoEditor.session != null) return
     CasadocTheme(dark = true) { Editor(model, editor, session) }
 }
 
@@ -157,7 +159,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     // i file che mancano: il pezzo si vede come mancante e non si esporta
     var missing by remember { mutableStateOf(emptySet<File>()) }
     LaunchedEffect(project) {
-        missing = withContext(Dispatchers.IO) { project.files.filterTo(HashSet()) { !it.isFile } }
+        missing = withContext(Dispatchers.IO) { project.media.filterTo(HashSet()) { !it.isFile } }
     }
     LaunchedEffect(shown, missing) { preview.show(shown, s.position, missing) }
     // la musica che si abbassa ha bisogno di ascoltare le voci: in disparte, senza fermare niente
@@ -402,7 +404,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         if (watching) WatchingControls(s.position, s.project.length, preview.playing, ::play, { preview.pause(); seek(it) }) { watching = false }
     }
     sheet?.let { open ->
-        EditorSheet(open, s, editor, preview, sources, ::say, ::seek, { sheet = it }, { pick(it.let { w -> when (w) { 0 -> Picking.VIDEO; 1 -> Picking.PHOTO; else -> Picking.AUDIO } }) }, tools::move, { sheet = null; microphone() }) { sheet = null }
+        EditorSheet(open, s, editor, model.photoEditor, preview, sources, ::say, ::seek, { sheet = it }, { pick(it.let { w -> when (w) { 0 -> Picking.VIDEO; 1 -> Picking.PHOTO; else -> Picking.AUDIO } }) }, tools::move, { sheet = null; microphone() }) { sheet = null }
     }
     if (renaming) NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), s.project.name, stringResource(R.string.common_rename), { renaming = false }) {
         s.step(s.project.copy(name = it))
@@ -771,8 +773,8 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
                 }
                 ToolButton(Icons.Close, stringResource(R.string.studio_leave)) { s.clear() }
             } else if (over != null) {
-                ToolButton(Icons.Edit, stringResource(R.string.studio_edit)) { open(Sheet.Clip(over.id)) }
                 ToolButton(TwoIcon, stringResource(R.string.studio_two_views)) { tools.style(over.id) }
+                EditButton(over.id, open)
                 ToolButton(SparkIcon, stringResource(R.string.studio_effects)) { effects() }
                 ToolButton(MoveIcon, stringResource(R.string.over_move)) { tools.choose() }
                 ToolButton(SplitIcon, stringResource(R.string.studio_split)) {
@@ -795,11 +797,9 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
                 ToolButton(Icons.Wave, stringResource(R.string.studio_audio)) { open(Sheet.OverSound(over.id)) }
                 ToolButton(Icons.Close, stringResource(R.string.studio_leave)) { s.clear() }
             } else if (active) {
-                s.project.clips.getOrNull(s.selected)?.takeIf { s.markEnd == null }?.let { chosen ->
-                    ToolButton(Icons.Edit, stringResource(R.string.studio_edit)) { open(Sheet.Clip(chosen.id)) }
-                }
                 if (s.markEnd == null) {
                     ToolButton(SplitIcon, stringResource(R.string.studio_split)) { split() }
+                    s.project.clips.getOrNull(s.selected)?.let { EditButton(it.id, open) }
                     ToolButton(MoveIcon, stringResource(R.string.over_move)) { tools.choose() }
                 }
                 ToolButton(Icons.Copy, stringResource(R.string.studio_copy)) {
@@ -857,6 +857,10 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
         }
         }
     }
+
+/** «Modifica», col foglio del pezzo. */
+@Composable
+private fun EditButton(id: String, open: (Sheet) -> Unit) = ToolButton(Icons.Edit, stringResource(R.string.video_clip_edit)) { open(Sheet.Clip(id)) }
 
 internal val LocalToolWidth = compositionLocalOf { 64.dp }
 

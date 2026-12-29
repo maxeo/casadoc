@@ -59,6 +59,20 @@ import net.maxeo.casadoc.photoedit.gl.Screen
 import net.maxeo.casadoc.retouch.RetouchPhoto
 import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.ui.photoedit.Trace
+import net.maxeo.casadoc.developer.roomLeft
+import net.maxeo.casadoc.files.FileOperations
+import net.maxeo.casadoc.l10n.ShownProblem
+import net.maxeo.casadoc.photoedit.ClipPlace
+import net.maxeo.casadoc.photoedit.ReadyPhoto
+import net.maxeo.casadoc.retouch.Retouch
+import net.maxeo.casadoc.ui.files.AppOutside
+import net.maxeo.casadoc.vault.VaultShares
+import net.maxeo.casadoc.video.PhotoEdits
+import net.maxeo.casadoc.video.ProjectPlace
+import net.maxeo.casadoc.video.Spot as ProjectSpot
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.CoroutineContext
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -237,14 +251,23 @@ class PhotoEditor(private val model: AppViewModel) {
             val found = withContext(Dispatchers.IO) { drafts.load(id) }
             if (found == null) return@task forget(id)
             if (found.second.origin.path == null && app.lock.engaged) return@task
-            show(id, found.first, found.second, null)
+            if (landing == null) back(id, found.first, found.second)
         }
+    }
+
+    /** Riapre una bozza; se era una foto del montaggio già finita la porta lì, e si riapre solo se il suo pezzo non c'è più. */
+    private suspend fun back(id: String, project: PhotoProject, info: DraftInfo) {
+        if (info.ready == null) return show(id, project, info, null)
+        if (land(id, info)) return
+        show(id, project, loose(info), null)
+        session?.let(::keep)
+        model.say(UiText(R.string.video_photo_gone))
     }
 
     /** Il ritocco veloce [e] continua qui: ritaglio e colori restano da cambiare. */
     fun open(e: PhotoEditing) = ready {
         val retouch = e.now
-        begin(e.target, UiText(R.string.retouch_opening), copy = true) { store, folder, progress ->
+        begin(UiText(R.string.retouch_opening), copy = true) { store, folder, progress ->
             val ref = PhotoFiles.bring(app, e.photo, store, e.photo.wide, progress, e.points(retouch))
             val exif = e.photo.data.exif?.bytes?.also { File(folder, "exif.bin").writeBytes(it) }
             PhotoFiles.project(ref, retouch, e.photo.wide, tr(R.string.photoedit_layer_photo), tr(R.string.photoedit_light), retouch.look.mood?.let { tr(it.label) }.orEmpty()) to DraftInfo(e.target.item.title, place(e.target), exif = exif != null, changed = true)
@@ -253,7 +276,7 @@ class PhotoEditor(private val model: AppViewModel) {
 
     /** Un file coi suoi livelli. */
     fun open(target: RetouchTarget) = ready {
-        begin(target, UiText(R.string.photoedit_opening_layers), copy = false) { store, _, progress ->
+        begin(UiText(R.string.photoedit_opening_layers), copy = false) { store, _, progress ->
             if (!target.file.isFile) throw FileProblem(UiText(R.string.common_file_gone))
             val opened = LayerFiles.open(target.file, store) { progress.step((it * 1000).toLong(), 1000, "") }
             val o = Painter(store).use { opened.checked(store, it, tr(R.string.photoedit_layer_as_it_was)) }
@@ -271,6 +294,61 @@ class PhotoEditor(private val model: AppViewModel) {
         return if (model.retouching.passing(t)) PhotoPlace(null) else if (t.document != null) PhotoPlace(null, document = t.document.id, item = t.item.id) else if (own != null) PhotoPlace(null, item = own) else PhotoPlace(t.file.path, t.volume.path)
     }
 
+    /** La foto [clip] del progetto [project], aperto nell'editor video: con [done] torna lì. */
+    fun open(project: String, clip: String) {
+        // quella che c'era sotto il montaggio si mette da parte, e si chiede che farne come di ogni altra non finita
+        aside()
+        if (session != null) return
+        model.task {
+            model.videoEditor.flush()
+            // è già nel montaggio ma non ancora sul disco: la sua bozza serve ancora
+            if (landing != null) return@task model.say(UiText(R.string.studio_not_saved))
+            ready { bring(project, clip) }
+        }
+    }
+
+    private fun bring(project: String, clip: String) = begin(UiText(R.string.retouch_opening), copy = false) { store, folder, progress ->
+        val piece = model.videoEditor.photo(project, clip) ?: throw FileProblem(UiText(R.string.common_file_gone))
+        val name = model.videoEditor.session?.nameOf(piece.original).orEmpty().removeSuffix("." + piece.original.extension)
+        val title = if (name.isEmpty() || UUID_NAME.matches(name)) tr(R.string.photoedit_layer_photo) else name
+        val origin = origin(piece.original, ClipPlace(project, clip))
+        layers(piece, store)?.let { return@begin it to DraftInfo(title, origin) }
+        // mai cambiata, o coi livelli che non si leggono più: si parte da quello che si vede
+        val file = piece.file
+        if (!usable(file)) throw FileProblem(UiText(R.string.common_file_gone))
+        val photo = RetouchPhoto.open(app, file)
+        val ref = PhotoFiles.bring(app, photo, store, photo.wide, progress)
+        val exif = photo.data.exif?.bytes?.also { File(folder, "exif.bin").writeBytes(it) }
+        PhotoFiles.project(ref, Retouch(), photo.wide, tr(R.string.photoedit_layer_photo), "") to DraftInfo(title, origin, exif = exif != null)
+    }
+
+    private fun layers(piece: PhotoEdits.Piece, store: PixelStore): PhotoProject? = piece.made?.layers?.takeIf(::usable)?.let {
+        try {
+            LayerFiles.open(it, store).project
+        } catch (e: IOException) {
+            AppLog.error("CasadocPhoto", LogEvent.FILE_IO, e)
+            null
+        }
+    }
+
+    /** La foto [photo] del montaggio [s] torna com'era: un passo da annullare, e quella cambiata resta finché serve ad annullare. */
+    internal fun original(s: EditorSession, photo: PhotoEdits.Piece) {
+        model.task {
+            if (withContext(Dispatchers.IO) { photo.original.isFile }) s.step(PhotoEdits.original(s.project, photo.id)) else model.say(UiText(R.string.common_file_gone))
+        }
+    }
+
+    /** Un progetto può venire da fuori: dell'app si apre solo quello che è dei progetti o di Documenti. La Cassaforte no, nemmeno per sbaglio. */
+    private fun usable(file: File) = file.isFile && ProjectPlace.spot(file, base).let { it is ProjectSpot.Phone || it is ProjectSpot.Made || it is ProjectSpot.Document }
+    private val base get() = checkNotNull(library.projects).base
+
+    /** Dove andrebbe una copia della foto [file] del montaggio: accanto a lei, o al documento di cui fa parte. */
+    private fun origin(file: File, clip: ClipPlace): PhotoPlace {
+        val owner = clip.project.takeIf(library::exists) ?: library.ownerOf(file)
+        return if (owner != null) PhotoPlace(null, item = owner, clip = clip)
+        else if (ProjectPlace.spot(file, base) is ProjectSpot.Phone) PhotoPlace(file.path, AppOutside(app).volumeOf(file).path, clip = clip) else PhotoPlace(null, clip = clip)
+    }
+
     /** Se c'è una modifica rimasta a metà prima si chiede che farne. */
     private fun ready(block: () -> Unit) {
         if (session != null || opening?.isActive == true) return
@@ -284,7 +362,7 @@ class PhotoEditor(private val model: AppViewModel) {
         opening = model.task {
             val found = withContext(Dispatchers.IO) { drafts.load(id) } ?: return@task forget(id).also { model.say(UiText(R.string.photo_damaged)) }
             if (found.second.origin.path == null && app.lock.engaged && !app.lock.ask()) return@task
-            show(id, found.first, found.second, null)
+            back(id, found.first, found.second)
         }
     }
 
@@ -299,7 +377,7 @@ class PhotoEditor(private val model: AppViewModel) {
         unfinished = null
     }
 
-    private fun begin(target: RetouchTarget, label: UiText, copy: Boolean, read: (PixelStore, File, Progress) -> Pair<PhotoProject, DraftInfo>) {
+    private fun begin(label: UiText, copy: Boolean, read: (PixelStore, File, Progress) -> Pair<PhotoProject, DraftInfo>) {
         val id = UUID.randomUUID().toString()
         opening = model.task {
             var kept = false
@@ -337,6 +415,7 @@ class PhotoEditor(private val model: AppViewModel) {
     }
 
     private fun forget(id: String) {
+        if (landing?.first == id) landing = null
         if (prefs.getString(OPEN, null) == id) prefs.edit().remove(OPEN).apply()
         app.scope.launch(writer) { drafts.delete(id) }
     }
@@ -389,6 +468,120 @@ class PhotoEditor(private val model: AppViewModel) {
             if (done) target to UiText(R.string.photoedit_saved) else fresh(s, temp, choice) to UiText(R.string.photoedit_saved_copy_changed)
         }
     }
+
+    /** Quanto manca a [done], da 0 a 1. */
+    var finishing by mutableStateOf<Float?>(null)
+        private set
+    private var finish: Job? = null
+
+    /** La bozza appena arrivata nel montaggio, e il suo progetto: si butta quando il montaggio è sul disco. */
+    private var landing: Pair<String, String>? = null
+
+    /**
+     * «Fine»: l'immagine e i suoi livelli diventano due file nuovi, e il pezzo del montaggio fa vedere quella. Finché tutto non è sul disco resta la bozza: se
+     * lo spazio finisce o l'app si chiude non si perde niente.
+     */
+    fun done() {
+        val s = session ?: return
+        if (s.info.origin.clip == null || saving || s.waiting.isNotEmpty()) return
+        s.settle()
+        if (!unsaved) return close()
+        saving = true
+        finishing = 0f
+        finish = model.task {
+            try {
+                keeping?.join()
+                val info = withContext(Dispatchers.IO) { finished(s, coroutineContext) }
+                // da qui non si annulla più: la bozza dice già dove sono i file
+                withContext(NonCancellable) {
+                    if (!land(s.id, info)) {
+                        s.info = loose(info)
+                        keep(s)
+                        flush()
+                        info.ready?.let { r -> withContext(Dispatchers.IO) { app.made.unused(listOf(File(r.photo), File(r.layers))) } }
+                        model.say(UiText(R.string.video_photo_gone))
+                    }
+                }
+            } finally {
+                saving = false
+                finishing = null
+            }
+        }
+    }
+
+    fun stop() {
+        finish?.cancel()
+    }
+
+    /** Scrive il risultato e i livelli di [s], e lo segna nella bozza. */
+    private fun finished(s: PhotoSession, context: CoroutineContext): DraftInfo {
+        val p = s.project
+        val work = Retouching.folder()
+        val written = ArrayList<File>()
+        // in tutto pesano al più come i punti della bozza
+        val room = drafts.folder(s.id).listFiles().orEmpty().sumOf { it.length() } + FileOperations.RESERVE
+        if (app.filesDir.roomLeft() < room || !work.isDirectory && !work.mkdirs()) throw FileProblem(FileOperations.NO_SPACE)
+        fun write(format: SaveFormat, side: Int?, from: Float, to: Float) = app.made.make(format.extension) { file ->
+            PhotoFiles.write(p, s.store, SaveChoice(format, quality = 95, side = side), file, work, null, Progress { done, total, _ ->
+                context.ensureActive()
+                finishing = from + (to - from) * done / total.coerceAtLeast(1)
+            })
+        }.also { written += it }
+        try {
+            // il risultato non passa il 4K, come il video; i livelli restano interi
+            val photo = write(if (PhotoFiles.holed(p)) SaveFormat.PNG else SaveFormat.JPG, PhotoEdits.side(p.width, p.height), 0f, 0.3f)
+            val layers = write(LAYERS, null, 0.3f, 1f)
+            context.ensureActive()
+            val info = s.info.copy(ready = ReadyPhoto(photo.path, layers.path))
+            drafts.save(s.id, p, info)
+            return info
+        } catch (e: Exception) {
+            app.made.unused(written)
+            if (e is IOException && e !is ShownProblem) {
+                AppLog.error("CasadocPhoto", LogEvent.FILE_IO, e)
+                throw FileProblem(if (app.filesDir.roomLeft() < room) FileOperations.NO_SPACE else UiText(R.string.files_failed_io))
+            }
+            throw e
+        }
+    }
+
+    /** Porta nel montaggio la foto finita della bozza [id]; falso se lì il suo pezzo non c'è più. */
+    private suspend fun land(id: String, info: DraftInfo): Boolean {
+        val clip = info.origin.clip ?: return false
+        val ready = info.ready ?: return false
+        landing = id to clip.project
+        // il montaggio torna sullo schermo solo adesso, e legge già la foto nuova
+        if (!model.videoEditor.put(clip.project, clip.clip, File(ready.photo), File(ready.layers))) {
+            landing = null
+            return false
+        }
+        session?.takeIf { it.id == id }?.let { s ->
+            session = null
+            s.hide()
+            app.scope.launch(writer) { s.store.close() }
+        }
+        if (model.videoEditor.session?.saved == true) landed(clip.project)
+        return true
+    }
+
+    /** Il montaggio [project] com'è adesso è sul disco: la bozza della foto che ci è arrivata non serve più. */
+    internal fun landed(project: String) {
+        landing?.takeIf { it.second == project }?.let { forget(it.first) }
+    }
+
+    /** Aprendo il progetto [project]: se una sua foto era finita e non ci era mai arrivata, ci arriva adesso. */
+    internal fun arrive(project: String) {
+        val id = prefs.getString(OPEN, null) ?: return
+        if (landing != null || session != null) return
+        model.task {
+            val info = withContext(Dispatchers.IO) { drafts.load(id) }?.second ?: return@task
+            // se il pezzo non c'è più lo si dirà riprendendo la bozza, non qui
+            if (info.ready != null && info.origin.clip?.project == project && landing == null && session == null) land(id, info)
+        }
+    }
+
+    /** [info] senza il montaggio, dove il suo posto non c'è più: è un'immagine come le altre, da salvare come copia. */
+    private fun loose(info: DraftInfo) = info.copy(origin = info.origin.copy(clip = null).let { o -> if (o.item != null && !library.has(o.item)) PhotoPlace(null) else o }, ready = null, changed = true)
 
     /** La schermata «Salva con nome» di quello che è aperto adesso. */
     fun export(): ExportState? {
@@ -463,7 +656,7 @@ class PhotoEditor(private val model: AppViewModel) {
         return if (made is File) PhotoPlace(made.path, o.volume) else if (o.document != null) PhotoPlace(null, document = o.document, item = made as String) else PhotoPlace(null, item = made as String)
     }
 
-    private fun toDocuments(o: PhotoPlace, layers: Boolean) = o == PhotoPlace(null) || layers && File(o.path.orEmpty()).extension.lowercase() !in LAYERED
+    private fun toDocuments(o: PhotoPlace, layers: Boolean) = o.nowhere || layers && File(o.path.orEmpty()).extension.lowercase() !in LAYERED
 
     // il nome che avrà il file nuovo, chiesto alla stessa regola che lo crea
     private fun named(s: PhotoSession, typed: String?, extension: String, layers: Boolean): String {
@@ -475,7 +668,8 @@ class PhotoEditor(private val model: AppViewModel) {
 
     private fun saved(s: PhotoSession, project: PhotoProject, place: PhotoPlace, file: File?, choice: SaveChoice, leave: Boolean) {
         if (place.path != null) model.editing.changed(File(place.path)) else app.changed()
-        if (session !== s) return
+        // di una foto del montaggio se n'è fatta una copia: il montaggio l'aspetta ancora
+        if (session !== s || s.info.origin.clip != null) return
         val same = s.project === project
         // da adesso si continua nel file nuovo; un'immagine finita invece non ha i livelli, e quello che si è fatto resta da salvare
         s.info = if (choice.layers) s.info.copy(target = place, format = choice.format, stamp = file?.let(Drafts::stamp), changed = !same, lost = emptySet()) else s.info.copy(changed = s.info.changed && !same)
@@ -502,6 +696,8 @@ class PhotoEditor(private val model: AppViewModel) {
     /** Aggiunge delle foto come livelli sopra quello scelto. */
     fun add(uris: List<Uri>) {
         if (uris.isEmpty()) return
+        // una della Cassaforte resterebbe in chiaro nella bozza
+        if (uris.any { VaultShares.isOurs(app, it) }) return model.say(UiText(R.string.vault_items_already_inside))
         layers { s ->
             uris.map { uri ->
                 val title = model.describe(uri).first.substringBeforeLast('.')
@@ -759,6 +955,12 @@ class PhotoEditor(private val model: AppViewModel) {
 
     companion object {
         private const val OPEN = "open"
+
+        /** Dove stanno i livelli delle foto di un montaggio. Nessun formato ne perde, e questo con una foto vera pesa meno degli altri: li prova `LayersOfClipsTest`. */
+        internal val LAYERS = SaveFormat.ORA
+
+        /** Il nome di un file fatto dall'app: non dice niente a nessuno. */
+        private val UUID_NAME = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
         /** Un file coi livelli resta dov'era; una foto no. */
         val LAYERED = setOf("psd", "psb", "ora", "pcraft", "xcf", "kra")

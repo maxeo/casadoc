@@ -64,7 +64,8 @@ internal val EditorIcon = net.maxeo.casadoc.ui.Icons.stroke("Editor", "M4 5h16v1
 @Composable
 fun StudioScreens(model: AppViewModel) {
     LaunchedEffect(Unit) { model.videoEditor.restore() }
-    if (model.videoEditor.listOpen) ProjectsScreen(model)
+    // una foto del montaggio si modifica in una schermata che sta sotto queste: l'elenco la coprirebbe
+    if (model.videoEditor.listOpen && (model.studio.open == null || model.photoEditor.session == null)) ProjectsScreen(model)
     if (model.studio.open != null) VideoEditorScreen(model)
     SaveAsHost(model)
     ProjectImportSheets(model)

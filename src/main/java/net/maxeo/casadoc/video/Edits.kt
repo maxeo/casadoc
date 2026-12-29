@@ -362,11 +362,11 @@ object Edits {
     /** [file] diventa [to], che dura [length]: se è un filo più corto (vedi [replaces]) i pezzi finiscono dove finisce lui. */
     fun relink(p: VideoProject, file: java.io.File, to: java.io.File, length: Long = Long.MAX_VALUE) = fit(p.copy(
         clips = p.clips.map { c ->
-            val own = if (c.file == file) c.copy(file = to, end = if (c.still) c.end else maxOf(c.start + 1, minOf(c.end, length))) else c
+            val own = if (c.file == file) c.copy(file = to, made = null, end = if (c.still) c.end else maxOf(c.start + 1, minOf(c.end, length))) else c
             own.copy(effects = own.effects.within(own.start, own.end), second = c.second?.let { if (it.file == file) it.copy(file = to) else it })
         },
         sounds = p.sounds.map { if (it.file == file) it.copy(file = to, end = maxOf(it.start + 1, minOf(it.end, length))) else it },
-        overlays = p.overlays.map { if (it.file == file) it.copy(file = to, end = if (it.still) it.end else maxOf(it.start + 1, minOf(it.end, length))) else it },
+        overlays = p.overlays.map { if (it.file == file) it.copy(file = to, made = null, end = if (it.still) it.end else maxOf(it.start + 1, minOf(it.end, length))) else it },
     ))
 
     fun removeClip(p: VideoProject, index: Int): VideoProject? {

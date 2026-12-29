@@ -118,14 +118,14 @@ object OverlayEdits {
     /** Il pezzo di A passa sopra, nella traccia [track]: è lo stesso, con la sua inquadratura. */
     private fun Clip.over(at: Long, track: Int): Overlay {
         val look = PairLook(other = framing?.initial ?: Framing())
-        return Overlay(id, file, at, start, end, still, look, framing?.moves.orEmpty().map { PairMove(it.at, look.copy(other = it.framing)) }, sound, effects, track, pose)
+        return Overlay(id, file, at, start, end, still, look, framing?.moves.orEmpty().map { PairMove(it.at, look.copy(other = it.framing)) }, sound, effects, track, made, pose)
     }
 
     /** Tornando su A tiene l'inquadratura; dove stava sopra l'altra non serve più, né il colore tolto: sotto non c'è più niente. */
     private fun Overlay.clip(): Clip {
         val track = moves.map { FramingMove(it.at, it.look.other) }
         return Clip(id, file, start, end, still, null, effects.filter { it.kind != EffectKind.KEY }, null, sound,
-            if (look.other == Framing() && track.all { it.framing == look.other }) null else FramingTrack(look.other, track), pose)
+            if (look.other == Framing() && track.all { it.framing == look.other }) null else FramingTrack(look.other, track), made, pose)
     }
 
     /** A senza un pezzo, e che cosa stava tutto sopra di lui: scritte e audio che lo seguono dove va. */

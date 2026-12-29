@@ -186,7 +186,7 @@ Rules that hold everywhere:
   as soon as you are done. `WorkFilesTest` holds the closed list of who uses the cache for something else.
 - **A new field of a video project says so.** It is written only when used, and adds its condition to `video/ProjectNeeds.kt` and to `EDITING_2` in `tools/casadoc.mjs`:
   otherwise an older version opens the project and loses the field when it saves. Pictures the editor makes for a project come from `library/MadeFiles.kt`, which
-  also deletes them when no project, undo step or copied clip uses them any more: never delete one by hand.
+  also deletes them when no project, undo step, copied clip or draft of the photo editor uses them any more: never delete one by hand.
 - **Tests use invented data**, built inside the test when possible. Never commit real files or people's data.
 
 ## Add a file format
