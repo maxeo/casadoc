@@ -72,8 +72,14 @@ object PersonalData {
     // il riconoscimento lascia spesso uno spazio intorno alla chiocciola e al punto
     private val EMAIL = Regex("[\\p{L}\\p{N}_%+'-]+(?:\\. ?[\\p{L}\\p{N}_%+'-]+)*(?: ?@ ?|©)[\\p{L}\\p{N}][\\p{L}\\p{N}-]*(?:\\.[\\p{L}\\p{N}-]+| ?\\. ?[a-z]{2,}(?![\\p{L}\\p{N}]))+", RegexOption.IGNORE_CASE)
 
+    // uno spezzato da uno spazio, o a cui manca la fine: la chiocciola fra due lettere basta
+    private val BROKEN_EMAIL = Regex("[^ ]*[\\p{L}\\p{N}]@[\\p{L}\\p{N}](?:[^ ]*(?: [^ ]+){0,3}?(?: ?\\. ?[a-z]{2,}(?![\\p{L}\\p{N}]))+|[^ ]*)", RegexOption.IGNORE_CASE)
+    // la chiocciola letta come uno zero o una maiuscola, in un indirizzo minuscolo
+    private val HIDDEN_AT = Regex("(?<![^ :;,(<])[a-z][a-z0-9_%+-]*(?:\\.[a-z0-9_%+-]+)*(?:0(?=[a-z])|[OQ®])[a-z][a-z0-9-]*(?: [a-z0-9-]+)?(?:\\.[a-z0-9-]+)*(?:\\.| \\. )[a-z]{2,}(?![\\p{L}\\p{N}])")
+
     private fun emails(row: Row, out: MutableList<DataWords>) {
-        for (m in EMAIL.findAll(row.text)) {
+        for (look in listOf(EMAIL, BROKEN_EMAIL, HIDDEN_AT)) for (m in look.findAll(row.text)) {
+            if (!row.free(m.range)) continue
             row.take(m.range)
             out += DataWords(DataKind.EMAIL, listOf(row.words(m.range)))
         }
@@ -154,12 +160,16 @@ object PersonalData {
         // sei lettere, due cifre, una lettera, due cifre, una lettera, tre cifre, una lettera; per gli omonimi una cifra può essere una lettera
         val fixed = CharArray(16) { i -> if (i in TAX_LETTERS) letter(text[i]) else if (text[i] in SAME_NAME) text[i] else digit(text[i]) }
         fun right(c: CharArray) = c.withIndex().all { (i, x) -> if (i in TAX_LETTERS) x in 'A'..'Z' else x in '0'..'9' || x in SAME_NAME } && c[8] in MONTHS &&
-            'A' + (0..14).sumOf { i -> (c[i].let { if (it in 'A'..'Z') it - 'A' else it - '0' }).let { if (i % 2 == 0) ODD[it] else it } } % 26 == c[15]
+            alike(c[15], 'A' + (0..14).sumOf { i -> (c[i].let { if (it in 'A'..'Z') it - 'A' else it - '0' }).let { if (i % 2 == 0) ODD[it] else it } } % 26)
         if (right(fixed)) return true
         // S e L sono sia lettere degli omonimi sia cifre lette male
         return right(CharArray(16) { i -> if (i in TAX_LETTERS) letter(text[i]) else digit(text[i]) })
     }
 
+    /** L'ultima lettera è quella giusta, o una che le somiglia: una U si legge spesso come uno zero. Il resto del codice ha già la forma giusta. */
+    private fun alike(read: Char, right: Char) = read == right || LOOK_ALIKE.any { read in it && right in it }
+
+    private val LOOK_ALIKE = listOf("OQDUC", "ILTJ", "UVY", "BSR", "GCQ", "ZE", "MNHW")
     private val TAX_LETTERS = setOf(0, 1, 2, 3, 4, 5, 8, 11, 15)
     private const val SAME_NAME = "LMNPQRSTUV"
     private const val MONTHS = "ABCDEHLMPRST"

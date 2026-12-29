@@ -64,6 +64,13 @@ class PersonalDataTest {
         only(EMAIL, "mario. rossi@example. com", "Email: mario. rossi@example. com")
         // il riconoscimento attacca la parola prima: si copre anche lei
         only(EMAIL, "Email:mario@example.com", "Email:mario@example.com grazie")
+        // come li legge davvero il riconoscimento: spezzati, o con un'altra cosa al posto della chiocciola
+        only(EMAIL, "MARIO@EXAMP LE.COM", "MARIO@EXAMP LE.COM")
+        only(EMAIL, "info@s tudio-verdi. example . net", "info@s tudio-verdi. example . net")
+        only(EMAIL, "g.bianchi840pos ta.example . com", "g.bianchi840pos ta.example . com")
+        only(EMAIL, "mario.rossiQexample.com", "mario.rossiQexample.com")
+        only(EMAIL, "mario@casa", "mario@casa")
+        nothing("esempio2030.it", "dal 2020 al 2030. grazie", "Totale 10 euro. grazie", "10euro. grazie", "uso macOs. ciao")
         nothing("www.esempio.it", "Ci vediamo @ casa", "@mario", "© 2024 Esempio S.r.l.")
     }
 
@@ -95,6 +102,7 @@ class PersonalDataTest {
         only(TAX_CODE, "rssmra85t10a562s", "rssmra85t10a562s")
         // lo zero letto come O, e la S come 5
         only(TAX_CODE, "R5SMRA85T1OA562S", "R5SMRA85T1OA562S")
+        only(TAX_CODE, "RSSMRA80A01H5010", "RSSMRA80A01H5010")
         assertFalse("la lettera di controllo", PersonalData.taxCode("RSSMRA85T10A562T"))
         assertFalse("il mese F non c'è", PersonalData.taxCode("RSSMRA85F10A562S"))
         // per gli omonimi le ultime cifre diventano lettere
@@ -103,7 +111,7 @@ class PersonalDataTest {
     }
 
     /** Aggiunge la lettera di controllo giusta. */
-    private fun checked(first: String) = ('A'..'Z').map { first + it }.single(PersonalData::taxCode)
+    private fun checked(first: String) = ('A'..'Z').map { first + it }.first(PersonalData::taxCode)
 
     @Test fun numbersOfACardOrAnIbanAreNotPhones() = assertEquals(
         listOf(IBAN to "IT60X0542811101000000123456", CARD to "4111 1111 1111 1111", PHONE to "333 1234567", EMAIL to "mario@example.com").toSet(),
