@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="text_markdown_parts">文件非常长：目录只显示已经打开过的章节。</string>
+    <string name="text_markdown_parts">文件非常长：章节链接仅对已经打开过的章节有效。</string>
 </resources>
