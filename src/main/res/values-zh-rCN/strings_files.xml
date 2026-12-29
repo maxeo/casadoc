@@ -172,7 +172,7 @@
     <string name="files_created">“%1$s”已创建</string>
     <string name="files_extracting">正在解压“%1$s”</string>
     <string name="files_extracted">已解压到“%1$s”</string>
-    <string name="files_extracted_partly">已解压到“%1$s”，但文件太多，仅解压了前 50,000 个</string>
+    <string name="files_extracted_partly">已解压到“%1$s”，但文件太多，仅解压了一部分</string>
     <string name="files_reserved">Android 不允许读取此文件夹：其中存放着其他应用的私有数据。</string>
     <string name="files_search_here">在此处搜索</string>
     <string name="files_select_all">全选</string>

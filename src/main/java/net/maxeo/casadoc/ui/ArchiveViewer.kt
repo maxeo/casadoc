@@ -138,15 +138,20 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: Content, action
             val folder = WorkFiles.fresh("extract")
             try {
                 var damaged: DamagedException? = null
+                var whole = true
                 try {
-                    guarded({ unpack(it, what, place) }) { if (what.entries == null) a.extractAll("", folder, progress) else a.extract(what.entries, folder, progress) }
+                    guarded({ unpack(it, what, place) }) {
+                        if (what.entries == null) {
+                            whole = a.extractAll("", folder, progress)
+                        } else a.extract(what.entries, folder, progress)
+                    }
                 } catch (e: DamagedException) {
                     if (folder.walk().none { it.isFile }) throw e
                     damaged = e
                 }
                 val place = if (what.library) model.app.library.run { folders().path(adopt(folder, folderName(item), own?.let(::folderOf))) }.also { model.app.changed() }
                 else Unpacked(context, folder, folderName(item), progress).moveTo(place)
-                damaged?.text ?: UiText(R.string.archive_extracted_in, place)
+                damaged?.text ?: UiText(if (whole) R.string.archive_extracted_in else R.string.files_extracted_partly, place)
             } finally {
                 folder.deleteRecursively()
             }
@@ -183,7 +188,8 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: Content, action
     val a = archive
     val thumbnails = remember(a) { a?.let { file.file.takeIf { extracts }?.let { f -> ArchiveThumbnails(context.applicationContext, it, f, scope) } } }
     val entries = remember(a, path) { a?.list(path).orEmpty() }
-    val chosen = entries.filter { key(it) in picked }
+    // le righe possono essere centinaia di migliaia
+    val chosen = if (picked.isEmpty()) emptyList() else entries.filter { key(it) in picked }
     val back = { if (chosen.isNotEmpty()) picked = emptySet() else if (path.isEmpty()) onClose() else path = path.substringBeforeLast('/', "") }
     BackHandler(onBack = back)
     PanelScreen(

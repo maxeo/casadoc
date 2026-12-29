@@ -212,7 +212,7 @@
     <string name="files_created">“%1$s” criado</string>
     <string name="files_extracting">Extraindo “%1$s”</string>
     <string name="files_extracted">Extraído em “%1$s”</string>
-    <string name="files_extracted_partly">Extraído em “%1$s”, mas só os primeiros 50.000 arquivos: são demais</string>
+    <string name="files_extracted_partly">Extraído em “%1$s”, mas não tudo: há arquivos demais</string>
     <string name="files_reserved">O Android não permite ler esta pasta: ela tem os dados privados de outros apps.</string>
     <string name="files_search_here">Buscar aqui dentro</string>
     <string name="files_select_all">Selecionar tudo</string>

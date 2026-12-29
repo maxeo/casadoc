@@ -59,8 +59,11 @@ interface Archive : Closeable {
     /** Scrive un file dell'archivio in [target]. */
     fun extract(entry: ArchiveEntry, target: File)
 
-    /** Estrae in [folder] tutto quello che sta sotto [path], senza mai uscirne e senza sostituire quello che c'è già. */
-    fun extractAll(path: String, folder: File, progress: Progress)
+    /**
+     * Estrae in [folder] tutto quello che sta sotto [path], senza mai uscirne e senza sostituire quello che c'è già. Dalla radice escono anche
+     * i file oltre quelli che si mostrano. Falso se qualcosa può essere rimasto fuori.
+     */
+    fun extractAll(path: String, folder: File, progress: Progress): Boolean
 
     /** Come [extractAll], per dei file e delle cartelle scelti tutti nella stessa cartella dell'archivio. */
     fun extract(entries: List<ArchiveEntry>, folder: File, progress: Progress)

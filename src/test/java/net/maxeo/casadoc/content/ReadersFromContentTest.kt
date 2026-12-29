@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.content
 
 import net.maxeo.casadoc.archive.ArchivesTest
+import net.maxeo.casadoc.archive.ManyEntriesTest
 import net.maxeo.casadoc.media.MediaFilesTest
 import net.maxeo.casadoc.photo.ContainerTest
 import net.maxeo.casadoc.photo.PsdTest
@@ -96,7 +97,7 @@ class ReadersFromContentTest {
     @Test fun dataAndModels() = again(DatabaseReaderTest::class.java, FontReaderTest::class.java, NotebookReaderTest::class.java, RawReaderTest::class.java, SvgReaderTest::class.java,
         DrawingFilesTest::class.java, GltfReaderTest::class.java, MeshReadersTest::class.java, PrintFilesTest::class.java)
 
-    @Test fun photosMediaAndArchives() = again(ContainerTest::class.java, PsdTest::class.java, SampleTest::class.java, MediaFilesTest::class.java, ArchivesTest::class.java)
+    @Test fun photosMediaAndArchives() = again(ContainerTest::class.java, PsdTest::class.java, SampleTest::class.java, MediaFilesTest::class.java, ArchivesTest::class.java, ManyEntriesTest::class.java)
 
     private companion object {
         /** Quelle che un file lo vogliono davvero: il registro del database è un secondo file accanto. */

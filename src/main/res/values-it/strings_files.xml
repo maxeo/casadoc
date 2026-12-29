@@ -212,7 +212,7 @@
     <string name="files_created">Creato «%1$s»</string>
     <string name="files_extracting">Estraggo «%1$s»</string>
     <string name="files_extracted">Estratto in «%1$s»</string>
-    <string name="files_extracted_partly">Estratto in «%1$s», ma solo i primi 50.000 file: sono troppi</string>
+    <string name="files_extracted_partly">Estratto in «%1$s», ma non tutto: i file sono troppi</string>
     <string name="files_reserved">Android non lascia leggere questa cartella: ci sono i dati privati delle altre app.</string>
     <string name="files_search_here">Cerca qui dentro</string>
     <string name="files_select_all">Seleziona tutto</string>

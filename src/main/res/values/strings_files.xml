@@ -192,7 +192,7 @@
     <string name="files_created">“%1$s” created</string>
     <string name="files_extracting">Extracting “%1$s”</string>
     <string name="files_extracted">Extracted to “%1$s”</string>
-    <string name="files_extracted_partly">Extracted to “%1$s”, but only the first 50,000 files: there are too many</string>
+    <string name="files_extracted_partly">Extracted to “%1$s”, but not everything: there are too many files</string>
     <string name="files_reserved">Android doesn\'t allow reading this folder: it holds other apps\' private data.</string>
     <string name="files_search_here">Search in here</string>
     <string name="files_select_all">Select all</string>
