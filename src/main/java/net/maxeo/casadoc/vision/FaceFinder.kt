@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
  * Trova i volti in un'immagine col modello YuNet, che è dentro l'app: niente rete, niente file, niente nei registri. Il modello si apre alla
  * prima immagine e resta aperto finché non si chiude. Bloccante: mai dal thread dello schermo.
  *
- * Non li trova sempre tutti: gli sfuggono quelli molto coperti (mascherina e occhiali scuri) o tagliati dal bordo, e a volte ne vede uno in un disegno.
+ * Non li trova sempre tutti: gli sfuggono quelli molto coperti o tagliati dal bordo, e a volte ne vede uno in un disegno.
  */
 class FaceFinder(context: Context) : Closeable {
     private val assets = context.applicationContext.assets
@@ -43,7 +43,8 @@ class FaceFinder(context: Context) : Closeable {
         while (max(photo.width, photo.height) >= LARGE * 2) photo = half(photo, made)
         val (w, h) = photo.width to photo.height
         val box = Bitmap.createBitmap(FaceMath.SIDE, FaceMath.SIDE, Bitmap.Config.ARGB_8888).also { made += it }
-        val all = look(net, photo, Piece(0, 0, w, h), box) + FaceMath.pieces(w, h).flatMap { p -> look(net, photo, p, box).filter { FaceMath.whole(it, p, w, h) } }
+        val all = FaceMath.SIDES.flatMap { look(net, photo, Piece(0, 0, w, h), box, it) } +
+            FaceMath.pieces(w, h).flatMap { p -> look(net, photo, p, box, FaceMath.SIDE).filter { FaceMath.whole(it, p, w, h) } }
         val (sx, sy) = image.width.toFloat() / w to image.height.toFloat() / h
         return FaceMath.single(all).map {
             FaceBox((it.left * sx).coerceIn(0f, image.width.toFloat()), (it.top * sy).coerceIn(0f, image.height.toFloat()),
@@ -51,9 +52,9 @@ class FaceFinder(context: Context) : Closeable {
         }
     }
 
-    /** I volti di un pezzo, in punti dell'immagine. Il modello lo vuole in alto a sinistra di un quadrato nero. */
-    private fun look(net: LiteModel, photo: Bitmap, p: Piece, box: Bitmap): List<FaceBox> {
-        val scale = FaceMath.SIDE.toFloat() / max(p.width, p.height)
+    /** I volti di un pezzo ridotto a [side] punti, in punti dell'immagine. Il modello lo vuole in alto a sinistra di un quadrato nero. */
+    private fun look(net: LiteModel, photo: Bitmap, p: Piece, box: Bitmap, side: Int): List<FaceBox> {
+        val scale = side.toFloat() / max(p.width, p.height)
         val (w, h) = max(1, (p.width * scale).roundToInt()) to max(1, (p.height * scale).roundToInt())
         val made = ArrayList<Bitmap>()
         try {

@@ -15,6 +15,9 @@ internal data class Piece(val x: Int, val y: Int, val width: Int, val height: In
 internal object FaceMath {
     /** Il lato dell'immagine che il modello guarda. */
     const val SIDE = 640
+
+    /** L'immagine intera si guarda anche piccola: un volto che la riempie, il modello lo perde. */
+    val SIDES = listOf(SIDE, 320, 200)
     private const val SURE = .6f
 
     /** Tre pezzi sul lato lungo e due sul corto, sovrapposti di un quinto: ingranditi, i volti piccoli bastano al modello. */

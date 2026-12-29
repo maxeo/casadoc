@@ -54,6 +54,14 @@ class FaceFinderTest {
         assertTrue("$found", found[0].holds(4500f, 1500f) && found[0].bottom - found[0].top in 500f..1400f)
     }
 
+    @Test fun trovaAncheUnPrimoPianoCheRiempieLaFoto() = FaceFinder(context).use { finder ->
+        for (size in listOf(400f, 600f)) {
+            val found = finder.find(picture(800, 800) { face(400f, 400f, size) })!!
+            assertEquals("$size: $found", 1, found.size)
+            assertTrue("$size: $found", found[0].holds(400f, 400f))
+        }
+    }
+
     @Test fun senzaVoltiNonNeInventaELImmagineRestaComE() = FaceFinder(context).use { finder ->
         for ((w, h) in listOf(1200 to 900, 1 to 1, 3000 to 5)) {
             val image = picture(w, h)
