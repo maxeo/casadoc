@@ -123,4 +123,6 @@ mark.find.now { background: #ff9632; }
 
 @media print {
   .code, .log { content-visibility: visible; }
+  /* i pezzi aperti scorrendo non vanno sulla carta: la pagina passerebbe il GB */
+  .part:has(article[data-long]) ~ .part { display: none; }
 }

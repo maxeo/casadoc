@@ -88,7 +88,6 @@
     <string name="text_xml_bad">Dieses XML ist fehlerhaft. Der Text wird unverändert angezeigt.</string>
     <string name="text_xml_too_complex">Dieses XML ist zu komplex für die Baumansicht. Der Text wird unverändert angezeigt.</string>
     <string name="text_image">Bild</string>
-    <string name="text_markdown_long">Die Datei ist sehr lang: Nur der erste Teil wird angezeigt.</string>
     <string name="text_web_archive_empty">Dieses Webarchiv enthält keine Seite.</string>
     <string name="text_web_page_too_large">Diese Seite ist zu groß für den Arbeitsspeicher des Smartphones.</string>
 </resources>

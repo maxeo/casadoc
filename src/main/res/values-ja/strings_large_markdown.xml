@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_markdown_parts">ファイルがとても長いため、章へのリンクは、読んでいる場所の近くの章だけで使えます。</string>
+</resources>

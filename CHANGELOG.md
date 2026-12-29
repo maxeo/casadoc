@@ -22,6 +22,7 @@ The section of a version becomes the notes of its GitHub release.
 - When a document enters the vault, nothing stays outside any more of the bookmarks of an audiobook you rename, the text recognized in a layered picture before you changed it, or the thumbnails of an attachment deleted from a document and restored as a file
 - An audiobook in Documents keeps your place and bookmarks when you rename it
 - In very long texts, code and logs, search looks through the whole file and takes you to each result, with the count growing while it works. Scrolling a long file no longer makes the page use more and more memory
+- Markdown files over 3 MB can be read to the end, instead of showing only the beginning
 
 ## 0.4.13
 

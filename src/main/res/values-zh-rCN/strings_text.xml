@@ -83,7 +83,6 @@
     <string name="text_xml_bad">此 XML 有错误。文本按原样显示。</string>
     <string name="text_xml_too_complex">此 XML 太复杂，无法以树状显示。文本按原样显示。</string>
     <string name="text_image">图片</string>
-    <string name="text_markdown_long">文件非常长：只显示开头部分。</string>
     <string name="text_web_archive_empty">此网页归档中没有页面。</string>
     <string name="text_web_page_too_large">此页面太大，手机内存不足。</string>
 </resources>

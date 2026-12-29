@@ -83,7 +83,6 @@
     <string name="text_xml_bad">XML에 오류가 있습니다. 텍스트가 원본 그대로 표시됩니다.</string>
     <string name="text_xml_too_complex">XML이 너무 복잡하여 트리로 표시할 수 없습니다. 텍스트가 원본 그대로 표시됩니다.</string>
     <string name="text_image">이미지</string>
-    <string name="text_markdown_long">파일이 매우 길어 앞부분만 표시됩니다.</string>
     <string name="text_web_archive_empty">이 웹 보관 파일에는 페이지가 없습니다.</string>
     <string name="text_web_page_too_large">페이지가 너무 커서 휴대전화 메모리로 처리할 수 없습니다.</string>
 </resources>
