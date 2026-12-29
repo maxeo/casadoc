@@ -111,7 +111,7 @@ fun ReaderScreen(model: AppViewModel, books: Books, session: BookSession, onLink
     session.look = look
     LaunchedEffect(look) { session.applyLook(look) }
     LightSystemIcons(false)
-    BackHandler { if (sheet != null) sheet = null else books.close() }
+    BackHandler { if (sheet != null) sheet = null else model.closeBook() }
     val info = session.info
     LaunchedEffect(info) {
         if (info != null && books.listenOnOpen) {
@@ -139,7 +139,7 @@ fun ReaderScreen(model: AppViewModel, books: Books, session: BookSession, onLink
     }
     Column(Modifier.fillMaxSize().background(colors.background).clickable(remember { MutableInteractionSource() }, null) { }
         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
-        TopBar(model, session, info != null, { books.close() }) { sheet = it }
+        TopBar(model, session, info != null, model::closeBook) { sheet = it }
         Box(Modifier.weight(1f).fillMaxWidth().background(paperColor), Alignment.Center) {
             val problem = session.problem
             when {

@@ -19,6 +19,7 @@ The section of a version becomes the notes of its GitHub release.
 - Cut out a photo with a tap: “Cut out”, in “Retouch” and in the advanced editor, keeps what you tap and lets you make the background transparent, a color, another photo or blurred. The edge can be corrected with the brushes. The first time it asks to download a file from GitHub (27 MB); your photo never leaves the phone, and afterwards it also works without a connection
 - When a document enters the vault, the thumbnails made while it had another name, or was in the trash, are deleted too, along with the cover on the bookshelf and the copy used to listen to it. Those left by earlier versions go the first time you open the app
 - In very long texts, code and logs, search looks through the whole file and takes you to each result, with the count growing while it works. Scrolling a long file no longer makes the page use more and more memory
+- A file opened from another app, just to look at it, now takes you back to that app when you close it, instead of leaving you in CasaDoc. CasaDoc stays as you left it
 
 ## 0.4.13
 
