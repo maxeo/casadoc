@@ -149,7 +149,10 @@ class NothingStaysOutsideTest {
         val before = thumbnails()
         val id = steps()
         moveIn(id)
-        val left = thumbnails() - before
+        // una che si stava ancora facendo arriverebbe adesso; quelle dei documenti rimasti le rifà l'elenco dell'app
+        Thread.sleep(1500)
+        val present = library.list().mapNotNull { d -> library.file(d.id)?.let { Thumbnails.idOf(it).substringBefore('|') } }
+        val left = (thumbnails() - before).filter { name -> present.none(name::startsWith) }
         if (left.isNotEmpty()) stays += "$what: ${left.size} miniature"
         if (!thumbnails().containsAll(before)) stays += "$what: via anche quelle di altri"
     }
