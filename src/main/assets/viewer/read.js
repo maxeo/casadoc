@@ -49,7 +49,10 @@ export function startReading(root, info, host, {draw, frame}) {
     return box.top > y || info.layout === 'slides' ? 0 : letterBelow(section, y);
   }
 
+  let given = -1;   // la parte di cui l'app ha avuto le lettere
+
   async function give(part) {
+    given = part;
     const section = await ready(part);
     if (over.signal.aborted) return;
     host.letters(part, section ? textOf(section) : '', section && letters(section).total ? top(section) : -1);
@@ -185,6 +188,8 @@ export function startReading(root, info, host, {draw, frame}) {
 
   return {
     letters: give,
+    /** Le parti da non svuotare: quella che si sente e quella che si sta per segnare. */
+    keeps: part => part === marked?.[0] || part === given,
     mark,
     /** Torna dove si legge. */
     back() {

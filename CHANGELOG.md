@@ -12,6 +12,7 @@ The section of a version becomes the notes of its GitHub release.
 - Very long Word documents open and show their beginning, instead of being refused because they don't fit in the phone's memory
 - Tools: read QR codes and barcodes with the camera or from a photo, and create them (text or link, Wi-Fi, contact, product number) to save, share, print or put in a note or on a photo. A web address never opens by itself.
 - Cut out a photo with a tap: “Cut out”, in “Retouch” and in the advanced editor, keeps what you tap and lets you make the background transparent, a color, another photo or blurred. The edge can be corrected with the brushes. The first time it asks to download a file from GitHub (27 MB); your photo never leaves the phone, and afterwards it also works without a connection
+- In very long texts, code and logs, search looks through the whole file and takes you to each result, with the count growing while it works. Scrolling a long file no longer makes the page use more and more memory
 
 ## 0.4.13
 

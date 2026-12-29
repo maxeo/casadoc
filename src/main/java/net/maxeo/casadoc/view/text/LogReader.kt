@@ -62,6 +62,17 @@ internal class LogSource(file: TextFile) : TextSource(file) {
         return out.append("</div>").toString()
     }
 
+    // nella vista di tutto il log una riga è una voce, col testo com'è scritta nella pagina
+    override val split = false
+
+    override fun texts(part: Int): List<String> {
+        val out = ArrayList<String>()
+        records(part, null) { level, html -> out += shown(html(level)) }
+        return out
+    }
+
+    private fun shown(html: String) = html.replace(TAG, "").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+
     /** Le righe di almeno un certo livello, cercate in tutto il file. */
     override fun resource(name: String): PageResource? {
         val levels = FILTERS[name]?.levels ?: return null
@@ -154,6 +165,7 @@ internal class LogSource(file: TextFile) : TextSource(file) {
             "info" to Filter(R.string.text_log_info, setOf("INFO")),
             "debug" to Filter(R.string.text_log_debug, setOf("DEBUG", "TRACE")),
         )
+        val TAG = Regex("<[^>]*>")
         const val LONGEST = 10_000
         const val SHORT = 3
         const val MAX_FOUND = 3000

@@ -20,6 +20,9 @@ internal class TextFile private constructor(val size: Long, private val stream: 
     private var lines = LongArray(16)
     private val broken = HashSet<Int>()
 
+    // cercare gli \r in ogni parte costa più che leggerla: si guarda una volta, facendo l'indice
+    private var returns = false
+
     /** Quante parti ci sono: almeno una, anche se il file è vuoto. */
     var parts = 0
         private set
@@ -72,6 +75,7 @@ internal class TextFile private constructor(val size: Long, private val stream: 
                     else -> 0.also { bad++ }
                 }
             }
+            if (x == '\r'.code) returns = true
             if (x == '\n'.code) {
                 line++
                 if (at + 1 - start >= PART) {
@@ -95,6 +99,7 @@ internal class TextFile private constructor(val size: Long, private val stream: 
             if (at % 2 == 0L) first = x
             else {
                 val c = (if (little) x shl 8 or first else first shl 8 or x).toChar()
+                if (c == '\r') returns = true
                 if (c == '\n') {
                     line++
                     if (at + 1 - start >= PART) {
@@ -140,7 +145,8 @@ internal class TextFile private constructor(val size: Long, private val stream: 
             }
             n
         }
-        return newlines(String(b, 0, n, charset)).removeSuffix("\n")
+        val text = String(b, 0, n, charset)
+        return (if (returns) newlines(text) else text).removeSuffix("\n")
     }
 
     /** Il numero della prima riga di una parte, da 1. */
