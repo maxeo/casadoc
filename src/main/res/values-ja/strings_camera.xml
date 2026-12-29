@@ -20,7 +20,6 @@
     <string name="cam_usb">USB マイク</string>
     <string name="cam_headset">ヘッドセット</string>
     <string name="cam_together">2つのカメラで同時に撮影</string>
-    <string name="cam_while">録画中のエフェクト</string>
     <string name="cam_both">2つのカメラで録画</string>
     <string name="cam_entire">カメラごとに動画を1本ずつ保存</string>
     <string name="cam_which">カメラの選択</string>
@@ -32,7 +31,6 @@
     <string name="cam_first">1つ目のみ</string>
     <string name="cam_second">2つ目のみ</string>
     <string name="cam_later">このレイアウトは後でいつでもエディタで変更できます。</string>
-    <string name="cam_undo">後で削除できます</string>
     <string name="cam_none">なし</string>
     <string name="cam_photo_error">写真を撮影できませんでした</string>
     <string name="cam_flash_auto">フラッシュ自動</string>

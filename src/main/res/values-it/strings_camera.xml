@@ -20,7 +20,6 @@
     <string name="cam_usb">Microfono USB</string>
     <string name="cam_headset">Cuffie</string>
     <string name="cam_together">Due fotocamere insieme</string>
-    <string name="cam_while">Effetti mentre registri</string>
     <string name="cam_both">Registra con due fotocamere</string>
     <string name="cam_entire">Due video interi, uno per fotocamera</string>
     <string name="cam_which">Quali</string>
@@ -32,7 +31,6 @@
     <string name="cam_first">Solo la prima</string>
     <string name="cam_second">Solo la seconda</string>
     <string name="cam_later">È solo la partenza: nell’editor si cambia quando vuoi.</string>
-    <string name="cam_undo">Si possono togliere anche dopo</string>
     <string name="cam_none">Nessuno</string>
     <string name="cam_photo_error">Impossibile scattare la foto</string>
     <string name="cam_flash_auto">Flash automatico</string>

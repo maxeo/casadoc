@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.ui.camera
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -10,6 +11,8 @@ import android.graphics.SurfaceTexture
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.view.TextureView
+import android.view.View
+import android.widget.FrameLayout
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -55,6 +58,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.camera.CameraFilter
 import net.maxeo.casadoc.camera.Lens
 import net.maxeo.casadoc.camera.recordingRotation
 import net.maxeo.casadoc.pages.Appearance
@@ -105,7 +109,9 @@ private fun pageColors(look: Appearance): FloatArray? = when (look) {
 internal class Preview(context: Context, attach: (SurfaceTexture?) -> Unit) : TextureView(context) {
     private var lens: Lens? = null
     private var degrees = 0
-    private var effect: EffectKind? = null
+    private var filter: CameraFilter? = null
+    private var live: RenderEffect? = null
+    private var apart = false
     private var page: Appearance? = null
     private var dual = false
     private var crop: PairRect? = null
@@ -127,7 +133,12 @@ internal class Preview(context: Context, attach: (SurfaceTexture?) -> Unit) : Te
         }
     }
 
-    fun show(camera: Lens?, rotation: Int, kind: EffectKind?, paired: Boolean, window: PairRect?, look: Appearance?) {
+    /**
+     * [shader] è [chosen] come lo fa [LiveShader], se si può: se no se ne vedono i colori più vicini. Con [sampled] [frame] deve dare l'immagine senza
+     * filtro, e i colori messi sul livello della vista ci finirebbero dentro: allora si mettono sopra di lei, che costa un disegno in più.
+     */
+    fun show(camera: Lens?, rotation: Int, chosen: CameraFilter?, paired: Boolean, window: PairRect?, look: Appearance?, shader: RenderEffect? = null,
+        sampled: Boolean = false) {
         if (lens != camera || degrees != rotation || dual != paired || crop != window) {
             lens = camera
             degrees = rotation
@@ -135,15 +146,29 @@ internal class Preview(context: Context, attach: (SurfaceTexture?) -> Unit) : Te
             crop = window
             transform()
         }
-        if (kind == effect && look == page) return
-        effect = kind
+        if (chosen == filter && look == page && shader === live && sampled == apart) return
+        filter = chosen
         page = look
-        val colors = look?.let(::pageColors) ?: kind?.let { EffectColors.matrix(it) }
-        setLayerPaint(colors?.let { Paint().apply { colorFilter = ColorMatrixColorFilter(it) } })
+        live = shader
+        apart = sampled
+        val colors = look?.let(::pageColors) ?: chosen?.takeIf { it.visible && shader == null }?.matrix()
+        val tint = colors?.let(::ColorMatrixColorFilter)
+        val paint = tint?.let { Paint().apply { colorFilter = it } }
+        setLayerPaint(paint.takeIf { !sampled })
+        val above = parent as? Tinted
+        above?.setLayerType(if (sampled && paint != null) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_NONE, paint.takeIf { sampled })
         if (Build.VERSION.SDK_INT >= 31) {
-            val radius = EffectColors.BLUR_RADIUS
-            setRenderEffect(if (kind == EffectKind.BLUR) RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP) else null)
+            val radius = if (chosen?.kind == EffectKind.BLUR) EffectColors.BLUR_RADIUS * chosen.strength else 0f
+            setRenderEffect(shader ?: if (radius > 0) RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
+                else tint?.takeIf { sampled }?.let(RenderEffect::createColorFilterEffect))
         }
+    }
+
+    /** L'immagine di adesso com'è, senza filtro, col lato corto di [side] punti; null se non c'è ancora. */
+    fun frame(side: Int): Bitmap? {
+        if (!isAvailable || width <= 0 || height <= 0) return null
+        val by = side.toFloat() / minOf(width, height)
+        return runCatching { getBitmap((width * by).roundToInt().coerceAtLeast(1), (height * by).roundToInt().coerceAtLeast(1)) }.getOrNull()
     }
 
     private fun transform() {
@@ -190,6 +215,11 @@ internal class Preview(context: Context, attach: (SurfaceTexture?) -> Unit) : Te
     }
 }
 
+/** Prima di Android 12 i colori sopra l'anteprima li tiene chi la contiene. */
+private class Tinted(context: Context, val preview: Preview) : FrameLayout(context) {
+    init { addView(preview) }
+}
+
 @Composable
 internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, controls: @Composable BoxScope.() -> Unit = {}) {
     val degrees = c.recordingDegrees ?: displayDegrees()
@@ -198,6 +228,7 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, control
         else Modifier.fillMaxSize()
     BoxWithConstraints(room) {
         val dual = c.pair != null
+        val live = liveFilter(c.filter)
         val look = if (dual) c.look else PairLook(layout = PairLayout.FIRST)
         val frameAspect = c.lenses.firstOrNull()?.recordingAspect(degrees) ?: (16f / 9)
         val geometry = PairGeometry(frameAspect)
@@ -291,9 +322,15 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, control
                     val layer = if (slot == null) -1f else if (inset) 1f else 0f
                     Box(Modifier.zIndex(layer).placed(frameWidth * rect.left, frameHeight * rect.top, frameWidth * rect.width, frameHeight * rect.height).then(surround).background(Color.Black)) {
                         AndroidView(
-                            factory = { context -> Preview(context) { c.surface(index, it) }.also { views[index] = it } },
+                            factory = { context ->
+                                val made = Preview(context) { c.surface(index, it) }.also { views[index] = it }
+                                if (Build.VERSION.SDK_INT < 31) Tinted(context, made) else made
+                            },
                             modifier = Modifier.fillMaxSize(),
-                            update = { it.show(lenses.getOrNull(index), degrees, c.effect, dual, crop, c.pageLook) },
+                            update = {
+                                val shown = (it as? Tinted)?.preview ?: it as Preview
+                                shown.show(lenses.getOrNull(index), degrees, c.filter, dual, crop, c.pageLook, live, c.filtersOpen)
+                            },
                         )
                         val point = mark?.takeIf { it.first == index }?.second
                         if (slot != null && !inset && (point != null || c.locked && index == 0)) {
