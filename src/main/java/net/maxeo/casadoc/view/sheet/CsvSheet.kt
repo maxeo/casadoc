@@ -28,9 +28,9 @@ object CsvSheet {
         }
     }
 
-    internal fun workbook(file: File, name: String, pieceCells: Int = PlainCells.PIECE_CELLS): Workbook = workbook(file.content(), name, pieceCells)
+    internal fun workbook(file: File, name: String, pieceCells: Int = PlainCells.pieceCells): Workbook = workbook(file.content(), name, pieceCells)
 
-    internal fun workbook(file: Content, name: String, pieceCells: Int = PlainCells.PIECE_CELLS): Workbook {
+    internal fun workbook(file: Content, name: String, pieceCells: Int = PlainCells.pieceCells): Workbook {
         if (file.size == 0L) throw UnreadableException(tr(R.string.common_file_empty))
         val input = file.input()
         try {
