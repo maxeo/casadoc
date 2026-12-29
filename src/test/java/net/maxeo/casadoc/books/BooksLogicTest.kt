@@ -11,6 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.util.Locale
 
 class BooksLogicTest {
@@ -71,6 +72,36 @@ class BooksLogicTest {
 
     @Test fun `da una frazione si torna alla stessa lettera`() {
         for (count in listOf(1, 7, 1000, 123_457)) for (letter in listOf(0, count / 3, count - 1)) assertEquals(letter, Fractions.letter(Fractions.of(letter, count), count))
+    }
+
+    // ---------------------------------------------------------------- nome nuovo
+
+    @Test fun `punto e segnalibri seguono l'audiolibro che cambia nome`() {
+        val file = File(folder.root, "books.txt")
+        val store = BookStore(file)
+        val from = File(folder.root, "vecchio.m4b")
+        val to = File(folder.root, "nuovo.m4b").also { it.writeBytes(ByteArray(70)) }
+        val (old, new) = listOf(from, to).map { Books.audioKey(it.name, 70) }
+        assertEquals(new, Books.audioKey(listOf(to)))
+        val text = BookStore.keyOf("un libro")
+        val other = BookStore.keyOf("un altro")
+        store.change(old) { it.copy(place = BookPlace(3, 0.5), opened = 5, bookmarks = listOf(Bookmark(BookPlace(1), "segno")), audio = AudioLink(listOf(from.path), listOf(9.0)), own = true) }
+        store.change(text) { it.copy(audio = AudioLink(listOf("/a.mp3", from.path), listOf(1.0, 2.0))) }
+        store.change(other) { it.copy(opened = 1) }
+        store.follow(from, to)
+        for (s in listOf(store, BookStore(file))) {
+            assertEquals(setOf(new, text, other), s.all().keys)
+            assertEquals(BookPlace(3, 0.5), s[new]!!.place)
+            assertEquals("segno", s[new]!!.bookmarks.single().text)
+            assertEquals(listOf(to.path), s[new]!!.audio!!.files)
+            assertEquals(listOf("/a.mp3", to.path), s[text]!!.audio!!.files)
+        }
+        assertTrue("vecchio" !in file.readText())
+        // con lo stesso nome ce n'era già uno, aperto dopo
+        store.change(old) { it.copy(opened = 2, chapterTitle = "di prima") }
+        store.follow(from, to)
+        assertEquals(5L, store[new]!!.opened)
+        assertNull(store[old])
     }
 
     // ---------------------------------------------------------------- migrazione

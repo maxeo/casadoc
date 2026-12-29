@@ -18,6 +18,7 @@ import net.maxeo.casadoc.audio.SeekableAudio
 import net.maxeo.casadoc.audio.SpeechExport
 import net.maxeo.casadoc.audio.SpeechReader
 import net.maxeo.casadoc.backup.auto.AutoBackups
+import net.maxeo.casadoc.books.AudioBook
 import net.maxeo.casadoc.books.ShelfScan
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.CopyContent
@@ -160,7 +161,7 @@ class CasadocApp : Application() {
         // subito: nate mentre la schermata si compone, un'altra parte dell'app non le potrebbe ancora leggere
         settings = AppSettings(this)
         DeveloperTools.start(this) { settings }
-        library = File(filesDir, "library").let { Library(it, freeSpace = it::roomLeft, dispose = ::dispose, vaults = vaults, projects = ProjectPlace(filesDir)) }
+        library = File(filesDir, "library").let { Library(it, freeSpace = it::roomLeft, dispose = ::dispose, vaults = vaults, projects = ProjectPlace(filesDir), moved = ::moved) }
         lock = AppLock(this)
         // subito, e prima di Vault.start che può dimenticare: nato alla prima lettura da un altro thread, la schermata che si stava
         // componendo non poteva leggerne l'elenco e l'app si chiudeva. Dal disco non legge ancora niente
@@ -212,6 +213,14 @@ class CasadocApp : Application() {
     private fun dispose(gone: File) = disposal.execute {
         ocr.forget(gone)
         gone.deleteRecursively()
+    }
+
+    /** Un audiolibro si riconosce dal nome, e il suo punto lo segue; quello che esce da un casadoc non ci lascia miniature e copie. */
+    private fun moved(from: File, to: File) {
+        if (AudioBook.isAudio(from.name) || AudioBook.isAudio(to.name)) bookStore.follow(from, to)
+        if (Library.ownerIn(from.path) == Library.ownerIn(to.path)) return
+        Thumbnails.forget(this, from)
+        SeekableAudio.forget(from, File(cacheDir, "audio"))
     }
 
     // cambiata la lingua o la grandezza del testo: i widget hanno ancora i testi di prima
