@@ -10,8 +10,11 @@ import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** Un file difficile, inventato e sempre uguale. [broken]: rovinato apposta, basta che si apra a metà o lo dica. */
-class HardCase(val name: String, val broken: Boolean = false, private val write: (File) -> Unit) {
+/**
+ * Un file difficile, inventato e sempre uguale. [broken]: rovinato apposta, basta che si apra a metà o lo dica. [outOfMemory]: oggi sul
+ * dispositivo finisce la memoria, ed è atteso finché qualcuno non lo sistema.
+ */
+class HardCase(val name: String, val broken: Boolean = false, val outOfMemory: Boolean = false, private val write: (File) -> Unit) {
     fun file(folder: File): File = File(folder, name).also { if (!it.exists()) write(it) }
 }
 
@@ -59,6 +62,101 @@ object HardCases {
                 },
             )
         }
+    }
+
+    // ---------------------------------------------------------------- grandi
+
+    /**
+     * I file molto grandi: sul PC durerebbero troppo, quindi HardCasesTest non li scrive e HardCasesDeviceTest li apre solo con `-e large 1`.
+     * Testi, tabelle e documenti sono fatti come quelli di tools/large-files/gen.py; l'ultima riga (o pagina) contiene «zafferano».
+     */
+    val large: List<HardCase> by lazy {
+        listOf(
+            HardCase("pdf-pages-long.pdf") { HardPdf.pages(it, 20_000, long = true) },
+            HardCase("text-long.txt") { longText(it, 60) },
+            HardCase("text-one-line.txt") { oneLine(it, 20) },
+            HardCase("table-wide.csv") { wideTable(it, 20_000, 300) },
+            HardCase("excel-many.xlsx") { manyCells(it, 1_000_000) },
+            // Blocco 7 del piano sui file grandi: l'albero di tutto il documento non sta in memoria
+            HardCase("word-huge.docx", outOfMemory = true) { hugeDocument(it, 400_000) },
+            HardCase("notes-long.md") { longNotes(it, 20) },
+            HardCase("zip-many.zip") { manyEntries(it, 60_000) },
+        )
+    }
+
+    private val SOME = "casa documento bolletta ricevuta contratto garanzia scadenza pagamento fattura numero importo totale cliente indirizzo telefono nota allegato pagina archivio lettera".split(' ')
+
+    private fun sentence(i: Int, count: Int = 12) = (0 until count).joinToString(" ") { SOME[(i * 7 + it * 3) % SOME.size] }
+
+    /** Scrive le righe date da [line] finché il file non arriva a [megabytes] MB, poi [last]. */
+    private fun upTo(file: File, megabytes: Int, last: String, line: (Int) -> String) = text(file) { w ->
+        var written = 0L
+        var i = 0
+        while (written < megabytes.toLong() shl 20) {
+            val next = line(i++)
+            w.write(next)
+            written += next.toByteArray().size
+        }
+        w.write(last)
+    }
+
+    private fun longText(file: File, megabytes: Int) = upTo(file, megabytes, "ultima riga con zafferano\n") { "${it.toString().padStart(9, '0')} ${sentence(it)} è già così\n" }
+
+    private fun oneLine(file: File, megabytes: Int) = text(file) { w ->
+        val chunk = (sentence(3, 2000) + " ").repeat(8)
+        repeat((megabytes shl 20) / chunk.length) { w.write(chunk) }
+        w.write("zafferano")
+    }
+
+    private fun longNotes(file: File, megabytes: Int) = upTo(file, megabytes, "Fine con zafferano.\n") {
+        "## Capitolo $it\n\n${sentence(it, 60)}.\n\n- ${sentence(it + 1, 6)}\n- **${sentence(it + 2, 4)}**\n\n| a | b |\n|---|---|\n| $it | ${it * 2} |\n\n"
+    }
+
+    private fun wideTable(file: File, rows: Int, columns: Int) = text(file) { w ->
+        w.write((listOf("Numero", "Voce", "Importo", "Data") + (5..columns).map { "Colonna $it" }).joinToString(";", postfix = "\n"))
+        for (r in 1..rows) {
+            w.write("$r;${SOME[r % 20]} $r;${"%.2f".format(java.util.Locale.ROOT, r * 0.25)};2026-${(1 + r % 12).toString().padStart(2, '0')}-${(1 + r % 28).toString().padStart(2, '0')}")
+            for (c in 5..columns) w.write(";${SOME[(r + c) % 20]}")
+            w.write("\n")
+        }
+        w.write("0;zafferano;0;2026-01-01\n")
+    }
+
+    /** Dieci colonne: le prime due con testi condivisi tutti diversi, le altre numeri. */
+    private fun manyCells(file: File, rows: Int) = zip(file) {
+        val ns = "xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"$R\""
+        put("[Content_Types].xml", "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
+            listOf("workbook" to "sheet.main", "sheet" to "worksheet", "styles" to "styles", "strings" to "sharedStrings").joinToString("") { (n, t) -> "<Override PartName=\"/xl/$n.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.$t+xml\"/>" } + "</Types>")
+        put("_rels/.rels", relationships(Triple("r1", "officeDocument", "xl/workbook.xml")))
+        put("xl/_rels/workbook.xml.rels", relationships(Triple("r1", "worksheet", "sheet.xml"), Triple("r2", "styles", "styles.xml"), Triple("r3", "sharedStrings", "strings.xml")))
+        put("xl/workbook.xml", "<workbook $ns><sheets><sheet name=\"Dati\" sheetId=\"1\" r:id=\"r1\"/></sheets></workbook>")
+        put("xl/styles.xml", "<styleSheet $ns><fonts><font/></fonts><fills><fill/></fills><borders><border/></borders><cellStyleXfs><xf/></cellStyleXfs><cellXfs><xf/></cellXfs></styleSheet>")
+        put("xl/strings.xml") { w ->
+            w.write("<sst $ns>")
+            for (i in 0 until rows * 2) w.write("<si><t>${SOME[i % 20]} $i</t></si>")
+            w.write("</sst>")
+        }
+        put("xl/sheet.xml") { w ->
+            w.write("<worksheet $ns><sheetData>")
+            for (r in 1..rows) {
+                w.write("<row r=\"$r\"><c r=\"A$r\" t=\"s\"><v>${r * 2 - 2}</v></c><c r=\"B$r\" t=\"s\"><v>${r * 2 - 1}</v></c>")
+                for (c in 'C'..'J') w.write("<c r=\"$c$r\"><v>${r.toLong() * (c - 'A' + 1) * 0.5}</v></c>")
+                w.write("</row>")
+            }
+            w.write("</sheetData></worksheet>")
+        }
+    }
+
+    private fun hugeDocument(file: File, paragraphs: Int) = docx(file) { w ->
+        for (i in 0 until paragraphs) w.write("<w:p><w:r><w:t>$i ${sentence(i, 40)}.</w:t></w:r></w:p>")
+        w.write("<w:p><w:r><w:t>zafferano</w:t></w:r></w:p>")
+    }
+
+    private fun manyEntries(file: File, entries: Int) = zip(file) {
+        for (i in 0 until entries) {
+            put("cartella${(i / 1000).toString().padStart(4, '0')}/sotto${i % 1000 / 100}/file${i.toString().padStart(7, '0')}.txt", "file $i\n")
+        }
+        put("zafferano.txt", "ultimo\n")
     }
 
     // ---------------------------------------------------------------- file
