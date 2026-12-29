@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="text_markdown_parts">파일이 매우 길어 장 링크는 이미 연 장에서만 작동합니다.</string>
+    <string name="text_markdown_parts">파일이 매우 깁니다. 챕터 링크는 지금 읽고 있는 부분에서 가까운 챕터에만 작동합니다.</string>
 </resources>

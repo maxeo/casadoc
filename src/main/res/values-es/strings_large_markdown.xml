@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="text_markdown_parts">El archivo es muy largo: los enlaces a los capítulos solo funcionan con los ya abiertos.</string>
+    <string name="text_markdown_parts">El archivo es muy largo: los enlaces a los capítulos solo funcionan para los cercanos al punto que estás leyendo.</string>
 </resources>
