@@ -59,7 +59,7 @@ class LongExportDeviceTest {
         lateinit var player: CompositionPlayer
         val ready = CompletableFuture<Unit>()
         main.runOnMainSync {
-            val montage = Montage(project, plan.width, plan.height, { f, t -> Sources.frame(f, t, plan.width, plan.height) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, { sources.info(it)?.audio == true }, live = true)
+            val montage = Montage(project, plan.width, plan.height, { f, t, pose -> Sources.frame(f, t, plan.width, plan.height, pose) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, { sources.info(it)?.audio == true }, live = true)
             player = CompositionPlayer.Builder(context).build()
             player.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_READY) ready.complete(Unit) }
