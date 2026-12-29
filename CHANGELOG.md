@@ -18,6 +18,8 @@ The section of a version becomes the notes of its GitHub release.
 - Hide data in a photo: from its menu or from “Edit photo”, CasaDoc finds phone numbers, emails, IBANs, card numbers, Italian tax codes and faces and suggests what to cover. You choose which ones, add others with a finger, and cover them with a solid color, pixels or a blur. You always get a new copy, without location, camera data or hidden thumbnails: check it before sending it
 - Cut out a photo with a tap: “Cut out”, in “Retouch” and in the advanced editor, keeps what you tap and lets you make the background transparent, a color, another photo or blurred. The edge can be corrected with the brushes. The first time it asks to download a file from GitHub (27 MB); your photo never leaves the phone, and afterwards it also works without a connection
 - When a document enters the vault, the thumbnails made while it had another name, or was in the trash, are deleted too, along with the cover on the bookshelf and the copy used to listen to it. Those left by earlier versions go the first time you open the app
+- When a document enters the vault, nothing stays outside any more of the bookmarks of an audiobook you rename, the text recognized in a layered picture before you changed it, or the thumbnails of an attachment deleted from a document and restored as a file
+- An audiobook in Documents keeps your place and bookmarks when you rename it
 - In very long texts, code and logs, search looks through the whole file and takes you to each result, with the count growing while it works. Scrolling a long file no longer makes the page use more and more memory
 
 ## 0.4.13

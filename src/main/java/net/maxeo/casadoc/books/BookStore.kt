@@ -84,6 +84,19 @@ class BookStore(private val file: File) {
         return next
     }
 
+    /** L'audio [from] adesso è [to]: punto e segnalibri lo seguono, e col nome vecchio non resta niente. */
+    @Synchronized fun follow(from: File, to: File) {
+        val map = load()
+        val (old, new) = listOf(from, to).map { Books.audioKey(it.name, to.length()) }
+        val own = map[old]
+        val linked = map.filterValues { from.path in it.audio?.files.orEmpty() }.keys
+        if (own == null && linked.isEmpty()) return
+        for (key in linked) map[key] = map.getValue(key).let { r -> r.copy(audio = r.audio!!.copy(files = r.audio.files.map { if (it == from.path) to.path else it })) }
+        // se ce n'era già uno con quel nome e quella misura vale l'ultimo aperto
+        if (own != null && old != new) map.remove(old)!!.let { r -> if ((map[new]?.opened ?: -1) <= r.opened) map[new] = r }
+        save(map)
+    }
+
     @Synchronized fun remove(key: String) {
         val map = load()
         if (map.remove(key) != null) save(map)
