@@ -91,6 +91,8 @@ import net.maxeo.casadoc.ui.intro.IntroScreen
 import net.maxeo.casadoc.ui.pdf.PdfToolsHost
 import net.maxeo.casadoc.ui.retouch.LocalCovered
 import net.maxeo.casadoc.ui.retouch.RetouchScreens
+import net.maxeo.casadoc.ui.web.AskingDialog
+import net.maxeo.casadoc.ui.web.WebAccessScreen
 import net.maxeo.casadoc.widget.WidgetCreation
 import java.io.File
 
@@ -228,9 +230,11 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
                 model.editing.session?.let { FileEditorScreen(model, it) }
                 PdfToolsHost(model)
                 RetouchScreens(model)
+                net.maxeo.casadoc.ui.code.CodeScreens(model, files)
                 net.maxeo.casadoc.ui.studio.StudioScreens(model)
                 model.office.session?.let { OfficeEditorScreen(model, it) }
                 if (model.backups.open) BackupScreen(model)
+                if (model.webOpen) WebAccessScreen(model)
                 VaultHost(model)
                 net.maxeo.casadoc.ui.books.BooksHost(model)
                 if (camera == null && projectCamera == null) GuidesScreen(model)
@@ -261,6 +265,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
         Dialogs(model)
         net.maxeo.casadoc.ui.vault.VaultItemsDialogs(model)
         FileDialogs(files)
+        AskingDialog(model)
         WidgetCreation(model)
     }
 }

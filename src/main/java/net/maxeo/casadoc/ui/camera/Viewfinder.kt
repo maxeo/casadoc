@@ -76,7 +76,7 @@ import net.maxeo.casadoc.video.target
 
 /** Anche girando il telefono di 180° la rotazione cambia, ma le misure restano uguali. */
 @Composable
-private fun displayDegrees(): Int {
+internal fun displayDegrees(): Int {
     val view = LocalView.current
     var degrees by remember(view) { mutableStateOf(0) }
     DisposableEffect(view) {
@@ -102,7 +102,7 @@ private fun pageColors(look: Appearance): FloatArray? = when (look) {
     Appearance.VIVID -> EffectColors.matrix(ColorTuning(brightness = .2f, contrast = .2f, saturation = .6f))
 }
 
-private class Preview(context: Context, attach: (SurfaceTexture?) -> Unit) : TextureView(context) {
+internal class Preview(context: Context, attach: (SurfaceTexture?) -> Unit) : TextureView(context) {
     private var lens: Lens? = null
     private var degrees = 0
     private var effect: EffectKind? = null

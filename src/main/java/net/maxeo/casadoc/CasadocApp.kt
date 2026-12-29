@@ -14,9 +14,11 @@ import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.audio.AudioPlayer
 import net.maxeo.casadoc.audio.FileAudioPlayer
 import net.maxeo.casadoc.audio.Recordings
+import net.maxeo.casadoc.audio.SeekableAudio
 import net.maxeo.casadoc.audio.SpeechExport
 import net.maxeo.casadoc.audio.SpeechReader
 import net.maxeo.casadoc.backup.auto.AutoBackups
+import net.maxeo.casadoc.books.ShelfScan
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.CopyContent
 import net.maxeo.casadoc.content.MemoryBudget
@@ -25,6 +27,7 @@ import net.maxeo.casadoc.files.index.Indexer
 import net.maxeo.casadoc.l10n.AndroidTexts
 import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.l10n.Texts
+import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.cloud.Remotes
 import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.library.MadeFiles
@@ -36,11 +39,13 @@ import net.maxeo.casadoc.ocr.OcrEngine
 import net.maxeo.casadoc.ocr.OcrStore
 import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.files.FileJobs
+import net.maxeo.casadoc.ui.web.CodeReader
 import net.maxeo.casadoc.vault.Vault
 import net.maxeo.casadoc.vault.VaultContent
 import net.maxeo.casadoc.vault.VaultDisk
 import net.maxeo.casadoc.vault.VaultPlace
 import net.maxeo.casadoc.video.ProjectPlace
+import net.maxeo.casadoc.web.WebAccess
 import net.maxeo.casadoc.widget.Widgets
 import java.io.File
 import java.util.UUID
@@ -90,6 +95,9 @@ class CasadocApp : Application() {
     /** Le operazioni lunghe sui file del telefono. */
     val files by lazy { FileJobs(this).also { widgets.follow(it.revision) } }
 
+    /** Il modello per scontornare le foto, e il suo scaricamento. */
+    val cutout by lazy { CutoutDownload(noBackupFilesDir) { fetch -> (files.state.value == null).also { files.start(UiText(R.string.cutout_downloading), block = fetch) } } }
+
     /** I file aperti di recente. */
     lateinit var recents: RecentFiles
         private set
@@ -102,6 +110,14 @@ class CasadocApp : Application() {
 
     /** I collegamenti ai posti in rete. */
     val remotes by lazy { Remotes(this, scope, ::dispose) { shown } }
+
+    private val serving = lazy { WebAccess(this) { CodeReader.scans(this) } }
+
+    /** «Dal computer»: la pagina che si apre dal browser, sulla stessa rete. */
+    val web by serving
+
+    /** Lo stesso, se è già servito a qualcosa. */
+    val webOrNull get() = if (serving.isInitialized()) web else null
 
     /** Le copie di sicurezza che si fanno da sole. */
     val autoBackups by lazy { AutoBackups(this) }
@@ -124,6 +140,9 @@ class CasadocApp : Application() {
 
     /** Il documento che si sta scrivendo: chi lo cambia da fuori passa da lì ([DocumentSession.outside]). */
     var writing: DocumentSession? = null
+
+    /** Per ogni finestra dell'app, le voci di Documenti che ha aperte ([AppViewModel.inHand]). Dal thread principale. */
+    val inHand = LinkedHashSet<() -> List<String>>()
 
     /** Cresce a ogni modifica della libreria: chi mostra qualcosa rilegge. */
     val revision = MutableStateFlow(0)
@@ -166,6 +185,8 @@ class CasadocApp : Application() {
             withContext(Dispatchers.IO) {
                 shareFolder().deleteRecursively()
                 Thumbnails.tidy(this@CasadocApp)
+                SeekableAudio.tidy(File(cacheDir, "audio"))
+                ShelfScan.tidy(File(cacheDir, "books"))
                 // quello che si stava facendo quando l'app è caduta
                 WorkFiles.tidy()
                 CameraMaking.tidy(this@CasadocApp)

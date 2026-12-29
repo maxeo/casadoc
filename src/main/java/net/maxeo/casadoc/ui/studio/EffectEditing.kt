@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import net.maxeo.casadoc.EditorSession
+import net.maxeo.casadoc.photoedit.Adjustment
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Edits
@@ -17,6 +18,8 @@ import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.PairPoint
+import net.maxeo.casadoc.video.Framing
+import net.maxeo.casadoc.video.Pose
 import net.maxeo.casadoc.video.SecondSpan
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
@@ -41,6 +44,9 @@ internal class EffectEditing(private val session: EditorSession, private val pre
 
     var current by mutableStateOf<EffectKind?>(null)
         private set
+
+    /** Fra le regolazioni di [EffectKind.GRADE], quella di cui si vedono i cursori; null per la prima. */
+    var picked by mutableStateOf<Class<out Adjustment>?>(null)
 
     private var draft by mutableStateOf<Effect?>(null)
 
@@ -129,6 +135,15 @@ internal class EffectEditing(private val session: EditorSession, private val pre
         current = kind
     }
 
+    /** [to] nel tratto, in un passo solo: per le scelte che si fanno con un tocco, anche se l'effetto non c'è ancora. */
+    fun change(to: Effect) {
+        val span = target ?: return
+        settle(commit = true)
+        val next = session.project.with(to, span)
+        if (next != session.project) session.step(next)
+        current = to.kind
+    }
+
     /** Fa vedere [to] sul video, senza toccare il progetto. */
     fun attempt(to: Effect) {
         val span = target ?: return
@@ -196,6 +211,9 @@ internal data class Shots(
     val subject: Int,
     /** Il pezzo a due camere, senza effetti: dice fin dove arriva la seconda. */
     private val pair: Clip?,
+    private val firstPose: Pose = Pose(), private val secondPose: Pose = Pose(),
+    /** Vedi [VideoProject.fill]. */
+    private val fill: Boolean = false,
 ) {
     /** Se si può togliere un colore: solo a una ripresa che ne ha sotto un'altra. */
     val keyed get() = second != null
@@ -203,6 +221,10 @@ internal data class Shots(
 
     fun file(index: Int) = if (index == 0 || second == null) first else second
     fun at(index: Int) = if (index == 0) firstAt else secondAt
+    fun pose(index: Int) = if (index == 0 || second == null) firstPose else secondPose
+
+    /** La forma della ripresa [index], messa dritta; null se non si legge. Bloccante. */
+    fun shape(sources: Sources, index: Int) = pose(index).aspect(sources.aspect(file(index)))
 
     /** Il fotogramma della ripresa [index], nella forma [aspect] con le bande nere. Bloccante. */
     fun frame(sources: Sources, index: Int, aspect: Float, side: Int = SIDE): Bitmap? {
@@ -210,7 +232,7 @@ internal data class Shots(
         val h = if (aspect >= 1) (side / aspect).toInt().coerceAtLeast(1) else side
         val at = if (index == 0 || pair == null || second == null) at(index)
         else (SecondSpan.of(pair, sources.length(second)) ?: return null).let { secondAt.coerceIn(it.from, maxOf(it.from, it.to - 1)) }
-        return Sources.frame(file(index), at, w, h)
+        return Sources.frame(file(index), at, w, h, pose(index))
     }
 
     /** Il colore sotto [point], da 0 a 1 sul video; null se lì la ripresa davanti non c'è. Bloccante. */
@@ -219,7 +241,7 @@ internal data class Shots(
         val look = checkNotNull(look)
         val geometry = PairGeometry(aspect)
         val rect = geometry.slot(look, index)?.takeIf { point in it } ?: return null
-        val part = geometry.crop(rect, sources.aspect(file(index)) ?: aspect, look.framing(index), framed = false, fill = false)
+        val part = geometry.crop(rect, shape(sources, index) ?: aspect, look.framing(index), framed = fill && look.framing(index) == Framing(), fill = false)
         val image = frame(sources, index, aspect) ?: return null
         return KeyColors.mean(image, part.left + part.width * (point.x - rect.left) / rect.width, part.top + part.height * (point.y - rect.top) / rect.height)
     }
@@ -236,10 +258,11 @@ internal data class Shots(
             val at = Edits.fileTime(p, index, here)
             if (o != null) return (o.start + here - o.at).let {
                 val below = Tracks.below(p, o.track, here)
-                Shots(below?.file ?: c.file, below?.let { b -> b.start + here - b.at } ?: at, o.file, it, o.lookAt(it), 1, null)
+                Shots(below?.file ?: c.file, below?.let { b -> b.start + here - b.at } ?: at, o.file, it, o.lookAt(it), 1, null, below?.pose ?: c.pose, o.pose, p.fill)
             }
             val s = c.second
-            return Shots(c.file, at, s?.file, at + (s?.offset ?: 0), s?.lookAt(at), 0, c.copy(effects = emptyList(), second = s?.copy(effects = null)).takeIf { s != null })
+            return Shots(c.file, at, s?.file, at + (s?.offset ?: 0), s?.lookAt(at), 0, c.copy(effects = emptyList(), second = s?.copy(effects = null)).takeIf { s != null },
+                c.pose, s?.pose ?: c.pose, p.fill)
         }
     }
 }

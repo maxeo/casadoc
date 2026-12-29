@@ -148,7 +148,7 @@ class MontageExport(
     }
 
     private fun montage(curves: DuckCurves, toneMap: Int, hardware: Int) = (shown?.let { it.width to it.height } ?: (2 to 2)).let { (w, h) ->
-        Montage(project, w, h, { f, t -> Sources.frame(f, t, w, h) }, { listOf(ClipSoundProcessor(it.sound)) }, curves::processors, shown?.losesHdr == true, sources::length, sources::aspect,
+        Montage(project, w, h, { f, t, pose -> Sources.frame(f, t, w, h, pose) }, { listOf(ClipSoundProcessor(it.sound)) }, curves::processors, shown?.losesHdr == true, sources::length, sources::aspect,
             sources::audio, toneMap, hardware = hardware)
     }
 

@@ -72,6 +72,25 @@ class WidgetLogicTest {
         scope.cancel()
     }
 
+    /** Quello che si ricorda ha il percorso di quando lo si ascoltava: il documento intanto può aver cambiato nome. */
+    @Test fun forgottenWithAnotherName() {
+        val home = "/data/library/documents/${java.util.UUID.randomUUID()}/file"
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        var stored: String? = null
+        val player = MutableStateFlow(now("k", true))
+        val memory = ListeningMemory(scope, { stored }, { stored = it }, { 0 }) { }
+        memory.follow(ListeningSource.FILE, player, { 10.0 }) { "$home/vecchio.ogg" }
+        memory.forget(setOf("/data/library/documents/${java.util.UUID.randomUUID()}/file/vecchio.ogg"))
+        assertEquals("k", Listened.decode(stored)!!.key)
+        memory.forget(setOf("$home/nuovo.ogg"))
+        assertNull(memory.last)
+        assertNull(stored)
+        player.value = now("k", false)
+        player.value = now("k", true)
+        assertNull(stored)
+        scope.cancel()
+    }
+
     /** Il file entra in cassaforte mentre suona: non resta niente, e chi suona ancora non lo riscrive. */
     @Test fun forgottenForGood() {
         val scope = CoroutineScope(Dispatchers.Unconfined)

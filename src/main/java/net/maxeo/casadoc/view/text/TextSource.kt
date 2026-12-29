@@ -6,6 +6,9 @@ import net.maxeo.casadoc.view.Html
 import net.maxeo.casadoc.view.Layout
 import net.maxeo.casadoc.view.PageInfo
 import net.maxeo.casadoc.view.PageSource
+import net.maxeo.casadoc.view.SearchStep
+import net.maxeo.casadoc.view.Searchable
+import net.maxeo.casadoc.view.TextHit
 
 /**
  * Un testo mostrato a parti, coi colori di [language] se c'è. Con [head] la prima parte è un'altra vista dello stesso file (un albero,
@@ -17,13 +20,24 @@ internal open class TextSource(
     private val numbered: Boolean = language != null,
     private val head: String? = null,
     warnings: List<String> = emptyList(),
-) : PageSource() {
+) : PageSource(), Searchable {
     private val before = if (head == null) 0 else 1
 
     // com'era rimasto il colore in fondo a ogni parte: una parte aperta saltando avanti comincia da capo
     private val states = HashMap<Int, PaintState>()
 
-    override val info = PageInfo(Layout.FLOW, "text", List(file.parts + before) { "" }, warnings = warnings, script = true)
+    override val info = PageInfo(Layout.FLOW, "text", List(file.parts + before) { "" }, warnings = warnings, script = true, searchable = file.parts > 1)
+
+    // le parti della pagina vengono dopo l'altra vista, quelle del file cominciano da zero
+    override fun search(query: String, from: Int): SearchStep {
+        val step = TextSearch.step(query, from - before, file.parts, split, texts = ::texts)
+        return SearchStep(step.hits.map { TextHit(it.part + before, it.line, it.column, it.length) }, if (step.next < 0) -1 else step.next + before)
+    }
+
+    /** Il testo di una parte come lo scrive [body]; con [split] ogni a capo è una riga della pagina. */
+    protected open fun texts(part: Int) = listOf(file.text(part))
+
+    protected open val split = true
 
     override fun html(part: Int): String = when {
         part < before -> head!!

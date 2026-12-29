@@ -5,6 +5,9 @@ import net.maxeo.casadoc.video.ClipSound
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.ExportPlan
+import net.maxeo.casadoc.video.Framing
+import net.maxeo.casadoc.video.PairGeometry
+import net.maxeo.casadoc.video.PairRect
 import net.maxeo.casadoc.video.PairBorder
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
@@ -104,6 +107,7 @@ internal class OutTimeline(
                 for (o in p.overlays.filter { it.track == t }.sortedBy { it.at }) {
                     effects(o.effects)
                     sound(o.sound)
+                    if (o.pose.changes) losses.add(LossKind.TURN)
                     val at = rate.frame(o.at)
                     val media = media.getValue(o.file)
                     val to = minOf(rate.frame(o.until), length)
@@ -139,6 +143,7 @@ internal class OutTimeline(
             p.clips.forEachIndexed { i, c ->
                 effects(c.effects)
                 sound(c.sound)
+                if (c.pose.changes) losses.add(LossKind.TURN)
                 val at = rate.frame(starts[i])
                 val media = media.getValue(c.file)
                 val length = maxOf(1, rate.frame(starts[i] + c.length) - at)
@@ -146,7 +151,7 @@ internal class OutTimeline(
                 val place = c.framing?.let { f ->
                     if (f.moves.any { m -> m.at < c.end && !same(m.framing.zoom - f.at(c.start).zoom, m.framing.x - f.at(c.start).x, m.framing.y - f.at(c.start).y) }) losses.add(LossKind.MOVES)
                     Placement.of(f.at(c.start), media.aspect, aspect)
-                } ?: Placement()
+                } ?: if (p.fill) Placement.of(Framing(), media.aspect, aspect) else Placement()
                 val (on, gain) = soundOf(media, c.sound)
                 items += OutItem(media, at, source, length, place, false, on, gain, items.lastOrNull()?.let { transition(i, it, media, source) })
             }
@@ -205,15 +210,21 @@ internal class OutTimeline(
             cuts.forEachIndexed { k, (a, made) ->
                 val b = cuts.getOrNull(k + 1)?.first ?: to
                 val l = made.copy(tilt = if (made.layout == PairLayout.HALVES) turned(made) else made.tilt)
-                val place = Placement.of(l, 1, media.aspect, aspect)
+                val place = placed(l, 1, media.aspect)
                 main += OutItem(media, a, if (media.still) 0 else maxOf(0, a + source), b - a, place ?: Placement(), place == null, sound.first, sound.second)
                 if (onFirst && !p.hiddenFirst && changesFirst(l)) for (c in first) {
                     val s = maxOf(a, c.at)
                     val e = minOf(b, c.end)
-                    if (e > s) copies += OutItem(c.media, s, if (c.media.still) 0 else c.source + s - c.at, e - s, checkNotNull(Placement.of(l, 0, c.media.aspect, aspect)), false, OutSound.NONE, 0f)
+                    if (e > s) copies += OutItem(c.media, s, if (c.media.still) 0 else c.source + s - c.at, e - s, checkNotNull(placed(l, 0, c.media.aspect)), false, OutSound.NONE, 0f)
                 }
             }
         }
+
+        /** Con «Riempi», a tutto schermo e senza un'inquadratura fatta a mano, l'immagine copre il fotogramma. */
+        private fun placed(l: PairLook, index: Int, source: Double) =
+            if (p.fill && l.layout != PairLayout.HALVES && PairGeometry(aspect.toFloat()).slot(l, index) == PairRect.FULL && l.framing(index) == Framing()) Placement.of(Framing(), source, aspect)
+                .copy(opacity = if (l.inset(index)) l.opacity.toDouble() else 1.0)
+            else Placement.of(l, index, source, aspect)
 
         private fun changesFirst(l: PairLook) = l.layout == PairLayout.HALVES || l.inset(0)
 
@@ -222,8 +233,8 @@ internal class OutTimeline(
         private fun effects(all: List<Effect>) {
             val on = all.filter { it.amount > 0 }.map { it.kind }
             if (EffectKind.KEY in on) losses.add(LossKind.GREEN_SCREEN)
-            if (on.any { it == EffectKind.COLOR || it in EffectKind.PRESETS }) losses.add(LossKind.COLORS)
-            if (on.any { it != EffectKind.KEY && it != EffectKind.COLOR && it !in EffectKind.PRESETS }) losses.add(LossKind.EFFECTS)
+            if (on.any { it == EffectKind.COLOR || it == EffectKind.GRADE || it in EffectKind.PRESETS }) losses.add(LossKind.COLORS)
+            if (on.any { it != EffectKind.KEY && it != EffectKind.COLOR && it != EffectKind.GRADE && it !in EffectKind.PRESETS }) losses.add(LossKind.EFFECTS)
         }
 
         private fun sound(s: ClipSound) {

@@ -86,6 +86,7 @@ internal val PhotoTool.icon get() = when (this) {
     PhotoTool.FILTERS -> FilterIcon
     PhotoTool.TEXT -> WordsIcon
     PhotoTool.DRAW -> PencilIcon
+    PhotoTool.CUTOUT -> CutoutIcon
     PhotoTool.SELECT -> SelectIcon
     PhotoTool.RETOUCH -> HealIcon
     PhotoTool.MASK -> MaskIcon
@@ -100,6 +101,7 @@ internal val PhotoTool.label get() = when (this) {
     PhotoTool.FILTERS -> R.string.photoedit_filters
     PhotoTool.TEXT -> R.string.photoedit_text
     PhotoTool.DRAW -> R.string.photoedit_draw
+    PhotoTool.CUTOUT -> R.string.cutout_title
     PhotoTool.SELECT -> R.string.photoedit_select
     PhotoTool.RETOUCH -> R.string.photoedit_retouch
     PhotoTool.MASK -> R.string.photoedit_mask
@@ -114,6 +116,7 @@ internal val PhotoTool.detail get() = when (this) {
     PhotoTool.FILTERS -> R.string.photoedit_filters_detail
     PhotoTool.TEXT -> R.string.photoedit_text_detail
     PhotoTool.DRAW -> R.string.photoedit_pen_brush_detail
+    PhotoTool.CUTOUT -> R.string.cutout_tap
     PhotoTool.SELECT -> R.string.photoedit_select_detail
     PhotoTool.RETOUCH -> R.string.photoedit_brush_heal_detail
     PhotoTool.MASK -> R.string.photoedit_mask_detail

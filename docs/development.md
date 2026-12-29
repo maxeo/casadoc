@@ -25,6 +25,12 @@ To look at a viewer without a phone, open files in the real page with
 `./gradlew testDebugUnitTest --tests '*PreviewTest' "-Ppreview=/path/a.docx;/path/b.docx"`: screenshots go to `build/preview/`. It needs Python
 with Playwright (`PREVIEW_PYTHON`) and Edge.
 
+To measure the code reader on a folder of pictures (JPEG and PNG, subfolders included; table in `build/codes-folder.md`):
+
+```bash
+./gradlew testDebugUnitTest --tests '*CodeFolderTest' -Pcodes=/path/pictures
+```
+
 Documents that are hard to open (very long, broken, full of unusual features) are written on the spot by `src/cases/`, shared by the tests on
 the computer and on a device; nothing big is tracked. The usual unit tests open the broken ones. To measure them all, each in its own JVM with
 256 MB, together with any other file found in the folder (table in `build/measure.md`):
@@ -150,8 +156,11 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `edit/office/` | correcting docx and xlsx in place: only the bytes of the touched XML change |
 | `content/` | what a reader opens (`Content`): a file, or bytes that are not on disk in clear; how Android and the libraries read it |
 | `view/` | the readers: from a file to a page |
+| `code/` | QR codes and barcodes without Android: from an image to the codes in it (`CodeReader`; how the image is prepared is in `CodePrep`, where a code may be in `CodeSpots`), what they say and how to write them |
 | `cloud/` | remote folders: the `RemoteStore` contract and one folder per service (WebDAV, S3, SFTP, SMB) |
+| `web/`, `ui/web/` | “From your computer”: a small HTTP server without Android (`HttpServer`), who gets in (`Access`), the addresses (`WebSite`), what is reached (`Shelf`: documents and phone), the switch and its service (`WebAccess`, `WebService`). The page is in `assets/web-access/` |
 | `media/`, `audio/`, `photo/`, `pdf/`, `ocr/` | video, sound and read aloud, image decoders, PDF, text recognition |
+| `vision/` | what a picture shows, without UI, found on the phone: `FaceFinder` gives the faces. LiteRT runs the models of `assets/vision/`, on the processor only; `tools/vision/yunet.py` makes the one for faces. `CutoutEngine` finds the thing tapped in a photo, with a model that is not in the app: `CutoutModel` holds its address, size and SHA-256, `tools/vision/cutout.py` packs it |
 | `camera/` | Camera2 sessions, recording with MediaRecorder, microphone levels and publishing videos to MediaStore |
 | `ui/camera/` | viewfinder, camera controls and lifecycle |
 | `retouch/` | cropping and adjusting photos, trimming videos, without UI: geometry, colors, EXIF, JPEG and PNG written in strips |
@@ -166,7 +175,8 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `widget/` | the home screen widgets (`RemoteViews`, no library): `Widgets` says when to redraw, `WidgetReader` what to show, `WidgetDrawing` how |
 
 The sample files offered in the introduction are made by `tools/samples/pack.py` and published in a GitHub release of their own
-(`samples-N`); `samplefiles/SamplePack.kt` holds their address, size and SHA-256. Changed files go under a new tag, never over published ones.
+(`samples-N`); `samplefiles/SamplePack.kt` holds their address, size and SHA-256. The model for cutting out photos works the same way (`cutout-N`,
+`vision/CutoutModel.kt`). Changed files go under a new tag, never over published ones.
 
 Outside the app: `web/` is the source of the text editor (TypeScript, CodeMirror 6), `visit-view/` holds the functions shared by those who
 show a recorded visit, `tools/casadoc.mjs` creates and checks `.casadoc` files.
@@ -174,10 +184,17 @@ show a recorded visit, `tools/casadoc.mjs` creates and checks `.casadoc` files.
 Rules that hold everywhere:
 
 - **Network only for the user's connections.** Only the code in `cloud/` opens connections, and only to servers the user has added; the one
-  exception is `samplefiles/`, which downloads the sample files from GitHub when the user asks for them. The APK's
+  exception is `samplefiles/`, which downloads from GitHub the sample files and the model for cutting out photos, each only when the user asks
+  for it. Nothing of the photo is sent. Only `web/` accepts connections: from the local network, while the user keeps “From your computer” on.
+  The APK's
   permissions must be exactly those in `.github/permissions.txt`: the workflows check it, so a library cannot slip one in.
 - **Pages have no network.** Every WebView goes through `ui/SealedWeb.kt`, and its client answers every request. After touching one, run
   `SealedWebTest` on a device: hostile files try every way out, and a local server must hear nothing.
+- **The local page trusts nobody.** The addresses it answers are the closed list in `web/WebSite.kt`. What it can reach comes only from a
+  `Shelf`, which checks every path again after resolving links; the vault, the app's own folders and settings are in none. Backups never
+  come out: a renamed one shows in the phone's list, but its first bytes give it away. Names are compared only through `folded`, because the
+  phone's storage ignores case and may ignore invisible characters. Whatever reads a document for a while holds a `Passage`, which stops it
+  when the document enters the vault. Every change needs the session's sign and our own `Origin`. After touching `web/`, run its unit tests and `WebAccessTest` on an emulator.
 - **Files are not trusted.** Whatever comes from a file goes through `Html.text`, `Html.attribute` or `Html.link`; scripts in a file never run;
   rows, images and depth have limits. A broken file gives an `UnreadableException` with a clear message, never a crash.
 - **Nothing is half written.** Files are written aside and take their name only when complete.

@@ -13,6 +13,7 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import androidx.media3.common.MimeTypes
 import net.maxeo.casadoc.retouch.VideoSource
+import net.maxeo.casadoc.video.Pose
 import net.maxeo.casadoc.video.SourceInfo
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -118,13 +119,16 @@ class Sources(private val context: Context) {
             }
         }.getOrDefault(0)
 
-        /** Il fotogramma di [file] all'istante [at] (una foto: lei), dentro un riquadro [w]×[h] con le bande nere. Null se non si legge. */
-        fun frame(file: File, at: Long, w: Int, h: Int): Bitmap? {
+        /** Il fotogramma di [file] all'istante [at] (una foto: lei), messo dritto con [pose], dentro un riquadro [w]×[h] con le bande nere. Null se non si legge. */
+        fun frame(file: File, at: Long, w: Int, h: Int, pose: Pose = Pose()): Bitmap? {
+            // con un quarto di giro si legge coricato nel riquadro coricato
+            val bw = if (pose.sideways) h else w
+            val bh = if (pose.sideways) w else h
             val picture = runCatching {
                 if (isPhoto(file)) {
                     val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeFile(file.path, o)
-                    o.inSampleSize = generateSequence(1) { it * 2 }.first { o.outWidth / (it * 2) < w && o.outHeight / (it * 2) < h }
+                    o.inSampleSize = generateSequence(1) { it * 2 }.first { o.outWidth / (it * 2) < bw && o.outHeight / (it * 2) < bh }
                     o.inJustDecodeBounds = false
                     val b = BitmapFactory.decodeFile(file.path, o)
                     val turn = turn(file)
@@ -132,14 +136,20 @@ class Sources(private val context: Context) {
                 } else MediaMetadataRetriever().run {
                     try {
                         setDataSource(file.path)
-                        getScaledFrameAtTime(at, MediaMetadataRetriever.OPTION_CLOSEST, w, h)
+                        getScaledFrameAtTime(at, MediaMetadataRetriever.OPTION_CLOSEST, bw, bh)
                     } finally {
                         release()
                     }
                 }
             }.getOrNull() ?: return null
-            return letterbox(picture, w, h)
+            return letterbox(posed(picture, pose), w, h)
         }
+
+        /** [b] girata e specchiata come dice [pose]. */
+        fun posed(b: Bitmap, pose: Pose): Bitmap = if (!pose.changes) b else Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply {
+            postRotate(pose.turn.toFloat())
+            if (pose.mirror) postScale(-1f, 1f)
+        }, true)
 
         fun letterbox(b: Bitmap, w: Int, h: Int): Bitmap {
             val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)

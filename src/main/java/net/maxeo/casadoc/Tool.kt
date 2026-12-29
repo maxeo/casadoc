@@ -12,13 +12,14 @@ enum class Tool(val label: Int) {
     SCAN(R.string.tools_scan), PHOTO_PDF(R.string.edit_photo_pdf), RECORD(R.string.document_record),
     RECORD_VIDEO(R.string.tools_record_video),
     CONVERT(R.string.convert_action),
+    READ_CODE(R.string.codes_read), CREATE_CODE(R.string.codes_create),
     /** Non è in Strumenti: serve solo a scegliere un suono per l'editor video. */
     AUDIO(R.string.common_audio),
     FILL(R.string.tools_fill), MERGE(R.string.pdftools_merge_action), SPLIT(R.string.pdftools_split),
     COMPRESS(R.string.pdftools_compress), PASSWORD(R.string.pdftools_password),
     RETOUCH(R.string.tools_retouch), TRIM(R.string.tools_trim), EDITOR(R.string.studio_title), OCR(R.string.tools_ocr),
     BOOKS(R.string.books_title), READ(R.string.viewer_read_aloud), EXPORT(R.string.tools_export),
-    CLEAN(R.string.files_cleanup), SIMILAR(R.string.similar_title), TRASH(R.string.common_trash), BACKUP(R.string.backup_title);
+    CLEAN(R.string.files_cleanup), SIMILAR(R.string.similar_title), TRASH(R.string.common_trash), BACKUP(R.string.backup_title), WEB(R.string.web_title);
 
     val multiple get() = this == MERGE || this == CONVERT
 

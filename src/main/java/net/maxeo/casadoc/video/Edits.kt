@@ -272,7 +272,7 @@ object Edits {
         if (span.shown == 0L) return p
         // senza un'altra ripresa sotto non c'è più niente da far vedere al posto del colore tolto
         val plain = c.effects.filter { it.kind != EffectKind.KEY }
-        val other = Clip(newId(), s.file, span.from, span.to, sound = ClipSound(muted = true), framing = s.framingTrack(1, s.offset),
+        val other = Clip(newId(), s.file, span.from, span.to, sound = ClipSound(muted = true), framing = s.framingTrack(1, s.offset), pose = s.pose ?: c.pose,
             effects = (s.effects?.filter { it.kind != EffectKind.KEY } ?: plain).map { it.copy(start = it.start + s.offset, end = it.end + s.offset) }.within(span.from, span.to))
         val length = other.length
         val where = p.starts[index] + c.length

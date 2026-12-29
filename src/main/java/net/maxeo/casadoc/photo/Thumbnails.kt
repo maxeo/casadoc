@@ -29,6 +29,7 @@ import net.maxeo.casadoc.content.setContent
 import net.maxeo.casadoc.files.Unfinished
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
+import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.photo.decode.PsdPreview
 import java.io.Closeable
 import java.io.File
@@ -80,17 +81,22 @@ object Thumbnails {
     }
 
     /** Come si chiama [file] qui. Chi ha le miniature di quello che c'è dentro un archivio aggiunge in fondo la voce. */
-    fun idOf(file: File) = "${hash(file.path)}|${file.lastModified()}|${file.length()}"
+    fun idOf(file: File) = "${owner(file)}|${hash(file.path)}|${file.lastModified()}|${file.length()}"
 
-    /** Toglie quelle di [file], che entra in cassaforte, e di quello che c'è dentro se è un archivio. Il file può non esserci già più. */
+    private fun owner(file: File) = hash(Library.ownerIn(file.path))
+
+    /**
+     * Toglie quelle di [file], che entra in cassaforte, e di quello che c'è dentro se è un archivio; di un documento tutte, anche quelle fatte
+     * quando il file aveva un altro nome. Il file può non esserci già più.
+     */
     fun forget(context: Context, file: File) {
-        val own = hash(file.path) + BETWEEN
+        val own = owner(file) + BETWEEN
         for (key in memory.snapshot().keys) if (key.startsWith(own)) memory.remove(key)
         for (key in none.snapshot().keys) if (key.startsWith(own)) none.remove(key)
         File(context.cacheDir, "thumbnails").listFiles { f -> f.name.startsWith(own) }?.forEach { it.delete() }
     }
 
-    /** Butta quelle di prima della 0.4.12: dal nome non si sa di che file sono, e non si potrebbero togliere con lui. */
+    /** Butta quelle di prima della 0.4.14: dal nome non si sa di che documento sono, e non si potrebbero togliere con lui. */
     fun tidy(context: Context) {
         File(context.cacheDir, "thumbnails").listFiles { f -> BETWEEN !in f.name }?.forEach { it.delete() }
     }
@@ -117,10 +123,11 @@ object Thumbnails {
         return null
     }
 
-    // il nome cambia se cambia il file: una miniatura vecchia non si vede mai. Comincia col suo percorso, per ritrovarle tutte
+    // il nome cambia se cambia il file: una miniatura vecchia non si vede mai. Comincia col suo documento, per ritrovarle tutte
     private fun key(id: String, side: Int) = id.substringBefore('|') + BETWEEN + hash("$id|$side")
 
-    private const val BETWEEN = "_"
+    // fino alla 0.4.13 era uno solo, e prima di lui c'era il percorso
+    private const val BETWEEN = "__"
 
     private fun hash(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(16).joinToString("") { "%02x".format(it) }
 

@@ -12,6 +12,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- operazioni sui file e lettura salvata come audio, anche a schermo spento -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- «Dal computer»: la pagina sulla rete locale resta aperta a schermo spento. Il secondo Android lo vuole per quel servizio (uno fra quelli della
+         rete, senza domande): non si usa -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- le copie automatiche restano in programma anche riavviando il telefono -->
@@ -166,6 +170,12 @@
             android:name=".audio.SpeechExportService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- «Dal computer» (web): si accende solo dalla sua schermata -->
+        <service
+            android:name=".web.WebService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
 
         <!-- il testo nelle foto, col telefono in carica (files/index) -->
         <service
@@ -345,5 +355,7 @@
         <receiver
             android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
             tools:node="remove" />
+        <!-- LiteRT elenca le librerie dei processori grafici e neurali, che qui non usa -->
+        <uses-native-library tools:node="removeAll" />
     </application>
 </manifest>

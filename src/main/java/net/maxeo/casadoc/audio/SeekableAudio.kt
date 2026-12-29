@@ -5,6 +5,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.format.WebmOpus
+import net.maxeo.casadoc.library.Library
 import java.io.File
 import java.io.RandomAccessFile
 import java.security.MessageDigest
@@ -16,6 +17,7 @@ import java.security.MessageDigest
  */
 object SeekableAudio {
     private const val HEAD = 64 * 1024
+    private const val BETWEEN = "_"
     private val CUES = byteArrayOf(0x1c, 0x53, 0xbb.toByte(), 0x6b)
 
     /** True se è un WebM che non dice dove sta il suo indice. */
@@ -26,12 +28,21 @@ object SeekableAudio {
         return (0..head.size - CUES.size).none { i -> CUES.indices.all { head[i + it] == CUES[it] } }
     }
 
-    private fun nameOf(file: File) = MessageDigest.getInstance("SHA-256").digest("${file.path}|${file.length()}|${file.lastModified()}".toByteArray())
-        .take(12).joinToString("") { "%02x".format(it) }
+    private fun hash(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(12).joinToString("") { "%02x".format(it) }
 
-    /** Toglie la copia fatta per [file]. */
+    // comincia col suo documento, che resta lo stesso se il file cambia nome
+    private fun owner(file: File) = hash(Library.ownerIn(file.path)) + BETWEEN
+    private fun nameOf(file: File) = owner(file) + hash("${file.path}|${file.length()}|${file.lastModified()}")
+
+    /** Toglie la copia fatta per [file], anche quando aveva un altro nome. */
     fun forget(file: File, folder: File) {
-        File(folder, "${nameOf(file)}.ogg").delete()
+        val own = owner(file)
+        folder.listFiles { f -> f.name.startsWith(own) }?.forEach { it.delete() }
+    }
+
+    /** Butta quella di prima della 0.4.14: dal nome non si sa di che documento è. */
+    fun tidy(folder: File) {
+        folder.listFiles { f -> BETWEEN !in f.name }?.forEach { it.delete() }
     }
 
     /** La copia in cui ci si può spostare, fatta adesso se non c'è già; null se questo audio non si può riversare. */

@@ -108,6 +108,8 @@ android {
 
     packaging {
         resources.excludes += setOf("META-INF/*.version", "kotlin/**", "DebugProbesKt.bin")
+        // LiteRT sulla scheda grafica: 6,7 MB, e qui si usa solo il processore
+        jniLibs.excludes += "**/libLiteRtClGlAccelerator.so"
     }
 }
 
@@ -162,6 +164,11 @@ tasks.withType<Test>().configureEach {
         systemProperty("preview.python", System.getenv("PREVIEW_PYTHON") ?: "python")
         outputs.upToDateWhen { false }
     }
+    // -Pcodes=cartella: che cosa legge il lettore di codici nelle sue immagini (code/CodeFolderTest), in build/codes-folder.md
+    (project.findProperty("codes") as String?)?.let {
+        systemProperty("codes.folder", it)
+        outputs.upToDateWhen { false }
+    }
     // -Pmeasure=cartella: tempo e memoria dei file difficili (cases/HardCasesTest), con -Ponly=xlsx,ods solo di alcuni
     (project.findProperty("measure") as String?)?.let {
         systemProperty("measure.folder", it)
@@ -205,6 +212,9 @@ dependencies {
     implementation("com.google.mlkit:text-recognition-korean:16.0.1")
     // lo scanner di documenti di Google: qui c'è solo chi lo apre, il resto sta nei servizi di Google del telefono
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
+    // LiteRT, per i modelli dentro l'app (vision/). La 2.1.3 è l'ultima che Kotlin 2.1 sa leggere: dalla 2.1.4 ci vuole il 2.2. Quello che si
+    // porta dietro serve solo a scaricare modelli dal Play Store
+    implementation("com.google.ai.edge.litert:litert:2.1.3") { isTransitive = false }
     // libarchive: rar, 7z, tar e gli altri archivi che Java non sa leggere, e gli zip con password
     // libarchive-android 1.1.7 con libarchive 3.8.12 al posto della 3.8.8: come si rifà è in tools/libarchive
     implementation(files("libs/libarchive-android-1.1.7-3.8.12.aar"))
@@ -213,9 +223,9 @@ dependencies {
     implementation("com.github.mwiede:jsch:2.28.10")
     // le stesse classi di Bouncy Castle arrivano già da pdfbox-android, con un altro nome di libreria
     implementation("com.hierynomus:smbj:0.15.0") { exclude(group = "org.bouncycastle") }
+    // legge i codici QR e a barre (code/CodeReader): tutto Java, non parla con nessuno. Rilegge anche quelli disegnati in view/card/barcode
+    implementation("com.google.zxing:core:3.5.4")
     testImplementation("junit:junit:4.13.2")
-    // rilegge i codici a barre dei biglietti (view/card/barcode); nell'app non entra
-    testImplementation("com.google.zxing:core:3.5.3")
     // solo per gli archivi, che sul PC non si provano (il codice nativo c'è solo per Android)
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

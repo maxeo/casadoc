@@ -81,6 +81,7 @@ enum class HomeItem(@StringRes val title: Int, @StringRes val keys: Int, val pag
     PDF(R.string.settings_page_pdf, R.string.settings_keys_pdf, SettingsPage.PDF),
     VIDEO(R.string.common_videos, R.string.settings_keys_video, SettingsPage.VIDEO),
     BACKUP(R.string.backup_title, R.string.settings_keys_backup, detail = R.string.backup_row_detail),
+    CUTOUT(R.string.cutout_row, R.string.settings_keys_cutout, detail = R.string.cutout_row_detail),
     INTRO(R.string.intro_show, R.string.settings_keys_intro, detail = R.string.intro_show_detail),
     GUIDES(R.string.guides_title, R.string.settings_keys_guides, detail = R.string.guides_settings_detail),
     SAMPLES(R.string.samples_title, R.string.settings_keys_samples, detail = R.string.samples_row_detail),
@@ -99,10 +100,11 @@ val SETTINGS_HOME = listOf(
     HomeGroup(R.string.settings_group_app, listOf(HomeItem.LOOK, HomeItem.LOCK, HomeItem.WIDGET)),
     HomeGroup(R.string.settings_group_content, listOf(HomeItem.DOCUMENTS, HomeItem.PHONE, HomeItem.SEARCH, HomeItem.APPS)),
     HomeGroup(R.string.settings_group_viewers, listOf(HomeItem.PDF, HomeItem.VIDEO)),
-    HomeGroup(R.string.settings_group_data, listOf(HomeItem.BACKUP)),
+    HomeGroup(R.string.settings_group_data, listOf(HomeItem.BACKUP, HomeItem.CUTOUT)),
     HomeGroup(R.string.settings_group_info, listOf(HomeItem.INTRO, HomeItem.GUIDES, HomeItem.SAMPLES, HomeItem.PRIVACY, HomeItem.PROBLEMS, HomeItem.THANKS, HomeItem.COFFEE)),
     HomeGroup(R.string.dev_group, listOf(HomeItem.DEVELOPER)),
 )
 
-/** I riquadri che si vedono e si cercano adesso: «Sviluppatore» solo dopo averlo sbloccato toccando la versione. */
-fun homeGroups(developer: Boolean) = if (developer) SETTINGS_HOME else SETTINGS_HOME.filter { HomeItem.DEVELOPER !in it.items }
+/** I riquadri che si vedono e si cercano adesso: «Sviluppatore» solo dopo averlo sbloccato toccando la versione, il file per scontornare solo se c'è ([cutout]). */
+fun homeGroups(developer: Boolean, cutout: Boolean = false) = SETTINGS_HOME.filter { developer || HomeItem.DEVELOPER !in it.items }
+    .map { g -> if (cutout || HomeItem.CUTOUT !in g.items) g else HomeGroup(g.title, g.items - HomeItem.CUTOUT) }

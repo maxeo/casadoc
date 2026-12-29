@@ -257,7 +257,7 @@ class Brushes(private val store: PixelStore) {
     }
 
     /** Riempie i vuoti di [planes], dove [weight] è zero, con quello che c'è intorno: prima si rimpicciolisce mescolando, poi si torna su. */
-    private fun spread(planes: List<FloatArray>, weight: FloatArray, w: Int, h: Int): List<FloatArray> {
+    internal fun spread(planes: List<FloatArray>, weight: FloatArray, w: Int, h: Int): List<FloatArray> {
         if (w <= 2 && h <= 2 || weight.all { it >= 1f }) {
             val sum = weight.sum()
             return planes.map { p -> (if (sum > 0) p.indices.sumOf { (p[it] * weight[it]).toDouble() } / sum else 0.0).toFloat().let { m -> FloatArray(p.size) { i -> if (weight[i] > 0) p[i] else m } } }

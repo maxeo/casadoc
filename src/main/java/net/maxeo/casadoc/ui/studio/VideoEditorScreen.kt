@@ -85,11 +85,9 @@ import net.maxeo.casadoc.ui.files.PickRequest
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.OverlayEdits
-import net.maxeo.casadoc.video.PhotoEdits
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.SoundEdits
 import net.maxeo.casadoc.video.Tracks
-import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
 import java.io.File
 import kotlin.math.roundToInt
@@ -100,12 +98,14 @@ private enum class Picking { VIDEO, PHOTO, AUDIO, FIND }
 /** I fogli dal basso dell'editor. */
 internal sealed interface Sheet {
     data object Zoom : Sheet
+    data object Shape : Sheet
     data class Cut(val clip: Int) : Sheet
     data class Text(val id: String?) : Sheet
     data object Audio : Sheet
     data class Music(val id: String) : Sheet
     data class OverSound(val id: String) : Sheet
     data class Move(val held: Held) : Sheet
+    /** «Modifica», sul pezzo [id]. */
     data class Clip(val id: String) : Sheet
     data object Add : Sheet
     data object Export : Sheet
@@ -355,7 +355,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             else if (voice.open) VoiceTitle()
             else if (pair.open) PairBar(s, pair)
             else if (effects.open) EffectBar(s, effects)
-            else TopBar(s, editor, preview, missing, onClose = { say(UiText(closeNote(s))) }, onRename = { renaming = true }, onExport = {
+            else TopBar(s, editor, preview, missing, onClose = { say(UiText(closeNote(s))) }, onRename = { renaming = true }, onShape = { preview.pause(); sheet = Sheet.Shape }, onExport = {
                 preview.pause()
                 val gap = Edits.firstMissing(s.project, missing)
                 if (gap == null) sheet = Sheet.Export
@@ -443,17 +443,30 @@ private fun EditorFrame(beside: Boolean, space: Boolean, modifier: Modifier, pic
 private fun closeNote(s: EditorSession) = if (s.document) R.string.videodoc_close_note else R.string.studio_close_note
 
 @Composable
-private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePreview, missing: Set<File>, onClose: () -> Unit, onRename: () -> Unit, onExport: () -> Unit) =
+private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePreview, missing: Set<File>, onClose: () -> Unit, onRename: () -> Unit, onShape: () -> Unit, onExport: () -> Unit) =
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp, end = 8.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
         IconAction(Icons.Close, stringResource(R.string.common_close)) {
             preview.pause()
             onClose()
             editor.close()
         }
-        Column(Modifier.weight(1f).clickable(role = Role.Button, onClick = onRename).padding(vertical = 4.dp)) {
-            Text(s.project.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // il menu del progetto: si apre toccando il nome
+        var menu by remember { mutableStateOf(false) }
+        BoxWithConstraints(Modifier.weight(1f)) {
+        // la freccetta solo se non ruba il posto al nome: coi caratteri grandi su uno schermo stretto restano pochi dp
+        val arrow = maxWidth >= 96.dp
+        Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { menu = true }.padding(vertical = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(s.project.name, Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (arrow) Icon(Icons.Down, null, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            DropdownMenu(menu, { menu = false }) {
+                DropdownMenuItem({ Text(stringResource(R.string.common_rename)) }, { menu = false; onRename() })
+                DropdownMenuItem({ Text(stringResource(R.string.studio_shape)) }, { menu = false; onShape() }, enabled = s.project.clips.isNotEmpty())
+            }
             Text(pluralStringResource(R.plurals.studio_clips, s.project.clips.size, s.project.clips.size) + " · " + stringResource(if (s.saved) R.string.studio_saved else R.string.studio_saving),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall.copy(hyphens = Hyphens.Auto), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        }
         }
         IconAction(Icons.Undo, stringResource(R.string.document_undo), enabled = s.history.canUndo) { s.undo() }
         IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = s.history.canRedo) { s.redo() }
@@ -731,9 +744,9 @@ private fun HereChip(icon: ImageVector, label: String, container: Color, content
 @Composable
 private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, say: (UiText) -> Unit, seek: (Long) -> Unit, effects: () -> Unit, open: (Sheet) -> Unit) =
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        // i pulsanti si dividono la barra, sette per un pezzo scelto o quando c'è «Incolla», e otto per un pezzo delle altre tracce; con parole lunghe o caratteri grandi la barra scorre invece di tagliarle
+        // i pulsanti si dividono la barra, otto per un pezzo scelto, sette quando c'è «Incolla» e nove per un pezzo delle altre tracce; con parole lunghe o caratteri grandi la barra scorre invece di tagliarle
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-        CompositionLocalProvider(LocalToolWidth provides (maxWidth - 4.dp) / if (s.selectedOver != null) 8 else if (s.selectedSound != null) 5 else if (s.selected >= 0 || editor.clipboard != null || editor.overClipboard != null) 7 else 6) {
+        CompositionLocalProvider(LocalToolWidth provides (maxWidth - 4.dp) / if (s.selectedOver != null) 9 else if (s.selectedSound != null) 5 else if (s.selected >= 0) 8 else if (editor.clipboard != null || editor.overClipboard != null) 7 else 6) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 2.dp)) {
             val active = s.markEnd != null || s.selected >= 0
             val over = OverlayEdits.find(s.project, s.selectedOver)
@@ -765,7 +778,7 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
                 ToolButton(Icons.Close, stringResource(R.string.studio_leave)) { s.clear() }
             } else if (over != null) {
                 ToolButton(TwoIcon, stringResource(R.string.studio_two_views)) { tools.style(over.id) }
-                EditButton(s.project, over.id, open)
+                EditButton(over.id, open)
                 ToolButton(SparkIcon, stringResource(R.string.studio_effects)) { effects() }
                 ToolButton(MoveIcon, stringResource(R.string.over_move)) { tools.choose() }
                 ToolButton(SplitIcon, stringResource(R.string.studio_split)) {
@@ -790,7 +803,7 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
             } else if (active) {
                 if (s.markEnd == null) {
                     ToolButton(SplitIcon, stringResource(R.string.studio_split)) { split() }
-                    s.project.clips.getOrNull(s.selected)?.let { EditButton(s.project, it.id, open) }
+                    s.project.clips.getOrNull(s.selected)?.let { EditButton(it.id, open) }
                     ToolButton(MoveIcon, stringResource(R.string.over_move)) { tools.choose() }
                 }
                 ToolButton(Icons.Copy, stringResource(R.string.studio_copy)) {
@@ -849,11 +862,9 @@ private fun ToolBar(s: EditorSession, editor: VideoEditor, tools: OverlayTools, 
         }
     }
 
-/** «Modifica», col foglio del pezzo; per adesso ha qualcosa solo per le foto. */
+/** «Modifica», col foglio del pezzo. */
 @Composable
-private fun EditButton(p: VideoProject, id: String, open: (Sheet) -> Unit) {
-    if (PhotoEdits.find(p, id) != null) ToolButton(Icons.Edit, stringResource(R.string.video_clip_edit)) { open(Sheet.Clip(id)) }
-}
+private fun EditButton(id: String, open: (Sheet) -> Unit) = ToolButton(Icons.Edit, stringResource(R.string.video_clip_edit)) { open(Sheet.Clip(id)) }
 
 internal val LocalToolWidth = compositionLocalOf { 64.dp }
 
@@ -883,6 +894,8 @@ internal fun effectName(k: EffectKind) = when (k) {
     EffectKind.GRAIN -> R.string.studio_fx_grain
     EffectKind.SPLIT -> R.string.studio_fx_split
     EffectKind.KEY -> R.string.studio_fx_key
+    EffectKind.GRADE -> R.string.studio_fx_colors
+    EffectKind.STYLE -> R.string.studio_fx_styles
 }
 
 internal fun transitionName(k: net.maxeo.casadoc.video.TransitionKind) = when (k) {

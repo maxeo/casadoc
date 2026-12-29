@@ -28,6 +28,7 @@ import net.maxeo.casadoc.photoedit.Adjustment
 import net.maxeo.casadoc.photoedit.Adjust
 import net.maxeo.casadoc.photoedit.Blend
 import net.maxeo.casadoc.photoedit.Cover
+import net.maxeo.casadoc.photoedit.Cutting
 import net.maxeo.casadoc.photoedit.DraftInfo
 import net.maxeo.casadoc.photoedit.Drafts
 import net.maxeo.casadoc.photoedit.Edits
@@ -78,7 +79,7 @@ import java.io.IOException
 import java.util.UUID
 
 /** Gli strumenti dell'editor avanzato. */
-enum class PhotoTool { LAYERS, MOVE, FILTERS, ADJUST, TEXT, DRAW, SELECT, RETOUCH, MASK, CROP, SIZE }
+enum class PhotoTool { LAYERS, MOVE, FILTERS, ADJUST, TEXT, DRAW, CUTOUT, SELECT, RETOUCH, MASK, CROP, SIZE }
 
 /** L'immagine a livelli aperta: i passi fatti, il livello scelto, lo strumento in mano. Si salva da sola a ogni passo. */
 class PhotoSession(private val owner: PhotoEditor, val id: String, val store: PixelStore, start: PhotoProject, info: DraftInfo) {
@@ -109,6 +110,7 @@ class PhotoSession(private val owner: PhotoEditor, val id: String, val store: Pi
         get() = held
         set(v) {
             if (v != held) hand.put()
+            if (v != held && held == PhotoTool.CUTOUT) owner.rested()
             held = v
         }
     val hand = PhotoHand()
@@ -150,6 +152,7 @@ class PhotoSession(private val owner: PhotoEditor, val id: String, val store: Pi
     internal fun hide() {
         canvas?.close()
         canvas = null
+        if (held == PhotoTool.CUTOUT) owner.rested()
     }
 
     private var before: PhotoProject? = null
@@ -264,18 +267,38 @@ class PhotoEditor(private val model: AppViewModel) {
         model.say(UiText(R.string.video_photo_gone))
     }
 
-    /** Il ritocco veloce [e] continua qui: ritaglio e colori restano da cambiare. */
-    fun open(e: PhotoEditing) = ready {
+    /** Il ritocco veloce [e] continua qui: ritaglio e colori restano da cambiare. Con [cutout] si comincia scontornando. */
+    fun open(e: PhotoEditing, with: List<Uri> = emptyList(), cutout: Boolean = false) = ready {
         val retouch = e.now
         begin(UiText(R.string.retouch_opening), copy = true) { store, folder, progress ->
             val ref = PhotoFiles.bring(app, e.photo, store, e.photo.wide, progress, e.points(retouch))
             val exif = e.photo.data.exif?.bytes?.also { File(folder, "exif.bin").writeBytes(it) }
-            PhotoFiles.project(ref, retouch, e.photo.wide, tr(R.string.photoedit_layer_photo), tr(R.string.photoedit_light), retouch.look.mood?.let { tr(it.label) }.orEmpty()) to DraftInfo(e.target.item.title, place(e.target), exif = exif != null, changed = true)
+            // dietro al soggetto andrà altro: i colori valgono solo per la foto
+            PhotoFiles.project(ref, retouch, e.photo.wide, tr(R.string.photoedit_layer_photo), tr(R.string.photoedit_light), retouch.look.mood?.let { tr(it.label) }.orEmpty())
+                .let { p -> if (cutout) p.copy(layers = p.layers.mapIndexed { i, l -> if (i > 0) l.copy(clipped = true) else l }) else p } to DraftInfo(e.target.item.title, place(e.target), exif = exif != null, changed = true)
+        }
+        adding(with)
+        if (cutout) opening?.invokeOnCompletion {
+            session?.let { s ->
+                s.selected = s.project.layers.first().id
+                s.tool = PhotoTool.CUTOUT
+            }
         }
     }
 
+    /** Apre [target], foto semplice o coi livelli, e appena è aperta ci mette sopra le immagini [with]. */
+    fun openAdding(target: RetouchTarget, with: List<Uri>) {
+        if (SaveFormat.ofLayers(target.file) != null) open(target, with)
+        else model.task { open(model.waiting(UiText(R.string.retouch_opening)) { PhotoEditing(app, target, RetouchPhoto.open(app, target.file)) }, with) }
+    }
+
+    // dopo «ready», che può aspettare la risposta su una modifica rimasta a metà; se l'apertura non riesce la sessione non c'è
+    private fun adding(with: List<Uri>) {
+        if (with.isNotEmpty()) opening?.invokeOnCompletion { if (session != null) add(with) }
+    }
+
     /** Un file coi suoi livelli. */
-    fun open(target: RetouchTarget) = ready {
+    fun open(target: RetouchTarget, with: List<Uri> = emptyList()) = ready {
         begin(UiText(R.string.photoedit_opening_layers), copy = false) { store, _, progress ->
             if (!target.file.isFile) throw FileProblem(UiText(R.string.common_file_gone))
             val opened = LayerFiles.open(target.file, store) { progress.step((it * 1000).toLong(), 1000, "") }
@@ -286,6 +309,7 @@ class PhotoEditor(private val model: AppViewModel) {
             val own = o.lost.isEmpty() && !model.retouching.passing(target) && target.file.extension.lowercase() == format?.extension
             named to DraftInfo(target.item.title, place(target), if (own) place(target) else null, format, if (own) Drafts.stamp(target.file) else null, o.lost)
         }
+        adding(with)
     }
 
     private fun place(t: RetouchTarget): PhotoPlace {
@@ -591,7 +615,8 @@ class PhotoEditor(private val model: AppViewModel) {
         val exif = drafts.exif(s.id).takeIf { s.info.exif && it.isFile }?.readBytes()
         val layered = SaveFormat.entries.filter { it.layers }.map { LayeredChoice(it.name, it.label, it.detail, it == SaveFormat.PSD) }
         // un file che ha già i livelli parte dal suo formato; una foto dove se ne sono aggiunti da PSD, perché unirli non si può disfare
-        val keep = s.info.format ?: SaveFormat.PSD.takeIf { PhotoFiles.layered(s.project) }
+        // Una foto solo scontornata parte invece da PNG: è un'immagine finita, con lo sfondo trasparente
+        val keep = s.info.format ?: SaveFormat.PSD.takeIf { PhotoFiles.layered(s.project) && !PhotoFiles.cutOut(s.project) }
         val first = if (PhotoFiles.holed(s.project)) ExportFormat.PNG else ExportFormat.JPG
         return ExportState(app, ProjectSource(s.project, s.store), exif, Retouching.folder(), layered, keep?.name, first) { typed, layer, extension ->
             named(s, typed, layer?.let { SaveFormat.valueOf(it).extension } ?: extension, layer != null)
@@ -698,19 +723,25 @@ class PhotoEditor(private val model: AppViewModel) {
         if (uris.isEmpty()) return
         // una della Cassaforte resterebbe in chiaro nella bozza
         if (uris.any { VaultShares.isOurs(app, it) }) return model.say(UiText(R.string.vault_items_already_inside))
-        layers { s ->
-            uris.map { uri ->
-                val title = model.describe(uri).first.substringBeforeLast('.')
-                val own = uri.takeIf { it.scheme == "file" || it.authority == "${app.packageName}.files" }?.path?.let(::File)?.takeIf { it.isFile }
-                if (own != null) return@map bring(s, own, title)
-                val copy = File(Retouching.folder().also { it.mkdirs() }, UUID.randomUUID().toString())
-                try {
-                    (app.contentResolver.openInputStream(uri) ?: throw FileProblem(UiText(R.string.common_file_gone))).use { input -> copy.outputStream().use { input.copyTo(it, 1 shl 16) } }
-                    bring(s, copy, title)
-                } finally {
-                    copy.delete()
-                }
-            }
+        layers { s -> uris.map { bring(s, it) } }
+    }
+
+    /** La foto [uri] pronta da usare, ma ancora non nell'immagine: [use] decide dove va. */
+    internal fun bring(uri: Uri, use: (PhotoSession, Layer) -> Unit) {
+        if (VaultShares.isOurs(app, uri)) return model.say(UiText(R.string.vault_items_already_inside))
+        layers({ s, made -> use(s, made.single()) }) { s -> listOf(bring(s, uri)) }
+    }
+
+    private fun bring(s: PhotoSession, uri: Uri): Layer {
+        val title = model.describe(uri).first.substringBeforeLast('.')
+        val own = uri.takeIf { it.scheme == "file" || it.authority == "${app.packageName}.files" }?.path?.let(::File)?.takeIf { it.isFile }
+        if (own != null) return bring(s, own, title)
+        val copy = File(Retouching.folder().also { it.mkdirs() }, UUID.randomUUID().toString())
+        try {
+            (app.contentResolver.openInputStream(uri) ?: throw FileProblem(UiText(R.string.common_file_gone))).use { input -> copy.outputStream().use { input.copyTo(it, 1 shl 16) } }
+            return bring(s, copy, title)
+        } finally {
+            copy.delete()
         }
     }
 
@@ -724,7 +755,8 @@ class PhotoEditor(private val model: AppViewModel) {
         return Layer(Edits.newId(), title, Picture(ref, Edits.centered(s.project, ref.width, ref.height)))
     }
 
-    private fun layers(read: (PhotoSession) -> List<Layer>): Job? {
+    /** Prepara delle immagini fuori dallo schermo, poi [use] le mette al loro posto: se non si dice, sopra al livello scelto. */
+    private fun layers(use: (PhotoSession, List<Layer>) -> Unit = ::stack, read: (PhotoSession) -> List<Layer>): Job? {
         val s = session ?: return null
         return model.task {
             val made = model.waiting(UiText(R.string.retouch_opening)) {
@@ -735,11 +767,15 @@ class PhotoEditor(private val model: AppViewModel) {
                 }
             }
             if (session !== s) return@task
-            var over = s.selected
-            s.step(made.fold(s.project) { p, l -> Edits.add(p, l, over).also { over = l.id } })
-            s.selected = over
-            s.tool = PhotoTool.MOVE
+            use(s, made)
         }
+    }
+
+    private fun stack(s: PhotoSession, made: List<Layer>) {
+        var over = s.selected
+        s.step(made.fold(s.project) { p, l -> Edits.add(p, l, over).also { over = l.id } })
+        s.selected = over
+        s.tool = PhotoTool.MOVE
     }
 
     // ---------------------------------------------------------------- selezioni e pennelli
@@ -747,10 +783,10 @@ class PhotoEditor(private val model: AppViewModel) {
     private val brushing = Mutex()
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val painter = Dispatchers.Default.limitedParallelism(1)
+    internal val painter = Dispatchers.Default.limitedParallelism(1)
 
     /** Fa [work] sui punti senza fermare niente, un lavoro dopo l'altro; finché non è pronto si vede [w]. */
-    private fun turn(w: PhotoSession.Waiting, then: (PhotoSession) -> Unit = {}, quiet: Boolean = false, work: (PhotoSession, PhotoProject) -> PhotoProject) {
+    internal fun turn(w: PhotoSession.Waiting, then: (PhotoSession) -> Unit = {}, quiet: Boolean = false, work: (PhotoSession, PhotoProject) -> PhotoProject) {
         val s = session ?: return
         s.waiting += w
         if (!quiet) {
@@ -764,7 +800,7 @@ class PhotoEditor(private val model: AppViewModel) {
                         val from = s.project
                         val next = withContext(painter) {
                             try {
-                                work(s, from)
+                                follow(s, from, work(s, from))
                             } catch (e: OutOfMemoryError) {
                                 throw FileProblem(RetouchPhoto.TOO_LARGE)
                             }
@@ -783,6 +819,19 @@ class PhotoEditor(private val model: AppViewModel) {
             }
         }
     }
+
+    /** Se è cambiata la maschera di un soggetto con lo sfondo sfocato, si rifà anche quello che gli sta dietro. */
+    private fun follow(s: PhotoSession, from: PhotoProject, to: PhotoProject): PhotoProject {
+        if (to == from) return to
+        var painter: Painter? = null
+        return try {
+            Cutting.follow(s.store, from, to) { painter ?: Painter(s.store).also { painter = it } }
+        } finally {
+            painter?.close()
+        }
+    }
+
+    internal fun rested() = model.cutouts.rest()
 
     /** Una pennellata finita: [show] è come si vedeva mentre la si faceva. */
     internal fun paint(job: BrushJob, cover: Cover, show: (PhotoProject) -> PhotoProject) = turn(PhotoSession.Waiting(session?.trace, show)) { s, p -> Painting.done(s.store, p, job, cover) }
