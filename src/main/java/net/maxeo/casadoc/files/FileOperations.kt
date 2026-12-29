@@ -124,6 +124,8 @@ class FileOperations(
             return try {
                 stage(folder) { temp ->
                     copied = copy(source, temp)
+                    // l'ultimo momento per fermarsi: dopo ha il suo nome
+                    progress.step(done, total, source.name)
                     target = land(temp, target, source, replacing) ?: throw IOException("rename")
                 }
                 if (move && !remove(copied)) {

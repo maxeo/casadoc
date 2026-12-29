@@ -57,14 +57,14 @@ class HttpRequest internal constructor(
     fun cookie(name: String): String? = headers["cookie"]?.split(';')?.map { it.trim() }?.firstOrNull { it.startsWith("$name=") }?.substring(name.length + 1)
 }
 
-/** Una risposta; [length] è -1 se non si sa prima, e allora va a pezzi: chi la riceve si accorge se si interrompe. */
-class HttpResponse(val status: Int, headers: List<Pair<String, String>>, val length: Long, val write: (OutputStream) -> Unit) {
+/** Una risposta; [length] è -1 se non si sa prima, e allora va a pezzi: chi la riceve si accorge se si interrompe. [closed] si chiama sempre, anche se [write] non è mai partita. */
+class HttpResponse(val status: Int, headers: List<Pair<String, String>>, val length: Long, val closed: () -> Unit = {}, val write: (OutputStream) -> Unit) {
     val headers: List<Pair<String, String>> = headers.onEach { (name, value) ->
         // un nome di file non deve poter aggiungere righe
         require((name + value).all { it in ' '..'~' })
     }
 
-    fun with(vararg more: Pair<String, String>) = HttpResponse(status, headers + more, length, write)
+    fun with(vararg more: Pair<String, String>) = HttpResponse(status, headers + more, length, closed, write)
 
     companion object {
         fun bytes(status: Int, type: String, bytes: ByteArray, vararg headers: Pair<String, String>) =
@@ -145,27 +145,36 @@ class HttpServer(
                 Thread.sleep(200)
                 continue
             }
-            val from = socket.inetAddress
-            if (closed || !allowed(from) || open.size >= limits.connections || open.count { it.remote == from } >= limits.perAddress) {
-                socket.quietly()
-                continue
-            }
-            val c = Connection(socket)
-            open += c
-            // chiuso proprio adesso: chi chiude può non averlo visto
-            if (closed) c.end()
+            // da un collegamento solo non deve dipendere il server, né l'app
             try {
-                threads.execute(c)
-            } catch (e: RuntimeException) {
-                c.end()
+                admit(socket)
+            } catch (e: Exception) {
+                socket.quietly()
             }
+        }
+    }
+
+    private fun admit(socket: Socket) {
+        val from = socket.inetAddress
+        if (closed || !allowed(from) || open.size >= limits.connections || open.count { it.remote == from } >= limits.perAddress) return socket.quietly()
+        val c = Connection(socket)
+        open += c
+        // chiuso proprio adesso: chi chiude può non averlo visto
+        if (closed) c.end()
+        try {
+            threads.execute(c)
+        } catch (e: RuntimeException) {
+            c.end()
+        } catch (e: OutOfMemoryError) {
+            // il telefono non dà altri thread
+            c.end()
         }
     }
 
     private fun watch() {
         while (!closed) {
             val now = System.nanoTime()
-            for (c in open) if (c.late(now)) c.end()
+            for (c in open) if (c.late(now)) runCatching { c.end() }
             try {
                 Thread.sleep(250)
             } catch (e: InterruptedException) {
@@ -206,8 +215,8 @@ class HttpServer(
                 while (serve(input, output)) within(limits.idle)
             } catch (e: IOException) {
                 // se n'è andato, o l'abbiamo staccato
-            } catch (e: RuntimeException) {
-                // uno sbaglio nostro chiude questo collegamento, non il server
+            } catch (e: Exception) {
+                // uno sbaglio nostro chiude questo collegamento, non il server né l'app: di Kotlin può uscire qualunque eccezione
             } finally {
                 end()
             }
@@ -223,6 +232,14 @@ class HttpServer(
             } catch (e: HttpProblem) {
                 HttpResponse.bytes(e.status, "text/plain; charset=utf-8", "${e.status}".toByteArray())
             }
+            try {
+                return send(request, response, input, output)
+            } finally {
+                response.closed()
+            }
+        }
+
+        private fun send(request: HttpRequest?, response: HttpResponse, input: InputStream, output: Output): Boolean {
             // quello che non si è letto della richiesta si confonderebbe con la prossima
             val keep = request != null && request.body.left == 0L && !request.headers["connection"].orEmpty().split(',').any { it.trim().equals("close", true) } && !closed
             val chunked = response.length < 0

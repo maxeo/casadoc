@@ -2,7 +2,6 @@ package net.maxeo.casadoc.web
 
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.backup.BackupHeader
-import net.maxeo.casadoc.backup.Backups
 import net.maxeo.casadoc.files.Answer
 import net.maxeo.casadoc.files.Choice
 import net.maxeo.casadoc.files.FileEntry
@@ -66,9 +65,12 @@ class PhoneShelf(
             if (!real.startsWith(root)) throw Missing()
             val names = if (real == root) emptyList() else root.relativize(real).map(Path::toString)
             if (names.any { !plain(it) } || reserved(names) || own(real)) throw Missing()
-            if (names.lastOrNull()?.let(::backup) == true) throw Missing()
+            if (names.lastOrNull()?.let(::namedBackup) == true) throw Missing()
             // da qui in poi si lavora su quello vero, non su come è stato scritto
-            return Spot(memory, names.fold(memory.root, ::File), names)
+            val file = names.fold(memory.root, ::File)
+            // su una scheda `ANDROI~1` può aprire Android, e nell'elenco non c'è
+            if (generateSequence(file) { it.parentFile }.take(names.size).any { '~' in it.name && it.parentFile?.list()?.contains(it.name) != true }) throw Missing()
+            return Spot(memory, file, names)
         } catch (e: IOException) {
             throw Missing()
         } catch (e: InvalidPathException) {
@@ -78,16 +80,23 @@ class PhoneShelf(
         }
     }
 
-    private fun plain(name: String) = name.isNotEmpty() && !name.startsWith('.') && name.none { it == '/' || it == '\\' || it == '\u0000' }
+    private fun plain(name: String) = folded(name).let { it.isNotEmpty() && !it.startsWith('.') } && name.none { it == '/' || it == '\\' || it == '\u0000' }
 
-    // la memoria del telefono non distingue le maiuscole
-    private fun reserved(names: List<String>) = names.size > 1 && names[0].equals("Android", true) && (names[1].equals("data", true) || names[1].equals("obb", true))
+    private fun reserved(names: List<String>) = names.size > 1 && folded(names[0]) == "android" && folded(names[1]).let { it == "data" || it == "obb" }
 
-    private fun own(real: Path) = private.any { p -> real.startsWith(runCatching { p.toPath().toRealPath() }.getOrDefault(p.toPath().toAbsolutePath().normalize())) }
+    private fun own(real: Path): Boolean {
+        val names = real.map { folded("$it") }
+        return own.any { names.size >= it.size && names.subList(0, it.size) == it }
+    }
 
-    private fun backup(name: String) = Backups.EXTENSION in name.lowercase()
+    // come sono scritte e come sono davvero: `/sdcard` è un collegamento
+    private val own by lazy { private.flatMap { p -> listOfNotNull(p.toPath().toAbsolutePath().normalize(), runCatching { p.toPath().toRealPath() }.getOrNull()) }.map { p -> p.map { folded("$it") } }.distinct() }
 
-    private fun shown(f: File) = plain(f.name) && !FileTree.isReserved(f) && !backup(f.name) && !f.isLink() && private.none { f.startsWith(it) }
+    // di una ricerca o di uno ZIP arriva il file, non le cartelle da cui si è passati
+    private fun Memory.shown(f: File): Boolean {
+        val names = f.relativeTo(root).invariantSeparatorsPath.split('/')
+        return names.all(::plain) && names.zipWithNext().none { (a, b) -> reserved(listOf(a, b)) } && !namedBackup(f.name) && !f.isLink() && !own(f.toPath())
+    }
 
     // con una memoria sola la cima è lei
     private fun folder(at: String) = resolve(if (at == TOP) memories().singleOrNull()?.let { "$TOP:${it.id}/" } ?: throw Missing() else at).also { if (!it.file.isDirectory) throw Missing() }
@@ -96,18 +105,31 @@ class PhoneShelf(
 
     // anche se le hanno cambiato nome
     private fun isBackup(f: File) = try {
-        f.inputStream().use { s -> ByteArray(16).let { b -> BackupHeader.isBackup(b.copyOf(maxOf(0, s.read(b)))) } }
+        header(f)
     } catch (e: IOException) {
         throw Missing()
     }
 
+    // un file che non si legge non ferma la cartella in cui sta: chi la sposta o la copia lo troverà da sé
+    private fun startsLikeBackup(f: File) = try {
+        header(f)
+    } catch (e: IOException) {
+        false
+    }
+
+    private fun header(f: File) = f.inputStream().use { s -> ByteArray(16).let { b -> BackupHeader.isBackup(b.copyOf(maxOf(0, s.read(b)))) } }
+
     /** Quello che si può spostare, copiare o eliminare: non una memoria intera, né la cartella in cui stanno quelle delle altre app, né una copia di sicurezza. */
-    private fun movable(at: String): File {
+    private fun movable(at: String, progress: Progress = Progress()): File {
         val s = resolve(at)
-        if (s.parts.isEmpty() || s.parts.size == 1 && s.parts[0].equals("Android", true)) throw FileProblem(UiText(R.string.web_not_from_here, s.file.name))
+        if (s.parts.isEmpty() || s.parts.size == 1 && folded(s.parts[0]) == "android") throw FileProblem(UiText(R.string.web_not_from_here, s.file.name))
         val f = s.file
-        val inside = f.isDirectory && f.walkTopDown().onEnter { !it.isLink() }.any { backup(it.name) }
-        if (inside || f.isFile && isBackup(f)) throw FileProblem(UiText(R.string.web_backup_inside, f.name))
+        // il nome non basta: di ogni file si leggono i primi byte
+        val inside = f.walkTopDown().onEnter { !it.isLink() }.any { x ->
+            progress.step(0, 0, x.name)
+            namedBackup(x.name) || x.isFile && !x.isLink() && startsLikeBackup(x)
+        }
+        if (inside) throw FileProblem(UiText(R.string.web_backup_inside, f.name))
         return f
     }
 
@@ -123,13 +145,13 @@ class PhoneShelf(
         val entries = FileList.list(s.file, SortOrder(), hidden = false) ?: throw FileProblem(UiText(R.string.files_read_failed))
         val way = generateSequence(s.file) { if (it == s.memory.root) null else it.parentFile }.toList().reversed()
             .map { s.memory.at(it) to if (it == s.memory.root) s.memory.name else it.name }
-        return Opened(if (all.size > 1) way else way.drop(1), entries.filter { shown(it.file) }.map { s.memory.item(it) })
+        return Opened(if (all.size > 1) way else way.drop(1), entries.filter { s.memory.shown(it.file) }.map { s.memory.item(it) })
     }
 
     override fun search(query: String, progress: Progress): Opened {
         val found = ArrayList<Item>()
         var more = false
-        for (m in memories()) if (!more) more = FileSearch.find(listOf(m.root), query, null, false, Shelf.MAX_FOUND - found.size, progress, { shown(it.file) }) { found += m.item(it) }
+        for (m in memories()) if (!more) more = FileSearch.find(listOf(m.root), query, null, false, Shelf.MAX_FOUND - found.size, progress, { m.shown(it.file) }) { found += m.item(it) }
         return Opened(emptyList(), found, more)
     }
 
@@ -141,8 +163,9 @@ class PhoneShelf(
 
     override fun text(at: String): String? = null
 
-    override fun pack(ats: List<String>): List<Packed> {
+    override fun pack(ats: List<String>): Pack {
         val out = ArrayList<Packed>()
+        var skipped = 0
         val taken = HashSet<String>()
         for (at in ats) {
             val s = resolve(at)
@@ -156,37 +179,43 @@ class PhoneShelf(
             val name = Library.free(f.name, true, taken)
             out += Packed(name, f.lastModified(), null)
             FileTree.walk(f, hidden = false, folders = true) { x, a ->
-                if (!shown(x) || a.isRegularFile && isBackup(x)) return@walk
-                out += Packed("$name/${x.relativeTo(f).invariantSeparatorsPath}", a.lastModifiedTime().toMillis(), if (a.isDirectory) null else served(x))
+                if (a.isRegularFile && (namedBackup(x.name) || startsLikeBackup(x))) skipped++ else if (s.memory.shown(x)) {
+                    out += Packed("$name/${x.relativeTo(f).invariantSeparatorsPath}", a.lastModifiedTime().toMillis(), if (a.isDirectory) null else served(x))
+                }
             }
         }
-        return out
+        return Pack(out, skipped)
     }
 
     /** Un nome scritto da fuori, che dopo si deve ancora vedere. */
     private fun named(name: String) = name.also {
         FileNames.problem(it)?.let { why -> throw FileProblem(why) }
-        if (!plain(it) || backup(it)) throw FileProblem(UiText(R.string.web_name_reserved, it.take(60)))
+        if (!plain(it) || namedBackup(it)) throw FileProblem(UiText(R.string.web_name_reserved, it.take(60)))
     }
 
     override fun folder(at: String, name: String, free: Boolean): String {
         val s = folder(at)
         named(name)
+        if (reserved(s.parts + name)) throw FileProblem(UiText(R.string.web_name_reserved, name))
         val made = if (free) operations.create(s.file, name, isFolder = true) {} else operations.newFolder(s.file, name)
         changed(listOf(made))
         return s.memory.at(made)
     }
 
     override fun rename(at: String, name: String) {
+        named(name)
         val f = movable(at)
-        val made = operations.rename(f, named(name))
+        if (reserved(resolve(at).parts.dropLast(1) + name)) throw FileProblem(UiText(R.string.web_name_reserved, name))
+        val made = operations.rename(f, name)
         changed(listOf(f, made))
     }
 
-    override fun transfer(ats: List<String>, to: String, move: Boolean, progress: Progress): Done {
-        val target = folder(to).file
-        val sources = ats.map(::movable)
-        return done(operations.transfer(sources, target, move, progress) { Answer(Choice.KEEP_BOTH, true) })
+    override fun transfer(ats: List<String>, to: String, move: Boolean, progress: Progress, passage: Passage): Done {
+        val target = folder(to)
+        val sources = ats.map { movable(it, progress) }
+        sources.firstOrNull { reserved(target.parts + it.name) }?.let { throw FileProblem(UiText(R.string.web_name_reserved, it.name)) }
+        passage.from(sources)
+        return done(operations.transfer(sources, target.file, move, progress) { Answer(Choice.KEEP_BOTH, true) })
     }
 
     private fun done(o: Outcome): Done {
@@ -195,7 +224,7 @@ class PhoneShelf(
     }
 
     override fun trash(ats: List<String>, progress: Progress): Done {
-        val files = FileOperations.topmost(ats.map(::movable))
+        val files = FileOperations.topmost(ats.map { movable(it, progress) })
         val r = trashing().put(files, progress)
         changed(files)
         return Done(r.done, r.refused?.let { (it as? ShownProblem)?.text ?: UiText(R.string.files_failed) }?.toString())

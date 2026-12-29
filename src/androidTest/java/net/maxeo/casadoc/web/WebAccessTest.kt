@@ -16,11 +16,13 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.VaultAsk
+import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
+import net.maxeo.casadoc.smoke.Samples
 import net.maxeo.casadoc.vault.VaultLevel
 import net.maxeo.casadoc.vault.clearPhoneKeys
 import org.junit.After
@@ -251,6 +253,164 @@ class WebAccessTest {
         for (path in listOf("/vault", "/files/vault", "/../files/vault", "/%2e%2e/files/vault", "/web-access/../vault", "/api/vault")) assertEquals(path, 404, look(path).status)
         for ((what, r) in replies) assertFalse("$state: la parola in $what", word in r.text || word in r.headers.toString())
         assertTrue(File(context.cacheDir, "work").walkTopDown().none { it.isFile && word in String(it.readBytes(), Charsets.ISO_8859_1) })
+    }
+
+    /** Con la Cassaforte vera, aperta: [block] riceve come ci si sposta un documento, e aspetta che sia dentro. */
+    private fun withVault(block: (moveIn: (String) -> Unit) -> Unit) {
+        shell("locksettings set-pin $PIN")
+        try {
+            recognized("creata") { a -> app.vault.create(a, "Prova", VaultLevel.RECOMMENDED, null, null) }
+            block { id ->
+                ask { app.changed() }
+                until("l'elenco") { model.documents?.any { it.id == id } == true }
+                ask { model.vaultItems.transfers.askMoveIn(setOf(id), emptyList()) }
+                val asked = ask { model.vaultItems.ask as VaultAsk.MoveIn }
+                ask {
+                    model.vaultItems.ask = null
+                    model.vaultItems.transfers.moveIn(asked)
+                }
+                until("lo spostamento", 120) { app.library.summaryOf(id) == null && model.work == null }
+            }
+        } finally {
+            ask { app.vault.close() }
+            shell("locksettings clear --old $PIN")
+            File(context.filesDir, "vault").deleteRecursively()
+            ask { app.vault.reload() }
+            clearPhoneKeys()
+        }
+    }
+
+    private fun random(size: Int) = ByteArray(size).also { java.util.Random(7).nextBytes(it) }
+
+    /** Un documento va in Cassaforte mentre uno ZIP che lo contiene sta uscendo: quello di adesso, e uno che non è ancora stato scritto. */
+    @Test fun movingIntoTheVaultStopsAZip() = withVault { moveIn ->
+        login()
+        for (current in listOf(true, false)) {
+            val large = app.library.createFile(random(12_000_000).inputStream(), "grande.bin", null)
+            val note = app.library.create("Quaderno $word").also { app.library.saveText(it, "Testo di $word") }
+            val ticket = (Json.parse(post("/api/zip", ats("docs:i/$large", "docs:i/$note")).text) as JsonObject)["ticket"].text!!
+            val c = URL("$base/api/zip?ticket=$ticket").openConnection() as HttpURLConnection
+            c.setRequestProperty("Cookie", cookie)
+            val got = java.io.ByteArrayOutputStream()
+            // si legge appena un po': il resto aspetta nel telefono finché non si va avanti
+            c.inputStream.use { input ->
+                got.write(input.read())
+                moveIn(if (current) large else note)
+                assertTrue("lo ZIP non deve arrivare intero", runCatching { input.copyTo(got) }.isFailure)
+            }
+            if (current) assertTrue("è uscito quasi tutto: ${got.size()}", got.size() < 10_000_000)
+            assertFalse(word in String(got.toByteArray(), Charsets.ISO_8859_1))
+            assertEquals("è ancora acceso", 200, send("/").status)
+            for (d in app.library.list()) app.library.delete(d.id)
+        }
+    }
+
+    /** Un documento va in Cassaforte mentre lo si copia: dopo non deve nascerne nessuna copia. */
+    @Test fun movingIntoTheVaultStopsACopy() = withVault { moveIn ->
+        login()
+        for (kind in listOf("file", "nota")) {
+            val id = if (kind == "file") app.library.createFile(random(60_000_000).inputStream(), "grande.bin", null)
+            else app.library.create("Quaderno").also { app.library.addAttachment(it, random(40_000_000).inputStream(), "grande.bin", null) }
+            var then: Set<String>? = null
+            var copies = 0
+            // una copia dopo l'altra: quando il documento sparisce ce n'è una a metà
+            val copier = Thread { while (""""count":1""" in post("/api/copy", ats("docs:i/$id")).text) copies++ }
+            val watcher = Thread {
+                while (then == null) app.library.atomically { if (app.library.summaryOf(id) == null) then = app.library.list().map { it.id }.toSet() }
+            }
+            copier.start()
+            watcher.start()
+            moveIn(id)
+            copier.join()
+            watcher.join()
+            assertTrue("si copiava", copies > 0)
+            assertEquals("$kind: nato dopo", then, app.library.list().map { it.id }.toSet())
+            assertTrue(File(context.cacheDir, "work").walkTopDown().none { it.isFile && it.length() > 1_000_000 })
+            for (d in app.library.list()) app.library.delete(d.id)
+        }
+    }
+
+    /** Sulla memoria condivisa vera: che cosa apre un nome travestito, e che da qui non apre niente. */
+    @Test fun disguisedNamesOnTheRealStorage() {
+        login()
+        val top = Environment.getExternalStorageDirectory()
+        val own = context.externalMediaDirs.first().also { it.mkdirs() }
+        File(own, "$word.txt").writeText(word)
+        val root = list("phone").getValue("Prova dal computer").substringBefore('/') + "/"
+        val names = listOf("Andr\u200Boid", "Andr\u200Boid/data", "Android/da\u200Bta", "ANDROID/DATA", "\u200B.Casadoc", "Android/MEDIA/${context.packageName}", "Android/media/net.maxeo.ca\u017Fadoc", "Android/media/net.maxeo.casa\u200Bdoc")
+        val opens = names.associateWith { File(top, it).exists() }
+        android.util.Log.i("WebAccessTest", "aprono qualcosa: " + opens.entries.joinToString { (n, y) -> n.map { if (it.code < 128) "$it" else "<%04X>".format(it.code) }.joinToString("") + "=$y" })
+        try {
+            assertTrue("la cartella dell'app c'è, scritta in un altro modo", opens.getValue("Android/MEDIA/${context.packageName}"))
+            for (n in names.drop(1)) for (path in listOf("list", "file")) for (at in listOf(n, "$n/$word.txt")) get("/api/$path", "at" to root + at).let {
+                assertEquals("$path $at", 404, it.status)
+                assertFalse(word in it.text)
+            }
+            // una cartella vera con quel nome, dove i segni invisibili contano: chiusa lo stesso
+            val real = File(folder, "Andr\u200Boid/data").also { it.mkdirs() }
+            assertTrue(real.isDirectory)
+        } finally {
+            File(own, "$word.txt").delete()
+        }
+    }
+
+    /** Dopo dieci password sbagliate il telefono avvisa, una volta sola. Dura quasi un minuto: un tentativo ogni 5 secondi. */
+    @Test fun tooManyWrongPasswordsAreTold() {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        fun told() = manager.activeNotifications.any { it.id == 34 }
+        fun wrong() = post("/api/login", JsonObject("password" to JsonText("sbagliata"))).text
+        var last = ""
+        for (i in 1..12) {
+            last = wrong()
+            if ("shut" in last) break
+            assertFalse("troppo presto", told())
+            Thread.sleep(Access.PAUSE + 50)
+        }
+        assertTrue(last, "shut" in last)
+        until("l'avviso", 10) { told() }
+        manager.cancel(34)
+        repeat(3) { wrong() }
+        Thread.sleep(6_000)
+        assertFalse("una volta sola", told())
+        // un codice inquadrato fa entrare ancora
+        cookie = ""
+        val page = send("/api/page", "{}".toByteArray())
+        assertFalse(page.text, "shut" in page.text)
+        ask { app.web.reopen() }
+        login()
+    }
+
+    /** Quello che è aperto in un editor sul telefono non si tocca dal computer. */
+    @Test fun whatIsOpenOnThePhoneIsHeld() {
+        login()
+        fun held(id: String, name: String) {
+            for (path in listOf("trash", "move")) {
+                val folder = app.library.createFolder("Altrove", null, numbered = true)
+                post("/api/$path", ats("docs:i/$id", to = "docs:f/$folder")).text.let { assertTrue("$path $name: $it", """"count":0""" in it && name in it) }
+            }
+            assertEquals(409, post("/api/rename", JsonObject("at" to JsonText("docs:i/$id"), "name" to JsonText("x"))).status)
+            assertNotNull(app.library.summaryOf(id))
+        }
+        val text = app.library.createFile("ciao".byteInputStream(), "appunti.txt", null)
+        ask { model.editing.open(EditTarget.LibraryFile(text), "appunti.txt") }
+        until("il testo") { model.editing.session != null }
+        held(text, "appunti")
+        ask { model.editing.close() }
+        until("chiuso") { model.editing.session == null }
+        val letter = Samples.docx(File(context.cacheDir, "lettera.docx")).let { f -> f.inputStream().use { app.library.createFile(it, "lettera.docx", null) }.also { f.delete() } }
+        ask { model.office.open(EditTarget.LibraryFile(letter), "lettera.docx") }
+        until("la lettera") { model.office.session != null }
+        held(letter, "lettera")
+        ask { model.office.close() }
+        until("chiuso") { model.office.session == null }
+        val png = java.io.ByteArrayOutputStream().also { android.graphics.Bitmap.createBitmap(90, 60, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) }.toByteArray()
+        val photo = app.library.createFile(png.inputStream(), "mare.png", null)
+        ask { model.openFile(app.library.file(photo)!!, offer = false) }
+        until("la foto") { model.inner.isNotEmpty() }
+        held(photo, "mare")
+        ask { model.inner.clear() }
+        ask { app.changed() }
+        assertTrue("chiuso si può", """"count":1""" in post("/api/trash", ats("docs:i/$photo")).text)
     }
 
     @Test fun changingNetworkStopsIt() {

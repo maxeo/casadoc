@@ -23,8 +23,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.RandomAccessFile
 import java.net.Socket
 import java.nio.file.Files
+import java.util.Collections
 import java.util.Random
 import java.util.zip.ZipInputStream
 
@@ -539,6 +541,145 @@ class WebSiteTest {
         assertEquals(404, b.upload("phone", "x", byteArrayOf(1)).status)
         kit.memories = emptyList()
         assertEquals("senza permesso lo dice", 409, b.get("/api/list", "at" to "phone").status)
+    }
+
+    // ---------------------------------------------------------------- quello che se ne va mentre lo si usa
+
+    /** Un documento dello ZIP che non c'è più quando tocca a lui: il browser vede lo ZIP interrotto, e il server va avanti. */
+    @Test fun aZipWhoseDocumentGoesAway() {
+        val b = kit.inside()
+        val crashes = Collections.synchronizedList(ArrayList<Throwable>())
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> crashes += e }
+        try {
+            for (gone in listOf<(String) -> Unit>({ kit.library.trash(it) }, { kit.library.delete(it) })) {
+                val stays = kit.library.create("Spesa")
+                val goes = kit.library.create("Garanzia")
+                val ticket = b.post("/api/zip", ats("docs:i/$stays", "docs:i/$goes")).json["ticket"].text!!
+                gone(goes)
+                assertTrue("non deve sembrare intero", runCatching { b.get("/api/zip", "ticket" to ticket) }.isFailure)
+                assertEquals(200, b.get("/").status)
+                kit.library.delete(stays)
+            }
+            Thread.sleep(200)
+            assertTrue("$crashes", crashes.isEmpty())
+            assertTrue(leftovers.toString(), leftovers.isEmpty())
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
+    }
+
+    // fa [ask] su un altro thread, e appena c'è [started] chiama [meanwhile]
+    private fun <T> during(started: () -> Boolean, meanwhile: () -> Unit, ask: () -> T): Result<T> {
+        var out: Result<T>? = null
+        val t = Thread { out = runCatching(ask) }.apply { start() }
+        while (!started()) check(t.isAlive || started()) { "finito prima: $out" }
+        meanwhile()
+        t.join()
+        return out!!
+    }
+
+    private fun large(f: File, size: Long) = f.also { x -> x.parentFile!!.mkdirs(); RandomAccessFile(x, "rw").use { it.setLength(size) } }
+
+    /** L'originale entra in Cassaforte mentre se ne fa una copia: la copia non deve nascere. Da sola e dentro una cartella. */
+    @Test fun aCopyStopsWhenItsOriginalIsLocked() {
+        val b = kit.inside()
+        val temp = File(kit.phone, ".Casadoc/temp")
+        fun begun() = temp.listFiles().orEmpty().any { x -> x.walkTopDown().any { it.isFile && it.length() > 0 } }
+        val one = large(File(kit.phone, "Lavoro/dentro/grande.bin"), 700_000_000)
+        for (what in listOf("Lavoro/dentro/grande.bin", "Lavoro")) {
+            val a = during(::begun, { kit.site.forget(listOf(one)) }) { b.post("/api/copy", ats(top + what, to = "${top}Foto")) }.getOrThrow()
+            assertEquals(what, setOf("mare.jpg"), File(kit.phone, "Foto").list()!!.toSet())
+            assertTrue(what + a.text, """"count":0""" in a.text && """"error":"""" in a.text)
+            assertTrue(leftovers.toString(), leftovers.isEmpty())
+        }
+        // un'altra cosa che entra non c'entra
+        val other = during(::begun, { kit.site.forget(listOf(File(kit.phone, "nota.txt"))) }) { b.post("/api/copy", ats(top + "Lavoro", to = "${top}Foto")) }.getOrThrow()
+        assertTrue(other.text, """"count":1""" in other.text)
+    }
+
+    @Test fun aCopyOfADocumentStopsWhenItIsLocked() {
+        val b = kit.inside()
+        val folder = kit.library.createFolder("Lavoro", null)
+        val file = large(File(temp.root, "grande.bin"), 500_000_000).let { f -> f.inputStream().use { kit.library.createFile(it, "grande.bin", folder) } }
+        val note = kit.library.create("Quaderno", folder).also { id -> large(File(temp.root, "allegato.bin"), 200_000_000).inputStream().use { kit.library.addAttachment(id, it, "allegato.bin", null) } }
+        val known = kit.library.list().map { it.id }.toSet()
+        fun working() = File(kit.vault.root, "library/.temp").walkTopDown().any { it.isFile && it.length() > 0 } || kit.work.walkTopDown().any { it.isFile && it.length() > 0 }
+        for (id in listOf(file, note)) {
+            val source = kit.library.file(id) ?: kit.library.fileIn(id, "testo.md")
+            // come fa la Cassaforte: tenendo ferma la libreria
+            val a = during(::working, { kit.library.atomically { kit.site.forget(listOf(source)) } }) { b.post("/api/copy", ats("docs:i/$id", to = "docs")) }.getOrThrow()
+            assertEquals(known, kit.library.list().map { it.id }.toSet())
+            assertTrue(a.text, """"count":0""" in a.text && """"error":"""" in a.text)
+            assertTrue(leftovers.toString(), leftovers.isEmpty())
+        }
+    }
+
+    /** Il documento entra mentre se ne sta ancora scrivendo la copia da mandare: non deve partire. */
+    @Test fun aDownloadBeingPreparedStopsToo() {
+        val b = kit.inside()
+        val note = kit.library.create("Quaderno").also { id -> large(File(temp.root, "allegato.bin"), 200_000_000).inputStream().use { kit.library.addAttachment(id, it, "allegato.bin", null) } }
+        val source = kit.library.fileIn(note, "testo.md")
+        val a = during({ kit.work.walkTopDown().any { it.isFile && it.length() > 0 } }, { kit.library.atomically { kit.site.forget(listOf(source)) } }) { b.get("/api/file", "at" to "docs:i/$note") }
+        assertTrue("${a.getOrNull()?.status}", a.isFailure || a.getOrThrow().status == 404)
+        assertTrue(leftovers.toString(), leftovers.isEmpty())
+        assertEquals("dopo si può di nuovo", 200, b.get("/api/file", "at" to "docs:i/$note").status)
+    }
+
+    // ---------------------------------------------------------------- nomi travestiti
+
+    /** Certi telefoni non guardano i segni invisibili, le maiuscole e le lettere equivalenti: un nome che per loro è lo stesso è chiuso allo stesso modo. */
+    @Test fun disguisedNamesAreTheSameName() {
+        val b = kit.inside()
+        val hidden = listOf("Andr\u200Boid/data/altra/x.txt", "Android\uFE0F/obb/altra/x.txt", "ANDROID/DA\u00ADTA/altra/x.txt", "\u200B.Casadoc/temp/x.txt", "\u2060.nascosto/x.txt",
+            "Android/media/net.maxeo.casa\u200Bdoc/x.txt", "Android/media/net.maxeo.ca\u017Fadoc/x.txt", "Android/MEDIA/net.maxeo.casadoc/x.txt")
+        // la cartella dell'app sta lì
+        File(kit.phone, "Android/media/net.maxeo.casadoc").mkdirs()
+        for (x in hidden) File(kit.phone, x).also { it.parentFile!!.mkdirs() }.writeText(SECRET)
+        for (x in hidden) {
+            val folder = x.substringBeforeLast('/')
+            for (path in listOf("list", "file", "text", "picture")) for (at in listOf(folder, x)) assertEquals("$path «$at»", 404, b.get("/api/$path", "at" to top + at).status)
+            assertEquals(x, 404, b.upload(top + folder, "y.txt", byteArrayOf(1)).status)
+            assertTrue(x, b.post("/api/zip", ats(top + x)).status == 404)
+        }
+        assertTrue(Browser.items(b.get("/api/search", "at" to "phone", "q" to "x.txt")).keys.toString(), Browser.items(b.get("/api/search", "at" to "phone", "q" to "x.txt")).isEmpty())
+        assertTrue(b.list("phone").keys.toString(), b.list("phone").keys.none { "asadoc" in it || "nascosto" in it })
+        for (name in listOf("\u200B.nascosto", "\u2060.Casadoc", "a.casadoc\u200Bbackup", "a.ca\u017Fadocbackup", "\u200B")) {
+            assertEquals(name, 409, b.upload(top, name, byteArrayOf(1)).status)
+            assertEquals(name, 409, b.post("/api/folder", JsonObject("at" to JsonText(top), "name" to JsonText(name))).status)
+            assertEquals(name, 409, b.post("/api/rename", JsonObject("at" to JsonText(top + "nota.txt"), "name" to JsonText(name))).status)
+        }
+        // «data» non nasce dentro Android nemmeno portandocela
+        File(kit.phone, "Foto/DATA").mkdirs()
+        assertEquals(409, b.post("/api/folder", JsonObject("at" to JsonText(top + "Android"), "name" to JsonText("Data"), "free" to JsonBool(true))).status)
+        for (path in listOf("move", "copy")) b.post("/api/$path", ats("${top}Foto/DATA", to = top + "Android")).let { assertTrue(it.text, it.status == 409 || """"count":0""" in it.text) }
+        // nei nomi veri quei segni restano: servono alle faccine
+        for (name in listOf("👨‍👩‍👧 famiglia.txt", "❤️.txt", "می‌خواهم.txt", "bozza~1.txt")) {
+            assertEquals(name, b.upload(top, name, byteArrayOf(1)).json["name"].text)
+            assertTrue(File(kit.phone, name).isFile)
+            assertEquals(200, b.get("/api/file", "at" to b.list("phone").getValue(name)).status)
+        }
+    }
+
+    /** Una copia di sicurezza con un altro nome dentro una cartella: la cartella non si tocca, e uno ZIP dice che manca. */
+    @Test fun renamedBackupsHoldTheirFolder() {
+        val b = kit.inside()
+        val data = BackupHeader.MAGIC + ByteArray(100)
+        File(kit.phone, "Lavoro/dentro").mkdirs()
+        File(kit.phone, "Lavoro/dentro/innocente.jpg").writeBytes(data)
+        File(kit.phone, "Lavoro/vuoto.txt").writeText("")
+        File(kit.phone, "Lavoro/a.txt").writeText("a")
+        val before = VaultKit.picture(kit.phone)
+        for (path in listOf("move", "copy", "trash")) b.post("/api/$path", ats(top + "Lavoro", to = top + "Foto")).let { assertTrue("$path ${it.text}", """"count":0""" in it.text && "Lavoro" in it.text) }
+        assertEquals(409, b.post("/api/rename", JsonObject("at" to JsonText(top + "Lavoro"), "name" to JsonText("x"))).status)
+        assertEquals(before, VaultKit.picture(kit.phone))
+        val a = b.post("/api/zip", ats(top + "Lavoro")).json
+        assertEquals("1", (a["skipped"] as? JsonNumber)?.raw)
+        assertEquals(setOf("Lavoro/", "Lavoro/dentro/", "Lavoro/vuoto.txt", "Lavoro/a.txt"), unzip(b.get("/api/zip", "ticket" to a["ticket"].text!!).bytes).keys)
+        assertNull("niente da dire se non manca niente", b.post("/api/zip", ats(top + "Foto")).json["skipped"])
+        val folder = kit.library.createFolder("Lavoro", null)
+        kit.library.createFile(data.inputStream(), "innocente.bin", folder)
+        assertEquals("1", (b.post("/api/zip", ats("docs:f/$folder")).json["skipped"] as? JsonNumber)?.raw)
     }
 
     @Test fun quietAndBusy() {

@@ -55,22 +55,11 @@ class WebSite(
 ) {
     private val shelves = shelves.associateBy { it.top }
     private val zips = ConcurrentHashMap<String, Zip>()
-    private val sending = ConcurrentHashMap.newKeySet<Sending>()
+    private val sending = ConcurrentHashMap.newKeySet<Passage>()
     private val working = AtomicLong()
     @Volatile private var used = clock()
 
     private class Zip(val guest: Guest, val name: String, val entries: List<Packed>, val until: Long)
-
-    /** Un file che sta uscendo adesso. */
-    private class Sending(val guest: Guest) {
-        @Volatile var source: File? = null
-        @Volatile var copy: File? = null
-        @Volatile var stopped = false
-
-        fun check() {
-            if (stopped || !guest.inside) throw IOException("interrotto")
-        }
-    }
 
     /** Da quanti millisecondi chi è entrato non fa niente. Chi bussa da fuori non conta. */
     val quiet: Long get() = if (busy) 0 else clock() - used
@@ -78,14 +67,9 @@ class WebSite(
     /** Si sta mandando, ricevendo o spostando qualcosa. */
     val busy: Boolean get() = working.get() > 0
 
-    /** [files] entrano in cassaforte: se uno sta uscendo adesso ci si ferma, e la sua copia di passaggio se ne va subito. */
+    /** [files] entrano in cassaforte: quello che adesso ne sta uscendo, o ne sta facendo una copia, si ferma. Da qualunque thread. */
     fun forget(files: Collection<File>) {
-        for (s in sending) {
-            val source = s.source ?: continue
-            if (files.none { it.startsWith(source) || source.startsWith(it) }) continue
-            s.stopped = true
-            s.copy?.delete()
-        }
+        for (p in sending) p.forget(files)
         // uno ZIP non ancora chiesto potrebbe contenerli
         zips.clear()
     }
@@ -113,7 +97,7 @@ class WebSite(
             "/api/rename" -> change(r) { _ -> body(r).let { b -> shelf(b.word("at")).rename(b.word("at"), b.word("name")) }.let { ok() } }
             "/api/move" -> change(r) { g -> transfer(g, body(r), move = true) }
             "/api/copy" -> change(r) { g -> transfer(g, body(r), move = false) }
-            "/api/trash" -> change(r) { g -> body(r).ats().let { ats -> lasting(g) { shelf(ats).trash(ats, it) } } }
+            "/api/trash" -> change(r) { g -> body(r).ats().let { ats -> lasting(g) { progress, _ -> shelf(ats).trash(ats, progress) } } }
             "/api/upload" -> change(r) { g -> upload(r, g) }
             else -> throw HttpProblem(404)
         }
@@ -284,11 +268,11 @@ class WebSite(
         val from = range?.first ?: 0
         val length = if (range == null) s.size else range.last - range.first + 1
         return HttpResponse(if (range == null) 200 else 206, if (range == null) more else more + ("Content-Range" to "bytes $from-${range.last}/${s.size}"), length) { out ->
-            out(g) { sending ->
-                sending.source = s.source
+            out(g) { passage ->
+                passage.from(listOf(s.source))
                 RandomAccessFile(s.source, "r").use { f ->
                     f.seek(from)
-                    pour(sending, length, out) { b, n -> f.read(b, 0, n) }
+                    pour(passage, length, out) { b, n -> f.read(b, 0, n) }
                 }
             }
         }
@@ -297,46 +281,46 @@ class WebSite(
     /** Un documento: si scrive adesso in una copia di lavoro, e finito di mandarla non c'è più. */
     private fun made(g: Guest, s: Served, headers: List<Pair<String, String>>): HttpResponse {
         val copy = WorkFiles.file("web", "casadoc")
+        // già mentre si scrive può entrare in cassaforte
+        val passage = Passage { g.inside }
+        passage.from(listOf(s.source))
+        sending += passage
+        var input: InputStream? = null
+        fun leave() {
+            sending -= passage
+            input?.close()
+            copy.delete()
+        }
         try {
             s.make!!.invoke(copy)
-        } catch (e: Throwable) {
+            if (passage.stopped) throw Missing()
+            val opened = copy.inputStream().also { input = it }
+            val length = copy.length()
+            // aperta, si legge anche se il suo nome non c'è più: così non resta niente comunque vada
             copy.delete()
+            return HttpResponse(200, headers, length, ::leave) { out -> worked { pour(passage, length, out) { b, n -> opened.read(b, 0, n) } } }
+        } catch (e: Throwable) {
+            leave()
             throw e
-        }
-        val length = copy.length()
-        val input = copy.inputStream()
-        // aperta, si legge anche se intanto il suo nome non c'è più: così non resta niente comunque vada
-        val gone = copy.delete()
-        return HttpResponse(200, headers, length) { out ->
-            try {
-                out(g) { sending ->
-                    sending.source = s.source
-                    sending.copy = copy
-                    pour(sending, length, out) { b, n -> input.read(b, 0, n) }
-                }
-            } finally {
-                input.close()
-                if (!gone) copy.delete()
-            }
         }
     }
 
-    private fun out(g: Guest, block: (Sending) -> Unit) = worked {
-        val s = Sending(g)
-        sending += s
+    private fun out(g: Guest, block: (Passage) -> Unit) = worked {
+        val passage = Passage { g.inside }
+        sending += passage
         try {
-            block(s)
+            block(passage)
         } finally {
-            sending -= s
+            sending -= passage
         }
     }
 
     // chi scollega o chiude in cassaforte ferma anche un file già a metà
-    private fun pour(s: Sending, length: Long, out: OutputStream, read: (ByteArray, Int) -> Int) {
+    private fun pour(passage: Passage, length: Long, out: OutputStream, read: (ByteArray, Int) -> Int) {
         val buffer = ByteArray(64 * 1024)
         var left = length
         while (left > 0) {
-            s.check()
+            passage.check()
             val n = read(buffer, minOf(left, buffer.size.toLong()).toInt())
             if (n < 0) throw IOException("il file è cambiato")
             out.write(buffer, 0, n)
@@ -348,7 +332,8 @@ class WebSite(
 
     private fun prepare(g: Guest, b: JsonObject): HttpResponse {
         val ats = b.ats()
-        val entries = shelf(ats).pack(ats)
+        val pack = shelf(ats).pack(ats)
+        val entries = pack.entries
         val now = clock()
         zips.values.removeAll { now > it.until || !it.guest.inside }
         if (zips.size >= 20) throw HttpProblem(429)
@@ -356,7 +341,7 @@ class WebSite(
         val name = if (ats.size == 1) first.path.substringBefore('/') else "CasaDoc"
         val ticket = java.util.UUID.randomUUID().toString()
         zips[ticket] = Zip(g, Library.realName(name) + ".zip", entries, now + 60_000)
-        return json(JsonObject("ticket" to JsonText(ticket)))
+        return json(JsonObject("ticket" to JsonText(ticket), "skipped" to pack.skipped.takeIf { it > 0 }?.let { JsonNumber(it.toLong()) }))
     }
 
     private fun zip(r: HttpRequest, g: Guest): HttpResponse {
@@ -364,15 +349,15 @@ class WebSite(
         if (r.method != "GET") throw HttpProblem(405)
         val z = zips.remove(r.query["ticket"].orEmpty())?.takeIf { it.guest === g && clock() <= it.until } ?: throw HttpProblem(404)
         return HttpResponse(200, listOf("Content-Type" to "application/zip", "Content-Disposition" to disposition("attachment", z.name), "Content-Security-Policy" to FILE_POLICY), -1) { out ->
-            out(g) { sending ->
+            out(g) { passage ->
                 // chi chiude lo ZIP lo finisce: se qualcosa va storto non si chiude, e il browser vede che è interrotto
                 val zip = ZipOutputStream(out.buffered(64 * 1024))
                 for (e in z.entries) {
-                    sending.check()
+                    passage.check()
                     val s = e.served
                     zip.setLevel(if (s != null && Category.of(s.name).let { it == null || it == Category.DOCUMENTS && s.make == null }) Deflater.BEST_SPEED else Deflater.NO_COMPRESSION)
                     zip.putNextEntry(ZipEntry(if (s == null) "${e.path}/" else e.path).apply { time = e.modified })
-                    if (s != null) put(sending, s, zip)
+                    if (s != null) put(passage, s, zip)
                     zip.closeEntry()
                 }
                 zip.finish()
@@ -381,26 +366,17 @@ class WebSite(
         }
     }
 
-    private fun put(sending: Sending, s: Served, zip: ZipOutputStream) {
-        fun copy(input: InputStream) = input.use { it2 ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                sending.check()
-                val n = it2.read(buffer)
-                if (n < 0) break
-                zip.write(buffer, 0, n)
+    private fun put(passage: Passage, s: Served, zip: ZipOutputStream) {
+        passage.from(listOf(s.source))
+        if (s.make == null) return s.source.inputStream().use { passage.watched(it).copyTo(zip, 64 * 1024) }
+        passage.through(WorkFiles.file("web", "casadoc")) { piece ->
+            try {
+                s.make.invoke(piece)
+            } catch (e: Exception) {
+                // intanto è finito nel Cestino o in Cassaforte: la risposta è già partita, e si può solo interromperla
+                throw IOException("non c'è più", e)
             }
-        }
-        sending.source = s.source
-        if (s.make == null) return copy(s.source.inputStream())
-        val piece = WorkFiles.file("web", "casadoc")
-        sending.copy = piece
-        try {
-            s.make.invoke(piece)
-            copy(piece.inputStream())
-        } finally {
-            piece.delete()
-            sending.copy = null
+            piece.inputStream().use { passage.watched(it).copyTo(zip, 64 * 1024) }
         }
     }
 
@@ -410,20 +386,22 @@ class WebSite(
         val ats = b.ats()
         val to = b.word("to")
         if (shelf(ats) !== shelf(to)) throw HttpProblem(400)
-        return lasting(g) { shelf(to).transfer(ats, to, move, it) }
+        return lasting(g) { progress, passage -> shelf(to).transfer(ats, to, move, progress, passage) }
     }
 
     /** Un'operazione che può durare: una riga di JSON ogni tanto dice a che punto è, l'ultima com'è finita. Se il browser se ne va si annulla. */
-    private fun lasting(g: Guest, block: (Progress) -> Done) = HttpResponse(200, listOf("Content-Type" to "application/x-ndjson"), -1) { out ->
-        worked {
+    private fun lasting(g: Guest, block: (Progress, Passage) -> Done) = HttpResponse(200, listOf("Content-Type" to "application/x-ndjson"), -1) { out ->
+        out(g) { passage ->
             var shown = 0L
             fun line(o: JsonObject) {
                 out.write((Json.compact(o) + "\n").toByteArray())
                 out.flush()
             }
+            fun ended(count: Int, problem: String?) = JsonObject("count" to JsonNumber(count.toLong()), "error" to problem?.let(::JsonText))
+            fun gone() = UiText(R.string.common_file_gone).toString()
             val end = try {
                 block(Progress { done, total, _ ->
-                    if (!g.inside) throw CancellationException()
+                    passage.check()
                     val now = clock()
                     if (now - shown > 400) {
                         shown = now
@@ -433,13 +411,13 @@ class WebSite(
                             throw CancellationException()
                         }
                     }
-                }).let { JsonObject("count" to JsonNumber(it.done.toLong()), "error" to it.problem?.let(::JsonText)) }
+                }, passage).let { ended(it.done, it.problem ?: if (passage.stopped) gone() else null) }
             } catch (e: Missing) {
-                JsonObject("count" to JsonNumber(0L), "error" to JsonText(UiText(R.string.common_file_gone).toString()))
+                ended(0, gone())
             } catch (e: CancellationException) {
-                JsonObject("count" to JsonNumber(0L), "error" to JsonText(UiText(R.string.common_cancelled).toString()))
+                ended(0, if (passage.stopped) gone() else UiText(R.string.common_cancelled).toString())
             } catch (e: Exception) {
-                JsonObject("count" to JsonNumber(0L), "error" to JsonText(explain(e).toString()))
+                ended(0, explain(e).toString())
             }
             line(end)
         }

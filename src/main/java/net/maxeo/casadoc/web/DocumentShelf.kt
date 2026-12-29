@@ -2,7 +2,6 @@ package net.maxeo.casadoc.web
 
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.backup.BackupHeader
-import net.maxeo.casadoc.backup.Backups
 import net.maxeo.casadoc.backup.fill
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.files.WorkFiles
@@ -42,7 +41,7 @@ class DocumentShelf(
     private fun document(at: String): DocumentSummary = library.summaryOf(idOf(at, "i"))?.takeIf(::reachable) ?: throw Missing()
 
     // una copia di sicurezza importata fra i documenti resta una copia di sicurezza
-    private fun reachable(d: DocumentSummary) = d.file == null || Backups.EXTENSION !in d.file.name.lowercase() && !isBackup(d.file)
+    private fun reachable(d: DocumentSummary) = d.file == null || !namedBackup(d.file.name) && !isBackup(d.file)
 
     private fun all() = library.list().filter(::reachable)
 
@@ -83,12 +82,13 @@ class DocumentShelf(
 
     override fun text(at: String): String? = document(at).let { if (it.file == null) library.open(it.id).text.orEmpty() else null }
 
-    override fun pack(ats: List<String>): List<Packed> {
+    override fun pack(ats: List<String>): Pack {
         val (folders, documents) = split(ats)
         val chosen = library.select(documents, folders, portable = true)
         val known = all().associateBy { it.id }
-        return chosen.folders.map { Packed(it, System.currentTimeMillis(), null) } +
-            chosen.files.filter { it.id in known }.map { p -> Packed(p.path, p.modified, served(p.id, p.name, p.size, p.modified, p.file, known.getValue(p.id).kind)) }
+        val (files, backups) = chosen.files.partition { it.id in known }
+        return Pack(chosen.folders.map { Packed(it, System.currentTimeMillis(), null) } +
+            files.map { p -> Packed(p.path, p.modified, served(p.id, p.name, p.size, p.modified, p.file, known.getValue(p.id).kind)) }, backups.size)
     }
 
     /** Le cartelle e i documenti di un elenco: se uno solo non c'è, non si fa niente. */
@@ -111,7 +111,7 @@ class DocumentShelf(
         held(inside + documents)?.let { throw CasadocException(it) }
     }
 
-    private fun named(name: String) = name.also { if (Backups.EXTENSION in it.lowercase()) throw CasadocException(UiText(R.string.web_name_reserved, it.take(60))) }
+    private fun named(name: String) = name.also { if (namedBackup(it) || folded(it).isEmpty()) throw CasadocException(UiText(R.string.web_name_reserved, it.take(60))) }
 
     override fun folder(at: String, name: String, free: Boolean): String = library.createFolder(name, folderId(at), numbered = free).let {
         changed()
@@ -126,7 +126,7 @@ class DocumentShelf(
         changed()
     }
 
-    override fun transfer(ats: List<String>, to: String, move: Boolean, progress: Progress): Done {
+    override fun transfer(ats: List<String>, to: String, move: Boolean, progress: Progress, passage: Passage): Done {
         val tree = library.folders()
         val target = folderId(to, tree)
         val (folders, documents) = split(ats)
@@ -148,14 +148,16 @@ class DocumentShelf(
         fun copy(d: DocumentSummary, into: String?) {
             progress.step(done.toLong(), total.toLong(), d.title)
             val s = served(d)
-            if (s.make == null) s.source.inputStream().use { library.createFile(it, s.name, into) } else {
-                val piece = WorkFiles.file("web", "casadoc")
-                try {
-                    s.make.invoke(piece)
-                    piece.inputStream().buffered().use { library.createFrom(it, d.title, into) }
-                } finally {
-                    piece.delete()
-                }
+            passage.from(listOf(s.source))
+            // chiamato a libreria ferma: se l'originale c'è ancora, non è entrato in cassaforte
+            fun sure() {
+                passage.check()
+                if (!s.source.exists()) throw Missing()
+            }
+            if (s.make == null) s.source.inputStream().use { library.createFile(passage.watched(it), s.name, into, ::sure) } else passage.through(WorkFiles.file("web", "casadoc")) { piece ->
+                s.make.invoke(piece)
+                passage.check()
+                piece.inputStream().use { library.createFrom(passage.watched(it).buffered(), d.title, into, ::sure) }
             }
             done++
         }
