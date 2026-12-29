@@ -8,11 +8,21 @@ import net.maxeo.casadoc.l10n.UiText
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.util.BitSet
 
-/** Tutto quello che non dipende da chi legge l'archivio: l'elenco è già in [tree], il contenuto lo dà [each]. */
-internal abstract class TreeArchive(protected val tree: EntryTree, final override val truncated: Boolean) : Archive {
-    /** Passa a [use] le voci [items] che sono file, una alla volta e nell'ordine dell'archivio; un contenuto rovinato dà IOException. */
+/**
+ * Tutto quello che non dipende da chi legge l'archivio: l'elenco è già in [tree], il contenuto lo danno [each] e [stream]. Con [beyond]
+ * l'archivio ha altre voci oltre a quelle dell'elenco, che si possono ancora estrarre.
+ */
+internal abstract class TreeArchive(protected val tree: EntryTree, final override val truncated: Boolean, private val beyond: Boolean) : Archive {
+    /** Passa a [use] i file [items], che sono nell'ordine dell'archivio, uno alla volta; un contenuto rovinato dà IOException. */
     protected abstract fun each(items: List<Item>, use: (Item, () -> InputStream) -> Unit)
+
+    /** Passa a [use] tutte le voci dell'archivio, anche quelle che l'elenco non ha; falso se ci si è dovuti fermare prima della fine. */
+    protected abstract fun stream(use: (Found, () -> InputStream) -> Unit): Boolean
+
+    /** La misura di tutte le voci, anche fuori dall'elenco; 0 se per saperla bisognerebbe leggere l'archivio. */
+    protected open fun wholeSize() = 0L
 
     final override fun list(path: String) = tree.list(path)
 
@@ -39,7 +49,7 @@ internal abstract class TreeArchive(protected val tree: EntryTree, final overrid
     private fun one(entry: ArchiveEntry, use: (InputStream) -> Unit) {
         var found = false
         try {
-            each(listOf(tree.file(entry) ?: throw IOException())) { _, open ->
+            each(listOf(tree.file(entry.path) ?: throw IOException())) { _, open ->
                 open().use(use)
                 found = true
             }
@@ -51,36 +61,69 @@ internal abstract class TreeArchive(protected val tree: EntryTree, final overrid
         }
     }
 
-    final override fun extractAll(path: String, folder: File, progress: Progress) = tree.split(path).let { run(tree.under(it), it.size, folder, progress) }
+    final override fun extractAll(path: String, folder: File, progress: Progress): Boolean {
+        if (path.isEmpty() && beyond) return runWhole(folder, progress)
+        return run(tree.under(path), if (path.isEmpty()) 0 else path.count { it == '/' } + 1, folder, progress) && !truncated
+    }
 
-    final override fun extract(entries: List<ArchiveEntry>, folder: File, progress: Progress) =
-        run(entries.flatMap(tree::of).distinct().sortedBy { it.index }, entries.firstOrNull()?.let { tree.split(it.path).size - 1 } ?: 0, folder, progress)
+    final override fun extract(entries: List<ArchiveEntry>, folder: File, progress: Progress): Boolean =
+        run(tree.of(entries), entries.firstOrNull()?.path?.count { it == '/' } ?: 0, folder, progress) && !(truncated && entries.any { it.folder })
 
-    private fun run(items: List<Item>, skip: Int, folder: File, progress: Progress) {
-        val (folders, files) = items.partition { it.folder }
+    /** Falso se le cartelle sono troppe: escono i file di quelle che ci sono state, non un albero vuoto. */
+    private fun run(items: List<Item>, skip: Int, folder: File, progress: Progress): Boolean {
+        val files = items.filterIsInstance<FileItem>()
         val out = Extraction(folder, skip, files.sumOf { it.size }, progress)
-        try {
-            folders.forEach { out.folder(it.path) }
-            val left = files.associateByTo(LinkedHashMap()) { it.index }
+        out.undoing {
+            fun fits(f: Folder) = try {
+                out.folder(f)
+                true
+            } catch (e: CasadocException) {
+                if (!out.crowded) throw e
+                false
+            }
+            for (f in items) if (f is Folder && !fits(f)) break
+            val reached = BitSet()
             try {
                 each(files) { item, open ->
-                    left.remove(item.index)
-                    out.file(item, open)
+                    reached.set(item.index)
+                    if (fits(item.parent!!)) out.file(item, open)
                 }
             } catch (e: StorageException) {
                 throw e
             } catch (e: IOException) {
                 // da qui in poi l'archivio non si legge: restano i file già usciti
             }
-            out.lost(left.values.toList())
-        } catch (e: Throwable) {
-            out.undo()
-            throw e
+            out.lost(files.filter { !reached[it.index] })
         }
         out.finish()
+        return !out.crowded
+    }
+
+    /** «Estrai tutto» di un archivio che nell'elenco non ci sta: si scorre voce per voce, e una difesa ferma senza buttare quello che è già uscito. */
+    private fun runWhole(folder: File, progress: Progress): Boolean {
+        val out = Extraction(folder, 0, wholeSize(), progress)
+        var whole = false
+        out.undoing {
+            val top = Folder(null, "")
+            try {
+                whole = stream { found, open -> top.place(found).let { if (it is Folder) out.folder(it) else out.file(it, open) } }
+            } catch (e: CasadocException) {
+                if (!out.crowded) throw e
+            }
+        }
+        out.finish()
+        return whole
+    }
+
+    private inline fun Extraction.undoing(block: () -> Unit) = try {
+        block()
+    } catch (e: Throwable) {
+        undo()
+        throw e
     }
 
     companion object {
-        const val MAX_ENTRIES = 50_000
+        /** Quante voci stanno nell'elenco: le stesse oltre le quali ZipIndex non apre più uno zip. */
+        const val MAX_ENTRIES = 300_000
     }
 }

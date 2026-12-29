@@ -41,7 +41,7 @@
     <string name="archive_nothing_here">Aqui não há nenhum arquivo.</string>
     <string name="archive_extract">Extrair</string>
     <string name="archive_extract_all">Extrair tudo</string>
-    <string name="archive_truncated">São muitos arquivos: só os primeiros 50.000 aparecem e são extraídos.</string>
+    <string name="archive_truncated">São muitos arquivos: só os primeiros 300.000 aparecem.</string>
     <string name="archive_where_all">Onde extrair tudo?</string>
     <string name="archive_where">Onde extrair?</string>
     <string name="archive_where_text">Os arquivos vão para uma pasta “%1$s”. Os que já estão lá não são alterados.</string>
