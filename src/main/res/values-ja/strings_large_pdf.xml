@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pdf_long">このPDFはとても長いため、「テキストのみ」と読み上げは%1$dページずつ処理します。検索はすべてのページが対象です。</string>
+    <string name="pdf_search_long">すべてのページを検索しています。数分かかることがあります。結果は見つかりしだい表示されます。</string>
+    <string name="pdf_search_going">まだ検索中…</string>
+    <string name="pdf_search_stopped">結果が多すぎるため、%1$d件で検索を止めました</string>
+    <string name="pdf_search_too_long">このPDFは長すぎるため、この端末では検索できません。</string>
+    <string name="pdf_text_too_long">このPDFは長すぎるため、この端末ではテキストを読み取れません。</string>
+    <string name="pdf_copied_pages">全%3$dページのうち%1$d～%2$dページをコピーしました。テキストが長すぎて一度にはコピーできません</string>
+    <string name="pdf_copy_from_here">このページからテキストをコピー</string>
+</resources>

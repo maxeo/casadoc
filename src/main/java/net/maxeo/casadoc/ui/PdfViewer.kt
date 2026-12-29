@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.ui
 
 import android.app.Activity
+import android.app.ActivityManager
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -89,12 +91,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.PdfLocks
@@ -106,6 +112,8 @@ import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.format.ManifestItem
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.ocr.OcrStore
+import net.maxeo.casadoc.pdf.AndroidPdfText
 import net.maxeo.casadoc.pdf.Area
 import net.maxeo.casadoc.pdf.FieldKind
 import net.maxeo.casadoc.pdf.FieldNames
@@ -115,12 +123,19 @@ import net.maxeo.casadoc.pdf.FormNames
 import net.maxeo.casadoc.pdf.FormSteps
 import net.maxeo.casadoc.pdf.PdfForm
 import net.maxeo.casadoc.pdf.PdfPages
+import net.maxeo.casadoc.pdf.PdfSearch
 import net.maxeo.casadoc.pdf.PdfText
+import net.maxeo.casadoc.pdf.PdfTooLongException
+import net.maxeo.casadoc.pdf.PdfWindows
+import net.maxeo.casadoc.pdf.SearchStep
+import net.maxeo.casadoc.pdf.heavyPdf
 import net.maxeo.casadoc.ui.pdf.PasswordDialog
 import java.io.File
+import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
+import kotlin.concurrent.withLock
 
 /** Un PDF aperto, o perché non si apre. */
 private class OpenedPdf(val pages: PdfPages?, val problem: UiText?, val source: Content? = null)
@@ -128,6 +143,37 @@ private class OpenedPdf(val pages: PdfPages?, val problem: UiText?, val source: 
 private enum class PdfPanel { NONE, PAGES, SEARCH, TEXT, INFO }
 
 private class Hit(val page: Int, val areas: List<Area>)
+
+/** I risultati di una ricerca in un PDF molto lungo, in ordine di pagina, mentre arrivano; [done] sono le pagine guardate. */
+private class LongSearch(val hits: List<Hit> = emptyList(), val done: Int = 0, val going: Boolean = true, val problem: UiText? = null) {
+    val stopped get() = hits.size >= PdfSearch.MAX
+
+    /** Dove vanno i risultati della pagina [page]. */
+    fun place(page: Int) = hits.binarySearch { if (it.page < page) -1 else 1 }.let { -it - 1 }
+
+    fun with(step: SearchStep): LongSearch {
+        val new = step.areas.take(PdfSearch.MAX - hits.size).map { Hit(step.page, it) }
+        val all = if (new.isEmpty()) hits else place(step.page).let { hits.subList(0, it) + new + hits.subList(it, hits.size) }
+        return LongSearch(all, step.done, all.size < PdfSearch.MAX)
+    }
+
+    fun end(problem: UiText? = null) = LongSearch(hits, done, false, problem)
+
+    @Composable
+    fun words(at: Int, count: Int): String {
+        val where = if (hits.isEmpty()) null else stringResource(R.string.common_position, at + 1, hits.size)
+        val how = when {
+            problem != null -> problem.toString()
+            stopped -> stringResource(R.string.pdf_search_stopped, PdfSearch.MAX)
+            !going -> if (hits.isEmpty()) stringResource(R.string.common_not_found) else null
+            else -> stringResource(if (hits.isEmpty()) R.string.pdf_search_long else R.string.pdf_search_going) + " " + stringResource(R.string.audio_page_of, maxOf(1, done), count)
+        }
+        return listOfNotNull(where, how).joinToString("\n")
+    }
+}
+
+/** Oltre quanti caratteri il testo di un PDF non si tiene tutto in memoria: ognuno, con la sua posizione, ne prende una ventina di byte. */
+private fun textLimit(context: Context) = if (context.getSystemService(ActivityManager::class.java).memoryClass >= 192) 2_000_000 else 1_000_000
 
 /** Un PDF a schermo intero, una pagina alla volta. Le modifiche ([edit]) si aprono dalla barra in basso; i campi di un modulo ([fill])
  *  si compilano subito, uno alla volta in un riquadro in basso, col campo acceso sul foglio. Le une e gli altri solo se [editable]. Con [search] si apre già cercandolo; con [guided] si è qui per
@@ -162,7 +208,11 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
                 PDFBoxResourceLoader.init(context.applicationContext)
                 folder.mkdirs()
                 try {
-                    PdfForm.read(readable, folder)
+                    // cercarlo con pdfbox costa tempo e memoria: se Android sa già che non c'è, no
+                    if (AndroidPdfText.mayHaveForm(readable, context.applicationContext)) heavyPdf.withLock {
+                        ensureActive()
+                        PdfForm.read(readable, folder)
+                    } else null
                 } catch (e: Exception) {
                     null
                 } catch (e: OutOfMemoryError) {
@@ -226,7 +276,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         if (steps.isEmpty()) return@produceState
         value = withContext(Dispatchers.IO) {
             val pages = try {
-                PdfText.pages(readable, temporary, steps.flatMap { s -> s.boxes.map { it.page } }.toSet())
+                heavyPdf.withLock { PdfText.pages(readable, temporary, steps.flatMap { s -> s.boxes.map { it.page } }.toSet()) }
             } catch (e: Exception) {
                 emptyMap()
             } catch (e: OutOfMemoryError) {
@@ -341,20 +391,35 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         delay(500)
         wantsText = true
     }
-    val plain by key(readable) { produceState<ReadText?>(null, wantsText) {
-        if (wantsText && value == null) value = withContext(Dispatchers.IO) {
-            PDFBoxResourceLoader.init(context.applicationContext)
-            ReadText(try {
-                if (lock == null) temporary.mkdirs()
-                PdfText.read(readable, temporary)
-            } catch (e: Exception) {
-                null
-            } catch (e: OutOfMemoryError) {
-                null
-            } catch (e: StackOverflowError) {
-                null
-            })
+    val count = pages?.count
+    val windows = remember(readable, count) { count?.let { PdfWindows(readable, context, temporary, it, textLimit(context), locked = lock != null) } }
+    // quante pagine per volta si leggono di un PDF molto lungo, di cui il testo intero non starebbe in memoria; null se si legge tutto
+    var group by remember(readable) { mutableStateOf<Int?>(null) }
+    val plain by key(readable) { produceState<ReadText?>(null, wantsText, windows, opened?.problem, group?.let { page / it }) {
+        val old = value
+        if (!wantsText || old != null && old.text?.window?.contains(page) != false) return@produceState
+        if (windows == null) {
+            if (opened?.problem != null) value = ReadText(null)
+            return@produceState
         }
+        // sfogliando si aspetta di essersi fermati
+        if (old != null) delay(700)
+        value = withContext(Dispatchers.IO) {
+            try {
+                ReadText(windows.read(page) { ensureActive() })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: PdfTooLongException) {
+                ReadText(null, tooLong = true)
+            } catch (e: Exception) {
+                ReadText(null)
+            } catch (e: OutOfMemoryError) {
+                ReadText(null, tooLong = true)
+            } catch (e: StackOverflowError) {
+                ReadText(null)
+            }
+        }
+        group = windows.size
     } }
     // le pagine che sono immagini prendono il testo dal riconoscimento; da qui in poi non si sa da dove viene
     val ocr = if (file == null) null else readable.file?.let { rememberPdfOcr(it, plain?.text, lock?.recognized) }
@@ -363,14 +428,29 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     var stopped by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(ocr, ocr?.ready) { if (ocr != null && ocr.ready && !stopped && settings.readScans) ocr.start(page) }
     val scanning = scanning(read?.text, ocr)
-    val spoken = if (file != null && (aloud || panel == PdfPanel.TEXT)) rememberSpokenPdf(file, lock != null, read?.text, scanning) else null
+    val long = group?.takeIf { windows != null }?.let { LongPdf(stringResource(R.string.pdf_long, it), copyFrom(app.speech, windows!!.count)) }
+    // riconosciute altre pagine su richiesta, il testo da ascoltare si rifà; se la voce sta leggendo no
+    var redo by remember { mutableIntStateOf(0) }
+    val spoken = if (file == null || !aloud && panel != PdfPanel.TEXT) null
+        else if (long == null) rememberSpokenPdf(file, lock != null, read?.text, scanning)
+        else rememberSpokenWindows(file, windows!!, read?.text != null && !scanning, redo, page) { range ->
+            lock?.recognized?.filterKeys { it in range } ?: try {
+                app.ocr.read(OcrStore.key(file), range)
+            } catch (e: IOException) {
+                emptyMap()
+            }
+        }
+    val hasSpoken by rememberUpdatedState(spoken != null)
+    if (long != null && ocr != null) LaunchedEffect(ocr) {
+        snapshotFlow { ocr.progress != null }.drop(1).collect { if (!it && hasSpoken && !app.speech.state.value.playing) redo++ }
+    }
     if (spoken != null) SpeechSession(spoken.document, item.title, page, 0.0)
     // sulle pagine si legge solo un testo di cui si sa dov'è; intanto che lo si prepara si aspetta lì
-    val unplaced = read != null && (read.text == null || (if (scanning) ocr?.progress == null else read.text?.pages?.none { it.placed } != false))
+    val unplaced = if (long != null && spoken != null) !spoken.placed else read != null && (read.text == null || (if (scanning) ocr?.progress == null else read.text?.pages?.none { it.placed } != false))
     val textOnly = panel == PdfPanel.TEXT || aloud && (settings.readAsText || unplaced)
     val inPlace = aloud && !textOnly && pages != null
     val listening = rememberPdfListening(spoken.takeIf { inPlace }, app.speech, sight, there)
-    val menu = remember(spoken) { SpeechMenu(item.title, spoken?.document, app.speech, say) }
+    val menu = remember(spoken, long == null) { SpeechMenu(item.title, spoken?.document, app.speech, say, long?.copy) }
     val typing = WindowInsets.isImeVisible
     val docked = compiling || inPlace && !typing
     val density = LocalDensity.current
@@ -382,12 +462,12 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     // aumenta quando la pagina deve andare al risultato
     var jump by remember { mutableIntStateOf(0) }
     var searched by remember { mutableStateOf("") }
-    val hits by produceState<List<Hit>?>(null, read, query, panel) {
+    val near by produceState<List<Hit>?>(null, read, query, panel) {
         // se è solo arrivato altro testo si resta sul risultato di prima
         val old = if (query == searched && panel == PdfPanel.SEARCH) value?.getOrNull(at) else null
         if (old == null) value = null
         val text = read?.text
-        if (panel != PdfPanel.SEARCH || text == null || query.isBlank()) return@produceState
+        if (panel != PdfPanel.SEARCH || text == null || text.window != null || query.isBlank()) return@produceState
         if (old == null) delay(200)
         val found = withContext(Dispatchers.Default) { text.pages.flatMapIndexed { i, p -> p.find(query).map { Hit(i, it) } } }
         // si parte dalla pagina che si sta guardando
@@ -396,6 +476,36 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         searched = query
         if (old == null) jump++
     }
+    // in un PDF molto lungo si cerca pagina per pagina, tenendo solo i risultati
+    var far by remember { mutableStateOf<LongSearch?>(null) }
+    LaunchedEffect(windows, long == null, query, panel) {
+        far = null
+        if (long == null || windows == null || panel != PdfPanel.SEARCH || query.isBlank()) return@LaunchedEffect
+        delay(200)
+        var now = LongSearch()
+        at = 0
+        far = now
+        try {
+            PdfSearch.search(readable, context.applicationContext, temporary, query, page, windows.count) { ocr?.takeIf { o -> o.recognized(it) }?.text?.pages?.getOrNull(it) }.takeWhile { !now.stopped }.collect { step ->
+                val before = now.hits.size
+                // chi sta guardando un risultato ci resta, anche se ne arrivano da pagine prima
+                val place = now.place(step.page)
+                now = now.with(step)
+                if (before > 0 && place <= at) at += now.hits.size - before
+                far = now
+                if (before == 0 && now.hits.isNotEmpty()) jump++
+            }
+            far = now.end()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: PdfTooLongException) {
+            far = now.end(UiText(R.string.pdf_search_too_long))
+        } catch (e: Exception) {
+            // il file intanto è sparito, o è rovinato
+            far = now.end(UiText(R.string.pdf_text_unreadable))
+        }
+    }
+    val hits = if (long == null) near else far?.hits
     val hit = hits?.getOrNull(at)
     LaunchedEffect(jump) {
         if (hit == null) return@LaunchedEffect
@@ -465,8 +575,12 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
                 }
                 Row(bar.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     val all = hits
+                    val searching = far?.takeIf { long != null }
                     Text(when {
+                        searching != null -> searching.words(at, windows!!.count)
+                        long != null -> stringResource(R.string.common_search_type)
                         read == null -> stringResource(R.string.pdf_reading_text)
+                        read.tooLong -> stringResource(R.string.pdf_search_too_long)
                         read.text == null -> stringResource(R.string.pdf_text_unreadable)
                         ocr?.progress != null && hits.isNullOrEmpty() -> ocr.progress.let { p -> if (p == null || p.second == 1) stringResource(R.string.ocr_running) else stringResource(R.string.pdf_recognizing, p.first, p.second) }
                         read.text?.isBlank == true && ocr?.left == 0 -> stringResource(R.string.pdf_nothing_to_search)
@@ -496,7 +610,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
                         menu.Buttons()
                         OverflowMenu(stringResource(R.string.common_more), listOf(MenuAction(Icons.Letter, stringResource(R.string.pdf_text_only)) { settings.readAsText(true) }) + menu.actions())
                     }
-                } else if ((bars || pages == null) && !topless) Row(bar.windowInsetsPadding(topInsets()).padding(4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                } else if ((bars || pages == null) && !topless) Column { Row(bar.windowInsetsPadding(topInsets()).padding(4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                     IconAction(Icons.Back, stringResource(R.string.common_back), onClick = ::close)
                     Text(item.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (pages != null && pages.count > 1) Text(stringResource(R.string.common_position, page + 1, pages.count), style = MaterialTheme.typography.labelLarge)
@@ -525,6 +639,8 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
                             readable.file?.let { f -> add(MenuAction(Icons.Print, stringResource(R.string.common_print)) { if (!printPdf(context, f, item.title, pages.count)) say(UiText(R.string.common_cannot_print)) }) }
                         }
                     }, actions.filter { !it.danger }, listOf(MenuAction(Icons.Info, stringResource(R.string.common_info)) { panel = PdfPanel.INFO }) + actions.filter { it.danger }))
+                }
+                    if (long != null && !docked) Banner(Icons.Info, long.notice, Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
                 }
                 if (pages != null && ocr != null && !inPlace) OcrPill(ocr, Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = barHeight + 12.dp)) {
                     stopped = true
@@ -574,7 +690,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         onFill(null)
         onClose()
     }
-    if (textOnly) TextPanel(item.title, spoken, read, ocr, page, say, reading == true, if (!aloud || unplaced) null else { {
+    if (textOnly) TextPanel(item.title, spoken, read, ocr, page, say, long, reading == true, if (!aloud || unplaced) null else { {
         there = true
         settings.readAsText(false)
     } }, ::silence)
@@ -665,7 +781,7 @@ private fun pdfFacts(count: Int?, read: ReadText?): List<Pair<String, String>> {
         stringResource(R.string.common_text) to when {
             read == null -> "…"
             t == null -> stringResource(R.string.pdf_text_state_unreadable)
-            t.isBlank -> stringResource(R.string.pdf_text_state_images)
+            t.isBlank && t.window == null -> stringResource(R.string.pdf_text_state_images)
             else -> stringResource(R.string.pdf_text_state_ready)
         },
     )

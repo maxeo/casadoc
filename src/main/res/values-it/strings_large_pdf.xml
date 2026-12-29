@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pdf_long">Il PDF è molto lungo: «Solo testo» e la lettura ad alta voce lavorano su %1$d pagine alla volta. La ricerca le guarda tutte.</string>
+    <string name="pdf_search_long">Cerco in tutte le pagine: può volerci qualche minuto. I risultati arrivano man mano.</string>
+    <string name="pdf_search_going">Cerco ancora…</string>
+    <string name="pdf_search_stopped">Troppi risultati: la ricerca si ferma a %1$d</string>
+    <string name="pdf_search_too_long">Il PDF è troppo lungo per cercarci su questo telefono.</string>
+    <string name="pdf_text_too_long">Il PDF è troppo lungo per leggerne il testo su questo telefono.</string>
+    <string name="pdf_copied_pages">Copiate le pagine da %1$d a %2$d di %3$d: il testo è troppo lungo da copiare tutto insieme</string>
+    <string name="pdf_copy_from_here">Copia il testo da questa pagina</string>
+</resources>

@@ -8,11 +8,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import net.maxeo.casadoc.archive.Archives
+import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
+import net.maxeo.casadoc.pdf.AndroidPdfText
 import net.maxeo.casadoc.pdf.PdfForm
 import net.maxeo.casadoc.pdf.PdfPages
-import net.maxeo.casadoc.pdf.PdfText
+import net.maxeo.casadoc.pdf.PdfWindows
 import net.maxeo.casadoc.view.Box
 import net.maxeo.casadoc.view.PageSource
 import net.maxeo.casadoc.view.Readers
@@ -84,7 +86,7 @@ class HardCasesDeviceTest {
             val peak = Peak()
             val outcome = try {
                 when (FileTypes.of(name, "")?.kind) {
-                    FileKind.PDF -> pdf(file, ::mark, readText = big.none { it.name == name })
+                    FileKind.PDF -> pdf(file, ::mark, limit)
                     FileKind.ARCHIVE -> archive(file, ::mark)
                     else -> page(file, ::mark)
                 }
@@ -135,7 +137,7 @@ class HardCasesDeviceTest {
     }
 
     // apertura e prima pagina come nel visore; «tutto» è il testo per la ricerca, che si legge a parte
-    private fun pdf(file: File, mark: () -> Unit, readText: Boolean): String = PdfPages(file).use { pdf ->
+    private fun pdf(file: File, mark: () -> Unit, memory: Int): String = PdfPages(file).use { pdf ->
         mark()
         var drawn = 0
         for (p in 0 until minOf(pdf.count, SHOWN)) {
@@ -146,13 +148,15 @@ class HardCasesDeviceTest {
             File(folder, "${file.nameWithoutExtension}-${p + 1}.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
             image.recycle()
         }
-        val boxes = runCatching { PdfForm.read(file, work) }.fold({ "${it?.boxes?.size ?: 0} campi" }, { "modulo: $it" })
+        // come nel visore: pdfbox si apre solo se Android non dice che il modulo non c'è
+        val boxes = if (!AndroidPdfText.mayHaveForm(file.content(), context)) "0 campi" else runCatching { PdfForm.read(file, work) }.fold({ "${it?.boxes?.size ?: 0} campi" }, { "modulo: $it" })
         File(work, "shown.pdf").takeIf { it.exists() }?.let { shown ->
             PdfPages(shown).use { p -> for (n in 0 until minOf(p.count, SHOWN)) p.render(n, SIDE)?.let { image -> File(folder, "${file.nameWithoutExtension}-shown-${n + 1}.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) } } }
             shown.delete()
         }
-        // nei PDF molto lunghi il testo intero non sta in memoria: la prova cadrebbe prima di finire
-        val text = if (!readText) "testo non letto" else runCatching { PdfText.read(file, work) }.fold({ t -> "${t.pages.sumOf { it.text.length }} caratteri" }, { "testo: $it" })
+        // dei PDF molto lunghi solo un gruppo di pagine, come nel visore
+        val windows = PdfWindows(file.content(), context, work, pdf.count, if (memory >= 192) 2_000_000 else 1_000_000, locked = false)
+        val text = runCatching { windows.read(0) }.fold({ t -> "${t.pages.sumOf { it.text.length }} caratteri${t.window?.let { " in ${it.count()} pagine" }.orEmpty()}" }, { "testo: $it" })
         mark()
         "$drawn pagine disegnate di ${pdf.count}, $boxes, $text"
     }
