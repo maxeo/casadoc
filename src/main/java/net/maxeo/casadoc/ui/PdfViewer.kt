@@ -431,15 +431,22 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
             // in lettura le barre restano: la pagina sta fra loro
             .then(if (docked) Modifier.windowInsetsPadding(topInsets()).padding(top = if (topless) 4.dp else 56.dp) else Modifier), userScrollEnabled = !zoomed) { i ->
             val current = pager.settledPage == i
-            // quella che si guarda è molto più fitta, così ingrandendola resta nitida
-            val picture by rememberPage(pages, i, if (current) 4000 else 1600)
             val zoom = remember { ZoomState() }
+            // quella che si guarda è fitta quanto lo schermo, le vicine meno
+            val sharp = rememberSharpSide(pages, i, zoom.size)
+            val picture by rememberPage(pages, i, if (current) sharp else minOf(sharp, PdfTiles.NEAR))
+            picture?.bitmap?.let { zoom.finest = 4000f / maxOf(it.width, it.height) }
+            val details = remember(pages) { PdfDetails(pages) }
+            if (current) LaunchedEffect(details, i) { details.follow(i, { zoom.spot() }) { picture?.bitmap?.let { maxOf(it.width, it.height) } ?: 0 } }
             DisposableEffect(i) {
                 sideways.zooms[i] = zoom
                 onDispose { sideways.zooms.remove(i, zoom) }
             }
             ZoomablePicture(picture, stringResource(R.string.pdf_page_named, i + 1, item.title), stringResource(R.string.pdf_page_unreadable), current, { zoomed = it }, { size ->
-                withSize(size) { above(i) }
+                withSize(size) {
+                    with(details) { draw(i) }
+                    above(i)
+                }
             }, { point -> if (point != null) hold(i, point) }, zoom) { point -> tap(if (point == null) null else i, point ?: Offset.Zero) }
         } else Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) {
             val problem = lock?.failed ?: opened?.problem
@@ -684,6 +691,7 @@ private fun InfoDialog(item: ManifestItem, size: Long, facts: List<Pair<String, 
 @Composable
 fun rememberPage(pages: PdfPages, index: Int, side: Int, turn: Int = 0): State<Picture?> {
     val state = remember(pages, index, turn) { mutableStateOf<Picture?>(null) }
-    LaunchedEffect(state, side) { state.value = withContext(Dispatchers.IO) { Picture(pages.render(index, side, turn)?.asImageBitmap()) } }
+    // con 0 non si sa ancora quanto fitta: si aspetta
+    LaunchedEffect(state, side) { if (side > 0) state.value = withContext(Dispatchers.IO) { Picture(pages.render(index, side, turn)?.asImageBitmap()) } }
     return state
 }

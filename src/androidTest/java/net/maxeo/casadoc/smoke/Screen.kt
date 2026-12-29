@@ -192,6 +192,14 @@ internal class Screen {
         send(MotionEvent.ACTION_UP, SystemClock.uptimeMillis())
     }
 
+    /** Due tocchi di fila in mezzo a [wanted]. */
+    fun doubleTap(wanted: String) {
+        val at = find(wanted).box()
+        touch(at.exactCenterX(), at.exactCenterY(), false)
+        SystemClock.sleep(80)
+        touch(at.exactCenterX(), at.exactCenterY(), false)
+    }
+
     /** Mette [value] nella casella che si vede. */
     fun write(value: String) {
         wait("la casella dove scrivere") {
