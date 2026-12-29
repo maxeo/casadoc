@@ -445,7 +445,12 @@ traccia vuota non esiste, tranne la B.
 
 **Novità del montaggio.** I campi di `video.json` nati nella 0.4.14 sono facoltativi e si scrivono solo se servono. Se il montaggio ne usa anche uno
 solo il manifesto deve dire `richiede: ["montaggio-2"]`, e si toglie quando non serve più: una versione che non li conosce li salterebbe e, salvando,
-li perderebbe, invece così apre il documento in sola lettura. Il nome è uno per tutti. Lo richiede `made`.
+li perderebbe, invece così apre il documento in sola lettura. Il nome è uno per tutti. Lo richiedono:
+
+- `shape`, la forma del video: `vertical` (9:16), `square` (1:1), `portrait` (4:5) o `horizontal` (16:9); se manca è quella del primo pezzo. Il lato corto resta quello che avrebbe, e il lato lungo non supera 3840 punti.
+- `fill: true`: i pezzi a tutto schermo riempiono il fotogramma tagliando i lati, invece di starci interi con le bande. Le inquadrature fatte a mano (`framing`, disposizioni) vincono.
+- `turn` (`90`, `180` o `270` gradi in senso orario) e `mirror: true` (poi specchiato da sinistra a destra), di un pezzo di `clips` o di `overlays`: il primo passaggio, sopra il giro che il file dichiara di suo. Valgono anche per l'altra ripresa di `second`. Inquadrature e movimenti sono riferiti all'immagine già dritta.
+- `made`, di una foto cambiata nell'editor avanzato.
 
 **Chi legge.** I limiti sono quelli del §6: gli allegati, riprese comprese, non ne hanno; `video.json` sta in 1 MB. Un effetto o una
 transizione che non conosce si salta; un effetto, una scritta o un audio con tempi impossibili anche. Se un pezzo cita un allegato che non

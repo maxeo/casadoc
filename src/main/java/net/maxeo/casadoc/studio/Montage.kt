@@ -20,6 +20,7 @@ import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.Brightness
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -37,6 +38,7 @@ import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.PairTrack
+import net.maxeo.casadoc.video.Pose
 import net.maxeo.casadoc.video.SecondSpan
 import net.maxeo.casadoc.video.SecondView
 import net.maxeo.casadoc.video.lookAt
@@ -60,13 +62,13 @@ internal class Montage(
     whole: VideoProject,
     private val width: Int,
     private val height: Int,
-    private val stills: (File, Long) -> Bitmap?,
+    private val stills: (File, Long, Pose) -> Bitmap?,
     private val clipAudio: (Clip) -> List<AudioProcessor>,
     private val musicAudio: (Sound) -> List<AudioProcessor>,
     private val hdrToSdr: Boolean,
     /** Quanto dura tutto un file: l'anteprima lo vuole sapere prima. */
     private val lengthOf: (File) -> Long,
-    /** La forma di un file come si vede, larghezza su altezza; null se non si sa. */
+    /** La forma di un file come si vede, larghezza su altezza; null se non si sa. Quella di un pezzo la dà [Pose.aspect]. */
     private val aspectOf: (File) -> Float?,
     /** Se un file ha l'audio. */
     private val hasAudio: (File) -> Boolean,
@@ -88,9 +90,16 @@ internal class Montage(
     // un progetto salvato da una versione precedente può avere la musica più lunga del video
     private val project = Edits.fit(whole).visible()
     private val starts = project.starts
-    private val pairStill = PairStill(width, height, stills, aspectOf, lengthOf, project.hiddenFirst)
+    private val pairStill = PairStill(width, height, stills, aspectOf, lengthOf, project.hiddenFirst, project.fill)
 
     private val decoders = Decoders(hardware)
+
+    private fun aspect(file: File, pose: Pose) = pose.aspect(aspectOf(file))
+
+    private fun aspect(c: Clip) = aspect(c.file, c.pose)
+
+    /** Con «Riempi», se la forma non è già quella del video. */
+    private fun filled(c: Clip) = project.fill && aspect(c).let { it != null && abs(it - width.toFloat() / height) > .002f }
 
     /** I pezzi di A, tagliati dove comincia e finisce quello che hanno sopra. */
     private val pieces = project.flattened()
@@ -260,22 +269,25 @@ internal class Montage(
         val c = project.clips[i]
         val looks = ClipLooks(project, i, ::effectsOf)
         val video = ArrayList<Effect>()
+        // prima di tutto: da qui in poi l'immagine è dritta
+        video += posed(c.pose)
         video += fit()
         val elapsed = local(i)
         val track = c.framing
         val pair = pairLook(i, c)
-        val place = pair?.let { PlaceEffect(aspectOf(c.file), 0, it, seeThrough = keyed(i, c, it)) } ?: track?.let { PlaceEffect(aspectOf(c.file), framingAt = { t -> it.at(c.start + elapsed(t)) }) }
+        val place = pair?.let { PlaceEffect(aspect(c), 0, it, seeThrough = keyed(i, c, it), fill = project.fill) } ?: track?.let { PlaceEffect(aspect(c), framingAt = { t -> it.at(c.start + elapsed(t)) }) }
+            ?: if (filled(c)) PlaceEffect(aspect(c), fill = true) else null
         val hidden = project.hiddenFirst
         if (place == null && !hidden) video += cross(i, looks, LookEffect.Part.ALL)
         else {
-            video += LookEffect(looks, null, null, LookEffect.Part.COLORS, c.still, aspect = aspectOf(c.file), onTop = { t -> pair?.invoke(t)?.front == 0 }, local = elapsed)
+            video += LookEffect(looks, null, null, LookEffect.Part.COLORS, c.still, aspect = aspect(c), onTop = { t -> pair?.invoke(t)?.front == 0 }, local = elapsed)
             if (hidden) video += Brightness(-1f)
             if (place != null) video += place
             if (c.second != null) video += under(i, c, looks)
             if (looks.crosses) video += cross(i, looks, LookEffect.Part.CROSS)
         }
         // l'immagine già inquadrata, o già composta, riempie il fotogramma, bande comprese
-        if (overs.isNotEmpty()) video += LayersEffect(overs.map { o -> layer(o, if (place == null && Tracks.restsOnFirst(project, o)) aspectOf(c.file) else null) }, watching)
+        if (overs.isNotEmpty()) video += LayersEffect(overs.map { o -> layer(o, if (place == null && Tracks.restsOnFirst(project, o)) aspect(c) else null) }, watching)
         titles(i, starts[i] + piece.start - c.start, piece.length)?.let { video += it }
         val sound = if (apart(i)) piece.copy(sound = ClipSound(muted = true)) else piece
         return item(piece, piece.file, piece.start, piece.end).setEffects(Effects(clipAudio(sound), video)).build()
@@ -288,7 +300,7 @@ internal class Montage(
         val before = if (looks.opening?.usesStill == true) project.clips[i - 1].let { edge(i, it, it.end - PairStill.FRAME, looks::effectsBefore) } else null
         val after = if (looks.closing?.usesStill == true) project.clips[i + 1].let { edge(i + 1, it, it.start, looks::effectsAfter) } else null
         return LookEffect(looks, before?.let(::still), after?.let(::still), part, part == LookEffect.Part.ALL && project.clips[i].still, { (before?.version ?: 0) + (after?.version ?: 0) },
-            aspectOf(project.clips[i].file), local = local(i))
+            aspect(project.clips[i]), local = local(i))
     }
 
     /** L'anteprima prepara i fermi prima, per non fermarsi a leggerli; esportando si leggono al momento, e non restano in memoria. */
@@ -328,20 +340,21 @@ internal class Montage(
         val look: (Long) -> PairLook = { time -> trial(o.id) ?: (seconds[o.id] ?: o).lookAt(o.start + time - o.at) }
         val keyed = keyed(o, look)
         val own = ClipLooks(VideoProject("", "", listOf(Clip(o.id, o.file, o.start, o.end))), 0) { effectsOf(o) }
-        val shot = second(o.file, own, { it - o.at }, look, o.still, keyed, watching) { time -> (o.start + time - o.at).coerceIn(o.start, maxOf(o.start, o.end - PairStill.FRAME)) }
+        val shot = second(o.file, o.pose, own, { it - o.at }, look, o.still, keyed, watching) { time -> (o.start + time - o.at).coerceIn(o.start, maxOf(o.start, o.end - PairStill.FRAME)) }
         val geometry = PairGeometry(width.toFloat() / height)
-        return LayersEffect.Layer(o.at, o.until, PlaceEffect(below, 0, look, seeThrough = keyed), shot, covers = { look(it).layout == PairLayout.SECOND && !keyed(it) }) { time ->
+        return LayersEffect.Layer(o.at, o.until, PlaceEffect(below, 0, look, seeThrough = keyed, fill = project.fill), shot, covers = { look(it).layout == PairLayout.SECOND && !keyed(it) }) { time ->
             geometry.slot(look(time), 1)?.let { (it.right - it.left) * (it.bottom - it.top) } ?: 0f
         }
     }
 
     /** Prima gli effetti, poi il posto con la forma, la sfumatura e l'opacità. */
-    private fun second(file: File, looks: ClipLooks, elapsed: (Long) -> Long, look: (Long) -> PairLook, still: Boolean, keyed: (Long) -> Boolean, watching: LayersEffect.Watching?, timeAt: (Long) -> Long): SecondEffect {
+    private fun second(file: File, pose: Pose, looks: ClipLooks, elapsed: (Long) -> Long, look: (Long) -> PairLook, still: Boolean, keyed: (Long) -> Boolean, watching: LayersEffect.Watching?, timeAt: (Long) -> Long): SecondEffect {
         val geometry = PairGeometry(width.toFloat() / height)
-        return SecondEffect(file, aspectOf(file), listOf(
-            LookEffect(looks, null, null, LookEffect.Part.COLORS, aspect = aspectOf(file), onTop = { t -> look(t).front == 1 }, local = elapsed),
-            PlaceEffect(aspectOf(file), 1, look, seeThrough = keyed),
-        ), live, decoders, still, watching, over = { time -> look(time).front == 1 && keyed(time) }) { time ->
+        val shape = aspect(file, pose)
+        return SecondEffect(file, shape, listOf(
+            LookEffect(looks, null, null, LookEffect.Part.COLORS, aspect = shape, onTop = { t -> look(t).front == 1 }, local = elapsed),
+            PlaceEffect(shape, 1, look, seeThrough = keyed, fill = project.fill),
+        ), live, decoders, still, watching, over = { time -> look(time).front == 1 && keyed(time) }, pose = pose) { time ->
             if (geometry.slot(look(time), 1) == null) null else timeAt(time)
         }
     }
@@ -353,7 +366,7 @@ internal class Montage(
         val elapsed = local(i)
         val look = checkNotNull(pairLook(i, c))
         val own = s.effects?.let { effects -> ClipLooks(project, i) { if (it.id == c.id) effects else it.effects } } ?: looks
-        return second(s.file, own, elapsed, look, still = false, keyed(i, c, look), null) { time -> (c.start + elapsed(time) + s.offset).coerceIn(span.from, maxOf(span.from, span.to - PairStill.FRAME)) }
+        return second(s.file, s.pose ?: c.pose, own, elapsed, look, still = false, keyed(i, c, look), null) { time -> (c.start + elapsed(time) + s.offset).coerceIn(span.from, maxOf(span.from, span.to - PairStill.FRAME)) }
     }
 
     /**
@@ -364,6 +377,12 @@ internal class Montage(
         val from = starts[i]
         return { it - from }
     }
+
+    /** Il giro in senso orario (Media3 gira al contrario) e poi lo specchio: due passaggi, che Media3 unisce in uno. */
+    private fun posed(pose: Pose): List<Effect> = listOfNotNull(
+        if (pose.turn == 0) null else ScaleAndRotateTransformation.Builder().setRotationDegrees(360f - pose.turn).build(),
+        if (!pose.mirror) null else ScaleAndRotateTransformation.Builder().setScale(-1f, 1f).build(),
+    )
 
     private fun fit(): Presentation = Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT)
 

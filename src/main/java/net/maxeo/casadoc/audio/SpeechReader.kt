@@ -28,6 +28,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.library.Library
 import java.io.File
 import java.util.Locale
 import kotlin.concurrent.thread
@@ -337,7 +338,7 @@ class SpeechReader(private val context: Context) : Listening {
 
     /** Se si sta leggendo uno di quei file, che entrano in cassaforte, smette e non ne tiene il segno. */
     fun forget(paths: Set<String>) {
-        val key = document?.takeIf { it.file?.path in paths }?.key ?: return
+        val key = document?.takeIf { Library.sameOwner(it.file?.path, paths) }?.key ?: return
         // fermandosi lo scriverebbe
         stop()
         bookmarks[key] = null

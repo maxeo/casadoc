@@ -41,6 +41,22 @@ class LibraryTest {
     private fun export(id: String) = File(temp.root, "uscita.casadoc").also { library.export(id, it) }.readBytes()
     private fun leftovers() = File(root, ".temp").list()!!.toList()
 
+    /** Chi ricorda qualcosa di un file lo ritrova anche se ha cambiato nome, è nel cestino, o non c'è più. */
+    @Test fun ownerSurvivesNameAndTrash() {
+        val folder = library.createFolder("Salute", null)
+        val id = library.createFile("x".byteInputStream(), "a.txt", folder)
+        fun owner() = Library.ownerIn(root.walk().single { it.isFile && it.parentFile!!.name == Library.FILE }.path)
+        assertEquals(id, owner())
+        library.rename(id, "b")
+        assertEquals(id, owner())
+        library.trash(id)
+        assertEquals(id, owner())
+        library.restore(id)
+        library.deleteFolder(folder)
+        assertEquals("dentro una cartella del cestino", id, owner())
+        for (other in listOf("/storage/emulated/0/Foto/a.jpg", "/x/library/documents/a.jpg", "/x/library/trash/b/a.jpg")) assertEquals(other, Library.ownerIn(other))
+    }
+
     @Test fun sizeCountsEverythingInside() {
         val id = (library.import(Samples.full().inputStream()) as ImportResult.Added).id
         val content = library.open(id).folder

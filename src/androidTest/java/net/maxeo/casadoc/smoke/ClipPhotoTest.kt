@@ -97,7 +97,7 @@ class ClipPhotoTest : SmokeBase() {
 
     private fun finish() {
         screen.press(R.string.video_photo_done)
-        screen.wait("il ritorno al montaggio") { true.takeIf { model.photoEditor.session == null } }
+        screen.wait("il ritorno al montaggio", 90) { true.takeIf { model.photoEditor.session == null } }
         screen.find(R.string.studio_split)
     }
 

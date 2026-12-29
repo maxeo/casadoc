@@ -40,6 +40,7 @@ import net.maxeo.casadoc.CameraMaking
 import net.maxeo.casadoc.CameraTarget
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.VideoResult
+import net.maxeo.casadoc.camera.CameraFilter
 import net.maxeo.casadoc.camera.CameraRequest
 import net.maxeo.casadoc.camera.ColorTable
 import net.maxeo.casadoc.media.longClock

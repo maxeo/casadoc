@@ -27,6 +27,7 @@ import net.maxeo.casadoc.audio.Mark
 import net.maxeo.casadoc.audio.Place
 import net.maxeo.casadoc.audio.SpokenPages
 import net.maxeo.casadoc.format.DialogueVersion
+import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.ArchiveThumbnails
 import net.maxeo.casadoc.widget.Listened
 import net.maxeo.casadoc.widget.ListeningSource
@@ -42,6 +43,7 @@ class VaultTracesTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val app = instrumentation.targetContext.applicationContext as CasadocApp
     private val made = ArrayList<String>()
+    private val folders = ArrayList<String>()
 
     private fun <T> ask(block: () -> T): T {
         var out: Result<T>? = null
@@ -72,6 +74,7 @@ class VaultTracesTest {
     @After fun clean() {
         ask { app.speech.stop() }
         made.forEach { app.library.delete(it) }
+        folders.forEach { app.library.deleteFolder(it) }
         app.shareFolder().deleteRecursively()
     }
 
@@ -83,6 +86,8 @@ class VaultTracesTest {
         try {
             forget(sounds[1].parentFile!!.parentFile!!)
             assertEquals("quella di un altro resta", kept, saved.getString("listened", null))
+            // da quando lo si è ascoltato ha cambiato nome
+            app.library.rename(app.library.idOf(sounds[0])!!, "altro nome")
             forget(sounds[0].parentFile!!.parentFile!!)
             assertNull(saved.getString("listened", null))
         } finally {
@@ -115,6 +120,90 @@ class VaultTracesTest {
         forget(archives[1].parentFile!!.parentFile!!)
         assertEquals("resta solo quella dell'altro archivio", other, names() - before)
         scope.cancel()
+    }
+
+    private fun picture(name: String, color: Int) = file(name, ByteArrayOutputStream().also { Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.compress(Bitmap.CompressFormat.PNG, 90, it) }.toByteArray())
+
+    /** Le miniature sono del documento, non del nome che aveva: restavano in chiaro quelle fatte prima di cambiarlo. */
+    @Test fun picturesOfAnotherName() = runBlocking {
+        val folder = File(app.cacheDir, "thumbnails")
+        fun names() = folder.list().orEmpty().toSet()
+        val stays = ArrayList<String>()
+        suspend fun look(f: File) = assertNotNull(Thumbnails.of(app, f, 160))
+        val other = picture("altra.png", Color.GREEN).also { look(it) }
+        val before = names()
+        suspend fun case(what: String, steps: suspend (String) -> File) {
+            val id = app.library.idOf(picture("foto.png", Color.RED).also { look(it) })!!
+            val home = steps(id)
+            assertTrue(what, (names() - before).isNotEmpty())
+            forget(home)
+            (names() - before).let { if (it.isNotEmpty()) stays += "$what: ${it.size}" }
+            (names() - before).forEach { File(folder, it).delete() }
+        }
+        val library = app.library
+        case("come prima") { library.home(it) }
+        case("rinominato") { library.rename(it, "nuovo"); library.home(it) }
+        case("rinominato e rivisto") { library.rename(it, "nuovo"); look(library.file(it)!!); library.rename(it, "ancora"); library.home(it) }
+        case("spostato in una cartella") { id -> library.moveTo(library.createFolder("Prova ${UUID.randomUUID()}", null).also(folders::add), listOf(id)); library.home(id) }
+        case("tornato dal cestino") { id ->
+            library.trash(id)
+            look(File(library.trash, "$id/file/foto.png"))
+            library.restore(id)
+            library.home(id)
+        }
+        case("finito dal cestino") { library.trash(it); File(library.trash, it) }
+        assertEquals(emptyList<String>(), stays)
+        assertTrue("quella di un altro resta", before == names() && Thumbnails.known(app, Thumbnails.idOf(other), 160) != null)
+    }
+
+    /** Quelle lasciate dalle versioni di prima non dicono di che documento sono: se ne vanno una volta, e le nuove restano. */
+    @Test fun picturesOfEarlierVersions() = runBlocking {
+        val folder = File(app.cacheDir, "thumbnails").also { it.mkdirs() }
+        val old = listOf("0".repeat(32), "0".repeat(32) + "_" + "1".repeat(32), "0".repeat(32) + "_" + "1".repeat(32) + ".tried").map { File(folder, it) }.onEach { it.writeText("vecchia") }
+        val photo = picture("nuova.png", Color.BLUE)
+        assertNotNull(Thumbnails.of(app, photo, 160))
+        val new = folder.list().orEmpty().toSet() - old.map { it.name }.toSet()
+        repeat(2) { Thumbnails.tidy(app) }
+        assertEquals(emptyList<String>(), old.filter { it.exists() }.map { it.name })
+        assertEquals("le nuove restano", new, folder.list().orEmpty().toSet())
+    }
+
+    /** Lo scaffale ricorda titolo, autore e copertina di un libro col percorso che aveva quando lo ha letto. */
+    @Test fun booksOfAnotherName() {
+        val folder = File(app.cacheDir, "books")
+        val kept = File(app.cacheDir, "books-prova").also { it.deleteRecursively() }
+        if (folder.exists()) assertTrue(folder.renameTo(kept))
+        try {
+            val books = List(2) { file("libro$it.m4b", byteArrayOf(1, 2, it.toByte())) }
+            val shelf = File(folder, "shelf.json")
+            fun cover(key: String) = File(folder, "covers/$key.jpg").also { it.parentFile!!.mkdirs() }.also { it.writeText("copertina") }
+            val covers = listOf("chiave0", "chiave1", "nessuno").map(::cover)
+            shelf.writeText(books.withIndex().joinToString(",", "[", "]") { (i, f) -> """{"p":"${f.path}","s":3,"m":1,"k":"chiave$i","t":"Titolo $i","a":"Autore $i","u":true,"c":true,"d":"${app.library.idOf(f)}"}""" })
+            covers.forEach { it.setLastModified(shelf.lastModified() - 60_000) }
+            // questa la sta scrivendo un giro non ancora finito
+            val fresh = cover("appena")
+            fresh.setLastModified(shelf.lastModified() + 60_000)
+            val id = app.library.idOf(books[1])!!
+            app.library.rename(id, "altro nome")
+            forget(app.library.home(id))
+            val left = shelf.readText()
+            assertTrue(left, "Titolo 0" in left && "Titolo 1" !in left)
+            assertEquals(listOf("appena.jpg", "chiave0.jpg"), File(folder, "covers").list().orEmpty().sorted())
+        } finally {
+            folder.deleteRecursively()
+            if (kept.exists()) kept.renameTo(folder)
+        }
+    }
+
+    /** Un file arrivato da un'altra app è passato di qui col nome che aveva: la copia si riconosce anche dal contenuto. */
+    @Test fun copiesOfAnotherName() {
+        app.shareFolder().deleteRecursively()
+        val x = file("lettera.txt", "in chiaro".toByteArray())
+        val copy = File(app.sharing(null), "arrivata.txt").also { it.writeText("in chiaro") }
+        val other = File(app.sharing(null), "un'altra.txt").also { it.writeText("in chiarO") }
+        forget(x.parentFile!!.parentFile!!)
+        assertTrue("è rimasta la copia", !copy.exists())
+        assertTrue("quella di un altro resta", other.isFile)
     }
 
     @Test fun wholeDocumentsReadyToShare() {
