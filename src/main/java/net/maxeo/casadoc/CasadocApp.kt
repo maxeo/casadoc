@@ -133,6 +133,9 @@ class CasadocApp : Application() {
     /** Il documento che si sta scrivendo: chi lo cambia da fuori passa da lì ([DocumentSession.outside]). */
     var writing: DocumentSession? = null
 
+    /** Per ogni finestra dell'app, le voci di Documenti che ha aperte ([AppViewModel.inHand]). Dal thread principale. */
+    val inHand = LinkedHashSet<() -> List<String>>()
+
     /** Cresce a ogni modifica della libreria: chi mostra qualcosa rilegge. */
     val revision = MutableStateFlow(0)
 

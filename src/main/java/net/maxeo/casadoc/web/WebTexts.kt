@@ -23,6 +23,6 @@ private val TEXTS = listOf(
     "move" to R.string.files_move_to, "copy" to R.string.common_copy_to, "delete" to R.string.common_delete, "trash" to R.string.web_page_trash,
     "move_here" to R.string.web_page_move_here, "copy_here" to R.string.web_page_copy_here, "empty" to R.string.common_folder_empty, "none" to R.string.common_not_found,
     "more" to R.string.web_page_more, "drop" to R.string.web_page_drop, "cut" to R.string.web_page_cut, "cannot_show" to R.string.web_page_cannot_show,
-    "uploaded" to R.string.web_page_uploaded, "not_done" to R.string.web_page_not_done, "cancel" to R.string.common_cancel, "close" to R.string.common_close,
+    "uploaded" to R.string.web_page_uploaded, "not_done" to R.string.web_page_not_done, "skipped" to R.string.web_page_skipped, "cancel" to R.string.common_cancel, "close" to R.string.common_close,
     "previous" to R.string.audio_previous, "next" to R.string.audio_next, "position" to R.string.common_position_text, "failed" to R.string.files_failed,
 )

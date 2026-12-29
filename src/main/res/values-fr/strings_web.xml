@@ -37,12 +37,13 @@
     <string name="web_no_network">Connectez-vous à un réseau Wi-Fi ou activez le point d\'accès du téléphone.</string>
     <string name="web_idle_stopped">Personne ne l\'utilisait\u00A0: la connexion depuis l\'ordinateur est arrêtée.</string>
     <string name="web_failed">Impossible d\'activer la connexion.</string>
-    <string name="web_shut">Trop de mots de passe erronés\u00A0: personne d\'autre ne peut entrer pour l\'instant.</string>
-    <string name="web_reopen">Rouvrir les accès</string>
+    <string name="web_shut">Trop de mots de passe erronés\u00A0: le mot de passe ne fonctionne plus tant que vous ne le réactivez pas.</string>
+    <string name="web_shut_code">On peut toujours entrer en scannant le code.</string>
+    <string name="web_reopen">Réactiver le mot de passe</string>
     <string name="web_no_camera">Sans appareil photo, on entre avec un mot de passe.</string>
     <string name="web_held">«\u00A0%1$s\u00A0» est ouvert sur le téléphone\u00A0: fermez-le d\'abord.</string>
     <string name="web_not_from_here">«\u00A0%1$s\u00A0» ne peut pas être modifié d\'ici.</string>
-    <string name="web_backup_inside">Les sauvegardes se gèrent uniquement sur le téléphone\u00A0: «\u00A0%1$s\u00A0».</string>
+    <string name="web_backup_inside">«\u00A0%1$s\u00A0» est une sauvegarde ou en contient une\u00A0: elles s\'utilisent uniquement sur le téléphone.</string>
     <string name="web_no_files_access">CasaDoc n\'a pas accès aux fichiers du téléphone\u00A0: autorisez-le sur le téléphone.</string>
     <string name="web_name_reserved">Le nom «\u00A0%1$s\u00A0» ne peut pas être utilisé.</string>
     <string name="web_page_scan">Ouvrez CasaDoc sur le téléphone et scannez ce code</string>
@@ -50,7 +51,7 @@
     <string name="web_page_enter">Entrer</string>
     <string name="web_page_wrong">Mot de passe incorrect.</string>
     <string name="web_page_slow">Un essai toutes les 5 secondes\u00A0: patientez un instant et réessayez.</string>
-    <string name="web_page_shut">Trop de mots de passe erronés. Sur le téléphone, touchez «\u00A0%1$s\u00A0».</string>
+    <string name="web_page_shut">Trop de mots de passe erronés\u00A0: pour l\'instant, le mot de passe ne fonctionne pas. Pour le réactiver, touchez «\u00A0%1$s\u00A0» sur le téléphone.</string>
     <string name="web_page_ask">Demander l\'accès</string>
     <string name="web_page_asked">Le téléphone affiche une demande avec le nombre %1$d. Vérifiez que c\'est le même et autorisez-la.</string>
     <string name="web_page_refused">Le téléphone a refusé.</string>
@@ -70,6 +71,7 @@
     <string name="web_page_copy_here">Copier ici</string>
     <string name="web_page_uploaded">Importés\u00A0: %1$s</string>
     <string name="web_page_not_done">Échecs\u00A0: %1$d</string>
+    <string name="web_page_skipped">Sauvegardes laissées hors du ZIP\u00A0: %1$d. Elles s\'utilisent uniquement sur le téléphone.</string>
     <string name="web_page_chosen">Sélection\u00A0: %1$d</string>
     <string name="web_page_cannot_show">Le navigateur ne peut pas afficher ce fichier\u00A0: téléchargez-le.</string>
 </resources>

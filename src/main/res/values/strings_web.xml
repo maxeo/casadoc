@@ -37,12 +37,13 @@
     <string name="web_no_network">Connect to a Wi-Fi network, or turn on the phone\'s hotspot.</string>
     <string name="web_idle_stopped">No one was using it: the connection from your computer has stopped.</string>
     <string name="web_failed">The connection can\'t be turned on.</string>
-    <string name="web_shut">Too many wrong passwords: no one new can get in now.</string>
-    <string name="web_reopen">Allow new devices again</string>
+    <string name="web_shut">Too many wrong passwords: the password no longer works until you turn it back on.</string>
+    <string name="web_shut_code">You can still get in by scanning the code.</string>
+    <string name="web_reopen">Turn the password back on</string>
     <string name="web_no_camera">Without the camera, get in with a password.</string>
     <string name="web_held">“%1$s” is open on the phone: close it first.</string>
     <string name="web_not_from_here">“%1$s” can\'t be changed from here.</string>
-    <string name="web_backup_inside">Backups are only handled on the phone: “%1$s”.</string>
+    <string name="web_backup_inside">“%1$s” is or contains a backup: backups are only used on the phone.</string>
     <string name="web_no_files_access">CasaDoc has no access to the phone\'s files: allow it on the phone.</string>
     <string name="web_name_reserved">The name “%1$s” can\'t be used.</string>
     <string name="web_page_scan">Open CasaDoc on your phone and scan this code</string>
@@ -50,7 +51,7 @@
     <string name="web_page_enter">Get in</string>
     <string name="web_page_wrong">Wrong password.</string>
     <string name="web_page_slow">One attempt every 5 seconds: wait a moment and try again.</string>
-    <string name="web_page_shut">Too many wrong passwords. On the phone, tap “%1$s”.</string>
+    <string name="web_page_shut">Too many wrong passwords: the password doesn\'t work for now. To turn it back on, tap “%1$s” on the phone.</string>
     <string name="web_page_ask">Ask to get in</string>
     <string name="web_page_asked">The phone shows a request with the number %1$d. Check that it is the same and allow it.</string>
     <string name="web_page_refused">The phone said no.</string>
@@ -70,6 +71,7 @@
     <string name="web_page_copy_here">Copy here</string>
     <string name="web_page_uploaded">Uploaded: %1$s</string>
     <string name="web_page_not_done">Failed: %1$d</string>
+    <string name="web_page_skipped">Backups left out of the ZIP: %1$d. They are only used on the phone.</string>
     <string name="web_page_chosen">Selected: %1$d</string>
     <string name="web_page_cannot_show">The browser can\'t show this file: download it.</string>
 </resources>

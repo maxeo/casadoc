@@ -186,6 +186,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         // il libro aperto nel lettore, se sta in Documenti
         listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item })
 
+    /** Le voci che non si tolgono da sotto le mani: quelle sullo schermo e il progetto che si sta montando. */
+    val inHand: () -> List<String> = { shown() + listOfNotNull(studio.open) }
+
     /** Sullo schermo c'è altro di Documenti: foto da mettere in una sua cartella, una copia di sicurezza, la domanda su un documento che c'è già. */
     val showsMore get() = conflict != null || backups.open || webOpen || toolViewer?.first == Tool.FILL && closed(null) || photoPdf.name != null && ((photoPdf.goal as? PagesGoal.New)?.place as? NewPlace.Documents)?.let { closed(it.folder) } == true
 
@@ -303,6 +306,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     override fun onCleared() {
+        app.inHand -= inHand
         session?.close()
         vaultItems.release()
         locks.closeAll()
@@ -1191,6 +1195,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     // in fondo alla classe: queste partono subito, e possono arrivare a usare qualunque proprietà prima che sia pronta
     init {
+        app.inHand += inHand
         val left = saved.get<String>(OPEN_FILE)
         restoring += viewModelScope.launch {
             // un file di Documenti lasciato aperto si ritrova, se Android intanto chiude l'app

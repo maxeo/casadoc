@@ -81,7 +81,8 @@ class AccessTest {
         assertTrue("anche dopo una giusta", access.login("giusta-giusta", "x", home) is Access.Login.Slow)
     }
 
-    @Test fun tenErrorsCloseTheDoor() {
+    /** Dopo dieci errori non vale più la password, nemmeno giusta; il codice sì, come sempre: una volta sola e per un minuto. */
+    @Test fun tenErrorsCloseThePassword() {
         entry = Entry.PASSWORD
         val inside = (access.login("giusta-giusta", "x", home) as Access.Login.In).guest
         val (secret, code) = page()
@@ -95,9 +96,16 @@ class AccessTest {
         assertTrue(access.shut)
         now += Access.PAUSE
         assertEquals(Access.Login.Shut, access.login("giusta-giusta", "x", home))
-        assertNull("nemmeno col codice", access.scanned(late))
-        assertNull(access.scanned(code))
+        // chi aspettava da prima col codice, e chi arriva dopo
+        assertNotNull("il codice vale ancora", access.scanned(late))
+        assertNull("una volta sola", access.scanned(late))
+        val (fresh, new) = page()
+        assertNotNull(access.scanned(new))
+        assertTrue(access.claim(fresh, home) is Access.Claim.In)
+        now += Access.CODE_LIFE
+        assertNull("un minuto", access.scanned(code))
         assertEquals(Access.Claim.Gone, access.claim(secret, home))
+        assertEquals("la password resta chiusa", Access.Login.Shut, access.login("giusta-giusta", "x", home))
         assertNotNull("chi c'è resta", access.guest(inside.token, home))
         access.reopen()
         now += Access.PAUSE

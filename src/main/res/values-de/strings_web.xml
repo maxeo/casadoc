@@ -37,12 +37,13 @@
     <string name="web_no_network">Verbinde dich mit einem WLAN oder schalte den Hotspot des Telefons ein.</string>
     <string name="web_idle_stopped">Niemand hat sie genutzt: Die Verbindung vom Computer ist beendet.</string>
     <string name="web_failed">Die Verbindung lässt sich nicht einschalten.</string>
-    <string name="web_shut">Zu viele falsche Passwörter: Zurzeit kommt niemand Neues hinein.</string>
-    <string name="web_reopen">Neue Geräte wieder zulassen</string>
+    <string name="web_shut">Zu viele falsche Passwörter: Das Passwort funktioniert erst wieder, wenn du es reaktivierst.</string>
+    <string name="web_shut_code">Mit dem Code zum Scannen kommt man weiterhin hinein.</string>
+    <string name="web_reopen">Passwort reaktivieren</string>
     <string name="web_no_camera">Ohne Kamera geht es mit einem Passwort.</string>
     <string name="web_held">„%1$s“ ist auf dem Telefon geöffnet: Schließe es zuerst.</string>
     <string name="web_not_from_here">„%1$s“ lässt sich von hier aus nicht ändern.</string>
-    <string name="web_backup_inside">Sicherungen werden nur auf dem Telefon verwaltet: „%1$s“.</string>
+    <string name="web_backup_inside">„%1$s“ ist oder enthält eine Sicherung: Sicherungen werden nur auf dem Telefon verwendet.</string>
     <string name="web_no_files_access">CasaDoc hat keinen Zugriff auf die Dateien des Telefons: Erlaube ihn auf dem Telefon.</string>
     <string name="web_name_reserved">Der Name „%1$s“ kann nicht verwendet werden.</string>
     <string name="web_page_scan">Öffne CasaDoc auf dem Telefon und scanne diesen Code</string>
@@ -50,7 +51,7 @@
     <string name="web_page_enter">Anmelden</string>
     <string name="web_page_wrong">Falsches Passwort.</string>
     <string name="web_page_slow">Ein Versuch alle 5 Sekunden: Warte kurz und versuche es erneut.</string>
-    <string name="web_page_shut">Zu viele falsche Passwörter. Tippe auf dem Telefon auf „%1$s“.</string>
+    <string name="web_page_shut">Zu viele falsche Passwörter: Das Passwort funktioniert vorerst nicht. Um es zu reaktivieren, tippe auf dem Telefon auf „%1$s“.</string>
     <string name="web_page_ask">Um Zugang bitten</string>
     <string name="web_page_asked">Das Telefon zeigt eine Anfrage mit der Zahl %1$d. Prüfe, ob sie gleich ist, und erlaube sie.</string>
     <string name="web_page_refused">Das Telefon hat abgelehnt.</string>
@@ -70,6 +71,7 @@
     <string name="web_page_copy_here">Hierher kopieren</string>
     <string name="web_page_uploaded">Hochgeladen: %1$s</string>
     <string name="web_page_not_done">Fehlgeschlagen: %1$d</string>
+    <string name="web_page_skipped">Nicht in der ZIP-Datei enthaltene Sicherungen: %1$d. Sie werden nur auf dem Telefon verwendet.</string>
     <string name="web_page_chosen">Ausgewählt: %1$d</string>
     <string name="web_page_cannot_show">Der Browser kann diese Datei nicht anzeigen: Lade sie herunter.</string>
 </resources>

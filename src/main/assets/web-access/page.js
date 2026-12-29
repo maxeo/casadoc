@@ -109,15 +109,16 @@ const said = text => el('p', { role: 'status' }, text ?? '')
 function door(run, state, message) {
   const retry = () => start()
   if (!state) return doorShow(el('h1', {}, 'CasaDoc'), said(message ?? ''), button(texts.retry ?? '↻', retry, 'main'))
-  if (state.shut) return doorShow(el('h1', {}, 'CasaDoc'), said(t('shut')), button(t('retry'), retry, 'main'))
+  // la password è bloccata: resta il codice, se il telefono lo sa inquadrare
+  if (state.shut && !state.scan) return doorShow(el('h1', {}, 'CasaDoc'), said(t('shut')), button(t('retry'), retry, 'main'))
   const inside = []
   const canvas = state.scan ? el('canvas', { role: 'img', 'aria-label': t('code') }) : null
   if (canvas) inside.push(el('h1', {}, t('scan')), canvas, el('p', { class: 'dim' }, t('scan_how')))
   else inside.push(el('h1', {}, 'CasaDoc'))
-  const status = said(message)
+  const status = said(message ?? (state.shut ? t('shut') : ''))
   inside.push(status)
   let asked = false
-  if (state.password) {
+  if (state.password && !state.shut) {
     const field = el('input', { type: 'password', id: 'password', maxlength: 100, autocomplete: 'current-password', required: true })
     const show = el('input', { type: 'checkbox', id: 'show', onchange: e => { field.type = e.target.checked ? 'text' : 'password' } })
     const go = el('button', { class: 'main' }, t('enter'))
@@ -179,7 +180,6 @@ async function knock(run, canvas, status, asked) {
     await visible()
     const page = await post('/api/page')
     if (run !== doorRun) return
-    if (page.shut) return start()
     if (canvas && page.code) draw(canvas, page.code)
     while (run === doorRun) {
       await pause(1000)
@@ -371,7 +371,8 @@ function fetchFile(href) {
 const download = guard(async () => {
   const all = sources()
   if (all.length === 1 && !all[0].folder) return fetchFile(fileOf(all[0], true))
-  const { ticket } = await post('/api/zip', { at: all.map(x => x.at) })
+  const { ticket, skipped } = await post('/api/zip', { at: all.map(x => x.at) })
+  if (skipped) note(t('skipped', skipped))
   fetchFile('/api/zip?' + new URLSearchParams({ ticket }))
 })
 

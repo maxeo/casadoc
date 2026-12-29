@@ -129,7 +129,7 @@ private fun On(web: WebAccess, s: WebAccess.State, scan: () -> Unit) {
         }
     }
     if (s.shut) {
-        Banner(Icons.Warning, stringResource(R.string.web_shut))
+        Banner(Icons.Warning, web.shutText.map { stringResource(it) }.joinToString(" "))
         OutlinedButton(web::reopen, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.web_reopen)) }
     }
     Panel(Modifier.fillMaxWidth()) {

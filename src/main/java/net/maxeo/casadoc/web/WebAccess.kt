@@ -284,6 +284,9 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
 
     fun reopen() = access.reopen()
 
+    /** Che cosa succede dopo troppe password sbagliate; il codice si nomina solo se il telefono lo sa inquadrare. */
+    val shutText: List<Int> get() = listOfNotNull(R.string.web_shut, R.string.web_shut_code.takeIf { scans() })
+
     // ---------------------------------------------------------------- per il resto dell'app
 
     /** Si sta caricando, scaricando o spostando qualcosa. Da qualunque thread. */
@@ -309,10 +312,11 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
 
     private fun volumeOf(file: File): File = storage.volumes().map { it.root }.filter { file.startsWith(it) }.maxByOrNull { it.path.length } ?: storage.primary
 
-    /** Il documento aperto sul telefono, o quello in cui si sta registrando, non si toglie da sotto le mani. */
+    /** Quello che è aperto sul telefono, in qualunque editor o visore, o in cui si sta registrando, non si toglie da sotto le mani. Non dal thread principale. */
     private fun held(ids: Set<String>): UiText? {
         app.recordings.state.value?.document?.let { if (it in ids) return UiText(R.string.library_stop_recording_first) }
-        val open = app.writing?.id?.takeIf { it in ids } ?: return null
+        // le schermate dicono che cosa hanno aperto solo dal loro thread
+        val open = runBlocking(Dispatchers.Main) { listOfNotNull(app.writing?.id) + app.inHand.flatMap { it() } }.firstOrNull { it in ids } ?: return null
         return UiText(R.string.web_held, app.library.summaryOf(open)?.title.orEmpty())
     }
 

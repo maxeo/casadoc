@@ -192,7 +192,6 @@ class WebSite(
     ))
 
     private fun waiting(r: HttpRequest): HttpResponse {
-        if (access.shut) return json(JsonObject("shut" to JsonBool(true)))
         val (secret, text) = access.page(Access.nameOf(r.headers["user-agent"]), r.remote.hostAddress.orEmpty()) ?: throw HttpProblem(429)
         return json(JsonObject("code" to JsonArray(code(text).orEmpty().map(::JsonText)).takeIf { scans() }, "seconds" to JsonNumber(Access.CODE_LIFE / 1000))).with("Set-Cookie" to cookie(WAITING, secret, 180))
     }

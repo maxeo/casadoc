@@ -57,6 +57,7 @@ class WebService : Service() {
             hold()
             watching = scope.launch {
                 var asked = emptySet<Int>()
+                var shut = false
                 web.state.collect { s ->
                     if (s.address == null) return@collect stopSelf()
                     manager.notify(NOTIFICATION, notification(s))
@@ -64,6 +65,9 @@ class WebService : Service() {
                     val now = s.asking.map { it.id }.toSet()
                     if ((now - asked).isNotEmpty()) tell(this@WebService, ASKING, tr(R.string.web_asks, s.asking.last().name)) else if (now.isEmpty() && asked.isNotEmpty()) manager.cancel(ASKING)
                     asked = now
+                    // una volta sola, finché non si riapre
+                    if (s.shut != shut) if (s.shut) tell(this@WebService, SHUT, web.shutText.joinToString(" ") { tr(it) }) else manager.cancel(SHUT)
+                    shut = s.shut
                 }
             }
         }
@@ -87,7 +91,10 @@ class WebService : Service() {
         scope.cancel()
         wake?.let { if (it.isHeld) it.release() }
         wifi?.let { if (it.isHeld) it.release() }
-        getSystemService(NotificationManager::class.java).cancel(ASKING)
+        getSystemService(NotificationManager::class.java).run {
+            cancel(ASKING)
+            cancel(SHUT)
+        }
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
@@ -113,6 +120,7 @@ class WebService : Service() {
         private const val NOTIFICATION = 31
         private const val ASKING = 32
         private const val ENDED = 33
+        private const val SHUT = 34
         private const val STOP = "stop"
 
         // l'indirizzo e chi è collegato non si leggono a schermo bloccato

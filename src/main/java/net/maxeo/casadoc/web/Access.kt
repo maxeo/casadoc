@@ -59,7 +59,7 @@ class Access(
         class Slow(val left: Long) : Login
         data object Wrong : Login
 
-        /** Accessi nuovi chiusi, finché dal telefono non si riaprono. */
+        /** La password non fa più entrare, finché dal telefono non si riapre. */
         data object Shut : Login
 
         /** La password non c'è, o non si usa. */
@@ -74,9 +74,13 @@ class Access(
     private var errors = 0
     private var count = 0
 
-    /** Dopo [MAX_ERRORS] password sbagliate di fila non entra più nessuno di nuovo; chi c'è resta. */
-    @Volatile var shut = false
-        private set
+    @Volatile private var closed = false
+
+    /**
+     * Dopo [MAX_ERRORS] password sbagliate di fila con la password non si entra più, finché dal telefono non si riapre. Chi c'è resta, e un codice
+     * vale ancora: per inquadrarlo serve il telefono in mano.
+     */
+    val shut: Boolean get() = closed && entry() == Entry.PASSWORD
 
     val guests: List<Guest> get() = synchronized(lock) { inside.values.toList() }
     val asking: List<Asking> get() = synchronized(lock) { tidy(); pages.values.mapNotNull { it.asked } }
@@ -110,7 +114,7 @@ class Access(
     fun scanned(text: String): Guest? {
         val guest = synchronized(lock) {
             tidy()
-            if (shut || !text.startsWith(PREFIX)) return null
+            if (!text.startsWith(PREFIX)) return null
             val p = pages.values.firstOrNull { same(it.code, text.removePrefix(PREFIX)) } ?: return null
             if (p.used || p.guest != null) return null
             enter(p) ?: return null
@@ -152,7 +156,7 @@ class Access(
         val answer = synchronized(lock) {
             if (entry() != Entry.PASSWORD) return Login.Off
             val right = password()?.takeIf { it.isNotEmpty() } ?: return Login.Off
-            if (shut) return Login.Shut
+            if (closed) return Login.Shut
             val now = clock()
             // vale per tutti insieme: se no basterebbe cambiare indirizzo. Chi arriva prima non sa se era giusta
             last?.let { if (now - it < PAUSE) return Login.Slow(PAUSE - (now - it)) }
@@ -161,11 +165,8 @@ class Access(
                 errors = 0
                 admit(name, address)?.let(Login::In) ?: Login.Shut
             } else {
-                if (++errors >= MAX_ERRORS) {
-                    shut = true
-                    drop()
-                }
-                if (shut) Login.Shut else Login.Wrong
+                if (++errors >= MAX_ERRORS) closed = true
+                if (closed) Login.Shut else Login.Wrong
             }
         }
         if (answer !is Login.Wrong) changed()
@@ -176,7 +177,7 @@ class Access(
     fun ask(secret: String?, address: String): Int? {
         val number = synchronized(lock) {
             tidy()
-            if (entry() != Entry.OPEN || shut || address in refusals) return null
+            if (entry() != Entry.OPEN || address in refusals) return null
             val p = pages[secret]?.takeIf { it.address == address && !it.used } ?: return null
             p.asked?.let { return it.number }
             // una per dispositivo, e poche in tutto: il telefono non deve riempirsi di domande
@@ -196,7 +197,7 @@ class Access(
         val done = synchronized(lock) {
             tidy()
             val p = pages.values.firstOrNull { it.asked?.id == id } ?: return false
-            if (allow && !shut) enter(p) != null else {
+            if (allow) enter(p) != null else {
                 p.asked = null
                 p.used = true
                 p.refused = true
@@ -232,17 +233,14 @@ class Access(
         changed()
     }
 
-    /** Dal telefono si riaprono gli accessi, dopo troppe password sbagliate. */
+    /** Dal telefono si torna a far valere la password, dopo troppe sbagliate. */
     fun reopen() {
         synchronized(lock) {
-            shut = false
+            closed = false
             errors = 0
         }
         changed()
     }
-
-    // chi aspettava non può più entrare
-    private fun drop() = pages.values.removeAll { it.guest == null }
 
     companion object {
         const val PREFIX = "casadoc-web:"

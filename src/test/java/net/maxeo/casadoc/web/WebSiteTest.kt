@@ -154,7 +154,14 @@ class WebSiteTest {
         }
         kit.time.addAndGet(Access.PAUSE)
         assertTrue(Browser(b.port).login(kit.password!!).yes("shut"))
-        assertTrue(Browser(b.port).post("/api/page").json.yes("shut"))
+        val late = Browser(b.port)
+        assertTrue(late.get("/api/state").json.yes("shut"))
+        assertNotNull("il codice c'è ancora", late.post("/api/page").json["code"])
+        val (own, code) = kit.access.page("x", "127.0.0.1")!!
+        assertNotNull(kit.access.scanned(code))
+        late.cookies[late.cookies.keys.single()] = own
+        late.sign = late.post("/api/claim").json["sign"].text
+        assertEquals("e fa entrare", 200, late.get("/api/list", "at" to "docs").status)
         assertEquals("chi c'è resta", 200, b.get("/api/list", "at" to "docs").status)
         assertEquals("una password lunghissima non si legge", 413, b.post("/api/login", JsonObject("password" to JsonText("a".repeat(10_000)))).status)
     }
