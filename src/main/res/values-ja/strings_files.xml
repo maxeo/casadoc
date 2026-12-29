@@ -172,7 +172,7 @@
     <string name="files_created">「%1$s」を作成しました</string>
     <string name="files_extracting">「%1$s」を解凍中</string>
     <string name="files_extracted">「%1$s」に解凍しました</string>
-    <string name="files_extracted_partly">ファイルが多すぎるため、最初の50,000個だけを「%1$s」に解凍しました</string>
+    <string name="files_extracted_partly">ファイルが多すぎるため、一部だけを「%1$s」に解凍しました</string>
     <string name="files_reserved">このフォルダには他のアプリの非公開データがあるため、Androidの制限により読み取れません。</string>
     <string name="files_search_here">この中を検索</string>
     <string name="files_select_all">すべて選択</string>

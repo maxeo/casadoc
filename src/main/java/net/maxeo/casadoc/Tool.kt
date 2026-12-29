@@ -12,6 +12,7 @@ enum class Tool(val label: Int) {
     SCAN(R.string.tools_scan), PHOTO_PDF(R.string.edit_photo_pdf), RECORD(R.string.document_record),
     RECORD_VIDEO(R.string.tools_record_video),
     CONVERT(R.string.convert_action),
+    READ_CODE(R.string.codes_read), CREATE_CODE(R.string.codes_create),
     /** Non è in Strumenti: serve solo a scegliere un suono per l'editor video. */
     AUDIO(R.string.common_audio),
     FILL(R.string.tools_fill), MERGE(R.string.pdftools_merge_action), SPLIT(R.string.pdftools_split),

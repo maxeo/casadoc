@@ -31,12 +31,16 @@ internal class Bits {
     fun words(length: Int) = IntArray(size / length) { w -> (0 until length).fold(0) { n, i -> n * 2 + if (bits[w * length + i]) 1 else 0 } }
 }
 
-/** I quattro codici dei biglietti, disegnati qui: niente librerie. */
-internal enum class Barcode(private val quiet: Int, private val rowHeight: Int, private val encode: (ByteArray) -> Modules?) {
+/** I codici disegnati qui, senza librerie: i primi quattro sono quelli dei biglietti, gli altri di «Crea un codice». */
+internal enum class Barcode(val quiet: Int, val rowHeight: Int, private val encode: (ByteArray) -> Modules?) {
     QR(4, 1, QrCode::encode),
     AZTEC(2, 1, AztecCode::encode),
     PDF417(2, 3, Pdf417::encode),
-    CODE128(10, 50, Code128::encode);
+    CODE128(10, 50, Code128::encode),
+    EAN13(11, 60, Ean::ean13),
+    EAN8(11, 50, Ean::ean8),
+    UPCA(11, 60, Ean::upcA),
+    CODE39(10, 50, Code39::encode);
 
     /** I quadretti; null se il contenuto non ci sta o ha caratteri che questo codice non sa scrivere. */
     fun modules(data: ByteArray): Modules? = if (data.isEmpty()) null else encode(data)

@@ -17,6 +17,7 @@ Apache License 2.0
   LiteRT (with TensorFlow Lite, Abseil,    Google LLC, The TensorFlow Authors. The other components of its native library are below
   FlatBuffers, ruy, gemmlowp)
   KleidiAI (in LiteRT)                     Arm Limited and/or its affiliates; used under Apache-2.0
+  ZXing core (reading codes)               ZXing authors
   SMBJ, ASN-One                            Jeroen van Erp, SMBJ Contributors
   Mbed TLS (in libarchive-android)         The Mbed TLS Contributors; used under Apache-2.0
   EffectCraft (formulas of video effects)  ArtCraft Team and the EffectCraft contributors; modified, used under Apache-2.0

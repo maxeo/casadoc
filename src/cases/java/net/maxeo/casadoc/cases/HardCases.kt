@@ -78,7 +78,7 @@ object HardCases {
             HardCase("table-wide.csv") { wideTable(it, 20_000, 300) },
             HardCase("excel-many.xlsx") { manyCells(it, 1_000_000) },
             // Blocco 7 del piano sui file grandi: l'albero di tutto il documento non sta in memoria
-            HardCase("word-huge.docx", outOfMemory = true) { hugeDocument(it, 400_000) },
+            HardCase("word-huge.docx") { hugeDocument(it, 400_000) },
             HardCase("notes-long.md") { longNotes(it, 20) },
             HardCase("zip-many.zip") { manyEntries(it, 60_000) },
         )
