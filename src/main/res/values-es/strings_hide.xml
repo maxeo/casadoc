@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hide_data">Ocultar datos</string>
+    <string name="hide_searching">Buscando datos y caras…</string>
+    <string name="hide_found">Encontrados: %1$d. Revisa la foto antes de enviarla.</string>
+    <string name="hide_none">No he encontrado datos: revísala de todos modos.</string>
+    <string name="hide_text_failed">No he podido leer todo el texto: tapa a mano lo que falte.</string>
+    <string name="hide_faces_failed">No he podido buscar caras: tápalas a mano.</string>
+    <string name="hide_solid">Tapar</string>
+    <string name="hide_pixels">Pixelar</string>
+    <string name="hide_blur">Desenfocar</string>
+    <string name="hide_phone">Teléfono</string>
+    <string name="hide_email">Correo</string>
+    <string name="hide_iban">IBAN</string>
+    <string name="hide_card">Tarjeta</string>
+    <string name="hide_tax_code">Código fiscal italiano</string>
+    <string name="hide_face">Cara</string>
+    <string name="hide_drawn">Recuadro</string>
+    <string name="hide_hint">Toca un recuadro para tapar o mostrar lo que hay debajo. Arrastra un dedo para hacer otro, usa dos para ampliar.</string>
+    <string name="hide_add">Añadir un recuadro</string>
+    <string name="hide_smaller">Más pequeño</string>
+    <string name="hide_bigger">Más grande</string>
+    <string name="hide_remove">Quitar el recuadro</string>
+    <string name="hide_suffix">datos ocultos</string>
+    <string name="hide_save_text">Mira bien la foto antes de enviarla: puede haberse escapado algo. La copia no lleva lugar, fecha ni otros datos de la toma, ni el vídeo de las fotos en movimiento. El original se queda como está.</string>
+    <string name="hide_saved">Copia guardada. Revísala antes de enviarla: el original no ha cambiado</string>
+    <string name="hide_saved_vault">Copia guardada en la caja fuerte. Revísala antes de enviarla: el original no ha cambiado</string>
+</resources>

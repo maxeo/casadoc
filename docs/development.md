@@ -42,7 +42,7 @@ powershell -File tools/hard-cases/office.ps1 /path/cases   # optional: more file
 
 Very big files (20,000 pages, 60 MB of text, a million rows…) are in `HardCases.large`: the computer skips them, a device opens them only
 with `-e large 1` added to the command below. They are written and deleted one at a time in the app's cache, and take a few minutes more.
-The PDF text is not read for them, and a case marked `outOfMemory` may run out of memory without failing the test.
+Of the very long PDFs only a group of pages is read as text, as in the viewer, and a case marked `outOfMemory` may run out of memory without failing the test.
 `python tools/large-files/gen.py <folder> [names]` writes more sizes and types to measure by hand ([how](../tools/large-files/README.md));
 generated files are never tracked.
 
@@ -163,6 +163,7 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `vision/` | what a picture shows, without UI, found on the phone: `FaceFinder` gives the faces. LiteRT runs the models of `assets/vision/`, on the processor only; `tools/vision/yunet.py` makes the one for faces. `CutoutEngine` finds the thing tapped in a photo, with a model that is not in the app: `CutoutModel` holds its address, size and SHA-256, `tools/vision/cutout.py` packs it |
 | `camera/` | Camera2 sessions, recording with MediaRecorder, microphone levels and publishing videos to MediaStore |
 | `ui/camera/` | viewfinder, camera controls and lifecycle. A filter is seen live through a shader on the view (`LiveShader`, Android 13 or later) or its nearest color matrix; the file always gets the real one (`develop` in `camera/CaptureFiles.kt`). `FilterSpeedTest` measures it on a phone |
+| `hide/` | hiding phone numbers, emails, card numbers, tax codes and faces in a photo, without UI: `PersonalData` finds them in the words read, `CoverStrength` is the only place that says how much “Pixelate” and “Blur” destroy (they never use the points underneath), `HidePhoto` writes the clean copy |
 | `retouch/` | cropping and adjusting photos, trimming videos, without UI: geometry, colors, EXIF, JPEG and PNG written in strips |
 | `photoedit/` | the advanced photo editor, without UI: the project and its undo, pixels in tiles, drafts, adjustments, OpenGL drawing for screen and files, PSD files read and written |
 | `video/` | video editing projects, without Android: the project and its file, the edits (`Edits`), undo, what is seen at each instant (`Looks`), the formats of “Save as” (`SaveFormat`) and the export plan; `video/sound/` the audio filters (noise reduction, clearer voice, limiter, music ducking) |

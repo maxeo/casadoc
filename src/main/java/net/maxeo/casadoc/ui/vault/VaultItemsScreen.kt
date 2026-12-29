@@ -122,6 +122,7 @@ fun VaultItemsScreen(model: AppViewModel, onSettings: () -> Unit, onCode: () -> 
         }
         items.page?.let { VaultPageScreen(model, it) }
         VaultViewers(model)
+        model.hiding.session?.takeIf { it.vault != null }?.let { net.maxeo.casadoc.ui.hide.HideScreen(model, it) }
         items.editor?.let { VaultEditorScreen(model, it) }
     }
 }

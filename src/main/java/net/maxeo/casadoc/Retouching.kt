@@ -293,8 +293,7 @@ class Retouching(private val model: AppViewModel) {
     }
 
     // la copia prende il posto dell'originale nel visore, se è ancora lì
-    private suspend fun show(t: RetouchTarget, made: Any) {
-        val open = photo?.target === t || video?.target === t
+    internal suspend fun show(t: RetouchTarget, made: Any, open: Boolean = photo?.target === t || video?.target === t) {
         if (open) close()
         if (made is File) model.editing.changed(made) else app.changed()
         if (!open) return

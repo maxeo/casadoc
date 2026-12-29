@@ -68,6 +68,18 @@ class OcrEngine(context: Context, private val scripts: List<OcrScript> = (contex
         emptyList()
     }
 
+    /** Le righe di un'immagine già aperta lette da ogni modello, una lettura per ognuno; null se anche uno solo non ci è riuscito: non è come non trovare niente. */
+    fun readings(bitmap: Bitmap): List<List<OcrLine>>? = try {
+        val image = InputImage.fromBitmap(bitmap, 0)
+        scripts.map { lines(Tasks.await(client(it).process(image))) }
+    } catch (e: Exception) {
+        null
+    } catch (e: OutOfMemoryError) {
+        null
+    } catch (e: LinkageError) {
+        null
+    }
+
     private fun attempt(draw: () -> Bitmap?): PageText? {
         var bitmap: Bitmap? = null
         return try {
