@@ -40,6 +40,20 @@ class CodeReaderTest {
         assertTrue(found.single { it.text == "4006381333931" }.y > .5f)
     }
 
+    @Test fun nelleZoneIPuntiTornanoAlLoroPosto() {
+        // un codice in basso a destra, letto dal fotogramma che guarda le zone: il centro è quello nell'immagine intera
+        val image = CodePictures.picture(listOf(CodePictures.art(Barcode.QR, "in un angolo") to (.8 to .75)), Look(module = 4.0))
+        val found = CodeReader.read(image, turn = 1).single()
+        assertEquals("in un angolo", found.text)
+        assertEquals(.8f, found.x, .05f)
+        assertEquals(.75f, found.y, .05f)
+    }
+
+    @Test fun upcEChePartePerUnoNonEsiste() {
+        assertTrue(BarCheck.holds(Gray(1, 1, ByteArray(1)), CodeFormat.UPCE, "01234565", emptyList()))
+        assertTrue(!BarCheck.holds(Gray(1, 1, ByteArray(1)), CodeFormat.UPCE, "10140808", emptyList()))
+    }
+
     @Test fun biancoSuNeroERuotato() {
         val art = CodePictures.art(Barcode.QR, "al contrario")
         val image = CodePictures.picture(art)
