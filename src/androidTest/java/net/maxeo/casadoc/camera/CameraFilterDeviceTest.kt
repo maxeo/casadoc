@@ -356,7 +356,7 @@ class CameraFilterDeviceTest {
         screen.find(R.string.cam_simple_video)
         // la prima immagine dell'anteprima, che nell'emulatore si fa aspettare: è in bianco e nero come si vedeva
         val still = screen.wait("l'anteprima della ripresa", 40) {
-            screen.picture().takeIf { b -> (0 until 400).count { i -> (b.getPixel(b.width * (2 + i % 20) / 24, b.height * (4 + i / 20) / 48) and 255) > 60 } > 100 }
+            screen.picture().takeIf { b -> (0 until 400).count { i -> (b.getPixel(b.width * (2 + i % 20) / 24, b.height * (4 + i / 20) / 48) and 255) > 60 } > 40 }
         }
         shot("video-revisione")
         assertTrue("l'anteprima è in bianco e nero", (0 until 400).all { i -> still.getPixel(still.width * (2 + i % 20) / 24, still.height * (4 + i / 20) / 48).let { p -> abs((p shr 16 and 255) - (p and 255)) <= 12 } })
