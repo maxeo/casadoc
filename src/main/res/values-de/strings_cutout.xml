@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cutout_title">Freistellen</string>
+    <string name="cutout_tap">Tippe auf das, was du behalten willst</string>
+    <string name="cutout_more">Tippe, um etwas hinzuzufügen oder zu entfernen, was nicht dazugehört.</string>
+    <string name="cutout_keep">Behalten</string>
+    <string name="cutout_remove">Entfernen</string>
+    <string name="cutout_center">Das Motiv in der Mitte</string>
+    <string name="cutout_correct">Mit den Pinseln korrigieren</string>
+    <string name="cutout_backdrop">Hintergrund</string>
+    <string name="cutout_transparent">Transparent</string>
+    <string name="cutout_photo">Ein anderes Foto</string>
+    <string name="cutout_blurred">Unscharf</string>
+    <string name="cutout_blur_amount">Wie unscharf</string>
+    <string name="cutout_ask_title">Herunterladen, was zum Freistellen nötig ist?</string>
+    <string name="cutout_ask_text">Um Motive zu erkennen, wird eine Datei von GitHub benötigt, %1$s. Sie wird nur einmal geladen, danach geht es auch ohne Netz. Das Foto verlässt das Telefon nie.</string>
+    <string name="cutout_ask_metered">Du nutzt eine Verbindung mit begrenztem Datenvolumen: Es könnte dich etwas kosten.</string>
+    <string name="cutout_download">Herunterladen</string>
+    <string name="cutout_later">Nicht jetzt</string>
+    <string name="cutout_downloading">Lädt, was zum Freistellen nötig ist</string>
+    <string name="cutout_ready">Fertig: Du kannst freistellen</string>
+    <string name="cutout_offline">Keine Verbindung. Verbinde dich mit einem Netz und versuche es erneut: Es ist nur dieses eine Mal nötig.</string>
+    <string name="cutout_mismatch">Die geladene Datei war nicht die erwartete und wurde verworfen. Versuche es erneut.</string>
+    <string name="cutout_failed_download">Das Herunterladen hat nicht geklappt. Versuche es später erneut.</string>
+    <string name="cutout_nothing">Dort wurde nichts gefunden. Tippe auf das Motiv.</string>
+    <string name="cutout_no_memory">Das Telefon hat nicht genug freien Speicher. Schließe einige Apps und versuche es erneut: Deine Änderungen sind noch da.</string>
+    <string name="cutout_failed">Auf diesem Telefon hat das Freistellen nicht geklappt. Deine Änderungen sind noch da.</string>
+    <string name="cutout_damaged">Die geladene Datei ist beschädigt. Sie muss neu geladen werden.</string>
+    <string name="cutout_removed">Vom Telefon entfernt</string>
+    <string name="cutout_row">Datei zum Freistellen</string>
+    <string name="cutout_row_detail">Zum Freistellen von Fotos. Zum Entfernen tippen</string>
+    <string name="cutout_row_size">Belegt %1$s. Zum Entfernen tippen</string>
+    <string name="cutout_remove_title">Datei zum Freistellen entfernen?</string>
+    <string name="cutout_remove_text">Das gibt %1$s frei. Wird sie wieder gebraucht, wird sie neu geladen.</string>
+    <string name="settings_keys_cutout">freistellen ausschneiden hintergrund entfernen transparent modell motiv herunterladen speicher foto</string>
+</resources>

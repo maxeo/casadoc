@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cutout_title">抠图</string>
+    <string name="cutout_tap">点按要保留的内容</string>
+    <string name="cutout_more">点按可添加其他内容，或去掉多余的部分。</string>
+    <string name="cutout_keep">保留</string>
+    <string name="cutout_remove">去掉</string>
+    <string name="cutout_center">中间的主体</string>
+    <string name="cutout_correct">用画笔修正</string>
+    <string name="cutout_backdrop">背景</string>
+    <string name="cutout_transparent">透明</string>
+    <string name="cutout_photo">另一张照片</string>
+    <string name="cutout_blurred">模糊</string>
+    <string name="cutout_blur_amount">模糊程度</string>
+    <string name="cutout_ask_title">下载抠图所需的文件？</string>
+    <string name="cutout_ask_text">识别主体需要一个来自 GitHub 的文件（%1$s）。只需下载一次，之后没有网络也能用。照片绝不会离开手机。</string>
+    <string name="cutout_ask_metered">你正在使用按流量计费的网络，可能会产生费用。</string>
+    <string name="cutout_download">下载</string>
+    <string name="cutout_later">以后再说</string>
+    <string name="cutout_downloading">正在下载抠图所需的文件</string>
+    <string name="cutout_ready">准备好了，可以抠图了</string>
+    <string name="cutout_offline">没有网络连接。请连接网络后重试：只需要这一次。</string>
+    <string name="cutout_mismatch">下载的文件与预期不符，已丢弃。请重试。</string>
+    <string name="cutout_failed_download">无法下载。请稍后重试。</string>
+    <string name="cutout_nothing">那里没有找到任何内容。请点按主体。</string>
+    <string name="cutout_no_memory">手机可用内存不足。请关闭一些应用后重试：你的修改仍然保留。</string>
+    <string name="cutout_failed">无法在这部手机上抠图。你的修改仍然保留。</string>
+    <string name="cutout_damaged">下载的文件已损坏，需要重新下载。</string>
+    <string name="cutout_removed">已从手机中移除</string>
+    <string name="cutout_row">抠图文件</string>
+    <string name="cutout_row_detail">用于照片抠图。点按可移除</string>
+    <string name="cutout_row_size">占用 %1$s。点按可移除</string>
+    <string name="cutout_remove_title">移除抠图文件？</string>
+    <string name="cutout_remove_text">将释放 %1$s。如果再次需要，会重新下载。</string>
+    <string name="settings_keys_cutout">抠图 背景 移除 透明 模型 主体 下载 空间 照片</string>
+</resources>

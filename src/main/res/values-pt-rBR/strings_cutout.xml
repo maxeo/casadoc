@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cutout_title">Recortar</string>
+    <string name="cutout_tap">Toque no que você quer manter</string>
+    <string name="cutout_more">Toque para adicionar algo mais ou para tirar o que sobra.</string>
+    <string name="cutout_keep">Manter</string>
+    <string name="cutout_remove">Tirar</string>
+    <string name="cutout_center">O assunto no centro</string>
+    <string name="cutout_correct">Corrigir com os pincéis</string>
+    <string name="cutout_backdrop">Fundo</string>
+    <string name="cutout_transparent">Transparente</string>
+    <string name="cutout_photo">Outra foto</string>
+    <string name="cutout_blurred">Desfocado</string>
+    <string name="cutout_blur_amount">Quanto desfocar</string>
+    <string name="cutout_ask_title">Baixar o que é preciso para recortar?</string>
+    <string name="cutout_ask_text">Para reconhecer os assuntos é preciso um arquivo do GitHub, %1$s. Ele é baixado uma vez só e depois funciona também sem internet. A foto nunca sai do celular.</string>
+    <string name="cutout_ask_metered">Você está em uma rede limitada: pode ter custo.</string>
+    <string name="cutout_download">Baixar</string>
+    <string name="cutout_later">Agora não</string>
+    <string name="cutout_downloading">Baixando o que é preciso para recortar</string>
+    <string name="cutout_ready">Pronto: você já pode recortar</string>
+    <string name="cutout_offline">Sem conexão. Conecte-se a uma rede e tente de novo: só é preciso desta vez.</string>
+    <string name="cutout_mismatch">O arquivo baixado não era o esperado e foi descartado. Tente de novo.</string>
+    <string name="cutout_failed_download">Não foi possível baixar. Tente mais tarde.</string>
+    <string name="cutout_nothing">Não encontrei nada aí. Toque no assunto.</string>
+    <string name="cutout_no_memory">O celular não tem memória livre suficiente. Feche alguns apps e tente de novo: suas alterações continuam aqui.</string>
+    <string name="cutout_failed">Não foi possível recortar neste celular. Suas alterações continuam aqui.</string>
+    <string name="cutout_damaged">O arquivo baixado foi danificado. É preciso baixá-lo de novo.</string>
+    <string name="cutout_removed">Removido do celular</string>
+    <string name="cutout_row">Arquivo para recortar</string>
+    <string name="cutout_row_detail">Serve para recortar fotos. Toque para remover</string>
+    <string name="cutout_row_size">Ocupa %1$s. Toque para remover</string>
+    <string name="cutout_remove_title">Remover o arquivo para recortar?</string>
+    <string name="cutout_remove_text">Isso libera %1$s. Se for preciso de novo, ele será baixado outra vez.</string>
+    <string name="settings_keys_cutout">recortar recorte fundo remover transparente modelo assunto baixar espaço foto</string>
+</resources>

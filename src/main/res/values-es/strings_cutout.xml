@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cutout_title">Recortar silueta</string>
+    <string name="cutout_tap">Toca lo que quieres conservar</string>
+    <string name="cutout_more">Toca para añadir algo más o para quitar lo que sobra.</string>
+    <string name="cutout_keep">Conservar</string>
+    <string name="cutout_remove">Quitar</string>
+    <string name="cutout_center">El sujeto del centro</string>
+    <string name="cutout_correct">Corregir con los pinceles</string>
+    <string name="cutout_backdrop">Fondo</string>
+    <string name="cutout_transparent">Transparente</string>
+    <string name="cutout_photo">Otra foto</string>
+    <string name="cutout_blurred">Desenfocado</string>
+    <string name="cutout_blur_amount">Cuánto desenfoque</string>
+    <string name="cutout_ask_title">¿Descargar lo necesario para recortar la silueta?</string>
+    <string name="cutout_ask_text">Para reconocer los sujetos hace falta un archivo de GitHub, %1$s. Se descarga una sola vez y luego funciona también sin conexión. La foto nunca sale del teléfono.</string>
+    <string name="cutout_ask_metered">Estás en una red de uso medido: podría costarte dinero.</string>
+    <string name="cutout_download">Descargar</string>
+    <string name="cutout_later">Ahora no</string>
+    <string name="cutout_downloading">Descargando lo necesario para recortar la silueta</string>
+    <string name="cutout_ready">Listo: ya puedes recortar la silueta</string>
+    <string name="cutout_offline">Sin conexión. Conéctate a una red e inténtalo de nuevo: solo hace falta esta vez.</string>
+    <string name="cutout_mismatch">El archivo descargado no era el esperado y se ha desechado. Inténtalo de nuevo.</string>
+    <string name="cutout_failed_download">No se ha podido descargar. Inténtalo más tarde.</string>
+    <string name="cutout_nothing">Ahí no he encontrado nada. Toca el sujeto.</string>
+    <string name="cutout_no_memory">El teléfono no tiene suficiente memoria libre. Cierra algunas aplicaciones e inténtalo de nuevo: tus cambios siguen aquí.</string>
+    <string name="cutout_failed">No se ha podido recortar la silueta en este teléfono. Tus cambios siguen aquí.</string>
+    <string name="cutout_damaged">El archivo descargado se ha dañado. Hay que descargarlo de nuevo.</string>
+    <string name="cutout_removed">Quitado del teléfono</string>
+    <string name="cutout_row">Archivo para recortar siluetas</string>
+    <string name="cutout_row_detail">Sirve para recortar siluetas en las fotos. Toca para quitarlo</string>
+    <string name="cutout_row_size">Ocupa %1$s. Toca para quitarlo</string>
+    <string name="cutout_remove_title">¿Quitar el archivo para recortar siluetas?</string>
+    <string name="cutout_remove_text">Se liberan %1$s. Si vuelve a hacer falta, se descarga de nuevo.</string>
+    <string name="settings_keys_cutout">recortar silueta fondo quitar transparente modelo sujeto descargar espacio foto</string>
+</resources>

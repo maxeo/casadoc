@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cutout_title">Détourer</string>
+    <string name="cutout_tap">Touchez ce que vous voulez garder</string>
+    <string name="cutout_more">Touchez pour ajouter autre chose, ou pour enlever ce qui est en trop.</string>
+    <string name="cutout_keep">Garder</string>
+    <string name="cutout_remove">Enlever</string>
+    <string name="cutout_center">Le sujet au centre</string>
+    <string name="cutout_correct">Corriger avec les pinceaux</string>
+    <string name="cutout_backdrop">Arrière-plan</string>
+    <string name="cutout_transparent">Transparent</string>
+    <string name="cutout_photo">Une autre photo</string>
+    <string name="cutout_blurred">Flou</string>
+    <string name="cutout_blur_amount">Intensité du flou</string>
+    <string name="cutout_ask_title">Télécharger ce qu’il faut pour détourer ?</string>
+    <string name="cutout_ask_text">Pour reconnaître les sujets, il faut un fichier de GitHub, %1$s. Il se télécharge une seule fois, puis cela marche aussi sans connexion. La photo ne quitte jamais le téléphone.</string>
+    <string name="cutout_ask_metered">Vous êtes sur une connexion limitée : cela pourrait vous coûter.</string>
+    <string name="cutout_download">Télécharger</string>
+    <string name="cutout_later">Pas maintenant</string>
+    <string name="cutout_downloading">Téléchargement de ce qu’il faut pour détourer</string>
+    <string name="cutout_ready">Prêt : vous pouvez détourer</string>
+    <string name="cutout_offline">Pas de connexion. Connectez-vous à un réseau et réessayez : c’est nécessaire seulement cette fois.</string>
+    <string name="cutout_mismatch">Le fichier téléchargé n’était pas celui attendu et a été jeté. Réessayez.</string>
+    <string name="cutout_failed_download">Le téléchargement n’a pas marché. Réessayez plus tard.</string>
+    <string name="cutout_nothing">Rien trouvé à cet endroit. Touchez le sujet.</string>
+    <string name="cutout_no_memory">Le téléphone n’a pas assez de mémoire libre. Fermez quelques applications et réessayez : vos modifications sont toujours là.</string>
+    <string name="cutout_failed">Le détourage n’a pas marché sur ce téléphone. Vos modifications sont toujours là.</string>
+    <string name="cutout_damaged">Le fichier téléchargé s’est abîmé. Il faut le télécharger de nouveau.</string>
+    <string name="cutout_removed">Enlevé du téléphone</string>
+    <string name="cutout_row">Fichier pour détourer</string>
+    <string name="cutout_row_detail">Sert à détourer les photos. Touchez pour l’enlever</string>
+    <string name="cutout_row_size">Il occupe %1$s. Touchez pour l’enlever</string>
+    <string name="cutout_remove_title">Enlever le fichier pour détourer ?</string>
+    <string name="cutout_remove_text">Cela libère %1$s. S’il sert encore, il sera téléchargé de nouveau.</string>
+    <string name="settings_keys_cutout">détourer détourage arrière-plan fond enlever transparent modèle sujet télécharger espace photo</string>
+</resources>

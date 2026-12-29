@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cutout_title">切り抜き</string>
+    <string name="cutout_tap">残したいものをタップ</string>
+    <string name="cutout_more">タップして追加したり、いらない部分を消したりできます。</string>
+    <string name="cutout_keep">残す</string>
+    <string name="cutout_remove">消す</string>
+    <string name="cutout_center">中央の被写体</string>
+    <string name="cutout_correct">ブラシで直す</string>
+    <string name="cutout_backdrop">背景</string>
+    <string name="cutout_transparent">透明</string>
+    <string name="cutout_photo">別の写真</string>
+    <string name="cutout_blurred">ぼかし</string>
+    <string name="cutout_blur_amount">ぼかしの強さ</string>
+    <string name="cutout_ask_title">切り抜きに必要なファイルをダウンロードしますか？</string>
+    <string name="cutout_ask_text">被写体を見分けるには GitHub のファイル（%1$s）が必要です。ダウンロードは一度だけで、その後はオフラインでも使えます。写真がスマートフォンの外に出ることはありません。</string>
+    <string name="cutout_ask_metered">従量制のネットワークに接続しています。料金がかかることがあります。</string>
+    <string name="cutout_download">ダウンロード</string>
+    <string name="cutout_later">今はしない</string>
+    <string name="cutout_downloading">切り抜きに必要なファイルをダウンロード中</string>
+    <string name="cutout_ready">準備ができました。切り抜きができます</string>
+    <string name="cutout_offline">接続がありません。ネットワークにつないでもう一度お試しください。必要なのは今回だけです。</string>
+    <string name="cutout_mismatch">ダウンロードしたファイルが想定と違ったため破棄しました。もう一度お試しください。</string>
+    <string name="cutout_failed_download">ダウンロードできませんでした。後でもう一度お試しください。</string>
+    <string name="cutout_nothing">そこには何も見つかりませんでした。被写体をタップしてください。</string>
+    <string name="cutout_no_memory">スマートフォンの空きメモリが足りません。アプリをいくつか閉じてもう一度お試しください。変更はそのまま残っています。</string>
+    <string name="cutout_failed">このスマートフォンでは切り抜きができませんでした。変更はそのまま残っています。</string>
+    <string name="cutout_damaged">ダウンロードしたファイルが壊れています。もう一度ダウンロードが必要です。</string>
+    <string name="cutout_removed">スマートフォンから削除しました</string>
+    <string name="cutout_row">切り抜き用ファイル</string>
+    <string name="cutout_row_detail">写真の切り抜きに使います。タップして削除</string>
+    <string name="cutout_row_size">%1$s を使用中。タップして削除</string>
+    <string name="cutout_remove_title">切り抜き用ファイルを削除しますか？</string>
+    <string name="cutout_remove_text">%1$s 空きます。また必要になったら、もう一度ダウンロードします。</string>
+    <string name="settings_keys_cutout">切り抜き 背景 削除 透明 モデル 被写体 ダウンロード 容量 写真</string>
+</resources>
