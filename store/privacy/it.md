@@ -1,12 +1,12 @@
 # Informativa sulla privacy di CasaDoc
 
-In vigore dal 27 dicembre 2026
+In vigore dal 29 dicembre 2026
 
 Questa informativa riguarda l'app Android **CasaDoc**, pubblicata da **Maxeo**.
 
 ## In breve
 
-CasaDoc non manda a noi nessun dato. Quello che apri, scrivi o registri resta sul tuo telefono, a meno che tu non decida di spostarlo altrove. L'app si collega solo ai server e ai servizi cloud che aggiungi tu, e lo fa direttamente, senza passare da noi; e a GitHub, se chiedi di scaricare i file di esempio. Non ci sono account CasaDoc, pubblicità, statistiche d'uso o strumenti di tracciamento.
+CasaDoc non manda a noi nessun dato. Quello che apri, scrivi o registri resta sul tuo telefono, a meno che tu non decida di spostarlo altrove. L'app si collega solo ai server e ai servizi cloud che aggiungi tu, e lo fa direttamente, senza passare da noi; e a GitHub, se chiedi di scaricare i file di esempio. Se accendi «Dal computer», chi fai entrare tu dalla tua stessa rete vede i tuoi file dal browser. Non ci sono account CasaDoc, pubblicità, statistiche d'uso o strumenti di tracciamento.
 
 ## A che cosa accede l'app, e perché
 
@@ -20,7 +20,7 @@ L'app usa questi dati sul telefono, per le funzioni che scegli di usare.
 | Dati di utilizzo delle app | Mostrare l'ultimo uso e lo spazio occupato | Solo se dai l'accesso nelle impostazioni di Android |
 | Fotocamera | Scattare foto e registrare video. Con due fotocamere può seguire il volto per tenerlo al centro: lo trova il telefono, senza riconoscere chi è | Solo mentre è aperta la schermata della fotocamera |
 | Microfono | Registrare l’audio, i video e la tua voce sopra un video, e mostrare il livello del suono prima della ripresa | Durante le registrazioni che avvii tu e mentre è aperta la fotocamera di CasaDoc, se dai il permesso |
-| Rete | I collegamenti a server e servizi cloud, e sapere se la connessione è a consumo per non scaricare file interi solo per le anteprime; i file di esempio | Solo per i collegamenti che aggiungi tu, e per gli esempi quando li chiedi |
+| Rete | I collegamenti a server e servizi cloud, e sapere se la connessione è a consumo per non scaricare file interi solo per le anteprime; i file di esempio; la pagina «Dal computer» sulla rete locale | Solo per i collegamenti che aggiungi tu, per gli esempi quando li chiedi e per «Dal computer» finché è acceso |
 
 Foto e video si fanno con la fotocamera di CasaDoc; se non può partire, le foto passano dall'app fotocamera del telefono. L'impronta o il volto, se attivi il blocco dell'app, li controlla Android: CasaDoc sa solo se lo sblocco è riuscito. Lo stesso vale per la Cassaforte.
 
@@ -39,6 +39,16 @@ Se vuoi, puoi aggiungere collegamenti ai tuoi server (WebDAV, SFTP, cartelle con
 Il server o il servizio che hai scelto tratta i dati secondo la propria informativa.
 
 **Google Drive.** CasaDoc usa i dati ricevuti da Google Drive solo per mostrarti e gestire i tuoi file, quando lo chiedi tu. Non li trasferisce ad altri se non su tua richiesta, non li usa per la pubblicità né per addestrare modelli di intelligenza artificiale, e nessuna persona li legge. L'uso delle informazioni ricevute dalle API di Google rispetta le [Norme sui dati utente dei servizi API di Google](https://developers.google.com/terms/api-services-user-data-policy), compresi i requisiti di uso limitato.
+
+## Dal computer
+
+Con «Dal computer» il telefono apre una pagina che si vede dal browser di un altro dispositivo sulla stessa rete locale. È spenta finché non la accendi tu; una notifica ti ricorda che è accesa, e la spegni quando vuoi. Si ferma da sola se cambi rete o se nessuno la usa.
+
+- **Chi entra.** Solo chi inquadri, approvi o conosce la password che hai scelto. Vedi chi è collegato, con il tipo di browser e il suo indirizzo nella rete, e puoi scollegarlo. Questi dati restano nella memoria del telefono finché la pagina è accesa e non si salvano.
+- **Che cosa può fare.** Vedere, scaricare, caricare, rinominare, spostare ed eliminare i file del telefono e i tuoi documenti, anche quelli protetti dal blocco dell'app. La Cassaforte, le copie di sicurezza, i collegamenti ai server e le impostazioni non si raggiungono.
+- **Dove passano i dati.** Direttamente dal telefono all'altro dispositivo, senza passare da internet né da noi.
+- **Protezione.** Il collegamento **non è cifrato**: chi è sulla stessa rete può leggere quello che passa, password compresa. Usalo solo su una rete di cui ti fidi, mai su quelle pubbliche.
+- **La password** è salvata solo sul telefono, cifrata con una chiave custodita da Android.
 
 ## File di esempio
 

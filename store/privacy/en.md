@@ -1,12 +1,12 @@
 # CasaDoc Privacy Policy
 
-Effective from 27 December 2026
+Effective from 29 December 2026
 
 This policy covers the Android app **CasaDoc**, published by **Maxeo**.
 
 ## In short
 
-CasaDoc does not send us any data. What you open, write or record stays on your phone unless you decide to move it elsewhere. The app connects only to the servers and cloud services you add, and it does so directly, without going through us; and to GitHub, if you ask to download the sample files. There are no CasaDoc accounts, ads, usage statistics or tracking tools.
+CasaDoc does not send us any data. What you open, write or record stays on your phone unless you decide to move it elsewhere. The app connects only to the servers and cloud services you add, and it does so directly, without going through us; and to GitHub, if you ask to download the sample files. If you turn on “From your computer”, the people you let in from your own network see your files in their browser. There are no CasaDoc accounts, ads, usage statistics or tracking tools.
 
 ## What the app accesses, and why
 
@@ -20,7 +20,7 @@ The app uses this data on your phone, for the features you choose to use.
 | App usage data | Showing last use and space taken | Only if you grant access in Android settings |
 | Camera | Taking photos and recording videos. With two cameras it can follow a face to keep it centered: your phone finds it, without recognizing who it is | Only while the camera screen is open |
 | Microphone | Recording audio, videos and your voice over a video, and showing the audio level before filming | During recordings that you start and while the CasaDoc camera is open, if you allow it |
-| Network | Connections to servers and cloud services, and knowing whether the connection is metered so that whole files are not downloaded just for previews; the sample files | Only for the connections you add, and for the samples when you ask for them |
+| Network | Connections to servers and cloud services, and knowing whether the connection is metered so that whole files are not downloaded just for previews; the sample files; the “From your computer” page on the local network | Only for the connections you add, for the samples when you ask for them, and for “From your computer” while it is on |
 
 Photos and videos are taken with the CasaDoc camera; if it cannot start, photos go through your phone's camera app. If you turn on the app lock, Android checks your fingerprint or face: CasaDoc only learns whether unlocking succeeded. The same goes for the vault.
 
@@ -39,6 +39,16 @@ If you wish, you can add connections to your own servers (WebDAV, SFTP, shared n
 The server or service you chose handles data under its own privacy policy.
 
 **Google Drive.** CasaDoc uses data received from Google Drive only to show and manage your files, when you ask it to. It does not transfer that data to others except at your request, does not use it for advertising or to train artificial intelligence models, and no person reads it. CasaDoc's use of information received from Google APIs will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
+
+## From your computer
+
+With “From your computer” your phone opens a page that can be seen in the browser of another device on the same local network. It is off until you turn it on; a notification reminds you that it is on, and you can stop it whenever you like. It stops by itself if you change network or if nobody uses it.
+
+- **Who gets in.** Only a browser whose code you scan, a device you approve, or someone who knows the password you chose. You see who is connected, with the type of browser and its address on the network, and you can disconnect them. This information stays in the phone's memory while the page is on and is not saved.
+- **What they can do.** View, download, upload, rename, move and delete the files on your phone and your documents, including those protected by the app lock. The vault, backups, connections to servers and settings can't be reached.
+- **Where data travels.** Directly from your phone to the other device, without going through the internet or through us.
+- **Protection.** The connection is **not encrypted**: anyone on the same network can read what passes through, including the password. Use it only on a network you trust, never on public ones.
+- **The password** is stored only on your phone, encrypted with a key kept by Android.
 
 ## Sample files
 

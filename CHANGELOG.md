@@ -6,6 +6,7 @@ The section of a version becomes the notes of its GitHub release.
 
 - Taking the pages of a PDF with the camera you can now pick an effect: Clean, Greys, Black and white or Vivid colors. The photo is kept as you took it, so you can change or remove the effect later from the pages, where “Document” is now called “Clean”
 - In the video editor, a photo of the montage opens in the advanced photo editor: select it, then “Edit” and “Open in the photo editor”. “Done” takes you back to the montage with the photo changed, only in that clip. Texts, drawings and layers stay editable the next time you open it, and “Back to the original” removes every change
+- From your computer, in Tools: view and manage the files on your phone and your documents from a browser on the same network, without a cable. Watch, download, upload by dragging, rename, move, copy; what you delete goes to the trash. You choose who gets in, you see who is connected, and the vault can never be reached. The connection isn't encrypted: use it only on a network you trust
 
 ## 0.4.13
 
