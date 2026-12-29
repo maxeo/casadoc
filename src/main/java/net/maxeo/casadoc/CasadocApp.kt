@@ -25,6 +25,7 @@ import net.maxeo.casadoc.files.index.Indexer
 import net.maxeo.casadoc.l10n.AndroidTexts
 import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.l10n.Texts
+import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.cloud.Remotes
 import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.library.MadeFiles
@@ -89,6 +90,9 @@ class CasadocApp : Application() {
 
     /** Le operazioni lunghe sui file del telefono. */
     val files by lazy { FileJobs(this).also { widgets.follow(it.revision) } }
+
+    /** Il modello per scontornare le foto, e il suo scaricamento. */
+    val cutout by lazy { CutoutDownload(noBackupFilesDir) { fetch -> (files.state.value == null).also { files.start(UiText(R.string.cutout_downloading), block = fetch) } } }
 
     /** I file aperti di recente. */
     lateinit var recents: RecentFiles
