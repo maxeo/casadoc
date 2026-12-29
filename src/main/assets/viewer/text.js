@@ -3,8 +3,12 @@ import texts from './texts.js';
 
 let root;
 
+// per cercare e stampare un Markdown a pezzi si disegna solo il primo: di più, la pagina passa i 600 MB
+export let most;
+
 export function ready(page) {
   root = page;
+  most = root.querySelector('article[data-long]') ? 1 : undefined;
   const shown = root.querySelector('.switch [data-view][aria-pressed=true]');
   if (shown) root.dataset.view = shown.dataset.view;
 }

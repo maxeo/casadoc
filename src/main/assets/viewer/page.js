@@ -122,6 +122,7 @@ async function drawAll() {
   let left = MOST;
   for (const part of root.querySelectorAll(':scope > [data-index]')) {
     if (!part.getClientRects().length) continue;   // in una vista che adesso non si vede
+    if (MOST - left >= format?.most) left = 0;   // un formato può volerne disegnare meno
     if (left <= 0) break;
     await draw(part);
     left -= drawn.get(part);

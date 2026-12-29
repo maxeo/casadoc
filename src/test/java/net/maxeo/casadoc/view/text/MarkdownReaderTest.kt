@@ -24,9 +24,11 @@ class MarkdownReaderTest {
     @Test fun longFilesAreReadToTheEnd() {
         val text = chapters(8_000_000)
         val page = open(text)
-        assertTrue(page.info.parts.size in 7..9)
+        assertTrue(page.info.parts.size in 14..18)
         assertEquals(1, page.info.warnings.size)
         val parts = page.all()
+        // la pagina sa di doverne disegnare meno per cercare
+        assertTrue(parts.all { " data-long>" in it })
         assertTrue("zafferano" in parts.last())
         // il riferimento scritto in fondo vale anche in cima
         assertTrue("https://example.org/fine" in parts.first())
@@ -49,7 +51,7 @@ class MarkdownReaderTest {
     @Test fun withoutEmptyLinesItCutsAtTheEndOfALine() {
         val page = open((0 until 100_000).joinToString("") { "riga numero $it di un testo senza righe vuote\n" })
         val parts = page.all()
-        assertTrue(parts.size in 2..4)
+        assertTrue(parts.size in 4..6)
         assertEquals(100_000, parts.sumOf { Regex("riga numero ").findAll(it).count() })
     }
 

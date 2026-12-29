@@ -112,15 +112,16 @@ private class MarkdownPieces(private val file: TextFile) {
                 if (i < lines.size - 1 || !goesOn) text.append('\n')
             }
         }
-        if (!piece.plain) return MarkdownHtml(text.toString(), references, index == 0).html()
+        // data-long: la pagina ne disegna solo l'inizio per cercare e stampare (text.js)
+        if (!piece.plain) return MarkdownHtml(text.toString(), references, index == 0).html().replace("<article class=\"markdown\">", "<article class=\"markdown\" data-long>")
         val rows = CodeLines(0, piece.line == 0 && file.startsInside(piece.part))
         val whole = text.toString().removeSuffix("\n")
         rows.put(whole, 0, whole.length, null)
-        return "<article class=\"markdown\"><div class=\"box\">${rows.html()}</div></article>"
+        return "<article class=\"markdown\" data-long><div class=\"box\">${rows.html()}</div></article>"
     }
 
     private companion object {
-        const val CHUNK = 1_000_000
+        const val CHUNK = 500_000
         const val PLAIN = 8_000_000
         const val MAX_REFERENCES = 50_000
     }
