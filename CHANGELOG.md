@@ -2,6 +2,10 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.14
+
+- Very large CSV, spreadsheet and database tables are split into smaller parts, or cut sooner, on phones that give the app less memory, so they no longer run out of it
+
 ## 0.4.13
 
 - Duplicates: if you select every copy of a file you are warned before deleting, even with the trash confirmation turned off, and you can keep one copy of each

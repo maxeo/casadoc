@@ -1,5 +1,6 @@
 package net.maxeo.casadoc
 
+import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
@@ -18,6 +19,7 @@ import net.maxeo.casadoc.audio.SpeechReader
 import net.maxeo.casadoc.backup.auto.AutoBackups
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.CopyContent
+import net.maxeo.casadoc.content.MemoryBudget
 import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.files.index.Indexer
 import net.maxeo.casadoc.l10n.AndroidTexts
@@ -126,6 +128,7 @@ class CasadocApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        MemoryBudget.heapMb = getSystemService(ActivityManager::class.java).memoryClass
         WorkFiles.start(cacheDir)
         net.maxeo.casadoc.log.AppLog.start(this)
         Texts.current = AndroidTexts(this)
