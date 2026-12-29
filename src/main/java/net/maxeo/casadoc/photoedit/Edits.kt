@@ -19,6 +19,9 @@ data class History(val now: PhotoProject, private val past: Steps? = null, priva
     fun undo() = past?.let { History(it.project, it.before, Steps(now, future)) } ?: this
     fun redo() = future?.let { History(it.project, Steps(now, past), it.before) } ?: this
 
+    /** Com'era prima di ogni passo, dall'ultimo. */
+    val before get() = steps(past)
+
     /** I file che servono ancora a qualche passo. */
     val files get() = (sequenceOf(now) + steps(past) + steps(future)).flatMapTo(HashSet()) { it.files }
 

@@ -42,19 +42,19 @@ class FaceFinderTest {
 
     private fun FaceBox.holds(x: Float, y: Float) = x in left..right && y in top..bottom
 
-    @Test fun trovaIVoltiAlLoroPosto() = FaceFinder(context).use { finder ->
+    @Test fun findsFacesWhereTheyAre() = FaceFinder(context).use { finder ->
         val found = finder.find(picture(1600, 1200) { face(400f, 500f, 400f); face(1300f, 700f, 90f) })!!
         assertEquals("$found", 2, found.size)
         assertTrue("$found", found.any { it.holds(400f, 500f) } && found.any { it.holds(1300f, 700f) })
     }
 
-    @Test fun inUnImmagineGrandeIRiquadriSonoNeiSuoiPunti() = FaceFinder(context).use { finder ->
+    @Test fun inALargeImageTheBoxesAreInItsOwnPixels() = FaceFinder(context).use { finder ->
         val found = finder.find(picture(6000, 4500) { face(4500f, 1500f, 900f) })!!
         assertEquals("$found", 1, found.size)
         assertTrue("$found", found[0].holds(4500f, 1500f) && found[0].bottom - found[0].top in 500f..1400f)
     }
 
-    @Test fun trovaAncheUnPrimoPianoCheRiempieLaFoto() = FaceFinder(context).use { finder ->
+    @Test fun findsACloseUpThatFillsThePhoto() = FaceFinder(context).use { finder ->
         for (size in listOf(400f, 600f)) {
             val found = finder.find(picture(800, 800) { face(400f, 400f, size) })!!
             assertEquals("$size: $found", 1, found.size)
@@ -62,7 +62,7 @@ class FaceFinderTest {
         }
     }
 
-    @Test fun senzaVoltiNonNeInventaELImmagineRestaComE() = FaceFinder(context).use { finder ->
+    @Test fun withoutFacesFindsNoneAndLeavesTheImageAlone() = FaceFinder(context).use { finder ->
         for ((w, h) in listOf(1200 to 900, 1 to 1, 3000 to 5)) {
             val image = picture(w, h)
             assertEquals(emptyList<FaceBox>(), finder.find(image))
@@ -70,7 +70,7 @@ class FaceFinderTest {
         }
     }
 
-    @Test fun leggeAncheLeImmaginiDellaSchedaGraficaESiRiapre() {
+    @Test fun readsHardwareBitmapsAndOpensAgain() {
         val image = picture(800, 800) { face(400f, 400f, 400f) }.copy(Bitmap.Config.HARDWARE, false)
         val finder = FaceFinder(context)
         assertEquals(1, finder.find(image)!!.size)

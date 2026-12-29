@@ -23,11 +23,13 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -91,6 +93,7 @@ fun SettingsScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewMod
     // l'impostazione raggiunta dalla ricerca, da accendere per un momento
     var flash by rememberSaveable { mutableStateOf<String?>(null) }
     var widgets by rememberSaveable { mutableStateOf(false) }
+    var removing by rememberSaveable { mutableStateOf(false) }
     val home = rememberScrollState()
     val context = LocalContext.current
     val back = {
@@ -99,6 +102,14 @@ fun SettingsScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewMod
     }
     BackHandler { if (open != null) back() else model.settingsOpen = false }
     if (widgets) WidgetSheet { widgets = false }
+    if (removing) AlertDialog({ removing = false }, title = { Text(stringResource(R.string.cutout_remove_title), style = MaterialTheme.typography.headlineSmall) },
+        text = { Text(stringResource(R.string.cutout_remove_text, sizeText(model.cutouts.size)), style = MaterialTheme.typography.bodyLarge) },
+        confirmButton = {
+            TextButton({
+                removing = false
+                model.cutouts.remove()
+            }) { Text(stringResource(R.string.common_delete)) }
+        }, dismissButton = { TextButton({ removing = false }) { Text(stringResource(R.string.common_cancel)) } })
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
             val page = SettingsPage.entries.firstOrNull { it.name == open }
@@ -118,6 +129,7 @@ fun SettingsScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewMod
                     when (item) {
                         HomeItem.WIDGET -> widgets = true
                         HomeItem.BACKUP -> model.backups.show()
+                        HomeItem.CUTOUT -> removing = true
                         HomeItem.INTRO -> model.showIntro(IntroMode.AGAIN)
                         HomeItem.GUIDES -> model.guides.showList()
                         HomeItem.SAMPLES -> model.samples.offer()

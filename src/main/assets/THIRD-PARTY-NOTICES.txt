@@ -32,6 +32,8 @@ Other open source licenses
   go-mp3 (MP3 encoder, ported to Kotlin)   MIT
   YuNet (model that finds faces)           BSD-3-Clause, Shiqi Yu (libfacedetection); converted for LiteRT, modified (tools/vision):
                                            https://huggingface.co/litert-community/YuNet-Face-LiteRT
+  MagicTouch v2 (model that cuts out       Apache-2.0, Google LLC (MediaPipe). Not in the app: downloaded when asked for, not modified:
+  a subject)                               https://huggingface.co/litert-community/MediaPipe-InteractiveSegmenter-MagicTouch
   XNNPACK, cpuinfo, pthreadpool, Caffe     BSD-style (in LiteRT)
   FP16, FXdiv, Ooura FFT                   MIT; free for any use (in LiteRT)
   Eigen (in LiteRT)                        MPL-2.0, https://www.mozilla.org/MPL/2.0/ ; source: https://gitlab.com/libeigen/eigen

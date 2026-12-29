@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cutout_title">Cut out</string>
+    <string name="cutout_tap">Tap what you want to keep</string>
+    <string name="cutout_more">Tap to add something else, or to remove what doesn’t belong.</string>
+    <string name="cutout_keep">Keep</string>
+    <string name="cutout_remove">Remove</string>
+    <string name="cutout_center">The subject in the middle</string>
+    <string name="cutout_correct">Correct with the brushes</string>
+    <string name="cutout_backdrop">Background</string>
+    <string name="cutout_transparent">Transparent</string>
+    <string name="cutout_photo">Another photo</string>
+    <string name="cutout_blurred">Blurred</string>
+    <string name="cutout_blur_amount">How blurred</string>
+    <string name="cutout_ask_title">Download what cutting out needs?</string>
+    <string name="cutout_ask_text">To recognize subjects a file from GitHub is needed, %1$s. It is downloaded only once, then it also works without a connection. The photo never leaves the phone.</string>
+    <string name="cutout_ask_metered">You are on a metered connection: it may cost you.</string>
+    <string name="cutout_download">Download</string>
+    <string name="cutout_later">Not now</string>
+    <string name="cutout_downloading">Downloading what cutting out needs</string>
+    <string name="cutout_ready">Ready: you can cut out</string>
+    <string name="cutout_offline">No connection. Connect to a network and try again: it is needed only this once.</string>
+    <string name="cutout_mismatch">The downloaded file wasn’t the expected one and was thrown away. Try again.</string>
+    <string name="cutout_failed_download">The download didn’t work. Try again later.</string>
+    <string name="cutout_nothing">Nothing found there. Tap the subject.</string>
+    <string name="cutout_no_memory">The phone doesn’t have enough free memory. Close some apps and try again: your changes are still here.</string>
+    <string name="cutout_failed">Cutting out didn’t work on this phone. Your changes are still here.</string>
+    <string name="cutout_damaged">The downloaded file got damaged. It has to be downloaded again.</string>
+    <string name="cutout_removed">Removed from the phone</string>
+    <string name="cutout_row">File for cutting out</string>
+    <string name="cutout_row_detail">To cut out photos. Tap to remove it</string>
+    <string name="cutout_row_size">It takes up %1$s. Tap to remove it</string>
+    <string name="cutout_remove_title">Remove the file for cutting out?</string>
+    <string name="cutout_remove_text">This frees %1$s. If you need it again, it is downloaded again.</string>
+    <string name="settings_keys_cutout">cut out cutout background remove transparent model subject download space photo</string>
+</resources>

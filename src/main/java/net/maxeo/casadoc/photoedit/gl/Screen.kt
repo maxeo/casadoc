@@ -116,8 +116,9 @@ class Screen(private val store: PixelStore, private val drawn: () -> Unit = {}, 
         val (ox, oy) = floor(s.x).toInt() to floor(s.y).toInt()
         val left = (-ox - margin).coerceAtLeast(0)
         val top = (-oy - margin).coerceAtLeast(0)
-        val right = minOf(ceil(p.width * s.zoom).toInt(), width - ox + margin)
-        val bottom = minOf(ceil(p.height * s.zoom).toInt(), height - oy + margin)
+        // l'ultimo punto coperto a metà resta fuori: non si mostra, e lo sfocato ne spanderebbe la trasparenza verso l'interno
+        val right = minOf(covered(p.width, s.zoom).toInt(), width - ox + margin)
+        val bottom = minOf(covered(p.height, s.zoom).toInt(), height - oy + margin)
         if (right <= left || bottom <= top) return
         val drawn = c.render(p, View(right - left, bottom - top, s.zoom.toDouble(), left.toDouble(), top.toDouble()))
         c.show(drawn, width, height, ox + left, oy + top, floatArrayOf(ox.toFloat(), oy.toFloat(), ox + covered(p.width, s.zoom), oy + covered(p.height, s.zoom)), p.wide, CHECK)

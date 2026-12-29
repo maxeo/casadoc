@@ -20,7 +20,7 @@ import java.util.zip.ZipException
 class Answer(val status: Int, val type: String, val bytes: ByteArray, val headers: Map<String, String> = emptyMap())
 
 /**
- * Risponde alla pagina del visore: `open` legge il file, poi `part/N`, `res/nome` e, per i fogli, `sheet`, `window`, `find`, `goto`, `locate`;
+ * Risponde alla pagina del visore: `open` legge il file, poi `part/N`, `res/nome`, `search` per i testi lunghi e, per i fogli, `sheet`, `window`, `find`, `goto`, `locate`;
  * `texts.js` sono i testi dei moduli ([PageTexts]). Il resto sono i file di assets/viewer, letti da [asset]. Lo usano la WebView dell'app e l'anteprima sul PC (PreviewTest).
  */
 class PageServer(private val open: () -> PageSource, private val asset: (String) -> ByteArray?) : Closeable {
@@ -33,6 +33,7 @@ class PageServer(private val open: () -> PageSource, private val asset: (String)
             path == "open" -> json(opened())
             path.startsWith("part/") -> Answer(200, "text/html", source!!.html(path.removePrefix("part/").toInt()).toByteArray(), NOTHING)
             path.startsWith("res/") -> source?.resource(path.removePrefix("res/"))?.let { Answer(200, it.type, it.bytes, FOREIGN) } ?: missing()
+            path == "search" -> json(found((source as Searchable).search(query["text"].orEmpty(), query["from"]?.toInt() ?: 0)))
             path == "sheet" -> json(box(sheet().select(query.getValue("index").toInt())))
             path == "window" -> sheet().window(view(query), query["range"].orEmpty())
                 ?.let { json(JsonObject("range" to JsonText(it.range), "html" to JsonText(it.html))) } ?: Answer(200, "application/json", "null".toByteArray())
@@ -78,6 +79,7 @@ class PageServer(private val open: () -> PageSource, private val asset: (String)
             "style" to JsonText(info.style),
             "script" to JsonBool(info.script),
             "locate" to JsonBool(info.locate),
+            "searchable" to JsonBool(info.searchable),
             "ownReading" to JsonBool(info.ownReading),
             "width" to number(info.width),
             "height" to number(info.height),
@@ -88,6 +90,11 @@ class PageServer(private val open: () -> PageSource, private val asset: (String)
     }
 
     private fun sheet() = source as SheetSource
+
+    private fun found(step: SearchStep) = JsonObject(
+        "hits" to JsonArray(step.hits.map { h -> JsonArray(listOf(h.part, h.line, h.column, h.length).map { JsonNumber(it.toLong()) }) }),
+        "next" to JsonNumber(step.next.toLong()),
+    )
 
     private fun view(q: Map<String, String>) = Box(q.getValue("left").toDouble(), q.getValue("top").toDouble(), q.getValue("width").toDouble(), q.getValue("height").toDouble())
 

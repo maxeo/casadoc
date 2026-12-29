@@ -265,6 +265,7 @@ private fun ColumnScope.Tools(page: ViewerPage, opened: OpenedPage, index: List<
         Text(when {
             query.isBlank() -> stringResource(R.string.common_search_type)
             count < 0 -> stringResource(R.string.common_searching)
+            page.more -> pluralStringResource(R.plurals.large_text_searching, count, count)
             count == 0 -> stringResource(R.string.common_not_found)
             else -> stringResource(R.string.common_position, at + 1, count)
         }, Modifier.weight(1f).padding(12.dp), style = MaterialTheme.typography.bodyLarge)

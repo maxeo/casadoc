@@ -147,15 +147,21 @@ object PhotoFiles {
         }
     }
 
+    /** I livelli, con quelli dei gruppi che si vedono per intero: anche lì dentro può esserci la foto che copre tutto. */
+    private fun grounds(all: List<Layer>): List<Layer> = all.flatMap { l -> if (l.content is Group && l.visible && l.cover == 1f && l.mask == null && l.blend == Blend.NORMAL && !l.clipped) grounds(l.content.layers) else listOf(l) }
+
+    /** Una foto sola con lo sfondo tolto: come immagine finita non perde altro che la maschera. */
+    fun cutOut(p: PhotoProject): Boolean = holed(p) && p.layers.filter { it.content !is Adjust }.let { it.size == 1 && it[0].mask != null && (it[0].content as? Picture)?.made == null && it[0].content is Picture }
+
     /** Può restare qualche punto trasparente: solo una foto intera e opaca in fondo dice di no. */
-    fun clear(p: PhotoProject): Boolean = p.layers.none { l ->
+    fun clear(p: PhotoProject): Boolean = grounds(p.layers).none { l ->
         val c = l.content as? Picture ?: return@none false
         l.visible && l.cover == 1f && l.mask == null && l.blend == Blend.NORMAL && !c.pixels.clear && c.place.b == 0.0 && c.place.d == 0.0 &&
             c.place.around(c.pixels.box).let { it.left <= 0.001 && it.top <= 0.001 && it.right >= p.width - 0.001 && it.bottom >= p.height - 0.001 }
     }
 
     /** Come [clear], ma una foto intera e opaca in fondo vale anche girata o raddrizzata: per proporre il formato, dove i bordi sfumati non contano. */
-    fun holed(p: PhotoProject): Boolean = clear(p) && p.layers.none { l ->
+    fun holed(p: PhotoProject): Boolean = clear(p) && grounds(p.layers).none { l ->
         val c = l.content as? Picture ?: return@none false
         l.visible && l.cover == 1f && l.mask == null && l.blend == Blend.NORMAL && !c.pixels.clear && c.place.inverse().let { back ->
             // un punto di margine: il ritaglio di una foto raddrizzata arriva proprio al bordo

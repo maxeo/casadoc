@@ -458,6 +458,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val pages = PagesSaving(this)
     val retouching = Retouching(this)
     val photoEditor = PhotoEditor(this)
+    val cutouts = Cutouts(this)
     val studio = VideoStudio(app)
     val videoEditor = VideoEditor(this)
     val projectImporting = ProjectImporting(this)

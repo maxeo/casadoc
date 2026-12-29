@@ -73,6 +73,7 @@ import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.edit.TopBackHandler
+import net.maxeo.casadoc.ui.photoedit.CutoutIcon
 import net.maxeo.casadoc.ui.photoedit.FilterIcon
 import net.maxeo.casadoc.ui.photoedit.HealIcon
 import net.maxeo.casadoc.ui.photoedit.HealView
@@ -117,7 +118,7 @@ internal fun PhotoRetouchScreen(model: AppViewModel, editing: PhotoEditing) = Ca
                 IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = editing.steps.canRedo, onClick = editing::redo)
             }
             BoxWithConstraints(Modifier.weight(1f)) {
-                val panel: @Composable (Modifier) -> Unit = { m -> Panel(editing, g, part, { part = it }, brush, { brush = it }, m) }
+                val panel: @Composable (Modifier) -> Unit = { m -> Panel(editing, g, part, { part = it }, brush, { brush = it }, { model.photoEditor.open(editing, cutout = true) }, m) }
                 val view: @Composable (Modifier) -> Unit = { m ->
                     Column(m) {
                         if (part == Part.HEAL) HealView(editing, g, if (original) photo.preview else colored, brush, stringResource(R.string.retouch_size, g.outWidth, g.outHeight), { original = it }, model.retouching::heal, Modifier.weight(1f).fillMaxWidth())
@@ -188,13 +189,15 @@ private fun AdvancedButton(enabled: Boolean, modifier: Modifier, onClick: () -> 
 }
 
 @Composable
-private fun Panel(editing: PhotoEditing, g: Geometry, part: Part, onPart: (Part) -> Unit, brush: Float, onBrush: (Float) -> Unit, modifier: Modifier) = Surface(modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
+private fun Panel(editing: PhotoEditing, g: Geometry, part: Part, onPart: (Part) -> Unit, brush: Float, onBrush: (Float) -> Unit, onCutout: () -> Unit, modifier: Modifier) = Surface(modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
             FilterChip(part == Part.CROP, { onPart(Part.CROP) }, { Text(stringResource(R.string.retouch_crop)) }, Modifier.heightIn(min = 48.dp), leadingIcon = { Icon(CropIcon, null) })
             FilterChip(part == Part.FILTERS, { onPart(Part.FILTERS) }, { Text(stringResource(R.string.photoedit_filters)) }, Modifier.heightIn(min = 48.dp), leadingIcon = { Icon(FilterIcon, null) })
             FilterChip(part == Part.COLORS, { onPart(Part.COLORS) }, { Text(stringResource(R.string.retouch_colors)) }, Modifier.heightIn(min = 48.dp), leadingIcon = { Icon(ColorsIcon, null) })
             FilterChip(part == Part.HEAL, { onPart(Part.HEAL) }, { Text(stringResource(R.string.photoedit_quick_heal)) }, Modifier.heightIn(min = 48.dp), leadingIcon = { Icon(HealIcon, null) })
+            // lo sfondo è un livello: si continua nell'editor avanzato, con quello che si è già fatto
+            FilterChip(false, onCutout, { Text(stringResource(R.string.cutout_title)) }, Modifier.heightIn(min = 48.dp), enabled = editing.waiting.isEmpty(), leadingIcon = { Icon(CutoutIcon, null) })
         }
         when (part) {
             Part.CROP -> CropPanel(editing, g)

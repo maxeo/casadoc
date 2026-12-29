@@ -66,14 +66,34 @@ internal sealed interface CodeContent {
 
         // con spazi, caratteri di controllo o che cambiano il verso della scrittura l'indirizzo che si legge può non essere quello che si apre
         private fun link(t: String): CodeContent =
-            if (WEB.matches(t) && t.none { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }) Link(t) else Address(t)
+            if (WEB.matches(t) && t.indices.none { hidden(t.codePointAt(it)) }) Link(t) else Address(t)
 
         /** Il testo da mostrare: i caratteri che ne cambiano il verso o non si vedono diventano un segno, così niente si traveste. */
         fun visible(text: String) = buildString {
-            for (c in text) append(if (c == '\n' || c == '\t') c else if (c.isISOControl() || c in HIDDEN) '\uFFFD' else c)
+            var i = 0
+            var before = 0
+            while (i < text.length) {
+                val point = text.codePointAt(i)
+                i += Character.charCount(point)
+                val after = if (i < text.length) text.codePointAt(i) else 0
+                if (point == '\n'.code || point == '\t'.code || !hidden(point) || composes(before, point, after)) appendCodePoint(point) else append('\uFFFD')
+                before = point
+            }
         }
 
-        private val HIDDEN = setOf('\u200B', '\u200E', '\u200F', '\u202A', '\u202B', '\u202C', '\u202D', '\u202E', '\u2066', '\u2067', '\u2068', '\u2069', '\uFEFF')
+        private fun hidden(point: Int) = Character.isISOControl(point) || Character.getType(point) == Character.FORMAT.toInt()
+
+        // le sole emoji fatte di più pezzi: due figure unite (👩‍🚒) e le bandiere scritte a lettere dopo quella nera
+        private fun composes(before: Int, point: Int, after: Int) = when (point) {
+            0x200D -> pictured(before) && pictured(after)
+            in 0xE0020..0xE007F -> before == 0x1F3F4 || before in 0xE0020..0xE007E
+            else -> false
+        }
+
+        // una figura, il suo colore della pelle, o il segno che la vuole disegnata come figura
+        private fun pictured(point: Int) = point == 0xFE0F || Character.getType(point).let {
+            it == Character.OTHER_SYMBOL.toInt() || it == Character.MODIFIER_SYMBOL.toInt()
+        }
 
         // i campi «K:valore;» di WIFI, MECARD e MATMSG, con «\» davanti ai caratteri che hanno un senso
         private fun fields(body: String): List<Pair<String, String>> {
