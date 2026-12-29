@@ -45,7 +45,7 @@ The server or service you chose handles data under its own privacy policy.
 With “From your computer” your phone opens a page that can be seen in the browser of another device on the same local network. It is off until you turn it on; a notification reminds you that it is on, and you can stop it whenever you like. It stops by itself if you change network or if nobody uses it.
 
 - **Who gets in.** Only a browser whose code you scan, a device you approve, or someone who knows the password you chose. You see who is connected, with the type of browser and its address on the network, and you can disconnect them. This information stays in the phone's memory while the page is on and is not saved.
-- **What they can do.** View, download, upload, rename, move and delete the files on your phone and your documents, including those protected by the app lock. The vault, backups, connections to servers and settings can't be reached.
+- **What they can do.** View, download, upload, rename, move and delete the files on your phone and your documents, including those protected by the app lock. The vault, connections to servers and settings can't be reached. Backups can't be opened, downloaded or moved; if you renamed one, it shows in the list of the phone's files like any other file, but its contents don't come out.
 - **Where data travels.** Directly from your phone to the other device, without going through the internet or through us.
 - **Protection.** The connection is **not encrypted**: anyone on the same network can read what passes through, including the password. Use it only on a network you trust, never on public ones.
 - **The password** is stored only on your phone, encrypted with a key kept by Android.

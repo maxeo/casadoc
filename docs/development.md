@@ -181,8 +181,10 @@ Rules that hold everywhere:
 - **Pages have no network.** Every WebView goes through `ui/SealedWeb.kt`, and its client answers every request. After touching one, run
   `SealedWebTest` on a device: hostile files try every way out, and a local server must hear nothing.
 - **The local page trusts nobody.** The addresses it answers are the closed list in `web/WebSite.kt`. What it can reach comes only from a
-  `Shelf`, which checks every path again after resolving links; the vault, backups, the app's own folders and settings are in none. Every
-  change needs the session's sign and our own `Origin`. After touching `web/`, run its unit tests and `WebAccessTest` on an emulator.
+  `Shelf`, which checks every path again after resolving links; the vault, the app's own folders and settings are in none. Backups never
+  come out: a renamed one shows in the phone's list, but its first bytes give it away. Names are compared only through `folded`, because the
+  phone's storage ignores case and may ignore invisible characters. Whatever reads a document for a while holds a `Passage`, which stops it
+  when the document enters the vault. Every change needs the session's sign and our own `Origin`. After touching `web/`, run its unit tests and `WebAccessTest` on an emulator.
 - **Files are not trusted.** Whatever comes from a file goes through `Html.text`, `Html.attribute` or `Html.link`; scripts in a file never run;
   rows, images and depth have limits. A broken file gives an `UnreadableException` with a clear message, never a crash.
 - **Nothing is half written.** Files are written aside and take their name only when complete.

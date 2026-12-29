@@ -45,7 +45,7 @@ Il server o il servizio che hai scelto tratta i dati secondo la propria informat
 Con «Dal computer» il telefono apre una pagina che si vede dal browser di un altro dispositivo sulla stessa rete locale. È spenta finché non la accendi tu; una notifica ti ricorda che è accesa, e la spegni quando vuoi. Si ferma da sola se cambi rete o se nessuno la usa.
 
 - **Chi entra.** Solo chi inquadri, approvi o conosce la password che hai scelto. Vedi chi è collegato, con il tipo di browser e il suo indirizzo nella rete, e puoi scollegarlo. Questi dati restano nella memoria del telefono finché la pagina è accesa e non si salvano.
-- **Che cosa può fare.** Vedere, scaricare, caricare, rinominare, spostare ed eliminare i file del telefono e i tuoi documenti, anche quelli protetti dal blocco dell'app. La Cassaforte, le copie di sicurezza, i collegamenti ai server e le impostazioni non si raggiungono.
+- **Che cosa può fare.** Vedere, scaricare, caricare, rinominare, spostare ed eliminare i file del telefono e i tuoi documenti, anche quelli protetti dal blocco dell'app. La Cassaforte, i collegamenti ai server e le impostazioni non si raggiungono. Le copie di sicurezza non si aprono, non si scaricano e non si spostano; se a una hai cambiato nome, nell'elenco dei file del telefono si vede come gli altri file, ma il contenuto non esce.
 - **Dove passano i dati.** Direttamente dal telefono all'altro dispositivo, senza passare da internet né da noi.
 - **Protezione.** Il collegamento **non è cifrato**: chi è sulla stessa rete può leggere quello che passa, password compresa. Usalo solo su una rete di cui ti fidi, mai su quelle pubbliche.
 - **La password** è salvata solo sul telefono, cifrata con una chiave custodita da Android.
