@@ -41,7 +41,7 @@ class SaveEstimate(val choice: SaveChoice, val heard: Boolean, val bytes: Long, 
         /** Il progetto per un altro programma, coi suoi file: uno ZIP accanto ai video fatti. Bloccante; annullando non resta niente. */
         fun writeProject(context: Context, project: VideoProject, format: SaveFormat, progress: Progress,
             folder: File = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "CasaDoc")): File {
-            if (project.files.any { !it.isFile }) throw FileProblem(UiText(R.string.studio_missing_export))
+            if (project.media.any { !it.isFile }) throw FileProblem(UiText(R.string.studio_missing_export))
             progress.step(0, 0, project.name)
             val export = checkNotNull(of(context, project, SaveChoice(format), Sources(context)).exchange)
             val total = export.media.sumOf { it.bytes }

@@ -43,15 +43,21 @@ object VideoDocument {
     /** [project] da scrivere: [sources] dà l'id dell'allegato di ogni file; un file che non c'è più ha un id che non porta a niente. */
     fun write(project: VideoProject, sources: Map<File, String>, unused: Collection<String>): JsonObject {
         val o = VideoProjects.write(project, Names({ sources[it] ?: lost(it) }, ::File))
-        return o.without("id").without("name").without("changed").with("cover", JsonText(COVER))
+        return o.without("id").without("name").without("changed").without(ProjectNeeds.FIELD).with("cover", JsonText(COVER))
             .let { if (unused.isEmpty()) it else it.with("unused", JsonArray(unused.map(::JsonText))) }
     }
 
     /** Gli allegati che il montaggio ha smesso di usare, tenuti finché l'editor è aperto. */
     internal fun unused(o: JsonObject) = (o["unused"] as? JsonArray)?.items.orEmpty().mapNotNull { it.text }
 
-    /** Una versione che conosce solo la B e una traccia audio, salvando, perderebbe le altre: chi ne ha di più lo dice in `richiede`. */
-    fun requires(project: VideoProject) = project.overlays.any { it.track > 1 } || project.sounds.any { it.track > 1 }
+    /** I nomi che dipendono dal montaggio, e che [requires] rifà a ogni salvataggio. */
+    val FEATURES = setOf(CasadocFormat.TRACKS, CasadocFormat.EDITING)
+
+    /**
+     * Quello che va in `richiede`: [needs], e le tracce, perché una versione che conosce solo la B e una traccia audio, salvando, perderebbe le altre.
+     */
+    fun requires(project: VideoProject, needs: List<String> = ProjectNeeds.of(project)): List<String> =
+        (if (project.overlays.any { it.track > 1 } || project.sounds.any { it.track > 1 }) listOf(CasadocFormat.TRACKS) else emptyList()) + needs
 
     private fun lost(file: File) = file.name.takeIf(CasadocFormat::validItemId) ?: UUID.nameUUIDFromBytes(file.path.toByteArray()).toString()
 

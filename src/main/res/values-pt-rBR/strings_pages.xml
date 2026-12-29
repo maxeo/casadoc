@@ -42,7 +42,7 @@
     <string name="pages_page_preview">Página %1$d como ficará no PDF</string>
     <string name="pages_all">Vale para todas as páginas</string>
     <string name="pages_look_original">Original</string>
-    <string name="pages_look_document">Documento</string>
+    <string name="pages_look_document">Limpa</string>
     <string name="pages_look_grey">Cinzas</string>
     <string name="pages_look_black_white">Preto e branco</string>
     <string name="pages_corner_top_left">Canto superior esquerdo</string>

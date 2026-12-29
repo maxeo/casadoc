@@ -220,6 +220,19 @@ class PagesTest {
         assertTrue(a.any { luma(it) in 30..220 })
     }
 
+    @Test fun vividKeepsPaperWhiteAndMakesColorsStronger() {
+        // una riga rossa spenta e una grigia sulla carta un po' scura
+        val source = image(400, 560) { x, y -> if (y in 100..111 && x in 40..359) rgb(150, 90, 90) else if (y in 300..311 && x in 40..359) rgb(90, 90, 90) else rgb(205, 205, 205) }
+        fun at(look: Appearance, y: Int) = PageRender.render(source, 0, PageLook(appearance = look), 560).argb[y * 400 + 200]
+        assertEquals(rgb(255, 255, 255), at(Appearance.VIVID, 30))
+        val plain = at(Appearance.DOCUMENT, 105)
+        val vivid = at(Appearance.VIVID, 105)
+        assertTrue(red(vivid) - green(vivid) > red(plain) - green(plain) + 20)
+        val grey = at(Appearance.VIVID, 305)
+        assertEquals(red(grey), green(grey))
+        assertEquals(green(grey), blue(grey))
+    }
+
     @Test fun lightAndContrastUseTheRetouchCurves() {
         val flat = image(10, 10) { _, _ -> rgb(128, 128, 128) }
         assertTrue(luma(PageRender.render(flat, 0, PageLook(light = 0.5f), 100).argb[0]) > 150)
@@ -237,6 +250,10 @@ class PagesTest {
         // parole sconosciute di una versione futura si saltano
         assertEquals(DraftPage(0, "d.jpg", PageLook(appearance = Appearance.GREY)), DraftPage.decode("0 d.jpg z=9 a=g"))
         assertNull(DraftPage.decode(""))
+        // ogni aspetto si rilegge; una lettera di una versione futura mostra l'originale
+        for (a in Appearance.entries) assertEquals(a, DraftPage.decode(DraftPage(0, "e.jpg", PageLook(appearance = a)).encoded())!!.look.appearance)
+        assertEquals("0 e.jpg a=v", DraftPage(0, "e.jpg", PageLook(appearance = Appearance.VIVID)).encoded())
+        assertEquals(Appearance.ORIGINAL, DraftPage.decode("0 e.jpg a=z")!!.look.appearance)
     }
 
     @Test fun draftLinesTellScansPdfPagesAndCopies() {

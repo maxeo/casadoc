@@ -4,6 +4,8 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.14
 
+- Taking the pages of a PDF with the camera you can now pick an effect: Clean, Greys, Black and white or Vivid colors. The photo is kept as you took it, so you can change or remove the effect later from the pages, where “Document” is now called “Clean”
+- In the video editor, a photo of the montage opens in the advanced photo editor: select it, then “Edit” and “Open in the photo editor”. “Done” takes you back to the montage with the photo changed, only in that clip. Texts, drawings and layers stay editable the next time you open it, and “Back to the original” removes every change
 - Very long Word documents open and show their beginning, instead of being refused because they don't fit in the phone's memory
 
 ## 0.4.13

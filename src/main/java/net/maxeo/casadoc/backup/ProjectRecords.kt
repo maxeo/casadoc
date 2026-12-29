@@ -3,9 +3,11 @@ package net.maxeo.casadoc.backup
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.library.MADE_TO_ADD
 import net.maxeo.casadoc.library.PROJECTS_TO_ADD
 import net.maxeo.casadoc.library.VOICES_TO_ADD
 import net.maxeo.casadoc.video.ProjectNames
+import net.maxeo.casadoc.video.ProjectNeeds
 import net.maxeo.casadoc.video.ProjectPlace
 import net.maxeo.casadoc.video.SavedProject
 import net.maxeo.casadoc.video.Spot
@@ -20,38 +22,55 @@ import java.util.UUID
 
 internal const val PROJECT = "project.json"
 
-/** Se [path] è uno di quelli che un progetto può avere. */
-internal fun inProject(path: String, size: Long) = path == PROJECT && size <= CasadocFormat.MAX_STORED_BYTES ||
-    path.startsWith(ProjectPlace.VOICES + "/") && '/' !in path.removePrefix(ProjectPlace.VOICES + "/")
+/** Se [path] è uno di quelli che un progetto può avere, in una copia di quella [version]. */
+internal fun inProject(path: String, size: Long, version: Int) = path == PROJECT && size <= CasadocFormat.MAX_STORED_BYTES || when (ProjectPlace.own(path)) {
+    is Spot.Voice -> true
+    is Spot.Made -> version >= BackupHeader.WITH_NEEDS
+    null -> false
+}
 
-/** I progetti dell'editor: quanti sono e quanto pesano con le loro voci, e i file del telefono che usano, che nella copia non entrano. */
+/** La versione della copia che ci vuole per questo progetto: una versione dell'app che non lo saprebbe rimettere deve fermarsi all'intestazione. */
+private fun ProjectPlace.versionOf(p: VideoProject) =
+    if (ProjectNeeds.of(p).isNotEmpty() || p.files.any { ProjectPlace.spot(it, base) is Spot.Made }) BackupHeader.WITH_NEEDS else BackupHeader.WITH_PROJECTS
+
+/** Quella che ci vuole per tutti i progetti di adesso. */
+internal fun Library.projectsVersion(): Int = projects?.run { all().maxOfOrNull { versionOf(it.project) } } ?: BackupHeader.VERSION
+
+/** I progetti dell'editor: quanti sono e quanto pesano coi file che sono solo loro, e i file del telefono che usano, che nella copia non entrano. */
 class ProjectsSize(val count: Int = 0, val files: Int = 0, val bytes: Long = 0, val outside: Int = 0, val outsideBytes: Long = 0)
 
 // un documento nel cestino può tornare; uno che non c'è più può essere in cassaforte
 private fun Library.there(id: String) = has(id) || File(trash, id).isDirectory
 
-private fun ProjectPlace.voicesOf(p: VideoProject): List<File> = p.files.mapNotNull { f -> (ProjectPlace.spot(f, base) as? Spot.Voice)?.let { File(voices, it.name) } }.distinct()
+/** I file che sono solo dei progetti usati da [p]: quello che ne dice il percorso, e dove stanno. */
+private fun ProjectPlace.ownOf(p: VideoProject): Map<String, File> = p.files.mapNotNull { f -> (ProjectPlace.spot(f, base) as? Spot.Own)?.let { it.path to File(files, it.path) } }.toMap()
 
 internal fun Library.projectsSize(): ProjectsSize {
     val place = projects ?: return ProjectsSize()
     val all = place.all()
-    val voices = all.flatMap { x -> place.voicesOf(x.project).filter { it.isFile } }
+    val own = all.flatMap { x -> place.ownOf(x.project).values.filter { it.isFile } }
     val outside = all.flatMap { it.project.files }.distinct().filter { f ->
         when (val spot = ProjectPlace.spot(f, place.base)) {
-            is Spot.Voice -> false
+            is Spot.Own -> false
             is Spot.Document -> !there(spot.id)
             else -> true
         } && f.isFile
     }
-    return ProjectsSize(all.size, all.size + voices.size, all.sumOf { it.bytes.size.toLong() } + voices.sumOf { it.length() }, outside.size, outside.sumOf { it.length() })
+    return ProjectsSize(all.size, all.size + own.size, all.sumOf { it.bytes.size.toLong() } + own.sumOf { it.length() }, outside.size, outside.sumOf { it.length() })
 }
 
 /** Una riga per file, come [stamps] della libreria. */
-internal fun ProjectPlace.stamps(): List<String> = all().flatMap { x -> listOf(x.file) + voicesOf(x.project) }.distinct().map { "${it.relativeTo(files).invariantSeparatorsPath}|${it.length()}|${it.lastModified()}" }.sorted()
+internal fun ProjectPlace.stamps(): List<String> = all().flatMap { x -> listOf(x.file) + ownOf(x.project).values }.distinct().map { "${it.relativeTo(files).invariantSeparatorsPath}|${it.length()}|${it.lastModified()}" }.sorted()
 
-internal fun Library.writeProjects(records: RecordWriter, step: (Int, String) -> Unit) {
+/** In una copia di quella [version]: un progetto che intanto ne vuole una più alta la fa rifare. */
+internal fun Library.writeProjects(records: RecordWriter, version: Int, step: (Int, String) -> Unit) {
     val place = projects ?: return
+    place.reading { writeProjects(place, records, version, step) }
+}
+
+private fun Library.writeProjects(place: ProjectPlace, records: RecordWriter, version: Int, step: (Int, String) -> Unit) {
     for (x in place.all()) {
+        if (place.versionOf(x.project) > version) throw BackupException(BackupProblem.CHANGED)
         records.project(x.project.id, place.base)
         // il nome di un documento entrato in cassaforte non deve restare scritto qui
         val kept = place.move(x.project) { f ->
@@ -63,24 +82,24 @@ internal fun Library.writeProjects(records: RecordWriter, step: (Int, String) ->
         }
         val bytes = if (kept == x.project) x.bytes else bytesOf(kept)
         records.file(PROJECT, bytes.size.toLong(), bytes.inputStream()) { step(it, x.project.name) }
-        for (voice in place.voicesOf(x.project)) try {
-            voice.inputStream()
+        for ((path, own) in place.ownOf(x.project)) try {
+            own.inputStream()
         } catch (e: FileNotFoundException) {
-            // rifatta intanto, o già persa: il progetto la dà per mancante
-            if (Files.notExists(voice.toPath())) null else throw e
-        }?.use { input -> records.file("${ProjectPlace.VOICES}/${voice.name}", input.channel.size(), input) { step(it, voice.name) } }
+            // rifatto intanto, o già perso: il progetto lo dà per mancante
+            if (Files.notExists(own.toPath())) null else throw e
+        }?.use { input -> records.file(path, input.channel.size(), input) { step(it, own.name) } }
         records.itemEnd()
     }
 }
 
 private fun bytesOf(p: VideoProject) = Json.write(VideoProjects.write(p)).toByteArray()
 
-/** Un progetto letto da una copia; [base] è dove l'app aveva i suoi file, [voices] le impronte delle voci che ha con sé. */
-internal class ProjectFound(val project: VideoProject, val bytes: ByteArray, val base: String, val voices: Map<String, String>, val digest: String, val size: Long, val files: Int) {
+/** Un progetto letto da una copia; [base] è dove l'app aveva i suoi file, [own] le impronte dei file che ha con sé, dal loro percorso. */
+internal class ProjectFound(val project: VideoProject, val bytes: ByteArray, val base: String, val own: Map<String, String>, val digest: String, val size: Long, val files: Int) {
     companion object {
         fun of(id: String, base: String, bytes: ByteArray, files: List<BackupFile>) = ProjectFound(
-            ProjectPlace.parse(bytes, id) ?: throw BackupException(BackupProblem.DAMAGED), bytes, base,
-            files.filter { it.path != PROJECT }.associate { it.path.substringAfterLast('/') to it.sha }, digestOf(files.map { "${it.path}|${it.size}|${it.sha}" }), files.sumOf { it.size }, files.size)
+            ProjectPlace.parse(bytes, id) ?: throw BackupException(if (ProjectNeeds.newer(bytes)) BackupProblem.NEWER else BackupProblem.DAMAGED), bytes, base,
+            files.filter { it.path != PROJECT }.associate { it.path to it.sha }, digestOf(files.map { "${it.path}|${it.size}|${it.sha}" }), files.sumOf { it.size }, files.size)
     }
 }
 
@@ -94,11 +113,12 @@ class ProjectsPlan internal constructor(internal val items: List<Pair<String, St
 }
 
 /** Il montaggio senza id né data, coi file detti per quello che sono: due progetti uguali hanno la stessa impronta anche su telefoni diversi. */
-private fun mark(p: VideoProject, base: String, voice: (String) -> String?, document: (String) -> String?): String {
+private fun mark(p: VideoProject, base: String, own: (String) -> String?, document: (String) -> String?): String {
     val names = ProjectNames("file", { f ->
         when (val spot = ProjectPlace.spot(f, base)) {
             Spot.Phone -> f.invariantSeparatorsPath
-            is Spot.Voice -> voice(spot.name)?.let { "voice:$it" }
+            is Spot.Voice -> own(spot.path)?.let { "voice:$it" }
+            is Spot.Made -> own(spot.path)?.let { "made:$it" }
             is Spot.Document -> document(spot.id)?.let { "document:$it/${spot.rest}" }
             is Spot.Missing -> "missing:${spot.rest}"
             Spot.Nowhere -> null
@@ -112,7 +132,7 @@ internal fun Library.planProjects(all: List<ProjectFound>, documents: Map<String
     if (all.isEmpty()) return ProjectsPlan()
     val place = checkNotNull(projects)
     fun document(id: String) = documents[id] ?: id.takeIf { there(it) }
-    val here = place.all().map { x -> x to lazy { mark(x.project, place.base, { File(place.voices, it).takeIf(File::isFile)?.let(::shaOf) }, { id -> id.takeIf { there(it) } }) } }
+    val here = place.all().map { x -> x to lazy { mark(x.project, place.base, { File(place.files, it).takeIf(File::isFile)?.let(::shaOf) }, { id -> id.takeIf { there(it) } }) } }
     val same = LinkedHashMap<File, ByteArray>()
     val missing = HashSet<String>()
     var size = 0L
@@ -120,7 +140,7 @@ internal fun Library.planProjects(all: List<ProjectFound>, documents: Map<String
     // prima quelli con lo stesso id: due copie uguali di un progetto ritrovano ognuna la sua
     val twins = HashMap<ProjectFound, SavedProject>()
     for (sameId in listOf(true, false)) for (x in all) if (x !in twins) here.firstOrNull { (h, print) ->
-        h.file !in same && (h.project.id == x.project.id) == sameId && h.project.name == x.project.name && h.project.length == x.project.length && print.value == mark(x.project, x.base, x.voices::get, ::document)
+        h.file !in same && (h.project.id == x.project.id) == sameId && h.project.name == x.project.name && h.project.length == x.project.length && print.value == mark(x.project, x.base, x.own::get, ::document)
     }?.let { (h, _) ->
         same[h.file] = h.bytes
         twins[x] = h
@@ -131,7 +151,7 @@ internal fun Library.planProjects(all: List<ProjectFound>, documents: Map<String
         files += x.files
         for (f in x.project.files) if (!when (val spot = ProjectPlace.spot(f, x.base)) {
             Spot.Phone -> f.isFile
-            is Spot.Voice -> spot.name in x.voices
+            is Spot.Own -> spot.path in x.own
             // uno della copia porta con sé i suoi file
             is Spot.Document -> spot.id in documents || there(spot.id) && place.inDocument(spot.id, spot.rest).isFile
             else -> false
@@ -144,11 +164,13 @@ internal fun Library.planProjects(all: List<ProjectFound>, documents: Map<String
 /** Prepara in [staged] i progetti di una copia, riletta. Un nome o un id già presi ne prendono un altro, e il montaggio lo segue. */
 internal class ProjectsBack(private val library: Library, private val plan: RestorePlan, private val staged: File) {
     private val place = library.projects
-    private val given = HashMap<Pair<String, String>, String>()
+
+    /** Che posto prende ogni file dei progetti, dal suo percorso nella copia e dalla sua impronta. */
+    private val given = HashMap<Pair<String, String>, File>()
     private var index = 0
 
-    /** Dove appoggiare una voce finché non se ne sa l'impronta. */
-    fun aside(name: String) = File(staged, "aside/$name")
+    /** Dove appoggiare un file finché non se ne sa l'impronta. */
+    fun aside(path: String) = File(staged, "aside/$path")
 
     val wanted get() = plan.projects.items.getOrNull(index)?.second != null
 
@@ -157,16 +179,18 @@ internal class ProjectsBack(private val library: Library, private val plan: Rest
         if (x.digest != digest) throw BackupException(BackupProblem.CHANGED)
         if (id == null) return
         val place = checkNotNull(place)
-        val voices = x.voices.mapValues { (name, sha) ->
-            given.getOrPut(name to sha) {
-                val free = if (File(place.voices, name).exists() || name in given.values) "${UUID.randomUUID()}.${name.substringAfterLast('.', "m4a").take(10)}" else name
-                free.also { library.move(aside(name), File(staged, "$VOICES_TO_ADD/$it").also { f -> f.parentFile!!.mkdirs() }) }
+        val own = x.own.mapValues { (path, sha) ->
+            given.getOrPut(path to sha) {
+                val wanted = File(place.files, path)
+                val voice = wanted.parentFile == place.voices
+                val free = if (wanted.exists() || wanted in given.values) File(wanted.parentFile, "${UUID.randomUUID()}.${wanted.name.substringAfterLast('.', if (voice) "m4a" else "jpg").take(10)}") else wanted
+                free.also { library.move(aside(path), File(staged, "${if (voice) VOICES_TO_ADD else MADE_TO_ADD}/${it.name}").also { f -> f.parentFile!!.mkdirs() }) }
             }
         }
         val project = place.move(x.project.copy(id = id)) { f ->
             when (val spot = ProjectPlace.spot(f, x.base)) {
                 Spot.Phone -> f
-                is Spot.Voice -> voices[spot.name]?.let { File(place.voices, it) }
+                is Spot.Own -> own[spot.path]
                 is Spot.Document -> (plan.places[spot.id] ?: spot.id.takeIf { library.there(it) })?.let { place.inDocument(it, spot.rest) }
                 is Spot.Missing -> place.missing(spot.rest)
                 Spot.Nowhere -> null
@@ -186,6 +210,6 @@ internal class ProjectsBack(private val library: Library, private val plan: Rest
     fun check() {
         val place = place ?: return
         if (plan.projects.same.any { (file, before) -> !file.isFile || !file.readBytes().contentEquals(before) } ||
-            plan.projects.items.any { (_, id) -> id != null && File(place.folder, "$id.json").exists() } || given.values.any { File(place.voices, it).exists() }) throw BackupException(BackupProblem.CHANGED)
+            plan.projects.items.any { (_, id) -> id != null && File(place.folder, "$id.json").exists() } || given.values.any { it.exists() }) throw BackupException(BackupProblem.CHANGED)
     }
 }

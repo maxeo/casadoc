@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_clip_edit">编辑</string>
+    <string name="video_photo_open">在照片编辑器中打开</string>
+    <string name="video_photo_original">恢复原图</string>
+    <string name="video_photo_done">完成</string>
+    <string name="video_photo_gone">这张照片已不在视频中。你可以保存一份副本。</string>
+</resources>

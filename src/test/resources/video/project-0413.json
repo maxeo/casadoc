@@ -1,0 +1,381 @@
+{
+  "version": 1,
+  "id": "0a-1",
+  "name": "Vacanze «2026»",
+  "changed": 1234,
+  "clips": [
+    {
+      "id": "c1",
+      "file": "a.mp4",
+      "start": 0,
+      "end": 2000000,
+      "still": false,
+      "second": {
+        "layout": "INSET",
+        "x": 0.7,
+        "y": 0.3,
+        "swapped": true,
+        "shape": "CIRCLE",
+        "size": 0.32,
+        "corner": 0.0,
+        "border": "ACCENT",
+        "first": {
+          "x": 0.4,
+          "y": 0.5,
+          "zoom": 2.0
+        },
+        "other": {
+          "x": 0.5,
+          "y": 0.5,
+          "zoom": 1.0
+        },
+        "split": 0.5,
+        "tilt": 0.0,
+        "feather": 0.3,
+        "file": "b.mp4",
+        "offset": -42700,
+        "moves": [
+          {
+            "at": 900000,
+            "look": {
+              "layout": "HALVES",
+              "x": 0.78,
+              "y": 0.28,
+              "swapped": false,
+              "shape": "TALL",
+              "size": 0.32,
+              "corner": 0.0,
+              "border": "WHITE",
+              "first": {
+                "x": 0.5,
+                "y": 0.5,
+                "zoom": 1.0
+              },
+              "other": {
+                "x": 0.5,
+                "y": 0.5,
+                "zoom": 1.0
+              },
+              "split": 0.4,
+              "tilt": 30.0,
+              "opacity": 0.8
+            }
+          }
+        ],
+        "effects": [
+          {
+            "kind": "BLUR",
+            "start": 0,
+            "end": 1000000
+          }
+        ]
+      },
+      "effects": [
+        {
+          "kind": "SEPIA",
+          "start": 100000,
+          "end": 900000
+        }
+      ],
+      "sound": {
+        "gain": -6.5,
+        "muted": false,
+        "clean": true,
+        "voice": false
+      }
+    },
+    {
+      "id": "c2",
+      "file": "a.mp4",
+      "start": 3000000,
+      "end": 4000000,
+      "still": false,
+      "framing": {
+        "initial": {
+          "x": 0.5,
+          "y": 0.5,
+          "zoom": 1.0
+        },
+        "moves": [
+          {
+            "at": 3500000,
+            "framing": {
+              "x": 0.2,
+              "y": 0.3,
+              "zoom": 1.5
+            }
+          }
+        ]
+      },
+      "effects": [
+        {
+          "kind": "GRAY",
+          "start": 3000000,
+          "end": 4000000,
+          "amount": 0.4
+        },
+        {
+          "kind": "SEPIA",
+          "start": 3000000,
+          "end": 4000000,
+          "amount": 0.4
+        },
+        {
+          "kind": "BRIGHTER",
+          "start": 3000000,
+          "end": 4000000,
+          "amount": 0.4
+        },
+        {
+          "kind": "VIVID",
+          "start": 3000000,
+          "end": 4000000,
+          "amount": 0.4
+        },
+        {
+          "kind": "FILM",
+          "start": 3000000,
+          "end": 4000000,
+          "amount": 0.4
+        },
+        {
+          "kind": "BLUR",
+          "start": 3000000,
+          "end": 4000000,
+          "amount": 0.4
+        },
+        {
+          "kind": "COLOR",
+          "start": 3000000,
+          "end": 4000000,
+          "amount": 0.4,
+          "tuning": {
+            "brightness": 0.1,
+            "contrast": -0.2,
+            "saturation": 0.3,
+            "warmth": -1.0
+          }
+        },
+        {
+          "kind": "SHARPEN",
+          "start": 3000000,
+          "end": 4000000,
+          "amount": 0.4
+        },
+        {
+          "kind": "GLOW",
+          "start": 3000000,
+          "end": 4000000,
+          "amount": 0.4
+        },
+        {
+          "kind": "VIGNETTE",
+          "start": 3000000,
+          "end": 4000000,
+          "amount": 0.4
+        },
+        {
+          "kind": "MOSAIC",
+          "start": 3000000,
+          "end": 4000000,
+          "amount": 0.4
+        },
+        {
+          "kind": "GRAIN",
+          "start": 3000000,
+          "end": 4000000,
+          "amount": 0.4
+        },
+        {
+          "kind": "SPLIT",
+          "start": 3000000,
+          "end": 4000000,
+          "amount": 0.4
+        },
+        {
+          "kind": "KEY",
+          "start": 3000000,
+          "end": 4000000,
+          "amount": 0.4,
+          "key": {
+            "color": "#12ab34",
+            "tolerance": 0.3,
+            "softness": 0.1,
+            "spill": 1.0
+          }
+        }
+      ],
+      "transition": {
+        "kind": "WIPE",
+        "length": 400000
+      },
+      "sound": {
+        "gain": 0.0,
+        "muted": false,
+        "clean": false,
+        "voice": false
+      }
+    },
+    {
+      "id": "c3",
+      "file": "c.jpg",
+      "start": 0,
+      "end": 3000000,
+      "still": true,
+      "effects": [],
+      "sound": {
+        "gain": 0.0,
+        "muted": false,
+        "clean": false,
+        "voice": false
+      }
+    }
+  ],
+  "titles": [
+    {
+      "id": "t",
+      "text": "Ciao\n\"mare\"",
+      "start": 0,
+      "end": 1000000,
+      "x": 0.1,
+      "y": 0.9
+    }
+  ],
+  "sounds": [
+    {
+      "id": "s",
+      "file": "m.mp3",
+      "at": 0,
+      "start": 0,
+      "end": 3000000,
+      "gain": -12.0,
+      "duck": true,
+      "recorded": true,
+      "clean": true,
+      "voice": true
+    },
+    {
+      "id": "s2",
+      "file": "m.mp3",
+      "at": 0,
+      "start": 0,
+      "end": 1000000,
+      "gain": 0.0,
+      "duck": true,
+      "track": 2
+    }
+  ],
+  "overlays": [
+    {
+      "layout": "INSET",
+      "x": 0.78,
+      "y": 0.28,
+      "swapped": false,
+      "shape": "CIRCLE",
+      "size": 0.32,
+      "corner": 0.0,
+      "border": "WHITE",
+      "first": {
+        "x": 0.5,
+        "y": 0.5,
+        "zoom": 1.0
+      },
+      "other": {
+        "x": 0.5,
+        "y": 0.5,
+        "zoom": 1.0
+      },
+      "split": 0.5,
+      "tilt": 0.0,
+      "id": "o1",
+      "file": "v.mp4",
+      "at": 500000,
+      "start": 1000000,
+      "end": 2000000,
+      "still": false,
+      "moves": [
+        {
+          "at": 1500000,
+          "look": {
+            "layout": "HALVES",
+            "x": 0.78,
+            "y": 0.28,
+            "swapped": false,
+            "shape": "TALL",
+            "size": 0.32,
+            "corner": 0.0,
+            "border": "WHITE",
+            "first": {
+              "x": 0.5,
+              "y": 0.5,
+              "zoom": 1.0
+            },
+            "other": {
+              "x": 0.5,
+              "y": 0.5,
+              "zoom": 1.0
+            },
+            "split": 0.5,
+            "tilt": 0.0
+          }
+        }
+      ],
+      "sound": {
+        "gain": -9.0,
+        "muted": false,
+        "clean": false,
+        "voice": false
+      },
+      "effects": []
+    },
+    {
+      "layout": "INSET",
+      "x": 0.78,
+      "y": 0.28,
+      "swapped": false,
+      "shape": "TALL",
+      "size": 0.32,
+      "corner": 0.0,
+      "border": "WHITE",
+      "first": {
+        "x": 0.5,
+        "y": 0.5,
+        "zoom": 1.0
+      },
+      "other": {
+        "x": 0.5,
+        "y": 0.5,
+        "zoom": 1.0
+      },
+      "split": 0.5,
+      "tilt": 0.0,
+      "id": "o2",
+      "file": "c.jpg",
+      "at": 500000,
+      "start": 0,
+      "end": 1000000,
+      "still": true,
+      "moves": [],
+      "sound": {
+        "gain": 0.0,
+        "muted": false,
+        "clean": false,
+        "voice": false
+      },
+      "effects": [],
+      "track": 2
+    }
+  ],
+  "hiddenFirst": false,
+  "hiddenSecond": true,
+  "mutedFirst": true,
+  "hiddenTracks": [
+    2
+  ],
+  "mutedTracks": [
+    1
+  ],
+  "mutedSounds": [
+    2
+  ]
+}

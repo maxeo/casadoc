@@ -84,8 +84,8 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
 
         fun newId() = UUID.randomUUID().toString()
 
-        internal fun write(p: VideoProject, names: ProjectNames = ProjectNames) = JsonObject(
-            "version" to JsonNumber(1L), "id" to JsonText(p.id), "name" to JsonText(p.name), "changed" to JsonNumber(p.changed),
+        internal fun write(p: VideoProject, names: ProjectNames = ProjectNames, needs: List<String> = ProjectNeeds.of(p)) = JsonObject(
+            "version" to JsonNumber(1L), ProjectNeeds.FIELD to if (needs.isEmpty()) null else JsonArray(needs.map(::JsonText)), "id" to JsonText(p.id), "name" to JsonText(p.name), "changed" to JsonNumber(p.changed),
             "clips" to JsonArray(p.clips.map { c ->
                 JsonObject(
                     "id" to JsonText(c.id), names.field to JsonText(names.name(c.file)), "start" to JsonNumber(c.start), "end" to JsonNumber(c.end), "still" to flag(c.still),
@@ -102,7 +102,7 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                     },
                     "effects" to effects(c.effects, names),
                     "transition" to c.transition?.let { JsonObject("kind" to JsonText(names.word(it.kind)), "length" to JsonNumber(it.length)) },
-                    "sound" to sound(c.sound),
+                    "sound" to sound(c.sound), "made" to c.made?.let { writeMade(it, names) },
                 )
             }),
             "titles" to JsonArray(p.titles.map {
@@ -118,14 +118,14 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                     "id" to JsonText(o.id), names.field to JsonText(names.name(o.file)), "at" to JsonNumber(o.at), "start" to JsonNumber(o.start), "end" to JsonNumber(o.end),
                     "still" to flag(o.still), "moves" to JsonArray(o.moves.map { JsonObject("at" to JsonNumber(it.at), "look" to writeLook(it.look, names)) }),
                     "sound" to sound(o.sound), "effects" to effects(o.effects, names),
-                ) + listOfNotNull(track(o.track)?.let { "track" to it }))
+                ) + listOfNotNull(track(o.track)?.let { "track" to it }, o.made?.let { "made" to writeMade(it, names) }))
             }),
             "hiddenFirst" to flag(p.hiddenFirst), "hiddenSecond" to flag(p.hiddenSecond), "mutedFirst" to flag(p.mutedFirst),
             "hiddenTracks" to tracks(p.hiddenTracks), "mutedTracks" to tracks(p.mutedTracks), "mutedSounds" to tracks(p.mutedSounds),
         )
 
         /** I campi che ci sono solo se servono: salvando un documento, quelli che non si scrivono si tolgono. */
-        internal val OPTIONAL = listOf("hiddenTracks", "mutedTracks", "mutedSounds")
+        internal val OPTIONAL = listOf(ProjectNeeds.FIELD, "hiddenTracks", "mutedTracks", "mutedSounds")
 
         /** La traccia si scrive solo se non è la prima, e gli elenchi se non sono vuoti: con una B e un audio il file è quello di prima. */
         private fun track(n: Int) = if (n == 1) null else JsonNumber(n.toLong())
@@ -145,11 +145,23 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
 
         private fun readSound(o: JsonObject) = (o["sound"] as? JsonObject)?.let { ClipSound(it.float("gain"), it.flag("muted"), it.flag("clean"), it.flag("voice")) } ?: ClipSound()
 
+        private fun writeMade(m: MadePhoto, names: ProjectNames) = JsonObject("original" to JsonText(names.name(m.original)), "layers" to JsonText(names.name(m.layers)))
+
+        /** Di una foto soltanto. Se non si capisce si lascia: quello che si vede è il file del pezzo. */
+        private fun readMade(o: JsonObject, names: ProjectNames) = (o["made"] as? JsonObject)?.takeIf { o.flag("still") }?.let {
+            try {
+                MadePhoto(names.file(it.string("original")), names.file(it.string("layers")))
+            } catch (e: JsonException) {
+                null
+            }
+        }
+
         private fun readMoves(o: JsonObject) = o.list("moves").mapNotNull { m -> (m["look"] as? JsonObject)?.let { PairMove(m.long("at"), readLook(it)) } }.sortedBy { it.at }.distinctBy { it.at }
 
-        /** Quello che una versione più nuova sa fare e questa no (un effetto, una transizione) si salta. */
+        /** Quello che una versione più nuova sa fare e questa no (un effetto, una transizione) si salta; ma se il progetto dice in `needs` che così si rovinerebbe, non si legge. */
         internal fun read(value: JsonValue, names: ProjectNames = ProjectNames): VideoProject {
             val p = value as? JsonObject ?: throw JsonException("progetto")
+            if (ProjectNeeds.unknown(p).isNotEmpty()) throw JsonException(ProjectNeeds.FIELD)
             return VideoProject(p.string("id"), p.string("name"), p.list("clips").map { c ->
                 Clip(
                     c.string("id"), names.file(c.string(names.field)), c.long("start"), c.long("end"), c.flag("still"),
@@ -163,12 +175,13 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                         FramingTrack(readFraming(f["initial"]), f.list("moves").map { FramingMove(it.long("at"), readFraming(it["framing"])) }
                             .sortedBy { it.at }.distinctBy { it.at })
                     },
+                    readMade(c, names),
                 ).also { if (it.length <= 0) throw JsonException("pezzo vuoto") }
             }, p.list("titles").map { Title(it.string("id"), it.string("text"), it.long("start"), it.long("end"), it.float("x"), it.float("y")) },
                 p.list("sounds").map { Sound(it.string("id"), names.file(it.string(names.field)), it.long("at"), it.long("start"), it.long("end"), it.float("gain"), it.flag("duck"), readTrack(it["track"]) ?: 1,
                     it.flag("recorded"), it.flag("clean"), it.flag("voice")) }, p.long("changed"),
                 p.list("overlays").map { o ->
-                    Overlay(o.string("id"), names.file(o.string(names.field)), o.long("at"), o.long("start"), o.long("end"), o.flag("still"), readLook(o), readMoves(o), readSound(o), readEffects(o), readTrack(o["track"]) ?: 1)
+                    Overlay(o.string("id"), names.file(o.string(names.field)), o.long("at"), o.long("start"), o.long("end"), o.flag("still"), readLook(o), readMoves(o), readSound(o), readEffects(o), readTrack(o["track"]) ?: 1, readMade(o, names))
                 }.filter { it.length > 0 }, p.flag("hiddenFirst"), p.flag("hiddenSecond"), p.flag("mutedFirst"), p.tracks("hiddenTracks") - 1, p.tracks("mutedTracks"), p.tracks("mutedSounds"))
                 .let(SoundEdits::settle).let(Tracks::compact)
         }
