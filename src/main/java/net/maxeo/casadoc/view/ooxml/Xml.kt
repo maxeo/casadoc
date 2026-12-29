@@ -95,14 +95,24 @@ object Xml {
 
     fun parse(text: String): XmlNode = Tree().also { read(text, it) }.root()
 
+    /** Come [parse], ma di quello che segue il [cut] in memoria non resta niente: per i documenti che non si mostrano interi. */
+    fun parse(input: InputStream, cut: Cut): XmlNode = Tree(cut).also { read(input, it) }.root()
+
+    /**
+     * Sotto l'elemento [under] della radice, anche dentro i [wrappers], si tiene tutto fino al [max]esimo elemento di [blocks]. Dopo restano
+     * solo i `sectPr` diretti e il primo paragrafo che chiude una sezione, che dà il formato della pagina a quello che si vede.
+     */
+    class Cut(val under: String, val blocks: Set<String>, val wrappers: Set<String>, val max: Int)
+
     /** Il nome di un attributo come lo vuole [XmlNode.get]. */
     fun attributeName(a: Attributes, i: Int): String {
         val local = a.getLocalName(i).ifEmpty { a.getQName(i).substringAfter(':') }
         return if (a.getURI(i) == RELATIONSHIPS || a.getURI(i) == STRICT_RELATIONSHIPS) "r:$local" else local
     }
 
-    private class Tree : DefaultHandler() {
-        private class Open(val node: XmlNode) {
+    private class Tree(private val cut: Cut? = null) : DefaultHandler() {
+        /** [holds]: i suoi elementi si contano e, oltre il [cut], si buttano. */
+        private class Open(val node: XmlNode, val holds: Boolean) {
             val children = ArrayList<XmlNode>(4)
             val own = StringBuilder()
             var pending = StringBuilder()
@@ -111,13 +121,17 @@ object Xml {
         private val stack = ArrayList<Open>()
         private var root: XmlNode? = null
         private var count = 0
+        private var blocks = 0
+        private var sectionClosed = false
 
         fun root() = root ?: throw UnreadableException(tr(R.string.common_file_damaged))
 
         override fun startElement(uri: String, localName: String, qName: String, a: Attributes) {
             if (stack.size > MAX_DEPTH) throw SAXException(UnreadableException(tr(R.string.common_unreadable_way)))
             stack.lastOrNull()?.let(::settle)
-            stack += Open(XmlNode(localName.ifEmpty { qName.substringAfter(':') }, Array(a.length * 2) { if (it % 2 == 0) attributeName(a, it / 2) else a.getValue(it / 2) }, count++))
+            val name = localName.ifEmpty { qName.substringAfter(':') }
+            val holds = cut != null && (stack.size == 1 && name == cut.under || stack.lastOrNull()?.holds == true && name in cut.wrappers)
+            stack += Open(XmlNode(name, Array(a.length * 2) { if (it % 2 == 0) attributeName(a, it / 2) else a.getValue(it / 2) }, count++), holds)
         }
 
         override fun characters(ch: CharArray, start: Int, length: Int) {
@@ -140,7 +154,20 @@ object Xml {
             o.node.text = o.own.toString()
             o.node.children = if (o.children.isEmpty()) emptyList() else o.children
             val parent = stack.lastOrNull()
-            if (parent == null) root = o.node else parent.children += o.node
+            if (parent == null) root = o.node else if (!parent.holds || keeps(o.node)) parent.children += o.node
+        }
+
+        private fun keeps(node: XmlNode): Boolean {
+            val cut = cut!!
+            if (blocks < cut.max) {
+                if (node.name in cut.blocks) blocks++
+                return true
+            }
+            if (node.name == "sectPr") return true
+            if (node.name in cut.wrappers) return node.children.isNotEmpty()
+            if (sectionClosed || node.name != "p" || node.path("pPr", "sectPr") == null) return false
+            sectionClosed = true
+            return true
         }
     }
 }

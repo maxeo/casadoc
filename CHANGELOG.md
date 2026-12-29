@@ -2,6 +2,10 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.14
+
+- Very long Word documents open and show their beginning, instead of being refused because they don't fit in the phone's memory
+
 ## 0.4.13
 
 - Duplicates: if you select every copy of a file you are warned before deleting, even with the trash confirmation turned off, and you can keep one copy of each
