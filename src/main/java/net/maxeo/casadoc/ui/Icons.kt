@@ -17,6 +17,9 @@ object Icons {
     internal fun solid(name: String, path: String) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
         .addPath(addPathNodes(path), fill = SolidColor(Color.Black)).build()
 
+    val Torch = stroke("Torch", "M7 3h10v3l-2.500 3.500V20q0 1-1 1h-3q-1 0-1-1V9.500L7 6zM7 6h10M12 12v2")
+    val Qr = stroke("Qr", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM19.500 19.500h.100M20 14v.100M14 20h.100")
+    val QrAdd = stroke("QrAdd", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 13.500v7M13.500 17h7")
     val Back = stroke("Back", "M20 12H4m7-7-7 7 7 7")
     val Close = stroke("Close", "M6 6l12 12M6 18 18 6")
     val Add = stroke("Add", "M12 5v14M5 12h14", 2.2f)

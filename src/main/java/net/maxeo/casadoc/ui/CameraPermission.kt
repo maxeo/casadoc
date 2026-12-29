@@ -38,7 +38,7 @@ import net.maxeo.casadoc.l10n.UiText
 
 private fun Context.canUseCamera() = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
-private fun Context.openCameraSettings() {
+internal fun Context.openCameraSettings() {
     try {
         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
     } catch (e: ActivityNotFoundException) {

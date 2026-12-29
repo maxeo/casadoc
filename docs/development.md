@@ -25,6 +25,12 @@ To look at a viewer without a phone, open files in the real page with
 `./gradlew testDebugUnitTest --tests '*PreviewTest' "-Ppreview=/path/a.docx;/path/b.docx"`: screenshots go to `build/preview/`. It needs Python
 with Playwright (`PREVIEW_PYTHON`) and Edge.
 
+To measure the code reader on a folder of pictures (JPEG and PNG, subfolders included; table in `build/codes-folder.md`):
+
+```bash
+./gradlew testDebugUnitTest --tests '*CodeFolderTest' -Pcodes=/path/pictures
+```
+
 Documents that are hard to open (very long, broken, full of unusual features) are written on the spot by `src/cases/`, shared by the tests on
 the computer and on a device; nothing big is tracked. The usual unit tests open the broken ones. To measure them all, each in its own JVM with
 256 MB, together with any other file found in the folder (table in `build/measure.md`):
@@ -150,6 +156,7 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `edit/office/` | correcting docx and xlsx in place: only the bytes of the touched XML change |
 | `content/` | what a reader opens (`Content`): a file, or bytes that are not on disk in clear; how Android and the libraries read it |
 | `view/` | the readers: from a file to a page |
+| `code/` | QR codes and barcodes without Android: from an image to the codes in it (`CodeReader`; how the image is prepared is all in `CodePrep`), what they say and how to write them |
 | `cloud/` | remote folders: the `RemoteStore` contract and one folder per service (WebDAV, S3, SFTP, SMB) |
 | `media/`, `audio/`, `photo/`, `pdf/`, `ocr/` | video, sound and read aloud, image decoders, PDF, text recognition |
 | `camera/` | Camera2 sessions, recording with MediaRecorder, microphone levels and publishing videos to MediaStore |

@@ -228,6 +228,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
                 model.editing.session?.let { FileEditorScreen(model, it) }
                 PdfToolsHost(model)
                 RetouchScreens(model)
+                net.maxeo.casadoc.ui.code.CodeScreens(model, files)
                 net.maxeo.casadoc.ui.studio.StudioScreens(model)
                 model.office.session?.let { OfficeEditorScreen(model, it) }
                 if (model.backups.open) BackupScreen(model)
