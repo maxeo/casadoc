@@ -7,6 +7,7 @@ import net.maxeo.casadoc.audio.SeekableAudio
 import net.maxeo.casadoc.books.NarratedBook
 import net.maxeo.casadoc.books.ShelfScan
 import net.maxeo.casadoc.files.WorkFiles
+import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.ocr.OcrStore
 import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.ReadingPlaces
@@ -21,8 +22,8 @@ class VaultTraces(private val app: CasadocApp) {
     fun forget(files: List<File>) {
         if (files.isEmpty()) return
         // una traccia che non si riesce a togliere non ferma lo spostamento
+        for (f in files.distinctBy { Library.ownerIn(it.path) }) attempt { Thumbnails.forget(app, f) }
         for (f in files) {
-            attempt { Thumbnails.forget(app, f) }
             attempt { forgetPictures(f) }
             attempt { ReadingPlaces.forget(f) }
             attempt { SeekableAudio.forget(f, File(app.cacheDir, "audio")) }
@@ -47,8 +48,13 @@ class VaultTraces(private val app: CasadocApp) {
 
     /** Le copie già preparate per un'altra app: si buttano comunque al prossimo avvio. */
     private fun shared(files: List<File>) {
-        val sizes = files.map { it.name to it.length() }.toSet()
-        for (f in app.shareFolder().walkBottomUp()) if (f.isFile && (f.name to f.length()) in sizes) f.delete()
+        val sizes = files.groupBy { it.length() }
+        for (f in app.shareFolder().walkBottomUp()) if (f.isFile) {
+            val like = sizes[f.length()] ?: continue
+            // il documento può aver cambiato nome da quando se n'è fatta la copia
+            if (like.any { it.name == f.name }) f.delete()
+            else attempt { if (like.any { it.isFile } && OcrStore.key(f).let { key -> like.any { it.isFile && OcrStore.key(it) == key } }) f.delete() }
+        }
         // il casadoc intero, i suoi testi e quello che si è aperto da dentro hanno altri nomi e altre misure: la loro cartella comincia col documento
         val documents = files.mapNotNull(::documentOf).toSet()
         app.shareFolder().listFiles { f -> f.name.substringBefore('_') in documents }?.forEach { it.deleteRecursively() }

@@ -14,9 +14,11 @@ import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.audio.AudioPlayer
 import net.maxeo.casadoc.audio.FileAudioPlayer
 import net.maxeo.casadoc.audio.Recordings
+import net.maxeo.casadoc.audio.SeekableAudio
 import net.maxeo.casadoc.audio.SpeechExport
 import net.maxeo.casadoc.audio.SpeechReader
 import net.maxeo.casadoc.backup.auto.AutoBackups
+import net.maxeo.casadoc.books.ShelfScan
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.CopyContent
 import net.maxeo.casadoc.content.MemoryBudget
@@ -170,6 +172,8 @@ class CasadocApp : Application() {
             withContext(Dispatchers.IO) {
                 shareFolder().deleteRecursively()
                 Thumbnails.tidy(this@CasadocApp)
+                SeekableAudio.tidy(File(cacheDir, "audio"))
+                ShelfScan.tidy(File(cacheDir, "books"))
                 // quello che si stava facendo quando l'app è caduta
                 WorkFiles.tidy()
                 CameraMaking.tidy(this@CasadocApp)

@@ -1058,6 +1058,18 @@ class Library(
         internal const val FOLDER = "folder.json"
         internal const val DOCUMENTS = "documents"
         private const val FOLDERS = "folders.json"
+
+        // anche dentro una cartella del cestino
+        private val HOME = Regex("/library/(?:trash/[^/]+/documents|documents|trash)/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/")
+
+        /**
+         * Di chi è il file [path] per chi ne ricorda qualcosa: il suo documento se è della libreria, se no il percorso stesso. Il documento resta
+         * lo stesso quando il file cambia nome o passa dal cestino, e si sa anche quando il file non c'è più.
+         */
+        fun ownerIn(path: String): String = HOME.find(path.replace(File.separatorChar, '/'))?.groupValues?.get(1) ?: path
+
+        /** Se [path] è di uno dei documenti, o dei file, di [paths]. */
+        fun sameOwner(path: String?, paths: Set<String>) = path != null && ownerIn(path).let { o -> paths.any { ownerIn(it) == o } }
         private const val REPLACED = ".replaced"
         private const val MAX_DIGESTS = 50
         // «pdf:» anche per gli altri tipi: così i documenti nati prima da un PDF si riconoscono ancora
