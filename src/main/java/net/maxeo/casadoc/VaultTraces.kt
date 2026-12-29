@@ -20,6 +20,8 @@ import net.maxeo.casadoc.widget.Widgets
 class VaultTraces(private val app: CasadocApp) {
     fun forget(files: List<File>) {
         if (files.isEmpty()) return
+        // prima di tutto: quello che sta uscendo dal browser si ferma
+        attempt { app.webOrNull?.forget(files) }
         // una traccia che non si riesce a togliere non ferma lo spostamento
         for (f in files) {
             attempt { Thumbnails.forget(app, f) }

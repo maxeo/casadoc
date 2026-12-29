@@ -158,9 +158,9 @@ internal fun ReadCodeScreen(model: AppViewModel) {
     }
 }
 
-/** La fotocamera, o perché non c'è: senza permesso resta «Da una foto». */
+/** La fotocamera, o perché non c'è; [failed] è quello che si dice se non si apre. */
 @Composable
-private fun Viewing(modifier: Modifier, hasCamera: Boolean, broken: Boolean, allow: (Boolean) -> Unit, camera: @Composable () -> Unit) {
+internal fun Viewing(modifier: Modifier, hasCamera: Boolean, broken: Boolean, allow: (Boolean) -> Unit, failed: Int = R.string.codes_camera_failed, camera: @Composable () -> Unit) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     fun allowed() = context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -187,7 +187,7 @@ private fun Viewing(modifier: Modifier, hasCamera: Boolean, broken: Boolean, all
     SideEffect { allow(granted) }
     if (hasCamera && granted && !broken) return Box(modifier) { camera() }
     Column(modifier.verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-        Text(stringResource(if (!hasCamera || broken) R.string.codes_camera_failed else R.string.codes_camera_needed), textAlign = TextAlign.Center)
+        Text(stringResource(if (!hasCamera || broken) failed else R.string.codes_camera_needed), textAlign = TextAlign.Center)
         if (hasCamera && !broken) {
             if (again) Button({ request.launch(Manifest.permission.CAMERA) }) { Text(stringResource(R.string.intro_allow)) }
             else Button({ context.openCameraSettings() }) { Text(stringResource(R.string.common_open_settings)) }

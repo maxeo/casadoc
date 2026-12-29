@@ -72,6 +72,7 @@
     <string name="dev_event_video_read">Could not play video</string>
     <string name="dev_event_trim">Could not trim video</string>
     <string name="dev_event_trim_check">Video discarded after verification</string>
+    <string name="dev_event_web">From your computer</string>
     <string name="dev_event_widget">Could not draw widget</string>
     <string name="dev_group_performance">Performance</string>
     <string name="dev_group_media">Video and audio</string>

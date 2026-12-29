@@ -158,6 +158,7 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `view/` | the readers: from a file to a page |
 | `code/` | QR codes and barcodes without Android: from an image to the codes in it (`CodeReader`; how the image is prepared is in `CodePrep`, where a code may be in `CodeSpots`), what they say and how to write them |
 | `cloud/` | remote folders: the `RemoteStore` contract and one folder per service (WebDAV, S3, SFTP, SMB) |
+| `web/`, `ui/web/` | “From your computer”: a small HTTP server without Android (`HttpServer`), who gets in (`Access`), the addresses (`WebSite`), what is reached (`Shelf`: documents and phone), the switch and its service (`WebAccess`, `WebService`). The page is in `assets/web-access/` |
 | `media/`, `audio/`, `photo/`, `pdf/`, `ocr/` | video, sound and read aloud, image decoders, PDF, text recognition |
 | `vision/` | what a picture shows, without UI, found on the phone: `FaceFinder` gives the faces. LiteRT runs the models of `assets/vision/`, on the processor only; `tools/vision/yunet.py` makes the one for faces. `CutoutEngine` finds the thing tapped in a photo, with a model that is not in the app: `CutoutModel` holds its address, size and SHA-256, `tools/vision/cutout.py` packs it |
 | `camera/` | Camera2 sessions, recording with MediaRecorder, microphone levels and publishing videos to MediaStore |
@@ -184,10 +185,16 @@ Rules that hold everywhere:
 
 - **Network only for the user's connections.** Only the code in `cloud/` opens connections, and only to servers the user has added; the one
   exception is `samplefiles/`, which downloads from GitHub the sample files and the model for cutting out photos, each only when the user asks
-  for it. Nothing of the photo is sent. The APK's
+  for it. Nothing of the photo is sent. Only `web/` accepts connections: from the local network, while the user keeps “From your computer” on.
+  The APK's
   permissions must be exactly those in `.github/permissions.txt`: the workflows check it, so a library cannot slip one in.
 - **Pages have no network.** Every WebView goes through `ui/SealedWeb.kt`, and its client answers every request. After touching one, run
   `SealedWebTest` on a device: hostile files try every way out, and a local server must hear nothing.
+- **The local page trusts nobody.** The addresses it answers are the closed list in `web/WebSite.kt`. What it can reach comes only from a
+  `Shelf`, which checks every path again after resolving links; the vault, the app's own folders and settings are in none. Backups never
+  come out: a renamed one shows in the phone's list, but its first bytes give it away. Names are compared only through `folded`, because the
+  phone's storage ignores case and may ignore invisible characters. Whatever reads a document for a while holds a `Passage`, which stops it
+  when the document enters the vault. Every change needs the session's sign and our own `Origin`. After touching `web/`, run its unit tests and `WebAccessTest` on an emulator.
 - **Files are not trusted.** Whatever comes from a file goes through `Html.text`, `Html.attribute` or `Html.link`; scripts in a file never run;
   rows, images and depth have limits. A broken file gives an `UnreadableException` with a clear message, never a crash.
 - **Nothing is half written.** Files are written aside and take their name only when complete.

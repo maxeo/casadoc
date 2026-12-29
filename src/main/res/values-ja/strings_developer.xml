@@ -72,6 +72,7 @@
     <string name="dev_event_video_read">動画を再生できませんでした</string>
     <string name="dev_event_trim">動画をトリミングできませんでした</string>
     <string name="dev_event_trim_check">検証後に動画を破棄しました</string>
+    <string name="dev_event_web">パソコンから</string>
     <string name="dev_event_widget">ウィジェットを描画できませんでした</string>
     <string name="dev_group_performance">パフォーマンス</string>
     <string name="dev_group_media">動画と音声</string>

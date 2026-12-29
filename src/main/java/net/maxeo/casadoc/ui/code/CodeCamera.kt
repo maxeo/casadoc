@@ -47,11 +47,11 @@ private fun FoundCode.turned(quarters: Int) = when (quarters) {
 
 /**
  * L'anteprima che legge da sola i codici inquadrati: [found] arriva una volta, con il fotogramma dritto e i codici che contiene. Chi la usa
- * ha già il permesso della fotocamera.
+ * ha già il permesso della fotocamera. Quelli che non sono [wanted] si saltano, e si continua a guardare.
  */
 @Composable
 internal fun CodeCamera(lens: Lens, manager: CameraManager, zoom: Float, torch: Boolean, modifier: Modifier, failed: () -> Unit,
-    found: (Bitmap, List<FoundCode>) -> Unit) {
+    wanted: (FoundCode) -> Boolean = { true }, found: (Bitmap, List<FoundCode>) -> Unit) {
     var resumed by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         resumed = true
@@ -78,7 +78,7 @@ internal fun CodeCamera(lens: Lens, manager: CameraManager, zoom: Float, torch: 
         val opened = FrameCamera(manager, frame = { luma, width, height ->
             if (!done) {
                 val image = Gray(width, height, luma)
-                gathering.add(CodeReader.read(image, turn = count++))?.let { codes ->
+                gathering.add(CodeReader.read(image, turn = count++).filter(wanted))?.let { codes ->
                     done = true
                     val quarters = turn
                     val picture = image.turned(quarters).picture()
