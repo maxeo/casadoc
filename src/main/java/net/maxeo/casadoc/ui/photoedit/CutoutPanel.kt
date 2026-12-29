@@ -15,6 +15,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,10 @@ internal val CutoutIcon = Icons.stroke("Cutout", "M4 8V5q0-1 1-1h3M16 4h3q1 0 1 
 @Composable
 internal fun CutoutPanel(model: AppViewModel, session: PhotoSession) {
     val cutouts = model.cutouts
+    DisposableEffect(Unit) {
+        cutouts.watch(true)
+        onDispose { cutouts.watch(false) }
+    }
     if (!cutouts.present) return Missing(model, cutouts)
     val p = session.project
     val l = Cutting.target(p, session.selected)
