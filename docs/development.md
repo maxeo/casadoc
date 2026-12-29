@@ -42,7 +42,7 @@ powershell -File tools/hard-cases/office.ps1 /path/cases   # optional: more file
 
 Very big files (20,000 pages, 60 MB of text, a million rows…) are in `HardCases.large`: the computer skips them, a device opens them only
 with `-e large 1` added to the command below. They are written and deleted one at a time in the app's cache, and take a few minutes more.
-The PDF text is not read for them, and a case marked `outOfMemory` may run out of memory without failing the test.
+Of the very long PDFs only a group of pages is read as text, as in the viewer, and a case marked `outOfMemory` may run out of memory without failing the test.
 `python tools/large-files/gen.py <folder> [names]` writes more sizes and types to measure by hand ([how](../tools/large-files/README.md));
 generated files are never tracked.
 

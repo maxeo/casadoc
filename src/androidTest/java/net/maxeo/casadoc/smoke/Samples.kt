@@ -38,6 +38,14 @@ internal object Samples {
     const val SENTENCE = "Settantadue castagne sul tavolo"
     const val BOOK = "Quaranta mirtilli nel cestino"
 
+    /** Una pagina per ognuna di queste [phrases]. */
+    fun words(file: File, phrases: List<String>) = file.also {
+        val pdf = PdfDocument()
+        phrases.forEachIndexed { i, phrase -> pdf.finishPage(pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, i + 1).create()).also { it.canvas.drawText(phrase, 40f, 200f, Paint().apply { textSize = 20f }) }) }
+        file.outputStream().use(pdf::writeTo)
+        pdf.close()
+    }
+
     /** Due pagine quasi tutte rosa. */
     fun pdf(file: File) = file.also {
         val pdf = PdfDocument()

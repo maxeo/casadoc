@@ -89,7 +89,8 @@ class SpeechReader(private val context: Context) : Listening {
 
     // cresce a ogni sezione chiesta; finché [loading] non ci si può muovere
     @Volatile private var opening = 0
-    private var loading = false
+    var loading by mutableStateOf(false)
+        private set
     private var speech: TextToSpeech? = null
     private var ready = false
 
@@ -185,7 +186,7 @@ class SpeechReader(private val context: Context) : Listening {
         this.section = section
         paragraphs = next.paragraphs
         moved(null)
-        _state.value = _state.value.copy(key = from.key, duration = next.duration, subtitle = if (from.sections > 1) from.name(section) else tr(R.string.audio_reading_aloud))
+        _state.value = _state.value.copy(key = from.key, duration = next.duration, subtitle = if (!from.paged) from.name(section) else tr(R.string.audio_reading_aloud))
         if (started) keep()
         if (speech == null) prepare()
         if (_state.value.playing) say()
@@ -249,7 +250,14 @@ class SpeechReader(private val context: Context) : Listening {
 
     /** All'inizio della pagina dopo o di quella prima. */
     fun page(by: Int) {
-        if (document?.sections == 1 || by < 0 && section == 0) move { it.page(by) } else beside(by) { }
+        val from = document ?: return
+        val last = if (by < 0) section == 0 else section == from.sections - 1
+        when {
+            !from.paged -> if (by < 0 && last) move { it.page(by) } else beside(by) { }
+            last || reading?.isLast(by) != true -> move { it.page(by) }
+            // indietro si va all'ultima pagina con del testo del gruppo prima
+            else -> beside(by) { r -> if (by < 0) r.paragraphs.lastOrNull { !it.silent }?.let { r.toPage(it.page) } }
+        }
     }
 
     /** Legge dal punto [mark], anche se era ferma. */
@@ -277,7 +285,8 @@ class SpeechReader(private val context: Context) : Listening {
     /** All'inizio della pagina [page], o della prima dopo che abbia del testo. */
     fun toPage(page: Int) {
         val from = document ?: return
-        if (from.sections == 1) move { it.toPage(page) } else beside(page - section) { }
+        val by = from.sectionOf(page) - section
+        if (from.paged && by == 0) move { it.toPage(page) } else beside(by) { if (from.paged) it.toPage(page) }
     }
 
     private fun beside(by: Int, found: (Reading) -> Unit) {

@@ -46,6 +46,9 @@ class Reading(val paragraphs: List<Paragraph>, start: Place? = null) {
         if (wanted != null) toPage(wanted)
     }
 
+    /** Se andando di [by] pagine non se ne trova un'altra che abbia del testo. */
+    fun isLast(by: Int) = sentences.none { s -> paragraphs[s.paragraph].page.let { if (by > 0) it > page else it < page } }
+
     /** Alla prima frase da [page] in poi. */
     fun toPage(page: Int) {
         sentences.firstOrNull { paragraphs[it.paragraph].page >= page }?.let { place = it }
