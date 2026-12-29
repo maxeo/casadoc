@@ -60,6 +60,12 @@ class MadeFiles(private val library: Library) {
         tidy()
     }
 
+    /** Quello che si stava facendo coi [files] non è andato in porto: se non li cita nessuno se ne vanno subito. */
+    fun unused(files: Collection<File>) {
+        files.forEach { fresh -= it.name }
+        tidy()
+    }
+
     /** Toglie quelle che non cita più nessuno. Se qualcosa non si legge non toglie niente: si riprova la prossima volta. Bloccante. */
     fun tidy() {
         val place = library.projects ?: return
@@ -72,8 +78,10 @@ class MadeFiles(private val library: Library) {
                     val all = place.made.entries().filter { it.isFile }
                     if (all.isEmpty()) return@changing
                     val new = HashSet(fresh)
-                    // due volte: intanto un progetto può passare dal disco all'editor, o tornare indietro
-                    val cited = held() + place.citing(all.mapTo(HashSet()) { it.name }) + held()
+                    val names = all.mapTo(HashSet()) { it.name }
+                    // prima le bozze dell'editor di foto, perché da lì si passa al montaggio e mai il contrario; l'editor due volte: intanto un progetto può passare
+                    // dal disco all'editor, o tornare indietro
+                    val cited = place.drafted(names) + held() + place.citing(names) + held()
                     for (f in all) if (f.name !in cited && f.name !in new) f.delete()
                     fresh -= cited
                 }

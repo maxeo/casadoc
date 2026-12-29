@@ -3,6 +3,7 @@ package net.maxeo.casadoc.video
 import net.maxeo.casadoc.files.entries
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonException
+import net.maxeo.casadoc.photoedit.Drafts
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -47,6 +48,7 @@ class ProjectPlace(files: File) {
     internal val folder = File(this.files, "video-projects")
     internal val voices = File(this.files, VOICES)
     internal val made = File(this.files, MADE)
+    private val drafts = File(this.files, Drafts.FOLDER)
     internal val base: String = this.files.invariantSeparatorsPath
 
     /** Quelli che l'editor mostra. Uno che non è un progetto si salta, uno che il disco non dà ferma tutto: chi copia lo crederebbe eliminato. */
@@ -76,6 +78,25 @@ class ProjectPlace(files: File) {
             val text = String(bytes)
             names.filterTo(found) { it in text }
             parse(bytes, file.nameWithoutExtension)?.files?.mapNotNullTo(found) { f -> (spot(f, base) as? Spot.Made)?.name?.takeIf { it in names } }
+        }
+        return found
+    }
+
+    /**
+     * Quali dei [names] di `shots/made` sono scritti nelle bozze dell'editor di foto: una modifica finita ma non ancora entrata nel montaggio sta solo lì, e ci resta
+     * anche se l'app si chiude.
+     */
+    internal fun drafted(names: Set<String>): Set<String> {
+        val found = HashSet<String>()
+        if (Files.notExists(drafts.toPath())) return found
+        for (folder in drafts.entries()) {
+            val draft = File(folder, Drafts.FILE)
+            val text = try {
+                draft.readText()
+            } catch (e: IOException) {
+                if (Files.notExists(draft.toPath())) continue else throw e
+            }
+            names.filterTo(found) { it in text }
         }
         return found
     }
