@@ -29,6 +29,12 @@ class VideoStudio(private val app: CasadocApp) {
 
     internal val voices = VoiceFiles(app)
 
+    /** Elimina il progetto [id] e quello che era solo suo. */
+    internal fun delete(id: String) {
+        projects.delete(id)
+        app.made.tidy()
+    }
+
     private val takes = File(app.filesDir, "shots/document")
 
     /** Dove registrare per il progetto [id]: null è la galleria. Per un documento, che può essere protetto, è una cartella nostra. */

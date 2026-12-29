@@ -304,6 +304,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         vaultItems.release()
         locks.closeAll()
         vault.dispose()
+        videoEditor.release()
     }
 
     fun search(text: String) {

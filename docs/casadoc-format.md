@@ -189,8 +189,8 @@ Il formato cresce senza rompere i file di prima né i lettori di prima.
   sconosciuta il documento si apre in **sola lettura**, con un avviso, e le modifiche si rifiutano. Copiarlo o
   esportarlo si può sempre.
 
-Le funzioni definite oggi sono `caselle`, `audio`, `allegati`, `video` (solo in `usa`, per la tipologia `video`) e `tracce` (un video con più
-di una traccia sopra la A, o più di una di audio: §8). Un'aggiunta nuova prende un nome nuovo, mette i
+Le funzioni definite oggi sono `caselle`, `audio`, `allegati`, `video` (solo in `usa`, per la tipologia `video`), `tracce` (un video con più
+di una traccia sopra la A, o più di una di audio: §8) e `montaggio-2` (un video che usa le novità del montaggio della 0.4.14: §8). Un'aggiunta nuova prende un nome nuovo, mette i
 suoi dati in `extensions/<nome>/` o in campi facoltativi, e si scrive in `richiede` solo se serve davvero.
 
 ## 8. Tipologie
@@ -439,6 +439,10 @@ Gli `id` di `clips`, `overlays`, `titles` e `sounds` sono unici nel loro elenco.
 una `track` maggiore di 1 il manifesto deve dire `richiede: ["tracce"]`, e si toglie quando non serve più: una versione che non le conosce
 metterebbe tutto sulla B e, salvando, perderebbe dei pezzi, invece così apre il documento in sola lettura. Fra i numeri non restano buchi: una
 traccia vuota non esiste, tranne la B.
+
+**Novità del montaggio.** I campi di `video.json` nati nella 0.4.14 sono facoltativi e si scrivono solo se servono. Se il montaggio ne usa anche uno
+solo il manifesto deve dire `richiede: ["montaggio-2"]`, e si toglie quando non serve più: una versione che non li conosce li salterebbe e, salvando,
+li perderebbe, invece così apre il documento in sola lettura. Il nome è uno per tutti. Oggi nessun campo della tabella lo richiede.
 
 **Chi legge.** I limiti sono quelli del §6: gli allegati, riprese comprese, non ne hanno; `video.json` sta in 1 MB. Un effetto o una
 transizione che non conosce si salta; un effetto, una scritta o un audio con tempi impossibili anche. Se un pezzo cita un allegato che non

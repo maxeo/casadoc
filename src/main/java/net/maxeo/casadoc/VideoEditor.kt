@@ -45,6 +45,9 @@ class EditorSession(
         private set
     val project get() = history.now
 
+    /** Tutti i file che servono ancora, coi passi da annullare e da ripetere. */
+    internal val files get() = history.run { past + now + future + listOfNotNull(before) }.flatMapTo(HashSet()) { it.files }
+
     /** Dove si è nel montaggio. */
     var position by mutableLongStateOf(position.coerceIn(0, start.length))
 
@@ -271,6 +274,8 @@ class VideoEditor(private val model: AppViewModel) {
                     session.names = names
                     session.moved(studio.projects.moved(project.id))
                     studio.voices.entered(studio.projects.moved(project.id).keys)
+                    val inside = studio.projects.moved(project.id).keys
+                    if (inside.isNotEmpty()) app.scope.launch(Dispatchers.IO) { app.made.entered(inside) }
                     session.savedNow(it)
                 }.onFailure { model.say((it as? ShownProblem)?.text ?: UiText(R.string.studio_not_saved)) }
             }
@@ -296,6 +301,7 @@ class VideoEditor(private val model: AppViewModel) {
                 app.changed()
             }
             closed()
+            withContext(Dispatchers.IO) { app.made.tidy() }
         }
     }
 
@@ -310,7 +316,7 @@ class VideoEditor(private val model: AppViewModel) {
     fun saveAsDocument(project: VideoProject) {
         val folder = model.folder.takeIf { !model.closed(it) }
         app.files.start(UiText(R.string.videodoc_saving)) { progress ->
-            val id = app.library.createVideo(project, project.name.ifBlank { tr(R.string.common_video) }, folder, take = false, progress, studio::cover)
+            val id = app.made.using { app.library.createVideo(project, project.name.ifBlank { tr(R.string.common_video) }, folder, take = false, progress, studio::cover) }
             app.changed()
             Notice(UiText(R.string.videodoc_saved), document = id)
         }
@@ -354,6 +360,19 @@ class VideoEditor(private val model: AppViewModel) {
 
     var savingAs by mutableStateOf<SavingAs?>(null)
 
+    // dopo tutto quello che legge: può essere chiamato subito, da un altro thread
+    private val holding = app.made.hold {
+        session?.files.orEmpty() + savingAs?.project?.files.orEmpty() + clipboard.orEmpty().flatMap { listOfNotNull(it.file, it.second?.file) } + listOfNotNull(overClipboard?.file)
+    }
+
+    /** La schermata non c'è più: finito l'ultimo salvataggio, a dire che cosa serve ci sono i progetti. */
+    internal fun release() {
+        app.scope.launch(Dispatchers.Main) {
+            flush()
+            holding.close()
+        }
+    }
+
     /** Apre «Salva come…» sul progetto o sul documento [id], con l'ultima scelta fatta. */
     fun saveAs(id: String) {
         app.scope.launch(Dispatchers.Main) {
@@ -380,8 +399,10 @@ class VideoEditor(private val model: AppViewModel) {
         if (format == SaveFormat.CASADOC) return saveAsDocument(project)
         if (app.files.state.value != null) return model.say(UiText(R.string.files_busy))
         app.files.start(UiText(if (format.group == SaveGroup.VIDEO) R.string.studio_exporting else R.string.saveas_saving), secret = studio.projects.isDocument(project.id)) { progress ->
-            val made = if (format.group == SaveGroup.PROJECT) SaveEstimate.writeProject(app, project, format, progress)
+            val made = app.made.using {
+                if (format.group == SaveGroup.PROJECT) SaveEstimate.writeProject(app, project, format, progress)
                 else MontageExport(app, Sources(app), project, choice.light, format = format, codec = abilities.codec(choice)).run(progress)
+            }
             val folder = made.parentFile?.let { "${it.parentFile?.name}/${it.name}" }.orEmpty()
             Notice(UiText(if (format.played) R.string.cam_exported_to else R.string.saveas_saved, folder), made, videoExport = format.played)
         }

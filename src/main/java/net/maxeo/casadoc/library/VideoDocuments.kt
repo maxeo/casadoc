@@ -87,7 +87,7 @@ private fun <T> Library.prepared(project: VideoProject, title: String, tracks: T
         write(File(content, CasadocFormat.VIDEO), limited(VideoDocument.write(project, entries.mapValues { it.value["id"].text!! }, emptyList())))
         val drawn = draw(project, File(content, VideoDocument.COVER), cover)
         write(File(content, CasadocFormat.TEXT), about(clean, drawn).toByteArray())
-        val m = requiring(newManifest(clean).with("tipologia", JsonText(CasadocFormat.KIND_VIDEO)).with("usa", JsonArray(listOf(JsonText("video")))).with("allegati", JsonArray(entries.values.toList())), project)
+        val m = requiring(newManifest(clean).with("tipologia", JsonText(CasadocFormat.KIND_VIDEO)).with("usa", JsonArray(listOf(JsonText("video")))).with("allegati", JsonArray(entries.values.toList())), VideoDocument.requires(project))
         write(File(content, CasadocFormat.MANIFEST), limited(Manifest.of(m).raw))
         File(content, "attachments").mkdirs()
         val meter = Meter(size, progress)
@@ -109,10 +109,10 @@ private fun <T> Library.prepared(project: VideoProject, title: String, tracks: T
     }
 }
 
-/** Il manifesto con «tracce» fra le funzioni richieste solo se [project] ne ha bisogno; le altre restano. */
-private fun Library.requiring(raw: JsonObject, project: VideoProject): JsonObject {
-    val others = items(raw, "richiede").filter { it.text != CasadocFormat.TRACKS }
-    val all = if (VideoDocument.requires(project)) others + JsonText(CasadocFormat.TRACKS) else others
+/** Il manifesto coi nomi di [VideoDocument.FEATURES] fra le funzioni richieste solo se sono in [needed]; le altre restano. */
+internal fun Library.requiring(raw: JsonObject, needed: List<String>): JsonObject {
+    val others = items(raw, "richiede").filter { it.text !in VideoDocument.FEATURES }
+    val all = others + needed.map(::JsonText)
     return if (all.isNotEmpty()) raw.with("richiede", JsonArray(all)) else if (others.size == items(raw, "richiede").size) raw else raw.without("richiede")
 }
 
@@ -179,8 +179,13 @@ fun Library.saveVideo(project: VideoProject, moved: Map<File, File>, progress: P
             val json = VideoDocument.write(now, ids, old.distinct() - used)
             // i campi che l'app non conosce si conservano
             val kept = VideoProjects.OPTIONAL.fold(before.without("unused")) { o, field -> o.without(field) }
-            write(file, limited(JsonObject(kept.fields + json.fields)))
-            save(id, requiring(raw, now))
+            val montage = limited(JsonObject(kept.fields + json.fields))
+            // il manifesto non deve mai promettere meno di quello che c'è nel montaggio, nemmeno fermandosi in mezzo: un nome nuovo si scrive prima, e uno che non serve più si toglie dopo
+            val needed = VideoDocument.requires(now)
+            val until = items(m.raw, "richiede").mapNotNull { it.text }.filter { it in VideoDocument.FEATURES && it !in needed }
+            save(id, requiring(raw, needed + until))
+            write(file, montage)
+            if (until.isNotEmpty()) save(id, requiring(raw, needed))
             moved + placed
         }
     } finally {
