@@ -452,10 +452,13 @@ private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePrevie
         }
         // il menu del progetto: si apre toccando il nome
         var menu by remember { mutableStateOf(false) }
-        Column(Modifier.weight(1f).clickable(role = Role.Button) { menu = true }.padding(vertical = 4.dp)) {
+        BoxWithConstraints(Modifier.weight(1f)) {
+        // la freccetta solo se non ruba il posto al nome: coi caratteri grandi su uno schermo stretto restano pochi dp
+        val arrow = maxWidth >= 96.dp
+        Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { menu = true }.padding(vertical = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(s.project.name, Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(Icons.Down, null, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+                if (arrow) Icon(Icons.Down, null, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
             }
             DropdownMenu(menu, { menu = false }) {
                 DropdownMenuItem({ Text(stringResource(R.string.common_rename)) }, { menu = false; onRename() })
@@ -463,6 +466,7 @@ private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePrevie
             }
             Text(pluralStringResource(R.plurals.studio_clips, s.project.clips.size, s.project.clips.size) + " · " + stringResource(if (s.saved) R.string.studio_saved else R.string.studio_saving),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall.copy(hyphens = Hyphens.Auto), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        }
         }
         IconAction(Icons.Undo, stringResource(R.string.document_undo), enabled = s.history.canUndo) { s.undo() }
         IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = s.history.canRedo) { s.redo() }
