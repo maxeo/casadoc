@@ -21,6 +21,8 @@ internal object ProjectNeeds {
     private val EDITING: List<(VideoProject) -> Boolean> = listOf(
         // le foto cambiate nell'editor avanzato
         { p -> p.clips.any { it.made != null } || p.overlays.any { it.made != null } },
+        // formato del video, pezzi girati e specchiati
+        { p -> p.shape != null || p.fill || p.clips.any { it.pose.changes } || p.overlays.any { it.pose.changes } },
         // il colore e gli stili sui video
         { p -> (p.clips.flatMap { it.effects + it.second?.effects.orEmpty() } + p.overlays.flatMap { it.effects }).any { it.kind == EffectKind.GRADE || it.kind == EffectKind.STYLE } },
     )

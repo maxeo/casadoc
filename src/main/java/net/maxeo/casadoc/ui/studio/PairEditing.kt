@@ -16,6 +16,7 @@ import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.PairSpan
 import net.maxeo.casadoc.video.PairTrack
 import net.maxeo.casadoc.video.PairView
+import net.maxeo.casadoc.video.Pose
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.lookAt
@@ -34,6 +35,7 @@ internal data class PairPlace(
     val lower: Int, val upper: Int,
     /** Quello che c'è sotto è già tutto un fotogramma: altre tracce, o un'inquadratura. */
     val composed: Boolean,
+    val firstPose: Pose = Pose(), val otherPose: Pose = Pose(),
 ) {
     /** La traccia della ripresa [index]: 0 quella di sotto, 1 quella sopra. */
     fun shot(index: Int) = if (index == 0) lower else upper
@@ -99,13 +101,14 @@ internal class PairEditing(private val session: EditorSession, private val previ
             val lower = Tracks.below(project, over.track, at)?.track ?: if (pair != null && over.track > Tracks.SECOND && !project.hiddenSecond) Tracks.SECOND else 0
             // quello che avanza oltre la fine di A non si vede
             return@derivedStateOf place(over.id, clip.file, over.file, over, PairSpan(over.start, minOf(over.end, over.start + project.length - over.at)), over.at - over.start, position)
-                .copy(lower = lower, upper = over.track, composed = clip.framing != null || !Tracks.restsOnFirst(project, over))
+                .copy(lower = lower, upper = over.track, composed = clip.framing != null || project.fill || !Tracks.restsOnFirst(project, over),
+                    firstPose = clip.pose, otherPose = over.pose)
         }
         val second = pair ?: return@derivedStateOf null
         val covered = PairEdits.covered(clip, lengths[second.file] ?: 0) ?: return@derivedStateOf null
         val time = Edits.fileTime(project, index, position)
         if (time < covered.start || time >= covered.end && covered.end < clip.end) return@derivedStateOf null
-        place(clip.id, clip.file, second.file, second, covered, project.starts[index] - clip.start, position)
+        place(clip.id, clip.file, second.file, second, covered, project.starts[index] - clip.start, position).copy(firstPose = clip.pose, otherPose = second.pose ?: clip.pose)
     }
 
     private fun place(id: String, first: File, other: File, track: PairTrack, covered: PairSpan, start: Long, position: Long): PairPlace {

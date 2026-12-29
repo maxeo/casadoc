@@ -14,6 +14,7 @@ import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.video.Pose
 import java.io.File
 
 /**
@@ -25,7 +26,7 @@ import java.io.File
  */
 internal class SecondEffect(
     val file: File, val aspect: Float?, val looks: List<GlEffect>, val live: Boolean, val decoders: Decoders, val still: Boolean = false, val watching: LayersEffect.Watching? = null,
-    val over: (Long) -> Boolean = { false }, val timeAt: (Long) -> Long?,
+    val over: (Long) -> Boolean = { false }, val pose: Pose = Pose(), val timeAt: (Long) -> Long?,
 ) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = program(context, null)
 
@@ -166,6 +167,9 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
         source.setFloatsUniform("uMatrix", f.matrix)
         // intera nel fotogramma, con le bande nere: come fa Presentation con la prima
         source.setFloatsUniform("uFit", if (aspect > frame) floatArrayOf(1f, frame / aspect) else floatArrayOf(aspect / frame, 1f))
+        val (acrossX, acrossY) = rows(effect.pose)
+        source.setFloatsUniform("uAcross", acrossX)
+        source.setFloatsUniform("uUp", acrossY)
         quad(source)
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, 0)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
@@ -200,7 +204,7 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
 
     /** La foto nella copia, già dritta e con le bande nere. */
     private fun photo(): Int {
-        val b = Sources.frame(effect.file, 0, width, height)
+        val b = Sources.frame(effect.file, 0, width, height, effect.pose)
         if (b == null) {
             if (!effect.live) throw VideoFrameProcessingException("no photo")
             failed = true
@@ -243,6 +247,15 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
     companion object {
         private const val NONE = Long.MIN_VALUE
 
+        /** [Pose.source] per le coordinate dello shader, che partono dal basso: due righe da moltiplicare per (x, y, 1). */
+        private fun rows(pose: Pose): Pair<FloatArray, FloatArray> {
+            fun at(x: Float, y: Float) = pose.source(x, 1 - y).let { it.first to 1 - it.second }
+            val (ox, oy) = at(0f, 0f)
+            val (xx, xy) = at(1f, 0f)
+            val (yx, yy) = at(0f, 1f)
+            return floatArrayOf(xx - ox, yx - ox, ox) to floatArrayOf(xy - oy, yy - oy, oy)
+        }
+
         /** Oltre, il file non si legge proprio: ridisegnare non serve. */
         private const val LATES = 10
 
@@ -263,11 +276,14 @@ precision highp float;
 uniform samplerExternalOES uTexSampler;
 uniform mat4 uMatrix;
 uniform vec2 uFit;
+uniform vec3 uAcross;
+uniform vec3 uUp;
 varying vec2 vPos;
 void main() {
   vec2 p = (vPos - 0.5) / uFit + 0.5;
   vec2 inside = step(vec2(0.0), p) * step(p, vec2(1.0));
-  vec3 c = texture2D(uTexSampler, (uMatrix * vec4(clamp(p, 0.0, 1.0), 0.0, 1.0)).xy).rgb;
+  vec3 q = vec3(clamp(p, 0.0, 1.0), 1.0);
+  vec3 c = texture2D(uTexSampler, (uMatrix * vec4(dot(uAcross, q), dot(uUp, q), 0.0, 1.0)).xy).rgb;
   gl_FragColor = vec4(c * inside.x * inside.y, 1.0);
 }"""
 

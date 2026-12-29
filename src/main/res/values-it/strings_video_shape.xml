@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_rotate">Ruota</string>
+    <string name="studio_mirror">Specchia</string>
+    <string name="studio_shape">Formato del video</string>
+    <string name="studio_shape_first">Come il primo video</string>
+    <string name="studio_shape_vertical">Verticale</string>
+    <string name="studio_shape_square">Quadrato</string>
+    <string name="studio_shape_horizontal">Orizzontale</string>
+    <string name="studio_shape_fit">Intero</string>
+    <string name="studio_shape_fill">Riempi</string>
+</resources>

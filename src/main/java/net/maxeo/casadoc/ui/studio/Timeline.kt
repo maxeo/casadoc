@@ -69,6 +69,7 @@ import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.PairEdits
 import net.maxeo.casadoc.video.PairLayout
+import net.maxeo.casadoc.video.Pose
 import net.maxeo.casadoc.video.PairSpan
 import net.maxeo.casadoc.video.PairView
 import net.maxeo.casadoc.video.Sound
@@ -475,14 +476,14 @@ private fun DrawScope.draw(
     val radius = CornerRadius(7.dp.toPx())
 
     /** I fotogrammi di [file] in una riga, dal suo istante [from]: ogni cella mostra quello sotto la sua metà, arrotondato perché si possa ritrovare. */
-    fun row(file: File, from: Long, length: Long, still: Boolean, left: Float, right: Float, top: Float, tall: Float) = clipRect(left, top, right, top + tall) {
+    fun row(file: File, pose: Pose, from: Long, length: Long, still: Boolean, left: Float, right: Float, top: Float, tall: Float) = clipRect(left, top, right, top + tall) {
         val cell = tall * 16 / 9
         drawRect(Color.Black, Offset(left, top), Size(right - left, tall))
         var k = maxOf(left, -cell)
         k = left + ((k - left) / cell).toInt() * cell
         while (k < minOf(right, size.width)) {
             val t = (from + ((k + cell / 2 - left) / pps * 1_000_000).toLong().coerceIn(0, length)).coerceAtLeast(0)
-            frames.get(file, if (still) 0 else t / 500_000 * 500_000)?.let { f ->
+            frames.get(file, if (still) 0 else t / 500_000 * 500_000, pose)?.let { f ->
                 val zoom = max(cell / f.width, tall / f.height)
                 drawImage(f, dstOffset = IntOffset((k + (cell - f.width * zoom) / 2).roundToInt(), (top + (tall - f.height * zoom) / 2).roundToInt()),
                     dstSize = IntSize((f.width * zoom).roundToInt(), (f.height * zoom).roundToInt()))
@@ -531,7 +532,7 @@ private fun DrawScope.draw(
         val right = x(starts[i] + c.length) - 2.dp.toPx()
         if (right < 0 || left > size.width) return@forEachIndexed
         if (c.file in s.missing) gone(left, right, top, tall) else {
-            row(c.file, c.start, c.length, c.still, left, right, top, tall)
+            row(c.file, c.pose, c.start, c.length, c.still, left, right, top, tall)
             // dove si vede solo una ripresa l'altra c'è ancora, ma nel video no: è più scura
             for (v in views[i]) if (v.layout == PairLayout.SECOND) shade(x(starts[i] + v.span.start - c.start), minOf(x(starts[i] + v.span.end - c.start), right), top, tall)
         }
@@ -556,7 +557,7 @@ private fun DrawScope.draw(
         val right = x(starts[i] + c.length) - 2.dp.toPx()
         if (right < 0 || left > size.width || c.file in s.missing) return@forEachIndexed
         if (second.file in s.missing) gone(left, right, top, tall)
-        else row(second.file, c.start + second.offset, c.length, false, left, right, top, tall)
+        else row(second.file, second.pose ?: c.pose, c.start + second.offset, c.length, false, left, right, top, tall)
         for (v in views[i]) if (v.layout == PairLayout.FIRST) shade(x(starts[i] + v.span.start - c.start), minOf(x(starts[i] + v.span.end - c.start), right), top, tall)
         drawRoundRect(if (i == s.selected) primary else Color.Black.copy(alpha = .35f), Offset(left, top), Size(right - left, tall), radius, style = Stroke(1.5f.dp.toPx()))
     }
@@ -565,7 +566,7 @@ private fun DrawScope.draw(
         val left = x(o.at)
         val right = x(o.until) - 2.dp.toPx()
         if (o.track != track || right < 0 || left > size.width) return@forEachIndexed
-        if (o.file in s.missing) gone(left, right, top, tall) else row(o.file, o.start, o.length, o.still, left, right, top, tall)
+        if (o.file in s.missing) gone(left, right, top, tall) else row(o.file, o.pose, o.start, o.length, o.still, left, right, top, tall)
         for (v in overViews.getOrNull(i).orEmpty()) if (v.layout == PairLayout.FIRST) shade(x(o.at + v.span.start - o.start), minOf(x(o.at + v.span.end - o.start), right), top, tall)
         // quello che avanza oltre la fine di A non si vede
         shade(maxOf(left, x(length)), right, top, tall)
@@ -629,8 +630,8 @@ private fun DrawScope.draw(
             val width = ((sound?.length ?: over?.length ?: clip?.length ?: 0) / 1_000_000f * pps).coerceAtLeast(2f)
             val (left, top) = carried.at
             if (sound != null) heard(sound, false, left, left + width, top, tall, false)
-            else if (over != null) row(over.file, over.start, over.length, over.still, left, left + width, top, tall)
-            else if (clip != null) row(clip.file, clip.start, clip.length, clip.still, left, left + width, top, tall)
+            else if (over != null) row(over.file, over.pose, over.start, over.length, over.still, left, left + width, top, tall)
+            else if (clip != null) row(clip.file, clip.pose, clip.start, clip.length, clip.still, left, left + width, top, tall)
             drawRect(inks.back.copy(alpha = .3f), carried.at, Size(width, tall))
             carried.landing?.let { l ->
                 if (carried.row.track == 0 && !carried.held.sound) drawRoundRect(primary, Offset(x(l.from) - 3.dp.toPx(), at - 3.dp.toPx()), Size(6.dp.toPx(), tall + 6.dp.toPx()), CornerRadius(3.dp.toPx()))
