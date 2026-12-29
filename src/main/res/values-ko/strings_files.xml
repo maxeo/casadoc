@@ -172,7 +172,7 @@
     <string name="files_created">“%1$s” 생성됨</string>
     <string name="files_extracting">“%1$s” 압축 푸는 중</string>
     <string name="files_extracted">“%1$s” 폴더에 압축을 풀었습니다</string>
-    <string name="files_extracted_partly">“%1$s” 폴더에 압축을 풀었지만, 파일이 너무 많아 처음 50,000개만 풀었습니다</string>
+    <string name="files_extracted_partly">“%1$s” 폴더에 압축을 풀었지만, 파일이 너무 많아 일부만 풀었습니다</string>
     <string name="files_reserved">다른 앱의 비공개 데이터가 있는 폴더이므로 Android에서 읽기를 허용하지 않습니다.</string>
     <string name="files_search_here">이 폴더에서 검색</string>
     <string name="files_select_all">모두 선택</string>

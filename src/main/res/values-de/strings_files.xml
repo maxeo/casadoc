@@ -192,7 +192,7 @@
     <string name="files_created">„%1$s“ erstellt</string>
     <string name="files_extracting">„%1$s“ wird entpackt</string>
     <string name="files_extracted">In „%1$s“ entpackt</string>
-    <string name="files_extracted_partly">In „%1$s“ entpackt, aber nur die ersten 50.000 Dateien: Es sind zu viele</string>
+    <string name="files_extracted_partly">In „%1$s“ entpackt, aber nicht alles: Es sind zu viele Dateien</string>
     <string name="files_reserved">Android lässt das Lesen dieses Ordners nicht zu: Er enthält private Daten anderer Apps.</string>
     <string name="files_search_here">Hier suchen</string>
     <string name="files_select_all">Alles auswählen</string>
