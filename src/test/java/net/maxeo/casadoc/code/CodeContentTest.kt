@@ -20,6 +20,13 @@ class CodeContentTest {
         }
         for (plain in listOf("www.example.com", "Nota: ciao a tutti", "due parole", "http:", "12345")) assertTrue(plain, of(plain) !is CodeContent.Link)
         assertEquals("a\uFFFDb\nc", CodeContent.visible("a\u202Eb\nc"))
+        for (sign in listOf("\u00AD", "\u061C", "\u200B", "\u200C", "\u200D", "\u2060", "\uFEFF", "\uDB40\uDC01"))
+            assertEquals("a\uFFFDb", CodeContent.visible("a${sign}b"))
+        // le emoji composte restano intere: la pompiera, l'arcobaleno, la bandiera della Scozia
+        for (emoji in listOf("\uD83D\uDC69\uD83C\uDFFD\u200D\uD83D\uDE92", "\uD83C\uDFF3\uFE0F\u200D\uD83C\uDF08",
+            "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC73\uDB40\uDC63\uDB40\uDC74\uDB40\uDC7F"))
+            assertEquals(emoji, CodeContent.visible(emoji))
+        assertEquals(CodeContent.Address("https://exa\uDB40\uDC01mple.com"), of("https://exa\uDB40\uDC01mple.com"))
     }
 
     @Test fun wifi() {

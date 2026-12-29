@@ -73,11 +73,12 @@ internal fun CodeCamera(lens: Lens, manager: CameraManager, zoom: Float, torch: 
         if (!resumed || surface == null) return@DisposableEffect onDispose {}
         val main = Handler(Looper.getMainLooper())
         val gathering = Gathering()
+        var count = 0
         var done = false
         val opened = FrameCamera(manager, frame = { luma, width, height ->
             if (!done) {
                 val image = Gray(width, height, luma)
-                gathering.add(CodeReader.read(image))?.let { codes ->
+                gathering.add(CodeReader.read(image, turn = count++))?.let { codes ->
                     done = true
                     val quarters = turn
                     val picture = image.turned(quarters).picture()

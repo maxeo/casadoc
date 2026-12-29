@@ -6,7 +6,7 @@ Questa informativa riguarda l'app Android **CasaDoc**, pubblicata da **Maxeo**.
 
 ## In breve
 
-CasaDoc non manda a noi nessun dato. Quello che apri, scrivi o registri resta sul tuo telefono, a meno che tu non decida di spostarlo altrove. L'app si collega solo ai server e ai servizi cloud che aggiungi tu, e lo fa direttamente, senza passare da noi; e a GitHub, se chiedi di scaricare i file di esempio. Non ci sono account CasaDoc, pubblicità, statistiche d'uso o strumenti di tracciamento.
+CasaDoc non manda a noi nessun dato. Quello che apri, scrivi o registri resta sul tuo telefono, a meno che tu non decida di spostarlo altrove. L'app si collega solo ai server e ai servizi cloud che aggiungi tu, e lo fa direttamente, senza passare da noi; e a GitHub, se chiedi di scaricare i file di esempio o il file che serve a scontornare le foto. Non ci sono account CasaDoc, pubblicità, statistiche d'uso o strumenti di tracciamento.
 
 ## A che cosa accede l'app, e perché
 
@@ -20,7 +20,7 @@ L'app usa questi dati sul telefono, per le funzioni che scegli di usare.
 | Dati di utilizzo delle app | Mostrare l'ultimo uso e lo spazio occupato | Solo se dai l'accesso nelle impostazioni di Android |
 | Fotocamera | Scattare foto e registrare video. Con due fotocamere può seguire il volto per tenerlo al centro: lo trova il telefono, senza riconoscere chi è | Solo mentre è aperta la schermata della fotocamera |
 | Microfono | Registrare l’audio, i video e la tua voce sopra un video, e mostrare il livello del suono prima della ripresa | Durante le registrazioni che avvii tu e mentre è aperta la fotocamera di CasaDoc, se dai il permesso |
-| Rete | I collegamenti a server e servizi cloud, e sapere se la connessione è a consumo per non scaricare file interi solo per le anteprime; i file di esempio | Solo per i collegamenti che aggiungi tu, e per gli esempi quando li chiedi |
+| Rete | I collegamenti a server e servizi cloud, e sapere se la connessione è a consumo per non scaricare file interi solo per le anteprime; i file di esempio; il file per scontornare le foto | Solo per i collegamenti che aggiungi tu, e per gli altri due quando li chiedi |
 
 Foto e video si fanno con la fotocamera di CasaDoc; se non può partire, le foto passano dall'app fotocamera del telefono. L'impronta o il volto, se attivi il blocco dell'app, li controlla Android: CasaDoc sa solo se lo sblocco è riuscito. Lo stesso vale per la Cassaforte.
 
@@ -45,6 +45,12 @@ Il server o il servizio che hai scelto tratta i dati secondo la propria informat
 Nella presentazione e nelle impostazioni l'app propone qualche file di esempio per provarla. Si scaricano solo se tocchi «Scarica gli esempi» nella presentazione o «File di esempio» nelle impostazioni: altrimenti l'app non li chiede mai.
 
 I file arrivano da GitHub, dove sono pubblicati insieme al codice dell'app. Come ogni sito, GitHub vede l'indirizzo IP del telefono e tratta i dati secondo la propria informativa. L'app non manda nient'altro: nessun dato su di te, sul telefono o sui tuoi file, solo la richiesta dei file di esempio. Finiscono nella cartella «Esempi» di Documenti, e per toglierli basta eliminarla.
+
+## Scontornare le foto
+
+«Scontorna» riconosce sul telefono il soggetto che tocchi in una foto. Per farlo serve un file, il modello MagicTouch di Google, che nell'app non c'è: la prima volta l'app dice quanto pesa e chiede se scaricarlo. Se dici di no non scarica niente.
+
+Il file arriva da GitHub, che anche qui vede l'indirizzo IP del telefono e tratta i dati secondo la propria informativa. L'app chiede solo quel file: le tue foto, quello che tocchi e il risultato non lasciano il telefono, né allora né dopo. Una volta scaricato, il file resta nello spazio privato dell'app, fuori dalle copie di sicurezza, e scontornare funziona anche senza rete. Si toglie dalle impostazioni, con «File per scontornare».
 
 ## Scanner di documenti
 

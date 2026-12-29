@@ -29,7 +29,8 @@ class FaceFinder(context: Context) : Closeable {
             null
         } catch (e: OutOfMemoryError) {
             null
-        } catch (e: UnsatisfiedLinkError) {
+        } catch (e: LinkageError) {
+            // la libreria che non si carica: la seconda volta è NoClassDefFoundError
             null
         } finally {
             made.forEach { it.recycle() }
