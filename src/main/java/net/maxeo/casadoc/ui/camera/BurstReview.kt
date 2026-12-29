@@ -45,7 +45,7 @@ internal fun BurstReview(making: CameraMaking, still: @Composable (java.io.File,
                     shown = i
                     kept = if (it) (kept + i).sorted() else kept - i
                 }.semantics { contentDescription = name }.border(BorderStroke(if (i == shown) 3.dp else 0.dp, if (i == shown) Glow else Color.Transparent), RoundedCornerShape(6.dp))) {
-                    CaptureThumbnail(f, 192, Modifier.size(76.dp))
+                    CaptureThumbnail(f, 192, Modifier.size(76.dp), filter = making.photoFilter)
                     Checkbox(on, null, Modifier.align(Alignment.TopEnd).padding(4.dp).background(Color.Black.copy(alpha = .45f), RoundedCornerShape(4.dp)),
                         colors = CheckboxDefaults.colors(Color.White, Color.White, Color.Black))
                 }

@@ -138,6 +138,9 @@ class FilterSpeedTest {
         private lateinit var egl: Egl
         private lateinit var program: Program
 
+        /** Un fotogramma già in coda può arrivare dopo la chiusura. */
+        private var open = true
+
         init {
             run {
                 egl = Egl()
@@ -156,7 +159,8 @@ class FilterSpeedTest {
                 for (k in listOf(GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_TEXTURE_MAG_FILTER)) GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, k, GLES30.GL_LINEAR)
                 GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, n * 8, n * ((n + 7) / 8), 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, IntBuffer.wrap(sheet))
                 input = SurfaceTexture(names[0])
-                input.setOnFrameAvailableListener({
+                input.setOnFrameAvailableListener(frame@{
+                    if (!open) return@frame
                     val start = System.nanoTime()
                     input.updateTexImage()
                     GLES30.glViewport(0, 0, width, height)
@@ -181,7 +185,7 @@ class FilterSpeedTest {
         }
 
         override fun close() {
-            run { input.release(); egl.close() }
+            run { open = false; input.setOnFrameAvailableListener(null); input.release(); egl.close() }
             thread.quitSafely()
         }
     }

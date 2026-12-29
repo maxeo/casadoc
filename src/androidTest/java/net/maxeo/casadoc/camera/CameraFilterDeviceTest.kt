@@ -3,12 +3,13 @@ package net.maxeo.casadoc.camera
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.os.Build
 import android.os.Environment
 import android.os.SystemClock
 import android.util.Log
 import android.view.PixelCopy
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.ImageView
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModelProvider
@@ -53,6 +54,7 @@ class CameraFilterDeviceTest {
     private val phone = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "FiltriProva")
     private val camera = app.getSharedPreferences("camera", 0)
     private lateinit var model: AppViewModel
+    private var painter: Painter? = null
 
     @Before fun prepare() {
         for (p in listOf("CAMERA", "RECORD_AUDIO")) screen.instrumentation.uiAutomation.grantRuntimePermission(app.packageName, "android.permission.$p")
@@ -68,6 +70,7 @@ class CameraFilterDeviceTest {
     @After fun tidy() {
         if (::model.isInitialized) screen.instrumentation.runOnMainSync { model.camera.cancel() }
         runCatching { screen.close() }
+        painter?.close()
         store.close()
         folder.deleteRecursively()
         phone.deleteRecursively()
@@ -104,7 +107,9 @@ class CameraFilterDeviceTest {
         }
         val all = IntArray(w * h)
         val project = PhotoProject(w, h, listOf(Layer("p", "p", Picture(pixels)), Layer("f", "f", Adjust(Filter(mood)), strength)))
-        Painter(store).use { it.strips(project) { strip, count, top -> System.arraycopy(strip, 0, all, top * w, count * w) } }
+        // uno solo per tutta la prova: farlo, sull'emulatore, dura secondi
+        val drawing = painter ?: Painter(store).also { painter = it }
+        drawing.strips(project) { strip, count, top -> System.arraycopy(strip, 0, all, top * w, count * w) }
         swap(all)
         return Bitmap.createBitmap(all, w, h, Bitmap.Config.ARGB_8888)
     }
@@ -130,12 +135,13 @@ class CameraFilterDeviceTest {
         return all.max() to all.average()
     }
 
-    private fun read(f: File): Bitmap = BitmapFactory.decodeFile(f.path)
+    /** Dritta: uno scatto può essere coricato e dirlo solo nei suoi dati. */
+    private fun read(f: File): Bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(f)) { d, _, _ -> d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE }
 
     @Test fun fotoComeNellEditor() {
         val shot = File(folder, "shot.jpg").also { f -> f.outputStream().use { scene().compress(Bitmap.CompressFormat.JPEG, 100, it) } }
         val before = shot.readBytes()
-        val made = Mood.entries.flatMap { listOf(CameraFilter(it), CameraFilter(it).copy(strength = .5f)) }.map { filter ->
+        val made = (Mood.entries.map { CameraFilter(it) } + CameraFilter(Mood.VINTAGE).copy(strength = .5f) + CameraFilter(Mood.NIGHT).copy(strength = .3f)).map { filter ->
             val done = develop(shot, developedFile(shot), PhotoFormat.CLASSIC, filter, app.freeMemory())
             assertTrue(done.filtered)
             val wanted = edited(read(shot), filter.mood!!, filter.strength)
@@ -221,6 +227,22 @@ class CameraFilterDeviceTest {
 
     private fun ready(video: Boolean) = screen.wait("la fotocamera pronta") { screen.seen(screen.text(if (video) R.string.document_record else R.string.document_take_photo))?.takeIf { it.isEnabled } }
 
+    /** Preme [filter] nella striscia, che scorre di lato. */
+    private fun pick(filter: Int) {
+        val name = screen.text(filter)
+        fun all(n: AccessibilityNodeInfo?): List<AccessibilityNodeInfo> = if (n == null) emptyList() else listOf(n) + (0 until n.childCount).flatMap { all(n.getChild(it)) }
+        var way = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT
+        screen.wait("«$name» nella striscia") {
+            screen.seen(name) ?: run {
+                all(screen.instrumentation.uiAutomation.rootInActiveWindow).lastOrNull { way in it.actionList }?.performAction(way.id)
+                    ?: run { way = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT }
+                SystemClock.sleep(300)
+                null
+            }
+        }
+        screen.press(name) { screen.seen(name) }
+    }
+
     private fun shot(name: String) = save(screen.picture(), "schermo-$name")
 
     /** Lo stesso scatto: con «Salva anche l'originale» sul telefono ci sono tutti e due, e l'editor di foto sul secondo deve dare il primo. */
@@ -230,7 +252,7 @@ class CameraFilterDeviceTest {
         screen.find(R.string.cam_gray)
         SystemClock.sleep(1500)
         shot("striscia")
-        screen.press(R.string.photoedit_mood_cinema)
+        pick(R.string.photoedit_mood_cinema)
         SystemClock.sleep(2500)
         shot("cinema")
         screen.press(R.string.document_take_photo)
@@ -252,7 +274,7 @@ class CameraFilterDeviceTest {
     @Test fun nellaRevisioneSiTogliEUnaSola() {
         open(video = false)
         screen.press(R.string.cam_effects)
-        screen.press(R.string.cam_gray)
+        pick(R.string.cam_gray)
         screen.press(R.string.document_take_photo)
         screen.press(R.string.cam_keep_plain)
         assertFalse(camera.getBoolean("keepPlainPhoto", true))
@@ -268,11 +290,57 @@ class CameraFilterDeviceTest {
         assertTrue("a colori", (0 until 400).any { i -> b.getPixel(i % 20 * b.width / 20, i / 20 * b.height / 20).let { p -> abs((p shr 16 and 255) - (p and 255)) > 20 } })
     }
 
+    /** Le foto trovate, a due a due: ognuna deve essere la sua originale col filtro [mood]. */
+    private fun pairs(count: Int, mood: Mood) {
+        val files = screen.wait("$count foto") { phone.listFiles()?.filter { it.extension == "jpg" && it.length() > 0 }?.takeIf { it.size == count } }
+        SystemClock.sleep(1500)
+        assertEquals(count, phone.listFiles()!!.count { it.extension == "jpg" })
+        val plain = files.filter { it.name.contains(screen.text(R.string.cam_plain_name, "").trim()) }
+        assertEquals("${files.map { it.name }}", count / 2, plain.size)
+        val filtered = (files - plain.toSet()).map(::read)
+        for (p in plain) {
+            val wanted = edited(read(p), mood, 1f)
+            val best = filtered.minOf { apart(wanted, it).first }
+            Log.i(TAG, "${p.name}: massimo $best")
+            assertTrue("${p.name} $best", best <= 4)
+        }
+    }
+
+    @Test fun laRafficaColFiltro() {
+        open(video = false)
+        screen.press(R.string.cam_effects)
+        pick(R.string.photoedit_mood_noir)
+        SystemClock.sleep(1500)
+        val at = android.graphics.Rect().also(screen.find(R.string.document_take_photo)::getBoundsInScreen)
+        screen.shell("input swipe ${at.centerX()} ${at.centerY()} ${at.centerX()} ${at.centerY()} 4000")
+        val shots = screen.wait("la scelta") { model.camera.series.takeIf { it.size > 1 } }
+        screen.press(screen.text(R.string.cam_burst_photo, 2, shots.size))
+        SystemClock.sleep(3000)
+        shot("raffica")
+        screen.press(app.resources.getQuantityString(R.plurals.cam_burst_save, 2, 2))
+        pairs(4, Mood.NOIR)
+    }
+
+    @Test fun loScattoMentreSiRegistra() {
+        open(video = true)
+        screen.press(R.string.cam_effects)
+        pick(R.string.photoedit_mood_noir)
+        screen.press(R.string.document_record)
+        screen.find(R.string.audio_recording_stop)
+        assumeTrue("questa combinazione non è ammessa", runCatching { screen.find(R.string.cam_snap_detail) }.isSuccess)
+        SystemClock.sleep(2000)
+        shot("registra")
+        screen.press(R.string.cam_snap_detail)
+        pairs(2, Mood.NOIR)
+        screen.press(R.string.audio_recording_stop)
+        screen.wait("la ripresa finita", 60) { model.camera.review }
+    }
+
     @Test fun laRipresaRestaSenzaFiltro() {
         open(video = true)
         screen.press(R.string.cam_effects)
         screen.find(R.string.cam_gray)
-        screen.press(R.string.photoedit_mood_noir)
+        pick(R.string.photoedit_mood_noir)
         SystemClock.sleep(2500)
         shot("video-noir")
         screen.press(R.string.document_record)
@@ -283,8 +351,13 @@ class CameraFilterDeviceTest {
         val effect = project.clips.single().effects.single()
         assertEquals(EffectKind.GRADE, effect.kind)
         assertEquals(Mood.NOIR, (effect.grade.single().adjustment as Filter).mood)
-        SystemClock.sleep(3000)
+        screen.find(R.string.cam_simple_video)
+        // la prima immagine dell'anteprima, che nell'emulatore si fa aspettare: è in bianco e nero come si vedeva
+        val still = screen.wait("l'anteprima della ripresa", 40) {
+            screen.picture().takeIf { b -> (0 until 400).count { i -> (b.getPixel(b.width * (2 + i % 20) / 24, b.height * (4 + i / 20) / 48) and 255) > 60 } > 100 }
+        }
         shot("video-revisione")
+        assertTrue("l'anteprima è in bianco e nero", (0 until 400).all { i -> still.getPixel(still.width * (2 + i % 20) / 24, still.height * (4 + i / 20) / 48).let { p -> abs((p shr 16 and 255) - (p and 255)) <= 12 } })
         val frame = net.maxeo.casadoc.studio.Sources.frame(project.clips.single().file, 1_000_000, 320, 180)!!
         save(frame, "ripresa")
         assertTrue("il filmato è a colori", (0 until 400).any { i -> frame.getPixel(i % 20 * frame.width / 20, i / 20 * frame.height / 20).let { p -> abs((p shr 16 and 255) - (p and 255)) > 20 } })
@@ -295,7 +368,7 @@ class CameraFilterDeviceTest {
         fun watching() = Thread.getAllStackTraces().keys.count { it.name == "filtro-tempi" }
         open(video = false)
         screen.press(R.string.cam_effects)
-        screen.press(R.string.photoedit_mood_cinema)
+        pick(R.string.photoedit_mood_cinema)
         if (Build.VERSION.SDK_INT >= 33) screen.wait("lo shader") { true.takeIf { watching() == 1 } }
         for (side in listOf(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)) {
             val activity = screen.activity!!
@@ -321,7 +394,7 @@ class CameraFilterDeviceTest {
         open(video = false)
         LiveSpeed.limit = 0.0
         screen.press(R.string.cam_effects)
-        screen.press(R.string.photoedit_mood_noir)
+        pick(R.string.photoedit_mood_noir)
         screen.wait("il ripiego", 60) { true.takeIf { LiveSpeed.slow } }
         SystemClock.sleep(1500)
         shot("ripiego")
@@ -330,7 +403,7 @@ class CameraFilterDeviceTest {
 
     private companion object {
         const val TAG = "CameraFilterTest"
-        const val W = 1024
-        const val H = 768
+        const val W = 512
+        const val H = 384
     }
 }

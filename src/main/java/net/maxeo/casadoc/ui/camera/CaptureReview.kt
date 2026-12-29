@@ -187,7 +187,7 @@ private fun PhotoStill(making: CameraMaking, file: File) {
         val from = picture ?: return@produceState
         val full = filter?.takeIf { it.mood != null }?.copy(strength = 1f) ?: return@produceState
         value = full.mood!! to withContext(Dispatchers.Default) {
-            val pixels = IntArray(from.width * from.height).also { from.getPixels(it, 0, from.width, 0, 0, from.width, from.height) }
+            val pixels = IntArray(from.width * from.height).also { from.readable().getPixels(it, 0, from.width, 0, 0, from.width, from.height) }
             ColorTable(Grade.cube(full.grade), Grade.side(full.grade)).apply(pixels)
             Bitmap.createBitmap(pixels, from.width, from.height, Bitmap.Config.ARGB_8888)
         }
@@ -218,12 +218,13 @@ private fun VideoStill(project: VideoProject) {
 }
 
 @Composable
-internal fun CaptureThumbnail(file: File, side: Int, modifier: Modifier, scale: ContentScale = ContentScale.Crop) {
+internal fun CaptureThumbnail(file: File, side: Int, modifier: Modifier, scale: ContentScale = ContentScale.Crop, filter: CameraFilter? = null) {
     val context = LocalContext.current.applicationContext
     val picture by produceState<Bitmap?>(null, file, side) {
         value = withContext(Dispatchers.IO) { Thumbnails.make(context, file, side) }
     }
     Box(modifier.clip(RoundedCornerShape(6.dp)).background(Color.Black)) {
-        picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = scale) }
+        picture?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = scale,
+            colorFilter = filter?.takeIf { it.visible }?.let { f -> ColorFilter.colorMatrix(ColorMatrix(f.matrix())) }) }
     }
 }

@@ -85,11 +85,14 @@ internal fun filterName(filter: CameraFilter?, fallback: Int) = stringResource(f
 
 /** Apre e chiude la striscia; sotto il nome c'è il filtro di adesso. */
 @Composable
-internal fun filterCommand(c: CameraController) = Command(Spark, stringResource(R.string.cam_effects), filterName(c.filter, R.string.cam_none), c.filter != null, c.free,
+internal fun filterCommand(c: CameraController) = Command(Spark, stringResource(R.string.cam_effects), filterName(c.filter, R.string.cam_none), c.filter?.visible == true, c.free,
     onClick = c::toggleFilters)
 
 /** L'immagine di partenza, piccola, e com'è con ogni filtro; gli effetti sono una matrice e li fa chi disegna. */
 internal class FilterSamples(val frame: ImageBitmap, val moods: Map<Mood, ImageBitmap>)
+
+/** Con i punti leggibili: una foto appena aperta può stare nella memoria della scheda grafica, e da lì non si leggono. */
+internal fun Bitmap.readable(): Bitmap = if (config == Bitmap.Config.HARDWARE) copy(Bitmap.Config.ARGB_8888, false) else this
 
 /** I cubi dei filtri per le immagini piccole: radi, perché lì non si vede, e fatti una volta. */
 private class SmallTables {
@@ -139,9 +142,9 @@ internal fun StillStrip(filter: CameraFilter?, photo: Bitmap?, wide: Boolean, ch
     val samples by produceState<FilterSamples?>(null, photo) {
         value = photo?.let { p ->
             withContext(Dispatchers.Default) {
-                val by = FRAME.toFloat() / minOf(p.width, p.height)
-                SmallTables().samples(Bitmap.createScaledBitmap(p, (p.width * by).roundToInt().coerceAtLeast(1), (p.height * by).roundToInt().coerceAtLeast(1), true)
-                    .let { if (it === p) p.copy(Bitmap.Config.ARGB_8888, false) else it })
+                val whole = p.readable()
+                val by = FRAME.toFloat() / minOf(whole.width, whole.height)
+                SmallTables().samples(Bitmap.createScaledBitmap(whole, (whole.width * by).roundToInt().coerceAtLeast(1), (whole.height * by).roundToInt().coerceAtLeast(1), true))
             }
         }
     }
@@ -158,8 +161,8 @@ private fun FilterStrip(
     }
     val moods = remember { Mood.entries.map { CameraFilter(it) } }
     val all = remember(effects) { listOf<Any?>(null, R.string.cam_effects) + effects + R.string.photoedit_filters + moods }
-    // aprendola si vede subito quello scelto
-    val list = rememberLazyListState(all.indexOfFirst { it is CameraFilter && it.same(chosen) }.minus(1).coerceAtLeast(0))
+    // aprendola si vede subito quello scelto, e se è fra i primi anche «Nessuno»
+    val list = rememberLazyListState(all.indexOfFirst { it is CameraFilter && it.same(chosen) }.let { if (it > 3) it - 1 else 0 })
     val scale = LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
     val tiles: @Composable (Modifier) -> Unit = { m ->
         LazyRow(m.selectableGroup(), list, horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Top) {
