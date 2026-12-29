@@ -144,8 +144,8 @@ class TracksTest {
         assertEquals(full, VideoProjects.read(Json.parse(Json.write(back))))
         assertTrue("\"track\":2" in Json.compact(back))
         assertTrue("\"hiddenTracks\":[2]" in Json.compact(back))
-        assertTrue(VideoDocument.requires(full))
-        assertFalse(VideoDocument.requires(p))
+        assertEquals(listOf("tracce"), VideoDocument.requires(full))
+        assertEquals(emptyList<String>(), VideoDocument.requires(p))
         // un numero senza senso vale come se non ci fosse
         val odd = Json.compact(back).replace("\"track\":2", "\"track\":-7")
         assertEquals(listOf(1, 1), VideoProjects.read(Json.parse(odd)).overlays.map { it.track })

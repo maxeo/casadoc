@@ -33,10 +33,13 @@ object CasadocFormat {
     val MAGIC: ByteArray = "CASADOC".toByteArray(Charsets.US_ASCII) + 0
 
     /** Le funzioni che l'app sa trattare: un «richiede» con altre lascia il documento in sola lettura. */
-    val KNOWN_FEATURES = setOf("caselle", "audio", "allegati", TRACKS)
+    val KNOWN_FEATURES = setOf("caselle", "audio", "allegati", TRACKS, EDITING)
 
     /** Un video con più tracce della B e di un audio: chi non le conosce non lo deve riscrivere. */
     const val TRACKS = "tracce"
+
+    /** Un video che usa le novità del montaggio della 0.4.14; quali sono lo dice `video/ProjectNeeds.kt`. */
+    const val EDITING = "montaggio-2"
 
     /** Testo, JSON e immagini insieme (si tengono in memoria o si mostrano nel testo). */
     const val MAX_SMALL_BYTES = 20L * 1024 * 1024

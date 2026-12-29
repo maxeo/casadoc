@@ -57,8 +57,10 @@ import kotlinx.coroutines.launch
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.camera.Lens
 import net.maxeo.casadoc.camera.recordingRotation
+import net.maxeo.casadoc.pages.Appearance
 import net.maxeo.casadoc.ui.PairDivider
 import net.maxeo.casadoc.ui.pairTouches
+import net.maxeo.casadoc.video.ColorTuning
 import net.maxeo.casadoc.video.EffectColors
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.Framing
@@ -91,10 +93,20 @@ private fun displayDegrees(): Int {
     return degrees
 }
 
+/** Come uscirà una pagina, coi soli colori: le ombre si tolgono solo sulla foto scattata. */
+private fun pageColors(look: Appearance): FloatArray? = when (look) {
+    Appearance.ORIGINAL -> null
+    Appearance.DOCUMENT -> EffectColors.matrix(ColorTuning(brightness = .2f, contrast = .2f))
+    Appearance.GREY -> EffectColors.matrix(ColorTuning(brightness = .2f, contrast = .2f, saturation = -1f))
+    Appearance.BLACK_WHITE -> EffectColors.matrix(ColorTuning(brightness = .2f, contrast = 1f, saturation = -1f))
+    Appearance.VIVID -> EffectColors.matrix(ColorTuning(brightness = .2f, contrast = .2f, saturation = .6f))
+}
+
 private class Preview(context: Context, attach: (SurfaceTexture?) -> Unit) : TextureView(context) {
     private var lens: Lens? = null
     private var degrees = 0
     private var effect: EffectKind? = null
+    private var page: Appearance? = null
     private var dual = false
     private var crop: PairRect? = null
 
@@ -115,7 +127,7 @@ private class Preview(context: Context, attach: (SurfaceTexture?) -> Unit) : Tex
         }
     }
 
-    fun show(camera: Lens?, rotation: Int, kind: EffectKind?, paired: Boolean, window: PairRect?) {
+    fun show(camera: Lens?, rotation: Int, kind: EffectKind?, paired: Boolean, window: PairRect?, look: Appearance?) {
         if (lens != camera || degrees != rotation || dual != paired || crop != window) {
             lens = camera
             degrees = rotation
@@ -123,9 +135,11 @@ private class Preview(context: Context, attach: (SurfaceTexture?) -> Unit) : Tex
             crop = window
             transform()
         }
-        if (kind == effect) return
+        if (kind == effect && look == page) return
         effect = kind
-        setLayerPaint(kind?.let { Paint().apply { colorFilter = ColorMatrixColorFilter(EffectColors.matrix(it)) } })
+        page = look
+        val colors = look?.let(::pageColors) ?: kind?.let { EffectColors.matrix(it) }
+        setLayerPaint(colors?.let { Paint().apply { colorFilter = ColorMatrixColorFilter(it) } })
         if (Build.VERSION.SDK_INT >= 31) {
             val radius = EffectColors.BLUR_RADIUS
             setRenderEffect(if (kind == EffectKind.BLUR) RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP) else null)
@@ -279,7 +293,7 @@ internal fun Viewfinder(c: CameraController, views: Array<TextureView?>, control
                         AndroidView(
                             factory = { context -> Preview(context) { c.surface(index, it) }.also { views[index] = it } },
                             modifier = Modifier.fillMaxSize(),
-                            update = { it.show(lenses.getOrNull(index), degrees, c.effect, dual, crop) },
+                            update = { it.show(lenses.getOrNull(index), degrees, c.effect, dual, crop, c.pageLook) },
                         )
                         val point = mark?.takeIf { it.first == index }?.second
                         if (slot != null && !inset && (point != null || c.locked && index == 0)) {

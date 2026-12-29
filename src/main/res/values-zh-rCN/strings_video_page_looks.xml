@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pages_look_vivid">鲜艳色彩</string>
+    <string name="pages_look_live_hint">只有拍好的照片才会去除阴影，请查看缩略图。</string>
+</resources>

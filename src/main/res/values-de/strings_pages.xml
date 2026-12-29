@@ -42,7 +42,7 @@
     <string name="pages_page_preview">Seite %1$d, wie sie im PDF sein wird</string>
     <string name="pages_all">Gilt für alle Seiten</string>
     <string name="pages_look_original">Original</string>
-    <string name="pages_look_document">Dokument</string>
+    <string name="pages_look_document">Bereinigt</string>
     <string name="pages_look_grey">Graustufen</string>
     <string name="pages_look_black_white">Schwarzweiß</string>
     <string name="pages_corner_top_left">Ecke oben links</string>

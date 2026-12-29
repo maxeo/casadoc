@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_clip_edit">Bearbeiten</string>
+    <string name="video_photo_open">Im Fotoeditor öffnen</string>
+    <string name="video_photo_original">Zurück zum Original</string>
+    <string name="video_photo_done">Fertig</string>
+    <string name="video_photo_gone">Dieses Foto ist nicht mehr im Video. Du kannst eine Kopie davon speichern.</string>
+</resources>

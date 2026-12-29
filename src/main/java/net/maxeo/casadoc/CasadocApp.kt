@@ -27,6 +27,7 @@ import net.maxeo.casadoc.l10n.AppLanguage
 import net.maxeo.casadoc.l10n.Texts
 import net.maxeo.casadoc.cloud.Remotes
 import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.library.MadeFiles
 import net.maxeo.casadoc.developer.DeveloperTools
 import net.maxeo.casadoc.developer.roomLeft
 import net.maxeo.casadoc.lock.AppLock
@@ -118,6 +119,9 @@ class CasadocApp : Application() {
     lateinit var widgets: Widgets
         private set
 
+    /** Le immagini che l'editor video fa per i progetti. */
+    val made by lazy { MadeFiles(library) }
+
     /** Il documento che si sta scrivendo: chi lo cambia da fuori passa da lì ([DocumentSession.outside]). */
     var writing: DocumentSession? = null
 
@@ -166,6 +170,7 @@ class CasadocApp : Application() {
                 WorkFiles.tidy()
                 CameraMaking.tidy(this@CasadocApp)
                 library.tidyTrash(settings.keepTrash)
+                made.tidy()
             }
             recordings.recover()
         }
