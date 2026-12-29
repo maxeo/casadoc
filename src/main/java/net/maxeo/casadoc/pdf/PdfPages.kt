@@ -53,15 +53,15 @@ class PdfPages(content: Content, context: Context?) : Closeable {
         }
     }
 
-    /** La parte di pagina fra [left], [top], [right] e [bottom], da 0 a 1, disegnata come se il lato lungo della pagina intera fosse di [side] punti. */
-    @Synchronized fun cut(index: Int, left: Float, top: Float, right: Float, bottom: Float, side: Int): Bitmap? {
+    /** La parte di pagina fra [left], [top], [right] e [bottom], da 0 a 1, disegnata come se il lato lungo della pagina intera fosse di [side] punti; con [screen] per guardarla, se no per stamparla. */
+    @Synchronized fun cut(index: Int, left: Float, top: Float, right: Float, bottom: Float, side: Int, screen: Boolean = false): Bitmap? {
         if (closed) return null
         return try {
             renderer.openPage(index).use { page ->
                 val scale = side.toFloat() / maxOf(page.width, page.height)
                 val bitmap = Bitmap.createBitmap(maxOf(1, ((right - left) * page.width * scale).toInt()), maxOf(1, ((bottom - top) * page.height * scale).toInt()), Bitmap.Config.ARGB_8888)
                 bitmap.eraseColor(Color.WHITE)
-                page.render(bitmap, null, Matrix().apply { setScale(scale, scale); postTranslate(-left * page.width * scale, -top * page.height * scale) }, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                page.render(bitmap, null, Matrix().apply { setScale(scale, scale); postTranslate(-left * page.width * scale, -top * page.height * scale) }, if (screen) PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY else PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
                 bitmap
             }
         } catch (e: Exception) {
