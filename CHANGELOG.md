@@ -4,9 +4,13 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.14
 
+- PDFs use much less memory: pages are drawn as sharp as the screen needs, stay sharp at any zoom, and very long documents open without waiting
 - Taking the pages of a PDF with the camera you can now pick an effect: Clean, Greys, Black and white or Vivid colors. The photo is kept as you took it, so you can change or remove the effect later from the pages, where “Document” is now called “Clean”
 - In the video editor, a photo of the montage opens in the advanced photo editor: select it, then “Edit” and “Open in the photo editor”. “Done” takes you back to the montage with the photo changed, only in that clip. Texts, drawings and layers stay editable the next time you open it, and “Back to the original” removes every change
 - Videos can use the photo editor’s colors: filters, light, levels, curves and the other adjustments, plus four drawing styles (dots, sketch, posterise and tiles). You find them under Effects
+- Very large CSV, spreadsheet and database tables are split into smaller parts, or cut sooner, on phones that give the app less memory, so they no longer run out of it
+- Very long Word documents open and show their beginning, instead of being refused because they don't fit in the phone's memory
+- Tools: read QR codes and barcodes with the camera or from a photo, and create them (text or link, Wi-Fi, contact, product number) to save, share, print or put in a note or on a photo. A web address never opens by itself.
 
 ## 0.4.13
 

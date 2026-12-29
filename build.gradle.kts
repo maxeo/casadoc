@@ -162,6 +162,11 @@ tasks.withType<Test>().configureEach {
         systemProperty("preview.python", System.getenv("PREVIEW_PYTHON") ?: "python")
         outputs.upToDateWhen { false }
     }
+    // -Pcodes=cartella: che cosa legge il lettore di codici nelle sue immagini (code/CodeFolderTest), in build/codes-folder.md
+    (project.findProperty("codes") as String?)?.let {
+        systemProperty("codes.folder", it)
+        outputs.upToDateWhen { false }
+    }
     // -Pmeasure=cartella: tempo e memoria dei file difficili (cases/HardCasesTest), con -Ponly=xlsx,ods solo di alcuni
     (project.findProperty("measure") as String?)?.let {
         systemProperty("measure.folder", it)
@@ -213,9 +218,9 @@ dependencies {
     implementation("com.github.mwiede:jsch:2.28.10")
     // le stesse classi di Bouncy Castle arrivano già da pdfbox-android, con un altro nome di libreria
     implementation("com.hierynomus:smbj:0.15.0") { exclude(group = "org.bouncycastle") }
+    // legge i codici QR e a barre (code/CodeReader): tutto Java, non parla con nessuno. Rilegge anche quelli disegnati in view/card/barcode
+    implementation("com.google.zxing:core:3.5.4")
     testImplementation("junit:junit:4.13.2")
-    // rilegge i codici a barre dei biglietti (view/card/barcode); nell'app non entra
-    testImplementation("com.google.zxing:core:3.5.3")
     // solo per gli archivi, che sul PC non si provano (il codice nativo c'è solo per Android)
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

@@ -1,19 +1,23 @@
 package net.maxeo.casadoc.view.word
 
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import net.maxeo.casadoc.content.HiddenContent
 import net.maxeo.casadoc.view.UnreadableException
+import net.maxeo.casadoc.view.ooxml.OfficePackage
+import net.maxeo.casadoc.view.ooxml.PackageImages
 import net.maxeo.casadoc.view.word.DocxBuilder.Companion.cell
 import net.maxeo.casadoc.view.word.DocxBuilder.Companion.paragraph
 import net.maxeo.casadoc.view.word.model.Break
 import net.maxeo.casadoc.view.word.model.TabStop
 import net.maxeo.casadoc.view.word.model.Table
+import net.maxeo.casadoc.view.word.model.TextRun
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 /** Paragrafi, stili, elenchi, tabelle. */
 class WordReaderTest {
@@ -122,6 +126,41 @@ class WordReaderTest {
         val read = DocxBuilder((0 until 5).joinToString("") { paragraph("p$it") }).result(maxBlocks = 2)
         assertEquals(2, read.document.paragraphs.size)
         assertEquals(1, read.warnings.size)
+    }
+
+    // 25.000 paragrafi: se ne mostrano 20.000, con le misure di pagina che stanno in fondo al corpo
+    @Test fun veryLongDocumentsKeepTheStartAndThePageSize() {
+        val builder = DocxBuilder((0 until 25_000).joinToString("") { paragraph("p$it") })
+        val read = builder.result()
+        assertEquals(WordReader.MAX_BLOCKS, read.document.paragraphs.size)
+        assertEquals(1, read.warnings.size)
+        assertEquals(816.0, read.document.pages.single().width, 0.01)
+        // lo stesso dalla Cassaforte, dove il documento non è un file
+        OfficePackage.open(HiddenContent(builder.save())).use { pack ->
+            val hidden = WordReader.read(pack, PackageImages(pack))
+            assertEquals(WordReader.MAX_BLOCKS, hidden.document.paragraphs.size)
+            assertEquals(1, hidden.warnings.size)
+        }
+    }
+
+    // segnalibri e controlli di contenuto non sono blocchi: non devono far credere che il documento finisca prima
+    @Test fun onlyBlocksCountTowardsTheCut() {
+        fun wrapped(text: String) = "<w:sdt><w:sdtContent>${paragraph(text)}</w:sdtContent></w:sdt>"
+        val body = (0 until 5).joinToString("") { "<w:bookmarkStart w:name=\"b$it\"/><w:bookmarkEnd/>${wrapped("p$it")}" }
+        val read = DocxBuilder(body).result(maxBlocks = 3)
+        assertEquals(listOf("p0", "p1", "p2"), read.document.paragraphs.map { p -> p.inlines.filterIsInstance<TextRun>().joinToString("") { it.text } })
+        assertEquals(1, read.warnings.size)
+        assertEquals(5, DocxBuilder(body).result(maxBlocks = 5).document.paragraphs.size)
+        assertTrue(DocxBuilder(body).result(maxBlocks = 5).warnings.isEmpty())
+    }
+
+    // la sezione in cui cade il taglio tiene il suo formato, scritto nel paragrafo che la chiude molto più giù
+    @Test fun theSectionAtTheCutKeepsItsPageSize() {
+        val wide = "<w:sectPr><w:pgSz w:w=\"15840\" w:h=\"12240\"/></w:sectPr>"
+        val body = (0 until 10).joinToString("") { paragraph("p$it") } + paragraph("fine", wide) + paragraph("dopo")
+        val read = DocxBuilder(body).result(maxBlocks = 3)
+        assertEquals(3, read.document.paragraphs.size)
+        assertEquals(1056.0, read.document.pages[0].width, 0.01)
     }
 
     @Test fun otherFilesAreRefused() {

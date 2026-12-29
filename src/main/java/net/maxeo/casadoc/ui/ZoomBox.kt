@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -49,6 +50,7 @@ import kotlinx.coroutines.launch
 import net.maxeo.casadoc.pdf.Area
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.ln
 
 /** Quanto e dove si è ingrandita un'immagine larga [shape] punti, che a ingrandimento 1 sta tutta nel riquadro [size]. */
@@ -74,8 +76,11 @@ class ZoomState {
     /** Quanti punti dello schermo fa un punto dell'immagine, senza ingrandimento. */
     val fit get() = turned.let { if (it.minDimension <= 0 || size.width == 0 || size.height == 0) 1f else minOf(size.width / it.width, size.height / it.height) }
 
+    /** Se l'immagine si può avere più fitta a pezzi, quante volte: di tanto ci si può avvicinare di più. */
+    var finest = 1f
+
     // fin dove si vede ogni punto dell'immagine grande quanto quattro dello schermo
-    private val top get() = maxOf(6f, 4 / fit)
+    private val top get() = maxOf(6f, 4 * finest / fit)
 
     // dove cade sullo schermo un punto dell'immagine, da 0 a 1 per lato
     private fun onScreen(x: Float, y: Float) = Offset(size.width / 2f, size.height / 2f) + offset + Offset((x - 0.5f) * shape.width, (y - 0.5f) * shape.height) * (fit * scale)
@@ -244,7 +249,14 @@ fun ZoomablePicture(picture: Picture?, title: String, failed: String, current: B
     if (bitmap != null) state.shape = Size(bitmap.width.toFloat(), bitmap.height.toFloat())
     ZoomBox(state, title, current, onZoomed, onTap, {
         if (bitmap != null) {
-            drawImage(bitmap, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+            // a grandezza naturale si appoggia sui punti dello schermo: centrata a mezzo punto verrebbe sfocata
+            var nudge = Offset.Zero
+            if (abs(state.fit * state.scale - 1) < 0.001f && state.quarters == 0) {
+                val x = state.size.width / 2f + state.offset.x - bitmap.width / 2f
+                val y = state.size.height / 2f + state.offset.y - bitmap.height / 2f
+                nudge = Offset(floor(x + 0.5f) - x, floor(y + 0.5f) - y)
+            }
+            translate(nudge.x, nudge.y) { drawImage(bitmap, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium) }
             if (overlay != null) withTransform({ scale(1 / state.fit, 1 / state.fit, Offset.Zero) }) { overlay(state.shape * state.fit) }
         }
     }, onHold) {
