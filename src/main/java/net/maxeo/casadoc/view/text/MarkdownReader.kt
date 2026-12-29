@@ -60,30 +60,41 @@ private class MarkdownPieces(private val file: TextFile) {
             line = endLine
             length = 0
         }
+        // riga per riga senza copiarle: su decine di MB si sente
         for (p in 0 until file.parts) {
-            for ((n, l) in file.text(p).split('\n').withIndex()) {
+            val text = file.text(p)
+            var from = 0
+            var n = 0
+            while (from <= text.length) {
+                val to = text.indexOf('\n', from).let { if (it < 0) text.length else it }
                 // il seguito di una riga lunghissima, spezzata fra due parti
-                if (n == 0 && file.startsInside(p)) {
-                    length += l.length
-                    continue
-                }
-                val t = l.trimStart()
-                // un commento mai chiuso non deve impedire di tagliare
-                if (length >= 2 * CHUNK) comment = false
-                if (length >= CHUNK && fence.isEmpty() && !comment && (blank && t.isNotEmpty() && t.length == l.length || length >= 2 * CHUNK && '|' !in l)) close(p, n)
-                length += l.length + 1
-                blank = t.isEmpty()
-                when {
-                    comment -> comment = "-->" !in l
-                    fence.isNotEmpty() -> if (t.startsWith(fence) && l.trim().all { it == fence[0] }) fence = ""
-                    l.length - t.length >= 4 || t.isEmpty() -> {}
-                    t.startsWith("```") || t.startsWith("~~~") -> {
-                        val mark = t.takeWhile { it == t[0] }
-                        if (t[0] == '~' || '`' !in t.substring(mark.length)) fence = mark
+                if (n == 0 && file.startsInside(p)) length += to - from
+                else {
+                    var first = from
+                    while (first < to && text[first].isWhitespace()) first++
+                    val empty = first == to
+                    // un commento mai chiuso non deve impedire di tagliare
+                    if (length >= 2 * CHUNK) comment = false
+                    if (length >= CHUNK && fence.isEmpty() && !comment && (blank && !empty && first == from || length >= 2 * CHUNK && '|' !in text.substring(from, to))) close(p, n)
+                    length += to - from + 1
+                    blank = empty
+                    val start = if (empty) ' ' else text[first]
+                    when {
+                        comment -> comment = "-->" !in text.substring(from, to)
+                        fence.isNotEmpty() -> if (start == fence[0]) text.substring(first, to).trimEnd().let { if (it.startsWith(fence) && it.all { c -> c == fence[0] }) fence = "" }
+                        first - from >= 4 -> {}
+                        start == '`' || start == '~' -> {
+                            val t = text.substring(first, to)
+                            val mark = t.takeWhile { it == start }
+                            if (mark.length >= 3 && (start == '~' || '`' !in t.substring(mark.length))) fence = mark
+                        }
+                        start == '<' -> comment = text.startsWith("<!--", first) && "-->" !in text.substring(first, to)
+                        start == '[' && to - from < 3000 && references.size < MAX_REFERENCES ->
+                            MarkdownHtml.REFERENCE.find(text.substring(from, to))?.let { references.putIfAbsent(it.groupValues[1].lowercase(), it.groupValues[2]) }
                     }
-                    t.startsWith("<!--") -> comment = "-->" !in t
-                    t[0] == '[' && l.length < 3000 && references.size < MAX_REFERENCES -> MarkdownHtml.REFERENCE.find(l)?.let { references.putIfAbsent(it.groupValues[1].lowercase(), it.groupValues[2]) }
                 }
+                from = to + 1
+                n++
             }
         }
         close(file.parts - 1, Int.MAX_VALUE)
