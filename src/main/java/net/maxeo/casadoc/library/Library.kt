@@ -208,6 +208,9 @@ class Library(
             .map { summary(it.name, tree) }.sortedByDescending { it.changed }
     }
 
+    /** La riga di un documento solo, senza leggere tutti gli altri; null se non c'è. */
+    fun summaryOf(id: String): DocumentSummary? = locked { if (present(id)) summary(id) else null }
+
     private fun summary(id: String, tree: FolderTree = readFolders()): DocumentSummary {
         val info = info(id)
         val folder = tree[info.folder]?.id
