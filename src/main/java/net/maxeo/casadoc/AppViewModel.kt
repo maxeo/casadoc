@@ -302,6 +302,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     override fun onCleared() {
         session?.close()
         vaultItems.release()
+        hiding.release()
         locks.closeAll()
         vault.dispose()
         videoEditor.release()
@@ -450,6 +451,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val locks = PdfLocks(app, viewModelScope)
     val pages = PagesSaving(this)
     val retouching = Retouching(this)
+    val hiding = Hiding(this)
     val photoEditor = PhotoEditor(this)
     val cutouts = Cutouts(this)
     val studio = VideoStudio(app)

@@ -11,6 +11,7 @@ The section of a version becomes the notes of its GitHub release.
 - Very large CSV, spreadsheet and database tables are split into smaller parts, or cut sooner, on phones that give the app less memory, so they no longer run out of it
 - Very long Word documents open and show their beginning, instead of being refused because they don't fit in the phone's memory
 - Tools: read QR codes and barcodes with the camera or from a photo, and create them (text or link, Wi-Fi, contact, product number) to save, share, print or put in a note or on a photo. A web address never opens by itself.
+- Hide data in a photo: from its menu or from “Edit photo”, CasaDoc finds phone numbers, emails, IBANs, card numbers, Italian tax codes and faces and suggests what to cover. You choose which ones, add others with a finger, and cover them with a solid color, pixels or a blur. You always get a new copy, without location, camera data or hidden thumbnails: check it before sending it
 - Cut out a photo with a tap: “Cut out”, in “Retouch” and in the advanced editor, keeps what you tap and lets you make the background transparent, a color, another photo or blurred. The edge can be corrected with the brushes. The first time it asks to download a file from GitHub (27 MB); your photo never leaves the phone, and afterwards it also works without a connection
 - In very long texts, code and logs, search looks through the whole file and takes you to each result, with the count growing while it works. Scrolling a long file no longer makes the page use more and more memory
 

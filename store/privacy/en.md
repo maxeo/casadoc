@@ -60,6 +60,8 @@ The scanner is a Google component that belongs to Google Play services, not to C
 
 Text in scans and images is recognized on your phone, with a model included in the app (Google ML Kit). The parts of that library that send data have been removed.
 
+If you choose “Hide data” on a photo, your phone looks for phone numbers, emails, IBANs, card numbers, Italian tax codes and faces, without recognizing whose they are. What it finds is only used to suggest what to cover: it isn't saved and doesn't leave your phone.
+
 If you turn on search inside files, the app reads the text of the files on your phone and keeps an index of it in its private storage, to find them quickly. The index never leaves your phone and is deleted when you turn the search off.
 
 Read aloud passes the text to the speech engine installed on your phone. CasaDoc only offers voices that work without a network. The speech engine is a separate app with its own privacy policy.

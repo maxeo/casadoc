@@ -60,6 +60,8 @@ Lo scanner è un componente di Google che fa parte di Google Play Services, non 
 
 Il testo nelle scansioni e nelle immagini si riconosce sul telefono, con un modello incluso nell'app (Google ML Kit). Le parti di quella libreria che servono a inviare dati sono state tolte.
 
+Se in una foto scegli «Nascondi i dati», il telefono cerca numeri di telefono, email, IBAN, carte, codici fiscali e volti, senza riconoscere di chi sono. Quello che trova serve solo a proporti che cosa coprire: non si salva e non esce dal telefono.
+
 Se accendi la ricerca dentro i file, l'app legge i testi dei file del telefono e ne tiene un indice nel suo spazio privato, per trovarli in fretta. L'indice non lascia il telefono e si cancella quando la spegni.
 
 La lettura ad alta voce passa il testo da leggere al sintetizzatore vocale installato sul telefono. CasaDoc propone solo voci che funzionano senza rete. Il sintetizzatore è un'app separata, con una propria informativa.
