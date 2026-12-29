@@ -38,8 +38,11 @@ data class VideoProject(
     /** Dove comincia ogni pezzo. */
     val starts: List<Long> by lazy(LazyThreadSafetyMode.PUBLICATION) { clips.runningFold(0L) { at, clip -> at + clip.length }.dropLast(1) }
 
-    /** I file che usa, ognuno una volta sola anche se ne vengono più pezzi. */
-    val files get() = (clips.flatMap { listOfNotNull(it.file, it.second?.file) } + overlays.map { it.file } + sounds.map { it.file }).distinct()
+    /** I file che si vedono e si sentono, ognuno una volta sola anche se ne vengono più pezzi: se ne manca uno il video non è intero. */
+    val media get() = (clips.flatMap { listOfNotNull(it.file, it.second?.file) } + overlays.map { it.file } + sounds.map { it.file }).distinct()
+
+    /** Tutti i file del progetto: anche quelli che nel video non ci sono, ma servono a cambiare ancora le foto ([MadePhoto]). */
+    val files get() = (media + clips.flatMap { it.made?.files.orEmpty() } + overlays.flatMap { it.made?.files.orEmpty() }).distinct()
 
     /** Il file da cui viene tutto, se una ripresa appena fatta è com'è stata registrata (il primo pezzo può cominciare qualche istante dopo); null se bisogna montarla. */
     val asRecorded: File? get() = clips.firstOrNull()?.file?.takeIf {
@@ -50,10 +53,12 @@ data class VideoProject(
 
     /** Lo stesso montaggio, coi file che dà [to]. */
     fun withFiles(to: (File) -> File) = copy(
-        clips = clips.map { c -> c.copy(file = to(c.file), second = c.second?.let { it.copy(file = to(it.file)) }) },
+        clips = clips.map { c -> c.copy(file = to(c.file), second = c.second?.let { it.copy(file = to(it.file)) }, made = c.made?.to(to)) },
         sounds = sounds.map { it.copy(file = to(it.file)) },
-        overlays = overlays.map { it.copy(file = to(it.file)) },
+        overlays = overlays.map { it.copy(file = to(it.file), made = it.made?.to(to)) },
     )
+
+    private fun MadePhoto.to(to: (File) -> File) = MadePhoto(to(original), to(layers))
 }
 
 /** Da [start] a [end] di [file]; per una foto ([still]) contano solo come durata. */
@@ -69,8 +74,13 @@ data class Clip(
     val transition: Transition? = null,
     val sound: ClipSound = ClipSound(),
     val framing: FramingTrack? = null,
+    /** Solo per una foto: da dove viene, se è stata cambiata nell'editor avanzato. */
+    val made: MadePhoto? = null,
 ) {
     val length get() = end - start
+
+    /** I file che servono a questo pezzo. */
+    val files get() = listOfNotNull(file, second?.file) + made?.files.orEmpty()
 }
 
 /**
@@ -114,8 +124,11 @@ data class Overlay(
     val sound: ClipSound = ClipSound(),
     val effects: List<Effect> = emptyList(),
     val track: Int = Tracks.SECOND,
+    /** Come in [Clip.made]. */
+    val made: MadePhoto? = null,
 ) : PairTrack {
     val length get() = end - start
+    val files get() = listOf(file) + made?.files.orEmpty()
 
     /** Dove finisce nel montaggio. */
     val until get() = at + length

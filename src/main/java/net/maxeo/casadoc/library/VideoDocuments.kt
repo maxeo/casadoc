@@ -15,6 +15,7 @@ import net.maxeo.casadoc.format.Manifest
 import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.video.PhotoEdits
 import net.maxeo.casadoc.video.VideoDocument
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
@@ -70,8 +71,9 @@ private enum class Tracks { MOVED, COPIED, LEFT }
 
 // il casadoc estratto in una cartella di lavoro; [block] ha anche le riprese lasciate dov'erano, col nome che prendono nell'archivio, e
 // chiama la funzione che riceve quando ha messo il documento al suo posto
-private fun <T> Library.prepared(project: VideoProject, title: String, tracks: Tracks, progress: Progress, cover: CoverMaker,
+private fun <T> Library.prepared(given: VideoProject, title: String, tracks: Tracks, progress: Progress, cover: CoverMaker,
     block: (File, Map<String, File>, () -> Unit) -> T): T {
+    val project = PhotoEdits.whole(given, File::isFile)
     val files = project.files
     if (files.isEmpty() || files.any { !it.isFile }) throw CasadocException(UiText(R.string.studio_missing_export))
     val size = files.sumOf { it.length() }
@@ -144,10 +146,11 @@ private fun about(title: String, cover: Boolean) = buildString {
 }
 
 /**
- * Salva [project] nel suo documento. I file che non sono ancora suoi ci entrano copiati, e se ne dà il posto nuovo; [moved] sono quelli già
+ * Salva [given] nel suo documento. I file che non sono ancora suoi ci entrano copiati, e se ne dà il posto nuovo; [moved] sono quelli già
  * entrati prima. Gli altri allegati non si toccano: quelli che non servono più se ne vanno con [tidyVideo].
  */
-fun Library.saveVideo(project: VideoProject, moved: Map<File, File>, progress: Progress): Map<File, File> {
+fun Library.saveVideo(given: VideoProject, moved: Map<File, File>, progress: Progress): Map<File, File> {
+    val project = PhotoEdits.whole(given) { it.isFile || it in moved }
     val id = project.id
     val inside = File(content(id), "attachments")
     val outside = project.files.filter { it.parentFile != inside && it !in moved && it.isFile }

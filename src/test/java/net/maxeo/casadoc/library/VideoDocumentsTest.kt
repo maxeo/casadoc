@@ -164,6 +164,52 @@ class VideoDocumentsTest {
         assertEquals(before, all())
     }
 
+    /** Le foto cambiate nell'editor avanzato entrano con la foto di partenza e coi livelli, e se ne vanno insieme. */
+    @Test fun editedPhotosBringTheirParts() {
+        val (first, layers, result) = Triple(file("mare.jpg", Samples.JPEG), file("mare.ora", Samples.JPEG + 7), file("fatta.jpg", Samples.JPEG + 8))
+        val clip = Clip("f", result, 0, 2_000_000, still = true, made = MadePhoto(first, layers))
+        val id = create(VideoProject("p", "Prova", listOf(Clip("a", file("a.mp4"), 0, 2_000_000), clip)))
+        assertEquals(listOf("montaggio-2"), requires(id))
+        fun contents(p: VideoProject) = p.clips.last().let { c -> listOf(c.file, c.made!!.original, c.made!!.layers) }.map { it.readBytes().toList() }
+        val was = library.video(id)!!
+        assertEquals(listOf(result, first, layers).map { it.readBytes().toList() }, contents(was))
+        assertTrue(was.files.all { it.startsWith(library.open(id).folder) })
+        // cambiata ancora: i file nuovi entrano, quelli di prima restano finché si può annullare
+        val (two, more) = file("due.jpg", Samples.JPEG + 9) to file("due.ora", Samples.JPEG + 10)
+        val next = PhotoEdits.edited(was, "f", two, more)!!
+        val moved = library.saveVideo(next, emptyMap(), none)
+        assertEquals(6, library.open(id).manifest.attachments.size)
+        library.saveVideo(was, moved, none)
+        assertEquals(was.clips, library.video(id)!!.clips)
+        library.saveVideo(next, moved, none)
+        library.tidyVideo(id, cover)
+        assertEquals(4, library.open(id).manifest.attachments.size)
+        assertEquals(listOf(two, first, more).map { it.readBytes().toList() }, contents(library.video(id)!!))
+        // in un'altra libreria arriva intera
+        val out = File(temp.root, "x.casadoc").also { library.export(id, it) }
+        val other = Library(temp.newFolder("altra"))
+        assertEquals(contents(library.video(id)!!), contents(other.video((other.import(out.inputStream()) as ImportResult.Added).id)!!))
+        // tornando all'originale resta solo quella
+        library.saveVideo(PhotoEdits.original(library.video(id)!!, "f")!!, emptyMap(), none)
+        library.tidyVideo(id, cover)
+        assertEquals(2, library.open(id).manifest.attachments.size)
+        assertEquals(emptyList<String>(), requires(id))
+        assertArrayEquals(first.readBytes(), library.video(id)!!.clips.last().file.readBytes())
+    }
+
+    /** La foto di partenza tolta dal telefono non ferma il montaggio: resta il risultato. */
+    @Test fun aMissingOriginalDoesNotStopASave() {
+        val result = file("fatta.jpg", Samples.JPEG)
+        val made = MadePhoto(File(temp.root, "sparita.jpg"), file("mare.ora", Samples.JPEG + 7))
+        val p = VideoProject("p", "Prova", listOf(Clip("f", result, 0, 2_000_000, still = true, made = made)))
+        val id = create(p)
+        assertNull(library.video(id)!!.clips.single().made)
+        assertEquals(1, library.open(id).manifest.attachments.size)
+        library.saveVideo(p.copy(id = id), emptyMap(), none)
+        assertNull(library.video(id)!!.clips.single().made)
+        assertArrayEquals(result.readBytes(), library.video(id)!!.clips.single().file.readBytes())
+    }
+
     @Test fun takesMoveOnlyIfAllGoesWell() {
         val p = project()
         assertThrows(CancellationException::class.java) {
@@ -337,6 +383,17 @@ class VideoDocumentsTest {
             assertEquals(log, 0, code)
             assertFalse(log, "avviso" in log)
         }
+        // una foto cambiata nell'editor avanzato, coi suoi file; senza dichiararla o su un video non va
+        val photo = create(VideoProject("p", "Prova", listOf(Clip("f", file("fatta.jpg", Samples.JPEG), 0, 2_000_000, still = true, made = MadePhoto(file("mare.jpg", Samples.JPEG + 1), file("mare.ora", Samples.JPEG + 2))))))
+        verify(photo).let { (code, log) ->
+            assertEquals(log, 0, code)
+            assertFalse(log, "avviso" in log)
+        }
+        change(photo, "\"still\":true", "\"still\":false")
+        assertEquals(1, verify(photo).first)
+        change(photo, "\"still\":false", "\"still\":true")
+        require(photo)
+        assertEquals(1, verify(photo).first)
         // due pezzi uno sull'altro nella stessa traccia, e tracce non dichiarate
         change(more, "\"track\":2", "\"track\":1")
         assertEquals(1, verify(more).first)
