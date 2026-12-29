@@ -3,6 +3,7 @@
 *.png binary
 *.jar binary
 *.aar binary
+*.tflite binary
 # test samples: byte for byte
 src/androidTest/assets/** binary
 src/test/resources/photo/** binary
