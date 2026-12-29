@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui.studio
 
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -42,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -64,6 +66,11 @@ import net.maxeo.casadoc.EditorSession
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.photoedit.Filter
+import net.maxeo.casadoc.photoedit.Trick
+import net.maxeo.casadoc.retouch.Mood
+import net.maxeo.casadoc.ui.photoedit.label
+import net.maxeo.casadoc.video.Graded
 import net.maxeo.casadoc.studio.LookPictures
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.IconAction
@@ -122,10 +129,13 @@ internal fun EffectPanel(s: EditorSession, editing: EffectEditing, sources: Sour
             }
         }
         Group(R.string.studio_fx_colors, COLORS, editing, samples)
+        GradeChoices(editing, samples)
         Group(R.string.studio_fx_picture, if (shots.keyed) PICTURE + EffectKind.KEY else PICTURE, editing, samples)
+        StyleChoices(editing, samples)
         val kind = editing.current ?: return@Column
         val effect = editing.at(kind) ?: return@Column
-        Settings(effect, editing, if (shots.subject == 1) shots.front == 1 else shots.front != null)
+        if (kind == EffectKind.GRADE) GradeSettings(effect, editing, samples)
+        else Settings(effect, editing, if (shots.subject == 1) shots.front == 1 else shots.front != null)
     }
 }
 
@@ -140,8 +150,8 @@ private fun Side(index: Int, label: String, on: Boolean, choose: () -> Unit) {
     }
 }
 
-/** Le miniature, per tipo; [background] è il colore da cui si comincia per toglierlo. */
-private class Samples(val pictures: Map<EffectKind, ImageBitmap>, val background: Int?)
+/** Le miniature, per tipo, per filtro e per stile; [frame] è il fotogramma com'è, [background] il colore da cui si comincia per toglierlo. */
+internal class Samples(val pictures: Map<EffectKind, ImageBitmap>, val background: Int?, val frame: Bitmap, val moods: Map<Mood, ImageBitmap>, val styles: Map<Trick, ImageBitmap>)
 
 private const val SAMPLE = 256
 
@@ -151,17 +161,22 @@ private fun samples(sources: Sources, shots: Shots, aspect: Float): Samples? {
     val frame = shots.frame(sources, shots.subject, picture, SAMPLE) ?: return null
     val kinds = COLORS + PICTURE
     // piene, così si riconoscono anche in piccolo
-    val made = LookPictures.render(frame, kinds.map { listOf(Effect(it, 0, 1)) }, picture, at)
-    val all = kinds.zip(made.map { it.asImageBitmap() }).toMap()
-    if (!shots.keyed) return Samples(all, null)
+    val looks = kinds.map { listOf(Effect(it, 0, 1)) } + Mood.entries.map { listOf(Effect(EffectKind.GRADE, 0, 1, grade = listOf(Graded(Filter(it))))) } +
+        EffectKind.STYLES.map { listOf(Effect(EffectKind.STYLE, 0, 1, style = it)) }
+    val made = LookPictures.render(frame, looks, picture, at).map { it.asImageBitmap() }
+    val all = kinds.zip(made).toMap()
+    val moods = Mood.entries.zip(made.drop(kinds.size)).toMap()
+    val styles = EffectKind.STYLES.zip(made.drop(kinds.size + moods.size)).toMap()
+    fun samples(pictures: Map<EffectKind, ImageBitmap>, background: Int?) = Samples(pictures, background, frame, moods, styles)
+    if (!shots.keyed) return samples(all, null)
     val top = if (shots.subject == 1) 1 else shots.front ?: 1
     val shape = sources.aspect(shots.file(top)) ?: aspect
-    val upper = shots.frame(sources, top, picture, SAMPLE) ?: return Samples(all, null)
+    val upper = shots.frame(sources, top, picture, SAMPLE) ?: return samples(all, null)
     val lower = shots.frame(sources, 1 - top, picture, SAMPLE)
     val color = KeyColors.background(upper, shape)
     val cut = LookPictures.render(upper, listOf(Effect(EffectKind.KEY, 0, 1, key = ColorKey(color ?: ColorKey.GREEN))), shape, at)
     val both = (lower ?: frame).copy(android.graphics.Bitmap.Config.ARGB_8888, true).also { Canvas(it).drawBitmap(cut, 0f, 0f, null) }
-    return Samples(all + (EffectKind.KEY to both.asImageBitmap()), color)
+    return samples(all + (EffectKind.KEY to both.asImageBitmap()), color)
 }
 
 @Composable
@@ -175,7 +190,12 @@ private fun Group(title: Int, kinds: List<EffectKind>, editing: EffectEditing, s
 }
 
 @Composable
-private fun Tile(kind: EffectKind, on: Boolean, current: Boolean, picture: ImageBitmap?, choose: () -> Unit) {
+private fun Tile(kind: EffectKind, on: Boolean, current: Boolean, picture: ImageBitmap?, choose: () -> Unit) =
+    PictureTile(stringResource(effectName(kind)), on, current, picture, StyleIcon.takeIf { kind == EffectKind.COLOR }, choose)
+
+/** Un riquadro da scegliere: la miniatura, col suo nome sotto; [icon] sta nel mezzo di quelle che da sole non cambiano. */
+@Composable
+internal fun PictureTile(name: String, on: Boolean, current: Boolean, picture: ImageBitmap?, icon: ImageVector? = null, choose: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     val colors = MaterialTheme.colorScheme
     val active = stringResource(R.string.studio_fx_on)
@@ -185,10 +205,10 @@ private fun Tile(kind: EffectKind, on: Boolean, current: Boolean, picture: Image
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().height(56.dp).background(Color.Black)) {
                 if (picture != null) Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                if (kind == EffectKind.COLOR) Icon(StyleIcon, null, Modifier.align(Alignment.Center).background(Color.Black.copy(alpha = .5f), RoundedCornerShape(14.dp)).padding(4.dp).size(20.dp), Color.White)
+                if (icon != null) Icon(icon, null, Modifier.align(Alignment.Center).background(Color.Black.copy(alpha = .5f), RoundedCornerShape(14.dp)).padding(4.dp).size(20.dp), Color.White)
                 if (on) Icon(Icons.Check, null, Modifier.align(Alignment.TopEnd).padding(4.dp).background(colors.primary, RoundedCornerShape(10.dp)).padding(3.dp).size(14.dp), colors.onPrimary)
             }
-            Text(stringResource(effectName(kind)), Modifier.padding(horizontal = 6.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium.copy(hyphens = Hyphens.Auto), textAlign = TextAlign.Center)
+            Text(name, Modifier.padding(horizontal = 6.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium.copy(hyphens = Hyphens.Auto), textAlign = TextAlign.Center)
         }
     }
 }
@@ -196,7 +216,7 @@ private fun Tile(kind: EffectKind, on: Boolean, current: Boolean, picture: Image
 @Composable
 private fun Settings(effect: Effect, editing: EffectEditing, framed: Boolean) =
     Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        Text(stringResource(effectName(effect.kind)), Modifier.padding(horizontal = 16.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(if (effect.kind == EffectKind.STYLE) effect.style.label else effectName(effect.kind)), Modifier.padding(horizontal = 16.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         val finish = { editing.settle(commit = true) }
         if (effect.kind == EffectKind.COLOR) {
             val t = effect.tuning
@@ -219,6 +239,7 @@ private fun Settings(effect: Effect, editing: EffectEditing, framed: Boolean) =
             Setting(R.string.studio_fx_spill, k.spill, 0f..1f, { editing.attempt(effect.copy(key = k.copy(spill = it))) }, finish)
         }
         Setting(R.string.studio_fx_amount, effect.amount, 0f..1f, { editing.attempt(effect.copy(amount = it)) }, finish)
+        if (effect.kind == EffectKind.STYLE) Setting(R.string.photoedit_effect_size, effect.size, 0f..1f, { editing.attempt(effect.copy(size = it)) }, finish)
         SheetRow(Icons.Trash, stringResource(R.string.studio_fx_remove)) { editing.remove() }
     }
 

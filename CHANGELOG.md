@@ -5,6 +5,7 @@ The section of a version becomes the notes of its GitHub release.
 ## 0.4.14
 
 - Taking the pages of a PDF with the camera you can now pick an effect: Clean, Greys, Black and white or Vivid colors. The photo is kept as you took it, so you can change or remove the effect later from the pages, where “Document” is now called “Clean”
+- Videos can use the photo editor’s colors: filters, light, levels, curves and the other adjustments, plus four drawing styles (dots, sketch, posterise and tiles). You find them under Effects
 
 ## 0.4.13
 

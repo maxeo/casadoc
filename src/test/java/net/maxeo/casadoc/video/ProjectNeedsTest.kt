@@ -27,7 +27,7 @@ class ProjectNeedsTest {
             listOf(PairMove(900_000, PairLook(PairLayout.HALVES, split = .4f, tilt = 30f, opacity = .8f))), effects = listOf(Effect(EffectKind.BLUR, 0, s)))
         VideoProject("0a-1", "Vacanze «2026»", listOf(
             Clip("c1", File("a.mp4"), 0, 2 * s, second = pair, effects = listOf(Effect(EffectKind.SEPIA, 100_000, 900_000)), sound = ClipSound(-6.5f, clean = true)),
-            Clip("c2", File("a.mp4"), 3 * s, 4 * s, effects = EffectKind.entries.map { Effect(it, 3 * s, 4 * s, .4f, if (it == EffectKind.COLOR) ColorTuning(.1f, -.2f, .3f, -1f) else ColorTuning(),
+            Clip("c2", File("a.mp4"), 3 * s, 4 * s, effects = EffectKind.entries.filter { it <= EffectKind.KEY }.map { Effect(it, 3 * s, 4 * s, .4f, if (it == EffectKind.COLOR) ColorTuning(.1f, -.2f, .3f, -1f) else ColorTuning(),
                 if (it == EffectKind.KEY) ColorKey(0x12AB34, .3f, .1f, 1f) else ColorKey()) }, transition = Transition(TransitionKind.WIPE, 400_000),
                 framing = FramingTrack(Framing(), listOf(FramingMove(3_500_000, Framing(.2f, .3f, 1.5f))))),
             Clip("c3", File("c.jpg"), 0, 3 * s, still = true),
