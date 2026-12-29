@@ -265,17 +265,29 @@ class PhotoEditor(private val model: AppViewModel) {
     }
 
     /** Il ritocco veloce [e] continua qui: ritaglio e colori restano da cambiare. */
-    fun open(e: PhotoEditing) = ready {
+    fun open(e: PhotoEditing, with: List<Uri> = emptyList()) = ready {
         val retouch = e.now
         begin(UiText(R.string.retouch_opening), copy = true) { store, folder, progress ->
             val ref = PhotoFiles.bring(app, e.photo, store, e.photo.wide, progress, e.points(retouch))
             val exif = e.photo.data.exif?.bytes?.also { File(folder, "exif.bin").writeBytes(it) }
             PhotoFiles.project(ref, retouch, e.photo.wide, tr(R.string.photoedit_layer_photo), tr(R.string.photoedit_light), retouch.look.mood?.let { tr(it.label) }.orEmpty()) to DraftInfo(e.target.item.title, place(e.target), exif = exif != null, changed = true)
         }
+        adding(with)
+    }
+
+    /** Apre [target], foto semplice o coi livelli, e appena è aperta ci mette sopra le immagini [with]. */
+    fun openAdding(target: RetouchTarget, with: List<Uri>) {
+        if (SaveFormat.ofLayers(target.file) != null) open(target, with)
+        else model.task { open(model.waiting(UiText(R.string.retouch_opening)) { PhotoEditing(app, target, RetouchPhoto.open(app, target.file)) }, with) }
+    }
+
+    // dopo «ready», che può aspettare la risposta su una modifica rimasta a metà; se l'apertura non riesce la sessione non c'è
+    private fun adding(with: List<Uri>) {
+        if (with.isNotEmpty()) opening?.invokeOnCompletion { if (session != null) add(with) }
     }
 
     /** Un file coi suoi livelli. */
-    fun open(target: RetouchTarget) = ready {
+    fun open(target: RetouchTarget, with: List<Uri> = emptyList()) = ready {
         begin(UiText(R.string.photoedit_opening_layers), copy = false) { store, _, progress ->
             if (!target.file.isFile) throw FileProblem(UiText(R.string.common_file_gone))
             val opened = LayerFiles.open(target.file, store) { progress.step((it * 1000).toLong(), 1000, "") }
@@ -286,6 +298,7 @@ class PhotoEditor(private val model: AppViewModel) {
             val own = o.lost.isEmpty() && !model.retouching.passing(target) && target.file.extension.lowercase() == format?.extension
             named to DraftInfo(target.item.title, place(target), if (own) place(target) else null, format, if (own) Drafts.stamp(target.file) else null, o.lost)
         }
+        adding(with)
     }
 
     private fun place(t: RetouchTarget): PhotoPlace {

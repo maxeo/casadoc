@@ -14,6 +14,7 @@ Apache License 2.0
   PdfBox-Android                           Tom Roush; The Apache Software Foundation
   OkHttp, Okio                             Square, Inc.
   Tink                                     Google LLC
+  ZXing core (reading codes)               ZXing authors
   SMBJ, ASN-One                            Jeroen van Erp, SMBJ Contributors
   Mbed TLS (in libarchive-android)         The Mbed TLS Contributors; used under Apache-2.0
   EffectCraft (formulas of video effects)  ArtCraft Team and the EffectCraft contributors; modified, used under Apache-2.0

@@ -31,9 +31,9 @@ object DatabaseReader {
         }
     }
 
-    internal fun workbook(file: File, pieceCells: Int = PlainCells.PIECE_CELLS, maxPages: Int = MAX_PAGES): Workbook = workbook(file.content(), pieceCells, maxPages)
+    internal fun workbook(file: File, pieceCells: Int = PlainCells.pieceCells, maxPages: Int = MAX_PAGES): Workbook = workbook(file.content(), pieceCells, maxPages)
 
-    internal fun workbook(file: Content, pieceCells: Int = PlainCells.PIECE_CELLS, maxPages: Int = MAX_PAGES): Workbook {
+    internal fun workbook(file: Content, pieceCells: Int = PlainCells.pieceCells, maxPages: Int = MAX_PAGES): Workbook {
         val database = SqliteFile.open(file)
         try {
             return Contents(database, pieceCells, maxPages).workbook()
