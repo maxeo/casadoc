@@ -18,7 +18,7 @@ L'app usa questi dati sul telefono, per le funzioni che scegli di usare.
 | File che apri o condividi da altre app | Mostrarli o aggiungerli ai tuoi documenti | Quando li apri con CasaDoc |
 | Elenco delle app installate, con permessi e dimensioni | La schermata Applicazioni: vedere, disinstallare, estrarre l'APK | Quando apri Applicazioni, Pulizia o un APK |
 | Dati di utilizzo delle app | Mostrare l'ultimo uso e lo spazio occupato | Solo se dai l'accesso nelle impostazioni di Android |
-| Fotocamera | Scattare foto e registrare video. Con due fotocamere può seguire il volto per tenerlo al centro: lo trova il telefono, senza riconoscere chi è | Solo mentre è aperta la schermata della fotocamera |
+| Fotocamera | Scattare foto, registrare video e leggere i codici. Con due fotocamere può seguire il volto per tenerlo al centro: lo trova il telefono, senza riconoscere chi è | Solo mentre è aperta la schermata della fotocamera |
 | Microfono | Registrare l’audio, i video e la tua voce sopra un video, e mostrare il livello del suono prima della ripresa | Durante le registrazioni che avvii tu e mentre è aperta la fotocamera di CasaDoc, se dai il permesso |
 | Rete | I collegamenti a server e servizi cloud, e sapere se la connessione è a consumo per non scaricare file interi solo per le anteprime; i file di esempio; la pagina «Dal computer» sulla rete locale | Solo per i collegamenti che aggiungi tu, per gli esempi quando li chiedi e per «Dal computer» finché è acceso |
 

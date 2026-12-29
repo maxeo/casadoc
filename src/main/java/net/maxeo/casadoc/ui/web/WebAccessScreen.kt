@@ -106,8 +106,7 @@ internal fun WebAccessScreen(model: AppViewModel) {
             start()
         }
     }
-    val reader = CodeReader.view
-    if (scanning && reader != null) reader({ text ->
+    if (scanning) ScanScreen({ text ->
         scanning = false
         val guest = web.scanned(text)
         model.say(if (guest == null) UiText(R.string.web_bad_code) else UiText(R.string.web_connected, "${guest.name}, ${guest.address}"))

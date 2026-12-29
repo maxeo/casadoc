@@ -41,6 +41,7 @@
     <string name="web_shut_code">On peut toujours entrer en scannant le code.</string>
     <string name="web_reopen">Réactiver le mot de passe</string>
     <string name="web_no_camera">Sans appareil photo, on entre avec un mot de passe.</string>
+    <string name="web_camera_failed">L\'appareil photo ne s\'ouvre pas. On peut entrer avec un mot de passe.</string>
     <string name="web_held">«\u00A0%1$s\u00A0» est ouvert sur le téléphone\u00A0: fermez-le d\'abord.</string>
     <string name="web_not_from_here">«\u00A0%1$s\u00A0» ne peut pas être modifié d\'ici.</string>
     <string name="web_backup_inside">«\u00A0%1$s\u00A0» est une sauvegarde ou en contient une\u00A0: elles s\'utilisent uniquement sur le téléphone.</string>

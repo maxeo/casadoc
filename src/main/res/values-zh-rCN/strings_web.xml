@@ -41,6 +41,7 @@
     <string name="web_shut_code">仍可通过扫描二维码进入。</string>
     <string name="web_reopen">重新启用密码</string>
     <string name="web_no_camera">没有相机时，请用密码进入。</string>
+    <string name="web_camera_failed">无法打开相机。可以使用密码进入。</string>
     <string name="web_held">“%1$s”已在手机上打开，请先关闭。</string>
     <string name="web_not_from_here">无法从这里更改“%1$s”。</string>
     <string name="web_backup_inside">“%1$s”是备份或包含备份：备份只能在手机上使用。</string>

@@ -53,7 +53,7 @@ class AccessTest {
 
     @Test fun onlyOurCodes() {
         val (secret, code) = page()
-        for (bad in listOf("", "https://example.com", code.removePrefix(Access.PREFIX), Access.PREFIX, code + "x", code.dropLast(1), Access.PREFIX + secret, code.uppercase())) assertNull(bad, access.scanned(bad))
+        for (bad in listOf("", "https://example.com", code.removePrefix(Access.PREFIX), Access.PREFIX, code + "x", code.dropLast(1), Access.PREFIX + secret, code.uppercase(), " $code", "$code\n", code.dropLast(1) + "à", "https://example.com/$code")) assertNull(bad, access.scanned(bad))
         assertFalse("il codice non contiene il segreto", secret in code)
         assertTrue(access.guests.isEmpty())
     }

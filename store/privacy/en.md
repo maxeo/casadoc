@@ -18,7 +18,7 @@ The app uses this data on your phone, for the features you choose to use.
 | Files you open or share from other apps | Showing them or adding them to your documents | When you open them with CasaDoc |
 | List of installed apps, with permissions and sizes | The Apps screen: viewing, uninstalling, extracting the APK | When you open Apps, Cleanup or an APK |
 | App usage data | Showing last use and space taken | Only if you grant access in Android settings |
-| Camera | Taking photos and recording videos. With two cameras it can follow a face to keep it centered: your phone finds it, without recognizing who it is | Only while the camera screen is open |
+| Camera | Taking photos, recording videos and reading codes. With two cameras it can follow a face to keep it centered: your phone finds it, without recognizing who it is | Only while the camera screen is open |
 | Microphone | Recording audio, videos and your voice over a video, and showing the audio level before filming | During recordings that you start and while the CasaDoc camera is open, if you allow it |
 | Network | Connections to servers and cloud services, and knowing whether the connection is metered so that whole files are not downloaded just for previews; the sample files; the “From your computer” page on the local network | Only for the connections you add, for the samples when you ask for them, and for “From your computer” while it is on |
 

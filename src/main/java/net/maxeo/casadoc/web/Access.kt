@@ -114,7 +114,7 @@ class Access(
     fun scanned(text: String): Guest? {
         val guest = synchronized(lock) {
             tidy()
-            if (!text.startsWith(PREFIX)) return null
+            if (!isCode(text)) return null
             val p = pages.values.firstOrNull { same(it.code, text.removePrefix(PREFIX)) } ?: return null
             if (p.used || p.guest != null) return null
             enter(p) ?: return null
@@ -255,6 +255,12 @@ class Access(
         private const val PAGES_EACH = 5
         private const val ASKING = 3
         private const val GUESTS = 12
+
+        // 20 byte a caso, scritti come li scrive [secret]
+        private val CODE = Regex(Regex.escape(PREFIX) + "[A-Za-z0-9_-]{27}")
+
+        /** [text] ha la forma esatta di un codice della pagina; se vale ancora lo dice [scanned]. */
+        fun isCode(text: String) = CODE.matches(text)
 
         private fun digest(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray())
 

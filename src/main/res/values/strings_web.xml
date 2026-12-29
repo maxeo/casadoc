@@ -41,6 +41,7 @@
     <string name="web_shut_code">You can still get in by scanning the code.</string>
     <string name="web_reopen">Turn the password back on</string>
     <string name="web_no_camera">Without the camera, get in with a password.</string>
+    <string name="web_camera_failed">The camera doesn\'t open. You can get in with a password.</string>
     <string name="web_held">“%1$s” is open on the phone: close it first.</string>
     <string name="web_not_from_here">“%1$s” can\'t be changed from here.</string>
     <string name="web_backup_inside">“%1$s” is or contains a backup: backups are only used on the phone.</string>

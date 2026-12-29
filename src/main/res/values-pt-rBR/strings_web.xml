@@ -41,6 +41,7 @@
     <string name="web_shut_code">Ainda dá para entrar escaneando o código.</string>
     <string name="web_reopen">Reativar a senha</string>
     <string name="web_no_camera">Sem câmera, entre com uma senha.</string>
+    <string name="web_camera_failed">A câmera não abre. É possível entrar com uma senha.</string>
     <string name="web_held">“%1$s” está aberto no telefone: feche-o primeiro.</string>
     <string name="web_not_from_here">“%1$s” não pode ser alterado por aqui.</string>
     <string name="web_backup_inside">“%1$s” é um backup ou contém um: eles só são usados no telefone.</string>

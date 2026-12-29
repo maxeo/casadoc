@@ -41,6 +41,7 @@
     <string name="web_shut_code">コードを読み取れば引き続き入れます。</string>
     <string name="web_reopen">パスワードを再び有効にする</string>
     <string name="web_no_camera">カメラが使えない場合は、パスワードで入ります。</string>
+    <string name="web_camera_failed">カメラを開けません。パスワードで入ることができます。</string>
     <string name="web_held">「%1$s」はスマートフォンで開いています。先に閉じてください。</string>
     <string name="web_not_from_here">「%1$s」はここからは変更できません。</string>
     <string name="web_backup_inside">「%1$s」はバックアップか、バックアップを含んでいます。バックアップはスマートフォンでのみ使えます。</string>

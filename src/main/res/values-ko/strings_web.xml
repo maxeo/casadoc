@@ -41,6 +41,7 @@
     <string name="web_shut_code">코드를 스캔하면 계속 들어올 수 있습니다.</string>
     <string name="web_reopen">비밀번호 다시 켜기</string>
     <string name="web_no_camera">카메라가 없으면 비밀번호로 들어옵니다.</string>
+    <string name="web_camera_failed">카메라가 열리지 않습니다. 비밀번호로 들어올 수 있습니다.</string>
     <string name="web_held">휴대전화에서 “%1$s”이(가) 열려 있습니다. 먼저 닫으세요.</string>
     <string name="web_not_from_here">“%1$s”은(는) 여기서 변경할 수 없습니다.</string>
     <string name="web_backup_inside">“%1$s”은(는) 백업이거나 백업을 포함합니다. 백업은 휴대전화에서만 사용할 수 있습니다.</string>

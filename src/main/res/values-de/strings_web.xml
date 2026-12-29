@@ -41,6 +41,7 @@
     <string name="web_shut_code">Mit dem Code zum Scannen kommt man weiterhin hinein.</string>
     <string name="web_reopen">Passwort reaktivieren</string>
     <string name="web_no_camera">Ohne Kamera geht es mit einem Passwort.</string>
+    <string name="web_camera_failed">Die Kamera lässt sich nicht öffnen. Du kannst mit einem Passwort hineinkommen.</string>
     <string name="web_held">„%1$s“ ist auf dem Telefon geöffnet: Schließe es zuerst.</string>
     <string name="web_not_from_here">„%1$s“ lässt sich von hier aus nicht ändern.</string>
     <string name="web_backup_inside">„%1$s“ ist oder enthält eine Sicherung: Sicherungen werden nur auf dem Telefon verwendet.</string>

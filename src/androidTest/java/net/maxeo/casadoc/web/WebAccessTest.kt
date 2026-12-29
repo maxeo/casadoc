@@ -16,6 +16,8 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.VaultAsk
+import net.maxeo.casadoc.code.FoundCode
+import net.maxeo.casadoc.code.Gray
 import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
@@ -24,7 +26,10 @@ import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.smoke.Samples
 import net.maxeo.casadoc.vault.VaultLevel
+import net.maxeo.casadoc.ui.web.CodeReader
 import net.maxeo.casadoc.vault.clearPhoneKeys
+import net.maxeo.casadoc.view.card.barcode.Barcode
+import net.maxeo.casadoc.code.CodeReader as Reader
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -375,12 +380,55 @@ class WebAccessTest {
         repeat(3) { wrong() }
         Thread.sleep(6_000)
         assertFalse("una volta sola", told())
-        // un codice inquadrato fa entrare ancora
-        cookie = ""
-        val page = send("/api/page", "{}".toByteArray())
-        assertFalse(page.text, "shut" in page.text)
+        assertTrue("nemmeno quella giusta", "shut" in post("/api/login", JsonObject("password" to JsonText(app.web.state.value.password!!))).text)
+        scanned()
         ask { app.web.reopen() }
         login()
+    }
+
+    /** Un codice come lo vede la fotocamera: [rows] disegnato, col bordo bianco. */
+    private fun seen(rows: List<String>): List<FoundCode> {
+        val dot = 6
+        val side = (rows.size + 8) * dot
+        return Reader.read(Gray(side, side, ByteArray(side * side) { i ->
+            if (rows.getOrNull(i / side / dot - 4)?.getOrNull(i % side / dot - 4) == '1') 0 else -1
+        }))
+    }
+
+    /** Dal disegno che la pagina mostra all'ingresso, con lo stesso lettore della fotocamera. */
+    private fun scanned() {
+        var waiting = ""
+        fun page(path: String): Pair<JsonObject, HttpURLConnection> {
+            val c = URL(base + path).openConnection() as HttpURLConnection
+            c.setRequestProperty("Origin", base)
+            c.setRequestProperty("Content-Type", "application/json")
+            if (waiting.isNotEmpty()) c.setRequestProperty("Cookie", waiting)
+            c.doOutput = true
+            c.outputStream.use { it.write("{}".toByteArray()) }
+            return Json.parse(String(c.inputStream.use { it.readBytes() })) as JsonObject to c
+        }
+        val (shown, c) = page("/api/page")
+        waiting = c.headerFields["Set-Cookie"]!!.first { it.startsWith("casadoc-out") }.substringBefore(';')
+        val code = seen((shown["code"] as JsonArray).items.map { it.text!! }).single()
+        assertTrue(CodeReader.ours(code))
+        assertNotNull(ask { app.web.scanned(code.text) })
+        assertNull("una volta sola", ask { app.web.scanned(code.text) })
+        val (inside, entered) = page("/api/claim")
+        sign = inside["sign"].text ?: error("non è entrato")
+        cookie = entered.headerFields["Set-Cookie"]!!.first { it.startsWith("casadoc-in") }.substringBefore(';')
+        assertEquals(200, get("/api/list", "at" to "docs").status)
+    }
+
+    /** I codici di altri non arrivano nemmeno a «Dal computer». */
+    @Test fun onlyTheCodeOfThePageCounts() {
+        fun drawn(text: String) = Barcode.QR.modules(text.toByteArray())!!.let { m -> (0 until m.height).map { y -> (0 until m.width).joinToString("") { x -> if (m[x, y]) "1" else "0" } } }
+        for (other in listOf("https://example.invalid/casadoc-web:" + "a".repeat(27), "casadoc-web:", "casadoc-web:" + "a".repeat(26), "casadoc-web:" + "a".repeat(28), "WIFI:S:casa;T:WPA;P:segreta;;")) {
+            val code = seen(drawn(other)).single()
+            assertEquals(other, code.text)
+            assertFalse(other, CodeReader.ours(code))
+        }
+        assertTrue(CodeReader.ours(seen(drawn("casadoc-web:" + "a".repeat(27))).single()))
+        scanned()
     }
 
     /** Quello che è aperto in un editor sul telefono non si tocca dal computer. */
