@@ -140,11 +140,7 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: Content, action
                 var damaged: DamagedException? = null
                 var whole = true
                 try {
-                    guarded({ unpack(it, what, place) }) {
-                        if (what.entries == null) {
-                            whole = a.extractAll("", folder, progress)
-                        } else a.extract(what.entries, folder, progress)
-                    }
+                    whole = guarded({ unpack(it, what, place) }) { if (what.entries == null) a.extractAll("", folder, progress) else a.extract(what.entries, folder, progress) }
                 } catch (e: DamagedException) {
                     if (folder.walk().none { it.isFile }) throw e
                     damaged = e

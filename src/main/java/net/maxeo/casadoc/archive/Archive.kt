@@ -65,8 +65,11 @@ interface Archive : Closeable {
      */
     fun extractAll(path: String, folder: File, progress: Progress): Boolean
 
-    /** Come [extractAll], per dei file e delle cartelle scelti tutti nella stessa cartella dell'archivio. */
-    fun extract(entries: List<ArchiveEntry>, folder: File, progress: Progress)
+    /**
+     * Come [extractAll], per dei file e delle cartelle scelti tutti nella stessa cartella dell'archivio; ma delle cartelle escono solo i file che
+     * si mostrano, e se potrebbero essercene altri dà falso.
+     */
+    fun extract(entries: List<ArchiveEntry>, folder: File, progress: Progress): Boolean
 }
 
 /** Gli archivi che si possono creare; [about] dice a che cosa va bene ognuno. */

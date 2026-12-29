@@ -63,22 +63,30 @@ internal abstract class TreeArchive(protected val tree: EntryTree, final overrid
 
     final override fun extractAll(path: String, folder: File, progress: Progress): Boolean {
         if (path.isEmpty() && beyond) return runWhole(folder, progress)
-        run(tree.under(path), if (path.isEmpty()) 0 else path.count { it == '/' } + 1, folder, progress)
-        return !truncated
+        return run(tree.under(path), if (path.isEmpty()) 0 else path.count { it == '/' } + 1, folder, progress) && !truncated
     }
 
-    final override fun extract(entries: List<ArchiveEntry>, folder: File, progress: Progress) = run(tree.of(entries), entries.firstOrNull()?.path?.count { it == '/' } ?: 0, folder, progress)
+    final override fun extract(entries: List<ArchiveEntry>, folder: File, progress: Progress): Boolean =
+        run(tree.of(entries), entries.firstOrNull()?.path?.count { it == '/' } ?: 0, folder, progress) && !(truncated && entries.any { it.folder })
 
-    private fun run(items: List<Item>, skip: Int, folder: File, progress: Progress) {
+    /** Falso se le cartelle sono troppe: escono i file di quelle che ci sono state, non un albero vuoto. */
+    private fun run(items: List<Item>, skip: Int, folder: File, progress: Progress): Boolean {
         val files = items.filterIsInstance<FileItem>()
         val out = Extraction(folder, skip, files.sumOf { it.size }, progress)
         out.undoing {
-            for (f in items) if (f is Folder) out.folder(f)
+            fun fits(f: Folder) = try {
+                out.folder(f)
+                true
+            } catch (e: CasadocException) {
+                if (!out.crowded) throw e
+                false
+            }
+            for (f in items) if (f is Folder && !fits(f)) break
             val reached = BitSet()
             try {
                 each(files) { item, open ->
                     reached.set(item.index)
-                    out.file(item, open)
+                    if (fits(item.parent!!)) out.file(item, open)
                 }
             } catch (e: StorageException) {
                 throw e
@@ -88,6 +96,7 @@ internal abstract class TreeArchive(protected val tree: EntryTree, final overrid
             out.lost(files.filter { !reached[it.index] })
         }
         out.finish()
+        return !out.crowded
     }
 
     /** «Estrai tutto» di un archivio che nell'elenco non ci sta: si scorre voce per voce, e una difesa ferma senza buttare quello che è già uscito. */

@@ -199,6 +199,50 @@ class ManyEntriesTest {
         assertFalse(File(out, "ultimo.txt").exists())
     }
 
+    /** Anche quando l'elenco è intero: escono i file di tutte le cartelle che ci sono state, non un albero vuoto. */
+    @Test(timeout = 600_000) fun tooManyFoldersInTheListStillGiveTheirFiles() {
+        val out = File(temp.root, "dentro")
+        // le ultime cartelle sono solo nominate dai file: si fanno quando tocca a loro
+        val names = Array(49_990) { "c$it/" } + Array(50) { "f$it/x.txt" } + arrayOf("c7/x.txt", "ultimo.txt")
+        Archives.open(zip(*names)).use { a ->
+            assertFalse(a.truncated)
+            assertFalse(a.extractAll("", out, Progress()))
+        }
+        assertEquals(50_001, out.list()!!.size)
+        assertEquals(12, out.walk().count { it.isFile })
+        assertEquals("n50040", File(out, "c7/x.txt").readText())
+        assertTrue(File(out, "f9/x.txt").exists() && File(out, "ultimo.txt").exists())
+        assertFalse(File(out, "f10").exists())
+    }
+
+    @Test(timeout = 600_000) fun tooManyChosenFoldersStillGiveTheirFiles() {
+        val out = temp.newFolder("dentro")
+        File(out, "mio.txt").writeText("mio")
+        Archives.open(zip(*Array(50_010) { "p/c$it/" }, "p/c7/x.txt", "p/c50009/x.txt", "p/ultimo.txt")).use { a ->
+            lateinit var progress: Progress
+            progress = Progress { _, _, name -> if (name == "ultimo.txt") progress.cancel() }
+            assertThrows(CancellationException::class.java) { a.extract(a.list("p"), out, progress) }
+            assertEquals(listOf("mio.txt"), tree(out))
+            assertFalse(a.extract(a.list("p"), out, Progress()))
+        }
+        assertEquals(50_002, out.list()!!.size)
+        assertTrue(File(out, "c7/x.txt").exists() && File(out, "ultimo.txt").exists())
+        assertFalse(File(out, "c50009").exists())
+    }
+
+    /** Di una cartella l'elenco tagliato può non avere tutti i file; un file scelto invece c'è o non c'è. */
+    @Test fun chosenFoldersOfATruncatedListMayMissFiles() {
+        val file = zip("a/1.txt", "b.txt", "a/2.txt")
+        for ((max, whole) in listOf(2 to false, 3 to true)) open(file, max).use { a ->
+            val (folder, single) = a.list("")
+            assertEquals(!whole, a.truncated)
+            assertEquals(whole, a.extract(listOf(folder), File(temp.root, "cartella$max"), Progress()))
+            assertEquals(whole, a.extract(listOf(folder, single), File(temp.root, "insieme$max"), Progress()))
+            assertTrue(a.extract(listOf(single), File(temp.root, "file$max"), Progress()))
+            assertTrue(a.extract(a.list("a").take(1), File(temp.root, "dentro$max"), Progress()))
+        }
+    }
+
     @Test fun packedNamesAreASet() {
         val random = Random(3)
         val names = PackedNames()
