@@ -108,6 +108,8 @@ android {
 
     packaging {
         resources.excludes += setOf("META-INF/*.version", "kotlin/**", "DebugProbesKt.bin")
+        // LiteRT sulla scheda grafica: 6,7 MB, e qui si usa solo il processore
+        jniLibs.excludes += "**/libLiteRtClGlAccelerator.so"
     }
 }
 
@@ -205,6 +207,9 @@ dependencies {
     implementation("com.google.mlkit:text-recognition-korean:16.0.1")
     // lo scanner di documenti di Google: qui c'è solo chi lo apre, il resto sta nei servizi di Google del telefono
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
+    // LiteRT, per i modelli dentro l'app (vision/). La 2.1.3 è l'ultima che Kotlin 2.1 sa leggere: dalla 2.1.4 ci vuole il 2.2. Quello che si
+    // porta dietro serve solo a scaricare modelli dal Play Store
+    implementation("com.google.ai.edge.litert:litert:2.1.3") { isTransitive = false }
     // libarchive: rar, 7z, tar e gli altri archivi che Java non sa leggere, e gli zip con password
     // libarchive-android 1.1.7 con libarchive 3.8.12 al posto della 3.8.8: come si rifà è in tools/libarchive
     implementation(files("libs/libarchive-android-1.1.7-3.8.12.aar"))
