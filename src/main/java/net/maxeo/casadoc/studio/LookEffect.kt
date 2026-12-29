@@ -102,7 +102,7 @@ private class LookProgram(private val effect: LookEffect) : BaseGlShaderProgram(
             val other = if (look.incoming) before else after
             val on = look.effects
             val more = if (on.textured) rich ?: RichLook(VERTEX).also { rich = it } else null
-            val program = more?.program ?: plain
+            val program = more?.program(on) ?: plain
             program.setSamplerTexIdUniform("uOther", if (other != 0) other else inputTexId, 1)
             program.setFloatUniform("uHasOther", if (other != 0) 1f else 0f)
             program.colors("uColor", "uShift", on)

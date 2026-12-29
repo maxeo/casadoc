@@ -88,5 +88,8 @@ class LongExportDeviceTest {
 
     @Test fun plain() = measure("lungo-niente")
 
+    /** Un colore e basta: si ricodifica, con lo shader semplice. È il «prima» degli altri. */
+    @Test fun sepia() = measure("lungo-seppia", Effect(EffectKind.SEPIA, 0, 30 * s))
+
     @Test fun vignette() = measure("lungo-vignettatura", Effect(EffectKind.VIGNETTE, 0, 30 * s, .5f))
 }

@@ -66,13 +66,23 @@ internal class DrawTarget {
  * and the EffectCraft contributors, Apache License 2.0; qui sono riscritte per GLSL e semplificate.
  */
 internal class RichLook(private val vertex: String) {
-    val program = fullProgram(vertex, LookShaders.RICH)
+    private val programs = HashMap<Pair<Boolean, Boolean>, GlProgram>()
     private var bright: GlProgram? = null
     private var cells: GlProgram? = null
     private val halo = List(2) { DrawTarget() }
     private val tiles = DrawTarget()
     private val colors = ColorCube()
     private val styled = StyleSoft(vertex)
+
+    /**
+     * Lo shader per [on]: il cubo delle regolazioni e gli stili ci sono solo se servono, così chi non li usa non paga niente (certe GPU fanno i conti
+     * anche dei rami spenti).
+     */
+    fun program(on: List<Effect>): GlProgram {
+        val colors = on.any { it.kind == EffectKind.GRADE }
+        val style = on.any { it.kind == EffectKind.STYLE }
+        return programs.getOrPut(colors to style) { fullProgram(vertex, LookShaders.rich(colors, style)) }
+    }
 
     /** Prepara quello che serve a [on] partendo da [image] e riempie il programma; restituisce la texture da cui leggere l'immagine. */
     fun prepare(image: Int, on: List<Effect>, width: Int, height: Int, aspect: Float?, fileTime: Long, soften: (GlProgram, Int, DrawTarget, DrawTarget, Float) -> Unit): Int {
@@ -95,23 +105,27 @@ internal class RichLook(private val vertex: String) {
             p.quad()
             from = tiles.texture
         }
-        val grade = on.find { it.kind == EffectKind.GRADE }
-        val cube = grade?.let { colors.of(it.grade) } ?: 0
-        program.use()
-        program.setFloatUniform("uSide", if (cube != 0) colors.side.toFloat() else 2f)
-        val style = on.find { it.kind == EffectKind.STYLE }
-        val look = style?.let { Style(it.style, it.amount, it.size) }
+        val program = program(on)
         val short = minOf((part[2] - part[0]) * width, (part[3] - part[1]) * height).coerceAtLeast(1f)
-        // la sfocatura di partenza degli stili che guardano i vicini, larga quanto nell'editor di foto
-        val soft = look?.let { if (it.sigma > 0) styled.of(image, (it.sigma * short).toFloat(), width, height, part) else 0 } ?: 0
+        on.find { it.kind == EffectKind.GRADE }?.let { grade ->
+            val cube = colors.of(grade.grade)
+            program.use()
+            program.setSamplerTexIdUniform("uCube", if (cube != 0) cube else image, 3)
+            program.setFloatUniform("uSide", if (cube != 0) colors.side.toFloat() else 2f)
+            program.setFloatUniform("uGrade", if (cube != 0) grade.amount else 0f)
+        }
+        on.find { it.kind == EffectKind.STYLE }?.let { style ->
+            val look = Style(style.style, style.amount, style.size)
+            // la sfocatura di partenza degli stili che guardano i vicini, larga quanto nell'editor di foto
+            val soft = if (look.sigma > 0) styled.of(image, (look.sigma * short).toFloat(), width, height, part) else 0
+            program.use()
+            program.setSamplerTexIdUniform("uSoftSampler", if (soft != 0) soft else image, 4)
+            program.setFloatUniform("uStyle", look.kind.ordinal.toFloat())
+            program.setFloatUniform("uStyleAmount", look.amount)
+            program.setFloatUniform("uStyleSize", if (look.kind == Trick.POSTER) 2f + ((1 - look.size) * 6).roundToInt() else (look.cell * short).toFloat().coerceAtLeast(1f))
+            program.setFloatsUniform("uPixels", floatArrayOf((part[2] - part[0]) * width, (part[3] - part[1]) * height))
+        }
         program.use()
-        program.setSamplerTexIdUniform("uCube", if (cube != 0) cube else image, 3)
-        program.setFloatUniform("uGrade", if (cube != 0) grade!!.amount else 0f)
-        program.setSamplerTexIdUniform("uSoftSampler", if (soft != 0) soft else image, 4)
-        program.setFloatUniform("uStyle", look?.let { it.kind.ordinal.toFloat() } ?: -1f)
-        program.setFloatUniform("uStyleAmount", look?.amount ?: 0f)
-        program.setFloatUniform("uStyleSize", look?.let { if (it.kind == Trick.POSTER) 2f + ((1 - it.size) * 6).roundToInt() else (it.cell * short).toFloat().coerceAtLeast(1f) } ?: 1f)
-        program.setFloatsUniform("uPixels", floatArrayOf((part[2] - part[0]) * width, (part[3] - part[1]) * height))
         program.setSamplerTexIdUniform("uGlowSampler", if (glow > 0) halo[1].texture else image, 2)
         program.setFloatUniform("uGlow", glow)
         program.setFloatsUniform("uPart", part)
@@ -133,7 +147,7 @@ internal class RichLook(private val vertex: String) {
     }
 
     fun release() {
-        program.delete()
+        programs.values.forEach(GlProgram::delete)
         bright?.delete()
         cells?.delete()
         halo.forEach(DrawTarget::drop)
@@ -192,7 +206,8 @@ private class StyleSoft(private val vertex: String) {
     fun of(image: Int, sigma: Float, width: Int, height: Int, part: FloatArray): Int {
         val p = blur ?: fullProgram(vertex, LookShaders.SOFT_PART).also { blur = it }
         var steps = 0
-        while (sigma / (1 shl steps) > 4) steps++
+        // più piccola di quanto serva all'editor di foto, che disegna una volta sola: qui si rifà a ogni fotogramma
+        while (sigma / (1 shl steps) > 2) steps++
         var from = image
         var w = width
         var h = height
@@ -228,7 +243,7 @@ private class StyleSoft(private val vertex: String) {
 
     private companion object {
         /** I punti presi per lato, che arrivano a tre volte lo scarto. */
-        const val RADIUS = 12
+        const val RADIUS = 6
     }
 }
 
@@ -278,8 +293,8 @@ varying vec2 vTexSamplingCoord;
 void main() {
   vec4 sum = vec4(0.0);
   float total = 0.0;
-  for (int i = -12; i <= 12; i++) {
-    float o = float(i) / 4.0;
+  for (int i = -6; i <= 6; i++) {
+    float o = float(i) / 2.0;
     float w = exp(-o * o * 0.5);
     sum += texture2D(uTexSampler, clamp(vTexSamplingCoord + float(i) * uStep, uPart.xy, uPart.zw)) * w;
     total += w;
@@ -302,14 +317,18 @@ uniform float uPattern;
 uniform float uKeyed;
 uniform vec3 uKey;
 uniform vec4 uKeyShape;
+#ifdef GRADE
 uniform sampler2D uCube;
 uniform float uGrade;
 uniform float uSide;
+#endif
+#ifdef STYLE
 uniform sampler2D uSoftSampler;
 uniform float uStyle;
 uniform float uStyleAmount;
 uniform float uStyleSize;
 uniform vec2 uPixels;
+#endif
 
 vec2 inPicture(vec2 p) {
   return (p - uPart.xy) / (uPart.zw - uPart.xy);
@@ -350,6 +369,7 @@ vec3 withoutSpill(vec3 c) {
   return c - max(dot(c - grey, k / n), 0.0) * k / n * uKeyShape.z * uKeyed;
 }
 
+#ifdef STYLE
 // la luce come la contano gli stili dell'editor di foto
 float luma(vec3 c) {
   return dot(c, vec3(0.3, 0.59, 0.11));
@@ -389,7 +409,9 @@ vec3 styled(vec3 b, vec2 q) {
   }
   return softAt(middle * uStyleSize / uPixels) * mix(0.5, 1.0, smoothstep(0.03, 0.11, next - near));
 }
+#endif
 
+#ifdef GRADE
 vec3 slice(vec2 rg, float n) {
   return texture2D(uCube, (vec2(mod(n, 8.0), floor(n / 8.0)) * uSide + rg + 0.5) / (uSide * vec2(8.0, ceil(uSide / 8.0)))).rgb;
 }
@@ -399,6 +421,7 @@ vec3 graded(vec3 c) {
   float low = min(floor(q.b), uSide - 2.0);
   return mix(c, mix(slice(q.rg, low), slice(q.rg, low + 1.0), q.b - low), uGrade);
 }
+#endif
 """
 
     private const val PIXELS = """
@@ -419,11 +442,15 @@ vec3 graded(vec3 c) {
     alpha = mix(1.0, smoothstep(uKeyShape.x, uKeyShape.x + uKeyShape.y, distance(tint(c), tint(uKey))), uKeyed);
     c = withoutSpill(c);
   }
-  if (inside && uStyle >= 0.0) c = mix(c, styled(c, q), uStyleAmount);
+#ifdef STYLE
+  if (inside) c = mix(c, styled(c, q), uStyleAmount);
+#endif
   if (inside && uGlow > 0.0) c = 1.0 - (1.0 - c) * (1.0 - clamp(texture2D(uGlowSampler, uv).rgb * uGlow * 1.2, 0.0, 1.0));
   c = clamp(uColor * c + uShift, 0.0, 1.0);
   // il cubo delle regolazioni, dopo photoColor e dopo gli altri colori
-  if (inside && uGrade > 0.0) c = graded(c);
+#ifdef GRADE
+  if (inside) c = graded(c);
+#endif
   if (inside) {
     c *= 1.0 - uVignette * 0.95 * smoothstep(0.25, 1.05, length(q * 2.0 - 1.0) / 1.4142);
     // sul nero e sul bianco la pellicola ha meno grana che sui mezzi toni
@@ -432,8 +459,10 @@ vec3 graded(vec3 c) {
   }"""
 
     /** Lo stesso disegno di sempre, transizioni comprese: cambia solo da dove viene il colore del punto. */
-    val RICH = PLAIN_LOOK.changed("\nvoid main() {", "$HEAD\nvoid main() {").changed(PLAIN_PIXELS, PIXELS)
+    private val RICH = PLAIN_LOOK.changed("\nvoid main() {", "$HEAD\nvoid main() {").changed(PLAIN_PIXELS, PIXELS)
         .changed("uKeepAlpha > 0.5 ? color.a : 1.0", "uKeepAlpha > 0.5 ? color.a : alpha")
+
+    fun rich(colors: Boolean, style: Boolean) = (if (colors) "#define GRADE\n" else "") + (if (style) "#define STYLE\n" else "") + RICH
 
     private fun String.changed(from: String, to: String): String {
         check(split(from).size == 2)
