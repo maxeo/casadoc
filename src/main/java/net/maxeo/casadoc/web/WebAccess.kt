@@ -231,7 +231,6 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
         if (r == null) return
         // chiudere un collegamento tocca la rete
         closing = app.scope.launch(Dispatchers.IO) { r.server.close() }
-        WebService.stop(app)
         if (why != null) WebService.tell(app, why)
     }
 

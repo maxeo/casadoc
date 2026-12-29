@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import net.maxeo.casadoc.AppViewModel
@@ -505,7 +506,33 @@ class WebAccessTest {
         assertNotNull(ask { app.web.state.value.problem })
         assertTrue(ask { app.web.state.value.guests.isEmpty() })
         until("l'avviso", 10) { context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == 33 } }
-        assertFalse("WebService" in shell("dumpsys activity services ${context.packageName}").substringAfter("ServiceRecord", ""))
+        gone()
+    }
+
+    /** Il servizio si ferma da sé, un attimo dopo il sito. */
+    private fun gone() {
+        val end = System.currentTimeMillis() + 10_000
+        while ("WebService" in shell("dumpsys activity services ${context.packageName}").substringAfter("ServiceRecord", "")) {
+            assertTrue("il servizio resta", System.currentTimeMillis() < end)
+            Thread.sleep(200)
+        }
+    }
+
+    /** Spento appena acceso, quando il servizio è chiesto ma non è ancora arrivato: Android chiuderebbe l'app. */
+    @Test fun stoppingAsSoonAsItStarts() {
+        repeat(5) {
+            ask { app.web.stop() }
+            ask { app.web.start() }
+            runBlocking(kotlinx.coroutines.Dispatchers.Main) {
+                app.web.state.first { it.address != null || it.problem != null || it.proposed != null }
+                assertNotNull(app.web.state.value.toString(), app.web.state.value.address)
+                app.web.stop()
+            }
+        }
+        gone()
+        turnOn()
+        assertEquals("si riaccende", 200, send("/").status)
+        until("la notifica", 10) { context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == 31 } }
     }
 
     /** Resta solo la rete cellulare, che nell'emulatore ha un indirizzo come quelli di casa: non ci si accende. */

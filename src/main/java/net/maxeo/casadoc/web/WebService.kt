@@ -28,11 +28,15 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 
-/** Tiene acceso [WebAccess] a schermo spento o con l'app in secondo piano, e lo dice in una notifica con «Ferma». Da solo non accende niente. */
+/**
+ * Tiene acceso [WebAccess] a schermo spento o con l'app in secondo piano, e lo dice in una notifica con «Ferma». Da solo non accende niente.
+ * Si ferma da sé quando [WebAccess] è spento: fermarlo da fuori prima che sia arrivato in primo piano chiude l'app, e così un avvio più nuovo ([last]) resta.
+ */
 class WebService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val web get() = (application as CasadocApp).web
     private var watching: Job? = null
+    private var last = 0
     private var wake: PowerManager.WakeLock? = null
     private var wifi: WifiManager.WifiLock? = null
 
@@ -41,6 +45,7 @@ class WebService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        last = startId
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, tr(R.string.web_title), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         try {
@@ -49,17 +54,17 @@ class WebService : Service() {
             // senza notifica non resta acceso di nascosto
             AppLog.warning(TAG, LogEvent.WEB, e)
             web.stop()
-            stopSelf()
+            stopSelf(last)
             return START_NOT_STICKY
         }
         if (intent?.action == STOP) web.stop()
-        if (web.state.value.address == null) stopSelf() else if (watching == null) {
+        if (web.state.value.address == null) stopSelf(last) else if (watching == null) {
             hold()
             watching = scope.launch {
                 var asked = emptySet<Int>()
                 var shut = false
                 web.state.collect { s ->
-                    if (s.address == null) return@collect stopSelf()
+                    if (s.address == null) return@collect stopSelf(last)
                     manager.notify(NOTIFICATION, notification(s))
                     // ogni richiesta suona una volta; quando non ce ne sono più l'avviso se ne va
                     val now = s.asking.map { it.id }.toSet()
@@ -130,10 +135,6 @@ class WebService : Service() {
         fun start(context: Context) {
             context.getSystemService(NotificationManager::class.java).cancel(ENDED)
             ContextCompat.startForegroundService(context, Intent(context, WebService::class.java))
-        }
-
-        fun stop(context: Context) {
-            context.stopService(Intent(context, WebService::class.java))
         }
 
         /** Si è spento da solo: chi non sta guardando l'app deve saperlo. */
