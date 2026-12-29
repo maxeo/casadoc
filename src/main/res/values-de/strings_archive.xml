@@ -40,7 +40,7 @@
     <string name="archive_nothing_here">Hier sind keine Dateien.</string>
     <string name="archive_extract">Entpacken</string>
     <string name="archive_extract_all">Alles entpacken</string>
-    <string name="archive_truncated">Es sind sehr viele Dateien: Nur die ersten 50.000 werden angezeigt und entpackt.</string>
+    <string name="archive_truncated">Es sind sehr viele Dateien: Nur die ersten 300.000 werden angezeigt.</string>
     <string name="archive_where_all">Wohin soll alles entpackt werden?</string>
     <string name="archive_where">Wohin entpacken?</string>
     <string name="archive_where_text">Die Dateien kommen in einen Ordner „%1$s“. Bereits vorhandene Dateien bleiben unverändert.</string>

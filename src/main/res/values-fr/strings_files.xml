@@ -212,7 +212,7 @@
     <string name="files_created">«\u00A0%1$s\u00A0» créé</string>
     <string name="files_extracting">Extraction de «\u00A0%1$s\u00A0»</string>
     <string name="files_extracted">Extrait dans «\u00A0%1$s\u00A0»</string>
-    <string name="files_extracted_partly">Extrait dans «\u00A0%1$s\u00A0», mais seulement les 50 000 premiers fichiers\u00A0: il y en a trop</string>
+    <string name="files_extracted_partly">Extrait dans «\u00A0%1$s\u00A0», mais pas en entier\u00A0: il y a trop de fichiers</string>
     <string name="files_reserved">Android ne permet pas de lire ce dossier\u00A0: il contient les données privées des autres applications.</string>
     <string name="files_search_here">Rechercher ici</string>
     <string name="files_select_all">Tout sélectionner</string>

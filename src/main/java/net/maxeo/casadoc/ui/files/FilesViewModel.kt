@@ -1108,8 +1108,7 @@ class FilesViewModel @JvmOverloads constructor(application: Application, private
                 var partial = false
                 val target = operations.create(folder, name, true) { into ->
                     Archives.open(archive, password).use {
-                        partial = it.truncated
-                        it.extractAll("", into, progress)
+                        partial = !it.extractAll("", into, progress)
                     }
                 }
                 storage.scan(listOf(target))

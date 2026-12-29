@@ -26,13 +26,14 @@ object ArchiveConverter : Converter {
         try {
             var damaged: UiText? = null
             val cut = Archives.open(source, options.password).use { archive ->
+                var whole = !archive.truncated
                 try {
-                    archive.extractAll("", content, progress)
+                    whole = archive.extractAll("", content, progress)
                 } catch (e: DamagedException) {
                     if (e.all) throw e
                     damaged = e.text
                 }
-                archive.truncated || archive.cut
+                !whole || archive.cut
             }
             val files = content.listFiles().orEmpty().sortedBy { it.name }
             if (files.isEmpty()) throw UnreadableException(tr(R.string.convert_archive_empty))
