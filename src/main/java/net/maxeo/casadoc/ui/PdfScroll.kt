@@ -28,16 +28,18 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -81,8 +83,40 @@ class PdfScrollState(val list: LazyListState) : PdfSight {
     internal var width = 1
     internal var moving: Job? = null
 
-    /** Quanto è alta ogni pagina rispetto alla larghezza, per sapere quanto spazio prende anche quella che non si vede. */
-    internal var shapes: List<Float> = emptyList()
+    /** Quanto è alta, rispetto alla larghezza, ogni pagina già misurata; le altre si suppongono come la prima ([usual]). */
+    internal val shapes = mutableStateMapOf<Int, Float>()
+    internal var usual by mutableStateOf<Float?>(null)
+    internal var pages: PdfPages? = null
+
+    internal fun shape(page: Int) = shapes[page] ?: usual ?: A4
+
+    /** Misura la pagina [index]; se cambia l'altezza di quella tagliata in cima allo schermo, quello che si guarda non si muove. */
+    internal suspend fun measure(pages: PdfPages, index: Int) {
+        val size = withContext(Dispatchers.IO) { pages.size(index) }
+        val old = shape(index)
+        val next = size?.let { it.height.toFloat() / it.width } ?: usual ?: A4
+        if (next == old) {
+            shapes[index] = next
+            return
+        }
+        val info = list.layoutInfo
+        val first = info.visibleItemsInfo.firstOrNull { it.index == list.firstVisibleItemIndex }
+        val gone = list.firstVisibleItemScrollOffset
+        shapes[index] = next
+        if (first?.index != index || gone <= 0) return
+        val grown = first.size * (next / old - 1)
+        // se sotto si vede altro resta ferma la sua fine, se no il punto che si sta guardando
+        val by = if (first.offset + first.size < info.viewportEndOffset) grown else grown * gone / first.size
+        withFrameNanos { }
+        list.dispatchRawDelta(by)
+    }
+
+    /** Dov'è sullo schermo la pagina [page], se si vede. */
+    internal fun spot(page: Int): PageSpot? {
+        val info = list.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.index == page } ?: return null
+        return PageSpot(across(0f), (item.offset - info.viewportStartOffset).toFloat(), width * scale, item.size.toFloat(), width, info.viewportSize.height)
+    }
 
     // finché un dito trascina o le pagine vanno da sé dopo che lo si è tolto
     internal var held by mutableStateOf(false)
@@ -103,10 +137,15 @@ class PdfScrollState(val list: LazyListState) : PdfSight {
 
     override suspend fun show(page: Int, area: Area, whole: Area) = coroutineScope {
         moved()
+        // il punto dentro la pagina viene giusto solo con le sue misure
+        if (page !in shapes) pages?.let {
+            measure(it, page)
+            withFrameNanos { }
+        }
         val job = launch {
             val height = list.layoutInfo.viewportEndOffset
             val item = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == page }
-            val size = item?.size?.toFloat() ?: (width * scale * (shapes.getOrNull(page) ?: 1.414f))
+            val size = item?.size?.toFloat() ?: (width * scale * shape(page))
             val y = (if ((whole.bottom - whole.top) * size < height * 0.65f) whole.top else area.top) * size - height * 0.2f
             if (scale > 1.01f && !(across(area.left) >= 0 && across(area.right) <= width)) shift(width * 0.1f - across(area.left))
             if (item == null) list.scrollToItem(page, y.roundToInt()) else list.animateScrollBy(item.offset + y)
@@ -162,6 +201,7 @@ class PdfScrollState(val list: LazyListState) : PdfSight {
 
     internal companion object {
         const val LARGEST = 6f
+        const val A4 = 1.414f
 
         /**
          * Quale delle pagine [rows], coi loro bordi sopra e sotto, si guarda in uno schermo che va da 0 a [end]: in cima al documento la prima, in
@@ -187,20 +227,15 @@ fun PdfScroll(pages: PdfPages, title: String, state: PdfScrollState, bars: Paddi
     val density = LocalDensity.current
     val width = maxWidth
     state.width = constraints.maxWidth
-    // finché non si sanno le misure di tutte si suppongono come la prima
-    val shapes by produceState(emptyList<Float>(), pages) {
-        withContext(Dispatchers.IO) {
-            val out = ArrayList<Float>()
-            for (i in 0 until pages.count) {
-                out += pages.size(i)?.let { it.height.toFloat() / it.width } ?: out.firstOrNull() ?: 1.414f
-                if (i == 0 || i % 200 == 199 || i == pages.count - 1) value = out.toList()
-            }
-        }
+    state.pages = pages
+    // le misure si chiedono pagina per pagina, quando serve: tutte insieme, in un documento lungo, costano secondi e centinaia di MB
+    LaunchedEffect(pages) {
+        state.usual = withContext(Dispatchers.IO) { pages.size(0) }?.let { it.height.toFloat() / it.width } ?: PdfScrollState.A4
     }
+    val details = remember(pages) { PdfDetails(pages) }
     val tapped by rememberUpdatedState(onTap)
     val held by rememberUpdatedState(onHold)
-    state.shapes = shapes
-    if (shapes.isEmpty()) return@BoxWithConstraints Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = Color.White) }
+    if (state.usual == null) return@BoxWithConstraints Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = Color.White) }
 
     fun toggle(at: Offset) {
         val from = state.scale
@@ -272,10 +307,13 @@ fun PdfScroll(pages: PdfPages, title: String, state: PdfScrollState, bars: Paddi
         state.list, bars, verticalArrangement = Arrangement.spacedBy(GAP, Alignment.CenterVertically), userScrollEnabled = false,
     ) {
         items(pages.count) { i ->
-            // quella che si guarda è molto più fitta, così ingrandendola resta nitida
-            val picture by rememberPage(pages, i, if (state.page == i && !state.list.isScrollInProgress) 4000 else 1600)
+            LaunchedEffect(pages, i) { state.measure(pages, i) }
+            val shape = state.shape(i)
+            // quella che si guarda è fitta quanto lo schermo, le vicine meno; si disegna quando se ne sa la forma
+            val sharp = PdfTiles.sharp(shape, state.width)
+            val picture by rememberPage(pages, i, if (i !in state.shapes) 0 else if (state.page == i && !state.list.isScrollInProgress) sharp else minOf(sharp, PdfTiles.NEAR))
             val bitmap = picture?.bitmap
-            val shape = shapes.getOrElse(i) { shapes[0] }
+            LaunchedEffect(details, i) { details.follow(i, { state.spot(i) }) { picture?.bitmap?.let { maxOf(it.width, it.height) } ?: 0 } }
             val w: Dp = width * state.scale
             val h: Dp = w * shape
             Box(Modifier.fillMaxWidth().height(h).wrapContentSize(unbounded = true)) {
@@ -294,7 +332,11 @@ fun PdfScroll(pages: PdfPages, title: String, state: PdfScrollState, bars: Paddi
                 }) {
                     if (bitmap == null) drawRect(Color.White.copy(alpha = if (picture == null) 0.9f else 0.2f))
                     else {
-                        drawImage(bitmap, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium)
+                        val room = IntSize(size.width.roundToInt(), size.height.roundToInt())
+                        // grande giusta si mette punto su punto: stirarla anche di uno sfoca
+                        val exact = bitmap.width - room.width in 0..1 && bitmap.height - room.height in 0..1
+                        drawImage(bitmap, dstSize = if (exact) IntSize(bitmap.width, bitmap.height) else room, filterQuality = FilterQuality.Medium)
+                        with(details) { draw(i) }
                         overlay(i)
                     }
                 }

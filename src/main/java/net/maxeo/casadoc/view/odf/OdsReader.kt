@@ -2,6 +2,7 @@ package net.maxeo.casadoc.view.odf
 
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.content.Content
+import net.maxeo.casadoc.content.MemoryBudget
 import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.content.head
 import net.maxeo.casadoc.l10n.Formats
@@ -29,9 +30,9 @@ object OdsReader {
         }
     }
 
-    internal fun workbook(file: File, maxCells: Int = Sheet.MAX_CELLS): Workbook = workbook(file.content(), maxCells)
+    internal fun workbook(file: File, maxCells: Int = MemoryBudget.cells(Sheet.MAX_CELLS)): Workbook = workbook(file.content(), maxCells)
 
-    internal fun workbook(file: Content, maxCells: Int = Sheet.MAX_CELLS): Workbook {
+    internal fun workbook(file: Content, maxCells: Int = MemoryBudget.cells(Sheet.MAX_CELLS)): Workbook {
         val start = file.head(200)
         if (String(start, Charsets.ISO_8859_1).trimStart('\u00ef', '\u00bb', '\u00bf', ' ', '\r', '\n', '\t').startsWith("<")) return workbook(null, maxCells, null) { file.stream().buffered() }
         val pack = OfficePackage.open(file)

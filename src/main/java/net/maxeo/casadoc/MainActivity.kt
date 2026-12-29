@@ -104,6 +104,7 @@ class MainActivity : ComponentActivity() {
         model.app.books.leave()
         // né dietro la pagina delle copie o l'editor video, che salva da sé
         model.backups.close()
+        model.codes.close()
         model.videoEditor.listOpen = false
         if (model.studio.open != null && model.studio.camera == null) model.videoEditor.close()
         val some = uris.filterNot { ShareOptions.isOwn(this, it) }.distinct().take(MAX_FILES)
