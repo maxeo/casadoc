@@ -25,6 +25,7 @@ import net.maxeo.casadoc.library.createVideo
 import net.maxeo.casadoc.library.writeVideo
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.pages.Appearance
 import net.maxeo.casadoc.studio.MontageExport
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.edit.baseName
@@ -63,6 +64,10 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     private var preparing = false
     internal val burstCount get() = request?.pagesTaken ?: 0
     internal val lastPage get() = request?.lastPage
+    /** L'ultima pagina scattata com'è nella bozza, col suo aspetto. */
+    internal val lastShot get() = lastPage?.let { file -> model.photoPdf.photos.lastOrNull { it.file == file } }
+    internal val pageLook get() = model.photoPdf.shotLook
+    internal fun choosePageLook(look: Appearance) = model.photoPdf.chooseShotLook(look)
 
     init {
         val kept = KeptCapture.find(work)

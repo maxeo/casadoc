@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.library.MadeFiles
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.ProjectPlace
 import net.maxeo.casadoc.video.Sound
@@ -52,8 +53,9 @@ class ProjectBackupDeviceTest {
         val lib = library()
         val document = lib.file(lib.createFile(big.inputStream(), "Mare.mp4", null))!!
         val voice = File(app, "shots/voice/Voce.m4a").apply { parentFile!!.mkdirs(); writeBytes(big.copyOf(400_000)) }
+        val made = MadeFiles(lib).make("jpg") { it.writeBytes(big.copyOf(300_000)) }
         val projects = VideoProjects(File(app, "video-projects"))
-        for (n in 1..20) projects.create("Montaggio $n", listOf(Clip("a", film, 0, n * 1_000_000L), Clip("b", document, 0, 1_000_000)))
+        for (n in 1..20) projects.create("Montaggio $n", listOf(Clip("a", film, 0, n * 1_000_000L), Clip("b", document, 0, 1_000_000)) + if (n % 4 == 0) listOf(Clip("c", made, 0, 1_000_000, still = true)) else emptyList())
             .let { if (n % 5 == 0) projects.save(it.copy(sounds = listOf(Sound("s", voice, 0, 0, 1_000_000, recorded = true)))) }
     }
 
@@ -78,6 +80,9 @@ class ProjectBackupDeviceTest {
         fun own(all: Map<String, String>) = all.filterKeys { !it.endsWith("info.json") }
         assertEquals(own(before), own(tree()).filterKeys { it != "library/folders.json" })
         assertEquals(20, VideoProjects(File(app, "video-projects")).list().count { p -> p.files.all { it.isFile } })
+        assertEquals(1, File(app, "shots/made").list()!!.size)
+        MadeFiles(lib).tidy()
+        assertEquals(1, File(app, "shots/made").list()!!.size)
         assertTrue(plan().nothing)
     }
 

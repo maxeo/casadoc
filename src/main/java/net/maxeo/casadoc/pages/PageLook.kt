@@ -52,8 +52,8 @@ data class Corners(val points: List<Spot>) {
     }
 }
 
-/** Come esce una pagina: carta e ombre tolte, grigi, o bianco e nero; l'originale lascia i colori della foto. */
-enum class Appearance(val code: String) { ORIGINAL("o"), DOCUMENT("d"), GREY("g"), BLACK_WHITE("b") }
+/** Come esce una pagina: carta e ombre tolte, grigi, bianco e nero o colori vivi; l'originale lascia i colori della foto. */
+enum class Appearance(val code: String) { ORIGINAL("o"), DOCUMENT("d"), GREY("g"), BLACK_WHITE("b"), VIVID("v") }
 
 /** Le regolazioni di una pagina, fuorché il giro. [light] e [contrast] vanno da -1 a 1, e 0 è com'era. */
 data class PageLook(val corners: Corners? = null, val appearance: Appearance = Appearance.ORIGINAL, val light: Float = 0f, val contrast: Float = 0f) {

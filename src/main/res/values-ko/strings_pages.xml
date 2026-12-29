@@ -42,7 +42,7 @@
     <string name="pages_page_preview">PDF에 들어갈 %1$d페이지</string>
     <string name="pages_all">모든 페이지에 적용</string>
     <string name="pages_look_original">원본</string>
-    <string name="pages_look_document">문서</string>
+    <string name="pages_look_document">깨끗하게</string>
     <string name="pages_look_grey">회색조</string>
     <string name="pages_look_black_white">흑백</string>
     <string name="pages_corner_top_left">왼쪽 위 모서리</string>

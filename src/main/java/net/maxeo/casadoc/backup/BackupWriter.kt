@@ -90,7 +90,7 @@ fun Library.writeBackup(out: OutputStream, password: String?, contents: BackupCo
  * passaggio, e intanto la libreria si può usare: di ogni documento si copia com'era quando è toccato a lui. Non chiude [out].
  */
 fun Library.writeSealed(out: OutputStream, key: BackupKey?, contents: BackupContents, app: String, step: (Int, String) -> Unit) {
-    val header = BackupHeader.create(key, versionFor(vaults.takeIf { contents.vaults }).let { if (projects?.all().isNullOrEmpty()) it else BackupHeader.WITH_PROJECTS })
+    val header = BackupHeader.create(key, versionFor(vaults.takeIf { contents.vaults }).let { maxOf(it, projectsVersion()) })
     writeSealed(out, header, key, OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME), contents, app, step)
 }
 
@@ -123,7 +123,7 @@ internal fun Library.writeSealed(out: OutputStream, header: BackupHeader, key: B
     } while (some || more || safe || left)
     vaults.finish()
     // dopo i documenti: se uno è entrato in cassaforte mentre si copiava, qui si sa già. Il primo progetto nato intanto aspetta la prossima copia
-    if (header.version >= BackupHeader.WITH_PROJECTS) writeProjects(records, step)
+    if (header.version >= BackupHeader.WITH_PROJECTS) writeProjects(records, header.version, step)
     records.json(Record.FOLDERS, Json.parse(String(folders().bytes())) as JsonObject)
     contents.extras?.let { records.json(Record.EXTRAS, it) }
     records.end()

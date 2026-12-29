@@ -4,10 +4,12 @@ import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.StorageException
 import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.library.MadeFiles
 import net.maxeo.casadoc.vault.RecoveryCode
 import net.maxeo.casadoc.vault.VaultKit
 import net.maxeo.casadoc.vault.VaultPlace
 import net.maxeo.casadoc.video.Clip
+import net.maxeo.casadoc.video.MadePhoto
 import net.maxeo.casadoc.video.ProjectPlace
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.VideoProject
@@ -39,6 +41,7 @@ class ProjectBackupTest {
         val source get() = LibraryBackup(library, BackupContents(true), "prova")
 
         fun voice(name: String, content: String) = File(files, "shots/voice/$name").apply { parentFile!!.mkdirs(); writeText(content) }
+        fun made(name: String, content: String) = File(files, "shots/made/$name").apply { parentFile!!.mkdirs(); writeText(content) }
         fun document(name: String, content: String) = library.file(library.createFile(content.byteInputStream(), name, null))!!
         fun copy(password: String? = null) = ByteArrayOutputStream().also { source.write(it, password?.let(BackupKey::of)) { _, _ -> } }.toByteArray()
         fun plan(data: ByteArray, password: String? = null) = library.planRestore(data.inputStream(), password, true)
@@ -56,6 +59,25 @@ class ProjectBackupTest {
     private fun Phone.make(name: String, vararg files: File, voice: File? = null) = projects.create(name, files.map { clip(it) }).let { p ->
         if (voice == null) p else projects.save(p.copy(sounds = listOf(Sound("s", voice, 0, 0, 1_000_000, recorded = true))))
     }
+
+    /** Un progetto con un fermo immagine fatto dall'editor, e una voce che si chiama allo stesso modo. */
+    private fun Phone.fillMade() = make("Fermo", film("a.mp4"), made("uno.jpg", "un fermo"), voice = voice("uno.jpg", "una voce"))
+    /** Una foto del telefono cambiata nell'editor avanzato: il risultato e i livelli sono del progetto, quella di partenza resta dov'è. */
+    @Test fun editedPhotosGoAndComeBack() {
+        val from = Phone()
+        val clip = clip(from.made("fatta.jpg", "risultato")).copy(still = true, made = MadePhoto(film("mare.jpg"), from.made("fatta.ora", "livelli")))
+        val p = from.projects.create("Foto", listOf(clip))
+        val data = from.copy()
+        val to = Phone()
+        to.bring(data)
+        val back = to.projects.load(p.id)!!.clips.single()
+        assertEquals(film("mare.jpg"), back.made!!.original)
+        assertEquals("risultato" to "livelli", back.file.readText() to back.made!!.layers.readText())
+        assertTrue(back.made!!.layers.startsWith(to.files))
+        assertTrue(to.bring(data).nothing)
+        assertTrue(from.plan(to.copy()).nothing)
+    }
+
     private fun problem(block: () -> Unit) = assertThrows(BackupException::class.java) { block() }.problem
 
     /** Un filmato del telefono, un documento e una voce rimasta nell'app. */
@@ -99,6 +121,99 @@ class ProjectBackupTest {
         assertEquals(before, new.tree().filterKeys { it in before })
         assertEquals(before.size, new.tree().keys.count { !it.endsWith(".json") || it.startsWith("video-projects") })
     }
+
+    /** Un file fatto dall'editor è solo del progetto: va e torna con lui, come una voce. */
+    @Test fun madeFilesGoAndComeBack() {
+        for (password in listOf(null, "gabbiano")) {
+            val from = Phone()
+            val p = from.fillMade()
+            val data = from.copy(password)
+            assertEquals("la 0.4.13 deve fermarsi all'intestazione", 4, data[8].toInt())
+            val to = Phone()
+            val plan = to.bring(data, password)
+            assertEquals(listOf(1, 0, 0), plan.projects.run { listOf(added, present, missing) })
+            assertEquals(from.view(), to.view())
+            val back = to.projects.load(p.id)!!
+            assertEquals(File(to.files, "shots/made/uno.jpg"), back.clips[1].file)
+            assertEquals("un fermo", back.clips[1].file.readText())
+            assertEquals("una voce", back.sounds[0].file.readText())
+            assertTrue(to.bring(data, password).nothing)
+            assertTrue(from.plan(to.copy()).nothing)
+        }
+        // con la stessa cartella dell'app torna byte per byte
+        val phone = Phone()
+        phone.fillMade()
+        val before = phone.tree().filterKeys { !it.startsWith("library") }
+        val data = phone.copy()
+        phone.files.listFiles()!!.forEach { it.deleteRecursively() }
+        val new = Phone(phone.files)
+        new.bring(data)
+        assertEquals(before, new.tree().filterKeys { !it.startsWith("library") })
+    }
+
+    /** Un nome già preso da un'altra immagine ne prende un altro, e il montaggio lo segue; quella di qui non cambia. */
+    @Test fun aMadeFileNeverReplacesAnother() {
+        val phone = Phone()
+        val p = phone.fillMade()
+        val data = phone.copy()
+        phone.made("uno.jpg", "un altro fermo")
+        assertEquals(1, phone.bring(data).projects.added)
+        assertEquals("un altro fermo", File(phone.files, "shots/made/uno.jpg").readText())
+        val back = phone.projects.list().single { it.id != p.id }
+        assertEquals("un fermo", back.clips[1].file.readText())
+        assertEquals("jpg", back.clips[1].file.extension)
+        assertEquals("shots/made", back.clips[1].file.parentFile!!.relativeTo(phone.files).invariantSeparatorsPath)
+        assertTrue(phone.bring(data).nothing)
+    }
+
+    /** Conta nella misura e nell'impronta della copia: cambiarla vuol dire rifarla. */
+    @Test fun madeFilesAreMeasured() {
+        val phone = Phone()
+        phone.fillMade()
+        val before = phone.library.backupSize(true).projects
+        assertEquals(listOf(3, 1), listOf(before.files, before.outside))
+        val print = phone.source.print()
+        phone.made("uno.jpg", "un fermo più lungo")
+        assertEquals(before.bytes + "un fermo più lungo".toByteArray().size - "un fermo".length, phone.library.backupSize(true).projects.bytes)
+        assertNotEquals(print, phone.source.print())
+        // persa: la copia si fa lo stesso, e chi ripristina lo sa
+        File(phone.files, "shots/made/uno.jpg").delete()
+        assertEquals(1, Phone().bring(phone.copy()).projects.missing)
+    }
+
+    /** L'app muore a ogni passo del ripristino: riaprendola si finisce, e la pulizia in mezzo non toglie i file dei progetti che devono ancora arrivare. */
+    @Test fun tidyingNeverRunsBetweenFilesAndProjects() {
+        val from = Phone()
+        from.fillMade()
+        val data = from.copy()
+        var stop = 0
+        while (true) {
+            val to = Phone()
+            var n = 0
+            val done = runCatching { to.bring(data) { if (n++ >= stop) throw IllegalStateException("morta") } }.isSuccess
+            MadeFiles(to.library).tidy()
+            val again = Phone(to.files)
+            MadeFiles(again.library).tidy()
+            assertEquals("passo $stop", from.view(), again.view())
+            if (done) break
+            stop++
+        }
+        assertTrue(stop > 2)
+    }
+
+    /** Una copia di una versione dopo di questa si rifiuta tutta, dicendo di aggiornare: niente torna a metà. */
+    @Test fun aNewerProjectAsksForAnUpdate() {
+        val p = bytes(VideoProject("abc", "x", listOf(clip(film("a.mp4"), "c")))).decodeToString()
+        fun data(needs: String) = hostile(4) { project("abc", "/x"); put(PROJECT, p.replaceFirst("{", "{\"needs\": $needs,").toByteArray()); itemEnd() }
+        val to = Phone()
+        assertEquals(BackupProblem.NEWER, problem { to.bring(data("""["montaggio-2", "montaggio-3"]""")) })
+        assertEquals(BackupProblem.DAMAGED, problem { to.bring(data("3")) })
+        assertEquals(emptyMap<String, String>(), to.tree())
+        assertEquals(1, to.bring(data("""["montaggio-2"]""")).projects.added)
+        assertEquals(BackupProblem.NEWER, problem { to.plan(from5()) })
+    }
+
+    private fun from5() = Phone().also { it.fillMade() }.copy().also { it[8] = 5 }
 
     @Test fun differentOnesStayBeside() {
         val phone = Phone()
@@ -340,6 +455,8 @@ class ProjectBackupTest {
         bad("senza montaggio") { project("abc", "/x"); put("shots/voice/a.m4a"); itemEnd() }
         bad("un altro id") { project("abd", "/x"); put(PROJECT, good); itemEnd() }
         bad("non è un progetto") { project("abc", "/x"); put(PROJECT); itemEnd() }
+        bad("un file fatto dall'editor, in una versione che non li conosce") { project("abc", "/x"); put(PROJECT, good); put("shots/made/a.jpg"); itemEnd() }
+        for (path in listOf("shots/made/a/b", "shots/made/", "shots/made/../x")) bad(path, 4) { project("abc", "/x"); put(PROJECT, good); put(path); itemEnd() }
         for (id in listOf("../a", "", "A", "a".repeat(41))) bad("id $id") { project(id, "/x"); put(PROJECT, good); itemEnd() }
         for (path in listOf("shots/voice/a/b", "shots/voice/", "shots/voice/../../../x", "shots/x", "info.json", "library/documents/a/file/x", "cloud/accounts.json")) bad(path) { project("abc", "/x"); put(PROJECT, good); put(path); itemEnd() }
     }
@@ -351,7 +468,7 @@ class ProjectBackupTest {
         val secret = File(to.files, "cloud/accounts.json").apply { writeText("segreto") }
         val base = "/data/user/0/net.maxeo.casadoc/files"
         val paths = listOf("$base/cloud/accounts.json", "$base/shots/voice/../../cloud/accounts.json", "$base/library/documents/../../cloud/accounts.json", "/data/data/net.maxeo.casadoc/files/cloud/accounts.json",
-            "/storage/../data/data/net.maxeo.casadoc/files/cloud/accounts.json", "$base/shots/voice/nessuna.m4a")
+            "/storage/../data/data/net.maxeo.casadoc/files/cloud/accounts.json", "$base/shots/voice/nessuna.m4a", "$base/shots/made/../../cloud/accounts.json", "$base/shots/made/nessuna.jpg")
         val p = VideoProject("abc", "x", paths.mapIndexed { i, x -> clip(File(x), "c$i") })
         val plan = to.bring(hostile { project("abc", base); put(PROJECT, bytes(p)); itemEnd() })
         assertEquals(paths.size, plan.projects.missing)
