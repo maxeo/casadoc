@@ -74,6 +74,8 @@ import net.maxeo.casadoc.ui.InnerFolderTop
 import net.maxeo.casadoc.ui.LightSystemIcons
 import net.maxeo.casadoc.ui.LocalOpenInner
 import net.maxeo.casadoc.ui.MediaViewer
+import net.maxeo.casadoc.ui.hide.HideIcon
+import net.maxeo.casadoc.vault.VaultContent
 import net.maxeo.casadoc.ui.MenuAction
 import net.maxeo.casadoc.ui.OverflowMenu
 import net.maxeo.casadoc.ui.Panel
@@ -219,9 +221,9 @@ internal fun VaultViewers(model: AppViewModel) {
         CompositionLocalProvider(LocalOpenInner provides { inner, write -> items.openInner(v, inner, write) }) {
             if (v.kind.media && v.around.size > 1) MediaViewer(v.around.map { it.first }, v.around.associate { it.first.id to it.third }, v.entry.id, { a -> v.around.first { it.first.id == a.id }.second }, { a ->
                 val content = v.around.first { it.first.id == a.id }.second
-                sharing(model, if (own) a.title else Library.nameOf(a), a, content)
+                sharing(model, if (own) a.title else Library.nameOf(a), a, content) + hideActions(model, content, a.title, v.around.first { it.first.id == a.id }.third)
             }, model::say, close)
-            else FileViewer(model, v.entry, v.content, v.kind, listOfNotNull(edit) + sharing(model, name, v.entry, v.content).drop(1), { items.transfers.share(v.content, name, v.entry.type) },
+            else FileViewer(model, v.entry, v.content, v.kind, listOfNotNull(edit) + sharing(model, name, v.entry, v.content).drop(1) + hideActions(model, v.content, v.entry.title, v.kind), { items.transfers.share(v.content, name, v.entry.type) },
                 v.around.map { it.second }.ifEmpty { listOf(v.content) }, null, close)
         }
     }
@@ -234,6 +236,9 @@ private fun sharing(model: AppViewModel, name: String, item: ManifestItem, conte
         MenuAction(Icons.Open, net.maxeo.casadoc.l10n.tr(R.string.common_open_with_other_app)) { transfers.share(content, name, item.type, open = true) }.takeIf { ShareOptions.canOpen(item) },
     )
 }
+
+private fun hideActions(model: AppViewModel, content: Content, title: String, kind: FileKind) =
+    if (kind == FileKind.PHOTO && content is VaultContent) listOf(MenuAction(HideIcon, net.maxeo.casadoc.l10n.tr(R.string.hide_data)) { model.hiding.open(content, title) }) else emptyList()
 
 /** Un testo della cassaforte che si scrive. Si salva da solo, direttamente cifrato. */
 @OptIn(ExperimentalLayoutApi::class)

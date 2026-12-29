@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hide_data">Ocultar dados</string>
+    <string name="hide_searching">Procurando dados e rostos…</string>
+    <string name="hide_found">Encontrados: %1$d. Confira a foto antes de enviar.</string>
+    <string name="hide_none">Não encontrei dados: confira mesmo assim.</string>
+    <string name="hide_text_failed">Não consegui ler todo o texto: cubra à mão o que faltar.</string>
+    <string name="hide_faces_failed">Não consegui procurar rostos: cubra-os à mão.</string>
+    <string name="hide_solid">Cobrir</string>
+    <string name="hide_pixels">Pixelar</string>
+    <string name="hide_blur">Desfocar</string>
+    <string name="hide_phone">Telefone</string>
+    <string name="hide_email">E-mail</string>
+    <string name="hide_iban">IBAN</string>
+    <string name="hide_card">Cartão</string>
+    <string name="hide_tax_code">Código fiscal italiano</string>
+    <string name="hide_face">Rosto</string>
+    <string name="hide_drawn">Quadro</string>
+    <string name="hide_hint">Toque em um quadro para cobrir ou mostrar o que está embaixo. Arraste um dedo para fazer outro, use dois para ampliar.</string>
+    <string name="hide_add">Adicionar um quadro</string>
+    <string name="hide_smaller">Menor</string>
+    <string name="hide_bigger">Maior</string>
+    <string name="hide_remove">Remover o quadro</string>
+    <string name="hide_suffix">dados ocultos</string>
+    <string name="hide_save_text">Olhe bem a foto antes de enviar: algo pode ter escapado. A cópia não tem local, data nem outros dados da foto, nem o vídeo das fotos em movimento. O original fica como está.</string>
+    <string name="hide_saved">Cópia salva. Confira antes de enviar: o original não mudou</string>
+    <string name="hide_saved_vault">Cópia salva no cofre. Confira antes de enviar: o original não mudou</string>
+</resources>
