@@ -12,7 +12,8 @@ class PdfZoomTest : SmokeBase() {
     @Test fun doppioTocco() {
         val title = document("pdf", Samples::pdf)
         open(title, Samples.PINK)
-        val name = screen.text(R.string.pdf_page_named, 1, title)
+        // nel visore il nome è senza estensione
+        val name = screen.text(R.string.pdf_page_named, 1, title.removeSuffix(".pdf"))
         fun height() = screen.seen(name)?.let { node -> Rect().also(node::getBoundsInScreen).height() }
         drawn("la pagina", Samples.PINK)
         val whole = screen.wait("la pagina") { height() }
