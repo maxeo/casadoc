@@ -43,6 +43,7 @@ import net.maxeo.casadoc.view.rtf.RtfReaderTest
 import net.maxeo.casadoc.view.sheet.CsvSheetTest
 import net.maxeo.casadoc.view.text.CertificateReaderTest
 import net.maxeo.casadoc.view.text.TablesTest
+import net.maxeo.casadoc.view.text.TextSearchTest
 import net.maxeo.casadoc.view.text.TreeTest
 import net.maxeo.casadoc.view.text.WebReaderTest
 import net.maxeo.casadoc.view.word.WordDrawingTest
@@ -88,7 +89,7 @@ class ReadersFromContentTest {
     @Test fun oldOffice() = again(CompoundFileTest::class.java, DocReaderTest::class.java, XlsReaderTest::class.java, PptReaderTest::class.java)
 
     @Test fun booksAndTexts() = again(EpubReaderTest::class.java, Fb2ReaderTest::class.java, MobiReaderTest::class.java, ComicReaderTest::class.java, WebReaderTest::class.java,
-        TreeTest::class.java, TablesTest::class.java, CertificateReaderTest::class.java, CsvSheetTest::class.java, PageServerTest::class.java)
+        TreeTest::class.java, TablesTest::class.java, TextSearchTest::class.java, CertificateReaderTest::class.java, CsvSheetTest::class.java, PageServerTest::class.java)
 
     @Test fun cardsAndMail() = again(CalendarReaderTest::class.java, ContactReaderTest::class.java, InvoiceTest::class.java, PassReaderTest::class.java, ShortcutReaderTest::class.java,
         SignedReaderTest::class.java, TrackReaderTest::class.java, MailReaderTest::class.java, MimeTest::class.java)

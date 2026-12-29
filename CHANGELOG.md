@@ -2,6 +2,10 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.14
+
+- In very long texts, code and logs, search looks through the whole file and takes you to each result, with the count growing while it works. Scrolling a long file no longer makes the page use more and more memory
+
 ## 0.4.13
 
 - Duplicates: if you select every copy of a file you are warned before deleting, even with the trash confirmation turned off, and you can keep one copy of each

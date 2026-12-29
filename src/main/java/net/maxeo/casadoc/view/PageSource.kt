@@ -48,6 +48,8 @@ class PageInfo(
     val script: Boolean = false,
     /** Vero se il foglio sa trovare una cella dal suo nome ([SheetSource.locate]): il visore mostra «Vai alla cella». */
     val locate: Boolean = false,
+    /** Vero se il lettore cerca da sé ([Searchable]) e la pagina, nella vista di testo, non usa la ricerca del browser. */
+    val searchable: Boolean = false,
     /** Vero se [style].js ha già indice, grandezza del testo, avanzamento e punto di lettura (i libri): il visore non mette i suoi. */
     val ownReading: Boolean = false,
 )
@@ -74,6 +76,18 @@ abstract class PageSource : Closeable {
 
     override fun close() {}
 }
+
+/** Un file in cui il lettore sa cercare da sé, senza che la pagina lo disegni tutto. */
+interface Searchable {
+    /** Cerca nelle parti da [from] finché ha lavorato abbastanza (circa 10 MB o mezzo secondo); dà i risultati di questo giro e da dove riprendere. */
+    fun search(query: String, from: Int): SearchStep
+}
+
+/** Un risultato: la parte della pagina, la riga dentro la parte (da 0), il carattere nella riga e quanto è lungo. */
+class TextHit(val part: Int, val line: Int, val column: Int, val length: Int)
+
+/** [next] è la parte da cui riprendere, -1 se la ricerca è finita. */
+class SearchStep(val hits: List<TextHit>, val next: Int)
 
 /** Il pezzo di foglio disegnato: [range] dice quale, per non ridisegnare lo stesso. */
 class SheetPart(val range: String, val html: String)
