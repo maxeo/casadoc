@@ -100,6 +100,10 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
                 }
             }
             RECORD -> microphone()
+            READ_CODE, CREATE_CODE -> {
+                model.codes.show(tool)
+                used(tool)
+            }
             EDITOR -> {
                 model.videoEditor.listOpen = true
                 used(tool)
@@ -170,6 +174,8 @@ private val Tool.icon: ImageVector get() = when (this) {
     PHOTO_PDF, SIMILAR -> Icons.Gallery
     RECORD -> Icons.Mic
     CONVERT -> Icons.Convert
+    READ_CODE -> Icons.Qr
+    CREATE_CODE -> Icons.QrAdd
     AUDIO -> Icons.Music
     RECORD_VIDEO, TRIM -> Icons.Film
     EDITOR -> net.maxeo.casadoc.ui.studio.EditorIcon
@@ -232,6 +238,7 @@ private fun ToolList(model: AppViewModel, recent: List<Tool>, camera: Boolean, s
                         }
                     }
                 }
+                Tiles(listOf(READ_CODE, CREATE_CODE), columns, start)
                 Heading(R.string.widget_new_pdf)
                 Tiles(listOf(FILL, MERGE, SPLIT, COMPRESS, PASSWORD), columns, start)
                 Heading(R.string.document_photos_videos)
