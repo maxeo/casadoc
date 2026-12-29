@@ -35,6 +35,38 @@ class HttpServerTest {
         assertEquals("", s.ask("HEAD /x").text)
     }
 
+    /** Un file rovinato può far finire lo spazio o la memoria a chi lo legge: si chiude quel collegamento, non l'app. */
+    @Test fun runningOutOfMemoryClosesOnlyThatConnection() {
+        val crashes = java.util.Collections.synchronizedList(ArrayList<Throwable>())
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> crashes += e }
+        try {
+            for (error in listOf(StackOverflowError("finto"), OutOfMemoryError("finto"))) {
+                var refuse = false
+                val s = start(allowed = { if (refuse) throw error else true }) { r ->
+                    when (r.path) {
+                        "/prima" -> throw error
+                        "/durante" -> HttpResponse(200, emptyList(), -1) { it.write(1); it.flush(); throw error }
+                        else -> HttpResponse.bytes(200, "text/plain", "ok".toByteArray())
+                    }
+                }
+                for (path in listOf("/prima", "/durante")) {
+                    assertTrue(path, runCatching { s.ask("GET $path") }.isFailure)
+                    assertEquals("ok", s.ask("GET /").text)
+                }
+                refuse = true
+                assertTrue("all'ingresso", runCatching { s.ask("GET /") }.isFailure)
+                refuse = false
+                assertEquals("ok", s.ask("GET /").text)
+                s.close()
+            }
+            Thread.sleep(200)
+            assertTrue("$crashes", crashes.isEmpty())
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
+    }
+
     @Test fun onlyItsOwnNameIsServed() {
         val s = start()
         for (host in listOf("evil.example", "evil.example:${s.port}", "127.0.0.1", "127.0.0.1:${s.port}.evil.example", "localhost:${s.port}", "127.0.0.1:1", "[::1]:${s.port}", ""))

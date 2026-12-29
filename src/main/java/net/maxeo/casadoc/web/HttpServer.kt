@@ -144,11 +144,18 @@ class HttpServer(
                 // troppi file aperti: si riprova fra poco, non si smette
                 Thread.sleep(200)
                 continue
+            } catch (e: OutOfMemoryError) {
+                Thread.sleep(200)
+                continue
             }
             // da un collegamento solo non deve dipendere il server, né l'app
             try {
                 admit(socket)
             } catch (e: Exception) {
+                socket.quietly()
+            } catch (e: OutOfMemoryError) {
+                socket.quietly()
+            } catch (e: StackOverflowError) {
                 socket.quietly()
             }
         }
@@ -174,7 +181,8 @@ class HttpServer(
     private fun watch() {
         while (!closed) {
             val now = System.nanoTime()
-            for (c in open) if (c.late(now)) runCatching { c.end() }
+            // anche se finisce la memoria: senza questo thread chi si ferma a metà non lo si stacca più
+            runCatching { for (c in open) runCatching { if (c.late(now)) c.end() } }
             try {
                 Thread.sleep(250)
             } catch (e: InterruptedException) {
@@ -217,6 +225,10 @@ class HttpServer(
                 // se n'è andato, o l'abbiamo staccato
             } catch (e: Exception) {
                 // uno sbaglio nostro chiude questo collegamento, non il server né l'app: di Kotlin può uscire qualunque eccezione
+            } catch (e: OutOfMemoryError) {
+                // un file rovinato, o troppo grande per questo telefono
+            } catch (e: StackOverflowError) {
+                // un file con dentro troppi livelli
             } finally {
                 end()
             }
