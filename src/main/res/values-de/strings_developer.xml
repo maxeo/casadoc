@@ -72,6 +72,7 @@
     <string name="dev_event_video_read">Video konnte nicht wiedergegeben werden</string>
     <string name="dev_event_trim">Video konnte nicht zugeschnitten werden</string>
     <string name="dev_event_trim_check">Video nach Prüfung verworfen</string>
+    <string name="dev_event_web">Vom Computer</string>
     <string name="dev_event_widget">Widget konnte nicht dargestellt werden</string>
     <string name="dev_group_performance">Leistung</string>
     <string name="dev_group_media">Video und Audio</string>

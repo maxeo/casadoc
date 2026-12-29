@@ -56,6 +56,7 @@ internal enum class LogEvent(val label: Int) {
     VIDEO_READ(R.string.dev_event_video_read),
     TRIM(R.string.dev_event_trim),
     TRIM_CHECK(R.string.dev_event_trim_check),
+    WEB(R.string.dev_event_web),
     WIDGET(R.string.dev_event_widget),
     SLOW_READ(R.string.dev_event_slow_read),
     SLOW_WRITE(R.string.dev_event_slow_write),

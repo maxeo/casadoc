@@ -33,6 +33,7 @@ Every way to reach a document, and what stops it while the lock is closed. A new
 | notifications, media controls, lock screen, headset | no titles or covers as long as a lock is set. Names never go into the `MediaItem`s: the system also reads those from the session's queue. While it is closed what is protected can only be paused: play, skip and seek do nothing (`OutsideGate`), and the play button of the notification opens the app, which asks. What was already playing goes on, also after a call that interrupted it |
 | picture in picture | the video goes on; going back to the app asks to unlock |
 | search inside the files of the phone | only files of the phone: the library is in the app's private folder, and `.casadoc` files and backups are never read. Whole app: `LockGate` hides results and excerpts, also coming back from the recent apps; the index is still kept up to date |
+| the page on the local network ([`web/`](../src/main/java/net/maxeo/casadoc/web)) | its screen, turning it on and letting a device in wait for the unlock. Once on it stays on when the lock closes, and whoever was let in also sees what is locked: the screen says so. Setting a lock turns it off |
 | documents opened or shared in another app before closing | out of reach: Android's grant ends with that app |
 
 Code outside the screens, such as widgets, asks `AppLock.isLocked(id)` off the main thread and never shows a document for which it is true,
@@ -84,6 +85,7 @@ instead, so the keys don't wait for it.
 | a file opened or shared from another app | leaves the vault's screen first |
 | split screen, two windows | open as long as one is visible, closed for both |
 | a file given to another app | the vault closes when it should. What stays is a copy of the key of that one file (`LentContent`), wiped when sharing ends: when the other app has finished reading, after 60 seconds if it never started, after 10 minutes at most. A plain copy, such as a whole casadoc, stays just as long. At the end whoever is still reading is cut off. The minutes count from the closing: while the vault is open there is no limit |
+| the page on the local network | never, open or closed: it reads only the library and the phone's files. When a document moves in, whatever the page is doing with it stops: a download, a ZIP, even one only prepared, and a copy, whose unfinished file is removed. What had already arrived stays: on the other device, and as a finished copy in Documents |
 | names, searches and texts inside the vault | in memory only. `Discreet` replaces Compose's saved state, which Android writes to disk, for the vault's screens and for the shared viewers, dialogs and editor used there |
 | documents brought back by a backup | join the vault in the background after it is opened (`VaultReturns`), with a bar and “Cancel”. Closing stops it, and the next opening goes on. The message at the end has a count, never names |
 | another vault brought back by a backup | waits, closed. A notice in the vault and a line in its settings open it with its own code, or with the phone's key of that time and, in Maximum, that password. It is never deleted, nor offered for deletion |
