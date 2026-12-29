@@ -227,12 +227,12 @@ class CameraFilterDeviceTest {
 
     private fun ready(video: Boolean) = screen.wait("la fotocamera pronta") { screen.seen(screen.text(if (video) R.string.document_record else R.string.document_take_photo))?.takeIf { it.isEnabled } }
 
-    /** Preme [filter] nella striscia, che scorre di lato. */
+    /** Preme [filter] nella striscia o nella barra dei comandi, che scorrono di lato. */
     private fun pick(filter: Int) {
         val name = screen.text(filter)
         fun all(n: AccessibilityNodeInfo?): List<AccessibilityNodeInfo> = if (n == null) emptyList() else listOf(n) + (0 until n.childCount).flatMap { all(n.getChild(it)) }
         var way = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT
-        screen.wait("«$name» nella striscia") {
+        screen.wait("«$name» scorrendo di lato") {
             screen.seen(name) ?: run {
                 all(screen.instrumentation.uiAutomation.rootInActiveWindow).lastOrNull { way in it.actionList }?.performAction(way.id)
                     ?: run { way = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT }
@@ -248,7 +248,7 @@ class CameraFilterDeviceTest {
     /** Lo stesso scatto: con «Salva anche l'originale» sul telefono ci sono tutti e due, e l'editor di foto sul secondo deve dare il primo. */
     @Test fun scattoColFiltroEOriginale() {
         open(video = false)
-        screen.press(R.string.cam_effects)
+        pick(R.string.cam_effects)
         screen.find(R.string.cam_gray)
         SystemClock.sleep(1500)
         shot("striscia")
@@ -273,7 +273,7 @@ class CameraFilterDeviceTest {
     /** Nella revisione il filtro si toglie: la foto è lo scatto com'era, una sola. La scelta dell'interruttore resta per la volta dopo. */
     @Test fun nellaRevisioneSiTogliEUnaSola() {
         open(video = false)
-        screen.press(R.string.cam_effects)
+        pick(R.string.cam_effects)
         pick(R.string.cam_gray)
         screen.press(R.string.document_take_photo)
         screen.press(R.string.cam_keep_plain)
@@ -308,7 +308,7 @@ class CameraFilterDeviceTest {
 
     @Test fun laRafficaColFiltro() {
         open(video = false)
-        screen.press(R.string.cam_effects)
+        pick(R.string.cam_effects)
         pick(R.string.photoedit_mood_noir)
         SystemClock.sleep(1500)
         val at = android.graphics.Rect().also(screen.find(R.string.document_take_photo)::getBoundsInScreen)
@@ -323,7 +323,7 @@ class CameraFilterDeviceTest {
 
     @Test fun loScattoMentreSiRegistra() {
         open(video = true)
-        screen.press(R.string.cam_effects)
+        pick(R.string.cam_effects)
         pick(R.string.photoedit_mood_noir)
         screen.press(R.string.document_record)
         screen.find(R.string.audio_recording_stop)
@@ -338,7 +338,7 @@ class CameraFilterDeviceTest {
 
     @Test fun laRipresaRestaSenzaFiltro() {
         open(video = true)
-        screen.press(R.string.cam_effects)
+        pick(R.string.cam_effects)
         screen.find(R.string.cam_gray)
         pick(R.string.photoedit_mood_noir)
         SystemClock.sleep(2500)
@@ -367,7 +367,7 @@ class CameraFilterDeviceTest {
     @Test fun giraEsceERientra() {
         fun watching() = Thread.getAllStackTraces().keys.count { it.name == "filtro-tempi" }
         open(video = false)
-        screen.press(R.string.cam_effects)
+        pick(R.string.cam_effects)
         pick(R.string.photoedit_mood_cinema)
         if (Build.VERSION.SDK_INT >= 33) screen.wait("lo shader") { true.takeIf { watching() == 1 } }
         for (side in listOf(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)) {
@@ -393,7 +393,7 @@ class CameraFilterDeviceTest {
     @Test fun seELentoRipiegaSullaMatrice() {
         open(video = false)
         LiveSpeed.limit = 0.0
-        screen.press(R.string.cam_effects)
+        pick(R.string.cam_effects)
         pick(R.string.photoedit_mood_noir)
         screen.wait("il ripiego", 60) { true.takeIf { LiveSpeed.slow } }
         SystemClock.sleep(1500)
