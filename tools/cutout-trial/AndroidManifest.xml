@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo per la prova: la apre run.py con adb -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name="net.maxeo.casadoc.trial.TrialActivity" android:exported="true" android:theme="@android:style/Theme.DeviceDefault" />
+    </application>
+</manifest>

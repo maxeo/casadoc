@@ -1,0 +1,33 @@
+// La prova di «Scontorna» e dei volti (README.md qui accanto): la build di rilascio vera, con R8 e col manifesto dell'app, più una schermata
+// che passa una cartella di foto a ogni motore. Non tocca l'app: è uno script d'avvio di Gradle, che si nomina a mano.
+//   -Pparts=litert,faces,subject   le librerie da aggiungere; vuoto: l'app com'è oggi, per confrontare i pesi
+//   -Pmodels=cartella              modelli da mettere nell'APK (altrimenti li copia run.py sul dispositivo)
+//   -Pemulator                     anche x86_64
+//   -Pquick                        senza R8, per provare in fretta; i pesi si misurano senza
+def here = buildscript.sourceFile.parentFile
+allprojects { p ->
+    p.plugins.withId("com.android.application") {
+        def parts = (p.findProperty("parts") ?: "").toString().split(",").findAll { it }
+        def android = p.extensions.getByName("android")
+        android.defaultConfig.applicationIdSuffix = ".cutout"
+        def release = android.buildTypes.getByName("release")
+        release.signingConfig = android.signingConfigs.getByName("debug")
+        if (p.hasProperty("emulator")) release.ndk.abiFilters.add("x86_64")
+        if (p.hasProperty("quick")) { release.minifyEnabled = false; release.shrinkResources = false }
+        def set = android.sourceSets.getByName("release")
+        if (parts) {
+            release.proguardFile(new File(here, "keep.pro"))
+            set.manifest.srcFile(new File(here, "AndroidManifest.xml"))
+            (["common"] + parts).each { set.java.srcDir(new File(here, it)) }
+        }
+        if (p.hasProperty("models")) set.assets.srcDir(p.property("models"))
+        def libraries = [
+            litert : ["com.google.ai.edge.litert:litert:2.5.0"],
+            faces  : ["com.google.mlkit:face-detection:16.1.7"],
+            subject: ["com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1"],
+        ]
+        // LiteRT 2.5.0 e' compilato con un Kotlin piu' nuovo di quello dell'app: qui si accetta lo stesso
+        p.tasks.matching { it.name == "compileReleaseKotlin" }.configureEach { compilerOptions.freeCompilerArgs.add("-Xskip-metadata-version-check") }
+        parts.each { part -> libraries[part].each { p.dependencies.add("releaseImplementation", it) } }
+    }
+}
