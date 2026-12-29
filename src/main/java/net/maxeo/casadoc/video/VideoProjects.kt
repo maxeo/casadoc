@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.video
 
 import net.maxeo.casadoc.format.Json
+import net.maxeo.casadoc.photoedit.ProjectJson
+import net.maxeo.casadoc.photoedit.Trick
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
 import net.maxeo.casadoc.format.JsonException
@@ -203,7 +205,19 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
             "key" to e.key.takeIf { e.kind == EffectKind.KEY }?.let {
                 JsonObject("color" to JsonText("#%06x".format(it.color)), "tolerance" to number(it.tolerance), "softness" to number(it.softness), "spill" to number(it.spill))
             },
+            "grade" to e.grade.takeIf { e.kind == EffectKind.GRADE }?.let { all -> JsonArray(all.map(::writeGraded)) },
+            "style" to e.style.takeIf { e.kind == EffectKind.STYLE }?.let { JsonText(names.word(it)) },
+            "size" to e.size.takeIf { e.kind == EffectKind.STYLE }?.let(::number),
         )
+
+        /** Le regolazioni si scrivono come nei file dell'editor di foto. */
+        private fun writeGraded(g: Graded) = ProjectJson.adjustment(g.adjustment).let { if (g.strength == 1f) it else it.with("strength", number(g.strength)) }
+
+        /** Una regolazione che qui non si capisce si salta, come un effetto. */
+        private fun readGraded(o: JsonObject): Graded? {
+            val a = runCatching { ProjectJson.adjustment(o) }.getOrNull()?.takeIf(Grade::takes) ?: return null
+            return Graded(a, o.float("strength", 1f).coerceIn(0f, 1f))
+        }
 
         private fun readEffect(o: JsonObject): Effect? {
             val kind = named<EffectKind>(o["kind"].text) ?: return null
@@ -217,7 +231,10 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                 ColorKey(k["color"].text?.takeIf(COLOR::matches)?.drop(1)?.toInt(16) ?: plain.color,
                     part("tolerance", plain.tolerance), part("softness", plain.softness), part("spill", plain.spill))
             }
-            return Effect(kind, o.long("start"), o.long("end"), o.float("amount", 1f).coerceIn(0f, 1f), tuning ?: ColorTuning(), key ?: ColorKey())
+            val grade = if (kind != EffectKind.GRADE) emptyList() else o.list("grade").mapNotNull(::readGraded).distinctBy { it.adjustment::class }
+            val style = if (kind != EffectKind.STYLE) Trick.DOTS else named<Trick>(o["style"].text)?.takeIf { it in EffectKind.STYLES } ?: return null
+            val size = if (kind != EffectKind.STYLE) .3f else o.float("size", .3f).coerceIn(0f, 1f)
+            return Effect(kind, o.long("start"), o.long("end"), o.float("amount", 1f).coerceIn(0f, 1f), tuning ?: ColorTuning(), key ?: ColorKey(), grade, style, size)
         }
 
         private val COLOR = Regex("#[0-9a-fA-F]{6}")
