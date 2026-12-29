@@ -345,7 +345,7 @@ fun Library.restoreBackup(source: InputStream, password: String?, plan: RestoreP
             }
 
             override fun projectFile(path: String, size: Long, input: InputStream) {
-                if (path == PROJECT) montage = input.readBytes() else if (montages.wanted) store(montages.aside(path.substringAfterLast('/')), size, input)
+                if (path == PROJECT) montage = input.readBytes() else if (montages.wanted) store(montages.aside(path), size, input)
             }
 
             override fun projectEnd(files: List<BackupFile>) = montages.settle(ProjectFound.of(id, base, montage, files))

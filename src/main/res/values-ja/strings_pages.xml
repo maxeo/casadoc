@@ -42,7 +42,7 @@
     <string name="pages_page_preview">PDFでの%1$dページ目</string>
     <string name="pages_all">すべてのページに適用</string>
     <string name="pages_look_original">元のまま</string>
-    <string name="pages_look_document">書類</string>
+    <string name="pages_look_document">くっきり</string>
     <string name="pages_look_grey">グレー</string>
     <string name="pages_look_black_white">白黒</string>
     <string name="pages_corner_top_left">左上の角</string>

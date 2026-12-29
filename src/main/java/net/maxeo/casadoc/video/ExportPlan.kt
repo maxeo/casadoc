@@ -16,8 +16,8 @@ data class ExportPlan(val width: Int, val height: Int, val bitrate: Long, val by
         const val LIGHT_SHORT_SIDE = 1080
 
         /** Una foto come primo pezzo non chiede un video più grande del 4K: i telefoni non lo sanno comprimere. */
-        private const val PHOTO_SHORT_SIDE = 2160
-        private const val PHOTO_LONG_SIDE = 3840
+        internal const val PHOTO_SHORT_SIDE = 2160
+        internal const val PHOTO_LONG_SIDE = 3840
 
         private const val AUDIO_BITRATE = 128_000L
 
@@ -72,7 +72,7 @@ data class ExportPlan(val width: Int, val height: Int, val bitrate: Long, val by
         /** Solo un tratto di un file, senza nient'altro: si può copiare senza ricomprimere. */
         fun plainCut(p: VideoProject): Boolean {
             val c = p.clips.singleOrNull() ?: return false
-            return !c.still && c.second == null && c.framing == null && c.effects.isEmpty() && c.sound == ClipSound() && p.titles.isEmpty() && p.sounds.isEmpty() &&
+            return !c.still && c.made == null && c.second == null && c.framing == null && c.effects.isEmpty() && c.sound == ClipSound() && p.titles.isEmpty() && p.sounds.isEmpty() &&
                 p.overlays.isEmpty() && !p.hiddenFirst && !p.mutedFirst
         }
 
