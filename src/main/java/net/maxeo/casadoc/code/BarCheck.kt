@@ -3,6 +3,7 @@ package net.maxeo.casadoc.code
 import com.google.zxing.ReaderException
 import com.google.zxing.ResultPoint
 import com.google.zxing.common.GlobalHistogramBinarizer
+import com.google.zxing.oned.Code128Reader
 import com.google.zxing.oned.Code39Reader
 import com.google.zxing.oned.EAN13Reader
 import com.google.zxing.oned.EAN8Reader
@@ -14,9 +15,8 @@ import kotlin.math.ceil
 import kotlin.math.hypot
 
 /**
- * ZXing legge un codice a barre da una riga sola, e una riga presa in mezzo a un altro codice a volte «è» un numero di prodotto che non
- * esiste. Un codice vero ha barre alte: lo stesso si legge anche un poco sopra e un poco sotto. Code 128, con la sua cifra di controllo
- * lunga, non ne ha bisogno.
+ * ZXing legge un codice a barre da una riga sola, e una riga presa in mezzo a un altro codice, o in un punto rovinato, a volte «è» un
+ * codice che non esiste. Un codice vero ha barre alte: lo stesso si legge anche un poco sopra e un poco sotto.
  */
 internal object BarCheck {
     // di quanto ci si sposta, in parti della lunghezza del codice
@@ -29,11 +29,14 @@ internal object BarCheck {
         CodeFormat.UPCE -> UPCEReader()
         CodeFormat.CODE39 -> Code39Reader()
         CodeFormat.ITF -> ITFReader()
+        CodeFormat.CODE128 -> Code128Reader()
         else -> null
     }
 
     /** Falso se il codice a barre letto fra [points] non si ritrova sulle righe vicine. */
     fun holds(image: Gray, format: CodeFormat, text: String, points: List<ResultPoint>): Boolean {
+        // lo standard vuole l'UPC-E solo con lo zero davanti: ZXing accetta anche l'uno, ed è da lì che inventa
+        if (format == CodeFormat.UPCE && !text.startsWith('0')) return false
         val reader = reader(format) ?: return true
         if (points.size < 2) return true
         val from = points[0]
@@ -55,8 +58,8 @@ internal object BarCheck {
             }
             reads(reader, row, text) || reads(reader, row.reversedArray(), text)
         }
-        // con la cifra di controllo ne bastano meno
-        return again >= if (format.weak) 4 else 3
+        // con la cifra di controllo ne bastano meno, e con quella lunga di Code 128 una
+        return again >= if (format.weak) 4 else if (format == CodeFormat.CODE128) 1 else 3
     }
 
     // il grigio fra quattro punti, così una riga un poco storta non si sgrana; fuori dall'immagine è bianco

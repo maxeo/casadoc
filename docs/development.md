@@ -156,7 +156,7 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `edit/office/` | correcting docx and xlsx in place: only the bytes of the touched XML change |
 | `content/` | what a reader opens (`Content`): a file, or bytes that are not on disk in clear; how Android and the libraries read it |
 | `view/` | the readers: from a file to a page |
-| `code/` | QR codes and barcodes without Android: from an image to the codes in it (`CodeReader`; how the image is prepared is all in `CodePrep`), what they say and how to write them |
+| `code/` | QR codes and barcodes without Android: from an image to the codes in it (`CodeReader`; how the image is prepared is in `CodePrep`, where a code may be in `CodeSpots`), what they say and how to write them |
 | `cloud/` | remote folders: the `RemoteStore` contract and one folder per service (WebDAV, S3, SFTP, SMB) |
 | `media/`, `audio/`, `photo/`, `pdf/`, `ocr/` | video, sound and read aloud, image decoders, PDF, text recognition |
 | `camera/` | Camera2 sessions, recording with MediaRecorder, microphone levels and publishing videos to MediaStore |

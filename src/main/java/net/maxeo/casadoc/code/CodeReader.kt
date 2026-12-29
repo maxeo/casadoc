@@ -11,6 +11,9 @@ import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.multi.GenericMultipleBarcodeReader
 import com.google.zxing.multi.qrcode.QRCodeMultiReader
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
 
 /** I codici che si leggono; [weak] quelli senza un controllo forte: dal vivo si accettano solo se visti due volte. */
 internal enum class CodeFormat(val label: String, val zxing: BarcodeFormat, val weak: Boolean = false) {
@@ -80,6 +83,8 @@ internal class Gray(val width: Int, val height: Int, val luma: ByteArray) {
 
 /** Da un'immagine ai codici che ci sono: non sa niente di schermate né di fotocamere. */
 internal object CodeReader {
+    private const val WORKERS = 4L
+
     private val hints = mapOf<DecodeHintType, Any>(
         DecodeHintType.POSSIBLE_FORMATS to CodeFormat.entries.map { it.zxing },
         DecodeHintType.TRY_HARDER to true,
@@ -87,11 +92,40 @@ internal object CodeReader {
     )
     /**
      * I codici di [image], senza ripetizioni. Con [thorough] (una foto, non un fotogramma) se non se ne trova nessuno si insiste: come si
-     * prepara ogni tentativo lo dice [CodePrep].
+     * prepara ogni tentativo lo dice [CodePrep]. [turn] è il numero del fotogramma.
      */
-    fun read(image: Gray, thorough: Boolean = false): List<FoundCode> {
-        val attempts = if (thorough) CodePrep.photo(image) else CodePrep.frame(image)
-        return attempts.map(::pass).firstOrNull { it.isNotEmpty() }.orEmpty().distinctBy { it.format to it.text }
+    fun read(image: Gray, thorough: Boolean = false, turn: Int = 0): List<FoundCode> {
+        if (!thorough) return group(CodePrep.frame(image, turn))
+        val groups = CodePrep.photo(image).iterator()
+        // il primo da solo: spesso basta lui
+        val first = group(groups.next())
+        if (first.isNotEmpty()) return first
+        return together(groups)
+    }
+
+    private fun group(attempts: Sequence<CodePrep.Attempt>) = attempts.flatMap(::pass).distinctBy { it.format to it.text }.toList()
+
+    // I gruppi che restano, qualcuno alla volta: vale il primo in ordine che trova qualcosa, come farli uno dopo l'altro ma senza
+    // aspettarli tutti in fila. Con poca memoria libera o un solo processore si va in fila davvero.
+    private fun together(groups: Iterator<Sequence<CodePrep.Attempt>>): List<FoundCode> {
+        val runtime = Runtime.getRuntime()
+        val room = (runtime.maxMemory() - runtime.totalMemory() + runtime.freeMemory()) / (48L shl 20)
+        val workers = minOf(runtime.availableProcessors() - 1L, room, WORKERS).toInt()
+        if (workers < 2) return groups.asSequence().map(::group).firstOrNull { it.isNotEmpty() }.orEmpty()
+        val pool = Executors.newFixedThreadPool(workers)
+        try {
+            while (groups.hasNext()) {
+                val batch = ArrayList<Callable<List<FoundCode>>>(workers)
+                while (batch.size < workers && groups.hasNext()) groups.next().let { batch += Callable { group(it) } }
+                pool.invokeAll(batch).firstNotNullOfOrNull { done -> done.get().ifEmpty { null } }?.let { return it }
+            }
+            return emptyList()
+        } catch (e: ExecutionException) {
+            // la memoria finita, per esempio, arriva a chi ha chiesto come se fosse successo a lui
+            throw e.cause ?: e
+        } finally {
+            pool.shutdown()
+        }
     }
 
     private fun pass(attempt: CodePrep.Attempt): List<FoundCode> {
