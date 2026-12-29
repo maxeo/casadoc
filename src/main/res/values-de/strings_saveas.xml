@@ -33,6 +33,7 @@
     <string name="saveas_loss_frame_style">Rand, Ecken und weiche Kanten der Clips darüber</string>
     <string name="saveas_loss_slanted_split">Schräge Linie zwischen den Hälften: Sie wird gerade</string>
     <string name="saveas_loss_composite">Anordnungen, bei denen das Bild darunter schrumpft: Es bleibt in voller Größe</string>
+    <string name="saveas_loss_turn">Gedrehte oder gespiegelte Clips: dort sehen sie aus wie vorher</string>
     <string name="saveas_loss_transition_kind">Übergänge, die zu Überblendungen werden</string>
     <string name="saveas_loss_transition_shortened">Kürzere Überblendungen: An den Rändern gibt es kein weiteres Video</string>
     <string name="saveas_loss_transition_dropped">Entfernte Übergänge: An den Rändern gibt es kein weiteres Video</string>

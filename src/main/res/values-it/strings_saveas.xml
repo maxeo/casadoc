@@ -33,6 +33,7 @@
     <string name="saveas_loss_frame_style">Bordo, angoli e sfumatura dei pezzi sopra</string>
     <string name="saveas_loss_slanted_split">Linea obliqua fra le due metà: diventa dritta</string>
     <string name="saveas_loss_composite">Disposizioni in cui quello che sta sotto si restringe: resta intero</string>
+    <string name="saveas_loss_turn">Pezzi ruotati o specchiati: di là si vedono com’erano</string>
     <string name="saveas_loss_transition_kind">Transizioni che diventano dissolvenze</string>
     <string name="saveas_loss_transition_shortened">Dissolvenze più corte: ai bordi non c’è altro video</string>
     <string name="saveas_loss_transition_dropped">Transizioni tolte: ai bordi non c’è altro video</string>

@@ -74,9 +74,9 @@ internal fun PairPreviewTouches(editing: PairEditing, place: PairPlace, sources:
     val look = editing.look ?: return
     var active by remember { mutableStateOf<PairTarget?>(null) }
     val geometry = remember(aspect) { PairGeometry(aspect) }
-    val aspects by produceState(listOf(aspect, aspect), place.first, place.other, place.composed, aspect) {
+    val aspects by produceState(listOf(aspect, aspect), place.first, place.other, place.composed, place.firstPose, place.otherPose, aspect) {
         value = withContext(Dispatchers.IO) {
-            listOf(sources.aspect(place.first).takeIf { !place.composed } ?: aspect, sources.aspect(place.other) ?: aspect)
+            listOf(place.firstPose.aspect(sources.aspect(place.first)).takeIf { !place.composed } ?: aspect, place.otherPose.aspect(sources.aspect(place.other)) ?: aspect)
         }
     }
     DisposableEffect(editing) { onDispose { editing.settle(commit = false) } }

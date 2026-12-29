@@ -45,6 +45,8 @@ enum class LossKind {
     SLANTED_SPLIT,
     /** Un riquadro dove tutto quello che sta sotto si restringe: sotto resta intero. */
     COMPOSITE,
+    /** Ruotati e specchiati: di là si vedono com'erano. */
+    TURN,
     /** Un passaggio diventato dissolvenza. */
     TRANSITION_KIND,
     /** Più corto: ai bordi dei file non c'è altro video. */

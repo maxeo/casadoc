@@ -59,6 +59,7 @@ internal fun EditorSheet(
     Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
         when (sheet) {
             Sheet.Zoom -> ZoomSheet(s, close)
+            Sheet.Shape -> ShapeSheet(s)
             is Sheet.Cut -> CutSheet(sheet.clip, s, say, close)
             is Sheet.Text -> TextSheet(sheet.id, s, say, close)
             Sheet.Audio -> AudioSheet(s, open, pick, voice)
@@ -92,7 +93,7 @@ internal fun Title(text: String) = Text(text, Modifier.padding(horizontal = 24.d
 internal fun Note(text: String) = Text(text, Modifier.padding(horizontal = 24.dp, vertical = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
-private fun Radio(label: String, on: Boolean, onClick: () -> Unit) =
+internal fun Radio(label: String, on: Boolean, onClick: () -> Unit) =
     Row(Modifier.fillMaxWidth().selectable(on, role = Role.RadioButton, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 24.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         RadioButton(on, null)
         Text(label, style = MaterialTheme.typography.bodyLarge)

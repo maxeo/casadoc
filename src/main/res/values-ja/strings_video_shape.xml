@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_rotate">回転</string>
+    <string name="studio_mirror">左右反転</string>
+    <string name="studio_shape">動画の形式</string>
+    <string name="studio_shape_first">最初の動画に合わせる</string>
+    <string name="studio_shape_vertical">縦長</string>
+    <string name="studio_shape_square">正方形</string>
+    <string name="studio_shape_horizontal">横長</string>
+    <string name="studio_shape_fit">全体を表示</string>
+    <string name="studio_shape_fill">画面いっぱい</string>
+</resources>
