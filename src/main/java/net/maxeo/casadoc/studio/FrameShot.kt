@@ -94,5 +94,9 @@ internal object FrameShot {
 
     private fun read(f: File) = BitmapFactory.decodeFile(f.path) ?: throw IOException("frame")
 
-    fun write(b: Bitmap, to: File) = to.outputStream().use { if (!b.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("frame") }
+    /** Senza perdite. La cartella può non esserci ancora: è quella di una bozza che comincia da qui. */
+    fun write(b: Bitmap, to: File) {
+        to.parentFile?.mkdirs()
+        to.outputStream().use { if (!b.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("frame") }
+    }
 }

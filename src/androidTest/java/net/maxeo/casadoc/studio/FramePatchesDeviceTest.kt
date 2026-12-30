@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PorterDuff
+import android.graphics.Rect
 import android.graphics.Shader
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -131,8 +132,13 @@ class FramePatchesDeviceTest {
     /** Un rettangolo giallo, in parti dell'immagine: lontano dalla strada del quadrato. */
     private fun mark(b: Bitmap) = Canvas(b).drawRect(.7f * b.width, .1f * b.height, .9f * b.width, .3f * b.height, Paint().apply { color = Color.YELLOW })
 
-    /** Schiarisce tutto: anche il quadrato rosso, che resta rosso, finisce nel ritocco. */
-    private fun lighten(b: Bitmap) = Canvas(b).drawColor(Color.argb(50, 255, 255, 255))
+    /** Schiarisce intorno al quadrato rosso, che resta rosso e finisce tutto nel ritocco; dove non si vede, perché è coperto, schiarisce tutto. */
+    private fun lighten(b: Bitmap) {
+        val all = pixels(b).withIndex().filter { (_, c) -> Color.red(c) - max(Color.green(c), Color.blue(c)) > 40 }.map { it.index }
+        val area = if (all.isEmpty()) Rect(0, 0, b.width, b.height)
+        else Rect(all.minOf { it % b.width } - 30, all.minOf { it / b.width } - 30, all.maxOf { it % b.width } + 30, all.maxOf { it / b.width } + 30)
+        Canvas(b).drawRect(area, Paint().apply { color = Color.argb(50, 255, 255, 255) })
+    }
 
     private fun export(p: VideoProject, name: String, light: Boolean = false, format: SaveFormat = SaveFormat.MP4): File {
         val folder = File(out, "ritocco-$name").apply { deleteRecursively(); mkdirs() }
@@ -174,16 +180,19 @@ class FramePatchesDeviceTest {
 
     /** Solo il tratto scelto, e solo dove si è disegnato: fotogramma per fotogramma, contro lo stesso video senza ritocco. */
     @Test fun cambiaSoloIlTrattoESoloDoveSiEToccato() {
-        for ((name, plain, at) in listOf(Triple("normale", project(clip()), 700_000L), Triple("lento", project(clip(end = 1_500_000, speed = .5f)), 700_000L), Triple("traccia", over(), 700_000L))) {
+        // da dove comincia un fotogramma: se no col ritocco l'esportazione parte da quello prima, e i due video non vanno più di pari passo
+        val start = 500_000L
+        assertEquals(start, sources.frameAt(take, start))
+        for ((name, plain, at) in listOf(Triple("normale", project(clip(start = start)), 700_000L), Triple("lento", project(clip(start = start, end = 1_500_000, speed = .5f)), 700_000L), Triple("traccia", over(), 700_000L))) {
             val put = retouch(plain, at, "solo-$name", draw = ::mark)
             val id = PatchEdits.find(put, "a")!!.patches.single().id
             // mezzo secondo di montaggio
             val piece = PatchEdits.find(put, "a")!!
             val first = piece.patches.single().at
-            val p = PatchEdits.bounds(put, "a", id, end = first + piece.span.covers(500_000))
+            val p = PatchEdits.bounds(PatchEdits.bounds(put, "a", id, start = first), "a", id, end = first + piece.span.covers(500_000))
             val shown = PatchEdits.find(p, "a")!!.let { it.shown(it.patches.single())!! }
             val (with, without) = frames(export(p, "con-$name")) to frames(export(plain, "senza-$name"))
-            assertEquals(without.size, with.size)
+            assertEquals(name, without.size, with.size)
             var on = 0
             for ((i, b) in with.withIndex()) {
                 val t = i * p.length / with.size
@@ -292,9 +301,11 @@ class FramePatchesDeviceTest {
 
     /** L'anteprima e il video esportato fanno vedere la stessa cosa. */
     @Test fun anteprimaUgualeAlVideo() {
-        val single = retouch(project(clip()), 400_000, "anteprima", draw = ::mark)
+        // senza ritocco fino a mezzo secondo
+        fun late(p: VideoProject) = PatchEdits.find(p, "a")!!.patches.single().let { PatchEdits.bounds(p, "a", it.id, start = it.at) }
+        val single = late(retouch(project(clip()), 500_000, "anteprima", draw = ::mark))
         val hidden = retouch(project(clip()), 400_000, "anteprima-zona", draw = ::lighten).let { p -> p.copy(clips = p.clips.map { it.copy(zones = listOf(zone())) }) }
-        for ((name, p) in listOf("pezzo" to single, "traccia" to retouch(over(), 400_000, "anteprima-traccia", draw = ::mark), "zona" to hidden)) {
+        for ((name, p) in listOf("pezzo" to single, "traccia" to late(retouch(over(), 500_000, "anteprima-traccia", draw = ::mark)), "zona" to hidden)) {
             val stops = listOf(200L, 900, 1500)
             for (again in 2 downTo 0) try {
                 previewFrames(p, "ritocco-anteprima-$name", stops)

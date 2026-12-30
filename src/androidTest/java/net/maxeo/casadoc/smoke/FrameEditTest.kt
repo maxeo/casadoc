@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.os.Environment
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import net.maxeo.casadoc.AppViewModel
@@ -55,12 +56,14 @@ class FrameEditTest : SmokeBase() {
     }
 
     /** Un disco rosa in mezzo a un fondo verde, fermo: una ripresa di quattro secondi. */
-    private val take = File(out, "fotogramma-schermo.mp4").also { file ->
+    @Suppress("DEPRECATION")
+    // fuori dall'app, come una ripresa vera: da uno spazio suo che non è dei progetti l'editor di foto non apre niente
+    private val take = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES).apply { mkdirs() }, "fotogramma-schermo.mp4").also { file ->
         if (file.isFile) return@also
         val b = Bitmap.createBitmap(1280, 720, Bitmap.Config.ARGB_8888).apply { eraseColor(Samples.GREEN) }
         Canvas(b).drawCircle(640f, 360f, 70f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Samples.PINK })
         val picture = File(out, "fotogramma-schermo.png").also { p -> p.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
-        MontageExport(app, Sources(app), VideoProject("x", "fotogramma-schermo", listOf(Clip("a", picture, 0, 4_000_000, still = true))), false, out).run(Progress())
+        MontageExport(app, Sources(app), VideoProject("x", "fotogramma-schermo", listOf(Clip("a", picture, 0, 4_000_000, still = true))), false, out).run(Progress()).copyTo(file, overwrite = true)
     }
 
     private fun launch() {
@@ -113,6 +116,7 @@ class FrameEditTest : SmokeBase() {
             screen.wait("l'editor chiuso") { true.takeIf { model.videoEditor.session == null } }
             projects.forEach(model.studio.projects::delete)
         }
+        take.delete()
         app.made.tidy()
     }
 

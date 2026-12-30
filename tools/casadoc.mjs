@@ -578,7 +578,7 @@ function checkVideo(m, others) {
 // allegati che il montaggio non usa e immagine che manca: si accettano, ma chi scrive non deve lasciarli
 export function videoWarnings(video, attachments, images) {
   const used = new Set([...video.clips.flatMap((c) => [c.source, c.second?.source]), ...(video.overlays ?? []).map((x) => x.source),
-    ...[...video.clips, ...(video.overlays ?? [])].flatMap((x) => [x.made?.original, x.made?.layers]), ...(video.sounds ?? []).map((x) => x.source)]);
+    ...[...video.clips, ...(video.overlays ?? [])].flatMap((x) => [x.made?.original, x.made?.layers, ...(x.patches ?? []).map((p) => p.source)]), ...(video.sounds ?? []).map((x) => x.source)]);
   const out = attachments.filter((x) => !used.has(x.id)).map((x) => `«${corto(x.titolo)}» non è nel montaggio`);
   if (video.cover && !images.has(video.cover.slice("images/".length))) out.push(`${video.cover} non è nell'archivio`);
   return out;

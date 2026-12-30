@@ -51,10 +51,11 @@ class PatchDiff(private val width: Int, private val height: Int) {
     private fun close(left: Int, top: Int, right: Int, bottom: Int) {
         val r = minOf(width, height) / SMALL
         if (r == 0) return
-        val x0 = maxOf(0, left - r)
-        val y0 = maxOf(0, top - r)
-        val x1 = minOf(width - 1, right + r)
-        val y1 = minOf(height - 1, bottom + r)
+        // il doppio: restringendo si deve vedere anche il vuoto intorno a quello che si è allargato
+        val x0 = maxOf(0, left - 2 * r)
+        val y0 = maxOf(0, top - 2 * r)
+        val x1 = minOf(width - 1, right + 2 * r)
+        val y1 = minOf(height - 1, bottom + 2 * r)
         for (most in listOf(true, false)) {
             val line = ByteArray(maxOf(width, height))
             for (y in y0..y1) pass(line, y * width, 1, x0, x1, r, most)

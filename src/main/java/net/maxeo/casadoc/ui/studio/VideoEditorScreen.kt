@@ -314,10 +314,11 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     }
     LaunchedEffect(editor.retouched) {
         val r = editor.retouched?.takeIf { !it.whole } ?: return@LaunchedEffect
-        editor.retouched = null
         // prima deve partire l'anteprima del montaggio nuovo
         delay(200)
         retouched(r)
+        // per ultimo: cambiandolo prima, quest'attesa si annullerebbe da sola
+        editor.retouched = null
     }
 
     val tools = OverlayTools(s, pair, ::say, ::seek) { preview.pause(); sheet = it }

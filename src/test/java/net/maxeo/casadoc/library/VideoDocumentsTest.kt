@@ -492,12 +492,12 @@ class VideoDocumentsTest {
         val inside = library.open(id).video!!.clips[0].patches.single()
         assertEquals(patch, inside.copy(file = picture))
         assertTrue(inside.file.startsWith(library.open(id).folder) && inside.file.readBytes().contentEquals(Samples.JPEG))
-        val video = File(library.open(id).folder, "video.json")
-        val text = video.readText()
-        fun patches(from: String, to: String) = video.writeText(text.replaceFirst(from, to).also { assertTrue(from, it != text) }).let { library.open(id).video!!.clips[0].patches }
+        fun patches(from: String, to: String): List<FramePatch> {
+            change(id, from, to)
+            return library.open(id).video!!.clips[0].patches.also { change(id, to, from) }
+        }
         assertEquals(emptyList<FramePatch>(), patches("\"end\":1500000", "\"end\":700000"))
         assertEquals(emptyList<FramePatch>(), patches("\"seen\":[100000]", "\"seen\":[-4]"))
-        video.writeText(text)
         val tool = File(System.getProperty("casadoc.tool") ?: "")
         assumeTrue(tool.isFile && runCatching { ProcessBuilder("node", "--version").start().waitFor() == 0 }.getOrDefault(false))
         fun verify(): Pair<Int, String> {
@@ -509,8 +509,9 @@ class VideoDocumentsTest {
         }
         verify().let { (code, log) -> assertEquals(log, 0, code); assertFalse(log, "avviso" in log) }
         for ((from, to) in listOf("\"end\":1500000" to "\"end\":700000", "\"seen\":[100000]" to "\"seen\":[-4]", "\"at\":900000" to "\"at\":null")) {
-            video.writeText(text.replaceFirst(from, to).also { assertTrue(from, it != text) })
+            change(id, from, to)
             assertEquals(to, 1, verify().first)
+            change(id, to, from)
         }
     }
 
