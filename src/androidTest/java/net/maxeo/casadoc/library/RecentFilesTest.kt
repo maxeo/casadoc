@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.library
 
+import android.Manifest
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import androidx.test.platform.app.InstrumentationRegistry
 import net.maxeo.casadoc.CasadocApp
@@ -41,7 +43,10 @@ class RecentFilesTest {
     private fun note(folder: String? = null) = app.library.create("Nota ${made.size}", folder).also(made::add)
 
     @Before fun prepare() {
-        if (!Environment.isExternalStorageManager()) {
+        // prima di Android 11 l'accesso ai file non esiste, ed è il permesso di sempre
+        if (Build.VERSION.SDK_INT < 30) for (p in listOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
+            instrumentation.uiAutomation.grantRuntimePermission(app.packageName, p)
+        } else if (!Environment.isExternalStorageManager()) {
             instrumentation.uiAutomation.executeShellCommand("appops set ${app.packageName} MANAGE_EXTERNAL_STORAGE allow").close()
             val end = System.currentTimeMillis() + 20_000
             while (!Environment.isExternalStorageManager() && System.currentTimeMillis() < end) Thread.sleep(50)
