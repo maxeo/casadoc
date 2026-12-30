@@ -60,7 +60,8 @@ internal fun previewFrames(project: VideoProject, name: String, times: List<Long
         ready.get(90, TimeUnit.SECONDS)
         times.forEachIndexed { i, at ->
             while (montage.tend(at * 1000) != Montage.Tended.NOTHING) Unit
-            drawn.clear()
+            // cercando il primo istante, dove si è già, non si ridisegna: può essere già arrivato
+            if (i > 0) drawn.clear()
             main.runOnMainSync { player.seekTo(at) }
             var last = drawn.poll(20, TimeUnit.SECONDS) ?: error("niente a $at")
             while (true) last = drawn.poll(2500, TimeUnit.MILLISECONDS) ?: break
