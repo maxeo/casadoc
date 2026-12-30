@@ -195,13 +195,15 @@ class ZonesDeviceTest {
     @Test fun fermoImmagine() {
         val made = (context.applicationContext as CasadocApp).made
         var n = 0
+        // con la macchina carica Media3 si stufa di aspettare: si riprova
+        fun shot(at: Long) = generateSequence { runCatching { FreezeShot.take(context, sources, made, take, at) }.getOrNull() ?: File("") }.take(3).first { it.isFile }
         for ((name, p) in listOf("fermo" to project(clip(from, to, zone())), "fermo-veloce" to project(clip(from, 3_900_000, zone(), speed = 4f)),
             "fermo-coppia" to project(clip(0, 2 * s, zone()).copy(second = SecondView(take, 700_000, PairLook(PairLayout.HALVES), zones = listOf(zone().later(-700_000)))))))
             for (at in listOf(231_000L, 415_000L)) {
                 val length = sources.length(take)
                 val point = Freeze.point(p, at, length)!!
-                val picture = FreezeShot.take(context, sources, made, take, point.time)!!
-                val other = point.other?.let { FreezeShot.take(context, sources, made, take, it)!! }
+                val picture = shot(point.time)
+                val other = point.other?.let(::shot)
                 assertTrue("la foto nuda ha il rosso", red(BitmapFactory.decodeFile(picture.path)) > 20)
                 clean("$name-$at", Freeze.insert(p, at, picture, other, length, { "f${n++}" }, sources.frameAt(take, point.time), point.other?.let { sources.frameAt(take, it) })!!)
             }

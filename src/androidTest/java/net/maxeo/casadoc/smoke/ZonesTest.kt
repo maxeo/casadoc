@@ -170,13 +170,15 @@ class ZonesTest : SmokeBase() {
     @Test fun conLeDita() {
         val s = open()
         space()
-        val r = drawn(R.string.zones_draw)
+        // il pannello cambia altezza, e il video si sposta con lui
+        var r = drawn(R.string.zones_draw)
         drag(line(r, .4f to .35f, .6f to .65f))
         val z = screen.wait("l'ovale") { s.zones().singleOrNull() }
         assertEquals(ZoneShape.OVAL, z.shape)
         assertEquals(.5f, z.keys[0].x, .03f)
         assertEquals(.1f, z.points[0].x, .03f)
         screen.wait("il disco coperto") { true.takeIf { screen.share(Samples.PINK) == 0f } }
+        r = drawn(R.string.zones_share_title)
         drag(line(r, .5f to .5f, .7f to .5f))
         screen.wait("spostata") { true.takeIf { s.zones().single().keys.single().x > .6f } }
         screen.wait("il disco si rivede") { true.takeIf { screen.share(Samples.PINK) > 0 } }
@@ -188,6 +190,7 @@ class ZonesTest : SmokeBase() {
         // un'altra, a mano libera
         screen.press(R.string.common_add)
         screen.press(R.string.zones_free)
+        r = drawn(R.string.zones_draw_free)
         val round = (0..40).map { i -> (2 * PI * i / 40).let { r.left + r.width() * (.8f + .08f * cos(it).toFloat()) to r.top + r.height() * (.25f + .12f * sin(it).toFloat()) } }
         drag(round)
         val free = screen.wait("la forma libera") { s.zones().getOrNull(1) }
@@ -195,6 +198,7 @@ class ZonesTest : SmokeBase() {
         assertTrue(abs(free.keys[0].x - .8f) < .03f && abs(free.keys[0].y - .25f) < .03f)
         shot("due-zone")
         // toccando si torna sulla prima
+        r = drawn(R.string.zones_share_title)
         drag(listOf(r.exactCenterX() to r.exactCenterY(), r.exactCenterX() to r.exactCenterY()))
         screen.press(R.string.zones_remove)
         screen.wait("tolta la prima") { true.takeIf { s.zones() == listOf(free) } }
@@ -225,8 +229,8 @@ class ZonesTest : SmokeBase() {
     /** Un passo nel pannello, che su uno schermo piccolo è solo in fondo. */
     private fun slide(down: Boolean) {
         val (w, h) = screen.picture().let { it.width.toFloat() to it.height.toFloat() }
-        val (from, to) = if (down) h * .94f to h * .86f else h * .86f to h * .94f
-        drag((0..15).map { i -> w * .97f to from + (to - from) * minOf(i, 11) / 11 })
+        val (from, to) = if (down) h * .92f to h * .84f else h * .84f to h * .92f
+        drag((0..15).map { i -> w * .8f to from + (to - from) * minOf(i, 11) / 11 })
         SystemClock.sleep(300)
     }
 
