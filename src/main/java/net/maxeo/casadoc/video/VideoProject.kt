@@ -94,6 +94,8 @@ data class Clip(
     val zones: List<HiddenZone> = emptyList(),
     /** I fotogrammi ritoccati di questa ripresa, non dell'altra: si vedono sotto le zone. */
     val patches: List<FramePatch> = emptyList(),
+    /** L'unica parte di questa ripresa che si vede; null se si vede tutta. */
+    val keep: Keep? = null,
 ) : FileSpan {
     /** I file che servono a questo pezzo. */
     val files get() = listOfNotNull(file, second?.file) + made?.files.orEmpty() + patches.map { it.file }
@@ -115,6 +117,8 @@ data class SecondView(
     val zones: List<HiddenZone> = emptyList(),
     /** I fotogrammi ritoccati, coi tempi del file del pezzo. Come [pose], non si scrivono. */
     val patches: List<FramePatch> = emptyList(),
+    /** Come in [Clip.keep], coi tempi del file del pezzo. */
+    val keep: Keep? = null,
 ) : PairTrack {
     constructor(file: File, offset: Long, layout: PairLayout, x: Float, y: Float, swapped: Boolean) :
         this(file, offset, PairLook(layout, x, y, swapped))
@@ -155,6 +159,8 @@ data class Overlay(
     val zones: List<HiddenZone> = emptyList(),
     /** Come in [Clip.patches]. */
     val patches: List<FramePatch> = emptyList(),
+    /** Come in [Clip.keep]. */
+    val keep: Keep? = null,
 ) : PairTrack, FileSpan {
     val files get() = listOf(file) + made?.files.orEmpty() + patches.map { it.file }
 

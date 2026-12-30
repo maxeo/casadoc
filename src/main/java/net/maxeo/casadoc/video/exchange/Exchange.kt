@@ -37,6 +37,8 @@ enum class LossKind {
     COLORS,
     /** Lo sfondo di un colore resta. */
     GREEN_SCREEN,
+    /** «Tieni»: di là si vede tutta l'immagine. */
+    KEEP,
     /** I pezzi che si muovono, o seguono un volto, restano dove sono all'inizio. */
     MOVES,
     /** Bordo, angoli, cerchio e sfumatura: passa il riquadro. */

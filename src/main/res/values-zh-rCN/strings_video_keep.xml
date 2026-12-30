@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keep_title">只保留这一部分</string>
+    <string name="keep_detail">其余部分变为透明，露出下面的内容</string>
+    <string name="keep_draw">在视频上，从要保留内容的一角拖到对角。</string>
+    <string name="keep_draw_free">在视频上，用手指沿着要保留的内容画一圈。</string>
+    <string name="keep_follow">较暗的部分不会显示。一点一点往后看，需要时移动形状：两次修正之间它会自动移动。</string>
+    <string name="keep_alone">此片段下面没有内容：形状之外会显示黑色。</string>
+    <string name="keep_lift">移到其他片段上方</string>
+    <string name="keep_soft">柔和边缘</string>
+    <string name="keep_sharper">边缘更清晰</string>
+    <string name="keep_softer">边缘更柔和</string>
+    <string name="keep_remove">重新显示全部</string>
+    <string name="keep_loss">保留的部分：会显示整个画面</string>
+</resources>

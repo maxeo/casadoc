@@ -53,11 +53,11 @@ object Freeze {
         c.second?.let { s ->
             var look = s.lookAt(time)
             if (SecondSpan.of(c, otherLength)!!.missing(time - c.start)) look = look.copy(layout = PairLayout.FIRST)
-            if (other != null) second = SecondView(other, 0, look, effects = s.effects?.always(), zones = frozen(s.zones, (otherShown ?: (time + s.offset)) - s.offset, c))
+            if (other != null) second = SecondView(other, 0, look, effects = s.effects?.always(), zones = frozen(s.zones, (otherShown ?: (time + s.offset)) - s.offset, c), keep = s.keep?.frozen((otherShown ?: (time + s.offset)) - s.offset))
                 .let { view -> s.pose?.let { view.copy(pose = it) } ?: view }
             else framing = look.first.takeIf { it != Framing() }?.let { FramingTrack(it, emptyList()) }
         }
-        return Clip(id, picture, 0, LENGTH, still = true, second = second, effects = c.effects.always(), framing = framing, pose = c.pose, zones = frozen(c.zones, shown, c))
+        return Clip(id, picture, 0, LENGTH, still = true, second = second, effects = c.effects.always(), framing = framing, pose = c.pose, zones = frozen(c.zones, shown, c), keep = c.keep?.frozen(shown))
     }
 
     /** Le [zones] che coprono il fotogramma che sta a [time], ferme com'erano lì per tutta la foto. */

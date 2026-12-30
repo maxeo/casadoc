@@ -38,6 +38,7 @@ import net.maxeo.casadoc.studio.SoftMixer
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.HiddenZone
+import net.maxeo.casadoc.video.Keep
 import net.maxeo.casadoc.video.ZoneEdits
 import net.maxeo.casadoc.video.ZoneKind
 import net.maxeo.casadoc.video.ZoneShape
@@ -97,6 +98,15 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             zonesTrial = null
         }
     private var builtZoning: String? = null
+
+    /** Lo stesso di [zonesTrial] per la parte da tenere; con [keeping] è lei che si sta scegliendo nel pezzo [zoning]. */
+    @Volatile private var keepTrial: Pair<String, Keep>? = null
+    var keeping = false
+        set(value) {
+            field = value
+            keepTrial = null
+        }
+    private var builtKeeping = false
     /** Dove si vuole andare, finché la composizione che si prepara non è installata. */
     private var requestedMs: Long? = null
     private var surface: SurfaceView? = null
@@ -225,8 +235,14 @@ class MontagePreview(private val context: Context, private val sources: Sources,
         repaint()
     }
 
+    fun attempt(key: String, keep: Keep) {
+        keepTrial = key to keep
+        repaint()
+    }
+
     fun dropAttempt() {
-        if (trial == null && effectsTrial == null && zonesTrial == null) return
+        if (trial == null && effectsTrial == null && zonesTrial == null && keepTrial == null) return
+        keepTrial = null
         zonesTrial = null
         trial = null
         effectsTrial = null
@@ -296,14 +312,15 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     /** Mostra [project] all'istante [at]; se è uguale a quello già pronto non fa niente. */
     fun show(project: VideoProject, at: Long, missing: Set<File>) {
         val key = project.copy(changed = 0, name = "")
-        if (key == built && missing == without && zoning == builtZoning) return
+        if (key == built && missing == without && zoning == builtZoning && keeping == builtKeeping) return
         val now = montage
-        if (now != null && !spent && building?.isActive != true && missing == without && zoning == builtZoning && key.unlooked() == built?.unlooked()) {
+        if (now != null && !spent && building?.isActive != true && missing == without && zoning == builtZoning && keeping == builtKeeping && key.unlooked() == built?.unlooked()) {
             built = key
             now.relook(key)
             trial = null
             effectsTrial = null
             zonesTrial = null
+            keepTrial = null
             repaint()
             edges?.cancel()
             // il fermo di dissolvenze e tendine si legge dai file: arriva subito dopo
@@ -321,6 +338,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
         val triedZones = zonesTrial
         val zoning = zoning
         builtZoning = zoning
+        val triedKeep = keepTrial
+        val keeping = keeping
+        builtKeeping = keeping
         built = key
         without = missing
         building?.cancel()
@@ -355,7 +375,10 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                     }, zonesTrial = { key ->
                         drawn?.complete(Unit)
                         zonesTrial?.takeIf { it.first == key }?.second
-                    }, zoning = zoning, watching = LayersEffect.Watching(pace, { going }, { on -> if (on != slowed) scope.launch { slowed = on && going } }, { scope.launch { repaint() } }), hardware = hardware).let { it to it.build() }.also { (made, _) ->
+                    }, zoning = zoning, keepTrial = { key ->
+                        drawn?.complete(Unit)
+                        keepTrial?.takeIf { it.first == key }?.second
+                    }, keeping = keeping, watching = LayersEffect.Watching(pace, { going }, { on -> if (on != slowed) scope.launch { slowed = on && going } }, { scope.launch { repaint() } }), hardware = hardware).let { it to it.build() }.also { (made, _) ->
                     // quello che si vede subito c'è già; il resto arriva dopo il primo fotogramma
                     while (made.tend(begin * 1000, only = true) != Montage.Tended.NOTHING) ensureActive()
                 }
@@ -367,6 +390,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             if (trial === tried) trial = null
             if (effectsTrial === triedEffects) effectsTrial = null
             if (zonesTrial === triedZones) zonesTrial = null
+            if (keepTrial === triedKeep) keepTrial = null
             install(composition, requestedMs ?: shownAt(at, project.length, zoning != null), player.playWhenReady && player.playbackState != Player.STATE_ENDED)
             tend()
         }
@@ -395,12 +419,15 @@ class MontagePreview(private val context: Context, private val sources: Sources,
 
     private val here get() = if (frameDue) frameAt * 1000 else player.currentPosition * 1000
 
-    /** Lo stesso montaggio senza gli effetti, le disposizioni e le zone nascoste: se è uguale, la composizione va ancora bene. */
-    private fun VideoProject.unlooked() = copy(clips = clips.map { c -> c.copy(effects = emptyList(), second = c.second?.copy(look = PairLook(), moves = emptyList(), zones = c.second.zones.some()), zones = c.zones.some(c.id)) },
-        overlays = overlays.map { it.copy(look = PairLook(), moves = emptyList(), effects = emptyList(), zones = it.zones.some()) })
+    /** Lo stesso montaggio senza gli effetti, le disposizioni, le zone nascoste e la parte da tenere: se è uguale, la composizione va ancora bene. */
+    private fun VideoProject.unlooked() = copy(clips = clips.map { c -> c.copy(effects = emptyList(), second = c.second?.copy(look = PairLook(), moves = emptyList(), zones = c.second.zones.some(), keep = c.second.keep.some()), zones = c.zones.some(c.id), keep = c.keep.some(c.id)) },
+        overlays = overlays.map { it.copy(look = PairLook(), moves = emptyList(), effects = emptyList(), zones = it.zones.some(), keep = it.keep.some()) })
 
     /** Il disegno delle zone c'è solo dove serve: conta se ce n'è almeno una, non quali; nel pezzo [key] di cui si stanno disegnando, sempre. */
     private fun List<HiddenZone>.some(key: String? = null) = if (isEmpty() && (key == null || key != zoning)) this else ZONED
+
+    /** Lo stesso per la parte da tenere. */
+    private fun Keep?.some(key: String? = null) = if (this == null && !(keeping && key != null && key == zoning)) null else KEPT
 
     private fun install(composition: Composition, at: Long, play: Boolean) {
         requestedMs = null
@@ -502,6 +529,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     }
 
     private companion object {
+        val KEPT = Keep(ZoneShape.OVAL, emptyList(), emptyList())
         val ZONED = listOf(HiddenZone("", 0, 0, ZoneKind.COVER, ZoneShape.OVAL, emptyList(), emptyList()))
 
         /** Quello che dice Media3 quando non riesce ad avere un decodificatore. */

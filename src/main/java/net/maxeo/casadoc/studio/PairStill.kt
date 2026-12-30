@@ -29,6 +29,7 @@ import net.maxeo.casadoc.video.lookAt
 import net.maxeo.casadoc.video.FramePatch
 import net.maxeo.casadoc.video.HiddenZone
 import net.maxeo.casadoc.video.PatchEdits
+import net.maxeo.casadoc.video.Keep
 import net.maxeo.casadoc.video.ZoneTimes
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
@@ -63,12 +64,14 @@ internal class PairStill(
     fun of(c: Clip, at: Long, on: List<Effect> = emptyList(), own: List<Effect>? = c.second?.effects?.at(at)): Bitmap? {
         val front = c.second?.lookAt(at)?.front
         val baked = ClipLooks.baked(c, on)
-        fun picture(file: File, time: Long, pose: Pose, all: List<Effect>, top: Boolean, zones: List<HiddenZone>, patches: List<FramePatch>): Bitmap? {
+        fun picture(file: File, time: Long, pose: Pose, all: List<Effect>, top: Boolean, zones: List<HiddenZone>, patches: List<FramePatch>, keep: Keep?, black: Boolean): Bitmap? {
             val plain = frame(file, time, pose)?.let { retouched(it, patches, zones, at, c, pose, aspect(file, pose)) }?.let { hidden(it, file, time, at, zones, c, aspect(file, pose)) }
             val look = if (top) all else all.filter { it.kind != EffectKind.KEY }
-            return if (plain == null || !baked || look.isEmpty()) plain else LookPictures.render(plain, look, aspect(file, pose), at)
+            val looked = if (plain == null || !baked || look.isEmpty()) plain else LookPictures.render(plain, look, aspect(file, pose), at)
+            // dopo le zone nascoste e i colori, come nel video
+            return if (looked == null || keep == null) looked else KeepPictures.cut(looked, keep.at(at), aspect(file, pose), black, strict)
         }
-        val first = if (dark) null else picture(c.file, at, c.pose, on, front == 0, c.zones, c.patches)
+        val first = if (dark) null else picture(c.file, at, c.pose, on, front == 0, c.zones, c.patches, c.keep, black = c.second == null)
         val second = c.second
         val track = c.framing
         if (second == null && track == null && !dark && !fill) return first
@@ -83,10 +86,10 @@ internal class PairStill(
         }
         val span = checkNotNull(SecondSpan.of(c, if (c.still) 0 else lengthOf(second.file)))
         val look = second.lookAt(at).let { if (span.missing(at - c.start)) it.copy(layout = PairLayout.FIRST) else it }
-        val clear = front != null && (if (front == 1) own ?: on else on).any { it.kind == EffectKind.KEY }
+        val clear = front != null && ((if (front == 1) own ?: on else on).any { it.kind == EffectKind.KEY } || (if (front == 1) second.keep else c.keep) != null)
         val pose = second.pose ?: c.pose
         val otherShape = aspect(second.file, pose)
-        val other = if (geometry.slot(look, 1) == null) null else picture(second.file, (at + second.offset).coerceIn(span.from, maxOf(span.from, span.to - FRAME)), pose, own ?: on, front == 1, second.zones, second.patches)
+        val other = if (geometry.slot(look, 1) == null) null else picture(second.file, (at + second.offset).coerceIn(span.from, maxOf(span.from, span.to - FRAME)), pose, own ?: on, front == 1, second.zones, second.patches, second.keep, black = false)
         if (look.soft) return blend(look, first to shape, other to otherShape)
         // il riquadro va sopra, qualunque delle due sia
         val upper = if (look.layout == PairLayout.INSET && look.swapped) 0 else 1

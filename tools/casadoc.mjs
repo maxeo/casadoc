@@ -39,6 +39,7 @@ const EDITING_2 = [
   (v) => [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => x.speed != null && x.speed !== 1),   // pezzi rallentati e accelerati
   (v) => [...(v.clips ?? []).flatMap((c) => [c, c.second]), ...(v.overlays ?? [])].some((x) => (x?.zones ?? []).length > 0),   // zone nascoste
   (v) => [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => (x?.patches ?? []).length > 0),   // fotogrammi ritoccati
+  (v) => [...(v.clips ?? []).flatMap((c) => [c, c.second]), ...(v.overlays ?? [])].some((x) => x?.keep != null),   // solo una parte da tenere
   (v) => [...v.clips, ...(v.overlays ?? [])].some((x) => x.made != null),   // foto cambiate nell'editor avanzato
   // il colore e gli stili
   (v) => [...(v.clips ?? []).flatMap((c) => [...(c.effects ?? []), ...(c.second?.effects ?? [])]), ...(v.overlays ?? []).flatMap((o) => o.effects ?? [])]
@@ -451,20 +452,23 @@ function checkVideo(m, others) {
     const area = Math.abs(xs.reduce((sum, x, i) => sum + x * ys[(i + 1) % 32] - xs[(i + 1) % 32] * ys[i], 0) / 2);
     if (Math.max(...xs) - Math.min(...xs) < 0.002 || Math.max(...ys) - Math.min(...ys) < 0.002 || area < 0.002 * 0.002) fail(`${where}: troppo stretta`);
   };
+  const placed = (z, at) => {
+    outline(z.points, `${at}.points`, z.shape);
+    if (!Array.isArray(z.keys) || !z.keys.length) fail(`${at}.keys: almeno una`);
+    list(z.keys, `${at}.keys`, (k, w) => {
+      time(k.at, `${w}.at`, -LONGEST);
+      number(k.x, `${w}.x`, -1, 2, true); number(k.y, `${w}.y`, -1, 2, true); number(k.scale, `${w}.scale`, 0.02, 50, true); number(k.turn, `${w}.turn`, -1e9, 1e9, true);
+      if (k.points != null) outline(k.points, `${w}.points`, z.shape);
+    });
+    if (new Set(z.keys.map((k) => k.at)).size < z.keys.length) fail(`${at}.keys: due nello stesso istante`);
+  };
   const zones = (x, where) => {
     if (x == null) return;
     list(x, where, (z, at) => {
       word(z.kind, `${at}.kind`, VIDEO_WORDS.zoneKind, true); word(z.shape, `${at}.shape`, VIDEO_WORDS.zoneShape, true);
       time(z.start, `${at}.start`, -LONGEST); time(z.end, `${at}.end`, -LONGEST);
       if (z.end <= z.start) fail(`${at}: end dopo start`);
-      outline(z.points, `${at}.points`, z.shape);
-      if (!Array.isArray(z.keys) || !z.keys.length) fail(`${at}.keys: almeno una`);
-      list(z.keys, `${at}.keys`, (k, w) => {
-        time(k.at, `${w}.at`, -LONGEST);
-        number(k.x, `${w}.x`, -1, 2, true); number(k.y, `${w}.y`, -1, 2, true); number(k.scale, `${w}.scale`, 0.02, 50, true); number(k.turn, `${w}.turn`, -1e9, 1e9, true);
-        if (k.points != null) outline(k.points, `${w}.points`, z.shape);
-      });
-      if (new Set(z.keys.map((k) => k.at)).size < z.keys.length) fail(`${at}.keys: due nello stesso istante`);
+      placed(z, at);
     }, true);
     if (x.length > 8) fail(`${where}: al più 8`);
   };
@@ -479,6 +483,14 @@ function checkVideo(m, others) {
     }, true);
     if (x.patches.length > 8) fail(`${where}.patches: al più 8`);
   };
+  // «Tieni»: la stessa forma, una sola e per tutto il pezzo
+  const keep = (x, where) => {
+    if (x == null) return;
+    object(x, where);
+    word(x.shape, `${where}.shape`, VIDEO_WORDS.zoneShape, true);
+    placed(x, where);
+    number(x.soft, `${where}.soft`, 0, 1, true);
+  };
   // quanto dura nel montaggio, coi millesimi della velocità e arrotondando per difetto; in BigInt, perché il prodotto può passare i 2^53
   const lasts = (x) => Number(BigInt(x.end - x.start) * 1000n / BigInt(Math.round((x.speed ?? 1) * 1000)));
   list(v.clips, "clips", (c, w) => {
@@ -489,8 +501,10 @@ function checkVideo(m, others) {
     flags(c, w, "still");
     zones(c.zones, `${w}.zones`);
     patches(c, w);
+    keep(c.keep, `${w}.keep`);
     if (c.second != null) {
       zones(c.second.zones, `${w}.second.zones`);
+      keep(c.second.keep, `${w}.second.keep`);
       look(c.second, `${w}.second`);
       source(c.second.source, `${w}.second.source`);
       time(c.second.offset, `${w}.second.offset`, -LONGEST);
@@ -528,6 +542,7 @@ function checkVideo(m, others) {
     span(o, w);
     zones(o.zones, `${w}.zones`);
     patches(o, w);
+    keep(o.keep, `${w}.keep`);
     flags(o, w, "still");
     look(o, w);
     moves(o.moves, `${w}.moves`);

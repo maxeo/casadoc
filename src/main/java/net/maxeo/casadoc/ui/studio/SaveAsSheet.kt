@@ -69,6 +69,7 @@ private val LossKind.label get() = when (this) {
     LossKind.EFFECTS -> R.string.saveas_loss_effects
     LossKind.COLORS -> R.string.saveas_loss_colors
     LossKind.GREEN_SCREEN -> R.string.saveas_loss_green_screen
+    LossKind.KEEP -> R.string.keep_loss
     LossKind.MOVES -> R.string.saveas_loss_moves
     LossKind.FRAME_STYLE -> R.string.saveas_loss_frame_style
     LossKind.SLANTED_SPLIT -> R.string.saveas_loss_slanted_split

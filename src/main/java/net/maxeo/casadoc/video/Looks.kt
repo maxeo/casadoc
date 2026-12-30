@@ -61,8 +61,8 @@ class ClipLooks(project: VideoProject, val index: Int, /** Gli effetti di un pez
     private fun flash(montage: Long) = (montage * 12 / 1_000_000) % 2 == 1L
 
     companion object {
-        /** Se nel fermo di [clip] gli effetti [on] vanno messi ripresa per ripresa, prima di comporle. */
-        fun baked(clip: Clip?, on: List<Effect>) = on.textured || clip?.second?.effects != null
+        /** Se nel fermo di [clip] gli effetti [on] vanno messi ripresa per ripresa, prima di comporle. Anche con una parte da tenere: fuori il nero deve restare nero. */
+        fun baked(clip: Clip?, on: List<Effect>) = on.textured || clip?.second?.effects != null || clip?.keep != null || clip?.second?.keep != null
 
         /** Metà della durata vera di una transizione: mai più di metà del più corto dei due pezzi. */
         fun half(p: VideoProject, index: Int, t: Transition): Long = minOf(t.length, Edits.longestTransition(p, index)) / 2

@@ -10,7 +10,6 @@ import org.xml.sax.helpers.DefaultHandler
 import java.io.BufferedInputStream
 import java.io.InputStream
 import java.io.StringReader
-import javax.xml.parsers.SAXParserFactory
 
 /** Un elemento XML. I nomi sono quelli locali, senza prefisso: nei formati che leggiamo non si confondono mai. */
 class XmlNode(val name: String, private val attributes: Array<String>, /** Quale elemento è nel file, contando da zero quelli che si aprono. */ val order: Int = -1) {
@@ -70,8 +69,6 @@ object Xml {
     private const val STRICT_RELATIONSHIPS = "http://purl.oclc.org/ooxml/officeDocument/relationships"
     private const val MAX_DEPTH = 1500
 
-    private val factory = SAXParserFactory.newInstance().apply { isNamespaceAware = true }
-
     /** Legge un XML man mano, senza tenerlo in memoria: per i fogli grandi. Entità e file esterni non si caricano mai. */
     fun read(input: InputStream, handler: DefaultHandler) = BufferedInputStream(input).let { read(InputSource(it), Doctype.allows(it), handler) }
 
@@ -79,7 +76,7 @@ object Xml {
 
     private fun read(source: InputSource, good: Boolean, handler: DefaultHandler) {
         if (!good) throw UnreadableException(tr(R.string.common_file_damaged))
-        val reader = synchronized(factory) { factory.newSAXParser() }.xmlReader
+        val reader = SaxReaders.next()
         reader.contentHandler = handler
         reader.errorHandler = handler
         reader.setEntityResolver { _, _ -> InputSource(StringReader("")) }

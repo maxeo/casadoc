@@ -7,6 +7,7 @@ import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.ExportPlan
 import net.maxeo.casadoc.video.Framing
+import net.maxeo.casadoc.video.KeepEdits
 import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairRect
@@ -62,6 +63,7 @@ internal class OutTimeline(
         fun of(p: VideoProject, info: (File) -> MediaInfo?, losses: Tally<LossKind>, name: String = p.name): OutTimeline {
             require(p.clips.isNotEmpty())
             losses.add(LossKind.SPEED, p.clips.count { it.speed != 1f } + p.overlays.count { it.speed != 1f })
+            losses.add(LossKind.KEEP, KeepEdits.all(p).size)
             losses.add(LossKind.FADES, listOf(p.fadeIn, p.fadeOut).count { it > 0 } + p.sounds.count { it.fadeIn > 0 || it.fadeOut > 0 })
             losses.add(LossKind.FRAME_EDITS, p.clips.sumOf { it.patches.size } + p.overlays.sumOf { it.patches.size })
             return Builder(plain(bare(p)), info, losses, name).build()

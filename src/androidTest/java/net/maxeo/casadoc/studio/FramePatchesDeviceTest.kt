@@ -33,6 +33,7 @@ import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.FramePatch
 import net.maxeo.casadoc.video.Freeze
 import net.maxeo.casadoc.video.HiddenZone
+import net.maxeo.casadoc.video.Keep
 import net.maxeo.casadoc.video.Overlay
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
@@ -206,6 +207,20 @@ class FramePatchesDeviceTest {
             Log.i("PatchesTest", "$name: ritocco su $on fotogrammi di ${with.size}")
             assertTrue("$name $on", abs(on - 15) <= 2)
         }
+    }
+
+    /** «Tieni» viene dopo: fuori dalla parte tenuta non si vede nemmeno il ritocco, dentro sì, e una zona nascosta copre anche lì. */
+    @Test fun laParteTenutaTagliaAncheIlRitocco() {
+        fun keep(x: Float) = Keep(ZoneShape.RECTANGLE, listOf(PairPoint(.2f, .4f)), listOf(ZoneKey(0, x, .5f)), 0f)
+        fun VideoProject.kept(x: Float) = copy(clips = clips.map { if (it.id == "a") it.copy(keep = keep(x)) else it }, overlays = overlays.map { it.copy(keep = keep(x)) })
+        for ((name, p) in listOf("tieni" to project(clip()), "tieni-traccia" to over())) {
+            val put = retouch(p, 300_000, name, draw = ::mark)
+            fun marked(x: Float) = frames(export(put.kept(x), "$name-$x")).count { b -> yellow(b.getPixel(b.width * 8 / 10, b.height / 5)) }
+            assertTrue(name, marked(.8f) > 20)
+            assertEquals(name, 0, marked(.3f))
+        }
+        val hidden = project(clip().copy(zones = listOf(zone())))
+        clean("tieni-zona", retouch(hidden, 300_000, "tieni-zona", draw = ::lighten).kept(.5f))
     }
 
     /** Se questa non trova il rosso, quelle con le zone non dicono niente. */

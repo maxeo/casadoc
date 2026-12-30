@@ -20,6 +20,8 @@ import net.maxeo.casadoc.studio.MontageExport
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.HiddenZone
+import net.maxeo.casadoc.video.Keep
+import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairPoint
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.ZoneKey
@@ -37,7 +39,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** «Nascondi una zona», dai pulsanti e dalle dita, sull'app vera. Le schermate restano in `files/studio-out`. */
+/** «Nascondi una zona» e «Tieni solo questa parte», che ha lo stesso spazio, dai pulsanti e dalle dita, sull'app vera. Le schermate restano in `files/studio-out`. */
 @RunWith(AndroidJUnit4::class)
 class ZonesTest : SmokeBase() {
     private val out = File(app.filesDir, "studio-out").apply { mkdirs() }
@@ -245,8 +247,8 @@ class ZonesTest : SmokeBase() {
         error("$name «$wanted» $flaw")
     }
 
-    /** Le schermate di telefono e tablet, e di uno schermo di 320 dp coi caratteri grandi: ogni pulsante si raggiunge. */
-    @Test fun schermate() {
+    /** [block] su telefono, tablet, e su uno schermo di 320 dp coi caratteri grandi. */
+    private fun everywhere(block: (String) -> Unit) {
         val size = screen.shell("wm size").lines().firstOrNull { it.startsWith("Override") }?.substringAfter(": ")
         val density = screen.shell("wm density").lines().firstOrNull { it.startsWith("Override") }?.substringAfter(": ")
         try {
@@ -256,15 +258,7 @@ class ZonesTest : SmokeBase() {
                 screen.shell("wm density $dots")
                 screen.shell("settings put system font_scale $font")
                 SystemClock.sleep(1500)
-                open(covered)
-                space()
-                drawn(R.string.zones_share_title)
-                shot("$name-zona")
-                for (id in listOf(R.string.zones_after, R.string.pair_left, R.string.zones_key_after, R.string.zones_from, R.string.zones_remove)) whole(name, screen.text(id))
-                shot("$name-in-fondo")
-                screen.press(R.string.common_add)
-                screen.reach(screen.text(R.string.zones_center))
-                shot("$name-disegna")
+                block(name)
                 main { model.videoEditor.close() }
                 screen.wait("l'editor chiuso") { true.takeIf { model.videoEditor.session == null } }
             }
@@ -273,5 +267,117 @@ class ZonesTest : SmokeBase() {
             screen.shell("wm density ${density ?: "reset"}")
             screen.shell("settings put system font_scale 1.0")
         }
+    }
+
+    /** Le schermate: ogni pulsante si raggiunge. */
+    @Test fun schermate() = everywhere { name ->
+        open(covered)
+        space()
+        drawn(R.string.zones_share_title)
+        shot("$name-zona")
+        for (id in listOf(R.string.zones_after, R.string.pair_left, R.string.zones_key_after, R.string.zones_from, R.string.zones_remove)) whole(name, screen.text(id))
+        shot("$name-in-fondo")
+        screen.press(R.string.common_add)
+        screen.reach(screen.text(R.string.zones_center))
+        shot("$name-disegna")
+    }
+
+    private fun keepSpace() {
+        screen.press(R.string.video_clip_edit)
+        screen.press(R.string.keep_title)
+        screen.find(R.string.zones_before)
+    }
+
+    private val blue = Color.rgb(20, 60, 230)
+
+    /** La ripresa col disco e poi una foto blu, che resta sotto quando la ripresa va sopra. */
+    private fun openKeep(keep: Keep? = null, zones: List<HiddenZone> = emptyList()): EditorSession {
+        val activity = screen.launch()
+        model = main { ViewModelProvider(activity)[AppViewModel::class.java] }
+        val photo = File(out, "tieni-schermo.png").also { p -> p.outputStream().use { Bitmap.createBitmap(1280, 720, Bitmap.Config.ARGB_8888).apply { eraseColor(blue) }.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        val p = model.studio.projects.create(tag, listOf(Clip("uno", take, 310_000, 1_900_000, zones = zones, keep = keep), Clip("due", photo, 0, 3_000_000, still = true))).also { projects += it.id }
+        main { model.videoEditor.listOpen = true; model.studio.open = p.id }
+        val s = screen.wait("l'editor video") { model.videoEditor.session?.takeIf { it.project.id == p.id } }
+        main { s.clear(); s.selected = 0 }
+        return s
+    }
+
+    /** Scegliendo la parte da tenere il resto si vede scurito, fino agli angoli del riquadro: non nero, e non com'era. */
+    private fun dimmed() = screen.wait("il resto scurito", 60) {
+        val r = video(R.string.keep_title)
+        val shot = screen.picture()
+        true.takeIf { listOf(r.left + 6 to r.top + 6, r.right - 6 to r.top + 6, r.left + 6 to r.bottom - 6, r.right - 6 to r.bottom - 6).all { (x, y) -> shot.getPixel(x, y).let { Color.green(it) - maxOf(Color.red(it), Color.blue(it)) in 15..60 && Color.green(it) < 100 } } }
+    }
+
+    private fun EditorSession.keep() = project.clips.find { it.id == "uno" }?.keep
+
+    /** «Tieni» solo coi pulsanti: si mette, si sfuma, si sposta, si annulla, si porta il pezzo sopra gli altri e si toglie. */
+    @Test fun tieniCoiPulsanti() {
+        val s = openKeep()
+        screen.wait("il video", 60) { true.takeIf { screen.share(Samples.PINK) > 0 && screen.share(Samples.GREEN) > .05f } }
+        val whole = screen.share(Samples.GREEN)
+        keepSpace()
+        screen.press(R.string.zones_center)
+        val k = screen.wait("la forma") { s.keep() }
+        assertEquals(ZoneShape.OVAL to Keep.SOFT, k.shape to k.soft)
+        assertTrue(s.zones().isEmpty())
+        dimmed()
+        shot("tieni")
+        screen.press(R.string.keep_softer)
+        screen.wait("più sfumato") { true.takeIf { abs(s.keep()!!.soft - Keep.SOFT - .05f) < 1e-4f } }
+        screen.press(R.string.document_undo)
+        screen.wait("un passo solo") { true.takeIf { s.keep() == k } }
+        screen.press(R.string.pair_right)
+        screen.wait("spostata") { true.takeIf { abs(s.keep()!!.keys.single().x - k.keys.single().x - .01f) < 1e-4f } }
+        screen.press(R.string.pair_done)
+        screen.find(R.string.studio_export)
+        screen.wait("fuori dalla forma niente verde") { true.takeIf { screen.share(Samples.PINK) > 0 && screen.share(Samples.GREEN) < whole * .6f } }
+        shot("tieni-su-a")
+        // annullando, l'editor toglie la selezione
+        main { s.selected = 0 }
+        keepSpace()
+        screen.press(R.string.keep_lift)
+        val over = screen.wait("il pezzo sopra") { s.project.overlays.singleOrNull() }
+        assertEquals(PairLayout.SECOND, over.look.layout)
+        assertTrue(over.keep != null && s.project.clips.single().id == "due")
+        screen.wait("intorno il blu") { true.takeIf { screen.share(Samples.PINK) > 0 && screen.share(blue) > .02f } }
+        shot("tieni-sopra")
+        screen.wait("il montaggio salvato") { true.takeIf { s.saved && model.studio.projects.load(s.project.id)?.overlays?.singleOrNull()?.keep == over.keep } }
+        keepSpace()
+        assertEquals(null, screen.seen(screen.text(R.string.keep_lift)))
+        screen.press(R.string.keep_remove)
+        screen.wait("tolta") { true.takeIf { s.project.overlays.single().keep == null } }
+    }
+
+    /** Col dito si disegna e si sposta; una zona nascosta resta coperta anche mentre si sceglie che cosa tenere. */
+    @Test fun tieniConLeDita() {
+        val s = openKeep(zones = listOf(covered))
+        keepSpace()
+        val r = video(R.string.keep_draw)
+        screen.wait("coperto", 60) { true.takeIf { screen.share(Samples.GREEN) > .05f && screen.share(Samples.PINK) == 0f } }
+        drag(line(r, .3f to .2f, .7f to .8f))
+        val k = screen.wait("la forma") { s.keep() }
+        assertEquals(.5f, k.keys.single().x, .03f)
+        assertEquals(.2f, k.points.single().x, .03f)
+        drag(line(video(R.string.keep_title), .5f to .5f, .6f to .5f))
+        screen.wait("spostata") { true.takeIf { s.keep()!!.keys.single().x > .55f } }
+        SystemClock.sleep(1000)
+        assertEquals(0f, screen.share(Samples.PINK))
+        assertEquals(listOf(covered), s.zones())
+        shot("tieni-zona")
+    }
+
+    /** Le schermate di «Tieni». */
+    @Test fun tieniSchermate() = everywhere { name ->
+        openKeep(Keep(ZoneShape.OVAL, listOf(PairPoint(.25f, .3f)), listOf(ZoneKey(400_000, .5f, .5f), ZoneKey(1_400_000, .5f, .5f, 1.1f)), .3f))
+        screen.press(R.string.video_clip_edit)
+        whole(name, screen.text(R.string.keep_title))
+        shot("$name-modifica")
+        screen.press(R.string.keep_title)
+        screen.find(R.string.zones_before)
+        dimmed()
+        shot("$name-tieni")
+        for (id in listOf(R.string.zones_after, R.string.keep_lift, R.string.keep_sharper, R.string.keep_softer, R.string.pair_left, R.string.zones_key_after, R.string.zones_redraw, R.string.keep_remove)) whole(name, screen.text(id))
+        shot("$name-tieni-in-fondo")
     }
 }
