@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keep_title">Manter só esta parte</string>
+    <string name="keep_detail">O resto fica transparente e mostra o que está embaixo</string>
+    <string name="keep_draw">No vídeo, arraste de um canto ao outro do que você quer manter.</string>
+    <string name="keep_draw_free">No vídeo, passe o dedo em volta do que você quer manter.</string>
+    <string name="keep_follow">A parte mais escura não vai aparecer. Avance aos poucos e mova a forma onde for preciso: entre uma correção e outra ela se move sozinha.</string>
+    <string name="keep_alone">Não há nada embaixo deste clipe: fora da forma vai aparecer preto.</string>
+    <string name="keep_lift">Mover para cima dos outros</string>
+    <string name="keep_soft">Borda suave</string>
+    <string name="keep_sharper">Borda mais nítida</string>
+    <string name="keep_softer">Borda mais suave</string>
+    <string name="keep_remove">Mostrar tudo de novo</string>
+    <string name="keep_loss">Parte mantida: aparece a imagem inteira</string>
+</resources>

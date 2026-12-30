@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keep_title">Garder seulement cette partie</string>
+    <string name="keep_detail">Le reste devient transparent et laisse voir ce qu’il y a dessous</string>
+    <string name="keep_draw">Sur la vidéo, faites glisser d’un coin à l’autre de ce que vous voulez garder.</string>
+    <string name="keep_draw_free">Sur la vidéo, passez le doigt autour de ce que vous voulez garder.</string>
+    <string name="keep_follow">La partie plus sombre ne se verra pas. Avancez petit à petit et déplacez la forme si besoin\u00A0: entre deux corrections, elle bouge toute seule.</string>
+    <string name="keep_alone">Il n’y a rien sous ce clip\u00A0: en dehors de la forme, l’image sera noire.</string>
+    <string name="keep_lift">Placer au-dessus des autres</string>
+    <string name="keep_soft">Bord adouci</string>
+    <string name="keep_sharper">Bord plus net</string>
+    <string name="keep_softer">Bord plus doux</string>
+    <string name="keep_remove">Tout afficher à nouveau</string>
+    <string name="keep_loss">Partie gardée\u00A0: toute l’image est visible</string>
+</resources>

@@ -483,6 +483,34 @@ class VideoDocumentsTest {
         assertEquals(1, verify(id).first)
     }
 
+    /** «Tieni», nell'app e nel verificatore: chi non la capisce non apre il montaggio. */
+    @Test fun aKeptPartIsCheckedLikeAHiddenZone() {
+        val keep = net.maxeo.casadoc.video.Keep(ZoneShape.OVAL, listOf(PairPoint(.1f, .2f)), listOf(ZoneKey(0, .5f, .5f), ZoneKey(900_000, .75f, .5f)), .25f)
+        val base = hiding(zone)
+        val id = create(base.copy(clips = base.clips.map { it.copy(zones = emptyList(), keep = keep) }))
+        assertEquals(listOf("montaggio-2"), requires(id))
+        assertEquals(keep, library.open(id).video!!.clips[0].keep)
+        val tool = File(System.getProperty("casadoc.tool") ?: "")
+        val node = tool.isFile && runCatching { ProcessBuilder("node", "--version").start().waitFor() == 0 }.getOrDefault(false)
+        fun verify(): Int {
+            val out = File(temp.root, "k.casadoc").also { library.export(id, it) }
+            val p = ProcessBuilder("node", tool.path, "verifica", out.path).redirectErrorStream(true).start()
+            p.inputStream.readBytes()
+            assertTrue(p.waitFor(60, TimeUnit.SECONDS))
+            return p.exitValue()
+        }
+        if (node) assertEquals(0, verify())
+        for ((from, to) in listOf("\"oval\"" to "\"star\"", "\"x\":0.75" to "\"x\":75", "\"at\":900000" to "\"at\":99000000000000000", "\"soft\":0.25" to "\"soft\":7", "\"points\":[0.1,0.2]" to "\"points\":[0.1]")) {
+            change(id, from, to)
+            assertNull(to, library.open(id).video)
+            if (node) assertEquals(to, 1, verify())
+            change(id, to, from)
+        }
+        require(id)
+        if (node) assertEquals(1, verify())
+        assumeTrue(node)
+    }
+
     @Test fun aPlainTakeNeedsNoExport() {
         val f = File("a.mp4")
         val plain = VideoProject("p", "x", listOf(Clip("1", f, 35_500, 2_000_000), Clip("2", f, 2_000_000, 3_000_000)))

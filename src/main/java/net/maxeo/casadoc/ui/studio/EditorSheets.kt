@@ -53,7 +53,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun EditorSheet(
     sheet: Sheet, s: EditorSession, editor: VideoEditor, photos: PhotoEditor, preview: MontagePreview, sources: Sources, say: (UiText) -> Unit, seek: (Long) -> Unit,
-    open: (Sheet) -> Unit, pick: (Int) -> Unit, move: (Held, Int) -> Unit, voice: () -> Unit, hide: (String) -> Unit, improve: (String) -> Unit, close: () -> Unit,
+    open: (Sheet) -> Unit, pick: (Int) -> Unit, move: (Held, Int) -> Unit, voice: () -> Unit, hide: (String) -> Unit, keep: (String) -> Unit, improve: (String) -> Unit, close: () -> Unit,
 ) = ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
     DarkSheetIcons()
     Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
@@ -65,7 +65,7 @@ internal fun EditorSheet(
             is Sheet.Text -> TextSheet(sheet.id, s, preview.size, sources, say, close)
             Sheet.Audio -> AudioSheet(s, open, pick, voice)
             is Sheet.Move -> MoveSheet(sheet.held, s, move, close)
-            is Sheet.Clip -> ClipSheet(sheet.id, s, editor, photos, sources, hide, improve, close)
+            is Sheet.Clip -> ClipSheet(sheet.id, s, editor, photos, sources, hide, keep, improve, close)
             is Sheet.OverSound -> OverSoundSheet(sheet.id, s)
             is Sheet.Music -> MusicSheet(sheet.id, s, sources, close)
             Sheet.Add -> AddSheet(editor, pick, voice.takeIf { s.project.clips.isNotEmpty() }, s.project.clips.isNotEmpty(), close)

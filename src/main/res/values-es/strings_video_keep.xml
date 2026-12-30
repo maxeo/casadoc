@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keep_title">Conservar solo esta parte</string>
+    <string name="keep_detail">El resto se vuelve transparente y se ve lo que hay debajo</string>
+    <string name="keep_draw">En el vídeo, arrastra de una esquina a otra de lo que quieres conservar.</string>
+    <string name="keep_draw_free">En el vídeo, pasa el dedo alrededor de lo que quieres conservar.</string>
+    <string name="keep_follow">La parte más oscura no se verá. Avanza poco a poco y mueve la forma donde haga falta: entre una corrección y otra se mueve sola.</string>
+    <string name="keep_alone">Debajo de este fragmento no hay nada: fuera de la forma se verá negro.</string>
+    <string name="keep_lift">Mover encima de los demás</string>
+    <string name="keep_soft">Borde difuminado</string>
+    <string name="keep_sharper">Borde más nítido</string>
+    <string name="keep_softer">Borde más difuminado</string>
+    <string name="keep_remove">Volver a mostrarlo todo</string>
+    <string name="keep_loss">Parte conservada: se ve toda la imagen</string>
+</resources>

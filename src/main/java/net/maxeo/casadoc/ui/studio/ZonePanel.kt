@@ -77,16 +77,16 @@ internal fun ZoneBar(s: EditorSession, editing: ZoneEditing) =
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp, end = 8.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
         IconAction(Icons.Undo, stringResource(R.string.document_undo), enabled = s.history.canUndo) { editing.undo() }
         IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = s.history.canRedo) { editing.redo() }
-        Text(stringResource(R.string.zones_title), Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, textAlign = TextAlign.Center,
+        Text(stringResource(if (editing.keeping) R.string.keep_title else R.string.zones_title), Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, textAlign = TextAlign.Center,
             // fra i pulsanti c'è poco posto: coi caratteri molto grandi il titolo cresce meno
             fontSize = 16.sp * minOf(1f, 1.3f / LocalDensity.current.fontScale), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Button({ editing.leave() }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 16.dp)) { Text(stringResource(R.string.pair_done)) }
     }
 
-/** Che cosa si nasconde, come e da quando a quando; ogni gesto sul video ha qui il suo pulsante. */
+/** Che cosa si nasconde, o che cosa si tiene, come e da quando a quando; ogni gesto sul video ha qui il suo pulsante. [lift] porta sopra gli altri un pezzo di A. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ZonePanel(editing: ZoneEditing, playing: Boolean) =
+internal fun ZonePanel(editing: ZoneEditing, playing: Boolean, lift: (String) -> Unit) =
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(4.dp)) {
         Buttons {
             if (editing.paired) for (second in listOf(false, true)) {
@@ -99,7 +99,8 @@ internal fun ZonePanel(editing: ZoneEditing, playing: Boolean) =
         val drawing = editing.drawing
         val current = editing.current
         val zones = editing.zones
-        if (zones.isNotEmpty() && !editing.redrawing) Buttons(Modifier.selectableGroup()) {
+        // la parte da tenere è una sola
+        if (zones.isNotEmpty() && !editing.redrawing && !editing.keeping) Buttons(Modifier.selectableGroup()) {
             zones.forEachIndexed { i, z -> FilterChip(drawing == null && z.id == current?.id, {
                 editing.stopDrawing()
                 editing.select(z)
@@ -111,7 +112,7 @@ internal fun ZonePanel(editing: ZoneEditing, playing: Boolean) =
             if (!editing.redrawing) Buttons(Modifier.selectableGroup()) {
                 for ((shape, name) in SHAPES) FilterChip(drawing == shape, { editing.draw(shape) }, { Text(stringResource(name)) }, Modifier.heightIn(min = 48.dp))
             }
-            Say(stringResource(if (drawing == ZoneShape.FREE) R.string.zones_draw_free else R.string.zones_draw))
+            Say(stringResource(drawHint(editing, drawing)))
             Buttons {
                 Act(null, stringResource(R.string.zones_center), !playing) { editing.center() }
                 if (zones.isNotEmpty()) OutlinedButton(editing::stopDrawing, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.common_cancel)) }
@@ -119,9 +120,10 @@ internal fun ZonePanel(editing: ZoneEditing, playing: Boolean) =
             return@Column
         }
         val z = current ?: return@Column
-        Segments(KINDS.map { stringResource(it.second) }, KINDS.indexOfFirst { it.first == z.kind }) { editing.change(KINDS[it].first) }
+        if (editing.keeping) KeepRows(editing, playing, lift)
+        else Segments(KINDS.map { stringResource(it.second) }, KINDS.indexOfFirst { it.first == z.kind }) { editing.change(KINDS[it].first) }
         val here = editing.shown(z) != null
-        Say(stringResource(if (here) R.string.zones_follow else R.string.zones_outside))
+        Say(stringResource(if (editing.keeping) R.string.keep_follow else if (here) R.string.zones_follow else R.string.zones_outside))
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.Center) {
             for ((icon, name, run) in listOf<Triple<ImageVector, Int, () -> Unit>>(
                 Triple(Icons.Left, R.string.pair_left) { editing.nudge(-STEP, 0f) }, Triple(Icons.Right, R.string.pair_right) { editing.nudge(STEP, 0f) },
@@ -138,16 +140,22 @@ internal fun ZonePanel(editing: ZoneEditing, playing: Boolean) =
         }
         val piece = editing.piece ?: return@Column
         val whole = z.start <= piece.start && z.end >= piece.end
-        Say(if (whole) stringResource(R.string.zones_span_whole) else stringResource(R.string.zones_span, clock(maxOf(0, z.start - piece.start)), clock(min(piece.length, z.end - piece.start))))
-        Buttons {
-            Act(null, stringResource(R.string.zones_from), !playing) { editing.bound(false) }
-            Act(null, stringResource(R.string.zones_to), !playing) { editing.bound(true) }
-            Act(null, stringResource(R.string.pair_whole), !whole) { editing.whole() }
+        if (!editing.keeping) {
+            Say(if (whole) stringResource(R.string.zones_span_whole) else stringResource(R.string.zones_span, clock(maxOf(0, z.start - piece.start)), clock(min(piece.length, z.end - piece.start))))
+            Buttons {
+                Act(null, stringResource(R.string.zones_from), !playing) { editing.bound(false) }
+                Act(null, stringResource(R.string.zones_to), !playing) { editing.bound(true) }
+                Act(null, stringResource(R.string.pair_whole), !whole) { editing.whole() }
+            }
         }
         if (z.keys.size > 1 && z.keys.any { it.at == editing.frame }) SheetRow(Icons.Undo, stringResource(R.string.zones_key_remove)) { editing.removeKey() }
         if (here) SheetRow(Icons.Edit, stringResource(R.string.zones_redraw), stringResource(R.string.zones_redraw_detail)) { editing.draw(z.shape, again = true) }
-        SheetRow(Icons.Trash, stringResource(R.string.zones_remove)) { editing.remove() }
+        SheetRow(Icons.Trash, stringResource(if (editing.keeping) R.string.keep_remove else R.string.zones_remove)) { editing.remove() }
     }
+
+private fun drawHint(editing: ZoneEditing, drawing: ZoneShape) =
+    if (drawing == ZoneShape.FREE) if (editing.keeping) R.string.keep_draw_free else R.string.zones_draw_free
+    else if (editing.keeping) R.string.keep_draw else R.string.zones_draw
 
 @Composable
 private fun Say(text: String) = Text(text, Modifier.padding(horizontal = 16.dp, vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -173,7 +181,7 @@ internal fun ZoneTouches(editing: ZoneEditing, aspect: Float) {
     var line by remember { mutableStateOf(emptyList<PairPoint>()) }
     DisposableEffect(editing) { onDispose { editing.settle(commit = false) } }
     val drawing = editing.drawing
-    val hint = stringResource(if (drawing == null) R.string.zones_share_title else if (drawing == ZoneShape.FREE) R.string.zones_draw_free else R.string.zones_draw)
+    val hint = stringResource(if (drawing != null) drawHint(editing, drawing) else if (editing.keeping) R.string.keep_title else R.string.zones_share_title)
     Canvas(Modifier.fillMaxSize().clipToBounds().semantics { contentDescription = hint }.pointerInput(editing, drawing, aspect) {
         fun point(at: Offset) = PairPoint(at.x / size.width, at.y / size.height)
         awaitEachGesture {
