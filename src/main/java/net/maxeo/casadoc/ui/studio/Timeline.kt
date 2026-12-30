@@ -663,7 +663,12 @@ private fun DrawScope.lanes(s: StripState, top: Float, inks: Inks) {
     val pps = s.zoom.dp.toPx()
     val line = 7.dp.toPx()
     for (r in Edits.effectRuns(s.project)) drawRoundRect(inks.primary, Offset(place(s, r.start), top + 1.dp.toPx()), Size((r.end - r.start) / 1_000_000f * pps, line), CornerRadius(line / 2))
-    for (t in s.project.titles) drawRoundRect(inks.secondary, Offset(place(s, t.start), top + 9.dp.toPx()), Size((t.end - t.start) / 1_000_000f * pps, line), CornerRadius(line / 2))
+    // con mille sottotitoli si disegnano solo quelli che si vedono
+    for (t in s.project.titles) {
+        val x = place(s, t.start)
+        val long = (t.end - t.start) / 1_000_000f * pps
+        if (x + long >= 0 && x <= size.width) drawRoundRect(inks.secondary, Offset(x, top + 9.dp.toPx()), Size(long, line), CornerRadius(line / 2))
+    }
 }
 
 /** Il tratto segnato, fino a [bottom]. */

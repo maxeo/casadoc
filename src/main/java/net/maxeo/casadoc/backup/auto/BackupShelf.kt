@@ -19,6 +19,7 @@ import net.maxeo.casadoc.cloud.RemoteStore
 import net.maxeo.casadoc.cloud.all
 import net.maxeo.casadoc.cloud.tidy
 import net.maxeo.casadoc.files.FileNames
+import net.maxeo.casadoc.files.MediaScan
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -72,7 +73,7 @@ class FolderShelf(private val folder: File, private val part: String, private va
 
     override fun remove(copy: AutoCopyMade) {
         if (!File(copy.id).delete()) throw IOException("copia vecchia non tolta")
-        if (context != null) android.media.MediaScannerConnection.scanFile(context, arrayOf(copy.id), null, null)
+        if (context != null) MediaScan.scan(context, arrayOf(copy.id))
     }
 }
 

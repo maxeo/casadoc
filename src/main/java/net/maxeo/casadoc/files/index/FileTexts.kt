@@ -31,6 +31,12 @@ interface Recognizer {
     fun pages(file: File, pages: List<Int>, check: () -> Unit): Map<Int, String>
 }
 
+/** Chi legge i PDF che hanno troppe pagine per pdfbox. */
+fun interface LongPdfs {
+    /** Dà a [page] il testo di una pagina dopo l'altra, finché ne vuole. Falso, senza leggere niente, se [file] non è così lungo o non si apre. */
+    fun read(file: File, check: () -> Unit, page: (String) -> Boolean): Boolean
+}
+
 /** Da un file al suo testo, coi lettori dei visori e della lettura ad alta voce. Niente classi di Android: si prova sul PC. */
 object FileTexts {
     /** Quanti caratteri si tengono di un file: un romanzo intero ne ha circa 600.000. */
@@ -74,12 +80,12 @@ object FileTexts {
 
     /**
      * Legge [file]; null se dentro non è un documento. Un file rovinato o con la password lancia un'eccezione. Ogni tanto chiama [check],
-     * che per fermare la lettura ne lancia una sua. Senza [recognizer] foto e scansioni non si leggono.
+     * che per fermare la lettura ne lancia una sua. Senza [recognizer] foto e scansioni non si leggono; senza [long] ogni PDF si apre con pdfbox.
      */
-    fun read(file: File, temporaries: File, recognizer: Recognizer?, check: () -> Unit = {}): FoundText? {
+    fun read(file: File, temporaries: File, recognizer: Recognizer?, long: LongPdfs? = null, check: () -> Unit = {}): FoundText? {
         val head = file.inputStream().use { s -> ByteArray(FileTypes.HEAD).let { b -> b.copyOf(maxOf(0, s.read(b))) } }
         return when (FileTypes.kindOf(head, file.name)) {
-            FileKind.PDF -> pdf(file, temporaries, recognizer, check)
+            FileKind.PDF -> long?.let { long(file, recognizer, it, check) } ?: pdf(file, temporaries, recognizer, check)
             FileKind.PHOTO -> recognizer?.photo(file)?.let { FoundText(IndexText.clean(it), recognized = true) }
             FileKind.PAGE -> FoundText(when (FileTypes.readerOf(file.name)) {
                 in TEXTS -> plain(file, check)
@@ -137,6 +143,23 @@ object FileTexts {
             if (!more) break
         }
         return out.toString()
+    }
+
+    // il testo si aggiunge man mano: tutto insieme non starebbe in memoria. Quello delle scansioni va in fondo
+    private fun long(file: File, recognizer: Recognizer?, reader: LongPdfs, check: () -> Unit): FoundText? {
+        val out = IndexText()
+        val missing = ArrayList<Int>()
+        var count = 0
+        var more = true
+        val read = reader.read(file, check) { text ->
+            if (text.isBlank()) missing += count
+            count++
+            more = out.add(text)
+            more
+        }
+        if (!read) return null
+        if (more && recognizer != null && missing.isNotEmpty()) recognizer.pages(file, missing.take(MAX_SCANS), check).toSortedMap().values.all(out::add)
+        return FoundText(out.toString(), scanned = recognizer == null && missing.isNotEmpty(), recognized = recognizer != null && missing.isNotEmpty())
     }
 
     private fun pdf(file: File, temporaries: File, recognizer: Recognizer?, check: () -> Unit): FoundText {

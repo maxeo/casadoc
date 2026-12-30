@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_captions_add">Legendas de um arquivo</string>
+    <string name="studio_captions_detail">SRT, VTT, ASS e outros</string>
+    <string name="studio_captions_too_many">Há legendas demais para este projeto: nenhuma foi adicionada.</string>
+    <string name="studio_captions_none">Este arquivo não tem legendas para este vídeo.</string>
+    <string name="studio_captions_all">O estilo vale para todas as legendas.</string>
+    <string name="studio_captions_remove">Remover todas as legendas</string>
+    <string name="studio_captions_removed">Legendas removidas</string>
+    <string name="title_size">Tamanho</string>
+    <string name="title_small">Pequeno</string>
+    <string name="title_medium">Médio</string>
+    <string name="title_large">Grande</string>
+    <string name="title_color">Cor</string>
+    <string name="title_white">Branco</string>
+    <string name="title_black">Preto</string>
+    <string name="title_yellow">Amarelo</string>
+    <string name="title_red">Vermelho</string>
+    <string name="title_green">Verde</string>
+    <string name="title_blue">Azul</string>
+    <string name="title_pink">Rosa</string>
+    <string name="title_cyan">Azul-claro</string>
+    <string name="title_back">Fundo</string>
+    <string name="title_back_none">Nenhum</string>
+    <string name="title_back_shadow">Sombra</string>
+    <string name="title_back_box">Caixa</string>
+    <string name="title_bold">Negrito</string>
+    <string name="title_align">Alinhamento</string>
+    <string name="title_left">Esquerda</string>
+    <string name="title_center">Centro</string>
+    <string name="title_right">Direita</string>
+    <string name="title_preview">Prévia do texto</string>
+    <plurals name="studio_captions_added">
+        <item quantity="one">%1$d legenda adicionada</item>
+        <item quantity="many">%1$d legendas adicionadas</item>
+        <item quantity="other">%1$d legendas adicionadas</item>
+    </plurals>
+</resources>
