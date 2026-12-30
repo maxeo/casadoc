@@ -42,6 +42,7 @@
     <string name="archive_extract">Extraer</string>
     <string name="archive_extract_all">Extraer todo</string>
     <string name="archive_truncated">Hay muchísimos archivos: solo se ven los primeros 300 000.</string>
+    <string name="archive_shared_partly">No se comparte todo: hay demasiados archivos</string>
     <string name="archive_where_all">¿Dónde extraer todo?</string>
     <string name="archive_where">¿Dónde extraer?</string>
     <string name="archive_where_text">Los archivos van a una carpeta «%1$s». Los que ya están no se tocan.</string>
