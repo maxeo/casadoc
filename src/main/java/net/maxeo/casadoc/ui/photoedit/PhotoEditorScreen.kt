@@ -289,6 +289,9 @@ private fun PanelHandle(lowered: Boolean, onLower: (Boolean) -> Unit) {
     ) { Box(Modifier.size(44.dp, 5.dp).background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape)) }
 }
 
+/** Un fotogramma del montaggio deve restare grande com'è: torna sopra gli altri. */
+private fun PhotoTool.fits(s: PhotoSession) = s.info.origin.clip?.frame == null || this != PhotoTool.CROP && this != PhotoTool.SIZE
+
 /** Gli strumenti, coi loro nomi. Toccando quello in mano lo si posa. */
 @Composable
 private fun Tools(editor: PhotoEditor, session: PhotoSession, onAdd: () -> Unit, onRaise: () -> Unit) = Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -297,7 +300,7 @@ private fun Tools(editor: PhotoEditor, session: PhotoSession, onAdd: () -> Unit,
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 4.dp)) {
             val dot = editor.dot == true
             ToolItem(QuickIcon, stringResource(R.string.photoedit_dot), dot, Modifier.toggleable(dot, role = Role.Switch) { editor.dot(it) })
-            for (t in PhotoTool.entries) {
+            for (t in PhotoTool.entries) if (t.fits(session)) {
                 val on = session.tool == t
                 ToolItem(t.icon, stringResource(t.label), on, Modifier.selectable(on, role = Role.Tab) {
                     session.tool = if (on) null else t
@@ -369,7 +372,7 @@ private fun quickItems(editor: PhotoEditor, session: PhotoSession): List<QuickIt
     }
     val adjustments = listOf(tool(PhotoTool.FILTERS)) + ADJUSTMENTS.take(7).map { k -> QuickItem(k.icon, stringResource(k.label)) { addAdjustment(session, k) } }
     val undo = stringResource(R.string.pages_undo)
-    return listOf(
+    return listOfNotNull(
         QuickItem(SelectIcon, stringResource(R.string.photoedit_select), session.tool == PhotoTool.SELECT || session.tool == PhotoTool.CUTOUT, picks + tool(PhotoTool.CUTOUT)),
         group(listOf(Brush.HEAL, Brush.PATCH, Brush.CLONE, Brush.ERASE), HealIcon, stringResource(R.string.photoedit_brush_heal)),
         group(listOf(Brush.DODGE, Brush.BURN, Brush.BLUR), Brush.DODGE.icon, stringResource(R.string.photoedit_dot_light)),
@@ -377,7 +380,7 @@ private fun quickItems(editor: PhotoEditor, session: PhotoSession): List<QuickIt
         tool(PhotoTool.TEXT),
         QuickItem(ColorsIcon, stringResource(R.string.photoedit_adjust), session.tool == PhotoTool.ADJUST || session.tool == PhotoTool.FILTERS, adjustments),
         QuickItem(LayersIcon, stringResource(R.string.photoedit_layers), session.tool == PhotoTool.LAYERS || session.tool == PhotoTool.MOVE, listOf(tool(PhotoTool.LAYERS), tool(PhotoTool.MOVE)) + masks),
-        tool(PhotoTool.CROP, listOf(tool(PhotoTool.CROP), tool(PhotoTool.SIZE))),
+        if (PhotoTool.CROP.fits(session)) tool(PhotoTool.CROP, listOf(tool(PhotoTool.CROP), tool(PhotoTool.SIZE))) else null,
         QuickItem(Icons.Undo, undo, more = listOf(QuickItem(Icons.Undo, undo, run = session::undo), QuickItem(Icons.Redo, stringResource(R.string.document_redo), run = session::redo))),
     )
 }

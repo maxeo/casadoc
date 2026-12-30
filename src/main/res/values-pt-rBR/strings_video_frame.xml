@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_frame_edit">Editar este quadro</string>
+    <string name="video_frame_detail">Desenhe, escreva ou remova uma mancha</string>
+    <string name="video_frame_number">Retoque %1$d</string>
+    <string name="video_frame_start">Início</string>
+    <string name="video_frame_end">Fim</string>
+    <string name="video_frame_again">Editar de novo</string>
+    <string name="video_frame_remove">Remover este retoque</string>
+    <string name="video_frame_out">Fora da parte visível do trecho</string>
+    <string name="video_frame_covered">Não aparece onde uma área oculta ainda não cobria o quadro de origem</string>
+    <string name="video_frame_still">O retoque fica parado: se o vídeo se mover, vai dar para notar</string>
+    <string name="video_frame_whole_title">Quase toda a imagem mudou</string>
+    <string name="video_frame_whole">O retoque fica parado enquanto o vídeo se move. Para cores e filtros, use “Cor”: ela acompanha o vídeo.</string>
+    <string name="video_frame_use_color">Usar Cor</string>
+    <string name="video_frame_keep">Manter assim</string>
+    <string name="video_frame_most">No máximo %1$d retoques por trecho</string>
+    <string name="video_frame_size">O quadro precisa manter o tamanho</string>
+    <string name="saveas_loss_frame_edits">Quadros retocados: lá os trechos aparecem como eram</string>
+</resources>

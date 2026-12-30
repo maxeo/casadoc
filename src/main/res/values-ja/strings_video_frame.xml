@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_frame_edit">このフレームを編集</string>
+    <string name="video_frame_detail">描く、書く、汚れを消す</string>
+    <string name="video_frame_number">レタッチ %1$d</string>
+    <string name="video_frame_start">開始</string>
+    <string name="video_frame_end">終了</string>
+    <string name="video_frame_again">もう一度編集</string>
+    <string name="video_frame_remove">このレタッチを削除</string>
+    <string name="video_frame_out">クリップの見える部分の外にあります</string>
+    <string name="video_frame_covered">元のフレームがまだ隠されていなかった範囲では表示されません</string>
+    <string name="video_frame_still">レタッチは動きません。動画が動くと目立ちます</string>
+    <string name="video_frame_whole_title">画像のほぼ全体が変わりました</string>
+    <string name="video_frame_whole">レタッチは動画が動いても止まったままです。色やフィルターには、動画に合わせて動く「色」を使ってください。</string>
+    <string name="video_frame_use_color">「色」を使う</string>
+    <string name="video_frame_keep">このままにする</string>
+    <string name="video_frame_most">レタッチは1クリップにつき%1$d個までです</string>
+    <string name="video_frame_size">フレームのサイズは変えられません</string>
+    <string name="saveas_loss_frame_edits">レタッチしたフレーム：書き出し先では元の映像のまま表示されます</string>
+</resources>

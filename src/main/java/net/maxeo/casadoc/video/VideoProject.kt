@@ -46,7 +46,8 @@ data class VideoProject(
     val starts: List<Long> by lazy(LazyThreadSafetyMode.PUBLICATION) { clips.runningFold(0L) { at, clip -> at + clip.length }.dropLast(1) }
 
     /** I file che si vedono e si sentono, ognuno una volta sola anche se ne vengono più pezzi: se ne manca uno il video non è intero. */
-    val media get() = (clips.flatMap { listOfNotNull(it.file, it.second?.file) } + overlays.map { it.file } + sounds.map { it.file }).distinct()
+    val media get() = (clips.flatMap { listOfNotNull(it.file, it.second?.file) } + clips.flatMap { c -> c.patches.map { it.file } } +
+        overlays.flatMap { o -> listOf(o.file) + o.patches.map { it.file } } + sounds.map { it.file }).distinct()
 
     /** Tutti i file del progetto: anche quelli che nel video non ci sono, ma servono a cambiare ancora le foto ([MadePhoto]). */
     val files get() = (media + clips.flatMap { it.made?.files.orEmpty() } + overlays.flatMap { it.made?.files.orEmpty() }).distinct()
@@ -60,10 +61,12 @@ data class VideoProject(
 
     /** Lo stesso montaggio, coi file che dà [to]. */
     fun withFiles(to: (File) -> File) = copy(
-        clips = clips.map { c -> c.copy(file = to(c.file), second = c.second?.let { it.copy(file = to(it.file)) }, made = c.made?.to(to)) },
+        clips = clips.map { c -> c.copy(file = to(c.file), second = c.second?.let { it.copy(file = to(it.file)) }, made = c.made?.to(to), patches = c.patches.to(to)) },
         sounds = sounds.map { it.copy(file = to(it.file)) },
-        overlays = overlays.map { it.copy(file = to(it.file), made = it.made?.to(to)) },
+        overlays = overlays.map { it.copy(file = to(it.file), made = it.made?.to(to), patches = it.patches.to(to)) },
     )
+
+    private fun List<FramePatch>.to(to: (File) -> File) = map { it.copy(file = to(it.file)) }
 
     private fun MadePhoto.to(to: (File) -> File) = MadePhoto(to(original), to(layers))
 }
@@ -89,9 +92,11 @@ data class Clip(
     override val speed: Float = 1f,
     /** Quello che di questa ripresa non si deve vedere; l'altra ha le sue ([SecondView.zones]). */
     val zones: List<HiddenZone> = emptyList(),
+    /** I fotogrammi ritoccati di questa ripresa, non dell'altra: si vedono sotto le zone. */
+    val patches: List<FramePatch> = emptyList(),
 ) : FileSpan {
     /** I file che servono a questo pezzo. */
-    val files get() = listOfNotNull(file, second?.file) + made?.files.orEmpty()
+    val files get() = listOfNotNull(file, second?.file) + made?.files.orEmpty() + patches.map { it.file }
 }
 
 /**
@@ -108,6 +113,8 @@ data class SecondView(
     val pose: Pose? = null,
     /** Le sue zone nascoste, coi tempi del file del pezzo. */
     val zones: List<HiddenZone> = emptyList(),
+    /** I fotogrammi ritoccati, coi tempi del file del pezzo. Come [pose], non si scrivono. */
+    val patches: List<FramePatch> = emptyList(),
 ) : PairTrack {
     constructor(file: File, offset: Long, layout: PairLayout, x: Float, y: Float, swapped: Boolean) :
         this(file, offset, PairLook(layout, x, y, swapped))
@@ -146,8 +153,10 @@ data class Overlay(
     override val speed: Float = 1f,
     /** Come in [Clip.zones]. */
     val zones: List<HiddenZone> = emptyList(),
+    /** Come in [Clip.patches]. */
+    val patches: List<FramePatch> = emptyList(),
 ) : PairTrack, FileSpan {
-    val files get() = listOf(file) + made?.files.orEmpty()
+    val files get() = listOf(file) + made?.files.orEmpty() + patches.map { it.file }
 
     /** Dove finisce nel montaggio. */
     val until get() = at + length

@@ -483,6 +483,37 @@ class VideoDocumentsTest {
         assertEquals(1, verify(id).first)
     }
 
+    /** I ritocchi entrano nel documento col loro file, chiedono la versione nuova, e lo strumento da computer li controlla. */
+    @Test fun retouchedFramesGoInTheDocument() {
+        val picture = file("r.jpg", Samples.JPEG)
+        val patch = FramePatch("r", picture, 900_000, 800_000, 1_500_000, listOf(100_000))
+        val p = VideoProject("p", "Prova", listOf(Clip("c", file("h.mp4"), 0, 2_000_000, patches = listOf(patch))))
+        val id = create(p)
+        val inside = library.open(id).video!!.clips[0].patches.single()
+        assertEquals(patch, inside.copy(file = picture))
+        assertTrue(inside.file.startsWith(library.open(id).folder) && inside.file.readBytes().contentEquals(Samples.JPEG))
+        val video = File(library.open(id).folder, "video.json")
+        val text = video.readText()
+        fun patches(from: String, to: String) = video.writeText(text.replaceFirst(from, to).also { assertTrue(from, it != text) }).let { library.open(id).video!!.clips[0].patches }
+        assertEquals(emptyList<FramePatch>(), patches("\"end\":1500000", "\"end\":700000"))
+        assertEquals(emptyList<FramePatch>(), patches("\"seen\":[100000]", "\"seen\":[-4]"))
+        video.writeText(text)
+        val tool = File(System.getProperty("casadoc.tool") ?: "")
+        assumeTrue(tool.isFile && runCatching { ProcessBuilder("node", "--version").start().waitFor() == 0 }.getOrDefault(false))
+        fun verify(): Pair<Int, String> {
+            val out = File(temp.root, "r.casadoc").also { library.export(id, it) }
+            val run = ProcessBuilder("node", tool.path, "verifica", out.path).redirectErrorStream(true).start()
+            val log = run.inputStream.readBytes().toString(Charsets.UTF_8)
+            assertTrue(run.waitFor(60, TimeUnit.SECONDS))
+            return run.exitValue() to log
+        }
+        verify().let { (code, log) -> assertEquals(log, 0, code); assertFalse(log, "avviso" in log) }
+        for ((from, to) in listOf("\"end\":1500000" to "\"end\":700000", "\"seen\":[100000]" to "\"seen\":[-4]", "\"at\":900000" to "\"at\":null")) {
+            video.writeText(text.replaceFirst(from, to).also { assertTrue(from, it != text) })
+            assertEquals(to, 1, verify().first)
+        }
+    }
+
     @Test fun aPlainTakeNeedsNoExport() {
         val f = File("a.mp4")
         val plain = VideoProject("p", "x", listOf(Clip("1", f, 35_500, 2_000_000), Clip("2", f, 2_000_000, 3_000_000)))

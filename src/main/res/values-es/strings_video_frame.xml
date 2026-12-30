@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_frame_edit">Editar este fotograma</string>
+    <string name="video_frame_detail">Dibuja, escribe o quita una mancha</string>
+    <string name="video_frame_number">Retoque %1$d</string>
+    <string name="video_frame_start">Inicio</string>
+    <string name="video_frame_end">Fin</string>
+    <string name="video_frame_again">Editar de nuevo</string>
+    <string name="video_frame_remove">Quitar este retoque</string>
+    <string name="video_frame_out">Fuera de la parte visible del fragmento</string>
+    <string name="video_frame_covered">No se ve donde una zona oculta aún no tapaba el fotograma del que procede</string>
+    <string name="video_frame_still">El retoque se queda quieto: si el vídeo se mueve, se notará</string>
+    <string name="video_frame_whole_title">Ha cambiado casi toda la imagen</string>
+    <string name="video_frame_whole">El retoque se queda quieto mientras el vídeo se mueve. Para colores y filtros usa «Color»: sigue al vídeo.</string>
+    <string name="video_frame_use_color">Usar Color</string>
+    <string name="video_frame_keep">Dejarlo así</string>
+    <string name="video_frame_most">Como máximo %1$d retoques por fragmento</string>
+    <string name="video_frame_size">El fotograma debe conservar su tamaño</string>
+    <string name="saveas_loss_frame_edits">Fotogramas retocados: allí los fragmentos se ven como antes</string>
+</resources>

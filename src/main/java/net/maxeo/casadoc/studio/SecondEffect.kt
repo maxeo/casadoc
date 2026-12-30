@@ -15,8 +15,10 @@ import androidx.media3.effect.GlShaderProgram
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.video.Pose
+import net.maxeo.casadoc.video.PatchNow
 import net.maxeo.casadoc.video.ZoneNow
 import java.io.File
+import java.io.IOException
 import kotlin.math.abs
 
 /**
@@ -29,8 +31,10 @@ import kotlin.math.abs
 internal class SecondEffect(
     val file: File, val aspect: Float?, val looks: List<GlEffect>, val live: Boolean, val decoders: Decoders, val still: Boolean = false, val watching: LayersEffect.Watching? = null,
     val over: (Long) -> Boolean = { false }, val pose: Pose = Pose(),
-    /** Le zone nascoste di questa ripresa, dagli istanti del suo file a cui può essere il fotogramma: si coprono per prime. */
+    /** Le zone nascoste di questa ripresa, dagli istanti del suo file a cui può essere il fotogramma: si coprono per prime, subito dopo i ritocchi. */
     val zones: ((List<Long>) -> List<ZoneNow>)? = null,
+    /** I fotogrammi ritoccati, da un istante del suo file. */
+    val patches: ((Long) -> List<PatchNow>)? = null,
     val timeAt: (Long) -> Long?,
 ) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = program(context, null)
@@ -60,6 +64,7 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
     /** E quello del fotogramma che c'è davvero: può non essere lo stesso, e le zone nascoste vanno dove dice lui. */
     private val real = Array(copies.textures.size) { emptyList<Long>() }
     private val painter: ZonePainter?
+    private val patcher: PatchPainter?
     private var drawn = StaleFrames.NONE
     private var held = -1
     private var failed = false
@@ -72,6 +77,7 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
             source = GlProgram(VERTEX, SOURCE)
             blend = GlProgram(VERTEX, BLEND)
             painter = effect.zones?.let { ZonePainter() }
+            patcher = effect.patches?.let { PatchPainter(strict = !effect.live) }
             for (p in listOf(source, blend)) p.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
         } catch (e: GlUtil.GlException) {
             throw VideoFrameProcessingException(e)
@@ -126,8 +132,19 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
         if (current < 0) return null
         var from = copies.textures[current]
         // una foto non ha tempi suoi: vale l'istante del montaggio
+        val zones = effect.zones?.invoke(shownTimes(effect.timeAt(time))).orEmpty()
+        val patches = effect.timeAt(time)?.let { effect.patches?.invoke(it) }.orEmpty()
+        if (patcher != null && patches.isNotEmpty()) {
+            // se poi si copre, nella prima: chi copre legge da qui e scrive nella seconda
+            val to = if (zones.isEmpty()) 1 else 0
+            try {
+                patcher.draw(from, scratch.buffers[to], width, height, effect.aspect, effect.pose, patches)
+            } catch (e: IOException) {
+                throw VideoFrameProcessingException(e, time)
+            }
+            from = scratch.textures[to]
+        }
         if (painter != null) {
-            val zones = checkNotNull(effect.zones)(shownTimes(effect.timeAt(time)))
             if (zones.isNotEmpty()) {
                 // nella seconda: i passaggi che seguono cominciano dalla prima
                 painter.draw(from, scratch.buffers[1], width, height, effect.aspect, zones)
@@ -269,6 +286,7 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
             if (shared == null) scratch.drop()
             copies.drop()
             painter?.release()
+            patcher?.release()
             source.delete()
             blend.delete()
         } catch (e: GlUtil.GlException) {

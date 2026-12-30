@@ -90,6 +90,7 @@ import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.SoundEdits
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProjects
+import net.maxeo.casadoc.video.PatchEdits
 import net.maxeo.casadoc.video.ZoneEdits
 import java.io.File
 import kotlin.math.roundToInt
@@ -111,6 +112,8 @@ internal sealed interface Sheet {
     data class Move(val held: Held) : Sheet
     /** «Modifica», sul pezzo [id]. */
     data class Clip(val id: String) : Sheet
+    /** Il ritocco [patch] del pezzo [clip]. */
+    data class Frame(val clip: String, val patch: String) : Sheet
     data object Add : Sheet
     data object Export : Sheet
 }
@@ -294,6 +297,29 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         preview.play()
     }
 
+    // un fotogramma appena ritoccato: si riguarda il suo tratto, così si vede che il ritocco resta fermo
+    fun retouched(r: VideoEditor.Retouched) {
+        if (editor.firstRetouch()) say(UiText(R.string.video_frame_still))
+        val piece = PatchEdits.find(s.project, r.clip) ?: return
+        val span = piece.patches.find { it.id == r.patch }?.let(piece::shown) ?: return
+        val end = minOf(span.last, s.project.length - 60_000)
+        if (end <= span.first) return
+        scope.launch {
+            if (!preview.settled() || preview.playing) return@launch
+            reviewBack = s.position
+            reviewEnd = end
+            seek(span.first)
+            preview.play()
+        }
+    }
+    LaunchedEffect(editor.retouched) {
+        val r = editor.retouched?.takeIf { !it.whole } ?: return@LaunchedEffect
+        editor.retouched = null
+        // prima deve partire l'anteprima del montaggio nuovo
+        delay(200)
+        retouched(r)
+    }
+
     val tools = OverlayTools(s, pair, ::say, ::seek) { preview.pause(); sheet = it }
     // il risultato a schermo intero, senza niente intorno
     var watching by remember { mutableStateOf(false) }
@@ -451,6 +477,16 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             { id -> if (ZoneEdits.file(s.project, id) in missing) say(UiText(R.string.common_file_gone)) else zones.enter(id) },
             { id -> model.improving.video(s, id) { run -> preview.pause(); effects.enter(run, ::seek); effects.picked = net.maxeo.casadoc.photoedit.Light::class.java; effects.reveal = true } },
         ) { sheet = null }
+    }
+    editor.retouched?.takeIf { it.whole }?.let { r ->
+        WholeFrameDialog({ editor.retouched = null; retouched(r) }) {
+            editor.retouched = null
+            // il ritocco non serve più: il colore vale per tutto il pezzo
+            s.undo()
+            val index = s.project.clips.indexOfFirst { it.id == r.clip }
+            if (index >= 0) s.selected = index else s.selectedOver = r.clip
+            effects.enter(null, ::seek)
+        }
     }
     if (renaming) NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), s.project.name, stringResource(R.string.common_rename), { renaming = false }) {
         s.step(s.project.copy(name = it))

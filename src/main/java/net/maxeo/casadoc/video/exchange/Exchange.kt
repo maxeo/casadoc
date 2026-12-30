@@ -49,6 +49,8 @@ enum class LossKind {
     TURN,
     /** Rallentati e accelerati: di là vanno a velocità normale, e quello che viene dopo si sposta con loro. */
     SPEED,
+    /** I fotogrammi ritoccati: di là la ripresa si vede com'era. */
+    FRAME_EDITS,
     /** Grandezza, colore e sfondo delle scritte. */
     TEXT_STYLE,
     /** Il video o un audio che compaiono o spariscono piano: di là cominciano e finiscono di colpo. */

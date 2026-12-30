@@ -332,9 +332,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 MontageExport.writeBlank(blank)
                 // un pezzo che manca è nero, una seconda ripresa o una musica che manca non c'è
                 val shown = project.copy(clips = project.clips.map { c ->
-                    if (c.file in missing) c.copy(file = blank, still = true, second = null, framing = null, start = 0, end = c.length, speed = 1f)
-                    else if (c.second?.file in missing) c.copy(second = null) else c
-                }, sounds = project.sounds.filter { it.file !in missing }, overlays = project.overlays.filter { it.file !in missing })
+                    if (c.file in missing) c.copy(file = blank, still = true, second = null, framing = null, start = 0, end = c.length, speed = 1f, patches = emptyList())
+                    else c.copy(second = c.second?.takeIf { it.file !in missing }, patches = c.patches.filter { it.file !in missing })
+                }, sounds = project.sounds.filter { it.file !in missing }, overlays = project.overlays.filter { it.file !in missing }.map { o -> o.copy(patches = o.patches.filter { it.file !in missing }) })
                 sources.prepare(shown.media)
                 // la misura la danno i file che ci sono, non l'immagine vuota
                 val plan = ExportPlan.of(shown.copy(clips = shown.clips.filter { it.file != blank }.ifEmpty { shown.clips }), sources::info, light = true) ?: return@withContext null

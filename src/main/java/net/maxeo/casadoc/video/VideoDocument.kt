@@ -83,13 +83,13 @@ object VideoDocument {
                 if (!span(c.start, c.end) || c.second?.let { it.offset in -LONGEST..LONGEST } == false) throw JsonException("clips")
                 hidden(c.zones + c.second?.zones.orEmpty())
                 c.copy(effects = c.effects.filter { span(it.start, it.end) }, second = c.second?.let { s -> s.copy(effects = s.effects?.filter { span(it.start, it.end) }) }, transition = c.transition?.takeIf { it.length in 1..LONGEST },
-                    sound = c.sound.copy(gain = gain(c.sound.gain)))
+                    sound = c.sound.copy(gain = gain(c.sound.gain)), patches = patches(c.patches))
             },
             titles = p.titles.filter { span(it.start, it.end) && it.text.length <= MAX_TEXT }.distinctBy { it.id }
                 .map { it.copy(x = it.x.coerceIn(0f, 1f), y = it.y.coerceIn(0f, 1f)) },
             sounds = p.sounds.filter { span(it.start, it.end) && it.at in 0..LONGEST }.distinctBy { it.id }.map { it.copy(gain = gain(it.gain)) },
             overlays = p.overlays.filter { span(it.start, it.end) && it.at in 0..LONGEST }.distinctBy { it.id }
-                .map { o -> o.copy(sound = o.sound.copy(gain = gain(o.sound.gain)), effects = o.effects.filter { span(it.start, it.end) }) },
+                .map { o -> o.copy(sound = o.sound.copy(gain = gain(o.sound.gain)), effects = o.effects.filter { span(it.start, it.end) }, patches = patches(o.patches)) },
         ).let(OverlayEdits::settle).let(Tracks::compact)
     }
 
@@ -97,6 +97,8 @@ object VideoDocument {
     private fun hidden(zones: List<HiddenZone>) {
         if (zones.any { z -> (z.keys.map { it.at } + z.start + z.end).any { it !in -LONGEST..LONGEST } }) throw JsonException("zones")
     }
+
+    private fun patches(all: List<FramePatch>) = all.filter { PatchEdits.sound(it, LONGEST) }.take(PatchEdits.MOST)
 
     private fun gain(value: Float) = value.coerceIn(-60f, 24f)
 }

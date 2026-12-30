@@ -65,7 +65,8 @@ internal fun EditorSheet(
             is Sheet.Text -> TextSheet(sheet.id, s, preview.size, sources, say, close)
             Sheet.Audio -> AudioSheet(s, open, pick, voice)
             is Sheet.Move -> MoveSheet(sheet.held, s, move, close)
-            is Sheet.Clip -> ClipSheet(sheet.id, s, editor, photos, sources, hide, improve, close)
+            is Sheet.Clip -> ClipSheet(sheet.id, s, editor, photos, sources, hide, improve, open, close)
+            is Sheet.Frame -> FrameSheet(sheet, s, photos, sources, close)
             is Sheet.OverSound -> OverSoundSheet(sheet.id, s)
             is Sheet.Music -> MusicSheet(sheet.id, s, sources, close)
             Sheet.Add -> AddSheet(editor, pick, voice.takeIf { s.project.clips.isNotEmpty() }, s.project.clips.isNotEmpty(), close)
@@ -156,7 +157,7 @@ private fun ZoomSheet(s: EditorSession, close: () -> Unit) {
     Note(stringResource(R.string.studio_zoom_hint))
 }
 
-private fun range(r: LongRange) = "${clock(r.first)} – ${clock(r.last)}"
+internal fun range(r: LongRange) = "${clock(r.first)} – ${clock(r.last)}"
 
 private fun TransitionKind.tint() = when (this) {
     TransitionKind.DISSOLVE -> Color(0xFF7FA7C9)

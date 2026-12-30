@@ -17,6 +17,8 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.createVideo
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.photoedit.FramePlace
+import net.maxeo.casadoc.studio.FrameShot
 import net.maxeo.casadoc.studio.FreezeShot
 import net.maxeo.casadoc.studio.MontageExport
 import net.maxeo.casadoc.studio.SaveEstimate
@@ -36,6 +38,7 @@ import net.maxeo.casadoc.video.SaveGroup
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
+import net.maxeo.casadoc.video.PatchEdits
 import net.maxeo.casadoc.video.ZoneEdits
 import net.maxeo.casadoc.video.heard
 import java.io.File
@@ -343,7 +346,13 @@ class VideoEditor(private val model: AppViewModel) {
                 val second = p.clips.getOrNull(Edits.clipAt(p, at))?.takeIf { !it.still }?.second
                 val length = second?.let { sources.length(it.file) } ?: 0
                 val point = Freeze.point(p, at, length) ?: return@withContext null to length
-                val picture = FreezeShot.take(app, sources, app.made, point.file, point.time)
+                val picture = try {
+                    FreezeShot.take(app, sources, app.made, point.file, point.time) { FrameShot.retouched(it, PatchEdits.find(p, point.id)!!, sources.frameAt(point.file, point.time)) }
+                } catch (e: IOException) {
+                    // il ritocco non si legge: senza, il fermo sarebbe un altro
+                    AppLog.error("CasadocStudio", LogEvent.FILE_IO, e)
+                    null
+                }
                 val other = point.other?.let { FreezeShot.take(app, sources, app.made, second!!.file, it) }
                 if (picture == null || point.other != null && other == null) {
                     app.made.unused(listOfNotNull(picture, other))
@@ -379,19 +388,42 @@ class VideoEditor(private val model: AppViewModel) {
      * apre. Falso se la foto o il progetto non ci sono più. Che sia anche sul disco lo si saprà con [PhotoEditor.landed].
      */
     internal suspend fun put(project: String, clip: String, photo: File, layers: File): Boolean {
+        val s = reopened(project) ?: return false
+        val next = PhotoEdits.edited(s.project, clip, photo, layers) ?: return false
+        s.step(next)
+        // ritagliata o spostata, sotto la zona può esserci altro
+        if (ZoneEdits.of(next, clip).isNotEmpty()) model.say(UiText(R.string.zones_check))
+        return true
+    }
+
+    /** Un fotogramma appena ritoccato, da far rivedere: [patch] del pezzo [clip]. [whole]: è cambiata quasi tutta l'immagine. */
+    class Retouched(val clip: String, val patch: String, val whole: Boolean)
+
+    var retouched by mutableStateOf<Retouched?>(null)
+
+    /** Vero solo la prima volta: che il ritocco resta fermo si dice una volta sola. */
+    internal fun firstRetouch() = !prefs.getBoolean(RETOUCHED, false).also { prefs.edit().putBoolean(RETOUCHED, true).apply() }
+
+    /** Come [put], per il ritocco di un fotogramma: con [image] null se ne va quello che si era riaperto. */
+    internal suspend fun put(project: String, clip: String, frame: FramePlace, image: File?, whole: Boolean): Boolean {
+        val s = reopened(project) ?: return false
+        val before = PatchEdits.find(s.project, clip)?.patches.orEmpty().mapTo(HashSet()) { it.id }
+        val next = PatchEdits.put(s.project, clip, frame.patch, image, frame.at, VideoProjects::newId) ?: return false
+        s.step(next)
+        val patch = frame.patch ?: PatchEdits.find(next, clip)!!.patches.first { it.id !in before }.id
+        if (image != null) retouched = Retouched(clip, patch, whole)
+        return true
+    }
+
+    /** Il progetto [project] aperto, coi gesti finiti; null se non c'è più. */
+    private suspend fun reopened(project: String): EditorSession? {
         if (session?.project?.id != project) {
             // quello aperto finisce di salvare e si chiude; a leggere l'altro ci pensa la schermata
             if (session != null) close().join()
             studio.open = project
             snapshotFlow { session?.project?.id to studio.open }.first { (now, open) -> now == project || open != project }
         }
-        val s = session?.takeIf { it.project.id == project } ?: return false
-        s.settle()
-        val next = PhotoEdits.edited(s.project, clip, photo, layers) ?: return false
-        s.step(next)
-        // ritagliata o spostata, sotto la zona può esserci altro
-        if (ZoneEdits.of(next, clip).isNotEmpty()) model.say(UiText(R.string.zones_check))
-        return true
+        return session?.takeIf { it.project.id == project }?.also { it.settle() }
     }
 
     /** Smette di modificare il documento [id], se è quello aperto: sta per essere sostituito. */
@@ -494,6 +526,7 @@ class VideoEditor(private val model: AppViewModel) {
     companion object {
         private const val OPEN = "open"
         private const val POSITION = "position"
+        private const val RETOUCHED = "retouched"
         private const val SAVED_AS = "saved_as"
         private const val LIGHT = "light"
         private const val COMPACT = "compact"

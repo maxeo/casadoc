@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_frame_edit">이 프레임 편집</string>
+    <string name="video_frame_detail">그리기, 글쓰기, 얼룩 지우기</string>
+    <string name="video_frame_number">보정 %1$d</string>
+    <string name="video_frame_start">시작</string>
+    <string name="video_frame_end">끝</string>
+    <string name="video_frame_again">다시 편집</string>
+    <string name="video_frame_remove">이 보정 삭제</string>
+    <string name="video_frame_out">클립에서 보이는 부분 밖에 있습니다</string>
+    <string name="video_frame_covered">원본 프레임이 아직 가려지지 않았던 구간에서는 보이지 않습니다</string>
+    <string name="video_frame_still">보정은 움직이지 않습니다. 동영상이 움직이면 눈에 띕니다</string>
+    <string name="video_frame_whole_title">이미지가 거의 전부 바뀌었습니다</string>
+    <string name="video_frame_whole">동영상이 움직여도 보정은 멈춰 있습니다. 색상과 필터는 동영상을 따라가는 ‘색상’을 사용하세요.</string>
+    <string name="video_frame_use_color">색상 사용</string>
+    <string name="video_frame_keep">그대로 두기</string>
+    <string name="video_frame_most">보정은 클립당 최대 %1$d개입니다</string>
+    <string name="video_frame_size">프레임 크기는 그대로여야 합니다</string>
+    <string name="saveas_loss_frame_edits">보정한 프레임: 다른 프로그램에서는 클립이 원래대로 보입니다</string>
+</resources>

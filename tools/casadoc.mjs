@@ -38,6 +38,7 @@ const EDITING_2 = [
   (v) => v.shape != null || !!v.fill || [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => !!x.turn || !!x.mirror),
   (v) => [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => x.speed != null && x.speed !== 1),   // pezzi rallentati e accelerati
   (v) => [...(v.clips ?? []).flatMap((c) => [c, c.second]), ...(v.overlays ?? [])].some((x) => (x?.zones ?? []).length > 0),   // zone nascoste
+  (v) => [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => (x?.patches ?? []).length > 0),   // fotogrammi ritoccati
   (v) => [...v.clips, ...(v.overlays ?? [])].some((x) => x.made != null),   // foto cambiate nell'editor avanzato
   // il colore e gli stili
   (v) => [...(v.clips ?? []).flatMap((c) => [...(c.effects ?? []), ...(c.second?.effects ?? [])]), ...(v.overlays ?? []).flatMap((o) => o.effects ?? [])]
@@ -467,6 +468,17 @@ function checkVideo(m, others) {
     }, true);
     if (x.length > 8) fail(`${where}: al più 8`);
   };
+  // i fotogrammi ritoccati di una ripresa: ognuno è un'immagine trasparente, nei tempi del file
+  const patches = (x, where) => {
+    if (x.patches == null) return;
+    if (x.still === true) fail(`${where}.patches: solo per una ripresa`);
+    list(x.patches, `${where}.patches`, (p, at) => {
+      source(p.source, `${at}.source`);
+      time(p.at, `${at}.at`); span(p, at);
+      if (p.seen != null) { if (!Array.isArray(p.seen)) fail(`${at}.seen: un elenco`); p.seen.forEach((t, i) => time(t, `${at}.seen[${i}]`)); }
+    }, true);
+    if (x.patches.length > 8) fail(`${where}.patches: al più 8`);
+  };
   // quanto dura nel montaggio, coi millesimi della velocità e arrotondando per difetto; in BigInt, perché il prodotto può passare i 2^53
   const lasts = (x) => Number(BigInt(x.end - x.start) * 1000n / BigInt(Math.round((x.speed ?? 1) * 1000)));
   list(v.clips, "clips", (c, w) => {
@@ -476,6 +488,7 @@ function checkVideo(m, others) {
     span(c, w);
     flags(c, w, "still");
     zones(c.zones, `${w}.zones`);
+    patches(c, w);
     if (c.second != null) {
       zones(c.second.zones, `${w}.second.zones`);
       look(c.second, `${w}.second`);
@@ -514,6 +527,7 @@ function checkVideo(m, others) {
     time(o.at, `${w}.at`);
     span(o, w);
     zones(o.zones, `${w}.zones`);
+    patches(o, w);
     flags(o, w, "still");
     look(o, w);
     moves(o.moves, `${w}.moves`);

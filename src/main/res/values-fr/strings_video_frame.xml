@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_frame_edit">Modifier cette image</string>
+    <string name="video_frame_detail">Dessinez, écrivez ou effacez une tache</string>
+    <string name="video_frame_number">Retouche %1$d</string>
+    <string name="video_frame_start">Début</string>
+    <string name="video_frame_end">Fin</string>
+    <string name="video_frame_again">Modifier à nouveau</string>
+    <string name="video_frame_remove">Supprimer cette retouche</string>
+    <string name="video_frame_out">Hors de la partie visible du clip</string>
+    <string name="video_frame_covered">Invisible là où une zone masquée ne couvrait pas encore l\'image d\'origine</string>
+    <string name="video_frame_still">La retouche reste fixe : si la vidéo bouge, cela se verra</string>
+    <string name="video_frame_whole_title">Presque toute l\'image a changé</string>
+    <string name="video_frame_whole">La retouche reste fixe pendant que la vidéo bouge. Pour les couleurs et les filtres, utilisez « Couleur » : l\'effet suit la vidéo.</string>
+    <string name="video_frame_use_color">Utiliser Couleur</string>
+    <string name="video_frame_keep">Garder ainsi</string>
+    <string name="video_frame_most">Au maximum %1$d retouches par clip</string>
+    <string name="video_frame_size">L\'image doit garder ses dimensions</string>
+    <string name="saveas_loss_frame_edits">Images retouchées : là-bas, les clips apparaissent comme avant</string>
+</resources>
