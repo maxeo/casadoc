@@ -162,7 +162,7 @@ class LetteringTest {
 
     /** I riquadri del riconoscimento si accavallano di qualche punto: lo spazio resta fra le parole, anche in una riga storta. */
     @Test fun spacesStayBetweenWordsThatTouch() {
-        val words = listOf("Riga" to 38f, "1" to 14f, "di" to 21f, "una" to 38f, "castagna" to 90f)
+        val words = listOf("Riga" to 38f, "1" to 14f, "di" to 21f, "cercare" to 80f, "è" to 4f, "castagna" to 90f)
         for (slope in listOf(0f, .04f)) {
             var x = 100f
             val line = OcrLine(words.map { (text, w) ->
@@ -173,7 +173,7 @@ class LetteringTest {
             })
             val target = File(temp.root, "a.pdf")
             PhotoPdf.write(listOf(PhotoPage(File("a"))), target, temp.root, { PhotoPdf.Sheet(PhotoPdf.Jpeg("x".toByteArray(), 1000, 1414), listOf(line)) }, PhotoPlace::scan)
-            assertEquals("Riga 1 di una castagna", PdfText.read(target, temp.root).pages.single().text.trim())
+            assertEquals("Riga 1 di cercare è castagna", PdfText.read(target, temp.root).pages.single().text.trim())
         }
     }
 }

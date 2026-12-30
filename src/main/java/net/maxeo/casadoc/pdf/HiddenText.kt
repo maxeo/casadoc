@@ -43,7 +43,7 @@ object HiddenText {
         val sin = dy / whole
         // i riquadri di due parole vicine si toccano, o si accavallano di poco: la parola si ferma prima, se no chi rilegge il PDF in ordine di posto trova lo spazio dentro quella dopo
         val room = next?.let { (px(it.corners[3].x) - left) * cos + (py(it.corners[3].y) - bottom) * sin - height * GAP }
-        val width = if (room != null && room > whole / 2) minOf(whole, room) else whole
+        val width = if (room != null && room > whole / 10) minOf(whole, room) else whole
         // la riga di base sta un quinto sopra il fondo del riquadro
         val up = height * BASELINE
         out.setTextMatrix(Matrix(cos * width / natural, sin * width / natural, -sin * height, cos * height, left - sin * up, bottom + cos * up))
