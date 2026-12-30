@@ -17,9 +17,10 @@ opens right there. No account, no ads and no analytics.
   portrait, slow motion and two cameras at once. CasaDoc uses the camera only while its screen is open. Videos recorded from Tools are saved
   in `Movies/CasaDoc` on your phone; nothing is sent to anyone.
 - **Video editor**: several video and audio tracks, cuts, effects, transitions, text, two-camera layouts, music, noise reduction and your voice
-  recorded while you watch, all on the phone.
+  recorded while you watch, all on the phone. Hides faces and number plates while they move, and turns photos and videos into a finished film.
 - **Photo editor**: layers, masks, selections, adjustments, healing and clone, text and shapes. Opens and saves PSD, OpenRaster, GIMP and Krita
-  files with their layers.
+  files with their layers. Cuts out what you tap, hides private data, and makes collages.
+- **Codes**: reads and creates QR codes and barcodes.
 - **Convert**: documents, photos, books, tables, video, audio and archives to other formats.
 - **Document scanner**: paper to PDF with searchable text, or to images; more pages can be added to an existing PDF. It needs Google Play
   services; without them, photos can be used.
@@ -29,6 +30,8 @@ opens right there. No account, no ads and no analytics.
 - **Vault**: a folder of the library where documents are encrypted, opened with the fingerprint, face or PIN ([how](docs/vault-format.md)).
 - **Backups**: the whole library in one file, also automatic, on the phone or on a server, with a password if you want one.
 - **Servers and cloud**: add your own connections, then browse, open, edit and copy their files like the ones on the phone.
+- **From your computer**: the files on the phone in a browser on the same network, without a cable. Off until you turn it on; the connection is not
+  encrypted, and the vault is never reachable.
 - **Installed apps**: size, permissions and last use; extract an APK or uninstall.
 
 The app speaks English, Chinese (Simplified), French, German, Italian, Japanese, Korean, Portuguese (Brazil) and Spanish. Text recognition reads

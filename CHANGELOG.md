@@ -4,52 +4,52 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.14
 
+- Cut out a photo with a tap: “Cut out”, in “Retouch” and in the advanced editor, keeps what you tap and lets you make the background transparent, a color, another photo or blurred. The edge can be corrected with the brushes. The first time it asks to download a file from GitHub (27 MB); your photo never leaves the phone, and afterwards it also works without a connection
+- Hide data in a photo: from its menu or from “Edit photo”, CasaDoc finds phone numbers, emails, IBANs, card numbers, Italian tax codes and faces and suggests what to cover. You choose which ones, add others with a finger, and cover them with a solid color, pixels or a blur. You always get a new copy, without location, camera data or hidden thumbnails: check it before sending it
+- “Create a video”, from several selected photos and videos or from “New”: pick your music, length, format and title and watch it at once, with cuts on the beat, slow moves on the photos and the best parts of long clips. “Try another” gives a new version, and the result is an ordinary project you can edit
+- From your computer, in Tools: view and manage the files on your phone and your documents from a browser on the same network, without a cable. Watch, download, upload by dragging, rename, move, copy; what you delete goes to the trash. You choose who gets in, you see who is connected, and the vault can never be reached. The connection isn't encrypted: use it only on a network you trust
+- In the video editor you can hide a face or a number plate, even while it moves: select a clip, then “Edit” and “Hide an area”. Draw around it, choose Blur, Pixelate or Cover, and correct its position frame by frame; in between it moves by itself. The exported video never shows what is underneath. A video document still contains the original videos: you are told before sharing it
+- In the video editor you can keep only a part of a clip: select it, then “Edit” and “Keep only this part”. Draw an oval, a rectangle or any shape, choose how soft its edge is and correct its position frame by frame; the rest becomes transparent and shows the video or photo on the track below. Hidden areas stay hidden inside it too
 - In the video editor you can retouch a single frame: select the clip, then “Edit” and “Edit this frame”. It opens in the advanced photo editor, and only what you change stays on the video, still, for two seconds or for as long as you choose. Hidden areas always cover it
+- Collage: put 2 to 9 photos into one picture, from the menu of the selected photos or from “New”. Choose the layout, shape, space, rounded corners and background color, move and enlarge each photo in its place, then save a new photo or continue in the advanced editor; the originals are not changed
+- “Enhance”: one button, in the photo editor, in the quick retouch and under “Edit” for a video clip, sets the light sliders for you (brightness, contrast, shadows, highlights), for you to correct and tone down. Good photos, snow, night shots and silhouettes are left as they are; a video clip gets the same correction for its whole length. Also fixed: the histogram of the levels was empty
+- Tools: read QR codes and barcodes with the camera or from a photo, and create them (text or link, Wi-Fi, contact, product number) to save, share, print or put in a note or on a photo. A web address never opens by itself.
+- Camera: “Effects” opens a strip with small live pictures, the same for photos and videos, with all the photo editor’s filters and their strength. Videos are recorded without the filter, so you can always remove it. For photos you can change it before saving, and “Save the original too”, on at first, keeps the photo without it
+- Taking the pages of a PDF with the camera you can now pick an effect: Clean, Greys, Black and white or Vivid colors. The photo is kept as you took it, so you can change or remove the effect later from the pages, where “Document” is now called “Clean”
+- Videos can use the photo editor’s colors: filters, light, levels, curves and the other adjustments, plus four drawing styles (dots, sketch, posterise and tiles). You find them under Effects
+- In the video editor, any clip can go slower or faster, from 0.25× to 4×: select it, then “Edit”. Voices keep their pitch, and texts, effects, sounds and the clips on other tracks stay on the same moment of the video
+- Videos can be vertical, square or horizontal (9:16, 4:5, 1:1, 16:9), showing each clip whole or filling the frame: tap the project name at the top. With “Edit” you can also rotate or mirror any clip
+- Texts on videos can have their own size, color, background and alignment, with a preview while you choose. “Add” and then “Subtitles from a file” puts a whole subtitle file on the video
 - In the video editor you can freeze a frame (select the clip, then “Edit”): it becomes a two-second photo right there, keeping its filters and framing. The video can also start from black and end in black, and each sound can fade in and out
+- In the video editor, a photo of the montage opens in the advanced photo editor: select it, then “Edit” and “Open in the photo editor”. “Done” takes you back to the montage with the photo changed, only in that clip. Texts, drawings and layers stay editable the next time you open it, and “Back to the original” removes every change
+- A file opened from another app, just to look at it, now takes you back to that app when you close it, instead of leaving you in CasaDoc. CasaDoc stays as you left it
+- An audiobook in Documents keeps your place and bookmarks when you rename it
+- A signed document (.p7m) renamed to .pdf opens as a PDF, with its text, search and reading aloud
+- When a document enters the vault, the thumbnails made while it had another name, or was in the trash, are deleted too, along with the cover on the bookshelf and the copy used to listen to it. Those left by earlier versions go the first time you open the app
+- When a document enters the vault, nothing stays outside any more of the bookmarks of an audiobook you rename, the text recognized in a layered picture before you changed it, or the thumbnails of an attachment deleted from a document and restored as a file
+- A photo taken with the camera to attach to a document is no longer lost when it can't be written, for example with no space left: you get the message and the photo stays there to try again
+- Cutting a video that was recorded upright and marked to be shown on its side no longer fails
+- Search in the PDFs made from a scan finds more words: some could have a space after their first letter, more often in black and white pages
+- “Cut out”: if the app was closed just after its file had finished downloading, the file is no longer downloaded again
+- Sharing a folder of an archive with more files than are shown now says that not everything is included, as extracting already did
+- With large text on a narrow screen, the bar that appears when you select things no longer writes the count one letter per line and no longer covers the list: the buttons go below it
+- With large text on a narrow screen, the offer of the quick tools no longer covers the photo in the advanced editor, and the controls for hiding or keeping an area of a video no longer end up off the screen
+- With large text on a narrow screen, the titles of “Hide data”, “Collage” and photo editing are no longer cut to a few letters: the buttons go below them
+- In the book reader, with large text on a narrow screen, how much of the book you have read no longer wraps at every letter
+- A rare closing of the app is fixed, which could happen when the read-aloud voice was first prepared while a screen was being drawn
+- On Android 10, zooming a protected photo shows its full resolution again, instead of the reduced picture
+- On Android 10, two copies saved to Downloads with the same name are no longer listed under the same name
 - Very large Excel sheets are no longer cut: they are split into parts you pick at the bottom, so every row can be seen
 - Searching a very large table split into parts now looks in all of them: under the search bar you see where else the words are, and a tap takes you there
 - PDFs use much less memory: pages are drawn as sharp as the screen needs, stay sharp at any zoom, and very long documents open without waiting
 - Search now works in very long PDFs, thousands of pages: it looks through every page and shows results as it finds them. “Text only” and reading aloud, which stayed empty there, work on about 300 pages at a time, and the voice goes on by itself to the end
 - Search inside the files of your phone now finds the text of PDFs with many thousands of pages, on Android 15 and later. Earlier versions find them by name
-- A signed document (.p7m) renamed to .pdf opens as a PDF, with its text, search and reading aloud
-- Taking the pages of a PDF with the camera you can now pick an effect: Clean, Greys, Black and white or Vivid colors. The photo is kept as you took it, so you can change or remove the effect later from the pages, where “Document” is now called “Clean”
-- In the video editor, a photo of the montage opens in the advanced photo editor: select it, then “Edit” and “Open in the photo editor”. “Done” takes you back to the montage with the photo changed, only in that clip. Texts, drawings and layers stay editable the next time you open it, and “Back to the original” removes every change
-- Camera: “Effects” opens a strip with small live pictures, the same for photos and videos, with all the photo editor’s filters and their strength. Videos are recorded without the filter, so you can always remove it. For photos you can change it before saving, and “Save the original too”, on at first, keeps the photo without it
-- Videos can be vertical, square or horizontal (9:16, 4:5, 1:1, 16:9), showing each clip whole or filling the frame: tap the project name at the top. With “Edit” you can also rotate or mirror any clip
-- Texts on videos can have their own size, color, background and alignment, with a preview while you choose. “Add” and then “Subtitles from a file” puts a whole subtitle file on the video
-- From your computer, in Tools: view and manage the files on your phone and your documents from a browser on the same network, without a cable. Watch, download, upload by dragging, rename, move, copy; what you delete goes to the trash. You choose who gets in, you see who is connected, and the vault can never be reached. The connection isn't encrypted: use it only on a network you trust
-- Videos can use the photo editor’s colors: filters, light, levels, curves and the other adjustments, plus four drawing styles (dots, sketch, posterise and tiles). You find them under Effects
-- In the video editor, any clip can go slower or faster, from 0.25× to 4×: select it, then “Edit”. Voices keep their pitch, and texts, effects, sounds and the clips on other tracks stay on the same moment of the video
-- “Create a video”, from several selected photos and videos or from “New”: pick your music, length, format and title and watch it at once, with cuts on the beat, slow moves on the photos and the best parts of long clips. “Try another” gives a new version, and the result is an ordinary project you can edit
+- In very long texts, code and logs, search looks through the whole file and takes you to each result, with the count growing while it works. Scrolling a long file no longer makes the page use more and more memory
+- Markdown files over 3 MB can be read to the end, instead of showing only the beginning
+- Very long Word documents open and show their beginning, instead of being refused because they don't fit in the phone's memory
 - Archives with a great many files: up to 300,000 are shown instead of 50,000, using less memory, and “Extract all” now takes out every file, even those beyond the list
 - Very large CSV, spreadsheet and database tables are split into smaller parts, or cut sooner, on phones that give the app less memory, so they no longer run out of it
-- Very long Word documents open and show their beginning, instead of being refused because they don't fit in the phone's memory
-- Tools: read QR codes and barcodes with the camera or from a photo, and create them (text or link, Wi-Fi, contact, product number) to save, share, print or put in a note or on a photo. A web address never opens by itself.
-- Hide data in a photo: from its menu or from “Edit photo”, CasaDoc finds phone numbers, emails, IBANs, card numbers, Italian tax codes and faces and suggests what to cover. You choose which ones, add others with a finger, and cover them with a solid color, pixels or a blur. You always get a new copy, without location, camera data or hidden thumbnails: check it before sending it
-- Cut out a photo with a tap: “Cut out”, in “Retouch” and in the advanced editor, keeps what you tap and lets you make the background transparent, a color, another photo or blurred. The edge can be corrected with the brushes. The first time it asks to download a file from GitHub (27 MB); your photo never leaves the phone, and afterwards it also works without a connection
-- When a document enters the vault, the thumbnails made while it had another name, or was in the trash, are deleted too, along with the cover on the bookshelf and the copy used to listen to it. Those left by earlier versions go the first time you open the app
-- When a document enters the vault, nothing stays outside any more of the bookmarks of an audiobook you rename, the text recognized in a layered picture before you changed it, or the thumbnails of an attachment deleted from a document and restored as a file
-- An audiobook in Documents keeps your place and bookmarks when you rename it
-- In very long texts, code and logs, search looks through the whole file and takes you to each result, with the count growing while it works. Scrolling a long file no longer makes the page use more and more memory
-- A file opened from another app, just to look at it, now takes you back to that app when you close it, instead of leaving you in CasaDoc. CasaDoc stays as you left it
-- Markdown files over 3 MB can be read to the end, instead of showing only the beginning
-- Cutting a video that was recorded upright and marked to be shown on its side no longer fails
-- Collage: put 2 to 9 photos into one picture, from the menu of the selected photos or from “New”. Choose the layout, shape, space, rounded corners and background color, move and enlarge each photo in its place, then save a new photo or continue in the advanced editor; the originals are not changed
-- “Enhance”: one button, in the photo editor, in the quick retouch and under “Edit” for a video clip, sets the light sliders for you (brightness, contrast, shadows, highlights), for you to correct and tone down. Good photos, snow, night shots and silhouettes are left as they are; a video clip gets the same correction for its whole length. Also fixed: the histogram of the levels was empty
-- A photo taken with the camera to attach to a document is no longer lost when it can't be written, for example with no space left: you get the message and the photo stays there to try again
-- A rare closing of the app is fixed, which could happen when the read-aloud voice was first prepared while a screen was being drawn
-- With large text on a narrow screen, the bar that appears when you select things no longer writes the count one letter per line and no longer covers the list: the buttons go below it
-- With large text on a narrow screen, the offer of the quick tools no longer covers the photo in the advanced editor, and the controls for hiding or keeping an area of a video no longer end up off the screen
-- In the book reader, with large text on a narrow screen, how much of the book you have read no longer wraps at every letter
-- With large text on a narrow screen, the titles of “Hide data”, “Collage” and photo editing are no longer cut to a few letters: the buttons go below them
-- Sharing a folder of an archive with more files than are shown now says that not everything is included, as extracting already did
-- “Cut out”: if the app was closed just after its file had finished downloading, the file is no longer downloaded again
-- On Android 10, zooming a protected photo shows its full resolution again, instead of the reduced picture
-- On Android 10, two copies saved to Downloads with the same name are no longer listed under the same name
-- In the video editor you can hide a face or a number plate, even while it moves: select a clip, then “Edit” and “Hide an area”. Draw around it, choose Blur, Pixelate or Cover, and correct its position frame by frame; in between it moves by itself. The exported video never shows what is underneath. A video document still contains the original videos: you are told before sharing it
-- In the video editor you can keep only a part of a clip: select it, then “Edit” and “Keep only this part”. Draw an oval, a rectangle or any shape, choose how soft its edge is and correct its position frame by frame; the rest becomes transparent and shows the video or photo on the track below. Hidden areas stay hidden inside it too
 - Presentations with hundreds of slides, or a great many Office files read one after the other, no longer close the app
-- Search in the PDFs made from a scan finds more words: some could have a space after their first letter, more often in black and white pages
 
 ## 0.4.13
 
