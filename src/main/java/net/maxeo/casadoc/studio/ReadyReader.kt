@@ -75,10 +75,14 @@ class ReadyReader(private val sources: Sources, private val stop: () -> Unit) {
             taken = date(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE))
             val from = ClipPick.usable(length)
             val count = ((from.last - from.first) / 1_000_000 + 1).toInt().coerceIn(2, GLANCES)
-            for (i in 0 until count) {
+            val even = List(count) { i -> from.first + (from.last - from.first) * (2 * i + 1) / (2 * count) }
+            // un fotogramma intero si legge subito; per uno in mezzo il telefono rifà tutti quelli prima, anche mezzo secondo l'uno
+            val whole = whole(file, even).filter { it in from }
+            val (times, option) = if (whole.size >= minOf(count, FEW)) whole to MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+            else even.filterIndexed { i, _ -> i % ((count + FEW - 1) / FEW) == 0 } to MediaMetadataRetriever.OPTION_CLOSEST
+            for (at in times) {
                 stop()
-                val at = from.first + (from.last - from.first) * (2 * i + 1) / (2 * count)
-                val frame = r.getScaledFrameAtTime(at, MediaMetadataRetriever.OPTION_CLOSEST, SIDE, SIDE) ?: continue
+                val frame = r.getScaledFrameAtTime(at, option, SIDE, SIDE) ?: continue
                 glances += glance(at, frame)
                 frame.recycle()
             }
@@ -88,6 +92,24 @@ class ReadyReader(private val sources: Sources, private val stop: () -> Unit) {
         // un video di cui non si vede neanche un fotogramma non si può montare
         if (glances.isEmpty()) return null
         return ReadyItem(Material(file, false, w.toFloat() / h.coerceAtLeast(1), taken.takeIf { it > 0 } ?: file.lastModified(), length, glances), null)
+    }
+
+    /** Gli istanti dei fotogrammi interi di [file] più vicini a [times]; vuoto se non si sanno. */
+    private fun whole(file: File, times: List<Long>): List<Long> {
+        val e = MediaExtractor()
+        return try {
+            e.setDataSource(file.path)
+            val track = (0 until e.trackCount).firstOrNull { e.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true } ?: return emptyList()
+            e.selectTrack(track)
+            times.map { at ->
+                e.seekTo(at, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+                e.sampleTime
+            }.filter { it >= 0 }.distinct().sorted()
+        } catch (_: Exception) {
+            emptyList()
+        } finally {
+            e.release()
+        }
     }
 
     private fun glance(at: Long, b: Bitmap): Glance {
@@ -186,6 +208,8 @@ class ReadyReader(private val sources: Sources, private val stop: () -> Unit) {
 
     companion object {
         private const val GLANCES = 20
+        /** Quanti fotogrammi bastano a scegliere un tratto. */
+        private const val FEW = 6
         private const val SIDE = 320
         private const val LISTENED = 150_000_000L
         /** Quante attese a vuoto di fila, da 2 ms l'una. */
