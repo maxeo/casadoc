@@ -80,6 +80,7 @@ import net.maxeo.casadoc.ui.cloud.RemoteScreen
 import net.maxeo.casadoc.ui.cloud.RemoteSelectionBar
 import net.maxeo.casadoc.ui.cloud.RemoteSelectionMenu
 import net.maxeo.casadoc.ui.collage.collageActions
+import net.maxeo.casadoc.ui.ready.readyVideoActions
 import net.maxeo.casadoc.ui.pdf.pdfMergeActions
 import java.io.File
 
@@ -198,6 +199,7 @@ private fun fileActions(model: AppViewModel, files: FilesViewModel, chosen: List
         add(MenuAction(Icons.Archive, tr(R.string.files_create_archive_menu)) { ask(Ask.Compress(all)) })
         addAll(convertActions(model, all) { files.select(emptyList()) })
         if (chosen.none { it.folder }) addAll(collageActions(model, all) { files.select(emptyList()) })
+        if (chosen.none { it.folder }) addAll(readyVideoActions(model, all) { files.select(emptyList()) })
         if (one?.category == Category.ARCHIVES) {
             add(MenuAction(Icons.Open, tr(R.string.files_extract_here)) { files.extract(one.file, one.file.parentFile!!) })
             add(MenuAction(Icons.Open, tr(R.string.files_extract_elsewhere)) { files.pick(all, PasteMode.EXTRACT) })

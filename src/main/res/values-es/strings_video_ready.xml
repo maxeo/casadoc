@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ready_title">Crear un vídeo</string>
+    <string name="ready_new_detail">Con fotos y vídeos, y tu música</string>
+    <string name="ready_reading">Mirando tus fotos y vídeos… %1$d de %2$d</string>
+    <string name="ready_again">Otra versión</string>
+    <string name="ready_music_title">Música</string>
+    <string name="ready_music">Elegir la música</string>
+    <string name="ready_music_remove">Quitar la música</string>
+    <string name="ready_listening">Escuchando la música…</string>
+    <string name="ready_length">Duración</string>
+    <string name="ready_seconds">%1$d s</string>
+    <string name="ready_minutes">%1$d min</string>
+    <string name="ready_order">Orden</string>
+    <string name="ready_order_chosen">Como se eligieron</string>
+    <string name="ready_order_date">Por fecha</string>
+    <string name="ready_used">Fotos y vídeos usados: %1$d</string>
+    <string name="ready_left">Fuera para ajustarse a la duración: %1$d</string>
+    <string name="ready_alike">Fotos casi iguales descartadas: %1$d</string>
+    <string name="ready_short">Vídeos demasiado cortos: %1$d</string>
+    <string name="ready_lost">No se pueden abrir: %1$s</string>
+    <string name="ready_nothing">No hay nada con lo que hacer un vídeo.</string>
+    <string name="ready_too_many">Solo se usan las primeras %1$d fotos y vídeos.</string>
+    <string name="ready_leave">¿Salir sin este vídeo?</string>
+    <string name="ready_leave_text">El vídeo no se ha guardado. Tus fotos y vídeos quedan como estaban.</string>
+    <string name="ready_leave_action">Salir</string>
+</resources>
