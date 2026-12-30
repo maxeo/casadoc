@@ -51,8 +51,10 @@ class CutoutDownload(private val place: File, val files: CutoutModel = CutoutMod
     private fun fetch(progress: Progress): Notice? {
         val zip = File(place, "cutout.zip")
         try {
-            if (place.roomLeft() < pack.size + files.size + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
-            source.fetch(pack, zip, progress)
+            // già arrivato tutto, ma l'app si è chiusa prima di metterlo al suo posto: non si richiede. Le impronte le guarda [files]
+            val arrived = zip.length() == pack.size
+            if (place.roomLeft() < (if (arrived) 0 else pack.size) + files.size + FileOperations.RESERVE) throw FileProblem(FileOperations.NO_SPACE)
+            if (!arrived) source.fetch(pack, zip, progress)
             files.install(zip, progress)
             damaged = false
             present = true

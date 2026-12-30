@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.ui.books
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -232,10 +234,12 @@ private fun Dock(session: BookSession, listening: BookListening, onLinkAudio: ()
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Rest(session: BookSession, listening: BookListening) {
     val info = session.info ?: return
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 14.dp, top = 10.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    // coi caratteri grandi su uno schermo stretto il pulsante va sotto, se no alla scritta non resta posto
+    FlowRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 14.dp, top = 10.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp, Alignment.End)) {
         val done = stringResource(R.string.books_of_book, bookPercent(info.progress(session.place)))
         // quanto manca alla fine del capitolo, in minuti di lettura dal testo che c'è già
         val chapter = session.place.chapter
@@ -244,8 +248,8 @@ private fun Rest(session: BookSession, listening: BookListening) {
         }
         val minutes = words?.takeIf { it > 0 && !session.place.byTime }?.let { maxOf(1, ceil(it * (1 - session.place.at) / WORDS_PER_MINUTE).toInt()) }
         val left = minutes?.let { pluralStringResource(R.plurals.books_minutes_left, it, it) }
-        Text(if (left != null) "$done\n$left" else done, Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        Button({ listening.start(session, listening.preferred(session)) }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
+        Text(if (left != null) "$done\n$left" else done, Modifier.weight(1f).widthIn(min = 96.dp).align(Alignment.CenterVertically), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Button({ listening.start(session, listening.preferred(session)) }, Modifier.heightIn(min = 48.dp).align(Alignment.CenterVertically), contentPadding = PaddingValues(horizontal = 20.dp)) {
             Icon(BookIcons.Ear, null, Modifier.size(18.dp))
             Text(stringResource(R.string.books_listen_from_here), Modifier.padding(start = 6.dp))
         }

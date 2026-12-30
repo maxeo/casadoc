@@ -511,9 +511,20 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
             }
         } else if (current.owner == CameraOwner.ATTACHMENT) {
             finishing = true
-            model.attachCamera(checkNotNull(current.document), ready, plain, note).invokeOnCompletion {
-                discard(file)
-                finishing = false
+            model.task {
+                var landed = false
+                try {
+                    model.attachCamera(checkNotNull(current.document), ready, plain) { landed = true }
+                    discard(file)
+                    model.say(note ?: UiText(R.string.library_photo_attached))
+                } catch (e: Exception) {
+                    // le copie preparate si rifanno: lo scatto resta, e si torna alla conferma
+                    listOfNotNull(ready, plain).forEach { if (it != file) it.delete() }
+                    backToReview(current, format, filter, landed)
+                    throw e
+                } finally {
+                    finishing = false
+                }
             }
         } else {
             val name = checkNotNull(saved.get<String>(NAME))
@@ -541,19 +552,23 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
                     }
                     discard(file)
                 } catch (e: Exception) {
-                    // lo scatto si butta solo quando è al suo posto: se va male si torna alla conferma
-                    if (file.length() > 0) {
-                        saved[FORMAT] = format.name
-                        // quella col filtro c'è già: resta da salvare solo quella senza
-                        changeFilter(filter.takeIf { !landed })
-                        remember(current.copy(step = CameraStep.REVIEW))
-                    } else discard(file)
+                    backToReview(current, format, filter, landed)
                     throw e
                 } finally {
                     finishing = false
                 }
             }
         }
+    }
+
+    /** Lo scatto si butta solo quando è al suo posto: se va male si torna alla conferma. [landed]: la foto col filtro c'è già. */
+    private fun backToReview(current: CameraRequest, format: PhotoFormat, filter: CameraFilter?, landed: Boolean) {
+        if (current.file.length() > 0) {
+            saved[FORMAT] = format.name
+            // quella col filtro c'è già: resta da salvare solo quella senza
+            changeFilter(filter.takeIf { !landed })
+            remember(current.copy(step = CameraStep.REVIEW))
+        } else discard(current.file)
     }
 
     companion object {

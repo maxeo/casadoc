@@ -76,6 +76,22 @@ class CutoutDownloadTest {
         assertTrue(download.damaged && !download.present)
     }
 
+    /** L'app si è chiusa col pacchetto arrivato intero ma non ancora al suo posto: riaprendola non si richiede. */
+    @Test fun whatHasArrivedIsNotAskedAgain() {
+        File(temp.root, "cutout.zip").writeBytes(zip)
+        download.download()
+        job!!(Progress())
+        assertEquals(listOf(true, 0), listOf(download.present, asked))
+        assertFalse(File(temp.root, "cutout.zip").exists())
+    }
+
+    @Test fun aHalfArrivedPackageIsAskedAgain() {
+        File(temp.root, "cutout.zip").writeBytes(zip.copyOf(zip.size / 2))
+        download.download()
+        job!!(Progress())
+        assertEquals(listOf(true, 1), listOf(download.present, asked))
+    }
+
     @Test fun cancelledOrRefusedItIsNotRunning() {
         download.download()
         assertThrows(CancellationException::class.java) { job!!(Progress { _, _, _ -> throw CancellationException() }) }

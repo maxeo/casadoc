@@ -161,6 +161,10 @@ class DownloadsShelf(context: Context, private val part: String) : BackupShelf {
                 put(MediaStore.Downloads.DISPLAY_NAME, name)
                 put(MediaStore.Downloads.IS_PENDING, 0)
             }, null, null)
+            // Android 10 a un nome che c'era già dà un numero solo al file, e nell'elenco le due copie parrebbero la stessa
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) named(uri)?.let { real ->
+                resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, real) }, null, null)
+            }
             // se il nome c'era già Android ne ha dato un altro
             val (shown, length) = row(uri) ?: throw IOException("sparita")
             return Placed(uri.toString(), shown, length, head)
@@ -171,6 +175,10 @@ class DownloadsShelf(context: Context, private val part: String) : BackupShelf {
     }
 
     private fun open(uri: Uri) = resolver.openInputStream(uri) ?: throw IOException("non riletto")
+
+    /** Il nome che il file ha davvero sul disco. */
+    @Suppress("DEPRECATION")
+    private fun named(uri: Uri) = resolver.query(uri, arrayOf(MediaStore.Downloads.DATA), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }?.let { File(it).name }
 
     private fun row(uri: Uri): Pair<String, Long>? = resolver.query(uri, arrayOf(MediaStore.Downloads.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
         ?.let { name -> resolver.openFileDescriptor(uri, "r")?.use { name to it.statSize } }

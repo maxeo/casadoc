@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui
 
+import android.widget.Toast
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -159,8 +160,9 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: Content, action
         model.runWork(UiText(R.string.archive_preparing_files)) { progress ->
             if (entries.sumOf { it.count } > MAX_SHARED) throw CasadocException(UiText(R.string.archive_too_many_to_share, MAX_SHARED))
             val folder = model.app.sharing(file.file?.let(model.app::documentOf))
+            var whole = true
             try {
-                guarded({ share(it, entries) }) { a.extract(entries, folder, progress) }
+                whole = guarded({ share(it, entries) }) { a.extract(entries, folder, progress) }
             } catch (e: Throwable) {
                 folder.deleteRecursively()
                 throw e
@@ -168,6 +170,8 @@ fun ArchiveViewer(model: AppViewModel, item: ManifestItem, file: Content, action
             val uris = folder.walk().filter { it.isFile }.map { ShareOptions.uri(context, it, it.name) }.toList()
             if (uris.isEmpty()) return@runWork UiText(R.string.archive_nothing_inside)
             withContext(Dispatchers.Main) {
+                // un Toast si vede sopra il foglio di condivisione; un avviso in basso resterebbe dietro, e sparirebbe
+                if (!whole) Toast.makeText(context, context.getString(R.string.archive_shared_partly), Toast.LENGTH_LONG).show()
                 context.startActivity(if (uris.size == 1) ShareOptions.send(uris[0], FileTypes.mimeOf(entries[0].name) ?: "application/octet-stream", entries[0].name) else ShareOptions.sendAll(uris, "*/*"))
             }
             null

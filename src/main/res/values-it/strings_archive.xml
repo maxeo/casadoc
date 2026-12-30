@@ -42,6 +42,7 @@
     <string name="archive_extract">Estrai</string>
     <string name="archive_extract_all">Estrai tutto</string>
     <string name="archive_truncated">I file sono tantissimi: si vedono solo i primi 300.000.</string>
+    <string name="archive_shared_partly">Non tutto viene condiviso: i file sono troppi</string>
     <string name="archive_where_all">Dove estrarre tutto?</string>
     <string name="archive_where">Dove estrarre?</string>
     <string name="archive_where_text">I file vanno in una cartella «%1$s». Quelli che ci sono già non si toccano.</string>
