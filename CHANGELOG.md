@@ -41,6 +41,7 @@ The section of a version becomes the notes of its GitHub release.
 - With large text on a narrow screen, the titles of “Hide data”, “Collage” and photo editing are no longer cut to a few letters: the buttons go below them
 - Sharing a folder of an archive with more files than are shown now says that not everything is included, as extracting already did
 - “Cut out”: if the app was closed just after its file had finished downloading, the file is no longer downloaded again
+- On Android 10, zooming a protected photo shows its full resolution again, instead of the reduced picture
 
 ## 0.4.13
 
