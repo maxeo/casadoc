@@ -66,6 +66,7 @@ import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.PlayButton
 import net.maxeo.casadoc.ui.SeekBar
 import net.maxeo.casadoc.video.Edits
+import net.maxeo.casadoc.video.KeepEdits
 import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.SoundEdits
 import net.maxeo.casadoc.video.Tracks
@@ -80,6 +81,20 @@ internal class OverlayTools(private val s: EditorSession, private val pair: Pair
         val next = OverlayEdits.toSecond(s.project, index, at, track) ?: return say(UiText(R.string.over_no_room, shotLetter(track)))
         s.step(next)
         style(clip.id, start = true)
+    }
+
+    /** Il pezzo [id] di A, di cui si tiene solo una parte, passa intero sopra gli altri: così sotto c'è qualcosa. [leave] chiude lo spazio da cui si viene, se si può. */
+    fun above(id: String, leave: () -> Unit) {
+        val index = s.project.clips.indexOfFirst { it.id == id }
+        if (!movable(index)) return
+        val next = KeepEdits.lift(s.project, index) ?: return say(UiText(R.string.over_no_room, shotLetter(Tracks.SECOND)))
+        leave()
+        s.step(next)
+        s.clear()
+        s.selectedOver = id
+        val over = OverlayEdits.find(s.project, id) ?: return
+        if (s.position !in over.at until over.until) seek(over.at)
+        say(UiText(R.string.over_moved, shotLetter(over.track)))
     }
 
     /** Se il pezzo di A può passare su un'altra traccia; se no dice perché. */

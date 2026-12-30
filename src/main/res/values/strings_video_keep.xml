@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keep_title">Keep only this part</string>
+    <string name="keep_detail">The rest becomes transparent and shows what is underneath</string>
+    <string name="keep_draw">On the video, drag from one corner to the other of what you want to keep.</string>
+    <string name="keep_draw_free">On the video, draw around what you want to keep.</string>
+    <string name="keep_follow">The darker part won’t be seen. Move ahead a little at a time and move the shape where needed: between one correction and the next it moves by itself.</string>
+    <string name="keep_alone">There is nothing under this clip: outside the shape you will see black.</string>
+    <string name="keep_lift">Move above the others</string>
+    <string name="keep_soft">Soft edge</string>
+    <string name="keep_sharper">Sharper edge</string>
+    <string name="keep_softer">Softer edge</string>
+    <string name="keep_remove">Show everything again</string>
+    <string name="keep_loss">Kept part: the whole picture is shown</string>
+</resources>

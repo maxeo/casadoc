@@ -31,6 +31,8 @@ internal class SecondEffect(
     val over: (Long) -> Boolean = { false }, val pose: Pose = Pose(),
     /** Le zone nascoste di questa ripresa, dagli istanti del suo file a cui può essere il fotogramma: si coprono per prime. */
     val zones: ((List<Long>) -> List<ZoneNow>)? = null,
+    /** Prima di ogni passaggio riceve l'istante del file del fotogramma che si vede, che non è proprio quello chiesto; null per una foto. */
+    val showing: (Long?) -> Unit = {},
     val timeAt: (Long) -> Long?,
 ) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = program(context, null)
@@ -59,6 +61,9 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
 
     /** E quello del fotogramma che c'è davvero: può non essere lo stesso, e le zone nascoste vanno dove dice lui. */
     private val real = Array(copies.textures.size) { emptyList<Long>() }
+
+    /** L'istante di ogni copia, senza il dubbio di [real]. */
+    private val shown = LongArray(copies.textures.size)
     private val painter: ZonePainter?
     private var drawn = StaleFrames.NONE
     private var held = -1
@@ -129,19 +134,23 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
         if (painter != null) {
             val zones = checkNotNull(effect.zones)(shownTimes(effect.timeAt(time)))
             if (zones.isNotEmpty()) {
-                // nella seconda: i passaggi che seguono cominciano dalla prima
-                painter.draw(from, scratch.buffers[1], width, height, effect.aspect, zones)
-                from = scratch.textures[1]
+                // non in quella dove scrive il primo passaggio che segue
+                painter.draw(from, scratch.buffers[side(-1)], width, height, effect.aspect, zones)
+                from = scratch.textures[side(-1)]
             }
         }
+        effect.showing(if (effect.still) null else shown[current])
         for ((i, l) in looks.withIndex()) {
-            GlUtil.focusFramebufferUsingCurrentContext(scratch.buffers[i % 2], width, height)
+            GlUtil.focusFramebufferUsingCurrentContext(scratch.buffers[side(i)], width, height)
             GlUtil.clearFocusedBuffers()
             l.drawFrame(from, time)
-            from = scratch.textures[i % 2]
+            from = scratch.textures[side(i)]
         }
         return from
     }
+
+    /** In quale delle due texture finisce il passaggio [i], -1 per le zone nascoste: si alternano, e l'ultimo è sempre nella 1, perché [LayersEffect] intanto usa la 0. */
+    private fun side(i: Int) = (i + looks.size) % 2
 
     /**
      * Gli istanti del file a cui può essere quello che si disegna. Dove la ripresa resta ferma, perché è finita o perché il telefono non ce la fa, conta anche
@@ -188,6 +197,7 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
         val before = drawn.takeIf { !effect.live || effect.watching?.playing?.invoke() == true }
         real[held] = (now.flatMap { StaleFrames.times(before, it) }).distinct()
         drawn = now.first()
+        shown[held] = drawn
         GlUtil.focusFramebufferUsingCurrentContext(copies.buffers[held], width, height)
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)

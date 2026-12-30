@@ -21,6 +21,8 @@ import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.ClipSound
 import net.maxeo.casadoc.video.HiddenZone
+import net.maxeo.casadoc.video.Keep
+import net.maxeo.casadoc.video.KeepEdits
 import net.maxeo.casadoc.video.PairPoint
 import net.maxeo.casadoc.video.SecondSpan
 import net.maxeo.casadoc.video.VideoDocument
@@ -38,16 +40,19 @@ import kotlin.math.sin
 /**
  * Lo spazio delle zone nascoste. Il pezzo si vede da solo e intero, a velocità normale e senza le altre tracce: così la zona si mette sull'immagine com'è nel file, anche
  * dove l'inquadratura la taglia, e ogni fotogramma si raggiunge col suo tempo vero. Qui i tempi sono quelli del file che si vede.
+ *
+ * Lo stesso spazio serve a «Tieni» ([keeping]): la forma è una sola, vale per tutto il pezzo, e quello che resta fuori si vede scurito.
  */
 @Stable
 internal class ZoneEditing(private val session: EditorSession, private val preview: MontagePreview, private val sources: Sources, private val scope: CoroutineScope, private val say: (UiText) -> Unit) {
     /** Il pezzo su cui si lavora; [second] se è la sua altra ripresa, che del suo file si vede fra [from] e [until]. */
-    private data class Target(val id: String, val second: Boolean, val from: Long = 0, val until: Long = 0)
+    private data class Target(val id: String, val second: Boolean, val from: Long = 0, val until: Long = 0, val keep: Boolean = false)
 
     private var target by mutableStateOf<Target?>(null)
 
     val open get() = target != null
     val second get() = target?.second == true
+    val keeping get() = target?.keep == true
 
     /** Se il pezzo ha un'altra ripresa, con zone sue. */
     val paired get() = target?.let { t -> session.project.clips.find { it.id == t.id }?.second } != null
@@ -63,11 +68,11 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
     private fun alone(p: VideoProject, t: Target): Clip? {
         val key = ZoneEdits.key(t.id, t.second)
         p.clips.find { it.id == t.id }?.let { c ->
-            if (!t.second) return Clip(key, c.file, c.start, c.end, c.still, sound = c.sound, pose = c.pose, zones = c.zones)
+            if (!t.second) return Clip(key, c.file, c.start, c.end, c.still, sound = c.sound, pose = c.pose, zones = c.zones, keep = c.keep.takeIf { t.keep })
             val s = c.second ?: return null
-            return Clip(key, s.file, t.from, t.until, sound = ClipSound(muted = true), pose = s.pose ?: c.pose, zones = s.zones.map { it.later(s.offset) })
+            return Clip(key, s.file, t.from, t.until, sound = ClipSound(muted = true), pose = s.pose ?: c.pose, zones = s.zones.map { it.later(s.offset) }, keep = s.keep?.takeIf { t.keep }?.later(s.offset))
         }
-        return p.overlays.find { it.id == t.id }?.let { Clip(key, it.file, it.start, it.end, it.still, sound = it.sound, pose = it.pose, zones = it.zones) }
+        return p.overlays.find { it.id == t.id }?.let { Clip(key, it.file, it.start, it.end, it.still, sound = it.sound, pose = it.pose, zones = it.zones, keep = it.keep.takeIf { _ -> t.keep }) }
     }
 
     /** La forma dell'immagine: quella del video, che è lei sola. */
@@ -87,7 +92,14 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
     private var chosen by mutableStateOf<String?>(null)
     private var draft by mutableStateOf<HiddenZone?>(null)
 
-    val zones: List<HiddenZone> get() = piece?.zones.orEmpty().map { z -> draft?.takeIf { it.id == z.id } ?: z }
+    /** Quanto sfuma il bordo della parte da tenere, mentre si muove il cursore. */
+    private var softDraft by mutableStateOf<Float?>(null)
+    val soft get() = softDraft ?: piece?.keep?.soft ?: Keep.SOFT
+
+    /** Quelle su cui si lavora: le zone nascoste di [c], o la sua parte da tenere. */
+    private fun own(c: Clip): List<HiddenZone> = if (keeping) listOfNotNull(c.keep?.zone(c.start, c.end)) else c.zones
+
+    val zones: List<HiddenZone> get() = piece?.let(::own).orEmpty().map { z -> draft?.takeIf { it.id == z.id } ?: z }
     val current: HiddenZone? get() = zones.find { it.id == chosen }
 
     /** Quelle che si vedono in questo fotogramma. */
@@ -104,15 +116,18 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
     private var moving: Job? = null
     private var warned = false
 
-    fun enter(id: String) = enter(id, false)
+    fun enter(id: String, keep: Boolean = false) = enter(id, false, keep)
+
+    /** Il pezzo di A su cui si lavora, se sotto la parte che si tiene non c'è niente; null se c'è, o se non si sta tenendo una parte. */
+    val alone: String? get() = target?.takeIf { it.keep && !it.second }?.let { t -> session.project.clips.find { it.id == t.id && it.second?.look?.front != 0 }?.id }
 
     /** Passa alle zone dell'altra ripresa del pezzo, o torna a quelle della prima. */
     fun turn(second: Boolean) {
         val t = target ?: return
-        if (second != t.second) enter(t.id, second)
+        if (second != t.second) enter(t.id, second, t.keep)
     }
 
-    private fun enter(id: String, second: Boolean) {
+    private fun enter(id: String, second: Boolean, keep: Boolean) {
         preview.pause()
         settle(commit = true)
         moving?.cancel()
@@ -121,7 +136,7 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
             val c = p.clips.find { it.id == id }
             val span = if (!second) null else withContext(Dispatchers.IO) { c?.second?.let { s -> SecondSpan.of(c, sources.length(s.file)) } }?.takeIf { it.shown > 0 }
                 ?: return@launch say(UiText(R.string.zones_second_gone))
-            val t = Target(id, second, span?.from ?: 0, span?.to ?: 0)
+            val t = Target(id, second, span?.from ?: 0, span?.to ?: 0, keep)
             val alone = alone(p, t) ?: return@launch
             // si comincia da quello che si stava guardando
             val i = p.clips.indexOfFirst { it.id == id }
@@ -134,6 +149,7 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
             chosen = null
             redrawing = false
             preview.zoning = alone.id
+            preview.keeping = keep
             target = t
             select(zones.firstOrNull { shown(it) != null } ?: zones.firstOrNull())
             drawing = if (zones.isEmpty()) ZoneShape.OVAL else null
@@ -165,6 +181,7 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
         drawing = null
         chosen = null
         preview.zoning = null
+        preview.keeping = false
         // si torna nel montaggio sullo stesso fotogramma
         val i = p.clips.indexOfFirst { it.id == t.id }
         val at = if (i >= 0) p.starts[i] + p.clips[i].elapsedAt(time).coerceIn(0, maxOf(0, p.clips[i].length - 1))
@@ -233,14 +250,14 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
         settle(commit = true)
         chosen = z?.id
         redrawing = false
-        z?.let { kind = it.kind }
+        if (!keeping) z?.let { kind = it.kind }
     }
 
     /** Si aggiunge una zona, o si ridisegna quella scelta. */
     fun draw(shape: ZoneShape, again: Boolean = false) {
         preview.pause()
         settle(commit = true)
-        if (!again && zones.size >= HiddenZone.MOST) return say(UiText(R.string.zones_most, HiddenZone.MOST))
+        if (!again && !keeping && zones.size >= HiddenZone.MOST) return say(UiText(R.string.zones_most, HiddenZone.MOST))
         drawing = shape
         redrawing = again
     }
@@ -277,8 +294,8 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
         stopDrawing()
         val key = ZoneKey(frame, center.x, center.y, points = points)
         if (again != null) return change(again.with(key))
-        val z = HiddenZone(VideoProjects.newId(), c.start, c.end, kind, shape, points, listOf(key.copy(points = null)))
-        if (commit(c.zones + z)) chosen = z.id
+        val z = HiddenZone(if (keeping) Keep.ID else VideoProjects.newId(), c.start, c.end, kind, shape, points, listOf(key.copy(points = null)))
+        if (commit(if (keeping) listOf(z) else c.zones + z)) chosen = z.id
     }
 
     /** Un passo del gesto: di quanto si sposta, si ingrandisce e gira, in gradi, intorno a [at]; tutto da 0 a 1 dell'immagine. */
@@ -296,7 +313,15 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
         val next = z.with(ZoneKey(frame, x.coerceIn(HiddenZone.PLACE), y.coerceIn(HiddenZone.PLACE), scale, ((now.turn + turn) % 360 + 360) % 360))
         draft = next
         val c = piece ?: return
-        preview.attempt(c.id, c.zones.map { if (it.id == next.id) next else it })
+        if (keeping) preview.attempt(c.id, Keep.of(next, soft)) else preview.attempt(c.id, c.zones.map { if (it.id == next.id) next else it })
+    }
+
+    /** Il bordo della parte da tenere sfuma di [value], da 0 a 1; il gesto finisce con [settle]. */
+    fun soften(value: Float) {
+        val z = current ?: return
+        val c = piece ?: return
+        softDraft = value.coerceIn(0f, 1f)
+        preview.attempt(c.id, Keep.of(z, soft))
     }
 
     /** Uno spostamento coi pulsanti: un passo solo. */
@@ -307,16 +332,19 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
 
     /** Finito il gesto la prova diventa una modifica sola, o si lascia perdere. */
     fun settle(commit: Boolean) {
-        val z = draft ?: return
+        val z = draft ?: current.takeIf { softDraft != null } ?: return
         draft = null
         val c = piece
-        val now = c?.zones?.find { it.id == z.id }
-        if (!commit || now == null || now == z || !commit(c.zones.map { if (it.id == z.id) z else it })) preview.dropAttempt()
+        val all = c?.let(::own).orEmpty()
+        val now = all.find { it.id == z.id }
+        val same = now == z && (!keeping || soft == c?.keep?.soft)
+        if (!commit || now == null || same || !commit(all.map { if (it.id == z.id) z else it })) preview.dropAttempt()
+        softDraft = null
     }
 
     private fun change(z: HiddenZone) {
         val c = piece ?: return
-        commit(c.zones.map { if (it.id == z.id) z else it })
+        commit(own(c).map { if (it.id == z.id) z else it })
     }
 
     fun change(to: ZoneKind) {
@@ -349,7 +377,7 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
         settle(commit = false)
         val c = piece ?: return
         val gone = current ?: return
-        commit(c.zones.filter { it.id != gone.id })
+        commit(own(c).filter { it.id != gone.id })
         select(zones.firstOrNull())
         if (zones.isEmpty()) drawing = ZoneShape.OVAL
     }
@@ -358,7 +386,8 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
     private fun commit(zones: List<HiddenZone>): Boolean {
         val t = target ?: return false
         val by = -offset
-        val next = ZoneEdits.change(session.project, t.id, t.second) { zones.map { it.later(by) } }
+        val next = if (t.keep) KeepEdits.change(session.project, t.id, t.second, zones.firstOrNull()?.let { Keep.of(it, soft).later(by) })
+            else ZoneEdits.change(session.project, t.id, t.second) { zones.map { it.later(by) } }
         if (next == session.project) return true
         val weight = VideoDocument.weight(next)
         if (weight > CasadocFormat.MAX_JSON_BYTES && weight > VideoDocument.weight(session.project)) {
@@ -374,7 +403,7 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
     }
 
     fun undo() {
-        if (draft != null) return settle(commit = false)
+        if (draft != null || softDraft != null) return settle(commit = false)
         session.undo()
         stay()
     }
@@ -387,8 +416,9 @@ internal class ZoneEditing(private val session: EditorSession, private val previ
 
     private fun stay() {
         val c = piece ?: return leave()
-        if (current == null) chosen = c.zones.firstOrNull()?.id
-        if (c.zones.isEmpty()) drawing = drawing ?: ZoneShape.OVAL else stopDrawing()
+        val all = own(c)
+        if (current == null) chosen = all.firstOrNull()?.id
+        if (all.isEmpty()) drawing = drawing ?: ZoneShape.OVAL else stopDrawing()
         if (frame !in c.start until c.end) land()
     }
 

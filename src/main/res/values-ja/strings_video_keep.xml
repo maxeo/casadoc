@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keep_title">この部分だけを残す</string>
+    <string name="keep_detail">残りは透明になり、下にあるものが見えます</string>
+    <string name="keep_draw">動画の上で、残したいものの角から角へドラッグしてください。</string>
+    <string name="keep_draw_free">動画の上で、残したいもののまわりを指でなぞってください。</string>
+    <string name="keep_follow">暗い部分は表示されません。少しずつ進めて、必要なところで形を動かしてください。修正と修正の間は自動で動きます。</string>
+    <string name="keep_alone">このクリップの下には何もないため、形の外側は黒くなります。</string>
+    <string name="keep_lift">ほかのクリップの上に移動</string>
+    <string name="keep_soft">縁のぼかし</string>
+    <string name="keep_sharper">縁をくっきり</string>
+    <string name="keep_softer">縁をやわらかく</string>
+    <string name="keep_remove">もう一度すべて表示</string>
+    <string name="keep_loss">残した部分：画像全体が表示されます</string>
+</resources>

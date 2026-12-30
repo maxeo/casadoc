@@ -423,7 +423,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
                     } else if (effects.open) EffectPanel(s, effects, sources, missing, preview.size.let { (w, h) -> w.toFloat() / h.coerceAtLeast(1) }, preview.playing, ::seek)
                     else if (zones.open) {
                         ZoneStripe(s, zones, preview, frames, missing, if (low) 28 else 40)
-                        ZonePanel(zones, preview.playing)
+                        ZonePanel(zones, preview.playing) { id -> tools.above(id, zones::leave) }
                     } else if (voice.open) VoiceStrip(s, voice, preview, frames, missing, low, ::seek)
                     else Strip(s, editor, preview, frames, missing, pair, tools, low, { effects.enter(it, ::seek) }, ::seek) { sheet = it }
                 }
@@ -449,6 +449,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             // finito di guardare si aprono i cursori della luce, da correggere
             // col file che manca non c'è niente su cui disegnarle
             { id -> if (ZoneEdits.file(s.project, id) in missing) say(UiText(R.string.common_file_gone)) else zones.enter(id) },
+            { id -> if (ZoneEdits.file(s.project, id) in missing) say(UiText(R.string.common_file_gone)) else zones.enter(id, keep = true) },
             { id -> model.improving.video(s, id) { run -> preview.pause(); effects.enter(run, ::seek); effects.picked = net.maxeo.casadoc.photoedit.Light::class.java; effects.reveal = true } },
         ) { sheet = null }
     }

@@ -23,9 +23,14 @@ internal object LookPictures {
      * [picture] con ognuno degli insiemi di effetti di [looks]; [aspect] è la forma dell'immagine senza le bande nere, [fileTime] l'istante del file.
      * Il colore tolto diventa trasparente. Bloccante.
      */
-    fun render(picture: Bitmap, looks: List<List<Effect>>, aspect: Float?, fileTime: Long = 0): List<Bitmap> {
+    fun render(picture: Bitmap, looks: List<List<Effect>>, aspect: Float?, fileTime: Long = 0): List<Bitmap> = offscreen(picture) { from, w, h -> draw(from, w, h, looks, aspect, fileTime) }
+
+    fun render(picture: Bitmap, look: List<Effect>, aspect: Float?, fileTime: Long) = render(picture, listOf(look), aspect, fileTime).single()
+
+    /** [draw] riceve [picture] in una texture, e disegna in un framebuffer della stessa misura, già pronto; ha un contesto OpenGL e un thread suoi. Bloccante. */
+    fun <T> offscreen(picture: Bitmap, draw: (texture: Int, width: Int, height: Int) -> T): T {
         // un thread suo: chi chiama può essere quello di OpenGL di Media3, col suo contesto
-        val work = FutureTask { draw(picture, looks, aspect, fileTime) }
+        val work = FutureTask { inContext(picture, draw) }
         Thread(work, "look-pictures").start()
         try {
             return work.get()
@@ -34,9 +39,7 @@ internal object LookPictures {
         }
     }
 
-    fun render(picture: Bitmap, look: List<Effect>, aspect: Float?, fileTime: Long) = render(picture, listOf(look), aspect, fileTime).single()
-
-    private fun draw(picture: Bitmap, looks: List<List<Effect>>, aspect: Float?, fileTime: Long): List<Bitmap> {
+    private fun <T> inContext(picture: Bitmap, draw: (Int, Int, Int) -> T): T {
         val display = GlUtil.getDefaultEglDisplay()
         val context = GlUtil.createEglContext(display)
         val surface = GlUtil.createFocusedPlaceholderEglSurface(context, display)
@@ -45,23 +48,9 @@ internal object LookPictures {
             val h = picture.height
             val from = GlUtil.createTexture(picture)
             val to = GlUtil.createTexture(w, h, false)
-            val buffer = GlUtil.createFboForTexture(to)
-            // un programma solo per tutte: compilarlo è la parte più lenta
-            var on = emptyList<Effect>()
-            val project = VideoProject("", "", listOf(Clip("", File(""), fileTime, fileTime + 1)))
-            val program = LookEffect(ClipLooks(project, 0) { on }, null, null, LookEffect.Part.COLORS, aspect = aspect, onTop = { true }) { it }.program()
-            try {
-                program.configure(w, h)
-                return looks.map { look ->
-                    on = look.map { it.during(fileTime, fileTime + 1) }
-                    GlUtil.focusFramebufferUsingCurrentContext(buffer, w, h)
-                    GlUtil.clearFocusedBuffers()
-                    program.drawFrame(from, 0)
-                    read(w, h, look.any { it.kind == EffectKind.KEY })
-                }
-            } finally {
-                program.release()
-            }
+            GlUtil.focusFramebufferUsingCurrentContext(GlUtil.createFboForTexture(to), w, h)
+            GlUtil.clearFocusedBuffers()
+            return draw(from, w, h)
         } finally {
             // con il contesto se ne vanno anche texture e framebuffer
             GlUtil.destroyEglSurface(display, surface)
@@ -69,8 +58,28 @@ internal object LookPictures {
         }
     }
 
-    /** La prima riga della texture è la prima della Bitmap: leggendo non c'è niente da capovolgere. */
-    private fun read(w: Int, h: Int, transparent: Boolean): Bitmap {
+    private fun draw(from: Int, w: Int, h: Int, looks: List<List<Effect>>, aspect: Float?, fileTime: Long): List<Bitmap> {
+        val buffer = IntArray(1).also { GLES20.glGetIntegerv(GLES20.GL_FRAMEBUFFER_BINDING, it, 0) }[0]
+        // un programma solo per tutte: compilarlo è la parte più lenta
+        var on = emptyList<Effect>()
+        val project = VideoProject("", "", listOf(Clip("", File(""), fileTime, fileTime + 1)))
+        val program = LookEffect(ClipLooks(project, 0) { on }, null, null, LookEffect.Part.COLORS, aspect = aspect, onTop = { true }) { it }.program()
+        try {
+            program.configure(w, h)
+            return looks.map { look ->
+                on = look.map { it.during(fileTime, fileTime + 1) }
+                GlUtil.focusFramebufferUsingCurrentContext(buffer, w, h)
+                GlUtil.clearFocusedBuffers()
+                program.drawFrame(from, 0)
+                read(w, h, look.any { it.kind == EffectKind.KEY })
+            }
+        } finally {
+            program.release()
+        }
+    }
+
+    /** Quello che c'è nel framebuffer. La prima riga della texture è la prima della Bitmap: leggendo non c'è niente da capovolgere. */
+    fun read(w: Int, h: Int, transparent: Boolean): Bitmap {
         val pixels = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder())
         GLES20.glReadPixels(0, 0, w, h, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixels)
         GlUtil.checkGlError()

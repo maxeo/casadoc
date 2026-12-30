@@ -207,6 +207,7 @@ Rules that hold everywhere:
   also deletes them when no project, undo step, copied clip or draft of the photo editor uses them any more: never delete one by hand.
 - **A hidden area never fails open.** Every picture of a take enters the montage through `Montage`, `SecondEffect` or `PairStill`, which cover `Clip.zones` right after turning it and
   before anything else. A new place that shows or writes a frame of a take must go through them, or through `ZonePictures`. If an area can't be read or drawn, stop: never skip it.
+  “Keep only this part” (`Clip.keep`, drawn by `KeepEffect`) comes after the areas and can only remove: it never replaces one.
   A decoder can hand over a frame that still shows the one before (`StaleFrames`): while frames run one after the other, cover both places.
 - **Tests use invented data**, built inside the test when possible. Never commit real files or people's data.
 

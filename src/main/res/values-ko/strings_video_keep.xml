@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keep_title">이 부분만 남기기</string>
+    <string name="keep_detail">나머지는 투명해지고 아래에 있는 것이 보입니다</string>
+    <string name="keep_draw">동영상에서 남길 대상의 한쪽 모서리에서 반대쪽 모서리로 드래그하세요.</string>
+    <string name="keep_draw_free">동영상에서 남길 대상의 둘레를 손가락으로 그리세요.</string>
+    <string name="keep_follow">어두운 부분은 보이지 않습니다. 조금씩 앞으로 가면서 필요한 곳에서 모양을 옮기세요. 수정한 곳 사이에서는 저절로 움직입니다.</string>
+    <string name="keep_alone">이 클립 아래에는 아무것도 없어서 모양 바깥은 검게 보입니다.</string>
+    <string name="keep_lift">다른 클립 위로 옮기기</string>
+    <string name="keep_soft">부드러운 가장자리</string>
+    <string name="keep_sharper">가장자리를 더 또렷하게</string>
+    <string name="keep_softer">가장자리를 더 부드럽게</string>
+    <string name="keep_remove">다시 모두 표시</string>
+    <string name="keep_loss">남긴 부분: 이미지 전체가 보입니다</string>
+</resources>

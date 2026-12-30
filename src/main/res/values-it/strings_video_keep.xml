@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keep_title">Tieni solo questa parte</string>
+    <string name="keep_detail">Il resto diventa trasparente e si vede quello che c’è sotto</string>
+    <string name="keep_draw">Sul video, trascina da un angolo all’altro di quello che vuoi tenere.</string>
+    <string name="keep_draw_free">Sul video, passa il dito intorno a quello che vuoi tenere.</string>
+    <string name="keep_follow">La parte più scura non si vedrà. Vai avanti un po’ alla volta e sposta la forma dove serve: fra una correzione e l’altra si muove da sola.</string>
+    <string name="keep_alone">Sotto questo pezzo non c’è niente: fuori dalla forma si vedrà nero.</string>
+    <string name="keep_lift">Sposta sopra gli altri</string>
+    <string name="keep_soft">Bordo sfumato</string>
+    <string name="keep_sharper">Bordo più netto</string>
+    <string name="keep_softer">Bordo più sfumato</string>
+    <string name="keep_remove">Mostra di nuovo tutto</string>
+    <string name="keep_loss">Parte tenuta: si vede tutta l’immagine</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keep_title">Nur diesen Teil behalten</string>
+    <string name="keep_detail">Der Rest wird durchsichtig und zeigt, was darunter liegt</string>
+    <string name="keep_draw">Zieh im Video von einer Ecke zur anderen über das, was du behalten willst.</string>
+    <string name="keep_draw_free">Fahr im Video mit dem Finger um das, was du behalten willst.</string>
+    <string name="keep_follow">Der dunklere Teil ist nicht zu sehen. Geh Stück für Stück weiter und verschieb die Form, wo es nötig ist: Zwischen zwei Korrekturen bewegt sie sich von selbst.</string>
+    <string name="keep_alone">Unter diesem Clip liegt nichts: Außerhalb der Form ist es schwarz.</string>
+    <string name="keep_lift">Über die anderen legen</string>
+    <string name="keep_soft">Weicher Rand</string>
+    <string name="keep_sharper">Schärferer Rand</string>
+    <string name="keep_softer">Weicherer Rand</string>
+    <string name="keep_remove">Wieder alles zeigen</string>
+    <string name="keep_loss">Behaltener Teil: Es ist das ganze Bild zu sehen</string>
+</resources>

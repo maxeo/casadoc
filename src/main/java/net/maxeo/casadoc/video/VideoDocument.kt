@@ -78,6 +78,8 @@ object VideoDocument {
         if (p.clips.distinctBy { it.id }.size < p.clips.size) throw JsonException("clips")
         // prima che un pezzo sbagliato se ne vada con le sue zone
         for (o in p.overlays) hidden(o.zones)
+        // una forma da tenere fuori dai tempi possibili nemmeno: senza si vedrebbe tutto
+        if (KeepEdits.all(p).values.any { k -> k.keys.any { it.at !in -LONGEST..LONGEST } }) throw JsonException(KeepJson.FIELD)
         return p.copy(
             clips = p.clips.map { c ->
                 if (!span(c.start, c.end) || c.second?.let { it.offset in -LONGEST..LONGEST } == false) throw JsonException("clips")

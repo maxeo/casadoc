@@ -57,8 +57,9 @@ data class Pose(val turn: Int = 0, val mirror: Boolean = false) {
 /** Come è messo dritto il pezzo [id], di A o di un'altra traccia; null se non c'è. */
 fun VideoProject.poseOf(id: String): Pose? = clips.find { it.id == id }?.pose ?: overlays.find { it.id == id }?.pose
 
-/** Lo stesso montaggio col pezzo [id] messo dritto come dice [change]. Le zone nascoste girano con l'immagine. */
+/** Lo stesso montaggio col pezzo [id] messo dritto come dice [change]. Le zone nascoste e la parte da tenere girano con l'immagine. */
 fun VideoProject.posed(id: String, change: (Pose) -> Pose): VideoProject =
     copy(clips = clips.map { c ->
-        if (c.id != id) c else change(c.pose).let { new -> c.copy(pose = new, zones = ZoneEdits.posed(c.zones, c.pose, new), second = c.second?.let { it.copy(zones = ZoneEdits.posed(it.zones, c.pose, new)) }) }
-    }, overlays = overlays.map { o -> if (o.id != id) o else change(o.pose).let { new -> o.copy(pose = new, zones = ZoneEdits.posed(o.zones, o.pose, new)) } })
+        if (c.id != id) c else change(c.pose).let { new -> c.copy(pose = new, zones = ZoneEdits.posed(c.zones, c.pose, new), keep = c.keep?.posed(c.pose, new),
+            second = c.second?.let { it.copy(zones = ZoneEdits.posed(it.zones, c.pose, new), keep = it.keep?.posed(c.pose, new)) }) }
+    }, overlays = overlays.map { o -> if (o.id != id) o else change(o.pose).let { new -> o.copy(pose = new, zones = ZoneEdits.posed(o.zones, o.pose, new), keep = o.keep?.posed(o.pose, new)) } })
