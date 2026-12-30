@@ -16,6 +16,8 @@ import android.os.Build
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.CancellationException
+import net.maxeo.casadoc.HidingPhoto
 import net.maxeo.casadoc.content.BytesContent
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.content
@@ -32,6 +34,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -316,6 +319,55 @@ class HideDeviceTest {
     }
 
     /** Un contenuto senza file, come quelli della Cassaforte: di quello che si legge sul disco non deve arrivare niente. */
+    private fun sheet(use: (HidePhoto) -> Unit) = HidePhoto.open(context, BytesContent("foglio.jpg", jpeg(page(1600, 1200, 60f)))).use(use)
+
+    @Test fun theSecondLookOnlyAdds() = sheet { photo ->
+        var first = emptyList<Found>()
+        val f = DataFinder(context).look(photo) { first = it }
+        assertEquals("i primi restano in testa", first, f.items.take(first.size))
+        val hidden = first.flatMap { it.zones }
+        assertTrue("senza doppioni", f.items.drop(first.size).all { Findings.fresh(it, hidden) })
+        assertAll("due sguardi", f)
+        // sulla copia coperta non si trova più niente di nuovo
+        val again = HidePhoto.open(context, BytesContent("copia.jpg", copy(photo, f.items.flatMap { it.zones }, CoverStyle.SOLID))).use { DataFinder(context).look(it).items }
+        assertEquals("$again", 0, again.count { Findings.fresh(it, f.items.flatMap { x -> x.zones }) })
+    }
+
+    @Test fun theSecondLookCanBeStopped() = sheet { photo ->
+        var first = false
+        assertThrows(CancellationException::class.java) { DataFinder(context).look(photo, { if (first) throw CancellationException() }) { first = true } }
+        assertTrue(first)
+    }
+
+    /** Da qui in poi la foto non si legge più: restano i primi dati, e non si dice che non si è potuto guardare. */
+    @Test fun ifTheSecondLookFailsTheFirstStays() = sheet { photo ->
+        var first = emptyList<Found>()
+        val f = DataFinder(context).look(photo) {
+            first = it
+            photo.close()
+        }
+        assertEquals(first, f.items)
+        assertAll("il primo sguardo", f)
+    }
+
+    @Test fun choicesStayWhenMoreDataArrives() = sheet { photo ->
+        fun found(top: Float) = Found(DataKind.PHONE, listOf(Zone.of(100f, top, 300f, top + 40)))
+        val (a, b, c) = listOf(found(500f), found(300f), found(100f))
+        val s = HidingPhoto(photo, null, null)
+        s.arrived(listOf(a, b))
+        assertEquals("in ordine dall'alto", listOf(b.zones, a.zones), s.found.map { it.zones })
+        assertNull("si cerca ancora", s.findings)
+        val shown = s.found[0].id
+        s.toggle(shown)
+        s.done(Findings(listOf(a, b, c), text = true, faces = true))
+        assertEquals("quello nuovo va in fondo, gli altri non cambiano nome", listOf(b.zones to 1, a.zones to 2, c.zones to 3), s.found.map { it.zones to it.number })
+        assertEquals("quello scoperto non torna coperto", setOf(shown), s.now.shown)
+        assertEquals(a.zones + c.zones, s.zones)
+        // riprovando si ricomincia
+        s.arrived(listOf(found(100f)))
+        assertEquals(1, s.found.size)
+    }
+
     @Test fun nothingIsWrittenOnTheDisk() {
         val content: Content = BytesContent("foglio.jpg", jpeg(page(4000, 3200, 80f)))
         // la prima volta i modelli possono prepararsi qualcosa di loro

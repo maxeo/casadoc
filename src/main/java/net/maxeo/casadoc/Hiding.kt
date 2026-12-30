@@ -19,6 +19,7 @@ import net.maxeo.casadoc.hide.CoverStyle
 import net.maxeo.casadoc.hide.DataFinder
 import net.maxeo.casadoc.hide.DataKind
 import net.maxeo.casadoc.hide.Findings
+import net.maxeo.casadoc.hide.Found
 import net.maxeo.casadoc.hide.HidePhoto
 import net.maxeo.casadoc.hide.Zone
 import net.maxeo.casadoc.l10n.UiText
@@ -70,10 +71,20 @@ class HidingPhoto(val photo: HidePhoto, val target: RetouchTarget?, val vault: V
     internal var looking: Job? = null
     private var next = 0
 
-    internal fun arrived(f: Findings) {
-        val count = HashMap<DataKind, Int>()
+    /** I dati arrivati finora. */
+    private var known = emptyList<Found>()
+
+    /** Arrivano i dati [items]. Se in testa ci sono quelli di prima si aggiungono gli altri: quelli che si vedono già, coperti o no, restano come sono. */
+    internal fun arrived(items: List<Found>) {
+        val more = items.take(known.size) == known
+        if (!more) found = emptyList()
         // nell'ordine in cui si leggono sulla foto
-        found = f.items.sortedBy { d -> d.zones.minOf { it.top } }.map { FoundData(next++, it.kind, count.merge(it.kind, 1, Int::plus)!!, it.zones) }
+        for (d in items.drop(if (more) known.size else 0).sortedBy { d -> d.zones.minOf { it.top } }) found += FoundData(next++, d.kind, found.count { it.kind == d.kind } + 1, d.zones)
+        known = items
+    }
+
+    internal fun done(f: Findings) {
+        arrived(f.items)
         findings = f
     }
 
@@ -187,7 +198,8 @@ class Hiding(private val model: AppViewModel) {
         s.looking = model.viewModelScope.launch {
             val f = withContext(Dispatchers.Default) {
                 try {
-                    DataFinder(app).look(s.photo) { ensureActive() }
+                    // intanto che si guarda ancora si vedono già i primi
+                    DataFinder(app).look(s.photo, { ensureActive() }) { items -> launch(Dispatchers.Main) { if (session === s) s.arrived(items) } }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -196,7 +208,7 @@ class Hiding(private val model: AppViewModel) {
                     Findings(emptyList(), text = false, faces = false)
                 }
             }
-            if (session === s) s.arrived(f)
+            if (session === s) s.done(f)
         }
     }
 
