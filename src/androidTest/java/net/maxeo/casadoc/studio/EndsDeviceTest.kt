@@ -193,9 +193,12 @@ class EndsDeviceTest {
         val at = sources.length(hdr) / 2
         val plain = frames(export("hdr-senza", p), listOf(at)).single()
         val inside = frames(export("hdr-fermo", frozen(p, at)), listOf(at + Freeze.LENGTH / 2)).single()
-        val line = "fermo hdr: senza fermo contro dentro ${toneApart(plain, inside)} (su 255)"
+        // il campione ha grana dappertutto: si guarda la media in mezzo ai suoi tre campi, verde, giallo e celeste
+        val fields = listOf(.25f to .3f, .42f to .3f, .92f to .2f).map { (x, y) -> plain.patch(x, y).toList() to inside.patch(x, y).toList() }
+        val apart = fields.maxOf { (a, b) -> a.zip(b).maxOf { (p, q) -> abs(p - q) } }
+        val line = "fermo hdr: senza fermo contro dentro $apart (su 255) $fields"
         log(line)
-        assertTrue(line, toneApart(plain, inside) <= TONE)
+        assertTrue(line, fields.map { it.first }.distinct().size == 3 && apart <= TONE)
     }
 
     private val faded get() = VideoProject("p", "", listOf(clip()),
@@ -225,7 +228,8 @@ class EndsDeviceTest {
 
     /** L'anteprima dà gli stessi fotogrammi del video esportato. */
     @Test fun previewMatchesTheExport() {
-        val times = listOf(0L, 500, 2000, 3500)
+        // lo zero per ultimo: un salto dove si è già non ridisegna niente
+        val times = listOf(500L, 2000, 3500, 0)
         previewFrames(faded, "ends-anteprima", times)
         val exported = frames(export("confronto", faded), times.map { it * 1000 })
         val shown = times.indices.map { BitmapFactory.decodeFile(File(context.filesDir, "studio-out/ends-anteprima-$it.png").path) }
