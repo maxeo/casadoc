@@ -404,7 +404,10 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         if (watching) WatchingControls(s.position, s.project.length, preview.playing, ::play, { preview.pause(); seek(it) }) { watching = false }
     }
     sheet?.let { open ->
-        EditorSheet(open, s, editor, model.photoEditor, preview, sources, ::say, ::seek, { sheet = it }, { pick(it.let { w -> when (w) { 0 -> Picking.VIDEO; 1 -> Picking.PHOTO; else -> Picking.AUDIO } }) }, tools::move, { sheet = null; microphone() }) { sheet = null }
+        EditorSheet(open, s, editor, model.photoEditor, preview, sources, ::say, ::seek, { sheet = it }, { pick(it.let { w -> when (w) { 0 -> Picking.VIDEO; 1 -> Picking.PHOTO; else -> Picking.AUDIO } }) }, tools::move, { sheet = null; microphone() },
+            // finito di guardare si aprono i cursori della luce, da correggere
+            { id -> model.improving.video(s, id) { run -> preview.pause(); effects.enter(run, ::seek); effects.picked = net.maxeo.casadoc.photoedit.Light::class.java; effects.reveal = true } },
+        ) { sheet = null }
     }
     if (renaming) NameDialog(stringResource(R.string.common_rename), stringResource(R.string.common_name), s.project.name, stringResource(R.string.common_rename), { renaming = false }) {
         s.step(s.project.copy(name = it))

@@ -460,6 +460,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val retouching = Retouching(this)
     val hiding = Hiding(this)
     val photoEditor = PhotoEditor(this)
+    val improving = Improving(this)
     val cutouts = Cutouts(this)
     val studio = VideoStudio(app)
     val videoEditor = VideoEditor(this)

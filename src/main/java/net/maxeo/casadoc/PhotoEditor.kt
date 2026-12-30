@@ -268,7 +268,7 @@ class PhotoEditor(private val model: AppViewModel) {
     }
 
     /** Il ritocco veloce [e] continua qui: ritaglio e colori restano da cambiare. Con [cutout] si comincia scontornando. */
-    fun open(e: PhotoEditing, with: List<Uri> = emptyList(), cutout: Boolean = false) = ready {
+    fun open(e: PhotoEditing, with: List<Uri> = emptyList(), cutout: Boolean = false, then: ((PhotoSession) -> Unit)? = null) = ready {
         val retouch = e.now
         begin(UiText(R.string.retouch_opening), copy = true) { store, folder, progress ->
             val ref = PhotoFiles.bring(app, e.photo, store, e.photo.wide, progress, e.points(retouch))
@@ -278,6 +278,7 @@ class PhotoEditor(private val model: AppViewModel) {
                 .let { p -> if (cutout) p.copy(layers = p.layers.mapIndexed { i, l -> if (i > 0) l.copy(clipped = true) else l }) else p } to DraftInfo(e.target.item.title, place(e.target), exif = exif != null, changed = true)
         }
         adding(with)
+        if (then != null) opening?.invokeOnCompletion { session?.let(then) }
         if (cutout) opening?.invokeOnCompletion {
             session?.let { s ->
                 s.selected = s.project.layers.first().id

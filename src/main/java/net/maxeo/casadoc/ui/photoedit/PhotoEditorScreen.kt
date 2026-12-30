@@ -154,7 +154,7 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
                                 when (session.tool) {
                                     PhotoTool.LAYERS -> LayersPanel(editor, session, gallery)
                                     PhotoTool.MOVE -> MovePanel(session)
-                                    PhotoTool.ADJUST -> AdjustPanel(session, (if (wide) this@BoxWithConstraints.maxHeight - 76.dp else this@BoxWithConstraints.maxHeight * 0.48f) - 28.dp)
+                                    PhotoTool.ADJUST -> AdjustPanel(session, (if (wide) this@BoxWithConstraints.maxHeight - 76.dp else this@BoxWithConstraints.maxHeight * 0.48f) - 28.dp) { model.improving.photo(session, it) }
                                     PhotoTool.FILTERS -> FilterPanel(session)
                                     PhotoTool.TEXT -> TextPanel(editor, session, looking.of(project).zoom)
                                     PhotoTool.DRAW -> DrawPanel(editor, session, looking.of(project).zoom)

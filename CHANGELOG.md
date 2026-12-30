@@ -23,6 +23,7 @@ The section of a version becomes the notes of its GitHub release.
 - An audiobook in Documents keeps your place and bookmarks when you rename it
 - In very long texts, code and logs, search looks through the whole file and takes you to each result, with the count growing while it works. Scrolling a long file no longer makes the page use more and more memory
 - Markdown files over 3 MB can be read to the end, instead of showing only the beginning
+- “Enhance”: one button, in the photo editor, in the quick retouch and under “Edit” for a video clip, sets the light sliders for you (brightness, contrast, shadows, highlights), for you to correct and tone down. Good photos, snow, night shots and silhouettes are left as they are; a video clip gets the same correction for its whole length. Also fixed: the histogram of the levels was empty
 
 ## 0.4.13
 

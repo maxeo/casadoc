@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="improve">Melhorar</string>
+    <string name="improve_detail">Ajusta a luz e as sombras; depois você pode corrigir</string>
+    <string name="improve_good">Já está boa: nada foi alterado.</string>
+    <string name="improve_already">A luz já está ajustada: fica como está.</string>
+    <string name="improve_looking">Olhando a imagem…</string>
+    <string name="improve_failed">Não foi possível analisar a imagem. Tente de novo.</string>
+</resources>
