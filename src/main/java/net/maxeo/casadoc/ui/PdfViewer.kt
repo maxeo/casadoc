@@ -208,7 +208,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
                 PDFBoxResourceLoader.init(context.applicationContext)
                 folder.mkdirs()
                 try {
-                    // cercarlo con pdfbox costa tempo e memoria: se Android sa già che non c'è, no
+                    // cercarlo con pdfbox costa tempo e memoria: se il PDF è troppo lungo, o se Android sa già che non c'è, no
                     if (AndroidPdfText.mayHaveForm(readable, context.applicationContext)) heavyPdf.withLock {
                         ensureActive()
                         PdfForm.read(readable, folder)
