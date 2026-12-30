@@ -210,7 +210,7 @@ class ZonesTest : SmokeBase() {
         screen.press("Final Cut Pro")
         screen.reach(screen.text(R.string.zones_exchange))
         shot("altri-programmi")
-        screen.press("CasaDoc")
+        screen.press(R.string.videodoc_name)
         screen.reach(screen.text(R.string.zones_document))
         screen.back()
         val cover = { p: VideoProject, f: File -> f.outputStream().use { o -> Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLACK) }.compress(Bitmap.CompressFormat.JPEG, 90, o) }; assertFalse(p.clips.isEmpty()) }
@@ -222,11 +222,19 @@ class ZonesTest : SmokeBase() {
         screen.wait("la domanda") { model.sharingHidden }
     }
 
+    /** Un passo nel pannello, che su uno schermo piccolo è solo in fondo. */
+    private fun slide(down: Boolean) {
+        val (w, h) = screen.picture().let { it.width.toFloat() to it.height.toFloat() }
+        val (from, to) = if (down) h * .94f to h * .86f else h * .86f to h * .94f
+        drag((0..15).map { i -> w * .97f to from + (to - from) * minOf(i, 11) / 11 })
+        SystemClock.sleep(300)
+    }
+
     /** [wanted] si legge e si preme tutto: scorrendo ci si ferma appena spunta, e allora si scorre ancora un poco. */
     private fun whole(name: String, wanted: String) {
         var flaw: String? = null
         for (down in listOf(null, true, true, false, false, false, false)) {
-            down?.let(screen::nudge)
+            down?.let(::slide)
             if (down != null && screen.seen(wanted) == null) continue
             flaw = screen.flaw(screen.reach(wanted)) ?: return
         }

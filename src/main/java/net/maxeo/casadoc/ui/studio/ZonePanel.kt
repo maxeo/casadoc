@@ -188,11 +188,13 @@ internal fun ZoneTouches(editing: ZoneEditing, aspect: Float) {
                         val event = awaitPointerEvent()
                         fingers = maxOf(fingers, event.changes.count { it.pressed })
                         val c = event.changes.firstOrNull { it.id == down.id } ?: break
+                        // consumato non direbbe più di essersi spostato
+                        val moved = c.positionChanged()
                         c.consume()
                         // con due dita non si disegna
                         if (fingers > 1) line = emptyList()
                         if (!c.pressed) break
-                        if (fingers == 1 && c.positionChanged()) line = line + point(c.position).let { PairPoint(it.x.coerceIn(0f, 1f), it.y.coerceIn(0f, 1f)) }
+                        if (fingers == 1 && moved) line = line + point(c.position).let { PairPoint(it.x.coerceIn(0f, 1f), it.y.coerceIn(0f, 1f)) }
                     }
                     if (line.size > 1) editing.drawn(line)
                 } else {

@@ -17,6 +17,7 @@ import java.io.File
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Salva in PNG gli istanti [times], in millesimi, come li disegna il lettore dell'anteprima; con [later] i fermi dei bordi si leggono a mano a mano, come nell'app. [every] riceve ogni fotogramma arrivato, e alla fine il montaggio va da capo a fondo. */
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -38,12 +39,15 @@ internal fun previewFrames(project: VideoProject, name: String, times: List<Long
     }, Handler(worker.looper))
     val main = InstrumentationRegistry.getInstrumentation()
     lateinit var player: CompositionPlayer
+    val playing = AtomicBoolean()
     lateinit var montage: Montage
     val ready = CompletableFuture<Unit>()
     main.runOnMainSync {
-        montage = Montage(project, plan.width, plan.height, { f, t, pose -> Sources.frame(f, t, plan.width, plan.height, pose) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, { sources.info(it)?.audio == true }, sources::frameAt, live = true, edgesLater = later, hardware = hardware)
+        montage = Montage(project, plan.width, plan.height, { f, t, pose -> Sources.frame(f, t, plan.width, plan.height, pose) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, { sources.info(it)?.audio == true }, sources::frameAt, live = true, edgesLater = later, hardware = hardware,
+            watching = if (every == null) null else LayersEffect.Watching(Pace(), playing::get, {}))
         player = CompositionPlayer.Builder(context).build()
         player.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) = playing.set(isPlaying)
             override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_READY) ready.complete(Unit) }
             override fun onPlayerError(error: PlaybackException) { ready.completeExceptionally(error) }
         })
