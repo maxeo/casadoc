@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zones_title">Masquer une zone</string>
+    <string name="zones_title_detail">Un visage ou une plaque, même en mouvement</string>
+    <string name="zones_before">Image précédente</string>
+    <string name="zones_after">Image suivante</string>
+    <string name="zones_one">Zone %1$d</string>
+    <string name="zones_oval">Ovale</string>
+    <string name="zones_rectangle">Rectangle</string>
+    <string name="zones_free">À main levée</string>
+    <string name="zones_draw">Sur la vidéo, faites glisser d\'un coin à l\'autre de ce que vous voulez masquer.</string>
+    <string name="zones_draw_free">Sur la vidéo, passez le doigt autour de ce que vous voulez masquer.</string>
+    <string name="zones_center">Placer au centre</string>
+    <string name="zones_follow">Avancez petit à petit : quand la zone n\'est plus à sa place, déplacez-la. Entre deux corrections, elle bouge toute seule.</string>
+    <string name="zones_outside">La zone n\'est pas dans cette image.</string>
+    <string name="zones_turn_left">Tourner à gauche</string>
+    <string name="zones_turn_right">Tourner à droite</string>
+    <string name="zones_key_before">Correction précédente</string>
+    <string name="zones_key_after">Correction suivante</string>
+    <string name="zones_key_remove">Supprimer cette correction</string>
+    <string name="zones_span">Masquée de %1$s à %2$s</string>
+    <string name="zones_span_whole">Masquée pendant tout le clip</string>
+    <string name="zones_from">À partir d\'ici</string>
+    <string name="zones_to">Jusqu\'ici</string>
+    <string name="zones_redraw">Redessiner ici</string>
+    <string name="zones_redraw_detail">Entre deux corrections, la forme change peu à peu</string>
+    <string name="zones_remove">Supprimer la zone</string>
+    <string name="zones_second_gone">L\'autre prise n\'est plus là</string>
+    <string name="zones_most">%1$d zones au maximum par clip</string>
+    <string name="zones_small">Trop petite : dessinez une zone plus grande</string>
+    <string name="zones_span_empty">La zone doit se terminer après son début</string>
+    <string name="zones_heavy">Le projet est trop volumineux : cette modification ne rentre pas</string>
+    <string name="zones_heavy_soon">Le projet a presque atteint la taille maximale</string>
+    <string name="zones_check">Vérifiez les zones masquées</string>
+    <string name="zones_document">Le document contient les vidéos d\'origine, sans les zones masquées. Pour les masquer vraiment, exportez la vidéo.</string>
+    <string name="zones_exchange">Les zones masquées ne sont pas transmises aux autres programmes : tout y sera visible.</string>
+    <string name="zones_share_title">Zones masquées</string>
+    <string name="zones_share_export">Exporter la vidéo</string>
+    <string name="zones_share_anyway">Partager quand même</string>
+</resources>

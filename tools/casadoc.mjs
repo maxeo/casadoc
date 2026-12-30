@@ -24,6 +24,7 @@ const VIDEO_WORDS = { layout: ["inset", "halves", "first", "second"], shape: ["t
   grade: ["light", "levels", "curves", "hue", "balance", "gray", "exposure", "mixer", "filter"], style: ["dots", "sketch", "poster", "mosaic"],
   mood: ["VIVID", "WARM", "COLD", "GOLDEN", "PASTEL", "FADED", "VINTAGE", "CINEMA", "DRAMA", "NIGHT", "SEPIA", "MONO", "NOIR", "SILVER"],
   transition: ["dissolve", "black", "wipe", "streak", "flash", "blur"], videoShape: ["vertical", "square", "portrait", "horizontal"],
+  zoneKind: ["cover", "pixels", "blur"], zoneShape: ["oval", "rectangle", "free"],
   titleBack: ["none", "shadow", "box"], titleAlign: ["left", "center", "right"] };
 const LONGEST = 10_000_000_000_000;   // microsecondi
 const KNOWN_FEATURES = ["caselle", "audio", "allegati", "tracce", "montaggio-2"];
@@ -36,6 +37,7 @@ const EDITING_2 = [
   // formato del video, pezzi girati e specchiati
   (v) => v.shape != null || !!v.fill || [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => !!x.turn || !!x.mirror),
   (v) => [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => x.speed != null && x.speed !== 1),   // pezzi rallentati e accelerati
+  (v) => [...(v.clips ?? []).flatMap((c) => [c, c.second]), ...(v.overlays ?? [])].some((x) => (x?.zones ?? []).length > 0),   // zone nascoste
   (v) => [...v.clips, ...(v.overlays ?? [])].some((x) => x.made != null),   // foto cambiate nell'editor avanzato
   // il colore e gli stili
   (v) => [...(v.clips ?? []).flatMap((c) => [...(c.effects ?? []), ...(c.second?.effects ?? [])]), ...(v.overlays ?? []).flatMap((o) => o.effects ?? [])]
@@ -439,6 +441,32 @@ function checkVideo(m, others) {
     number(x.speed, `${where}.speed`, 0.25, 4);
     if (x.still && x.speed != null && x.speed !== 1) fail(`${where}.speed: solo per una ripresa`);
   };
+  // le zone nascoste: qui un errore non si perdona, perché saltandone una si vedrebbe quello che copre
+  const outline = (all, where, shape) => {
+    const size = shape === "free" ? 64 : 2;
+    if (!Array.isArray(all) || all.length !== size || !all.every((n) => typeof n === "number" && Math.abs(n) <= 2)) fail(`${where}: ${size} numeri da -2 a 2`);
+    if (shape !== "free") { if (all.some((n) => n * 2 < 0.002)) fail(`${where}: troppo stretta`); return; }
+    const xs = all.filter((_, i) => i % 2 === 0), ys = all.filter((_, i) => i % 2 === 1);
+    const area = Math.abs(xs.reduce((sum, x, i) => sum + x * ys[(i + 1) % 32] - xs[(i + 1) % 32] * ys[i], 0) / 2);
+    if (Math.max(...xs) - Math.min(...xs) < 0.002 || Math.max(...ys) - Math.min(...ys) < 0.002 || area < 0.002 * 0.002) fail(`${where}: troppo stretta`);
+  };
+  const zones = (x, where) => {
+    if (x == null) return;
+    list(x, where, (z, at) => {
+      word(z.kind, `${at}.kind`, VIDEO_WORDS.zoneKind, true); word(z.shape, `${at}.shape`, VIDEO_WORDS.zoneShape, true);
+      time(z.start, `${at}.start`, -LONGEST); time(z.end, `${at}.end`, -LONGEST);
+      if (z.end <= z.start) fail(`${at}: end dopo start`);
+      outline(z.points, `${at}.points`, z.shape);
+      if (!Array.isArray(z.keys) || !z.keys.length) fail(`${at}.keys: almeno una`);
+      list(z.keys, `${at}.keys`, (k, w) => {
+        time(k.at, `${w}.at`, -LONGEST);
+        number(k.x, `${w}.x`, -1, 2, true); number(k.y, `${w}.y`, -1, 2, true); number(k.scale, `${w}.scale`, 0.02, 50, true); number(k.turn, `${w}.turn`, -1e9, 1e9, true);
+        if (k.points != null) outline(k.points, `${w}.points`, z.shape);
+      });
+      if (new Set(z.keys.map((k) => k.at)).size < z.keys.length) fail(`${at}.keys: due nello stesso istante`);
+    }, true);
+    if (x.length > 8) fail(`${where}: al più 8`);
+  };
   // quanto dura nel montaggio, coi millesimi della velocità e arrotondando per difetto; in BigInt, perché il prodotto può passare i 2^53
   const lasts = (x) => Number(BigInt(x.end - x.start) * 1000n / BigInt(Math.round((x.speed ?? 1) * 1000)));
   list(v.clips, "clips", (c, w) => {
@@ -447,7 +475,9 @@ function checkVideo(m, others) {
     source(c.source, `${w}.source`);
     span(c, w);
     flags(c, w, "still");
+    zones(c.zones, `${w}.zones`);
     if (c.second != null) {
+      zones(c.second.zones, `${w}.second.zones`);
       look(c.second, `${w}.second`);
       source(c.second.source, `${w}.second.source`);
       time(c.second.offset, `${w}.second.offset`, -LONGEST);
@@ -483,6 +513,7 @@ function checkVideo(m, others) {
     source(o.source, `${w}.source`);
     time(o.at, `${w}.at`);
     span(o, w);
+    zones(o.zones, `${w}.zones`);
     flags(o, w, "still");
     look(o, w);
     moves(o.moves, `${w}.moves`);

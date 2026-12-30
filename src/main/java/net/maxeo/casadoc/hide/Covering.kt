@@ -94,13 +94,41 @@ object CoverStrength {
     const val APART = 5f
 
     /** Quanto il disegno si stacca dai colori intorno. */
-    private const val PATTERN = .34f
+    const val PATTERN = .34f
     private const val SIDES = 8
+
+    /** Quanti punti al massimo dà [around]. */
+    const val AROUND = SIDES * 4
 
     /** I quadretti di una zona di [width] × [height] punti: quanti per riga e quanti in altezza. */
     fun grid(width: Float, height: Float): Pair<Int, Int> {
         val side = max(width, height) / CELLS
         return ceil(width / side - 1e-3f).toInt().coerceIn(1, CELLS) to ceil(height / side - 1e-3f).toInt().coerceIn(1, CELLS)
+    }
+
+    /** Quanto il quadretto [column], [row] va verso il grigio. */
+    fun toward(column: Int, row: Int) = PATTERN * ((column * 7 + row * 11 + column * row * 3) % 10) / 9f
+
+    /**
+     * I punti di un'immagine di [width] × [height] da cui una zona, che sta in questo riquadro, prende i colori: intorno a lei, i più vicini che si
+     * vedono. [hidden] dice quali sono di una delle zone nascoste, o a meno di [APART] da lei: quelli non si guardano mai.
+     */
+    fun around(left: Float, top: Float, right: Float, bottom: Float, width: Int, height: Int, hidden: (Float, Float) -> Boolean): List<Pair<Int, Int>> {
+        val (w, h) = right - left to bottom - top
+        val seen = ArrayList<Pair<Int, Int>>()
+        var out = APART + 1.5f
+        while (seen.isEmpty() && out < max(width, height)) {
+            for (i in 0 until SIDES) {
+                val t = (i + .5f) / SIDES
+                for ((x, y) in listOf(left + w * t to top - out, left + w * t to bottom + out, left - out to top + h * t, right + out to top + h * t)) {
+                    val (px, py) = floor(x).toInt() to floor(y).toInt()
+                    if (px < 0 || py < 0 || px >= width || py >= height || hidden(px + .5f, py + .5f)) continue
+                    seen += px to py
+                }
+            }
+            out *= 2
+        }
+        return seen
     }
 
     /**
@@ -110,19 +138,9 @@ object CoverStrength {
     fun colors(zone: Zone, all: List<Zone>, width: Int, height: Int, color: (Int, Int) -> Int): IntArray {
         val (columns, rows) = grid(zone.right - zone.left, zone.bottom - zone.top)
         val (w, h) = zone.right - zone.left to zone.bottom - zone.top
-        val seen = ArrayList<FloatArray>()
-        var out = APART + 1.5f
-        while (seen.isEmpty() && out < max(width, height)) {
-            for (i in 0 until SIDES) {
-                val t = (i + .5f) / SIDES
-                for ((x, y) in listOf(zone.left + w * t to zone.top - out, zone.left + w * t to zone.bottom + out, zone.left - out to zone.top + h * t, zone.right + out to zone.top + h * t)) {
-                    val (px, py) = floor(x).toInt() to floor(y).toInt()
-                    if (px < 0 || py < 0 || px >= width || py >= height || all.any { it.near(px + .5f, py + .5f, APART) }) continue
-                    val c = color(px, py)
-                    seen += floatArrayOf(px + .5f, py + .5f, (c and 255).toFloat(), (c shr 8 and 255).toFloat(), (c shr 16 and 255).toFloat())
-                }
-            }
-            out *= 2
+        val seen = around(zone.left, zone.top, zone.right, zone.bottom, width, height) { x, y -> all.any { it.near(x, y, APART) } }.map { (px, py) ->
+            val c = color(px, py)
+            floatArrayOf(px + .5f, py + .5f, (c and 255).toFloat(), (c shr 8 and 255).toFloat(), (c shr 16 and 255).toFloat())
         }
         return IntArray(columns * rows) { i ->
             val (cx, cy) = zone.left + w * (i % columns + .5f) / columns to zone.top + h * (i / columns + .5f) / rows
@@ -134,7 +152,7 @@ object CoverStrength {
                 for (c in 0..2) sum[c] += s[2 + c] * k
             }
             // verso il grigio, ogni quadretto di un tanto: il disegno dipende solo dal posto
-            val toward = PATTERN * ((i % columns * 7 + i / columns * 11 + i % columns * (i / columns) * 3) % 10) / 9f
+            val toward = toward(i % columns, i / columns)
             (0..2).fold(255 shl 24) { v, c -> (if (weight == 0f) 128f else sum[c] / weight).let { it + (128 - it) * toward }.toInt().coerceIn(0, 255) shl 8 * c or v }
         }
     }

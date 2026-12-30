@@ -37,6 +37,17 @@ data class Pose(val turn: Int = 0, val mirror: Boolean = false) {
         }
     }
 
+    /** Dove finisce, nel pezzo dritto, il punto ([x], [y]) del file: il contrario di [source]. */
+    fun place(x: Float, y: Float): Pair<Float, Float> {
+        val (u, v) = when (turn) {
+            90 -> 1 - y to x
+            180 -> 1 - x to 1 - y
+            270 -> y to 1 - x
+            else -> x to y
+        }
+        return (if (mirror) 1 - u else u) to v
+    }
+
     companion object {
         /** Da un file: un giro che non è di quarti non si fa. */
         fun of(turn: Int, mirror: Boolean) = Pose(Math.floorMod(turn, 360).takeIf { it % 90 == 0 } ?: 0, mirror)
@@ -46,6 +57,8 @@ data class Pose(val turn: Int = 0, val mirror: Boolean = false) {
 /** Come è messo dritto il pezzo [id], di A o di un'altra traccia; null se non c'è. */
 fun VideoProject.poseOf(id: String): Pose? = clips.find { it.id == id }?.pose ?: overlays.find { it.id == id }?.pose
 
-/** Lo stesso montaggio col pezzo [id] messo dritto come dice [change]. */
+/** Lo stesso montaggio col pezzo [id] messo dritto come dice [change]. Le zone nascoste girano con l'immagine. */
 fun VideoProject.posed(id: String, change: (Pose) -> Pose): VideoProject =
-    copy(clips = clips.map { if (it.id == id) it.copy(pose = change(it.pose)) else it }, overlays = overlays.map { if (it.id == id) it.copy(pose = change(it.pose)) else it })
+    copy(clips = clips.map { c ->
+        if (c.id != id) c else change(c.pose).let { new -> c.copy(pose = new, zones = ZoneEdits.posed(c.zones, c.pose, new), second = c.second?.let { it.copy(zones = ZoneEdits.posed(it.zones, c.pose, new)) }) }
+    }, overlays = overlays.map { o -> if (o.id != id) o else change(o.pose).let { new -> o.copy(pose = new, zones = ZoneEdits.posed(o.zones, o.pose, new)) } })

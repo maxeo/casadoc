@@ -153,7 +153,7 @@ class EndsDeviceTest {
         val picture = FreezeShot.take(context, sources, made, point.file, point.time)!!
         val other = point.other?.let { FreezeShot.take(context, sources, made, second!!.file, it)!! }
         var n = 0
-        return Freeze.insert(p, at, picture, other, length) { "f${n++}" }!!
+        return Freeze.insert(p, at, picture, other, length, { "f${n++}" })!!
     }
 
     /** Prima, dentro e dopo il fermo: la ripresa è immobile, quindi i tre fotogrammi devono essere uguali. */

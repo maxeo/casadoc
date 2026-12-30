@@ -247,6 +247,9 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
     val pickAll = { picked = inside.map { it.id }.filterNot(model::holdsClosed) + shown.map { it.id } }
     val toggle = { id: String -> picked = if (id in picked) picked - id else picked + id }
     var deletingChosen by rememberSaveable { mutableStateOf(false) }
+    model.sharingHidden?.let { ids ->
+        ConfirmDialog(stringResource(R.string.zones_share_title), stringResource(R.string.zones_document), stringResource(R.string.zones_share_anyway), danger = false, { model.sharingHidden = null }) { model.shareAll(ids, sure = true) }
+    }
     var ask by remember { mutableStateOf<FolderAsk?>(null) }
     var informing by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var bundling by remember { mutableStateOf<BundleAsk?>(null) }

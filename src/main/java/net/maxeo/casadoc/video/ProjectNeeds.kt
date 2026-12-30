@@ -29,6 +29,8 @@ internal object ProjectNeeds {
         { p -> (p.clips.flatMap { it.effects + it.second?.effects.orEmpty() } + p.overlays.flatMap { it.effects }).any { it.kind == EffectKind.GRADE || it.kind == EffectKind.STYLE } },
         // le scritte con uno stile e i sottotitoli
         { p -> p.titles.any { it.style?.orNull() != null || it.caption } },
+        // le zone nascoste: senza, si vedrebbe quello che coprono
+        ZoneEdits::any,
         // le dissolvenze agli estremi, e il fermo immagine di due riprese: una foto con sotto un'altra foto
         { p -> p.fadeIn > 0 || p.fadeOut > 0 || p.sounds.any { it.fadeIn > 0 || it.fadeOut > 0 } || p.clips.any { it.still && it.second != null } },
     )

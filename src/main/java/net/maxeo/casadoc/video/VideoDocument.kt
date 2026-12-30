@@ -47,6 +47,9 @@ object VideoDocument {
             .let { if (unused.isEmpty()) it else it.with("unused", JsonArray(unused.map(::JsonText))) }
     }
 
+    /** Quanti byte pesa [p] scritto: più di [CasadocFormat.MAX_JSON_BYTES] non si salva. */
+    fun weight(p: VideoProject) = Json.write(write(p, emptyMap(), emptyList())).toByteArray().size
+
     /** Gli allegati che il montaggio ha smesso di usare, tenuti finché l'editor è aperto. */
     internal fun unused(o: JsonObject) = (o["unused"] as? JsonArray)?.items.orEmpty().mapNotNull { it.text }
 
@@ -69,13 +72,16 @@ object VideoDocument {
 
     /**
      * Quello che viene da un file non è fidato: tempi e misure devono stare dove l'editor li metterebbe. Un effetto, una scritta o un audio che
-     * non torna si lascia, un pezzo sbagliato invece cambierebbe tutto il video: allora il montaggio non si legge.
+     * non torna si lascia, un pezzo sbagliato invece cambierebbe tutto il video, e una zona nascosta mostrerebbe quello che copre: allora il montaggio non si legge.
      */
     private fun checked(p: VideoProject): VideoProject {
         if (p.clips.distinctBy { it.id }.size < p.clips.size) throw JsonException("clips")
+        // prima che un pezzo sbagliato se ne vada con le sue zone
+        for (o in p.overlays) hidden(o.zones)
         return p.copy(
             clips = p.clips.map { c ->
                 if (!span(c.start, c.end) || c.second?.let { it.offset in -LONGEST..LONGEST } == false) throw JsonException("clips")
+                hidden(c.zones + c.second?.zones.orEmpty())
                 c.copy(effects = c.effects.filter { span(it.start, it.end) }, second = c.second?.let { s -> s.copy(effects = s.effects?.filter { span(it.start, it.end) }) }, transition = c.transition?.takeIf { it.length in 1..LONGEST },
                     sound = c.sound.copy(gain = gain(c.sound.gain)))
             },
@@ -85,6 +91,11 @@ object VideoDocument {
             overlays = p.overlays.filter { span(it.start, it.end) && it.at in 0..LONGEST }.distinctBy { it.id }
                 .map { o -> o.copy(sound = o.sound.copy(gain = gain(o.sound.gain)), effects = o.effects.filter { span(it.start, it.end) }) },
         ).let(OverlayEdits::settle).let(Tracks::compact)
+    }
+
+    /** Una zona nascosta fuori dai tempi possibili non si può lasciare: si vedrebbe quello che copre. */
+    private fun hidden(zones: List<HiddenZone>) {
+        if (zones.any { z -> (z.keys.map { it.at } + z.start + z.end).any { it !in -LONGEST..LONGEST } }) throw JsonException("zones")
     }
 
     private fun gain(value: Float) = value.coerceIn(-60f, 24f)

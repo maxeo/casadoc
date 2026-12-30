@@ -44,7 +44,7 @@ internal object Captions {
     }
 
     /** Se il montaggio scritto sta ancora nel limite di un Video CasaDoc: si chiede prima di aggiungere. */
-    fun fits(p: VideoProject) = Json.write(VideoDocument.write(p, emptyMap(), emptyList())).toByteArray().size <= CasadocFormat.MAX_JSON_BYTES
+    fun fits(p: VideoProject) = VideoDocument.weight(p) <= CasadocFormat.MAX_JSON_BYTES
 
     fun style(p: VideoProject, style: TitleStyle?) = p.copy(titles = p.titles.map { if (it.caption) it.copy(style = style) else it })
 

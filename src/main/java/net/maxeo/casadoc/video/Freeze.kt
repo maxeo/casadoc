@@ -4,7 +4,7 @@ import java.io.File
 
 /**
  * Il fermo immagine: il fotogramma sotto l'indicatore diventa una foto di [LENGTH], lì. La foto si salva com'è nel file, senza niente sopra: giro,
- * inquadratura, effetti e seconda ripresa di quell'istante passano al pezzo nuovo, che così si cambiano ancora e non si fanno due volte.
+ * inquadratura, effetti, zone nascoste e seconda ripresa di quell'istante passano al pezzo nuovo, che così si cambiano ancora e non si fanno due volte.
  */
 object Freeze {
     const val LENGTH = 2_000_000L
@@ -32,19 +32,20 @@ object Freeze {
 
     /**
      * [p] col fermo ad [at]: [picture] è il fotogramma di [point], [other] quello dell'altra ripresa. Il pezzo si divide lì; agli estremi, dove una
-     * delle due parti sarebbe troppo corta, il fermo entra prima o dopo di lui. Null se non c'è niente da fermare.
+     * delle due parti sarebbe troppo corta, il fermo entra prima o dopo di lui. Null se non c'è niente da fermare. [shown] e [otherShown] sono gli istanti dei
+     * fotogrammi fotografati, che possono essere cominciati prima di quello chiesto: le zone nascoste vanno dov'erano lì.
      */
-    fun insert(p: VideoProject, at: Long, picture: File, other: File?, otherLength: Long, newId: () -> String): VideoProject? {
+    fun insert(p: VideoProject, at: Long, picture: File, other: File?, otherLength: Long, newId: () -> String, shown: Long? = null, otherShown: Long? = null): VideoProject? {
         val point = point(p, at, otherLength) ?: return null
         val c = p.clips[point.index]
-        val still = picture(c, point.time, picture, other, otherLength, newId())
+        val still = picture(c, point.time, picture, other, otherLength, newId(), shown ?: point.time, otherShown ?: point.other)
         val cut = Edits.split(p, at, newId)
         if (cut != null) return Edits.insert(cut, point.index + 1, listOf(still))
         val first = (at - p.starts[point.index]) < c.length / 2
         return Edits.insert(p, if (first) point.index else point.index + 1, listOf(still))
     }
 
-    private fun picture(c: Clip, time: Long, picture: File, other: File?, otherLength: Long, id: String): Clip {
+    private fun picture(c: Clip, time: Long, picture: File, other: File?, otherLength: Long, id: String, shown: Long, otherShown: Long?): Clip {
         // valgono per tutta la foto, anche se poi la si allunga
         fun List<Effect>.always() = at(time).map { it.during(0, Edits.MAX_STILL) }
         var framing = c.framing?.let { FramingTrack(it.at(time), emptyList()) }
@@ -52,10 +53,17 @@ object Freeze {
         c.second?.let { s ->
             var look = s.lookAt(time)
             if (SecondSpan.of(c, otherLength)!!.missing(time - c.start)) look = look.copy(layout = PairLayout.FIRST)
-            if (other != null) second = SecondView(other, 0, look, effects = s.effects?.always())
+            if (other != null) second = SecondView(other, 0, look, effects = s.effects?.always(), zones = frozen(s.zones, (otherShown ?: (time + s.offset)) - s.offset, c))
                 .let { view -> s.pose?.let { view.copy(pose = it) } ?: view }
             else framing = look.first.takeIf { it != Framing() }?.let { FramingTrack(it, emptyList()) }
         }
-        return Clip(id, picture, 0, LENGTH, still = true, second = second, effects = c.effects.always(), framing = framing, pose = c.pose)
+        return Clip(id, picture, 0, LENGTH, still = true, second = second, effects = c.effects.always(), framing = framing, pose = c.pose, zones = frozen(c.zones, shown, c))
+    }
+
+    /** Le [zones] che coprono il fotogramma che sta a [time], ferme com'erano lì per tutta la foto. */
+    private fun frozen(zones: List<HiddenZone>, time: Long, c: Clip): List<HiddenZone> = ZoneTimes.on(zones, time, c.start, c.end).map { z ->
+        val still = HiddenZone(z.id, 0, Edits.MAX_STILL, z.kind, z.shape, z.points.map { PairPoint(ZonePoints.tidy(it.x), ZonePoints.tidy(it.y)) }, listOf(ZoneKey(0, z.x, z.y, z.scale, z.turn)))
+        // fra due forme disegnate a mano se ne può trovare una che non copre niente: allora si copre tutto
+        if (ZoneEdits.sound(still)) still else still.copy(shape = ZoneShape.RECTANGLE, points = listOf(PairPoint(.5f, .5f)), keys = listOf(ZoneKey(0, .5f, .5f)))
     }
 }

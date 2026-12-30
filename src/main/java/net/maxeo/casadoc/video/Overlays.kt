@@ -80,9 +80,12 @@ object OverlayEdits {
             val later = if (start < 0) -start else 0
             o.copy(at = o.until - o.copy(start = start).length, start = start + later, end = o.end + later,
                 moves = if (later == 0L) o.moves else o.moves.map { it.copy(at = it.at + later) },
-                effects = if (later == 0L) o.effects else o.effects.map { it.copy(start = it.start + later, end = it.end + later) })
+                effects = if (later == 0L) o.effects else o.effects.map { it.copy(start = it.start + later, end = it.end + later) },
+                zones = o.zones.map { it.later(later) })
         }
-        return change(p, id) { next.copy(effects = next.effects.within(next.start, next.end)) }
+        // coi tempi di prima: quelli di una foto possono essersi appena spostati
+        val by = if (!end && o.still) next.end - o.end else 0
+        return change(p, id) { next.copy(effects = next.effects.within(next.start, next.end), zones = ZoneEdits.stretched(next.zones, o.start + by, o.end + by, next.start, next.end)) }
     }
 
     /**
@@ -137,14 +140,14 @@ object OverlayEdits {
     /** Il pezzo di A passa sopra, nella traccia [track]: è lo stesso, con la sua inquadratura. */
     private fun Clip.over(at: Long, track: Int): Overlay {
         val look = PairLook(other = framing?.initial ?: Framing())
-        return Overlay(id, file, at, start, end, still, look, framing?.moves.orEmpty().map { PairMove(it.at, look.copy(other = it.framing)) }, sound, effects, track, made, pose, speed)
+        return Overlay(id, file, at, start, end, still, look, framing?.moves.orEmpty().map { PairMove(it.at, look.copy(other = it.framing)) }, sound, effects, track, made, pose, speed, zones)
     }
 
     /** Tornando su A tiene l'inquadratura; dove stava sopra l'altra non serve più, né il colore tolto: sotto non c'è più niente. */
     private fun Overlay.clip(): Clip {
         val track = moves.map { FramingMove(it.at, it.look.other) }
         return Clip(id, file, start, end, still, null, effects.filter { it.kind != EffectKind.KEY }, null, sound,
-            if (look.other == Framing() && track.all { it.framing == look.other }) null else FramingTrack(look.other, track), made, pose, speed)
+            if (look.other == Framing() && track.all { it.framing == look.other }) null else FramingTrack(look.other, track), made, pose, speed, zones)
     }
 
     /** A senza un pezzo, e che cosa stava tutto sopra di lui: scritte e audio che lo seguono dove va. */
@@ -350,5 +353,5 @@ fun VideoProject.flattened(): List<FlatClip> {
 /** Come seconda ripresa del pezzo [c], che va alla stessa velocità e comincia a [from] nel montaggio. */
 internal fun Overlay.under(c: FileSpan, from: Long): SecondView {
     val offset = fileAt(from - at) - c.start
-    return SecondView(file, offset, look, moves.map { it.copy(at = it.at - offset) }, effects.map { it.copy(start = it.start - offset, end = it.end - offset) }, pose)
+    return SecondView(file, offset, look, moves.map { it.copy(at = it.at - offset) }, effects.map { it.copy(start = it.start - offset, end = it.end - offset) }, pose, zones.map { it.later(-offset) })
 }

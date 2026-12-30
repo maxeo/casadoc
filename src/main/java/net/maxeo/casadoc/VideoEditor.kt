@@ -36,6 +36,7 @@ import net.maxeo.casadoc.video.SaveGroup
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
+import net.maxeo.casadoc.video.ZoneEdits
 import net.maxeo.casadoc.video.heard
 import java.io.File
 import java.io.IOException
@@ -335,6 +336,8 @@ class VideoEditor(private val model: AppViewModel) {
         model.task {
             val p = s.project
             val at = s.position
+            var shown: Long? = null
+            var otherShown: Long? = null
             val made = withContext(Dispatchers.IO) {
                 // la durata del secondo file serve solo a una ripresa a due camere
                 val second = p.clips.getOrNull(Edits.clipAt(p, at))?.takeIf { !it.still }?.second
@@ -346,13 +349,16 @@ class VideoEditor(private val model: AppViewModel) {
                     app.made.unused(listOfNotNull(picture, other))
                     return@withContext null to length
                 }
+                // quando comincia ognuno dei due fotogrammi: è quello che vede chi copre
+                shown = sources.frameAt(point.file, point.time)
+                otherShown = point.other?.let { sources.frameAt(second!!.file, it) }
                 (picture to other) to length
             }
             val (pictures, length) = made
             if (pictures == null) return@task model.say(UiText(R.string.video_freeze_failed))
             val (picture, other) = pictures
             // intanto si è cambiato qualcosa: il fermo finirebbe nel posto sbagliato
-            val next = if (session === s && s.project == p) Freeze.insert(p, at, picture, other, length, VideoProjects::newId) else null
+            val next = if (session === s && s.project == p) Freeze.insert(p, at, picture, other, length, VideoProjects::newId, shown, otherShown) else null
             if (next == null) {
                 withContext(Dispatchers.IO) { app.made.unused(listOfNotNull(picture, other)) }
                 return@task
@@ -383,6 +389,8 @@ class VideoEditor(private val model: AppViewModel) {
         s.settle()
         val next = PhotoEdits.edited(s.project, clip, photo, layers) ?: return false
         s.step(next)
+        // ritagliata o spostata, sotto la zona può esserci altro
+        if (ZoneEdits.of(next, clip).isNotEmpty()) model.say(UiText(R.string.zones_check))
         return true
     }
 

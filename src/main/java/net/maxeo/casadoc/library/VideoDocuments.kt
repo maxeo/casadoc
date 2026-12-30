@@ -19,6 +19,7 @@ import net.maxeo.casadoc.video.PhotoEdits
 import net.maxeo.casadoc.video.VideoDocument
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
+import net.maxeo.casadoc.video.ZoneEdits
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.CancellationException
@@ -185,6 +186,8 @@ fun Library.saveVideo(given: VideoProject, moved: Map<File, File>, progress: Pro
             val montage = limited(JsonObject(kept.fields + json.fields))
             // il manifesto non deve mai promettere meno di quello che c'è nel montaggio, nemmeno fermandosi in mezzo: un nome nuovo si scrive prima, e uno che non serve più si toglie dopo
             val needed = VideoDocument.requires(now)
+            // l'immagine di prima fa vedere quello che adesso si nasconde: chiudendo se ne fa una nuova, ma fin lì è meglio nessuna
+            if (ZoneEdits.any(now) && ZoneEdits.all(now) != videoOf(id, m)?.let(ZoneEdits::all)) File(content(id), VideoDocument.COVER).delete()
             val until = items(m.raw, "richiede").mapNotNull { it.text }.filter { it in VideoDocument.FEATURES && it !in needed }
             save(id, requiring(raw, needed + until))
             write(file, montage)
@@ -206,7 +209,7 @@ fun Library.tidyVideo(id: String, cover: CoverMaker?) {
         if (picture != null) {
             File(content(id), "images").mkdirs()
             move(picture, File(content(id), VideoDocument.COVER))
-        }
+        } else if (cover != null && ZoneEdits.any(project)) File(content(id), VideoDocument.COVER).delete()
         val file = File(content(id), CasadocFormat.VIDEO)
         val json = VideoDocument.parse(file.readBytes())
         val unused = VideoDocument.unused(json).toSet()

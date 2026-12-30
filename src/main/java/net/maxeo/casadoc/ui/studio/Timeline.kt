@@ -65,8 +65,10 @@ import kotlinx.coroutines.launch
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.FileSpan
+import net.maxeo.casadoc.video.Overlay
 import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.PairEdits
 import net.maxeo.casadoc.video.PairLayout
@@ -113,7 +115,11 @@ internal class StripState(
 }
 
 /** [lit] è il tratto acceso, null se qui non c'è niente da cambiare; [row] quanto è alta ogni striscia, in dp; [lower] e [upper] le tracce, 0 la A. */
-internal class PairStrip(val lit: LongRange?, val row: Int, val lower: Int = 0, val upper: Int = Tracks.SECOND)
+internal class PairStrip(
+    val lit: LongRange?, val row: Int, val lower: Int = 0, val upper: Int = Tracks.SECOND,
+    /** I punti corretti di una zona nascosta: si segnano sulla barra, al posto dei tempi. */
+    val keys: List<Long>? = null,
+)
 
 /** Dove cominciano le strisce e quanto è alta la barra del tratto acceso, in dp. */
 internal const val TOP = 22
@@ -367,13 +373,14 @@ internal fun Timeline(state: StripState, frames: FrameCache, label: String, acti
             }
         }
         state.pair?.let { pair ->
-            letters(state, shots) { index, middle ->
+            if (pair.lower != pair.upper) letters(state, shots) { index, middle ->
                 val m = measurer.measure(shotLetter(index), badge.copy(color = shots[index].second))
                 drawText(m, topLeft = Offset(middle.x - m.size.width / 2f, middle.y - m.size.height / 2f))
             }
             pair.lit?.let { lit -> light(state, lit, colors.primary) { left, right, middle ->
                 val m = measurer.measure("${clock(lit.first)} – ${clock(lit.last)}", times)
-                if (right - left > m.size.width + 8.dp.toPx()) drawText(m, topLeft = Offset((left + right - m.size.width) / 2, middle - m.size.height / 2f))
+                if (pair.keys != null) keys(state, pair.keys, middle, colors.onPrimary)
+                else if (right - left > m.size.width + 8.dp.toPx()) drawText(m, topLeft = Offset((left + right - m.size.width) / 2, middle - m.size.height / 2f))
             } }
         }
     }
@@ -440,6 +447,22 @@ private fun DrawScope.letters(s: StripState, shots: List<Pair<Color, Color>>, le
     }
 }
 
+/** Un rombo per ogni punto corretto, più grande quello su cui si è. */
+private fun DrawScope.keys(s: StripState, all: List<Long>, middle: Float, color: Color) {
+    for (at in all) {
+        val x = place(s, at)
+        if (x < -20 || x > size.width + 20) continue
+        val r = (if (abs(at - s.position) < 1_000) 8 else 5).dp.toPx()
+        drawPath(Path().apply {
+            moveTo(x, middle - r)
+            lineTo(x + r, middle)
+            lineTo(x, middle + r)
+            lineTo(x - r, middle)
+            close()
+        }, color)
+    }
+}
+
 /** Il tratto che si modifica, acceso sulle due strisce, e sotto la barra coi suoi estremi. */
 private fun DrawScope.light(s: StripState, lit: LongRange, color: Color, times: (Float, Float, Float) -> Unit) {
     val left = place(s, lit.first)
@@ -479,14 +502,14 @@ private fun DrawScope.draw(
     val radius = CornerRadius(7.dp.toPx())
 
     /** I fotogrammi di [file] in una riga, dal suo istante [from] e per quanto dura [span]: ogni cella mostra quello sotto la sua metà, arrotondato perché si possa ritrovare. */
-    fun row(file: File, pose: Pose, from: Long, span: FileSpan, still: Boolean, left: Float, right: Float, top: Float, tall: Float) = clipRect(left, top, right, top + tall) {
+    fun row(file: File, pose: Pose, from: Long, span: FileSpan, still: Boolean, left: Float, right: Float, top: Float, tall: Float, hidden: FrameCache.Hidden?) = clipRect(left, top, right, top + tall) {
         val cell = tall * 16 / 9
         drawRect(Color.Black, Offset(left, top), Size(right - left, tall))
         var k = maxOf(left, -cell)
         k = left + ((k - left) / cell).toInt() * cell
         while (k < minOf(right, size.width)) {
             val t = (from + span.covers(((k + cell / 2 - left) / pps * 1_000_000).toLong().coerceIn(0, span.length))).coerceAtLeast(0)
-            frames.get(file, if (still) 0 else t / 500_000 * 500_000, pose)?.let { f ->
+            frames.get(file, if (still && hidden == null) 0 else t / 500_000 * 500_000, pose, hidden)?.let { f ->
                 val zoom = max(cell / f.width, tall / f.height)
                 drawImage(f, dstOffset = IntOffset((k + (cell - f.width * zoom) / 2).roundToInt(), (top + (tall - f.height * zoom) / 2).roundToInt()),
                     dstSize = IntSize((f.width * zoom).roundToInt(), (f.height * zoom).roundToInt()))
@@ -494,6 +517,8 @@ private fun DrawScope.draw(
             k += cell
         }
     }
+    fun hidden(c: Clip) = if (c.zones.isEmpty()) null else FrameCache.Hidden(c.zones, c.start, c.end, still = c.still)
+    fun hidden(o: Overlay) = if (o.zones.isEmpty()) null else FrameCache.Hidden(o.zones, o.start, o.end, still = o.still)
     fun gone(left: Float, right: Float, at: Float, h: Float) = clipRect(left, at, right, at + h) {
         drawRect(inks.errorBack, Offset(left, at), Size(right - left, h))
         var k = left - h
@@ -535,7 +560,7 @@ private fun DrawScope.draw(
         val right = x(starts[i] + c.length) - 2.dp.toPx()
         if (right < 0 || left > size.width) return@forEachIndexed
         if (c.file in s.missing) gone(left, right, top, tall) else {
-            row(c.file, c.pose, c.start, c, c.still, left, right, top, tall)
+            row(c.file, c.pose, c.start, c, c.still, left, right, top, tall, hidden(c))
             // dove si vede solo una ripresa l'altra c'è ancora, ma nel video no: è più scura
             for (v in views[i]) if (v.layout == PairLayout.SECOND) shade(x(starts[i] + c.elapsedAt(v.span.start)), minOf(x(starts[i] + c.elapsedAt(v.span.end)), right), top, tall)
         }
@@ -560,7 +585,7 @@ private fun DrawScope.draw(
         val right = x(starts[i] + c.length) - 2.dp.toPx()
         if (right < 0 || left > size.width || c.file in s.missing) return@forEachIndexed
         if (second.file in s.missing) gone(left, right, top, tall)
-        else row(second.file, second.pose ?: c.pose, c.start + second.offset, c, false, left, right, top, tall)
+        else row(second.file, second.pose ?: c.pose, c.start + second.offset, c, false, left, right, top, tall, if (second.zones.isEmpty()) null else FrameCache.Hidden(second.zones, c.start, c.end, second.offset))
         for (v in views[i]) if (v.layout == PairLayout.FIRST) shade(x(starts[i] + c.elapsedAt(v.span.start)), minOf(x(starts[i] + c.elapsedAt(v.span.end)), right), top, tall)
         drawRoundRect(if (i == s.selected) primary else Color.Black.copy(alpha = .35f), Offset(left, top), Size(right - left, tall), radius, style = Stroke(1.5f.dp.toPx()))
     }
@@ -569,7 +594,7 @@ private fun DrawScope.draw(
         val left = x(o.at)
         val right = x(o.until) - 2.dp.toPx()
         if (o.track != track || right < 0 || left > size.width) return@forEachIndexed
-        if (o.file in s.missing) gone(left, right, top, tall) else row(o.file, o.pose, o.start, o, o.still, left, right, top, tall)
+        if (o.file in s.missing) gone(left, right, top, tall) else row(o.file, o.pose, o.start, o, o.still, left, right, top, tall, hidden(o))
         for (v in overViews.getOrNull(i).orEmpty()) if (v.layout == PairLayout.FIRST) shade(x(o.at + o.elapsedAt(v.span.start)), minOf(x(o.at + o.elapsedAt(v.span.end)), right), top, tall)
         // quello che avanza oltre la fine di A non si vede
         shade(maxOf(left, x(length)), right, top, tall)
@@ -633,8 +658,8 @@ private fun DrawScope.draw(
             val width = ((sound?.length ?: over?.length ?: clip?.length ?: 0) / 1_000_000f * pps).coerceAtLeast(2f)
             val (left, top) = carried.at
             if (sound != null) heard(sound, false, left, left + width, top, tall, false)
-            else if (over != null) row(over.file, over.pose, over.start, over, over.still, left, left + width, top, tall)
-            else if (clip != null) row(clip.file, clip.pose, clip.start, clip, clip.still, left, left + width, top, tall)
+            else if (over != null) row(over.file, over.pose, over.start, over, over.still, left, left + width, top, tall, hidden(over))
+            else if (clip != null) row(clip.file, clip.pose, clip.start, clip, clip.still, left, left + width, top, tall, hidden(clip))
             drawRect(inks.back.copy(alpha = .3f), carried.at, Size(width, tall))
             carried.landing?.let { l ->
                 if (carried.row.track == 0 && !carried.held.sound) drawRoundRect(primary, Offset(x(l.from) - 3.dp.toPx(), at - 3.dp.toPx()), Size(6.dp.toPx(), tall + 6.dp.toPx()), CornerRadius(3.dp.toPx()))

@@ -71,6 +71,7 @@ import net.maxeo.casadoc.vault.VaultShares
 import net.maxeo.casadoc.video.PhotoEdits
 import net.maxeo.casadoc.video.ProjectPlace
 import net.maxeo.casadoc.video.Spot as ProjectSpot
+import net.maxeo.casadoc.video.ZoneEdits
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.CoroutineContext
@@ -365,7 +366,10 @@ class PhotoEditor(private val model: AppViewModel) {
     /** La foto [photo] del montaggio [s] torna com'era: un passo da annullare, e quella cambiata resta finché serve ad annullare. */
     internal fun original(s: EditorSession, photo: PhotoEdits.Piece) {
         model.task {
-            if (withContext(Dispatchers.IO) { photo.original.isFile }) s.step(PhotoEdits.original(s.project, photo.id)) else model.say(UiText(R.string.common_file_gone))
+            if (withContext(Dispatchers.IO) { photo.original.isFile }) {
+                s.step(PhotoEdits.original(s.project, photo.id))
+                if (ZoneEdits.of(s.project, photo.id).isNotEmpty()) model.say(UiText(R.string.zones_check))
+            } else model.say(UiText(R.string.common_file_gone))
         }
     }
 

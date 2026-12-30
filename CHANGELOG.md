@@ -44,6 +44,7 @@ The section of a version becomes the notes of its GitHub release.
 - “Cut out”: if the app was closed just after its file had finished downloading, the file is no longer downloaded again
 - On Android 10, zooming a protected photo shows its full resolution again, instead of the reduced picture
 - On Android 10, two copies saved to Downloads with the same name are no longer listed under the same name
+- In the video editor you can hide a face or a number plate, even while it moves: select a clip, then “Edit” and “Hide an area”. Draw around it, choose Blur, Pixelate or Cover, and correct its position frame by frame; in between it moves by itself. The exported video never shows what is underneath. A video document still contains the original videos: you are told before sharing it
 
 ## 0.4.13
 

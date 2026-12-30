@@ -59,10 +59,10 @@ internal class StripRows private constructor(val all: List<Row>) {
             add(Kind.LANES, 0, LANES)
         }
 
-        /** Nello spazio delle disposizioni: solo la ripresa che si modifica e quella sotto. */
+        /** Nello spazio delle disposizioni: solo la ripresa che si modifica e quella sotto; una sola se [lower] e [upper] sono la stessa. */
         fun pair(lower: Int, upper: Int, height: Int) = build {
             add(Kind.VIDEO, lower, height)
-            add(Kind.VIDEO, upper, height)
+            if (upper != lower) add(Kind.VIDEO, upper, height)
         }
 
         // chi è già solo nell'ultima tornerebbe dov'era

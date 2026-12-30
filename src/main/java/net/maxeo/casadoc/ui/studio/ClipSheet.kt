@@ -18,7 +18,7 @@ import net.maxeo.casadoc.video.posed
 
 /** «Modifica»: quello che si può fare al pezzo [id], di A o di un'altra traccia. Ogni novità è una riga. */
 @Composable
-internal fun ClipSheet(id: String, s: EditorSession, editor: VideoEditor, photos: PhotoEditor, sources: Sources, improve: (String) -> Unit, close: () -> Unit) {
+internal fun ClipSheet(id: String, s: EditorSession, editor: VideoEditor, photos: PhotoEditor, sources: Sources, hide: (String) -> Unit, improve: (String) -> Unit, close: () -> Unit) {
     Title(stringResource(R.string.video_clip_edit))
     s.project.poseOf(id)?.let { PoseRows(id, it, s) }
     SpeedRows(id, s, sources)
@@ -26,6 +26,10 @@ internal fun ClipSheet(id: String, s: EditorSession, editor: VideoEditor, photos
     SheetRow(ImproveIcon, stringResource(R.string.improve), stringResource(R.string.improve_detail)) {
         close()
         improve(id)
+    }
+    SheetRow(ZoneIcon, stringResource(R.string.zones_title), stringResource(R.string.zones_title_detail)) {
+        close()
+        hide(id)
     }
     PhotoEdits.find(s.project, id)?.let { PhotoRows(it, s, photos, close) }
 }

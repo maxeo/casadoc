@@ -277,7 +277,7 @@ object Edits {
         // senza un'altra ripresa sotto non c'è più niente da far vedere al posto del colore tolto
         val plain = c.effects.filter { it.kind != EffectKind.KEY }
         val other = Clip(newId(), s.file, span.from, span.to, still = c.still, sound = ClipSound(muted = true), framing = s.framingTrack(1, s.offset), pose = s.pose ?: c.pose, speed = c.speed,
-            effects = (s.effects?.filter { it.kind != EffectKind.KEY } ?: plain).map { it.copy(start = it.start + s.offset, end = it.end + s.offset) }.within(span.from, span.to))
+            effects = (s.effects?.filter { it.kind != EffectKind.KEY } ?: plain).map { it.copy(start = it.start + s.offset, end = it.end + s.offset) }.within(span.from, span.to), zones = s.zones.map { it.later(s.offset) })
         val length = other.length
         val where = p.starts[index] + c.length
         return fit(p.copy(clips = p.clips.toMutableList().apply { set(index, c.copy(second = null, framing = s.framingTrack(0, 0), effects = plain)); add(index + 1, other) },
@@ -305,7 +305,8 @@ object Edits {
         else c.copy(start = fileTime.coerceIn(0, maxOf(0, c.end - c.covers(SHORTEST))))
         val moved = changed.length - c.length
         if (moved == 0L) return p
-        val clip = changed.copy(effects = changed.effects.within(changed.start, changed.end))
+        fun reaching(zones: List<HiddenZone>) = ZoneEdits.stretched(zones, c.start, c.end, changed.start, changed.end)
+        val clip = changed.copy(effects = changed.effects.within(changed.start, changed.end), zones = reaching(changed.zones), second = changed.second?.let { it.copy(zones = reaching(it.zones)) })
         // dove si toglie o si aggiunge: in fondo al pezzo, o al suo inizio
         val from = p.starts[index] + if (end) minOf(c.length, changed.length) else 0
         fun move(t: Long) = if (t <= from) t else maxOf(from, t + moved)

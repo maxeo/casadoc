@@ -23,6 +23,10 @@ import net.maxeo.casadoc.video.Pose
 import net.maxeo.casadoc.video.SecondSpan
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.FileSpan
+import net.maxeo.casadoc.video.HiddenZone
+import net.maxeo.casadoc.video.ZoneTimes
+import net.maxeo.casadoc.studio.ZonePictures
 import net.maxeo.casadoc.video.lookAt
 import java.io.File
 
@@ -217,6 +221,8 @@ internal data class Shots(
     private val firstPose: Pose = Pose(), private val secondPose: Pose = Pose(),
     /** Vedi [VideoProject.fill]. */
     private val fill: Boolean = false,
+    /** Le zone nascoste delle due, e il tratto dei loro pezzi. */
+    private val firstHidden: FrameCache.Hidden? = null, private val secondHidden: FrameCache.Hidden? = null,
 ) {
     /** Se si può togliere un colore: solo a una ripresa che ne ha sotto un'altra. */
     val keyed get() = second != null
@@ -235,7 +241,10 @@ internal data class Shots(
         val h = if (aspect >= 1) (side / aspect).toInt().coerceAtLeast(1) else side
         val at = if (index == 0 || pair == null || second == null) at(index)
         else (SecondSpan.of(pair, sources.length(second)) ?: return null).let { secondAt.coerceIn(it.from, maxOf(it.from, it.to - 1)) }
-        return Sources.frame(file(index), at, w, h, pose(index))
+        val picture = Sources.frame(file(index), at, w, h, pose(index)) ?: return null
+        val hidden = (if (index == 0 || second == null) firstHidden else secondHidden) ?: return picture
+        val near = if (hidden.still) at..at else Sources.near(file(index), at)
+        return ZonePictures.cover(picture, ZoneTimes.around(hidden.zones, at - hidden.offset, near.first - hidden.offset, near.last - hidden.offset, hidden.from, hidden.until), shape(sources, index))
     }
 
     /** Il colore sotto [point], da 0 a 1 sul video; null se lì la ripresa davanti non c'è. Bloccante. */
@@ -261,12 +270,15 @@ internal data class Shots(
             val at = Edits.fileTime(p, index, here)
             if (o != null) return o.fileAt(here - o.at).let {
                 val below = Tracks.below(p, o.track, here)
-                Shots(below?.file ?: c.file, below?.let { b -> b.fileAt(here - b.at) } ?: at, o.file, it, o.lookAt(it), 1, null, below?.pose ?: c.pose, o.pose, p.fill)
+                Shots(below?.file ?: c.file, below?.let { b -> b.fileAt(here - b.at) } ?: at, o.file, it, o.lookAt(it), 1, null, below?.pose ?: c.pose, o.pose, p.fill,
+                    if (below != null) hidden(below, below.zones, below.still) else hidden(c, c.zones, c.still), hidden(o, o.zones, o.still))
             }
             val s = c.second
             return Shots(c.file, at, s?.file, at + (s?.offset ?: 0), s?.lookAt(at), 0, c.copy(effects = emptyList(), second = s?.copy(effects = null)).takeIf { s != null },
-                c.pose, s?.pose ?: c.pose, p.fill)
+                c.pose, s?.pose ?: c.pose, p.fill, hidden(c, c.zones, c.still), s?.let { hidden(c, it.zones, false, it.offset) })
         }
+
+        private fun hidden(span: FileSpan, zones: List<HiddenZone>, still: Boolean, offset: Long = 0) = if (zones.isEmpty()) null else FrameCache.Hidden(zones, span.start, span.end, offset, still)
     }
 }
 

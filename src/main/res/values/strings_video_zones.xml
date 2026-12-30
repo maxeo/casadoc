@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zones_title">Hide an area</string>
+    <string name="zones_title_detail">A face or a number plate, also while it moves</string>
+    <string name="zones_before">Previous frame</string>
+    <string name="zones_after">Next frame</string>
+    <string name="zones_one">Area %1$d</string>
+    <string name="zones_oval">Oval</string>
+    <string name="zones_rectangle">Rectangle</string>
+    <string name="zones_free">Freehand</string>
+    <string name="zones_draw">On the video, drag from one corner to the other of what you want to hide.</string>
+    <string name="zones_draw_free">On the video, draw around what you want to hide.</string>
+    <string name="zones_center">Put it in the middle</string>
+    <string name="zones_follow">Move ahead a little at a time: when the area is no longer in the right place, move it. Between one correction and the next it moves by itself.</string>
+    <string name="zones_outside">The area isn’t in this frame.</string>
+    <string name="zones_turn_left">Turn left</string>
+    <string name="zones_turn_right">Turn right</string>
+    <string name="zones_key_before">Previous correction</string>
+    <string name="zones_key_after">Next correction</string>
+    <string name="zones_key_remove">Remove this correction</string>
+    <string name="zones_span">Hidden from %1$s to %2$s</string>
+    <string name="zones_span_whole">Hidden for the whole clip</string>
+    <string name="zones_from">From here</string>
+    <string name="zones_to">Up to here</string>
+    <string name="zones_redraw">Redraw here</string>
+    <string name="zones_redraw_detail">Between one correction and the next the shape changes gradually</string>
+    <string name="zones_remove">Remove the area</string>
+    <string name="zones_second_gone">The other shot is no longer there</string>
+    <string name="zones_most">At most %1$d areas per clip</string>
+    <string name="zones_small">Too small: draw a larger area</string>
+    <string name="zones_span_empty">The area must end after it starts</string>
+    <string name="zones_heavy">The project is too large: this change doesn’t fit</string>
+    <string name="zones_heavy_soon">The project is almost at its maximum size</string>
+    <string name="zones_check">Check the hidden areas</string>
+    <string name="zones_document">The document contains the original videos, without the hidden areas. To really hide them, export the video.</string>
+    <string name="zones_exchange">The hidden areas don’t carry over to other programs: there everything will be visible.</string>
+    <string name="zones_share_title">Hidden areas</string>
+    <string name="zones_share_export">Export the video</string>
+    <string name="zones_share_anyway">Share anyway</string>
+</resources>

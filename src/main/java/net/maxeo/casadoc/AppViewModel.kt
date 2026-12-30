@@ -81,6 +81,7 @@ import net.maxeo.casadoc.ui.PdfEdit
 import net.maxeo.casadoc.ui.PdfFill
 import net.maxeo.casadoc.samplefiles.SampleFiles
 import net.maxeo.casadoc.ui.intro.IntroMode
+import net.maxeo.casadoc.video.ZoneEdits
 import net.maxeo.casadoc.widget.WidgetRequests
 import java.io.File
 import java.io.FilterInputStream
@@ -1195,7 +1196,14 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     /** Più documenti insieme, ognuno intero: i file come sono, gli altri come casadoc. */
-    fun shareAll(ids: Set<String>) = task { send(withContext(Dispatchers.IO) { ids.map { ShareOptions.whole(library, it, version) } }) }
+    fun shareAll(ids: Set<String>, sure: Boolean = false) = task {
+        // un video dà via le riprese com'erano, anche dove nel montaggio qualcosa è nascosto: prima si dice
+        if (!sure && withContext(Dispatchers.IO) { ids.any { library.open(it).video?.let(ZoneEdits::any) == true } }) sharingHidden = ids
+        else send(withContext(Dispatchers.IO) { ids.map { ShareOptions.whole(library, it, version) } })
+    }
+
+    /** I documenti da condividere fra cui c'è un video con zone nascoste, finché non si conferma. */
+    var sharingHidden by mutableStateOf<Set<String>?>(null)
 
     /** Il documento e la voce da salvare, mentre si sceglie dove. */
     fun rememberSave(document: String, o: ShareOption) {

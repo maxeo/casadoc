@@ -12,6 +12,7 @@ import android.graphics.Paint
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
+import android.util.LruCache
 import androidx.media3.common.MimeTypes
 import net.maxeo.casadoc.retouch.VideoSource
 import net.maxeo.casadoc.video.Pose
@@ -162,6 +163,43 @@ class Sources(private val context: Context) {
             }.getOrNull() ?: return null
             return letterbox(posed(picture, pose), w, h)
         }
+
+        private val nears = LruCache<String, LongRange>(256)
+
+        /**
+         * Gli istanti dei due fotogrammi di [file] intorno ad [at]: quello prima, o proprio lì, e quello dopo. In fondo, e all'inizio, uno solo. Se non si sanno è
+         * un errore: serve a chi deve coprire qualcosa, e non può tirare a indovinare. Bloccante.
+         */
+        fun near(file: File, at: Long): LongRange = "${file.path}:${file.length()}:${file.lastModified()}:$at".let { key -> nears.get(key) ?: readNear(file, at).also { nears.put(key, it) } }
+
+        private fun readNear(file: File, at: Long): LongRange = frames(file, at, at).let { all ->
+            val before = all.lastOrNull { it <= at }
+            val after = all.firstOrNull { it > at }
+            (before ?: checkNotNull(after) { "no frames" })..(after ?: checkNotNull(before))
+        }
+
+        /** Gli istanti dei fotogrammi di [file] da [from] a [to], in ordine, più quello prima e quello dopo. Bloccante. */
+        fun frames(file: File, from: Long, to: Long): List<Long> = MediaExtractor().run {
+            try {
+                setDataSource(file.path)
+                selectTrack((0 until trackCount).first { MimeTypes.isVideo(getTrackFormat(it).getString(MediaFormat.KEY_MIME)) })
+                seekTo(from, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                val all = ArrayList<Long>()
+                // nel file stanno nell'ordine in cui si decodificano: uno di prima può venire dopo
+                while (sampleTime >= 0) {
+                    all += sampleTime
+                    if (sampleTime > to + LATE) break
+                    if (!advance()) break
+                }
+                all.sort()
+                all.subList(maxOf(0, all.indexOfLast { it <= from }), all.indexOfFirst { it > to }.let { if (it < 0) all.size else it + 1 }).toList()
+            } finally {
+                release()
+            }
+        }
+
+        /** Quanto dopo può stare, nel file, un fotogramma che si vede prima. */
+        private const val LATE = 1_000_000L
 
         /** [b] girata e specchiata come dice [pose]. */
         fun posed(b: Bitmap, pose: Pose): Bitmap = if (!pose.changes) b else Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply {
