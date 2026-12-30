@@ -78,7 +78,7 @@ internal class PairStill(
             else if (first != null) canvas.drawBitmap(first, 0f, 0f, null)
             return out
         }
-        val span = checkNotNull(SecondSpan.of(c, lengthOf(second.file)))
+        val span = checkNotNull(SecondSpan.of(c, if (c.still) 0 else lengthOf(second.file)))
         val look = second.lookAt(at).let { if (span.missing(at - c.start)) it.copy(layout = PairLayout.FIRST) else it }
         val clear = front != null && (if (front == 1) own ?: on else on).any { it.kind == EffectKind.KEY }
         val pose = second.pose ?: c.pose

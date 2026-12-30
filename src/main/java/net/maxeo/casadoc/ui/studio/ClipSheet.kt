@@ -5,10 +5,12 @@ import androidx.compose.ui.res.stringResource
 import net.maxeo.casadoc.EditorSession
 import net.maxeo.casadoc.PhotoEditor
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.VideoEditor
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.SheetRow
 import net.maxeo.casadoc.ui.photoedit.ImproveIcon
+import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.PhotoEdits
 import net.maxeo.casadoc.video.Pose
 import net.maxeo.casadoc.video.poseOf
@@ -16,10 +18,11 @@ import net.maxeo.casadoc.video.posed
 
 /** «Modifica»: quello che si può fare al pezzo [id], di A o di un'altra traccia. Ogni novità è una riga. */
 @Composable
-internal fun ClipSheet(id: String, s: EditorSession, photos: PhotoEditor, sources: Sources, hide: (String) -> Unit, improve: (String) -> Unit, close: () -> Unit) {
+internal fun ClipSheet(id: String, s: EditorSession, editor: VideoEditor, photos: PhotoEditor, sources: Sources, hide: (String) -> Unit, improve: (String) -> Unit, close: () -> Unit) {
     Title(stringResource(R.string.video_clip_edit))
     s.project.poseOf(id)?.let { PoseRows(id, it, s) }
     SpeedRows(id, s, sources)
+    FreezeRow(id, s, editor, sources, close)
     SheetRow(ImproveIcon, stringResource(R.string.improve), stringResource(R.string.improve_detail)) {
         close()
         improve(id)
@@ -29,6 +32,18 @@ internal fun ClipSheet(id: String, s: EditorSession, photos: PhotoEditor, source
         hide(id)
     }
     PhotoEdits.find(s.project, id)?.let { PhotoRows(it, s, photos, close) }
+}
+
+/** Solo per le riprese di A: il fotogramma è quello sotto l'indicatore, che deve stare sul pezzo. */
+@Composable
+private fun FreezeRow(id: String, s: EditorSession, editor: VideoEditor, sources: Sources, close: () -> Unit) {
+    val index = s.project.clips.indexOfFirst { it.id == id && !it.still }
+    if (index < 0) return
+    val inside = Edits.clipAt(s.project, s.position) == index
+    SheetRow(Icons.Photo, stringResource(R.string.video_freeze), if (inside) null else stringResource(R.string.video_freeze_move)) {
+        close()
+        if (inside) editor.freeze(s, sources)
+    }
 }
 
 /** Il foglio resta aperto: si può girare più volte, e ogni tocco è un passo da annullare. */

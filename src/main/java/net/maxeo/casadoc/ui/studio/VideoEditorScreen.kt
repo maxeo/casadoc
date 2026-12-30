@@ -101,6 +101,8 @@ private enum class Picking { VIDEO, PHOTO, AUDIO, FIND, CAPTIONS }
 internal sealed interface Sheet {
     data object Zoom : Sheet
     data object Shape : Sheet
+    /** Come comincia e come finisce il video. */
+    data object Ends : Sheet
     data class Cut(val clip: Int) : Sheet
     data class Text(val id: String?) : Sheet
     data object Audio : Sheet
@@ -391,7 +393,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             else if (pair.open) PairBar(s, pair)
             else if (effects.open) EffectBar(s, effects)
             else if (zones.open) ZoneBar(s, zones)
-            else TopBar(s, editor, preview, missing, onClose = { say(UiText(closeNote(s))) }, onRename = { renaming = true }, onShape = { preview.pause(); sheet = Sheet.Shape }, onExport = {
+            else TopBar(s, editor, preview, missing, onClose = { say(UiText(closeNote(s))) }, onRename = { renaming = true }, onShape = { preview.pause(); sheet = Sheet.Shape }, onEnds = { preview.pause(); sheet = Sheet.Ends }, onExport = {
                 preview.pause()
                 val gap = Edits.firstMissing(s.project, missing)
                 if (gap == null) sheet = Sheet.Export
@@ -487,7 +489,7 @@ private fun EditorFrame(beside: Boolean, space: Boolean, modifier: Modifier, pic
 private fun closeNote(s: EditorSession) = if (s.document) R.string.videodoc_close_note else R.string.studio_close_note
 
 @Composable
-private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePreview, missing: Set<File>, onClose: () -> Unit, onRename: () -> Unit, onShape: () -> Unit, onExport: () -> Unit) =
+private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePreview, missing: Set<File>, onClose: () -> Unit, onRename: () -> Unit, onShape: () -> Unit, onEnds: () -> Unit, onExport: () -> Unit) =
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp, end = 8.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
         IconAction(Icons.Close, stringResource(R.string.common_close)) {
             preview.pause()
@@ -507,6 +509,7 @@ private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePrevie
             DropdownMenu(menu, { menu = false }) {
                 DropdownMenuItem({ Text(stringResource(R.string.common_rename)) }, { menu = false; onRename() })
                 DropdownMenuItem({ Text(stringResource(R.string.studio_shape)) }, { menu = false; onShape() }, enabled = s.project.clips.isNotEmpty())
+                DropdownMenuItem({ Text(stringResource(R.string.video_ends)) }, { menu = false; onEnds() }, enabled = s.project.clips.isNotEmpty())
             }
             Text(pluralStringResource(R.plurals.studio_clips, s.project.clips.size, s.project.clips.size) + " · " + stringResource(if (s.saved) R.string.studio_saved else R.string.studio_saving),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall.copy(hyphens = Hyphens.Auto), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)

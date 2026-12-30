@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_freeze">Fermo immagine</string>
+    <string name="video_freeze_move">Porta l’indicatore su questo pezzo</string>
+    <string name="video_freeze_failed">Non si riesce a leggere quel fotogramma</string>
+    <string name="video_ends">Inizio e fine</string>
+    <string name="video_ends_detail">Immagine e audio</string>
+    <string name="video_fade_from_black">Inizia dal nero</string>
+    <string name="video_fade_to_black">Finisci nel nero</string>
+    <string name="video_fade_in">Sfuma all’inizio</string>
+    <string name="video_fade_out">Sfuma alla fine</string>
+    <string name="saveas_loss_fades">Dissolvenze agli estremi: di là si comincia e si finisce di colpo</string>
+</resources>

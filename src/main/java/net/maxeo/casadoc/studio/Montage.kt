@@ -11,6 +11,7 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.effect.Brightness
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.RgbMatrix
 import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -23,6 +24,7 @@ import net.maxeo.casadoc.video.ClipSound
 import net.maxeo.casadoc.video.Effect as ClipEffect
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.EffectKind
+import net.maxeo.casadoc.video.Fades
 import net.maxeo.casadoc.video.FileSpan
 import net.maxeo.casadoc.video.Overlay
 import net.maxeo.casadoc.video.PairGeometry
@@ -136,7 +138,7 @@ internal class Montage(
         fun begun(all: List<HiddenZone>, file: File, still: Boolean, offset: Long) = if (!first || still) all else all.map { z ->
             if (z.start + offset <= 0) z else z.copy(start = minOf(z.start, frameAt(file, z.start + offset) - offset))
         }
-        return (p.clips.flatMap { c -> listOfNotNull(c.id to begun(c.zones, c.file, c.still, 0), c.second?.let { ZoneEdits.key(c.id, true) to begun(it.zones, it.file, false, it.offset) }) } +
+        return (p.clips.flatMap { c -> listOfNotNull(c.id to begun(c.zones, c.file, c.still, 0), c.second?.let { ZoneEdits.key(c.id, true) to begun(it.zones, it.file, c.still, it.offset) }) } +
             p.overlays.map { it.id to begun(it.zones, it.file, it.still, 0) }).filter { it.second.isNotEmpty() }.toMap()
     }
 
@@ -266,6 +268,8 @@ internal class Montage(
         project.clips.forEachIndexed { i, c -> if (apart(i)) sequences += audio(listOf(Heard(c.file, starts[i], c, clipAudio(c)))) }
         sequences += others()
         return Composition.Builder(sequences).apply {
+            // il suono finito, mescolato: dopo tutto il resto, e nel tempo del montaggio
+            if (project.fadeIn > 0 || project.fadeOut > 0) setEffects(Effects(listOf(fadedSound()), emptyList()))
             if (hdrToSdr) setHdrMode(toneMap)
         }.build()
     }
@@ -280,7 +284,24 @@ internal class Montage(
     /** Solo quello che si sente, senza disegnare niente; [last] riceve il suono finito. Può finire prima del montaggio, se in fondo c'è silenzio. */
     fun sound(last: AudioProcessor): Composition {
         val own = project.clips.mapIndexedNotNull { i, c -> if (c.still || c.sound.muted || !hasAudio(c.file)) null else Heard(c.file, starts[i], c, clipAudio(c)) }
-        return Composition.Builder((if (own.isEmpty()) emptyList() else listOf(audio(own))) + others()).setEffects(Effects(listOf(last), emptyList())).build()
+        val finished = listOfNotNull(fadedSound().takeIf { project.fadeIn > 0 || project.fadeOut > 0 }, last)
+        return Composition.Builder((if (own.isEmpty()) emptyList() else listOf(audio(own))) + others()).setEffects(Effects(finished, emptyList())).build()
+    }
+
+    private fun fadedSound() = FadeProcessor(project.length, project.fadeIn, project.fadeOut)
+
+    /**
+     * L'immagine che compare dal nero e ci ritorna, nel pezzo da [from] per [length]: l'ultimo passaggio di tutti, sopra le tracce e le scritte.
+     * Null se il pezzo sta tutto in mezzo.
+     */
+    private fun faded(from: Long, length: Long): Effect? {
+        val total = project.length
+        val (head, tail) = Fades.fit(total, project.fadeIn, project.fadeOut)
+        if (!(head > 0 && from < head) && !(tail > 0 && from + length > total - tail)) return null
+        return RgbMatrix { time, _ ->
+            val level = Fades.level(time, total, head, tail, PairStill.FRAME)
+            floatArrayOf(level, 0f, 0f, 0f, 0f, level, 0f, 0f, 0f, 0f, level, 0f, 0f, 0f, 0f, 1f)
+        }
     }
 
     /**
@@ -350,6 +371,8 @@ internal class Montage(
         // l'immagine già inquadrata, o già composta, riempie il fotogramma, bande comprese
         if (overs.isNotEmpty()) video += LayersEffect(overs.map { o -> layer(o, if (place == null && Tracks.restsOnFirst(project, o)) aspect(c) else null) }, watching)
         titles(i, at, piece.length)?.let { video += it }
+        // la dissolvenza agli estremi copre tutto: resta l'ultima
+        faded(at, piece.length)?.let { video += it }
         val sound = if (apart(i)) piece.copy(sound = ClipSound(muted = true)) else piece
         return item(piece, piece.file, piece.start, piece.end).setEffects(Effects(Paced.audio(c.speed) + clipAudio(sound), video)).build()
     }
@@ -374,7 +397,7 @@ internal class Montage(
     /** La disposizione del pezzo a ogni istante del montaggio; dove la seconda ripresa manca si vede solo la prima. Null se è una ripresa sola. */
     private fun pairLook(i: Int, c: Clip): ((Long) -> PairLook)? {
         val s = c.second ?: return null
-        val span = checkNotNull(SecondSpan.of(c, lengthOf(s.file)))
+        val span = checkNotNull(SecondSpan.of(c, otherLength(c, s)))
         val elapsed = local(i)
         return { time ->
             val at = c.fileAt(elapsed(time))
@@ -421,14 +444,17 @@ internal class Montage(
         }
     }
 
+    /** Quanto dura il file dell'altra ripresa; quella di una foto non ha una durata. */
+    private fun otherLength(c: Clip, s: SecondView) = if (c.still) 0 else lengthOf(s.file)
+
     /** La seconda ripresa disegnata sotto la prima; dove il suo file non arriva resta il fotogramma più vicino. */
     private fun under(i: Int, c: Clip, looks: ClipLooks): SecondEffect {
         val s = checkNotNull(c.second)
-        val span = checkNotNull(SecondSpan.of(c, lengthOf(s.file)))
+        val span = checkNotNull(SecondSpan.of(c, otherLength(c, s)))
         val elapsed = local(i)
         val look = checkNotNull(pairLook(i, c))
         val own = s.effects?.let { effects -> ClipLooks(project, i) { if (it.id == c.id) effects else it.effects } } ?: looks
-        return second(s.file, s.pose ?: c.pose, own, elapsed, look, still = false, keyed(i, c, look), null,
+        return second(s.file, s.pose ?: c.pose, own, elapsed, look, still = c.still, keyed(i, c, look), null,
             ZoneEdits.key(c.id, true).takeIf(::zoned)?.let { key -> { times -> covering(key, times.map { it - s.offset }, c.start, c.end) } }) { time -> (c.fileAt(elapsed(time)) + s.offset).coerceIn(span.from, maxOf(span.from, span.to - PairStill.FRAME)) }
     }
 

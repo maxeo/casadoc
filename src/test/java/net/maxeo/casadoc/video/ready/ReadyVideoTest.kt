@@ -1,8 +1,10 @@
 package net.maxeo.casadoc.video.ready
 
+import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairRect
+import net.maxeo.casadoc.video.ProjectNeeds
 import net.maxeo.casadoc.video.TransitionKind
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
@@ -184,6 +186,18 @@ class ReadyVideoTest {
         assertEquals(0L, p.titles.single().start)
         assertEquals(3 * s, p.titles.single().end)
         assertTrue(make(listOf(photo(1)), choices = Choices(15 * s, VideoShape.VERTICAL, "  ")).project.titles.isEmpty())
+    }
+
+    @Test fun itFadesOutAtTheEnd() {
+        val song = Song(music, 50 * s, beats(90))
+        val p = make(listOf(photo(1), video(2)), song).project
+        assertEquals(s, p.fadeOut)
+        assertEquals(0L, p.fadeIn)
+        // la musica la porta giù il video: non sfuma una seconda volta per conto suo
+        assertTrue(p.sounds.all { it.fadeOut == 0L })
+        assertEquals(listOf(CasadocFormat.EDITING), ProjectNeeds.of(p))
+        val short = make(listOf(photo(1)), choices = Choices(2 * s, VideoShape.VERTICAL)).project
+        assertEquals(short.length / 4, short.fadeOut)
     }
 
     @Test fun itIsAnOrdinaryProject() {

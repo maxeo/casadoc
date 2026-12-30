@@ -3,6 +3,7 @@ package net.maxeo.casadoc.video.ready
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.ClipSound
 import net.maxeo.casadoc.video.Edits
+import net.maxeo.casadoc.video.Fades
 import net.maxeo.casadoc.video.Framing
 import net.maxeo.casadoc.video.FramingMove
 import net.maxeo.casadoc.video.FramingTrack
@@ -135,7 +136,8 @@ object ReadyVideo {
             listOf(Title("t1", it, 0, minOf(TITLE, total), style = TitleStyle(size = 1.4f)))
         }.orEmpty()
         val project = VideoProject(id, name, dissolved, titles, song?.let { music(it, total) }.orEmpty(), shape = choices.shape)
-        return Ready(Edits.fit(project), left)
+        // il video si chiude nel nero e la musica con lui; uno cortissimo non ci passa tutto il tempo
+        return Ready(Edits.fit(project).copy(fadeOut = minOf(Fades.DEFAULT, total / 4)), left)
     }
 
     /** Quali pezzi, anche ripetuti, e quante foto o video restano fuori. */

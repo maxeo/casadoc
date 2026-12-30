@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_freeze">Fotograma congelado</string>
+    <string name="video_freeze_move">Lleva el indicador a este fragmento</string>
+    <string name="video_freeze_failed">No se puede leer ese fotograma</string>
+    <string name="video_ends">Inicio y final</string>
+    <string name="video_ends_detail">Imagen y sonido</string>
+    <string name="video_fade_from_black">Empezar desde negro</string>
+    <string name="video_fade_to_black">Terminar en negro</string>
+    <string name="video_fade_in">Fundido de entrada</string>
+    <string name="video_fade_out">Fundido de salida</string>
+    <string name="saveas_loss_fades">Fundidos: allí empieza y termina de golpe</string>
+</resources>

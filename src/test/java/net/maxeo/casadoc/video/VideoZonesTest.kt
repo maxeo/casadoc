@@ -138,6 +138,26 @@ class VideoZonesTest {
         back.clips[0].zones[0].keys.zip(zone().keys) { a, b -> near(b.x, a.x); near(b.y, a.y) }
     }
 
+    /** Il fermo ha le zone del fotogramma fotografato, ferme per quanto lo si allunga; e chi non c'è lì non c'è. */
+    @Test fun aFreezeKeepsTheZonesOfItsFrame() {
+        val gone = zone("fuori", 0, s)
+        val base = project(zone("a"), gone, clip = Clip("c", file, 0, 4 * s, second = SecondView(other, s, zones = listOf(zone("b")))))
+        val still = Freeze.insert(base, 2 * s, File("f.jpg"), File("g.jpg"), 10 * s, { "n" }, shown = 2 * s - 30_000, otherShown = 3 * s - 20_000)!!.clips[1]
+        assertTrue(still.still)
+        for ((zones, time) in listOf(still.zones to 2 * s - 30_000, still.second!!.zones to 2 * s - 20_000)) {
+            val then = zone().at(time)
+            for (at in listOf(0L, s, Edits.MAX_STILL)) zones.single().at(at).let {
+                assertEquals(then.x, it.x, 1e-4f)
+                assertEquals(then.y, it.y, 1e-4f)
+                assertEquals(then.scale, it.scale, 1e-4f)
+                assertEquals(then.turn, it.turn, 1e-3f)
+            }
+            assertTrue(ZoneEdits.sound(zones.single()))
+            assertTrue(zones.single().start == 0L && zones.single().end == Edits.MAX_STILL)
+        }
+        assertEquals("a" to "b", still.zones.single().id to still.second!!.zones.single().id)
+    }
+
     @Test fun anyZoneNeedsEncodingAndIsDeclared() {
         assertTrue(ExportPlan.plainCut(project()))
         assertEquals(emptyList<String>(), ProjectNeeds.of(project()))

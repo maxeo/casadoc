@@ -30,11 +30,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.collect.ImmutableList
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.ui.studio.FrameCache
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
+import net.maxeo.casadoc.video.Freeze
 import net.maxeo.casadoc.video.HiddenZone
 import net.maxeo.casadoc.video.Overlay
 import net.maxeo.casadoc.video.PairLayout
@@ -187,6 +189,22 @@ class ZonesDeviceTest {
     @Test fun conLeTransizioni() {
         for (kind in TransitionKind.entries) clean("passaggio-${kind.name.lowercase()}", project(clip(from, 1_400_000, zone(), id = "a"), clip(2_250_000, 3_300_000, zone(), id = "b").copy(transition = Transition(kind, 600_000))))
         clean("passaggio-veloce", project(clip(from, 2_400_000, zone(), id = "a", speed = 4f), clip(2_250_000, 2_800_000, zone(), id = "b", speed = .5f).copy(transition = Transition(TransitionKind.DISSOLVE, 400_000))))
+    }
+
+    /** Il fermo immagine, fotografato fra un fotogramma e l'altro: eredita le zone di quello che si vede, anche per l'altra ripresa. */
+    @Test fun fermoImmagine() {
+        val made = (context.applicationContext as CasadocApp).made
+        var n = 0
+        for ((name, p) in listOf("fermo" to project(clip(from, to, zone())), "fermo-veloce" to project(clip(from, 3_900_000, zone(), speed = 4f)),
+            "fermo-coppia" to project(clip(0, 2 * s, zone()).copy(second = SecondView(take, 700_000, PairLook(PairLayout.HALVES), zones = listOf(zone().later(-700_000)))))))
+            for (at in listOf(231_000L, 415_000L)) {
+                val length = sources.length(take)
+                val point = Freeze.point(p, at, length)!!
+                val picture = FreezeShot.take(context, sources, made, take, point.time)!!
+                val other = point.other?.let { FreezeShot.take(context, sources, made, take, it)!! }
+                assertTrue("la foto nuda ha il rosso", red(BitmapFactory.decodeFile(picture.path)) > 20)
+                clean("$name-$at", Freeze.insert(p, at, picture, other, length, { "f${n++}" }, sources.frameAt(take, point.time), point.other?.let { sources.frameAt(take, it) })!!)
+            }
     }
 
     @Test fun formaGiroESpecchio() {

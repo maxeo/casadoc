@@ -135,8 +135,12 @@ object Edits {
         if (clips.isEmpty()) return p
         val i = clipAt(p, at)
         val place = if (i < 0) 0 else if (at - p.starts[i] < p.clips[i].length / 2) i else i + 1
+        return insert(p, place, clips.mapIndexed { k, c -> c.copy(id = newId(), transition = if (k == 0) null else c.transition) })
+    }
+
+    /** [added] davanti al pezzo [place] di A (in fondo, se è quanti ce ne sono): quello che viene dopo si sposta avanti, e il taglio perde la sua transizione. */
+    internal fun insert(p: VideoProject, place: Int, added: List<Clip>): VideoProject {
         val where = p.starts.getOrElse(place) { p.length }
-        val added = clips.mapIndexed { k, c -> c.copy(id = newId(), transition = if (k == 0) null else c.transition) }
         val length = added.sumOf { it.length }
         val list = p.clips.toMutableList()
         if (place < list.size) list[place] = list[place].copy(transition = null)
@@ -272,7 +276,7 @@ object Edits {
         if (span.shown == 0L) return p
         // senza un'altra ripresa sotto non c'è più niente da far vedere al posto del colore tolto
         val plain = c.effects.filter { it.kind != EffectKind.KEY }
-        val other = Clip(newId(), s.file, span.from, span.to, sound = ClipSound(muted = true), framing = s.framingTrack(1, s.offset), pose = s.pose ?: c.pose, speed = c.speed,
+        val other = Clip(newId(), s.file, span.from, span.to, still = c.still, sound = ClipSound(muted = true), framing = s.framingTrack(1, s.offset), pose = s.pose ?: c.pose, speed = c.speed,
             effects = (s.effects?.filter { it.kind != EffectKind.KEY } ?: plain).map { it.copy(start = it.start + s.offset, end = it.end + s.offset) }.within(span.from, span.to), zones = s.zones.map { it.later(s.offset) })
         val length = other.length
         val where = p.starts[index] + c.length
@@ -353,7 +357,8 @@ object Edits {
         fun covers(end: Long) = length + SHORTEST >= end
         return p.clips.filter { it.file == file }.all { if (it.still) photo else !photo && info.width > 0 && covers(it.end) } &&
             // la seconda ripresa può essere più corta: dove finisce resta la prima
-            p.clips.none { it.second?.file == file && (photo || info.width <= 0) } &&
+            // l'altra ripresa di un fermo immagine è una foto
+            p.clips.none { it.second?.file == file && (if (it.still) !photo else photo || info.width <= 0) } &&
             p.overlays.filter { it.file == file }.all { if (it.still) photo else !photo && info.width > 0 && covers(it.end) } &&
             p.sounds.filter { it.file == file }.all { info.audio && covers(it.end) }
     }

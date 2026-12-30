@@ -17,6 +17,7 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.createVideo
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.studio.FreezeShot
 import net.maxeo.casadoc.studio.MontageExport
 import net.maxeo.casadoc.studio.SaveEstimate
 import net.maxeo.casadoc.studio.Sources
@@ -25,6 +26,7 @@ import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.ui.files.FileJobs
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Edits
+import net.maxeo.casadoc.video.Freeze
 import net.maxeo.casadoc.video.History
 import net.maxeo.casadoc.video.Overlay
 import net.maxeo.casadoc.video.PhotoEdits
@@ -326,6 +328,46 @@ class VideoEditor(private val model: AppViewModel) {
             val id = app.made.using { app.library.createVideo(project, project.name.ifBlank { tr(R.string.common_video) }, folder, take = false, progress, studio::cover) }
             app.changed()
             Notice(UiText(R.string.videodoc_saved), document = id)
+        }
+    }
+
+    /** Il fotogramma sotto l'indicatore diventa una foto lì (vedi [Freeze]): un passo solo da annullare. */
+    fun freeze(s: EditorSession, sources: Sources) {
+        model.task {
+            val p = s.project
+            val at = s.position
+            var shown: Long? = null
+            var otherShown: Long? = null
+            val made = withContext(Dispatchers.IO) {
+                // la durata del secondo file serve solo a una ripresa a due camere
+                val second = p.clips.getOrNull(Edits.clipAt(p, at))?.takeIf { !it.still }?.second
+                val length = second?.let { sources.length(it.file) } ?: 0
+                val point = Freeze.point(p, at, length) ?: return@withContext null to length
+                val picture = FreezeShot.take(app, sources, app.made, point.file, point.time)
+                val other = point.other?.let { FreezeShot.take(app, sources, app.made, second!!.file, it) }
+                if (picture == null || point.other != null && other == null) {
+                    app.made.unused(listOfNotNull(picture, other))
+                    return@withContext null to length
+                }
+                // quando comincia ognuno dei due fotogrammi: è quello che vede chi copre
+                shown = sources.frameAt(point.file, point.time)
+                otherShown = point.other?.let { sources.frameAt(second!!.file, it) }
+                (picture to other) to length
+            }
+            val (pictures, length) = made
+            if (pictures == null) return@task model.say(UiText(R.string.video_freeze_failed))
+            val (picture, other) = pictures
+            // intanto si è cambiato qualcosa: il fermo finirebbe nel posto sbagliato
+            val next = if (session === s && s.project == p) Freeze.insert(p, at, picture, other, length, VideoProjects::newId, shown, otherShown) else null
+            if (next == null) {
+                withContext(Dispatchers.IO) { app.made.unused(listOfNotNull(picture, other)) }
+                return@task
+            }
+            val before = p.clips.mapTo(HashSet()) { it.id }
+            val index = next.clips.indexOfFirst { it.still && it.id !in before }
+            s.clear()
+            s.step(next)
+            s.position = s.project.starts[index]
         }
     }
 

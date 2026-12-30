@@ -86,7 +86,7 @@ data class ExportPlan(val width: Int, val height: Int, val bitrate: Long, val by
         /** Solo un tratto di un file, senza nient'altro: si può copiare senza ricomprimere. */
         fun plainCut(p: VideoProject): Boolean {
             val c = p.clips.singleOrNull() ?: return false
-            return !c.still && c.made == null && c.zones.isEmpty() && c.second == null && c.framing == null && !c.pose.changes && c.speed == 1f && p.shape == null && !p.fill && c.effects.isEmpty() && c.sound == ClipSound() && p.titles.isEmpty() && p.sounds.isEmpty() &&
+            return !c.still && c.made == null && c.zones.isEmpty() && c.second == null && c.framing == null && !c.pose.changes && c.speed == 1f && p.shape == null && !p.fill && p.fadeIn == 0L && p.fadeOut == 0L && c.effects.isEmpty() && c.sound == ClipSound() && p.titles.isEmpty() && p.sounds.isEmpty() &&
                 p.overlays.isEmpty() && !p.hiddenFirst && !p.mutedFirst
         }
 
