@@ -89,7 +89,10 @@ class FrameEditTest : SmokeBase() {
         return shown()
     }
 
-    private fun shown() = screen.wait("l'editor di foto", 60) { model.photoEditor.session }.also { screen.find(R.string.photoedit_layers) }
+    /** L'editor di foto, quando il fotogramma si vede. */
+    private fun shown() = screen.wait("l'editor di foto", 60) { model.photoEditor.session }.also { screen.find(R.string.photoedit_layers); picture() }
+
+    private fun picture() = screen.wait("il fotogramma sullo schermo", 60) { true.takeIf { screen.share(Samples.GREEN) > .03f } }
 
     /** Una scritta blu in alto a sinistra. */
     private fun write(s: PhotoSession) {
@@ -126,17 +129,19 @@ class FrameEditTest : SmokeBase() {
         val s = open()
         val before = s.project
         screen.press(R.string.video_clip_edit)
-        screen.find(R.string.video_frame_edit)
+        screen.reach(screen.text(R.string.video_frame_edit))
         shot("menu")
         screen.press(R.string.video_frame_edit)
         val e = shown()
         // la misura non si cambia: tornerebbe storto
         assertFalse(screen.contains(screen.text(R.string.photoedit_size)) || screen.contains(screen.text(R.string.retouch_crop)))
         write(e)
+        screen.wait("la scritta sullo schermo") { true.takeIf { screen.share(Samples.BLUE) > .002f } }
         shot("editor")
         finish()
         // la prima volta si dice che resta fermo
         screen.find(R.string.video_frame_still)
+        picture()
         shot("avviso")
         val patch = s.project.clips[0].patches.single()
         assertEquals(shots, patch.file.parentFile)
@@ -295,6 +300,8 @@ class FrameEditTest : SmokeBase() {
             for ((name, wm) in listOf("stretto" to Triple("720x1280", "360", "2.0"), "tablet" to Triple("1600x2560", "320", "1.0"))) {
                 screen.shell("wm size ${wm.first}"); screen.shell("wm density ${wm.second}"); screen.shell("settings put system font_scale ${wm.third}")
                 val s = open()
+                // la proposta degli strumenti rapidi, qui, coprirebbe tutto il fotogramma
+                main { model.photoEditor.dot(false) }
                 write(frame())
                 shot("$name-editor")
                 finish()

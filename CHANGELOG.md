@@ -39,6 +39,7 @@ The section of a version becomes the notes of its GitHub release.
 - A photo taken with the camera to attach to a document is no longer lost when it can't be written, for example with no space left: you get the message and the photo stays there to try again
 - A rare closing of the app is fixed, which could happen when the read-aloud voice was first prepared while a screen was being drawn
 - With large text on a narrow screen, the bar that appears when you select things no longer writes the count one letter per line and no longer covers the list: the buttons go below it
+- With large text on a narrow screen, the offer of the quick tools no longer covers the photo in the advanced editor, and the controls for hiding or keeping an area of a video no longer end up off the screen
 - In the book reader, with large text on a narrow screen, how much of the book you have read no longer wraps at every letter
 - With large text on a narrow screen, the titles of “Hide data”, “Collage” and photo editing are no longer cut to a few letters: the buttons go below them
 - Sharing a folder of an archive with more files than are shown now says that not everything is included, as extracting already did

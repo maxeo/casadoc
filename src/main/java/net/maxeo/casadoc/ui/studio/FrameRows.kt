@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.EditorSession
 import net.maxeo.casadoc.PhotoEditor
@@ -44,9 +45,13 @@ internal fun FrameSheet(sheet: Sheet.Frame, s: EditorSession, photos: PhotoEdito
     Title(stringResource(R.string.video_frame_number, i + 1))
     if (shown == null) Note(stringResource(R.string.video_frame_out))
     if (PatchEdits.covered(piece, patch)) Note(stringResource(R.string.video_frame_covered))
-    // il fotogramma sotto l'indicatore può essere cominciato un po' prima
     val here = piece.time(s.position)
-    val frame by produceState<Long?>(null, here) { value = here?.let { withContext(Dispatchers.IO) { sources.frameAt(piece.file, it) } } }
+    val scope = rememberCoroutineScope()
+    // il fotogramma sotto l'indicatore può essere cominciato un po' prima; si cerca quando si preme, se no può essere ancora quello di dov'era l'indicatore
+    fun cut(end: Boolean) = here?.let { time -> scope.launch {
+        val f = withContext(Dispatchers.IO) { sources.frameAt(piece.file, time) }
+        s.step(if (end) PatchEdits.bounds(s.project, sheet.clip, sheet.patch, end = PatchEdits.until(f)) else PatchEdits.bounds(s.project, sheet.clip, sheet.patch, start = f))
+    } }
     if (shown != null) for (end in listOf(false, true)) {
         val name = stringResource(if (end) R.string.video_frame_end else R.string.video_frame_start)
         // coi caratteri grandi i pulsanti vanno sotto
@@ -58,8 +63,7 @@ internal fun FrameSheet(sheet: Sheet.Frame, s: EditorSession, photos: PhotoEdito
                     OutlinedButton({ s.step(PatchEdits.nudge(s.project, sheet.clip, sheet.patch, end, if (more) STEP else -STEP)) },
                         Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$name $amount" }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text(amount) }
                 }
-                OutlinedButton({ frame?.let { f -> s.step(if (end) PatchEdits.bounds(s.project, sheet.clip, sheet.patch, end = PatchEdits.until(f)) else PatchEdits.bounds(s.project, sheet.clip, sheet.patch, start = f)) } },
-                    Modifier.heightIn(min = 48.dp), enabled = frame != null, contentPadding = PaddingValues(horizontal = 12.dp)) { Text(stringResource(if (end) R.string.zones_to else R.string.zones_from)) }
+                OutlinedButton({ cut(end) }, Modifier.heightIn(min = 48.dp), enabled = here != null, contentPadding = PaddingValues(horizontal = 12.dp)) { Text(stringResource(if (end) R.string.zones_to else R.string.zones_from)) }
             }
         }
     }

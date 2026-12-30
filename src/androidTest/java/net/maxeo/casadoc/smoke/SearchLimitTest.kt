@@ -40,7 +40,7 @@ class SearchLimitTest : SmokeBase() {
         // la ricerca dopo, più stretta, sta tutta nell'elenco
         screen.write("$tag-000")
         screen.gone(notice)
-        screen.find(one(1).name)
+        screen.reach(one(1).name)
     }
 
     private companion object {

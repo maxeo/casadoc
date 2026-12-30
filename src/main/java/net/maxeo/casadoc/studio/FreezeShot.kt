@@ -9,6 +9,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.inspector.FrameExtractor
 import net.maxeo.casadoc.library.MadeFiles
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.video.ExportPlan
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -37,7 +39,7 @@ object FreezeShot {
             FrameExtractor.Builder(context, MediaItem.fromUri(Uri.fromFile(file))).setSeekParameters(SeekParameters.EXACT).build().use {
                 it.getFrame(frame).get(WAIT_SECONDS, TimeUnit.SECONDS).bitmap
             }
-        }.getOrNull() ?: return null
+        }.onFailure { AppLog.error("CasadocStudio", LogEvent.TRIM, it) }.getOrNull() ?: return null
         val scale = minOf(1f, ExportPlan.PHOTO_SHORT_SIDE.toFloat() / minOf(picture.width, picture.height), ExportPlan.PHOTO_LONG_SIDE.toFloat() / maxOf(picture.width, picture.height))
         return if (scale < 1) Bitmap.createScaledBitmap(picture, (picture.width * scale).roundToInt(), (picture.height * scale).roundToInt(), true) else picture
     }

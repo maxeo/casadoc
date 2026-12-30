@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -633,7 +634,8 @@ private fun Controls(s: EditorSession, preview: MontagePreview, zones: ZoneEditi
         val style = MaterialTheme.typography.labelLarge
         val project = zones.project ?: s.project
         val position = if (zones.open) zones.position else s.position
-        Text("${clock(position)} / ${clock(project.length)}", Modifier.weight(1f), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // coi caratteri molto grandi cresce meno: andrebbe a capo a ogni cifra, e i comandi sotto uscirebbero dallo schermo
+        Text("${clock(position)} / ${clock(project.length)}", Modifier.weight(1f), fontSize = style.fontSize * minOf(1f, 1.3f / LocalDensity.current.fontScale), lineHeight = 1.3.em, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
         IconAction(PrevIcon, stringResource(R.string.studio_previous_edit), enabled = enabled) {
             preview.pause()
             seek(Edits.previous(project, position))

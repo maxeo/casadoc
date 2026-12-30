@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -140,7 +142,10 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
                     MenuAction(Icons.Photo, tr(R.string.photoedit_take_photo)) { model.camera.layer() },
                     if (project.layers.size > 1) MenuAction(Icons.Merge, tr(R.string.photoedit_merge_all)) { editor.merge(project.layers, project.layers.first()) } else null,
                 ))
-                Button({ save(false) }, Modifier.heightIn(min = 48.dp), enabled = !editor.saving && session.waiting.isEmpty()) { Text(stringResource(if (clip) R.string.video_photo_done else R.string.common_save), maxLines = 1) }
+                Button({ save(false) }, Modifier.heightIn(min = 48.dp), enabled = !editor.saving && session.waiting.isEmpty(), contentPadding = PaddingValues(horizontal = 16.dp)) {
+                    // accanto agli altri pulsanti c'è poco posto: coi caratteri molto grandi cresce meno
+                    Text(stringResource(if (clip) R.string.video_photo_done else R.string.common_save), fontSize = MaterialTheme.typography.labelLarge.fontSize * minOf(1f, 1.3f / LocalDensity.current.fontScale), maxLines = 1)
+                }
             }
             BoxWithConstraints(Modifier.weight(1f)) {
                 val wide = maxWidth > maxHeight * 1.1f || maxWidth >= 840.dp
@@ -321,10 +326,10 @@ private fun ToolItem(icon: ImageVector, label: String, on: Boolean, action: Modi
     }
 }
 
-/** La prima volta il pallino si propone, con una riga che dice a che cosa serve. */
+/** La prima volta il pallino si propone, con una riga che dice a che cosa serve. Coi caratteri grandi scorre: la foto e gli strumenti si devono vedere. */
 @Composable
 private fun DotOffer(editor: PhotoEditor) = Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 10.dp)) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * .3f).dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Icon(QuickIcon, null, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.photoedit_dot), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
