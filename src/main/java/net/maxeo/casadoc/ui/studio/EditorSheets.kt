@@ -64,7 +64,7 @@ internal fun EditorSheet(
             is Sheet.Text -> TextSheet(sheet.id, s, say, close)
             Sheet.Audio -> AudioSheet(s, open, pick, voice)
             is Sheet.Move -> MoveSheet(sheet.held, s, move, close)
-            is Sheet.Clip -> ClipSheet(sheet.id, s, photos, close)
+            is Sheet.Clip -> ClipSheet(sheet.id, s, photos, sources, close)
             is Sheet.OverSound -> OverSoundSheet(sheet.id, s)
             is Sheet.Music -> MusicSheet(sheet.id, s, sources, close)
             Sheet.Add -> AddSheet(editor, pick, voice.takeIf { s.project.clips.isNotEmpty() }, close)

@@ -133,7 +133,7 @@ class TracksDeviceTest {
                 override fun onPlayerError(error: PlaybackException) { problem.set(error); ended.countDown() }
             })
             player.setVideoSurface(reader.surface, size)
-            player.setComposition(Montage(p, size.width, size.height, { f, t, pose -> Sources.frame(f, t, size.width, size.height, pose) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, sources::audio, live = true,
+            player.setComposition(Montage(p, size.width, size.height, { f, t, pose -> Sources.frame(f, t, size.width, size.height, pose) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, sources::audio, sources::frameAt, live = true,
                 watching = LayersEffect.Watching(pace, { true }, { if (it) slowed.incrementAndGet() })).build())
             player.prepare()
             player.play()

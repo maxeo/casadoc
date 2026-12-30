@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_speed_length">Dauer: %1$s</string>
+    <string name="video_speed_jerky">Bei starker Verlangsamung kann die Bewegung ruckeln.</string>
+    <string name="video_speed_sound">Bei dieser Geschwindigkeit kann er seltsam klingen</string>
+</resources>

@@ -313,6 +313,21 @@ class ExchangeRoundTripTest {
         for (format in ExchangeFormat.entries) assertEquals(emptyList<Loss>(), export(VideoProject("p", "", listOf(Clip("1", video("b.mp4"), 0, s))), format).losses)
     }
 
+    /** Di là la velocità non passa: i pezzi vanno a velocità normale, dentro il loro file, e si dice quanti sono. */
+    @Test fun laVelocitaSiPerdeESiDice() {
+        val a = video("a.mp4")
+        val p = VideoProject("p", "", listOf(Clip("1", a, 0, 2 * s, speed = .5f), Clip("2", a, 5 * s, 9 * s), Clip("3", a, 0, 4 * s, speed = 4f)),
+            overlays = listOf(Overlay("o", a, 4 * s, 20 * s, 21 * s, speed = 2f)))
+        for (format in ExchangeFormat.entries) {
+            val e = export(p, format)
+            assertEquals(3, e.losses.single { it.kind == LossKind.SPEED }.count)
+            val back = back(zip(e)).project
+            assertEquals(listOf(2 * s, 4 * s, 4 * s), back.clips.map { it.length })
+            assertEquals(listOf(2 * s to s), back.overlays.map { it.at to it.length })
+            assertTrue((back.clips.map { it.speed } + back.overlays.map { it.speed }).all { it == 1f })
+        }
+    }
+
     @Test fun tracceNascosteEMute() {
         val a = video("a.mp4")
         val b = video("b.mp4")

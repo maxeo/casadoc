@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_speed_length">时长：%1$s</string>
+    <string name="video_speed_jerky">放得很慢时，动作可能会显得卡顿。</string>
+    <string name="video_speed_sound">在此速度下，声音可能听起来不自然</string>
+</resources>

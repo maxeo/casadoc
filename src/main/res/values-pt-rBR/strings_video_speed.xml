@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_speed_length">Dura %1$s</string>
+    <string name="video_speed_jerky">Se você desacelerar muito, o movimento pode ficar aos trancos.</string>
+    <string name="video_speed_sound">Nesta velocidade, ele pode soar estranho</string>
+</resources>

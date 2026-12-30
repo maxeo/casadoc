@@ -9,6 +9,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import androidx.media3.common.MimeTypes
@@ -89,6 +90,23 @@ class Sources(private val context: Context) {
 
     /** Quanto dura il file, in microsecondi; 0 se non si sa. Bloccante, la prima volta. */
     fun length(file: File): Long = lengths.getOrPut(key(file)) { readLength(file) }
+
+    private val firsts = ConcurrentHashMap<Pair<String, Long>, Long>()
+
+    /** L'istante del fotogramma di [file] che si vede ad [at]: il suo, o l'ultimo prima; [at] se non si sa. Bloccante. */
+    fun frameAt(file: File, at: Long): Long = firsts.getOrPut(key(file) to at) { runCatching { readFrame(file, at) }.getOrNull() ?: at }
+
+    private fun readFrame(file: File, at: Long): Long? = VideoSource.read(context, file) { x ->
+        x.selectTrack((0 until x.trackCount).first { MimeTypes.isVideo(x.getTrackFormat(it).getString(MediaFormat.KEY_MIME)) })
+        x.seekTo(at, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        var best: Long? = null
+        // nel file stanno nell'ordine in cui si decodificano: uno di prima può venire dopo
+        while (x.sampleTime in 0..at + 1_000_000) {
+            if (x.sampleTime <= at && x.sampleTime > (best ?: -1)) best = x.sampleTime
+            if (!x.advance()) break
+        }
+        best
+    }
 
     private fun readLength(file: File): Long = runCatching {
         MediaMetadataRetriever().run {

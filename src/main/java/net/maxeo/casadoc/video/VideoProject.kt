@@ -82,6 +82,8 @@ data class Clip(
     val made: MadePhoto? = null,
     /** Vale anche per l'altra ripresa. */
     val pose: Pose = Pose(),
+    /** Vale anche per l'altra ripresa; una foto va sempre a 1. */
+    override val speed: Float = 1f,
 ) : FileSpan {
     /** I file che servono a questo pezzo. */
     val files get() = listOfNotNull(file, second?.file) + made?.files.orEmpty()
@@ -133,6 +135,8 @@ data class Overlay(
     /** Come in [Clip.made]. */
     val made: MadePhoto? = null,
     val pose: Pose = Pose(),
+    /** Come in [Clip.speed]. */
+    override val speed: Float = 1f,
 ) : PairTrack, FileSpan {
     val files get() = listOf(file) + made?.files.orEmpty()
 

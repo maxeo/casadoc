@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_speed_length">Lasts %1$s</string>
+    <string name="video_speed_jerky">Very slow motion can look jerky.</string>
+    <string name="video_speed_sound">At this speed it can sound odd</string>
+</resources>

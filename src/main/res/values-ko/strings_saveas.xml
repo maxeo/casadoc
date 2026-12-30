@@ -34,6 +34,7 @@
     <string name="saveas_loss_slanted_split">두 화면 사이의 비스듬한 선: 똑바로 바뀝니다</string>
     <string name="saveas_loss_composite">아래 화면이 줄어드는 배치: 원래 크기로 남습니다</string>
     <string name="saveas_loss_turn">회전하거나 반전한 클립: 다른 앱에서는 원래대로 보입니다</string>
+    <string name="saveas_loss_speed">속도를 바꾼 클립: 다른 앱에서는 보통 속도로 재생됩니다</string>
     <string name="saveas_loss_transition_kind">디졸브로 바뀌는 전환</string>
     <string name="saveas_loss_transition_shortened">짧아진 디졸브: 가장자리에 동영상이 더 없습니다</string>
     <string name="saveas_loss_transition_dropped">제거된 전환: 가장자리에 동영상이 더 없습니다</string>

@@ -100,7 +100,7 @@ internal class PairStill(
         // le foto non hanno una durata: valgono quanto il pezzo
         // quello che c'è sotto è già composto: niente pose né riempimento, che valgono solo per il pezzo sopra
         val still = PairStill(width, height, { file, t, pose -> if (file == BELOW) below else frame(file, t, pose) }, { if (it == BELOW) aspect else aspectOf(it) }, { if (o.still) o.end else lengthOf(it) }, fill = fill)
-        return still.of(Clip(o.id, BELOW, o.start, o.end, second = o.under(o, o.at)), time)
+        return still.of(Clip(o.id, BELOW, o.start, o.end, second = o.under(o, o.at), speed = o.speed), time)
     }
 
     /** Con la maschera sfumata le due riprese si mescolano punto per punto, con la formula dello shader. */

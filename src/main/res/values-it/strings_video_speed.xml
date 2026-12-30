@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_speed_length">Dura %1$s</string>
+    <string name="video_speed_jerky">Se rallenti molto, il movimento può vedersi a scatti.</string>
+    <string name="video_speed_sound">A questa velocità può sentirsi strano</string>
+</resources>

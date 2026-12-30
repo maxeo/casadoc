@@ -2,10 +2,12 @@ package net.maxeo.casadoc.video.exchange
 
 import net.maxeo.casadoc.video.ClipLooks
 import net.maxeo.casadoc.video.ClipSound
+import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.ExportPlan
 import net.maxeo.casadoc.video.Framing
+import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.PairGeometry
 import net.maxeo.casadoc.video.PairRect
 import net.maxeo.casadoc.video.PairBorder
@@ -59,7 +61,14 @@ internal class OutTimeline(
 
         fun of(p: VideoProject, info: (File) -> MediaInfo?, losses: Tally<LossKind>, name: String = p.name): OutTimeline {
             require(p.clips.isNotEmpty())
-            return Builder(p, info, losses, name).build()
+            losses.add(LossKind.SPEED, p.clips.count { it.speed != 1f } + p.overlays.count { it.speed != 1f })
+            return Builder(plain(p), info, losses, name).build()
+        }
+
+        /** Tutto a velocità normale: così ogni pezzo sta ancora dentro il suo file. */
+        private fun plain(p: VideoProject): VideoProject {
+            val first = p.clips.indices.fold(p) { q, i -> Edits.speed(q, i, 1f) }
+            return p.overlays.fold(first) { q, o -> OverlayEdits.speed(q, o.id, 1f) }
         }
     }
 

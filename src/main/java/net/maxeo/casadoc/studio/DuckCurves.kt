@@ -38,9 +38,9 @@ class DuckCurves(private val curve: DuckCurve?) {
 
         /** Dove si può sentire qualcuno che parla: le tracce video e le voci registrate, coi loro vuoti; quello che è muto conta come silenzio. */
         fun voices(project: VideoProject): List<List<VoicePiece>> {
-            val first = project.clips.map { VoicePiece(it.file, it.start, it.end, it.still || it.sound.muted || project.mutedFirst) }
+            val first = project.clips.map { VoicePiece(it.file, it.start, it.end, it.still || it.sound.muted || project.mutedFirst, it.speed) }
             // quello che avanza oltre la fine di A non si sente
-            fun piece(file: File, at: Long, span: FileSpan, muted: Boolean) = at to VoicePiece(file, span.start, minOf(span.end, span.fileAt(maxOf(0, project.length - at))), muted)
+            fun piece(file: File, at: Long, span: FileSpan, muted: Boolean) = at to VoicePiece(file, span.start, minOf(span.end, span.fileAt(maxOf(0, project.length - at))), muted, span.speed)
             val overlays = project.overlays.filter { it.track !in project.mutedTracks }.groupBy({ it.track }) { piece(it.file, it.at, it, it.still || it.sound.muted) }
             val recorded = project.sounds.filter { it.recorded && it.track !in project.mutedSounds }.groupBy({ it.track }) { piece(it.file, it.at, it, false) }
             return listOf(first) + (overlays.values + recorded.values).map(::spaced)

@@ -10,9 +10,10 @@ import net.maxeo.casadoc.video.sound.Ducking
 import net.maxeo.casadoc.video.sound.VoiceMeter
 import java.io.File
 import java.util.concurrent.CancellationException
+import kotlin.math.ceil
 
-/** Un pezzo del montaggio da ascoltare: da [start] a [end] di [file], in µs. Muto, senza audio o una foto conta come silenzio. */
-data class VoicePiece(val file: File, override val start: Long, override val end: Long, val muted: Boolean = false) : FileSpan
+/** Un pezzo del montaggio da ascoltare: da [start] a [end] di [file], in µs, alla velocità [speed]. Muto, senza audio o una foto conta come silenzio. */
+data class VoicePiece(val file: File, override val start: Long, override val end: Long, val muted: Boolean = false, override val speed: Float = 1f) : FileSpan
 
 object VoiceLevels {
     /**
@@ -24,6 +25,12 @@ object VoiceLevels {
         val levels = tracks.map { levels(context, it, ensureActive) }
         // fra le strisce che suonano insieme conta la voce più forte
         return Ducking.curve(FloatArray(levels.maxOf { it.size }) { i -> levels.maxOf { it.getOrElse(i) { VoiceMeter.SILENCE } } })
+    }
+
+    /** I livelli misurati alla velocità normale, come cadono andando a [speed]; accelerando, di quelli che finiscono insieme vale il più forte. */
+    internal fun paced(levels: FloatArray, speed: Float): FloatArray = if (speed == 1f || levels.isEmpty()) levels else FloatArray(ceil(levels.size / speed).toInt()) { i ->
+        val from = (i * speed).toInt().coerceAtMost(levels.lastIndex)
+        (from..maxOf(from, ceil((i + 1) * speed).toInt() - 1).coerceAtMost(levels.lastIndex)).maxOf { levels[it] }
     }
 
     private fun levels(context: Context, pieces: List<VoicePiece>, ensureActive: () -> Unit): FloatArray {
@@ -54,7 +61,7 @@ object VoiceLevels {
                         }
                         meter!!.add(mono, 0, frames)
                     }
-                    meter?.levels()?.let { got ->
+                    meter?.levels()?.let { paced(it, piece.speed) }?.let { got ->
                         val n = minOf(got.size, want - count).coerceAtLeast(0)
                         got.copyInto(levels, count, 0, n)
                         count += n

@@ -32,9 +32,12 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.media.SpeedScale
 import kotlin.math.roundToInt
 
-/** La scelta della velocità, uguale per tutti i lettori: il valore con − e +, il cursore, e una riga di velocità pronte. */
+/**
+ * La scelta della velocità, uguale per tutti i lettori: il valore con − e +, il cursore, e una riga di velocità pronte. Con [live] cambia già mentre si trascina
+ * il cursore; se no solo quando lo si lascia.
+ */
 @Composable
-fun SpeedPicker(speed: Float, scale: SpeedScale, onChange: (Float) -> Unit) {
+fun SpeedPicker(speed: Float, scale: SpeedScale, onChange: (Float) -> Unit, live: Boolean = true) {
     var shown by remember { mutableFloatStateOf(speed) }
     var waiting by remember { mutableStateOf(false) }
     val change by rememberUpdatedState(onChange)
@@ -46,7 +49,7 @@ fun SpeedPicker(speed: Float, scale: SpeedScale, onChange: (Float) -> Unit) {
     LaunchedEffect(speed) { if (!waiting) shown = speed }
     // la voce per cambiare velocità ricomincia la frase: mentre si trascina o si tocca più volte si aspetta un momento
     LaunchedEffect(shown, waiting) {
-        if (!waiting) return@LaunchedEffect
+        if (!waiting || !live) return@LaunchedEffect
         delay(PAUSE)
         apply()
     }
@@ -56,7 +59,10 @@ fun SpeedPicker(speed: Float, scale: SpeedScale, onChange: (Float) -> Unit) {
         shown = x
         waiting = true
     }
-    val value = @Composable { modifier: Modifier -> Value(shown, scale, modifier) { choose(scale.next(shown, it)) } }
+    val value = @Composable { modifier: Modifier -> Value(shown, scale, modifier) {
+        choose(scale.next(shown, it))
+        if (!live) apply()
+    } }
     val slider = @Composable { modifier: Modifier -> SpeedSlider(shown, scale, modifier, ::apply, ::choose) }
     val window = LocalConfiguration.current
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {

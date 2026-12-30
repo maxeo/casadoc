@@ -32,6 +32,7 @@ object Edits {
         val i = clipAt(p, at)
         if (i < 0) return null
         val c = p.clips[i]
+        // le due parti insieme durano quanto il pezzo, o un milionesimo di secondo meno
         val cut = c.fileAt(at - p.starts[i])
         val first = c.copy(end = cut, effects = c.effects.within(c.start, cut))
         val second = c.copy(id = newId(), start = cut, effects = c.effects.within(cut, c.end), transition = null)
@@ -167,7 +168,7 @@ object Edits {
 
     /** L'effetto [kind] che copre tutto il tratto da [a] a [b], sempre uguale; null se non c'è. */
     fun effectOver(p: VideoProject, a: Long, b: Long, kind: EffectKind): Effect? =
-        effectRuns(p).find { it.kind == kind && it.start <= a + 1 && it.end >= b - 1 }?.style
+        effectRuns(p).find { it.kind == kind && it.start <= a + Speed.SLACK && it.end >= b - Speed.SLACK }?.style
 
     /** Come [effect]; se è un aspetto già pronto, gli altri nel tratto se ne vanno. */
     fun choose(p: VideoProject, a: Long, b: Long, effect: Effect): VideoProject {
@@ -201,7 +202,7 @@ object Edits {
                 val a = starts[i] + c.elapsedAt(x.start).coerceAtLeast(0)
                 val b = starts[i] + c.elapsedAt(x.end).coerceAtMost(c.length)
                 if (b <= a) continue
-                val joined = runs.indexOfLast { abs(it.end - a) <= 1 && it.style.sameStyle(x) }
+                val joined = runs.indexOfLast { abs(it.end - a) <= Speed.SLACK && it.style.sameStyle(x) }
                 if (joined >= 0) runs[joined] = runs[joined].copy(end = b) else runs += EffectRun(x.kind, a, b, x.during(0, 0))
             }
         }
@@ -271,7 +272,7 @@ object Edits {
         if (span.shown == 0L) return p
         // senza un'altra ripresa sotto non c'è più niente da far vedere al posto del colore tolto
         val plain = c.effects.filter { it.kind != EffectKind.KEY }
-        val other = Clip(newId(), s.file, span.from, span.to, sound = ClipSound(muted = true), framing = s.framingTrack(1, s.offset), pose = s.pose ?: c.pose,
+        val other = Clip(newId(), s.file, span.from, span.to, sound = ClipSound(muted = true), framing = s.framingTrack(1, s.offset), pose = s.pose ?: c.pose, speed = c.speed,
             effects = (s.effects?.filter { it.kind != EffectKind.KEY } ?: plain).map { it.copy(start = it.start + s.offset, end = it.end + s.offset) }.within(span.from, span.to))
         val length = other.length
         val where = p.starts[index] + c.length
@@ -316,6 +317,30 @@ object Edits {
                 else it
             },
             overlays = if (moved < 0) p.overlays.withoutSpan(from, from - moved, from - moved >= p.length) else p.overlays.pushed(from, moved)))
+    }
+
+    /**
+     * Il pezzo [index] di A va a [speed], o il più vicino possibile senza diventare troppo corto. Effetti e movimenti restano sul loro punto della ripresa, e quello
+     * che le sta sopra anche: scritte, audio e pezzi delle altre tracce si spostano con l'immagine su cui cominciano, e quelli che vengono dopo seguono il montaggio.
+     * Una scritta si stringe o si allunga con lei; un audio e un pezzo di un'altra traccia durano quanto prima. Per la musica in fondo vedi [trim].
+     */
+    fun speed(p: VideoProject, index: Int, speed: Float, soundLength: (java.io.File) -> Long = { 0 }): VideoProject {
+        val c = p.clips.getOrNull(index)?.takeIf { !it.still } ?: return p
+        val changed = c.copy(speed = minOf(Speed.of(speed), Speed.fastest(c)))
+        if (changed.speed == c.speed) return p
+        val from = p.starts[index]
+        val moved = changed.length - c.length
+        fun move(t: Long) = if (t <= from) t else if (t >= from + c.length) t + moved else from + changed.elapsedAt(c.fileAt(t - from))
+        // accelerando, una scritta diventata troppo corta o un audio finito proprio in fondo sparirebbero
+        val last = p.length + moved - SHORTEST
+        val next = p.copy(clips = p.clips.toMutableList().apply { set(index, changed) },
+            titles = p.titles.map { t -> minOf(move(t.start), last).let { t.copy(start = it, end = maxOf(move(t.end), it + SHORTEST)) } },
+            sounds = p.sounds.map {
+                if (it.at > from) it.copy(at = minOf(move(it.at), last))
+                else if (moved > 0 && it.until == p.length) it.copy(end = maxOf(it.end, minOf(it.end + moved, soundLength(it.file))))
+                else it
+            }, overlays = emptyList())
+        return fit(OverlayEdits.placed(next, p.overlays.map { it.copy(at = move(it.at)) }))
     }
 
     /** Una foto ferma al massimo per così tanto. */

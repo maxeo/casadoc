@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_speed_length">長さ：%1$s</string>
+    <string name="video_speed_jerky">かなり遅くすると、動きがカクカクして見えることがあります。</string>
+    <string name="video_speed_sound">この速度では不自然に聞こえることがあります</string>
+</resources>

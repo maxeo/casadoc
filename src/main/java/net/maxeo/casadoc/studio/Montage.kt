@@ -73,6 +73,8 @@ internal class Montage(
     private val aspectOf: (File) -> Float?,
     /** Se un file ha l'audio. */
     private val hasAudio: (File) -> Boolean,
+    /** L'istante del fotogramma che si vede a un certo istante di un file. */
+    private val frameAt: (File, Long) -> Long,
     /** Come si passa da HDR a SDR, se serve: con OpenGL, oppure col decodificatore dove lo shader non c'è. */
     private val toneMap: Int = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL,
     /** Per l'anteprima, che non può farsi aspettare; esportando invece non si salta niente. */
@@ -89,9 +91,20 @@ internal class Montage(
     hardware: Int = Int.MAX_VALUE,
 ) {
     // un progetto salvato da una versione precedente può avere la musica più lunga del video
-    private val project = Edits.fit(whole).visible()
+    private val project = Edits.fit(whole).visible().onFrame()
     private val starts = project.starts
     private val pairStill = PairStill(width, height, stills, aspectOf, lengthOf, project.hiddenFirst, project.fill)
+
+    /**
+     * Se il primo pezzo comincia fra due fotogrammi, esportando Media3 (1.9.5) porta a zero il fotogramma ma non l'audio: a velocità normale è un niente, ma a 0,25×
+     * l'immagine andrebbe avanti fino a un decimo di secondo. Il pezzo comincia allora dal fotogramma che si vede lì, e finisce altrettanto prima: dura uguale.
+     */
+    private fun VideoProject.onFrame(): VideoProject {
+        val c = clips.firstOrNull()?.takeIf { !it.still && it.speed != 1f && it.start > 0 } ?: return this
+        // un filo prima, perché arrotondando il tempo il fotogramma non resti fuori
+        val start = (frameAt(c.file, c.start) - EARLY).coerceIn(0, c.start)
+        return copy(clips = listOf(c.copy(start = start, end = c.end - (c.start - start))) + clips.drop(1))
+    }
 
     private val decoders = Decoders(hardware)
 
@@ -231,9 +244,9 @@ internal class Montage(
 
     /**
      * L'audio del pezzo [i] sta in una traccia sua: il pezzo è tagliato per quello che ha sopra, ma il suono si lavora di seguito, se no al taglio
-     * la riduzione del rumore ripartirebbe da capo.
+     * la riduzione del rumore ripartirebbe da capo, e così chi stira il suono.
      */
-    private fun apart(i: Int) = project.clips[i].let { it.sound != ClipSound() && !it.sound.muted && !it.still && pieces.count { p -> p.index == i } > 1 && hasAudio(it.file) }
+    private fun apart(i: Int) = project.clips[i].let { (it.sound != ClipSound() || it.speed != 1f) && !it.sound.muted && !it.still && pieces.count { p -> p.index == i } > 1 && hasAudio(it.file) }
 
     /** Un audio da solo, da [at] nel montaggio. */
     private class Heard(val file: File, val at: Long, val span: FileSpan, val processors: List<AudioProcessor>)
@@ -246,7 +259,8 @@ internal class Montage(
             if (h.at > done) b.addGap(h.at - done)
             val item = MediaItem.Builder().setUri(Uri.fromFile(h.file))
                 .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(h.span.start).setEndPositionUs(h.span.end).build()).build()
-            b.addItem(EditedMediaItem.Builder(item).setDurationUs(lengthOf(h.file).coerceAtLeast(h.span.end)).setRemoveVideo(true).setEffects(Effects(h.processors, emptyList())).build())
+            b.addItem(EditedMediaItem.Builder(item).setDurationUs(lengthOf(h.file).coerceAtLeast(h.span.end)).setRemoveVideo(true).apply { if (h.span.speed != 1f) setSpeed(Paced.constant(h.span.speed)) }
+                .setEffects(Effects(Paced.tone(h.span.speed) + h.processors, emptyList())).build())
             done = h.at + h.span.length
         }
         // partendo da oltre la fine di una traccia il lettore resta in caricamento per sempre: nell'anteprima arrivano tutte in fondo
@@ -270,6 +284,9 @@ internal class Montage(
         val c = project.clips[i]
         val looks = ClipLooks(project, i, ::effectsOf)
         val video = ArrayList<Effect>()
+        val at = starts[i] + c.elapsedAt(piece.start)
+        // da qui in poi il tempo è quello del montaggio
+        if (c.speed != 1f) video += Paced.video(at, c.speed, thin = !live)
         // prima di tutto: da qui in poi l'immagine è dritta
         video += posed(c.pose)
         video += fit()
@@ -289,9 +306,9 @@ internal class Montage(
         }
         // l'immagine già inquadrata, o già composta, riempie il fotogramma, bande comprese
         if (overs.isNotEmpty()) video += LayersEffect(overs.map { o -> layer(o, if (place == null && Tracks.restsOnFirst(project, o)) aspect(c) else null) }, watching)
-        titles(i, starts[i] + c.elapsedAt(piece.start), piece.length)?.let { video += it }
+        titles(i, at, piece.length)?.let { video += it }
         val sound = if (apart(i)) piece.copy(sound = ClipSound(muted = true)) else piece
-        return item(piece, piece.file, piece.start, piece.end).setEffects(Effects(clipAudio(sound), video)).build()
+        return item(piece, piece.file, piece.start, piece.end).setEffects(Effects(Paced.audio(c.speed) + clipAudio(sound), video)).build()
     }
 
     private val ClipLooks.crosses get() = opening?.usesStill == true || closing?.usesStill == true
@@ -340,7 +357,7 @@ internal class Montage(
     private fun layer(o: Overlay, below: Float?): LayersEffect.Layer {
         val look: (Long) -> PairLook = { time -> trial(o.id) ?: (seconds[o.id] ?: o).lookAt(o.fileAt(time - o.at)) }
         val keyed = keyed(o, look)
-        val own = ClipLooks(VideoProject("", "", listOf(Clip(o.id, o.file, o.start, o.end))), 0) { effectsOf(o) }
+        val own = ClipLooks(VideoProject("", "", listOf(Clip(o.id, o.file, o.start, o.end, speed = o.speed))), 0) { effectsOf(o) }
         val shot = second(o.file, o.pose, own, { it - o.at }, look, o.still, keyed, watching) { time -> o.fileAt(time - o.at).coerceIn(o.start, maxOf(o.start, o.end - PairStill.FRAME)) }
         val geometry = PairGeometry(width.toFloat() / height)
         return LayersEffect.Layer(o.at, o.until, PlaceEffect(below, 0, look, seeThrough = keyed, fill = project.fill), shot, covers = { look(it).layout == PairLayout.SECOND && !keyed(it) }) { time ->
@@ -398,6 +415,8 @@ internal class Montage(
     companion object {
         /** Intorno a quanti tagli si tengono pronti i fermi: ognuno occupa quanto un fotogramma intero dell'anteprima. */
         const val NEAR = 6
+
+        private const val EARLY = 10L
     }
 }
 

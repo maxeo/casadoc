@@ -27,7 +27,7 @@ object MontageCover {
         val first = flat.indexOfFirst { it.clip.file.isFile }
         // con più pezzi uno sull'altro, o su un'inquadratura, si compone uno strato per volta
         val pair = whole.clips[flat[first].index].second
-        val apart = flat[first].overs.isNotEmpty() && (flat[first].overs.size > 1 || pair != null || flat[first].clip.framing != null)
+        val apart = flat[first].overs.isNotEmpty() && (flat[first].overs.size > 1 || pair != null || flat[first].clip.framing != null || flat[first].clip.second == null)
         val clip = flat[first].clip.let { if (apart) it.copy(second = pair) else it }
         val plan = checkNotNull(ExportPlan.of(project, sources::info, light = true))
         val scale = minOf(1f, SIDE.toFloat() / maxOf(plan.width, plan.height))

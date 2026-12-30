@@ -46,6 +46,21 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.collect.ImmutableList
 import net.maxeo.casadoc.convert.media.SoundReader
+import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.video.Clip
+import net.maxeo.casadoc.video.ClipSound
+import net.maxeo.casadoc.video.Edits
+import net.maxeo.casadoc.video.Effect
+import net.maxeo.casadoc.video.EffectKind
+import net.maxeo.casadoc.video.Overlay
+import net.maxeo.casadoc.video.OverlayEdits
+import net.maxeo.casadoc.video.PairLayout
+import net.maxeo.casadoc.video.PairLook
+import net.maxeo.casadoc.video.SecondView
+import net.maxeo.casadoc.video.Title
+import net.maxeo.casadoc.video.Transition
+import net.maxeo.casadoc.video.TransitionKind
+import net.maxeo.casadoc.video.VideoProject
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -328,6 +343,119 @@ class SpeedDeviceTest {
         File(folder, "results.txt").appendText("salti: $found\n")
         wrong += check("da 2 s, anteprima", pieces, seen, shift = 2000.0, own = 0.0, whole = false)
         assertEquals(emptyList<String>(), wrong)
+    }
+
+    // da qui in poi il montaggio lo fa l'app, con [Montage]
+
+    /** Il montaggio [p] come va all'esportazione o, con [live], all'anteprima; alla fine di ogni pezzo c'è scritto il tempo che riceve chi disegna. */
+    private fun built(p: VideoProject, live: Boolean): Composition {
+        val sources = Sources(context)
+        val c = Montage(p, WIDTH, HEIGHT, { f, t, pose -> Sources.frame(f, t, WIDTH, HEIGHT, pose) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, sources::audio, sources::frameAt, live = live).build()
+        val first = c.sequences.first()
+        val items = first.editedMediaItems.map { it.buildUpon().setEffects(Effects(it.effects.audioProcessors, it.effects.videoEffects + OverlayEffect(ImmutableList.of<TextureOverlay>(Stamp(1))))).build() }
+        return Composition.Builder(listOf(EditedMediaItemSequence.Builder(items).experimentalSetForceAudioTrack(first.forceAudioTrack).build()) + c.sequences.drop(1)).setHdrMode(c.hdrMode).build()
+    }
+
+    private fun project(pieces: List<Piece>) = VideoProject("p", "", pieces.mapIndexed { i, p -> Clip("c$i", p.file, p.from * 1000L, p.to * 1000L, still = p.photo, speed = p.speed) })
+
+    /** Quello che ha fatto [Montage] con [p]; [pieces] è come deve venire, se non è proprio [p]. */
+    private fun montage(name: String, p: VideoProject, pieces: List<Piece>): Seen {
+        val made = exported(name, built(p, false))
+        assertEquals(emptyList<String>(), check("$name, montaggio esportato", pieces, made, own = delay) + check("$name, montaggio nell'anteprima", pieces, previewed(built(p, true)), own = 0.0))
+        return made
+    }
+
+    @Test fun montageSlowThenFast() {
+        val pieces = listOf(Piece(0, 2000, .5f), Piece(0, 2000, 1f), Piece(1000, 3000, 2f))
+        montage("lento e veloce", project(pieces), pieces)
+    }
+
+    /** Fino a 4×, coi tagli fuori dai fotogrammi: esportando non se ne scrivono più di 60 al secondo. */
+    @Test fun montageManyPieces() {
+        val pieces = listOf(Piece(1200, 3800, 4f), Piece(333, 1077, .5f), Piece(1201, 3799, 4f), Piece(1411, 1691, .25f), Piece(401, 1859, 2f), Piece(250, 1750, 1.5f), Piece(2411, 2791, .7f))
+        val frames = montage("tanti", project(pieces), pieces).frames.map { it.first }
+        assertTrue("${frames.size}", frames.count { it < 650 } in 36..42)
+    }
+
+    /** Il primo pezzo comincia fra due fotogrammi: parte da quello che si vede lì, e immagine e suono restano insieme fino in fondo. */
+    @Test fun montageStartsBetweenFrames() {
+        val asked = listOf(Piece(1411, 1691, .25f), Piece(0, 2000, 1f), Piece(1000, 3000, 2f))
+        montage("inizio", project(asked), listOf(Piece(1400, 1680, .25f)) + asked.drop(1))
+    }
+
+    /**
+     * Tutto insieme: A rallentata, normale e accelerata, a due camere, sotto altre tracce che vanno ognuna alla sua velocità. Le altre riprese coprono tutto, così
+     * il tempo che si legge è il loro.
+     */
+    @Test fun montageWithTracks() {
+        val whole = PairLook(PairLayout.SECOND)
+        val quiet = ClipSound(muted = true)
+        val p = VideoProject("p", "", listOf(
+            Clip("lenta", take, 0, 2_000_000, speed = .5f), Clip("due", take, 0, 2_000_000, second = SecondView(silent, 1_000_000, whole), speed = 2f), Clip("ultima", take, 0, 4_000_000, speed = 2f),
+        ), overlays = listOf(
+            Overlay("1", silent, 700_000, 1_000_000, 3_000_000, look = whole, sound = quiet, speed = 2f), Overlay("2", take, 2_000_000, 2_600_000, 3_000_000, look = whole, track = 2, speed = .25f),
+            Overlay("3", silent, 5_200_000, 0, 1_000_000, look = whole, speed = 1f),
+        ), sounds = listOf())
+        val wrong = ArrayList<String>()
+        for ((what, seen, own) in listOf(Triple("esportato", exported("tracce", built(p, false)), delay), Triple("anteprima", previewed(built(p, true)), 0.0))) {
+            var worst = 0.0
+            for ((at, file, now) in seen.frames) {
+                val t = (now * 1000L).coerceIn(0, p.length - 1)
+                val over = OverlayEdits.all(p, t).lastOrNull()
+                val i = Edits.clipAt(p, t)
+                val expected = (over?.fileAt(t - over.at) ?: (Edits.fileTime(p, i, t) + (p.clips[i].second?.offset ?: 0))) / 1000.0
+                val by = abs(file - expected) / maxOf(1f, over?.speed ?: p.clips[i].speed)
+                // al taglio il tempo scritto, che è in millesimi, può essere già di là
+                if (by > FRAME && Edits.points(p).none { abs(it - t) <= 1000 }) wrong += "$what: a $at ms si vede $file invece di %.0f".format(expected)
+                if (Edits.points(p).none { abs(it - t) <= 1000 }) worst = maxOf(worst, by)
+            }
+            if (seen.frames.size < 100) wrong += "$what: ${seen.frames.size} fotogrammi"
+            // i fischi di A: a 0,5 e 1,5 s del file; quello della traccia 2 è dopo l'inizio, a 2,5, e non c'è
+            val expected = listOf(1000.0 to .5f, 3000.0 to .5f, 4250.0 to 2f, 4750.0 to 2f, 5250.0 to 2f, 5750.0 to 2f, 6250.0 to 2f, 6750.0 to 2f)
+            val apart = expected.map { (at, _) -> seen.beep(at) - own - at }
+            expected.zip(apart).forEach { (e, x) -> if (x.isNaN() || abs(x) > maxOf(FRAME, 12.0 / e.second)) wrong += "$what: il fischio di ${e.first} ms è lontano $x" }
+            if (seen.tone(440, 1300.0, 1700.0) < 2 * maxOf(seen.tone(220, 1300.0, 1700.0), seen.tone(880, 1300.0, 1700.0))) wrong += "$what: tono cambiato"
+            val line = "tracce, $what: ${seen.frames.size} fotogrammi, immagine fuori posto al più %.1f ms, fischi %s ms".format(worst, apart.map { "%.0f".format(it) })
+            Log.i(TAG, line)
+            File(folder, "results.txt").appendText(line + "\n")
+        }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    /**
+     * Da guardare, in `files/studio-out`: una ripresa coi decimi di secondo scritti, rallentata con una scritta e un effetto, dissolvenza, normale, e accelerata con un
+     * riquadro rallentato. Come la salva l'app, e gli stessi istanti nell'anteprima.
+     */
+    @Test fun montageToLookAt() {
+        val out = File(context.filesDir, "studio-out").apply { mkdirs() }
+        val sources = Sources(context)
+        fun save(p: VideoProject, name: String): File {
+            val work = File(out, name).apply { deleteRecursively(); mkdirs() }
+            val made = MontageExport(context, sources, p, false, work).run(Progress { _, _, _ -> })
+            return File(out, "$name.mp4").also { made.copyTo(it, true); work.deleteRecursively() }
+        }
+        val s = 1_000_000L
+        val wall = File(out, "velocita.png").also { f ->
+            f.outputStream().use { Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(40, 90, 160)) }.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        val clock = save(VideoProject("base", "base", listOf(Clip("a", wall, 0, 4 * s, still = true)), titles = List(40) { Title("$it", "%d,%d".format(it / 10, it % 10), it * 100_000L, (it + 1) * 100_000L) }), "velocita-orologio")
+        val p = VideoProject("p", "p", listOf(
+            Clip("lento", clock, 0, 2 * s, speed = .5f, effects = listOf(Effect(EffectKind.SEPIA, s, 2 * s))),
+            Clip("normale", clock, 0, 2 * s, transition = Transition(TransitionKind.DISSOLVE, s)),
+            Clip("veloce", clock, 0, 4 * s, speed = 4f),
+        ), titles = listOf(Title("t", "da 1 a 3", s, 3 * s, .5f, .85f)), overlays = listOf(Overlay("o", clock, 5 * s, 2 * s, 3 * s, look = PairLook(PairLayout.INSET), speed = .5f)))
+        val made = save(p, "velocita")
+        val length = MediaMetadataRetriever().use { r ->
+            r.setDataSource(made.path)
+            r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong()
+        }
+        assertEquals(p.length / 1000.0, length.toDouble(), 60.0)
+        val times = listOf(500L, 1500L, 2500L, 3200L, 3700L, 4300L, 4800L, 5500L, 6250L, 6750L)
+        MediaMetadataRetriever().use { r ->
+            r.setDataSource(made.path)
+            for ((i, at) in times.withIndex()) File(out, "velocita-esportato-$i.png").outputStream().use { r.getFrameAtTime(at * 1000, MediaMetadataRetriever.OPTION_CLOSEST)!!.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        previewFrames(p, "velocita-anteprima", times)
     }
 
     /** Quanto è forte [hz] da [from] a [to], in millesimi. */
