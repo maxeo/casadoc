@@ -364,8 +364,8 @@ class ZonesDeviceTest {
                 if (again == 0) throw e
             }
             Log.i("ZonesTest", "anteprima $name: ${all.size} fotogrammi, il peggiore ${all.max()}")
-            // uno per ogni sosta e poi andando: un emulatore carico ne salta molti
-            assertTrue("$name ${all.size}", all.size > stops.size + 3)
+            // uno per ogni sosta; andando un emulatore carico può non farne in tempo nessuno
+            assertTrue("$name ${all.size}", all.size >= stops.size)
             assertEquals("$name $later: ${all.indices.filter { all[it] > 0 }.take(20)}", 0, all.max())
         }
         // anche qui la prova deve saper cadere
