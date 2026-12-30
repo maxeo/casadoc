@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.ui
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.LineBreak
@@ -330,12 +332,24 @@ fun Refreshable(refreshing: Boolean, onRefresh: () -> Unit, modifier: Modifier =
 @Composable
 fun SelectionBar(count: Int, total: Int, onClose: () -> Unit, onAll: () -> Unit, text: String = pluralStringResource(R.plurals.common_selected_count, count, count),
                  all: String = stringResource(R.string.common_select_all), actions: @Composable () -> Unit) = Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-    Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    WrappingBar(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).padding(4.dp), {
         IconAction(Icons.Close, stringResource(R.string.common_clear_selection), onClick = onClose)
         Text(text, Modifier.weight(1f).padding(horizontal = 4.dp), style = MaterialTheme.typography.titleMedium)
+    }) {
         if (count < total) IconAction(Icons.Todo, all, onClick = onAll)
         actions()
     }
+}
+
+/**
+ * Una riga con [start] a sinistra e i pulsanti [end] a destra. Se accanto ai pulsanti non sta nemmeno la parola più lunga di [start] (schermo
+ * stretto, caratteri grandi), i pulsanti vanno sotto.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun WrappingBar(modifier: Modifier, start: @Composable RowScope.() -> Unit, end: @Composable RowScope.() -> Unit) = FlowRow(modifier, Arrangement.End) {
+    Row(Modifier.weight(1f).align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically, content = start)
+    Row(Modifier.align(Alignment.CenterVertically), Arrangement.spacedBy(2.dp), Alignment.CenterVertically, end)
 }
 
 /** Una striscia che avvisa di qualcosa (sola lettura). */

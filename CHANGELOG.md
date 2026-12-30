@@ -36,6 +36,7 @@ The section of a version becomes the notes of its GitHub release.
 - “Enhance”: one button, in the photo editor, in the quick retouch and under “Edit” for a video clip, sets the light sliders for you (brightness, contrast, shadows, highlights), for you to correct and tone down. Good photos, snow, night shots and silhouettes are left as they are; a video clip gets the same correction for its whole length. Also fixed: the histogram of the levels was empty
 - A photo taken with the camera to attach to a document is no longer lost when it can't be written, for example with no space left: you get the message and the photo stays there to try again
 - A rare closing of the app is fixed, which could happen when the read-aloud voice was first prepared while a screen was being drawn
+- With large text on a narrow screen, the bar that appears when you select things no longer writes the count one letter per line and no longer covers the list: the buttons go below it
 
 ## 0.4.13
 

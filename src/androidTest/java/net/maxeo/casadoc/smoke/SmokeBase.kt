@@ -74,9 +74,11 @@ abstract class SmokeBase {
         }
     }
 
-    /** Mette in Documenti il file che fa [make], e dà il titolo con cui si vede nell'elenco. */
-    internal fun document(extension: String, make: (File) -> File): String {
-        val id = app.library.createFile(make(File(folder, "$tag.$extension")), "$tag.$extension", null).also(documents::add)
+    /** Mette in Documenti il file che fa [make], e dà il titolo con cui si vede nell'elenco; [more] va in fondo al nome. */
+    internal fun document(extension: String, make: (File) -> File): String = document(extension, "", make)
+
+    internal fun document(extension: String, more: String, make: (File) -> File): String {
+        val id = app.library.createFile(make(File(folder, "$tag$more.$extension")), "$tag$more.$extension", null).also(documents::add)
         app.changed()
         return app.library.list().single { it.id == id }.title
     }
