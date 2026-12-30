@@ -65,8 +65,12 @@ internal class OutTimeline(
             losses.add(LossKind.SPEED, p.clips.count { it.speed != 1f } + p.overlays.count { it.speed != 1f })
             losses.add(LossKind.KEEP, KeepEdits.all(p).size)
             losses.add(LossKind.FADES, listOf(p.fadeIn, p.fadeOut).count { it > 0 } + p.sounds.count { it.fadeIn > 0 || it.fadeOut > 0 })
-            return Builder(plain(p), info, losses, name).build()
+            losses.add(LossKind.FRAME_EDITS, p.clips.sumOf { it.patches.size } + p.overlays.sumOf { it.patches.size })
+            return Builder(plain(bare(p)), info, losses, name).build()
         }
+
+        /** Senza i ritocchi: anche i loro file, che altrove non servono a niente. */
+        private fun bare(p: VideoProject) = p.copy(clips = p.clips.map { it.copy(patches = emptyList()) }, overlays = p.overlays.map { it.copy(patches = emptyList()) })
 
         /** Tutto a velocità normale: così ogni pezzo sta ancora dentro il suo file. */
         private fun plain(p: VideoProject): VideoProject {

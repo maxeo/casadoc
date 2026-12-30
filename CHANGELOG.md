@@ -4,6 +4,7 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.14
 
+- In the video editor you can retouch a single frame: select the clip, then “Edit” and “Edit this frame”. It opens in the advanced photo editor, and only what you change stays on the video, still, for two seconds or for as long as you choose. Hidden areas always cover it
 - In the video editor you can freeze a frame (select the clip, then “Edit”): it becomes a two-second photo right there, keeping its filters and framing. The video can also start from black and end in black, and each sound can fade in and out
 - Very large Excel sheets are no longer cut: they are split into parts you pick at the bottom, so every row can be seen
 - Searching a very large table split into parts now looks in all of them: under the search bar you see where else the words are, and a tap takes you there

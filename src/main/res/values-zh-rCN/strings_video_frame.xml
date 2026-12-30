@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_frame_edit">编辑这一帧</string>
+    <string name="video_frame_detail">绘画、写字或去除污点</string>
+    <string name="video_frame_number">修饰 %1$d</string>
+    <string name="video_frame_start">开始</string>
+    <string name="video_frame_end">结束</string>
+    <string name="video_frame_again">再次编辑</string>
+    <string name="video_frame_remove">移除此修饰</string>
+    <string name="video_frame_out">不在片段的可见部分内</string>
+    <string name="video_frame_covered">在隐藏区域尚未遮住原始帧的地方不会显示</string>
+    <string name="video_frame_still">修饰保持不动：视频移动时会看得出来</string>
+    <string name="video_frame_whole_title">几乎整个画面都变了</string>
+    <string name="video_frame_whole">视频移动时，修饰保持不动。颜色和滤镜请使用“颜色”，它会跟随视频。</string>
+    <string name="video_frame_use_color">使用“颜色”</string>
+    <string name="video_frame_keep">保持这样</string>
+    <string name="video_frame_most">每个片段最多 %1$d 处修饰</string>
+    <string name="video_frame_size">画面尺寸必须保持不变</string>
+    <string name="saveas_loss_frame_edits">修饰过的帧：在其他程序中片段会显示原样</string>
+</resources>

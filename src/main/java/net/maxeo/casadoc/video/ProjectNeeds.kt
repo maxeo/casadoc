@@ -31,6 +31,8 @@ internal object ProjectNeeds {
         { p -> p.titles.any { it.style?.orNull() != null || it.caption } },
         // le zone nascoste: senza, si vedrebbe quello che coprono
         ZoneEdits::any,
+        // i fotogrammi ritoccati
+        PatchEdits::any,
         // la parte da tenere: senza, si vedrebbe anche il resto
         KeepEdits::any,
         // le dissolvenze agli estremi, e il fermo immagine di due riprese: una foto con sotto un'altra foto

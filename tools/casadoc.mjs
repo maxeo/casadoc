@@ -38,6 +38,7 @@ const EDITING_2 = [
   (v) => v.shape != null || !!v.fill || [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => !!x.turn || !!x.mirror),
   (v) => [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => x.speed != null && x.speed !== 1),   // pezzi rallentati e accelerati
   (v) => [...(v.clips ?? []).flatMap((c) => [c, c.second]), ...(v.overlays ?? [])].some((x) => (x?.zones ?? []).length > 0),   // zone nascoste
+  (v) => [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => (x?.patches ?? []).length > 0),   // fotogrammi ritoccati
   (v) => [...(v.clips ?? []).flatMap((c) => [c, c.second]), ...(v.overlays ?? [])].some((x) => x?.keep != null),   // solo una parte da tenere
   (v) => [...v.clips, ...(v.overlays ?? [])].some((x) => x.made != null),   // foto cambiate nell'editor avanzato
   // il colore e gli stili
@@ -471,6 +472,17 @@ function checkVideo(m, others) {
     }, true);
     if (x.length > 8) fail(`${where}: al più 8`);
   };
+  // i fotogrammi ritoccati di una ripresa: ognuno è un'immagine trasparente, nei tempi del file
+  const patches = (x, where) => {
+    if (x.patches == null) return;
+    if (x.still === true) fail(`${where}.patches: solo per una ripresa`);
+    list(x.patches, `${where}.patches`, (p, at) => {
+      source(p.source, `${at}.source`);
+      time(p.at, `${at}.at`); span(p, at);
+      if (p.seen != null) { if (!Array.isArray(p.seen)) fail(`${at}.seen: un elenco`); p.seen.forEach((t, i) => time(t, `${at}.seen[${i}]`)); }
+    }, true);
+    if (x.patches.length > 8) fail(`${where}.patches: al più 8`);
+  };
   // «Tieni»: la stessa forma, una sola e per tutto il pezzo
   const keep = (x, where) => {
     if (x == null) return;
@@ -488,6 +500,7 @@ function checkVideo(m, others) {
     span(c, w);
     flags(c, w, "still");
     zones(c.zones, `${w}.zones`);
+    patches(c, w);
     keep(c.keep, `${w}.keep`);
     if (c.second != null) {
       zones(c.second.zones, `${w}.second.zones`);
@@ -528,6 +541,7 @@ function checkVideo(m, others) {
     time(o.at, `${w}.at`);
     span(o, w);
     zones(o.zones, `${w}.zones`);
+    patches(o, w);
     keep(o.keep, `${w}.keep`);
     flags(o, w, "still");
     look(o, w);
@@ -579,7 +593,7 @@ function checkVideo(m, others) {
 // allegati che il montaggio non usa e immagine che manca: si accettano, ma chi scrive non deve lasciarli
 export function videoWarnings(video, attachments, images) {
   const used = new Set([...video.clips.flatMap((c) => [c.source, c.second?.source]), ...(video.overlays ?? []).map((x) => x.source),
-    ...[...video.clips, ...(video.overlays ?? [])].flatMap((x) => [x.made?.original, x.made?.layers]), ...(video.sounds ?? []).map((x) => x.source)]);
+    ...[...video.clips, ...(video.overlays ?? [])].flatMap((x) => [x.made?.original, x.made?.layers, ...(x.patches ?? []).map((p) => p.source)]), ...(video.sounds ?? []).map((x) => x.source)]);
   const out = attachments.filter((x) => !used.has(x.id)).map((x) => `«${corto(x.titolo)}» non è nel montaggio`);
   if (video.cover && !images.has(video.cover.slice("images/".length))) out.push(`${video.cover} non è nell'archivio`);
   return out;

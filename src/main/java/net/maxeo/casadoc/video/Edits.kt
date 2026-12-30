@@ -358,6 +358,7 @@ object Edits {
         return p.clips.filter { it.file == file }.all { if (it.still) photo else !photo && info.width > 0 && covers(it.end) } &&
             // la seconda ripresa può essere più corta: dove finisce resta la prima
             // l'altra ripresa di un fermo immagine è una foto
+            (photo || p.clips.none { c -> c.patches.any { it.file == file } } && p.overlays.none { o -> o.patches.any { it.file == file } }) &&
             p.clips.none { it.second?.file == file && (if (it.still) !photo else photo || info.width <= 0) } &&
             p.overlays.filter { it.file == file }.all { if (it.still) photo else !photo && info.width > 0 && covers(it.end) } &&
             p.sounds.filter { it.file == file }.all { info.audio && covers(it.end) }
@@ -366,38 +367,44 @@ object Edits {
     /** Il primo istante dove si vede o si sente uno dei file che mancano; null se il montaggio non li usa. */
     fun firstMissing(p: VideoProject, missing: Set<java.io.File>): Long? {
         val starts = p.starts
-        return (p.clips.indices.filter { p.clips[it].file in missing || p.clips[it].second?.file in missing }.map { starts[it] } +
-            p.overlays.filter { it.file in missing }.map { it.at } + p.sounds.filter { it.file in missing }.map { it.at }).minOrNull()
+        return (p.clips.indices.filter { p.clips[it].file in missing || p.clips[it].second?.file in missing || p.clips[it].patches.any { x -> x.file in missing } }.map { starts[it] } +
+            p.overlays.filter { o -> o.file in missing || o.patches.any { it.file in missing } }.map { it.at } + p.sounds.filter { it.file in missing }.map { it.at }).minOrNull()
     }
 
     /** Il file che manca all'istante [at]: del pezzo, della sua seconda ripresa o della musica. */
     fun missingAt(p: VideoProject, at: Long, missing: Set<java.io.File>): java.io.File? {
         val c = p.clips.getOrNull(clipAt(p, at))
+        val overlays = OverlayEdits.all(p, at)
         return c?.file?.takeIf { it in missing } ?: c?.second?.file?.takeIf { it in missing }
-            ?: OverlayEdits.all(p, at).firstOrNull { it.file in missing }?.file
+            ?: overlays.firstOrNull { it.file in missing }?.file
+            ?: (c?.patches.orEmpty() + overlays.flatMap { it.patches }).firstOrNull { it.file in missing }?.file
             ?: p.sounds.firstOrNull { it.file in missing && at >= it.at && at < it.until }?.file
     }
 
-    /** Toglie quello che manca all'istante [at]: il pezzo, la sola seconda ripresa o la musica. */
+    /** Toglie quello che manca all'istante [at]: il pezzo, la sola seconda ripresa, il ritocco o la musica. */
     fun removeMissing(p: VideoProject, at: Long, file: java.io.File): VideoProject? {
         val i = clipAt(p, at)
         val c = p.clips.getOrNull(i)
         return when (file) {
             c?.file -> removeClip(p, i)
             c?.second?.file -> p.copy(clips = p.clips.map { if (it.second?.file == file) it.copy(second = null) else it })
-            else -> p.copy(sounds = p.sounds.filter { it.file != file }, overlays = p.overlays.filter { it.file != file })
+            else -> p.copy(clips = p.clips.map { c -> c.copy(patches = c.patches.filter { it.file != file }) }, sounds = p.sounds.filter { it.file != file },
+                overlays = p.overlays.filter { it.file != file }.map { o -> o.copy(patches = o.patches.filter { it.file != file }) })
         }
     }
 
     /** [file] diventa [to], che dura [length]: se è un filo più corto (vedi [replaces]) i pezzi finiscono dove finisce lui. */
-    fun relink(p: VideoProject, file: java.io.File, to: java.io.File, length: Long = Long.MAX_VALUE) = fit(p.copy(
-        clips = p.clips.map { c ->
-            val own = if (c.file == file) c.copy(file = to, made = null, end = if (c.still) c.end else maxOf(c.start + 1, minOf(c.end, length))) else c
-            own.copy(effects = own.effects.within(own.start, own.end), second = c.second?.let { if (it.file == file) it.copy(file = to) else it })
-        },
-        sounds = p.sounds.map { if (it.file == file) it.copy(file = to, end = maxOf(it.start + 1, minOf(it.end, length))) else it },
-        overlays = p.overlays.map { if (it.file == file) it.copy(file = to, made = null, end = if (it.still) it.end else maxOf(it.start + 1, minOf(it.end, length))) else it },
-    ))
+    fun relink(p: VideoProject, file: java.io.File, to: java.io.File, length: Long = Long.MAX_VALUE): VideoProject {
+        fun again(all: List<FramePatch>) = all.map { if (it.file == file) it.copy(file = to) else it }
+        return fit(p.copy(
+            clips = p.clips.map { c ->
+                val own = if (c.file == file) c.copy(file = to, made = null, end = if (c.still) c.end else maxOf(c.start + 1, minOf(c.end, length))) else c
+                own.copy(effects = own.effects.within(own.start, own.end), second = c.second?.let { if (it.file == file) it.copy(file = to) else it }, patches = again(own.patches))
+            },
+            sounds = p.sounds.map { if (it.file == file) it.copy(file = to, end = maxOf(it.start + 1, minOf(it.end, length))) else it },
+            overlays = p.overlays.map { if (it.file == file) it.copy(file = to, made = null, end = if (it.still) it.end else maxOf(it.start + 1, minOf(it.end, length))) else it }.map { it.copy(patches = again(it.patches)) },
+        ))
+    }
 
     fun removeClip(p: VideoProject, index: Int): VideoProject? {
         if (index !in p.clips.indices) return p

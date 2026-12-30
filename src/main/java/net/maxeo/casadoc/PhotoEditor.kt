@@ -1,5 +1,6 @@
 package net.maxeo.casadoc
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -42,6 +43,7 @@ import net.maxeo.casadoc.photoedit.PhotoFiles
 import net.maxeo.casadoc.photoedit.PhotoPlace
 import net.maxeo.casadoc.photoedit.PhotoProject
 import net.maxeo.casadoc.photoedit.Picture
+import net.maxeo.casadoc.photoedit.PixelRef
 import net.maxeo.casadoc.photoedit.PixelStore
 import net.maxeo.casadoc.photoedit.SaveChoice
 import net.maxeo.casadoc.photoedit.ProjectSource
@@ -64,6 +66,9 @@ import net.maxeo.casadoc.developer.roomLeft
 import net.maxeo.casadoc.files.FileOperations
 import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.photoedit.ClipPlace
+import net.maxeo.casadoc.photoedit.FramePlace
+import net.maxeo.casadoc.studio.FrameShot
+import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.photoedit.ReadyPhoto
 import net.maxeo.casadoc.retouch.Retouch
 import net.maxeo.casadoc.ui.files.AppOutside
@@ -71,7 +76,9 @@ import net.maxeo.casadoc.vault.VaultShares
 import net.maxeo.casadoc.video.PhotoEdits
 import net.maxeo.casadoc.video.ProjectPlace
 import net.maxeo.casadoc.video.Spot as ProjectSpot
+import net.maxeo.casadoc.video.PatchEdits
 import net.maxeo.casadoc.video.ZoneEdits
+import net.maxeo.casadoc.video.poseOf
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.CoroutineContext
@@ -327,7 +334,40 @@ class PhotoEditor(private val model: AppViewModel) {
     }
 
     /** La foto [clip] del progetto [project], aperto nell'editor video: con [done] torna lì. */
-    fun open(project: String, clip: String) {
+    fun open(project: String, clip: String) = fromVideo { bring(project, clip) }
+
+    /**
+     * Il fotogramma del pezzo [clip] di [s] sotto l'indicatore, o quello del ritocco [patch]. Si apre come si vede, con le zone nascoste già coperte: così quello che
+     * coprono non può finire né nella bozza, né nel ritocco, né in una copia (vedi [FrameShot]).
+     */
+    fun frame(s: EditorSession, clip: String, sources: Sources, patch: String? = null) {
+        val piece = PatchEdits.find(s.project, clip) ?: return
+        val old = patch?.let { p -> piece.patches.find { it.id == p } ?: return }
+        if (old == null && piece.patches.size >= PatchEdits.MOST) return model.say(UiText(R.string.video_frame_most, PatchEdits.MOST))
+        val time = old?.at ?: piece.time(s.position) ?: return
+        fromVideo {
+            begin(UiText(R.string.retouch_opening), copy = false) { store, folder, progress ->
+                if (!usable(piece.file)) throw FileProblem(UiText(R.string.common_file_gone))
+                val shot = FrameShot.open(app, sources, piece, time, old) ?: throw FileProblem(UiText(R.string.video_freeze_failed))
+                FrameShot.write(shot.before, drafts.before(folder.name))
+                PhotoFiles.project(pixels(shot.shown, store, folder, progress), Retouch(), false, tr(R.string.photoedit_layer_photo), "") to
+                    DraftInfo(tr(R.string.video_frame_edit), origin(piece.file, ClipPlace(s.project.id, clip, FramePlace(shot.at, old?.id, piece.pose))))
+            }
+        }
+    }
+
+    /** I punti di [b], per un livello. */
+    private fun pixels(b: Bitmap, store: PixelStore, folder: File, progress: Progress): PixelRef {
+        val temp = File(folder, "shown.png")
+        try {
+            FrameShot.write(b, temp)
+            return PhotoFiles.bring(app, RetouchPhoto.open(app, temp), store, false, progress)
+        } finally {
+            temp.delete()
+        }
+    }
+
+    private fun fromVideo(open: () -> Unit) {
         // quella che c'era sotto il montaggio si mette da parte, e si chiede che farne come di ogni altra non finita
         aside()
         if (session != null) return
@@ -335,7 +375,7 @@ class PhotoEditor(private val model: AppViewModel) {
             model.videoEditor.flush()
             // è già nel montaggio ma non ancora sul disco: la sua bozza serve ancora
             if (landing != null) return@task model.say(UiText(R.string.studio_not_saved))
-            ready { bring(project, clip) }
+            ready(open)
         }
     }
 
@@ -344,6 +384,15 @@ class PhotoEditor(private val model: AppViewModel) {
         val name = model.videoEditor.session?.nameOf(piece.original).orEmpty().removeSuffix("." + piece.original.extension)
         val title = if (name.isEmpty() || UUID_NAME.matches(name)) tr(R.string.photoedit_layer_photo) else name
         val origin = origin(piece.original, ClipPlace(project, clip))
+        val now = model.videoEditor.session?.project?.takeIf { it.id == project }
+        val zones = now?.let { ZoneEdits.of(it, clip) }.orEmpty()
+        if (zones.isNotEmpty()) {
+            // anche i livelli di prima possono avere sotto la foto intera: si riparte da quello che si vede, già coperto
+            if (!usable(piece.file)) throw FileProblem(UiText(R.string.common_file_gone))
+            val span = checkNotNull(now?.clips?.find { it.id == clip } ?: now?.overlays?.find { it.id == clip })
+            val covered = FrameShot.photo(Sources(app), piece.file, checkNotNull(now?.poseOf(clip)), zones, span.start, span.end) ?: throw FileProblem(UiText(R.string.video_freeze_failed))
+            return@begin PhotoFiles.project(pixels(covered, store, folder, progress), Retouch(), false, tr(R.string.photoedit_layer_photo), "") to DraftInfo(title, origin)
+        }
         layers(piece, store)?.let { return@begin it to DraftInfo(title, origin) }
         // mai cambiata, o coi livelli che non si leggono più: si parte da quello che si vede
         val file = piece.file
@@ -537,7 +586,7 @@ class PhotoEditor(private val model: AppViewModel) {
                         s.info = loose(info)
                         keep(s)
                         flush()
-                        info.ready?.let { r -> withContext(Dispatchers.IO) { app.made.unused(listOf(File(r.photo), File(r.layers))) } }
+                        info.ready?.let { r -> withContext(Dispatchers.IO) { app.made.unused(r.files) } }
                         model.say(UiText(R.string.video_photo_gone))
                     }
                 }
@@ -555,6 +604,7 @@ class PhotoEditor(private val model: AppViewModel) {
     /** Scrive il risultato e i livelli di [s], e lo segna nella bozza. */
     private fun finished(s: PhotoSession, context: CoroutineContext): DraftInfo {
         val p = s.project
+        val frame = s.info.origin.clip?.frame
         val work = Retouching.folder()
         val written = ArrayList<File>()
         // in tutto pesano al più come i punti della bozza
@@ -567,6 +617,12 @@ class PhotoEditor(private val model: AppViewModel) {
             })
         }.also { written += it }
         try {
+            if (frame != null) {
+                val info = s.info.copy(ready = retouched(s, frame, work) { context.ensureActive(); finishing = it }.also { written += it.files })
+                context.ensureActive()
+                drafts.save(s.id, p, info)
+                return info
+            }
             // il risultato non passa il 4K, come il video; i livelli restano interi
             val photo = write(if (PhotoFiles.holed(p)) SaveFormat.PNG else SaveFormat.JPG, PhotoEdits.side(p.width, p.height), 0f, 0.3f)
             val layers = write(LAYERS, null, 0.3f, 1f)
@@ -584,13 +640,30 @@ class PhotoEditor(private val model: AppViewModel) {
         }
     }
 
+    /**
+     * Quello che in [s] è cambiato dal fotogramma di partenza. Si tiene solo questo: coi livelli resterebbe nel progetto anche tutto il fotogramma. Il risultato si
+     * scrive senza perdite, se no cambierebbe un po' dappertutto.
+     */
+    private fun retouched(s: PhotoSession, frame: FramePlace, work: File, step: (Float) -> Unit): ReadyPhoto {
+        val after = File(work, UUID.randomUUID().toString())
+        try {
+            PhotoFiles.write(s.project, s.store, SaveChoice(SaveFormat.PNG), after, work, null, Progress { done, total, _ -> step(.6f * done / total.coerceAtLeast(1)) })
+            val changed = FrameShot.changed(drafts.before(s.id), after, frame.pose) { step(.6f + .4f * it) } ?: return ReadyPhoto(null, null)
+            return ReadyPhoto(app.made.make("png") { FrameShot.write(changed.picture, it) }.path, null, changed.whole)
+        } finally {
+            after.delete()
+        }
+    }
+
     /** Porta nel montaggio la foto finita della bozza [id]; falso se lì il suo pezzo non c'è più. */
     private suspend fun land(id: String, info: DraftInfo): Boolean {
         val clip = info.origin.clip ?: return false
         val ready = info.ready ?: return false
         landing = id to clip.project
         // il montaggio torna sullo schermo solo adesso, e legge già la foto nuova
-        if (!model.videoEditor.put(clip.project, clip.clip, File(ready.photo), File(ready.layers))) {
+        val there = if (clip.frame != null) model.videoEditor.put(clip.project, clip.clip, clip.frame, ready.photo?.let(::File), ready.whole)
+        else model.videoEditor.put(clip.project, clip.clip, File(ready.photo!!), File(ready.layers!!))
+        if (!there) {
             landing = null
             return false
         }

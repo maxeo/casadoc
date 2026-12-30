@@ -140,14 +140,14 @@ object OverlayEdits {
     /** Il pezzo di A passa sopra, nella traccia [track]: è lo stesso, con la sua inquadratura. */
     private fun Clip.over(at: Long, track: Int): Overlay {
         val look = PairLook(other = framing?.initial ?: Framing())
-        return Overlay(id, file, at, start, end, still, look, framing?.moves.orEmpty().map { PairMove(it.at, look.copy(other = it.framing)) }, sound, effects, track, made, pose, speed, zones, keep)
+        return Overlay(id, file, at, start, end, still, look, framing?.moves.orEmpty().map { PairMove(it.at, look.copy(other = it.framing)) }, sound, effects, track, made, pose, speed, zones, patches, keep)
     }
 
     /** Tornando su A tiene l'inquadratura; dove stava sopra l'altra non serve più, né il colore tolto: sotto non c'è più niente. */
     private fun Overlay.clip(): Clip {
         val track = moves.map { FramingMove(it.at, it.look.other) }
         return Clip(id, file, start, end, still, null, effects.filter { it.kind != EffectKind.KEY }, null, sound,
-            if (look.other == Framing() && track.all { it.framing == look.other }) null else FramingTrack(look.other, track), made, pose, speed, zones, keep)
+            if (look.other == Framing() && track.all { it.framing == look.other }) null else FramingTrack(look.other, track), made, pose, speed, zones, patches, keep)
     }
 
     /** A senza un pezzo, e che cosa stava tutto sopra di lui: scritte e audio che lo seguono dove va. */
@@ -353,5 +353,6 @@ fun VideoProject.flattened(): List<FlatClip> {
 /** Come seconda ripresa del pezzo [c], che va alla stessa velocità e comincia a [from] nel montaggio. */
 internal fun Overlay.under(c: FileSpan, from: Long): SecondView {
     val offset = fileAt(from - at) - c.start
-    return SecondView(file, offset, look, moves.map { it.copy(at = it.at - offset) }, effects.map { it.copy(start = it.start - offset, end = it.end - offset) }, pose, zones.map { it.later(-offset) }, keep?.later(-offset))
+    return SecondView(file, offset, look, moves.map { it.copy(at = it.at - offset) }, effects.map { it.copy(start = it.start - offset, end = it.end - offset) }, pose, zones.map { it.later(-offset) },
+        patches.map { it.later(-offset) }, keep?.later(-offset))
 }

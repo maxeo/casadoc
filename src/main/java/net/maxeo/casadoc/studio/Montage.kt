@@ -41,7 +41,10 @@ import net.maxeo.casadoc.video.lookAt
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.FramePatch
 import net.maxeo.casadoc.video.HiddenZone
+import net.maxeo.casadoc.video.PatchEdits
+import net.maxeo.casadoc.video.PatchNow
 import net.maxeo.casadoc.video.ZoneEdits
 import net.maxeo.casadoc.video.ZoneNow
 import net.maxeo.casadoc.video.ZoneTimes
@@ -102,10 +105,10 @@ internal class Montage(
 
     /**
      * Se il primo pezzo comincia fra due fotogrammi, esportando Media3 (1.9.5) porta a zero il fotogramma ma non l'audio: a velocità normale è un niente, ma a 0,25×
-     * l'immagine andrebbe avanti fino a un decimo di secondo, e una zona nascosta resterebbe indietro di un fotogramma rispetto a chi copre. Il pezzo comincia allora dal fotogramma che si vede lì, e finisce altrettanto prima: dura uguale.
+     * l'immagine andrebbe avanti fino a un decimo di secondo, e una zona nascosta resterebbe indietro di un fotogramma rispetto a chi copre, e un ritocco comincerebbe tardi. Il pezzo comincia allora dal fotogramma che si vede lì, e finisce altrettanto prima: dura uguale.
      */
     private fun VideoProject.onFrame(): VideoProject {
-        val c = clips.firstOrNull()?.takeIf { !it.still && (it.speed != 1f || it.zones.isNotEmpty() || it.second?.zones?.isNotEmpty() == true || zoning != null) && it.start > 0 } ?: return this
+        val c = clips.firstOrNull()?.takeIf { !it.still && (it.speed != 1f || it.zones.isNotEmpty() || it.second?.zones?.isNotEmpty() == true || it.patches.isNotEmpty() || zoning != null) && it.start > 0 } ?: return this
         // un filo prima, perché arrotondando il tempo il fotogramma non resti fuori
         val start = (frameAt(c.file, c.start) - EARLY).coerceIn(0, c.start)
         return copy(clips = listOf(c.copy(start = start, end = c.end - (c.start - start))) + clips.drop(1))
@@ -174,6 +177,9 @@ internal class Montage(
 
     /** Le zone sui fotogrammi che nel file stanno a [times], di un pezzo che ne fa vedere il tratto da [from] a [until]. */
     private fun covering(key: String, times: List<Long>, from: Long, until: Long) = zonesOf(key).let { all -> times.flatMap { ZoneTimes.on(all, it, from, until) }.distinct() }
+
+    /** I ritocchi di un pezzo a [time] del suo file, già bucati dalle zone che valgono adesso. */
+    private fun patched(key: String, patches: List<FramePatch>, time: Long, from: Long, until: Long): List<PatchNow> = PatchEdits.shown(patches, zonesOf(key), time, from, until)
 
     /** [c] con le zone e la parte da tenere che valgono adesso. */
     private fun covered(c: Clip) = c.copy(zones = zonesOf(c.id), keep = keepOf(c.id), second = c.second?.let { s -> ZoneEdits.key(c.id, true).let { s.copy(zones = zonesOf(it), keep = keepOf(it)) } })
@@ -371,6 +377,8 @@ internal class Montage(
         video += posed(c.pose)
         video += fit()
         val elapsed = local(i)
+        // il ritocco fa parte della ripresa: sotto le zone, che se no scoprirebbe
+        if (c.patches.isNotEmpty()) video += PatchEffect(aspect(c), c.pose, strict = !live) { time -> patched(c.id, c.patches, c.fileAt(elapsed(time)), c.start, c.end) }
         // appena si sa dov'è l'immagine: niente di quello che segue deve vedere che cosa c'è sotto
         if (zoned(c.id)) video += ZoneEffect(aspect(c), { !live || watching?.playing?.invoke() == true }) { times -> covering(c.id, StaleFrames.passed(times.map { c.fileAt(elapsed(it)) }, c.speed), c.start, c.end) }
         val track = c.framing
@@ -445,7 +453,8 @@ internal class Montage(
         val look: (Long) -> PairLook = { time -> trial(o.id) ?: (seconds[o.id] ?: o).lookAt(o.fileAt(time - o.at)) }
         val keyed = keyed(o, look)
         val own = ClipLooks(VideoProject("", "", listOf(Clip(o.id, o.file, o.start, o.end, speed = o.speed))), 0) { effectsOf(o) }
-        val shot = second(o.file, o.pose, own, { it - o.at }, look, o.still, keyed, watching, if (zoned(o.id)) ({ times -> covering(o.id, times, o.start, o.end) }) else null, if (kept(o.id)) ({ at -> keepNow(o.id, at) }) else null) { time -> o.fileAt(time - o.at).coerceIn(o.start, maxOf(o.start, o.end - PairStill.FRAME)) }
+        val shot = second(o.file, o.pose, own, { it - o.at }, look, o.still, keyed, watching, if (zoned(o.id)) ({ times -> covering(o.id, times, o.start, o.end) }) else null,
+            if (o.patches.isEmpty()) null else ({ time -> patched(o.id, o.patches, time, o.start, o.end) }), if (kept(o.id)) ({ at -> keepNow(o.id, at) }) else null) { time -> o.fileAt(time - o.at).coerceIn(o.start, maxOf(o.start, o.end - PairStill.FRAME)) }
         val geometry = PairGeometry(width.toFloat() / height)
         return LayersEffect.Layer(o.at, o.until, PlaceEffect(below, 0, look, seeThrough = keyed, fill = project.fill), shot, covers = { look(it).layout == PairLayout.SECOND && !keyed(it) }) { time ->
             geometry.slot(look(time), 1)?.let { (it.right - it.left) * (it.bottom - it.top) } ?: 0f
@@ -454,7 +463,7 @@ internal class Montage(
 
     /** Prima gli effetti, poi la parte da tenere ([keep], dall'istante del suo file) e il posto con la forma, la sfumatura e l'opacità. */
     private fun second(file: File, pose: Pose, looks: ClipLooks, elapsed: (Long) -> Long, look: (Long) -> PairLook, still: Boolean, keyed: (Long) -> Boolean, watching: LayersEffect.Watching?,
-        zones: ((List<Long>) -> List<ZoneNow>)?, keep: ((Long) -> KeepNow?)?, timeAt: (Long) -> Long): SecondEffect {
+        zones: ((List<Long>) -> List<ZoneNow>)?, patches: ((Long) -> List<PatchNow>)?, keep: ((Long) -> KeepNow?)?, timeAt: (Long) -> Long): SecondEffect {
         val geometry = PairGeometry(width.toFloat() / height)
         val shape = aspect(file, pose)
         // la forma va dove dice il fotogramma che si vede: fra lui e l'istante del montaggio può mancarne quasi uno intero
@@ -463,7 +472,7 @@ internal class Montage(
             LookEffect(looks, null, null, LookEffect.Part.COLORS, aspect = shape, onTop = { t -> look(t).front == 1 }, local = elapsed),
             keep?.let { KeepEffect(shape, KeepEffect.Outside.CLEAR, strict = !live) { time -> it(shown ?: timeAt(time)) } },
             PlaceEffect(shape, 1, look, seeThrough = keyed, fill = project.fill),
-        ), live, decoders, still, watching, over = { time -> look(time).front == 1 && keyed(time) }, pose = pose, zones = zones, showing = { shown = it }) { time ->
+        ), live, decoders, still, watching, over = { time -> look(time).front == 1 && keyed(time) }, pose = pose, zones = zones, patches = patches, showing = { shown = it }) { time ->
             if (geometry.slot(look(time), 1) == null) null else timeAt(time)
         }
     }
@@ -479,7 +488,7 @@ internal class Montage(
         val look = checkNotNull(pairLook(i, c))
         val own = s.effects?.let { effects -> ClipLooks(project, i) { if (it.id == c.id) effects else it.effects } } ?: looks
         return second(s.file, s.pose ?: c.pose, own, elapsed, look, still = c.still, keyed(i, c, look), null,
-            ZoneEdits.key(c.id, true).takeIf(::zoned)?.let { key -> { times -> covering(key, times.map { it - s.offset }, c.start, c.end) } },
+            ZoneEdits.key(c.id, true).takeIf(::zoned)?.let { key -> { times -> covering(key, times.map { it - s.offset }, c.start, c.end) } }, null,
             ZoneEdits.key(c.id, true).takeIf(::kept)?.let { key -> { at -> keepNow(key, at - s.offset) } }) { time -> (c.fileAt(elapsed(time)) + s.offset).coerceIn(span.from, maxOf(span.from, span.to - PairStill.FRAME)) }
     }
 

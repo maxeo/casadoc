@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_frame_edit">Edit this frame</string>
+    <string name="video_frame_detail">Draw, write or remove a blemish</string>
+    <string name="video_frame_number">Retouch %1$d</string>
+    <string name="video_frame_start">Start</string>
+    <string name="video_frame_end">End</string>
+    <string name="video_frame_again">Edit again</string>
+    <string name="video_frame_remove">Remove this retouch</string>
+    <string name="video_frame_out">Outside the part of the clip you see</string>
+    <string name="video_frame_covered">It isn’t visible where a hidden area didn’t yet cover the frame it was made on</string>
+    <string name="video_frame_still">The retouch stays still: if the video moves, you’ll notice</string>
+    <string name="video_frame_whole_title">Almost the whole picture changed</string>
+    <string name="video_frame_whole">The retouch stays still while the video moves. For colors and filters, use “Color”: it follows the video.</string>
+    <string name="video_frame_use_color">Use Color</string>
+    <string name="video_frame_keep">Keep it</string>
+    <string name="video_frame_most">No more than %1$d retouches per clip</string>
+    <string name="video_frame_size">The frame must keep its size</string>
+    <string name="saveas_loss_frame_edits">Retouched frames: there the clips look as they did before</string>
+</resources>

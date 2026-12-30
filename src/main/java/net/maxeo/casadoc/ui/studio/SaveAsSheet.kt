@@ -77,6 +77,7 @@ private val LossKind.label get() = when (this) {
     LossKind.TURN -> R.string.saveas_loss_turn
     LossKind.SPEED -> R.string.saveas_loss_speed
     LossKind.FADES -> R.string.saveas_loss_fades
+    LossKind.FRAME_EDITS -> R.string.saveas_loss_frame_edits
     LossKind.TEXT_STYLE -> R.string.saveas_loss_text_style
     LossKind.TRANSITION_KIND -> R.string.saveas_loss_transition_kind
     LossKind.TRANSITION_SHORTENED -> R.string.saveas_loss_transition_shortened

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_frame_edit">Dieses Bild bearbeiten</string>
+    <string name="video_frame_detail">Zeichnen, schreiben oder einen Fleck entfernen</string>
+    <string name="video_frame_number">Retusche %1$d</string>
+    <string name="video_frame_start">Anfang</string>
+    <string name="video_frame_end">Ende</string>
+    <string name="video_frame_again">Weiter bearbeiten</string>
+    <string name="video_frame_remove">Diese Retusche entfernen</string>
+    <string name="video_frame_out">Außerhalb des sichtbaren Teils des Clips</string>
+    <string name="video_frame_covered">Nicht sichtbar, wo ein verborgener Bereich das Ausgangsbild noch nicht verdeckte</string>
+    <string name="video_frame_still">Die Retusche bewegt sich nicht: Wenn sich das Video bewegt, fällt das auf</string>
+    <string name="video_frame_whole_title">Fast das ganze Bild hat sich geändert</string>
+    <string name="video_frame_whole">Die Retusche steht still, während sich das Video bewegt. Nimm für Farben und Filter „Farbe“: Das folgt dem Video.</string>
+    <string name="video_frame_use_color">Farbe verwenden</string>
+    <string name="video_frame_keep">So lassen</string>
+    <string name="video_frame_most">Höchstens %1$d Retuschen pro Clip</string>
+    <string name="video_frame_size">Das Bild muss seine Größe behalten</string>
+    <string name="saveas_loss_frame_edits">Retuschierte Bilder: Dort sehen die Clips aus wie vorher</string>
+</resources>

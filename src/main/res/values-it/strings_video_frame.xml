@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_frame_edit">Modifica questo fotogramma</string>
+    <string name="video_frame_detail">Disegna, scrivi o togli una macchia</string>
+    <string name="video_frame_number">Ritocco %1$d</string>
+    <string name="video_frame_start">Inizio</string>
+    <string name="video_frame_end">Fine</string>
+    <string name="video_frame_again">Modifica ancora</string>
+    <string name="video_frame_remove">Togli questo ritocco</string>
+    <string name="video_frame_out">Fuori dal tratto del pezzo che si vede</string>
+    <string name="video_frame_covered">Non si vede dove una zona nascosta non copriva ancora il fotogramma da cui viene</string>
+    <string name="video_frame_still">La modifica resta ferma: se il video si muove, si vedrà</string>
+    <string name="video_frame_whole_title">È cambiata quasi tutta l’immagine</string>
+    <string name="video_frame_whole">Il ritocco resta fermo mentre il video si muove. Per colori e filtri usa «Colore»: segue il video.</string>
+    <string name="video_frame_use_color">Usa Colore</string>
+    <string name="video_frame_keep">Tieni così</string>
+    <string name="video_frame_most">Al massimo %1$d ritocchi per pezzo</string>
+    <string name="video_frame_size">Il fotogramma deve restare della stessa misura</string>
+    <string name="saveas_loss_frame_edits">Fotogrammi ritoccati: di là le riprese si vedono com’erano</string>
+</resources>

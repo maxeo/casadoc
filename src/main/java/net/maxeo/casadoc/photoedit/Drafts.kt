@@ -3,11 +3,13 @@ package net.maxeo.casadoc.photoedit
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
+import net.maxeo.casadoc.format.JsonNumber
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.photoedit.zip.Kra
 import net.maxeo.casadoc.photoedit.zip.Pcraft
+import net.maxeo.casadoc.video.Pose
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -36,10 +38,21 @@ enum class SaveFormat(val extension: String, val mime: String, val layers: Boole
 }
 
 /** Il pezzo [clip] del progetto [project] dell'editor video, che può essere un Video CasaDoc. */
-data class ClipPlace(val project: String, val clip: String)
+data class ClipPlace(val project: String, val clip: String, val frame: FramePlace? = null)
 
-/** Un'immagine finita, [photo], e i suoi livelli: due percorsi di file già scritti. */
-data class ReadyPhoto(val photo: String, val layers: String)
+/**
+ * Non una foto ma un fotogramma della ripresa: quello che nel file comincia ad [at], girato come [pose]. Con [patch] si riapre quel ritocco, se no è uno nuovo.
+ * Com'era prima sta nella bozza, in [Drafts.before]: si tiene solo quello che è cambiato.
+ */
+data class FramePlace(val at: Long, val patch: String?, val pose: Pose)
+
+/**
+ * Un'immagine finita, [photo], e i suoi livelli: due percorsi di file già scritti. Di un fotogramma ritoccato i livelli non si tengono, e [photo] manca se non resta
+ * niente di cambiato; [whole] se è cambiato quasi tutto.
+ */
+data class ReadyPhoto(val photo: String?, val layers: String?, val whole: Boolean = false) {
+    val files get() = listOfNotNull(photo, layers).map(::File)
+}
 
 /**
  * Dove sta un file: del telefono in [path], di Documenti con l'id [item], o l'allegato [item] di [document]; [volume] è la cima della memoria del telefono.
@@ -74,6 +87,9 @@ class Drafts(val root: File) {
     fun folder(id: String) = File(root, id)
     fun exif(id: String) = File(folder(id), "exif.bin")
 
+    /** Il fotogramma da cui è partito un ritocco: già coperto dalle zone nascoste, e se ne va con la bozza. */
+    fun before(id: String) = File(folder(id), "before.png")
+
     /** Quella rimasta aperta, se c'è. */
     fun last(): String? = root.listFiles().orEmpty().filter { File(it, FILE).isFile }.maxByOrNull { File(it, FILE).lastModified() }?.name
 
@@ -102,7 +118,7 @@ class Drafts(val root: File) {
             s.keep(p.files)
         }
         // finita, ma coi file spariti: si torna a prima di «Fine»
-        p to info(o["info"] as JsonObject).let { i -> if (i.ready?.run { File(photo).isFile && File(layers).isFile } == false) i.copy(ready = null) else i }
+        p to info(o["info"] as JsonObject).let { i -> if (i.ready?.files?.all { it.isFile } == false) i.copy(ready = null) else i }
     } catch (e: Exception) {
         null
     }
@@ -117,20 +133,24 @@ class Drafts(val root: File) {
     private fun write(i: DraftInfo) = JsonObject(
         "title" to JsonText(i.title), "origin" to write(i.origin), "target" to i.target?.let(::write), "format" to i.format?.let { JsonText(it.name) }, "stamp" to i.stamp?.let(::JsonText),
         "lost" to JsonArray(i.lost.map { JsonText(it.name) }), "changed" to JsonBool(i.changed), "exif" to JsonBool(i.exif),
-        "ready" to i.ready?.let { JsonObject("photo" to JsonText(it.photo), "layers" to JsonText(it.layers)) },
+        "ready" to i.ready?.let { JsonObject("photo" to it.photo?.let(::JsonText), "layers" to it.layers?.let(::JsonText), "whole" to if (it.whole) JsonBool(true) else null) },
     )
 
     private fun write(p: PhotoPlace) = JsonObject("path" to p.path?.let(::JsonText), "volume" to p.volume?.let(::JsonText), "document" to p.document?.let(::JsonText), "item" to p.item?.let(::JsonText),
-        "clip" to p.clip?.let { JsonObject("project" to JsonText(it.project), "id" to JsonText(it.clip)) })
+        "clip" to p.clip?.let { JsonObject("project" to JsonText(it.project), "id" to JsonText(it.clip), "frame" to it.frame?.let(::write)) })
+
+    private fun write(f: FramePlace) = JsonObject("at" to JsonNumber(f.at), "patch" to f.patch?.let(::JsonText), "turn" to JsonNumber(f.pose.turn.toLong()), "mirror" to JsonBool(f.pose.mirror))
 
     private fun info(o: JsonObject) = DraftInfo(
         o["title"].text!!, place(o["origin"] as JsonObject), (o["target"] as? JsonObject)?.let(::place), o["format"].text?.let { f -> SaveFormat.entries.find { it.name == f } }, o["stamp"].text,
         (o["lost"] as? JsonArray)?.items.orEmpty().mapNotNull { x -> Lost.entries.find { it.name == x.text } }.toSet(), (o["changed"] as? JsonBool)?.value == true, (o["exif"] as? JsonBool)?.value == true,
-        (o["ready"] as? JsonObject)?.let { ReadyPhoto(it["photo"].text!!, it["layers"].text!!) },
+        (o["ready"] as? JsonObject)?.let { ReadyPhoto(it["photo"].text, it["layers"].text, (it["whole"] as? JsonBool)?.value == true) },
     )
 
     private fun place(o: JsonObject) = PhotoPlace(o["path"].text, o["volume"].text, o["document"].text, o["item"].text,
-        (o["clip"] as? JsonObject)?.let { ClipPlace(it["project"].text!!, it["id"].text!!) })
+        (o["clip"] as? JsonObject)?.let { ClipPlace(it["project"].text!!, it["id"].text!!, (it["frame"] as? JsonObject)?.let(::frame)) })
+
+    private fun frame(o: JsonObject) = FramePlace((o["at"] as JsonNumber).raw.toLong(), o["patch"].text, Pose.of((o["turn"] as? JsonNumber)?.raw?.toIntOrNull() ?: 0, (o["mirror"] as? JsonBool)?.value == true))
 
     companion object {
         const val FOLDER = "photo-edit"

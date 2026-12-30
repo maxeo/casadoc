@@ -18,11 +18,12 @@ import net.maxeo.casadoc.video.posed
 
 /** «Modifica»: quello che si può fare al pezzo [id], di A o di un'altra traccia. Ogni novità è una riga. */
 @Composable
-internal fun ClipSheet(id: String, s: EditorSession, editor: VideoEditor, photos: PhotoEditor, sources: Sources, hide: (String) -> Unit, keep: (String) -> Unit, improve: (String) -> Unit, close: () -> Unit) {
+internal fun ClipSheet(id: String, s: EditorSession, editor: VideoEditor, photos: PhotoEditor, sources: Sources, hide: (String) -> Unit, keep: (String) -> Unit, improve: (String) -> Unit, open: (Sheet) -> Unit, close: () -> Unit) {
     Title(stringResource(R.string.video_clip_edit))
     s.project.poseOf(id)?.let { PoseRows(id, it, s) }
     SpeedRows(id, s, sources)
     FreezeRow(id, s, editor, sources, close)
+    FrameRows(id, s, photos, sources, open, close)
     SheetRow(ImproveIcon, stringResource(R.string.improve), stringResource(R.string.improve_detail)) {
         close()
         improve(id)
