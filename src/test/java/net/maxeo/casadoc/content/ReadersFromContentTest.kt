@@ -26,6 +26,7 @@ import net.maxeo.casadoc.view.data.RawReaderTest
 import net.maxeo.casadoc.view.data.SvgReaderTest
 import net.maxeo.casadoc.view.excel.ExcelPiecesTest
 import net.maxeo.casadoc.view.excel.ExcelReaderTest
+import net.maxeo.casadoc.view.excel.SheetSearchTest
 import net.maxeo.casadoc.view.legacy.DocReaderTest
 import net.maxeo.casadoc.view.legacy.PptReaderTest
 import net.maxeo.casadoc.view.legacy.XlsReaderTest
@@ -85,7 +86,7 @@ class ReadersFromContentTest {
         assertTrue("nessuna passa da un contenuto", opened >= classes.size)
     }
 
-    @Test fun office() = again(WordReaderTest::class.java, WordLayoutTest::class.java, WordDrawingTest::class.java, ExcelReaderTest::class.java, ExcelPiecesTest::class.java,
+    @Test fun office() = again(WordReaderTest::class.java, WordLayoutTest::class.java, WordDrawingTest::class.java, ExcelReaderTest::class.java, ExcelPiecesTest::class.java, SheetSearchTest::class.java,
         PptxSlideTest::class.java,
         SlidePageTest::class.java, ChartsTest::class.java, OdtReaderTest::class.java, OdsReaderTest::class.java, OdpReaderTest::class.java, RtfReaderTest::class.java, XpsReaderTest::class.java)
 

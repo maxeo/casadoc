@@ -14,6 +14,8 @@ class Workbook(
     /** Quello che non si vede, nella lingua dell'app. */
     val warnings: List<String> = emptyList(),
     private val file: Closeable? = null,
+    /** C'è solo per le cartelle con fogli divisi in parti: cerca in tutti senza passare da [load]. */
+    val finder: SheetFinder? = null,
     private val load: (index: Int) -> Sheet,
 ) : Closeable {
     private val loaded = HashMap<Int, SoftReference<Sheet>>()

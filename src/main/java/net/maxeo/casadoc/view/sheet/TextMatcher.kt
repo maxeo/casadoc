@@ -19,6 +19,30 @@ class TextMatcher(term: String) {
         return out
     }
 
+    private val ascii = this.term.takeIf { t -> t.isNotEmpty() && t.all { it.code < 128 } }?.lowercase()?.toByteArray()
+
+    /**
+     * Quante volte c'è nei primi [length] byte di [text], senza farne una stringa; -1 se non si può dire perché lì o nel testo cercato
+     * ci sono lettere non ASCII.
+     */
+    fun countAscii(text: ByteArray, length: Int): Int {
+        val wanted = ascii ?: return -1
+        for (i in 0 until length) if (text[i] < 0) return -1
+        var count = 0
+        var at = 0
+        while (at + wanted.size <= length) {
+            var i = 0
+            while (i < wanted.size && lower(text[at + i]) == wanted[i]) i++
+            if (i == wanted.size) {
+                count++
+                at += wanted.size
+            } else at++
+        }
+        return count
+    }
+
+    private fun lower(b: Byte): Byte = if (b >= 'A'.code && b <= 'Z'.code) (b + 32).toByte() else b
+
     /** L'HTML di [text] con le volte trovate evidenziate; [active] è quella corrente, -1 se non è qui. */
     fun markup(text: String, active: Int): String = buildString {
         var from = 0

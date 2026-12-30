@@ -40,7 +40,8 @@ object CsvSheet {
             if (pieces.size == 1) return Workbook(listOf(name.substringBeforeLast('.').ifEmpty { name }), file = input) { read(input, format, pieces[0], header, false) }
             val names = pieces.map { tr(R.string.office_rows, Formats.number(it.firstRow), Formats.number(it.firstRow + it.rows - 1)) }
             val warning = tr(R.string.office_csv_split, pieces.size)
-            return Workbook(names, warnings = listOf(warning), file = input) { read(input, format, pieces[it], header, it > 0) }
+            val finder = SheetFinder { query, from, stopped, found -> find(file, format, pieces, header, TextMatcher(query), from, stopped, found) }
+            return Workbook(names, warnings = listOf(warning), file = input, finder = finder) { read(input, format, pieces[it], header, it > 0) }
         } catch (e: Throwable) {
             input.close()
             throw e
@@ -105,6 +106,38 @@ object CsvSheet {
     }
 
     private fun isData(text: String) = text.isNotEmpty() && (PlainCells.isNumber(text) || '@' in text || text.count { it.isDigit() } * 2 >= text.length)
+
+    /** Conta nei pezzi quello che [read] mostrerebbe, senza costruirli, cominciando da quello dopo [from]. */
+    private fun find(
+        file: Content, format: CsvFormat, pieces: List<Piece>, header: Boolean, matcher: TextMatcher, from: Int,
+        stopped: () -> Boolean, found: (sheet: Int, count: Int) -> Unit,
+    ) = file.input().use { input ->
+        var cellsRead = 0
+
+        fun count(start: Long, rows: Int): Int {
+            val cells = CsvTokenizer(input, format, start)
+            var total = 0
+            var row = 0
+            var column = 0
+            while (row < rows && cells.next()) {
+                if (++cellsRead and 0x3FFF == 0 && stopped()) break
+                if (++column <= Sheet.MAX_COLUMNS && cells.length > 0) total += cells.count(matcher)
+                if (!cells.endsRow) continue
+                row++
+                column = 0
+            }
+            return total
+        }
+
+        // l'intestazione si ripete in testa a ogni pezzo dopo il primo, e lì la ricerca la trova
+        val title = if (header) count(format.start, 1) else 0
+        for (i in pieces.indices) {
+            val n = (from + 1 + i) % pieces.size
+            if (stopped()) break
+            val total = count(pieces[n].start, pieces[n].rows) + if (n > 0) title else 0
+            if (!stopped()) found(n, minOf(total, SheetSearch.MAX_HITS))
+        }
+    }
 
     private fun read(file: ContentInput, format: CsvFormat, piece: Piece, header: Boolean, repeatHeader: Boolean): Sheet {
         val sheet = SheetBuilder(STYLES)

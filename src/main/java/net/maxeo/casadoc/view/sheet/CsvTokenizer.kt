@@ -128,6 +128,12 @@ internal class CsvTokenizer(private val file: ContentInput, private val format: 
         return String(cell, 0, n, if (isUtf8(cell, n, n >= longest)) Charsets.UTF_8 else WINDOWS)
     }
 
+    /** Quante volte [matcher] si trova nella cella letta, com'è mostrata. */
+    fun count(matcher: TextMatcher): Int {
+        val quick = if (format.wide == null) matcher.countAscii(cell, minOf(length, cell.size, PlainCells.MAX_TEXT)) else -1
+        return if (quick >= 0) quick else matcher.offsets(text().take(PlainCells.MAX_TEXT)).size
+    }
+
     private fun quoted(): Boolean {
         val start = position
         while (true) {

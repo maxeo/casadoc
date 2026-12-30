@@ -5,6 +5,7 @@ The section of a version becomes the notes of its GitHub release.
 ## 0.4.14
 
 - Very large Excel sheets are no longer cut: they are split into parts you pick at the bottom, so every row can be seen
+- Searching a very large table split into parts now looks in all of them: under the search bar you see where else the words are, and a tap takes you there
 - PDFs use much less memory: pages are drawn as sharp as the screen needs, stay sharp at any zoom, and very long documents open without waiting
 - Search now works in very long PDFs, thousands of pages: it looks through every page and shows results as it finds them. “Text only” and reading aloud, which stayed empty there, work on about 300 pages at a time, and the voice goes on by itself to the end
 - Taking the pages of a PDF with the camera you can now pick an effect: Clean, Greys, Black and white or Vivid colors. The photo is kept as you took it, so you can change or remove the effect later from the pages, where “Document” is now called “Clean”

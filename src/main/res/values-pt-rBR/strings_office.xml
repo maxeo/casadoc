@@ -18,7 +18,7 @@
     <string name="office_first_sheet">Planilha1</string>
     <string name="office_sheet_damaged">Esta planilha está danificada e não pode ser lida.</string>
     <string name="office_rows">Linhas %1$s–%2$s</string>
-    <string name="office_csv_split">O arquivo é muito grande: as linhas estão divididas em %1$d partes, e a busca só olha na que está aberta.</string>
+    <string name="office_csv_split">O arquivo é muito grande: as linhas estão divididas em %1$d partes.</string>
     <string name="office_yes">Sim</string>
     <string name="office_no">Não</string>
     <string name="office_on">Ativado</string>
