@@ -134,7 +134,7 @@ private fun Picture(session: CollageSession, modifier: Modifier) {
         val scale = with(density) { minOf(maxWidth.toPx() / width, maxHeight.toPx() / height) }
         val (w, h) = with(density) { (width * scale).toDp() to (height * scale).toDp() }
         Box(Modifier.size(w, h)) {
-            Canvas(Modifier.fillMaxSize().pointerInput(session, scale) {
+            Canvas(Modifier.fillMaxSize().pointerInput(session, scale, look.shape) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     val at = down.position / scale

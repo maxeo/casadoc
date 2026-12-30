@@ -1,6 +1,5 @@
 package net.maxeo.casadoc
 
-import android.media.MediaScannerConnection
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -17,6 +16,7 @@ import net.maxeo.casadoc.collage.Framing
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.FileOperations
 import net.maxeo.casadoc.files.FileProblem
+import net.maxeo.casadoc.files.MediaScan
 import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
@@ -226,7 +226,7 @@ class CollageMaking(private val model: AppViewModel, private val saved: SavedSta
                 app.scope.launch(Dispatchers.Main) {
                     if (landed == null) app.changed() else {
                         model.editing.changed(landed)
-                        MediaScannerConnection.scanFile(app, arrayOf(landed.path), null, null)
+                        MediaScan.scan(app, arrayOf(landed.path))
                     }
                     if (session === s) close()
                 }
