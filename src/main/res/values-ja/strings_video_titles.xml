@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_captions_add">ファイルから字幕を追加</string>
+    <string name="studio_captions_detail">SRT、VTT、ASS など</string>
+    <string name="studio_captions_too_many">このプロジェクトには字幕が多すぎるため、1件も追加しませんでした。</string>
+    <string name="studio_captions_none">このファイルには、この動画に使える字幕がありません。</string>
+    <string name="studio_captions_all">スタイルはすべての字幕に適用されます。</string>
+    <string name="studio_captions_remove">字幕をすべて削除</string>
+    <string name="studio_captions_removed">字幕を削除しました</string>
+    <string name="title_size">大きさ</string>
+    <string name="title_small">小</string>
+    <string name="title_medium">中</string>
+    <string name="title_large">大</string>
+    <string name="title_color">色</string>
+    <string name="title_white">白</string>
+    <string name="title_black">黒</string>
+    <string name="title_yellow">黄</string>
+    <string name="title_red">赤</string>
+    <string name="title_green">緑</string>
+    <string name="title_blue">青</string>
+    <string name="title_pink">ピンク</string>
+    <string name="title_cyan">水色</string>
+    <string name="title_back">背景</string>
+    <string name="title_back_none">なし</string>
+    <string name="title_back_shadow">影</string>
+    <string name="title_back_box">枠</string>
+    <string name="title_bold">太字</string>
+    <string name="title_align">配置</string>
+    <string name="title_left">左</string>
+    <string name="title_center">中央</string>
+    <string name="title_right">右</string>
+    <string name="title_preview">テキストのプレビュー</string>
+    <plurals name="studio_captions_added">
+        <item quantity="other">%1$d件の字幕を追加しました</item>
+    </plurals>
+</resources>

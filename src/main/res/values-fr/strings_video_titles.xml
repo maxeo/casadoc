@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_captions_add">Sous-titres depuis un fichier</string>
+    <string name="studio_captions_detail">SRT, VTT, ASS et autres</string>
+    <string name="studio_captions_too_many">Il y a trop de sous-titres pour ce projet : aucun n’a été ajouté.</string>
+    <string name="studio_captions_none">Ce fichier n’a pas de sous-titres pour cette vidéo.</string>
+    <string name="studio_captions_all">Le style vaut pour tous les sous-titres.</string>
+    <string name="studio_captions_remove">Retirer tous les sous-titres</string>
+    <string name="studio_captions_removed">Sous-titres retirés</string>
+    <string name="title_size">Taille</string>
+    <string name="title_small">Petite</string>
+    <string name="title_medium">Moyenne</string>
+    <string name="title_large">Grande</string>
+    <string name="title_color">Couleur</string>
+    <string name="title_white">Blanc</string>
+    <string name="title_black">Noir</string>
+    <string name="title_yellow">Jaune</string>
+    <string name="title_red">Rouge</string>
+    <string name="title_green">Vert</string>
+    <string name="title_blue">Bleu</string>
+    <string name="title_pink">Rose</string>
+    <string name="title_cyan">Bleu clair</string>
+    <string name="title_back">Fond</string>
+    <string name="title_back_none">Aucun</string>
+    <string name="title_back_shadow">Ombre</string>
+    <string name="title_back_box">Cadre</string>
+    <string name="title_bold">Gras</string>
+    <string name="title_align">Alignement</string>
+    <string name="title_left">Gauche</string>
+    <string name="title_center">Centre</string>
+    <string name="title_right">Droite</string>
+    <string name="title_preview">Aperçu du texte</string>
+    <plurals name="studio_captions_added">
+        <item quantity="one">%1$d sous-titre ajouté</item>
+        <item quantity="many">%1$d sous-titres ajoutés</item>
+        <item quantity="other">%1$d sous-titres ajoutés</item>
+    </plurals>
+</resources>

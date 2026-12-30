@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_captions_add">Sottotitoli da un file</string>
+    <string name="studio_captions_detail">SRT, VTT, ASS e altri</string>
+    <string name="studio_captions_too_many">I sottotitoli sono troppi per questo progetto: non ne è stato aggiunto nessuno.</string>
+    <string name="studio_captions_none">In questo file non ci sono sottotitoli per questo video.</string>
+    <string name="studio_captions_all">Lo stile vale per tutti i sottotitoli.</string>
+    <string name="studio_captions_remove">Togli tutti i sottotitoli</string>
+    <string name="studio_captions_removed">Sottotitoli tolti</string>
+    <string name="title_size">Grandezza</string>
+    <string name="title_small">Piccola</string>
+    <string name="title_medium">Media</string>
+    <string name="title_large">Grande</string>
+    <string name="title_color">Colore</string>
+    <string name="title_white">Bianco</string>
+    <string name="title_black">Nero</string>
+    <string name="title_yellow">Giallo</string>
+    <string name="title_red">Rosso</string>
+    <string name="title_green">Verde</string>
+    <string name="title_blue">Blu</string>
+    <string name="title_pink">Rosa</string>
+    <string name="title_cyan">Azzurro</string>
+    <string name="title_back">Sfondo</string>
+    <string name="title_back_none">Nessuno</string>
+    <string name="title_back_shadow">Ombra</string>
+    <string name="title_back_box">Riquadro</string>
+    <string name="title_bold">Grassetto</string>
+    <string name="title_align">Allineamento</string>
+    <string name="title_left">Sinistra</string>
+    <string name="title_center">Centro</string>
+    <string name="title_right">Destra</string>
+    <string name="title_preview">Anteprima della scritta</string>
+    <plurals name="studio_captions_added">
+        <item quantity="one">Aggiunto %1$d sottotitolo</item>
+        <item quantity="many">Aggiunti %1$d sottotitoli</item>
+        <item quantity="other">Aggiunti %1$d sottotitoli</item>
+    </plurals>
+</resources>

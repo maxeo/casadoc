@@ -108,7 +108,8 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                 )
             }),
             "titles" to JsonArray(p.titles.map {
-                JsonObject("id" to JsonText(it.id), "text" to JsonText(it.text), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end), "x" to number(it.x), "y" to number(it.y))
+                JsonObject("id" to JsonText(it.id), "text" to JsonText(it.text), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end), "x" to number(it.x), "y" to number(it.y),
+                    "style" to it.style?.orNull()?.let { style -> writeStyle(style, names) }, "caption" to only(it.caption))
             }),
             "sounds" to JsonArray(p.sounds.map {
                 JsonObject("id" to JsonText(it.id), names.field to JsonText(names.name(it.file)), "at" to JsonNumber(it.at), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end), "gain" to number(it.gain), "duck" to flag(it.duck), "track" to track(it.track),
@@ -185,7 +186,7 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                     readMade(c, names),
                     readPose(c),
                 ).also { if (it.length <= 0) throw JsonException("pezzo vuoto") }
-            }, p.list("titles").map { Title(it.string("id"), it.string("text"), it.long("start"), it.long("end"), it.float("x"), it.float("y")) },
+            }, p.list("titles").map { Title(it.string("id"), it.string("text"), it.long("start"), it.long("end"), it.float("x"), it.float("y"), readStyle(it["style"]), it.flag("caption")) },
                 p.list("sounds").map { Sound(it.string("id"), names.file(it.string(names.field)), it.long("at"), it.long("start"), it.long("end"), it.float("gain"), it.flag("duck"), readTrack(it["track"]) ?: 1,
                     it.flag("recorded"), it.flag("clean"), it.flag("voice")) }, p.long("changed"),
                 p.list("overlays").map { o ->
@@ -267,6 +268,27 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
         private fun readFraming(value: JsonValue?): Framing {
             val f = value as? JsonObject ?: return Framing()
             return Framing(f.float("x", .5f).coerceIn(0f, 1f), f.float("y", .5f).coerceIn(0f, 1f), f.float("zoom", 1f).coerceIn(1f, 4f))
+        }
+
+        /** Solo quello che è diverso dallo stile di sempre. */
+        private fun writeStyle(s: TitleStyle, names: ProjectNames): JsonObject {
+            val plain = TitleStyle()
+            return JsonObject(
+                "size" to if (s.size == plain.size) null else number(s.size), "color" to if (s.color == plain.color) null else JsonNumber(s.color.toLong()),
+                "back" to if (s.back == plain.back) null else JsonText(names.word(s.back)), "bold" to if (s.bold) null else flag(false),
+                "align" to if (s.align == plain.align) null else JsonText(names.word(s.align)),
+            )
+        }
+
+        /** Un valore che non si conosce resta quello di sempre. */
+        private fun readStyle(value: JsonValue?): TitleStyle? {
+            val o = value as? JsonObject ?: return null
+            val plain = TitleStyle()
+            return TitleStyle(
+                (o["size"] as? JsonNumber)?.double?.toFloat()?.takeIf { it.isFinite() }?.coerceIn(TitleStyle.SIZE) ?: plain.size,
+                (o["color"] as? JsonNumber)?.double?.toInt()?.coerceIn(0, 0xFFFFFF) ?: plain.color,
+                named<TitleBack>(o["back"].text) ?: plain.back, (o["bold"] as? JsonBool)?.value ?: plain.bold, named<TitleAlign>(o["align"].text) ?: plain.align,
+            ).orNull()
         }
 
         private inline fun <reified T : Enum<T>> named(name: String?) = enumValues<T>().find { it.name.equals(name, ignoreCase = true) }
