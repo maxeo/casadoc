@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="improve">优化</string>
+    <string name="improve_detail">自动调整光线和阴影，之后可再微调</string>
+    <string name="improve_good">已经很好，未做任何更改。</string>
+    <string name="improve_already">光线已经调整过，保持原样。</string>
+    <string name="improve_looking">正在查看图片…</string>
+    <string name="improve_failed">无法查看图片，请重试。</string>
+</resources>

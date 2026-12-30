@@ -32,6 +32,7 @@ The section of a version becomes the notes of its GitHub release.
 - Markdown files over 3 MB can be read to the end, instead of showing only the beginning
 - Cutting a video that was recorded upright and marked to be shown on its side no longer fails
 - Collage: put 2 to 9 photos into one picture, from the menu of the selected photos or from “New”. Choose the layout, shape, space, rounded corners and background color, move and enlarge each photo in its place, then save a new photo or continue in the advanced editor; the originals are not changed
+- “Enhance”: one button, in the photo editor, in the quick retouch and under “Edit” for a video clip, sets the light sliders for you (brightness, contrast, shadows, highlights), for you to correct and tone down. Good photos, snow, night shots and silhouettes are left as they are; a video clip gets the same correction for its whole length. Also fixed: the histogram of the levels was empty
 
 ## 0.4.13
 

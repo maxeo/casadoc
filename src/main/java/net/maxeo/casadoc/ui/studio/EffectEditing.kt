@@ -48,6 +48,9 @@ internal class EffectEditing(private val session: EditorSession, private val pre
     /** Fra le regolazioni di [EffectKind.GRADE], quella di cui si vedono i cursori; null per la prima. */
     var picked by mutableStateOf<Class<out Adjustment>?>(null)
 
+    /** Il pannello scorre fino ai cursori: chi è arrivato con «Migliora» non ha scelto niente dall'elenco. */
+    var reveal by mutableStateOf(false)
+
     private var draft by mutableStateOf<Effect?>(null)
 
     /** Il progetto da cui è partita la prova: se intanto cambia, la prova non vale più. */
