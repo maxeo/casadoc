@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_title">콜라주</string>
+    <string name="collage_new_detail">사진 2~9장을 한 장으로</string>
+    <string name="collage_too_few">콜라주에는 사진이 2장 이상 필요합니다.</string>
+    <string name="collage_lost_all">다음 사진은 열 수 없습니다: %1$s. 콜라주에는 2장 이상 필요합니다.</string>
+    <string name="collage_lost">다음 사진은 열 수 없습니다: %1$s. 나머지 사진으로 콜라주를 만듭니다.</string>
+    <string name="collage_too_many">처음 %1$d장의 사진만 사용합니다.</string>
+    <string name="collage_name">콜라주 %1$s</string>
+    <string name="collage_background">배경</string>
+    <string name="collage_photo">사진 %1$d</string>
+    <string name="collage_saved">콜라주를 저장했습니다</string>
+    <string name="collage_hint">사진을 눌러 옮기거나 확대하세요.</string>
+    <string name="collage_layout">배치</string>
+    <string name="collage_layout_of">배치 %1$d/%2$d</string>
+    <string name="collage_shape">모양</string>
+    <string name="collage_square">정사각형</string>
+    <string name="collage_portrait">세로</string>
+    <string name="collage_landscape">가로</string>
+    <string name="collage_gap">사진 사이 간격</string>
+    <string name="collage_corners">둥근 모서리</string>
+    <string name="collage_color">배경색</string>
+    <string name="collage_edit">사진 편집기에서 계속</string>
+    <string name="collage_photo_of">사진 %1$d/%2$d: %3$s</string>
+    <string name="collage_smaller">더 작게</string>
+    <string name="collage_bigger">더 크게</string>
+    <string name="collage_left">왼쪽으로 이동</string>
+    <string name="collage_right">오른쪽으로 이동</string>
+    <string name="collage_up">위로 이동</string>
+    <string name="collage_down">아래로 이동</string>
+    <string name="collage_white">흰색</string>
+    <string name="collage_black">검은색</string>
+    <string name="collage_grey">회색</string>
+    <string name="collage_sand">모래색</string>
+    <string name="collage_blue">하늘색</string>
+    <string name="collage_pink">분홍색</string>
+    <string name="collage_green">초록색</string>
+    <string name="collage_leave">콜라주를 나갈까요?</string>
+    <string name="collage_leave_text">콜라주가 저장되지 않았습니다. 사진은 그대로 남습니다.</string>
+    <string name="collage_leave_action">나가기</string>
+</resources>

@@ -77,6 +77,7 @@ import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.DocumentSort
 import net.maxeo.casadoc.PdfPlace
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.collage.Collage
 import net.maxeo.casadoc.ShareOptions
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
@@ -92,6 +93,7 @@ import net.maxeo.casadoc.library.DocumentSummary
 import net.maxeo.casadoc.library.LibraryFolder
 import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.ui.backup.BackupCard
+import net.maxeo.casadoc.ui.collage.collageActions
 import net.maxeo.casadoc.ui.lock.unlockAction
 import net.maxeo.casadoc.ui.edit.NewFileSheet
 import net.maxeo.casadoc.ui.edit.baseName
@@ -106,6 +108,7 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onSearchPhone: (Stri
     val openFile = rememberFilePicker(PickKind.FILES, multiple = false, onPicked = model::openPicked)
     val addFiles = rememberFilePicker(PickKind.FILES) { model.import(it, model.folder) }
     var creating by rememberSaveable { mutableStateOf(false) }
+    val collage = rememberFilePicker(PickKind.PHOTOS, limit = Collage.MOST) { model.collage.start(it, NewPlace.Documents(model.folder)) }
     var ask by remember { mutableStateOf<FolderAsk?>(null) }
     // il nome della registrazione, mentre Android chiede il microfono
     val microphone = rememberMicrophone(model) { model.create(NewFile.RECORDING, baseName(NewFile.RECORDING)) }
@@ -144,7 +147,7 @@ fun LibraryScreen(model: AppViewModel, onTrash: () -> Unit, onSearchPhone: (Stri
 
     if (ask != null) FolderDialogs(model, FolderAsk.Create, { ask = it }) { }
 
-    if (creating) NewFileSheet(stringResource(R.string.library_new_document), NewFile.entries, { creating = false }) { kind, name ->
+    if (creating) NewFileSheet(stringResource(R.string.library_new_document), NewFile.entries, { creating = false }, onCollage = collage) { kind, name ->
         if (kind == NewFile.RECORDING) microphone() else model.create(kind, name)
     }
 }
@@ -399,6 +402,7 @@ private fun DocumentGrid(model: AppViewModel, documents: List<DocumentSummary>, 
                 else -> listOfNotNull(
                     *pdfMergeActions(model, shown.filter { it.id in chosen }.map { it.file } + chosenFolders.map { null }, PdfPlace.Folder(NewPlace.Documents(model.folder))) { picked = emptyList() }.toTypedArray(),
                     *convertActions(model, chosen.map { id -> documents.first { it.id == id }.file }.takeIf { chosenFolders.isEmpty() && null !in it }.orEmpty().filterNotNull()) { picked = emptyList() }.toTypedArray(),
+                    *collageActions(model, chosen.map { id -> documents.first { it.id == id }.file }.takeIf { chosenFolders.isEmpty() && null !in it }.orEmpty().filterNotNull()) { picked = emptyList() }.toTypedArray(),
                     *bundleActions(model, chosen.toList(), chosenFolders.map { it.id }, { picked = emptyList() }) { bundling = it }.toTypedArray(),
                     MenuAction(Icons.Lock, stringResource(R.string.vault_items_move_in)) {
                         model.vaultItems.transfers.askMoveIn(chosen, chosenFolders.map { it.id })

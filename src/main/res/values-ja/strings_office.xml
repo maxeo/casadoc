@@ -16,7 +16,7 @@
     <string name="office_first_sheet">Sheet1</string>
     <string name="office_sheet_damaged">このシートは破損しているため、読み込めません。</string>
     <string name="office_rows">%1$s～%2$s行目</string>
-    <string name="office_csv_split">ファイルが非常に大きいため、行を%1$d個に分割しています。検索の対象は、開いている部分だけです。</string>
+    <string name="office_csv_split">ファイルが非常に大きいため、行を%1$d個に分割しています。</string>
     <string name="office_yes">Yes</string>
     <string name="office_no">No</string>
     <string name="office_on">On</string>

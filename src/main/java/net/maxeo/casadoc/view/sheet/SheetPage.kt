@@ -4,6 +4,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.Box
 import net.maxeo.casadoc.view.CellPlace
+import net.maxeo.casadoc.view.Elsewhere
 import net.maxeo.casadoc.view.Html
 import net.maxeo.casadoc.view.Layout
 import net.maxeo.casadoc.view.PageInfo
@@ -12,10 +13,7 @@ import net.maxeo.casadoc.view.SheetSource
 import net.maxeo.casadoc.view.UnreadableException
 import net.maxeo.casadoc.view.sheet.SheetGeometry.Companion.HEADER_HEIGHT
 import net.maxeo.casadoc.view.sheet.SheetGeometry.Companion.ROW_HEADER_WIDTH
-import net.maxeo.casadoc.view.sheet.format.NumberFormat
 import net.maxeo.casadoc.view.sheet.formula.Calculator
-import net.maxeo.casadoc.view.sheet.formula.FormulaError
-import net.maxeo.casadoc.view.sheet.formula.Values
 import java.io.IOException
 
 /**
@@ -26,6 +24,8 @@ class SheetPage(private val workbook: Workbook) : SheetSource() {
     override val info = PageInfo(Layout.SHEET, "excel", workbook.names, warnings = workbook.warnings, locate = true)
 
     private val calculator = Calculator(workbook)
+    private val cells = ShownCells(workbook.date1904, calculator::result)
+    private var search: SheetSearch? = null
     private var index = 0
     private var sheet = workbook.sheet(0)
     private var geometry = SheetGeometry(sheet)
@@ -64,7 +64,7 @@ class SheetPage(private val workbook: Workbook) : SheetSource() {
         run {
             eachShown { row, column, text ->
                 repeat(m.offsets(text).size) {
-                    if (found.size == MAX_HITS) return@run
+                    if (found.size == SheetSearch.MAX_HITS) return@run
                     found += CellName.key(row, column)
                 }
             }
@@ -76,9 +76,7 @@ class SheetPage(private val workbook: Workbook) : SheetSource() {
 
     override fun texts(cell: (String) -> Boolean) = eachShown { _, _, text -> if (!cell(text)) return }
 
-    private inline fun eachShown(action: (row: Int, column: Int, text: String) -> Unit) = sheet.forEach { row, column, i ->
-        if (geometry.rowHeight(row) != 0 && geometry.columnWidth(column) != 0) action(row, column, shown(sheet.cell(i), row, column).text)
-    }
+    private inline fun eachShown(action: (row: Int, column: Int, text: String) -> Unit) = cells.each(sheet, geometry, index, action)
 
     private fun clear() {
         matcher = null
@@ -237,38 +235,26 @@ class SheetPage(private val workbook: Workbook) : SheetSource() {
         append("</td>")
     }
 
-    /** Il contenuto di una cella come si vede. */
-    private class Shown(val text: String, val align: String?, val color: String? = null, val error: Boolean = false, val pending: Boolean = false)
+    private fun shown(cell: Cell, row: Int, column: Int) = cells.of(cell, index, row, column)
 
-    private fun shown(cell: Cell, row: Int, column: Int): Shown = when (cell.kind) {
-        CellKind.EMPTY -> Shown("", cell.style.horizontalAlign)
-        CellKind.TEXT -> text(cell.text, cell.style)
-        CellKind.NUMBER -> number(cell.number, cell.style)
-        CellKind.BOOLEAN -> Shown(Values.logical(cell.number != 0.0), cell.style.horizontalAlign ?: "center")
-        CellKind.ERROR -> error(cell.text, cell.style)
-        CellKind.FORMULA -> when (val result = calculator.result(index, row, column)) {
-            is Double -> number(result, cell.style)
-            is FormulaError -> error(result.code, cell.style)
-            is Boolean -> Shown(Values.logical(result), cell.style.horizontalAlign ?: "center")
-            is String -> text(result, cell.style)
-            null -> Shown("", cell.style.horizontalAlign)
-            else -> Shown("=", cell.style.horizontalAlign, pending = true)
+    override fun elsewhere(query: String): Elsewhere {
+        val finder = workbook.finder ?: return Elsewhere.NONE
+        val wanted = query.trim()
+        if (wanted != search?.query) {
+            search?.cancel()
+            search = if (wanted.isEmpty()) null else SheetSearch(wanted, finder, index)
         }
+        return search?.state() ?: Elsewhere.NONE
     }
 
-    private fun number(value: Double, style: CellStyle) = NumberFormat.format(value, style.numberFormat, workbook.date1904).let { Shown(it.text, style.horizontalAlign ?: "right", it.color) }
-
-    private fun text(value: String, style: CellStyle) =
-        if (style.numberFormat == CellStyle.GENERAL) Shown(value, style.horizontalAlign) else NumberFormat.formatText(value, style.numberFormat).let { Shown(it.text, style.horizontalAlign, it.color) }
-
-    private fun error(code: String, style: CellStyle) = Shown(code, style.horizontalAlign ?: "center", error = true)
-
-    override fun close() = workbook.close()
+    override fun close() {
+        search?.cancel()
+        workbook.close()
+    }
 
     private companion object {
         val BUFFERS = listOf(0.75, 0.4, 0.15, 0.0)
         const val MAX_DRAWN = 2500
-        const val MAX_HITS = 10_000
         const val MAX_WIDENED = 420
     }
 }

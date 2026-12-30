@@ -22,6 +22,7 @@ internal object PageTexts {
         "fileFailed" to R.string.page_file_failed,
         "longFile" to R.string.page_long_file,
         "longPrint" to R.string.large_text_long_print,
+        "elsewhere" to R.string.large_search_elsewhere,
         // text.js e word.js
         "loading" to R.string.common_searching,
         "imageUnreadable" to R.string.document_image_unreadable,

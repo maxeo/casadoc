@@ -44,7 +44,7 @@ object ExcelReader {
     internal fun workbook(file: Content, maxCells: Int = MemoryBudget.cells(Sheet.MAX_CELLS), split: Boolean = false): Workbook {
         val pack = OfficePackage.open(file)
         return try {
-            ExcelPackage(pack, maxCells, split).workbook()
+            ExcelPackage(file, pack, maxCells, split).workbook()
         } catch (e: Throwable) {
             pack.close()
             throw e
@@ -62,19 +62,26 @@ internal fun worksheets(pack: OfficePackage, main: String, root: XmlNode): List<
 }
 
 /** Il pacchetto di un xlsx: all'apertura si leggono solo elenco dei fogli e stili, il resto quando si guarda un foglio. */
-private class ExcelPackage(private val pack: OfficePackage, private val maxCells: Int, private val split: Boolean) {
+internal class ExcelPackage(
+    private val file: Content,
+    val pack: OfficePackage,
+    private val maxCells: Int,
+    private val split: Boolean,
+    known: Lazy<List<String>?>? = null,
+) {
     private val main = pack.related("", "officeDocument") ?: "xl/workbook.xml"
-    private var date1904 = false
-    private val styles by lazy(LazyThreadSafetyMode.NONE) { ExcelStyles(related("styles"), ExcelColors(related("theme"))) }
+    var date1904 = false
+    val styles by lazy(LazyThreadSafetyMode.NONE) { ExcelStyles(related("styles"), ExcelColors(related("theme"))) }
     // tutti in memoria finché non sono troppi: oltre, ogni foglio si prende i suoi
-    private val stringsPart by lazy(LazyThreadSafetyMode.NONE) { pack.related(main, "sharedStrings") }
-    private val strings: List<String>? by lazy(LazyThreadSafetyMode.NONE) {
+    val stringsPart by lazy(LazyThreadSafetyMode.NONE) { pack.related(main, "sharedStrings") }
+    private val allTexts = known ?: lazy(LazyThreadSafetyMode.NONE) {
         val input = stringsPart?.let(pack::open) ?: return@lazy emptyList<String>()
         input.use(::allStrings)
     }
+    val strings: List<String>? get() = allTexts.value
 
     /** Quello che diventa un foglio della cartella: tutto il foglio [part], o il suo pezzo [piece] secondo il taglio [cut]. */
-    private class Entry(val part: String, val cut: Cut? = null, val piece: Int = 0)
+    class Entry(val part: String, val cut: Cut? = null, val piece: Int = 0)
 
     // senza OfficePackage.xml, che terrebbe in memoria l'albero degli stili anche dopo averlo letto
     private fun related(type: String): XmlNode? = pack.related(main, type)?.let(::tree)
@@ -112,7 +119,9 @@ private class ExcelPackage(private val pack: OfficePackage, private val maxCells
         if (hidden > 0) warnings += trCount(R.plurals.office_hidden_sheets, hidden, hidden)
         if (entries.map { it.part }.distinct().any(::hasPictures)) warnings += tr(R.string.office_pictures_not_shown)
         date1904 = root.child("workbookPr")?.bool("date1904") == true
-        return Workbook(names, date1904, warnings, pack) { read(entries[it]) }
+        // i testi sono già letti quando si cerca: il primo foglio si apre subito
+        val finder = if (entries.none { it.cut != null }) null else ExcelSearch(names, entries, date1904, { searching -> ExcelPackage(file, searching, maxCells, split, allTexts) }, file)
+        return Workbook(names, date1904, warnings, pack, finder) { read(entries[it]) }
     }
 
     private fun hasPictures(part: String) = pack.relationships(part).any { drawing -> drawing.type == "drawing" && pack.relationships(drawing.target).any { it.type in PICTURES } }
@@ -120,14 +129,13 @@ private class ExcelPackage(private val pack: OfficePackage, private val maxCells
     // l'avviso si dà all'apertura, quando i fogli non sono ancora letti: di quelli che potrebbero passare il limite si contano le celle
     private fun tooLong(part: String): Cut? = if (pack.size(part) / MIN_CELL_BYTES <= maxCells) null else pack.open(part)!!.use { cut(it, maxCells) }.takeIf { it.cells > maxCells }
 
-    private fun read(entry: Entry): Sheet {
+    fun read(entry: Entry): Sheet {
         val part = entry.part
         val relations = pack.relationships(part).associateBy { it.id }
         val builder = SheetBuilder(styles.cells)
-        val tables = relations.values.filter { it.type == "table" && !it.external }.take(MAX_TABLES).mapNotNull { tree(it.target) }
+        val tables = tables(part)
         val cut = entry.cut
-        // la prima riga torna in testa agli altri pezzi se è un'intestazione: bloccata in alto, o di una tabella
-        val header = cut != null && entry.piece > 0 && cut.firstRow == 1 && (cut.frozen || tables.any(::headerOnTop))
+        val header = cut != null && entry.piece > 0 && repeatsHeader(cut, tables)
         val window = cut?.let { window(it, entry.piece, header) }
         if (window != null) {
             builder.rowShift = window.shift
@@ -139,7 +147,7 @@ private class ExcelPackage(private val pack: OfficePackage, private val maxCells
         val texts = strings
         val before = cut?.pieces?.get(entry.piece)?.before ?: 0
         try {
-            ExcelSheetHandler(builder, texts, styles, date1904, limit, window, before, if (header) 1 else 0) { relations[it] }.read(input())
+            ExcelSheetHandler(builder, texts, styles, date1904, limit, window, before, if (header) 1 else 0, { relations[it] }).read(input())
         } catch (e: UnreadableException) {
             // di un file tagliato a metà resta quello che c'è
             if (cut == null || cut.tail >= 0 || builder.cellCount == 0) throw e
@@ -150,6 +158,12 @@ private class ExcelPackage(private val pack: OfficePackage, private val maxCells
         for (r in relations.values) if (!r.external) readExtra(r, builder, window)
         return builder.build()
     }
+
+    fun tables(part: String): List<XmlNode> =
+        pack.relationships(part).filter { it.type == "table" && !it.external }.take(MAX_TABLES).mapNotNull { tree(it.target) }
+
+    /** La prima riga torna in testa agli altri pezzi se è un'intestazione: bloccata in alto, o di una tabella. */
+    fun repeatsHeader(cut: Cut, tables: List<XmlNode>) = cut.firstRow == 1 && (cut.frozen || tables.any(::headerOnTop))
 
     private fun headerOnTop(table: XmlNode) = (table["headerRowCount"]?.toIntOrNull() ?: 1) > 0 && CellRange.parse(table["ref"])?.firstRow == 1
 
@@ -212,7 +226,7 @@ private fun allStrings(input: InputStream): List<String>? {
 }
 
 /** I testi del file, che le celle richiamano per numero: dà a [found] quelli che [wanted] chiede, fino al numero [end]; falso se ce ne sono altri. */
-private fun readStrings(input: InputStream, end: Int, wanted: (Int) -> Boolean, found: (Int, String) -> Unit): Boolean {
+internal fun readStrings(input: InputStream, end: Int, wanted: (Int) -> Boolean, found: (Int, String) -> Unit): Boolean {
     val text = StringBuilder()
     var number = 0
     var more = false

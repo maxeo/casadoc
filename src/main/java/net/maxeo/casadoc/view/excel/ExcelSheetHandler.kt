@@ -39,6 +39,11 @@ internal class ExcelSheetHandler(
     private val before: Int,
     private val repeated: Int,
     private val relation: (String) -> Relationship?,
+    /**
+     * Per la ricerca, che legge un foglio diviso tutto in una volta: si chiama fra una riga e l'altra quando [sheet] ha [BATCH] celle,
+     * perché le conti e le tolga. Di celle unite, collegamenti e formule senza risultato non le serve niente, come in un pezzo.
+     */
+    private val batch: (() -> Unit)? = null,
 ) : DefaultHandler() {
     /** Ferma la lettura quando le celle sono troppe. */
     private object Enough : RuntimeException(null, null, false, false) {
@@ -102,8 +107,8 @@ internal class ExcelSheetHandler(
                 if (width != null) sheet.defaultColumnWidth = pixels(width)
                 positive(a, "defaultRowHeight")?.let { sheet.defaultRowHeight = it * POINT }
             }
-            "mergeCell" -> CellRange.parse(a.getValue("ref"))?.let { if (window == null) it else window.clip(it) }?.let(sheet::merge)
-            "hyperlink" -> addLink(a)
+            "mergeCell" -> if (batch == null) CellRange.parse(a.getValue("ref"))?.let { if (window == null) it else window.clip(it) }?.let(sheet::merge)
+            "hyperlink" -> if (batch == null) addLink(a)
             // le estensioni ripetono in un altro modo cose già dette, coi nomi di qui; la pronuncia non è testo
             "extLst", "rPh" -> skipping = 1
             else -> rule.start(localName, a)
@@ -137,6 +142,7 @@ internal class ExcelSheetHandler(
     }
 
     private fun startRow(a: Attributes) {
+        if (batch != null && sheet.cellCount >= BATCH) batch.invoke()
         // le righe prima del pezzo non sono state lette: chi non ha il numero lo conta da quella che lo precede
         if (rows++ == repeated && window != null) row = before
         row = a.getValue("r")?.toIntOrNull()?.takeIf { it > 0 } ?: (row + 1)
@@ -183,7 +189,7 @@ internal class ExcelSheetHandler(
         when {
             type == "inlineStr" -> sheet.text(line, column, unescape(text), style)
             // certi programmi scrivono la formula con un valore vuoto: il risultato non c'è, e si calcola
-            !hasValue || hasFormula && text.isEmpty() && type != "str" -> if (hasFormula) sheet.formula(line, column, if (window == null) formulaText() else "", style) else sheet.blank(line, column, style)
+            !hasValue || hasFormula && text.isEmpty() && type != "str" -> if (hasFormula) sheet.formula(line, column, if (window == null && batch == null) formulaText() else "", style) else sheet.blank(line, column, style)
             type == "s" -> shared(line, text.trim().toIntOrNull())
             type == "str" -> sheet.text(line, column, unescape(text), style)
             type == "b" -> sheet.boolean(line, column, text == "1" || text.equals("true", true), style)
@@ -300,6 +306,8 @@ internal class ExcelSheetHandler(
     }
 
     private companion object {
+        const val BATCH = 20_000
+
         /** Quanto è largo in pixel un carattere della misura solita: le larghezze delle colonne sono in caratteri. */
         const val CHARACTER = 7
         const val POINT = 96.0 / 72

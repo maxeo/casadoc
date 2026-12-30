@@ -17,7 +17,7 @@
     <string name="office_first_sheet">Sheet1</string>
     <string name="office_sheet_damaged">This sheet is damaged and can\'t be read.</string>
     <string name="office_rows">Rows %1$s–%2$s</string>
-    <string name="office_csv_split">The file is very large: its rows are split into %1$d parts, and search only looks in the open one.</string>
+    <string name="office_csv_split">The file is very large: its rows are split into %1$d parts.</string>
     <string name="office_yes">Yes</string>
     <string name="office_no">No</string>
     <string name="office_on">On</string>

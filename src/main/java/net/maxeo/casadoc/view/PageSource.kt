@@ -98,6 +98,13 @@ class Box(val left: Double, val top: Double, val width: Double, val height: Doub
 /** Una cella trovata dal suo nome: [name] è quello con cui si disegna, che per una cella unita è la prima che si vede. */
 class CellPlace(val name: String, val box: Box)
 
+/** Dove si trova un testo fuori dal foglio aperto: quante volte in ognuno, finora. [failed] se qualcosa non si è potuto guardare. */
+class Elsewhere(val found: List<Pair<Int, Int>>, val done: Boolean, val failed: Boolean) {
+    companion object {
+        val NONE = Elsewhere(emptyList(), done = true, failed = false)
+    }
+}
+
 /** Un file fatto di fogli di celle. Le misure sono in pixel, alla grandezza naturale. */
 abstract class SheetSource : PageSource() {
     /** Rende corrente il foglio [index] e ne dà la misura, intestazioni comprese. */
@@ -108,6 +115,12 @@ abstract class SheetSource : PageSource() {
 
     /** Cerca nel foglio corrente; dà quante volte si trova. */
     abstract fun find(query: String): Int
+
+    /**
+     * Per i file divisi in parti: cerca in tutte mentre si continua a usare quella aperta, e dà quello che si è trovato finora.
+     * Un testo diverso ferma la ricerca di prima, uno vuoto la ferma soltanto.
+     */
+    open fun elsewhere(query: String) = Elsewhere.NONE
 
     /** Rende corrente un risultato della ricerca e dice dov'è la sua cella. */
     abstract fun goTo(hit: Int): Box

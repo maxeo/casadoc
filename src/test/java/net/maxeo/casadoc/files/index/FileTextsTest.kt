@@ -33,12 +33,33 @@ class FileTextsTest {
     private fun named(name: String, from: File) = from.copyTo(File(temp.root, name), true)
     private fun found(file: File, with: Recognizer? = null, check: () -> Unit = {}): FoundText? {
         assertTrue(file.name, FileTexts.supports(file.name, file.length()))
-        return FileTexts.read(file, temp.root, with, check)
+        return FileTexts.read(file, temp.root, with, check = check)
     }
 
     private fun has(file: File, vararg words: String) {
         val text = found(file)!!.text
         for (w in words) assertTrue("«$w» manca in ${file.name}: ${text.take(400)}", w in text)
+    }
+
+    /** Un PDF troppo lungo per pdfbox: le pagine arrivano una per volta, e di un documento intero non si tengono tutte. */
+    @Test fun longPdfPageByPage() {
+        val pdf = file("a.pdf", "%PDF-1.7 finto")
+        fun long(vararg pages: String) = LongPdfs { _, check, page -> pages.all { check(); page(it) }; true }
+        fun read(with: Recognizer?, pages: LongPdfs, check: () -> Unit = {}) = FileTexts.read(pdf, temp.root, with, pages, check)!!
+        read(null, long("Prima\npagina", "", "Terza")).run { assertTrue(text, text == "Prima pagina Terza" && scanned && !recognized) }
+        read(recognizer, long("Prima", "", "Terza")).run { assertTrue(text, text == "Prima Terza pagina riconosciuta 1" && !scanned && recognized) }
+        // prima di Android 15 non arriva niente: il file resta nell'indice senza testo, e non si riprova
+        read(null, long()).run { assertTrue(text.isEmpty() && !scanned && !recognized) }
+        var asked = 0
+        val page = "parola ".repeat(10_000)
+        assertEquals(FileTexts.LIMIT, read(null, long(*Array(1000) { page })) { asked++ }.text.length)
+        assertEquals(FileTexts.LIMIT / page.length + 1, asked)
+        // se non è lungo lo apre pdfbox, che questo non lo sa leggere
+        try {
+            read(null, LongPdfs { _, _, _ -> false })
+            fail()
+        } catch (e: Exception) {
+        }
     }
 
     @Test fun textsAndData() {

@@ -17,9 +17,12 @@ import com.tom_roush.pdfbox.pdmodel.interactive.form.PDVariableText
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.content.BytesContent
 import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.head
 import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.content.pdf
 import net.maxeo.casadoc.format.CasadocException
+import net.maxeo.casadoc.format.CasadocFormat
+import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.format.isWide
 import net.maxeo.casadoc.l10n.UiText
 import java.io.ByteArrayOutputStream
@@ -49,7 +52,7 @@ class PdfForm(val boxes: List<FormBox>, val shown: Source?) {
 
         fun read(source: Source, folder: File): PdfForm? = source.pdf(folder).use { pdf ->
             val form = pdf.documentCatalog.acroForm ?: return null
-            if (pdf.isEncrypted || pdf.signatureDictionaries.isNotEmpty()) return null
+            if (pdf.isEncrypted || pdf.signatureDictionaries.isNotEmpty() || CasadocFormat.isSignedPdf(source.head(FileTypes.HEAD))) return null
             val boxes = terminals(form).filter { !it.isReadOnly }.flatMap { boxesOf(pdf, it) }
             if (boxes.isEmpty()) return null
             var shown: Source? = null

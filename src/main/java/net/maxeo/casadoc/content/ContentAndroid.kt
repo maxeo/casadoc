@@ -26,6 +26,11 @@ import com.tom_roush.pdfbox.io.RandomAccessRead
 import com.tom_roush.pdfbox.io.ScratchFile
 import com.tom_roush.pdfbox.pdfparser.PDFParser
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import net.maxeo.casadoc.format.CasadocFormat
+import net.maxeo.casadoc.format.FileTypes
+import net.maxeo.casadoc.view.UnreadableException
+import net.maxeo.casadoc.view.card.Envelope
+import net.maxeo.casadoc.view.card.SourceBytes
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
@@ -177,9 +182,22 @@ fun Content.pdf(temporaries: File, password: String = ""): PDDocument = try {
 } catch (e: StackOverflowError) {
     // elenchi uno dentro l'altro a migliaia
     throw IOException("pdf troppo annidato", e)
+} catch (e: UnreadableException) {
+    throw IOException("busta della firma rovinata", e)
+}
+
+/** Un PDF che nella busta della sua firma è a pezzi, ricomposto in memoria: Android così com'è non lo apre. Gli altri restano come sono. */
+fun Content.joinedPdf(): Content = if (!CasadocFormat.isSignedPdf(head(FileTypes.HEAD))) this else try {
+    SourceBytes(this).use { bytes -> Envelope(bytes).run { if (inPieces && size <= PDF_MEMORY) BytesContent(name, stream().readBytes()) else this@joinedPdf } }
+} catch (e: UnreadableException) {
+    this
 }
 
 private fun Content.openPdf(temporaries: File, password: String): PDDocument {
+    // dentro la busta di una firma pdfbox non lo trova, e può essere a pezzi: legge quello che se ne ricompone
+    if (CasadocFormat.isSignedPdf(head(FileTypes.HEAD))) return SourceBytes(this).use { bytes ->
+        PDDocument.load(Envelope(bytes).stream(), password, if (leavesTraces) MemoryUsageSetting.setupTempFileOnly().setTempDir(temporaries) else MemoryUsageSetting.setupMainMemoryOnly(PDF_MEMORY))
+    }
     file?.let { return PDDocument.load(it, password, MemoryUsageSetting.setupTempFileOnly().setTempDir(temporaries)) }
     val scratch = ScratchFile(MemoryUsageSetting.setupMainMemoryOnly(PDF_MEMORY))
     try {
