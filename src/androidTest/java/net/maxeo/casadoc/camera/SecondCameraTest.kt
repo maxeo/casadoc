@@ -62,6 +62,8 @@ class SecondCameraTest {
             instrumentation.uiAutomation.grantRuntimePermission(app.packageName, "android.permission.$permission")
         }
         app.getSharedPreferences("camera_controls", 0).edit().clear().commit()
+        // l'app ricorda l'ultima scelta fra i due video, e una voce già scelta non si può premere
+        app.getSharedPreferences("camera", 0).edit().remove("videoResult").commit()
     }
 
     @After fun clean() {

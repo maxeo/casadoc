@@ -906,20 +906,17 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         }
     }
 
-    /** La foto appena scattata con la fotocamera del telefono. */
-    /** [plain] è la stessa foto senza filtro, se si tiene; [note] è quello che si dice alla fine se c'è qualcosa di più importante. */
-    fun attachCamera(document: String, file: File, plain: File? = null, note: UiText? = null) = task(note ?: UiText(R.string.library_photo_attached)) {
-        withContext(Dispatchers.IO) {
-            try {
-                if (file.length() == 0L) throw CasadocException(UiText(R.string.library_no_photo))
-                val name = tr(R.string.library_photo_file_name, LocalDateTime.now().format(DateTimeFormatter.ofPattern(tr(R.string.library_photo_moment_pattern), Formats.locale)))
-                file.inputStream().use { library.addAttachment(document, it, name, "image/jpeg") }
-                plain?.inputStream()?.use { library.addAttachment(document, it, tr(R.string.cam_plain_name, name.removeSuffix(".jpg")) + ".jpg", "image/jpeg") }
-            } finally {
-                file.delete()
-                plain?.delete()
-            }
-        }
+    /**
+     * La foto appena scattata con la fotocamera del telefono. [plain] è la stessa foto senza filtro, se si tiene. I file restano:
+     * li butta chi chiama, quando sono al loro posto. [added] quando la prima c'è già.
+     */
+    internal suspend fun attachCamera(document: String, file: File, plain: File? = null, added: () -> Unit = {}) = withContext(Dispatchers.IO) {
+        if (file.length() == 0L) throw CasadocException(UiText(R.string.library_no_photo))
+        val name = tr(R.string.library_photo_file_name, LocalDateTime.now().format(DateTimeFormatter.ofPattern(tr(R.string.library_photo_moment_pattern), Formats.locale)))
+        file.inputStream().use { library.addAttachment(document, it, name, "image/jpeg") }
+        added()
+        plain?.inputStream()?.use { library.addAttachment(document, it, tr(R.string.cam_plain_name, name.removeSuffix(".jpg")) + ".jpg", "image/jpeg") }
+        Unit
     }
 
     /** Tira fuori un file ([write] ne scrive il contenuto) e lo mostra, o lo dà a un'altra app se qui non si vede. [from] è il file in cui stava. Con [cancellable] [write] guarda se si è annullato, con [offer] di un progetto di un altro editor video si chiede se farne un montaggio. */

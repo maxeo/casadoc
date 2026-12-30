@@ -40,6 +40,7 @@
     <string name="archive_extract">解压</string>
     <string name="archive_extract_all">全部解压</string>
     <string name="archive_truncated">文件非常多：只显示前 300,000 个。</string>
+    <string name="archive_shared_partly">文件太多，仅分享了一部分</string>
     <string name="archive_where_all">全部解压到哪里？</string>
     <string name="archive_where">解压到哪里？</string>
     <string name="archive_where_text">文件会放入名为“%1$s”的文件夹。其中已有的文件不受影响。</string>

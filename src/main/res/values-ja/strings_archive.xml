@@ -40,6 +40,7 @@
     <string name="archive_extract">解凍</string>
     <string name="archive_extract_all">すべて解凍</string>
     <string name="archive_truncated">ファイルが非常に多いため、最初の300,000個だけを表示します。</string>
+    <string name="archive_shared_partly">ファイルが多すぎるため、一部だけを共有します</string>
     <string name="archive_where_all">すべてのファイルの解凍先を選んでください</string>
     <string name="archive_where">解凍先を選んでください</string>
     <string name="archive_where_text">ファイルは「%1$s」という名前のフォルダに入ります。既存のファイルは変更されません。</string>
