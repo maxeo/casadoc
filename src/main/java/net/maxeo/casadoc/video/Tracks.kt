@@ -124,7 +124,10 @@ object SoundEdits {
         val s = find(p, id) ?: return null
         val d = at - s.at
         if (d < SHORTEST || s.length - d < SHORTEST) return null
-        return p.copy(sounds = p.sounds.flatMap { if (it.id == id) listOf(it.copy(end = it.start + d), it.copy(id = newId(), at = at, start = it.start + d)) else listOf(it) })
+        // la dissolvenza dell'inizio resta alla prima parte, quella della fine alla seconda
+        return p.copy(sounds = p.sounds.flatMap {
+            if (it.id == id) listOf(it.copy(end = it.start + d, fadeOut = 0), it.copy(id = newId(), at = at, start = it.start + d, fadeIn = 0)) else listOf(it)
+        })
     }
 
     /** Quelli che si sovrappongono nella stessa traccia, come nei progetti di prima, passano nella prima libera: non se ne perde nessuno. */

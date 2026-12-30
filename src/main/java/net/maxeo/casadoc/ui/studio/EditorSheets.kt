@@ -60,11 +60,12 @@ internal fun EditorSheet(
         when (sheet) {
             Sheet.Zoom -> ZoomSheet(s, close)
             Sheet.Shape -> ShapeSheet(s)
+            Sheet.Ends -> EndsSheet(s)
             is Sheet.Cut -> CutSheet(sheet.clip, s, say, close)
             is Sheet.Text -> TextSheet(sheet.id, s, preview.size, sources, say, close)
             Sheet.Audio -> AudioSheet(s, open, pick, voice)
             is Sheet.Move -> MoveSheet(sheet.held, s, move, close)
-            is Sheet.Clip -> ClipSheet(sheet.id, s, photos, sources, close)
+            is Sheet.Clip -> ClipSheet(sheet.id, s, editor, photos, sources, close)
             is Sheet.OverSound -> OverSoundSheet(sheet.id, s)
             is Sheet.Music -> MusicSheet(sheet.id, s, sources, close)
             Sheet.Add -> AddSheet(editor, pick, voice.takeIf { s.project.clips.isNotEmpty() }, s.project.clips.isNotEmpty(), close)
@@ -275,6 +276,8 @@ private fun MusicSheet(id: String, s: EditorSession, sources: Sources, close: ()
         onValueChangeFinished = { s.step(SoundEdits.change(s.project, id) { it.copy(gain = gain) }) })
     fun change(f: (Sound) -> Sound) = s.step(SoundEdits.change(s.project, id, f))
     if (!m.recorded) Switch(stringResource(R.string.studio_music_duck), null, m.duck) { on -> change { it.copy(duck = on) } }
+    FadeRows(stringResource(R.string.video_fade_in), null, m.fadeIn) { length -> change { it.copy(fadeIn = length) } }
+    FadeRows(stringResource(R.string.video_fade_out), null, m.fadeOut) { length -> change { it.copy(fadeOut = length) } }
     SoundFilters(m.clean, m.voice, { on -> change { it.copy(clean = on) } }) { on -> change { it.copy(voice = on) } }
     val length by produceState(0L, m.file) { value = withContext(Dispatchers.IO) { sources.length(m.file) } }
     for ((label, at) in listOf(R.string.studio_music_from_start to 0L, R.string.studio_music_from_here to s.position)) {

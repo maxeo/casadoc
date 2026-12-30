@@ -8,6 +8,7 @@ import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import androidx.media3.common.audio.AudioProcessor.UnhandledAudioFormatException
 import androidx.media3.common.audio.BaseAudioProcessor
 import net.maxeo.casadoc.video.ClipSound
+import net.maxeo.casadoc.video.Fades
 import net.maxeo.casadoc.video.sound.Limiter
 import net.maxeo.casadoc.video.sound.NoiseReducer
 import net.maxeo.casadoc.video.sound.VoiceFilter
@@ -137,6 +138,53 @@ class ClipSoundProcessor(private val sound: ClipSound) : PcmProcessor() {
         limiter = null
         out = FloatArray(0)
         tail = false
+    }
+}
+
+/**
+ * La dissolvenza dal silenzio e verso il silenzio di qualcosa lungo [length] (vedi [Fades]), che riceve il tempo come [MusicProcessor]: quello
+ * dell'ultimo flush più quanto è passato da allora. Sull'audio di una traccia è il tempo dall'inizio del tratto, su quello della composizione il
+ * tempo del montaggio.
+ */
+class FadeProcessor(private val length: Long, fadeIn: Long, fadeOut: Long) : PcmProcessor() {
+    private val head: Long
+    private val tail: Long
+    private var start = 0L
+    private var done = 0L
+
+    init {
+        val (a, b) = Fades.fit(length, fadeIn, fadeOut)
+        head = a
+        tail = b
+    }
+
+    override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
+        if (head == 0L && tail == 0L) return AudioFormat.NOT_SET
+        check(inputAudioFormat)
+        return inputAudioFormat
+    }
+
+    override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
+        start = streamMetadata.positionOffsetUs
+        done = 0
+    }
+
+    override fun queueInput(inputBuffer: ByteBuffer) {
+        val frames = read(inputBuffer)
+        if (frames == 0) return
+        val channels = this.channels
+        var i = 0
+        repeat(frames) {
+            val level = Fades.level(start + done * 1_000_000 / sampleRate, length, head, tail)
+            for (c in 0 until channels) samples[i++] *= level
+            done++
+        }
+        write(samples, frames)
+    }
+
+    override fun onReset() {
+        start = 0
+        done = 0
     }
 }
 

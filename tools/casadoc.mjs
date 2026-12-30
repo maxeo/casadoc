@@ -31,6 +31,8 @@ const KNOWN_FEATURES = ["caselle", "audio", "allegati", "tracce", "montaggio-2"]
 const EDITING_2 = [
   // le scritte con uno stile e i sottotitoli
   (v) => (v.titles ?? []).some((t) => t?.style != null || !!t?.caption),
+  // le dissolvenze agli estremi, e il fermo immagine di due riprese
+  (v) => (v.fadeIn ?? 0) > 0 || (v.fadeOut ?? 0) > 0 || (v.sounds ?? []).some((s) => s?.fadeIn > 0 || s?.fadeOut > 0) || (v.clips ?? []).some((c) => !!c?.still && c.second != null),
   // formato del video, pezzi girati e specchiati
   (v) => v.shape != null || !!v.fill || [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => !!x.turn || !!x.mirror),
   (v) => [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => x.speed != null && x.speed !== 1),   // pezzi rallentati e accelerati
@@ -490,6 +492,11 @@ function checkVideo(m, others) {
     place(tracks, track(o.track, `${w}.track`), o.at, o.at + lasts(o), `${w}: si sovrappone a un altro pezzo della sua traccia o a una ripresa a due camere`);
   }, true);
   flags(v, "il montaggio", "hiddenFirst", "hiddenSecond", "mutedFirst", "fill");
+  // quanto ci mettono a comparire e a sparire il video, e ogni audio sotto
+  const fades = (x, where) => {
+    for (const n of ["fadeIn", "fadeOut"]) if (x[n] != null && !(Number.isInteger(x[n]) && x[n] >= 0 && x[n] <= 10_000_000)) fail(`${where}.${n}: microsecondi, da 0 a 10000000`);
+  };
+  fades(v, "il montaggio");
   word(v.shape, "shape", VIDEO_WORDS.videoShape);
   for (const n of ["hiddenTracks", "mutedTracks", "mutedSounds"])
     if (v[n] != null && !(Array.isArray(v[n]) && v[n].every((x) => Number.isInteger(x) && x >= 1))) fail(`${n}: un elenco di tracce, da 1`);
@@ -514,6 +521,7 @@ function checkVideo(m, others) {
     span(x, w);
     number(x.gain, `${w}.gain`, -60, 24, true);
     flags(x, w, "duck", "recorded", "clean", "voice");
+    fades(x, w);
     track(x.track, `${w}.track`);
   }, true);
   if ([...(v.overlays ?? []), ...(v.sounds ?? [])].some((x) => x.track > 1) && !(m.richiede ?? []).includes("tracce")) fail("con più di una traccia sopra la A, o di audio, il manifesto richiede «tracce»");

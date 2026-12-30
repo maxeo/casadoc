@@ -25,7 +25,8 @@ class DuckCurves(private val curve: DuckCurve?) {
     }
 
     /** Come si lavora l'audio [s], nell'anteprima e nell'esportazione: prima i filtri dei pezzi video, poi il volume. */
-    fun processors(s: Sound): List<AudioProcessor> = listOf(ClipSoundProcessor(ClipSound(clean = s.clean, voice = s.voice)), MusicProcessor(s.gain, of(s)))
+    fun processors(s: Sound): List<AudioProcessor> =
+        listOf(ClipSoundProcessor(ClipSound(clean = s.clean, voice = s.voice)), MusicProcessor(s.gain, of(s)), FadeProcessor(s.length, s.fadeIn, s.fadeOut))
 
     companion object {
         val NONE = DuckCurves(null)

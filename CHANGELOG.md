@@ -4,6 +4,7 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.14
 
+- In the video editor you can freeze a frame (select the clip, then “Edit”): it becomes a two-second photo right there, keeping its filters and framing. The video can also start from black and end in black, and each sound can fade in and out
 - Very large Excel sheets are no longer cut: they are split into parts you pick at the bottom, so every row can be seen
 - PDFs use much less memory: pages are drawn as sharp as the screen needs, stay sharp at any zoom, and very long documents open without waiting
 - Search now works in very long PDFs, thousands of pages: it looks through every page and shows results as it finds them. “Text only” and reading aloud, which stayed empty there, work on about 300 pages at a time, and the voice goes on by itself to the end

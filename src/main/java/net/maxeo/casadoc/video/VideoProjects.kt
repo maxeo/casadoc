@@ -113,7 +113,7 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
             }),
             "sounds" to JsonArray(p.sounds.map {
                 JsonObject("id" to JsonText(it.id), names.field to JsonText(names.name(it.file)), "at" to JsonNumber(it.at), "start" to JsonNumber(it.start), "end" to JsonNumber(it.end), "gain" to number(it.gain), "duck" to flag(it.duck), "track" to track(it.track),
-                    "recorded" to only(it.recorded), "clean" to only(it.clean), "voice" to only(it.voice))
+                    "recorded" to only(it.recorded), "clean" to only(it.clean), "voice" to only(it.voice), "fadeIn" to fade(it.fadeIn), "fadeOut" to fade(it.fadeOut))
             }),
             // sempre, anche vuoti: salvando un documento quello che manca resterebbe com'era
             "overlays" to JsonArray(p.overlays.map { o ->
@@ -125,16 +125,20 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
             }),
             "hiddenFirst" to flag(p.hiddenFirst), "hiddenSecond" to flag(p.hiddenSecond), "mutedFirst" to flag(p.mutedFirst),
             "hiddenTracks" to tracks(p.hiddenTracks), "mutedTracks" to tracks(p.mutedTracks), "mutedSounds" to tracks(p.mutedSounds),
-            "shape" to p.shape?.let { JsonText(names.word(it)) }, "fill" to only(p.fill),
+            "shape" to p.shape?.let { JsonText(names.word(it)) }, "fill" to only(p.fill), "fadeIn" to fade(p.fadeIn), "fadeOut" to fade(p.fadeOut),
         )
 
         /** I campi che ci sono solo se servono: salvando un documento, quelli che non si scrivono si tolgono. */
-        internal val OPTIONAL = listOf(ProjectNeeds.FIELD, "hiddenTracks", "mutedTracks", "mutedSounds", "shape", "fill")
+        internal val OPTIONAL = listOf(ProjectNeeds.FIELD, "hiddenTracks", "mutedTracks", "mutedSounds", "shape", "fill", "fadeIn", "fadeOut")
 
         /** La traccia si scrive solo se non è la prima, e gli elenchi se non sono vuoti: con una B e un audio il file è quello di prima. */
         private fun track(n: Int) = if (n == 1) null else JsonNumber(n.toLong())
 
         private fun tracks(all: Set<Int>) = if (all.isEmpty()) null else JsonArray(all.sorted().map { JsonNumber(it.toLong()) })
+
+        private fun fade(length: Long) = if (length > 0) JsonNumber(length) else null
+
+        private fun readFade(o: JsonObject, name: String) = ((o[name] as? JsonNumber)?.raw?.toLongOrNull() ?: 0).coerceIn(0, Fades.MAX)
 
         private fun turn(pose: Pose) = if (pose.turn == 0) null else JsonNumber(pose.turn.toLong())
 
@@ -194,11 +198,11 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                 ).also { if (it.length <= 0) throw JsonException("pezzo vuoto") }
             }, p.list("titles").map { Title(it.string("id"), it.string("text"), it.long("start"), it.long("end"), it.float("x"), it.float("y"), readStyle(it["style"]), it.flag("caption")) },
                 p.list("sounds").map { Sound(it.string("id"), names.file(it.string(names.field)), it.long("at"), it.long("start"), it.long("end"), it.float("gain"), it.flag("duck"), readTrack(it["track"]) ?: 1,
-                    it.flag("recorded"), it.flag("clean"), it.flag("voice")) }, p.long("changed"),
+                    it.flag("recorded"), it.flag("clean"), it.flag("voice"), readFade(it, "fadeIn"), readFade(it, "fadeOut")) }, p.long("changed"),
                 p.list("overlays").map { o ->
                     Overlay(o.string("id"), names.file(o.string(names.field)), o.long("at"), o.long("start"), o.long("end"), o.flag("still"), readLook(o), readMoves(o), readSound(o), readEffects(o), readTrack(o["track"]) ?: 1, readMade(o, names), readPose(o), readSpeed(o))
                 }.filter { it.length > 0 }, p.flag("hiddenFirst"), p.flag("hiddenSecond"), p.flag("mutedFirst"), p.tracks("hiddenTracks") - 1, p.tracks("mutedTracks"), p.tracks("mutedSounds"),
-                named<VideoShape>(p["shape"].text), p.flag("fill"))
+                named<VideoShape>(p["shape"].text), p.flag("fill"), readFade(p, "fadeIn"), readFade(p, "fadeOut"))
                 .let(SoundEdits::settle).let(Tracks::compact)
         }
 

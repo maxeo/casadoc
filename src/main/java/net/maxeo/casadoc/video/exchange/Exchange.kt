@@ -51,6 +51,8 @@ enum class LossKind {
     SPEED,
     /** Grandezza, colore e sfondo delle scritte. */
     TEXT_STYLE,
+    /** Il video o un audio che compaiono o spariscono piano: di là cominciano e finiscono di colpo. */
+    FADES,
     /** Un passaggio diventato dissolvenza. */
     TRANSITION_KIND,
     /** Più corto: ai bordi dei file non c'è altro video. */

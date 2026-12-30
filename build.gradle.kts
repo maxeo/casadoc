@@ -202,6 +202,8 @@ dependencies {
     // per tagliare e convertire: video in mp4, e le foto in avif dove il telefono ha il codificatore
     implementation("androidx.media3:media3-transformer:$media3")
     implementation("androidx.media3:media3-effect:$media3")
+    // il fotogramma del fermo immagine, letto come lo legge l'esportazione: lo porta già transformer
+    implementation("androidx.media3:media3-inspector:$media3")
     implementation("androidx.heifwriter:heifwriter:1.1.0")
     // il taglio rimonta da sé i video con più tracce audio
     implementation("androidx.media3:media3-muxer:$media3")

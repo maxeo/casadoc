@@ -62,6 +62,7 @@ internal class OutTimeline(
         fun of(p: VideoProject, info: (File) -> MediaInfo?, losses: Tally<LossKind>, name: String = p.name): OutTimeline {
             require(p.clips.isNotEmpty())
             losses.add(LossKind.SPEED, p.clips.count { it.speed != 1f } + p.overlays.count { it.speed != 1f })
+            losses.add(LossKind.FADES, listOf(p.fadeIn, p.fadeOut).count { it > 0 } + p.sounds.count { it.fadeIn > 0 || it.fadeOut > 0 })
             return Builder(plain(p), info, losses, name).build()
         }
 
@@ -74,7 +75,7 @@ internal class OutTimeline(
 
     private class Builder(val p: VideoProject, info: (File) -> MediaInfo?, val losses: Tally<LossKind>, val name: String) {
         private val infos = p.media.associateWith(info)
-        private val stills = (p.clips.filter { it.still }.map { it.file } + p.overlays.filter { it.still }.map { it.file }).toSet()
+        private val stills = (p.clips.filter { it.still }.flatMap { listOfNotNull(it.file, it.second?.file) } + p.overlays.filter { it.still }.map { it.file }).toSet()
         private val rate = (p.clips.filter { !it.still }.map { it.file } + p.overlays.map { it.file }).firstNotNullOfOrNull { f -> infos[f]?.let { FrameRate.timeline(it.fps) } } ?: FrameRate.DEFAULT
         private val plan = ExportPlan.of(p, { f -> infos[f]?.takeIf { it.width > 0 && it.height > 0 }?.let { SourceInfo(it.width, it.height, it.rotation, 0, false, it.audio) } }, false)
         private val width = plan?.width ?: 1920

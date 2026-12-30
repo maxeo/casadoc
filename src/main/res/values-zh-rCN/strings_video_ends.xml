@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_freeze">定格画面</string>
+    <string name="video_freeze_move">请把指示线移到这个片段上</string>
+    <string name="video_freeze_failed">无法读取这一帧</string>
+    <string name="video_ends">开头和结尾</string>
+    <string name="video_ends_detail">画面和声音</string>
+    <string name="video_fade_from_black">从黑场开始</string>
+    <string name="video_fade_to_black">以黑场结束</string>
+    <string name="video_fade_in">淡入</string>
+    <string name="video_fade_out">淡出</string>
+    <string name="saveas_loss_fades">淡入淡出：在其他软件中会突然开始和结束</string>
+</resources>

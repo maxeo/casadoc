@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_freeze">静止画</string>
+    <string name="video_freeze_move">このクリップに再生位置を合わせてください</string>
+    <string name="video_freeze_failed">そのフレームを読み取れません</string>
+    <string name="video_ends">開始と終了</string>
+    <string name="video_ends_detail">映像と音声</string>
+    <string name="video_fade_from_black">黒から始める</string>
+    <string name="video_fade_to_black">黒で終わる</string>
+    <string name="video_fade_in">フェードイン</string>
+    <string name="video_fade_out">フェードアウト</string>
+    <string name="saveas_loss_fades">フェード：書き出し先では急に始まり急に終わります</string>
+</resources>

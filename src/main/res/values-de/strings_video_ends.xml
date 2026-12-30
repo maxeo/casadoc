@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_freeze">Standbild</string>
+    <string name="video_freeze_move">Schieb den Zeiger auf diesen Clip</string>
+    <string name="video_freeze_failed">Dieses Bild lässt sich nicht lesen</string>
+    <string name="video_ends">Anfang und Ende</string>
+    <string name="video_ends_detail">Bild und Ton</string>
+    <string name="video_fade_from_black">Aus Schwarz beginnen</string>
+    <string name="video_fade_to_black">Zu Schwarz enden</string>
+    <string name="video_fade_in">Einblenden</string>
+    <string name="video_fade_out">Ausblenden</string>
+    <string name="saveas_loss_fades">Überblendungen am Anfang und Ende: dort beginnt und endet es abrupt</string>
+</resources>
