@@ -25,6 +25,7 @@ The section of a version becomes the notes of its GitHub release.
 - In very long texts, code and logs, search looks through the whole file and takes you to each result, with the count growing while it works. Scrolling a long file no longer makes the page use more and more memory
 - A file opened from another app, just to look at it, now takes you back to that app when you close it, instead of leaving you in CasaDoc. CasaDoc stays as you left it
 - Markdown files over 3 MB can be read to the end, instead of showing only the beginning
+- Cutting a video that was recorded upright and marked to be shown on its side no longer fails
 
 ## 0.4.13
 

@@ -137,10 +137,11 @@ class VideoCut(private val context: Context, private val source: VideoSource, pr
 
     /** Il video di [video] con le tracce audio dell'originale, copiate senza ricomprimerle. */
     private fun join(video: File, target: File, progress: Progress) {
+        val turn = VideoSource.open(context, video).rotation
         Mp4Muxer.Builder(SeekableMuxerOutput.of(FileOutputStream(target))).build().use { muxer ->
             VideoSource.read(context, video) { v ->
                 VideoSource.read(context, source.file) { a ->
-                    muxer.addMetadataEntry(Mp4OrientationData(source.rotation))
+                    muxer.addMetadataEntry(Mp4OrientationData(turn))
                     val picture = formats(v).single { MimeTypes.isVideo(it.second.sampleMimeType) }
                     val to = HashMap<Int, Int>()
                     val pictureTo = muxer.addTrack(picture.second)
@@ -179,12 +180,12 @@ class VideoCut(private val context: Context, private val source: VideoSource, pr
 
     private fun formats(x: androidx.media3.exoplayer.MediaExtractorCompat): List<Pair<Int, Format>> = (0 until x.trackCount).map { it to MediaFormatUtil.createFormatFromMediaFormat(x.getTrackFormat(it)) }
 
-    /** Rilegge la copia: se non è come doveva non la si tiene. */
+    /** Rilegge la copia: se non è come doveva non la si tiene. Il giro scritto nel file può cambiare: ricomprimendo, Transformer può girare i punti. */
     private fun check(target: File) {
         val check = runCatching { VideoSource.open(context, target) }
         val made = check.getOrNull()
         val sounds = if (mute) 0 else source.audio.size
-        if (made == null || made.audio.size != sounds || abs(made.length - range.kept) > 1_500_000 || (made.rotation - source.rotation) % 180 != 0) {
+        if (made == null || made.audio.size != sounds || abs(made.length - range.kept) > 1_500_000 || abs(made.aspect / source.aspect - 1) > .1f) {
             AppLog.error(TAG, LogEvent.TRIM_CHECK, check.exceptionOrNull())
             throw FileProblem(UiText(R.string.retouch_video_failed))
         }
