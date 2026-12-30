@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="office_sheet_split">La feuille «\u00A0%1$s\u00A0» est très grande\u00A0: elle est répartie en %2$d parties, à choisir en bas.</string>
+</resources>

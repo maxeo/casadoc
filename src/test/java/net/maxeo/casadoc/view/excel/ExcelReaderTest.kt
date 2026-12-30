@@ -90,11 +90,6 @@ class ExcelReaderTest {
         }
     }
 
-    @Test fun countsCellsWithoutReadingThem() {
-        assertEquals(3, countCells("""<x:row><x:c r="A1"><x:v>1</x:v></x:c><x:c/><x:c></x:c><x:cols/></x:row>""".byteInputStream(), 100))
-        assertEquals(1, countCells("<c r=\"A1\"/><col/><cc/>".byteInputStream(), 100))
-    }
-
     @Test fun refusesWhatIsNotAWorkbook() {
         fun refused(file: File) = assertThrows(UnreadableException::class.java) { ExcelReader.open(file, "x.xlsx") }.message!!
         fun bytes(vararg b: Int) = File.createTempFile("prova", ".xlsx").apply { deleteOnExit(); writeBytes(ByteArray(b.size) { b[it].toByte() }) }

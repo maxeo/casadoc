@@ -38,7 +38,8 @@ class ExcelWork(base: File) : OfficeWork(base) {
         if (sheets.sumOf { pack.size(it.part!!) } > MAX_SHEETS) throw NotEditable(UiText(R.string.officeedit_too_large))
     }
 
-    override fun page(file: File): PageSource = ExcelReader.open(file, file.name)
+    // un foglio per foglio, anche enorme: chi modifica chiama le celle col numero del foglio
+    override fun page(file: File): PageSource = ExcelReader.open(file, file.name, split = false)
 
     private fun scan(bytes: ByteArray): SheetXml = scanned.entries.firstOrNull { it.key === bytes }?.value ?: SheetXml(bytes).also {
         while (scanned.size > 1) scanned.remove(scanned.keys.first())
