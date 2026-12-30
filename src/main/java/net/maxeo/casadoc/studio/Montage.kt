@@ -3,25 +3,15 @@
 package net.maxeo.casadoc.studio
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Typeface
 import android.net.Uri
-import android.text.Layout
-import android.text.StaticLayout
-import android.text.TextPaint
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
-import androidx.media3.common.OverlaySettings
 import androidx.media3.common.audio.AudioProcessor
-import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.Brightness
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.ScaleAndRotateTransformation
-import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -30,8 +20,8 @@ import com.google.common.collect.ImmutableList
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.ClipLooks
 import net.maxeo.casadoc.video.ClipSound
-import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.Effect as ClipEffect
+import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.FileSpan
 import net.maxeo.casadoc.video.Overlay
@@ -44,7 +34,6 @@ import net.maxeo.casadoc.video.SecondSpan
 import net.maxeo.casadoc.video.SecondView
 import net.maxeo.casadoc.video.lookAt
 import net.maxeo.casadoc.video.Sound
-import net.maxeo.casadoc.video.Title
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.at
@@ -53,7 +42,6 @@ import net.maxeo.casadoc.video.textured
 import net.maxeo.casadoc.video.visible
 import java.io.File
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /**
  * Dal progetto alla [Composition] di Media3: la stessa per l'anteprima e per l'esportazione, così si vede quello che si avrà.
@@ -409,7 +397,7 @@ internal class Montage(
         val to = from + length
         val shown = project.titles.filter { it.end > from && it.start < to }
         if (shown.isEmpty()) return null
-        return OverlayEffect(ImmutableList.copyOf<androidx.media3.effect.TextureOverlay>(shown.map { TitleOverlay(it, starts[i], width, height, local(i)) }))
+        return OverlayEffect(ImmutableList.of<androidx.media3.effect.TextureOverlay>(TitleOverlay(shown, starts[i], width, height, local(i))))
     }
 
     companion object {
@@ -417,40 +405,5 @@ internal class Montage(
         const val NEAR = 6
 
         private const val EARLY = 10L
-    }
-}
-
-/** Un testo, bianco con l'ombra, che si vede solo nel suo tratto. [from] è l'inizio del pezzo nel montaggio. */
-private class TitleOverlay(private val title: Title, private val from: Long, width: Int, height: Int, private val local: (Long) -> Long) : BitmapOverlay() {
-    private val bitmap: Bitmap = draw(title.text, width, height)
-    private val on = StaticOverlaySettings.Builder().setBackgroundFrameAnchor(title.x * 2 - 1, 1 - title.y * 2).build()
-    private val off = StaticOverlaySettings.Builder().setAlphaScale(0f).build()
-
-    override fun getBitmap(presentationTimeUs: Long) = bitmap
-
-    override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings {
-        val t = from + local(presentationTimeUs)
-        return if (t >= title.start && t < title.end) on else off
-    }
-
-    private companion object {
-        fun draw(text: String, width: Int, height: Int): Bitmap {
-            val size = minOf(width, height) * 0.075f
-            val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                textSize = size
-                typeface = Typeface.DEFAULT_BOLD
-                setShadowLayer(size * 0.3f, 0f, size * 0.08f, 0xAA000000.toInt())
-            }
-            val most = (width * 0.9f).roundToInt()
-            val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, most).setAlignment(Layout.Alignment.ALIGN_CENTER).build()
-            val pad = (size * 0.4f).roundToInt()
-            val w = (0 until layout.lineCount).maxOf { layout.getLineWidth(it) }.roundToInt().coerceAtLeast(1) + 2 * pad
-            val b = Bitmap.createBitmap(w, layout.height + 2 * pad, Bitmap.Config.ARGB_8888)
-            val c = Canvas(b)
-            c.translate(pad + (w - 2 * pad - most) / 2f, pad.toFloat())
-            layout.draw(c)
-            return b
-        }
     }
 }

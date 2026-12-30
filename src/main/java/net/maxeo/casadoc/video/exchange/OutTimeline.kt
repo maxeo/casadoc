@@ -263,6 +263,7 @@ internal class OutTimeline(
                 val at = rate.frame(maxOf(0, t.start))
                 val end = minOf(rate.frame(t.end), length)
                 if (end <= at || t.text.isBlank()) continue
+                if (t.style != null) losses.add(LossKind.TEXT_STYLE)
                 val title = OutTitle(SafeXml.clean(t.text), at, end, t.x.toDouble(), t.y.toDouble())
                 (tracks.find { it.last().end <= at } ?: ArrayList<OutTitle>().also { tracks += it }) += title
             }

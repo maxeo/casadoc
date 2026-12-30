@@ -35,6 +35,7 @@
     <string name="saveas_loss_composite">Layouts where what’s below shrinks: it stays full size</string>
     <string name="saveas_loss_turn">Rotated or mirrored clips: there they look as they were</string>
     <string name="saveas_loss_speed">Slowed or sped-up clips: there they play at normal speed</string>
+    <string name="saveas_loss_text_style">Text size, color and background: there the text is plain</string>
     <string name="saveas_loss_transition_kind">Transitions that become dissolves</string>
     <string name="saveas_loss_transition_shortened">Dissolves made shorter: there’s no more video at the edges</string>
     <string name="saveas_loss_transition_dropped">Transitions removed: there’s no more video at the edges</string>

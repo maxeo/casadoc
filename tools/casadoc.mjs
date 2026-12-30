@@ -23,11 +23,14 @@ const VIDEO_WORDS = { layout: ["inset", "halves", "first", "second"], shape: ["t
   effect: ["gray", "sepia", "brighter", "vivid", "film", "blur", "color", "sharpen", "glow", "vignette", "mosaic", "grain", "split", "key", "grade", "style"],
   grade: ["light", "levels", "curves", "hue", "balance", "gray", "exposure", "mixer", "filter"], style: ["dots", "sketch", "poster", "mosaic"],
   mood: ["VIVID", "WARM", "COLD", "GOLDEN", "PASTEL", "FADED", "VINTAGE", "CINEMA", "DRAMA", "NIGHT", "SEPIA", "MONO", "NOIR", "SILVER"],
-  transition: ["dissolve", "black", "wipe", "streak", "flash", "blur"], videoShape: ["vertical", "square", "portrait", "horizontal"] };
+  transition: ["dissolve", "black", "wipe", "streak", "flash", "blur"], videoShape: ["vertical", "square", "portrait", "horizontal"],
+  titleBack: ["none", "shadow", "box"], titleAlign: ["left", "center", "right"] };
 const LONGEST = 10_000_000_000_000;   // microsecondi
 const KNOWN_FEATURES = ["caselle", "audio", "allegati", "tracce", "montaggio-2"];
 // le novità del montaggio che una versione vecchia, salvando, perderebbe: ognuna dice se video.json la usa, come ProjectNeeds nell'app
 const EDITING_2 = [
+  // le scritte con uno stile e i sottotitoli
+  (v) => (v.titles ?? []).some((t) => t?.style != null || !!t?.caption),
   // formato del video, pezzi girati e specchiati
   (v) => v.shape != null || !!v.fill || [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => !!x.turn || !!x.mirror),
   (v) => [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => x.speed != null && x.speed !== 1),   // pezzi rallentati e accelerati
@@ -494,6 +497,16 @@ function checkVideo(m, others) {
     if (typeof x.text !== "string" || x.text.length > 20000) fail(`${w}.text: un testo di al più 20000 caratteri`);
     span(x, w);
     number(x.x, `${w}.x`, 0, 1, true); number(x.y, `${w}.y`, 0, 1, true);
+    flags(x, w, "caption");
+    if (x.style != null) {
+      const s = x.style;
+      if (typeof s !== "object" || Array.isArray(s)) return fail(`${w}.style: un oggetto`);
+      number(s.size, `${w}.style.size`, 0.5, 2.5);
+      if (s.color != null && !(Number.isInteger(s.color) && s.color >= 0 && s.color <= 0xffffff)) fail(`${w}.style.color: un colore da 0 a 0xFFFFFF`);
+      word(s.back, `${w}.style.back`, VIDEO_WORDS.titleBack);
+      word(s.align, `${w}.style.align`, VIDEO_WORDS.titleAlign);
+      flags(s, `${w}.style`, "bold");
+    }
   }, true);
   list(v.sounds, "sounds", (x, w) => {
     source(x.source, `${w}.source`);

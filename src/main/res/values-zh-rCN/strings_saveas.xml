@@ -35,6 +35,7 @@
     <string name="saveas_loss_composite">下层画面缩小的布局：保持完整大小</string>
     <string name="saveas_loss_turn">旋转或镜像的片段：在那边按原样显示</string>
     <string name="saveas_loss_speed">变慢或变快的片段：在那边按正常速度播放</string>
+    <string name="saveas_loss_text_style">文字的大小、颜色和背景：在那边只是普通文字</string>
     <string name="saveas_loss_transition_kind">变为叠化的转场</string>
     <string name="saveas_loss_transition_shortened">缩短的叠化：边缘没有更多视频</string>
     <string name="saveas_loss_transition_dropped">移除的转场：边缘没有更多视频</string>

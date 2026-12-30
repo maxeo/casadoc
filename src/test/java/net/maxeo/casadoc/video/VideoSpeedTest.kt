@@ -101,6 +101,8 @@ class VideoSpeedTest {
             assertEquals(at(3 * s), OverlayEdits.find(p, "o")!!.at)
             assertEquals(s, OverlayEdits.find(p, "o")!!.length)
             assertEquals(2 * s + long, OverlayEdits.find(p, "fine")!!.at)
+            // il fotogramma sotto una scritta, come lo cerca il suo foglio, è lo stesso di prima
+            assertEquals(file to 2 * s, seen(p, title("su").first))
             // effetti e movimenti restano sul loro punto della ripresa
             assertEquals(base.clips[1].effects, p.clips[1].effects)
             assertEquals(base.clips[1].framing, p.clips[1].framing)

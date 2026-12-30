@@ -432,7 +432,7 @@ e `start` da 0. Posizioni e misure sono parti dell'immagine, da 0 a 1.
 | `clips[].transition` | il passaggio dal pezzo prima, a cavallo del taglio: `{kind, length}`, `dissolve`, `black`, `wipe`, `streak`, `flash` o `blur` |
 | `clips[].sound` | `{gain, muted?, clean?, voice?}`: volume da −60 a 24 decibel, muto, meno rumore, voce più chiara |
 | `made`, di un pezzo di `clips` o di `overlays` | solo con `still`: la foto è stata cambiata nell'editor avanzato. `{original, layers}` sono gli `id` di due allegati: la foto di partenza, intatta, e il file coi livelli da cui si riprende. `source` è il risultato, e basta lui per mostrare il montaggio. Se manca un campo o non si capisce, `made` si ignora |
-| `titles` | le scritte: `{id, text, start, end, x, y}`, nei tempi del montaggio, al più 20.000 caratteri; `x` e `y` sono il centro |
+| `titles` | le scritte: `{id, text, start, end, x, y, style?, caption?}`, nei tempi del montaggio, al più 20.000 caratteri; `x` e `y` sono il centro. Senza `style` sono bianche, in grassetto, con l’ombra e centrate. `style`: `size` (da 0,5 a 2,5 volte la misura di sempre, che è il 7,5% del lato corto), `color` (`0xRRGGBB` scritto come numero), `back` (`none`, `shadow`, `box`), `bold`, `align` (`left`, `center`, `right`); quello che manca è come di sempre. `caption: true`: viene da un file di sottotitoli |
 | `sounds` | gli audio sotto il video: `{id, source, at, start, end, gain, duck?, track?, recorded?, clean?, voice?}`: il tratto è nei tempi del file, `at` è dove comincia nel montaggio; con `duck` si abbassa quando qualcuno parla. `recorded` è una voce registrata guardando il montaggio: gli audio con `duck` si abbassano anche sotto di lei, e lei mai. `clean` e `voice` come in `clips[].sound`. `track` è la traccia, un intero da 1; se manca è 1. Due che si sovrappongono nella stessa traccia, come nei file di prima, si leggono lo stesso: chi legge ne sposta uno nella prima traccia libera |
 | `unused` | gli `id` degli allegati che il montaggio ha appena smesso di usare: servono ad annullare finché l'editor è aperto, poi si tolgono |
 
@@ -452,6 +452,7 @@ li perderebbe, invece così apre il documento in sola lettura. Il nome è uno pe
 - `turn` (`90`, `180` o `270` gradi in senso orario) e `mirror: true` (poi specchiato da sinistra a destra), di un pezzo di `clips` o di `overlays`: il primo passaggio, sopra il giro che il file dichiara di suo. Valgono anche per l'altra ripresa di `second`. Inquadrature e movimenti sono riferiti all'immagine già dritta.
 - `made`, di una foto cambiata nell'editor avanzato.
 - `speed`, di una ripresa di `clips` o di `overlays`, anche per la sua `second`: quante volte va più veloce, da `0.25` a `4`; se manca, `1`. Conta fino ai millesimi. `start`, `end`, `moves`, `effects` e `framing` restano nei tempi del file; `at`, le scritte e la durata della transizione sono in quelli del montaggio. Il pezzo dura `(end − start) × 1000 ÷ millesimi`, arrotondato per difetto al microsecondo, con `millesimi = speed × 1000`. Il tono dell'audio non cambia.
+- `style` o `caption` di una scritta.
 
 **Chi legge.** I limiti sono quelli del §6: gli allegati, riprese comprese, non ne hanno; `video.json` sta in 1 MB. Un effetto o una
 transizione che non conosce si salta; un effetto, una scritta o un audio con tempi impossibili anche. Se un pezzo cita un allegato che non

@@ -347,10 +347,11 @@ class SpeedDeviceTest {
 
     // da qui in poi il montaggio lo fa l'app, con [Montage]
 
-    /** Il montaggio [p] come va all'esportazione o, con [live], all'anteprima; alla fine di ogni pezzo c'è scritto il tempo che riceve chi disegna. */
-    private fun built(p: VideoProject, live: Boolean): Composition {
+    /** Il montaggio [p] come va all'esportazione o, con [live], all'anteprima; con [stamped] alla fine c'è scritto il tempo che riceve chi disegna. */
+    private fun built(p: VideoProject, live: Boolean, stamped: Boolean = true): Composition {
         val sources = Sources(context)
         val c = Montage(p, WIDTH, HEIGHT, { f, t, pose -> Sources.frame(f, t, WIDTH, HEIGHT, pose) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, sources::audio, sources::frameAt, live = live).build()
+        if (!stamped) return c
         val first = c.sequences.first()
         val items = first.editedMediaItems.map { it.buildUpon().setEffects(Effects(it.effects.audioProcessors, it.effects.videoEffects + OverlayEffect(ImmutableList.of<TextureOverlay>(Stamp(1))))).build() }
         return Composition.Builder(listOf(EditedMediaItemSequence.Builder(items).experimentalSetForceAudioTrack(first.forceAudioTrack).build()) + c.sequences.drop(1)).setHdrMode(c.hdrMode).build()
@@ -369,6 +370,26 @@ class SpeedDeviceTest {
     @Test fun montageSlowThenFast() {
         val pieces = listOf(Piece(0, 2000, .5f), Piece(0, 2000, 1f), Piece(1000, 3000, 2f))
         montage("lento e veloce", project(pieces), pieces)
+    }
+
+    /** Una scritta sopra un pezzo a 2×, e una a cavallo fra lui e quello a 0,5×: si vedono proprio dai loro istanti del montaggio, sul fotogramma giusto della ripresa. */
+    @Test fun titlesOverSpeed() {
+        val pieces = listOf(Piece(0, 1000, 1f, silent), Piece(0, 4000, 2f, silent), Piece(0, 1000, .5f, silent))
+        // blocchi pieni nella metà di sotto, che nella ripresa è nera
+        val titles = listOf(Title("sopra", "████████", 1_500_000, 2_000_000, .5f, .75f), Title("a cavallo", "████████", 2_800_000, 3_400_000, .5f, .75f))
+        val seen = exported("scritte", built(project(pieces).copy(titles = titles), false, stamped = false)).frames
+        val wrong = seen.filter { (at, file, lit) ->
+            val i = starts(pieces).indexOfLast { it <= at + .6 }.coerceAtMost(pieces.lastIndex)
+            // i tempi scritti nel file sono arrotondati: entro un millesimo dal bordo vale l'uno e l'altro
+            val edge = titles.any { abs(it.start / 1000.0 - at) < 1 || abs(it.end / 1000.0 - at) < 1 }
+            !edge && (lit != 0) != titles.any { at * 1000 >= it.start && at * 1000 < it.end } || abs(file - (at - starts(pieces)[i]) * pieces[i].speed) > 2
+        }
+        val shown = seen.filter { it.third != 0 }.map { it.first }
+        val line = "scritte: ${seen.size} fotogrammi, accese in ${shown.size}, da %.0f a %.0f e da %.0f a %.0f ms".format(shown.first(), shown.last { it < 2400 }, shown.first { it > 2400 }, shown.last())
+        Log.i(TAG, line)
+        File(folder, "results.txt").appendText(line + "\n")
+        assertEquals(emptyList<Any>(), wrong)
+        assertTrue("${seen.size}", seen.size > 170)
     }
 
     /** Fino a 4×, coi tagli fuori dai fotogrammi: esportando non se ne scrivono più di 60 al secondo. */

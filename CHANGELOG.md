@@ -11,6 +11,7 @@ The section of a version becomes the notes of its GitHub release.
 - In the video editor, a photo of the montage opens in the advanced photo editor: select it, then “Edit” and “Open in the photo editor”. “Done” takes you back to the montage with the photo changed, only in that clip. Texts, drawings and layers stay editable the next time you open it, and “Back to the original” removes every change
 - Camera: “Effects” opens a strip with small live pictures, the same for photos and videos, with all the photo editor’s filters and their strength. Videos are recorded without the filter, so you can always remove it. For photos you can change it before saving, and “Save the original too”, on at first, keeps the photo without it
 - Videos can be vertical, square or horizontal (9:16, 4:5, 1:1, 16:9), showing each clip whole or filling the frame: tap the project name at the top. With “Edit” you can also rotate or mirror any clip
+- Texts on videos can have their own size, color, background and alignment, with a preview while you choose. “Add” and then “Subtitles from a file” puts a whole subtitle file on the video
 - From your computer, in Tools: view and manage the files on your phone and your documents from a browser on the same network, without a cable. Watch, download, upload by dragging, rename, move, copy; what you delete goes to the trash. You choose who gets in, you see who is connected, and the vault can never be reached. The connection isn't encrypted: use it only on a network you trust
 - Videos can use the photo editor’s colors: filters, light, levels, curves and the other adjustments, plus four drawing styles (dots, sketch, posterise and tiles). You find them under Effects
 - In the video editor, any clip can go slower or faster, from 0.25× to 4×: select it, then “Edit”. Voices keep their pitch, and texts, effects, sounds and the clips on other tracks stay on the same moment of the video
@@ -26,6 +27,7 @@ The section of a version becomes the notes of its GitHub release.
 - In very long texts, code and logs, search looks through the whole file and takes you to each result, with the count growing while it works. Scrolling a long file no longer makes the page use more and more memory
 - A file opened from another app, just to look at it, now takes you back to that app when you close it, instead of leaving you in CasaDoc. CasaDoc stays as you left it
 - Markdown files over 3 MB can be read to the end, instead of showing only the beginning
+- Cutting a video that was recorded upright and marked to be shown on its side no longer fails
 
 ## 0.4.13
 
