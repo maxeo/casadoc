@@ -87,8 +87,8 @@ class CasadocApp : Application() {
     /** La voce che legge i testi. */
     val bookmarks by lazy { net.maxeo.casadoc.audio.Bookmarks(File(filesDir, "spoken.txt")) }
     val bookStore by lazy { net.maxeo.casadoc.books.BookStore(File(filesDir, "books.txt")) }
-    private val speaking = lazy { SpeechReader(this).also(widgets::follow) }
-    val speech by speaking
+    lateinit var speech: SpeechReader
+        private set
 
     /** Lo scaffale, il libro aperto nel lettore e il suo ascolto. */
     val books by lazy { net.maxeo.casadoc.books.Books(this) }
@@ -107,7 +107,8 @@ class CasadocApp : Application() {
     val indexer by lazy { Indexer(this) }
 
     /** Chi salva quella lettura in un file audio. */
-    val speechExport by lazy { SpeechExport(this, scope) }
+    lateinit var speechExport: SpeechExport
+        private set
 
     /** I collegamenti ai posti in rete. */
     val remotes by lazy { Remotes(this, scope, ::dispose) { shown } }
@@ -173,6 +174,9 @@ class CasadocApp : Application() {
         player = AudioPlayer(this, scope)
         recordings = Recordings(this)
         widgets = Widgets(this).also { it.start() }
+        // subito, come [recents]: le copie di sicurezza leggono i segnalibri da un altro thread
+        speech = SpeechReader(this).also(widgets::follow)
+        speechExport = SpeechExport(this, scope)
         indexer.attach()
         autoBackups.attach()
         lock.start()
@@ -205,7 +209,7 @@ class CasadocApp : Application() {
 
     /** Chi ascoltava quei file, che entrano in cassaforte, smette e se ne dimentica. Sul thread principale; all'avvio non c'è ancora nessuno. */
     fun forgetListening(paths: Set<String>) {
-        if (speaking.isInitialized()) speech.forget(paths)
+        if (::speech.isInitialized) speech.forget(paths)
         if (::widgets.isInitialized) widgets.listening.forget(paths)
     }
 

@@ -34,6 +34,15 @@ The section of a version becomes the notes of its GitHub release.
 - Cutting a video that was recorded upright and marked to be shown on its side no longer fails
 - Collage: put 2 to 9 photos into one picture, from the menu of the selected photos or from “New”. Choose the layout, shape, space, rounded corners and background color, move and enlarge each photo in its place, then save a new photo or continue in the advanced editor; the originals are not changed
 - “Enhance”: one button, in the photo editor, in the quick retouch and under “Edit” for a video clip, sets the light sliders for you (brightness, contrast, shadows, highlights), for you to correct and tone down. Good photos, snow, night shots and silhouettes are left as they are; a video clip gets the same correction for its whole length. Also fixed: the histogram of the levels was empty
+- A photo taken with the camera to attach to a document is no longer lost when it can't be written, for example with no space left: you get the message and the photo stays there to try again
+- A rare closing of the app is fixed, which could happen when the read-aloud voice was first prepared while a screen was being drawn
+- With large text on a narrow screen, the bar that appears when you select things no longer writes the count one letter per line and no longer covers the list: the buttons go below it
+- In the book reader, with large text on a narrow screen, how much of the book you have read no longer wraps at every letter
+- With large text on a narrow screen, the titles of “Hide data”, “Collage” and photo editing are no longer cut to a few letters: the buttons go below them
+- Sharing a folder of an archive with more files than are shown now says that not everything is included, as extracting already did
+- “Cut out”: if the app was closed just after its file had finished downloading, the file is no longer downloaded again
+- On Android 10, zooming a protected photo shows its full resolution again, instead of the reduced picture
+- On Android 10, two copies saved to Downloads with the same name are no longer listed under the same name
 
 ## 0.4.13
 

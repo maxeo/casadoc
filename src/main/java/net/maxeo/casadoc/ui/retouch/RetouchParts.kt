@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui.retouch
 
+import net.maxeo.casadoc.ui.WrappingBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -82,11 +83,12 @@ fun RetouchScreens(model: AppViewModel) {
 
 @Composable
 internal fun RetouchTop(title: String, canSave: Boolean, onClose: () -> Unit, onSave: () -> Unit, actions: @Composable () -> Unit = {}) =
-    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp, end = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    WrappingBar(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp, end = 8.dp), {
         IconAction(Icons.Back, stringResource(R.string.common_close), onClick = onClose)
-        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+    }) {
         actions()
-        Button(onSave, Modifier.heightIn(min = 48.dp), enabled = canSave) { Text(stringResource(R.string.common_save)) }
+        Button(onSave, Modifier.heightIn(min = 48.dp), enabled = canSave) { Text(stringResource(R.string.common_save), maxLines = 1) }
     }
 
 @Composable

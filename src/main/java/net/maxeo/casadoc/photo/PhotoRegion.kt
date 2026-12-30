@@ -57,7 +57,12 @@ class PhotoRegion private constructor(private val decoder: BitmapRegionDecoder, 
             val path = file.file?.path
             // chi legge si tiene una copia sua del descrittore
             @Suppress("DEPRECATION")
-            if (path == null) file.descriptor(context).use { if (Build.VERSION.SDK_INT >= 31) BitmapRegionDecoder.newInstance(it) else BitmapRegionDecoder.newInstance(it.fileDescriptor, false) }
+            if (path == null) try {
+                file.descriptor(context).use { if (Build.VERSION.SDK_INT >= 31) BitmapRegionDecoder.newInstance(it) else BitmapRegionDecoder.newInstance(it.fileDescriptor, false) }
+            } catch (e: IOException) {
+                // Android 10 non legge il descrittore di un file che non c'è: col flusso tiene in memoria il file compresso, e niente sul disco
+                file.stream().use { if (Build.VERSION.SDK_INT >= 31) BitmapRegionDecoder.newInstance(it) else BitmapRegionDecoder.newInstance(it, false) }
+            }
             else if (Build.VERSION.SDK_INT >= 31) BitmapRegionDecoder.newInstance(path) else BitmapRegionDecoder.newInstance(path, false)
         }
 
@@ -70,6 +75,8 @@ class PhotoRegion private constructor(private val decoder: BitmapRegionDecoder, 
             val decoder = try {
                 create()
             } catch (e: IOException) {
+                null
+            } catch (e: OutOfMemoryError) {
                 null
             } ?: return null
             val swap = orientation in 5..8

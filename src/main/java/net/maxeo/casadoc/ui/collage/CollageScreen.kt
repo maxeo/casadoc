@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.ui.collage
 
+import net.maxeo.casadoc.ui.WrappingBar
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -94,9 +95,10 @@ internal fun CollageScreen(model: AppViewModel, session: CollageSession) = Casad
 
     Surface(Modifier.fillMaxSize(), color = Color.Black) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp, end = 8.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
+            WrappingBar(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 4.dp, end = 8.dp), {
                 IconAction(Icons.Back, stringResource(R.string.common_close), onClick = leave)
-                Text(stringResource(R.string.collage_title), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.collage_title), Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }) {
                 IconAction(Icons.Undo, stringResource(R.string.document_undo), enabled = session.canUndo && !making.busy, onClick = session::undo)
                 IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = session.canRedo && !making.busy, onClick = session::redo)
                 Button(making::save, Modifier.heightIn(min = 48.dp), enabled = !making.busy) { Text(stringResource(R.string.common_save), maxLines = 1) }
