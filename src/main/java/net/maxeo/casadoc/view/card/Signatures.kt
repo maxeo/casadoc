@@ -5,6 +5,7 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.view.UnreadableException
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.io.OutputStream
 import java.math.BigInteger
 import java.security.GeneralSecurityException
@@ -84,6 +85,8 @@ internal class Envelope(private val bytes: SourceBytes) {
     /** Falso se la firma sta in un file e il documento in un altro. */
     val hasContent get() = pieces.isNotEmpty()
 
+    val inPieces get() = pieces.size > 1
+
     val size get() = pieces.sumOf { it.last - it.first + 1 }
 
     fun head(max: Int): ByteArray {
@@ -96,6 +99,30 @@ internal class Envelope(private val bytes: SourceBytes) {
 
     fun extract(out: OutputStream) {
         for (p in pieces) bytes.copy(p.first, p.last + 1) { b, n -> out.write(b, 0, n) }
+    }
+
+    /** Il contenuto di seguito, anche se nella busta è a pezzi; chiudendolo si chiude il file. */
+    fun stream(): InputStream = object : InputStream() {
+        private var piece = 0
+        private var done = 0L
+
+        override fun read(): Int = ByteArray(1).let { if (read(it, 0, 1) < 0) -1 else it[0].toInt() and 0xff }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (len == 0) return 0
+            val p = pieces.getOrNull(piece) ?: return -1
+            val from = p.first + done
+            val part = bytes.read(from, minOf(p.last + 1, from + minOf(len, 64 shl 10)))
+            part.copyInto(b, off)
+            done += part.size
+            if (from + part.size > p.last) {
+                piece++
+                done = 0
+            }
+            return part.size
+        }
+
+        override fun close() = bytes.close()
     }
 
     fun signers(): List<Signer> {

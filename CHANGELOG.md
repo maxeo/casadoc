@@ -7,6 +7,8 @@ The section of a version becomes the notes of its GitHub release.
 - Very large Excel sheets are no longer cut: they are split into parts you pick at the bottom, so every row can be seen
 - PDFs use much less memory: pages are drawn as sharp as the screen needs, stay sharp at any zoom, and very long documents open without waiting
 - Search now works in very long PDFs, thousands of pages: it looks through every page and shows results as it finds them. “Text only” and reading aloud, which stayed empty there, work on about 300 pages at a time, and the voice goes on by itself to the end
+- Search inside the files of your phone now finds the text of PDFs with many thousands of pages, on Android 15 and later. Earlier versions find them by name
+- A signed document (.p7m) renamed to .pdf opens as a PDF, with its text, search and reading aloud
 - Taking the pages of a PDF with the camera you can now pick an effect: Clean, Greys, Black and white or Vivid colors. The photo is kept as you took it, so you can change or remove the effect later from the pages, where “Document” is now called “Clean”
 - In the video editor, a photo of the montage opens in the advanced photo editor: select it, then “Edit” and “Open in the photo editor”. “Done” takes you back to the montage with the photo changed, only in that clip. Texts, drawings and layers stay editable the next time you open it, and “Back to the original” removes every change
 - Camera: “Effects” opens a strip with small live pictures, the same for photos and videos, with all the photo editor’s filters and their strength. Videos are recorded without the filter, so you can always remove it. For photos you can change it before saving, and “Save the original too”, on at first, keeps the photo without it

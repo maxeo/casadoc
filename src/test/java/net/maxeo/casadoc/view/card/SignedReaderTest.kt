@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.view.card
 
+import net.maxeo.casadoc.format.FileKind
+import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.view.card.CardFiles.all
 import net.maxeo.casadoc.view.card.CardFiles.file
 import org.junit.Assert.assertArrayEquals
@@ -52,6 +54,17 @@ class SignedReaderTest {
     @Test(timeout = 5_000) fun signatureInManyPieces() {
         val scattered = SignedFiles.Person("Carla", "Verdi", "VRDCRL80A41H294X", 9).apply { pieces = 490_000 }
         open("a.pdf.p7m", SignedFiles.envelope(pdf, scattered)).use { assertEquals(0, good(it.all())) }
+    }
+
+    /** Un p7m rinominato: il PDF si riconosce, e si ricompone anche se è a pezzi. */
+    @Test fun pdfWithoutTheSignedExtension() {
+        for (bytes in listOf(SignedFiles.envelope(pdf, ada), SignedFiles.chunked(pdf, ada))) {
+            assertEquals(FileKind.PDF, FileTypes.kindOf(bytes.copyOf(FileTypes.HEAD), "fattura.pdf"))
+            assertEquals(FileKind.PAGE, FileTypes.kindOf(bytes.copyOf(FileTypes.HEAD), "fattura.pdf.p7m"))
+            assertArrayEquals(pdf, Envelope(SourceBytes(bytes)).stream().use { it.readBytes() })
+            assertArrayEquals(pdf, Envelope(SourceBytes(bytes)).stream().use { s -> generateSequence { s.read().takeIf { it >= 0 }?.toByte() }.toList().toByteArray() })
+        }
+        assertEquals(FileKind.OTHER, FileTypes.kindOf(SignedFiles.envelope("altro".toByteArray(), ada), "fattura.pdf"))
     }
 
     @Test fun nested() {
