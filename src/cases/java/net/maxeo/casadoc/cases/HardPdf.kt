@@ -99,8 +99,8 @@ class HardPdf private constructor(private val out: OutputStream) {
             }, group = if (long) 50 else 0)
         }
 
-        /** Un modulo coi campi di ogni tipo, alcuni senza il disegno del valore, e una pagina girata. */
-        fun form(file: File) = save(file) {
+        /** Un modulo coi campi di ogni tipo, alcuni senza il disegno del valore, e una pagina girata; [blank] pagine vuote in fondo. */
+        fun form(file: File, blank: Int = 0) = save(file) {
             val font = add(HELVETICA)
             val fonts = add("<</F1 $font 0 R>>")
             val on = drawn("/Type/XObject/Subtype/Form/BBox[0 0 16 16]", "0 0 m 16 16 l 0 16 m 16 0 l S")
@@ -110,8 +110,8 @@ class HardPdf private constructor(private val out: OutputStream) {
             ).map { add("<</Type/Annot/Subtype/Widget/F 4/DA(/F1 12 Tf 0 g)$it/MK<</BC[0.4 0.4 0.4]>>>>") }
             val turned = add("<</Type/Annot/Subtype/Widget/F 4/DA(/F1 12 Tf 0 g)/FT/Tx/T(girato)/V(Campo su pagina girata)/Rect[100 300 122 600]/MK<</R 90/BC[0.4 0.4 0.4]>>>>")
             val labels = listOf("Nome" to 706, "Note" to 670, "Codice" to 566, "Accetto" to 533, "Citta" to 496, "Elenco" to 460, "Firma" to 380).joinToString("") { (t, y) -> text(60, y, 12, t) }
-            document(fonts, listOf(text(60, 780, 18, "Modulo inventato") + labels to "/Annots[${fields.joinToString(" ") { "$it 0 R" }}]", text(60, 780, 18, "Pagina girata di 90 gradi") to "/Rotate 90/Annots[$turned 0 R]"),
-                "/AcroForm<</NeedAppearances true/DA(/F1 12 Tf 0 g)/DR<</Font<</F1 $font 0 R>>>>/Fields[${(fields + turned).joinToString(" ") { "$it 0 R" }}]>>")
+            document(fonts, listOf(text(60, 780, 18, "Modulo inventato") + labels to "/Annots[${fields.joinToString(" ") { "$it 0 R" }}]", text(60, 780, 18, "Pagina girata di 90 gradi") to "/Rotate 90/Annots[$turned 0 R]") + List(blank) { "" to "" },
+                "/AcroForm<</NeedAppearances true/DA(/F1 12 Tf 0 g)/DR<</Font<</F1 $font 0 R>>>>/Fields[${(fields + turned).joinToString(" ") { "$it 0 R" }}]>>", group = if (blank > 0) 50 else 0)
         }
 
         /** Tre livelli: uno acceso, uno spento, uno che si vede solo stampando. */

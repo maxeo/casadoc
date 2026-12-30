@@ -2,7 +2,6 @@ package net.maxeo.casadoc
 
 import android.content.Context
 import android.content.res.AssetManager
-import android.media.MediaScannerConnection
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -22,6 +21,7 @@ import net.maxeo.casadoc.edit.Template
 import net.maxeo.casadoc.edit.Templates
 import net.maxeo.casadoc.edit.office.OfficeWork
 import net.maxeo.casadoc.files.FileProblem
+import net.maxeo.casadoc.files.MediaScan
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.l10n.Texts
 import net.maxeo.casadoc.l10n.UiText
@@ -144,7 +144,7 @@ class TemplateMaking(private val model: AppViewModel, private val saved: SavedSt
 
     // dal computer e nelle altre app si vedono solo i file che Android conosce
     private fun scan(new: List<File>) {
-        if (new.isNotEmpty()) MediaScannerConnection.scanFile(app, new.map { it.path }.toTypedArray(), null, null)
+        if (new.isNotEmpty()) MediaScan.scan(app, new.map { it.path }.toTypedArray())
     }
 
     /** Crea la copia di [t] e la apre: in modifica se si può, se no nel visore. */

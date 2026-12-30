@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="office_sheet_split">工作表“%1$s”非常大：已分成 %2$d 个部分，请在下方选择。</string>
+</resources>

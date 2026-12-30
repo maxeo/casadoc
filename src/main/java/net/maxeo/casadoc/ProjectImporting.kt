@@ -1,6 +1,5 @@
 package net.maxeo.casadoc
 
-import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Environment
 import androidx.compose.runtime.getValue
@@ -13,6 +12,7 @@ import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.archive.RoomyOutput
 import net.maxeo.casadoc.convert.ConvertRun
 import net.maxeo.casadoc.files.FileOperations
+import net.maxeo.casadoc.files.MediaScan
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.l10n.UiText
@@ -137,7 +137,7 @@ class ProjectImporting(private val model: AppViewModel) {
                 val media = ExchangeMedia(app)
                 val volume = Environment.getExternalStorageDirectory()
                 val made = ProjectArrival(videos, FileOperations({ volume }), media::info, File(app.filesDir, "video-projects/missing")).bring(f.import, f.name, progress, studio.projects::save)
-                made.folder?.let { folder -> MediaScannerConnection.scanFile(app, folder.listFiles().orEmpty().map { it.path }.toTypedArray(), null, null) }
+                made.folder?.let { folder -> MediaScan.scan(app, folder.listFiles().orEmpty().map { it.path }.toTypedArray()) }
                 app.scope.launch(Dispatchers.Main) { arrived(made) }
                 null
             } finally {

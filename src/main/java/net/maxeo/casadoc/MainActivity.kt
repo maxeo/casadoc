@@ -58,6 +58,26 @@ class MainActivity : ComponentActivity() {
         receive(intent)
     }
 
+    /** Si è aperto qualcosa da qui: andarsene così non è uscire dall'app. */
+    private var launching = false
+    private var userLeft = false
+
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        launching = true
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        userLeft = !launching
+    }
+
+    override fun onResume() {
+        super.onResume()
+        launching = false
+        userLeft = false
+    }
+
     override fun onPause() {
         // prima che la cassaforte si chiuda, che può essere appena si esce
         model.vaultItems.flush()
@@ -66,6 +86,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        // uscito con Home o dalle recenti: tornando, «indietro» resta dentro CasaDoc. Solo se l'app sparisce davvero: un permesso chiesto da qui non la ferma
+        if (userLeft) model.forgetCaller()
         model.session?.flush()
         model.editing.flush()
         model.office.flush()
@@ -80,6 +102,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun receive(intent: Intent) {
+        // l'icona, una notifica, un widget, un altro file: quello di prima non riporta più da dove era venuto
+        model.forgetCaller()
         if (model.widgets.take(files)) return
         val uris: List<Uri> = when (intent.action) {
             Intent.ACTION_VIEW -> listOfNotNull(intent.data)
@@ -112,7 +136,7 @@ class MainActivity : ComponentActivity() {
         when {
             note != null -> model.addNote(note)
             some.isEmpty() -> model.say(UiText(R.string.library_no_file_received))
-            intent.component?.className == ShareOptions.OPENER || intent.action == Intent.ACTION_VIEW && !model.app.settings.keepOpened -> model.view(some)
+            intent.component?.className == ShareOptions.OPENER || intent.action == Intent.ACTION_VIEW && !model.app.settings.keepOpened -> model.view(some, outside = true)
             else -> model.import(some)
         }
     }

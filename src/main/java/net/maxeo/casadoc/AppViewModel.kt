@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.archive.RoomyOutput
 import net.maxeo.casadoc.backup.BackupHeader
 import net.maxeo.casadoc.backup.Backups
+import net.maxeo.casadoc.books.BookSession
 import net.maxeo.casadoc.convert.ConvertRun
 import net.maxeo.casadoc.convert.Converted
 import net.maxeo.casadoc.edit.EditTarget
@@ -105,6 +106,9 @@ class InnerFile(
 
     /** La parola che lo ha fatto trovare cercando dentro i file: il visore la cerca subito. */
     var search: String? = null
+
+    /** Arrivato da un'altra app e da allora solo guardato: chiudendolo si torna a quella. */
+    var fromOutside = false
 }
 
 /** Un file che non si è potuto aprire, e perché. */
@@ -254,6 +258,34 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val inner = mutableStateListOf<InnerFile>()
 
     private val restoring = ArrayList<Job>()
+
+    /** Si è chiuso quello che un'altra app aveva fatto aprire: l'attività si fa da parte, e la toglie di mezzo chi la mostra. */
+    var stepAside by mutableStateOf(false)
+
+    /** Il libro arrivato da un'altra app: passa dal visore al suo lettore. */
+    private var outsideBook: BookSession? = null
+
+    /** L'indietro del visore di [x]: tasto, gesto o freccia. */
+    fun closeViewer(x: InnerFile) {
+        if (!inner.remove(x) || !x.fromOutside) return
+        // un libro si chiude subito per aprirsi nel lettore: sarà quello, chiudendosi, a far tornare indietro
+        val book = app.books.session?.takeIf { it.path == x.file.path }
+        if (book != null) outsideBook = book else stepAside = true
+    }
+
+    /** L'indietro del lettore di libri. */
+    fun closeBook() {
+        val back = outsideBook != null && app.books.session === outsideBook
+        outsideBook = null
+        app.books.close()
+        if (back) stepAside = true
+    }
+
+    /** L'utente fa altro, o è arrivato altro: «indietro» torna a muoversi dentro CasaDoc. */
+    fun forgetCaller() {
+        inner.forEach { it.fromOutside = false }
+        outsideBook = null
+    }
 
     /** Aspetta che si sia ritrovato quello che era aperto quando Android ha chiuso l'app: se no comparirebbe sopra quello che si apre adesso. */
     suspend fun restored() = restoring.toList().joinAll()
@@ -885,7 +917,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     /** Tira fuori un file ([write] ne scrive il contenuto) e lo mostra, o lo dà a un'altra app se qui non si vede. [from] è il file in cui stava. Con [cancellable] [write] guarda se si è annullato, con [offer] di un progetto di un altro editor video si chiede se farne un montaggio. */
-    fun openInner(name: String, origin: Uri? = null, cancellable: Boolean = false, offer: Boolean = true, from: File? = null, write: (File) -> Unit) = task {
+    fun openInner(name: String, origin: Uri? = null, cancellable: Boolean = false, offer: Boolean = true, from: File? = null, outside: Boolean = false, write: (File) -> Unit) = task {
         if (cancellable) cancelled = false
         val wait = viewModelScope.launch {
             delay(350)
@@ -898,7 +930,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 write(file)
                 val inner = innerOf(file)
                 val shared = origin?.let { editing.sharedTarget(it, file, inner.kind) }
-                if (shared == null) inner else InnerFile(inner.option, inner.item, inner.kind, shared = shared)
+                (if (shared == null) inner else InnerFile(inner.option, inner.item, inner.kind, shared = shared)).also { it.fromOutside = outside }
             }
         } finally {
             wait.cancel()
@@ -971,11 +1003,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     // ---------------------------------------------------------------- file di altre app
 
-    /** Mostra i file arrivati con «Apri» senza metterli nella libreria; di più foto e video insieme si passa dall'uno all'altro. */
-    fun view(uris: List<Uri>) {
+    /** Mostra i file arrivati con «Apri» senza metterli nella libreria; di più foto e video insieme si passa dall'uno all'altro. [outside]: li ha mandati un'altra app. */
+    fun view(uris: List<Uri>, outside: Boolean = false) {
         // un indirizzo dell'app porta a un documento di qui, magari dato a qualcuno prima del blocco
         if (lock.engaged && uris.any { it.authority == "${app.packageName}.files" }) {
-            viewModelScope.launch { if (lock.ask()) view(uris) }
+            viewModelScope.launch { if (lock.ask()) view(uris, outside) }
             return
         }
         inner.clear()
@@ -986,7 +1018,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (uris.size == 1) task {
             val name = withContext(Dispatchers.IO) { describe(uris[0]).first }
             if (name.endsWith(Backups.EXTENSION)) return@task backups.receive(uris[0])
-            openInner(name, uris[0], true) { copy(uris[0], it) }
+            openInner(name, uris[0], true, outside = outside) { copy(uris[0], it) }
         } else runWork(UiText.plural(R.plurals.library_opening_files, uris.size, uris.size)) { progress ->
             val files = uris.mapIndexed { i, uri ->
                 progress.step(i.toLong(), uris.size.toLong(), "")
@@ -994,7 +1026,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 // ognuno nella sua cartella: due app possono dare lo stesso nome
                 File(File(app.shareFolder(), UUID.randomUUID().toString()).also { it.mkdirs() }, Library.fileName(name.ifBlank { tr(R.string.common_file) }, "")).also { copy(uri, it) }
             }
-            withContext(Dispatchers.Main) { openFile(files[0], files) }
+            withContext(Dispatchers.Main) { openFile(files[0], files, outside = outside) }
             null
         }
     }
@@ -1002,7 +1034,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     // ---------------------------------------------------------------- file del telefono
 
     /** Mostra un file del telefono dov'è, senza copiarlo; un casadoc invece entra nella libreria. [search] è la parola da cui partire, [shared] è come modificarlo dove sta davvero, se qui è una copia. Senza [offer] un progetto di un altro editor video si mostra e basta. */
-    fun openFile(file: File, siblings: List<File> = emptyList(), search: String? = null, offer: Boolean = true, shared: (FileKind) -> EditTarget? = { null }) = task {
+    fun openFile(file: File, siblings: List<File> = emptyList(), search: String? = null, offer: Boolean = true, outside: Boolean = false, shared: (FileKind) -> EditTarget? = { null }) = task {
         if (file.name.endsWith(Backups.EXTENSION) && library.idOf(file) == null) return@task backups.receive(ShareOptions.uri(app, file, file.name))
         val found = withContext(Dispatchers.IO) {
             if (!file.isFile) throw CasadocException(UiText(R.string.common_named_file_gone, file.name))
@@ -1014,6 +1046,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             fun show() {
                 inner.removeAll { it.file == file }
                 found.search = search
+                found.fromOutside = outside
                 inner += found
             }
             if (!offer || siblings.isNotEmpty() || search != null || !projectImporting.offer(file, ::show)) show()
@@ -1043,6 +1076,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     fun attachInner(document: String, x: InnerFile) = task(UiText(R.string.library_attached)) {
+        // va in Documenti: non lo si sta più solo guardando
+        x.fromOutside = false
         withContext(Dispatchers.IO) { x.file.inputStream().use { library.addAttachment(document, it, x.option.name, x.option.mime) } }
     }
 
