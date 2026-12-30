@@ -98,4 +98,23 @@ class SmokeLayoutTest : SmokeBase() {
         listOf(app.resources.getQuantityString(R.plurals.common_selected_count, 1, 1), screen.text(R.string.common_clear_selection)).forEach { check("Telefono, scelta", it) }
         verdict()
     }
+
+    /** Sotto la pagina di un libro, quanto si è letto resta leggibile accanto a «Ascolta da qui». */
+    @Test fun ilLettoreDeiLibri() {
+        val book = document("fb2", Samples::book).let { title -> app.library.list().single { it.title == title }.file!! }
+        screen.launch()
+        screen.instrumentation.runOnMainSync {
+            app.books.openShelf()
+            app.books.read(book.path, tag)
+        }
+        screen.wait("il libro") { true.takeIf { screen.contains(Samples.BOOK) } }
+        screen.find(R.string.books_listen_from_here)
+        shot("book")
+        check("libro", R.string.books_listen_from_here)
+        val part = screen.text(R.string.books_of_book, "").trim()
+        screen.flaw(screen.wait("quanto si è letto") { screen.holding(part) })?.let { flaws += "libro, «$part»: $it" }
+        // il libro aperto resta nell'app, e coprirebbe la prova che viene dopo
+        screen.instrumentation.runOnMainSync { app.books.leave() }
+        verdict()
+    }
 }

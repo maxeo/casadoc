@@ -37,6 +37,7 @@ The section of a version becomes the notes of its GitHub release.
 - A photo taken with the camera to attach to a document is no longer lost when it can't be written, for example with no space left: you get the message and the photo stays there to try again
 - A rare closing of the app is fixed, which could happen when the read-aloud voice was first prepared while a screen was being drawn
 - With large text on a narrow screen, the bar that appears when you select things no longer writes the count one letter per line and no longer covers the list: the buttons go below it
+- In the book reader, with large text on a narrow screen, how much of the book you have read no longer wraps at every letter
 
 ## 0.4.13
 
