@@ -2,12 +2,12 @@ package net.maxeo.casadoc.video
 
 /**
  * La seconda ripresa lungo un pezzo: per [lead] non è ancora cominciata, poi si vede da [from] a [to] del suo file, e per [tail] è già finita.
- * La somma è sempre la durata del pezzo: se no le riprese dei pezzi seguenti andrebbero fuori tempo.
+ * La somma è sempre il tratto del pezzo: se no le riprese dei pezzi seguenti andrebbero fuori tempo. Tutto coi tempi dei file, che fra le due vanno insieme.
  */
 data class SecondSpan(val lead: Long, val from: Long, val to: Long, val tail: Long) {
     val shown get() = to - from
 
-    /** All'istante [local] dall'inizio del pezzo la seconda manca da troppo per tenere fermo il suo fotogramma: si vede solo la prima. */
+    /** All'istante [local] del file, contato dall'inizio del pezzo, la seconda manca da troppo per tenere fermo il suo fotogramma: si vede solo la prima. */
     fun missing(local: Long) = shown == 0L || lead > HOLD && local < lead || tail > HOLD && local >= lead + shown
 
     companion object {
@@ -21,9 +21,9 @@ data class SecondSpan(val lead: Long, val from: Long, val to: Long, val tail: Lo
             val from = (c.start + s.offset).coerceIn(0, most)
             val to = (c.end + s.offset).coerceIn(0, most)
             // un avanzo più corto di qualche fotogramma non si decodifica
-            if (to - from < Edits.SHORTEST) return SecondSpan(c.length, 0, 0, 0)
+            if (to - from < Edits.SHORTEST) return SecondSpan(c.end - c.start, 0, 0, 0)
             val lead = from - (c.start + s.offset)
-            return SecondSpan(lead, from, to, c.length - lead - (to - from))
+            return SecondSpan(lead, from, to, c.end - c.start - lead - (to - from))
         }
     }
 }

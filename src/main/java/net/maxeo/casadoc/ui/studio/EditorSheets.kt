@@ -64,7 +64,7 @@ internal fun EditorSheet(
             is Sheet.Text -> TextSheet(sheet.id, s, preview.size, sources, say, close)
             Sheet.Audio -> AudioSheet(s, open, pick, voice)
             is Sheet.Move -> MoveSheet(sheet.held, s, move, close)
-            is Sheet.Clip -> ClipSheet(sheet.id, s, photos, improve, close)
+            is Sheet.Clip -> ClipSheet(sheet.id, s, photos, sources, improve, close)
             is Sheet.OverSound -> OverSoundSheet(sheet.id, s)
             is Sheet.Music -> MusicSheet(sheet.id, s, sources, close)
             Sheet.Add -> AddSheet(editor, pick, voice.takeIf { s.project.clips.isNotEmpty() }, s.project.clips.isNotEmpty(), close)
@@ -267,7 +267,7 @@ internal fun soundIcon(s: Sound) = if (s.recorded) Icons.Mic else Icons.Music
 private fun MusicSheet(id: String, s: EditorSession, sources: Sources, close: () -> Unit) {
     val m = s.project.sounds.find { it.id == id } ?: return
     Title(stringResource(soundName(m)))
-    Note(s.nameOf(m.file) + " · " + range(m.at..m.at + m.end - m.start))
+    Note(s.nameOf(m.file) + " · " + range(m.at..m.until))
     var gain by remember(id) { mutableFloatStateOf(m.gain) }
     val db = gain.roundToInt()
     Text(stringResource(if (m.recorded) R.string.studio_volume else R.string.studio_music_volume) + "  " + stringResource(R.string.studio_db, (if (db > 0) "+" else "") + db), Modifier.padding(start = 24.dp, top = 8.dp), style = MaterialTheme.typography.titleSmall)
@@ -279,7 +279,7 @@ private fun MusicSheet(id: String, s: EditorSession, sources: Sources, close: ()
     val length by produceState(0L, m.file) { value = withContext(Dispatchers.IO) { sources.length(m.file) } }
     for ((label, at) in listOf(R.string.studio_music_from_start to 0L, R.string.studio_music_from_here to s.position)) {
         val placed = SoundEdits.place(s.project, id, at, length)
-        if (placed != s.project && (at == 0L || s.position > Edits.SHORTEST)) SheetRow(soundIcon(m), stringResource(label), range(placed.sounds.first { it.id == id }.let { it.at..it.at + it.end - it.start })) { s.step(placed) }
+        if (placed != s.project && (at == 0L || s.position > Edits.SHORTEST)) SheetRow(soundIcon(m), stringResource(label), range(placed.sounds.first { it.id == id }.let { it.at..it.until })) { s.step(placed) }
     }
     SheetRow(Icons.Trash, stringResource(if (m.recorded) R.string.voice_remove else R.string.studio_music_remove)) {
         s.step(SoundEdits.remove(s.project, id))

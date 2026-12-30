@@ -47,6 +47,8 @@ enum class LossKind {
     COMPOSITE,
     /** Ruotati e specchiati: di là si vedono com'erano. */
     TURN,
+    /** Rallentati e accelerati: di là vanno a velocità normale, e quello che viene dopo si sposta con loro. */
+    SPEED,
     /** Grandezza, colore e sfondo delle scritte. */
     TEXT_STYLE,
     /** Un passaggio diventato dissolvenza. */

@@ -69,8 +69,8 @@ data class VideoProject(
 data class Clip(
     val id: String,
     val file: File,
-    val start: Long,
-    val end: Long,
+    override val start: Long,
+    override val end: Long,
     val still: Boolean = false,
     val second: SecondView? = null,
     val effects: List<Effect> = emptyList(),
@@ -82,9 +82,9 @@ data class Clip(
     val made: MadePhoto? = null,
     /** Vale anche per l'altra ripresa. */
     val pose: Pose = Pose(),
-) {
-    val length get() = end - start
-
+    /** Vale anche per l'altra ripresa; una foto va sempre a 1. */
+    override val speed: Float = 1f,
+) : FileSpan {
     /** I file che servono a questo pezzo. */
     val files get() = listOfNotNull(file, second?.file) + made?.files.orEmpty()
 }
@@ -124,8 +124,8 @@ data class Overlay(
     val id: String,
     val file: File,
     val at: Long,
-    val start: Long,
-    val end: Long,
+    override val start: Long,
+    override val end: Long,
     val still: Boolean = false,
     override val look: PairLook = PairLook(),
     override val moves: List<PairMove> = emptyList(),
@@ -135,8 +135,9 @@ data class Overlay(
     /** Come in [Clip.made]. */
     val made: MadePhoto? = null,
     val pose: Pose = Pose(),
-) : PairTrack {
-    val length get() = end - start
+    /** Come in [Clip.speed]. */
+    override val speed: Float = 1f,
+) : PairTrack, FileSpan {
     val files get() = listOf(file) + made?.files.orEmpty()
 
     /** Dove finisce nel montaggio. */
@@ -241,10 +242,8 @@ data class TitleStyle(
  * Un audio sotto il video: da [start] a [end] di [file], a partire da [at] nel montaggio. [duck]: si abbassa quando qualcuno parla. [recorded]: è una voce
  * registrata guardando il montaggio, e sotto di lei si abbassano gli altri. [clean] e [voice] come in [ClipSound].
  */
-data class Sound(val id: String, val file: File, val at: Long, val start: Long, val end: Long, val gain: Float = 0f, val duck: Boolean = true,
-    val track: Int = 1, val recorded: Boolean = false, val clean: Boolean = false, val voice: Boolean = false) {
-    val length get() = end - start
-
+data class Sound(val id: String, val file: File, val at: Long, override val start: Long, override val end: Long, val gain: Float = 0f, val duck: Boolean = true,
+    val track: Int = 1, val recorded: Boolean = false, val clean: Boolean = false, val voice: Boolean = false) : FileSpan {
     /** Dove finisce nel montaggio. */
     val until get() = at + length
 

@@ -394,6 +394,19 @@ class VideoDocumentsTest {
         change(photo, "\"still\":false", "\"still\":true")
         require(photo)
         assertEquals(1, verify(photo).first)
+        // con la velocità il pezzo sopra dura la metà: quello dopo comincia dove finisce, e a velocità normale ci starebbe sopra
+        val fast = create(layered().let { p -> p.copy(overlays = p.overlays.first().let { o -> listOf(o.copy(id = "x", at = 0, start = 0, end = 1_000_001, speed = 2f), o.copy(id = "y", at = 500_000, start = 0, end = 400_000)) }) })
+        verify(fast).let { (code, log) ->
+            assertEquals(log, 0, code)
+            assertFalse(log, "avviso" in log)
+        }
+        for (wrong in listOf("1", "9", "0.1", "\"2\"")) {
+            change(fast, "\"speed\":2.0", "\"speed\":$wrong")
+            assertEquals(wrong, 1, verify(fast).first)
+            change(fast, "\"speed\":$wrong", "\"speed\":2.0")
+        }
+        require(fast)
+        assertEquals(1, verify(fast).first)
         // due pezzi uno sull'altro nella stessa traccia, e tracce non dichiarate
         change(more, "\"track\":2", "\"track\":1")
         assertEquals(1, verify(more).first)

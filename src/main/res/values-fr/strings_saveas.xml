@@ -34,6 +34,7 @@
     <string name="saveas_loss_slanted_split">Ligne oblique entre les deux moitiés\u00A0: elle devient droite</string>
     <string name="saveas_loss_composite">Dispositions où ce qui est dessous rétrécit\u00A0: l’image reste entière</string>
     <string name="saveas_loss_turn">Clips pivotés ou en miroir\u00A0: là-bas ils apparaissent comme avant</string>
+    <string name="saveas_loss_speed">Clips ralentis ou accélérés\u00A0: là-bas ils passent à vitesse normale</string>
     <string name="saveas_loss_text_style">Taille, couleur et fond des textes : là-bas le texte est simple</string>
     <string name="saveas_loss_transition_kind">Transitions qui deviennent des fondus</string>
     <string name="saveas_loss_transition_shortened">Fondus raccourcis\u00A0: il n’y a plus de vidéo aux bords</string>

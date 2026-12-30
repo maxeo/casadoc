@@ -149,7 +149,7 @@ class MontageExport(
 
     private fun montage(curves: DuckCurves, toneMap: Int, hardware: Int) = (shown?.let { it.width to it.height } ?: (2 to 2)).let { (w, h) ->
         Montage(project, w, h, { f, t, pose -> Sources.frame(f, t, w, h, pose) }, { listOf(ClipSoundProcessor(it.sound)) }, curves::processors, shown?.losesHdr == true, sources::length, sources::aspect,
-            sources::audio, toneMap, hardware = hardware)
+            sources::audio, sources::frameAt, toneMap, hardware = hardware)
     }
 
     /** Il suono, uguale a quello del video, arriva a [SoundTap] prima di essere compresso; l'AAC che Transformer vuole scrivere comunque finisce in [spare]. */

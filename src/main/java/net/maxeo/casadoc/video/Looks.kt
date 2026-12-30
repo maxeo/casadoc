@@ -39,11 +39,11 @@ class ClipLooks(project: VideoProject, val index: Int, /** Gli effetti di un pez
     val bakedAfter get() = baked(next, effectsAfter)
 
     /** L'istante del file del pezzo, per quello che cambia a ogni fotogramma. */
-    fun fileTime(local: Long) = clip.start + local
+    fun fileTime(local: Long) = clip.fileAt(local)
 
     /** All'istante [local] dall'inizio del pezzo. */
     fun at(local: Long): Look {
-        val fileTime = clip.start + local
+        val fileTime = clip.fileAt(local)
         val on = clip.effectsAt(fileTime)
         val montage = start + local
         head?.let { (kind, h) ->

@@ -154,7 +154,7 @@ class VoiceMixDeviceTest {
                 override fun onPlayerError(error: PlaybackException) { problem.set(error); ended.countDown() }
             })
             player.setVideoSurface(reader.surface, Size(320, 180))
-            player.setComposition(Montage(p, 320, 180, { _, _, _ -> null }, { listOf(ClipSoundProcessor(it.sound)) }, curves::processors, true, sources::length, sources::aspect, sources::audio, live = true).build())
+            player.setComposition(Montage(p, 320, 180, { _, _, _ -> null }, { listOf(ClipSoundProcessor(it.sound)) }, curves::processors, true, sources::length, sources::aspect, sources::audio, sources::frameAt, live = true).build())
             player.prepare()
             player.play()
         }

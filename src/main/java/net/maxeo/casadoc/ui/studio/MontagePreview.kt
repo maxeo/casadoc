@@ -307,7 +307,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 MontageExport.writeBlank(blank)
                 // un pezzo che manca è nero, una seconda ripresa o una musica che manca non c'è
                 val shown = project.copy(clips = project.clips.map { c ->
-                    if (c.file in missing) c.copy(file = blank, still = true, second = null, framing = null, start = 0, end = c.length)
+                    if (c.file in missing) c.copy(file = blank, still = true, second = null, framing = null, start = 0, end = c.length, speed = 1f)
                     else if (c.second?.file in missing) c.copy(second = null) else c
                 }, sounds = project.sounds.filter { it.file !in missing }, overlays = project.overlays.filter { it.file !in missing })
                 sources.prepare(shown.media)
@@ -320,7 +320,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                 val h = (plan.height * scale / 2).toInt() * 2
                 size = plan.width to plan.height
                 Montage(shown, w, h, { f, t, pose -> StillKey(f, t, w, h, pose).let { k -> stills.get(k) ?: Sources.frame(f, t, w, h, pose)?.also { stills.put(k, it) } } }, { listOf(ClipSoundProcessor(it.sound)) },
-                    curves::processors, true, sources::length, sources::aspect, sources::audio, live = true, edgesLater = true,
+                    curves::processors, true, sources::length, sources::aspect, sources::audio, sources::frameAt, live = true, edgesLater = true,
                     trial = { id ->
                         drawn?.complete(Unit)
                         trial?.takeIf { it.first == id }?.second

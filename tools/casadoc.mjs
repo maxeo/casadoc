@@ -33,6 +33,7 @@ const EDITING_2 = [
   (v) => (v.titles ?? []).some((t) => t?.style != null || !!t?.caption),
   // formato del video, pezzi girati e specchiati
   (v) => v.shape != null || !!v.fill || [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => !!x.turn || !!x.mirror),
+  (v) => [...(v.clips ?? []), ...(v.overlays ?? [])].some((x) => x.speed != null && x.speed !== 1),   // pezzi rallentati e accelerati
   (v) => [...v.clips, ...(v.overlays ?? [])].some((x) => x.made != null),   // foto cambiate nell'editor avanzato
   // il colore e gli stili
   (v) => [...(v.clips ?? []).flatMap((c) => [...(c.effects ?? []), ...(c.second?.effects ?? [])]), ...(v.overlays ?? []).flatMap((o) => o.effects ?? [])]
@@ -432,8 +433,15 @@ function checkVideo(m, others) {
     if (x.turn != null && ![0, 90, 180, 270].includes(x.turn)) fail(`${where}.turn: 0, 90, 180 o 270`);
     flags(x, where, "mirror");
   };
+  const paced = (x, where) => {
+    number(x.speed, `${where}.speed`, 0.25, 4);
+    if (x.still && x.speed != null && x.speed !== 1) fail(`${where}.speed: solo per una ripresa`);
+  };
+  // quanto dura nel montaggio, coi millesimi della velocità e arrotondando per difetto; in BigInt, perché il prodotto può passare i 2^53
+  const lasts = (x) => Number(BigInt(x.end - x.start) * 1000n / BigInt(Math.round((x.speed ?? 1) * 1000)));
   list(v.clips, "clips", (c, w) => {
     posed(c, w);
+    paced(c, w);
     source(c.source, `${w}.source`);
     span(c, w);
     flags(c, w, "still");
@@ -466,9 +474,10 @@ function checkVideo(m, others) {
     if (all.get(n).some(([a, b]) => from < b && until > a)) fail(where);
     all.get(n).push([from, until]);
   };
-  v.clips.reduce((at, c) => { if (c.second != null) tracks.get(1).push([at, at + c.end - c.start]); return at + c.end - c.start; }, 0);
+  v.clips.reduce((at, c) => { if (c.second != null) tracks.get(1).push([at, at + lasts(c)]); return at + lasts(c); }, 0);
   list(v.overlays, "overlays", (o, w) => {
     posed(o, w);
+    paced(o, w);
     source(o.source, `${w}.source`);
     time(o.at, `${w}.at`);
     span(o, w);
@@ -478,7 +487,7 @@ function checkVideo(m, others) {
     effects(o.effects, `${w}.effects`);
     sound(o.sound, `${w}.sound`);
     made(o, w);
-    place(tracks, track(o.track, `${w}.track`), o.at, o.at + o.end - o.start, `${w}: si sovrappone a un altro pezzo della sua traccia o a una ripresa a due camere`);
+    place(tracks, track(o.track, `${w}.track`), o.at, o.at + lasts(o), `${w}: si sovrappone a un altro pezzo della sua traccia o a una ripresa a due camere`);
   }, true);
   flags(v, "il montaggio", "hiddenFirst", "hiddenSecond", "mutedFirst", "fill");
   word(v.shape, "shape", VIDEO_WORDS.videoShape);

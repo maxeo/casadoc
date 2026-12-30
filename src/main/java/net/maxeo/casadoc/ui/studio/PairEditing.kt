@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import net.maxeo.casadoc.EditorSession
 import net.maxeo.casadoc.video.Edits
+import net.maxeo.casadoc.video.FileSpan
 import net.maxeo.casadoc.video.Overlay
 import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.PairEdits
@@ -24,13 +25,13 @@ import java.io.File
 
 /**
  * Le due riprese sotto il cursore, [first] e [other], e il tratto [span] che le modifiche cambiano. [track] è la seconda di una ripresa a due camere
- * o un pezzo di un'altra traccia, con [id] il pezzo a cui appartiene: i tempi sono quelli su cui si muove, [start] è dove cade il loro zero nel montaggio.
+ * o un pezzo di un'altra traccia, con [id] il pezzo a cui appartiene: i tempi sono quelli del file di [piece], che comincia a [from] nel montaggio.
  */
 internal data class PairPlace(
     val id: String, val first: File, val other: File, val track: PairTrack,
     /** Dove ci sono tutte e due le riprese. */
     val covered: PairSpan,
-    val here: PairSpan, val span: PairSpan, val look: PairLook, private val start: Long,
+    val here: PairSpan, val span: PairSpan, val look: PairLook, private val piece: FileSpan, private val from: Long,
     /** Le tracce, 0 la A: quella che si vede subito sotto, e la sua. */
     val lower: Int, val upper: Int,
     /** Quello che c'è sotto è già tutto un fotogramma: altre tracce, o un'inquadratura. */
@@ -45,7 +46,7 @@ internal data class PairPlace(
     val single get() = here == covered
 
     /** [span] coi tempi del montaggio. */
-    fun shown(span: PairSpan) = start + span.start..start + span.end
+    fun shown(span: PairSpan) = from + piece.elapsedAt(span.start)..from + piece.elapsedAt(span.end)
 
     /** È un pezzo di una traccia sopra la A. */
     val free get() = track is Overlay
@@ -100,7 +101,7 @@ internal class PairEditing(private val session: EditorSession, private val previ
         if (over != null) {
             val lower = Tracks.below(project, over.track, at)?.track ?: if (pair != null && over.track > Tracks.SECOND && !project.hiddenSecond) Tracks.SECOND else 0
             // quello che avanza oltre la fine di A non si vede
-            return@derivedStateOf place(over.id, clip.file, over.file, over, PairSpan(over.start, minOf(over.end, over.start + project.length - over.at)), over.at - over.start, position)
+            return@derivedStateOf place(over.id, clip.file, over.file, over, PairSpan(over.start, minOf(over.end, over.fileAt(project.length - over.at))), over, over.at, position)
                 .copy(lower = lower, upper = over.track, composed = clip.framing != null || project.fill || !Tracks.restsOnFirst(project, over),
                     firstPose = clip.pose, otherPose = over.pose)
         }
@@ -108,14 +109,14 @@ internal class PairEditing(private val session: EditorSession, private val previ
         val covered = PairEdits.covered(clip, lengths[second.file] ?: 0) ?: return@derivedStateOf null
         val time = Edits.fileTime(project, index, position)
         if (time < covered.start || time >= covered.end && covered.end < clip.end) return@derivedStateOf null
-        place(clip.id, clip.file, second.file, second, covered, project.starts[index] - clip.start, position).copy(firstPose = clip.pose, otherPose = second.pose ?: clip.pose)
+        place(clip.id, clip.file, second.file, second, covered, clip, project.starts[index], position).copy(firstPose = clip.pose, otherPose = second.pose ?: clip.pose)
     }
 
-    private fun place(id: String, first: File, other: File, track: PairTrack, covered: PairSpan, start: Long, position: Long): PairPlace {
-        val at = (position - start).coerceIn(covered.start, covered.end)
+    private fun place(id: String, first: File, other: File, track: PairTrack, covered: PairSpan, piece: FileSpan, from: Long, position: Long): PairPlace {
+        val at = piece.fileAt(position - from).coerceIn(covered.start, covered.end)
         val here = PairEdits.fromHere(views(track, covered), at)
         val span = fixed?.takeIf { it.clip == id && it.position == position && it.span.start >= covered.start && it.span.end <= covered.end }?.span ?: here
-        return PairPlace(id, first, other, track, covered, here, span, track.lookAt(at.coerceAtMost(covered.end - 1)), start, 0, Tracks.SECOND, false)
+        return PairPlace(id, first, other, track, covered, here, span, track.lookAt(at.coerceAtMost(covered.end - 1)), piece, from, 0, Tracks.SECOND, false)
     }
 
     val look get() = draft ?: place?.look

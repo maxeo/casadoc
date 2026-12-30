@@ -34,6 +34,7 @@
     <string name="saveas_loss_slanted_split">Linha inclinada entre as duas metades: fica reta</string>
     <string name="saveas_loss_composite">Disposições em que o que está embaixo encolhe: fica inteiro</string>
     <string name="saveas_loss_turn">Clipes girados ou espelhados: lá aparecem como eram</string>
+    <string name="saveas_loss_speed">Clipes desacelerados ou acelerados: lá passam em velocidade normal</string>
     <string name="saveas_loss_text_style">Tamanho, cor e fundo dos textos: lá o texto é simples</string>
     <string name="saveas_loss_transition_kind">Transições que viram dissoluções</string>
     <string name="saveas_loss_transition_shortened">Dissoluções mais curtas: não há mais vídeo nas pontas</string>

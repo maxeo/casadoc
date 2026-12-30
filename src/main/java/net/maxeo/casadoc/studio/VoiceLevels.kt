@@ -4,14 +4,16 @@ package net.maxeo.casadoc.studio
 
 import android.content.Context
 import net.maxeo.casadoc.convert.media.SoundReader
+import net.maxeo.casadoc.video.FileSpan
 import net.maxeo.casadoc.video.sound.DuckCurve
 import net.maxeo.casadoc.video.sound.Ducking
 import net.maxeo.casadoc.video.sound.VoiceMeter
 import java.io.File
 import java.util.concurrent.CancellationException
+import kotlin.math.ceil
 
-/** Un pezzo del montaggio da ascoltare: da [start] a [end] di [file], in µs. Muto, senza audio o una foto conta come silenzio. */
-data class VoicePiece(val file: File, val start: Long, val end: Long, val muted: Boolean = false)
+/** Un pezzo del montaggio da ascoltare: da [start] a [end] di [file], in µs, alla velocità [speed]. Muto, senza audio o una foto conta come silenzio. */
+data class VoicePiece(val file: File, override val start: Long, override val end: Long, val muted: Boolean = false, override val speed: Float = 1f) : FileSpan
 
 object VoiceLevels {
     /**
@@ -25,13 +27,19 @@ object VoiceLevels {
         return Ducking.curve(FloatArray(levels.maxOf { it.size }) { i -> levels.maxOf { it.getOrElse(i) { VoiceMeter.SILENCE } } })
     }
 
+    /** I livelli misurati alla velocità normale, come cadono andando a [speed]; accelerando, di quelli che finiscono insieme vale il più forte. */
+    internal fun paced(levels: FloatArray, speed: Float): FloatArray = if (speed == 1f || levels.isEmpty()) levels else FloatArray(ceil(levels.size / speed).toInt()) { i ->
+        val from = (i * speed).toInt().coerceAtMost(levels.lastIndex)
+        (from..maxOf(from, ceil((i + 1) * speed).toInt() - 1).coerceAtMost(levels.lastIndex)).maxOf { levels[it] }
+    }
+
     private fun levels(context: Context, pieces: List<VoicePiece>, ensureActive: () -> Unit): FloatArray {
         var levels = FloatArray(1024)
         var count = 0
         var at = 0L
         for (piece in pieces) {
             ensureActive()
-            at += maxOf(0, piece.end - piece.start)
+            at += maxOf(0, piece.length)
             // le finestre che ci devono essere alla fine di questo pezzo: così un pezzo non sposta quelli dopo
             val want = ((at + VoiceMeter.STEP / 2) / VoiceMeter.STEP).toInt()
             if (levels.size < want) levels = levels.copyOf(maxOf(want, levels.size * 2))
@@ -53,7 +61,7 @@ object VoiceLevels {
                         }
                         meter!!.add(mono, 0, frames)
                     }
-                    meter?.levels()?.let { got ->
+                    meter?.levels()?.let { paced(it, piece.speed) }?.let { got ->
                         val n = minOf(got.size, want - count).coerceAtLeast(0)
                         got.copyInto(levels, count, 0, n)
                         count += n

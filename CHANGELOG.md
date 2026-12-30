@@ -17,6 +17,7 @@ The section of a version becomes the notes of its GitHub release.
 - Texts on videos can have their own size, color, background and alignment, with a preview while you choose. “Add” and then “Subtitles from a file” puts a whole subtitle file on the video
 - From your computer, in Tools: view and manage the files on your phone and your documents from a browser on the same network, without a cable. Watch, download, upload by dragging, rename, move, copy; what you delete goes to the trash. You choose who gets in, you see who is connected, and the vault can never be reached. The connection isn't encrypted: use it only on a network you trust
 - Videos can use the photo editor’s colors: filters, light, levels, curves and the other adjustments, plus four drawing styles (dots, sketch, posterise and tiles). You find them under Effects
+- In the video editor, any clip can go slower or faster, from 0.25× to 4×: select it, then “Edit”. Voices keep their pitch, and texts, effects, sounds and the clips on other tracks stay on the same moment of the video
 - Archives with a great many files: up to 300,000 are shown instead of 50,000, using less memory, and “Extract all” now takes out every file, even those beyond the list
 - Very large CSV, spreadsheet and database tables are split into smaller parts, or cut sooner, on phones that give the app less memory, so they no longer run out of it
 - Very long Word documents open and show their beginning, instead of being refused because they don't fit in the phone's memory
