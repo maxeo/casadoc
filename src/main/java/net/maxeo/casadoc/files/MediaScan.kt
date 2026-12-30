@@ -11,7 +11,7 @@ object MediaScan {
     // con un collegamento sempre aperto non lo lascia mai. Quello leggero non chiude l'app se si ferma l'archivio
     @Volatile private var held: ContentProviderClient? = null
 
-    fun scan(context: Context, paths: Array<String>, types: Array<String>? = null, done: MediaScannerConnection.OnScanCompletedListener? = null) {
+    fun scan(context: Context, paths: Array<String>, types: Array<out String?>? = null, done: MediaScannerConnection.OnScanCompletedListener? = null) {
         val app = context.applicationContext
         synchronized(this) {
             if (held == null) held = runCatching { app.contentResolver.acquireUnstableContentProviderClient(MediaStore.AUTHORITY) }.getOrNull()
