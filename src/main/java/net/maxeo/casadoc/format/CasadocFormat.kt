@@ -130,5 +130,11 @@ object CasadocFormat {
 
     fun isPdf(b: ByteArray) = b.has(0, "%PDF-")
 
+    /** Una busta con firma digitale (p7m), non in base64: una sequenza che comincia col suo identificatore. */
+    fun isSigned(b: ByteArray) = b.has(0, 0x30) && (2..12).any { b.has(it, 6, 9, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 1, 7, 2) }
+
+    /** Un PDF dentro la busta della sua firma: capita con un p7m rinominato. */
+    fun isSignedPdf(b: ByteArray) = isSigned(b) && "%PDF-" in String(b, Charsets.ISO_8859_1)
+
     fun isCasadoc(b: ByteArray) = b.size >= MAGIC.size && MAGIC.indices.all { b[it] == MAGIC[it] }
 }

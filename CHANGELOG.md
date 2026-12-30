@@ -6,6 +6,8 @@ The section of a version becomes the notes of its GitHub release.
 
 - PDFs use much less memory: pages are drawn as sharp as the screen needs, stay sharp at any zoom, and very long documents open without waiting
 - Search now works in very long PDFs, thousands of pages: it looks through every page and shows results as it finds them. “Text only” and reading aloud, which stayed empty there, work on about 300 pages at a time, and the voice goes on by itself to the end
+- Search inside the files of your phone now finds the text of PDFs with many thousands of pages, on Android 15 and later. Earlier versions find them by name
+- A signed document (.p7m) renamed to .pdf opens as a PDF, with its text, search and reading aloud
 - Taking the pages of a PDF with the camera you can now pick an effect: Clean, Greys, Black and white or Vivid colors. The photo is kept as you took it, so you can change or remove the effect later from the pages, where “Document” is now called “Clean”
 - In the video editor, a photo of the montage opens in the advanced photo editor: select it, then “Edit” and “Open in the photo editor”. “Done” takes you back to the montage with the photo changed, only in that clip. Texts, drawings and layers stay editable the next time you open it, and “Back to the original” removes every change
 - Videos can be vertical, square or horizontal (9:16, 4:5, 1:1, 16:9), showing each clip whole or filling the frame: tap the project name at the top. With “Edit” you can also rotate or mirror any clip

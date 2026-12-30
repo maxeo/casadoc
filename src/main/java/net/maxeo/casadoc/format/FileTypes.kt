@@ -137,8 +137,8 @@ object FileTypes {
         val text = looksLikeText(b)
         return when {
             known == null -> if (text && b.isNotEmpty()) (if (extensionOf(name).isEmpty() || mime.startsWith("text/") || extensionOf(name) == "ts") FileKind.PAGE else FileKind.OTHER) else FileKind.OTHER
-            // i disegni di Illustrator sono PDF, tranne quelli di vent'anni fa
-            known.kind == FileKind.PDF -> FileKind.OTHER
+            // i disegni di Illustrator sono PDF, tranne quelli di vent'anni fa; un documento firmato può aver perso il «.p7m»
+            known.kind == FileKind.PDF -> if (CasadocFormat.isSignedPdf(b)) FileKind.PDF else FileKind.OTHER
             // un file di testo non ha byte a zero, tranne quelli in UTF-16 che cominciano con un segno loro
             (known.reader == Reader.TEXT || known.reader == Reader.CSV) && !text -> FileKind.OTHER
             else -> known.kind

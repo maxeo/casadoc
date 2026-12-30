@@ -55,6 +55,7 @@ class Indexer(private val app: CasadocApp) {
     // fuori da ogni copia di sicurezza, anche se un giorno l'app ne facesse
     private val file = File(app.noBackupFilesDir, "index/files.db")
     private val temporaries = WorkFiles.folder("index")
+    private val longPdfs = AndroidLongPdfs(app)
 
     /** La funzione è accesa. */
     var on by mutableStateOf(saved.getBoolean("on", false))
@@ -284,7 +285,7 @@ class Indexer(private val app: CasadocApp) {
         val id = index.start(f)
         val from = System.nanoTime()
         val text = try {
-            FileTexts.read(File(f.path), temporaries, recognizer?.value, check)
+            FileTexts.read(File(f.path), temporaries, recognizer?.value, longPdfs, check)
         } catch (e: CancellationException) {
             index.remove(listOf(id))
             throw e

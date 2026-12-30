@@ -95,7 +95,7 @@ private class SignedPage(file: Content, name: String, private val home: ZoneId) 
     // un file che comincia per «0» può essere tutt'e due: in base64 però ci sono solo certi caratteri
     private fun looksBase64(b: ByteArray) = b.isNotEmpty() && b.all { val c = it.toInt().toChar(); c in 'A'..'Z' || c in 'a'..'z' || c in '0'..'9' || c in "+/=\r\n\t -" }
 
-    private fun isEnvelope(b: ByteArray) = b.size > 20 && (b[0] == 0x30.toByte() && (2..12).any { shift -> shift + 11 < b.size && (0 until 11).all { b[shift + it] == SIGNED_OID[it] } } || looksBase64(b) && String(b, Charsets.ISO_8859_1).trimStart().let { it.startsWith("MI") || it.startsWith("-----BEGIN") })
+    private fun isEnvelope(b: ByteArray) = b.size > 20 && (CasadocFormat.isSigned(b) || looksBase64(b) && String(b, Charsets.ISO_8859_1).trimStart().let { it.startsWith("MI") || it.startsWith("-----BEGIN") })
 
     private fun decode(file: Content, target: OutputStream) = try {
         file.stream().buffered().use { input ->
@@ -197,8 +197,5 @@ private class SignedPage(file: Content, name: String, private val home: ZoneId) 
         const val MAX_ASIDE = 64 shl 20
         val EXTENSION = Regex("""\.[A-Za-z0-9]{1,5}$""")
         val BUTTON = Regex("data-attachment=\"(\\d+)\"")
-
-        // l'identificatore di una busta firmata, com'è scritto nel file
-        val SIGNED_OID = byteArrayOf(6, 9, 0x2a, 0x86.toByte(), 0x48, 0x86.toByte(), 0xf7.toByte(), 0x0d, 1, 7, 2)
     }
 }
