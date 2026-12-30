@@ -54,11 +54,16 @@ class PdfWindows(private val content: Source, context: Context, private val temp
     private fun cached(page: Int) = last?.takeIf { page in it.window!! }
 
     companion object {
-        /** Quanto tiene pdfbox per ogni pagina solo aprendo un documento (131 MB per 20.000), e quanto deve restare a tutto il resto. */
-        private const val PER_PAGE = 7_000L
-        private const val REST = 80L shl 20
+        /** Quanto tiene pdfbox per ogni pagina solo aprendo un documento: 101 MB misurati per 20.000, 111 se non è un file. */
+        private const val PER_PAGE = 6_000L
 
-        /** Se un documento di [count] pagine si può aprire con pdfbox senza mettere in pericolo l'app. */
-        fun fits(count: Int) = count * PER_PAGE + REST <= Runtime.getRuntime().maxMemory()
+        /** Quello che serve oltre al documento: due gruppi di pagine fitte da 28 MB, quello che si vede e quello che si sta leggendo, e il resto dell'app. */
+        private const val REST = 90L shl 20
+
+        /** Fin qui bastano 12 MB: si prova anche sui telefoni che danno poco. */
+        private const val ALWAYS = 2_000
+
+        /** Se un documento di [count] pagine si può aprire con pdfbox lasciando libero un terzo della memoria dell'app: senza, la pulizia continua rallenta tutto, e un'immagine in più la finisce. */
+        fun fits(count: Int, memory: Long = Runtime.getRuntime().maxMemory()) = count <= ALWAYS || count * PER_PAGE + REST <= memory / 3 * 2
     }
 }
