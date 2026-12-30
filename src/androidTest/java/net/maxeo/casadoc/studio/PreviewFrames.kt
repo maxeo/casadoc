@@ -18,9 +18,9 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
-/** Salva in PNG gli istanti [times], in millesimi, come li disegna il lettore dell'anteprima; con [later] i fermi dei bordi si leggono a mano a mano, come nell'app. */
+/** Salva in PNG gli istanti [times], in millesimi, come li disegna il lettore dell'anteprima; con [later] i fermi dei bordi si leggono a mano a mano, come nell'app. [every] riceve ogni fotogramma arrivato, e alla fine il montaggio va da capo a fondo. */
 @androidx.annotation.OptIn(UnstableApi::class)
-internal fun previewFrames(project: VideoProject, name: String, times: List<Long>, hardware: Int = Int.MAX_VALUE, later: Boolean = false): ExportPlan {
+internal fun previewFrames(project: VideoProject, name: String, times: List<Long>, hardware: Int = Int.MAX_VALUE, later: Boolean = false, every: ((Bitmap) -> Unit)? = null): ExportPlan {
     val context = InstrumentationRegistry.getInstrumentation().targetContext
     val sources = Sources(context)
     val out = File(context.filesDir, "studio-out")
@@ -33,7 +33,7 @@ internal fun previewFrames(project: VideoProject, name: String, times: List<Long
             val plane = image.planes[0]
             val wide = Bitmap.createBitmap(plane.rowStride / plane.pixelStride, image.height, Bitmap.Config.ARGB_8888)
             wide.copyPixelsFromBuffer(plane.buffer)
-            drawn += Bitmap.createBitmap(wide, 0, 0, image.width, image.height)
+            drawn += Bitmap.createBitmap(wide, 0, 0, image.width, image.height).also { every?.invoke(it) }
         }
     }, Handler(worker.looper))
     val main = InstrumentationRegistry.getInstrumentation()
@@ -61,6 +61,16 @@ internal fun previewFrames(project: VideoProject, name: String, times: List<Long
             var last = drawn.poll(20, TimeUnit.SECONDS) ?: error("niente a $at")
             while (true) last = drawn.poll(2500, TimeUnit.MILLISECONDS) ?: break
             File(out, "$name-$i.png").outputStream().use { last.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        if (every != null) {
+            main.runOnMainSync { player.seekTo(0); player.play() }
+            // finché non arriva in fondo, anche su un emulatore lento
+            for (i in 0 until 100) {
+                Thread.sleep(200)
+                var over = false
+                main.runOnMainSync { over = player.playbackState == Player.STATE_ENDED || player.currentPosition >= project.length / 1000 - 60 }
+                if (over) break
+            }
         }
     } finally {
         main.runOnMainSync { player.release() }

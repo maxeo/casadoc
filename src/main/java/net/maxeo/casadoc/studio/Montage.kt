@@ -36,6 +36,10 @@ import net.maxeo.casadoc.video.lookAt
 import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.HiddenZone
+import net.maxeo.casadoc.video.ZoneEdits
+import net.maxeo.casadoc.video.ZoneNow
+import net.maxeo.casadoc.video.ZoneTimes
 import net.maxeo.casadoc.video.at
 import net.maxeo.casadoc.video.flattened
 import net.maxeo.casadoc.video.textured
@@ -73,6 +77,10 @@ internal class Montage(
     private val trial: (String) -> PairLook? = { null },
     /** Come [trial], per gli effetti. */
     private val effectsTrial: (String) -> List<ClipEffect>? = { null },
+    /** Come [trial], per le zone nascoste, dal nome che dà [ZoneEdits.key]. */
+    private val zonesTrial: (String) -> List<HiddenZone>? = { null },
+    /** Il pezzo di cui si stanno disegnando le zone, che per adesso può non averne: anche lui col nome di [ZoneEdits.key]. */
+    private val zoning: String? = null,
     /** Mentre si guarda: che cosa può restare fermo. */
     private val watching: LayersEffect.Watching? = null,
     /** Quanti decodificatori del telefono al massimo per quello che sta sopra A. */
@@ -81,14 +89,14 @@ internal class Montage(
     // un progetto salvato da una versione precedente può avere la musica più lunga del video
     private val project = Edits.fit(whole).visible().onFrame()
     private val starts = project.starts
-    private val pairStill = PairStill(width, height, stills, aspectOf, lengthOf, project.hiddenFirst, project.fill)
+    private val pairStill = PairStill(width, height, stills, aspectOf, lengthOf, project.hiddenFirst, project.fill, strict = !live)
 
     /**
      * Se il primo pezzo comincia fra due fotogrammi, esportando Media3 (1.9.5) porta a zero il fotogramma ma non l'audio: a velocità normale è un niente, ma a 0,25×
-     * l'immagine andrebbe avanti fino a un decimo di secondo. Il pezzo comincia allora dal fotogramma che si vede lì, e finisce altrettanto prima: dura uguale.
+     * l'immagine andrebbe avanti fino a un decimo di secondo, e una zona nascosta resterebbe indietro di un fotogramma rispetto a chi copre. Il pezzo comincia allora dal fotogramma che si vede lì, e finisce altrettanto prima: dura uguale.
      */
     private fun VideoProject.onFrame(): VideoProject {
-        val c = clips.firstOrNull()?.takeIf { !it.still && it.speed != 1f && it.start > 0 } ?: return this
+        val c = clips.firstOrNull()?.takeIf { !it.still && (it.speed != 1f || it.zones.isNotEmpty() || it.second?.zones?.isNotEmpty() == true || zoning != null) && it.start > 0 } ?: return this
         // un filo prima, perché arrotondando il tempo il fotogramma non resti fuori
         val start = (frameAt(c.file, c.start) - EARLY).coerceIn(0, c.start)
         return copy(clips = listOf(c.copy(start = start, end = c.end - (c.start - start))) + clips.drop(1))
@@ -120,12 +128,44 @@ internal class Montage(
 
     private fun effectsOf(o: Overlay) = effectsTrial(o.id) ?: effects[o.id] ?: o.effects
 
+    /** Anche le zone nascoste, col nome di [ZoneEdits.key]. */
+    @Volatile private var zones = zones(whole, first = true)
+
+    /** Le zone di [p]. Un tratto comincia dal fotogramma che si vede al suo inizio, che nel file può stare un bel po' prima; [first]: si legge dai file. */
+    private fun zones(p: VideoProject, first: Boolean): Map<String, List<HiddenZone>> {
+        fun begun(all: List<HiddenZone>, file: File, still: Boolean, offset: Long) = if (!first || still) all else all.map { z ->
+            if (z.start + offset <= 0) z else z.copy(start = minOf(z.start, frameAt(file, z.start + offset) - offset))
+        }
+        return (p.clips.flatMap { c -> listOfNotNull(c.id to begun(c.zones, c.file, c.still, 0), c.second?.let { ZoneEdits.key(c.id, true) to begun(it.zones, it.file, false, it.offset) }) } +
+            p.overlays.map { it.id to begun(it.zones, it.file, it.still, 0) }).filter { it.second.isNotEmpty() }.toMap()
+    }
+
+    private val leading = whole.clips.firstOrNull()
+
+    /** Le zone che valgono adesso. Il primo pezzo può cominciare un filo prima ([onFrame]), e loro con lui. */
+    private fun zonesOf(key: String): List<HiddenZone> {
+        val all = zonesTrial(key) ?: zones[key].orEmpty()
+        val now = project.clips.firstOrNull()
+        return if (all.isEmpty() || leading == null || now == null || key != leading.id && key != ZoneEdits.key(leading.id, true)) all
+        else ZoneEdits.stretched(all, leading.start, leading.end, now.start, now.end)
+    }
+
+    /** Se nel pezzo [key] vanno disegnate: anche quando non ce ne sono ancora, se se ne sta facendo una. */
+    private fun zoned(key: String) = zones[key] != null || zoning == key
+
+    /** Le zone sui fotogrammi che nel file stanno a [times], di un pezzo che ne fa vedere il tratto da [from] a [until]. */
+    private fun covering(key: String, times: List<Long>, from: Long, until: Long) = zonesOf(key).let { all -> times.flatMap { ZoneTimes.on(all, it, from, until) }.distinct() }
+
+    /** [c] con le zone che valgono adesso. */
+    private fun covered(c: Clip) = c.copy(zones = zonesOf(c.id), second = c.second?.copy(zones = zonesOf(ZoneEdits.key(c.id, true))))
+
     /**
      * I fermi dei bordi, per l'anteprima: si rifanno se cambiano la disposizione o gli effetti del loro pezzo. Si vede entro [half] dal taglio [cut],
      * coi tempi del montaggio.
      */
     private inner class Edge(val clip: Clip, val at: Long, val cut: Long, val half: Long, val on: () -> List<ClipEffect>) {
         private var drawn = on()
+        private var hidden = covered(clip)
 
         /** Letto, anche se dal file non è venuto niente. */
         @Volatile var ready = false
@@ -141,11 +181,22 @@ internal class Montage(
             if (live && !edgesLater) renew()
         }
 
-        val stale get() = ready && (clip.second != null || (drawn.textured || on().textured) && drawn != on())
+        val stale get() = ready && (uncovered || clip.second != null || (drawn.textured || on().textured) && drawn != on())
+
+        /** Le zone nascoste sono cambiate: quello che era coperto può non esserlo più. */
+        private val uncovered get() = covered(clip).let { it.zones != hidden.zones || it.second?.zones != hidden.second?.zones }
 
         private fun draw(): Bitmap? {
             drawn = on()
-            return pairStill.of(clip.copy(second = seconds[clip.id] as SecondView?), at, drawn)
+            hidden = covered(clip)
+            return pairStill.of(hidden.copy(second = (seconds[clip.id] as SecondView?)?.copy(zones = hidden.second?.zones.orEmpty())), at, drawn)
+        }
+
+        /** Finché non è rifatto si resta senza: mai con le zone di prima. */
+        fun hide() {
+            if (!uncovered) return
+            image = null
+            version++
         }
 
         fun renew() {
@@ -198,6 +249,8 @@ internal class Montage(
         val changed = tracks(next.visible())
         seconds = seconds.mapValues { (id, track) -> changed[id]?.let { track.with(it.look, it.moves) } ?: track }
         effects = effects(next)
+        zones = zones(next, first = false)
+        for (e in edges) e.hide()
     }
 
     /** Rifà i fermi che possono essere cambiati; false se non ce ne sono. Legge dai file: non sul thread principale. */
@@ -279,6 +332,8 @@ internal class Montage(
         video += posed(c.pose)
         video += fit()
         val elapsed = local(i)
+        // appena si sa dov'è l'immagine: niente di quello che segue deve vedere che cosa c'è sotto
+        if (zoned(c.id)) video += ZoneEffect(aspect(c), { !live || watching?.playing?.invoke() == true }) { times -> covering(c.id, StaleFrames.passed(times.map { c.fileAt(elapsed(it)) }, c.speed), c.start, c.end) }
         val track = c.framing
         val pair = pairLook(i, c)
         val place = pair?.let { PlaceEffect(aspect(c), 0, it, seeThrough = keyed(i, c, it), fill = project.fill) } ?: track?.let { PlaceEffect(aspect(c), framingAt = { t -> it.at(c.fileAt(elapsed(t))) }) }
@@ -310,7 +365,7 @@ internal class Montage(
     }
 
     /** L'anteprima prepara i fermi prima, per non fermarsi a leggerli; esportando si leggono al momento, e non restano in memoria. */
-    private fun still(e: Edge): () -> Bitmap? = if (live) ({ e.image }) else ({ pairStill.of(e.clip, e.at, e.on()) })
+    private fun still(e: Edge): () -> Bitmap? = if (live) ({ e.image }) else ({ pairStill.of(covered(e.clip), e.at, e.on()) })
 
     /** Il fermo di [c] per il taglio prima del pezzo [index]. */
     private fun edge(index: Int, c: Clip, at: Long, on: () -> List<ClipEffect>) =
@@ -346,7 +401,7 @@ internal class Montage(
         val look: (Long) -> PairLook = { time -> trial(o.id) ?: (seconds[o.id] ?: o).lookAt(o.fileAt(time - o.at)) }
         val keyed = keyed(o, look)
         val own = ClipLooks(VideoProject("", "", listOf(Clip(o.id, o.file, o.start, o.end, speed = o.speed))), 0) { effectsOf(o) }
-        val shot = second(o.file, o.pose, own, { it - o.at }, look, o.still, keyed, watching) { time -> o.fileAt(time - o.at).coerceIn(o.start, maxOf(o.start, o.end - PairStill.FRAME)) }
+        val shot = second(o.file, o.pose, own, { it - o.at }, look, o.still, keyed, watching, if (zoned(o.id)) ({ times -> covering(o.id, times, o.start, o.end) }) else null) { time -> o.fileAt(time - o.at).coerceIn(o.start, maxOf(o.start, o.end - PairStill.FRAME)) }
         val geometry = PairGeometry(width.toFloat() / height)
         return LayersEffect.Layer(o.at, o.until, PlaceEffect(below, 0, look, seeThrough = keyed, fill = project.fill), shot, covers = { look(it).layout == PairLayout.SECOND && !keyed(it) }) { time ->
             geometry.slot(look(time), 1)?.let { (it.right - it.left) * (it.bottom - it.top) } ?: 0f
@@ -354,13 +409,14 @@ internal class Montage(
     }
 
     /** Prima gli effetti, poi il posto con la forma, la sfumatura e l'opacità. */
-    private fun second(file: File, pose: Pose, looks: ClipLooks, elapsed: (Long) -> Long, look: (Long) -> PairLook, still: Boolean, keyed: (Long) -> Boolean, watching: LayersEffect.Watching?, timeAt: (Long) -> Long): SecondEffect {
+    private fun second(file: File, pose: Pose, looks: ClipLooks, elapsed: (Long) -> Long, look: (Long) -> PairLook, still: Boolean, keyed: (Long) -> Boolean, watching: LayersEffect.Watching?,
+        zones: ((List<Long>) -> List<ZoneNow>)?, timeAt: (Long) -> Long): SecondEffect {
         val geometry = PairGeometry(width.toFloat() / height)
         val shape = aspect(file, pose)
         return SecondEffect(file, shape, listOf(
             LookEffect(looks, null, null, LookEffect.Part.COLORS, aspect = shape, onTop = { t -> look(t).front == 1 }, local = elapsed),
             PlaceEffect(shape, 1, look, seeThrough = keyed, fill = project.fill),
-        ), live, decoders, still, watching, over = { time -> look(time).front == 1 && keyed(time) }, pose = pose) { time ->
+        ), live, decoders, still, watching, over = { time -> look(time).front == 1 && keyed(time) }, pose = pose, zones = zones) { time ->
             if (geometry.slot(look(time), 1) == null) null else timeAt(time)
         }
     }
@@ -372,7 +428,8 @@ internal class Montage(
         val elapsed = local(i)
         val look = checkNotNull(pairLook(i, c))
         val own = s.effects?.let { effects -> ClipLooks(project, i) { if (it.id == c.id) effects else it.effects } } ?: looks
-        return second(s.file, s.pose ?: c.pose, own, elapsed, look, still = false, keyed(i, c, look), null) { time -> (c.fileAt(elapsed(time)) + s.offset).coerceIn(span.from, maxOf(span.from, span.to - PairStill.FRAME)) }
+        return second(s.file, s.pose ?: c.pose, own, elapsed, look, still = false, keyed(i, c, look), null,
+            ZoneEdits.key(c.id, true).takeIf(::zoned)?.let { key -> { times -> covering(key, times.map { it - s.offset }, c.start, c.end) } }) { time -> (c.fileAt(elapsed(time)) + s.offset).coerceIn(span.from, maxOf(span.from, span.to - PairStill.FRAME)) }
     }
 
     /**

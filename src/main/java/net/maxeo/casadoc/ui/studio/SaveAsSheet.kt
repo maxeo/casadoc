@@ -29,6 +29,7 @@ import net.maxeo.casadoc.video.SaveGroup
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoCodec
 import net.maxeo.casadoc.video.VideoProject
+import net.maxeo.casadoc.video.ZoneEdits
 import net.maxeo.casadoc.video.exchange.LossKind
 
 private val SaveGroup.label get() = when (this) {
@@ -134,6 +135,10 @@ internal fun SaveAsSheet(project: VideoProject, document: Boolean, editor: Video
         Segments(listOf(stringResource(R.string.studio_same), stringResource(R.string.studio_lighter)), if (choice.light) 1 else 0) { choice = choice.copy(light = it == 1) }
     }
     if (format.group != SaveGroup.PROJECT) for (note in turnedOff(project, format)) Warning(note)
+
+    if (ZoneEdits.any(project)) {
+        if (format.exchange != null) Warning(stringResource(R.string.zones_exchange)) else if (format == SaveFormat.CASADOC) Warning(stringResource(R.string.zones_document))
+    }
 
     // il foglio non deve cambiare altezza a ogni scelta: finché si rifanno i conti il posto resta
     val plan = estimate?.plan

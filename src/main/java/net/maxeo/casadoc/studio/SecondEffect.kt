@@ -15,7 +15,9 @@ import androidx.media3.effect.GlShaderProgram
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.video.Pose
+import net.maxeo.casadoc.video.ZoneNow
 import java.io.File
+import kotlin.math.abs
 
 /**
  * Disegna la seconda ripresa sotto la prima, già messa al suo posto. Con due sequenze il lettore di Media3 (1.9.5, e fino alla 1.11 il codice è lo
@@ -26,7 +28,10 @@ import java.io.File
  */
 internal class SecondEffect(
     val file: File, val aspect: Float?, val looks: List<GlEffect>, val live: Boolean, val decoders: Decoders, val still: Boolean = false, val watching: LayersEffect.Watching? = null,
-    val over: (Long) -> Boolean = { false }, val pose: Pose = Pose(), val timeAt: (Long) -> Long?,
+    val over: (Long) -> Boolean = { false }, val pose: Pose = Pose(),
+    /** Le zone nascoste di questa ripresa, dagli istanti del suo file a cui può essere il fotogramma: si coprono per prime. */
+    val zones: ((List<Long>) -> List<ZoneNow>)? = null,
+    val timeAt: (Long) -> Long?,
 ) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = program(context, null)
 
@@ -51,6 +56,11 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
 
     /** L'istante chiesto per ogni copia, e quella del fotogramma che è nel decodificatore: -1 se non ce n'è ancora. */
     private val times = LongArray(copies.textures.size)
+
+    /** E quello del fotogramma che c'è davvero: può non essere lo stesso, e le zone nascoste vanno dove dice lui. */
+    private val real = Array(copies.textures.size) { emptyList<Long>() }
+    private val painter: ZonePainter?
+    private var drawn = StaleFrames.NONE
     private var held = -1
     private var failed = false
 
@@ -61,6 +71,7 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
         try {
             source = GlProgram(VERTEX, SOURCE)
             blend = GlProgram(VERTEX, BLEND)
+            painter = effect.zones?.let { ZonePainter() }
             for (p in listOf(source, blend)) p.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
         } catch (e: GlUtil.GlException) {
             throw VideoFrameProcessingException(e)
@@ -114,6 +125,15 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
     fun picture(time: Long): Int? {
         if (current < 0) return null
         var from = copies.textures[current]
+        // una foto non ha tempi suoi: vale l'istante del montaggio
+        if (painter != null) {
+            val zones = checkNotNull(effect.zones)(shownTimes(effect.timeAt(time)))
+            if (zones.isNotEmpty()) {
+                // nella seconda: i passaggi che seguono cominciano dalla prima
+                painter.draw(from, scratch.buffers[1], width, height, effect.aspect, zones)
+                from = scratch.textures[1]
+            }
+        }
         for ((i, l) in looks.withIndex()) {
             GlUtil.focusFramebufferUsingCurrentContext(scratch.buffers[i % 2], width, height)
             GlUtil.clearFocusedBuffers()
@@ -122,6 +142,12 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
         }
         return from
     }
+
+    /**
+     * Gli istanti del file a cui può essere quello che si disegna. Dove la ripresa resta ferma, perché è finita o perché il telefono non ce la fa, conta anche
+     * l'istante [asked] a cui si è nel montaggio: una zona che comincia lì copre quello che si vede lì.
+     */
+    private fun shownTimes(asked: Long?): List<Long> = if (effect.still) listOfNotNull(asked) else real[current].let { all -> if (asked == null || all.any { abs(it - asked) < STOPPED }) all else all + asked }
 
     /** Mescola la texture [first] e [second] nel framebuffer di adesso. */
     fun blend(first: Int, second: Int?, time: Long) {
@@ -157,6 +183,11 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
         held = (held + 1) % times.size
         // un fotogramma arrivato in ritardo non è quello giusto: la prossima volta si va avanti a cercarlo
         times[held] = if (f.late) NONE else at
+        // come in ZoneEffect: può esserci ancora l'immagine di quello prima
+        val now = f.times
+        val before = drawn.takeIf { !effect.live || effect.watching?.playing?.invoke() == true }
+        real[held] = (now.flatMap { StaleFrames.times(before, it) }).distinct()
+        drawn = now.first()
         GlUtil.focusFramebufferUsingCurrentContext(copies.buffers[held], width, height)
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
@@ -237,6 +268,7 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
         try {
             if (shared == null) scratch.drop()
             copies.drop()
+            painter?.release()
             source.delete()
             blend.delete()
         } catch (e: GlUtil.GlException) {
@@ -258,6 +290,9 @@ internal class SecondProgram(private val effect: SecondEffect, private val looks
 
         /** Oltre, il file non si legge proprio: ridisegnare non serve. */
         private const val LATES = 10
+
+        /** Più distante di così dall'istante chiesto, il fotogramma non è il più vicino: è fermo. */
+        private const val STOPPED = 100_000L
 
         /** L'unità di texture del decodificatore: sulla 0 lavora la prima ripresa, e a volte al suo posto si vedeva la seconda. */
         private const val UNIT = 7

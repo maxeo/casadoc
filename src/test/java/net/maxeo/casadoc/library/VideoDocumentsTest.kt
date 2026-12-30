@@ -416,6 +416,73 @@ class VideoDocumentsTest {
         assertEquals(1, verify(id).first)
     }
 
+    private val zone = HiddenZone("z", 0, 1_000_000, ZoneKind.BLUR, ZoneShape.OVAL, listOf(PairPoint(.1f, .2f)), listOf(ZoneKey(0, .5f, .5f), ZoneKey(900_000, .75f, .5f)))
+    private fun hiding(vararg zones: HiddenZone, name: String = "h.mp4") = VideoProject("p", "Prova", listOf(Clip("c", file(name), 0, 2_000_000, zones = zones.toList())))
+
+    /** Una zona nascosta che non si capisce non si salta: il documento si apre, ma non si modifica né si esporta. */
+    @Test fun aHiddenZoneThatIsNotUnderstoodLocksTheDocument() {
+        val id = create(hiding(zone))
+        assertEquals(listOf("montaggio-2"), requires(id))
+        assertEquals(listOf(zone), library.open(id).video!!.clips[0].zones)
+        for ((from, to) in listOf("\"blur\"" to "\"keep\"", "\"x\":0.75" to "\"x\":75", "\"at\":900000" to "\"at\":0", "\"zones\":[" to "\"zones\":[4,")) {
+            change(id, from, to)
+            val d = library.open(id)
+            assertNull(to, d.video)
+            assertEquals(1, d.manifest.attachments.size)
+            assertTrue(to, runCatching { library.video(id) }.getOrNull() == null)
+            change(id, to, from)
+        }
+        // una versione che non conosce il nome del requisito la trova di sola lettura
+        require(id, "montaggio-3")
+        assertNull(library.open(id).video)
+    }
+
+    /** L'immagine di prima farebbe vedere quello che adesso è nascosto: se ne va subito, e chiudendo ne arriva una nuova o nessuna. */
+    @Test fun hidingSomethingDropsTheOldCover() {
+        val id = create(hiding())
+        val picture = File(library.open(id).folder, VideoDocument.COVER)
+        assertTrue(picture.isFile)
+        val p = library.video(id)!!
+        library.saveVideo(p.copy(name = "Altro nome"), emptyMap(), none)
+        assertTrue(picture.isFile)
+        library.saveVideo(p.copy(clips = p.clips.map { it.copy(zones = listOf(zone)) }), emptyMap(), none)
+        assertFalse(picture.exists())
+        library.tidyVideo(id, cover)
+        assertTrue(picture.isFile)
+        // se la nuova non si riesce a fare non resta quella vecchia
+        library.tidyVideo(id) { _, _ -> error("niente immagine") }
+        assertFalse(picture.exists())
+        val out = File(temp.root, "senza.casadoc").also { library.export(id, it) }
+        assertEquals(1, CasadocReader().read(out.inputStream()).manifest.attachments.size)
+    }
+
+    @Test fun theToolChecksHiddenZones() {
+        val tool = File(System.getProperty("casadoc.tool") ?: "")
+        assumeTrue(tool.isFile && runCatching { ProcessBuilder("node", "--version").start().waitFor() == 0 }.getOrDefault(false))
+        fun verify(id: String): Pair<Int, String> {
+            val out = File(temp.root, "z.casadoc").also { library.export(id, it) }
+            val p = ProcessBuilder("node", tool.path, "verifica", out.path).redirectErrorStream(true).start()
+            val log = p.inputStream.readBytes().toString(Charsets.UTF_8)
+            assertTrue(p.waitFor(60, TimeUnit.SECONDS))
+            return p.exitValue() to log
+        }
+        val round = List(32) { i -> (Math.PI * i / 16).let { PairPoint(ZonePoints.tidy(.2f * kotlin.math.cos(it).toFloat()), ZonePoints.tidy(.1f * kotlin.math.sin(it).toFloat())) } }
+        val free = HiddenZone("f", -5, 9, ZoneKind.COVER, ZoneShape.FREE, round, listOf(ZoneKey(0, .5f, .5f, 2f, 359f, round.map { PairPoint(it.x / 2, it.y) })))
+        val base = hiding(zone, free)
+        val id = create(base.copy(clips = base.clips.map { it.copy(second = SecondView(file("k.mp4", Samples.MP4 + 1), 5, zones = listOf(free))) }))
+        verify(id).let { (code, log) ->
+            assertEquals(log, 0, code)
+            assertFalse(log, "avviso" in log)
+        }
+        for ((from, to) in listOf("\"blur\"" to "\"keep\"", "\"oval\"" to "\"star\"", "\"x\":0.75" to "\"x\":75", "\"at\":900000" to "\"at\":0", "\"points\":[0.1,0.2]" to "\"points\":[0.0,0.2]", "\"points\":[0.1,0.2]" to "\"points\":[0.1]")) {
+            change(id, from, to)
+            assertEquals(to, 1, verify(id).first)
+            change(id, to, from)
+        }
+        require(id)
+        assertEquals(1, verify(id).first)
+    }
+
     @Test fun aPlainTakeNeedsNoExport() {
         val f = File("a.mp4")
         val plain = VideoProject("p", "x", listOf(Clip("1", f, 35_500, 2_000_000), Clip("2", f, 2_000_000, 3_000_000)))

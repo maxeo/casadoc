@@ -176,7 +176,7 @@ private fun ProjectRow(p: VideoProject, open: () -> Unit, rename: () -> Unit, sa
             val first = p.clips.firstOrNull()
             Box(Modifier.size(72.dp, 48.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
                 if (first != null) {
-                    val picture by rememberPicture(first.file, 160, video = !first.still)
+                    val picture by rememberFirst(first, 160)
                     picture?.bitmap?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: Icon(Icons.Film, null)
                 } else Icon(Icons.Film, null)
             }

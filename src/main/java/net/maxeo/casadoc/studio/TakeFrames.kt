@@ -60,6 +60,12 @@ internal class TakeFrames(file: File, private val patience: Int = 2, decoder: St
         }
     }
 
+    /**
+     * L'istante del fotogramma che è nella texture, e quello che dice la texture stessa: sono lo stesso, a meno che il decodificatore non sia in ritardo di uno. A chi
+     * deve sapere che cosa si vede davvero servono tutti e due.
+     */
+    val times: List<Long> get() = listOfNotNull(shown, (image.timestamp / 1000).takeIf { it != shown && kotlin.math.abs(it - shown) < FAR })
+
     /** Che cosa c'è nella texture dopo [show]. */
     enum class Shown { NOTHING, SAME, NEW }
 

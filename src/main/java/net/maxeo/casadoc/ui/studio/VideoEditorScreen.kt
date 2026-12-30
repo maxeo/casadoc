@@ -90,6 +90,7 @@ import net.maxeo.casadoc.video.Sound
 import net.maxeo.casadoc.video.SoundEdits
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProjects
+import net.maxeo.casadoc.video.ZoneEdits
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -144,14 +145,16 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     val owner = LocalLifecycleOwner.current
     val sources = remember { Sources(context.applicationContext) }
     val preview = remember { MontagePreview(context.applicationContext, sources, scope) }
-    val frames = remember { FrameCache(96) }
+    val frames = remember { FrameCache(96, sources::aspect) }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     val pair = remember(s, preview) { PairEditing(s, preview) }
     val effects = remember(s, preview) { EffectEditing(s, preview) }
     val voice = remember(s, preview) { VoiceOver(model, s, preview, sources, scope) }
+    val zones = remember(s, preview) { ZoneEditing(s, preview, sources, scope, model::say) }
     var renaming by remember { mutableStateOf(false) }
     val project = s.project
-    val shown = voice.project
+    // disegnando le zone nascoste si vede solo il loro pezzo
+    val shown = zones.project ?: voice.project
     LightSystemIcons()
     val raised = LocalRaised.current
     val density = LocalDensity.current
@@ -162,7 +165,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     LaunchedEffect(project) {
         missing = withContext(Dispatchers.IO) { project.media.filterTo(HashSet()) { !it.isFile } }
     }
-    LaunchedEffect(shown, missing) { preview.show(shown, s.position, missing) }
+    LaunchedEffect(shown, missing) { preview.show(shown, if (zones.open) zones.start else s.position, missing) }
     // la musica che si abbassa ha bisogno di ascoltare le voci: in disparte, senza fermare niente
     val voices = remember(project) { DuckCurves.voices(project) }
     LaunchedEffect(voices, project.sounds.map { it.ducks }) {
@@ -170,7 +173,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         delay(600)
         val curves = withContext(Dispatchers.IO) { runCatching { DuckCurves.compute(app, project) { } }.getOrNull() } ?: return@LaunchedEffect
         // mentre si registra il video non si ferma
-        snapshotFlow { voice.busy }.first { !it }
+        snapshotFlow { voice.busy || zones.open }.first { !it }
         preview.curves = curves
         preview.rebuild(voice.project, s.position, missing)
     }
@@ -197,7 +200,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     var reviewBack by remember { mutableLongStateOf(0L) }
     LaunchedEffect(preview.playing) {
         while (preview.playing) {
-            s.position = preview.position.coerceIn(0, s.project.length)
+            if (zones.open) zones.follow(preview.position) else s.position = preview.position.coerceIn(0, s.project.length)
             reviewEnd?.let { end ->
                 if (s.position >= end) {
                     preview.pause()
@@ -235,10 +238,24 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     }
     LaunchedEffect(voice.phase) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { voice.listen() } }
     fun seek(to: Long) {
+        if (zones.open) return zones.seek(to)
         s.position = to.coerceIn(0, s.project.length)
         preview.seek(s.position)
     }
     fun play() {
+        val piece = zones.piece
+        if (piece != null) {
+            reviewEnd = null
+            if (preview.playing) {
+                preview.pause()
+                zones.land()
+            } else {
+                zones.settle(commit = true)
+                if (zones.position >= piece.length - 50_000) zones.seek(0, moving = true)
+                preview.play()
+            }
+            return
+        }
         val now = System.currentTimeMillis()
         if (now - lastTap < 350) {
             // due tocchi: due secondi prima e due dopo il punto dov'era, poi si torna lì
@@ -291,7 +308,11 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
                 Picking.FIND -> findFor?.let { old ->
                     val length = withContext(Dispatchers.IO) { sources.length(file) }
                     val good = withContext(Dispatchers.IO) { Edits.replaces(s.project, old, sources.info(file), length, Sources.isPhoto(file)) }
-                    if (good) s.step(Edits.relink(s.project, old, file, length)) else say(UiText(R.string.studio_cannot_replace, file.name))
+                    if (good) {
+                        s.step(Edits.relink(s.project, old, file, length))
+                        // nel file nuovo il volto può stare altrove
+                        if (ZoneEdits.on(s.project, file)) say(UiText(R.string.zones_check))
+                    } else say(UiText(R.string.studio_cannot_replace, file.name))
                 }
                 Picking.AUDIO -> {
                     val length = withContext(Dispatchers.IO) { sources.length(file) }
@@ -346,6 +367,8 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         else if (pair.styling) pair.styling = false
         else if (pair.open) pair.leave()
         else if (effects.open) effects.leave()
+        else if (zones.redrawing) zones.stopDrawing()
+        else if (zones.open) zones.leave()
         else if (s.span != null || s.markStart != null || s.selectedOver != null || s.selectedSound != null) s.clear()
         else {
             say(UiText(closeNote(s)))
@@ -357,7 +380,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
     val wide = window.screenWidthDp > window.screenHeightDp && window.screenWidthDp >= 600
     val low = window.screenHeightDp < 600
     // gli effetti e le due camere prendono il posto delle strisce e della barra, e il video resta intero
-    val space = pair.open || effects.open
+    val space = pair.open || effects.open || zones.open
     // questo spazio sta di fianco al video anche sui tablet in piedi e sui telefoni piccoli coricati
     val beside = if (watching) false else if (space) window.screenWidthDp >= 600 || window.screenWidthDp > window.screenHeightDp && window.screenWidthDp >= 536 else wide
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -367,6 +390,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             else if (voice.open) VoiceTitle()
             else if (pair.open) PairBar(s, pair)
             else if (effects.open) EffectBar(s, effects)
+            else if (zones.open) ZoneBar(s, zones)
             else TopBar(s, editor, preview, missing, onClose = { say(UiText(closeNote(s))) }, onRename = { renaming = true }, onShape = { preview.pause(); sheet = Sheet.Shape }, onExport = {
                 preview.pause()
                 val gap = Edits.firstMissing(s.project, missing)
@@ -383,19 +407,22 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             EditorFrame(beside, space, Modifier.weight(1f).fillMaxWidth(), {
                 Column(Modifier.fillMaxSize()) {
                     net.maxeo.casadoc.ui.developer.PreviewDataLine()
-                    Picture(s, preview, sources, missing, pair, effects, voice, watching, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxWidth().weight(1f))
-                    if (beside && space) Controls(s, preview, ::seek, ::play) { watching = true }
+                    Picture(s, preview, sources, missing, pair, effects, zones, voice, watching, { f -> findFor = f; pick(Picking.FIND) }, Modifier.fillMaxWidth().weight(1f))
+                    if (beside && space) Controls(s, preview, zones, ::seek, ::play) { watching = true }
                 }
             }) {
                 if (watching) return@EditorFrame
-                if (!(beside && space)) Controls(s, preview, ::seek, ::play, !voice.busy) { watching = true }
+                if (!(beside && space)) Controls(s, preview, zones, ::seek, ::play, !voice.busy) { watching = true }
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     if (pair.open) {
                         val place = pair.place
                         PairStripes(s, preview, frames, missing, PairStrip(place?.takeIf { !preview.playing }?.let { it.shown(it.span) }, if (low) 28 else 40, place?.lower ?: 0, place?.upper ?: Tracks.SECOND), ::seek)
                         PairPanel(s, pair, sources, preview.playing, Edits.missingAt(s.project, s.position, missing) != null, ::say) { tools.toFirst(it) }
                     } else if (effects.open) EffectPanel(s, effects, sources, missing, preview.size.let { (w, h) -> w.toFloat() / h.coerceAtLeast(1) }, preview.playing, ::seek)
-                    else if (voice.open) VoiceStrip(s, voice, preview, frames, missing, low, ::seek)
+                    else if (zones.open) {
+                        ZoneStripe(s, zones, preview, frames, missing, if (low) 28 else 40)
+                        ZonePanel(zones, preview.playing)
+                    } else if (voice.open) VoiceStrip(s, voice, preview, frames, missing, low, ::seek)
                     else Strip(s, editor, preview, frames, missing, pair, tools, low, { effects.enter(it, ::seek) }, ::seek) { sheet = it }
                 }
             }
@@ -413,11 +440,13 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
                 else if (!space) ToolBar(s, editor, tools, ::say, ::seek, { effects.enter(null, ::seek) }) { preview.pause(); sheet = it }
             }
         }
-        if (watching) WatchingControls(s.position, s.project.length, preview.playing, ::play, { preview.pause(); seek(it) }) { watching = false }
+        if (watching) WatchingControls(if (zones.open) zones.position else s.position, shown.length, preview.playing, ::play, { preview.pause(); seek(it) }) { watching = false }
     }
     sheet?.let { open ->
         EditorSheet(open, s, editor, model.photoEditor, preview, sources, ::say, ::seek, { sheet = it }, { pick(it.let { w -> when (w) { 0 -> Picking.VIDEO; 1 -> Picking.PHOTO; 3 -> Picking.CAPTIONS; else -> Picking.AUDIO } }) }, tools::move, { sheet = null; microphone() },
             // finito di guardare si aprono i cursori della luce, da correggere
+            // col file che manca non c'è niente su cui disegnarle
+            { id -> if (ZoneEdits.file(s.project, id) in missing) say(UiText(R.string.common_file_gone)) else zones.enter(id) },
             { id -> model.improving.video(s, id) { run -> preview.pause(); effects.enter(run, ::seek); effects.picked = net.maxeo.casadoc.photoedit.Light::class.java; effects.reveal = true } },
         ) { sheet = null }
     }
@@ -490,7 +519,7 @@ private fun TopBar(s: EditorSession, editor: VideoEditor, preview: MontagePrevie
 
 /** L'anteprima: il video, e sopra i testi e il riquadro da trascinare. */
 @Composable
-private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources, missing: Set<File>, pair: PairEditing, effects: EffectEditing, voice: VoiceOver, watching: Boolean, find: (File) -> Unit, modifier: Modifier) =
+private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources, missing: Set<File>, pair: PairEditing, effects: EffectEditing, zones: ZoneEditing, voice: VoiceOver, watching: Boolean, find: (File) -> Unit, modifier: Modifier) =
     BoxWithConstraints(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         val (w, h) = preview.size
         val ratio = w.toFloat() / h.coerceAtLeast(1)
@@ -508,11 +537,12 @@ private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources,
             val hidden = s.project.hiddenFirst || s.project.hiddenSecond
             val keying = effects.current == EffectKind.KEY && effects.at(EffectKind.KEY) != null
             if (keying && !watching && !preview.playing) KeyPicker(s, effects, sources, ratio)
-            if (place != null && !effects.open && !watching && !hidden && !preview.playing && place.first !in missing && place.other !in missing) {
+            if (zones.piece != null && !watching && !preview.playing) ZoneTouches(zones, ratio)
+            if (place != null && !effects.open && !zones.open && !watching && !hidden && !preview.playing && place.first !in missing && place.other !in missing) {
                 key(place.id) { PairPreviewTouches(pair, place, sources, ratio) }
             }
             // i testi, da spostare col dito; negli altri spazi stanno fermi
-            for (t in s.project.titles) if (!pair.open && !effects.open && !voice.open && !watching && s.position >= t.start && s.position < t.end && !preview.playing) key(t.id) {
+            for (t in s.project.titles) if (!pair.open && !effects.open && !zones.open && !voice.open && !watching && s.position >= t.start && s.position < t.end && !preview.playing) key(t.id) {
                 var drag by remember(t.id) { mutableStateOf<Pair<Float, Float>?>(null) }
                 val (x, y) = drag ?: (t.x to t.y)
                 val bw = vw * 0.6f
@@ -536,7 +566,7 @@ private fun Picture(s: EditorSession, preview: MontagePreview, sources: Sources,
         // discreto, e solo mentre va: nel video esportato non succede
         if (preview.slowed && preview.playing) Text(stringResource(R.string.over_slowed), Modifier.align(Alignment.TopCenter).padding(8.dp).background(Color.Black.copy(alpha = .6f), RoundedCornerShape(12.dp))
             .padding(horizontal = 12.dp, vertical = 6.dp).semantics { if (!voice.busy) liveRegion = LiveRegionMode.Polite }, color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
-        val gone = Edits.missingAt(s.project, s.position, missing)
+        val gone = if (zones.open) null else Edits.missingAt(s.project, s.position, missing)
         if (gone != null && !watching) MissingCard(s, gone, find)
         else if (preview.broken) Text(stringResource(R.string.studio_broken), color = Color.White, modifier = Modifier.padding(24.dp))
         if (voice.phase == VoiceOver.Phase.COUNTING) VoiceCountdown(voice.count, voice::skipCount)
@@ -557,20 +587,22 @@ private fun MissingCard(s: EditorSession, file: File, find: (File) -> Unit) =
     }
 
 @Composable
-private fun Controls(s: EditorSession, preview: MontagePreview, seek: (Long) -> Unit, play: () -> Unit, enabled: Boolean = true, watch: () -> Unit) =
+private fun Controls(s: EditorSession, preview: MontagePreview, zones: ZoneEditing, seek: (Long) -> Unit, play: () -> Unit, enabled: Boolean = true, watch: () -> Unit) =
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), Arrangement.Center, Alignment.CenterVertically) {
         val style = MaterialTheme.typography.labelLarge
-        Text("${clock(s.position)} / ${clock(s.project.length)}", Modifier.weight(1f), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val project = zones.project ?: s.project
+        val position = if (zones.open) zones.position else s.position
+        Text("${clock(position)} / ${clock(project.length)}", Modifier.weight(1f), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
         IconAction(PrevIcon, stringResource(R.string.studio_previous_edit), enabled = enabled) {
             preview.pause()
-            seek(Edits.previous(s.project, s.position))
+            seek(Edits.previous(project, position))
         }
         FilledIconButton(play, Modifier.size(56.dp), enabled) {
             Icon(if (preview.playing) Icons.Pause else Icons.Play, stringResource(if (preview.playing) R.string.studio_pause else R.string.common_play))
         }
         IconAction(NextIcon, stringResource(R.string.studio_next_edit), enabled = enabled) {
             preview.pause()
-            seek(Edits.next(s.project, s.position))
+            seek(Edits.next(project, position))
         }
         Box(Modifier.weight(1f), Alignment.CenterEnd) { IconAction(FullIcon, stringResource(R.string.over_full), enabled = enabled, onClick = watch) }
     }
@@ -728,6 +760,26 @@ private fun PairStripes(s: EditorSession, preview: MontagePreview, frames: Frame
         select = {}, trim = { _, _, _, _ -> }, zoom = { s.zoom = it }, snap = { s.snap }, second = {},
     ),
 )
+
+/** La striscia del pezzo di cui si disegnano le zone: acceso il tratto di quella scelta, coi suoi punti corretti. */
+@Composable
+private fun ZoneStripe(s: EditorSession, zones: ZoneEditing, preview: MontagePreview, frames: FrameCache, missing: Set<File>, row: Int) {
+    val project = zones.project ?: return
+    val piece = project.clips.single()
+    val z = zones.current
+    fun at(time: Long) = (time - piece.start).coerceIn(0, piece.length)
+    Timeline(
+        StripState(project, zones.position, s.zoom, -1, null, null, missing, PairStrip(z?.let { at(it.start)..at(it.end) }, row, 0, 0, z?.keys?.map { at(it.at) }.orEmpty())), frames, stringResource(R.string.studio_timeline),
+        StripActions(
+            scrub = { to, moving ->
+                preview.pause()
+                preview.scrubbing(moving)
+                zones.seek(to, moving)
+            },
+            select = {}, trim = { _, _, _, _ -> }, zoom = { s.zoom = it }, snap = { false }, second = {},
+        ),
+    )
+}
 
 /** Le strisce mentre si registra la voce: prima ci si sposta, poi si vede crescere la registrazione. */
 @Composable

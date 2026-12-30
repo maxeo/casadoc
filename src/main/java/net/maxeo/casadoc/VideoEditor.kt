@@ -34,6 +34,7 @@ import net.maxeo.casadoc.video.SaveGroup
 import net.maxeo.casadoc.video.Tracks
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
+import net.maxeo.casadoc.video.ZoneEdits
 import net.maxeo.casadoc.video.heard
 import java.io.File
 import java.io.IOException
@@ -346,6 +347,8 @@ class VideoEditor(private val model: AppViewModel) {
         s.settle()
         val next = PhotoEdits.edited(s.project, clip, photo, layers) ?: return false
         s.step(next)
+        // ritagliata o spostata, sotto la zona può esserci altro
+        if (ZoneEdits.of(next, clip).isNotEmpty()) model.say(UiText(R.string.zones_check))
         return true
     }
 

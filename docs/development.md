@@ -205,6 +205,9 @@ Rules that hold everywhere:
 - **A new field of a video project says so.** It is written only when used, and adds its condition to `video/ProjectNeeds.kt` and to `EDITING_2` in `tools/casadoc.mjs`:
   otherwise an older version opens the project and loses the field when it saves. Pictures the editor makes for a project come from `library/MadeFiles.kt`, which
   also deletes them when no project, undo step, copied clip or draft of the photo editor uses them any more: never delete one by hand.
+- **A hidden area never fails open.** Every picture of a take enters the montage through `Montage`, `SecondEffect` or `PairStill`, which cover `Clip.zones` right after turning it and
+  before anything else. A new place that shows or writes a frame of a take must go through them, or through `ZonePictures`. If an area can't be read or drawn, stop: never skip it.
+  A decoder can hand over a frame that still shows the one before (`StaleFrames`): while frames run one after the other, cover both places.
 - **Tests use invented data**, built inside the test when possible. Never commit real files or people's data.
 
 ## Add a file format

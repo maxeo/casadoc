@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zones_title">Nascondi una zona</string>
+    <string name="zones_title_detail">Un volto o una targa, anche se si muove</string>
+    <string name="zones_before">Fotogramma prima</string>
+    <string name="zones_after">Fotogramma dopo</string>
+    <string name="zones_one">Zona %1$d</string>
+    <string name="zones_oval">Ovale</string>
+    <string name="zones_rectangle">Rettangolo</string>
+    <string name="zones_free">A mano libera</string>
+    <string name="zones_draw">Sul video, trascina da un angolo all’altro di quello che vuoi nascondere.</string>
+    <string name="zones_draw_free">Sul video, passa il dito intorno a quello che vuoi nascondere.</string>
+    <string name="zones_center">Metti al centro</string>
+    <string name="zones_follow">Vai avanti un po’ alla volta: quando la zona non è più al suo posto, spostala. Fra una correzione e l’altra si muove da sola.</string>
+    <string name="zones_outside">In questo fotogramma la zona non c’è.</string>
+    <string name="zones_turn_left">Gira a sinistra</string>
+    <string name="zones_turn_right">Gira a destra</string>
+    <string name="zones_key_before">Correzione prima</string>
+    <string name="zones_key_after">Correzione dopo</string>
+    <string name="zones_key_remove">Togli questa correzione</string>
+    <string name="zones_span">Nascosta da %1$s a %2$s</string>
+    <string name="zones_span_whole">Nascosta per tutto il pezzo</string>
+    <string name="zones_from">Da qui</string>
+    <string name="zones_to">Fino a qui</string>
+    <string name="zones_redraw">Ridisegna qui</string>
+    <string name="zones_redraw_detail">Fra una correzione e l’altra la forma cambia un po’ alla volta</string>
+    <string name="zones_remove">Togli la zona</string>
+    <string name="zones_second_gone">L’altra ripresa non c’è più</string>
+    <string name="zones_most">Al massimo %1$d zone per pezzo</string>
+    <string name="zones_small">Troppo piccola: disegna una zona più grande</string>
+    <string name="zones_span_empty">La zona deve finire dopo che è cominciata</string>
+    <string name="zones_heavy">Il progetto è troppo grande: questa modifica non ci sta</string>
+    <string name="zones_heavy_soon">Il progetto è quasi alla grandezza massima</string>
+    <string name="zones_check">Controlla le zone nascoste</string>
+    <string name="zones_document">Il documento contiene i video originali, senza le zone nascoste. Per nasconderle davvero, esporta il video.</string>
+    <string name="zones_exchange">Le zone nascoste non passano agli altri programmi: lì si vedrà tutto.</string>
+    <string name="zones_share_title">Zone nascoste</string>
+    <string name="zones_share_export">Esporta il video</string>
+    <string name="zones_share_anyway">Condividi lo stesso</string>
+</resources>

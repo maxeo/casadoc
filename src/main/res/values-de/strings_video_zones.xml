@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zones_title">Bereich verbergen</string>
+    <string name="zones_title_detail">Ein Gesicht oder ein Kennzeichen, auch in Bewegung</string>
+    <string name="zones_before">Vorheriges Bild</string>
+    <string name="zones_after">Nächstes Bild</string>
+    <string name="zones_one">Bereich %1$d</string>
+    <string name="zones_oval">Oval</string>
+    <string name="zones_rectangle">Rechteck</string>
+    <string name="zones_free">Freihand</string>
+    <string name="zones_draw">Zieh im Video von einer Ecke zur anderen über das, was du verbergen willst.</string>
+    <string name="zones_draw_free">Fahr im Video mit dem Finger um das, was du verbergen willst.</string>
+    <string name="zones_center">In die Mitte setzen</string>
+    <string name="zones_follow">Geh Stück für Stück weiter: Wenn der Bereich nicht mehr stimmt, verschieb ihn. Zwischen zwei Korrekturen bewegt er sich von selbst.</string>
+    <string name="zones_outside">In diesem Bild gibt es den Bereich nicht.</string>
+    <string name="zones_turn_left">Nach links drehen</string>
+    <string name="zones_turn_right">Nach rechts drehen</string>
+    <string name="zones_key_before">Vorherige Korrektur</string>
+    <string name="zones_key_after">Nächste Korrektur</string>
+    <string name="zones_key_remove">Diese Korrektur entfernen</string>
+    <string name="zones_span">Verborgen von %1$s bis %2$s</string>
+    <string name="zones_span_whole">Im ganzen Clip verborgen</string>
+    <string name="zones_from">Ab hier</string>
+    <string name="zones_to">Bis hier</string>
+    <string name="zones_redraw">Hier neu zeichnen</string>
+    <string name="zones_redraw_detail">Zwischen zwei Korrekturen ändert sich die Form nach und nach</string>
+    <string name="zones_remove">Bereich entfernen</string>
+    <string name="zones_second_gone">Die andere Aufnahme gibt es nicht mehr</string>
+    <string name="zones_most">Höchstens %1$d Bereiche pro Clip</string>
+    <string name="zones_small">Zu klein: Zeichne einen größeren Bereich</string>
+    <string name="zones_span_empty">Der Bereich muss nach seinem Anfang enden</string>
+    <string name="zones_heavy">Das Projekt ist zu groß: Diese Änderung passt nicht mehr hinein</string>
+    <string name="zones_heavy_soon">Das Projekt hat fast die maximale Größe erreicht</string>
+    <string name="zones_check">Prüf die verborgenen Bereiche</string>
+    <string name="zones_document">Das Dokument enthält die Originalvideos ohne die verborgenen Bereiche. Um sie wirklich zu verbergen, exportiere das Video.</string>
+    <string name="zones_exchange">Die verborgenen Bereiche werden nicht an andere Programme übergeben: Dort ist alles zu sehen.</string>
+    <string name="zones_share_title">Verborgene Bereiche</string>
+    <string name="zones_share_export">Video exportieren</string>
+    <string name="zones_share_anyway">Trotzdem teilen</string>
+</resources>

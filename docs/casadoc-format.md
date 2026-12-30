@@ -416,9 +416,9 @@ e `start` da 0. Posizioni e misure sono parti dell'immagine, da 0 a 1.
 |---|---|
 | `version` | obbligatorio: `1`, la versione di `video.json` |
 | `cover` | l'immagine del documento, in `images/` |
-| `clips` | obbligatorio: i pezzi, uno dopo l'altro: `{id, source, start, end, still?, second?, effects?, transition?, sound?, framing?, made?, speed?}`. Il tratto è nei tempi del file; per una foto (`still`) conta solo quanto dura |
-| `clips[].second` | l'altra ripresa, senza audio: `{source, offset, moves?, effects?}` e una disposizione. L'istante t del file del pezzo è l'istante t + `offset` di questo. `moves` `{at, look}` la cambia dall'istante `at` del file del pezzo. `effects` sono gli effetti di questa ripresa, nei tempi del file del pezzo; se manca valgono quelli del pezzo |
-| `overlays` | i pezzi sopra la striscia A: `{id, source, at, start, end, still?, moves?, effects?, sound?, track?, made?, speed?}` e una disposizione, riferita a quello che c'è sotto. `at` è dove comincia nel montaggio; il tratto, `moves` ed `effects` sono nei tempi del suo file. `track` è la traccia, un intero da 1; se manca è 1, la B. La più alta sta sopra, e non c'è un numero massimo. Nella stessa traccia non si sovrappongono; nella B nemmeno alle riprese con `second`. Quello che va oltre la fine dei `clips` non si vede |
+| `clips` | obbligatorio: i pezzi, uno dopo l'altro: `{id, source, start, end, still?, second?, effects?, transition?, sound?, framing?, made?, speed?, zones?}`. Il tratto è nei tempi del file; per una foto (`still`) conta solo quanto dura |
+| `clips[].second` | l'altra ripresa, senza audio: `{source, offset, moves?, effects?, zones?}` e una disposizione. L'istante t del file del pezzo è l'istante t + `offset` di questo. `moves` `{at, look}` la cambia dall'istante `at` del file del pezzo. `effects` sono gli effetti di questa ripresa, nei tempi del file del pezzo; se manca valgono quelli del pezzo |
+| `overlays` | i pezzi sopra la striscia A: `{id, source, at, start, end, still?, moves?, effects?, sound?, track?, made?, speed?, zones?}` e una disposizione, riferita a quello che c'è sotto. `at` è dove comincia nel montaggio; il tratto, `moves` ed `effects` sono nei tempi del suo file. `track` è la traccia, un intero da 1; se manca è 1, la B. La più alta sta sopra, e non c'è un numero massimo. Nella stessa traccia non si sovrappongono; nella B nemmeno alle riprese con `second`. Quello che va oltre la fine dei `clips` non si vede |
 | `hiddenFirst`, `hiddenSecond`, `mutedFirst` | `true` se la striscia A, o la B, non si vede, e se non si sente l'audio di A: nell'editor e nel video esportato |
 | `hiddenTracks`, `mutedTracks`, `mutedSounds` | elenchi di numeri, solo se servono: le tracce di `overlays` che non si vedono (per la B c'è `hiddenSecond`), quelle che non si sentono, e le tracce di `sounds` che non si sentono |
 | disposizione | `layout` `inset`, `halves`, `first` o `second`; `x`, `y` centro del riquadro, che può uscire dai bordi; `size` da 0,18 a 5; `shape` `tall`, `square` o `circle`; `corner` gli angoli; `border` `none`, `white` o `accent`; `swapped` scambia le due; `first` e `other` le loro inquadrature; con `halves`, `split` da 0,15 a 0,85 è dove passa la linea (0,5 a metà) lungo la sua perpendicolare, e `tilt` di quanti gradi è girata in senso orario, anche più di un giro; `feather` da 0 a 1 è quanto sfuma il bordo del riquadro, o la linea fra le due metà (0 netto; con la sfumatura il bordo colorato non si vede); `opacity` da 0 a 1 quanto è pieno il riquadro (1 del tutto) |
@@ -453,9 +453,17 @@ li perderebbe, invece così apre il documento in sola lettura. Il nome è uno pe
 - `made`, di una foto cambiata nell'editor avanzato.
 - `speed`, di una ripresa di `clips` o di `overlays`, anche per la sua `second`: quante volte va più veloce, da `0.25` a `4`; se manca, `1`. Conta fino ai millesimi. `start`, `end`, `moves`, `effects` e `framing` restano nei tempi del file; `at`, le scritte e la durata della transizione sono in quelli del montaggio. Il pezzo dura `(end − start) × 1000 ÷ millesimi`, arrotondato per difetto al microsecondo, con `millesimi = speed × 1000`. Il tono dell'audio non cambia.
 - `style` o `caption` di una scritta.
+- `zones`, le zone nascoste di un pezzo di `clips`, della sua `second` o di `overlays`, al più 8: `{id, start, end, kind, shape, points, keys}`.
+  - `kind`: `cover` (colore pieno), `pixels` o `blur`. Con questi due i colori vengono solo da intorno alla zona: quello che c'è sotto non si deve poter ricostruire.
+  - `start` ed `end` sono nei tempi del file del pezzo, anche per la `second` (come i suoi `effects`), e possono uscire dal suo tratto. Una zona che arriva a un bordo del pezzo copre anche il fotogramma a cavallo.
+  - `shape`: `oval`, `rectangle` o `free`. `points` è la forma intorno al suo centro, coi numeri di seguito, x e y: metà larghezza e metà altezza per le prime due, 32 punti lungo il bordo per `free`.
+  - `keys` `{at, x, y, scale, turn, points?}`, almeno una: il centro, quante volte più grande e di quanti gradi girata in senso orario all'istante `at` del file; `points` se lì la forma non è quella della zona. Fra due la forma va dall'una all'altra in linea retta, girando per la via più breve; prima della prima e dopo l'ultima sta ferma.
+  - Le misure vanno da 0 a 1 dell'immagine già dritta (dopo `turn` e `mirror`), larghezza e altezza ognuna per conto suo. La zona si disegna prima di effetti, inquadrature e passaggi.
+  - Gli allegati restano le riprese intere, **senza le zone**: per nasconderle davvero si esporta il video.
 
 **Chi legge.** I limiti sono quelli del §6: gli allegati, riprese comprese, non ne hanno; `video.json` sta in 1 MB. Un effetto o una
-transizione che non conosce si salta; un effetto, una scritta o un audio con tempi impossibili anche. Se un pezzo cita un allegato che non
+transizione che non conosce si salta; una zona nascosta no: se non si capisce, tutto il montaggio non si legge, perché saltandola si vedrebbe
+quello che copre. Un effetto, una scritta o un audio con tempi impossibili anche. Se un pezzo cita un allegato che non
 c'è, il suo tratto resta, senza immagine. Se `video.json` manca, non è JSON, è di un'altra versione o ha un pezzo sbagliato, il documento
 **si apre lo stesso** in sola lettura, col testo e le riprese fra gli allegati.
 

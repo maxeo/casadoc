@@ -26,6 +26,10 @@ import net.maxeo.casadoc.video.Pose
 import net.maxeo.casadoc.video.SecondSpan
 import net.maxeo.casadoc.video.at
 import net.maxeo.casadoc.video.lookAt
+import net.maxeo.casadoc.video.HiddenZone
+import net.maxeo.casadoc.video.ZoneTimes
+import net.maxeo.casadoc.log.AppLog
+import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.video.under
 import java.io.File
 import kotlin.math.roundToInt
@@ -41,6 +45,8 @@ internal class PairStill(
     private val dark: Boolean = false,
     /** Vedi [net.maxeo.casadoc.video.VideoProject.fill]. */
     private val fill: Boolean = false,
+    /** Se una zona nascosta non si riesce a disegnare è un errore; se no l'immagine resta nera. */
+    private val strict: Boolean = false,
 ) {
     /** La forma del pezzo dritto. */
     private fun aspect(file: File, pose: Pose) = pose.aspect(aspectOf(file))
@@ -54,12 +60,12 @@ internal class PairStill(
     fun of(c: Clip, at: Long, on: List<Effect> = emptyList(), own: List<Effect>? = c.second?.effects?.at(at)): Bitmap? {
         val front = c.second?.lookAt(at)?.front
         val baked = ClipLooks.baked(c, on)
-        fun picture(file: File, time: Long, pose: Pose, all: List<Effect>, top: Boolean): Bitmap? {
-            val plain = frame(file, time, pose)
+        fun picture(file: File, time: Long, pose: Pose, all: List<Effect>, top: Boolean, zones: List<HiddenZone>): Bitmap? {
+            val plain = frame(file, time, pose)?.let { hidden(it, file, time, at, zones, c, aspect(file, pose)) }
             val look = if (top) all else all.filter { it.kind != EffectKind.KEY }
             return if (plain == null || !baked || look.isEmpty()) plain else LookPictures.render(plain, look, aspect(file, pose), at)
         }
-        val first = if (dark) null else picture(c.file, at, c.pose, on, front == 0)
+        val first = if (dark) null else picture(c.file, at, c.pose, on, front == 0, c.zones)
         val second = c.second
         val track = c.framing
         if (second == null && track == null && !dark && !fill) return first
@@ -77,7 +83,7 @@ internal class PairStill(
         val clear = front != null && (if (front == 1) own ?: on else on).any { it.kind == EffectKind.KEY }
         val pose = second.pose ?: c.pose
         val otherShape = aspect(second.file, pose)
-        val other = if (geometry.slot(look, 1) == null) null else picture(second.file, (at + second.offset).coerceIn(span.from, maxOf(span.from, span.to - FRAME)), pose, own ?: on, front == 1)
+        val other = if (geometry.slot(look, 1) == null) null else picture(second.file, (at + second.offset).coerceIn(span.from, maxOf(span.from, span.to - FRAME)), pose, own ?: on, front == 1, second.zones)
         if (look.soft) return blend(look, first to shape, other to otherShape)
         // il riquadro va sopra, qualunque delle due sia
         val upper = if (look.layout == PairLayout.INSET && look.swapped) 0 else 1
@@ -93,13 +99,29 @@ internal class PairStill(
     }
 
     /**
+     * [b], il fotogramma di [file] all'istante [time], con le [zones] del pezzo [c] coperte prima di tutto il resto; [at] è lo stesso istante coi tempi del pezzo. Chi
+     * legge i fotogrammi dà il più vicino, che può essere quello prima o quello dopo: si copre dovunque la zona possa essere.
+     */
+    private fun hidden(b: Bitmap, file: File, time: Long, at: Long, zones: List<HiddenZone>, c: Clip, shape: Float?): Bitmap {
+        if (zones.isEmpty()) return b
+        return try {
+            val near = if (Sources.isPhoto(file)) time..time else Sources.near(file, time)
+            ZonePictures.cover(b, ZoneTimes.around(zones, at, near.first - (time - at), near.last - (time - at), c.start, c.end), shape)
+        } catch (e: Exception) {
+            if (strict) throw e
+            AppLog.error("CasadocStudio", LogEvent.TRIM, e)
+            Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLACK) }
+        }
+    }
+
+    /**
      * Il pezzo [o] sopra [below], che è già tutto il video, a [time] del suo file: come [of], con quello che c'è sotto al posto della prima ripresa.
      * [aspect] è la forma di quello che c'è sotto, senza le bande nere; null se il fotogramma è pieno.
      */
     fun above(below: Bitmap?, o: Overlay, time: Long, aspect: Float? = null): Bitmap? {
         // le foto non hanno una durata: valgono quanto il pezzo
         // quello che c'è sotto è già composto: niente pose né riempimento, che valgono solo per il pezzo sopra
-        val still = PairStill(width, height, { file, t, pose -> if (file == BELOW) below else frame(file, t, pose) }, { if (it == BELOW) aspect else aspectOf(it) }, { if (o.still) o.end else lengthOf(it) }, fill = fill)
+        val still = PairStill(width, height, { file, t, pose -> if (file == BELOW) below else frame(file, t, pose) }, { if (it == BELOW) aspect else aspectOf(it) }, { if (o.still) o.end else lengthOf(it) }, fill = fill, strict = strict)
         return still.of(Clip(o.id, BELOW, o.start, o.end, second = o.under(o, o.at), speed = o.speed), time)
     }
 

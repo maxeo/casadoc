@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zones_title">隐藏一块区域</string>
+    <string name="zones_title_detail">人脸或车牌，移动时也能隐藏</string>
+    <string name="zones_before">上一帧</string>
+    <string name="zones_after">下一帧</string>
+    <string name="zones_one">区域 %1$d</string>
+    <string name="zones_oval">椭圆</string>
+    <string name="zones_rectangle">矩形</string>
+    <string name="zones_free">手绘</string>
+    <string name="zones_draw">在视频上，从要隐藏内容的一角拖到对角。</string>
+    <string name="zones_draw_free">在视频上，用手指沿着要隐藏的内容画一圈。</string>
+    <string name="zones_center">放在中间</string>
+    <string name="zones_follow">一点一点往后看：区域不在原位时就移动它。两次修正之间它会自动移动。</string>
+    <string name="zones_outside">这一帧里没有该区域。</string>
+    <string name="zones_turn_left">向左旋转</string>
+    <string name="zones_turn_right">向右旋转</string>
+    <string name="zones_key_before">上一处修正</string>
+    <string name="zones_key_after">下一处修正</string>
+    <string name="zones_key_remove">删除这处修正</string>
+    <string name="zones_span">从 %1$s 到 %2$s 隐藏</string>
+    <string name="zones_span_whole">整个片段都隐藏</string>
+    <string name="zones_from">从这里开始</string>
+    <string name="zones_to">到这里为止</string>
+    <string name="zones_redraw">在这里重新绘制</string>
+    <string name="zones_redraw_detail">两次修正之间形状会逐渐变化</string>
+    <string name="zones_remove">删除区域</string>
+    <string name="zones_second_gone">另一段画面已不存在</string>
+    <string name="zones_most">每个片段最多 %1$d 个区域</string>
+    <string name="zones_small">太小了：请画大一些</string>
+    <string name="zones_span_empty">区域的结束必须在开始之后</string>
+    <string name="zones_heavy">项目太大：放不下这次修改</string>
+    <string name="zones_heavy_soon">项目已接近最大大小</string>
+    <string name="zones_check">请检查隐藏的区域</string>
+    <string name="zones_document">文档包含原始视频，其中的区域并未隐藏。要真正隐藏，请导出视频。</string>
+    <string name="zones_exchange">隐藏的区域不会传到其他程序：在那里一切都看得见。</string>
+    <string name="zones_share_title">隐藏的区域</string>
+    <string name="zones_share_export">导出视频</string>
+    <string name="zones_share_anyway">仍然分享</string>
+</resources>

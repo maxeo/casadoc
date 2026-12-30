@@ -84,6 +84,8 @@ data class Clip(
     val pose: Pose = Pose(),
     /** Vale anche per l'altra ripresa; una foto va sempre a 1. */
     override val speed: Float = 1f,
+    /** Quello che di questa ripresa non si deve vedere; l'altra ha le sue ([SecondView.zones]). */
+    val zones: List<HiddenZone> = emptyList(),
 ) : FileSpan {
     /** I file che servono a questo pezzo. */
     val files get() = listOfNotNull(file, second?.file) + made?.files.orEmpty()
@@ -101,6 +103,8 @@ data class SecondView(
     val effects: List<Effect>? = null,
     /** Come si mette dritta; null se come il pezzo. Ce l'ha solo chi viene da un pezzo di un'altra traccia, e non si scrive. */
     val pose: Pose? = null,
+    /** Le sue zone nascoste, coi tempi del file del pezzo. */
+    val zones: List<HiddenZone> = emptyList(),
 ) : PairTrack {
     constructor(file: File, offset: Long, layout: PairLayout, x: Float, y: Float, swapped: Boolean) :
         this(file, offset, PairLook(layout, x, y, swapped))
@@ -137,6 +141,8 @@ data class Overlay(
     val pose: Pose = Pose(),
     /** Come in [Clip.speed]. */
     override val speed: Float = 1f,
+    /** Come in [Clip.zones]. */
+    val zones: List<HiddenZone> = emptyList(),
 ) : PairTrack, FileSpan {
     val files get() = listOf(file) + made?.files.orEmpty()
 
