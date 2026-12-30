@@ -117,4 +117,30 @@ class SmokeLayoutTest : SmokeBase() {
         screen.instrumentation.runOnMainSync { app.books.leave() }
         verdict()
     }
+
+    @Test fun ilTitoloDiNascondiIDati() {
+        val photo = document("jpg", Samples::photo)
+        open(photo)
+        screen.press(R.string.common_more)
+        screen.press(R.string.hide_data)
+        screen.find(R.string.common_save)
+        shot("hide")
+        check("Nascondi i dati", R.string.hide_data, R.string.common_save, R.string.document_undo)
+        verdict()
+    }
+
+    @Test fun ilTitoloDelCollage() {
+        val first = document("jpg", Samples::photo)
+        val second = document("jpg", " due", Samples::photo)
+        screen.launch()
+        screen.reach(first)
+        screen.press(first, long = true)
+        screen.press(second)
+        screen.press(R.string.common_more)
+        screen.press(R.string.collage_title)
+        screen.find(R.string.common_save)
+        shot("collage")
+        check("collage", R.string.collage_title, R.string.common_save, R.string.document_undo)
+        verdict()
+    }
 }
