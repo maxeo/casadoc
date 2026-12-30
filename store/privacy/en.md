@@ -1,6 +1,6 @@
 # CasaDoc Privacy Policy
 
-Effective from 29 December 2026
+Effective from 30 December 2026
 
 This policy covers the Android app **CasaDoc**, published by **Maxeo**.
 

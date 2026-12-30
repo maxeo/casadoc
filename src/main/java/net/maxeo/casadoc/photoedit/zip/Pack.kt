@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.photoedit.zip
 
+import net.maxeo.casadoc.archive.MixedZip
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonException
@@ -27,7 +28,6 @@ import java.util.zip.CRC32
 import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
 
 /** Un file ZIP arrivato da chiunque: di ogni voce si legge solo quanto ci si aspetta. */
 internal class Pack(file: File) : Closeable {
@@ -71,7 +71,7 @@ internal class Pack(file: File) : Closeable {
 
 /** Scrive uno ZIP e si ricorda la somma di ogni voce, per firmare i dati nostri. */
 internal class PackWriter(out: OutputStream) : Closeable {
-    private val zip = ZipOutputStream(out)
+    private val zip = MixedZip(out)
     private val sums = java.util.TreeMap<String, Long>()
 
     fun stored(name: String, data: ByteArray) {

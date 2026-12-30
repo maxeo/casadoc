@@ -11,15 +11,18 @@ apre lì. Non chiede account, non ha pubblicità né statistiche.
   ritratto, rallentatore e due fotocamere insieme. CasaDoc usa la fotocamera solo mentre la sua schermata è aperta. I video registrati da
   Strumenti restano sul telefono in `Movies/CasaDoc`; niente viene inviato a nessuno.
 - **Editor video**: più tracce video e audio, tagli, effetti, transizioni, testi, due fotocamere, musica, riduzione del rumore e la tua voce
-  registrata mentre guardi, tutto sul telefono.
+  registrata mentre guardi, tutto sul telefono. Nasconde volti e targhe mentre si muovono, e fa di foto e riprese un video pronto.
 - **Editor foto**: livelli, maschere, selezioni, regolazioni, cerotto e timbro, testi e forme. Apre e salva PSD, OpenRaster, GIMP e Krita coi
-  loro livelli.
+  loro livelli. Scontorna quello che tocchi, nasconde i dati privati e fa collage.
+- **Codici**: legge e crea codici QR e a barre.
 - **Conversioni**: documenti, foto, libri, tabelle, video, audio e archivi in altri formati.
 - **Scanner**: i fogli diventano un PDF col testo da cercare, o immagini. Usa i servizi di Google del telefono; senza, bastano le foto.
 - **Libreria**: file, appunti con caselle, foto e registrazioni, in cartelle. Il formato `.casadoc` è [aperto](docs/casadoc-format.md).
 - **Cassaforte**: una cartella della libreria coi documenti cifrati, che si apre con l'impronta, il volto o il PIN ([come](docs/vault-format.md)).
 - **Copie di sicurezza**: tutta la libreria in un file, anche in automatico, sul telefono o su un server, e se vuoi con una password.
 - **Server e cloud**: aggiungi i tuoi collegamenti e ne sfogli, apri, modifichi e copi i file come quelli del telefono.
+- **Dal computer**: i file del telefono in un browser sulla stessa rete, senza cavo. È spento finché non lo accendi; il collegamento non è
+  cifrato, e la Cassaforte non si raggiunge mai.
 - **Testo e voce**: riconosce il testo nelle immagini e legge i documenti ad alta voce, evidenziando la parola.
 
 Che cosa succede ai tuoi dati è scritto nell'[informativa](store/privacy/it.md).

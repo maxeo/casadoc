@@ -1,6 +1,6 @@
 # Informativa sulla privacy di CasaDoc
 
-In vigore dal 29 dicembre 2026
+In vigore dal 30 dicembre 2026
 
 Questa informativa riguarda l'app Android **CasaDoc**, pubblicata da **Maxeo**.
 

@@ -1,11 +1,11 @@
 package net.maxeo.casadoc.video.exchange
 
+import net.maxeo.casadoc.archive.MixedZip
 import net.maxeo.casadoc.video.VideoProject
 import java.io.File
 import java.io.OutputStream
 import java.util.zip.Deflater
 import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 import kotlin.math.abs
 
 /**
@@ -24,7 +24,7 @@ class ProjectExport private constructor(val format: ExchangeFormat, val document
      * Se un file non si legge più si ferma con una IOException: chi chiama butta quello che è stato scritto.
      */
     fun writeTo(out: OutputStream, progress: (Long) -> Unit = {}) {
-        val zip = Zip(out)
+        val zip = MixedZip(out)
         zip.setLevel(Deflater.DEFAULT_COMPRESSION)
         zip.putNextEntry(ZipEntry(documentName))
         zip.write(document)
@@ -48,13 +48,6 @@ class ProjectExport private constructor(val format: ExchangeFormat, val document
         }
         zip.finish()
         zip.flush()
-    }
-
-    /** Coi blocchi piccoli di serie un file non compresso peserebbe l'uno per cento in più. */
-    private class Zip(out: OutputStream) : ZipOutputStream(out) {
-        init {
-            buf = ByteArray(1 shl 16)
-        }
     }
 
     companion object {

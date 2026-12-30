@@ -123,7 +123,8 @@ class VaultShotsTest {
         if (shots != null) {
             shell("screencap -p $shots/${"%02d".format(++number)}-${what.replace(' ', '-')}.png")
         }
-        return BitmapFactory.decodeByteArray(png, 0, png.size)
+        // Android 14, con una finestra protetta, non dà proprio nessuna immagine
+        return BitmapFactory.decodeByteArray(png, 0, png.size) ?: Bitmap.createBitmap(100, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLACK) }
     }
 
     /**

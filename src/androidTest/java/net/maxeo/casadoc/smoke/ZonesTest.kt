@@ -231,7 +231,8 @@ class ZonesTest : SmokeBase() {
     /** Un passo nel pannello, che su uno schermo piccolo è solo in fondo. */
     private fun slide(down: Boolean) {
         val (w, h) = screen.picture().let { it.width.toFloat() to it.height.toFloat() }
-        val (from, to) = if (down) h * .92f to h * .84f else h * .84f to h * .92f
+        // più in basso può esserci la riga che simula la poca memoria
+        val (from, to) = if (down) h * .88f to h * .8f else h * .8f to h * .88f
         drag((0..15).map { i -> w * .8f to from + (to - from) * minOf(i, 11) / 11 })
         SystemClock.sleep(300)
     }
