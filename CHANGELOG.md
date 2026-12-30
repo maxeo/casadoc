@@ -29,6 +29,7 @@ The section of a version becomes the notes of its GitHub release.
 - A file opened from another app, just to look at it, now takes you back to that app when you close it, instead of leaving you in CasaDoc. CasaDoc stays as you left it
 - Markdown files over 3 MB can be read to the end, instead of showing only the beginning
 - Cutting a video that was recorded upright and marked to be shown on its side no longer fails
+- Collage: put 2 to 9 photos into one picture, from the menu of the selected photos or from “New”. Choose the layout, shape, space, rounded corners and background color, move and enlarge each photo in its place, then save a new photo or continue in the advanced editor; the originals are not changed
 
 ## 0.4.13
 

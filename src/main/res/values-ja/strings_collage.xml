@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_title">コラージュ</string>
+    <string name="collage_new_detail">2〜9枚の写真を1枚の画像に</string>
+    <string name="collage_too_few">コラージュには写真が2枚以上必要です。</string>
+    <string name="collage_lost_all">次の写真は開けません: %1$s。コラージュには2枚以上必要です。</string>
+    <string name="collage_lost">次の写真は開けません: %1$s。残りの写真でコラージュを作ります。</string>
+    <string name="collage_too_many">最初の%1$d枚だけを使います。</string>
+    <string name="collage_name">コラージュ %1$s</string>
+    <string name="collage_background">背景</string>
+    <string name="collage_photo">写真 %1$d</string>
+    <string name="collage_saved">コラージュを保存しました</string>
+    <string name="collage_hint">写真をタップすると移動や拡大ができます。</string>
+    <string name="collage_layout">レイアウト</string>
+    <string name="collage_layout_of">レイアウト %1$d/%2$d</string>
+    <string name="collage_shape">形</string>
+    <string name="collage_square">正方形</string>
+    <string name="collage_portrait">縦長</string>
+    <string name="collage_landscape">横長</string>
+    <string name="collage_gap">写真の間隔</string>
+    <string name="collage_corners">角の丸み</string>
+    <string name="collage_color">背景の色</string>
+    <string name="collage_edit">写真エディタで続ける</string>
+    <string name="collage_photo_of">写真 %1$d/%2$d: %3$s</string>
+    <string name="collage_smaller">小さく</string>
+    <string name="collage_bigger">大きく</string>
+    <string name="collage_left">左へ移動</string>
+    <string name="collage_right">右へ移動</string>
+    <string name="collage_up">上へ移動</string>
+    <string name="collage_down">下へ移動</string>
+    <string name="collage_white">白</string>
+    <string name="collage_black">黒</string>
+    <string name="collage_grey">グレー</string>
+    <string name="collage_sand">砂色</string>
+    <string name="collage_blue">水色</string>
+    <string name="collage_pink">ピンク</string>
+    <string name="collage_green">緑</string>
+    <string name="collage_leave">コラージュを閉じますか？</string>
+    <string name="collage_leave_text">コラージュは保存されていません。写真はそのまま残ります。</string>
+    <string name="collage_leave_action">閉じる</string>
+</resources>

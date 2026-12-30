@@ -46,11 +46,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.collage.Collage
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.Category
 import net.maxeo.casadoc.files.FileEntry
 import net.maxeo.casadoc.files.FileNames
+import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.files.SortBy
 import net.maxeo.casadoc.files.TrashPart
 import net.maxeo.casadoc.l10n.Formats
@@ -80,6 +82,7 @@ fun FolderScreen(model: AppViewModel, files: FilesViewModel, folder: File, selec
     var choosing by rememberSaveable { mutableStateOf(false) }
     val atTop = remember(folder) { mutableStateOf(true) }
     var creating by rememberSaveable { mutableStateOf(false) }
+    val collage = rememberFilePicker(PickKind.PHOTOS, limit = Collage.MOST) { model.collage.start(it, NewPlace.Phone(folder, files.volumeOf(folder))) }
     val sorting = remember { mutableStateOf(false) }
     val top = files.volumeOf(folder)
     Column(Modifier.fillMaxSize()) {
@@ -118,7 +121,7 @@ fun FolderScreen(model: AppViewModel, files: FilesViewModel, folder: File, selec
         files.rename(folder, it)
     }
     if (creating) NameDialog(stringResource(R.string.common_new_folder), stringResource(R.string.common_name), stringResource(R.string.common_new_folder), stringResource(R.string.common_create), { creating = false }) { files.newFolder(it) }
-    if (choosing) NewFileSheet(stringResource(R.string.library_new), NewFile.FILES, { choosing = false }, { FileNames.free(folder, it, false).name }, onFolder = { creating = true }) { kind, name -> model.create(kind, name, NewPlace.Phone(folder, top)) }
+    if (choosing) NewFileSheet(stringResource(R.string.library_new), NewFile.FILES, { choosing = false }, { FileNames.free(folder, it, false).name }, onFolder = { creating = true }, onCollage = collage) { kind, name -> model.create(kind, name, NewPlace.Phone(folder, top)) }
 }
 
 /** In una cartella del telefono si crea col pulsante «Nuovo», come in Documenti; non mentre si sceglie o si incolla. */
