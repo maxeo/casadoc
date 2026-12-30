@@ -280,14 +280,19 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             redraw?.cancel()
             redraw = scope.launch {
                 delay(150)
-                // se una composizione è in arrivo ci pensa lei: questo punto è ancora quello di prima
-                if (building?.isActive == true || player.playWhenReady || player.playbackState == Player.STATE_IDLE) return@launch
+                // una composizione in arrivo va da sé al suo punto, e quello di adesso è ancora quello di prima: la si aspetta
+                val coming = building?.isActive == true || frameDue
+                if (coming) withTimeoutOrNull(SETTLING) { while (building?.isActive == true || frameDue) delay(50) }
+                if (player.playWhenReady || player.playbackState == Player.STATE_IDLE) return@launch
                 // la superficie nuova fa avanzare di un fotogramma, e sullo stesso millisecondo non si cerca: da quello prima si ritrova il fotogramma giusto
                 val ms = player.currentPosition
-                if (ms > 0) player.seekTo(ms - 1) else repaint()
-                // a volte il fotogramma arriva prima che la misura nuova sia in uso: a cose ferme si ridisegna
-                delay(400)
-                repaint()
+                if (ms > 0 && !coming) player.seekTo(ms - 1) else repaint()
+                // il primo fotogramma può finire in un'immagine ancora della misura vecchia, e su un telefono lento arriva tardi: le zone nascoste
+                // si vedrebbero fuori posto. A cose ferme si ridisegna, sempre più di rado
+                for (wait in LATER) {
+                    delay(wait)
+                    repaint()
+                }
             }
         }
 
@@ -534,6 +539,9 @@ class MontagePreview(private val context: Context, private val sources: Sources,
 
         /** Quello che dice Media3 quando non riesce ad avere un decodificatore. */
         val DECODING = PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED
+
+        /** Dopo quanto si ridisegna ancora, cambiata la grandezza, in millisecondi. */
+        val LATER = longArrayOf(400, 1_000, 2_500)
 
         /** Quanto si aspetta al massimo un fotogramma ridisegnato, in millisecondi. */
         const val REPAINT = 700L
