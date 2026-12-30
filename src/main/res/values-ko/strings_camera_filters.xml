@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cam_keep_plain">원본도 저장</string>
+    <string name="cam_plain_name">%1$s 원본</string>
+    <string name="cam_filter_failed">필터를 적용할 수 없어 필터 없이 저장했습니다</string>
+</resources>

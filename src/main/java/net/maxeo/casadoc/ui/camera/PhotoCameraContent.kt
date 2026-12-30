@@ -36,9 +36,8 @@ import net.maxeo.casadoc.ui.edit.appearanceName
 import net.maxeo.casadoc.ui.edit.rememberPage
 import net.maxeo.casadoc.ui.ChoiceSheet
 import net.maxeo.casadoc.ui.Icons
-import net.maxeo.casadoc.video.EffectKind
 
-private enum class PhotoSheet { EFFECTS, PAGE_LOOK, TOOLS }
+private enum class PhotoSheet { PAGE_LOOK, TOOLS }
 
 @Composable
 internal fun PhotoCameraContent(c: CameraController, making: CameraMaking, guide: () -> Unit) {
@@ -64,6 +63,7 @@ internal fun PhotoCameraContent(c: CameraController, making: CameraMaking, guide
             Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                 picture(Modifier.weight(1f).fillMaxWidth())
                 ManualPanel(c, Modifier.heightIn(max = 170.dp))
+                if (c.filtersOpen) LiveStrip(c, true) { views[0] as? Preview }
                 ZoomRow(c, c.free)
             }
             PhotoShutter(c, making, true)
@@ -71,12 +71,12 @@ internal fun PhotoCameraContent(c: CameraController, making: CameraMaking, guide
             CommandBar(commands, false)
             picture(Modifier.weight(1f).fillMaxWidth())
             ManualPanel(c, Modifier.heightIn(max = 210.dp))
+            if (c.filtersOpen) LiveStrip(c, false) { views[0] as? Preview }
             ZoomRow(c, c.free)
             PhotoShutter(c, making, false)
         }
     }
     when (sheet) {
-        PhotoSheet.EFFECTS -> PhotoEffects(c.effect, { sheet = null }, c::choose)
         PhotoSheet.PAGE_LOOK -> PageLooks(making.pageLook, { sheet = null }) {
             making.choosePageLook(it)
             c.say(R.string.cam_effects, c.name(it))
@@ -102,7 +102,7 @@ private fun photoCommands(c: CameraController, making: CameraMaking, show: (Phot
     return listOfNotNull(flash,
         Command(Icons.Clock, stringResource(R.string.cam_timer), c.seconds(c.timer), c.timer > 0, c.free) { c.cycleTimer() },
         Command(FormatIcon, stringResource(R.string.model_format), stringResource(c.format.label), enabled = c.free, onClick = c::cycleFormat),
-        Command(Spark, stringResource(R.string.cam_effects), effectName(c.effect, R.string.cam_none), c.effect != null, c.free) { show(PhotoSheet.EFFECTS) },
+        filterCommand(c),
         more)
 }
 
@@ -178,11 +178,3 @@ private fun PageLooks(chosen: Appearance, close: () -> Unit, choose: (Appearance
         if (it == Appearance.DOCUMENT) Text(stringResource(R.string.pages_look_live_hint), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-
-@Composable
-internal fun PhotoEffects(effect: EffectKind?, close: () -> Unit, choose: (EffectKind?) -> Unit) {
-    val choices = listOf(null, EffectKind.GRAY, EffectKind.SEPIA, EffectKind.VIVID, EffectKind.BRIGHTER)
-    ChoiceSheet(stringResource(R.string.cam_effects), choices, effect, close, choose) {
-        Text(effectName(it, R.string.cam_none))
-    }
-}

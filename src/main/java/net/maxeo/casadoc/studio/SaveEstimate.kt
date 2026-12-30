@@ -1,11 +1,11 @@
 package net.maxeo.casadoc.studio
 
 import android.content.Context
-import android.media.MediaScannerConnection
 import android.os.Environment
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.FileProblem
+import net.maxeo.casadoc.files.MediaScan
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.video.ExportPlan
@@ -52,7 +52,7 @@ class SaveEstimate(val choice: SaveChoice, val heard: Boolean, val bytes: Long, 
                     out.fd.sync()
                 }
             }
-            MediaScannerConnection.scanFile(context, arrayOf(made.path), null, null)
+            MediaScan.scan(context, arrayOf(made.path))
             return made
         }
     }

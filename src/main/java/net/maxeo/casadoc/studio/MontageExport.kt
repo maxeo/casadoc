@@ -5,7 +5,6 @@ package net.maxeo.casadoc.studio
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaFormat
-import android.media.MediaScannerConnection
 import android.os.Environment
 import android.os.Handler
 import android.os.HandlerThread
@@ -25,6 +24,7 @@ import net.maxeo.casadoc.convert.media.SoundSink
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.FileOperations
 import net.maxeo.casadoc.files.FileProblem
+import net.maxeo.casadoc.files.MediaScan
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.format.FileTypes
@@ -74,7 +74,7 @@ class MontageExport(
         val volume = if (to.path.startsWith(context.filesDir.path)) context.filesDir else Environment.getExternalStorageDirectory()
         val size = shown?.bytes ?: soundBytes(format, project.length)
         val made = NewPlace.Phone(to, volume).create(name, size * 13 / 10 + (8L shl 20)) { target -> writeTo(target, progress) }
-        MediaScannerConnection.scanFile(context, arrayOf(made.path), arrayOf(FileTypes.mimeOf(made.name)), null)
+        MediaScan.scan(context, arrayOf(made.path), arrayOf(FileTypes.mimeOf(made.name)))
         return made
     }
 

@@ -71,6 +71,9 @@ class NavigationTest : SmokeBase() {
             screen.shell("am start -n ${app.packageName}/${MainActivity::class.java.name} -a android.intent.action.VIEW -t text/plain -d $uri --grant-read-uri-permission $more")
             screen.wait("il testo del file") { true.takeIf { screen.contains(Samples.SENTENCE) } }
             screen.back()
+            // si torna a chi l'aveva mandato, qui la schermata iniziale: CasaDoc si ritrova dall'icona
+            screen.wait("l'app messa da parte") { true.takeIf { screen.activity == null } }
+            screen.launch()
             on(Section.DOCUMENTS)
         }
         send(once, "")

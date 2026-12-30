@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cam_keep_plain">元の写真も保存</string>
+    <string name="cam_plain_name">%1$s オリジナル</string>
+    <string name="cam_filter_failed">フィルターを適用できなかったため、フィルターなしで保存しました</string>
+</resources>

@@ -1,11 +1,13 @@
 package net.maxeo.casadoc.camera
 
-import android.media.MediaScannerConnection
 import java.io.File
 import java.util.UUID
 import net.maxeo.casadoc.CasadocApp
+import net.maxeo.casadoc.R
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
+import net.maxeo.casadoc.files.MediaScan
+import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.ui.edit.baseName
 
@@ -21,6 +23,9 @@ internal fun land(app: CasadocApp, shot: File, name: String, place: NewPlace): F
     }
 }
 
+/** Il nome della foto senza filtro, salvata accanto a [name]. */
+internal fun plainName(name: String) = tr(R.string.cam_plain_name, name)
+
 /** Le foto scattate mentre si registra: ognuna è già al suo posto prima che la ripresa finisca. */
 internal class Snapshots(private val app: CasadocApp, private val place: NewPlace) {
     fun file(): File = when (place) {
@@ -28,8 +33,18 @@ internal class Snapshots(private val app: CasadocApp, private val place: NewPlac
         is NewPlace.Documents -> File(File(app.filesDir, "shots").also { it.mkdirs() }, "${UUID.randomUUID()}.jpg")
     }
 
-    fun keep(shot: File) {
-        val landed = land(app, shot, baseName(NewFile.PHOTO), place)
-        if (landed == null) app.changed() else MediaScannerConnection.scanFile(app, arrayOf(landed.path), null, null)
+    /** Mette al suo posto [shot] col [filter] che si vede nella ripresa, e con [both] anche senza. Falso se il filtro non si è riusciti a metterlo. */
+    fun keep(shot: File, filter: CameraFilter?, both: Boolean): Boolean {
+        val ready = developedFile(shot)
+        try {
+            val made = develop(shot, ready, null, filter, app.freeMemory())
+            val name = baseName(NewFile.PHOTO)
+            val landed = mutableListOf(land(app, made.file, name, place))
+            if (made.filtered && both) landed += land(app, shot, plainName(name), place)
+            if (null in landed) app.changed() else MediaScan.scan(app, landed.mapNotNull { it?.path }.toTypedArray())
+            return made.filtered || filter == null
+        } finally {
+            ready.delete()
+        }
     }
 }

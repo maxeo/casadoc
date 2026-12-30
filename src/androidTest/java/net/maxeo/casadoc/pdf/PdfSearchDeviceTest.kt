@@ -102,8 +102,38 @@ class PdfSearchDeviceTest {
             assertTrue("Java $java MB", java < 100)
             assertFalse(AndroidPdfText.mayHaveForm(content, context))
         }
-        val form = File(folder, "form.pdf").also(HardPdf::form)
-        assertTrue(AndroidPdfText.mayHaveForm(form.content(), context))
+    }
+
+    /** Un modulo si cerca con pdfbox solo se il documento ci sta, anche quando Android sa che c'è. */
+    @Test fun ilModuloSiCercaSoloSeCiSta() {
+        val most = generateSequence(1000) { it + 1000 }.first { !PdfWindows.fits(it) }
+        for ((blank, looked) in listOf(0 to true, most - 1500 to true, most to false)) {
+            val file = File(folder, "form.pdf").also { HardPdf.form(it, blank) }
+            for (content in listOf(file.content(), HiddenContent(file))) assertEquals("$blank pagine", looked, AndroidPdfText.mayHaveForm(content, context))
+        }
+    }
+
+    /** Il documento più lungo che si apre ancora con pdfbox: un gruppo tenuto e uno che si legge devono starci larghi. */
+    @Test fun alConfineLaMemoriaBasta() {
+        val most = generateSequence(1000) { it + 1000 }.takeWhile { PdfWindows.fits(it) }.last()
+        val file = File(folder, "long.pdf").also { HardPdf.pages(it, most, long = true) }
+        for (content in listOf(file.content(), HiddenContent(file))) {
+            val windows = PdfWindows(content, context, folder, most, 2_000_000, locked = true)
+            val first = windows.read(0)
+            var live = 0L
+            // le prime volte il documento si sta ancora aprendo
+            var pages = 0
+            peak("al confine, $most pagine") {
+                val next = windows.read(most - 1) {
+                    if (++pages == 3) repeat(2) { Runtime.getRuntime().gc() }
+                    if (pages == 3) live = Runtime.getRuntime().run { totalMemory() - freeMemory() } shr 20
+                }
+                assertTrue(first.pages[0].placed && next.pages[most - 1].placed)
+            }
+            val limit = Runtime.getRuntime().maxMemory() shr 20
+            Log.i("PdfSearch", "al confine: vivi $live MB su $limit")
+            assertTrue("Java $live MB su $limit", live < limit / 2)
+        }
     }
 
     /** Maiuscole, accenti, parole a cavallo di due righe, pagine girate e con un altro riquadro: come [PageText.find]. */

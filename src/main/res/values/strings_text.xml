@@ -88,7 +88,6 @@
     <string name="text_xml_bad">This XML has errors. The text is shown as it is.</string>
     <string name="text_xml_too_complex">This XML is too complex for the tree. The text is shown as it is.</string>
     <string name="text_image">image</string>
-    <string name="text_markdown_long">The file is very long: only the first part is shown.</string>
     <string name="text_web_archive_empty">This web archive has no pages.</string>
     <string name="text_web_page_too_large">This page is too large for your phone\'s memory.</string>
 </resources>

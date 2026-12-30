@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="office_sheet_split">Das Blatt „%1$s“ ist sehr groß: Es ist in %2$d Teile aufgeteilt, die du unten auswählst.</string>
+</resources>

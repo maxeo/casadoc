@@ -1,9 +1,9 @@
 package net.maxeo.casadoc.backup
 
 import android.content.Context
-import android.media.MediaScannerConnection
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.FileNames
+import net.maxeo.casadoc.files.MediaScan
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.format.StorageException
 import net.maxeo.casadoc.l10n.UiText
@@ -41,7 +41,7 @@ sealed interface BackupPlace {
                 val target = FileNames.free(folder, name, false)
                 if (!part.renameTo(target)) throw IOException("il nome finale non si è potuto dare")
                 // se no dal computer, col cavo, non si vede
-                if (context != null) MediaScannerConnection.scanFile(context, arrayOf(target.path), null, null)
+                if (context != null) MediaScan.scan(context, arrayOf(target.path))
                 return target.name
             } finally {
                 part.delete()

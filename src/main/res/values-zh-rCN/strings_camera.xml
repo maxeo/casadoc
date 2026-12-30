@@ -20,7 +20,6 @@
     <string name="cam_usb">USB 麦克风</string>
     <string name="cam_headset">耳机</string>
     <string name="cam_together">双摄同录</string>
-    <string name="cam_while">录制时的效果</string>
     <string name="cam_both">使用两个摄像头录制</string>
     <string name="cam_entire">每个摄像头各录制一个完整视频</string>
     <string name="cam_which">选择摄像头</string>
@@ -32,7 +31,6 @@
     <string name="cam_first">仅第一个</string>
     <string name="cam_second">仅第二个</string>
     <string name="cam_later">之后可随时在编辑器中更改布局。</string>
-    <string name="cam_undo">之后也可以移除效果</string>
     <string name="cam_none">无</string>
     <string name="cam_photo_error">无法拍摄照片</string>
     <string name="cam_flash_auto">自动闪光</string>

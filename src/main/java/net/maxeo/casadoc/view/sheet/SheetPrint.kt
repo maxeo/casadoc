@@ -13,14 +13,21 @@ import net.maxeo.casadoc.view.UnreadableException
  * si spezzano mai fra due pagine.
  */
 internal class SheetPrint(private val page: SheetPage) : PageSource() {
-    // un foglio vuoto non lascia una pagina bianca
-    private val sheets = page.info.parts.indices.mapNotNull { i -> page.used(i)?.let { i to it } }
+    // un foglio vuoto non lascia una pagina bianca; appena sono troppi ci si ferma, senza leggere gli altri pezzi di un foglio enorme
+    private val sheets = buildList {
+        var cells = 0L
+        for (i in page.info.parts.indices) {
+            val area = page.used(i) ?: continue
+            cells += area.lastRow.toLong() * area.lastColumn
+            if (cells > MAX_CELLS) throw UnreadableException(tr(R.string.convert_sheet_too_large))
+            add(i to area)
+        }
+    }
 
     override val info: PageInfo
 
     init {
         if (sheets.isEmpty()) throw UnreadableException(tr(R.string.convert_no_data))
-        if (sheets.sumOf { (_, area) -> area.lastRow.toLong() * area.lastColumn } > MAX_CELLS) throw UnreadableException(tr(R.string.convert_sheet_too_large))
         val content = sheets.maxOf { (i, area) ->
             page.used(i)
             page.width(area)

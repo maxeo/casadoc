@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="office_sheet_split">“%1$s” 시트가 매우 커서 %2$d개 파트로 나뉘었습니다. 아래에서 선택하세요.</string>
+</resources>

@@ -31,7 +31,7 @@ internal data class Setup(
     val waiting get() = lenses.size > 1 && !on
     fun alone() = copy(lenses = lenses.take(1), textures = textures.take(1), on = false)
 }
-internal data class Take(val project: String?, val effect: EffectKind?, val look: PairLook)
+internal data class Take(val project: String?, val filter: CameraFilter?, val look: PairLook)
 
 /** Una coda per tutti i cambi di stato. Anche quando scompare la schermata la coda termina il salvataggio. */
 internal class CameraEngine(
@@ -604,7 +604,7 @@ internal class CameraEngine(
         disconnect()
         try {
             val seconds = if (second.now == Second.ON) source.firstNs(1) to source.latestNs(1) else 0L to 0L
-            val clips = movie!!.finish(source.firstNs(0), seconds, details.effect, details.look, pairCapture)
+            val clips = movie!!.finish(source.firstNs(0), seconds, details.filter, details.look, pairCapture)
             val empty = movie!!.emptySecond && SystemClock.elapsedRealtime() - secondSince > BRIEF
             if (target is CameraTarget.Video) {
                 main.post { onRecorded(clips) }

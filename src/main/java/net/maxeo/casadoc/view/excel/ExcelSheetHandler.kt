@@ -29,10 +29,15 @@ import java.time.temporal.ChronoUnit
 /** Legge un foglio man mano: del file resta in memoria solo quello che finisce in [sheet]. */
 internal class ExcelSheetHandler(
     private val sheet: SheetBuilder,
-    private val strings: List<String>,
+    /** I testi condivisi; null se sono troppi: si tiene il loro numero, e li mette poi [SheetBuilder.resolveShared]. */
+    private val strings: List<String>?,
     private val styles: ExcelStyles,
     private val date1904: Boolean,
     private val maxCells: Int,
+    /** Il pezzo di un foglio diviso, null se è tutto; [before] è la riga che precede la prima del pezzo, dopo le [repeated] d'intestazione. */
+    private val window: Window?,
+    private val before: Int,
+    private val repeated: Int,
     private val relation: (String) -> Relationship?,
 ) : DefaultHandler() {
     /** Ferma la lettura quando le celle sono troppe. */
@@ -46,6 +51,7 @@ internal class ExcelSheetHandler(
     private var linked = 0
 
     private var row = 0
+    private var rows = 0
     private var column = 0
     private var style = 0
     private var type: String? = null
@@ -96,7 +102,7 @@ internal class ExcelSheetHandler(
                 if (width != null) sheet.defaultColumnWidth = pixels(width)
                 positive(a, "defaultRowHeight")?.let { sheet.defaultRowHeight = it * POINT }
             }
-            "mergeCell" -> CellRange.parse(a.getValue("ref"))?.let(sheet::merge)
+            "mergeCell" -> CellRange.parse(a.getValue("ref"))?.let { if (window == null) it else window.clip(it) }?.let(sheet::merge)
             "hyperlink" -> addLink(a)
             // le estensioni ripetono in un altro modo cose già dette, coi nomi di qui; la pronuncia non è testo
             "extLst", "rPh" -> skipping = 1
@@ -131,10 +137,15 @@ internal class ExcelSheetHandler(
     }
 
     private fun startRow(a: Attributes) {
+        // le righe prima del pezzo non sono state lette: chi non ha il numero lo conta da quella che lo precede
+        if (rows++ == repeated && window != null) row = before
         row = a.getValue("r")?.toIntOrNull()?.takeIf { it > 0 } ?: (row + 1)
         column = 0
-        if (isTrue(a, "hidden")) sheet.rowHeight(row, 0.0) else positive(a, "ht")?.let { sheet.rowHeight(row, it * POINT) }
+        if (isTrue(a, "hidden")) sheet.rowHeight(at(row), 0.0) else positive(a, "ht")?.let { sheet.rowHeight(at(row), it * POINT) }
     }
+
+    /** La riga com'è nel foglio che si sta facendo; 0 se qui non c'è. */
+    private fun at(row: Int) = window?.own(row) ?: row
 
     private fun startCell(a: Attributes) {
         if (++read > maxCells) throw Enough
@@ -167,19 +178,28 @@ internal class ExcelSheetHandler(
 
     private fun endCell() {
         val text = value.toString()
+        val line = at(row)
         if (hasFormula && hasValue && formulaType == "shared" && formula.isNotEmpty()) formulaText()
         when {
-            type == "inlineStr" -> sheet.text(row, column, unescape(text), style)
+            type == "inlineStr" -> sheet.text(line, column, unescape(text), style)
             // certi programmi scrivono la formula con un valore vuoto: il risultato non c'è, e si calcola
-            !hasValue || hasFormula && text.isEmpty() && type != "str" -> if (hasFormula) sheet.formula(row, column, formulaText(), style) else sheet.blank(row, column, style)
-            type == "s" -> sheet.text(row, column, text.trim().toIntOrNull()?.let(strings::getOrNull).orEmpty(), style)
-            type == "str" -> sheet.text(row, column, unescape(text), style)
-            type == "b" -> sheet.boolean(row, column, text == "1" || text.equals("true", true), style)
-            type == "e" -> sheet.error(row, column, text, style)
+            !hasValue || hasFormula && text.isEmpty() && type != "str" -> if (hasFormula) sheet.formula(line, column, if (window == null) formulaText() else "", style) else sheet.blank(line, column, style)
+            type == "s" -> shared(line, text.trim().toIntOrNull())
+            type == "str" -> sheet.text(line, column, unescape(text), style)
+            type == "b" -> sheet.boolean(line, column, text == "1" || text.equals("true", true), style)
+            type == "e" -> sheet.error(line, column, text, style)
             else -> {
                 val number = text.toDoubleOrNull()?.takeIf { it.isFinite() } ?: if (type == "d") serial(text) else null
-                if (number != null) sheet.number(row, column, number, style) else sheet.text(row, column, text, style)
+                if (number != null) sheet.number(line, column, number, style) else sheet.text(line, column, text, style)
             }
+        }
+    }
+
+    private fun shared(line: Int, number: Int?) {
+        when {
+            strings != null -> sheet.text(line, column, number?.let(strings::getOrNull).orEmpty(), style)
+            number != null && number in 0 until MAX_STRINGS -> sheet.shared(line, column, number, style)
+            else -> sheet.blank(line, column, style)
         }
     }
 
@@ -192,7 +212,7 @@ internal class ExcelSheetHandler(
     }
 
     private fun addLink(a: Attributes) {
-        val range = CellRange.parse(a.getValue("ref")) ?: return
+        val range = CellRange.parse(a.getValue("ref"))?.let { if (window == null) it else window.clip(it) } ?: return
         val id = (0 until a.length).firstOrNull { Xml.attributeName(a, it) == "r:id" }?.let(a::getValue) ?: return
         val address = relation(id)?.takeIf { it.external }?.target ?: return
         for (r in range.firstRow..minOf(range.lastRow, range.firstRow + MAX_LINKED)) for (c in range.firstColumn..minOf(range.lastColumn, range.firstColumn + MAX_LINKED)) {
@@ -272,7 +292,9 @@ internal class ExcelSheetHandler(
                 "dataBar" -> if (points.size == 2 && pointColors.size == 1) BarRule(ScalePoint(points[0].first, points[0].second), ScalePoint(points[1].first, points[1].second), pointColors[0]) else null
                 else -> look?.let(simple)
             }
-            if (found != null && ranges.isNotEmpty() && sheet.conditions.size < MAX_RULES) sheet.conditions += Condition(ranges, priority, found, stop)
+            if (found != null && ranges.isNotEmpty() && sheet.conditions.size < MAX_RULES) {
+                if (window == null) sheet.conditions += Condition(ranges, priority, found, stop) else window.condition(ranges, priority, found, stop)?.let(sheet.conditions::add)
+            }
             kind = null
         }
     }
@@ -290,6 +312,9 @@ internal class ExcelSheetHandler(
 
         /** Excel si ferma a 8192 caratteri. */
         const val MAX_SHARED = 32_768
+
+        /** Un numero più grande non è di un testo vero, e farebbe solo occupare memoria. */
+        const val MAX_STRINGS = 50_000_000
         val EPOCH: LocalDateTime = LocalDateTime.of(1899, 12, 30, 0, 0)
         val OPERATORS = mapOf(
             "lessThan" to "<", "lessThanOrEqual" to "<=", "equal" to "=", "notEqual" to "<>", "greaterThanOrEqual" to ">=", "greaterThan" to ">",

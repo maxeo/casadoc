@@ -1,7 +1,6 @@
 package net.maxeo.casadoc
 
 import android.content.Context
-import android.media.MediaScannerConnection
 import android.os.Environment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -15,6 +14,7 @@ import net.maxeo.casadoc.camera.*
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.FileProblem
+import net.maxeo.casadoc.files.MediaScan
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.format.CasadocReader
@@ -46,8 +46,15 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         private set
     internal var review by mutableStateOf<VideoProject?>(null)
         private set
-    internal var photoEffect by mutableStateOf(saved.get<String>(EFFECT)?.let(EffectKind::valueOf))
+    internal var photoFilter by mutableStateOf(saved.get<String>(EFFECT)?.let(CameraFilter::decode))
         private set
+    /** Con un filtro si salva anche la foto senza: di suo sì, e poi come l'ultima volta. */
+    internal var keepPlain by mutableStateOf(pending.getBoolean(PLAIN, true))
+        private set
+    /** Dove una seconda foto ha un posto: nell'immagine aperta nell'editor se ne aggiunge una sola. */
+    internal val offersPlain get() = photoFilter?.visible == true && request?.owner.let { it == CameraOwner.NEW_PHOTO || it == CameraOwner.ATTACHMENT }
+    /** Le foto della raffica già salvate col filtro, e non ancora senza. */
+    private val halves = mutableSetOf<File>()
     internal val photoFormat get() = saved.get<String>(FORMAT)?.let(PhotoFormat::valueOf) ?: PhotoFormat.CLASSIC
     /** Le foto di una raffica fra cui scegliere, e se vanno girate come allo specchio. */
     internal var series by mutableStateOf(request?.takeIf { it.step == CameraStep.REVIEW && it.owner == CameraOwner.NEW_PHOTO }?.let { burstFiles(it.file) }.orEmpty())
@@ -97,6 +104,8 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     private fun discard(file: File, forget: Boolean = true) {
         file.delete()
         captureAside(file).delete()
+        developedFile(file).delete()
+        developedFile(file, plain = true).delete()
         burstFiles(file).forEach { it.delete() }
         KeptCapture.file(videoWork(file)).delete()
         recordingFiles(videoWork(file)).forEach { it.delete() }
@@ -180,7 +189,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         if (current.step == CameraStep.EXTERNAL || current.step == CameraStep.FALLBACK) complete(current, current.result(done))
     }
 
-    internal fun photographed(file: File, format: PhotoFormat, effect: EffectKind?) {
+    internal fun photographed(file: File, format: PhotoFormat, filter: CameraFilter?) {
         val current = request?.takeIf { it.captured(file) }
         if (current == null) {
             if (model.photoPdf.photos.none { it.file == file }) file.delete()
@@ -191,12 +200,12 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
             remember(current.withPage(model.photoPdf.shot()))
         } else {
             saved[FORMAT] = format.name
-            changeEffect(effect)
+            changeFilter(filter)
             remember(current.next(CameraStep.REVIEW))
         }
     }
 
-    internal fun burstTaken(file: File, shots: List<File>, format: PhotoFormat, effect: EffectKind?, mirror: Boolean) {
+    internal fun burstTaken(file: File, shots: List<File>, format: PhotoFormat, filter: CameraFilter?, mirror: Boolean) {
         val current = request?.takeIf { it.captured(file) }
         if (current == null) {
             shots.forEach { it.delete() }
@@ -204,7 +213,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         }
         saved[FORMAT] = format.name
         saved[MIRROR] = mirror
-        changeEffect(effect)
+        changeFilter(filter)
         series = shots
         remember(current.next(CameraStep.REVIEW))
     }
@@ -213,20 +222,42 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
     internal fun keep(chosen: List<File>) = model.task {
         val current = request?.takeIf { it.step == CameraStep.REVIEW } ?: return@task
         val format = photoFormat.takeIf { it != PhotoFormat.CLASSIC }
-        val effect = photoEffect
+        val filter = photoFilter?.takeIf { it.visible }
+        val both = keepPlain && offersPlain
         val mirror = seriesMirror
         val name = checkNotNull(saved.get<String>(NAME)).removeSuffix(".jpg")
         val place = NewPlace.decode(checkNotNull(saved.get<ArrayList<String>>(PLACE)))
         val phone = mutableListOf<File>()
+        var count = 0
+        var missed = false
         val done = try {
             working(current.file) { progress ->
                 chosen.forEachIndexed { i, shot ->
                     progress.step(i.toLong(), chosen.size.toLong(), name)
-                    if (format != null || effect != null || mirror) {
-                        finishPhoto(shot, format, effect, app.freeMemory(), mirror)
-                        publishCapture(shot)
+                    val title = if (i == 0) name else "$name ${i + 1}"
+                    val ready = developedFile(shot)
+                    val plain = developedFile(shot, plain = true)
+                    try {
+                        val half = shot in halves
+                        val made = if (half) Developed(shot, true) else develop(shot, ready, format, filter, app.freeMemory(), mirror)
+                        val other = if (half || made.filtered && both) develop(shot, plain, format, null, app.freeMemory(), mirror) else null
+                        if (!half) {
+                            land(app, made.file, title, place)?.let(phone::add)
+                            count++
+                        }
+                        if (other != null) {
+                            halves += shot
+                            land(app, other.file, plainName(title), place)?.let(phone::add)
+                            count++
+                        }
+                        if (filter != null && !made.filtered) missed = true
+                        // quello che non è stato spostato qui non serve più
+                        shot.delete()
+                        halves -= shot
+                    } finally {
+                        ready.delete()
+                        plain.delete()
                     }
-                    land(app, shot, if (i == 0) name else "$name ${i + 1}", place)?.let(phone::add)
                 }
             }
         } finally {
@@ -238,7 +269,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         clearReview()
         discard(current.file)
         if (place is NewPlace.Documents) app.changed()
-        model.say(UiText.plural(R.plurals.cam_burst_saved, chosen.size, chosen.size))
+        model.say(if (missed) UiText(R.string.cam_filter_failed) else UiText.plural(R.plurals.cam_burst_saved, count, count))
     }
 
     /** Dove va una foto scattata mentre si registra: accanto al video che si sta facendo. */
@@ -256,9 +287,14 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         remember(next)
     }
 
-    internal fun changeEffect(effect: EffectKind?) {
-        saved[EFFECT] = effect?.name
-        photoEffect = effect
+    internal fun changeFilter(filter: CameraFilter?) {
+        saved[EFFECT] = filter?.encode()
+        photoFilter = filter
+    }
+
+    internal fun keepPlain(on: Boolean) {
+        keepPlain = on
+        pending.edit().putBoolean(PLAIN, on).apply()
     }
 
     internal fun retake() {
@@ -282,11 +318,11 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         val current = request?.takeIf { it.result(true) } ?: return
         val project = review
         val format = photoFormat
-        val effect = photoEffect
+        val filter = photoFilter?.takeIf { it.visible }
         when {
             project != null -> finishVideo(current, project, videoResult)
-            format == PhotoFormat.CLASSIC && effect == null -> complete(current, true)
-            else -> prepare(current) { finishPhoto(current.file, format, effect, app.freeMemory()) }
+            format == PhotoFormat.CLASSIC && filter == null -> complete(current, true)
+            else -> prepare(current, format, filter)
         }
     }
 
@@ -406,20 +442,23 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
             // da una ripresa possono venire più pezzi: ogni traccia si mette via una volta sola
             val stored = project.files.withIndex().associate { (i, file) -> file to store(file, if (i == 0) project.name else "${project.name} ${i + 1}") }
             model.studio.projects.save(project.withFiles(stored::getValue))
-                .also { MediaScannerConnection.scanFile(app, made.map { file -> file.path }.toTypedArray(), null, null) }
+                .also { MediaScan.scan(app, made.map { file -> file.path }.toTypedArray()) }
         } catch (e: Exception) {
             made.forEach { it.delete() }
             throw e
         }
     }
 
-    private fun prepare(current: CameraRequest, write: (Progress) -> Unit) = model.task {
-        val done = working(current.file) {
-            write(it)
-            it.step(1, 1, "")
-            publishCapture(current.file)
-        }
-        if (done != null) complete(current, true)
+    /** Lo scatto non si tocca: la foto col taglio e col filtro, e quella senza, si fanno accanto e poi vanno al loro posto. */
+    private fun prepare(current: CameraRequest, format: PhotoFormat, filter: CameraFilter?) = model.task {
+        val both = keepPlain && offersPlain
+        val (made, plain) = working(current.file) { progress ->
+            val made = develop(current.file, developedFile(current.file), format, filter, app.freeMemory())
+            val plain = if (made.filtered && both) develop(current.file, developedFile(current.file, plain = true), format, null, app.freeMemory()) else null
+            progress.step(1, 1, "")
+            made to plain
+        } ?: return@task
+        complete(current, true, made.file, plain?.file, UiText(R.string.cam_filter_failed).takeIf { filter != null && !made.filtered })
     }
 
     /** Fa [block] con l'avanzamento e «Annulla»; null se si è annullato, e si torna alla conferma con gli originali. */
@@ -447,11 +486,14 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
         series = emptyList()
         saved[MIRROR] = null
         saved[FORMAT] = null
-        changeEffect(null)
+        changeFilter(null)
     }
 
-    private fun complete(current: CameraRequest, done: Boolean) {
+    /** [ready] è la foto da mettere al suo posto e [plain] quella senza filtro, se si tiene; [note] è quello che si dice alla fine invece di «Salvata». */
+    private fun complete(current: CameraRequest, done: Boolean, ready: File = current.file, plain: File? = null, note: UiText? = null) {
         if (request != current) return
+        val filter = photoFilter
+        val format = photoFormat
         remember(null)
         clearReview()
         val file = current.file
@@ -462,13 +504,14 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
             discard(file)
         } else if (current.owner == CameraOwner.LAYER) {
             finishing = true
-            model.photoEditor.shot(file) {
+            model.photoEditor.shot(ready) {
                 discard(file)
                 finishing = false
+                note?.let(model::say)
             }
         } else if (current.owner == CameraOwner.ATTACHMENT) {
             finishing = true
-            model.attachCamera(checkNotNull(current.document), file).invokeOnCompletion {
+            model.attachCamera(checkNotNull(current.document), ready, plain, note).invokeOnCompletion {
                 discard(file)
                 finishing = false
             }
@@ -477,23 +520,34 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
             val place = NewPlace.decode(checkNotNull(saved.get<ArrayList<String>>(PLACE)))
             finishing = true
             model.task {
+                var landed = false
                 try {
-                    if (withContext(Dispatchers.IO) { file.length() } == 0L) throw FileProblem(UiText(R.string.library_camera_empty))
+                    if (withContext(Dispatchers.IO) { ready.length() } == 0L) throw FileProblem(UiText(R.string.library_camera_empty))
                     when (place) {
                         is NewPlace.Documents -> {
-                            val id = withContext(Dispatchers.IO) { app.library.createFile(file, name, place.folder) }
+                            val id = withContext(Dispatchers.IO) { app.library.createFile(ready, name, place.folder) }
+                            landed = true
+                            if (plain != null) withContext(Dispatchers.IO) { land(app, plain, plainName(name.removeSuffix(".jpg")), place) }
                             model.openEntry(id)
+                            note?.let(model::say)
                         }
                         is NewPlace.Phone -> {
-                            val landed = withContext(Dispatchers.IO) { place.land(file, name) }
-                            model.editing.changed(landed)
-                            model.say(UiText(R.string.library_saved_as, landed.name))
+                            val made = withContext(Dispatchers.IO) { place.land(ready, name) }
+                            landed = true
+                            model.editing.changed(made)
+                            if (plain != null) model.editing.changed(withContext(Dispatchers.IO) { place.land(plain, Library.fileName(plainName(name.removeSuffix(".jpg")), ".jpg")) })
+                            model.say(note ?: if (plain != null) UiText.plural(R.plurals.cam_burst_saved, 2, 2) else UiText(R.string.library_saved_as, made.name))
                         }
                     }
                     discard(file)
                 } catch (e: Exception) {
                     // lo scatto si butta solo quando è al suo posto: se va male si torna alla conferma
-                    if (file.length() > 0) remember(current.copy(step = CameraStep.REVIEW)) else discard(file)
+                    if (file.length() > 0) {
+                        saved[FORMAT] = format.name
+                        // quella col filtro c'è già: resta da salvare solo quella senza
+                        changeFilter(filter.takeIf { !landed })
+                        remember(current.copy(step = CameraStep.REVIEW))
+                    } else discard(file)
                     throw e
                 } finally {
                     finishing = false
@@ -513,6 +567,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
 
         private const val SHOT = "cameraShot"
         private const val RESULT = "videoResult"
+        private const val PLAIN = "keepPlainPhoto"
         private const val MARGIN = 8L shl 20
         private const val REQUEST = "cameraRequest"
         private const val EFFECT = "cameraPhotoEffect"

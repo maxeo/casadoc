@@ -8,9 +8,10 @@ import net.maxeo.casadoc.content.Content as Source
 
 /** Il testo di un PDF come lo dà Android dalla versione 15: velocissimo e con poca memoria, ma senza dire dove sta ogni carattere. Tutto bloccante. */
 object AndroidPdfText {
-    /** Falso solo se Android sa che il PDF non ha un modulo: prima della 15, o se non si apre, non lo sa. */
-    fun mayHaveForm(content: Source, context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM ||
-        runCatching { content.renderer(context).use { it.pdfFormType != PdfRenderer.PDF_FORM_TYPE_NONE } }.getOrDefault(true)
+    /** Se il modulo di un PDF va cercato con pdfbox: no se ha troppe pagine per la memoria, o se Android, dalla versione 15, sa che non ne ha. Se non si apre non si sa. */
+    fun mayHaveForm(content: Source, context: Context): Boolean = runCatching {
+        content.renderer(context).use { PdfWindows.fits(it.pageCount) && (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM || it.pdfFormType != PdfRenderer.PDF_FORM_TYPE_NONE) }
+    }.getOrDefault(true)
 
     /** Il testo delle pagine [window], senza le posizioni. */
     @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)

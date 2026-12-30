@@ -2,8 +2,6 @@ package net.maxeo.casadoc.camera
 
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.Edits
-import net.maxeo.casadoc.video.Effect
-import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.PairCapture
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.SecondSpan
@@ -44,13 +42,13 @@ private class Span(val from: Long, var to: Long, val shot: SecondShot)
  * primo fotogramma nel suo file, [firstNs] quel fotogramma sull'orologio del sensore, [pauses] le pause di quel file.
  */
 internal fun recordedClips(
-    file: File, end: Long, firstNs: Long, start: Long, effect: EffectKind?, look: PairLook, capture: PairCapture?, shots: List<SecondShot>,
+    file: File, end: Long, firstNs: Long, start: Long, filter: CameraFilter?, look: PairLook, capture: PairCapture?, shots: List<SecondShot>,
     pauses: Pauses = Pauses(),
 ): List<Clip> {
     // Prima del suo primo fotogramma il video sarebbe nero.
     val begin = start.takeIf { it in 0 until end } ?: 0
     fun piece(from: Long, to: Long, second: SecondView? = null) = Clip(VideoProjects.newId(), file, from, to, second = second,
-        effects = if (effect == null) emptyList() else listOf(Effect(effect, from, to)))
+        effects = listOfNotNull(filter?.takeIf { it.visible }?.effect(from, to)))
 
     val spans = ArrayList<Span>()
     if (firstNs > 0) for (shot in shots.filter { longEnough(it.firstNs, it.lastNs, it.pauses) }.sortedBy { it.firstNs }) {
