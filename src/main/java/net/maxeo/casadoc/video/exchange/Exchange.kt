@@ -47,6 +47,8 @@ enum class LossKind {
     COMPOSITE,
     /** Ruotati e specchiati: di là si vedono com'erano. */
     TURN,
+    /** Grandezza, colore e sfondo delle scritte. */
+    TEXT_STYLE,
     /** Un passaggio diventato dissolvenza. */
     TRANSITION_KIND,
     /** Più corto: ai bordi dei file non c'è altro video. */

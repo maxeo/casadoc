@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_captions_add">Untertitel aus einer Datei</string>
+    <string name="studio_captions_detail">SRT, VTT, ASS und andere</string>
+    <string name="studio_captions_too_many">Für dieses Projekt sind es zu viele Untertitel: Keiner wurde hinzugefügt.</string>
+    <string name="studio_captions_none">Diese Datei enthält keine Untertitel für dieses Video.</string>
+    <string name="studio_captions_all">Der Stil gilt für alle Untertitel.</string>
+    <string name="studio_captions_remove">Alle Untertitel entfernen</string>
+    <string name="studio_captions_removed">Untertitel entfernt</string>
+    <string name="title_size">Größe</string>
+    <string name="title_small">Klein</string>
+    <string name="title_medium">Mittel</string>
+    <string name="title_large">Groß</string>
+    <string name="title_color">Farbe</string>
+    <string name="title_white">Weiß</string>
+    <string name="title_black">Schwarz</string>
+    <string name="title_yellow">Gelb</string>
+    <string name="title_red">Rot</string>
+    <string name="title_green">Grün</string>
+    <string name="title_blue">Blau</string>
+    <string name="title_pink">Pink</string>
+    <string name="title_cyan">Hellblau</string>
+    <string name="title_back">Hintergrund</string>
+    <string name="title_back_none">Ohne</string>
+    <string name="title_back_shadow">Schatten</string>
+    <string name="title_back_box">Kasten</string>
+    <string name="title_bold">Fett</string>
+    <string name="title_align">Ausrichtung</string>
+    <string name="title_left">Links</string>
+    <string name="title_center">Mitte</string>
+    <string name="title_right">Rechts</string>
+    <string name="title_preview">Textvorschau</string>
+    <plurals name="studio_captions_added">
+        <item quantity="one">%1$d Untertitel hinzugefügt</item>
+        <item quantity="other">%1$d Untertitel hinzugefügt</item>
+    </plurals>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_captions_add">Subtitles from a file</string>
+    <string name="studio_captions_detail">SRT, VTT, ASS and others</string>
+    <string name="studio_captions_too_many">There are too many subtitles for this project: none were added.</string>
+    <string name="studio_captions_none">This file has no subtitles for this video.</string>
+    <string name="studio_captions_all">The style applies to all subtitles.</string>
+    <string name="studio_captions_remove">Remove all subtitles</string>
+    <string name="studio_captions_removed">Subtitles removed</string>
+    <string name="title_size">Size</string>
+    <string name="title_small">Small</string>
+    <string name="title_medium">Medium</string>
+    <string name="title_large">Large</string>
+    <string name="title_color">Color</string>
+    <string name="title_white">White</string>
+    <string name="title_black">Black</string>
+    <string name="title_yellow">Yellow</string>
+    <string name="title_red">Red</string>
+    <string name="title_green">Green</string>
+    <string name="title_blue">Blue</string>
+    <string name="title_pink">Pink</string>
+    <string name="title_cyan">Light blue</string>
+    <string name="title_back">Background</string>
+    <string name="title_back_none">None</string>
+    <string name="title_back_shadow">Shadow</string>
+    <string name="title_back_box">Box</string>
+    <string name="title_bold">Bold</string>
+    <string name="title_align">Alignment</string>
+    <string name="title_left">Left</string>
+    <string name="title_center">Center</string>
+    <string name="title_right">Right</string>
+    <string name="title_preview">Text preview</string>
+    <plurals name="studio_captions_added">
+        <item quantity="one">Added %1$d subtitle</item>
+        <item quantity="other">Added %1$d subtitles</item>
+    </plurals>
+</resources>

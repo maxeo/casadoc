@@ -34,6 +34,7 @@
     <string name="saveas_loss_slanted_split">2分割の斜めの線：まっすぐになります</string>
     <string name="saveas_loss_composite">下の映像が縮むレイアウト：元の大きさのままになります</string>
     <string name="saveas_loss_turn">回転・反転したクリップ：書き出し先では元の向きになります</string>
+    <string name="saveas_loss_text_style">テキストの大きさ・色・背景：移行先では標準の文字になります</string>
     <string name="saveas_loss_transition_kind">ディゾルブに変わるトランジション</string>
     <string name="saveas_loss_transition_shortened">短くなったディゾルブ：端にこれ以上映像がありません</string>
     <string name="saveas_loss_transition_dropped">削除されたトランジション：端にこれ以上映像がありません</string>
