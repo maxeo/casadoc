@@ -129,7 +129,7 @@ class FrameEditTest : SmokeBase() {
         val s = open()
         val before = s.project
         screen.press(R.string.video_clip_edit)
-        screen.find(R.string.video_frame_edit)
+        screen.reach(screen.text(R.string.video_frame_edit))
         shot("menu")
         screen.press(R.string.video_frame_edit)
         val e = shown()
