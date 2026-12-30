@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_title">Collage</string>
+    <string name="collage_new_detail">2 to 9 photos in one picture</string>
+    <string name="collage_too_few">A collage needs at least 2 photos.</string>
+    <string name="collage_lost_all">These photos can\'t be opened: %1$s. A collage needs at least 2.</string>
+    <string name="collage_lost">These photos can\'t be opened: %1$s. The collage is made with the others.</string>
+    <string name="collage_too_many">Only the first %1$d photos are used.</string>
+    <string name="collage_name">Collage %1$s</string>
+    <string name="collage_background">Background</string>
+    <string name="collage_photo">Photo %1$d</string>
+    <string name="collage_saved">Collage saved</string>
+    <string name="collage_hint">Tap a photo to move or enlarge it.</string>
+    <string name="collage_layout">Layout</string>
+    <string name="collage_layout_of">Layout %1$d of %2$d</string>
+    <string name="collage_shape">Shape</string>
+    <string name="collage_square">Square</string>
+    <string name="collage_portrait">Portrait</string>
+    <string name="collage_landscape">Landscape</string>
+    <string name="collage_gap">Space between photos</string>
+    <string name="collage_corners">Rounded corners</string>
+    <string name="collage_color">Background color</string>
+    <string name="collage_edit">Continue in the photo editor</string>
+    <string name="collage_photo_of">Photo %1$d of %2$d: %3$s</string>
+    <string name="collage_smaller">Smaller</string>
+    <string name="collage_bigger">Bigger</string>
+    <string name="collage_left">Move left</string>
+    <string name="collage_right">Move right</string>
+    <string name="collage_up">Move up</string>
+    <string name="collage_down">Move down</string>
+    <string name="collage_white">White</string>
+    <string name="collage_black">Black</string>
+    <string name="collage_grey">Grey</string>
+    <string name="collage_sand">Sand</string>
+    <string name="collage_blue">Light blue</string>
+    <string name="collage_pink">Pink</string>
+    <string name="collage_green">Green</string>
+    <string name="collage_leave">Leave the collage?</string>
+    <string name="collage_leave_text">The collage hasn\'t been saved. Your photos stay as they are.</string>
+    <string name="collage_leave_action">Leave</string>
+</resources>

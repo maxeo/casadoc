@@ -52,10 +52,10 @@ private val NewFile.icon get() = when (this) {
 /** Il nome proposto, con la data di oggi. */
 internal fun baseName(kind: NewFile) = tr(kind.proposal, longDay(LocalDate.now().toString()))
 
-/** Che cosa creare, e poi come si chiama; [propose] aggiusta il nome proposto (per esempio se è già preso), con [start] si è già scelto che cosa, con [onFolder] c'è anche la cartella. */
+/** Che cosa creare, e poi come si chiama; [propose] aggiusta il nome proposto (per esempio se è già preso), con [start] si è già scelto che cosa, con [onFolder] c'è anche la cartella e con [onCollage] il collage. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NewFileSheet(title: String, kinds: List<NewFile>, onDismiss: () -> Unit, propose: (String) -> String = { it }, start: NewFile? = null, onFolder: (() -> Unit)? = null, onCreate: (NewFile, String) -> Unit) {
+fun NewFileSheet(title: String, kinds: List<NewFile>, onDismiss: () -> Unit, propose: (String) -> String = { it }, start: NewFile? = null, onFolder: (() -> Unit)? = null, onCollage: (() -> Unit)? = null, onCreate: (NewFile, String) -> Unit) {
     var chosen by rememberSaveable { mutableStateOf(start) }
     var more by rememberSaveable { mutableStateOf(false) }
     val kind = chosen
@@ -78,6 +78,11 @@ fun NewFileSheet(title: String, kinds: List<NewFile>, onDismiss: () -> Unit, pro
             if (note) SpecialFolderCard(NewFile.NOTES.icon, stringResource(R.string.edit_note), stringResource(R.string.edit_note_detail), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), true, lines = 6) { pick(NewFile.NOTES) }
             val (others, main) = kinds.filter { it != NewFile.NOTES }.partition { note && it.plain }
             for (k in if (more) main + others else main) SheetRow(k.icon, stringResource(k.title), stringResource(k.detail)) { pick(k) }
+            // non è un tipo di file: prima si scelgono le foto
+            if (onCollage != null) SheetRow(Icons.Grid, stringResource(R.string.collage_title), stringResource(R.string.collage_new_detail)) {
+                onDismiss()
+                onCollage()
+            }
             if (others.isNotEmpty() && !more) SheetRow(Icons.File, stringResource(R.string.edit_other_kinds), stringResource(R.string.edit_other_kinds_detail)) { more = true }
         }
     } else {
