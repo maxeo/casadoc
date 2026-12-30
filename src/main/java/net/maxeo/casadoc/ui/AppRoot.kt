@@ -172,6 +172,12 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     }
     val save = rememberSavePlace(SaveAction.COPY) { model.saveTo(it) }
     CameraLauncher(model)
+    // chiuso un file arrivato da un'altra app, si rivede quella: qui resta tutto com'è, audio compreso. Dopo che il visore se n'è andato
+    LaunchedEffect(model.stepAside) {
+        if (!model.stepAside) return@LaunchedEffect
+        model.stepAside = false
+        (context as? android.app.Activity)?.moveTaskToBack(true)
+    }
     // aprendo un file da un'altra app si vede quello: la modifica rimasta a metà aspetta
     LaunchedEffect(Unit) { if ((context as? android.app.Activity)?.intent?.action in listOf(null, Intent.ACTION_MAIN)) model.photoEditor.restore() }
     val camera = model.camera.request?.takeIf { it.step == CameraStep.LIVE || it.step == CameraStep.REVIEW }

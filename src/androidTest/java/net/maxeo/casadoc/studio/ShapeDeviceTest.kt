@@ -8,6 +8,14 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
+import androidx.media3.common.MediaItem
+import androidx.media3.effect.Presentation
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.Effects
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.Transformer
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import net.maxeo.casadoc.files.Progress
@@ -25,6 +33,7 @@ import net.maxeo.casadoc.video.SecondView
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoShape
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -60,13 +69,16 @@ class ShapeDeviceTest {
     private val video by lazy { export(VideoProject("base", "base", listOf(Clip("a", photo, 0, s, still = true))), "angoli-base") }
 
     /** La ripresa come quella di un telefono in piedi: stessi pixel, con scritto di girarli di 90 gradi. */
-    private val phone by lazy {
-        File(out, "angoli-telefono.mp4").also { to ->
-            val from = MediaExtractor().apply { setDataSource(video.path) }
+    private val phone by lazy { hinted(video, "angoli-telefono", 90) }
+
+    /** Gli stessi pixel di [source], con scritto di girarli di [turn] gradi. */
+    private fun hinted(source: File, name: String, turn: Int): File {
+        return File(out, "$name.mp4").also { to ->
+            val from = MediaExtractor().apply { setDataSource(source.path) }
             val muxer = MediaMuxer(to.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             val track = (0 until from.trackCount).first { from.getTrackFormat(it).getString("mime").orEmpty().startsWith("video/") }
             from.selectTrack(track)
-            muxer.setOrientationHint(90)
+            muxer.setOrientationHint(turn)
             val made = muxer.addTrack(from.getTrackFormat(track))
             muxer.start()
             val buffer = ByteBuffer.allocate(1 shl 22)
@@ -162,6 +174,34 @@ class ShapeDeviceTest {
             }
             check("seconda", second)
             check("traccia", over)
+        }
+    }
+
+    /** Ricomprime [from], più piccolo se no si copierebbe, lasciando i pixel come si vedono: di solito un video in piedi si scrive coricato, con scritto di girarlo. */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private fun portrait(from: File, to: File) {
+        val done = java.util.concurrent.CountDownLatch(1)
+        var problem: Exception? = null
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val item = EditedMediaItem.Builder(MediaItem.fromUri(android.net.Uri.fromFile(from))).setRemoveAudio(true).build()
+            Transformer.Builder(context).setPortraitEncodingEnabled(true).setVideoMimeType("video/avc").addListener(object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, result: ExportResult) = done.countDown()
+                override fun onError(composition: Composition, result: ExportResult, exception: ExportException) { problem = exception; done.countDown() }
+            }).build().start(item.buildUpon().setEffects(Effects(emptyList(), listOf(Presentation.createForHeight(480)))).build(), to.path)
+        }
+        assertTrue(done.await(60, java.util.concurrent.TimeUnit.SECONDS))
+        problem?.let { throw it }
+    }
+
+    /** Pixel in piedi con scritto di girarli: chi taglia può ritrovarseli già girati nella copia, e va bene lo stesso. */
+    @Test fun unTaglioDiPixelInPiediDaGirare() {
+        val turned = export(VideoProject("x", "x", listOf(Clip("a", photo, 0, 2 * s, still = true, pose = Pose(90)))), "in-piedi-girato")
+        val upright = File(out, "in-piedi.mp4").also { portrait(turned, it) }
+        assertEquals("i pixel sono in piedi", 270 to 480, MediaExtractor().run { setDataSource(upright.path); getTrackFormat(0).let { it.getInteger("width") to it.getInteger("height") }.also { release() } })
+        for (turn in listOf(90, 270)) {
+            val made = frame(export(VideoProject("x", "x", listOf(Clip("a", hinted(upright, "in-piedi-$turn", turn), 300_000, 1_500_000))), "taglio-$turn"))
+            assertTrue("$turn: ${made.width}×${made.height}", made.width > made.height)
+            assertEquals("$turn", if (turn == 270) plain else plain.reversed(), corners(made))
         }
     }
 

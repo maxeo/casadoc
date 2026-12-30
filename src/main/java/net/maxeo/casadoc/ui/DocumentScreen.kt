@@ -240,7 +240,8 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
         val pdf = d.manifest.attachments.firstOrNull { it.id == shown && open.attachments[it.id] == FileKind.PDF }
         val other = d.manifest.attachments.firstOrNull { it.id == shown && (open.attachments[it.id] ?: FileKind.OTHER) !in setOf(FileKind.PDF, FileKind.OTHER) && it !in media }
         val save = LocalSave.current
-        LaunchedEffect(shown) { if (shown == null) model.inner.clear() }
+        // non quello arrivato da un'altra app: sta sopra il documento, e deve restarci anche se la schermata si ricrea
+        LaunchedEffect(shown) { if (shown == null) model.inner.removeAll { !it.fromOutside } }
         LaunchedEffect(model.pendingView, d) {
             val wanted = model.pendingView
             if (d.manifest.attachments.any { it.id == wanted }) {
@@ -266,7 +267,7 @@ private fun NotesScreen(model: AppViewModel, session: DocumentSession, open: Ope
                 if (d.canEdit && session.editor == null) add(MenuAction(Icons.Clip, stringResource(R.string.document_add_to_attachments)) { model.attachInner(d.id, x) })
                 add(MenuAction(Icons.Save, stringResource(R.string.common_copy_to)) { save(d.id, x.option) })
                 if (ShareOptions.canOpen(x.item)) add(MenuAction(Icons.Open, stringResource(R.string.common_open_with_other_app)) { model.openWithOtherApp(x.option) })
-            }, { model.share(x.option) }) { model.inner.remove(x) }
+            }, { model.share(x.option) }) { model.closeViewer(x) }
         }
         ItemDialogs(session)
     }
