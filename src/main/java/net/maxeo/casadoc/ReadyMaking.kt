@@ -86,6 +86,7 @@ class ReadyMaking(private val model: AppViewModel) {
     private var reading: Job? = null
     private var making: Job? = null
     private var listening: Job? = null
+    private var saving: Job? = null
     private var holding: AutoCloseable? = null
 
     /** Comincia coi file scelti. */
@@ -222,8 +223,9 @@ class ReadyMaking(private val model: AppViewModel) {
     fun edit() {
         val s = session ?: return
         val project = s.project ?: return
-        if (making?.isActive == true) return
-        model.task {
+        // due tocchi di fila non fanno due progetti
+        if (making?.isActive == true || saving?.isActive == true) return
+        saving = model.task {
             val saved = model.videoEditor.writing { model.studio.projects.save(project.copy(id = VideoProjects.newId())) } ?: return@task
             close()
             model.studio.open = saved.id
