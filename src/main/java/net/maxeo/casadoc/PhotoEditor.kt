@@ -287,6 +287,12 @@ class PhotoEditor(private val model: AppViewModel) {
         }
     }
 
+    /** Un'immagine a livelli messa insieme adesso, come il collage: [make] ne scrive i punti, [opened] quando è aperta. */
+    fun open(title: String, origin: PhotoPlace, make: (PixelStore, Progress) -> PhotoProject, opened: () -> Unit) = ready {
+        begin(UiText(R.string.retouch_opening), copy = false) { store, _, progress -> make(store, progress) to DraftInfo(title, origin, changed = true) }
+        opening?.invokeOnCompletion { if (session != null) opened() }
+    }
+
     /** Apre [target], foto semplice o coi livelli, e appena è aperta ci mette sopra le immagini [with]. */
     fun openAdding(target: RetouchTarget, with: List<Uri>) {
         if (SaveFormat.ofLayers(target.file) != null) open(target, with)

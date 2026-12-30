@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_title">拼图</string>
+    <string name="collage_new_detail">将 2 到 9 张照片拼成一张</string>
+    <string name="collage_too_few">拼图至少需要 2 张照片。</string>
+    <string name="collage_lost_all">这些照片无法打开：%1$s。拼图至少需要 2 张。</string>
+    <string name="collage_lost">这些照片无法打开：%1$s。拼图将使用其他照片。</string>
+    <string name="collage_too_many">只使用前 %1$d 张照片。</string>
+    <string name="collage_name">拼图 %1$s</string>
+    <string name="collage_background">背景</string>
+    <string name="collage_photo">照片 %1$d</string>
+    <string name="collage_saved">拼图已保存</string>
+    <string name="collage_hint">点按照片即可移动或放大。</string>
+    <string name="collage_layout">版式</string>
+    <string name="collage_layout_of">版式 %1$d/%2$d</string>
+    <string name="collage_shape">形状</string>
+    <string name="collage_square">正方形</string>
+    <string name="collage_portrait">竖向</string>
+    <string name="collage_landscape">横向</string>
+    <string name="collage_gap">照片间距</string>
+    <string name="collage_corners">圆角</string>
+    <string name="collage_color">背景颜色</string>
+    <string name="collage_edit">在照片编辑器中继续</string>
+    <string name="collage_photo_of">照片 %1$d/%2$d：%3$s</string>
+    <string name="collage_smaller">缩小</string>
+    <string name="collage_bigger">放大</string>
+    <string name="collage_left">左移</string>
+    <string name="collage_right">右移</string>
+    <string name="collage_up">上移</string>
+    <string name="collage_down">下移</string>
+    <string name="collage_white">白色</string>
+    <string name="collage_black">黑色</string>
+    <string name="collage_grey">灰色</string>
+    <string name="collage_sand">沙色</string>
+    <string name="collage_blue">浅蓝色</string>
+    <string name="collage_pink">粉色</string>
+    <string name="collage_green">绿色</string>
+    <string name="collage_leave">要离开拼图吗？</string>
+    <string name="collage_leave_text">拼图尚未保存。您的照片保持原样。</string>
+    <string name="collage_leave_action">离开</string>
+</resources>

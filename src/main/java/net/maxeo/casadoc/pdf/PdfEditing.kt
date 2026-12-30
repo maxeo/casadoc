@@ -10,7 +10,11 @@ import com.tom_roush.pdfbox.pdmodel.graphics.blend.BlendMode
 import com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
 import com.tom_roush.pdfbox.util.Matrix
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.content.content
+import net.maxeo.casadoc.content.head
 import net.maxeo.casadoc.format.CasadocException
+import net.maxeo.casadoc.format.CasadocFormat
+import net.maxeo.casadoc.format.FileTypes
 import net.maxeo.casadoc.l10n.UiText
 import java.io.File
 import java.io.IOException
@@ -22,6 +26,7 @@ object PdfEditing {
 
     /** Un PDF da cambiare, che resta protetto com'era; non si toccano quelli che non lo permettono e quelli firmati, che perderebbero la firma. */
     internal fun open(source: File, temporaries: File, password: String): PDDocument {
+        if (CasadocFormat.isSignedPdf(source.content().head(FileTypes.HEAD))) throw CasadocException(UiText(R.string.pdf_signed))
         val pdf = PDDocument.load(source, password, MemoryUsageSetting.setupTempFileOnly().setTempDir(temporaries))
         val problem = if (!pdf.currentAccessPermission.canModify()) R.string.pdftools_owner_needed else if (pdf.signatureDictionaries.isNotEmpty()) R.string.pdf_signed
         else return pdf.also(PdfProtection::keep)
