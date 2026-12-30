@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ready_title">制作视频</string>
+    <string name="ready_new_detail">用照片和视频，配上您的音乐</string>
+    <string name="ready_reading">正在查看照片和视频…第 %1$d 个，共 %2$d 个</string>
+    <string name="ready_again">换一版</string>
+    <string name="ready_music_title">音乐</string>
+    <string name="ready_music">选择音乐</string>
+    <string name="ready_music_remove">移除音乐</string>
+    <string name="ready_listening">正在听音乐…</string>
+    <string name="ready_length">时长</string>
+    <string name="ready_seconds">%1$d 秒</string>
+    <string name="ready_minutes">%1$d 分钟</string>
+    <string name="ready_order">顺序</string>
+    <string name="ready_order_chosen">按选择顺序</string>
+    <string name="ready_order_date">按日期</string>
+    <string name="ready_used">已使用的照片和视频：%1$d</string>
+    <string name="ready_left">因时长未放入：%1$d</string>
+    <string name="ready_alike">已去掉几乎相同的照片：%1$d</string>
+    <string name="ready_short">太短无法使用的视频：%1$d</string>
+    <string name="ready_lost">无法打开：%1$s</string>
+    <string name="ready_nothing">没有可以制作视频的内容。</string>
+    <string name="ready_too_many">只使用前 %1$d 个照片和视频。</string>
+    <string name="ready_leave">不保留这个视频就退出？</string>
+    <string name="ready_leave_text">视频没有保存。您的照片和视频保持原样。</string>
+    <string name="ready_leave_action">退出</string>
+</resources>

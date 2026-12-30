@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ready_title">동영상 만들기</string>
+    <string name="ready_new_detail">사진과 동영상에 음악을 더해서</string>
+    <string name="ready_reading">사진과 동영상 확인 중… %2$d개 중 %1$d개</string>
+    <string name="ready_again">다시 만들기</string>
+    <string name="ready_music_title">음악</string>
+    <string name="ready_music">음악 선택</string>
+    <string name="ready_music_remove">음악 빼기</string>
+    <string name="ready_listening">음악 듣는 중…</string>
+    <string name="ready_length">길이</string>
+    <string name="ready_seconds">%1$d초</string>
+    <string name="ready_minutes">%1$d분</string>
+    <string name="ready_order">순서</string>
+    <string name="ready_order_chosen">선택한 순서</string>
+    <string name="ready_order_date">날짜순</string>
+    <string name="ready_used">사용한 사진과 동영상: %1$d개</string>
+    <string name="ready_left">길이에 맞추려고 뺀 항목: %1$d개</string>
+    <string name="ready_alike">거의 같은 사진 제외: %1$d개</string>
+    <string name="ready_short">너무 짧은 동영상: %1$d개</string>
+    <string name="ready_lost">열 수 없음: %1$s</string>
+    <string name="ready_nothing">동영상을 만들 수 있는 항목이 없습니다.</string>
+    <string name="ready_too_many">처음 %1$d개만 사용합니다.</string>
+    <string name="ready_leave">이 동영상 없이 나갈까요?</string>
+    <string name="ready_leave_text">동영상을 저장하지 않았습니다. 사진과 동영상은 그대로입니다.</string>
+    <string name="ready_leave_action">나가기</string>
+</resources>

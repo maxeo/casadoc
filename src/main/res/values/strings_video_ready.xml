@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ready_title">Create a video</string>
+    <string name="ready_new_detail">From photos and videos, with your music</string>
+    <string name="ready_reading">Looking at your photos and videos… %1$d of %2$d</string>
+    <string name="ready_again">Try another</string>
+    <string name="ready_music_title">Music</string>
+    <string name="ready_music">Choose the music</string>
+    <string name="ready_music_remove">Remove the music</string>
+    <string name="ready_listening">Listening to the music…</string>
+    <string name="ready_length">Length</string>
+    <string name="ready_seconds">%1$d s</string>
+    <string name="ready_minutes">%1$d min</string>
+    <string name="ready_order">Order</string>
+    <string name="ready_order_chosen">As chosen</string>
+    <string name="ready_order_date">By date</string>
+    <string name="ready_used">Photos and videos used: %1$d</string>
+    <string name="ready_left">Left out to fit the length: %1$d</string>
+    <string name="ready_alike">Nearly identical photos left out: %1$d</string>
+    <string name="ready_short">Videos too short to use: %1$d</string>
+    <string name="ready_lost">Can\'t be opened: %1$s</string>
+    <string name="ready_nothing">There is nothing to make a video with.</string>
+    <string name="ready_too_many">Only the first %1$d photos and videos are used.</string>
+    <string name="ready_leave">Leave without this video?</string>
+    <string name="ready_leave_text">The video hasn\'t been kept. Your photos and videos stay as they are.</string>
+    <string name="ready_leave_action">Leave</string>
+</resources>
