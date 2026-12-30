@@ -40,6 +40,7 @@ The section of a version becomes the notes of its GitHub release.
 - In the book reader, with large text on a narrow screen, how much of the book you have read no longer wraps at every letter
 - With large text on a narrow screen, the titles of “Hide data”, “Collage” and photo editing are no longer cut to a few letters: the buttons go below them
 - Sharing a folder of an archive with more files than are shown now says that not everything is included, as extracting already did
+- “Cut out”: if the app was closed just after its file had finished downloading, the file is no longer downloaded again
 
 ## 0.4.13
 
