@@ -152,6 +152,8 @@ class FrameEditTest : SmokeBase() {
         // un passo solo, avanti e indietro
         main { s.undo() }
         assertEquals(before.clips, s.project.clips)
+        app.made.tidy()
+        assertTrue("annullando può servire ancora", patch.file.isFile)
         main { s.redo() }
         assertEquals(listOf(patch), s.project.clips[0].patches)
 
@@ -181,6 +183,7 @@ class FrameEditTest : SmokeBase() {
         screen.press(screen.text(R.string.video_frame_number, 1))
         screen.press(R.string.video_frame_remove)
         screen.wait("tolto") { true.takeIf { s.project.clips == before.clips } }
+        screen.wait("il montaggio salvato") { true.takeIf { s.saved } }
         main { model.videoEditor.close() }
         screen.wait("l'editor chiuso") { true.takeIf { model.videoEditor.session == null } }
         app.made.tidy()

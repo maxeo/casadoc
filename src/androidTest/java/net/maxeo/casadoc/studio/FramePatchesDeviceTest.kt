@@ -205,7 +205,9 @@ class FramePatchesDeviceTest {
                 assertTrue("$name: a $t cambiano $n punti in più", n < b.width * b.height / 1000)
             }
             Log.i("PatchesTest", "$name: ritocco su $on fotogrammi di ${with.size}")
-            assertTrue("$name $on", abs(on - 15) <= 2)
+            // rallentato ha meno fotogrammi al secondo
+            val half = (with.size * 500_000 / p.length).toInt()
+            assertTrue("$name $on di $half", abs(on - half) <= 2)
         }
     }
 
