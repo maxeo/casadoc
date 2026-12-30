@@ -214,6 +214,8 @@ class FrameEditTest : SmokeBase() {
         shot("colore")
         main { model.videoEditor.close() }
         screen.wait("l'editor chiuso") { true.takeIf { model.videoEditor.session == null } }
+        // chiuso e riaperto prima che lo schermo si ridisegni, lo stesso montaggio non si riapre: a mano non si può
+        screen.find(tag)
         val t = show(model.studio.projects.load(projects[0])!!)
         invert()
         screen.press(R.string.video_frame_keep)
