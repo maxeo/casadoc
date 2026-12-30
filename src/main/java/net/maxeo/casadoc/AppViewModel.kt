@@ -190,7 +190,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         (pdfTools.merge?.pieces.orEmpty().map { it.file } + listOfNotNull(pdfTools.use?.file)).mapNotNull(library::idOf) +
         // il libro aperto nel lettore, se sta in Documenti
         listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item }) +
-        collage.session?.photos.orEmpty().mapNotNull { library.idOf(it.file) }
+        collage.session?.photos.orEmpty().mapNotNull { library.idOf(it.file) } + ready.session?.files.orEmpty().mapNotNull(library::idOf)
 
     /** Le voci che non si tolgono da sotto le mani: quelle sullo schermo e il progetto che si sta montando. */
     val inHand: () -> List<String> = { shown() + listOfNotNull(studio.open) }
@@ -201,7 +201,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** Lascia quello che è chiuso e torna al resto dell'app; falso se si perderebbe qualcosa di non salvato. */
     val canLeave get() = editing.session == null && office.session == null && pdfEdit == null && pdfFill == null && photoPdf.name == null && conflict == null &&
         // un collage con foto di Documenti non si butta: prima si sblocca
-        collage.session?.photos.orEmpty().none { library.idOf(it.file) != null }
+        collage.session?.photos.orEmpty().none { library.idOf(it.file) != null } && ready.session?.files.orEmpty().none { library.idOf(it) != null }
 
     fun leave() {
         lock.giveUp()
@@ -348,6 +348,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         hiding.release()
         locks.closeAll()
         vault.dispose()
+        ready.close()
         videoEditor.release()
     }
 
@@ -496,6 +497,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val retouching = Retouching(this)
     val hiding = Hiding(this)
     val collage = CollageMaking(this, saved)
+    val ready = ReadyMaking(this)
     val photoEditor = PhotoEditor(this)
     val improving = Improving(this)
     val cutouts = Cutouts(this)
@@ -510,7 +512,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val samples = SampleFiles(this)
 
     /** Si sta modificando o preparando qualcosa che andando altrove si perderebbe. */
-    val busy get() = pdfEdit != null || pdfFill != null || editing.session != null || office.session != null || photoPdf.name != null || templates.place != null || converting.files != null || photoEditor.session != null || collage.session != null
+    val busy get() = pdfEdit != null || pdfFill != null || editing.session != null || office.session != null || photoPdf.name != null || templates.place != null || converting.files != null || photoEditor.session != null || collage.session != null || ready.session != null
 
     /** Come [busy], ma una foto a livelli già salvata si può lasciare. */
     val engaged get() = busy && !(photoEditor.session != null && !photoEditor.unsaved && pdfEdit == null && pdfFill == null && editing.session == null && office.session == null && photoPdf.name == null && templates.place == null && converting.files == null)

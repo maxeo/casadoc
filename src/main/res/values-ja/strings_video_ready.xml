@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ready_title">動画を作る</string>
+    <string name="ready_new_detail">写真と動画に、好きな音楽を付けて</string>
+    <string name="ready_reading">写真と動画を確認中… %2$d件中%1$d件</string>
+    <string name="ready_again">作り直す</string>
+    <string name="ready_music_title">音楽</string>
+    <string name="ready_music">音楽を選ぶ</string>
+    <string name="ready_music_remove">音楽を外す</string>
+    <string name="ready_listening">音楽を確認中…</string>
+    <string name="ready_length">長さ</string>
+    <string name="ready_seconds">%1$d秒</string>
+    <string name="ready_minutes">%1$d分</string>
+    <string name="ready_order">順番</string>
+    <string name="ready_order_chosen">選んだ順</string>
+    <string name="ready_order_date">日付順</string>
+    <string name="ready_used">使った写真と動画：%1$d件</string>
+    <string name="ready_left">長さに入りきらず外したもの：%1$d件</string>
+    <string name="ready_alike">ほぼ同じ写真を外しました：%1$d件</string>
+    <string name="ready_short">短すぎて使えない動画：%1$d件</string>
+    <string name="ready_lost">開けません：%1$s</string>
+    <string name="ready_nothing">動画を作れる素材がありません。</string>
+    <string name="ready_too_many">最初の%1$d件だけを使います。</string>
+    <string name="ready_leave">この動画を残さずに閉じますか？</string>
+    <string name="ready_leave_text">動画は保存されていません。写真と動画はそのままです。</string>
+    <string name="ready_leave_action">閉じる</string>
+</resources>
