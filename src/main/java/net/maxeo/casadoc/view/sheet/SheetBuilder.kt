@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.view.sheet
 
+import java.util.BitSet
+
 /**
  * Raccoglie le celle di un foglio mentre si legge il file. Conviene darle in ordine (righe, poi colonne), ma non è obbligatorio; una
  * cella data due volte vale l'ultima. Lo stile è l'indice in [styles]. Righe e colonne si contano da 1, le misure sono in pixel.
@@ -28,6 +30,9 @@ class SheetBuilder(private val styles: List<CellStyle> = listOf(CellStyle.DEFAUL
     private var values = DoubleArray(1024)
     private val texts = ArrayList<String>()
 
+    // i testi che per ora sono solo il numero di un testo condiviso
+    private val pending = Ints()
+
     // un pezzo di riga: comincia quando la riga cambia, o quando le celle tornano indietro
     private val pieceRows = Ints()
     private val pieceStarts = Ints()
@@ -47,6 +52,20 @@ class SheetBuilder(private val styles: List<CellStyle> = listOf(CellStyle.DEFAUL
     fun boolean(row: Int, column: Int, value: Boolean, style: Int = 0) = add(row, column, CellKind.BOOLEAN, if (value) 1.0 else 0.0, style)
 
     fun text(row: Int, column: Int, text: String, style: Int = 0) = if (text.isEmpty()) blank(row, column, style) else addText(row, column, CellKind.TEXT, text, style)
+
+    /** Un testo condiviso di cui si sa per ora solo il numero: il testo lo mette [resolveShared], prima di [build]. */
+    fun shared(row: Int, column: Int, number: Int, style: Int) {
+        pending += texts.size
+        addText(row, column, CellKind.TEXT, number.toString(), style)
+    }
+
+    /** I numeri dei testi ancora da mettere. */
+    fun sharedUsed(): BitSet = BitSet().also { used -> for (i in pending.toArray()) used.set(texts[i].toInt()) }
+
+    fun resolveShared(text: (Int) -> String?) {
+        for (i in pending.toArray()) texts[i] = text(texts[i].toInt()).orEmpty()
+        pending.clear()
+    }
 
     /** Un errore di calcolo: `#DIV/0!`. */
     fun error(row: Int, column: Int, code: String, style: Int = 0) = addText(row, column, CellKind.ERROR, code, style)

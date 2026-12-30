@@ -4,6 +4,7 @@ The section of a version becomes the notes of its GitHub release.
 
 ## 0.4.14
 
+- Very large Excel sheets are no longer cut: they are split into parts you pick at the bottom, so every row can be seen
 - PDFs use much less memory: pages are drawn as sharp as the screen needs, stay sharp at any zoom, and very long documents open without waiting
 - Taking the pages of a PDF with the camera you can now pick an effect: Clean, Greys, Black and white or Vivid colors. The photo is kept as you took it, so you can change or remove the effect later from the pages, where “Document” is now called “Clean”
 - In the video editor, a photo of the montage opens in the advanced photo editor: select it, then “Edit” and “Open in the photo editor”. “Done” takes you back to the montage with the photo changed, only in that clip. Texts, drawings and layers stay editable the next time you open it, and “Back to the original” removes every change
