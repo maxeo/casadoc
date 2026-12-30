@@ -1,12 +1,12 @@
 package net.maxeo.casadoc.camera
 
-import android.media.MediaScannerConnection
 import java.io.File
 import java.util.UUID
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
+import net.maxeo.casadoc.files.MediaScan
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.ui.edit.baseName
@@ -41,7 +41,7 @@ internal class Snapshots(private val app: CasadocApp, private val place: NewPlac
             val name = baseName(NewFile.PHOTO)
             val landed = mutableListOf(land(app, made.file, name, place))
             if (made.filtered && both) landed += land(app, shot, plainName(name), place)
-            if (null in landed) app.changed() else MediaScannerConnection.scanFile(app, landed.mapNotNull { it?.path }.toTypedArray(), null, null)
+            if (null in landed) app.changed() else MediaScan.scan(app, landed.mapNotNull { it?.path }.toTypedArray())
             return made.filtered || filter == null
         } finally {
             ready.delete()

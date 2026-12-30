@@ -29,6 +29,13 @@ class PdfWindowsTest {
         }
     }
 
+    @Test fun `pdfbox si usa solo dove resta un terzo della memoria`() {
+        for ((memory, most) in listOf(96 to 2000, 128 to 2000, 192 to 6640, 256 to 14_090, 512 to 43_900)) {
+            assertTrue("$most pagine con $memory MB", PdfWindows.fits(most, memory.toLong() shl 20))
+            assertFalse("oltre $most pagine con $memory MB", PdfWindows.fits(most + 100, memory.toLong() shl 20))
+        }
+    }
+
     @Test fun `la ricerca parte dalla pagina che si guarda e torna in cima`() {
         assertEquals(listOf(200..269, 270..299, 0..69, 70..139, 140..199), PdfSearch.parts(200, 300, 70))
     }

@@ -7,7 +7,6 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
-import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -21,6 +20,7 @@ import net.maxeo.casadoc.files.Category
 import net.maxeo.casadoc.files.FileEntry
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.FileTree
+import net.maxeo.casadoc.files.MediaScan
 import net.maxeo.casadoc.files.Renames
 import net.maxeo.casadoc.files.SortBy
 import net.maxeo.casadoc.files.SortOrder
@@ -228,7 +228,7 @@ class PhoneStorage(private val context: Context) {
             val missing = files.filter { it !in known }
             if (missing.isEmpty()) return known
             val left = CountDownLatch(missing.size)
-            MediaScannerConnection.scanFile(context, missing.map { it.path }.toTypedArray(), null) { _, _ -> left.countDown() }
+            MediaScan.scan(context, missing.map { it.path }.toTypedArray()) { _, _ -> left.countDown() }
             left.await(SCAN_SECONDS, TimeUnit.SECONDS)
             return known + indexed(missing)
         }
@@ -301,7 +301,7 @@ class PhoneStorage(private val context: Context) {
     /** Fa rileggere [changed] a Foto, Galleria e alle altre app: vale anche per quello che non c'è più. */
     fun scan(changed: Collection<File>) {
         val paths = changed.filter { !Trash.owns(it) }.map { it.path }
-        if (paths.isNotEmpty()) MediaScannerConnection.scanFile(context, paths.toTypedArray(), null, null)
+        if (paths.isNotEmpty()) MediaScan.scan(context, paths.toTypedArray())
     }
 
     private companion object {

@@ -27,9 +27,10 @@ import java.io.InputStream
 
 /** Fogli Excel (xlsx). */
 object ExcelReader {
-    fun open(file: File, name: String): PageSource = open(file.content(), name)
+    /** [split] divide in pezzi i fogli troppo grandi; chi modifica il file vuole invece un foglio per foglio. */
+    fun open(file: File, name: String, split: Boolean = true): PageSource = open(file.content(), name, split)
 
-    fun open(file: Content, name: String): PageSource = workbook(file).let { book ->
+    fun open(file: Content, name: String, split: Boolean = true): PageSource = workbook(file, split = split).let { book ->
         try {
             SheetPage(book)
         } catch (e: Throwable) {
@@ -38,12 +39,12 @@ object ExcelReader {
         }
     }
 
-    internal fun workbook(file: File, maxCells: Int = MemoryBudget.cells(Sheet.MAX_CELLS)): Workbook = workbook(file.content(), maxCells)
+    internal fun workbook(file: File, maxCells: Int = MemoryBudget.cells(Sheet.MAX_CELLS), split: Boolean = false): Workbook = workbook(file.content(), maxCells, split)
 
-    internal fun workbook(file: Content, maxCells: Int = MemoryBudget.cells(Sheet.MAX_CELLS)): Workbook {
+    internal fun workbook(file: Content, maxCells: Int = MemoryBudget.cells(Sheet.MAX_CELLS), split: Boolean = false): Workbook {
         val pack = OfficePackage.open(file)
         return try {
-            ExcelPackage(pack, maxCells).workbook()
+            ExcelPackage(pack, maxCells, split).workbook()
         } catch (e: Throwable) {
             pack.close()
             throw e
@@ -61,11 +62,19 @@ internal fun worksheets(pack: OfficePackage, main: String, root: XmlNode): List<
 }
 
 /** Il pacchetto di un xlsx: all'apertura si leggono solo elenco dei fogli e stili, il resto quando si guarda un foglio. */
-private class ExcelPackage(private val pack: OfficePackage, private val maxCells: Int) {
+private class ExcelPackage(private val pack: OfficePackage, private val maxCells: Int, private val split: Boolean) {
     private val main = pack.related("", "officeDocument") ?: "xl/workbook.xml"
     private var date1904 = false
     private val styles by lazy(LazyThreadSafetyMode.NONE) { ExcelStyles(related("styles"), ExcelColors(related("theme"))) }
-    private val strings by lazy(LazyThreadSafetyMode.NONE) { pack.related(main, "sharedStrings")?.let(pack::open)?.use(::readStrings).orEmpty() }
+    // tutti in memoria finché non sono troppi: oltre, ogni foglio si prende i suoi
+    private val stringsPart by lazy(LazyThreadSafetyMode.NONE) { pack.related(main, "sharedStrings") }
+    private val strings: List<String>? by lazy(LazyThreadSafetyMode.NONE) {
+        val input = stringsPart?.let(pack::open) ?: return@lazy emptyList<String>()
+        input.use(::allStrings)
+    }
+
+    /** Quello che diventa un foglio della cartella: tutto il foglio [part], o il suo pezzo [piece] secondo il taglio [cut]. */
+    private class Entry(val part: String, val cut: Cut? = null, val piece: Int = 0)
 
     // senza OfficePackage.xml, che terrebbe in memoria l'albero degli stili anche dopo averlo letto
     private fun related(type: String): XmlNode? = pack.related(main, type)?.let(::tree)
@@ -77,7 +86,7 @@ private class ExcelPackage(private val pack: OfficePackage, private val maxCells
         val sheets = worksheets(pack, main, root)
         if (sheets.isEmpty()) throw UnreadableException(tr(R.string.office_no_sheets))
         val names = ArrayList<String>()
-        val parts = ArrayList<String>()
+        val entries = ArrayList<Entry>()
         val warnings = ArrayList<String>()
         for (s in sheets) {
             if (s.hidden) continue
@@ -85,53 +94,97 @@ private class ExcelPackage(private val pack: OfficePackage, private val maxCells
                 warnings += tr(R.string.office_not_a_worksheet, s.name)
                 continue
             }
+            val cut = tooLong(s.part)
+            if (cut != null && split && cut.pieces.size > 1) {
+                cut.pieces.forEachIndexed { n, p ->
+                    names += "${s.name} · ${tr(R.string.office_rows, Formats.number(p.first.toLong()), Formats.number(p.last.toLong()))}"
+                    entries += Entry(s.part, cut, n)
+                }
+                warnings += tr(R.string.office_sheet_split, s.name, cut.pieces.size)
+                continue
+            }
             names += s.name
-            parts += s.part
-            if (isTooLong(s.part)) warnings += tr(R.string.office_sheet_too_large, s.name, Formats.number(maxCells.toLong()))
+            entries += Entry(s.part)
+            if (cut != null) warnings += tr(R.string.office_sheet_too_large, s.name, Formats.number(maxCells.toLong()))
         }
         val hidden = sheets.count { it.hidden }
         if (names.isEmpty()) throw UnreadableException(tr(R.string.office_only_hidden_or_unsupported))
         if (hidden > 0) warnings += trCount(R.plurals.office_hidden_sheets, hidden, hidden)
-        if (parts.any(::hasPictures)) warnings += tr(R.string.office_pictures_not_shown)
+        if (entries.map { it.part }.distinct().any(::hasPictures)) warnings += tr(R.string.office_pictures_not_shown)
         date1904 = root.child("workbookPr")?.bool("date1904") == true
-        return Workbook(names, date1904, warnings, pack) { read(parts[it]) }
+        return Workbook(names, date1904, warnings, pack) { read(entries[it]) }
     }
 
     private fun hasPictures(part: String) = pack.relationships(part).any { drawing -> drawing.type == "drawing" && pack.relationships(drawing.target).any { it.type in PICTURES } }
 
     // l'avviso si dà all'apertura, quando i fogli non sono ancora letti: di quelli che potrebbero passare il limite si contano le celle
-    private fun isTooLong(part: String): Boolean = pack.size(part) / MIN_CELL_BYTES > maxCells && pack.open(part)!!.use { countCells(it, maxCells) } > maxCells
+    private fun tooLong(part: String): Cut? = if (pack.size(part) / MIN_CELL_BYTES <= maxCells) null else pack.open(part)!!.use { cut(it, maxCells) }.takeIf { it.cells > maxCells }
 
-    private fun read(part: String): Sheet {
+    private fun read(entry: Entry): Sheet {
+        val part = entry.part
         val relations = pack.relationships(part).associateBy { it.id }
         val builder = SheetBuilder(styles.cells)
-        ExcelSheetHandler(builder, strings, styles, date1904, maxCells) { relations[it] }.read(pack.open(part)!!)
-        for (r in relations.values) if (!r.external) readExtra(r, builder)
+        val tables = relations.values.filter { it.type == "table" && !it.external }.take(MAX_TABLES).mapNotNull { tree(it.target) }
+        val cut = entry.cut
+        // la prima riga torna in testa agli altri pezzi se è un'intestazione: bloccata in alto, o di una tabella
+        val header = cut != null && entry.piece > 0 && cut.firstRow == 1 && (cut.frozen || tables.any(::headerOnTop))
+        val window = cut?.let { window(it, entry.piece, header) }
+        if (window != null) {
+            builder.rowShift = window.shift
+            builder.repeatsHeader = header
+        }
+        val input = { if (cut == null) pack.open(part)!! else PartsStream(pack.open(part)!!, cut.ranges(entry.piece, header)) }
+        // un pezzo ha le sue celle, contate: il limite serve solo a una riga senza fine
+        val limit = if (cut == null) maxCells else maxOf(maxCells, Sheet.MAX_COLUMNS)
+        val texts = strings
+        val before = cut?.pieces?.get(entry.piece)?.before ?: 0
+        try {
+            ExcelSheetHandler(builder, texts, styles, date1904, limit, window, before, if (header) 1 else 0) { relations[it] }.read(input())
+        } catch (e: UnreadableException) {
+            // di un file tagliato a metà resta quello che c'è
+            if (cut == null || cut.tail >= 0 || builder.cellCount == 0) throw e
+            builder.truncated = true
+        }
+        if (texts == null) resolveStrings(builder)
+        for (table in tables) readTable(table, builder, window)
+        for (r in relations.values) if (!r.external) readExtra(r, builder, window)
         return builder.build()
     }
 
-    private fun readExtra(r: Relationship, builder: SheetBuilder) {
+    private fun headerOnTop(table: XmlNode) = (table["headerRowCount"]?.toIntOrNull() ?: 1) > 0 && CellRange.parse(table["ref"])?.firstRow == 1
+
+    /** Con tantissimi testi condivisi si leggono solo quelli che il foglio ha richiamato, dopo averlo letto. */
+    private fun resolveStrings(builder: SheetBuilder) {
+        val used = builder.sharedUsed()
+        if (used.isEmpty) return
+        val found = HashMap<Int, String>(used.cardinality() * 4 / 3 + 1)
+        pack.open(stringsPart!!)!!.use { readStrings(it, used.length(), used::get) { n, text -> found[n] = text } }
+        builder.resolveShared(found::get)
+    }
+
+    private fun readExtra(r: Relationship, builder: SheetBuilder, window: Window?) {
         when (r.type) {
-            "table" -> if (builder.tables.size < MAX_TABLES) tree(r.target)?.let { readTable(it, builder) }
             "comments" -> tree(r.target)?.child("commentList")?.children("comment")?.forEach { c ->
-                val key = CellName.parse(c["ref"])
+                val key = window.key(CellName.parse(c["ref"]))
                 val text = c.child("text")?.descendants()?.filter { it.name == "t" }?.joinToString("") { it.text }.orEmpty().trim()
                 // delle conversazioni qui c'è solo un «aggiorna Excel»: vale il testo vero, letto prima o dopo
                 if (key >= 0 && text.isNotEmpty()) builder.notes.putIfAbsent(key, text)
             }
-            "threadedComment" -> tree(r.target)?.children("threadedComment")?.groupBy { CellName.parse(it["ref"]) }?.forEach { (key, all) ->
+            "threadedComment" -> tree(r.target)?.children("threadedComment")?.groupBy { window.key(CellName.parse(it["ref"])) }?.forEach { (key, all) ->
                 if (key >= 0) builder.notes[key] = all.mapNotNull { it.child("text")?.text }.joinToString("\n")
             }
         }
     }
 
-    private fun readTable(table: XmlNode, builder: SheetBuilder) {
-        val range = CellRange.parse(table["ref"]) ?: return
+    private fun readTable(table: XmlNode, builder: SheetBuilder, window: Window?) {
+        val whole = CellRange.parse(table["ref"]) ?: return
+        val range = if (window == null) whole else window.clip(whole) ?: return
         val look = table.child("tableStyleInfo")
         builder.tables += Table(
             range, styles.table(look?.get("name")),
-            headerRow = (table["headerRowCount"]?.toIntOrNull() ?: 1) > 0,
-            totalsRow = (table["totalsRowCount"]?.toIntOrNull() ?: 0) > 0,
+            // di una tabella tagliata l'intestazione sta solo nel pezzo dove comincia, i totali in quello dove finisce
+            headerRow = (table["headerRowCount"]?.toIntOrNull() ?: 1) > 0 && (window == null || window.local(whole.firstRow) > 0),
+            totalsRow = (table["totalsRowCount"]?.toIntOrNull() ?: 0) > 0 && (window == null || window.local(whole.lastRow) > 0),
             rowStripes = look?.bool("showRowStripes") == true,
             columnStripes = look?.bool("showColumnStripes") == true,
             firstColumn = look?.bool("showFirstColumn") == true,
@@ -149,37 +202,64 @@ private class ExcelPackage(private val pack: OfficePackage, private val maxCells
     }
 }
 
-/** I testi del file, che le celle richiamano per numero. */
-private fun readStrings(input: InputStream): List<String> {
+/** Oltre, i testi non si tengono tutti insieme in memoria. */
+internal const val MANY_STRINGS = 200_000
+
+/** Tutti i testi del file; null se sono più di [MANY_STRINGS]. */
+private fun allStrings(input: InputStream): List<String>? {
     val out = ArrayList<String>()
+    return if (readStrings(input, MANY_STRINGS, { true }) { _, text -> out += text }) out else null
+}
+
+/** I testi del file, che le celle richiamano per numero: dà a [found] quelli che [wanted] chiede, fino al numero [end]; falso se ce ne sono altri. */
+private fun readStrings(input: InputStream, end: Int, wanted: (Int) -> Boolean, found: (Int, String) -> Unit): Boolean {
     val text = StringBuilder()
-    Xml.read(input, object : DefaultHandler() {
-        private var inside = false
+    var number = 0
+    var more = false
+    try {
+        Xml.read(input, object : DefaultHandler() {
+            private var inside = false
 
-        // la pronuncia dei testi giapponesi non fa parte del testo
-        private var phonetic = false
+            // la pronuncia dei testi giapponesi non fa parte del testo
+            private var phonetic = false
+            private var keep = false
 
-        override fun startElement(uri: String, localName: String, qName: String, a: Attributes) {
-            when (localName) {
-                "si" -> text.setLength(0)
-                "rPh" -> phonetic = true
-                "t" -> inside = !phonetic
+            override fun startElement(uri: String, localName: String, qName: String, a: Attributes) {
+                when (localName) {
+                    "si" -> {
+                        if (number >= end) throw Full
+                        text.setLength(0)
+                        keep = wanted(number)
+                    }
+                    "rPh" -> phonetic = true
+                    "t" -> inside = keep && !phonetic
+                }
             }
-        }
 
-        override fun characters(ch: CharArray, start: Int, length: Int) {
-            if (inside) text.append(ch, start, length)
-        }
-
-        override fun endElement(uri: String, localName: String, qName: String) {
-            when (localName) {
-                "si" -> out += unescape(text.toString())
-                "rPh" -> phonetic = false
-                "t" -> inside = false
+            override fun characters(ch: CharArray, start: Int, length: Int) {
+                if (inside) text.append(ch, start, length)
             }
-        }
-    })
-    return out
+
+            override fun endElement(uri: String, localName: String, qName: String) {
+                when (localName) {
+                    "si" -> {
+                        if (keep) found(number, unescape(text.toString()))
+                        number++
+                    }
+                    "rPh" -> phonetic = false
+                    "t" -> inside = false
+                }
+            }
+        })
+    } catch (_: Full) {
+        more = true
+    }
+    return !more
+}
+
+/** Ferma la lettura dei testi quando quelli che servono sono finiti. */
+private object Full : RuntimeException(null, null, false, false) {
+    private fun readResolve(): Any = Full
 }
 
 private val ESCAPED = Regex("_x([0-9A-Fa-f]{4})_")
@@ -191,29 +271,3 @@ private val TO_ESCAPE = Regex("_(?=x[0-9A-Fa-f]{4}_)|[\u0000-\u0008\u000B-\u001F
 
 /** Il contrario di [unescape]. */
 internal fun escape(text: String): String = TO_ESCAPE.replace(text) { "_x%04X_".format(java.util.Locale.ROOT, it.value[0].code) }
-
-/** Quante celle ci sono in un foglio, contando gli elementi `c` senza leggere l'XML; si ferma appena passa [limit]. */
-internal fun countCells(input: InputStream, limit: Int): Int {
-    val buffer = ByteArray(64 * 1024)
-    var count = 0
-    var opening = false
-    var before = 0
-    var last = 0
-    while (count <= limit) {
-        val n = input.read(buffer)
-        if (n < 0) break
-        for (i in 0 until n) {
-            val b = buffer[i].toInt()
-            when (b) {
-                '<'.code -> opening = true
-                '/'.code, '>'.code, ' '.code, '\n'.code, '\r'.code, '\t'.code -> {
-                    if (opening && last == 'c'.code && (before == '<'.code || before == ':'.code)) count++
-                    opening = false
-                }
-            }
-            before = last
-            last = b
-        }
-    }
-    return count
-}

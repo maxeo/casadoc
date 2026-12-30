@@ -2,7 +2,6 @@ package net.maxeo.casadoc
 
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Process
 import androidx.compose.runtime.getValue
@@ -26,6 +25,7 @@ import net.maxeo.casadoc.edit.EditStore
 import net.maxeo.casadoc.edit.SafeFile
 import net.maxeo.casadoc.edit.TextFiles
 import net.maxeo.casadoc.edit.office.OfficeWork
+import net.maxeo.casadoc.files.MediaScan
 import net.maxeo.casadoc.format.CasadocException
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.format.FileTypes
@@ -243,7 +243,7 @@ class FileEditing(
 
     /** Un file del telefono è nuovo o cambiato: Foto, Galleria e gli elenchi di «Telefono» lo devono sapere. */
     fun changed(file: File) {
-        MediaScannerConnection.scanFile(app, arrayOf(file.path), null, null)
+        MediaScan.scan(app, arrayOf(file.path))
         app.files.changed()
     }
 
