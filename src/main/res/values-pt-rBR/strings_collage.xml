@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_title">Colagem</string>
+    <string name="collage_new_detail">De 2 a 9 fotos em uma só imagem</string>
+    <string name="collage_too_few">Uma colagem precisa de pelo menos 2 fotos.</string>
+    <string name="collage_lost_all">Estas fotos não abrem: %1$s. Uma colagem precisa de pelo menos 2.</string>
+    <string name="collage_lost">Estas fotos não abrem: %1$s. A colagem é feita com as outras.</string>
+    <string name="collage_too_many">Só as primeiras %1$d fotos são usadas.</string>
+    <string name="collage_name">Colagem %1$s</string>
+    <string name="collage_background">Fundo</string>
+    <string name="collage_photo">Foto %1$d</string>
+    <string name="collage_saved">Colagem salva</string>
+    <string name="collage_hint">Toque em uma foto para movê-la ou ampliá-la.</string>
+    <string name="collage_layout">Modelo</string>
+    <string name="collage_layout_of">Modelo %1$d de %2$d</string>
+    <string name="collage_shape">Formato</string>
+    <string name="collage_square">Quadrado</string>
+    <string name="collage_portrait">Retrato</string>
+    <string name="collage_landscape">Paisagem</string>
+    <string name="collage_gap">Espaço entre as fotos</string>
+    <string name="collage_corners">Cantos arredondados</string>
+    <string name="collage_color">Cor do fundo</string>
+    <string name="collage_edit">Continuar no editor de fotos</string>
+    <string name="collage_photo_of">Foto %1$d de %2$d: %3$s</string>
+    <string name="collage_smaller">Menor</string>
+    <string name="collage_bigger">Maior</string>
+    <string name="collage_left">Mover para a esquerda</string>
+    <string name="collage_right">Mover para a direita</string>
+    <string name="collage_up">Mover para cima</string>
+    <string name="collage_down">Mover para baixo</string>
+    <string name="collage_white">Branco</string>
+    <string name="collage_black">Preto</string>
+    <string name="collage_grey">Cinza</string>
+    <string name="collage_sand">Areia</string>
+    <string name="collage_blue">Azul-claro</string>
+    <string name="collage_pink">Rosa</string>
+    <string name="collage_green">Verde</string>
+    <string name="collage_leave">Sair da colagem?</string>
+    <string name="collage_leave_text">A colagem não foi salva. Suas fotos continuam como estão.</string>
+    <string name="collage_leave_action">Sair</string>
+</resources>

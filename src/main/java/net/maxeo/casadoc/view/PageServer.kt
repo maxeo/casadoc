@@ -38,6 +38,7 @@ class PageServer(private val open: () -> PageSource, private val asset: (String)
             path == "window" -> sheet().window(view(query), query["range"].orEmpty())
                 ?.let { json(JsonObject("range" to JsonText(it.range), "html" to JsonText(it.html))) } ?: Answer(200, "application/json", "null".toByteArray())
             path == "find" -> json(JsonNumber(sheet().find(query["text"].orEmpty()).toLong()))
+            path == "elsewhere" -> json(elsewhere(sheet().elsewhere(query["text"].orEmpty())))
             path == "goto" -> json(box(sheet().goTo(query.getValue("hit").toInt())))
             path == "locate" -> sheet().locate(query["reference"].orEmpty())?.let { json(box(it.box).with("cell", JsonText(it.name))) } ?: Answer(200, "application/json", "null".toByteArray())
             path == "texts.js" -> Answer(200, "text/javascript", PageTexts.script().toByteArray(), mapOf("Cache-Control" to "no-store"))
@@ -94,6 +95,12 @@ class PageServer(private val open: () -> PageSource, private val asset: (String)
     private fun found(step: SearchStep) = JsonObject(
         "hits" to JsonArray(step.hits.map { h -> JsonArray(listOf(h.part, h.line, h.column, h.length).map { JsonNumber(it.toLong()) }) }),
         "next" to JsonNumber(step.next.toLong()),
+    )
+
+    private fun elsewhere(e: Elsewhere) = JsonObject(
+        "found" to JsonArray(e.found.map { (sheet, count) -> JsonArray(listOf(sheet, count).map { JsonNumber(it.toLong()) }) }),
+        "done" to JsonBool(e.done),
+        "failed" to JsonBool(e.failed),
     )
 
     private fun view(q: Map<String, String>) = Box(q.getValue("left").toDouble(), q.getValue("top").toDouble(), q.getValue("width").toDouble(), q.getValue("height").toDouble())

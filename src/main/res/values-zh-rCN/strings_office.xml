@@ -16,7 +16,7 @@
     <string name="office_first_sheet">Sheet1</string>
     <string name="office_sheet_damaged">此工作表已损坏，无法读取。</string>
     <string name="office_rows">第 %1$s–%2$s 行</string>
-    <string name="office_csv_split">文件非常大：各行分成了 %1$d 个部分，搜索仅限于当前打开的部分。</string>
+    <string name="office_csv_split">文件非常大：各行分成了 %1$d 个部分。</string>
     <string name="office_yes">是</string>
     <string name="office_no">否</string>
     <string name="office_on">开</string>

@@ -9,12 +9,14 @@ import android.util.Size
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.content
 import net.maxeo.casadoc.content.descriptor
+import net.maxeo.casadoc.content.joinedPdf
 import java.io.Closeable
 import java.io.File
 
 /** Il lettore di Android, da chiudere. */
 internal fun Content.renderer(context: Context?): PdfRenderer {
-    val descriptor = descriptor(context)
+    // un contenuto in memoria senza [context] non si può dare ad Android
+    val descriptor = (if (context == null) this else joinedPdf()).descriptor(context)
     return try {
         PdfRenderer(descriptor)
     } catch (e: Throwable) {

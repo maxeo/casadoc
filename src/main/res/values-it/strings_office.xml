@@ -18,7 +18,7 @@
     <string name="office_first_sheet">Foglio1</string>
     <string name="office_sheet_damaged">Questo foglio è danneggiato e non si può leggere.</string>
     <string name="office_rows">Righe %1$s–%2$s</string>
-    <string name="office_csv_split">Il file è molto grande: le righe sono divise in %1$d parti, e la ricerca guarda solo quella aperta.</string>
+    <string name="office_csv_split">Il file è molto grande: le righe sono divise in %1$d parti.</string>
     <string name="office_yes">Sì</string>
     <string name="office_no">No</string>
     <string name="office_on">Sì</string>

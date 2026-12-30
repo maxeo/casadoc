@@ -104,6 +104,23 @@ class SheetBuilder(private val styles: List<CellStyle> = listOf(CellStyle.DEFAUL
         extend(range.lastRow, range.lastColumn)
     }
 
+    /** Toglie le celle e le altezze delle righe; restano le colonne e le misure solite. Il foglio dato da [build] prima non vale più. */
+    fun clearCells() {
+        cellCount = 0
+        texts.clear()
+        pending.clear()
+        pieceRows.clear()
+        pieceStarts.clear()
+        sizedRows.clear()
+        rowHeights.clear()
+        row = 0
+        column = 0
+        ordered = true
+        lastRow = 0
+        lastColumn = 0
+        hasFormulas = false
+    }
+
     private fun styleOf(style: Int) = styles.getOrElse(style) { CellStyle.DEFAULT }
 
     private fun addText(row: Int, column: Int, kind: CellKind, text: String, style: Int) {

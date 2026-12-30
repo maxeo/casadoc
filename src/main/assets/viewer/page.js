@@ -351,8 +351,8 @@ async function openSheet(index = 0) {
   if (!scroll) {
     // le celle, di qualunque formato sia il foglio, si disegnano allo stesso modo
     if (info.style !== 'excel') await style('excel');
-    root.innerHTML = '<div id="scroll" class="sky-xlsx-scroll"><div class="sky-xlsx-sizer"></div></div><div id="cell" hidden></div>';
-    scroll = root.firstChild;
+    root.innerHTML = '<div id="elsewhere" hidden></div><div id="scroll" class="sky-xlsx-scroll"><div class="sky-xlsx-sizer"></div></div><div id="cell" hidden></div>';
+    scroll = root.querySelector('#scroll');
     sizer = scroll.firstChild;
     scroll.addEventListener('scroll', refresh, {passive: true});
     addEventListener('resize', refresh);
@@ -363,6 +363,7 @@ async function openSheet(index = 0) {
   await measureSheet();
   showCell(null);
   marked = '';
+  showElsewhere();
   scroll.scrollTo(0, 0);
   await drawWindow();
 }
@@ -444,6 +445,64 @@ function showCell(cell) {
   const words = [cell?.textContent, cell?.title].filter(Boolean).join('\n\n');
   strip.hidden = !words;
   if (words) strip.replaceChildren(Object.assign(document.createElement('b'), {textContent: cell.dataset.at}), words);
+}
+
+// ---------------------------------------------------------------- nelle altre parti
+
+// per i file divisi in parti: dove altro c'è il testo cercato, man mano che si guarda
+let others = {found: [], done: true}, soughtElsewhere = '', finding = 0;
+
+async function searchElsewhere(text) {
+  const mine = ++finding;
+  soughtElsewhere = text;
+  for (;;) {
+    const state = await json('elsewhere', {text});
+    if (mine !== finding) return;
+    others = state;
+    showElsewhere();
+    if (state.done) return;
+    await new Promise(resolve => setTimeout(resolve, 500));
+    if (mine !== finding) return;
+  }
+}
+
+function showElsewhere() {
+  const bar = document.getElementById('elsewhere');
+  if (!bar) return;
+  if (!bar.firstChild) {
+    const [before, after = ''] = texts.elsewhere.split('%1$s');
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', before.trim().replace(/[:：]$/, ''));
+    for (const [name, words] of [['before', before], ['parts', ''], ['after', after], ['state', '']]) {
+      bar.append(Object.assign(document.createElement('span'), {className: name, textContent: words}));
+    }
+  }
+  const [before, list, after, state] = bar.children;
+  const rows = others.found.filter(([index]) => index !== sheet);
+  // i bottoni che ci sono già restano dove sono: rifarli porterebbe via il fuoco a TalkBack mentre ne arrivano altri
+  const old = new Map([...list.children].map(button => [+button.dataset.sheet, button]));
+  rows.forEach(([index, count], at) => {
+    let button = old.get(index);
+    old.delete(index);
+    if (!button) {
+      button = Object.assign(document.createElement('button'), {type: 'button', onclick: () => openFound(index)});
+      button.dataset.sheet = index;
+    }
+    const words = `${info.parts[index]} (${count})`;
+    if (button.textContent !== words) button.textContent = words;
+    if (list.children[at] !== button) list.insertBefore(button, list.children[at] ?? null);
+  });
+  old.forEach(button => button.remove());
+  const note = !others.done ? texts.loading : others.failed ? texts.partFailed : '';
+  if (state.textContent !== note) state.textContent = note;
+  before.hidden = after.hidden = !rows.length;
+  bar.hidden = !rows.length && !note;
+}
+
+async function openFound(index) {
+  await openSheet(index);
+  note();
+  await window.viewer.find(soughtElsewhere);
 }
 
 // ---------------------------------------------------------------- dove si è arrivati
@@ -643,6 +702,8 @@ window.viewer = {
     if (info.layout !== 'sheet') return void (keeping &&= !!text);
     hits = await json('find', {text});
     hit = 0;
+    // senza aspettarla: intanto si va al primo risultato di qui
+    searchElsewhere(text);
     if (hits) return this.step(0);
     await drawWindow();
     host.hits(0, 0);
