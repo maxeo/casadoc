@@ -17,7 +17,7 @@
     <string name="office_first_sheet">Tabelle1</string>
     <string name="office_sheet_damaged">Dieses Blatt ist beschädigt und lässt sich nicht lesen.</string>
     <string name="office_rows">Zeilen %1$s–%2$s</string>
-    <string name="office_csv_split">Die Datei ist sehr groß: Die Zeilen sind auf %1$d Teile verteilt, und die Suche durchsucht nur den geöffneten.</string>
+    <string name="office_csv_split">Die Datei ist sehr groß: Die Zeilen sind auf %1$d Teile verteilt.</string>
     <string name="office_yes">Ja</string>
     <string name="office_no">Nein</string>
     <string name="office_on">Ein</string>

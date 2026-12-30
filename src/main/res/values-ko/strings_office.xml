@@ -16,7 +16,7 @@
     <string name="office_first_sheet">Sheet1</string>
     <string name="office_sheet_damaged">이 시트가 손상되어 읽을 수 없습니다.</string>
     <string name="office_rows">%1$s~%2$s행</string>
-    <string name="office_csv_split">파일이 매우 커서 행이 %1$d개 파트로 나뉘어 있으며, 검색은 열려 있는 파트에서만 이루어집니다.</string>
+    <string name="office_csv_split">파일이 매우 커서 행이 %1$d개 파트로 나뉘어 있습니다.</string>
     <string name="office_yes">예</string>
     <string name="office_no">아니요</string>
     <string name="office_on">켜짐</string>
