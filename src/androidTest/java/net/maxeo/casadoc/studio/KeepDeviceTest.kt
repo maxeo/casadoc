@@ -195,7 +195,8 @@ class KeepDeviceTest {
             val kept = b.box(::isKept)!!
             val gaps = listOf(red[0] - kept[0], red[1] - kept[1], kept[2] - red[2], kept[3] - red[3])
             worst = max(worst, gaps.max())
-            assertTrue("$name $i: margini $gaps", gaps.min() >= 1 && gaps.max() <= 9)
+            // centrata, a meno di quello che confonde il colore del video, che ha metà dei punti: un fotogramma di scarto ne varrebbe quindici
+            assertTrue("$name $i: margini $gaps", gaps.min() >= 0 && gaps.max() <= 9 && abs(gaps[0] - gaps[2]) <= 4 && abs(gaps[1] - gaps[3]) <= 4)
             for ((x, y) in listOf(0 to 0, b.width - 1 to 0, 0 to b.height - 1, b.width - 1 to b.height - 1, b.width / 2 to 2)) assertTrue("$name $i: in $x,$y c'è ${Integer.toHexString(b.getPixel(x, y))}", rest(b.getPixel(x, y)))
         }
         Log.i("KeepTest", "$name: margine più largo $worst")
@@ -211,8 +212,9 @@ class KeepDeviceTest {
         follows("segue-a-colori", project(clip(from, to, following()).copy(effects = listOf(Effect(EffectKind.VIVID, 0, 4 * s)))), ::isBlack)
         follows("segue-a-girato", project(clip(from, to, following())).posed("a") { Pose(90) }, ::isBlack)
         follows("segue-a-quadrato", project(clip(from, to, following())).copy(shape = VideoShape.SQUARE), ::isBlack)
-        // la seconda ripresa di una coppia, davanti a una foto
-        follows("segue-seconda", project(Clip("f", blue, 0, to - from, still = true, second = SecondView(take, from, PairLook(PairLayout.SECOND), keep = following().later(-from)))))
+        // la seconda ripresa di una coppia, davanti a un video: con una foto sarebbe una foto anche lei
+        val under = export(project(Clip("f", blue, 0, 2 * s, still = true)), "sotto")
+        follows("segue-seconda", project(Clip("f", under, 0, to - from, second = SecondView(take, from, PairLook(PairLayout.SECOND), keep = following().later(-from)))))
     }
 
     private fun clean(name: String, p: VideoProject, light: Boolean = false, format: SaveFormat = SaveFormat.MP4) {

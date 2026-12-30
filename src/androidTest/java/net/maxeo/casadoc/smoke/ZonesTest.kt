@@ -302,6 +302,13 @@ class ZonesTest : SmokeBase() {
         return s
     }
 
+    /** Scegliendo la parte da tenere il resto si vede scurito, fino agli angoli del riquadro: non nero, e non com'era. */
+    private fun dimmed() = screen.wait("il resto scurito", 60) {
+        val r = video(R.string.keep_title)
+        val shot = screen.picture()
+        true.takeIf { listOf(r.left + 6 to r.top + 6, r.right - 6 to r.top + 6, r.left + 6 to r.bottom - 6, r.right - 6 to r.bottom - 6).all { (x, y) -> shot.getPixel(x, y).let { Color.green(it) - maxOf(Color.red(it), Color.blue(it)) in 15..60 && Color.green(it) < 100 } } }
+    }
+
     private fun EditorSession.keep() = project.clips.find { it.id == "uno" }?.keep
 
     /** «Tieni» solo coi pulsanti: si mette, si sfuma, si sposta, si annulla, si porta il pezzo sopra gli altri e si toglie. */
@@ -314,6 +321,7 @@ class ZonesTest : SmokeBase() {
         val k = screen.wait("la forma") { s.keep() }
         assertEquals(ZoneShape.OVAL to Keep.SOFT, k.shape to k.soft)
         assertTrue(s.zones().isEmpty())
+        dimmed()
         shot("tieni")
         screen.press(R.string.keep_softer)
         screen.wait("più sfumato") { true.takeIf { abs(s.keep()!!.soft - Keep.SOFT - .05f) < 1e-4f } }
@@ -325,6 +333,8 @@ class ZonesTest : SmokeBase() {
         screen.find(R.string.studio_export)
         screen.wait("fuori dalla forma niente verde") { true.takeIf { screen.share(Samples.PINK) > 0 && screen.share(Samples.GREEN) < whole * .6f } }
         shot("tieni-su-a")
+        // annullando, l'editor toglie la selezione
+        main { s.selected = 0 }
         keepSpace()
         screen.press(R.string.keep_lift)
         val over = screen.wait("il pezzo sopra") { s.project.overlays.singleOrNull() }
@@ -365,7 +375,7 @@ class ZonesTest : SmokeBase() {
         shot("$name-modifica")
         screen.press(R.string.keep_title)
         screen.find(R.string.zones_before)
-        SystemClock.sleep(1500)
+        dimmed()
         shot("$name-tieni")
         for (id in listOf(R.string.zones_after, R.string.keep_lift, R.string.keep_sharper, R.string.keep_softer, R.string.pair_left, R.string.zones_key_after, R.string.zones_redraw, R.string.keep_remove)) whole(name, screen.text(id))
         shot("$name-tieni-in-fondo")
