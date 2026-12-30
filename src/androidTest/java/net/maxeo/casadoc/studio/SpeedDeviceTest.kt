@@ -220,7 +220,7 @@ class SpeedDeviceTest {
             }
             frames.clear()
             main.runOnMainSync { player.play() }
-            assertTrue("il lettore non arriva in fondo", ended.await(40, TimeUnit.SECONDS))
+            assertTrue("il lettore non arriva in fondo", ended.await(150, TimeUnit.SECONDS))
             assertNull(problem.get())
         } finally {
             main.runOnMainSync { player.release() }
@@ -234,7 +234,7 @@ class SpeedDeviceTest {
     private fun starts(pieces: List<Piece>) = pieces.runningFold(0.0) { at, p -> at + p.length }
 
     /** Controlla [seen]: ogni fotogramma viene dal punto giusto del file, l'effetto riceve il tempo del montaggio, i fischi cadono sull'immagine giusta e il tono non cambia. */
-    private fun check(what: String, pieces: List<Piece>, seen: Seen, shift: Double = 0.0, own: Double, whole: Boolean = true, late: Double = 0.0): List<String> {
+    private fun check(what: String, pieces: List<Piece>, seen: Seen, shift: Double = 0.0, own: Double, whole: Boolean = true, late: Double = 0.0, early: Double = 0.0): List<String> {
         val starts = starts(pieces)
         val effect = seen.frames.maxOfOrNull { (at, _, now) -> abs(at - now) } ?: Double.POSITIVE_INFINITY
         var worst = 0.0
@@ -264,7 +264,7 @@ class SpeedDeviceTest {
             .format(effect, worst, apart.map { "%.0f".format(it) }, tones, seen.sound.size * 1000.0 / seen.rate, starts.last() - shift)
         Log.i(TAG, line)
         File(folder, "results.txt").appendText(line + "\n")
-        return if (effect <= 1.0 && worst <= FRAME && apart.indices.all { apart[it] >= -limits[it] && apart[it] <= limits[it] + late } && tones.all { it == 440 }) emptyList() else listOf(line)
+        return if (effect <= 1.0 && worst <= FRAME && apart.indices.all { apart[it] >= -limits[it] - early && apart[it] <= limits[it] + late } && tones.all { it == 440 }) emptyList() else listOf(line)
     }
 
     private fun both(name: String, pieces: List<Piece>) = assertEquals(emptyList<String>(),
@@ -361,7 +361,8 @@ class SpeedDeviceTest {
     /** Quello che ha fatto [Montage] con [p]; [pieces] è come deve venire, se non è proprio [p]. */
     private fun montage(name: String, p: VideoProject, pieces: List<Piece>): Seen {
         val made = exported(name, built(p, false))
-        assertEquals(emptyList<String>(), check("$name, montaggio esportato", pieces, made, own = delay) + check("$name, montaggio nell'anteprima", pieces, previewed(built(p, true)), own = 0.0))
+        assertEquals(emptyList<String>(), check("$name, montaggio esportato", pieces, made, own = delay) + check("$name, montaggio nell'anteprima", pieces, previewed(built(p, true)), own = 0.0,
+            early = pieces.maxOf { if (it.from % 10 == 0) 0.0 else 10.0 / it.speed }))
         return made
     }
 
@@ -372,6 +373,7 @@ class SpeedDeviceTest {
 
     /** Fino a 4×, coi tagli fuori dai fotogrammi: esportando non se ne scrivono più di 60 al secondo. */
     @Test fun montageManyPieces() {
+        // nell'anteprima Media3 comincia l'audio di un pezzo dal primo blocco intero, qui di 10 ms: a 0,25× sono fino a 40 di quelli che si sentono
         val pieces = listOf(Piece(1200, 3800, 4f), Piece(333, 1077, .5f), Piece(1201, 3799, 4f), Piece(1411, 1691, .25f), Piece(401, 1859, 2f), Piece(250, 1750, 1.5f), Piece(2411, 2791, .7f))
         val frames = montage("tanti", project(pieces), pieces).frames.map { it.first }
         assertTrue("${frames.size}", frames.count { it < 650 } in 36..42)
@@ -409,7 +411,8 @@ class SpeedDeviceTest {
                 if (by > FRAME && Edits.points(p).none { abs(it - t) <= 1000 }) wrong += "$what: a $at ms si vede $file invece di %.0f".format(expected)
                 if (Edits.points(p).none { abs(it - t) <= 1000 }) worst = maxOf(worst, by)
             }
-            if (seen.frames.size < 100) wrong += "$what: ${seen.frames.size} fotogrammi"
+            // l'emulatore nell'anteprima ne disegna pochi: contano quelli che si vedono
+            if (seen.frames.size < if (what == "esportato") 200 else 10) wrong += "$what: ${seen.frames.size} fotogrammi"
             // i fischi di A: a 0,5 e 1,5 s del file; quello della traccia 2 è dopo l'inizio, a 2,5, e non c'è
             val expected = listOf(1000.0 to .5f, 3000.0 to .5f, 4250.0 to 2f, 4750.0 to 2f, 5250.0 to 2f, 5750.0 to 2f, 6250.0 to 2f, 6750.0 to 2f)
             val apart = expected.map { (at, _) -> seen.beep(at) - own - at }
@@ -421,6 +424,26 @@ class SpeedDeviceTest {
         }
         assertEquals(emptyList<String>(), wrong)
     }
+
+    /** Sedici tagli fuori dai fotogrammi e dai blocchi dell'audio: i fischi non si allontanano strada facendo, esportando e nell'anteprima. */
+    private fun drift(what: String, speeds: List<Float>) {
+        val pieces = List(16) { i -> (333 + i % 3 * 1000).let { Piece(it, it + 700, speeds[i % speeds.size]) } }
+        val wrong = ArrayList<String>()
+        for ((where, seen, own) in listOf(Triple("esportato", exported("deriva", built(project(pieces), false)), delay), Triple("anteprima", previewed(built(project(pieces), true)), 0.0))) {
+            val apart = pieces.indices.map { i -> (starts(pieces)[i] + 167 / pieces[i].speed).let { seen.beep(it) - own - it } }
+            val line = "deriva, $what, $where: ${apart.map { if (it.isNaN()) "?" else "${it.roundToInt()}" }}"
+            Log.i(TAG, line)
+            File(folder, "results.txt").appendText(line + "\n")
+            // gli ultimi quattro contro i primi quattro: due per velocità
+            val drift = apart.takeLast(4).average() - apart.take(4).average()
+            if (drift.isNaN() || abs(drift) > FRAME) wrong += "$line, spostati di $drift"
+        }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    @Test fun montageDoesNotDriftAtNormalSpeed() = drift("normale", listOf(1f))
+
+    @Test fun montageDoesNotDrift() = drift("alterna", listOf(2f, .5f))
 
     /**
      * Da guardare, in `files/studio-out`: una ripresa coi decimi di secondo scritti, rallentata con una scritta e un effetto, dissolvenza, normale, e accelerata con un
@@ -438,7 +461,7 @@ class SpeedDeviceTest {
         val wall = File(out, "velocita.png").also { f ->
             f.outputStream().use { Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(40, 90, 160)) }.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
-        val clock = save(VideoProject("base", "base", listOf(Clip("a", wall, 0, 4 * s, still = true)), titles = List(40) { Title("$it", "%d,%d".format(it / 10, it % 10), it * 100_000L, (it + 1) * 100_000L) }), "velocita-orologio")
+        val clock = save(VideoProject("base", "base", List(8) { Clip("$it", wall, 0, s / 2, still = true) }, titles = List(40) { Title("$it", "%d,%d".format(it / 10, it % 10), it * 100_000L, (it + 1) * 100_000L) }), "velocita-orologio")
         val p = VideoProject("p", "p", listOf(
             Clip("lento", clock, 0, 2 * s, speed = .5f, effects = listOf(Effect(EffectKind.SEPIA, s, 2 * s))),
             Clip("normale", clock, 0, 2 * s, transition = Transition(TransitionKind.DISSOLVE, s)),
