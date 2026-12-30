@@ -10,6 +10,7 @@ let picked = new Set()
 let last = -1
 let doorRun = 0
 let turn = 0
+let lines = new WeakMap()
 
 const t = (name, ...args) => (texts[name] ?? name).replace(/%(\d)\$[sd]/g, (_, n) => args[n - 1])
 
@@ -43,7 +44,7 @@ async function call(path, options = {}) {
   }
   if (!r.ok) {
     const said = await r.json().catch(() => null)
-    throw new Problem(said?.error ?? t('failed'))
+    throw Object.assign(new Problem(said?.error ?? t('failed')), { status: r.status })
   }
   return r
 }
@@ -76,6 +77,7 @@ const visible = () => document.hidden ? new Promise(done => document.addEventLis
 
 function out(message) {
   sign = null
+  news.stop()
   uploads.stop()
   for (const d of [$('view'), $('ask')]) if (d.open) d.close()
   $('items').replaceChildren()
@@ -235,6 +237,7 @@ function enter(mark) {
   $('files').setAttribute('aria-label', t('upload'))
   $('folder').setAttribute('aria-label', t('upload_folder'))
   go(history.state?.at ?? 'docs', history.state?.q, true)
+  news.start()
 }
 
 /** Apre una cartella, o una ricerca. L'indirizzo della pagina non cambia: i nomi dei file non devono restare fra le pagine viste. */
@@ -276,9 +279,8 @@ function show() {
   const top = topOf(here.at)
   for (const b of $('parts').children) b.dataset.top === top ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')
   $('query').value = here.q ?? ''
-  const way = [{ at: top, name: t(top === 'docs' ? 'documents' : 'phone') }, ...here.trail]
-  $('trail').replaceChildren(...way.map((x, i) => el('li', {}, el('button', { type: 'button', class: 'plain', 'aria-current': i === way.length - 1 && !here.q ? 'page' : null, onclick: () => go(x.at) }, x.name))))
-  const tiled = localStorage.getItem('tiles') === '1'
+  trail()
+  const tiled = tiles()
   const tools = [button(t(tiled ? 'list' : 'tiles'), () => {
     localStorage.setItem('tiles', tiled ? '0' : '1')
     show()
@@ -286,14 +288,31 @@ function show() {
   if (!here.q && !roots(here)) tools.unshift(button(t('upload'), () => $('files').click(), 'main'), button(t('upload_folder'), () => $('folder').click()), button(t('new_folder'), newFolder))
   $('tools').replaceChildren(...tools)
   $('items').classList.toggle('tiles', tiled)
-  $('items').replaceChildren(...shown.map((x, i) => line(x, i, tiled)))
+  lines = new WeakMap()
+  rows()
+}
+
+const tiles = () => localStorage.getItem('tiles') === '1'
+
+function trail() {
+  const top = topOf(here.at)
+  const way = [{ at: top, name: t(top === 'docs' ? 'documents' : 'phone') }, ...here.trail]
+  $('trail').replaceChildren(...way.map((x, i) => el('li', {}, el('button', { type: 'button', class: 'plain', 'aria-current': i === way.length - 1 && !here.q ? 'page' : null, onclick: () => go(x.at) }, x.name))))
+}
+
+/** Le righe di quello che c'è: chi non è cambiato tiene la sua, con la miniatura già caricata. */
+function rows() {
+  const focused = document.activeElement
+  for (const x of shown) if (!lines.has(x)) lines.set(x, line(x, tiles()))
+  $('items').replaceChildren(...shown.map(x => lines.get(x)))
+  if (focused !== document.activeElement && focused?.isConnected) focused.focus({ preventScroll: true })
   $('empty').hidden = shown.length > 0 && !here.more
   $('empty').textContent = shown.length ? t('more') : t(here.q ? 'none' : 'empty')
   chosen()
 }
 
-function line(x, i, tiled) {
-  const box = roots(here) ? el('span') : el('input', { type: 'checkbox', 'aria-label': `${t('select')}: ${x.name}`, onclick: e => pick(i, e.target.checked, e.shiftKey) })
+function line(x, tiled) {
+  const box = roots(here) ? el('span') : el('input', { type: 'checkbox', 'aria-label': `${t('select')}: ${x.name}`, onclick: e => pick(shown.indexOf(x), e.target.checked, e.shiftKey) })
   return el('li', {}, box, face(x, tiled), el('button', { type: 'button', class: 'open', onclick: () => open(x) }, x.name),
     el('span', { class: 'fact' }, x.folder ? '' : size(x.size)), el('span', { class: 'fact' }, x.modified ? day(x.modified) : ''))
 }
@@ -356,6 +375,86 @@ function open(x) {
   if (x.folder) go(x.at)
   else view(x)
 }
+
+// ---------------------------------------------------------------- quello che cambia sul telefono
+
+const asking = () => $('ask').open || $('view').open
+
+/** Il telefono avvisa quando cambia qualcosa, e si rilegge la cartella aperta senza perdere la selezione né il punto in cui si è. */
+const news = {
+  source: null, working: false, waiting: false, later: false,
+
+  start() {
+    if (!sign || document.hidden || this.source) return
+    const s = this.source = new EventSource('/api/events')
+    // anche appena collegati: intanto qualcosa può essere cambiato
+    s.onopen = s.onmessage = () => this.tell()
+    s.onerror = () => {
+      // caduto, si ricollega da solo; rifiutato, si riprova più tardi
+      if (s.readyState === EventSource.CLOSED && this.source === s) this.source = null
+    }
+  },
+  stop() {
+    this.source?.close()
+    this.source = null
+  },
+  async tell() {
+    this.waiting = true
+    if (this.working) return
+    this.working = true
+    try {
+      while (this.waiting && sign) {
+        this.waiting = false
+        const from = performance.now()
+        await this.read()
+        // una cartella enorme non deve occupare il telefono di continuo
+        await pause(Math.max(300, 4 * (performance.now() - from)))
+      }
+    } finally {
+      this.working = false
+    }
+  },
+  async read() {
+    if (!sign || !here || here.q) return
+    // sotto una finestra aperta non si cambia niente: si guarda quando si chiude
+    if (asking()) {
+      this.later = true
+      return
+    }
+    const mine = turn
+    let r
+    try {
+      r = await (await get('/api/list', { at: here.at, quiet: 1 })).json()
+    } catch (e) {
+      // la cartella non c'è più
+      if (e.status === 404 && mine === turn && !asking()) await again()
+      return
+    }
+    if (mine !== turn || !sign) return
+    if (asking()) {
+      this.later = true
+      return
+    }
+    const old = new Map(here.items.map(x => [JSON.stringify(x), x]))
+    const items = r.items.map(x => old.get(JSON.stringify(x)) ?? x)
+    const moved = JSON.stringify(r.trail) !== JSON.stringify(here.trail)
+    if (!moved && r.more === here.more && items.length === shown.length && items.every((x, i) => x === shown[i])) return
+    const chosenBefore = new Set(sources().map(x => x.at))
+    const anchor = shown[last]?.at
+    here = { ...here, ...r, items }
+    shown = items
+    picked = new Set(items.flatMap((x, i) => chosenBefore.has(x.at) ? [i] : []))
+    last = items.findIndex(x => x.at === anchor)
+    if (moved) trail()
+    rows()
+  },
+}
+for (const d of [$('view'), $('ask')]) d.addEventListener('close', () => {
+  if (!news.later) return
+  news.later = false
+  news.tell()
+})
+document.addEventListener('visibilitychange', () => document.hidden ? news.stop() : news.start())
 
 // ---------------------------------------------------------------- azioni
 
@@ -730,6 +829,7 @@ addEventListener('beforeunload', e => {
 // chi è stato scollegato dal telefono se ne accorge anche senza toccare niente
 setInterval(async () => {
   if (!sign || document.hidden) return
+  news.start()
   try {
     const s = await (await get('/api/state')).json()
     if (sign && !s.inside) out(t('ended'))

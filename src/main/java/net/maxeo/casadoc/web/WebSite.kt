@@ -29,9 +29,11 @@ import java.io.RandomAccessFile
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.locks.ReentrantLock
 import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlin.concurrent.withLock
 
 /**
  * Le pagine e le azioni che si raggiungono dal browser. L'elenco delle strade è [handle], ed è chiuso: quello che non c'è scritto è 404. Prima di
@@ -59,6 +61,14 @@ class WebSite(
     private val working = AtomicLong()
     @Volatile private var used = clock()
 
+    private class Listener(val guest: Guest) { var over = false }
+
+    // chi ascolta gli avvisi, dal più vecchio, e quante cose sono cambiate finora: tutto sotto [lock]
+    private val lock = ReentrantLock()
+    private val news = lock.newCondition()
+    private val listeners = ArrayList<Listener>()
+    private var changes = 0L
+
     private class Zip(val guest: Guest, val name: String, val entries: List<Packed>, val until: Long)
 
     /** Da quanti millisecondi chi è entrato non fa niente. Chi bussa da fuori non conta. */
@@ -74,6 +84,12 @@ class WebSite(
         zips.clear()
     }
 
+    /** Sul telefono è cambiato qualcosa: le pagine aperte rileggono quello che mostrano. Da qualunque thread. */
+    fun moved() = lock.withLock {
+        changes++
+        news.signalAll()
+    }
+
     fun handle(r: HttpRequest): HttpResponse = try {
         val answer = when (r.path) {
             "/" -> read(r) { page() }
@@ -85,7 +101,8 @@ class WebSite(
             "/api/claim" -> knock(r) { claim(r) }
             "/api/login" -> knock(r) { login(r, body(r, 4 * 1024)) }
             "/api/ask" -> knock(r) { ask(r) }
-            "/api/list" -> inside(r) { _ -> r.at().let { json(listing(shelf(it).open(it))) } }
+            "/api/list" -> if (r.query["quiet"] == "1") read(r) { known(r); list(r) } else inside(r) { _ -> list(r) }
+            "/api/events" -> read(r) { events(known(r)) }
             "/api/search" -> inside(r) { g -> json(listing(search(r, g))) }
             "/api/picture" -> inside(r) { g -> small(r, g) }
             "/api/text" -> inside(r) { g -> text(r, g) }
@@ -129,6 +146,9 @@ class WebSite(
     }
 
     private fun guest(r: HttpRequest) = access.guest(r.cookie(name(SESSION)), r.remote.hostAddress.orEmpty())
+
+    // la pagina che si aggiorna da sola: non è qualcuno che la usa, e non deve tenere acceso il collegamento
+    private fun known(r: HttpRequest) = guest(r) ?: throw HttpProblem(401)
 
     private fun inside(r: HttpRequest, block: (Guest) -> HttpResponse): HttpResponse = read(r) { entered(r, block) }
 
@@ -202,6 +222,39 @@ class WebSite(
     // ---------------------------------------------------------------- guardare
 
     private fun HttpRequest.at() = query["at"] ?: throw HttpProblem(400)
+
+    private fun list(r: HttpRequest) = r.at().let { json(listing(shelf(it).open(it))) }
+
+    /** Un canale che resta aperto (Server-Sent Events): una riga ogni volta che sul telefono cambia qualcosa, senza dire che cosa. */
+    private fun events(g: Guest): HttpResponse {
+        val me = Listener(g)
+        var seen = 0L
+        return HttpResponse(200, listOf("Content-Type" to "text/event-stream"), -1, { lock.withLock { listeners -= me } }) { out ->
+            lock.withLock {
+                seen = changes
+                listeners += me
+                // ognuno tiene un collegamento: una pagina nuova prende il posto della più vecchia dello stesso browser
+                listeners.filter { it.guest === g }.dropLast(LISTENERS).forEach { it.over = true }
+                news.signalAll()
+            }
+            var line = ":\n\n"
+            while (true) {
+                out.write(line.toByteArray())
+                out.flush()
+                // tanti file cambiati insieme sono un avviso solo
+                Thread.sleep(GATHER)
+                val over = lock.withLock {
+                    var left = BEAT * 1_000_000
+                    while (changes == seen && !me.over && left > 0) left = news.awaitNanos(left)
+                    // senza novità si scrive lo stesso, per accorgersi di chi se n'è andato
+                    line = if (changes == seen) ":\n\n" else "data:1\n\n"
+                    seen = changes
+                    me.over
+                }
+                if (over || !g.inside) return@HttpResponse
+            }
+        }
+    }
 
     private fun search(r: HttpRequest, g: Guest): Opened {
         val q = r.query["q"]?.trim().orEmpty()
@@ -500,6 +553,10 @@ class WebSite(
         private const val MAX_TEXT = 1L shl 20
         // qualche migliaio di file scelti insieme
         private const val MAX_BODY = 1 shl 20
+        // un browser apre al più sei collegamenti verso lo stesso posto
+        private const val LISTENERS = 3
+        private const val GATHER = 300L
+        private const val BEAT = 10_000L
         private val READABLE = setOf(Reader.TEXT, Reader.CSV, Reader.WEB)
         private val PICTURED = setOf(Category.PHOTOS, Category.VIDEOS, Category.AUDIO)
 

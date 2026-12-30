@@ -748,6 +748,45 @@ class WebSiteTest {
         assertEquals(0, kit.site.quiet)
     }
 
+    /** Un ascoltatore vero: legge le righe del canale man mano che arrivano. */
+    private fun listen(b: Browser) = Socket(HERE, b.port).also { s ->
+        s.soTimeout = 5_000
+        s.getOutputStream().write("GET /api/events HTTP/1.1\r\nHost: ${kit.server.host}\r\nCookie: ${b.cookies.entries.joinToString("; ") { "${it.key}=${it.value}" }}\r\n\r\n".toByteArray())
+    }.getInputStream().bufferedReader()
+
+    private fun java.io.BufferedReader.until(wanted: String) = generateSequence { readLine() }.first { it == wanted }
+
+    @Test fun thePhoneTellsWhatChanges() {
+        assertEquals(401, Browser(kit.server.port).get("/api/events").status)
+        val b = kit.inside()
+        val heard = listen(b)
+        heard.until(":")
+        kit.time.addAndGet(60_000)
+        val file = File(kit.phone, "foto.jpg").also { it.writeText("x") }
+        kit.site.moved()
+        heard.until("data:1")
+        assertTrue("foto.jpg" in Browser.items(b.get("/api/list", "at" to top, "quiet" to "1")))
+        file.delete()
+        kit.site.moved()
+        heard.until("data:1")
+        assertFalse("foto.jpg" in Browser.items(b.get("/api/list", "at" to top, "quiet" to "1")))
+        assertEquals("una pagina che si aggiorna da sola non lo tiene acceso", 60_000, kit.site.quiet)
+        assertFalse(kit.site.busy)
+        assertEquals(401, Browser(kit.server.port).get("/api/list", "at" to top, "quiet" to "1").status)
+        // chi si scollega non sente più niente
+        kit.access.clear()
+        kit.site.moved()
+        heard.until("0")
+    }
+
+    @Test fun theOldestListenerLeaves() {
+        val b = kit.inside()
+        val all = List(4) { listen(b).also { it.until(":") } }
+        all[0].until("0")
+        kit.site.moved()
+        for (h in all.drop(1)) h.until("data:1")
+    }
+
     @Test fun samplesOpen() {
         val b = kit.inside()
         assertEquals(200, b.upload("docs", "pieno.casadoc", Samples.full()).status)

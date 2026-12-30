@@ -1,16 +1,19 @@
 package net.maxeo.casadoc.web
 
 import android.content.Context
+import android.database.ContentObserver
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.SystemClock
+import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -64,6 +67,8 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
     @Volatile private var running: Running? = null
     @Volatile private var password: String? = null
     private var watching: Job? = null
+    private var following: Job? = null
+    private var files: ContentObserver? = null
     private var closing: Job? = null
 
     // cresce a ogni accensione e a ogni fine: chi si stava accendendo e intanto è stato fermato lo capisce da qui
@@ -177,6 +182,7 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
                 }
                 running = made
                 watch(made)
+                follow(made)
                 show()
                 WebService.start(app)
             } catch (e: Exception) {
@@ -226,6 +232,9 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
         watching?.cancel()
         listening?.let { runCatching { app.getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } }
         listening = null
+        following?.cancel()
+        files?.let(app.contentResolver::unregisterContentObserver)
+        files = null
         access.clear()
         state.value = idle().copy(problem = why)
         if (r == null) return
@@ -269,6 +278,21 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
                 if (r.site.quiet > UNUSED && access.asking.isEmpty()) return@launch end(UiText(R.string.web_idle_stopped))
                 show()
             }
+        }
+    }
+
+    /** Le pagine aperte sanno subito che qualcosa è cambiato: dall'app, o da un'altra app che tocca i file del telefono. */
+    private fun follow(r: Running) {
+        following = app.scope.launch { merge(app.revision, app.files.revision).collect { r.site.moved() } }
+        val observer = object : ContentObserver(null) {
+            override fun onChange(self: Boolean) = r.site.moved()
+        }
+        try {
+            app.contentResolver.registerContentObserver(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), true, observer)
+            files = observer
+        } catch (e: RuntimeException) {
+            // restano i cambiamenti fatti da qui
+            AppLog.warning(TAG, LogEvent.WEB, e)
         }
     }
 
