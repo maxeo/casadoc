@@ -1,7 +1,6 @@
 package net.maxeo.casadoc
 
 import android.content.Context
-import android.media.MediaScannerConnection
 import android.os.Environment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -15,6 +14,7 @@ import net.maxeo.casadoc.camera.*
 import net.maxeo.casadoc.edit.NewFile
 import net.maxeo.casadoc.edit.NewPlace
 import net.maxeo.casadoc.files.FileProblem
+import net.maxeo.casadoc.files.MediaScan
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.format.CasadocFormat
 import net.maxeo.casadoc.format.CasadocReader
@@ -442,7 +442,7 @@ class CameraMaking(private val model: AppViewModel, private val saved: SavedStat
             // da una ripresa possono venire più pezzi: ogni traccia si mette via una volta sola
             val stored = project.files.withIndex().associate { (i, file) -> file to store(file, if (i == 0) project.name else "${project.name} ${i + 1}") }
             model.studio.projects.save(project.withFiles(stored::getValue))
-                .also { MediaScannerConnection.scanFile(app, made.map { file -> file.path }.toTypedArray(), null, null) }
+                .also { MediaScan.scan(app, made.map { file -> file.path }.toTypedArray()) }
         } catch (e: Exception) {
             made.forEach { it.delete() }
             throw e
