@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_freeze">정지 화면</string>
+    <string name="video_freeze_move">표시선을 이 클립으로 옮기세요</string>
+    <string name="video_freeze_failed">해당 프레임을 읽을 수 없습니다</string>
+    <string name="video_ends">시작과 끝</string>
+    <string name="video_ends_detail">영상과 소리</string>
+    <string name="video_fade_from_black">검은 화면에서 시작</string>
+    <string name="video_fade_to_black">검은 화면으로 끝내기</string>
+    <string name="video_fade_in">페이드 인</string>
+    <string name="video_fade_out">페이드 아웃</string>
+    <string name="saveas_loss_fades">페이드: 다른 앱에서는 갑자기 시작하고 끝납니다</string>
+</resources>

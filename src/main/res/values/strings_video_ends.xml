@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_freeze">Freeze frame</string>
+    <string name="video_freeze_move">Move the indicator onto this clip</string>
+    <string name="video_freeze_failed">Couldn’t read that frame</string>
+    <string name="video_ends">Start and end</string>
+    <string name="video_ends_detail">Picture and sound</string>
+    <string name="video_fade_from_black">Start from black</string>
+    <string name="video_fade_to_black">End in black</string>
+    <string name="video_fade_in">Fade in</string>
+    <string name="video_fade_out">Fade out</string>
+    <string name="saveas_loss_fades">Fades: there it starts and ends abruptly</string>
+</resources>

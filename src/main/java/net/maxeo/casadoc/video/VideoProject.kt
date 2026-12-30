@@ -32,6 +32,9 @@ data class VideoProject(
     val shape: VideoShape? = null,
     /** I pezzi riempiono il video tagliando i lati, invece di starci interi con le bande; le inquadrature fatte a mano vincono. */
     val fill: Boolean = false,
+    /** Quanto ci mette a comparire dal nero, immagine e audio, e a sparire nel nero; 0 se non lo fa. Vedi [Fades]. */
+    val fadeIn: Long = 0,
+    val fadeOut: Long = 0,
 ) {
     /** Se la traccia video [track] non si vede. */
     fun hidden(track: Int) = if (track == Tracks.SECOND) hiddenSecond else track in hiddenTracks
@@ -50,7 +53,7 @@ data class VideoProject(
 
     /** Il file da cui viene tutto, se una ripresa appena fatta è com'è stata registrata (il primo pezzo può cominciare qualche istante dopo); null se bisogna montarla. */
     val asRecorded: File? get() = clips.firstOrNull()?.file?.takeIf {
-        titles.isEmpty() && overlays.isEmpty() && shape == null && !fill && !hiddenFirst && !mutedFirst && files.size == 1 && clips.all { c -> c == Clip(c.id, it, c.start, c.end) } && clips.zipWithNext().all { (a, b) -> a.end == b.start }
+        titles.isEmpty() && overlays.isEmpty() && shape == null && !fill && fadeIn == 0L && fadeOut == 0L && !hiddenFirst && !mutedFirst && files.size == 1 && clips.all { c -> c == Clip(c.id, it, c.start, c.end) } && clips.zipWithNext().all { (a, b) -> a.end == b.start }
     }
 
     fun plus(clip: Clip) = copy(clips = clips + clip)
@@ -243,7 +246,9 @@ data class TitleStyle(
  * registrata guardando il montaggio, e sotto di lei si abbassano gli altri. [clean] e [voice] come in [ClipSound].
  */
 data class Sound(val id: String, val file: File, val at: Long, override val start: Long, override val end: Long, val gain: Float = 0f, val duck: Boolean = true,
-    val track: Int = 1, val recorded: Boolean = false, val clean: Boolean = false, val voice: Boolean = false) : FileSpan {
+    val track: Int = 1, val recorded: Boolean = false, val clean: Boolean = false, val voice: Boolean = false,
+    /** Come in [VideoProject.fadeIn], ma di questo audio soltanto. */
+    val fadeIn: Long = 0, val fadeOut: Long = 0) : FileSpan {
     /** Dove finisce nel montaggio. */
     val until get() = at + length
 

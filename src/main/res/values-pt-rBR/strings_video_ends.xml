@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_freeze">Congelar imagem</string>
+    <string name="video_freeze_move">Leve o indicador até este trecho</string>
+    <string name="video_freeze_failed">Não foi possível ler esse quadro</string>
+    <string name="video_ends">Início e fim</string>
+    <string name="video_ends_detail">Imagem e som</string>
+    <string name="video_fade_from_black">Começar do preto</string>
+    <string name="video_fade_to_black">Terminar no preto</string>
+    <string name="video_fade_in">Aumentar aos poucos</string>
+    <string name="video_fade_out">Diminuir aos poucos</string>
+    <string name="saveas_loss_fades">Transições no início e no fim: lá começa e termina de repente</string>
+</resources>

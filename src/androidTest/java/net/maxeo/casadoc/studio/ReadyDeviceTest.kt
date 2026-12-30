@@ -181,7 +181,7 @@ class ReadyDeviceTest {
         return pixels.sumOf { Color.red(it) + Color.green(it) + Color.blue(it) } / (pixels.size * 3)
     }
 
-    /** Il mosaico di quello che si vede a metà di ogni tratto, e prima e dopo i primi tagli; nessun fotogramma nero. */
+    /** Il mosaico di quello che si vede a metà di ogni tratto, e prima e dopo i primi tagli; nessun fotogramma nero prima che il video sfumi in fondo. */
     private fun mosaic(video: File, p: VideoProject, name: String) = looking(video) { r ->
         val times = ArrayList<Long>()
         times += 100_000L
@@ -190,7 +190,8 @@ class ReadyDeviceTest {
             times += at + 1 * s
             at += 1_250_000
         }
-        val shown = times.filter { it < p.length - 100_000 }.take(48) + (p.length - 100_000)
+        val fading = p.length - p.fadeOut
+        val shown = times.filter { it < fading }.take(48) + fading
         val (w, h) = p.shape!!.let { if (it.w >= it.h) 320 to 320 * it.h / it.w else 180 * it.w / it.h * 1 to 180 }
         val columns = 6
         val sheet = Bitmap.createBitmap(columns * w, (shown.size + columns - 1) / columns * h, Bitmap.Config.ARGB_8888)
@@ -290,7 +291,8 @@ class ReadyDeviceTest {
         file.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val materials = listOf(Material(file, true, 2400f / 1080))
         for (variant in 0..3) {
-            val whole = make(materials, null, Choices(15 * s, VideoShape.HORIZONTAL, variant = variant))
+            // la dissolvenza in fondo cambierebbe il colore, e qui si misura solo il movimento
+            val whole = make(materials, null, Choices(15 * s, VideoShape.HORIZONTAL, variant = variant)).copy(fadeOut = 0)
             val piece = whole.clips.first()
             val p = whole.copy(clips = listOf(piece), sounds = emptyList())
             val video = export(p, "riga-$variant")

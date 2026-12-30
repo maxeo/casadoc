@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_freeze">Arrêt sur image</string>
+    <string name="video_freeze_move">Placez le repère sur ce clip</string>
+    <string name="video_freeze_failed">Impossible de lire cette image</string>
+    <string name="video_ends">Début et fin</string>
+    <string name="video_ends_detail">Image et son</string>
+    <string name="video_fade_from_black">Commencer par le noir</string>
+    <string name="video_fade_to_black">Finir au noir</string>
+    <string name="video_fade_in">Fondu à l’entrée</string>
+    <string name="video_fade_out">Fondu à la sortie</string>
+    <string name="saveas_loss_fades">Fondus : là-bas tout commence et finit d’un coup</string>
+</resources>
