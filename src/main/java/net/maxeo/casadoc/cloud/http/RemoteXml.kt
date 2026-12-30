@@ -2,6 +2,7 @@ package net.maxeo.casadoc.cloud.http
 
 import net.maxeo.casadoc.cloud.RemoteException
 import net.maxeo.casadoc.cloud.RemoteProblem
+import net.maxeo.casadoc.view.ooxml.SaxReaders
 import org.xml.sax.Attributes
 import org.xml.sax.InputSource
 import org.xml.sax.SAXException
@@ -10,7 +11,6 @@ import org.xml.sax.SAXNotSupportedException
 import org.xml.sax.ext.DefaultHandler2
 import java.io.InputStream
 import java.io.StringReader
-import javax.xml.parsers.SAXParserFactory
 
 /** Un elemento della risposta di un server. I nomi sono senza prefisso. */
 internal class RemoteNode(val name: String) {
@@ -36,12 +36,11 @@ internal object RemoteXml {
     private const val MIN_ALL = 8L shl 20
     private const val PER_ITEM = 1000L
     private const val MAX_ALL = 64L shl 20
-    private val factory = SAXParserFactory.newInstance().apply { isNamespaceAware = true }
 
     /** Legge tutto; gli elementi [each] passano da [item] appena chiusi e non restano in memoria. */
     fun read(input: InputStream, each: Set<String> = emptySet(), item: (RemoteNode) -> Unit = {}): RemoteNode {
         val handler = Handler(each, item)
-        val reader = synchronized(factory) { factory.newSAXParser() }.xmlReader
+        val reader = SaxReaders.next()
         reader.contentHandler = handler
         reader.errorHandler = handler
         reader.entityResolver = handler

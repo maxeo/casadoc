@@ -12,6 +12,9 @@ import kotlin.math.hypot
 object HiddenText {
     private const val BASELINE = 0.2f
 
+    /** Quanto vuoto resta almeno fra due parole, in altezze della riga. */
+    private const val GAP = 0.05f
+
     /** [letters] è quello nascosto del documento; [lines] ha gli angoli nei punti di un'immagine di [width] × [height], che sta in [place]. */
     fun write(out: PDPageContentStream, letters: Lettering, lines: List<OcrLine>, width: Int, height: Int, place: PhotoPlace) {
         if (lines.isEmpty()) return
@@ -32,12 +35,15 @@ object HiddenText {
         val bottom = py(c[3].y)
         val dx = px(c[2].x) - left
         val dy = py(c[2].y) - bottom
-        val width = hypot(dx, dy)
+        val whole = hypot(dx, dy)
         val height = hypot(px(c[0].x) - left, py(c[0].y) - bottom)
         val natural = letters.width(text)
-        if (width <= 0f || height <= 0f || natural <= 0f) return
-        val cos = dx / width
-        val sin = dy / width
+        if (whole <= 0f || height <= 0f || natural <= 0f) return
+        val cos = dx / whole
+        val sin = dy / whole
+        // i riquadri di due parole vicine si toccano, o si accavallano di poco: la parola si ferma prima, se no chi rilegge il PDF in ordine di posto trova lo spazio dentro quella dopo
+        val room = next?.let { (px(it.corners[3].x) - left) * cos + (py(it.corners[3].y) - bottom) * sin - height * GAP }
+        val width = if (room != null && room > whole / 10) minOf(whole, room) else whole
         // la riga di base sta un quinto sopra il fondo del riquadro
         val up = height * BASELINE
         out.setTextMatrix(Matrix(cos * width / natural, sin * width / natural, -sin * height, cos * height, left - sin * up, bottom + cos * up))
