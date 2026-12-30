@@ -37,6 +37,7 @@ The section of a version becomes the notes of its GitHub release.
 - With large text on a narrow screen, the titles of “Hide data”, “Collage” and photo editing are no longer cut to a few letters: the buttons go below them
 - In the book reader, with large text on a narrow screen, how much of the book you have read no longer wraps at every letter
 - A rare closing of the app is fixed, which could happen when the read-aloud voice was first prepared while a screen was being drawn
+- On older phones, up to Android 12, a photo saved with its layers in the ORA format can be fully edited again when you reopen it, with its texts and adjustments. A montage exported for another program is no longer at risk of containing a damaged file
 - On Android 10, zooming a protected photo shows its full resolution again, instead of the reduced picture
 - On Android 10, two copies saved to Downloads with the same name are no longer listed under the same name
 - Very large Excel sheets are no longer cut: they are split into parts you pick at the bottom, so every row can be seen

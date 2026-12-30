@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.web
 
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.archive.MixedZip
 import net.maxeo.casadoc.files.Category
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.files.WorkFiles
@@ -422,7 +423,7 @@ class WebSite(
         return HttpResponse(200, listOf("Content-Type" to "application/zip", "Content-Disposition" to disposition("attachment", z.name), "Content-Security-Policy" to FILE_POLICY), -1) { out ->
             out(g) { passage ->
                 // chi chiude lo ZIP lo finisce: se qualcosa va storto non si chiude, e il browser vede che è interrotto
-                val zip = ZipOutputStream(out.buffered(64 * 1024))
+                val zip = MixedZip(out.buffered(64 * 1024))
                 for (e in z.entries) {
                     passage.check()
                     val s = e.served
