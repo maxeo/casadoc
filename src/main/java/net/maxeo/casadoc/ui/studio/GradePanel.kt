@@ -8,10 +8,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -112,8 +117,21 @@ private fun Tiles(content: @Composable () -> Unit) =
 
 /** I cursori della regolazione scelta, gli stessi dell'editor di foto, e la sua intensità. */
 @Composable
-internal fun GradeSettings(effect: Effect, editing: EffectEditing, samples: Samples?) = Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-    val a = shownItem(editing, effect.grade) ?: return@Column
+internal fun GradeSettings(effect: Effect, editing: EffectEditing, samples: Samples?) {
+    val here = remember { BringIntoViewRequester() }
+    LaunchedEffect(editing.reveal) {
+        if (!editing.reveal) return@LaunchedEffect
+        // un fotogramma perché ci sia dove scorrere
+        withFrameNanos { }
+        here.bringIntoView()
+        editing.reveal = false
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).bringIntoViewRequester(here)) { GradeItem(effect, editing, samples) }
+}
+
+@Composable
+private fun GradeItem(effect: Effect, editing: EffectEditing, samples: Samples?) {
+    val a = shownItem(editing, effect.grade) ?: return
     val item = effect.grade.first { it.adjustment === a }
     Text(stringResource(if (a is Filter) a.mood.label else kindOf(a).label), Modifier.padding(horizontal = 16.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
     // durante un gesto [effect] è la prova in corso: si riparte sempre da quella

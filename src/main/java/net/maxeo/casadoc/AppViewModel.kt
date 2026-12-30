@@ -496,6 +496,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val hiding = Hiding(this)
     val collage = CollageMaking(this, saved)
     val photoEditor = PhotoEditor(this)
+    val improving = Improving(this)
     val cutouts = Cutouts(this)
     val studio = VideoStudio(app)
     val videoEditor = VideoEditor(this)

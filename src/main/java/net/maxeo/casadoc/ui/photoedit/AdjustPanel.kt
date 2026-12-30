@@ -38,6 +38,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -84,30 +85,36 @@ import net.maxeo.casadoc.ui.retouch.SwitchRow
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+internal val ImproveIcon = Icons.stroke("Improve", "M4 20 14 10M12.500 8.500l3 3M17 3v5M14.500 5.500h5M7 4v3M5.500 5.500h3M19 13v4M17 15h4")
+
 /** Le regolazioni da aggiungere, o i cursori di quella scelta. */
 @Composable
-internal fun AdjustPanel(session: PhotoSession, room: Dp) {
+internal fun AdjustPanel(session: PhotoSession, room: Dp, improve: (Layer?) -> Unit) {
     val layer = session.layer
     val a = layer?.adjustment
-    if (layer == null || a == null) KindList(session) else Settings(session, layer, a, room)
+    if (layer == null || a == null) KindList(session, improve) else Settings(session, layer, a, room)
 }
 
 @Composable
-private fun KindList(session: PhotoSession) {
+private fun KindList(session: PhotoSession, improve: (Layer?) -> Unit) {
     val under = session.layer
     var alone by rememberSaveable { mutableStateOf(false) }
     Hint(stringResource(R.string.photoedit_adjust_detail))
     if (session.project.selection != null) Hint(stringResource(R.string.photoedit_adjust_selection), SelectIcon)
     if (under != null && session.project.layers.size > 1) Chips(listOf(false, true), alone, { if (it) stringResource(R.string.photoedit_only_on, under.name.ifBlank { stringResource(R.string.common_unnamed) }) else stringResource(R.string.photoedit_on_everything) }) { alone = it }
-    for (k in ADJUSTMENTS) Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button) { addAdjustment(session, k, under.takeIf { alone }) }.heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 6.dp),
-        Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
-    ) {
-        Icon(k.icon, null, tint = MaterialTheme.colorScheme.primary)
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(k.label), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(k.detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    KindRow(ImproveIcon, R.string.improve, R.string.improve_detail) { improve(under.takeIf { alone }) }
+    for (k in ADJUSTMENTS) KindRow(k.icon, k.label, k.detail) { addAdjustment(session, k, under.takeIf { alone }) }
+}
+
+@Composable
+private fun KindRow(icon: ImageVector, label: Int, detail: Int, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 6.dp),
+    Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+) {
+    Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+    Column(Modifier.weight(1f)) {
+        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -230,7 +237,7 @@ private fun LevelsPanel(a: Levels, bars: List<IntArray>?, live: (Adjustment) -> 
     fun with(x: Range) = when (c) { 0 -> a.copy(all = x); 1 -> a.copy(red = x); 2 -> a.copy(green = x); else -> a.copy(blue = x) }
     val label = stringResource(R.string.photoedit_histogram)
     val back = MaterialTheme.colorScheme.surfaceContainerLowest
-    Canvas(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp).heightIn(min = 72.dp).clip(MaterialTheme.shapes.small).background(back).semantics { contentDescription = label }) {
+    Canvas(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp).height(72.dp).clip(MaterialTheme.shapes.small).background(back).semantics { contentDescription = label }) {
         val v = bars?.get(c) ?: return@Canvas
         // i bianchi o i neri bruciati non devono schiacciare tutto il resto
         val top = v.sortedDescending()[3].coerceAtLeast(1)

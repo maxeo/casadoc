@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="improve">自動補正</string>
+    <string name="improve_detail">明るさと影を調整します。あとから微調整できます</string>
+    <string name="improve_good">このままで問題ありません。何も変更していません。</string>
+    <string name="improve_already">明るさはすでに調整されているため、そのままにします。</string>
+    <string name="improve_looking">画像を確認しています…</string>
+    <string name="improve_failed">画像を確認できませんでした。もう一度お試しください。</string>
+</resources>
