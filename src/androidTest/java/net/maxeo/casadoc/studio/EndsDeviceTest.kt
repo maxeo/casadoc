@@ -48,6 +48,7 @@ import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -183,6 +184,19 @@ class EndsDeviceTest {
     @Test fun freezeOnTwoViews() = sameTone("due", VideoProject("p", "", listOf(clip(
         second = SecondView(other, 0, PairLook(PairLayout.HALVES)), effects = listOf(Effect(EffectKind.VIVID, 0, LENGTH)),
     ))), SECOND)
+
+    /** Una ripresa HDR, coi campioni in `files/studio-samples`: il fermo ha il tono del fotogramma esportato senza fermo. */
+    @Test fun freezeOnAnHdrTake() {
+        val hdr = File(context.filesDir, "studio-samples/hdr.mp4")
+        assumeTrue(hdr.exists())
+        val p = VideoProject("p", "", listOf(Clip("a", hdr, 0, sources.length(hdr))))
+        val at = sources.length(hdr) / 2
+        val plain = frames(export("hdr-senza", p), listOf(at)).single()
+        val inside = frames(export("hdr-fermo", frozen(p, at)), listOf(at + Freeze.LENGTH / 2)).single()
+        val line = "fermo hdr: senza fermo contro dentro ${toneApart(plain, inside)} (su 255)"
+        log(line)
+        assertTrue(line, toneApart(plain, inside) <= TONE)
+    }
 
     private val faded get() = VideoProject("p", "", listOf(clip()),
         titles = listOf(Title("t", "████████", 0, LENGTH, .5f, .2f)), overlays = listOf(Overlay("o", other, 0, 0, LENGTH, look = PairLook(PairLayout.INSET, .25f, .7f))),
