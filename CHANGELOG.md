@@ -46,6 +46,8 @@ The section of a version becomes the notes of its GitHub release.
 - On Android 10, two copies saved to Downloads with the same name are no longer listed under the same name
 - In the video editor you can hide a face or a number plate, even while it moves: select a clip, then “Edit” and “Hide an area”. Draw around it, choose Blur, Pixelate or Cover, and correct its position frame by frame; in between it moves by itself. The exported video never shows what is underneath. A video document still contains the original videos: you are told before sharing it
 - In the video editor you can keep only a part of a clip: select it, then “Edit” and “Keep only this part”. Draw an oval, a rectangle or any shape, choose how soft its edge is and correct its position frame by frame; the rest becomes transparent and shows the video or photo on the track below. Hidden areas stay hidden inside it too
+- Presentations with hundreds of slides, or a great many Office files read one after the other, no longer close the app
+- Search in the PDFs made from a scan finds more words: some could have a space after their first letter, more often in black and white pages
 
 ## 0.4.13
 
