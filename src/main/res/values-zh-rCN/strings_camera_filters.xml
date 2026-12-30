@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cam_keep_plain">同时保存原图</string>
+    <string name="cam_plain_name">%1$s 原图</string>
+    <string name="cam_filter_failed">无法应用滤镜：照片已按无滤镜保存</string>
+</resources>

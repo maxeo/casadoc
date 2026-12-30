@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cam_keep_plain">Save the original too</string>
+    <string name="cam_plain_name">%1$s original</string>
+    <string name="cam_filter_failed">The filter could not be applied: the photo is saved without it</string>
+</resources>

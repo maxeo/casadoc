@@ -20,7 +20,6 @@
     <string name="cam_usb">USB microphone</string>
     <string name="cam_headset">Headset</string>
     <string name="cam_together">Two cameras at once</string>
-    <string name="cam_while">Effects while recording</string>
     <string name="cam_both">Record with two cameras</string>
     <string name="cam_entire">Two full videos, one per camera</string>
     <string name="cam_which">Choose cameras</string>
@@ -32,7 +31,6 @@
     <string name="cam_first">First only</string>
     <string name="cam_second">Second only</string>
     <string name="cam_later">You can change this layout anytime in the editor.</string>
-    <string name="cam_undo">You can remove effects later</string>
     <string name="cam_none">None</string>
     <string name="cam_photo_error">Could not take the photo</string>
     <string name="cam_flash_auto">Flash auto</string>

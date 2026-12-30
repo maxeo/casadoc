@@ -76,12 +76,14 @@ private val Two = Icons.stroke("Two", "M4 4h16v16H4zM12 12h5v5h-5z")
 private val Muted = Icons.stroke("Muted", "M3 3l18 18M9 9v3a3 3 0 0 0 5 2M9 5a3 3 0 0 1 6 1v5M5 11a7 7 0 0 0 12 5M19 11v2M12 18v3")
 private val Red = Color(0xFFE5382C)
 
-internal enum class CameraSheet { MIC, QUALITY, EFFECTS, PAIR, TOOLS }
+internal enum class CameraSheet { MIC, QUALITY, PAIR, TOOLS }
 
 @Composable
 internal fun CameraContent(controller: CameraController, guide: () -> Unit, saved: @Composable () -> Unit) {
     val views = remember(controller) { arrayOfNulls<TextureView>(2) }
     var sheet by remember { mutableStateOf<CameraSheet?>(null) }
+    val visible = if (controller.pair != null && (controller.look.layout == PairLayout.SECOND ||
+            controller.look.swapped && controller.look.layout != PairLayout.FIRST)) 1 else 0
     val border = if (controller.recording && !controller.paused) Modifier.border(4.dp, Red, RoundedCornerShape(26.dp)) else Modifier
     Box(Modifier.fillMaxSize().background(Color.Black).then(border)) {
         Viewfinder(controller, views) {
@@ -111,6 +113,7 @@ internal fun CameraContent(controller: CameraController, guide: () -> Unit, save
                             }
                         }
                         ManualPanel(controller, Modifier.heightIn(max = 210.dp))
+                        if (controller.filtersOpen) LiveStrip(controller, wide, Modifier.clip(RoundedCornerShape(16.dp)).background(Shade)) { views[visible] as? Preview }
                         ZoomRow(controller, controller.free)
                         if (!wide) Shutter(controller, false)
                     }
@@ -125,11 +128,9 @@ internal fun CameraContent(controller: CameraController, guide: () -> Unit, save
             SaidLabel(controller, Modifier.align(Alignment.Center))
             Countdown(controller, Modifier.align(Alignment.Center))
         }
-        val visible = if (controller.pair != null && (controller.look.layout == PairLayout.SECOND ||
-                controller.look.swapped && controller.look.layout != PairLayout.FIRST)) 1 else 0
         sheet?.let {
             if (it == CameraSheet.TOOLS) CameraToolsSheet(controller, guide) { sheet = null }
-            else CameraOptionsSheet(it, controller, views[visible]) { sheet = null }
+            else CameraOptionsSheet(it, controller) { sheet = null }
         }
     }
 }
@@ -174,7 +175,7 @@ private fun videoCommands(c: CameraController, show: (CameraSheet) -> Unit): Lis
         // con un microfono solo non c'è niente da scegliere: si spegne e si riaccende
         if (!c.audio) c.microphone(c.mic) else if (c.devices.size > 1) show(CameraSheet.MIC) else c.mute()
     }
-    val effects = Command(Spark, stringResource(R.string.cam_effects), effectName(c.effect, R.string.cam_none), c.effect != null, c.free) { show(CameraSheet.EFFECTS) }
+    val effects = filterCommand(c)
     val dual = dualCommand(c) { show(CameraSheet.PAIR) }
     // mentre si registra la qualità non si cambia: al suo posto c'è la foto
     val shot = Command(ShotIcon, stringResource(R.string.cam_snap), null, enabled = c.free && !c.snapping, spoken = stringResource(R.string.cam_snap_detail), onClick = c::snap)

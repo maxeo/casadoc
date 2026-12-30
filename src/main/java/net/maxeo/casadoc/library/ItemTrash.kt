@@ -82,7 +82,7 @@ private fun Library.orUndo(id: String, home: File, block: () -> Unit) {
 private fun Library.bin(home: File, from: ItemOrigin) {
     val target = File(home, "${Library.FILE}/${from.name}")
     target.parentFile?.mkdirs()
-    move(fileIn(from.document, from.path), target)
+    relocate(fileIn(from.document, from.path), target)
 }
 
 /** Mette a posto una voce del cestino rimasta senza file: se il casadoc lo cita è ancora suo, e la voce non serve; se no lo si porta qui. */
@@ -125,7 +125,7 @@ internal fun Library.restoreItem(home: File, step: () -> Unit): String? {
         val target = fileIn(own.document, own.path)
         target.parentFile?.mkdirs()
         step()
-        move(file, target)
+        relocate(file, target)
         step()
         save(own.document, raw)
     }

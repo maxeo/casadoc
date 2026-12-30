@@ -20,7 +20,6 @@
     <string name="cam_usb">Microfone USB</string>
     <string name="cam_headset">Fone de ouvido</string>
     <string name="cam_together">Duas câmeras ao mesmo tempo</string>
-    <string name="cam_while">Efeitos durante a gravação</string>
     <string name="cam_both">Gravar com duas câmeras</string>
     <string name="cam_entire">Dois vídeos completos, um por câmera</string>
     <string name="cam_which">Escolha as câmeras</string>
@@ -32,7 +31,6 @@
     <string name="cam_first">Só a primeira</string>
     <string name="cam_second">Só a segunda</string>
     <string name="cam_later">Você pode mudar o layout a qualquer momento no editor.</string>
-    <string name="cam_undo">Você pode remover os efeitos depois</string>
     <string name="cam_none">Nenhum</string>
     <string name="cam_photo_error">Não foi possível tirar a foto</string>
     <string name="cam_flash_auto">Flash automático</string>

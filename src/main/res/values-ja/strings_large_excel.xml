@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="office_sheet_split">シート「%1$s」は非常に大きいため、%2$d個に分割しています。下で選んでください。</string>
+</resources>

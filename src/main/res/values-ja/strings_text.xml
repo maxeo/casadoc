@@ -83,7 +83,6 @@
     <string name="text_xml_bad">このXMLにはエラーがあります。テキストをそのまま表示しています。</string>
     <string name="text_xml_too_complex">このXMLは複雑すぎてツリーにできません。テキストをそのまま表示しています。</string>
     <string name="text_image">画像</string>
-    <string name="text_markdown_long">ファイルが非常に長いため、最初の部分だけを表示しています。</string>
     <string name="text_web_archive_empty">このウェブアーカイブにはページがありません。</string>
     <string name="text_web_page_too_large">このページは大きすぎて、端末のメモリに収まりません。</string>
 </resources>

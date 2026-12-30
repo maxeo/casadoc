@@ -27,8 +27,8 @@ class RecordedClipsTest {
     private fun shot(file: File, from: Long, to: Long, start: Long = 0, fromStart: Boolean = false, toEnd: Boolean = false) =
         SecondShot(file, ns(from), ns(to), start, fromStart, toEnd)
 
-    private fun take(vararg shots: SecondShot, start: Long = 0, effect: EffectKind? = null, capture: PairCapture? = null) =
-        recordedClips(main, 10 * s, zero, start, effect, look, capture, shots.toList())
+    private fun take(vararg shots: SecondShot, start: Long = 0, filter: CameraFilter? = null, capture: PairCapture? = null) =
+        recordedClips(main, 10 * s, zero, start, filter, look, capture, shots.toList())
 
     /** Pezzi dello stesso file, uno attaccato all'altro, dal primo fotogramma alla fine. */
     private fun check(clips: List<Clip>, start: Long, vararg cuts: Long) {
@@ -46,7 +46,7 @@ class RecordedClipsTest {
     }
 
     @Test fun accesaPerTuttaLaRipresaRestaUnPezzoSolo() {
-        val clips = take(shot(b, 42_700, 9_960_000, fromStart = true, toEnd = true), effect = EffectKind.GRAY)
+        val clips = take(shot(b, 42_700, 9_960_000, fromStart = true, toEnd = true), filter = CameraFilter(EffectKind.GRAY))
         check(clips, 0)
         assertEquals(SecondView(b, -42_700, look), clips.single().second)
         assertEquals(listOf(Effect(EffectKind.GRAY, 0, 10 * s)), clips.single().effects)
@@ -59,7 +59,7 @@ class RecordedClipsTest {
     }
 
     @Test fun accesaAMetaTagliaSulPrimoFotogrammaVero() {
-        val clips = take(shot(b, 3 * s, 6 * s, start = 20_000), start = 100_000, effect = EffectKind.FILM)
+        val clips = take(shot(b, 3 * s, 6 * s, start = 20_000), start = 100_000, filter = CameraFilter(EffectKind.FILM))
         check(clips, 100_000, 3_100_000, 6_100_000)
         assertEquals(listOf(null, b, null), clips.map { it.second?.file })
         // il primo istante del pezzo è il primo fotogramma dell'altro file

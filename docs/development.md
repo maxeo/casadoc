@@ -162,7 +162,7 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `media/`, `audio/`, `photo/`, `pdf/`, `ocr/` | video, sound and read aloud, image decoders, PDF, text recognition |
 | `vision/` | what a picture shows, without UI, found on the phone: `FaceFinder` gives the faces. LiteRT runs the models of `assets/vision/`, on the processor only; `tools/vision/yunet.py` makes the one for faces. `CutoutEngine` finds the thing tapped in a photo, with a model that is not in the app: `CutoutModel` holds its address, size and SHA-256, `tools/vision/cutout.py` packs it |
 | `camera/` | Camera2 sessions, recording with MediaRecorder, microphone levels and publishing videos to MediaStore |
-| `ui/camera/` | viewfinder, camera controls and lifecycle |
+| `ui/camera/` | viewfinder, camera controls and lifecycle. A filter is seen live through a shader on the view (`LiveShader`, Android 13 or later) or its nearest color matrix; the file always gets the real one (`develop` in `camera/CaptureFiles.kt`). `FilterSpeedTest` measures it on a phone |
 | `hide/` | hiding phone numbers, emails, card numbers, tax codes and faces in a photo, without UI: `PersonalData` finds them in the words read, `CoverStrength` is the only place that says how much “Pixelate” and “Blur” destroy (they never use the points underneath), `HidePhoto` writes the clean copy |
 | `retouch/` | cropping and adjusting photos, trimming videos, without UI: geometry, colors, EXIF, JPEG and PNG written in strips |
 | `photoedit/` | the advanced photo editor, without UI: the project and its undo, pixels in tiles, drafts, adjustments, OpenGL drawing for screen and files, PSD files read and written |
