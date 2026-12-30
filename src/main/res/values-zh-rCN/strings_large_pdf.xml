@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pdf_long">此 PDF 很长：“仅文本”和朗读每次处理 %1$d 页。搜索会覆盖所有页面。</string>
+    <string name="pdf_search_long">正在搜索所有页面：可能需要几分钟。结果会陆续显示。</string>
+    <string name="pdf_search_going">仍在搜索…</string>
+    <string name="pdf_search_stopped">结果太多：搜索在 %1$d 条处停止</string>
+    <string name="pdf_search_too_long">此 PDF 太长，无法在这部手机上搜索。</string>
+    <string name="pdf_text_too_long">此 PDF 太长，无法在这部手机上读取文字。</string>
+    <string name="pdf_copied_pages">已复制第 %1$d 至 %2$d 页（共 %3$d 页）：文字太长，无法一次全部复制</string>
+    <string name="pdf_copy_from_here">从此页开始复制文字</string>
+</resources>

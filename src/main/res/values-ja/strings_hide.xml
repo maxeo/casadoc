@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hide_data">情報を隠す</string>
+    <string name="hide_searching">情報と顔を探しています…</string>
+    <string name="hide_found">見つかった数：%1$d。送る前に写真を確認してください。</string>
+    <string name="hide_none">情報は見つかりませんでした。念のため確認してください。</string>
+    <string name="hide_text_failed">すべての文字を読み取れませんでした。残りは手で隠してください。</string>
+    <string name="hide_faces_failed">顔を探せませんでした。手で隠してください。</string>
+    <string name="hide_solid">塗りつぶす</string>
+    <string name="hide_pixels">モザイク</string>
+    <string name="hide_blur">ぼかす</string>
+    <string name="hide_phone">電話番号</string>
+    <string name="hide_email">メール</string>
+    <string name="hide_iban">IBAN</string>
+    <string name="hide_card">カード</string>
+    <string name="hide_tax_code">イタリアの納税者番号</string>
+    <string name="hide_face">顔</string>
+    <string name="hide_drawn">枠</string>
+    <string name="hide_hint">枠をタップすると、その下を隠すか表示するかを切り替えます。1本指でドラッグすると枠を追加、2本指で拡大します。</string>
+    <string name="hide_add">枠を追加</string>
+    <string name="hide_smaller">小さく</string>
+    <string name="hide_bigger">大きく</string>
+    <string name="hide_remove">枠を削除</string>
+    <string name="hide_suffix">情報を非表示</string>
+    <string name="hide_save_text">送る前に写真をよく確認してください。見落としがあるかもしれません。コピーには場所、日付などの撮影情報も、モーションフォトの動画も含まれません。元の写真はそのまま残ります。</string>
+    <string name="hide_saved">コピーを保存しました。送る前に確認してください。元の写真は変わっていません</string>
+    <string name="hide_saved_vault">コピーを金庫に保存しました。送る前に確認してください。元の写真は変わっていません</string>
+</resources>

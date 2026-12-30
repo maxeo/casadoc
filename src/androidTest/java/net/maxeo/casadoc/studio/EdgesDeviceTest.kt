@@ -42,7 +42,7 @@ class EdgesDeviceTest {
     /** Aprendo non si legge niente; poi i tagli vicini, dal più vicino, e spostandosi solo quelli nuovi. */
     @Test fun siLeggonoSoloQuelliVicini() {
         val read = ArrayList<File>()
-        val montage = Montage(project(20), 640, 360, { f, t -> read += f; Sources.frame(f, t, 640, 360) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, sources::audio, live = true, edgesLater = true)
+        val montage = Montage(project(20), 640, 360, { f, t, pose -> read += f; Sources.frame(f, t, 640, 360, pose) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, sources::audio, live = true, edgesLater = true)
         montage.build()
         assertEquals(emptyList<File>(), read)
         fun all(at: Long) = generateSequence { montage.tend(at).takeIf { it != Montage.Tended.NOTHING } }.toList()

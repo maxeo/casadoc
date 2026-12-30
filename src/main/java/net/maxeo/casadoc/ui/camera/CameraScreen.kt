@@ -31,7 +31,6 @@ import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.pages.Appearance
 import net.maxeo.casadoc.ui.edit.appearanceName
 import net.maxeo.casadoc.video.Clip
-import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.VideoProject
@@ -227,7 +226,15 @@ internal class CameraController(
     val free get() = ready && counting == 0
     var recordingDegrees by mutableStateOf<Int?>(null)
         private set
-    var effect by mutableStateOf<EffectKind?>(null)
+    var filter by mutableStateOf<CameraFilter?>(null)
+        private set
+    /** La striscia dei filtri e il pannello della luce a mano stanno nello stesso posto: aprendone uno l'altro si chiude. */
+    var filtersOpen by mutableStateOf(false)
+        private set
+    fun toggleFilters() {
+        filtersOpen = !filtersOpen
+        if (filtersOpen) manualOpen = false
+    }
     /** Nelle pagine di un PDF l'aspetto scelto; dal vivo se ne vedono solo i colori. */
     val pageLook get() = making?.takeIf { burst }?.pageLook
     fun name(look: Appearance) = context.getString(appearanceName(look))
@@ -251,7 +258,13 @@ internal class CameraController(
         private set
     var manual by mutableStateOf(Manual())
         private set
-    var manualOpen by mutableStateOf(false)
+    private var byHand by mutableStateOf(false)
+    var manualOpen
+        get() = byHand
+        set(value) {
+            byHand = value
+            if (value) filtersOpen = false
+        }
     val manualLimits get() = lenses.firstOrNull()?.manual
     val longestTime get() = if (photo) 4_000_000_000L else 1_000_000_000L / taken.fps
     val photoModes get() = listOf(PhotoMode.NORMAL) + lenses.firstOrNull()?.modes?.keys.orEmpty()
@@ -313,7 +326,7 @@ internal class CameraController(
     fun startBurst(most: Int = MOST) {
         if (!canBurst || !free || phase != Phase.PREVIEW) return
         val file = making?.request?.file ?: return
-        val look = effect
+        val look = filter
         val shape = format
         val turned = mirror && CameraTool.MIRROR in marks
         val stop = AtomicBoolean()
@@ -327,8 +340,9 @@ internal class CameraController(
 
     fun endBurst() = burstStop.set(true)
 
-    var canSnap by mutableStateOf(false)
-        private set
+    private var canShoot by mutableStateOf(false)
+    /** Lo sfocato si vede nel video ma in una foto non si può mettere: finché c'è, durante la ripresa non si scatta. */
+    val canSnap get() = canShoot && filter?.takeIf { it.visible }?.onPhotos != false
     var snapping by mutableStateOf(false)
         private set
 
@@ -337,7 +351,10 @@ internal class CameraController(
         if (!recording || !canSnap || snapping) return
         val snaps = making?.snaps ?: studio.snaps(project?.id)
         snapping = true
-        engine.snap((view.display?.rotation ?: 0) * 90, snaps::file, snaps::keep) {
+        val look = filter?.takeIf { it.visible }
+        val both = making?.keepPlain != false
+        val keep = { shot: File -> if (!snaps.keep(shot, look, both)) view.post { say(R.string.cam_filter_failed) } }
+        engine.snap((view.display?.rotation ?: 0) * 90, snaps::file, { keep(it) }) {
             snapping = false
             if (it) said = Said(context.getString(R.string.cam_snap_saved))
         }
@@ -465,7 +482,7 @@ internal class CameraController(
         if (next == Phase.PREVIEW || next == Phase.CLOSED) recordingDegrees = null
         if (next != Phase.RECORDING) {
             paused = false
-            canSnap = false
+            canShoot = false
         }
         if (exit?.leaving == true) {
             if (next == Phase.RECORDING) record()
@@ -517,7 +534,7 @@ internal class CameraController(
         paused = on
         said = Said(context.getString(if (on) R.string.cam_paused else R.string.audio_resume))
         if (!on) wish()
-    }, { canSnap = it }, {
+    }, { canShoot = it }, {
         mode = PhotoMode.NORMAL
         full = false
         say(R.string.cam_mode_failed)
@@ -616,7 +633,7 @@ internal class CameraController(
         if (canRetry) preview()
     }
 
-    fun details() = Take(if (newProject) null else project?.id, effect, look)
+    fun details() = Take(if (newProject) null else project?.id, filter, look)
 
     fun changeLook(next: PairLook) {
         if (next == look) return
@@ -856,9 +873,14 @@ internal class CameraController(
         say(R.string.cam_timer, seconds(seconds))
     }
 
-    fun choose(kind: EffectKind?) {
-        effect = kind
-        say(R.string.cam_effects, context.getString(kind.label(R.string.cam_none)))
+    fun choose(next: CameraFilter?) {
+        filter = next
+        say(R.string.cam_effects, context.getString(next.label(R.string.cam_none)))
+    }
+
+    /** Lo stesso filtro, più o meno forte. */
+    fun strength(value: Float) {
+        filter = filter?.copy(strength = value)
     }
 
     fun shutter() {
@@ -880,7 +902,7 @@ internal class CameraController(
 
     private fun shoot() {
         val file = (making?.request?.target as? CameraTarget.Photo)?.file ?: return
-        val look = effect
+        val look = filter
         val shape = format
         phase = Phase.SHOOTING
         engine.shoot(file, (view.display?.rotation ?: 0) * 90, mirror && CameraTool.MIRROR in marks) { making.photographed(file, shape, look) }

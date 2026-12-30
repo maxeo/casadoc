@@ -20,7 +20,6 @@ import android.view.Surface
 import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.retouch.VideoSource
 import net.maxeo.casadoc.video.Clip
-import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.PairCapture
 import net.maxeo.casadoc.video.PairLook
 import java.io.File
@@ -307,7 +306,7 @@ internal class Recording(
     }
 
     /** [secondNs] sono il primo e l'ultimo fotogramma della seconda, se era ancora accesa. */
-    fun finish(firstNs: Long, secondNs: Pair<Long, Long>, effect: EffectKind?, look: PairLook, capture: PairCapture?): List<Clip> {
+    fun finish(firstNs: Long, secondNs: Pair<Long, Long>, filter: CameraFilter?, look: PairLook, capture: PairCapture?): List<Clip> {
         try {
             recorder!!.stop()
             emptySecond = !stopSecond(secondNs.first, secondNs.second, toEnd = true)
@@ -317,7 +316,7 @@ internal class Recording(
             val films = publish(listOf(main) + done.map { it.film })
             val file = films.first()
             val seconds = done.zip(films.drop(1)) { it, f -> SecondShot(f, it.firstNs, it.lastNs, firstFrame(f), it.fromStart, it.toEnd, it.length, it.pauses) }
-            val clips = recordedClips(file, length, firstNs, firstFrame(file), effect, look, capture, seconds, pauses)
+            val clips = recordedClips(file, length, firstNs, firstFrame(file), filter, look, capture, seconds, pauses)
             pending = null
             done.clear()
             return clips

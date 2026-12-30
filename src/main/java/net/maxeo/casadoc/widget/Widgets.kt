@@ -26,6 +26,7 @@ import net.maxeo.casadoc.content.leavesTraces
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.lock.LockScope
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
@@ -184,7 +185,7 @@ class Widgets(private val app: CasadocApp) {
         /** Toglie dal disco l'ultima cosa ascoltata, se è fra i file [paths]: vale anche all'avvio, quando i widget non ci sono ancora. */
         fun forget(context: Context, paths: Set<String>) {
             val saved = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            if (Listened.decode(saved.getString(LISTENED, null))?.path?.let { it in paths } == true) saved.edit().remove(LISTENED).commit()
+            if (Library.sameOwner(Listened.decode(saved.getString(LISTENED, null))?.path, paths)) saved.edit().remove(LISTENED).commit()
         }
 
         private const val PREFERENCES = "widgets"

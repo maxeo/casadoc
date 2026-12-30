@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="text_markdown_parts">Le fichier est très long : les liens vers les chapitres ne fonctionnent que pour ceux proches de l\'endroit que vous lisez.</string>
+</resources>

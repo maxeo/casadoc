@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hide_data">정보 가리기</string>
+    <string name="hide_searching">정보와 얼굴을 찾는 중…</string>
+    <string name="hide_found">찾은 항목: %1$d. 보내기 전에 사진을 확인하세요.</string>
+    <string name="hide_none">찾은 정보가 없습니다. 그래도 확인하세요.</string>
+    <string name="hide_text_failed">글자를 모두 읽지 못했습니다. 남은 부분은 직접 가리세요.</string>
+    <string name="hide_faces_failed">얼굴 찾기에 실패했습니다. 직접 가리세요.</string>
+    <string name="hide_solid">덮기</string>
+    <string name="hide_pixels">모자이크</string>
+    <string name="hide_blur">흐리게</string>
+    <string name="hide_phone">전화번호</string>
+    <string name="hide_email">이메일</string>
+    <string name="hide_iban">IBAN</string>
+    <string name="hide_card">카드</string>
+    <string name="hide_tax_code">이탈리아 납세자 번호</string>
+    <string name="hide_face">얼굴</string>
+    <string name="hide_drawn">상자</string>
+    <string name="hide_hint">상자를 누르면 그 아래를 가리거나 보여 줍니다. 한 손가락으로 끌어 상자를 추가하고 두 손가락으로 확대하세요.</string>
+    <string name="hide_add">상자 추가</string>
+    <string name="hide_smaller">작게</string>
+    <string name="hide_bigger">크게</string>
+    <string name="hide_remove">상자 제거</string>
+    <string name="hide_suffix">정보 가림</string>
+    <string name="hide_save_text">보내기 전에 사진을 잘 살펴보세요. 놓친 것이 있을 수 있습니다. 사본에는 장소, 날짜 등 촬영 정보와 모션 포토의 동영상이 없습니다. 원본은 그대로 유지됩니다.</string>
+    <string name="hide_saved">사본을 저장했습니다. 보내기 전에 확인하세요. 원본은 바뀌지 않았습니다</string>
+    <string name="hide_saved_vault">사본을 금고에 저장했습니다. 보내기 전에 확인하세요. 원본은 바뀌지 않았습니다</string>
+</resources>

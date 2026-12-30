@@ -12,6 +12,7 @@ import net.maxeo.casadoc.format.JsonNumber
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
+import net.maxeo.casadoc.library.Library
 
 /** Chi suonava: le registrazioni dei documenti, i file audio, la voce che legge. */
 enum class ListeningSource { RECORDING, FILE, SPEECH }
@@ -65,7 +66,7 @@ class ListeningMemory(private val scope: CoroutineScope, private val load: () ->
             val before = Triple(last?.key, playing, ready)
             val title = last?.title
             synchronized(loaded) { loaded[source] = s.key }
-            if (s.playing && s.key != null && path(s.key) !in gone) {
+            if (s.playing && s.key != null && path(s.key)?.let(Library::ownerIn) !in gone) {
                 fun sample() {
                     sampled = position()
                     at = clock()
@@ -96,8 +97,8 @@ class ListeningMemory(private val scope: CoroutineScope, private val load: () ->
 
     /** Quei file entrano in cassaforte: se l'ultima cosa ascoltata è fra loro non se ne ricorda più niente, nemmeno alla prossima volta che si salva. */
     fun forget(paths: Set<String>) {
-        val path = last?.path?.takeIf { it in paths } ?: return
-        gone += path
+        val path = last?.path?.takeIf { Library.sameOwner(it, paths) } ?: return
+        gone += Library.ownerIn(path)
         ticking?.cancel()
         playing = false
         last = null

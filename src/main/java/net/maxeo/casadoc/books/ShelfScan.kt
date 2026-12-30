@@ -25,6 +25,7 @@ import net.maxeo.casadoc.format.JsonNumber
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
+import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.ui.files.PhoneStorage
@@ -291,12 +292,16 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
     private fun writeCache(list: List<Scanned>) = writeCache(cache, list)
 
     companion object {
-        /** Toglie dallo scaffale, dalle copertine e da [store] i libri che entrano in cassaforte; [folder] è la cartella della cache. */
+        /**
+         * Toglie dallo scaffale, dalle copertine e da [store] i libri che entrano in cassaforte, anche letti quando avevano un altro nome; [folder]
+         * è la cartella della cache.
+         */
         fun forget(folder: File, store: BookStore, files: List<File>) {
-            val paths = files.map { it.path }.toSet()
+            tidy(folder)
+            val owners = files.map { Library.ownerIn(it.path) }.toSet()
             val cache = File(folder, "shelf.json")
             val known = readCache(cache)
-            val (gone, others) = known.partition { it.path in paths }
+            val (gone, others) = known.partition { Library.ownerIn(it.path) in owners }
             if (gone.isNotEmpty()) writeCache(cache, others)
             // uno mai passato dallo scaffale può essere stato letto lo stesso
             val read = files.filter { f -> gone.none { it.path == f.path } && f.isFile }.mapNotNull { f ->
@@ -307,6 +312,14 @@ class ShelfScan(private val app: CasadocApp, private val store: BookStore) {
                 File(folder, "covers/$key.jpg").delete()
                 File(folder.parentFile, "books-audio").listFiles { f -> f.name.startsWith(key) }?.forEach { it.deleteRecursively() }
             }
+        }
+
+        /** Butta le copertine di nessuno: un audiolibro che cambia nome ne ha una nuova. Quelle più nuove della cache sono di un giro non finito. */
+        fun tidy(folder: File) {
+            val cache = File(folder, "shelf.json")
+            val written = cache.lastModified()
+            val known = readCache(cache).mapTo(HashSet()) { "${it.key}.jpg" }
+            File(folder, "covers").listFiles { f -> f.name !in known && f.lastModified() < written }?.forEach { it.delete() }
         }
 
         private fun readCache(cache: File): List<Scanned> {

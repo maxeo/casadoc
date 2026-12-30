@@ -1,0 +1,544 @@
+package net.maxeo.casadoc.web
+
+import net.maxeo.casadoc.R
+import net.maxeo.casadoc.files.Category
+import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.files.WorkFiles
+import net.maxeo.casadoc.format.FileKind
+import net.maxeo.casadoc.format.FileTypes
+import net.maxeo.casadoc.format.Json
+import net.maxeo.casadoc.format.JsonArray
+import net.maxeo.casadoc.format.JsonBool
+import net.maxeo.casadoc.format.JsonException
+import net.maxeo.casadoc.format.JsonNumber
+import net.maxeo.casadoc.format.JsonObject
+import net.maxeo.casadoc.format.JsonText
+import net.maxeo.casadoc.format.JsonValue
+import net.maxeo.casadoc.format.Reader
+import net.maxeo.casadoc.format.StorageException
+import net.maxeo.casadoc.format.text
+import net.maxeo.casadoc.l10n.ShownProblem
+import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.library.Library
+import net.maxeo.casadoc.view.text.TextFile
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.io.RandomAccessFile
+import java.util.concurrent.CancellationException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+import java.util.zip.Deflater
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+/**
+ * Le pagine e le azioni che si raggiungono dal browser. L'elenco delle strade è [handle], ed è chiuso: quello che non c'è scritto è 404. Prima di
+ * `/api/list` si passa solo se si è entrati ([Access]); una modifica vuole anche il segno della sessione, che un altro sito non può leggere.
+ * Senza Android: [picture] e [asset] li dà l'app.
+ */
+class WebSite(
+    private val host: () -> String,
+    private val access: Access,
+    shelves: List<Shelf>,
+    private val entry: () -> Entry,
+    /** Il telefono può inquadrare un codice; se no non ha senso mostrarlo. */
+    private val scans: () -> Boolean,
+    private val asset: (String) -> ByteArray,
+    private val texts: () -> JsonObject,
+    /** I quadretti di un codice, riga per riga: 1 è nero. */
+    private val code: (String) -> List<String>?,
+    /** Un'immagine piccola di un file, al più grande così; null se non ne ha. */
+    private val picture: (File, Int) -> ByteArray?,
+    private val clock: () -> Long,
+) {
+    private val shelves = shelves.associateBy { it.top }
+    private val zips = ConcurrentHashMap<String, Zip>()
+    private val sending = ConcurrentHashMap.newKeySet<Passage>()
+    private val working = AtomicLong()
+    @Volatile private var used = clock()
+
+    private class Zip(val guest: Guest, val name: String, val entries: List<Packed>, val until: Long)
+
+    /** Da quanti millisecondi chi è entrato non fa niente. Chi bussa da fuori non conta. */
+    val quiet: Long get() = if (busy) 0 else clock() - used
+
+    /** Si sta mandando, ricevendo o spostando qualcosa. */
+    val busy: Boolean get() = working.get() > 0
+
+    /** [files] entrano in cassaforte: quello che adesso ne sta uscendo, o ne sta facendo una copia, si ferma. Da qualunque thread. */
+    fun forget(files: Collection<File>) {
+        for (p in sending) p.forget(files)
+        // uno ZIP non ancora chiesto potrebbe contenerli
+        zips.clear()
+    }
+
+    fun handle(r: HttpRequest): HttpResponse = try {
+        val answer = when (r.path) {
+            "/" -> read(r) { page() }
+            "/page.css" -> read(r) { asset("page.css", "text/css; charset=utf-8") }
+            "/page.js" -> read(r) { asset("page.js", "text/javascript; charset=utf-8") }
+            "/icon.svg" -> read(r) { asset("icon.svg", "image/svg+xml") }
+            "/api/state" -> read(r) { state(guest(r)) }
+            "/api/page" -> knock(r) { waiting(r) }
+            "/api/claim" -> knock(r) { claim(r) }
+            "/api/login" -> knock(r) { login(r, body(r, 4 * 1024)) }
+            "/api/ask" -> knock(r) { ask(r) }
+            "/api/list" -> inside(r) { _ -> r.at().let { json(listing(shelf(it).open(it))) } }
+            "/api/search" -> inside(r) { g -> json(listing(search(r, g))) }
+            "/api/picture" -> inside(r) { g -> small(r, g) }
+            "/api/text" -> inside(r) { g -> text(r, g) }
+            "/api/file" -> inside(r) { g -> r.at().let { file(r, g, shelf(it).serve(it)) } }
+            "/api/zip" -> if (r.method == "POST") change(r) { g -> prepare(g, body(r)) } else inside(r) { g -> zip(r, g) }
+            "/api/leave" -> change(r) { g -> access.disconnect(g).let { ok("Set-Cookie" to cookie(SESSION, "", 0)) } }
+            "/api/room" -> change(r) { _ -> body(r).let { b -> shelf(b.word("at")).room(b.word("at"), (b["size"] as? JsonNumber)?.raw?.toLongOrNull()?.takeIf { it >= 0 } ?: throw HttpProblem(400)).let { ok() } } }
+            "/api/folder" -> change(r) { _ -> body(r).let { b -> json(JsonObject("at" to JsonText(shelf(b.word("at")).folder(b.word("at"), b.word("name"), (b["free"] as? JsonBool)?.value == true)))) } }
+            "/api/rename" -> change(r) { _ -> body(r).let { b -> shelf(b.word("at")).rename(b.word("at"), b.word("name")) }.let { ok() } }
+            "/api/move" -> change(r) { g -> transfer(g, body(r), move = true) }
+            "/api/copy" -> change(r) { g -> transfer(g, body(r), move = false) }
+            "/api/trash" -> change(r) { g -> body(r).ats().let { ats -> lasting(g) { progress, _ -> shelf(ats).trash(ats, progress) } } }
+            "/api/upload" -> change(r) { g -> upload(r, g) }
+            else -> throw HttpProblem(404)
+        }
+        secured(answer)
+    } catch (e: HttpProblem) {
+        secured(HttpResponse.bytes(e.status, TEXT, "${e.status}".toByteArray()))
+    } catch (e: Missing) {
+        secured(problem(404, UiText(R.string.common_file_gone)))
+    } catch (e: StorageException) {
+        secured(problem(507, e.text))
+    } catch (e: Exception) {
+        // un collegamento caduto si chiude e basta: non c'è nessuno a cui rispondere
+        if (e is IOException && e !is ShownProblem && r.body.left > 0) throw e
+        secured(problem(if (e is ShownProblem) 409 else 500, explain(e)))
+    }
+
+    // ---------------------------------------------------------------- chi passa
+
+    private fun read(r: HttpRequest, block: () -> HttpResponse): HttpResponse {
+        if (r.method == "POST") throw HttpProblem(405)
+        return block()
+    }
+
+    /** Chi bussa: non è ancora entrato, ma deve venire dalla pagina, non da un altro sito. */
+    private fun knock(r: HttpRequest, block: () -> HttpResponse): HttpResponse {
+        if (r.method != "POST") throw HttpProblem(405)
+        if (r.headers["origin"] == null || r.headers["content-type"] != "application/json") throw HttpProblem(403)
+        return block()
+    }
+
+    private fun guest(r: HttpRequest) = access.guest(r.cookie(name(SESSION)), r.remote.hostAddress.orEmpty())
+
+    private fun inside(r: HttpRequest, block: (Guest) -> HttpResponse): HttpResponse = read(r) { entered(r, block) }
+
+    private fun entered(r: HttpRequest, block: (Guest) -> HttpResponse): HttpResponse {
+        val g = guest(r) ?: throw HttpProblem(401)
+        used = clock()
+        return worked { block(g) }
+    }
+
+    private fun change(r: HttpRequest, block: (Guest) -> HttpResponse): HttpResponse {
+        if (r.method != "POST") throw HttpProblem(405)
+        return entered(r) { g ->
+            // il browser dice sempre da che pagina parte una modifica, e solo la nostra conosce il segno
+            if (r.headers["origin"] == null || !access.signed(g, r.headers["x-casadoc"])) throw HttpProblem(403)
+            block(g)
+        }
+    }
+
+    private inline fun <T> worked(block: () -> T): T {
+        working.incrementAndGet()
+        try {
+            return block()
+        } finally {
+            used = clock()
+            working.decrementAndGet()
+        }
+    }
+
+    private fun shelf(at: String) = shelves[at.substringBefore(':')] ?: throw Missing()
+
+    // tutte dalla stessa parte: fra Documenti e Telefono si passa scaricando e caricando
+    private fun shelf(ats: List<String>) = ats.map(::shelf).distinct().singleOrNull() ?: throw HttpProblem(400)
+
+    // ---------------------------------------------------------------- entrare
+
+    private fun name(kind: String) = "casadoc-$kind-${host().substringAfterLast(':')}"
+
+    private fun cookie(kind: String, value: String, seconds: Int?) = "${name(kind)}=$value; Path=/; HttpOnly; SameSite=Strict" + if (seconds == null) "" else "; Max-Age=$seconds"
+
+    private fun page() = asset("page.html", "text/html; charset=utf-8")
+
+    private fun state(g: Guest?) = json(JsonObject(
+        "inside" to JsonBool(g != null), "sign" to g?.let { JsonText(it.sign) }, "texts" to texts(),
+        "scan" to JsonBool(scans()), "password" to JsonBool(entry() == Entry.PASSWORD), "open" to JsonBool(entry() == Entry.OPEN), "shut" to JsonBool(access.shut),
+    ))
+
+    private fun waiting(r: HttpRequest): HttpResponse {
+        val (secret, text) = access.page(Access.nameOf(r.headers["user-agent"]), r.remote.hostAddress.orEmpty()) ?: throw HttpProblem(429)
+        return json(JsonObject("code" to JsonArray(code(text).orEmpty().map(::JsonText)).takeIf { scans() }, "seconds" to JsonNumber(Access.CODE_LIFE / 1000))).with("Set-Cookie" to cookie(WAITING, secret, 180))
+    }
+
+    private fun claim(r: HttpRequest) = when (val c = access.claim(r.cookie(name(WAITING)), r.remote.hostAddress.orEmpty())) {
+        is Access.Claim.In -> welcome(c.guest)
+        is Access.Claim.Wait -> json(JsonObject("left" to JsonNumber(c.left)))
+        Access.Claim.Refused -> json(JsonObject("refused" to JsonBool(true)))
+        Access.Claim.Gone -> json(JsonObject("gone" to JsonBool(true)))
+    }
+
+    private fun welcome(g: Guest) = json(JsonObject("sign" to JsonText(g.sign))).with("Set-Cookie" to cookie(SESSION, g.token, null)).also { used = clock() }
+
+    private fun login(r: HttpRequest, b: JsonObject) = when (val l = access.login(b.word("password"), Access.nameOf(r.headers["user-agent"]), r.remote.hostAddress.orEmpty())) {
+        is Access.Login.In -> welcome(l.guest)
+        is Access.Login.Slow -> json(JsonObject("slow" to JsonNumber(l.left)))
+        Access.Login.Wrong -> json(JsonObject("wrong" to JsonBool(true)))
+        Access.Login.Shut -> json(JsonObject("shut" to JsonBool(true)))
+        Access.Login.Off -> throw HttpProblem(403)
+    }
+
+    private fun ask(r: HttpRequest) = json(JsonObject("number" to access.ask(r.cookie(name(WAITING)), r.remote.hostAddress.orEmpty())?.let { JsonNumber(it.toLong()) }))
+
+    // ---------------------------------------------------------------- guardare
+
+    private fun HttpRequest.at() = query["at"] ?: throw HttpProblem(400)
+
+    private fun search(r: HttpRequest, g: Guest): Opened {
+        val q = r.query["q"]?.trim().orEmpty()
+        if (q.isEmpty() || q.length > 200) throw HttpProblem(400)
+        return shelf(r.at()).search(q, Progress { _, _, _ -> if (!g.inside) throw CancellationException() })
+    }
+
+    private fun listing(o: Opened) = JsonObject(
+        "trail" to JsonArray(o.trail.map { (at, name) -> JsonObject("at" to JsonText(at), "name" to JsonText(name)) }),
+        "items" to JsonArray(o.items.map(::item)), "more" to JsonBool(o.more),
+    )
+
+    private fun item(x: Item): JsonObject = JsonObject("at" to JsonText(x.at), "name" to JsonText(x.name), "folder" to JsonBool(x.folder), "size" to JsonNumber(x.size), "modified" to JsonNumber(x.modified),
+        "kind" to JsonText(when {
+            x.folder -> "folder"
+            x.document -> "document"
+            else -> Category.of(x.name)?.name?.lowercase() ?: "other"
+        }),
+        "view" to viewOf(x)?.let(::JsonText), "picture" to JsonBool(pictured(x)))
+
+    private fun viewOf(x: Item): String? {
+        val extension = FileTypes.extensionOf(x.name)
+        val type = FileTypes.of(x.name)
+        return when {
+            x.folder -> null
+            x.document -> "text"
+            INLINE[extension]?.startsWith("image/") == true -> "image"
+            type?.kind == FileKind.PHOTO -> "picture"
+            extension !in INLINE -> if (type?.reader in READABLE) "text" else null
+            else -> type?.kind?.name?.lowercase()
+        }
+    }
+
+    private fun pictured(x: Item) = x.picture != null && (x.document || Category.of(x.name) in PICTURED || FileTypes.of(x.name)?.kind == FileKind.PDF)
+
+    private fun small(r: HttpRequest, g: Guest): HttpResponse = r.at().let { at ->
+        ready(g, at) { shelf -> HttpResponse.bytes(200, "image/webp", picture(shelf.picture(at), if (r.query["large"] == "1") LARGE else SMALL) ?: throw HttpProblem(404)) }
+    }
+
+    /** Una risposta già tutta in memoria, presa da [at]: se entra in cassaforte mentre la si prepara, o prima che parta, non esce. */
+    private fun ready(g: Guest, at: String, make: (Shelf) -> HttpResponse): HttpResponse {
+        val shelf = shelf(at)
+        val origins = shelf.origins(at)
+        val passage = Passage { g.inside }
+        passage.from(origins)
+        sending += passage
+        try {
+            val a = make(shelf)
+            if (passage.stopped || !origins.first().exists()) throw Missing()
+            return HttpResponse(a.status, a.headers, a.length, { sending -= passage }) { out ->
+                passage.check()
+                a.write(out)
+            }
+        } catch (e: Throwable) {
+            sending -= passage
+            throw e
+        }
+    }
+
+    private fun text(r: HttpRequest, g: Guest): HttpResponse = r.at().let { at -> ready(g, at) { text(it, at) } }
+
+    private fun text(shelf: Shelf, at: String): HttpResponse {
+        shelf.text(at)?.let { return HttpResponse.bytes(200, TEXT, it.toByteArray()) }
+        val s = shelf.serve(at)
+        val bytes = s.source.inputStream().use { input -> ByteArray(minOf(s.size, MAX_TEXT).toInt()).let { b -> var n = 0; while (n < b.size) { val k = input.read(b, n, b.size - n); if (k < 0) break; n += k }; b.copyOf(n) } }
+        // un file che non è un testo lo diventa: caratteri strani, ma mai una pagina
+        return HttpResponse.bytes(200, TEXT, String(bytes, TextFile(bytes).charset).toByteArray(), "X-Cut" to if (s.size > MAX_TEXT) "1" else "0")
+    }
+
+    private fun file(r: HttpRequest, g: Guest, s: Served): HttpResponse {
+        val type = INLINE[FileTypes.extensionOf(s.name)].takeIf { s.make == null }
+        // solo i tipi dell'elenco si mostrano; gli altri si scaricano, qualunque cosa dicano di essere
+        val inline = type != null && r.query["save"] != "1"
+        val headers = listOf("Content-Type" to if (inline) type!! else "application/octet-stream", "Content-Disposition" to disposition(if (inline) "inline" else "attachment", s.name),
+            "Content-Security-Policy" to if (type == PDF && inline) PDF_POLICY else FILE_POLICY, "X-Frame-Options" to if (type == PDF && inline) "SAMEORIGIN" else "DENY")
+        // quanto è lungo si sa solo scrivendolo
+        if (s.make != null) return if (r.method == "HEAD") throw HttpProblem(405) else made(g, s, headers)
+        val tag = "\"${java.lang.Long.toHexString(s.size)}-${java.lang.Long.toHexString(s.modified)}\""
+        val range = r.headers["range"]?.takeIf { r.headers["if-range"].let { t -> t == null || t == tag } }?.let { part(it, s.size) }
+        val more = headers + ("Accept-Ranges" to "bytes") + ("ETag" to tag)
+        if (range != null && range.isEmpty()) return HttpResponse(416, listOf("Content-Range" to "bytes */${s.size}"), 0) {}
+        val from = range?.first ?: 0
+        val length = if (range == null) s.size else range.last - range.first + 1
+        return HttpResponse(if (range == null) 200 else 206, if (range == null) more else more + ("Content-Range" to "bytes $from-${range.last}/${s.size}"), length) { out ->
+            out(g) { passage ->
+                passage.from(s.origins)
+                RandomAccessFile(s.source, "r").use { f ->
+                    f.seek(from)
+                    pour(passage, length, out) { b, n -> f.read(b, 0, n) }
+                }
+            }
+        }
+    }
+
+    /** Un documento: si scrive adesso in una copia di lavoro, e finito di mandarla non c'è più. */
+    private fun made(g: Guest, s: Served, headers: List<Pair<String, String>>): HttpResponse {
+        val copy = WorkFiles.file("web", "casadoc")
+        // già mentre si scrive può entrare in cassaforte
+        val passage = Passage { g.inside }
+        passage.from(s.origins)
+        sending += passage
+        var input: InputStream? = null
+        fun leave() {
+            sending -= passage
+            input?.close()
+            copy.delete()
+        }
+        try {
+            s.make!!.invoke(copy)
+            if (passage.stopped) throw Missing()
+            val opened = copy.inputStream().also { input = it }
+            val length = copy.length()
+            // aperta, si legge anche se il suo nome non c'è più: così non resta niente comunque vada
+            copy.delete()
+            return HttpResponse(200, headers, length, ::leave) { out -> worked { pour(passage, length, out) { b, n -> opened.read(b, 0, n) } } }
+        } catch (e: Throwable) {
+            leave()
+            throw e
+        }
+    }
+
+    private fun out(g: Guest, block: (Passage) -> Unit) = worked {
+        val passage = Passage { g.inside }
+        sending += passage
+        try {
+            block(passage)
+        } finally {
+            sending -= passage
+        }
+    }
+
+    // chi scollega o chiude in cassaforte ferma anche un file già a metà
+    private fun pour(passage: Passage, length: Long, out: OutputStream, read: (ByteArray, Int) -> Int) {
+        val buffer = ByteArray(64 * 1024)
+        var left = length
+        while (left > 0) {
+            passage.check()
+            val n = read(buffer, minOf(left, buffer.size.toLong()).toInt())
+            if (n < 0) throw IOException("il file è cambiato")
+            out.write(buffer, 0, n)
+            left -= n
+        }
+    }
+
+    // ---------------------------------------------------------------- zip
+
+    private fun prepare(g: Guest, b: JsonObject): HttpResponse {
+        val ats = b.ats()
+        val pack = shelf(ats).pack(ats)
+        val entries = pack.entries
+        val now = clock()
+        zips.values.removeAll { now > it.until || !it.guest.inside }
+        if (zips.size >= 20) throw HttpProblem(429)
+        val first = entries.firstOrNull() ?: throw Missing()
+        val name = if (ats.size == 1) first.path.substringBefore('/') else "CasaDoc"
+        val ticket = java.util.UUID.randomUUID().toString()
+        zips[ticket] = Zip(g, Library.realName(name) + ".zip", entries, now + 60_000)
+        return json(JsonObject("ticket" to JsonText(ticket), "skipped" to pack.skipped.takeIf { it > 0 }?.let { JsonNumber(it.toLong()) }))
+    }
+
+    private fun zip(r: HttpRequest, g: Guest): HttpResponse {
+        // un HEAD non deve consumarlo
+        if (r.method != "GET") throw HttpProblem(405)
+        val z = zips.remove(r.query["ticket"].orEmpty())?.takeIf { it.guest === g && clock() <= it.until } ?: throw HttpProblem(404)
+        return HttpResponse(200, listOf("Content-Type" to "application/zip", "Content-Disposition" to disposition("attachment", z.name), "Content-Security-Policy" to FILE_POLICY), -1) { out ->
+            out(g) { passage ->
+                // chi chiude lo ZIP lo finisce: se qualcosa va storto non si chiude, e il browser vede che è interrotto
+                val zip = ZipOutputStream(out.buffered(64 * 1024))
+                for (e in z.entries) {
+                    passage.check()
+                    val s = e.served
+                    zip.setLevel(if (s != null && Category.of(s.name).let { it == null || it == Category.DOCUMENTS && s.make == null }) Deflater.BEST_SPEED else Deflater.NO_COMPRESSION)
+                    zip.putNextEntry(ZipEntry(if (s == null) "${e.path}/" else e.path).apply { time = e.modified })
+                    if (s != null) put(passage, s, zip)
+                    zip.closeEntry()
+                }
+                zip.finish()
+                zip.flush()
+            }
+        }
+    }
+
+    private fun put(passage: Passage, s: Served, zip: ZipOutputStream) {
+        passage.from(s.origins)
+        if (s.make == null) return s.source.inputStream().use { passage.watched(it).copyTo(zip, 64 * 1024) }
+        passage.through(WorkFiles.file("web", "casadoc")) { piece ->
+            try {
+                s.make.invoke(piece)
+            } catch (e: Exception) {
+                // intanto è finito nel Cestino o in Cassaforte: la risposta è già partita, e si può solo interromperla
+                throw IOException("non c'è più", e)
+            }
+            piece.inputStream().use { passage.watched(it).copyTo(zip, 64 * 1024) }
+        }
+    }
+
+    // ---------------------------------------------------------------- cambiare
+
+    private fun transfer(g: Guest, b: JsonObject, move: Boolean): HttpResponse {
+        val ats = b.ats()
+        val to = b.word("to")
+        if (shelf(ats) !== shelf(to)) throw HttpProblem(400)
+        return lasting(g) { progress, passage -> shelf(to).transfer(ats, to, move, progress, passage) }
+    }
+
+    /** Un'operazione che può durare: una riga di JSON ogni tanto dice a che punto è, l'ultima com'è finita. Se il browser se ne va si annulla. */
+    private fun lasting(g: Guest, block: (Progress, Passage) -> Done) = HttpResponse(200, listOf("Content-Type" to "application/x-ndjson"), -1) { out ->
+        out(g) { passage ->
+            var shown = 0L
+            fun line(o: JsonObject) {
+                out.write((Json.compact(o) + "\n").toByteArray())
+                out.flush()
+            }
+            fun ended(count: Int, problem: String?) = JsonObject("count" to JsonNumber(count.toLong()), "error" to problem?.let(::JsonText))
+            fun gone() = UiText(R.string.common_file_gone).toString()
+            val end = try {
+                block(Progress { done, total, _ ->
+                    passage.check()
+                    val now = clock()
+                    if (now - shown > 400) {
+                        shown = now
+                        try {
+                            line(JsonObject("done" to JsonNumber(done), "total" to JsonNumber(total)))
+                        } catch (e: IOException) {
+                            throw CancellationException()
+                        }
+                    }
+                }, passage).let { ended(it.done, it.problem ?: if (passage.stopped) gone() else null) }
+            } catch (e: Missing) {
+                ended(0, gone())
+            } catch (e: CancellationException) {
+                ended(0, if (passage.stopped) gone() else UiText(R.string.common_cancelled).toString())
+            } catch (e: Exception) {
+                ended(0, explain(e).toString())
+            }
+            line(end)
+        }
+    }
+
+    private fun upload(r: HttpRequest, g: Guest): HttpResponse {
+        if ("content-length" !in r.headers) throw HttpProblem(400)
+        val at = r.at()
+        val input = r.long()
+        val watched = object : InputStream() {
+            override fun read() = input.read()
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                if (!g.inside) throw IOException("scollegato")
+                return input.read(b, off, len)
+            }
+        }
+        val name = shelf(at).receive(at, r.query["name"] ?: throw HttpProblem(400), r.length, r.query["modified"]?.toLongOrNull()?.takeIf { it > 0 }, watched)
+        return json(JsonObject("name" to JsonText(name)))
+    }
+
+    // ---------------------------------------------------------------- aiuti
+
+    private fun body(r: HttpRequest, max: Int = MAX_BODY): JsonObject {
+        if (r.headers["content-type"] != "application/json") throw HttpProblem(403)
+        return try {
+            Json.parse(r.small(max).decodeToString(throwOnInvalidSequence = true)) as? JsonObject
+        } catch (e: JsonException) {
+            null
+        } catch (e: CharacterCodingException) {
+            null
+        } ?: throw HttpProblem(400)
+    }
+
+    private fun JsonObject.word(name: String) = this[name].text ?: throw HttpProblem(400)
+
+    private fun JsonObject.ats(): List<String> = (this["at"] as? JsonArray)?.items?.map { it.text ?: throw HttpProblem(400) }?.distinct()?.takeIf { it.isNotEmpty() } ?: throw HttpProblem(400)
+
+    private fun asset(name: String, type: String) = HttpResponse.bytes(200, type, asset(name))
+
+    private fun json(value: JsonValue) = HttpResponse.bytes(200, JSON, Json.compact(value).toByteArray())
+
+    private fun ok(vararg headers: Pair<String, String>) = json(JsonObject()).with(*headers)
+
+    private fun problem(status: Int, text: UiText) = HttpResponse.bytes(status, JSON, Json.compact(JsonObject("error" to JsonText(text.toString()))).toByteArray())
+
+    private fun explain(e: Exception) = (e as? ShownProblem)?.text ?: UiText(if (e is IOException) R.string.files_failed_io else R.string.files_failed)
+
+    /** Le regole che valgono per ogni risposta; quelle di un file, più strette, le ha già lui. */
+    private fun secured(r: HttpResponse): HttpResponse {
+        val own = r.headers.map { it.first }.toSet()
+        return r.with(*RULES.filter { it.first !in own }.toTypedArray())
+    }
+
+    companion object {
+        private const val SESSION = "in"
+        private const val WAITING = "out"
+        private const val TEXT = "text/plain; charset=utf-8"
+        private const val JSON = "application/json; charset=utf-8"
+        private const val PDF = "application/pdf"
+        private const val SMALL = 320
+        private const val LARGE = 1600
+        private const val MAX_TEXT = 1L shl 20
+        // qualche migliaio di file scelti insieme
+        private const val MAX_BODY = 1 shl 20
+        private val READABLE = setOf(Reader.TEXT, Reader.CSV, Reader.WEB)
+        private val PICTURED = setOf(Category.PHOTOS, Category.VIDEOS, Category.AUDIO)
+
+        private val RULES = listOf(
+            "Content-Security-Policy" to "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            "X-Frame-Options" to "DENY", "X-Content-Type-Options" to "nosniff", "Referrer-Policy" to "no-referrer", "Cache-Control" to "no-store",
+            "Cross-Origin-Resource-Policy" to "same-origin", "Cross-Origin-Opener-Policy" to "same-origin",
+        )
+
+        // un file aperto da solo sta in una pagina a parte, senza script e senza la sessione di chi guarda
+        private const val FILE_POLICY = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; media-src 'self'; frame-ancestors 'none'"
+        // il lettore di PDF dei browser non parte in una pagina chiusa così; un PDF non è una pagina, e i suoi script non vedono il sito
+        private const val PDF_POLICY = "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'"
+
+        /** Quello che un browser mostra da sé, col tipo che gli si dice: HTML non c'è, e SVG solo come immagine. */
+        private val INLINE = mapOf(
+            "jpg" to "image/jpeg", "jpeg" to "image/jpeg", "jpe" to "image/jpeg", "jfif" to "image/jpeg", "png" to "image/png", "apng" to "image/png", "gif" to "image/gif", "webp" to "image/webp",
+            "bmp" to "image/bmp", "avif" to "image/avif", "ico" to "image/x-icon", "svg" to "image/svg+xml",
+            "mp4" to "video/mp4", "m4v" to "video/mp4", "mov" to "video/mp4", "webm" to "video/webm", "mkv" to "video/x-matroska", "3gp" to "video/3gpp",
+            "mp3" to "audio/mpeg", "m4a" to "audio/mp4", "aac" to "audio/aac", "ogg" to "audio/ogg", "oga" to "audio/ogg", "opus" to "audio/ogg", "wav" to "audio/wav", "flac" to "audio/flac",
+            "pdf" to PDF,
+        )
+
+        /** Un nome qualunque in un'intestazione: semplice per chi è vecchio, intero e codificato per gli altri. */
+        internal fun disposition(how: String, name: String): String {
+            val plain = name.map { if (it in ' '..'~' && it !in "\"\\%;/") it else '_' }.joinToString("")
+            val full = name.toByteArray().joinToString("") { b -> (b.toInt() and 0xff).let { c -> if (c.toChar() in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._") "${c.toChar()}" else "%%%02X".format(c) } }
+            return "$how; filename=\"$plain\"; filename*=UTF-8''$full"
+        }
+
+        /** Un intervallo solo, `bytes=da-a`; null se non si capisce (allora si manda tutto), vuoto se è fuori dal file. */
+        internal fun part(text: String, size: Long): LongRange? {
+            val m = Regex("bytes=(\\d{0,18})-(\\d{0,18})").matchEntire(text) ?: return null
+            val (a, b) = m.destructured
+            if (a.isEmpty()) return if (b.isEmpty()) null else if (b.toLong() == 0L || size == 0L) LongRange.EMPTY else maxOf(0, size - b.toLong()) until size
+            val from = a.toLong()
+            val to = if (b.isEmpty()) size - 1 else minOf(b.toLong(), size - 1)
+            if (b.isNotEmpty() && b.toLong() < from) return null
+            return if (from >= size) LongRange.EMPTY else from..to
+        }
+    }
+}

@@ -35,7 +35,7 @@ object MontageCover {
         val h = (plan.height * scale).toInt().coerceAtLeast(2)
         val at = clip.start + minOf(AT, clip.length / 2)
         val on = clip.effects.at(at)
-        val still = PairStill(w, h, { f, t -> Sources.frame(f, t, w, h) }, sources::aspect, sources::length, project.hiddenFirst)
+        val still = PairStill(w, h, { f, t, pose -> Sources.frame(f, t, w, h, pose) }, sources::aspect, sources::length, project.hiddenFirst, project.fill)
         val picture = checkNotNull(still.of(clip, at, on))
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         // con gli altri effetti il fotogramma li ha già tutti
@@ -44,7 +44,7 @@ object MontageCover {
             val now = flat.take(first).sumOf { it.clip.length } + at - clip.start
             var done = out
             for (o in flat[first].overs) if (now in o.at until o.until)
-                done = still.above(done, o, o.start + now - o.at, if (clip.framing == null && Tracks.restsOnFirst(whole, o)) sources.aspect(clip.file) else null) ?: done
+                done = still.above(done, o, o.start + now - o.at, if (clip.framing == null && !project.fill && Tracks.restsOnFirst(whole, o)) clip.pose.aspect(sources.aspect(clip.file)) else null) ?: done
             Canvas(out).drawBitmap(done.copy(Bitmap.Config.ARGB_8888, false), 0f, 0f, null)
         }
         target.outputStream().use { check(out.compress(Bitmap.CompressFormat.JPEG, 85, it)) }

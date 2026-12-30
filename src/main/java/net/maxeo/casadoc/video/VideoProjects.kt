@@ -1,6 +1,8 @@
 package net.maxeo.casadoc.video
 
 import net.maxeo.casadoc.format.Json
+import net.maxeo.casadoc.photoedit.ProjectJson
+import net.maxeo.casadoc.photoedit.Trick
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
 import net.maxeo.casadoc.format.JsonException
@@ -102,7 +104,7 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                     },
                     "effects" to effects(c.effects, names),
                     "transition" to c.transition?.let { JsonObject("kind" to JsonText(names.word(it.kind)), "length" to JsonNumber(it.length)) },
-                    "sound" to sound(c.sound), "made" to c.made?.let { writeMade(it, names) },
+                    "sound" to sound(c.sound), "made" to c.made?.let { writeMade(it, names) }, "turn" to turn(c.pose), "mirror" to only(c.pose.mirror),
                 )
             }),
             "titles" to JsonArray(p.titles.map {
@@ -118,19 +120,24 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                     "id" to JsonText(o.id), names.field to JsonText(names.name(o.file)), "at" to JsonNumber(o.at), "start" to JsonNumber(o.start), "end" to JsonNumber(o.end),
                     "still" to flag(o.still), "moves" to JsonArray(o.moves.map { JsonObject("at" to JsonNumber(it.at), "look" to writeLook(it.look, names)) }),
                     "sound" to sound(o.sound), "effects" to effects(o.effects, names),
-                ) + listOfNotNull(track(o.track)?.let { "track" to it }, o.made?.let { "made" to writeMade(it, names) }))
+                ) + listOfNotNull(track(o.track)?.let { "track" to it }, o.made?.let { "made" to writeMade(it, names) }, turn(o.pose)?.let { "turn" to it }, only(o.pose.mirror)?.let { "mirror" to it }))
             }),
             "hiddenFirst" to flag(p.hiddenFirst), "hiddenSecond" to flag(p.hiddenSecond), "mutedFirst" to flag(p.mutedFirst),
             "hiddenTracks" to tracks(p.hiddenTracks), "mutedTracks" to tracks(p.mutedTracks), "mutedSounds" to tracks(p.mutedSounds),
+            "shape" to p.shape?.let { JsonText(names.word(it)) }, "fill" to only(p.fill),
         )
 
         /** I campi che ci sono solo se servono: salvando un documento, quelli che non si scrivono si tolgono. */
-        internal val OPTIONAL = listOf(ProjectNeeds.FIELD, "hiddenTracks", "mutedTracks", "mutedSounds")
+        internal val OPTIONAL = listOf(ProjectNeeds.FIELD, "hiddenTracks", "mutedTracks", "mutedSounds", "shape", "fill")
 
         /** La traccia si scrive solo se non è la prima, e gli elenchi se non sono vuoti: con una B e un audio il file è quello di prima. */
         private fun track(n: Int) = if (n == 1) null else JsonNumber(n.toLong())
 
         private fun tracks(all: Set<Int>) = if (all.isEmpty()) null else JsonArray(all.sorted().map { JsonNumber(it.toLong()) })
+
+        private fun turn(pose: Pose) = if (pose.turn == 0) null else JsonNumber(pose.turn.toLong())
+
+        private fun readPose(o: JsonObject) = Pose.of((o["turn"] as? JsonNumber)?.raw?.toIntOrNull() ?: 0, o.flag("mirror"))
 
         private fun readTrack(value: JsonValue?) = (value as? JsonNumber)?.raw?.toIntOrNull()?.takeIf { it >= 1 }
 
@@ -176,13 +183,15 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                             .sortedBy { it.at }.distinctBy { it.at })
                     },
                     readMade(c, names),
+                    readPose(c),
                 ).also { if (it.length <= 0) throw JsonException("pezzo vuoto") }
             }, p.list("titles").map { Title(it.string("id"), it.string("text"), it.long("start"), it.long("end"), it.float("x"), it.float("y")) },
                 p.list("sounds").map { Sound(it.string("id"), names.file(it.string(names.field)), it.long("at"), it.long("start"), it.long("end"), it.float("gain"), it.flag("duck"), readTrack(it["track"]) ?: 1,
                     it.flag("recorded"), it.flag("clean"), it.flag("voice")) }, p.long("changed"),
                 p.list("overlays").map { o ->
-                    Overlay(o.string("id"), names.file(o.string(names.field)), o.long("at"), o.long("start"), o.long("end"), o.flag("still"), readLook(o), readMoves(o), readSound(o), readEffects(o), readTrack(o["track"]) ?: 1, readMade(o, names))
-                }.filter { it.length > 0 }, p.flag("hiddenFirst"), p.flag("hiddenSecond"), p.flag("mutedFirst"), p.tracks("hiddenTracks") - 1, p.tracks("mutedTracks"), p.tracks("mutedSounds"))
+                    Overlay(o.string("id"), names.file(o.string(names.field)), o.long("at"), o.long("start"), o.long("end"), o.flag("still"), readLook(o), readMoves(o), readSound(o), readEffects(o), readTrack(o["track"]) ?: 1, readMade(o, names), readPose(o))
+                }.filter { it.length > 0 }, p.flag("hiddenFirst"), p.flag("hiddenSecond"), p.flag("mutedFirst"), p.tracks("hiddenTracks") - 1, p.tracks("mutedTracks"), p.tracks("mutedSounds"),
+                named<VideoShape>(p["shape"].text), p.flag("fill"))
                 .let(SoundEdits::settle).let(Tracks::compact)
         }
 
@@ -196,7 +205,19 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
             "key" to e.key.takeIf { e.kind == EffectKind.KEY }?.let {
                 JsonObject("color" to JsonText("#%06x".format(it.color)), "tolerance" to number(it.tolerance), "softness" to number(it.softness), "spill" to number(it.spill))
             },
+            "grade" to e.grade.takeIf { e.kind == EffectKind.GRADE }?.let { all -> JsonArray(all.map(::writeGraded)) },
+            "style" to e.style.takeIf { e.kind == EffectKind.STYLE }?.let { JsonText(names.word(it)) },
+            "size" to e.size.takeIf { e.kind == EffectKind.STYLE }?.let(::number),
         )
+
+        /** Le regolazioni si scrivono come nei file dell'editor di foto. */
+        private fun writeGraded(g: Graded) = ProjectJson.adjustment(g.adjustment).let { if (g.strength == 1f) it else it.with("strength", number(g.strength)) }
+
+        /** Una regolazione che qui non si capisce si salta, come un effetto. */
+        private fun readGraded(o: JsonObject): Graded? {
+            val a = runCatching { ProjectJson.adjustment(o) }.getOrNull()?.takeIf(Grade::takes) ?: return null
+            return Graded(a, o.float("strength", 1f).coerceIn(0f, 1f))
+        }
 
         private fun readEffect(o: JsonObject): Effect? {
             val kind = named<EffectKind>(o["kind"].text) ?: return null
@@ -210,7 +231,10 @@ open class VideoProjects(private val folder: File, private val now: () -> Long =
                 ColorKey(k["color"].text?.takeIf(COLOR::matches)?.drop(1)?.toInt(16) ?: plain.color,
                     part("tolerance", plain.tolerance), part("softness", plain.softness), part("spill", plain.spill))
             }
-            return Effect(kind, o.long("start"), o.long("end"), o.float("amount", 1f).coerceIn(0f, 1f), tuning ?: ColorTuning(), key ?: ColorKey())
+            val grade = if (kind != EffectKind.GRADE) emptyList() else o.list("grade").mapNotNull(::readGraded).distinctBy { it.adjustment::class }
+            val style = if (kind != EffectKind.STYLE) Trick.DOTS else named<Trick>(o["style"].text)?.takeIf { it in EffectKind.STYLES } ?: return null
+            val size = if (kind != EffectKind.STYLE) .3f else o.float("size", .3f).coerceIn(0f, 1f)
+            return Effect(kind, o.long("start"), o.long("end"), o.float("amount", 1f).coerceIn(0f, 1f), tuning ?: ColorTuning(), key ?: ColorKey(), grade, style, size)
         }
 
         private val COLOR = Regex("#[0-9a-fA-F]{6}")

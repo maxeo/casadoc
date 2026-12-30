@@ -165,7 +165,7 @@ class RetouchPhoto private constructor(
         private const val STRIP = 4_000_000
         private const val PIECE = 6_000_000L
         val TOO_LARGE = UiText(R.string.retouch_no_memory)
-        private val UNREADABLE = UiText(R.string.photo_damaged)
+        internal val UNREADABLE = UiText(R.string.photo_damaged)
 
         /** Apre [file], o dice perché non si può ritoccare. */
         fun open(context: Context, file: File): RetouchPhoto {
@@ -190,7 +190,7 @@ class RetouchPhoto private constructor(
             }
         }
 
-        private fun drawn(b: Bitmap, width: Int, height: Int, space: ColorSpace): Bitmap {
+        internal fun drawn(b: Bitmap, width: Int, height: Int, space: ColorSpace): Bitmap {
             // a metà per volta: in un colpo solo i particolari fini farebbero le scalette
             var from = b
             while (from.width >= width * 2 && from.height >= height * 2) from = Bitmap.createScaledBitmap(from, from.width / 2, from.height / 2, true)
@@ -205,7 +205,7 @@ class RetouchPhoto private constructor(
         }
 
         /** Lo spazio colore della copia: quello della foto (Display P3, Adobe RGB…), tranne quelli HDR che a 8 bit non si possono tenere. */
-        private fun kept(own: ColorSpace): ColorSpace = when {
+        internal fun kept(own: ColorSpace): ColorSpace = when {
             own.isSrgb -> ColorSpace.get(ColorSpace.Named.SRGB)
             own is ColorSpace.Rgb && own.transferParameters.let { it != null && it.g > 1 } && (0..2).all { own.getMinValue(it) == 0f && own.getMaxValue(it) == 1f } -> own
             else -> ColorSpace.get(ColorSpace.Named.DISPLAY_P3)
@@ -234,7 +234,7 @@ class RetouchPhoto private constructor(
         }.getOrNull()
 
         /** In memoria ci sta tutta, e ne resta altrettanta. */
-        private fun fits(context: Context, width: Int, height: Int): Boolean {
+        internal fun fits(context: Context, width: Int, height: Int): Boolean {
             val memory = ActivityManager.MemoryInfo().also { context.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
             return !memory.lowMemory && width.toLong() * height * 4 < (memory.availMem - memory.threshold) / 2
         }

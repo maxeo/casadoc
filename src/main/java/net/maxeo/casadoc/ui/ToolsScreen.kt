@@ -112,6 +112,10 @@ internal fun ToolsScreen(model: AppViewModel, files: FilesViewModel, phone: (Pla
                 model.studio.camera = CameraTarget.Project(null)
                 used(tool)
             }
+            WEB -> {
+                model.webOpen = true
+                used(tool)
+            }
             BOOKS -> {
                 app.books.openShelf()
                 used(tool)
@@ -188,6 +192,7 @@ private val Tool.icon: ImageVector get() = when (this) {
     CLEAN -> Icons.Weight
     TRASH -> Icons.Trash
     BACKUP -> Icons.Restore
+    WEB -> net.maxeo.casadoc.ui.web.ComputerIcon
 }
 
 @Composable
@@ -241,7 +246,7 @@ private fun ToolList(model: AppViewModel, recent: List<Tool>, camera: Boolean, s
                 Heading(R.string.widget_listen)
                 Tiles(listOf(BOOKS, READ, EXPORT), columns, start)
                 Heading(R.string.common_phone)
-                Tiles(listOf(CLEAN, SIMILAR, TRASH, BACKUP), columns, start)
+                Tiles(listOf(WEB, CLEAN, SIMILAR, TRASH, BACKUP), columns, start)
             }
         }
     }
@@ -271,7 +276,7 @@ private fun BadgeIcon(tool: Tool) {
     val tint = when (tool) {
         CONVERT -> colors.tertiary
         in FILL..PASSWORD -> colors.error
-        in RETOUCH..OCR, in CLEAN..BACKUP -> colors.secondary
+        in RETOUCH..OCR, in CLEAN..WEB -> colors.secondary
         else -> colors.primary
     }
     Surface(shape = RoundedCornerShape(12.dp), color = tint.copy(alpha = 0.13f)) {

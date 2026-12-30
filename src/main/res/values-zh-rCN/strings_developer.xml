@@ -72,6 +72,7 @@
     <string name="dev_event_video_read">无法播放视频</string>
     <string name="dev_event_trim">无法裁剪视频</string>
     <string name="dev_event_trim_check">视频未通过验证，已丢弃</string>
+    <string name="dev_event_web">从电脑访问</string>
     <string name="dev_event_widget">无法显示小部件</string>
     <string name="dev_group_performance">性能</string>
     <string name="dev_group_media">视频和音频</string>

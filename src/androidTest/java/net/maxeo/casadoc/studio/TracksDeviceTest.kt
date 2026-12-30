@@ -78,7 +78,7 @@ class TracksDeviceTest {
         val times = listOf(100L, 400, 650, 900, 1500)
         val plan = previewFrames(p, "strati$tracks-anteprima", times)
         previewFrames(p, "strati$tracks-software", times, hardware = 0)
-        val still = PairStill(plan.width, plan.height, { file, t -> Sources.frame(file, t, plan.width, plan.height) }, sources::aspect, sources::length)
+        val still = PairStill(plan.width, plan.height, { file, t, pose -> Sources.frame(file, t, plan.width, plan.height, pose) }, sources::aspect, sources::length)
         times.forEachIndexed { i, ms ->
             val at = ms * 1000
             var done = still.of(p.clips[0], at)
@@ -133,7 +133,7 @@ class TracksDeviceTest {
                 override fun onPlayerError(error: PlaybackException) { problem.set(error); ended.countDown() }
             })
             player.setVideoSurface(reader.surface, size)
-            player.setComposition(Montage(p, size.width, size.height, { f, t -> Sources.frame(f, t, size.width, size.height) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, sources::audio, live = true,
+            player.setComposition(Montage(p, size.width, size.height, { f, t, pose -> Sources.frame(f, t, size.width, size.height, pose) }, { emptyList() }, { emptyList() }, true, sources::length, sources::aspect, sources::audio, live = true,
                 watching = LayersEffect.Watching(pace, { true }, { if (it) slowed.incrementAndGet() })).build())
             player.prepare()
             player.play()

@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.DisableSelection
@@ -89,7 +89,9 @@ class PdfOcr(private val context: Context, private val file: File, private val o
              /** Di un PDF protetto: il testo resta qui, in memoria, e non su disco. */
              private val kept: MutableMap<Int, PageText>? = null) {
     private val images = OcrPlan.missing(own.pages).toSet()
-    private val missing: Set<Int> get() = if (whole) own.pages.indices.toSet() else images
+    // di un PDF molto lungo si riconoscono solo pagine lette: delle altre non si sa se servirebbe
+    private val readable = own.pages.indices.filter { own.pages[it].read }
+    private val missing: Set<Int> get() = if (whole) readable.toSet() else images
     private var key: String? = null
 
     /** Se si legge il testo riconosciuto anche dove il PDF ha il suo; si cambia con [use]. */
@@ -113,7 +115,10 @@ class PdfOcr(private val context: Context, private val file: File, private val o
     val text: PdfText by derivedStateOf { OcrPlan.merge(own, found, whole) }
 
     /** Se il PDF ha del testo suo, e quindi si può scegliere quale leggere. */
-    val hasOwn = images.size < own.pages.size
+    val hasOwn = images.size < readable.size
+
+    /** Di un PDF molto lungo no: la scelta varrebbe solo per il gruppo di pagine che si sta guardando. */
+    val canChoose = hasOwn && own.window == null
 
     fun isImage(page: Int) = page in images
     /** Quante pagine sono immagini ancora da riconoscere. */
@@ -139,12 +144,12 @@ class PdfOcr(private val context: Context, private val file: File, private val o
     }
 
     private suspend fun recall() {
-        if (kept != null) found = kept.toMap()
+        if (kept != null) found = kept.filterKeys { own.pages.getOrNull(it)?.read == true }
         else try {
             withContext(Dispatchers.IO) {
                 val name = OcrStore.key(file) { ensureActive() }
                 key = name
-                found = store(context).read(name).filterKeys { it in own.pages.indices }
+                found = store(context).read(name, own.window).filterKeys { it in own.pages.indices }
             }
         } catch (e: IOException) {
             // senza chiave si riconosce lo stesso, ma non si conserva
@@ -265,10 +270,13 @@ fun OcrProgress(ocr: PdfOcr) {
 fun ScannedPages(text: PdfText, ocr: PdfOcr, page: Int) = Column {
     OcrOffer(ocr, page)
     OcrProgress(ocr)
+    // di un PDF molto lungo ci sono solo le pagine lette, col loro numero vero
+    val shown = remember(text) { text.pages.indices.filter { text.pages[it].read } }
     SelectionContainer(Modifier.weight(1f)) {
-        LazyColumn(Modifier.fillMaxSize(), rememberLazyListState(if (text.pages.getOrNull(page)?.text.isNullOrBlank()) page else 0),
+        LazyColumn(Modifier.fillMaxSize(), rememberLazyListState(if (text.pages.getOrNull(page)?.text.isNullOrBlank()) shown.indexOf(page).coerceAtLeast(0) else 0),
             PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            itemsIndexed(text.pages) { i, p ->
+            items(shown) { i ->
+                val p = text.pages[i]
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (text.pages.size > 1) Text(stringResource(R.string.audio_page_number, i + 1), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     OcrNote(ocr, i)
@@ -283,7 +291,7 @@ fun ScannedPages(text: PdfText, ocr: PdfOcr, page: Int) = Column {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OcrOffer(ocr: PdfOcr, page: Int) {
-    if (ocr.hasOwn) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) {
+    if (ocr.canChoose) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) {
         FilterChip(!ocr.whole, { ocr.use(false, page) }, { Text(stringResource(R.string.ocr_source_pdf)) })
         FilterChip(ocr.whole, { ocr.use(true, page) }, { Text(stringResource(R.string.ocr_source_pages)) })
     }

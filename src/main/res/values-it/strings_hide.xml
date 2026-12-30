@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hide_data">Nascondi i dati</string>
+    <string name="hide_searching">Cerco dati e volti…</string>
+    <string name="hide_found">Trovati: %1$d. Controlla la foto prima di mandarla.</string>
+    <string name="hide_none">Non ho trovato dati: controlla lo stesso.</string>
+    <string name="hide_text_failed">Non sono riuscito a leggere tutte le scritte: copri a mano quello che manca.</string>
+    <string name="hide_faces_failed">Non sono riuscito a cercare i volti: coprili a mano.</string>
+    <string name="hide_solid">Copri</string>
+    <string name="hide_pixels">Pixela</string>
+    <string name="hide_blur">Sfoca</string>
+    <string name="hide_phone">Telefono</string>
+    <string name="hide_email">Email</string>
+    <string name="hide_iban">IBAN</string>
+    <string name="hide_card">Carta</string>
+    <string name="hide_tax_code">Codice fiscale</string>
+    <string name="hide_face">Volto</string>
+    <string name="hide_drawn">Riquadro</string>
+    <string name="hide_hint">Tocca un riquadro per coprire o lasciar vedere quello che c\'è sotto. Trascina un dito per farne un altro, usane due per ingrandire.</string>
+    <string name="hide_add">Aggiungi un riquadro</string>
+    <string name="hide_smaller">Più piccolo</string>
+    <string name="hide_bigger">Più grande</string>
+    <string name="hide_remove">Togli il riquadro</string>
+    <string name="hide_suffix">dati nascosti</string>
+    <string name="hide_save_text">Guarda bene la foto prima di mandarla: qualcosa può essere sfuggito. Nella copia non ci sono luogo, data e altri dati dello scatto, né il video delle foto in movimento. L\'originale resta com\'è.</string>
+    <string name="hide_saved">Copia salvata. Controllala prima di mandarla: l\'originale non è cambiato</string>
+    <string name="hide_saved_vault">Copia salvata nella Cassaforte. Controllala prima di mandarla: l\'originale non è cambiato</string>
+</resources>

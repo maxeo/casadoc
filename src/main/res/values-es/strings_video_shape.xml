@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_rotate">Girar</string>
+    <string name="studio_mirror">Reflejar</string>
+    <string name="studio_shape">Formato del vídeo</string>
+    <string name="studio_shape_first">Como el primer vídeo</string>
+    <string name="studio_shape_vertical">Vertical</string>
+    <string name="studio_shape_square">Cuadrado</string>
+    <string name="studio_shape_horizontal">Horizontal</string>
+    <string name="studio_shape_fit">Entero</string>
+    <string name="studio_shape_fill">Rellenar</string>
+</resources>

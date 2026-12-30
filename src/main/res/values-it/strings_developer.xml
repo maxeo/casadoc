@@ -72,6 +72,7 @@
     <string name="dev_event_video_read">Video non leggibile</string>
     <string name="dev_event_trim">Video non tagliato</string>
     <string name="dev_event_trim_check">Video scartato dopo la verifica</string>
+    <string name="dev_event_web">Dal computer</string>
     <string name="dev_event_widget">Widget non disegnato</string>
     <string name="dev_group_performance">Prestazioni</string>
     <string name="dev_group_media">Video e audio</string>

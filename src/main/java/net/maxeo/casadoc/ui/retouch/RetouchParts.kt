@@ -42,6 +42,8 @@ import net.maxeo.casadoc.ui.ConfirmDialog
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.MenuAction
+import net.maxeo.casadoc.ui.hide.HideIcon
+import net.maxeo.casadoc.ui.hide.HideScreen
 import net.maxeo.casadoc.ui.photoedit.PhotoEditorScreen
 import net.maxeo.casadoc.ui.photoedit.UnfinishedDialog
 import java.io.File
@@ -59,7 +61,7 @@ internal val FlipShapeIcon = Icons.stroke("FlipShape", "M4 9h7v11H4zM14 13h6v7h-
 fun retouchActions(model: AppViewModel, file: File, item: ManifestItem, kind: FileKind?, document: Document? = null, volume: File = file): List<MenuAction> = when (kind) {
     FileKind.PHOTO -> {
         val open = { quarters: Int -> model.retouching.open(RetouchTarget(file, item, document, volume), kind, quarters) }
-        listOf(MenuAction(Icons.Retouch, tr(R.string.retouch_photo)) { open(0) }.apply { turned = open })
+        listOf(MenuAction(Icons.Retouch, tr(R.string.retouch_photo)) { open(0) }.apply { turned = open }, MenuAction(HideIcon, tr(R.string.hide_data)) { model.hiding.open(RetouchTarget(file, item, document, volume)) })
     }
     FileKind.VIDEO -> listOf(
         MenuAction(CutIcon, tr(R.string.retouch_video)) { model.retouching.open(RetouchTarget(file, item, document, volume), kind) },
@@ -73,6 +75,7 @@ fun retouchActions(model: AppViewModel, file: File, item: ManifestItem, kind: Fi
 fun RetouchScreens(model: AppViewModel) {
     model.retouching.photo?.let { PhotoRetouchScreen(model, it) }
     model.retouching.video?.let { VideoTrimScreen(model, it) }
+    model.hiding.session?.takeIf { it.vault == null }?.let { HideScreen(model, it) }
     model.photoEditor.session?.let { PhotoEditorScreen(model, it) }
     if (model.photoEditor.unfinished != null) UnfinishedDialog(model.photoEditor)
 }

@@ -22,6 +22,7 @@ import net.maxeo.casadoc.video.PairLayout
 import net.maxeo.casadoc.video.PairLook
 import net.maxeo.casadoc.video.PairPoint
 import net.maxeo.casadoc.video.PairRect
+import net.maxeo.casadoc.video.Pose
 import net.maxeo.casadoc.video.SecondSpan
 import net.maxeo.casadoc.video.at
 import net.maxeo.casadoc.video.lookAt
@@ -33,12 +34,17 @@ import kotlin.math.roundToInt
 internal class PairStill(
     private val width: Int,
     private val height: Int,
-    private val frame: (File, Long) -> Bitmap?,
+    private val frame: (File, Long, Pose) -> Bitmap?,
     private val aspectOf: (File) -> Float?,
     private val lengthOf: (File) -> Long,
     /** La striscia A è nascosta: al suo posto c'è il nero. */
     private val dark: Boolean = false,
+    /** Vedi [net.maxeo.casadoc.video.VideoProject.fill]. */
+    private val fill: Boolean = false,
 ) {
+    /** La forma del pezzo dritto. */
+    private fun aspect(file: File, pose: Pose) = pose.aspect(aspectOf(file))
+
     private val geometry = PairGeometry(width.toFloat() / height)
 
     /**
@@ -48,27 +54,31 @@ internal class PairStill(
     fun of(c: Clip, at: Long, on: List<Effect> = emptyList(), own: List<Effect>? = c.second?.effects?.at(at)): Bitmap? {
         val front = c.second?.lookAt(at)?.front
         val baked = ClipLooks.baked(c, on)
-        fun picture(file: File, time: Long, all: List<Effect>, top: Boolean): Bitmap? {
-            val plain = frame(file, time)
+        fun picture(file: File, time: Long, pose: Pose, all: List<Effect>, top: Boolean): Bitmap? {
+            val plain = frame(file, time, pose)
             val look = if (top) all else all.filter { it.kind != EffectKind.KEY }
-            return if (plain == null || !baked || look.isEmpty()) plain else LookPictures.render(plain, look, aspectOf(file), at)
+            return if (plain == null || !baked || look.isEmpty()) plain else LookPictures.render(plain, look, aspect(file, pose), at)
         }
-        val first = if (dark) null else picture(c.file, at, on, front == 0)
+        val first = if (dark) null else picture(c.file, at, c.pose, on, front == 0)
         val second = c.second
         val track = c.framing
-        if (second == null && track == null && !dark) return first
+        if (second == null && track == null && !dark && !fill) return first
         val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         canvas.drawColor(Color.BLACK)
+        val shape = aspect(c.file, c.pose)
         if (second == null) {
-            if (track != null) draw(canvas, first, c.file, PairRect.FULL, track.at(at), null)
+            if (track != null || fill) draw(canvas, first, shape, PairRect.FULL, track?.at(at) ?: Framing(), null, framed = true)
+            else if (first != null) canvas.drawBitmap(first, 0f, 0f, null)
             return out
         }
         val span = checkNotNull(SecondSpan.of(c, lengthOf(second.file)))
         val look = second.lookAt(at).let { if (span.missing(at - c.start)) it.copy(layout = PairLayout.FIRST) else it }
         val clear = front != null && (if (front == 1) own ?: on else on).any { it.kind == EffectKind.KEY }
-        val other = if (geometry.slot(look, 1) == null) null else picture(second.file, (at + second.offset).coerceIn(span.from, maxOf(span.from, span.to - FRAME)), own ?: on, front == 1)
-        if (look.soft) return blend(look, first to c.file, other to second.file)
+        val pose = second.pose ?: c.pose
+        val otherShape = aspect(second.file, pose)
+        val other = if (geometry.slot(look, 1) == null) null else picture(second.file, (at + second.offset).coerceIn(span.from, maxOf(span.from, span.to - FRAME)), pose, own ?: on, front == 1)
+        if (look.soft) return blend(look, first to shape, other to otherShape)
         // il riquadro va sopra, qualunque delle due sia
         val upper = if (look.layout == PairLayout.INSET && look.swapped) 0 else 1
         for (i in listOf(1 - upper, upper)) {
@@ -76,8 +86,8 @@ internal class PairStill(
             val rect = geometry.slot(if (clear && i == 0 && look.layout == PairLayout.SECOND) look.copy(layout = PairLayout.FIRST) else look, i) ?: continue
             // delle due metà basta tagliare quella disegnata sopra
             val halves = look.layout == PairLayout.HALVES
-            draw(canvas, if (i == 0) first else other, if (i == 0) c.file else second.file, rect, look.framing(i),
-                look.takeIf { it.layout == PairLayout.INSET && i == upper }, halves, geometry.region(look, i).takeIf { halves && i == upper })
+            draw(canvas, if (i == 0) first else other, if (i == 0) shape else otherShape, rect, look.framing(i),
+                look.takeIf { it.layout == PairLayout.INSET && i == upper }, halves, geometry.region(look, i).takeIf { halves && i == upper }, framed = fill && look.framing(i) == Framing())
         }
         return out
     }
@@ -88,22 +98,23 @@ internal class PairStill(
      */
     fun above(below: Bitmap?, o: Overlay, time: Long, aspect: Float? = null): Bitmap? {
         // le foto non hanno una durata: valgono quanto il pezzo
-        val still = PairStill(width, height, { file, t -> if (file == BELOW) below else frame(file, t) }, { if (it == BELOW) aspect else aspectOf(it) }, { if (o.still) o.end else lengthOf(it) })
+        // quello che c'è sotto è già composto: niente pose né riempimento, che valgono solo per il pezzo sopra
+        val still = PairStill(width, height, { file, t, pose -> if (file == BELOW) below else frame(file, t, pose) }, { if (it == BELOW) aspect else aspectOf(it) }, { if (o.still) o.end else lengthOf(it) }, fill = fill)
         return still.of(Clip(o.id, BELOW, o.start, o.end, second = o.under(o.start - o.at)), time)
     }
 
     /** Con la maschera sfumata le due riprese si mescolano punto per punto, con la formula dello shader. */
-    private fun blend(look: PairLook, first: Pair<Bitmap?, File>, second: Pair<Bitmap?, File>): Bitmap {
+    private fun blend(look: PairLook, first: Pair<Bitmap?, Float?>, second: Pair<Bitmap?, Float?>): Bitmap {
         val halves = look.layout == PairLayout.HALVES
         val top = if (!halves && look.swapped) 0 else 1
-        val layers = listOf(first, second).mapIndexed { i, (b, file) ->
+        val layers = listOf(first, second).mapIndexed { i, (b, shape) ->
             val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(out)
             // quella sopra può avere del trasparente
             if (b == null || halves || i != top) canvas.drawColor(Color.BLACK)
             val rect = checkNotNull(geometry.slot(look, i))
             if (b != null) {
-                val part = geometry.crop(rect, aspectOf(file) ?: geometry.aspect, look.framing(i), framed = false, fill = halves)
+                val part = geometry.crop(rect, shape ?: geometry.aspect, look.framing(i), framed = fill && look.framing(i) == Framing(), fill = halves)
                 val move = Matrix().apply {
                     setRectToRect(RectF(part.left * b.width, part.top * b.height, part.right * b.width, part.bottom * b.height),
                         RectF(rect.left * width, rect.top * height, rect.right * width, rect.bottom * height), Matrix.ScaleToFit.FILL)
@@ -137,25 +148,25 @@ internal class PairStill(
         return Bitmap.createBitmap(over, width, height, Bitmap.Config.ARGB_8888)
     }
 
-    private fun draw(canvas: Canvas, b: Bitmap?, file: File, rect: PairRect, framing: Framing, inset: PairLook?, halves: Boolean = false, region: List<PairPoint>? = null) {
+    private fun draw(canvas: Canvas, b: Bitmap?, shape: Float?, rect: PairRect, framing: Framing, inset: PairLook?, halves: Boolean = false, region: List<PairPoint>? = null, framed: Boolean = false) {
         if (b == null) return
-        val part = geometry.crop(rect, aspectOf(file) ?: geometry.aspect, framing, framed = false, fill = halves)
+        val part = geometry.crop(rect, shape ?: geometry.aspect, framing, framed, fill = halves)
         val to = RectF(rect.left * width, rect.top * height, rect.right * width, rect.bottom * height)
         val from = Rect((part.left * b.width).roundToInt(), (part.top * b.height).roundToInt(), (part.right * b.width).roundToInt(), (part.bottom * b.height).roundToInt())
         canvas.save()
-        val shape = Path()
+        val outline = Path()
         if (region != null) {
-            region.forEachIndexed { i, p -> if (i == 0) shape.moveTo(p.x * width, p.y * height) else shape.lineTo(p.x * width, p.y * height) }
-            shape.close()
-            canvas.clipPath(shape)
+            region.forEachIndexed { i, p -> if (i == 0) outline.moveTo(p.x * width, p.y * height) else outline.lineTo(p.x * width, p.y * height) }
+            outline.close()
+            canvas.clipPath(outline)
         }
         if (inset != null) {
             val r = minOf(to.width(), to.height()) / 2 * geometry.radius(inset)
-            shape.addRoundRect(to, r, r, Path.Direction.CW)
-            canvas.clipPath(shape)
+            outline.addRoundRect(to, r, r, Path.Direction.CW)
+            canvas.clipPath(outline)
         }
         canvas.drawBitmap(b, from, to, Paint(Paint.FILTER_BITMAP_FLAG))
-        if (inset != null && inset.border != PairBorder.NONE) canvas.drawPath(shape, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        if (inset != null && inset.border != PairBorder.NONE) canvas.drawPath(outline, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = border(this@PairStill.width, this@PairStill.height) * 2 // metà cade fuori dal riquadro
             color = if (inset.border == PairBorder.ACCENT) PairLook.ACCENT.toInt() else Color.WHITE

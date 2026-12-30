@@ -12,17 +12,22 @@ import net.maxeo.casadoc.content.descriptor
 import java.io.Closeable
 import java.io.File
 
-/** Le pagine di un PDF come immagini. Android ne tiene aperta una sola alla volta: si fa in fila. Tutto bloccante. */
-class PdfPages(content: Content, context: Context?) : Closeable {
-    constructor(file: File) : this(file.content(), null)
-
-    private val descriptor = content.descriptor(context)
-    private val renderer = try {
+/** Il lettore di Android, da chiudere. */
+internal fun Content.renderer(context: Context?): PdfRenderer {
+    val descriptor = descriptor(context)
+    return try {
         PdfRenderer(descriptor)
     } catch (e: Throwable) {
         descriptor.close()
         throw e
     }
+}
+
+/** Le pagine di un PDF come immagini. Android ne tiene aperta una sola alla volta: si fa in fila. Tutto bloccante. */
+class PdfPages(content: Content, context: Context?) : Closeable {
+    constructor(file: File) : this(file.content(), null)
+
+    private val renderer = content.renderer(context)
     private var closed = false
 
     val count = renderer.pageCount

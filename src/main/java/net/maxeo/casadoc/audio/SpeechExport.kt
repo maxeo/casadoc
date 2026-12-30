@@ -147,10 +147,10 @@ class SpeechExport(private val context: Context, private val scope: CoroutineSco
                         val pieces = plan.pieces(section, sectionOf(document, section))
                         val total = pieces.sumOf { it.length }.coerceAtLeast(1)
                         var done = 0
-                        val name = if (document.sections > 1) tr(document.unit.of, section + 1, document.sections) else ""
+                        val name = if (document.sections > 1) tr(document.unit.of, document.firstPage(section) + 1, document.titles.size) else ""
                         if (pieces.isNotEmpty()) {
                             out.silence(BETWEEN_SECTIONS)
-                            chapters += out.seconds to document.name(section)
+                            chapters += out.seconds to document.name(document.firstPage(section))
                         }
                         for (piece in pieces) {
                             val part = section - plan.sections.first + done.toFloat() / total

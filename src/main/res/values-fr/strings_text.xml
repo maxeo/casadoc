@@ -93,7 +93,6 @@
     <string name="text_xml_bad">Ce XML est mal écrit. Le texte est affiché tel quel.</string>
     <string name="text_xml_too_complex">Ce XML est trop complexe pour l\'arborescence. Le texte est affiché tel quel.</string>
     <string name="text_image">image</string>
-    <string name="text_markdown_long">Le fichier est très long\u00A0: seule la première partie est affichée.</string>
     <string name="text_web_archive_empty">Cette archive web ne contient aucune page.</string>
     <string name="text_web_page_too_large">Cette page est trop volumineuse pour la mémoire du téléphone.</string>
 </resources>

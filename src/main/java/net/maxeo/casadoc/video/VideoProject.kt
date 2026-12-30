@@ -1,5 +1,7 @@
 package net.maxeo.casadoc.video
 
+import net.maxeo.casadoc.photoedit.Adjustment
+import net.maxeo.casadoc.photoedit.Trick
 import java.io.File
 
 /**
@@ -26,6 +28,10 @@ data class VideoProject(
     /** Le tracce video, B compresa, e quelle audio che non si sentono. */
     val mutedTracks: Set<Int> = emptySet(),
     val mutedSounds: Set<Int> = emptySet(),
+    /** La forma del video; null se è quella del primo pezzo. */
+    val shape: VideoShape? = null,
+    /** I pezzi riempiono il video tagliando i lati, invece di starci interi con le bande; le inquadrature fatte a mano vincono. */
+    val fill: Boolean = false,
 ) {
     /** Se la traccia video [track] non si vede. */
     fun hidden(track: Int) = if (track == Tracks.SECOND) hiddenSecond else track in hiddenTracks
@@ -44,7 +50,7 @@ data class VideoProject(
 
     /** Il file da cui viene tutto, se una ripresa appena fatta è com'è stata registrata (il primo pezzo può cominciare qualche istante dopo); null se bisogna montarla. */
     val asRecorded: File? get() = clips.firstOrNull()?.file?.takeIf {
-        titles.isEmpty() && overlays.isEmpty() && !hiddenFirst && !mutedFirst && files.size == 1 && clips.all { c -> c == Clip(c.id, it, c.start, c.end) } && clips.zipWithNext().all { (a, b) -> a.end == b.start }
+        titles.isEmpty() && overlays.isEmpty() && shape == null && !fill && !hiddenFirst && !mutedFirst && files.size == 1 && clips.all { c -> c == Clip(c.id, it, c.start, c.end) } && clips.zipWithNext().all { (a, b) -> a.end == b.start }
     }
 
     fun plus(clip: Clip) = copy(clips = clips + clip)
@@ -74,6 +80,8 @@ data class Clip(
     val framing: FramingTrack? = null,
     /** Solo per una foto: da dove viene, se è stata cambiata nell'editor avanzato. */
     val made: MadePhoto? = null,
+    /** Vale anche per l'altra ripresa. */
+    val pose: Pose = Pose(),
 ) {
     val length get() = end - start
 
@@ -91,6 +99,8 @@ data class SecondView(
     override val moves: List<PairMove> = emptyList(),
     /** I suoi effetti, coi tempi del file del pezzo; null se ha quelli del pezzo. */
     val effects: List<Effect>? = null,
+    /** Come si mette dritta; null se come il pezzo. Ce l'ha solo chi viene da un pezzo di un'altra traccia, e non si scrive. */
+    val pose: Pose? = null,
 ) : PairTrack {
     constructor(file: File, offset: Long, layout: PairLayout, x: Float, y: Float, swapped: Boolean) :
         this(file, offset, PairLook(layout, x, y, swapped))
@@ -124,6 +134,7 @@ data class Overlay(
     val track: Int = Tracks.SECOND,
     /** Come in [Clip.made]. */
     val made: MadePhoto? = null,
+    val pose: Pose = Pose(),
 ) : PairTrack {
     val length get() = end - start
     val files get() = listOf(file) + made?.files.orEmpty()
@@ -143,6 +154,11 @@ data class Effect(
     val tuning: ColorTuning = ColorTuning(),
     /** Solo per [EffectKind.KEY]. */
     val key: ColorKey = ColorKey(),
+    /** Solo per [EffectKind.GRADE]: le regolazioni dell'editor di foto, nell'ordine in cui si applicano, una per tipo. */
+    val grade: List<Graded> = emptyList(),
+    /** Solo per [EffectKind.STYLE]: quale disegno, e quanto sono grandi i suoi pezzi, da 0 a 1. */
+    val style: Trick = Trick.DOTS,
+    val size: Float = .3f,
 ) {
     /** Lo stesso effetto, coi tempi di un altro. */
     fun during(start: Long, end: Long) = copy(start = start, end = end)
@@ -153,7 +169,7 @@ data class Effect(
 /** L'ordine è quello in cui i colori si combinano: i nuovi vanno in fondo. */
 enum class EffectKind {
     GRAY, SEPIA, BRIGHTER, VIVID, FILM, BLUR,
-    COLOR, SHARPEN, GLOW, VIGNETTE, MOSAIC, GRAIN, SPLIT, KEY;
+    COLOR, SHARPEN, GLOW, VIGNETTE, MOSAIC, GRAIN, SPLIT, KEY, GRADE, STYLE;
 
     /** Lavora sui pixel vicini o sulla posizione: non basta una matrice dei colori. */
     val textured get() = this >= SHARPEN
@@ -162,10 +178,16 @@ enum class EffectKind {
         /** Quelli che si possono usare già filmando. */
         val CAMERA = listOf(GRAY, SEPIA, BRIGHTER, VIVID, FILM, BLUR)
 
+        /** I disegni di [STYLE]: gli altri dell'editor di foto ([Trick]) il video li ha già come effetti suoi. */
+        val STYLES = listOf(Trick.DOTS, Trick.SKETCH, Trick.POSTER, Trick.MOSAIC)
+
         /** Gli aspetti già pronti: scegliendone uno prende il posto dell'altro. */
         val PRESETS = listOf(GRAY, SEPIA, BRIGHTER, VIVID, FILM)
     }
 }
+
+/** Una regolazione dell'editor di foto dentro [EffectKind.GRADE]; [strength] è quanto si vede, come l'intensità di un livello. */
+data class Graded(val adjustment: Adjustment, val strength: Float = 1f)
 
 /** Le regolazioni del colore, da -1 a 1; a 0 non cambiano niente. */
 data class ColorTuning(val brightness: Float = 0f, val contrast: Float = 0f, val saturation: Float = 0f, val warmth: Float = 0f)

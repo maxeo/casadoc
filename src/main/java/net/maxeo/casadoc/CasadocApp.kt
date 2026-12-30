@@ -14,9 +14,12 @@ import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.audio.AudioPlayer
 import net.maxeo.casadoc.audio.FileAudioPlayer
 import net.maxeo.casadoc.audio.Recordings
+import net.maxeo.casadoc.audio.SeekableAudio
 import net.maxeo.casadoc.audio.SpeechExport
 import net.maxeo.casadoc.audio.SpeechReader
 import net.maxeo.casadoc.backup.auto.AutoBackups
+import net.maxeo.casadoc.books.AudioBook
+import net.maxeo.casadoc.books.ShelfScan
 import net.maxeo.casadoc.content.Content
 import net.maxeo.casadoc.content.CopyContent
 import net.maxeo.casadoc.content.MemoryBudget
@@ -37,11 +40,13 @@ import net.maxeo.casadoc.ocr.OcrEngine
 import net.maxeo.casadoc.ocr.OcrStore
 import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.files.FileJobs
+import net.maxeo.casadoc.ui.web.CodeReader
 import net.maxeo.casadoc.vault.Vault
 import net.maxeo.casadoc.vault.VaultContent
 import net.maxeo.casadoc.vault.VaultDisk
 import net.maxeo.casadoc.vault.VaultPlace
 import net.maxeo.casadoc.video.ProjectPlace
+import net.maxeo.casadoc.web.WebAccess
 import net.maxeo.casadoc.widget.Widgets
 import java.io.File
 import java.util.UUID
@@ -107,6 +112,14 @@ class CasadocApp : Application() {
     /** I collegamenti ai posti in rete. */
     val remotes by lazy { Remotes(this, scope, ::dispose) { shown } }
 
+    private val serving = lazy { WebAccess(this) { CodeReader.scans(this) } }
+
+    /** «Dal computer»: la pagina che si apre dal browser, sulla stessa rete. */
+    val web by serving
+
+    /** Lo stesso, se è già servito a qualcosa. */
+    val webOrNull get() = if (serving.isInitialized()) web else null
+
     /** Le copie di sicurezza che si fanno da sole. */
     val autoBackups by lazy { AutoBackups(this) }
 
@@ -129,6 +142,9 @@ class CasadocApp : Application() {
     /** Il documento che si sta scrivendo: chi lo cambia da fuori passa da lì ([DocumentSession.outside]). */
     var writing: DocumentSession? = null
 
+    /** Per ogni finestra dell'app, le voci di Documenti che ha aperte ([AppViewModel.inHand]). Dal thread principale. */
+    val inHand = LinkedHashSet<() -> List<String>>()
+
     /** Cresce a ogni modifica della libreria: chi mostra qualcosa rilegge. */
     val revision = MutableStateFlow(0)
 
@@ -145,7 +161,7 @@ class CasadocApp : Application() {
         // subito: nate mentre la schermata si compone, un'altra parte dell'app non le potrebbe ancora leggere
         settings = AppSettings(this)
         DeveloperTools.start(this) { settings }
-        library = File(filesDir, "library").let { Library(it, freeSpace = it::roomLeft, dispose = ::dispose, vaults = vaults, projects = ProjectPlace(filesDir)) }
+        library = File(filesDir, "library").let { Library(it, freeSpace = it::roomLeft, dispose = ::dispose, vaults = vaults, projects = ProjectPlace(filesDir), moved = ::moved) }
         lock = AppLock(this)
         // subito, e prima di Vault.start che può dimenticare: nato alla prima lettura da un altro thread, la schermata che si stava
         // componendo non poteva leggerne l'elenco e l'app si chiudeva. Dal disco non legge ancora niente
@@ -170,6 +186,8 @@ class CasadocApp : Application() {
             withContext(Dispatchers.IO) {
                 shareFolder().deleteRecursively()
                 Thumbnails.tidy(this@CasadocApp)
+                SeekableAudio.tidy(File(cacheDir, "audio"))
+                ShelfScan.tidy(File(cacheDir, "books"))
                 // quello che si stava facendo quando l'app è caduta
                 WorkFiles.tidy()
                 CameraMaking.tidy(this@CasadocApp)
@@ -195,6 +213,14 @@ class CasadocApp : Application() {
     private fun dispose(gone: File) = disposal.execute {
         ocr.forget(gone)
         gone.deleteRecursively()
+    }
+
+    /** Un audiolibro si riconosce dal nome, e il suo punto lo segue; quello che esce da un casadoc non ci lascia miniature e copie. */
+    private fun moved(from: File, to: File) {
+        if (AudioBook.isAudio(from.name) || AudioBook.isAudio(to.name)) bookStore.follow(from, to)
+        if (Library.ownerIn(from.path) == Library.ownerIn(to.path)) return
+        Thumbnails.forget(this, from)
+        SeekableAudio.forget(from, File(cacheDir, "audio"))
     }
 
     // cambiata la lingua o la grandezza del testo: i widget hanno ancora i testi di prima
