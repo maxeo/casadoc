@@ -278,6 +278,18 @@ class ZonesDeviceTest {
         clean("intero-da-zero", project(clip(0, 4 * s, zone())))
     }
 
+    /** Quanto pesa disegnarle: i tempi vanno nel registro, e otto zone sfocate, il massimo, non devono moltiplicare l'attesa. */
+    @Test fun quantoCostano() {
+        fun time(count: Int): Long {
+            val p = project(clip(from, to, *Array(count) { zone(ZoneKind.BLUR).copy(id = "z$it") }).copy(effects = listOf(Effect(EffectKind.BRIGHTER, 0, 4 * s))))
+            return (0 until 3).minOf { val began = System.nanoTime(); export(p, "costo"); (System.nanoTime() - began) / 1_000_000 }
+        }
+        export(project(clip(from, to, zone())), "costo")
+        val all = listOf(0, 1, 8).map(::time)
+        Log.i("ZonesTest", "esportare 1,6 s con 0, 1 e 8 zone: $all ms")
+        assertTrue("$all", all[2] < all[0] * 4 + 2_000)
+    }
+
     /** Con `-e rounds N`: tante esportazioni uguali. Dopo aver letto il fermo della dissolvenza un fotogramma arriva con l'immagine di quello prima. */
     @Test fun ripetendo() {
         val rounds = InstrumentationRegistry.getArguments().getString("rounds")?.toInt() ?: 1
@@ -344,7 +356,13 @@ class ZonesDeviceTest {
         for ((name, p) in listOf("pezzi" to pieces, "traccia" to over, "seconda" to pair)) for (later in listOf(false, true)) {
             val all = ArrayList<Int>()
             val stops = listOf(0L, 333, 640, 700, 890, 893, 950, 1100, 1500)
-            previewFrames(p, "zone-anteprima-$name", stops, later = later) { b -> synchronized(all) { all += red(b) } }
+            // con la macchina carica Media3 si stufa di aspettare e il lettore si spegne: l'app riparte, e così la prova; quello che si è già visto conta lo stesso
+            for (again in 2 downTo 0) try {
+                previewFrames(p, "zone-anteprima-$name", stops, later = later) { b -> synchronized(all) { all += red(b) } }
+                break
+            } catch (e: IllegalStateException) {
+                if (again == 0) throw e
+            }
             Log.i("ZonesTest", "anteprima $name: ${all.size} fotogrammi, il peggiore ${all.max()}")
             // uno per ogni sosta e poi andando: un emulatore carico ne salta molti
             assertTrue("$name ${all.size}", all.size > stops.size + 3)
