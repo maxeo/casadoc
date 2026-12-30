@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import net.maxeo.casadoc.EditorSession
 import net.maxeo.casadoc.R
@@ -79,7 +80,7 @@ internal fun ZoneBar(s: EditorSession, editing: ZoneEditing) =
         IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = s.history.canRedo) { editing.redo() }
         Text(stringResource(if (editing.keeping) R.string.keep_title else R.string.zones_title), Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, textAlign = TextAlign.Center,
             // fra i pulsanti c'è poco posto: coi caratteri molto grandi il titolo cresce meno
-            fontSize = 16.sp * minOf(1f, 1.3f / LocalDensity.current.fontScale), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            fontSize = 16.sp * minOf(1f, 1.3f / LocalDensity.current.fontScale), lineHeight = 1.3.em, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Button({ editing.leave() }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 16.dp)) { Text(stringResource(R.string.pair_done)) }
     }
 
