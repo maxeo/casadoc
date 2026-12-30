@@ -51,7 +51,7 @@ fun PhoneViewers(model: AppViewModel, files: FilesViewModel) {
         pick()
     }
     for (x in model.inner) key(x.option.id) {
-        val close: () -> Unit = { model.inner.remove(x) }
+        val close: () -> Unit = { model.closeViewer(x) }
         // un file che si legge da un collegamento non è sul telefono: non c'è niente da condividere o copiare
         if (Remotes.streamOf(x.file) != null) {
             if (x.kind == FileKind.VIDEO) MediaViewer(listOf(x.item), mapOf(x.item.id to x.kind), x.item.id, { x.file.content() }, { emptyList() }, model::say, close)
