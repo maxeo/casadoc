@@ -82,6 +82,7 @@ import net.maxeo.casadoc.ui.files.FilePickerActivity
 import net.maxeo.casadoc.ui.files.JobCard
 import net.maxeo.casadoc.ui.files.PickFiles
 import net.maxeo.casadoc.ui.files.PickRequest
+import net.maxeo.casadoc.video.Captions
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.OverlayEdits
@@ -93,7 +94,7 @@ import java.io.File
 import kotlin.math.roundToInt
 
 /** Che cosa si sta scegliendo col selettore di file. */
-private enum class Picking { VIDEO, PHOTO, AUDIO, FIND }
+private enum class Picking { VIDEO, PHOTO, AUDIO, FIND, CAPTIONS }
 
 /** I fogli dal basso dell'editor. */
 internal sealed interface Sheet {
@@ -302,6 +303,16 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
                     s.selectedSound = sound.id
                     sheet = Sheet.Music(sound.id)
                 }
+                Picking.CAPTIONS -> {
+                    val cues = withContext(Dispatchers.IO) { Captions.read(file) }
+                    val made = Captions.from(s.project, cues) { VideoProjects.newId() }
+                    if (made.isEmpty()) return@launch say(UiText(R.string.studio_captions_none))
+                    val next = s.project.copy(titles = s.project.titles + made)
+                    // si chiede prima: se non ci stanno non ne entra nessuno
+                    if (!withContext(Dispatchers.Default) { Captions.fits(next) }) return@launch say(UiText(R.string.studio_captions_too_many))
+                    s.step(next)
+                    say(UiText.plural(R.plurals.studio_captions_added, made.size, made.size))
+                }
                 else -> {
                     val clip = withContext(Dispatchers.IO) { VideoEditor.clipOf(file) { sources.length(it) }?.takeIf { sources.info(file) != null } }
                     if (clip == null) return@launch say(UiText(R.string.studio_cannot_use, file.name))
@@ -321,6 +332,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
             Picking.PHOTO -> PickRequest(PickKind.PHOTOS, false)
             Picking.AUDIO -> PickRequest(PickKind.FILES, false, tool = Tool.AUDIO)
             Picking.FIND -> PickRequest(PickKind.FILES, false)
+            Picking.CAPTIONS -> PickRequest(PickKind.SUBTITLES, false)
         }
         picker.launch(request.into(Intent(context, FilePickerActivity::class.java)))
     }
@@ -404,7 +416,7 @@ private fun Editor(model: AppViewModel, editor: VideoEditor, s: EditorSession) {
         if (watching) WatchingControls(s.position, s.project.length, preview.playing, ::play, { preview.pause(); seek(it) }) { watching = false }
     }
     sheet?.let { open ->
-        EditorSheet(open, s, editor, model.photoEditor, preview, sources, ::say, ::seek, { sheet = it }, { pick(it.let { w -> when (w) { 0 -> Picking.VIDEO; 1 -> Picking.PHOTO; else -> Picking.AUDIO } }) }, tools::move, { sheet = null; microphone() },
+        EditorSheet(open, s, editor, model.photoEditor, preview, sources, ::say, ::seek, { sheet = it }, { pick(it.let { w -> when (w) { 0 -> Picking.VIDEO; 1 -> Picking.PHOTO; 3 -> Picking.CAPTIONS; else -> Picking.AUDIO } }) }, tools::move, { sheet = null; microphone() },
             // finito di guardare si aprono i cursori della luce, da correggere
             { id -> model.improving.video(s, id) { run -> preview.pause(); effects.enter(run, ::seek); effects.picked = net.maxeo.casadoc.photoedit.Light::class.java; effects.reveal = true } },
         ) { sheet = null }

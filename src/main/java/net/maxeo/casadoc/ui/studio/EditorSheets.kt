@@ -61,13 +61,13 @@ internal fun EditorSheet(
             Sheet.Zoom -> ZoomSheet(s, close)
             Sheet.Shape -> ShapeSheet(s)
             is Sheet.Cut -> CutSheet(sheet.clip, s, say, close)
-            is Sheet.Text -> TextSheet(sheet.id, s, say, close)
+            is Sheet.Text -> TextSheet(sheet.id, s, preview.size, sources, say, close)
             Sheet.Audio -> AudioSheet(s, open, pick, voice)
             is Sheet.Move -> MoveSheet(sheet.held, s, move, close)
             is Sheet.Clip -> ClipSheet(sheet.id, s, photos, improve, close)
             is Sheet.OverSound -> OverSoundSheet(sheet.id, s)
             is Sheet.Music -> MusicSheet(sheet.id, s, sources, close)
-            Sheet.Add -> AddSheet(editor, pick, voice.takeIf { s.project.clips.isNotEmpty() }, close)
+            Sheet.Add -> AddSheet(editor, pick, voice.takeIf { s.project.clips.isNotEmpty() }, s.project.clips.isNotEmpty(), close)
             Sheet.Export -> SaveAsSheet(s.project, s.document, editor, sources, close)
         }
     }
@@ -193,36 +193,6 @@ private fun CutSheet(clip: Int, s: EditorSession, say: (UiText) -> Unit, close: 
 }
 
 @Composable
-private fun TextSheet(id: String?, s: EditorSession, say: (UiText) -> Unit, close: () -> Unit) {
-    val title = s.project.titles.find { it.id == id }
-    var text by remember { mutableStateOf(title?.text.orEmpty()) }
-    // null finché non se ne sceglie una: correggendo solo le parole la durata resta la sua
-    var length by remember { mutableStateOf(if (title == null) 3 else null) }
-    val shown = length ?: title?.let { ((it.end - it.start) / 1_000_000.0).roundToInt() }
-    Title(stringResource(R.string.studio_text))
-    OutlinedTextField(text, { text = it.take(200) }, Modifier.fillMaxWidth().padding(horizontal = 24.dp), label = { Text(stringResource(R.string.studio_text)) },
-        placeholder = { Text(stringResource(R.string.studio_text_hint)) }, keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences))
-    Text(stringResource(R.string.studio_text_stays), Modifier.padding(start = 24.dp, top = 14.dp), style = MaterialTheme.typography.titleSmall)
-    val choices = listOf(2, 3, 5)
-    Segments(choices.map { stringResource(R.string.studio_seconds, it.toString()) }, choices.indexOf(shown)) { length = choices[it] }
-    Note(stringResource(R.string.studio_text_drag))
-    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp, Alignment.End)) {
-        if (title != null) TextButton({
-            s.step(Edits.removeTitle(s.project, title.id))
-            close()
-        }, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.studio_text_remove)) }
-        Button({
-            val clean = text.trim()
-            if (clean.isEmpty()) return@Button say(UiText(R.string.studio_write_first))
-            val us = length?.let { it * 1_000_000L }
-            s.step(if (title != null) Edits.editTitle(s.project, title.id, clean, us)
-            else Edits.addTitle(s.project, VideoProjects.newId(), clean, s.position, us ?: 3_000_000L))
-            close()
-        }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(if (title != null) R.string.common_done else R.string.studio_add)) }
-    }
-}
-
-@Composable
 private fun AudioSheet(s: EditorSession, open: (Sheet) -> Unit, pick: (Int) -> Unit, voice: () -> Unit) {
     // il primo cambio divide i pezzi e lascia il tratto: il foglio continua a lavorare su quello con cui si è aperto
     val target = remember { s.target }
@@ -318,7 +288,7 @@ private fun MusicSheet(id: String, s: EditorSession, sources: Sources, close: ()
 }
 
 @Composable
-private fun AddSheet(editor: VideoEditor, pick: (Int) -> Unit, voice: (() -> Unit)?, close: () -> Unit) {
+private fun AddSheet(editor: VideoEditor, pick: (Int) -> Unit, voice: (() -> Unit)?, captions: Boolean, close: () -> Unit) {
     Title(stringResource(R.string.studio_add))
     SheetRow(Icons.Photo, stringResource(R.string.studio_record_now), stringResource(R.string.studio_record_detail)) {
         close()
@@ -328,4 +298,5 @@ private fun AddSheet(editor: VideoEditor, pick: (Int) -> Unit, voice: (() -> Uni
     SheetRow(Icons.Gallery, stringResource(R.string.studio_add_photo), stringResource(R.string.studio_add_photo_detail)) { pick(1) }
     if (voice != null) SheetRow(Icons.Mic, stringResource(R.string.voice_record), stringResource(R.string.voice_record_detail), onClick = voice)
     SheetRow(Icons.Music, stringResource(R.string.studio_add_audio), stringResource(R.string.studio_add_audio_detail)) { pick(2) }
+    if (captions) SheetRow(Icons.Letter, stringResource(R.string.studio_captions_add), stringResource(R.string.studio_captions_detail)) { pick(3) }
 }

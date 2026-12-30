@@ -211,8 +211,31 @@ enum class TransitionKind {
 /** Volume in decibel; [clean] riduce il rumore, [voice] fa risaltare chi parla. */
 data class ClipSound(val gain: Float = 0f, val muted: Boolean = false, val clean: Boolean = false, val voice: Boolean = false)
 
-/** Una scritta, coi tempi del montaggio; [x] e [y] sono il suo centro, da 0 a 1. */
-data class Title(val id: String, val text: String, val start: Long, val end: Long, val x: Float = .5f, val y: Float = .5f)
+/**
+ * Una scritta, coi tempi del montaggio; [x] e [y] sono il suo centro, da 0 a 1. Senza [style] è quella di sempre: bianca, in grassetto, con l'ombra.
+ * [caption]: viene da un file di sottotitoli, e lo stile si cambia a tutte insieme.
+ */
+data class Title(
+    val id: String, val text: String, val start: Long, val end: Long, val x: Float = .5f, val y: Float = .5f, val style: TitleStyle? = null, val caption: Boolean = false,
+)
+
+enum class TitleBack { NONE, SHADOW, BOX }
+
+enum class TitleAlign { LEFT, CENTER, RIGHT }
+
+/** Come si vede una scritta; [size] è rispetto alla misura di sempre, [color] è `0xRRGGBB`. */
+data class TitleStyle(
+    val size: Float = 1f, val color: Int = 0xFFFFFF, val back: TitleBack = TitleBack.SHADOW, val bold: Boolean = true, val align: TitleAlign = TitleAlign.CENTER,
+) {
+    /** Lo stile da tenere in una scritta: quello di sempre non si scrive. */
+    fun orNull() = takeIf { it != TitleStyle() }
+
+    companion object {
+        /** Piccola, media e grande. */
+        val SIZES = listOf(.7f, 1f, 1.4f)
+        val SIZE = .5f..2.5f
+    }
+}
 
 /**
  * Un audio sotto il video: da [start] a [end] di [file], a partire da [at] nel montaggio. [duck]: si abbassa quando qualcuno parla. [recorded]: è una voce

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_captions_add">Subtítulos desde un archivo</string>
+    <string name="studio_captions_detail">SRT, VTT, ASS y otros</string>
+    <string name="studio_captions_too_many">Hay demasiados subtítulos para este proyecto: no se ha añadido ninguno.</string>
+    <string name="studio_captions_none">Este archivo no tiene subtítulos para este vídeo.</string>
+    <string name="studio_captions_all">El estilo vale para todos los subtítulos.</string>
+    <string name="studio_captions_remove">Quitar todos los subtítulos</string>
+    <string name="studio_captions_removed">Subtítulos quitados</string>
+    <string name="title_size">Tamaño</string>
+    <string name="title_small">Pequeño</string>
+    <string name="title_medium">Mediano</string>
+    <string name="title_large">Grande</string>
+    <string name="title_color">Color</string>
+    <string name="title_white">Blanco</string>
+    <string name="title_black">Negro</string>
+    <string name="title_yellow">Amarillo</string>
+    <string name="title_red">Rojo</string>
+    <string name="title_green">Verde</string>
+    <string name="title_blue">Azul</string>
+    <string name="title_pink">Rosa</string>
+    <string name="title_cyan">Celeste</string>
+    <string name="title_back">Fondo</string>
+    <string name="title_back_none">Ninguno</string>
+    <string name="title_back_shadow">Sombra</string>
+    <string name="title_back_box">Recuadro</string>
+    <string name="title_bold">Negrita</string>
+    <string name="title_align">Alineación</string>
+    <string name="title_left">Izquierda</string>
+    <string name="title_center">Centro</string>
+    <string name="title_right">Derecha</string>
+    <string name="title_preview">Vista previa del texto</string>
+    <plurals name="studio_captions_added">
+        <item quantity="one">%1$d subtítulo añadido</item>
+        <item quantity="many">%1$d subtítulos añadidos</item>
+        <item quantity="other">%1$d subtítulos añadidos</item>
+    </plurals>
+</resources>
