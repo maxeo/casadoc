@@ -196,7 +196,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             save()
         },
         LocalRaised provides raised,
-        LocalCovered provides (covered || model.retouching.video != null || model.studio.open != null || model.photoEditor.session != null || model.collage.session != null),
+        LocalCovered provides (covered || model.retouching.video != null || model.studio.open != null || model.photoEditor.session != null || model.collage.session != null || model.ready.session != null),
     ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Box(Modifier.fillMaxSize().then(if (covered) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier)) {
@@ -236,6 +236,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
                 model.editing.session?.let { FileEditorScreen(model, it) }
                 PdfToolsHost(model)
                 model.collage.session?.let { net.maxeo.casadoc.ui.collage.CollageScreen(model, it) }
+                model.ready.session?.let { net.maxeo.casadoc.ui.ready.ReadyScreen(model, it) }
                 RetouchScreens(model)
                 net.maxeo.casadoc.ui.code.CodeScreens(model, files)
                 net.maxeo.casadoc.ui.studio.StudioScreens(model)

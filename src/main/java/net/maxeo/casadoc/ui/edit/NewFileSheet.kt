@@ -52,10 +52,10 @@ private val NewFile.icon get() = when (this) {
 /** Il nome proposto, con la data di oggi. */
 internal fun baseName(kind: NewFile) = tr(kind.proposal, longDay(LocalDate.now().toString()))
 
-/** Che cosa creare, e poi come si chiama; [propose] aggiusta il nome proposto (per esempio se è già preso), con [start] si è già scelto che cosa, con [onFolder] c'è anche la cartella e con [onCollage] il collage. */
+/** Che cosa creare, e poi come si chiama; [propose] aggiusta il nome proposto (per esempio se è già preso), con [start] si è già scelto che cosa, con [onFolder] c'è anche la cartella, con [onCollage] il collage e con [onReady] il video da foto e clip. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NewFileSheet(title: String, kinds: List<NewFile>, onDismiss: () -> Unit, propose: (String) -> String = { it }, start: NewFile? = null, onFolder: (() -> Unit)? = null, onCollage: (() -> Unit)? = null, onCreate: (NewFile, String) -> Unit) {
+fun NewFileSheet(title: String, kinds: List<NewFile>, onDismiss: () -> Unit, propose: (String) -> String = { it }, start: NewFile? = null, onFolder: (() -> Unit)? = null, onCollage: (() -> Unit)? = null, onReady: (() -> Unit)? = null, onCreate: (NewFile, String) -> Unit) {
     var chosen by rememberSaveable { mutableStateOf(start) }
     var more by rememberSaveable { mutableStateOf(false) }
     val kind = chosen
@@ -82,6 +82,10 @@ fun NewFileSheet(title: String, kinds: List<NewFile>, onDismiss: () -> Unit, pro
             if (onCollage != null) SheetRow(Icons.Grid, stringResource(R.string.collage_title), stringResource(R.string.collage_new_detail)) {
                 onDismiss()
                 onCollage()
+            }
+            if (onReady != null) SheetRow(Icons.Film, stringResource(R.string.ready_title), stringResource(R.string.ready_new_detail)) {
+                onDismiss()
+                onReady()
             }
             if (others.isNotEmpty() && !more) SheetRow(Icons.File, stringResource(R.string.edit_other_kinds), stringResource(R.string.edit_other_kinds_detail)) { more = true }
         }

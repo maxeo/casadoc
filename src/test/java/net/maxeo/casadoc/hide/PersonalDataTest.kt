@@ -51,6 +51,12 @@ class PersonalDataTest {
 
     @Test fun twoPhonesOnTheSameLine() = assertEquals(listOf(PHONE to "333 1234567", PHONE to "02 12345678"), found("333 1234567 02 12345678"))
 
+    @Test fun closeNumbersAreAllCovered() {
+        assertEquals(listOf(PHONE to "+39 02 12345678", PHONE to "333 1234567"), found("consumo +39 02 12345678 333 1234567 documento"))
+        assertEquals(listOf(PHONE to "+39 06 1234567 02", PHONE to "12345678"), found("+39 06 1234567 02 12345678"))
+        only(PHONE, "333 12344567", "333 12344567")
+    }
+
     @Test fun notPhones() {
         for (t in listOf("12/03/2024", "01.02.2024", "01/02/2024 10:30", "10:30 01/02/2024 1234", "2024-01-02", "08.30-12.30", "Orario 08.30 - 12.30 15.00 - 19.30", "1.234,56", "€ 0,12345678", "350.000.000", "1.250.000.000",
             "00184 Roma", "P.IVA 01234567890", "Partita IVA: 01234567890", "Fattura n. 0123456789", "AB3331234567", "3331234567,50", "333 1234567 €", "Totale 45 12 8", "0000000000", "2023 2024 2025", "ISBN 978-88-06-12345-6"))
@@ -70,6 +76,7 @@ class PersonalDataTest {
         only(EMAIL, "g.bianchi840pos ta.example . com", "g.bianchi840pos ta.example . com")
         only(EMAIL, "mario.rossiQexample.com", "mario.rossiQexample.com")
         only(EMAIL, "mario@casa", "mario@casa")
+        only(EMAIL, "mario.rossi (@example.com", "a mario.rossi (@example.com")
         nothing("esempio2030.it", "dal 2020 al 2030. grazie", "Totale 10 euro. grazie", "10euro. grazie", "uso macOs. ciao")
         nothing("www.esempio.it", "Ci vediamo @ casa", "@mario", "© 2024 Esempio S.r.l.")
     }
@@ -81,7 +88,11 @@ class PersonalDataTest {
         // zeri letti come lettere
         only(IBAN, "IT6O X054 28l1 1010 OOOO 0123 456", "IT6O X054 28l1 1010 OOOO 0123 456")
         only(IBAN, "IT60 X054 2811 1010/0000 0123 456", "IT60 X054 2811 1010", "0000 0123 456")
-        assertFalse("una cifra cambiata", PersonalData.iban("IT60X0542811101000000123457"))
+        // una cifra letta male, la I persa o scambiata, uno zero di troppo: la forma è quella
+        for (i in listOf("IT60X0542811101000000123457", "T60 X054 2811 1010 0000 0123 456", "TT60X0542811101000000123456", "IT60 XO054 2811 1010 0000 0123 456", "T6OX0542811107000000123456")) only(IBAN, i, i)
+        assertFalse("tedesco, con una cifra cambiata", PersonalData.iban("DE89370400440532013001"))
+        // le parole attaccate non ne fanno uno, e non portano via il dato vicino
+        for (w in listOf("documento", "scadenza", "servizio", "validita", "nome", "residenza via")) only(PHONE, "3471234567", "data allegato $w", "3471234567 fornitura comune data")
         assertFalse("troppo corto", PersonalData.iban("IT60X054281110100000012345"))
         assertFalse("un paese che non c'è", PersonalData.iban("ZZ60X0542811101000000123456"))
     }
@@ -91,7 +102,11 @@ class PersonalDataTest {
         only(CARD, "4111/1111/1111/1111", "4111", "1111", "1111", "1111")
         "4 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1".let { only(CARD, it, it) }
         only(CARD, "4lll 1111 1111 1111", "4lll 1111 1111 1111")
-        for (c in listOf("4111 1111 1111 1112", "1234 5678 9012 3456", "0000 0000 0000 0000", "9999 9999 9999 9995")) nothing(c)
+        for (c in listOf("1234 5678 9012 3456", "0000 0000 0000 0000", "9999 9999 9999 9995")) nothing(c)
+        // una cifra letta male; ma quattro numeri distanti sono una tabella
+        only(CARD, "4111 1711 1111 1111", "fornitura 4111 1711 1111 1111")
+        val far = OcrLine(listOf("4111", "5200", "6100", "4800").mapIndexed { i, t -> word(t, 100 + i * 100, 100) })
+        assertEquals(emptyList<Any>(), PersonalData.find(listOf(far)))
         // numeri qualunque uno sotto l'altro non fanno una carta
         nothing("41111", "111111", "11111")
     }
@@ -103,15 +118,19 @@ class PersonalDataTest {
         // lo zero letto come O, e la S come 5
         only(TAX_CODE, "R5SMRA85T1OA562S", "R5SMRA85T1OA562S")
         only(TAX_CODE, "RSSMRA80A01H5010", "RSSMRA80A01H5010")
-        assertFalse("la lettera di controllo", PersonalData.taxCode("RSSMRA85T10A562T"))
+        // una lettera o una cifra lette male
+        for (c in listOf("RSSMRA85T10A562T", "RSSMRA80A01H50TU", "RSSMRA80A01 H50 7U")) only(TAX_CODE, c, c)
+        assertFalse("il giorno 38 non c'è", PersonalData.taxCode("RSSMRA85T38A562S"))
         assertFalse("il mese F non c'è", PersonalData.taxCode("RSSMRA85F10A562S"))
         // per gli omonimi le ultime cifre diventano lettere
-        assertTrue(PersonalData.taxCode(checked("RSSMRA85T10A56N")))
+        assertTrue(PersonalData.taxCode(checked("RSSMRA8RTMPA56N")))
+        // una parola davanti a una carta
+        assertFalse(PersonalData.taxCode("DATA555555555555"))
         nothing("ABCDEFGHILMNOPQR", "RSSMRA85T10A562")
     }
 
     /** Aggiunge la lettera di controllo giusta. */
-    private fun checked(first: String) = ('A'..'Z').map { first + it }.first(PersonalData::taxCode)
+    private fun checked(first: String) = ('A'..'Z').map { first + it }.single(PersonalData::taxCode)
 
     @Test fun numbersOfACardOrAnIbanAreNotPhones() = assertEquals(
         listOf(IBAN to "IT60X0542811101000000123456", CARD to "4111 1111 1111 1111", PHONE to "333 1234567", EMAIL to "mario@example.com").toSet(),

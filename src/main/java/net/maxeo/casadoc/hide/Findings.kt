@@ -1,5 +1,6 @@
 package net.maxeo.casadoc.hide
 
+import net.maxeo.casadoc.pdf.Spot
 import kotlin.math.min
 
 /** Un dato trovato, con le zone in cui sta: più d'una se va a capo. */
@@ -19,6 +20,12 @@ class Findings(val items: List<Found>, val text: Boolean, val faces: Boolean) {
             return out.filter { f -> f.kind == DataKind.FACE || out.none { o -> o !== f && o.kind != DataKind.FACE && f.zones.all { z -> o.zones.any { inside(z, it) == 1f && size(z) < size(it) } } } }
         }
 
+        /** Un dato trovato riguardando la foto con le zone [hidden] coperte è nuovo se sta quasi tutto fuori: a cavallo di una coperta è lei, o il suo bordo. */
+        fun fresh(f: Found, hidden: List<Zone>) = f.zones.all { z -> points(z).count { p -> hidden.any { it.near(p.x, p.y) } } < POINTS * STRADDLE }
+
+        private const val POINTS = 45
+        private const val STRADDLE = .3f
+
         private fun distinct(zones: List<Zone>) = ArrayList<Zone>().also { kept -> for (z in zones.sortedByDescending(::size)) if (kept.none { inside(z, it) == 1f }) kept += z }
 
         private fun size(z: Zone) = (z.right - z.left) * (z.bottom - z.top)
@@ -27,14 +34,17 @@ class Findings(val items: List<Found>, val text: Boolean, val faces: Boolean) {
         private fun inside(a: Zone, b: Zone): Float {
             // il margine intorno alle scritte è più grande di questa tolleranza
             val near = min(b.right - b.left, b.bottom - b.top) * .1f
-            val (p, q, r, s) = a.corners
-            var hit = 0
-            for (i in 0..8) for (j in 0..4) {
-                val (u, v) = i / 8f to j / 4f
+            return points(a).count { b.near(it.x, it.y, near) } / POINTS.toFloat()
+        }
+
+        /** Punti sparsi in tutta la zona, angoli compresi. */
+        private fun points(z: Zone): List<Spot> {
+            val (p, q, r, s) = z.corners
+            return (0 until POINTS).map { k ->
+                val (u, v) = k % 9 / 8f to k / 9 / 4f
                 fun at(p: Float, q: Float, r: Float, s: Float) = (p * (1 - u) + q * u) * (1 - v) + (s * (1 - u) + r * u) * v
-                if (b.near(at(p.x, q.x, r.x, s.x), at(p.y, q.y, r.y, s.y), near)) hit++
+                Spot(at(p.x, q.x, r.x, s.x), at(p.y, q.y, r.y, s.y))
             }
-            return hit / 45f
         }
     }
 }
