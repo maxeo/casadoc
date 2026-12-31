@@ -9,7 +9,10 @@
     <string name="update_check">Avvisa delle nuove versioni</string>
     <string name="update_check_detail">Una volta al giorno CasaDoc chiede al Play Store o, se non l\'hai installata da lì, a GitHub. Non scarica mai niente da sola.</string>
     <string name="update_get">Scarica la nuova versione</string>
+    <string name="update_beta">Anche le versioni beta</string>
+    <string name="update_beta_detail">Provi prima le novità, da GitHub. Possono avere difetti: tieni una copia dei tuoi documenti.</string>
     <string name="settings_keys_updates">aggiornamento aggiorna nuova versione novità</string>
     <string name="settings_keys_update_check">avviso notifica controllo giornaliero automatico play store github</string>
     <string name="settings_keys_update_get">scaricare installare aggiornare</string>
+    <string name="settings_keys_update_beta">beta prova anteprima anticipata github</string>
 </resources>

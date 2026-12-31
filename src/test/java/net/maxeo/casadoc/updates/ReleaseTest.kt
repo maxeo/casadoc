@@ -12,7 +12,7 @@ class ReleaseTest {
     private val tag = "https://github.com/maxeo/casadoc/releases/tag/"
 
     @Test fun ordineDelleVersioni() {
-        val order = listOf("0.4.8", "0.4.8.1", "0.4.9", "0.4.14", "0.4.14.1", "0.4.15", "0.10", "1.0")
+        val order = listOf("0.4.8", "0.4.8.1", "0.4.9", "0.4.14", "0.4.14.1", "0.4.15-beta.1", "0.4.15-beta.2", "0.4.15-beta.10", "0.4.15", "0.10", "1.0")
         for (i in order.indices) for (j in order.indices) assertEquals("${order[i]} ${order[j]}", i.compareTo(j), Release.compare(order[i], order[j]))
         assertEquals(0, Release.compare("0.4", "0.4.0"))
         assertTrue(Release("0.4.15").newerThan("0.4.14.1", 99))
@@ -46,6 +46,25 @@ class ReleaseTest {
         assertEquals("https://github.com/maxeo/casadoc/releases/latest", first.url)
         assertEquals(mapOf("User-Agent" to "CasaDoc"), first.headers)
         assertNull(first.body)
+    }
+
+    @Test fun leBetaSoloAChiLeChiede() {
+        fun entry(tag: String) = "<entry><link rel=\"alternate\" type=\"text/html\" href=\"$tag\"/><content type=\"html\">&lt;a href=&quot;${this.tag}v9.9&quot;&gt;</content></entry>"
+        fun newest(code: Int, vararg tags: String): Release? = GitHubReleases { r ->
+            assertEquals("https://github.com/maxeo/casadoc/releases.atom", r.url)
+            assertEquals(mapOf("User-Agent" to "CasaDoc"), r.headers)
+            Response(code, { null }, "<feed>${tags.joinToString("") { entry(it) }}</feed>".toByteArray().inputStream()) { }
+        }.newest()
+        assertEquals(Release("0.4.15-beta.2"), newest(200, "${tag}cutout-1", "${tag}v0.4.14.2", "${tag}v0.4.15-beta.2", "${tag}v0.4.15-beta.1"))
+        assertEquals(Release("0.4.15"), newest(200, "${tag}v0.4.15-beta.2", "${tag}v0.4.15"))
+        assertNull(newest(200, "${tag}samples-1", "https://github.com/altri/casadoc/releases/tag/v9.0"))
+        assertNull(newest(503, "${tag}v0.4.15"))
+        assertTrue(Release("0.4.15-beta.1").beta)
+        assertFalse(Release("0.4.15").beta || Release(null, 30).beta)
+        assertTrue(Release("0.4.15").newerThan("0.4.15-beta.3", 30))
+        assertFalse(Release("0.4.14.2").newerThan("0.4.15-beta.1", 30))
+        // la pagina dell'ultima versione non deve mai portare a una beta
+        assertNull(GitHubReleases { Response(302, { "${tag}v0.4.15-beta.1" }, ByteArray(0).inputStream()) { } }.latest())
     }
 
     @Test fun unaVoltaAlGiorno() {

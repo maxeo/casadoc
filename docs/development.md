@@ -297,6 +297,10 @@ To publish a version:
 1. Raise `versionCode` and `versionName` in `build.gradle.kts` and add a `## <version>` section to `CHANGELOG.md`.
 2. Push to `main`, wait for the build, then `git tag v<version> && git push origin v<version>`.
 
+A beta is a version named `<version>-beta.<n>`, such as `0.4.15-beta.1`, published in the same way. It becomes a GitHub pre-release: only
+those who turned on “Beta versions too”, which is there when CasaDoc was not installed from the Play Store, are told about it. It never goes
+to the Play Store. Each beta, and then the final version, needs a higher `versionCode`.
+
 The release workflow checks that tag and version match, runs the tests, signs and verifies the APK, and attaches it to a GitHub release with
 its SHA-256. It needs four repository secrets:
 

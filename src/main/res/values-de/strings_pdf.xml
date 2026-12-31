@@ -82,7 +82,6 @@
     <string name="pdf_choice_of">Auswahl %1$d</string>
     <string name="pdf_sign_again">Neu unterschreiben</string>
     <string name="pdf_today_short">Heute</string>
-    <string name="pdf_select_page">Ganze Seite</string>
     <string name="pdf_selection_start">Anfang der Auswahl</string>
     <string name="pdf_selection_end">Ende der Auswahl</string>
     <string name="pdf_no_text_here">Hier gibt es keinen Text zum Auswählen. Versuche es mit „Nur Text“.</string>

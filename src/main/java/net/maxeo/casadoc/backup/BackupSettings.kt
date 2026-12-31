@@ -23,7 +23,7 @@ object BackupSettings {
     private fun number(allowed: List<Int>) = { v: JsonValue -> (v as? JsonNumber)?.raw?.toIntOrNull()?.takeIf { it in allowed } }
 
     private val known: Map<String, Map<String, (JsonValue) -> Any?>> = mapOf(
-        "settings" to mapOf("theme" to word, "start" to word, "confirmTrash" to flag, "keepTrash" to number(AppSettings.TRASH_DAYS), "keepOpened" to flag, "recentFiles" to flag, "updates" to flag, "unusedDays" to number(AppSettings.UNUSED_DAYS),
+        "settings" to mapOf("theme" to word, "start" to word, "confirmTrash" to flag, "keepTrash" to number(AppSettings.TRASH_DAYS), "keepOpened" to flag, "recentFiles" to flag, "updates" to flag, "updateBeta" to flag, "unusedDays" to number(AppSettings.UNUSED_DAYS),
             "quickFormat" to word, "pdfDown" to flag, "readScans" to flag, "resumeVideo" to flag, "videoJump" to number(AppSettings.JUMPS),
             "holdSpeed" to { v -> (v as? JsonNumber)?.raw?.toFloatOrNull()?.takeIf { it in AppSettings.HOLD_SPEEDS } }, "markdownCode" to flag, "wrapCode" to flag, "readAsText" to flag),
         "library" to mapOf("sort" to word, "descending" to flag),

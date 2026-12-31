@@ -2,6 +2,11 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.14.2
+
+- PDF: “Copy” and “Select all” now appear right next to the text you select, with “Read aloud” too, which starts from there
+- Beta versions: if you did not install CasaDoc from the Play Store, you can choose to be told about them too, in the settings, under “Updates”
+
 ## 0.4.14.1
 
 - “Create a code”: barcodes show their content under the bars, so it can also be typed by hand; it can be turned off. It is there in the PNG, the SVG and in print too

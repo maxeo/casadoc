@@ -254,6 +254,8 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     // si legge ad alta voce: sulle pagine o, se si è scelto così o lì non si può, come solo testo
     var aloud by rememberSaveable { mutableStateOf(reading == false) }
     var there by rememberSaveable { mutableStateOf(false) }
+    // «Leggi ad alta voce» sul testo scelto: da dove, finché la voce non comincia
+    var readFrom by remember { mutableStateOf<Pair<Int, Offset>?>(null) }
     var query by rememberSaveable { mutableStateOf(search.orEmpty()) }
     var at by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -456,7 +458,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     val unplaced = if (long != null && spoken != null) !spoken.placed else read != null && (read.text == null || (if (scanning) ocr?.progress == null else read.text?.pages?.none { it.placed } != false))
     val textOnly = panel == PdfPanel.TEXT || aloud && (settings.readAsText || unplaced)
     val inPlace = aloud && !textOnly && pages != null
-    val listening = rememberPdfListening(spoken.takeIf { inPlace }, app.speech, sight, there)
+    val listening = rememberPdfListening(spoken.takeIf { inPlace }, app.speech, sight, there) { readFrom.also { readFrom = null } }
     val menu = remember(spoken, long == null) { SpeechMenu(item.title, spoken?.document, app.speech, say, long?.copy) }
     val typing = WindowInsets.isImeVisible
     val docked = compiling || inPlace && !typing
@@ -612,7 +614,28 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         }
         picked?.let { p ->
             read?.text?.pages?.getOrNull(p.page)?.let { text ->
-                PdfHandles(text, p, { if (settings.pdfDown) scroll.spot(p.page) else sideways.zooms[p.page]?.takeIf { pager.settledPage == p.page && !pager.isScrollInProgress }?.spot() }) { picked = it }
+                val spot = { if (settings.pdfDown) scroll.spot(p.page) else sideways.zooms[p.page]?.takeIf { pager.settledPage == p.page && !pager.isScrollInProgress }?.spot() }
+                PdfHandles(text, p, spot) { picked = it }
+                PickedMenu(text, p, spot, 88.dp, if (bars) barHeight else 32.dp, {
+                    try {
+                        copyText(context, text.text.substring(p.from, p.to).trim())
+                        say(UiText(R.string.audio_text_copied))
+                        picked = null
+                    } catch (e: RuntimeException) {
+                        // oltre circa un megabyte gli appunti di Android non lo accettano
+                        say(UiText(R.string.audio_text_too_long))
+                    }
+                }, { picked = p.copy(from = 0, to = text.text.length) }, if (file == null) null else { {
+                    text.areas(p.from, p.to).firstOrNull()?.let { a ->
+                        // la voce parte da qui, sulle pagine
+                        readFrom = p.page to Offset(a.left, (a.top + a.bottom) / 2)
+                        settings.readAsText(false)
+                        picked = null
+                        bars = true
+                        there = false
+                        aloud = true
+                    }
+                } })
             }
         }
         val bar = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.88f))
@@ -675,6 +698,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
                         if (pages != null) {
                             if (file != null) add(MenuAction(Icons.Wave, stringResource(R.string.viewer_read_aloud)) {
                                 there = false
+                                readFrom = null
                                 aloud = true
                             })
                             // nella barra di chi compila non c'è posto
@@ -700,23 +724,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
                 }
                 if (hint && bars && !filling && pages != null && !docked) FillHint(Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = barHeight + 12.dp))
                 val bottom = bar.align(Alignment.BottomCenter).onSizeChanged { barHeight = with(density) { it.height.toDp() } }.navigationBarsPadding()
-                val here = picked?.let { p -> read?.text?.pages?.getOrNull(p.page)?.let { p to it.text } }
-                if (here != null) ViewerBar(listOf(
-                    MenuAction(Icons.Copy, stringResource(R.string.common_copy)) {
-                        val (p, text) = here
-                        try {
-                            copyText(context, text.substring(p.from, p.to).trim())
-                            say(UiText(R.string.audio_text_copied))
-                            picked = null
-                        } catch (e: RuntimeException) {
-                            // oltre circa un megabyte gli appunti di Android non lo accettano
-                            say(UiText(R.string.audio_text_too_long))
-                        }
-                    },
-                    MenuAction(Icons.Letter, stringResource(R.string.pdf_select_page)) { picked = here.first.copy(from = 0, to = here.second.length) },
-                    MenuAction(Icons.Close, stringResource(R.string.common_cancel)) { picked = null },
-                ), bottom)
-                else if (bars && pages != null && !inPlace && !compiling) ViewerBar(buildList {
+                if (bars && pages != null && !inPlace && !compiling) ViewerBar(buildList {
                     val signing = MenuAction(Icons.Sign, stringResource(R.string.pdf_signature)) { sign() }
                     if (guided) {
                         add(signing)

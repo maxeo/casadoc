@@ -9,7 +9,10 @@
     <string name="update_check">有新版本时提醒我</string>
     <string name="update_check_detail">CasaDoc 每天向 Play 商店查询一次；如果不是从那里安装的，则向 GitHub 查询。它绝不会自行下载任何内容。</string>
     <string name="update_get">获取新版本</string>
+    <string name="update_beta">也包括测试版</string>
+    <string name="update_beta_detail">从 GitHub 抢先体验新功能。测试版可能有缺陷，请备份您的文档。</string>
     <string name="settings_keys_updates">更新 升级 新版本 最新</string>
     <string name="settings_keys_update_check">提醒 通知 检查 每天 自动 play store 商店 github</string>
     <string name="settings_keys_update_get">下载 安装 升级</string>
+    <string name="settings_keys_update_beta">测试版 beta 预览 抢先 github</string>
 </resources>

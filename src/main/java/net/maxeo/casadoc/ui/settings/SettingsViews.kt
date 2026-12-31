@@ -305,13 +305,15 @@ private fun shown(model: AppViewModel): (Setting) -> Boolean {
     val lock = model.app.lock.on
     val inside = model.app.indexer.on
     val update = model.app.updates.found != null
-    return remember(theme, lock, inside, update) {
+    val beta = model.app.settings.updates && model.app.updates.betas
+    return remember(theme, lock, inside, update, beta) {
         { s ->
             when (s) {
                 Setting.THEME -> theme
                 Setting.LOCK_WAIT -> lock
                 Setting.SEARCH_PHOTOS, Setting.SEARCH_ERASE -> inside
                 Setting.UPDATE_GET -> update
+                Setting.UPDATE_BETA -> beta
                 else -> true
             }
         }
@@ -409,6 +411,7 @@ private fun SettingRow(s: Setting, model: AppViewModel, files: FilesViewModel, a
         Setting.VIDEO_JUMP -> Choice(stringResource(s.title), AppSettings.JUMPS, settings.videoJump, { "$it" }, modifier = m, onChoose = settings::videoJump)
         Setting.HOLD_SPEED -> Choice(stringResource(s.title), AppSettings.HOLD_SPEEDS, settings.holdSpeed, { speedLabel(it) }, modifier = m, onChoose = settings::holdSpeed)
         Setting.UPDATE_CHECK -> Toggle(stringResource(s.title), stringResource(R.string.update_check_detail), settings.updates, m, model.app.updates::turn)
+        Setting.UPDATE_BETA -> Toggle(stringResource(s.title), stringResource(R.string.update_beta_detail), settings.updateBeta, m, model.app.updates::beta)
         Setting.UPDATE_GET -> Column(m.fillMaxWidth().clickable { model.app.scope.launch { model.launch(model.app.updates.page()) } }.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(stringResource(s.title), style = MaterialTheme.typography.bodyLarge)
             Text(model.app.updates.found?.version?.let { stringResource(R.string.settings_version, it) } ?: stringResource(R.string.update_available),

@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import net.maxeo.casadoc.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -57,7 +58,31 @@ class PdfSelectTest : SmokeBase() {
             screen.find(R.string.pdf_selection_end)
             screen.shell("input tap ${page.centerX()} ${(top + 500 * scale).toInt()}")
             screen.gone(screen.text(R.string.pdf_selection_end))
-            assertNull(screen.seen(screen.text(R.string.pdf_select_page)))
+            assertNull(screen.seen(screen.text(R.string.files_select_all)))
+
+            // la voce parte da dove si è scelto: scorrendo, dalla seconda pagina, che comincia sotto la prima
+            // l'avviso copre la seconda pagina, e la farebbe sembrare più in basso
+            screen.gone(screen.text(R.string.audio_text_copied))
+            var from = 0
+            var line = y
+            if (down) {
+                screen.shell("input tap ${page.centerX()} ${(top + 500 * scale).toInt()}")
+                screen.gone(screen.text(R.string.pdf_pages))
+                from = 1
+                line = box { screen.find(screen.text(R.string.pdf_page_named, 2, title.removeSuffix(".pdf"))) }.top + (194 * scale).toInt()
+            }
+            screen.shell("input swipe $x $line $x $line 900")
+            val menu = box { screen.find(R.string.common_copy) }
+            assertTrue("accanto al testo: $menu, $line", kotlin.math.abs(menu.centerY() - line) < 130 * app.resources.displayMetrics.density)
+            screen.press(R.string.viewer_read_aloud)
+            screen.gone(screen.text(R.string.pdf_selection_end))
+            val speech = app.speech
+            screen.wait("la voce sulla pagina ${from + 1}") {
+                true.takeIf { speech.state.value.title.startsWith(title.removeSuffix(".pdf")) && speech.started && speech.paragraphs?.getOrNull(speech.paragraph)?.page == from }
+            }
+            // i comandi della voce arrivano un attimo dopo
+            Thread.sleep(2500)
+            shot(if (down) "pdf-voce" else "pdf-voce-lato")
         } finally {
             screen.instrumentation.runOnMainSync { app.settings.pdfDown(before) }
         }
