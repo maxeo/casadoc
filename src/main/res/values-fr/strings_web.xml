@@ -75,4 +75,20 @@
     <string name="web_page_skipped">Sauvegardes laissées hors du ZIP\u00A0: %1$d. Elles s\'utilisent uniquement sur le téléphone.</string>
     <string name="web_page_chosen">Sélection\u00A0: %1$d</string>
     <string name="web_page_cannot_show">Le navigateur ne peut pas afficher ce fichier\u00A0: téléchargez-le.</string>
+    <string name="edit_take_title">En cours de modification dans le navigateur</string>
+    <string name="edit_take_text">Il est ouvert dans %1$s. Si vous continuez ici, il ne pourra plus être modifié là-bas. Les modifications déjà faites sont conservées.</string>
+    <string name="edit_take_here">Continuer ici</string>
+    <string name="edit_asks_title">%1$s veut continuer la modification</string>
+    <string name="edit_asks_text">Si vous passez la main, «\u00A0%1$s\u00A0» se ferme ici et la modification continue dans le navigateur. Les modifications déjà faites sont conservées.</string>
+    <string name="edit_give">Passer la main</string>
+    <string name="edit_keep">Non</string>
+    <string name="edit_held">Il est ouvert dans %1$s\u00A0: fermez-le d\'abord là-bas.</string>
+    <string name="edit_busy">Impossible de passer la main pour le moment\u00A0: attendez la fin de l\'opération en cours.</string>
+    <string name="edit_now_phone">La modification se fait maintenant sur le téléphone.</string>
+    <string name="edit_now_browser">La modification se fait maintenant dans %1$s.</string>
+    <string name="edit_closed">Cette session est fermée\u00A0: rouvrez le fichier.</string>
+    <string name="edit_not_here">Ce fichier ne peut pas être modifié d\'ici.</string>
+    <string name="edit_save_as">Choisissez d\'abord le format d\'enregistrement.</string>
+    <string name="edit_saves_itself">Un montage s\'enregistre tout seul.</string>
+    <string name="edit_too_many">Trop de fichiers sont ouverts en modification dans le navigateur\u00A0: fermez-en un.</string>
 </resources>

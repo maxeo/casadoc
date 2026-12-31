@@ -114,7 +114,7 @@ object VideoCommands : Commands<MontageWork>() {
     val Y = Field.number("y", .1f..0.9f).maybe()
 
     /** I nomi dei file li sa chi ospita la sessione. */
-    val FILES = Field.ids("files", 100)
+    val FILES = Field.ids("files", 100, Field.PLACE)
     val FILE = Field.text("file", 4096)
 
     /** Un file del montaggio, com'è scritto in [tag]. */

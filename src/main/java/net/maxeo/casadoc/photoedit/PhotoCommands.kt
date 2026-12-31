@@ -68,8 +68,8 @@ object PhotoCommands : Commands<PhotoWork>() {
     val KEEP = Field.flag("keep")
 
     /** Le immagini da aggiungere, come le chiama chi ospita la sessione: dal browser sono i posti dei suoi elenchi. */
-    val FILES = Field.ids("files", 10)
-    val FILE = Field.text("file", 4000)
+    val FILES = Field.ids("files", 10, Field.PLACE)
+    val FILE = Field.text("file", Field.PLACE)
 
     private const val WORDS = 2000
 

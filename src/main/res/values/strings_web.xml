@@ -75,4 +75,20 @@
     <string name="web_page_skipped">Backups left out of the ZIP: %1$d. They are only used on the phone.</string>
     <string name="web_page_chosen">Selected: %1$d</string>
     <string name="web_page_cannot_show">The browser can\'t show this file: download it.</string>
+    <string name="edit_take_title">It is being edited in the browser</string>
+    <string name="edit_take_text">It is open in %1$s. If you continue here, it can no longer be edited from there. The changes made so far are kept.</string>
+    <string name="edit_take_here">Continue here</string>
+    <string name="edit_asks_title">%1$s wants to continue editing</string>
+    <string name="edit_asks_text">If you hand it over, “%1$s” closes here and is edited from the browser. The changes made so far are kept.</string>
+    <string name="edit_give">Hand over</string>
+    <string name="edit_keep">No</string>
+    <string name="edit_held">It is open in %1$s: close it there first.</string>
+    <string name="edit_busy">It cannot be handed over right now: wait for what it is doing to finish.</string>
+    <string name="edit_now_phone">It is now being edited on the phone.</string>
+    <string name="edit_now_browser">It is now being edited in %1$s.</string>
+    <string name="edit_closed">This session is closed: open the file again.</string>
+    <string name="edit_not_here">This file cannot be edited from here.</string>
+    <string name="edit_save_as">Choose the format to save it in first.</string>
+    <string name="edit_saves_itself">A montage saves itself.</string>
+    <string name="edit_too_many">Too many files are open for editing in the browser: close one.</string>
 </resources>

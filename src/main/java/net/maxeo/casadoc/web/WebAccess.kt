@@ -28,6 +28,7 @@ import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.files.PhoneStorage
 import net.maxeo.casadoc.view.card.barcode.Barcode
+import net.maxeo.casadoc.webedit.EditSite
 import java.io.File
 import java.io.IOException
 import java.security.SecureRandom
@@ -217,8 +218,9 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
 
     private fun serve(place: LocalAddress, port: Int): Running {
         val host = "${place.address.hostAddress}:$port"
-        val site = WebSite({ host }, access, listOf(DocumentShelf(app.library, ::held, ::documentsChanged), phone()), { entry }, scans, { name -> app.assets.open("web-access/$name").use { it.readBytes() } },
-            ::webTexts, ::code, ::picture, SystemClock::elapsedRealtime)
+        val shelves = listOf(DocumentShelf(app.library, ::held, ::documentsChanged), phone())
+        val site = WebSite({ host }, access, shelves, { entry }, scans, { name -> app.assets.open("web-access/$name").use { it.readBytes() } },
+            ::webTexts, ::code, ::picture, SystemClock::elapsedRealtime, EditSite(app.browserEditing, shelves, SystemClock::elapsedRealtime))
         return Running(HttpServer(place.address, port, allowed = place::near, handle = site::handle), site, place)
     }
 

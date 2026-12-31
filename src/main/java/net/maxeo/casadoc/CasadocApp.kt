@@ -48,6 +48,8 @@ import net.maxeo.casadoc.vault.VaultDisk
 import net.maxeo.casadoc.vault.VaultPlace
 import net.maxeo.casadoc.video.ProjectPlace
 import net.maxeo.casadoc.web.WebAccess
+import net.maxeo.casadoc.webedit.BrowserEditing
+import net.maxeo.casadoc.webedit.Editors
 import net.maxeo.casadoc.widget.Widgets
 import java.io.File
 import java.util.UUID
@@ -150,6 +152,11 @@ class CasadocApp : Application() {
     /** Le immagini e i montaggi che si stanno modificando, sul telefono o in un browser. */
     val photoDesk by lazy { PhotoDesk(this) }
     val montageDesk by lazy { MontageDesk(this) }
+
+    /** Chi sta modificando che cosa, fra il telefono e i browser. */
+    val editors = Editors()
+    private val browsing = lazy { BrowserEditing(this) }
+    val browserEditing by browsing
 
     /** Il documento che si sta scrivendo: chi lo cambia da fuori passa da lì ([DocumentSession.outside]). */
     var writing: DocumentSession? = null

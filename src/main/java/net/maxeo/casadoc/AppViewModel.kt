@@ -18,6 +18,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -83,6 +84,7 @@ import net.maxeo.casadoc.samplefiles.SampleFiles
 import net.maxeo.casadoc.ui.intro.IntroMode
 import net.maxeo.casadoc.video.ZoneEdits
 import net.maxeo.casadoc.widget.WidgetRequests
+import net.maxeo.casadoc.webedit.BrowserEditing
 import java.io.File
 import java.io.FilterInputStream
 import java.io.InputStream
@@ -192,8 +194,46 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         listOfNotNull(app.books.session?.path?.let { library.idOf(File(it)) }, videoEditor.session?.takeIf { it.document }?.project?.id, photoEditor.session?.info?.origin?.let { it.document ?: it.item }) +
         collage.session?.photos.orEmpty().mapNotNull { library.idOf(it.file) } + ready.session?.files.orEmpty().mapNotNull(library::idOf)
 
+    /** Quello che un browser sta modificando, e come continuarlo qui: si chiede. */
+    class Taking(val browser: String, val go: () -> Unit)
+
+    var taking by mutableStateOf<Taking?>(null)
+
+    /** Se una di [keys] è aperta in un browser prima si chiede se continuare qui; [open] riceve la sessione che passa di mano, o null se non c'è. */
+    internal fun fromBrowser(vararg keys: String?, open: (Any?) -> Unit) {
+        val all = keys.filterNotNull().toTypedArray()
+        val h = app.editors.browser(*all) ?: return open(null)
+        taking = Taking(h.browser.orEmpty()) {
+            taking = null
+            task {
+                // intanto il browser può averlo chiuso
+                val now = app.editors.browser(*all) ?: return@task open(null)
+                open(now.release(null) ?: return@task say(UiText(R.string.edit_busy)))
+            }
+        }
+    }
+
+    /** Un browser chiede quello che si sta modificando qui: [answer] dice se passarglielo. */
+    class HandAsk(val browser: String, val title: String, val answer: (Boolean) -> Unit)
+
+    var handAsk by mutableStateOf<HandAsk?>(null)
+
+    /** Vero se quello che si sta modificando si può passare a [by]. Se nessuno guarda l'app non c'è a chi chiedere, e passa. */
+    internal suspend fun hands(by: String, title: String): Boolean {
+        if (!BrowserEditing.onScreen()) return true
+        if (handAsk != null) return false
+        val answer = CompletableDeferred<Boolean>()
+        val mine = HandAsk(by, title) { answer.complete(it) }
+        handAsk = mine
+        try {
+            return answer.await()
+        } finally {
+            if (handAsk === mine) handAsk = null
+        }
+    }
+
     /** Le voci che non si tolgono da sotto le mani: quelle sullo schermo e il progetto che si sta montando. */
-    val inHand: () -> List<String> = { shown() + listOfNotNull(studio.open) }
+    val inHand: () -> List<String> = { shown() + listOfNotNull(studio.open) + app.browserEditing.documents() }
 
     /** Sullo schermo c'è altro di Documenti: foto da mettere in una sua cartella, una copia di sicurezza, la domanda su un documento che c'è già. */
     val showsMore get() = conflict != null || backups.open || webOpen || toolViewer?.first == Tool.FILL && closed(null) || photoPdf.name != null && ((photoPdf.goal as? PagesGoal.New)?.place as? NewPlace.Documents)?.let { closed(it.folder) } == true
@@ -343,6 +383,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     override fun onCleared() {
         app.inHand -= inHand
+        app.editors.leave(photoEditor)
+        app.editors.leave(videoEditor)
         session?.close()
         vaultItems.release()
         hiding.release()
@@ -1251,6 +1293,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     // in fondo alla classe: queste partono subito, e possono arrivare a usare qualunque proprietà prima che sia pronta
     init {
         app.inHand += inHand
+        app.editors.enter(photoEditor)
+        app.editors.enter(videoEditor)
         val left = saved.get<String>(OPEN_FILE)
         restoring += viewModelScope.launch {
             // un file di Documenti lasciato aperto si ritrova, se Android intanto chiude l'app

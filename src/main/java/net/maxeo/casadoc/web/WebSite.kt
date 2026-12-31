@@ -22,6 +22,7 @@ import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.library.Library
 import net.maxeo.casadoc.view.text.TextFile
+import net.maxeo.casadoc.webedit.Routes
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -55,6 +56,8 @@ class WebSite(
     /** Un'immagine piccola di un file, al più grande così; null se non ne ha. */
     private val picture: (File, Int) -> ByteArray?,
     private val clock: () -> Long,
+    /** Le strade degli editor: passano dagli stessi controlli di queste. */
+    private val more: Routes? = null,
 ) {
     private val shelves = shelves.associateBy { it.top }
     private val zips = ConcurrentHashMap<String, Zip>()
@@ -81,6 +84,7 @@ class WebSite(
     /** [files] entrano in cassaforte: quello che adesso ne sta uscendo, o ne sta facendo una copia, si ferma. Da qualunque thread. */
     fun forget(files: Collection<File>) {
         for (p in sending) p.forget(files)
+        more?.forget(files)
         // uno ZIP non ancora chiesto potrebbe contenerli
         zips.clear()
     }
@@ -117,7 +121,9 @@ class WebSite(
             "/api/copy" -> change(r) { g -> transfer(g, body(r), move = false) }
             "/api/trash" -> change(r) { g -> body(r).ats().let { ats -> lasting(g) { progress, _ -> shelf(ats).trash(ats, progress) } } }
             "/api/upload" -> change(r) { g -> upload(r, g) }
-            else -> throw HttpProblem(404)
+            else -> more?.find(r.path)?.let { way ->
+                if (way.change) change(r) { g -> way.serve(r, g, body(r)) } else if (way.quiet) read(r) { way.serve(r, known(r), JsonObject()) } else inside(r) { g -> way.serve(r, g, JsonObject()) }
+            } ?: throw HttpProblem(404)
         }
         secured(answer)
     } catch (e: HttpProblem) {

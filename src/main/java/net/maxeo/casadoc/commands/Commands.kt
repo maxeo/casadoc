@@ -43,7 +43,7 @@ class Field<T : Any>(
         /** Il nome di una cosa che c'è già: se non c'è, il comando non fa niente. */
         fun id(name: String) = Field(name, "id", write = { v: String -> JsonText(v) }) { v -> v.text?.takeIf { it.length in 1..ID } }
 
-        fun ids(name: String, most: Int = 2000) = Field(name, "ids", JsonObject("most" to JsonNumber(most.toLong())), write = { v: List<String> -> JsonArray(v.map(::JsonText)) }) { v -> (v as? JsonArray)?.items?.takeIf { it.size in 1..most }?.map { x -> x.text?.takeIf { it.length in 1..ID } ?: return@Field null } }
+        fun ids(name: String, most: Int = 2000, each: Int = ID) = Field(name, "ids", JsonObject("most" to JsonNumber(most.toLong())), write = { v: List<String> -> JsonArray(v.map(::JsonText)) }) { v -> (v as? JsonArray)?.items?.takeIf { it.size in 1..most }?.map { x -> x.text?.takeIf { it.length in 1..each } ?: return@Field null } }
 
         fun color(name: String) = Field(name, "color", write = { v: Int -> JsonText("#%06x".format(v and 0xffffff)) }, fit = { it and 0xffffff }) { v -> v.text?.takeIf(COLOR::matches)?.substring(1)?.toInt(16) }
 
@@ -64,6 +64,8 @@ class Field<T : Any>(
         /** Un oggetto con una forma sua: [read] lo controlla, e lancia se non va. */
         fun <T : Any> data(name: String, kind: String, limits: JsonObject = JsonObject(), write: (T) -> JsonValue, read: (JsonObject) -> T?) = Field(name, kind, limits, write = write) { v -> (v as? JsonObject)?.let { o -> runCatching { read(o) }.getOrNull() } }
 
+        /** Quanto può essere lungo il nome di un file per chi lo manda: dal browser è tutto il suo posto. */
+        const val PLACE = 4000
         private const val ID = 200
         private const val DAY = 86_400_000_000L
         private const val FAR = 1e6
