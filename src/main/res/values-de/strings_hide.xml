@@ -16,7 +16,8 @@
     <string name="hide_tax_code">Italienische Steuernummer</string>
     <string name="hide_face">Gesicht</string>
     <string name="hide_drawn">Rahmen</string>
-    <string name="hide_hint">Tippe auf einen Rahmen, um zu verdecken oder zu zeigen, was darunter ist. Ziehe mit einem Finger einen neuen, mit zweien vergrößerst du.</string>
+    <string name="hide_hint">Tippe auf einen Rahmen, um zu verdecken oder zu zeigen, was darunter ist. Ziehe einen selbst hinzugefügten Rahmen, um ihn zu verschieben, oder ziehe woanders, um das Foto zu verschieben. Mit zwei Fingern vergrößerst du.</string>
+    <string name="hide_draw">Ziehe mit einem Finger über das, was du verdecken möchtest.</string>
     <string name="hide_add">Rahmen hinzufügen</string>
     <string name="hide_smaller">Kleiner</string>
     <string name="hide_bigger">Größer</string>

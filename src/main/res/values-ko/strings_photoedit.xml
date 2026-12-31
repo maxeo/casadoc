@@ -17,6 +17,17 @@
     <string name="photoedit_layer_as_it_was">원래 모습</string>
     <string name="photoedit_layer_menu">%1$s 옵션</string>
     <string name="photoedit_add_photo">사진 추가</string>
+    <string name="photoedit_add_empty">빈 레이어</string>
+    <string name="photoedit_layers_hold">길게 누르면 여러 개를 선택할 수 있습니다.</string>
+    <string name="photoedit_pick_more">여러 개 선택</string>
+    <string name="photoedit_make_group">그룹으로 묶기</string>
+    <string name="photoedit_tag">목록에서의 색</string>
+    <string name="photoedit_ungroup">그룹 해제</string>
+    <string name="photoedit_into_group">‘%1$s’(으)로 이동</string>
+    <string name="photoedit_out_of_group">그룹에서 빼기</string>
+    <string name="photoedit_merge_picked">병합</string>
+    <string name="photoedit_not_together">바로 위아래로 이어진 레이어만 묶을 수 있습니다.</string>
+    <string name="photoedit_not_merged">병합하려면 모두 표시되어 있고 맨 아래가 이미지여야 합니다.</string>
     <string name="photoedit_take_photo">사진 촬영</string>
     <string name="photoedit_group">그룹</string>
     <string name="photoedit_adjustment">조정</string>

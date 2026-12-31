@@ -25,7 +25,7 @@
   ] });
 
   guide('phototext', { topic: 'scan', screen: 'scan', icon: 'Letter', steps: [
-    scroll('tools', 420, { names: ['tools_title', 'document_photos_videos'] }),
+    scroll('tools', 556, { names: ['tools_title', 'document_photos_videos'] }),
     tap(T('ocr'), 'ocr', null, { names: ['tools_ocr'] }),
     tap(T('note'), 'read'),
     tap(T('copy'), 'copy', null, { names: ['common_copy'] }),

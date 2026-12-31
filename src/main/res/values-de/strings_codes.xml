@@ -26,6 +26,7 @@
     <string name="codes_product">Produkt</string>
     <string name="codes_copy_password">Passwort kopieren</string>
     <string name="codes_wifi_settings">WLAN-Einstellungen öffnen</string>
+    <string name="codes_wifi_where">Android zeigt Apps die gespeicherten Netzwerke nicht. Öffne in den Einstellungen des Handys das Netzwerk und tippe auf Teilen: Dort steht meist das Passwort.</string>
     <string name="codes_add_contact">Zu Kontakten hinzufügen</string>
     <string name="codes_add_event">Zum Kalender hinzufügen</string>
     <string name="codes_write_email">E-Mail schreiben</string>
@@ -38,12 +39,15 @@
     <string name="codes_place">Ort</string>
     <string name="codes_start">Beginn</string>
     <string name="codes_end">Ende</string>
-    <string name="codes_make_text">Text oder Link</string>
-    <string name="codes_type">Art des Codes</string>
+    <string name="codes_make_text">Text</string>
+    <string name="codes_square">2D-Codes</string>
+    <string name="codes_bars">Strichcodes (1D)</string>
     <string name="codes_open_network">Netzwerk ohne Passwort</string>
     <string name="codes_hidden_network">Verborgenes Netzwerk</string>
     <string name="codes_number">Produktnummer</string>
-    <string name="codes_number_hint">Mit oder ohne die letzte Ziffer</string>
+    <string name="codes_number_hint">%1$s: %2$d Ziffern, die letzte kann fehlen</string>
+    <string name="codes_caption">Inhalt unter den Strichen anzeigen</string>
+    <string name="codes_pick_contact">Aus Kontakten wählen</string>
     <string name="codes_check_digit">Die letzte Ziffer sollte %1$d sein.</string>
     <string name="codes_fill">Fülle die Felder aus: Der Code erscheint hier.</string>
     <string name="codes_too_long">Für einen Code ist das zu lang.</string>

@@ -17,6 +17,17 @@
     <string name="photoedit_layer_as_it_was">Como era</string>
     <string name="photoedit_layer_menu">Opções de %1$s</string>
     <string name="photoedit_add_photo">Adicionar foto</string>
+    <string name="photoedit_add_empty">Camada vazia</string>
+    <string name="photoedit_layers_hold">Toque e segure uma para escolher várias.</string>
+    <string name="photoedit_pick_more">Escolher várias</string>
+    <string name="photoedit_make_group">Agrupar</string>
+    <string name="photoedit_tag">Cor na lista</string>
+    <string name="photoedit_ungroup">Desagrupar</string>
+    <string name="photoedit_into_group">Mover para “%1$s”</string>
+    <string name="photoedit_out_of_group">Tirar do grupo</string>
+    <string name="photoedit_merge_picked">Mesclar</string>
+    <string name="photoedit_not_together">Só dá para juntar camadas que estejam uma sobre a outra.</string>
+    <string name="photoedit_not_merged">Para mesclar, todas precisam estar visíveis, com uma imagem embaixo.</string>
     <string name="photoedit_take_photo">Tirar uma foto</string>
     <string name="photoedit_group">Grupo</string>
     <string name="photoedit_adjustment">Ajuste</string>

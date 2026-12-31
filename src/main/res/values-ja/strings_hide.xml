@@ -16,7 +16,8 @@
     <string name="hide_tax_code">イタリアの納税者番号</string>
     <string name="hide_face">顔</string>
     <string name="hide_drawn">枠</string>
-    <string name="hide_hint">枠をタップすると、その下を隠すか表示するかを切り替えます。1本指でドラッグすると枠を追加、2本指で拡大します。</string>
+    <string name="hide_hint">枠をタップすると、その下を隠すか表示するかを切り替えます。自分で追加した枠はドラッグで移動でき、ほかの場所をドラッグすると写真が動きます。2本指で拡大します。</string>
+    <string name="hide_draw">隠したい部分を指でなぞってください。</string>
     <string name="hide_add">枠を追加</string>
     <string name="hide_smaller">小さく</string>
     <string name="hide_bigger">大きく</string>

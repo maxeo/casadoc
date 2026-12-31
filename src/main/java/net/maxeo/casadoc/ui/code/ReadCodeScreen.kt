@@ -48,6 +48,7 @@ import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.files.FilesTop
 import net.maxeo.casadoc.ui.files.rememberFilePicker
+import net.maxeo.casadoc.ui.guides.HowToButton
 import net.maxeo.casadoc.ui.openCameraSettings
 import kotlin.math.sqrt
 
@@ -104,6 +105,7 @@ internal fun ReadCodeScreen(model: AppViewModel) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
             FilesTop(stringResource(R.string.codes_read), codes::back, lines = 2) {
+                HowToButton(model, "readcode")
                 if (reading == null && lens?.flash == true && !broken && allowed) {
                     val state = stringResource(if (torch) R.string.codes_on else R.string.codes_off)
                     IconAction(Icons.Torch, stringResource(R.string.codes_torch), Modifier.semantics { stateDescription = state },

@@ -172,6 +172,80 @@ class PhotoDeviceTest {
         }
     }
 
+    /** Aspetta che [ok] sia vero. */
+    private fun until(what: String, ok: () -> Boolean) {
+        val end = System.currentTimeMillis() + 10_000
+        while (!ok()) {
+            assertTrue(what, System.currentTimeMillis() < end)
+            Thread.sleep(20)
+        }
+    }
+
+    /** Un errore non ferma l'anteprima per sempre: lo si dice una volta, e all'immagine dopo, o a uno schermo nuovo, si disegna di nuovo. */
+    @Test fun afterAProblemItDrawsAgain() {
+        val reader = ImageReader.newInstance(400, 300, PixelFormat.RGBA_8888, 3)
+        val problems = java.util.concurrent.atomic.AtomicInteger()
+        val screen = Screen(store) { problems.incrementAndGet() }
+        fun drawn() = reader.acquireLatestImage()?.use { true } ?: false
+        try {
+            val good = PhotoProject(400, 300, listOf(Layer("a", "a", Picture(scene(400, 300)))))
+            val bad = PhotoProject(400, 300, listOf(Layer("b", "b", Picture(PixelRef("missing.px", 400, 300)))))
+            val sight = Sight(1f, 0f, 0f)
+            screen.show(good, sight)
+            screen.surface(reader.surface, 400, 300)
+            until("prima") { drawn() }
+            screen.show(bad, sight)
+            until("avviso") { problems.get() == 1 }
+            Thread.sleep(500)
+            while (drawn()) Unit
+            screen.show(good, sight)
+            until("dopo") { drawn() }
+            assertEquals(1, problems.get())
+        } finally {
+            screen.surface(null, 0, 0)
+            screen.close()
+            reader.close()
+        }
+    }
+
+    /** Tante pennellate come le fa l'editor, con la memoria che si libera in mezzo: l'anteprima non deve sbagliare mai. */
+    @Test fun manyStrokesOnTheScreen() {
+        val (w, h) = 4000 to 2250
+        val reader = ImageReader.newInstance(1080, 1000, PixelFormat.RGBA_8888, 3)
+        val problems = java.util.Collections.synchronizedList(ArrayList<Throwable>())
+        val screen = Screen(store) { problems += it }
+        try {
+            val sight = Sight(1040f / w, 20f, 200f)
+            var p = PhotoProject(w, h, listOf(Layer("a", "a", Picture(scene(w, h))), Layer("s", "s", Picture(store.blank(w, h), STILL, Made(Ink, STILL)))))
+            screen.show(p, sight)
+            screen.surface(reader.surface, 1080, 1000)
+            val seen = Box(-77.0, -770.0, 4077.0, 3077.0)
+            repeat(12) { n ->
+                val job = Job("s", if (n % 4 == 3) Brush.ERASE else Brush.PAINT, 1f, color = 0xff0000ff.toInt())
+                val painting = Painting(store, p, job, seen, 60.0, 1.0)
+                repeat(40) { i ->
+                    painting.add(Spot(500.0 + i * 70, 300.0 + n * 120 + (i % 7) * 20))
+                    screen.show(painting.show(p), sight)
+                    if (i % 5 == 0) Runtime.getRuntime().gc()
+                    Thread.sleep(8)
+                    reader.acquireLatestImage()?.close()
+                }
+                p = Painting.done(store, p, job, painting.stroke)
+                screen.show(p, sight)
+                if (n % 5 == 4) {
+                    screen.leave(reader.surface)
+                    screen.surface(reader.surface, 1080, 1000)
+                }
+            }
+            Thread.sleep(1500)
+            assertTrue(problems.joinToString(), problems.isEmpty())
+        } finally {
+            screen.surface(null, 0, 0)
+            screen.close()
+            reader.close()
+        }
+    }
+
     @Test fun previewAndFileAreTheSame() {
         val p = layered(1600, 1200)
         val shown = seen(p, 800, 700, Sight(0.5f, 0f, 50f))

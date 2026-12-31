@@ -50,6 +50,8 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import net.maxeo.casadoc.CasadocApp
 import androidx.compose.runtime.Composable
@@ -129,6 +131,7 @@ import net.maxeo.casadoc.pdf.PdfTooLongException
 import net.maxeo.casadoc.pdf.PdfWindows
 import net.maxeo.casadoc.pdf.SearchStep
 import net.maxeo.casadoc.pdf.heavyPdf
+import net.maxeo.casadoc.ui.files.copyText
 import net.maxeo.casadoc.ui.pdf.PasswordDialog
 import java.io.File
 import java.io.IOException
@@ -302,8 +305,12 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         aloud = false
         if (panel == PdfPanel.TEXT) panel = PdfPanel.NONE else Unit
     }
+    // il testo scelto tenendo premuto, e dove si è premuto se lo si deve ancora leggere
+    var picked by remember(readable) { mutableStateOf<PickedText?>(null) }
+    var pressed by remember(readable) { mutableStateOf<Pair<Int, Offset>?>(null) }
     BackHandler {
         when {
+            picked != null && panel == PdfPanel.NONE -> picked = null
             step != null && panel == PdfPanel.NONE && !aloud -> current = -1
             panel != PdfPanel.NONE && panel != PdfPanel.TEXT -> panel = PdfPanel.NONE
             aloud || panel == PdfPanel.TEXT -> silence()
@@ -458,6 +465,33 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     val low = room < 440.dp
     // di traverso con la tastiera aperta la testata lascerebbe al foglio una striscia
     val topless = compiling && low && typing
+    val touched = LocalHapticFeedback.current
+    LaunchedEffect(pressed, read, docked, panel) {
+        if (docked || panel != PdfPanel.NONE) {
+            picked = null
+            pressed = null
+            return@LaunchedEffect
+        }
+        val (i, at) = pressed ?: return@LaunchedEffect
+        val text = read?.text
+        val on = text?.pages?.getOrNull(i)
+        // per un PDF grande ci vuole un po'
+        if (read == null || text != null && on?.read == false) {
+            delay(500)
+            return@LaunchedEffect say(UiText(R.string.pdf_reading_text))
+        }
+        if (on == null) {
+            pressed = null
+            return@LaunchedEffect say(UiText(R.string.pdf_text_unreadable))
+        }
+        val ratio = withContext(Dispatchers.IO) { pages?.size(i) }?.let { it.height.toFloat() / it.width } ?: PdfScrollState.A4
+        val word = withContext(Dispatchers.Default) { if (on.placed) on.word(at.x, at.y, ratio) else null }
+        if (word != null) {
+            touched.performHapticFeedback(HapticFeedbackType.LongPress)
+            picked = PickedText(i, word.first, word.last + 1)
+        } else if (!on.placed) say(UiText(R.string.pdf_no_text_here))
+        pressed = null
+    }
     LightSystemIcons(!textOnly && panel != PdfPanel.PAGES, !textOnly && panel != PdfPanel.PAGES && !docked)
     // aumenta quando la pagina deve andare al risultato
     var jump by remember { mutableIntStateOf(0) }
@@ -521,16 +555,29 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
             for (h in hits.orEmpty()) if (h.page == i) for (a in h.areas) drawRect(if (h === hit) Color(0xFFFF9F40) else Color(0xFFFFE850),
                 Offset(a.left * size.width, a.top * size.height), Size((a.right - a.left) * size.width, (a.bottom - a.top) * size.height), blendMode = BlendMode.Multiply)
             listening?.apply { draw(i) }
+            picked?.takeIf { it.page == i }?.let { p -> read?.text?.pages?.getOrNull(i)?.areas(p.from, p.to) }?.forEach { a ->
+                drawRect(PICKED, Offset(a.left * size.width, a.top * size.height), Size((a.right - a.left) * size.width, (a.bottom - a.top) * size.height), blendMode = BlendMode.Multiply)
+            }
             form?.let { drawForm(it, i, fill, boxes, size, step?.field?.takeIf { compiling }) }
         }
         fun hold(i: Int, at: Offset) {
-            val field = boxAt(i, at)?.field?.takeIf { boxes && it.kind == FieldKind.SIGNATURE } ?: return
+            val field = boxAt(i, at)?.field?.takeIf { boxes && it.kind == FieldKind.SIGNATURE }
+            if (field == null) {
+                wantsText = true
+                pressed = i to at
+                return
+            }
             if (open?.access?.fill == false) return
             if (signatureIn(field) != null || copied.value != null) held = field
         }
         // i gesti tengono la prima funzione che ricevono: l'ascolto comincia dopo
         val heard by rememberUpdatedState(listening)
         fun tap(i: Int?, at: Offset) {
+            pressed = null
+            if (picked != null) {
+                picked = null
+                return
+            }
             if (i != null && (boxes && touch(i, at) || heard?.tapped(i, at) == true)) return
             if (compiling) current = -1 else bars = !bars
         }
@@ -562,6 +609,11 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
             val problem = lock?.failed ?: opened?.problem
             if (problem == null) CircularProgressIndicator(color = Color.White)
             else Text(problem.toString(), color = Color.White, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        }
+        picked?.let { p ->
+            read?.text?.pages?.getOrNull(p.page)?.let { text ->
+                PdfHandles(text, p, { if (settings.pdfDown) scroll.spot(p.page) else sideways.zooms[p.page]?.takeIf { pager.settledPage == p.page && !pager.isScrollInProgress }?.spot() }) { picked = it }
+            }
         }
         val bar = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.88f))
         CompositionLocalProvider(LocalContentColor provides Color.White) {
@@ -647,7 +699,24 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
                     ocr.cancel()
                 }
                 if (hint && bars && !filling && pages != null && !docked) FillHint(Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = barHeight + 12.dp))
-                if (bars && pages != null && !inPlace && !compiling) ViewerBar(buildList {
+                val bottom = bar.align(Alignment.BottomCenter).onSizeChanged { barHeight = with(density) { it.height.toDp() } }.navigationBarsPadding()
+                val here = picked?.let { p -> read?.text?.pages?.getOrNull(p.page)?.let { p to it.text } }
+                if (here != null) ViewerBar(listOf(
+                    MenuAction(Icons.Copy, stringResource(R.string.common_copy)) {
+                        val (p, text) = here
+                        try {
+                            copyText(context, text.substring(p.from, p.to).trim())
+                            say(UiText(R.string.audio_text_copied))
+                            picked = null
+                        } catch (e: RuntimeException) {
+                            // oltre circa un megabyte gli appunti di Android non lo accettano
+                            say(UiText(R.string.audio_text_too_long))
+                        }
+                    },
+                    MenuAction(Icons.Letter, stringResource(R.string.pdf_select_page)) { picked = here.first.copy(from = 0, to = here.second.length) },
+                    MenuAction(Icons.Close, stringResource(R.string.common_cancel)) { picked = null },
+                ), bottom)
+                else if (bars && pages != null && !inPlace && !compiling) ViewerBar(buildList {
                     val signing = MenuAction(Icons.Sign, stringResource(R.string.pdf_signature)) { sign() }
                     if (guided) {
                         add(signing)
@@ -662,7 +731,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
                             add(signing)
                         }
                     }
-                }, bar.align(Alignment.BottomCenter).onSizeChanged { barHeight = with(density) { it.height.toDp() } }.navigationBarsPadding())
+                }, bottom)
             }
         }
         if (listening != null) PdfBackToPlace(listening, sight, app.speech, Modifier.align(Alignment.BottomCenter)) { scope.launch { listening.back(sight) } }

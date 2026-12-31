@@ -17,6 +17,17 @@
     <string name="photoedit_layer_as_it_was">Aspect d\'origine</string>
     <string name="photoedit_layer_menu">Options de %1$s</string>
     <string name="photoedit_add_photo">Ajouter une photo</string>
+    <string name="photoedit_add_empty">Calque vide</string>
+    <string name="photoedit_layers_hold">Appuyez longuement sur l’un d’eux pour en choisir plusieurs.</string>
+    <string name="photoedit_pick_more">En choisir plusieurs</string>
+    <string name="photoedit_make_group">Grouper</string>
+    <string name="photoedit_tag">Couleur dans la liste</string>
+    <string name="photoedit_ungroup">Dégrouper</string>
+    <string name="photoedit_into_group">Déplacer dans « %1$s »</string>
+    <string name="photoedit_out_of_group">Sortir du groupe</string>
+    <string name="photoedit_merge_picked">Fusionner</string>
+    <string name="photoedit_not_together">Seuls des calques placés l’un au-dessus de l’autre peuvent être réunis.</string>
+    <string name="photoedit_not_merged">Pour les fusionner, ils doivent tous être visibles, avec une image en bas.</string>
     <string name="photoedit_take_photo">Prendre une photo</string>
     <string name="photoedit_group">Groupe</string>
     <string name="photoedit_adjustment">Réglage</string>

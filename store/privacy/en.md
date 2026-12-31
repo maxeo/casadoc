@@ -1,12 +1,12 @@
 # CasaDoc Privacy Policy
 
-Effective from 30 December 2026
+Effective from 31 December 2026
 
 This policy covers the Android app **CasaDoc**, published by **Maxeo**.
 
 ## In short
 
-CasaDoc does not send us any data. What you open, write or record stays on your phone unless you decide to move it elsewhere. The app connects only to the servers and cloud services you add, and it does so directly, without going through us; and to GitHub, if you ask to download the sample files or the file needed to cut out photos. If you turn on “From your computer”, the people you let in from your own network see your files in their browser. There are no CasaDoc accounts, ads, usage statistics or tracking tools.
+CasaDoc does not send us any data. What you open, write or record stays on your phone unless you decide to move it elsewhere. The app connects only to the servers and cloud services you add, and it does so directly, without going through us; and to GitHub, if you ask to download the sample files or the file needed to cut out photos. Once a day it asks the Play Store or GitHub whether there is a new version: you can turn this off. If you turn on “From your computer”, the people you let in from your own network see your files in their browser. There are no CasaDoc accounts, ads, usage statistics or tracking tools.
 
 ## What the app accesses, and why
 
@@ -20,7 +20,7 @@ The app uses this data on your phone, for the features you choose to use.
 | App usage data | Showing last use and space taken | Only if you grant access in Android settings |
 | Camera | Taking photos, recording videos and reading codes. With two cameras it can follow a face to keep it centered: your phone finds it, without recognizing who it is | Only while the camera screen is open |
 | Microphone | Recording audio, videos and your voice over a video, and showing the audio level before filming | During recordings that you start and while the CasaDoc camera is open, if you allow it |
-| Network | Connections to servers and cloud services, and knowing whether the connection is metered so that whole files are not downloaded just for previews; the sample files; the file for cutting out photos; the “From your computer” page on the local network | Only for the connections you add, for the samples and the cut-out file when you ask for them, and for “From your computer” while it is on |
+| Network | Connections to servers and cloud services, and knowing whether the connection is metered so that whole files are not downloaded just for previews; the sample files; the file for cutting out photos; the “From your computer” page on the local network; knowing whether there is a new version | Only for the connections you add, for the samples and the cut-out file when you ask for them, once a day for new versions unless you turn it off, and for “From your computer” while it is on |
 
 Photos and videos are taken with the CasaDoc camera; if it cannot start, photos go through your phone's camera app. If you turn on the app lock, Android checks your fingerprint or face: CasaDoc only learns whether unlocking succeeded. The same goes for the vault.
 
@@ -61,6 +61,13 @@ The files come from GitHub, where they are published together with the app's sou
 “Cut out” recognizes, on your phone, the subject you tap in a photo. To do that it needs a file, Google's MagicTouch model, which is not in the app: the first time, the app tells you how large it is and asks whether to download it. If you say no, nothing is downloaded.
 
 The file comes from GitHub, which here too sees your phone's IP address and handles data under its own privacy policy. The app asks only for that file: your photos, what you tap and the result never leave your phone, neither then nor later. Once downloaded, the file stays in the app's private storage, outside backups, and cutting out also works without a connection. You can remove it in the settings, with “File for cutting out”.
+
+## New versions of the app
+
+Once a day CasaDoc checks whether a new version of itself is out, and tells you if there is one. It does not download or install it. You can turn this off in the settings, under “Updates”; the first check comes at least a day after installation.
+
+- **If you installed it from Google Play,** it asks the Play Store on your phone, through a Google component that handles data under Google's privacy policy.
+- **Otherwise** it asks GitHub, which like any website sees your phone's IP address and handles data under its own privacy policy. The app sends nothing else, not even the version you have.
 
 ## Document scanner
 

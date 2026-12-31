@@ -1,12 +1,12 @@
 # Informativa sulla privacy di CasaDoc
 
-In vigore dal 30 dicembre 2026
+In vigore dal 31 dicembre 2026
 
 Questa informativa riguarda l'app Android **CasaDoc**, pubblicata da **Maxeo**.
 
 ## In breve
 
-CasaDoc non manda a noi nessun dato. Quello che apri, scrivi o registri resta sul tuo telefono, a meno che tu non decida di spostarlo altrove. L'app si collega solo ai server e ai servizi cloud che aggiungi tu, e lo fa direttamente, senza passare da noi; e a GitHub, se chiedi di scaricare i file di esempio o il file che serve a scontornare le foto. Se accendi «Dal computer», chi fai entrare tu dalla tua stessa rete vede i tuoi file dal browser. Non ci sono account CasaDoc, pubblicità, statistiche d'uso o strumenti di tracciamento.
+CasaDoc non manda a noi nessun dato. Quello che apri, scrivi o registri resta sul tuo telefono, a meno che tu non decida di spostarlo altrove. L'app si collega solo ai server e ai servizi cloud che aggiungi tu, e lo fa direttamente, senza passare da noi; e a GitHub, se chiedi di scaricare i file di esempio o il file che serve a scontornare le foto. Una volta al giorno chiede al Play Store o a GitHub se c'è una versione nuova: si può spegnere. Se accendi «Dal computer», chi fai entrare tu dalla tua stessa rete vede i tuoi file dal browser. Non ci sono account CasaDoc, pubblicità, statistiche d'uso o strumenti di tracciamento.
 
 ## A che cosa accede l'app, e perché
 
@@ -20,7 +20,7 @@ L'app usa questi dati sul telefono, per le funzioni che scegli di usare.
 | Dati di utilizzo delle app | Mostrare l'ultimo uso e lo spazio occupato | Solo se dai l'accesso nelle impostazioni di Android |
 | Fotocamera | Scattare foto, registrare video e leggere i codici. Con due fotocamere può seguire il volto per tenerlo al centro: lo trova il telefono, senza riconoscere chi è | Solo mentre è aperta la schermata della fotocamera |
 | Microfono | Registrare l’audio, i video e la tua voce sopra un video, e mostrare il livello del suono prima della ripresa | Durante le registrazioni che avvii tu e mentre è aperta la fotocamera di CasaDoc, se dai il permesso |
-| Rete | I collegamenti a server e servizi cloud, e sapere se la connessione è a consumo per non scaricare file interi solo per le anteprime; i file di esempio; il file per scontornare le foto; la pagina «Dal computer» sulla rete locale | Solo per i collegamenti che aggiungi tu, per gli esempi e il file per scontornare quando li chiedi, e per «Dal computer» finché è acceso |
+| Rete | I collegamenti a server e servizi cloud, e sapere se la connessione è a consumo per non scaricare file interi solo per le anteprime; i file di esempio; il file per scontornare le foto; la pagina «Dal computer» sulla rete locale; sapere se c'è una versione nuova | Solo per i collegamenti che aggiungi tu, per gli esempi e il file per scontornare quando li chiedi, una volta al giorno per le versioni nuove, se non lo spegni, e per «Dal computer» finché è acceso |
 
 Foto e video si fanno con la fotocamera di CasaDoc; se non può partire, le foto passano dall'app fotocamera del telefono. L'impronta o il volto, se attivi il blocco dell'app, li controlla Android: CasaDoc sa solo se lo sblocco è riuscito. Lo stesso vale per la Cassaforte.
 
@@ -61,6 +61,13 @@ I file arrivano da GitHub, dove sono pubblicati insieme al codice dell'app. Come
 «Scontorna» riconosce sul telefono il soggetto che tocchi in una foto. Per farlo serve un file, il modello MagicTouch di Google, che nell'app non c'è: la prima volta l'app dice quanto pesa e chiede se scaricarlo. Se dici di no non scarica niente.
 
 Il file arriva da GitHub, che anche qui vede l'indirizzo IP del telefono e tratta i dati secondo la propria informativa. L'app chiede solo quel file: le tue foto, quello che tocchi e il risultato non lasciano il telefono, né allora né dopo. Una volta scaricato, il file resta nello spazio privato dell'app, fuori dalle copie di sicurezza, e scontornare funziona anche senza rete. Si toglie dalle impostazioni, con «File per scontornare».
+
+## Versioni nuove dell'app
+
+Una volta al giorno CasaDoc controlla se è uscita una sua versione nuova, e se c'è te lo dice. Non la scarica e non la installa. Si spegne dalle impostazioni, in «Aggiornamenti»; il primo controllo arriva almeno un giorno dopo l'installazione.
+
+- **Se l'hai installata da Google Play,** lo chiede al Play Store del telefono, con un componente di Google che tratta i dati secondo l'informativa di Google.
+- **Altrimenti** lo chiede a GitHub, che come ogni sito vede l'indirizzo IP del telefono e tratta i dati secondo la propria informativa. L'app non manda nient'altro, nemmeno la versione che hai.
 
 ## Scanner di documenti
 

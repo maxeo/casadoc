@@ -82,4 +82,8 @@
     <string name="pdf_choice_of">선택 항목 %1$d</string>
     <string name="pdf_sign_again">다시 서명</string>
     <string name="pdf_today_short">오늘</string>
+    <string name="pdf_select_page">페이지 전체</string>
+    <string name="pdf_selection_start">선택 시작</string>
+    <string name="pdf_selection_end">선택 끝</string>
+    <string name="pdf_no_text_here">여기에는 선택할 텍스트가 없습니다. ‘텍스트만’를 사용해 보세요.</string>
 </resources>

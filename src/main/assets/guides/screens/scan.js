@@ -70,10 +70,11 @@
     const tile = (a, i, l, c, wide) => `<button class="sc-tile${wide ? ' wide' : ''}"${k.on(a, null, { t: a })}><div class="sc-badge" ${tint(c)}>${k.ico(i)}</div>${k.w(l)}</button>`;
     const list = `<button class="sc-card" style="background:var(--secondaryContainer);color:var(--onSecondaryContainer)" data-a="none">${k.ico('Play')}<span><b>${k.w('guides_title')}</b><small style="font-size:14px">${k.w('guides_tools_detail')}</small></span>${k.ico('Right', 22)}</button>`
       + `<div class="sc-h">${k.w('common_create')}</div><button class="sc-card" style="background:var(--primary);color:var(--onPrimary)"${k.on('scan', null, { t: 'scan' })}>${k.ico('Scan')}<span><b>${k.w('tools_scan')}</b><small>${k.w('tools_detail')}</small></span></button>`
-      + `<div class="sc-tiles">${tile('none', 'Gallery', 'edit_photo_pdf', 'primary')}${tile('none', 'Mic', 'document_record', 'primary')}</div>`
+      + `<div class="sc-tiles">${tile('none', 'Gallery', 'edit_photo_pdf', 'primary')}${tile('none', 'Mic', 'document_record', 'primary')}${tile('none', 'Film', 'tools_record_video', 'primary')}</div>`
       + `<button class="sc-tile conv" data-a="none"><div class="sc-badge" ${tint('tertiary')}>${k.ico('Convert')}</div><span>${k.w('convert_action')}<small>${k.w('convert_home_detail')}</small></span></button>`
+      + `<div class="sc-tiles">${tile('readcode', 'Qr', 'codes_read', 'primary')}${tile('createcode', 'QrAdd', 'codes_create', 'primary')}</div>`
       + `<div class="sc-h">${k.w('widget_new_pdf')}</div><div class="sc-tiles">${tile('none', 'Sign', 'tools_fill', 'error', 1)}${tile('none', 'Add', 'pdftools_merge_action', 'error')}${tile('none', 'Copy', 'pdftools_split', 'error')}${tile('none', 'Archive', 'pdftools_compress', 'error')}${tile('none', 'Lock', 'pdftools_password', 'error')}</div>`
-      + `<div class="sc-h">${k.w('document_photos_videos')}</div><div class="sc-tiles">${tile('none', 'Retouch', 'tools_retouch', 'secondary')}${tile('none', 'Film', 'tools_trim', 'secondary')}${tile('ocr', 'Letter', 'tools_ocr', 'secondary')}</div>`
+      + `<div class="sc-h">${k.w('document_photos_videos')}</div><div class="sc-tiles">${tile('none', 'Retouch', 'tools_retouch', 'secondary')}${tile('none', 'Film', 'tools_trim', 'secondary')}${tile('none', 'Film', 'studio_title', 'secondary')}${tile('ocr', 'Letter', 'tools_ocr', 'secondary')}</div>`
       + `<div class="sc-h">${k.w('widget_listen')}</div><div class="sc-tiles">${tile('none', 'Wave', 'viewer_read_aloud', 'primary')}${tile('none', 'Save', 'tools_export', 'primary')}</div>`
       + `<div class="sc-h">${k.w('common_phone')}</div><div class="sc-tiles">${tile('none', 'Weight', 'files_cleanup', 'secondary')}${tile('none', 'Gallery', 'similar_title', 'secondary')}${tile('none', 'Trash', 'common_trash', 'secondary')}${tile('none', 'Restore', 'backup_title', 'secondary')}</div>`;
     const sheet = s.photoText ? `<div class="sheet"><div style="padding:10px 24px 28px"><h4 style="margin:4px 0 12px;font-size:22px;font-weight:400">${k.w('ocr_photo_text')}</h4>`
@@ -183,6 +184,8 @@
       copy(s) { s.copied = true; },
       // i tasti dell'elenco dei documenti
       settings() {}, templates() {}, create() {},
+      // i codici hanno la loro schermata (screens/codes.js)
+      readcode() {}, createcode() {},
     },
     draw(s, k) {
       const views = { tools, camera, review, pages, pdf, text, picker };
@@ -195,5 +198,5 @@
   G.screen('scan', Object.assign({ start: start('tools') }, def));
   // lo stesso, partendo dai documenti con un PDF scansionato altrove
   G.screen('scan-pdf', Object.assign({ start: start('library') }, def));
-  G.scan = { word };
+  G.scan = { word, tools, css: CSS };
 })();

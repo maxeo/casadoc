@@ -17,6 +17,17 @@
     <string name="photoedit_layer_as_it_was">Com\'era</string>
     <string name="photoedit_layer_menu">Opzioni di %1$s</string>
     <string name="photoedit_add_photo">Aggiungi foto</string>
+    <string name="photoedit_add_empty">Livello vuoto</string>
+    <string name="photoedit_layers_hold">Tienine premuto uno per sceglierne più di uno.</string>
+    <string name="photoedit_pick_more">Scegline più di uno</string>
+    <string name="photoedit_make_group">Raggruppa</string>
+    <string name="photoedit_tag">Colore nell\'elenco</string>
+    <string name="photoedit_ungroup">Sciogli il gruppo</string>
+    <string name="photoedit_into_group">Metti in «%1$s»</string>
+    <string name="photoedit_out_of_group">Togli dal gruppo</string>
+    <string name="photoedit_merge_picked">Unisci</string>
+    <string name="photoedit_not_together">Si possono mettere insieme solo livelli uno sopra l\'altro.</string>
+    <string name="photoedit_not_merged">Per unirli devono essere tutti visibili, con un\'immagine in basso.</string>
     <string name="photoedit_take_photo">Scatta una foto</string>
     <string name="photoedit_group">Gruppo</string>
     <string name="photoedit_adjustment">Regolazione</string>

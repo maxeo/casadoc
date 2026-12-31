@@ -1,0 +1,31 @@
+<resources>
+    <string name="guide_readcode">Einen QR-Code oder Strichcode lesen</string>
+    <string name="guide_readcode_detail">Mit der Kamera oder aus einem Foto</string>
+    <string name="guide_readcode_1">Tippe in %1$s auf %2$s.</string>
+    <string name="guide_readcode_2">Richte die Kamera auf den Code: Er wird von selbst gelesen. Ist er weit weg, zoome mit dem Regler heran.</string>
+    <string name="guide_readcode_3">Du siehst sofort, was darin steht. %1$s führt zur Seite, %2$s hebt es für später auf.</string>
+    <string name="guide_readcode_4">Für einen weiteren Code tippe auf %1$s.</string>
+    <string name="guide_readcode_5">Ist der Code auf einem Foto, tippe auf %1$s.</string>
+    <string name="guide_readcode_6">Wähle das Foto: Hier ist es der Code eines WLANs.</string>
+    <string name="guide_readcode_end">Fertig: Das Passwort kopierst du mit einem Tippen. CasaDoc öffnet nie etwas von selbst: Du entscheidest.</string>
+
+    <string name="guide_barcode">Einen Strichcode erstellen</string>
+    <string name="guide_barcode_detail">Mit der Nummer darunter, fertig zum Drucken</string>
+    <string name="guide_barcode_1">Tippe in %1$s auf %2$s.</string>
+    <string name="guide_barcode_2">Wähle die Art des Codes: Für Produkte ist es meist EAN-13.</string>
+    <string name="guide_barcode_3">Gib die Nummer ein: Die letzte Ziffer ergänzt CasaDoc.</string>
+    <string name="guide_barcode_4">Scrolle nach unten: Der Code ist fertig, mit der Nummer darunter.</string>
+    <string name="guide_barcode_5">Wenn du die Nummer nicht möchtest, schalte „%1$s“ aus.</string>
+    <string name="guide_barcode_6">Tippe auf %1$s und wähle, wohin er soll.</string>
+    <string name="guide_barcode_end">Fertig: Du kannst ihn auch teilen, drucken oder in eine Notiz einfügen.</string>
+
+    <string name="guide_wificode">WLAN mit einem QR-Code weitergeben</string>
+    <string name="guide_wificode_detail">Gäste verbinden sich, ohne das Passwort einzugeben</string>
+    <string name="guide_wificode_1">Tippe in %1$s auf %2$s.</string>
+    <string name="guide_wificode_2">Tippe auf %1$s.</string>
+    <string name="guide_wificode_3">Gib den Namen des Netzwerks ein, genau wie er auf dem Handy steht.</string>
+    <string name="guide_wificode_4">Gib das Passwort ein.</string>
+    <string name="guide_wificode_5">Scrolle nach unten: Der QR-Code ist fertig.</string>
+    <string name="guide_wificode_6">Tippe auf %1$s, um ihn zu behalten, oder auf %2$s, um ihn zu Hause aufzuhängen.</string>
+    <string name="guide_wificode_end">Fertig: Wer ihn scannt, kann sich verbinden. Das Passwort steckt im Code: Gib ihn nur Leuten, die in dein Netzwerk dürfen.</string>
+</resources>

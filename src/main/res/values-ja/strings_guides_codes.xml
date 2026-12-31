@@ -1,0 +1,31 @@
+<resources>
+    <string name="guide_readcode">QRコードやバーコードを読み取る</string>
+    <string name="guide_readcode_detail">カメラまたは写真から</string>
+    <string name="guide_readcode_1">「%1$s」で「%2$s」をタップします。</string>
+    <string name="guide_readcode_2">コードにカメラを向けると自動で読み取ります。遠いときはスライダーで拡大します。</string>
+    <string name="guide_readcode_3">内容がすぐに表示されます。「%1$s」でページを開き、「%2$s」で後で使えるようにコピーします。</string>
+    <string name="guide_readcode_4">別のコードを読み取るには「%1$s」をタップします。</string>
+    <string name="guide_readcode_5">コードが写真にあるときは「%1$s」をタップします。</string>
+    <string name="guide_readcode_6">写真を選びます。ここではWi-Fiのコードです。</string>
+    <string name="guide_readcode_end">完了です。パスワードはワンタップでコピーできます。CasaDocが勝手に何かを開くことはありません。</string>
+
+    <string name="guide_barcode">バーコードを作成する</string>
+    <string name="guide_barcode_detail">下に番号が付き、すぐに印刷できます</string>
+    <string name="guide_barcode_1">「%1$s」で「%2$s」をタップします。</string>
+    <string name="guide_barcode_2">コードの種類を選びます。商品には通常EAN-13を使います。</string>
+    <string name="guide_barcode_3">番号を入力します。最後の桁はCasaDocが追加します。</string>
+    <string name="guide_barcode_4">下にスクロールすると、番号付きのコードができています。</string>
+    <string name="guide_barcode_5">番号が不要なら「%1$s」をオフにします。</string>
+    <string name="guide_barcode_6">「%1$s」をタップして、保存先を選びます。</string>
+    <string name="guide_barcode_end">完了です。共有、印刷、メモへの追加もできます。</string>
+
+    <string name="guide_wificode">QRコードでWi-Fiを教える</string>
+    <string name="guide_wificode_detail">パスワードを入力せずに接続できます</string>
+    <string name="guide_wificode_1">「%1$s」で「%2$s」をタップします。</string>
+    <string name="guide_wificode_2">「%1$s」をタップします。</string>
+    <string name="guide_wificode_3">ネットワーク名を、スマートフォンの表示どおりに入力します。</string>
+    <string name="guide_wificode_4">パスワードを入力します。</string>
+    <string name="guide_wificode_5">下にスクロールすると、QRコードができています。</string>
+    <string name="guide_wificode_6">「%1$s」で保存するか、「%2$s」で印刷して家に貼ります。</string>
+    <string name="guide_wificode_end">完了です。読み取った人は接続できます。コードにはパスワードが含まれるので、接続してほしい人にだけ渡してください。</string>
+</resources>

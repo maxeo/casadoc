@@ -194,4 +194,36 @@ class EditsTest {
         for (a in listOf(Light(), Levels(), Curves(), HueSaturation(), Balance(), Exposure(), Mixer())) assertTrue("$a", a.neutral)
         for (a in every) assertFalse("$a", a.neutral)
     }
+
+    @Test fun piuLivelliInsieme() {
+        val p = PhotoProject(100, 50, listOf(picture("a"), picture("b"), picture("c", clipped = true), picture("d")))
+        // in mezzo c'è un altro livello, o quello in basso è agganciato a chi resta fuori
+        assertEquals(null, Edits.together(p, setOf("a", "d")))
+        assertEquals(null, Edits.together(p, setOf("c", "d")))
+        assertEquals(null, Edits.together(p, setOf("a")))
+        // gli agganciati seguono la loro base
+        assertEquals(listOf("a", "b", "c"), Edits.together(p, setOf("a", "b"))!!.map { it.id })
+        val grouped = Edits.group(p, Edits.together(p, setOf("a", "b"))!!, "g", "g")
+        assertEquals(listOf("g", "d"), ids(grouped))
+        assertEquals(listOf("g"), Edits.picked(grouped, setOf("g", "a")))
+        assertEquals(null, Edits.together(grouped, setOf("a", "d")))
+        assertEquals(p, Edits.ungroup(grouped, "g"))
+        assertEquals(listOf("d"), ids(Edits.remove(p, setOf("a", "b", "c"))))
+        assertEquals("almeno uno resta", p, Edits.remove(p, setOf("a", "b", "c", "d")))
+    }
+
+    @Test fun dentroEFuoriDaUnGruppo() {
+        val g = Layer("g", "g", Group(listOf(picture("x"), picture("y", clipped = true))))
+        val p = PhotoProject(100, 50, listOf(picture("a"), g, picture("b")))
+        fun inside(q: PhotoProject) = (q.find("g")!!.content as Group).layers
+        val into = Edits.into(p, "a", "g")
+        assertEquals(listOf("g", "b"), ids(into))
+        assertEquals(listOf("x", "y", "a"), inside(into).map { it.id })
+        assertEquals("un gruppo non entra in sé stesso", p, Edits.into(p, "g", "g"))
+        val out = Edits.out(p, "x")
+        assertEquals(listOf("a", "g", "x", "b"), ids(out))
+        assertEquals("rimasto in fondo non è più agganciato", false, inside(out).single().clipped)
+        assertEquals("vuoto se ne va", listOf("a", "y", "x", "b"), ids(Edits.out(out, "y")))
+        assertEquals(p, Edits.out(p, "a"))
+    }
 }

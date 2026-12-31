@@ -12,7 +12,7 @@ import net.maxeo.casadoc.view.card.barcode.Barcode
 internal class Reading(val picture: Bitmap?, val codes: List<FoundCode>)
 
 /** Che cosa si sta per scrivere in un codice. */
-internal enum class Making { TEXT, WIFI, CONTACT, PRODUCT }
+internal enum class Making { TEXT, WIFI, CONTACT }
 
 /** Quello che si sta scrivendo in «Crea un codice». */
 internal class CodeDraft {
@@ -27,8 +27,7 @@ internal class CodeDraft {
     var phone by mutableStateOf("")
     var email by mutableStateOf("")
     var company by mutableStateOf("")
-    var number by mutableStateOf("")
-    var productCode by mutableStateOf(Barcode.EAN13)
+    var caption by mutableStateOf(true)
 }
 
 /**

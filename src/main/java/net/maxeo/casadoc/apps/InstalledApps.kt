@@ -160,7 +160,7 @@ class InstalledApps(private val context: Context) {
     }
 
     @Suppress("DEPRECATION")
-    private fun installer(id: String): String? = runCatching { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) manager.getInstallSourceInfo(id).installingPackageName else manager.getInstallerPackageName(id) }.getOrNull()
+    fun installer(id: String): String? = runCatching { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) manager.getInstallSourceInfo(id).installingPackageName else manager.getInstallerPackageName(id) }.getOrNull()
 
     private fun nameOf(id: String) = runCatching { manager.getApplicationInfo(id, 0).loadLabel(manager).toString() }.getOrDefault(id)
 

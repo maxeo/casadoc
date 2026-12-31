@@ -36,7 +36,9 @@ import net.maxeo.casadoc.photoedit.Edits
 import net.maxeo.casadoc.photoedit.History
 import net.maxeo.casadoc.photoedit.Job as BrushJob
 import net.maxeo.casadoc.photoedit.Joining
+import net.maxeo.casadoc.photoedit.Ink
 import net.maxeo.casadoc.photoedit.Layer
+import net.maxeo.casadoc.photoedit.Made
 import net.maxeo.casadoc.photoedit.Mask
 import net.maxeo.casadoc.photoedit.Painting
 import net.maxeo.casadoc.photoedit.PhotoFiles
@@ -120,7 +122,10 @@ class PhotoSession(private val owner: PhotoEditor, val id: String, val store: Pi
             if (v != held) hand.put()
             if (v != held && held == PhotoTool.CUTOUT) owner.rested()
             held = v
+            picked = emptySet()
         }
+    /** I livelli scelti insieme nell'elenco, tenendone premuto uno; vuoto: se ne sceglie uno per volta. */
+    var picked by mutableStateOf(emptySet<String>())
     val hand = PhotoHand()
 
     /** Dov'è il dito sullo schermo mentre lavora, che cosa disegna, e come cambia intanto l'immagine. */
@@ -859,6 +864,19 @@ class PhotoEditor(private val model: AppViewModel) {
         }
     }
 
+    /** Un livello trasparente sopra a quello scelto, grande come l'immagine: ci si disegna. */
+    fun addEmpty() {
+        val s = session ?: return
+        val made = try {
+            blank(s, tr(R.string.photoedit_add_empty))
+        } catch (e: IOException) {
+            AppLog.error("CasadocPhoto", LogEvent.FILE_IO, e)
+            return model.say(UiText(R.string.files_failed_io))
+        }
+        s.step(Edits.add(s.project, made, s.selected))
+        s.selected = made.id
+    }
+
     private fun stack(s: PhotoSession, made: List<Layer>) {
         var over = s.selected
         s.step(made.fold(s.project) { p, l -> Edits.add(p, l, over).also { over = l.id } })
@@ -1095,6 +1113,9 @@ class PhotoEditor(private val model: AppViewModel) {
 
         /** Dove stanno i livelli delle foto di un montaggio. Nessun formato ne perde, e questo con una foto vera pesa meno degli altri: li prova `LayersOfClipsTest`. */
         internal val LAYERS = SaveFormat.ORA
+
+        /** Un livello trasparente grande come l'immagine, su cui si può disegnare. */
+        internal fun blank(s: PhotoSession, name: String) = Layer(Edits.newId(), name, Picture(s.store.blank(s.project.width, s.project.height), STILL, Made(Ink, STILL)))
 
         /** Il nome di un file fatto dall'app: non dice niente a nessuno. */
         private val UUID_NAME = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")

@@ -2,6 +2,24 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.14.1
+
+- “Create a code”: barcodes show their content under the bars, so it can also be typed by hand; it can be turned off. It is there in the PNG, the SVG and in print too
+- “Create a code”: Data Matrix, ITF and UPC-E can be created too
+- “Create a code”: EAN-13, EAN-8 and UPC-A are now with the other types of code, divided into 2D codes and barcodes
+- “Create a code”: for a contact you can choose a person from your phone's contacts. CasaDoc receives only that name and number, without access to the others
+- “Create a code”: for a Wi-Fi network there is a button to the phone’s settings, where its password usually is: Android does not show apps the saved networks
+- Nine new animated guides: read a QR code or barcode, create a barcode, give out your Wi-Fi with a QR code, cut out a photo, hide data in a photo, make a collage, create a video, use the video editor and keep documents in the vault. “How to” is also in the code screens
+- CasaDoc tells you when there is a new version. It checks once a day, on the Play Store or, if you installed it from elsewhere, on GitHub; it never downloads anything by itself. You can turn it off in the settings, under “Updates”
+- Photo editor: “Empty layer”, next to “Add photo”, adds a transparent layer to draw on
+- Photo editor: touch and hold a layer to select several, then hide, duplicate, group, merge or delete them together. From a layer’s menu you can ungroup a group, or move a layer into or out of one
+- Photo editor: groups and layers show the color they have in Photoshop. You can change it from their menu, and it is kept when you save as PSD
+- Photo editor: drag the handle above the tools to make their panel as tall as you like; the photo follows. A tap still lowers or raises it
+- PDF: touch and hold a word to select it, drag the two handles to select more, and copy. It also works on scanned pages whose text has been recognized
+- Hide data in a photo: drag a box you added to move it; outside the boxes, a finger moves the photo. A new box is drawn only after you tap “Add a box”
+- Fixed: while drawing in the photo editor, the picture could turn black with “This phone can't show the picture with its layers”. If the picture can't be drawn for a moment, it now also tries again by itself
+- Fixed: opening a PSD with thin lines, such as a floor plan, could say that it looks different from the original when it does not
+
 ## 0.4.14
 
 - Cut out a photo with a tap: “Cut out”, in “Retouch” and in the advanced editor, keeps what you tap and lets you make the background transparent, a color, another photo or blurred. The edge can be corrected with the brushes. The first time it asks to download a file from GitHub (27 MB); your photo never leaves the phone, and afterwards it also works without a connection

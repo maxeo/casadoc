@@ -41,6 +41,40 @@ class PageText(val text: String, val boxes: FloatArray) {
         return found
     }
 
+    private fun box(i: Int) = Area(boxes[i * 4], boxes[i * 4 + 1], boxes[i * 4 + 2], boxes[i * 4 + 3]).takeIf { it.right > it.left && it.bottom > it.top }
+
+    // conta soprattutto la riga: a fianco di una parola si intende lei, non quella sotto
+    private fun nearest(x: Float, y: Float, ratio: Float): Pair<Int, Float>? {
+        if (boxes.isEmpty()) return null
+        var best = -1
+        var least = Float.MAX_VALUE
+        for (i in text.indices) {
+            val a = box(i) ?: continue
+            val away = maxOf(a.left - x, x - a.right, 0f) + maxOf(a.top - y, y - a.bottom, 0f) * ratio * 3 + kotlin.math.abs((a.top + a.bottom) / 2 - y) * ratio * 0.1f
+            if (away < least) {
+                least = away
+                best = i
+            }
+        }
+        return if (best < 0) null else best to least
+    }
+
+    /** La parola sotto il punto ([x], [y]), in parti della pagina, che è alta [ratio] volte la larghezza; null se lì non ce n'è. */
+    fun word(x: Float, y: Float, ratio: Float): IntRange? {
+        val (at, away) = nearest(x, y, ratio) ?: return null
+        if (away > 0.04f || text[at].isWhitespace()) return null
+        val words = java.text.BreakIterator.getWordInstance().also { it.setText(text) }
+        val to = words.following(at)
+        val from = words.previous()
+        return if (from in 0..at && to > at) from until to else at..at
+    }
+
+    /** Fra quali caratteri cade il punto ([x], [y]): il numero di quello dopo. */
+    fun boundary(x: Float, y: Float, ratio: Float): Int? = nearest(x, y, ratio)?.let { (i, _) -> if (x > (boxes[i * 4] + boxes[i * 4 + 2]) / 2) i + 1 else i }
+
+    /** Dove sta il primo ([start]) o l'ultimo dei caratteri disegnati da [from] a [to] escluso. */
+    fun edge(from: Int, to: Int, start: Boolean): Area? = if (boxes.isEmpty()) null else (from until to).let { if (start) it else it.reversed() }.firstNotNullOfOrNull(::box)
+
     /** Se si sa dove stanno i suoi caratteri. */
     val placed get() = boxes.any { it != 0f }
 

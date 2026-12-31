@@ -16,7 +16,8 @@
     <string name="hide_tax_code">이탈리아 납세자 번호</string>
     <string name="hide_face">얼굴</string>
     <string name="hide_drawn">상자</string>
-    <string name="hide_hint">상자를 누르면 그 아래를 가리거나 보여 줍니다. 한 손가락으로 끌어 상자를 추가하고 두 손가락으로 확대하세요.</string>
+    <string name="hide_hint">상자를 누르면 그 아래를 가리거나 보여 줍니다. 직접 추가한 상자는 끌어서 옮기고, 다른 곳을 끌면 사진이 움직입니다. 두 손가락으로 확대하세요.</string>
+    <string name="hide_draw">가리려는 부분 위를 손가락으로 끄세요.</string>
     <string name="hide_add">상자 추가</string>
     <string name="hide_smaller">작게</string>
     <string name="hide_bigger">크게</string>

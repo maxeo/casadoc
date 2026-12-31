@@ -124,7 +124,7 @@ class Brushes(private val store: PixelStore) {
         val b = full.box
         // le macchie grandi si cercano in piccolo: a grandezza vera si fa solo l'ultimo passo
         var level = 0
-        while (max(b.width, b.height) / (1 shl level) > 160 && level + 1 < store.file(ref.name).levelCount) level++
+        while (max(b.width, b.height) / (1 shl level) > 160 && level + 1 < store.file(ref).levelCount) level++
         val (dx, dy) = from ?: source(ref, full as Stroke, level) ?: return null
         val ring = max(3, (s.radius * 0.3).roundToInt().coerceAtMost(200))
         val (l, t) = floor(b.left).toInt() - ring to floor(b.top).toInt() - ring
@@ -166,7 +166,7 @@ class Brushes(private val store: PixelStore) {
     /** Come [edged], di un'immagine ridotta [level] volte: ([left], [top]) sono in punti veri. */
     private fun edged(ref: PixelRef, level: Int, left: Int, top: Int, w: Int, h: Int): IntArray {
         if (level == 0) return edged(ref, left, top, w, h)
-        val f = store.file(ref.name)
+        val f = store.file(ref)
         val n = min(level, f.levelCount - 1)
         val (pw, ph) = f.widthAt(n) to f.heightAt(n)
         val (l, t) = Math.floorDiv(left, 1 shl n) to Math.floorDiv(top, 1 shl n)
@@ -184,7 +184,7 @@ class Brushes(private val store: PixelStore) {
 
     /** Di quanto spostarsi per trovare il pezzo che sul contorno della pennellata somiglia di più a quello che c'è; null se la foto è troppo piccola. */
     private fun source(ref: PixelRef, s: Stroke, level: Int): Pair<Int, Int>? {
-        val f = store.file(ref.name)
+        val f = store.file(ref)
         val (pw, ph) = f.widthAt(level) to f.heightAt(level)
         val step = 1 shl level
         val o = s.moved(Affine.scale(1.0 / step))

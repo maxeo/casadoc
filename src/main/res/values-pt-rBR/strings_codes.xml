@@ -26,6 +26,7 @@
     <string name="codes_product">Produto</string>
     <string name="codes_copy_password">Copiar a senha</string>
     <string name="codes_wifi_settings">Abrir as configurações de Wi-Fi</string>
+    <string name="codes_wifi_where">O Android não mostra aos apps as redes salvas. Nas configurações do celular, abra a rede e toque em Compartilhar: a senha costuma estar lá.</string>
     <string name="codes_add_contact">Adicionar aos contatos</string>
     <string name="codes_add_event">Adicionar à agenda</string>
     <string name="codes_write_email">Escrever o e-mail</string>
@@ -38,12 +39,15 @@
     <string name="codes_place">Local</string>
     <string name="codes_start">Início</string>
     <string name="codes_end">Fim</string>
-    <string name="codes_make_text">Texto ou link</string>
-    <string name="codes_type">Tipo de código</string>
+    <string name="codes_make_text">Texto</string>
+    <string name="codes_square">Códigos 2D</string>
+    <string name="codes_bars">Códigos de barras (1D)</string>
     <string name="codes_open_network">Rede sem senha</string>
     <string name="codes_hidden_network">Rede oculta</string>
     <string name="codes_number">Número do produto</string>
-    <string name="codes_number_hint">Com ou sem o último dígito</string>
+    <string name="codes_number_hint">%1$s: %2$d dígitos, o último é opcional</string>
+    <string name="codes_caption">Mostrar o conteúdo abaixo das barras</string>
+    <string name="codes_pick_contact">Escolher dos contatos</string>
     <string name="codes_check_digit">O último dígito deveria ser %1$d.</string>
     <string name="codes_fill">Preencha os campos: o código aparece aqui.</string>
     <string name="codes_too_long">É longo demais para um código.</string>

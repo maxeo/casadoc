@@ -17,6 +17,7 @@ import net.maxeo.casadoc.ui.files.PickFiles
 import net.maxeo.casadoc.view.card.barcode.Barcode
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,6 +66,22 @@ class CodesTest : SmokeBase() {
     @Test fun laFotoSiLegge() {
         val found = checkNotNull(readPhoto(app, photo())).second
         assertEquals(listOf(address), found.map { it.text })
+    }
+
+    @Test fun laScrittaSottoLeBarreNonDisturba() {
+        for ((code, text) in listOf(Barcode.CODE128 to "Casa & <Doc> 128", Barcode.CODE39 to "CASADOC-39", Barcode.EAN13 to "4006381333931", Barcode.EAN8 to "96385074", Barcode.UPCA to "036000291452",
+            Barcode.UPCE to "01234565", Barcode.ITF to "10012345678902")) {
+            val modules = checkNotNull(code.modules(text.toByteArray()))
+            val plain = CodeExport.bitmap(modules, code)
+            val written = CodeExport.bitmap(modules, code, text)
+            assertTrue("$code", written.height > plain.height)
+            picture.outputStream().use { written.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            assertEquals("$code", listOf(text), checkNotNull(readPhoto(app, Uri.fromFile(picture))).second.map { it.text })
+            val svg = CodeExport.svg(code, text, true)
+            val parsed = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(svg.byteInputStream())
+            val words = parsed.getElementsByTagName("text")
+            assertEquals("$code", text, (0 until words.length).joinToString("") { words.item(it).textContent })
+        }
     }
 
     @Test fun unIndirizzoNonSiApreDaSolo() {

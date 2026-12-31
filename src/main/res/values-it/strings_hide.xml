@@ -16,7 +16,8 @@
     <string name="hide_tax_code">Codice fiscale</string>
     <string name="hide_face">Volto</string>
     <string name="hide_drawn">Riquadro</string>
-    <string name="hide_hint">Tocca un riquadro per coprire o lasciar vedere quello che c\'è sotto. Trascina un dito per farne un altro, usane due per ingrandire.</string>
+    <string name="hide_hint">Tocca un riquadro per coprire o lasciar vedere quello che c\'è sotto. Trascina un riquadro aggiunto da te per spostarlo, o trascina altrove per spostare la foto. Usa due dita per ingrandire.</string>
+    <string name="hide_draw">Trascina un dito su quello che vuoi coprire.</string>
     <string name="hide_add">Aggiungi un riquadro</string>
     <string name="hide_smaller">Più piccolo</string>
     <string name="hide_bigger">Più grande</string>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">アップデート</string>
+    <string name="update_row_on">1日1回</string>
+    <string name="update_row_off">オフ</string>
+    <string name="update_available">新しいバージョンがあります</string>
+    <string name="update_tap">タップして CasaDoc を更新</string>
+    <string name="update_action">更新</string>
+    <string name="update_check">新しいバージョンを知らせる</string>
+    <string name="update_check_detail">1日1回、CasaDoc が Play ストアに確認します。Play ストア以外からインストールした場合は GitHub に確認します。自動でダウンロードすることはありません。</string>
+    <string name="update_get">新しいバージョンを入手</string>
+    <string name="settings_keys_updates">更新 アップデート 新しいバージョン 最新</string>
+    <string name="settings_keys_update_check">通知 お知らせ 確認 毎日 自動 play store ストア github</string>
+    <string name="settings_keys_update_get">ダウンロード インストール 更新</string>
+</resources>

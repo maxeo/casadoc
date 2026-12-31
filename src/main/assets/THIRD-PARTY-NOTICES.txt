@@ -45,6 +45,8 @@ Not open source
                                            Its own notices are published by Google with the library.
   ML Kit Document Scanner                  Google LLC. Same terms. The app only contains the code that opens it: the scanner is
                                            part of Google Play services, on the phone.
+  Play In-App Updates, Play Core Common    Google LLC. Used under the Play Core Software Development Kit Terms of Service,
+                                           https://developer.android.com/guide/playcore/license
   Google Play services, ODML Image         Google LLC. They come with ML Kit, under the Android SDK License,
                                            https://developer.android.com/studio/terms.html
 

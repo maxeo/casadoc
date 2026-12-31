@@ -15,11 +15,9 @@ import net.maxeo.casadoc.photoedit.FigureKind
 import net.maxeo.casadoc.photoedit.Ink
 import net.maxeo.casadoc.photoedit.Job
 import net.maxeo.casadoc.photoedit.Layer
-import net.maxeo.casadoc.photoedit.Made
 import net.maxeo.casadoc.photoedit.Painting
 import net.maxeo.casadoc.photoedit.PhotoProject
 import net.maxeo.casadoc.photoedit.Picture
-import net.maxeo.casadoc.photoedit.STILL
 import net.maxeo.casadoc.photoedit.Spot
 import net.maxeo.casadoc.retouch.Affine
 import net.maxeo.casadoc.retouch.Box
@@ -54,7 +52,7 @@ internal class SheetTouch(private val editor: PhotoEditor, private val session: 
                 say(UiText(R.string.photoedit_nothing_drawn))
                 return false
             }
-            else -> Layer(Edits.newId(), tr(R.string.photoedit_layer_drawing), Picture(session.store.blank(p.width, p.height), STILL, Made(Ink, STILL))).also { session.sheet = it }
+            else -> PhotoEditor.blank(session, tr(R.string.photoedit_layer_drawing)).also { session.sheet = it }
         }
         over = session.selected
         val zoom = looking.of(p).zoom

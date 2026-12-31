@@ -16,7 +16,8 @@
     <string name="hide_tax_code">Código fiscal italiano</string>
     <string name="hide_face">Rosto</string>
     <string name="hide_drawn">Quadro</string>
-    <string name="hide_hint">Toque em um quadro para cobrir ou mostrar o que está embaixo. Arraste um dedo para fazer outro, use dois para ampliar.</string>
+    <string name="hide_hint">Toque em um quadro para cobrir ou mostrar o que está embaixo. Arraste um quadro adicionado por você para movê-lo, ou arraste em outro lugar para mover a foto. Use dois dedos para ampliar.</string>
+    <string name="hide_draw">Passe um dedo sobre o que você quer cobrir.</string>
     <string name="hide_add">Adicionar um quadro</string>
     <string name="hide_smaller">Menor</string>
     <string name="hide_bigger">Maior</string>

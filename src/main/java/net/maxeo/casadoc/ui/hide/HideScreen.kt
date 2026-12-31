@@ -21,7 +21,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -86,10 +85,10 @@ internal fun HideScreen(model: AppViewModel, session: HidingPhoto) = CasadocThem
             BoxWithConstraints(Modifier.weight(1f)) {
                 if (maxWidth > maxHeight * 1.1f) Row(Modifier.fillMaxSize()) {
                     HideView(session, looking, Modifier.weight(1f).fillMaxHeight())
-                    Panel(hiding, session, looking, Modifier.width(360.dp.coerceAtMost(this@BoxWithConstraints.maxWidth / 2)).fillMaxHeight())
+                    Panel(hiding, session, Modifier.width(360.dp.coerceAtMost(this@BoxWithConstraints.maxWidth / 2)).fillMaxHeight())
                 } else Column(Modifier.fillMaxSize()) {
                     HideView(session, looking, Modifier.weight(1f).fillMaxWidth())
-                    Panel(hiding, session, looking, Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight * 0.5f))
+                    Panel(hiding, session, Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight * 0.5f))
                 }
             }
         }
@@ -105,7 +104,7 @@ internal fun HideScreen(model: AppViewModel, session: HidingPhoto) = CasadocThem
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Panel(hiding: Hiding, session: HidingPhoto, looking: Looking, modifier: Modifier) = Surface(modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
+private fun Panel(hiding: Hiding, session: HidingPhoto, modifier: Modifier) = Surface(modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
         Status(hiding, session)
         val now = session.now
@@ -120,11 +119,8 @@ private fun Panel(hiding: Hiding, session: HidingPhoto, looking: Looking, modifi
             }
         }
         now.drawn.firstOrNull { it.id == session.selected }?.let { Handles(session, it) }
-        Hint(stringResource(R.string.hide_hint))
-        OutlinedButton({ session.add(looking.middle(session)) }, Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp)) {
-            Icon(Icons.Add, null)
-            Text(stringResource(R.string.hide_add), Modifier.padding(start = 8.dp))
-        }
+        Hint(stringResource(if (session.adding) R.string.hide_draw else R.string.hide_hint))
+        FilterChip(session.adding, { session.adding = !session.adding }, { Text(stringResource(R.string.hide_add)) }, Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp), leadingIcon = { Icon(Icons.Add, null) })
     }
 }
 

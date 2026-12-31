@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Updates</string>
+    <string name="update_row_on">Einmal am Tag</string>
+    <string name="update_row_off">Aus</string>
+    <string name="update_available">Eine neue Version ist verfügbar</string>
+    <string name="update_tap">Tippe, um CasaDoc zu aktualisieren</string>
+    <string name="update_action">Aktualisieren</string>
+    <string name="update_check">Über neue Versionen informieren</string>
+    <string name="update_check_detail">Einmal am Tag fragt CasaDoc beim Play Store nach oder, wenn du die App nicht von dort hast, bei GitHub. Von selbst wird nie etwas heruntergeladen.</string>
+    <string name="update_get">Neue Version holen</string>
+    <string name="settings_keys_updates">aktualisierung aktualisieren neue version</string>
+    <string name="settings_keys_update_check">hinweis benachrichtigung prüfen täglich automatisch play store github</string>
+    <string name="settings_keys_update_get">herunterladen installieren aktualisieren</string>
+</resources>

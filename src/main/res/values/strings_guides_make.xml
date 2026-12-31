@@ -1,0 +1,69 @@
+<resources>
+    <string name="guide_cutout">Cut out a photo</string>
+    <string name="guide_cutout_detail">Remove the background with a tap</string>
+    <string name="guide_cutout_1">Open the photo with “%1$s”, swipe the buttons at the bottom and tap %2$s.</string>
+    <string name="guide_cutout_2">Tap what you want to keep.</string>
+    <string name="guide_cutout_3">Under “%1$s” choose what goes behind: here, %2$s.</string>
+    <string name="guide_cutout_4">Tap %1$s.</string>
+    <string name="guide_cutout_5">Choose the format and tap %1$s.</string>
+    <string name="guide_cutout_end">Done: the original photo hasn\'t changed. The first time CasaDoc asks to download a file; after that it works without a connection, and the photo never leaves the phone.</string>
+
+    <string name="guide_hidedata">Hide the data in a photo</string>
+    <string name="guide_hidedata_detail">Phone numbers, emails and faces, before you send it</string>
+    <string name="guide_hidedata_1">Open the photo and tap the three dots, %1$s.</string>
+    <string name="guide_hidedata_2">Tap %1$s: CasaDoc looks for data and faces, and covers them.</string>
+    <string name="guide_hidedata_3">Tap a name to leave it visible: here, %1$s.</string>
+    <string name="guide_hidedata_4">If something is missing, tap %1$s.</string>
+    <string name="guide_hidedata_5">Drag a finger over what you want to cover.</string>
+    <string name="guide_hidedata_6">Tap %1$s.</string>
+    <string name="guide_hidedata_7">Read the notice, then tap %1$s.</string>
+    <string name="guide_hidedata_end">Done: the copy has the data covered. Check it carefully before you send it: something may have been missed.</string>
+
+    <string name="guide_collage">Make a collage</string>
+    <string name="guide_collage_detail">From 2 to 9 photos in a single picture</string>
+    <string name="guide_collage_1">In %1$s, press and hold a photo.</string>
+    <string name="guide_collage_2">Tap another one.</string>
+    <string name="guide_collage_3">And another: you can use up to 9.</string>
+    <string name="guide_collage_4">Tap the three dots, %1$s.</string>
+    <string name="guide_collage_5">Tap %1$s.</string>
+    <string name="guide_collage_6">Under “%1$s” choose how to arrange them.</string>
+    <string name="guide_collage_7">Drag a photo to choose which part you see.</string>
+    <string name="guide_collage_8">Tap %1$s.</string>
+    <string name="guide_collage_end">Done: the collage is a new picture, and your photos stay as they were. To add text and filters there is “%1$s”.</string>
+
+    <string name="guide_readyvideo">Create a video from your photos</string>
+    <string name="guide_readyvideo_detail">With your music, ready in a moment</string>
+    <string name="guide_readyvideo_1">In %1$s, press and hold a photo.</string>
+    <string name="guide_readyvideo_2">Tap the others, videos too.</string>
+    <string name="guide_readyvideo_3">Tap the three dots, %1$s.</string>
+    <string name="guide_readyvideo_4">Tap %1$s: CasaDoc edits it and plays it straight away.</string>
+    <string name="guide_readyvideo_5">For a soundtrack tap %1$s.</string>
+    <string name="guide_readyvideo_6">Choose the song: the cuts follow its beat.</string>
+    <string name="guide_readyvideo_7">Don\'t like it? Tap %1$s for another version.</string>
+    <string name="guide_readyvideo_8">When you like it, tap %1$s.</string>
+    <string name="guide_readyvideo_end">Done: it is a project you can still change. To get the video, tap %1$s.</string>
+
+    <string name="guide_studio">Edit a video</string>
+    <string name="guide_studio_detail">Cut out the part you don\'t need</string>
+    <string name="guide_studio_1">In %1$s, under “%2$s”, tap %3$s.</string>
+    <string name="guide_studio_2">Tap %1$s.</string>
+    <string name="guide_studio_3">Choose the video.</string>
+    <string name="guide_studio_4">Drag the strip to where you want to cut.</string>
+    <string name="guide_studio_5">Tap %1$s.</string>
+    <string name="guide_studio_6">Tap the piece you don\'t need.</string>
+    <string name="guide_studio_7">Tap %1$s.</string>
+    <string name="guide_studio_8">Tap %1$s and choose the quality.</string>
+    <string name="guide_studio_end">Done: the original video hasn\'t changed, and the project stays saved so you can open it again.</string>
+
+    <string name="guide_vault">Create the vault</string>
+    <string name="guide_vault_detail">A locked folder for your private documents</string>
+    <string name="guide_vault_1">In %1$s, tap %2$s.</string>
+    <string name="guide_vault_2">Read how it works, then tap %1$s.</string>
+    <string name="guide_vault_3">Choose the protection: “%1$s” suits almost everyone. Then tap %2$s.</string>
+    <string name="guide_vault_4">Tap %1$s: it is your spare key.</string>
+    <string name="guide_vault_5">Write it down or print it, and keep it away from the phone. Then tap %1$s.</string>
+    <string name="guide_vault_6">To check, type the group you are asked for.</string>
+    <string name="guide_vault_7">Type the second one too.</string>
+    <string name="guide_vault_8">Tap %1$s.</string>
+    <string name="guide_vault_end">Done. To put a document in it, open the document\'s menu and tap “%1$s”. If you lose the phone, only the code opens the vault again: keep it safe.</string>
+</resources>

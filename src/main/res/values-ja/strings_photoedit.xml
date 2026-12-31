@@ -17,6 +17,17 @@
     <string name="photoedit_layer_as_it_was">元の見た目</string>
     <string name="photoedit_layer_menu">%1$sのオプション</string>
     <string name="photoedit_add_photo">写真を追加</string>
+    <string name="photoedit_add_empty">空のレイヤー</string>
+    <string name="photoedit_layers_hold">長押しすると複数選択できます。</string>
+    <string name="photoedit_pick_more">複数選択</string>
+    <string name="photoedit_make_group">グループ化</string>
+    <string name="photoedit_tag">一覧での色</string>
+    <string name="photoedit_ungroup">グループを解除</string>
+    <string name="photoedit_into_group">「%1$s」に移動</string>
+    <string name="photoedit_out_of_group">グループから出す</string>
+    <string name="photoedit_merge_picked">結合</string>
+    <string name="photoedit_not_together">まとめられるのは、隣り合って重なっているレイヤーだけです。</string>
+    <string name="photoedit_not_merged">結合するには、すべてが表示されていて、一番下が画像である必要があります。</string>
     <string name="photoedit_take_photo">写真を撮る</string>
     <string name="photoedit_group">グループ</string>
     <string name="photoedit_adjustment">調整</string>
