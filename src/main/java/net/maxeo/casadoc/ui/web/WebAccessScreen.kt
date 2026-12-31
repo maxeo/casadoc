@@ -107,7 +107,7 @@ internal fun WebAccessScreen(@Suppress("UNUSED_PARAMETER") reserved: Reserved, m
             start()
         }
     }
-    if (scanning) ScanScreen({ text ->
+    if (scanning) ScanScreen(reserved, { text ->
         scanning = false
         val guest = web.scanned(text)
         model.say(if (guest == null) UiText(R.string.web_bad_code) else UiText(R.string.web_connected, "${guest.name}, ${guest.address}"))

@@ -14,6 +14,7 @@ import net.maxeo.casadoc.CameraTarget
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.video.*
 import java.io.File
 import java.text.DateFormat
@@ -35,6 +36,7 @@ internal data class Take(val project: String?, val filter: CameraFilter?, val lo
 
 /** Una coda per tutti i cambi di stato. Anche quando scompare la schermata la coda termina il salvataggio. */
 internal class CameraEngine(
+    private val reserved: Reserved,
     context: Context,
     private val projects: VideoProjects,
     private val target: CameraTarget,
@@ -218,7 +220,7 @@ internal class CameraEngine(
 
     private fun connect(config: Setup, outputs: List<android.view.Surface>) {
         val token = ++generation
-        session = CameraSession(manager, callbacks, config.lenses, config.quality.fps, config.on,
+        session = CameraSession(reserved, manager, callbacks, config.lenses, config.quality.fps, config.on,
             config.quality.takeIf { config.speed is Speed.Slow && outputs.isNotEmpty() }, config.snap.takeIf { outputs.isNotEmpty() },
             config.speed is Speed.Fast && outputs.isNotEmpty(), measured, { index, face -> main.post { onFace(config.lenses[index], face) } }) { secondOnly ->
             if (secondOnly) secondFailed(token, gone = true) else interrupted(token)

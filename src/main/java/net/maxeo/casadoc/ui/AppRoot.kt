@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import net.maxeo.casadoc.Tool
 import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -189,8 +190,9 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, res
     }
     // aprendo un file da un'altra app si vede quello: la modifica rimasta a metà aspetta
     LaunchedEffect(Unit) { if ((context as? android.app.Activity)?.intent?.action in listOf(null, Intent.ACTION_MAIN)) model.photoEditor.restore() }
-    val camera = model.camera.request?.takeIf { it.step == CameraStep.LIVE || it.step == CameraStep.REVIEW }
-    val projectCamera = model.studio.camera
+    // senza lasciapassare la fotocamera non c'è: la chiude OnlyOnPhone
+    val camera = model.camera.request?.takeIf { reserved != null }?.takeIf { it.step == CameraStep.LIVE || it.step == CameraStep.REVIEW }
+    val projectCamera = model.studio.camera?.takeIf { reserved != null }
     val playback = model.studio.playback
     val covered = camera != null || projectCamera != null || playback != null
     val guide = { Guides.of("camera")?.let { model.guides.show(it) } ?: Unit }
@@ -248,7 +250,7 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, res
                 model.collage.session?.let { net.maxeo.casadoc.ui.collage.CollageScreen(model, it) }
                 model.ready.session?.let { net.maxeo.casadoc.ui.ready.ReadyScreen(model, it) }
                 RetouchScreens(model)
-                net.maxeo.casadoc.ui.code.CodeScreens(model, files)
+                net.maxeo.casadoc.ui.code.CodeScreens(reserved, model, files)
                 net.maxeo.casadoc.ui.studio.StudioScreens(model)
                 model.office.session?.let { OfficeEditorScreen(model, it) }
                 if (reserved != null && model.backups.open) BackupScreen(reserved, model)
@@ -263,8 +265,8 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, res
             ) {
                 when {
                     camera?.step == CameraStep.REVIEW -> CaptureReview(model.camera, camera)
-                    camera != null -> CameraScreen(model.studio, camera.target, model.camera, model.guides.open, guide, ::reveal)
-                    projectCamera != null -> CameraScreen(model.studio, projectCamera, null, model.guides.open, guide, ::reveal)
+                    camera != null -> CameraScreen(reserved!!, model.studio, camera.target, model.camera, model.guides.open, guide, ::reveal)
+                    projectCamera != null -> CameraScreen(reserved!!, model.studio, projectCamera, null, model.guides.open, guide, ::reveal)
                 }
             }
             // dalla fotocamera la guida si apre sopra, e tornando indietro si è di nuovo lì
@@ -291,13 +293,17 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, res
 /** Sullo schermo mandato al browser chi apre una di quelle schermate resta dov'è, e lo si dice. */
 @Composable
 private fun OnlyOnPhone(model: AppViewModel) {
-    val asked = model.settingsOpen || model.backups.open || model.webOpen || model.vault.shown || model.vault.ask != null
+    val asked = model.settingsOpen || model.backups.open || model.webOpen || model.vault.shown || model.vault.ask != null ||
+        model.camera.request != null || model.studio.camera != null || model.codes.open == Tool.READ_CODE
     LaunchedEffect(asked) {
         if (!asked) return@LaunchedEffect
         model.settingsOpen = false
         model.backups.close()
         model.webOpen = false
         model.vault.leave()
+        model.camera.cancel()
+        model.studio.camera = null
+        if (model.codes.open == Tool.READ_CODE) model.codes.close()
         model.say(UiText.plain("Si apre solo dal telefono"))
     }
 }

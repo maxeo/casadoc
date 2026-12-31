@@ -46,6 +46,7 @@ import net.maxeo.casadoc.files.PickKind
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.files.FilesTop
 import net.maxeo.casadoc.ui.files.rememberFilePicker
 import net.maxeo.casadoc.ui.guides.HowToButton
@@ -78,7 +79,7 @@ private fun gray(picture: Bitmap): Gray {
 }
 
 @Composable
-internal fun ReadCodeScreen(model: AppViewModel) {
+internal fun ReadCodeScreen(reserved: Reserved, model: AppViewModel) {
     val codes = model.codes
     val context = LocalContext.current
     var looking by remember { mutableStateOf(false) }
@@ -123,7 +124,7 @@ internal fun ReadCodeScreen(model: AppViewModel) {
                     val below = maxHeight * .55f
                     val view: @Composable (Modifier) -> Unit = { modifier ->
                         Viewing(modifier, lens != null, broken, { allowed = it }) {
-                            CodeCamera(lens!!, manager, zoom, torch, Modifier.fillMaxSize(), { broken = true }) { picture, found ->
+                            CodeCamera(reserved, lens!!, manager, zoom, torch, Modifier.fillMaxSize(), { broken = true }) { picture, found ->
                                 torch = false
                                 codes.found(picture, found)
                             }

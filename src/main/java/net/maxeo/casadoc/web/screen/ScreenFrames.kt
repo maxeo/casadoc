@@ -33,6 +33,9 @@ internal class ScreenFrames(val width: Int, val height: Int) : AutoCloseable {
     /** Quante immagini ha disegnato Android finora. */
     val count: Long get() = lock.withLock { drawn }
 
+    /** Chi chiude aspetta chi sta copiando: chiudere libera la memoria dell'immagine, e leggerla ancora fa morire l'app. */
+    private val reading = Any()
+
     private var now = IntArray(width * height)
     private var before = IntArray(width * height)
     private var first = true
@@ -63,7 +66,7 @@ internal class ScreenFrames(val width: Int, val height: Int) : AutoCloseable {
         if (closed) return null
         if (at == null) return if (ready()) refine() else null
         val began = System.nanoTime()
-        if (!read() && !first) return null
+        if (!read() && !first || closed) return null
         val rows = if (first) 0 until height else rows() ?: return null
         first = false
         val got = System.nanoTime()
@@ -81,12 +84,8 @@ internal class ScreenFrames(val width: Int, val height: Int) : AutoCloseable {
     }
 
     private fun read(): Boolean {
-        // chiudendo o girando lo schermo l'immagine può sparire mentre la si legge: non è uno sbaglio, non ce n'è più bisogno
-        return try {
-            copy()
-        } catch (e: IllegalStateException) {
-            if (closed) false else throw e
-        }
+        // chiudendo o girando lo schermo l'immagine sparisce: non è uno sbaglio, non ce n'è più bisogno
+        return synchronized(reading) { !closed && copy() }
     }
 
     private fun copy(): Boolean {
@@ -147,7 +146,7 @@ internal class ScreenFrames(val width: Int, val height: Int) : AutoCloseable {
 
     override fun close() {
         lock.withLock { closed = true; changed.signalAll() }
-        reader.close()
+        synchronized(reading) { reader.close() }
         thread.quitSafely()
     }
 

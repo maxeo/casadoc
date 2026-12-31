@@ -114,6 +114,8 @@ internal class ScreenWindow(private val owner: ScreenOwner, display: Display, co
         if (Build.VERSION.SDK_INT >= 30) window!!.setDecorFitsSystemWindows(false)
         setCancelable(false)
         val decor = window!!.decorView
+        // le password salvate nel telefono non si offrono a chi guarda da un browser
+        decor.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         decor.setViewTreeLifecycleOwner(owner)
         decor.setViewTreeViewModelStoreOwner(owner)
         decor.setViewTreeSavedStateRegistryOwner(owner)

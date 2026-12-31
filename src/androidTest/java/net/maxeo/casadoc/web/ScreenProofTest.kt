@@ -360,6 +360,37 @@ class ScreenProofTest {
         shot("video")
     }
 
+    /** 4. Aprire, girare e chiudere mentre si legge l'immagine: chiudere libera la memoria che l'altro thread sta copiando, e l'app moriva. */
+    @Test fun b2_closingWhileReading() {
+        repeat(60) { n ->
+            start()
+            // sempre qualcosa da leggere
+            for (i in 0 until 6 + n % 7) { ask { screens.shown!!.window.mark.value = n * 16 + i }; Thread.sleep(9) }
+            if (n % 3 == 0) screens.start(guest, 1600, 900, 320)
+            for (i in 0 until 3) { ask { screens.shown!!.window.mark.value = 4000 + n * 16 + i }; Thread.sleep(7L + n % 5) }
+            screens.stop(guest)
+        }
+        tell("aperto e chiuso 60 volte, ${frames.get()} immagini")
+    }
+
+    /** 5. La fotocamera, col permesso già dato: Android la toglie a chi non si vede, ma dopo averla aperta, e un fotogramma passerebbe. */
+    @Test fun b3_camera() {
+        instrumentation.uiAutomation.grantRuntimePermission(app.packageName, android.Manifest.permission.CAMERA)
+        fun opened() = shell("dumpsys media.camera").lines().count { " CONNECT device" in it && app.packageName in it }
+        start()
+        until("la schermata") { said().size > 3 }
+        val before = opened()
+        for ((name, open) in listOf<Pair<String, () -> Unit>>("foto" to { model.camera.start(false, "Prova", net.maxeo.casadoc.edit.NewPlace.Documents(null)) }, "video" to { model.camera.start(true, "Prova", net.maxeo.casadoc.edit.NewPlace.Documents(null)) },
+            "ripresa di un progetto" to { model.studio.camera = net.maxeo.casadoc.CameraTarget.Project(null) }, "leggere un codice" to { model.codes.show(net.maxeo.casadoc.Tool.READ_CODE) })) {
+            ask(open)
+            Thread.sleep(1500)
+            assertTrue("$name: resta aperta", ask { model.camera.request == null && model.studio.camera == null && model.codes.open == null })
+            tell("$name: ${ask { said() }.filter { "solo dal telefono" in it.lowercase() }}, fotocamera aperta ${opened() - before} volte")
+        }
+        shot("fotocamera")
+        assertEquals("mai aperta", before, opened())
+    }
+
     /** 5. Cassaforte aperta sul telefono, e tutte le porte provate da qui: niente. */
     @Test fun a9_reserved() {
         shell("locksettings set-pin 1234")

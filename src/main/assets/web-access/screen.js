@@ -11,7 +11,8 @@ const REST = '\u200b'
 
 export async function open({ sign, call, note }) {
   document.getElementById('screen')?.remove()
-  if (!document.querySelector('link[href="/screen.css"]')) document.head.append(make('link', { rel: 'stylesheet', href: '/screen.css' }))
+  // senza lo stile lo spazio per lo schermo non si sa
+  if (!document.querySelector('link[href="/screen.css"]')) await new Promise((done, failed) => document.head.append(make('link', { rel: 'stylesheet', href: '/screen.css', onload: done, onerror: failed })))
   const canvas = make('canvas', { tabIndex: 0 })
   const type = make('textarea', { className: 'type', value: REST, autocapitalize: 'off', autocomplete: 'off', spellcheck: false })
   type.setAttribute('aria-label', 'Testo per il telefono')
@@ -45,8 +46,6 @@ export async function open({ sign, call, note }) {
     const width = Math.floor(w * scale / 2) * 2, height = Math.floor(h * scale / 2) * 2
     // su un computer senza zoom i caratteri restano leggibili anche a 160 punti per pollice
     info = await post('/api/screen', { width, height, dpi: Math.max(120, Math.min(640, Math.round(160 * scale))) })
-    canvas.width = width
-    canvas.height = height
     canvas.style.width = width / scale + 'px'
     canvas.style.height = height / scale + 'px'
   }
@@ -89,7 +88,10 @@ export async function open({ sign, call, note }) {
       if (!body) continue
       const got = performance.now()
       const image = await createImageBitmap(new Blob([picture], { type: 'image/jpeg' }))
-      if (f.w === canvas.width && f.h === canvas.height) pen.drawImage(image, 0, f.y)
+      // la misura la dà l'immagine: la risposta a size() può arrivare dopo, e assegnarla lì cancellerebbe quello che c'è già
+      if (f.w !== canvas.width) canvas.width = f.w
+      if (f.h !== canvas.height) canvas.height = f.h
+      pen.drawImage(image, 0, f.y)
       let mark = null
       if (measuring && f.y === 0) {
         small.drawImage(image, 0, 0, 256, 16, 0, 0, 256, 16)
@@ -379,6 +381,7 @@ async function measure({ canvas, scale, send, watchers, s, call, state }) {
     `  di cui, mediane: app e disegno ${ms(part(drag.parts.drew, .5))}, attesa ${ms(part(drag.parts.waited, .5))}, lettura ${ms(part(drag.parts.read, .5))}, compressione ${ms(part(drag.parts.encoded, .5))}, browser ${ms(part(drag.parts.page, .5))}, rete e resto ${ms(drag.net)} ms`,
     `  immagine: ${ms(part(drag.parts.size, .5))} KB mediana`,
     line('Lo stesso dopo una pausa', cold.all) + (cold.lost ? `, ${cold.lost} perse` : ''),
+    line('  di cui app e disegno', cold.parts.drew),
     `Fotogrammi al secondo scorrendo: ${(sizes.length / time).toFixed(1)} disegnati qui, ${((s.drawn - drew) / time).toFixed(1)} disegnati dal telefono`,
     `  fra uno e l'altro: mediana ${ms(part(gaps, .5))} ms, 95° ${ms(part(gaps, .95))} ms`, line('  ritardo scorrendo', moving),
     `  rete: ${(sizes.reduce((a, b) => a + b, 0) * 8 / time / 1e6).toFixed(1)} Mbit/s`,

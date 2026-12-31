@@ -28,6 +28,7 @@ import net.maxeo.casadoc.code.CodeReader
 import net.maxeo.casadoc.code.FoundCode
 import net.maxeo.casadoc.code.Gathering
 import net.maxeo.casadoc.code.Gray
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.camera.Preview
 import net.maxeo.casadoc.ui.camera.displayDegrees
 
@@ -50,7 +51,7 @@ private fun FoundCode.turned(quarters: Int) = when (quarters) {
  * ha già il permesso della fotocamera. Quelli che non sono [wanted] si saltano, e si continua a guardare.
  */
 @Composable
-internal fun CodeCamera(lens: Lens, manager: CameraManager, zoom: Float, torch: Boolean, modifier: Modifier, failed: () -> Unit,
+internal fun CodeCamera(@Suppress("UNUSED_PARAMETER") reserved: Reserved, lens: Lens, manager: CameraManager, zoom: Float, torch: Boolean, modifier: Modifier, failed: () -> Unit,
     wanted: (FoundCode) -> Boolean = { true }, found: (Bitmap, List<FoundCode>) -> Unit) {
     var resumed by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
