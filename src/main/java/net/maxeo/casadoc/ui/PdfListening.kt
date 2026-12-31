@@ -207,11 +207,17 @@ class PdfListening(private val spoken: SpokenPdf, private val speech: SpeechRead
         return true
     }
 
-    /** Segue la voce finché non si annulla; con [there] comincia dal punto a cui si era, se no da quello che si guarda. */
-    suspend fun follow(sight: PdfSight, there: Boolean, playing: () -> Boolean) {
+    /**
+     * Segue la voce finché non si annulla; con [there] comincia dal punto a cui si era, se no da quello che si guarda. [chosen] dà una volta sola
+     * la pagina e il punto da cui leggere subito, se chi legge li ha scelti.
+     */
+    suspend fun follow(sight: PdfSight, there: Boolean, chosen: () -> Pair<Int, Offset>?, playing: () -> Boolean) {
         snapshotFlow { speech.paragraphs }.first { it != null }
         val shown = speech.paragraphs
-        if (!speech.started) withContext(Dispatchers.IO) { spoken.areas(shown)?.let { areas -> sight.top.let { (page, y) -> areas.below(page, y) ?: areas.below(page + 1, 0f) } } }?.let(speech::aim)
+        val from = chosen()
+        if (from != null) withContext(Dispatchers.IO) { spoken.areas(shown) }
+        if (from != null && tapped(from.first, from.second)) Unit
+        else if (!speech.started) withContext(Dispatchers.IO) { spoken.areas(shown)?.let { areas -> sight.top.let { (page, y) -> areas.below(page, y) ?: areas.below(page + 1, 0f) } } }?.let(speech::aim)
         moves = sight.moves
         var before: Spoken? = null
         // senza annullare: le parole sono tante, e uno spostamento cominciato va finito
@@ -269,11 +275,11 @@ class PdfListening(private val spoken: SpokenPdf, private val speech: SpeechRead
 
 /** La lettura di [spoken] sulle pagine di [sight]; null finché non c'è niente da leggere. */
 @Composable
-fun rememberPdfListening(spoken: SpokenPdf?, speech: SpeechReader, sight: PdfSight, there: Boolean): PdfListening? {
+fun rememberPdfListening(spoken: SpokenPdf?, speech: SpeechReader, sight: PdfSight, there: Boolean, chosen: () -> Pair<Int, Offset>?): PdfListening? {
     val listening = remember(spoken) { spoken?.let { PdfListening(it, speech) } }
     val state by speech.state.collectAsState()
     val playing by rememberUpdatedState(state.playing)
-    LaunchedEffect(listening, sight) { listening?.follow(sight, there) { playing } }
+    LaunchedEffect(listening, sight) { listening?.follow(sight, there, chosen) { playing } }
     return listening
 }
 

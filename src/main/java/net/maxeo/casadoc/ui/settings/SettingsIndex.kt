@@ -70,6 +70,7 @@ enum class Setting(val page: SettingsPage, @StringRes val title: Int, @StringRes
     HOLD_SPEED(SettingsPage.VIDEO, R.string.settings_hold_speed, R.string.settings_keys_hold_speed),
 
     UPDATE_CHECK(SettingsPage.UPDATES, R.string.update_check, R.string.settings_keys_update_check, R.string.update_check_detail),
+    UPDATE_BETA(SettingsPage.UPDATES, R.string.update_beta, R.string.settings_keys_update_beta, R.string.update_beta_detail),
     UPDATE_GET(SettingsPage.UPDATES, R.string.update_get, R.string.settings_keys_update_get, R.string.update_available),
 }
 

@@ -2,9 +2,18 @@ package net.maxeo.casadoc.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -15,10 +24,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import net.maxeo.casadoc.R
@@ -35,6 +46,43 @@ internal val PICKED = Color(0xFFA8D1FF)
 internal fun PdfHandles(text: PageText, picked: PickedText, spot: () -> PageSpot?, onChange: (PickedText) -> Unit) {
     Handle(text, picked, true, spot, onChange)
     Handle(text, picked, false, spot, onChange)
+}
+
+/**
+ * «Copia», «Seleziona tutto» e «Leggi ad alta voce» accanto al testo scelto: sopra, o sotto le maniglie se sopra non c'è posto. Restano sempre fra [top] e [bottom],
+ * lo spazio occupato dalle barre, anche quando il testo esce dallo schermo.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PickedMenu(text: PageText, picked: PickedText, spot: () -> PageSpot?, top: Dp, bottom: Dp, onCopy: () -> Unit, onPage: () -> Unit, onRead: (() -> Unit)?) {
+    val areas = remember(text, picked) { text.areas(picked.from, picked.to) }
+    if (areas.isEmpty()) return
+    Surface(Modifier.layout { measurable, limits ->
+        val menu = measurable.measure(limits.copy(minWidth = 0, minHeight = 0))
+        layout(limits.maxWidth, limits.maxHeight) {
+            val s = spot() ?: return@layout
+            val edge = 8.dp.toPx()
+            val first = top.toPx() + edge
+            val last = (limits.maxHeight - bottom.toPx() - edge - menu.height).coerceAtLeast(first)
+            val above = s.top + areas.minOf { it.top } * s.height - edge - menu.height
+            val below = s.top + areas.maxOf { it.bottom } * s.height + 28.dp.toPx()
+            val middle = s.left + (areas.minOf { it.left } + areas.maxOf { it.right }) / 2 * s.width
+            val x = (middle - menu.width / 2).coerceIn(edge, (limits.maxWidth - menu.width - edge).coerceAtLeast(edge))
+            menu.place(x.roundToInt(), (if (above >= first) above else below).coerceIn(first, last).roundToInt())
+        }
+    }, RoundedCornerShape(24.dp), MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 6.dp) {
+        // con le scritte grandi va a capo: nessuna voce resta nascosta
+        FlowRow(Modifier.padding(horizontal = 6.dp)) {
+            MenuText(R.string.common_copy, onCopy)
+            MenuText(R.string.files_select_all, onPage)
+            if (onRead != null) MenuText(R.string.viewer_read_aloud, onRead)
+        }
+    }
+}
+
+@Composable
+private fun MenuText(label: Int, onClick: () -> Unit) = TextButton(onClick, Modifier.height(48.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
+    Text(stringResource(label), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
 }
 
 @Composable

@@ -82,7 +82,6 @@
     <string name="pdf_choice_of">选项 %1$d</string>
     <string name="pdf_sign_again">重新签名</string>
     <string name="pdf_today_short">今天</string>
-    <string name="pdf_select_page">整页</string>
     <string name="pdf_selection_start">选择开头</string>
     <string name="pdf_selection_end">选择结尾</string>
     <string name="pdf_no_text_here">这里没有可选择的文字。请试试“仅文本”。</string>

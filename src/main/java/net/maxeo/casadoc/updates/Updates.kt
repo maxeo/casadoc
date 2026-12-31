@@ -46,6 +46,17 @@ class Updates(private val app: CasadocApp) {
         attach()
     }
 
+    /** Le beta escono solo su GitHub: chi ha l'app dal Play Store non può averle. */
+    val betas get() = !play
+
+    /** Se proporre anche le beta: si guarda subito se ce n'è una, senza aspettare domani. */
+    fun beta(on: Boolean) {
+        app.settings.updateBeta(on)
+        if (!on && found?.beta == true) keep(null)
+        saved.edit().putLong(LAST, 0).apply()
+        app.scope.launch { check() }
+    }
+
     /** All'avvio e quando cambia l'impostazione: mette in programma il controllo di ogni giorno, o lo toglie. */
     fun attach() {
         val on = app.settings.updates
@@ -65,9 +76,10 @@ class Updates(private val app: CasadocApp) {
         val now = System.currentTimeMillis()
         if (!app.settings.updates || !due(saved.getLong(LAST, 0), now)) return
         saved.edit().putLong(LAST, now).apply()
-        val latest = if (play) askPlay() else askGitHub()
-        // spento mentre si aspettava la risposta
-        if (latest == null || !app.settings.updates) return
+        val beta = app.settings.updateBeta
+        val latest = if (play) askPlay() else askGitHub(beta)
+        // spento o cambiato mentre si aspettava la risposta
+        if (latest == null || !app.settings.updates || beta != app.settings.updateBeta) return
         keep(latest.takeIf(::isNew))
         if (untold != null && app.getSystemService(NotificationManager::class.java).areNotificationsEnabled()) announce()
     }
@@ -92,8 +104,8 @@ class Updates(private val app: CasadocApp) {
         if (release == null) app.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
     }
 
-    private suspend fun askGitHub(): Release? = try {
-        runInterruptible(Dispatchers.IO) { GitHubReleases().latest() }
+    private suspend fun askGitHub(beta: Boolean): Release? = try {
+        runInterruptible(Dispatchers.IO) { GitHubReleases().run { if (beta) newest() else latest() } }
     } catch (_: RemoteException) {
         null
     }

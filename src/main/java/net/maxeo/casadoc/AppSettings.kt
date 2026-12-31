@@ -71,6 +71,10 @@ class AppSettings(private val context: Context) {
     var updates by mutableStateOf(saved.getBoolean("updates", true))
         private set
 
+    /** Fra le versioni nuove anche le beta, per chi non ha l'app dal Play Store. */
+    var updateBeta by mutableStateOf(saved.getBoolean("updateBeta", false))
+        private set
+
     /** Dopo quanti giorni senza aprirla un'app conta come non usata. */
     var unusedDays by mutableStateOf(saved.getInt("unusedDays", InstalledApp.UNUSED_DAYS))
         private set
@@ -195,6 +199,12 @@ class AppSettings(private val context: Context) {
     fun updates(x: Boolean) {
         updates = x
         saved.edit().putBoolean("updates", x).apply()
+    }
+
+    /** Da [net.maxeo.casadoc.updates.Updates.beta], che le cerca subito. */
+    fun updateBeta(x: Boolean) {
+        updateBeta = x
+        saved.edit().putBoolean("updateBeta", x).apply()
     }
 
     fun resumeVideo(x: Boolean) {
