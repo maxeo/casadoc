@@ -82,4 +82,8 @@
     <string name="pdf_choice_of">Choix %1$d</string>
     <string name="pdf_sign_again">Refaire la signature</string>
     <string name="pdf_today_short">Aujourd\'hui</string>
+    <string name="pdf_select_page">Toute la page</string>
+    <string name="pdf_selection_start">Début de la sélection</string>
+    <string name="pdf_selection_end">Fin de la sélection</string>
+    <string name="pdf_no_text_here">Il n\'y a pas de texte à sélectionner ici. Essayez «\u00A0Texte seul\u00A0».</string>
 </resources>

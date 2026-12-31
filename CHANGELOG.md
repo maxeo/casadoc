@@ -15,6 +15,7 @@ The section of a version becomes the notes of its GitHub release.
 - Photo editor: touch and hold a layer to select several, then hide, duplicate, group, merge or delete them together. From a layer’s menu you can ungroup a group, or move a layer into or out of one
 - Photo editor: groups and layers show the color they have in Photoshop. You can change it from their menu, and it is kept when you save as PSD
 - Photo editor: drag the handle above the tools to make their panel as tall as you like; the photo follows. A tap still lowers or raises it
+- PDF: touch and hold a word to select it, drag the two handles to select more, and copy. It also works on scanned pages whose text has been recognized
 - Hide data in a photo: drag a box you added to move it; outside the boxes, a finger moves the photo. A new box is drawn only after you tap “Add a box”
 - Fixed: while drawing in the photo editor, the picture could turn black with “This phone can't show the picture with its layers”. If the picture can't be drawn for a moment, it now also tries again by itself
 - Fixed: opening a PSD with thin lines, such as a floor plan, could say that it looks different from the original when it does not

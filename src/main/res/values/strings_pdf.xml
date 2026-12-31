@@ -82,4 +82,8 @@
     <string name="pdf_choice_of">Choice %1$d</string>
     <string name="pdf_sign_again">Sign again</string>
     <string name="pdf_today_short">Today</string>
+    <string name="pdf_select_page">Whole page</string>
+    <string name="pdf_selection_start">Start of the selection</string>
+    <string name="pdf_selection_end">End of the selection</string>
+    <string name="pdf_no_text_here">There is no text to select here. Try “Text only”.</string>
 </resources>
