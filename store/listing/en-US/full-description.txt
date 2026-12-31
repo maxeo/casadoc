@@ -4,7 +4,7 @@ FILE MANAGER
 • Internal storage and SD cards, favorites, recent files, categories
 • Search by name and, if you turn it on, inside files
 • Copy, move, rename, share, also with the screen off
-• Trash: what you delete can be recovered for 30 days, or for as long as you choose
+• Trash: what you delete can be recovered for 30 days
 • Creates and extracts archives: zip, 7z, tar; also opens rar, iso and cab
 • Cleanup: what is taking up space, largest files, duplicates, similar photos
 • Converts documents, photos, books, tables, video, audio and archives to other formats
@@ -29,23 +29,24 @@ DOCUMENTS AND BOOKS
 • Code, logs, JSON, XML, Markdown, SQLite databases, contacts, calendars, GPS tracks
 
 PHOTOS, VIDEO AND AUDIO
-• Photos including RAW, PSD, TIFF, HEIC, AVIF and SVG, with shooting data and printing
+• Photos including RAW, PSD, TIFF, HEIC, AVIF and SVG
 • Trim a video, always in a copy
-• Make a PDF from photos, scans and pages of other PDFs, straightening the sheets
+• Make a PDF from photos, scans and other PDFs
 • Video with adjustable speed, subtitles, audio tracks and picture-in-picture
-• Audio with cover art, chapters, lyrics and sleep timer, also with the screen off
+• Audio with chapters, lyrics and sleep timer, also with the screen off
 
 PHOTO EDITOR
-• Quick retouch, or an advanced editor with layers, masks, selections and adjustments you can change at any time
-• Healing brush, clone, text, drawing, filters and effects
+• Quick retouch, or an advanced editor with layers, masks and selections
+• Healing brush, clone, text, drawing, filters, collages
+• Cut out with a tap; find and cover phone numbers, emails, IBANs and faces
 • Opens and saves PSD, GIMP, Krita and OpenRaster files with their layers
 
 CAMERA AND VIDEO EDITOR
 • Photos and videos with zoom, grid, level and timer
 • On phones that allow it: manual controls, night, HDR, portrait, slow motion, two cameras at once
-• Photo bursts and time-lapse videos
-• Editor with several video and audio tracks: cuts, effects, transitions, text, music, noise reduction
-• Record your voice while you watch the video
+• Photo bursts and time-lapse videos; reads QR codes
+• Multi-track editor: cuts, effects, transitions, text, music, your voice
+• Creates a video for you from photos and clips
 
 3D MODELS
 • STL, 3MF, OBJ, PLY, GLB, GCODE, STEP and DXF, with dimensions, volume and section view
@@ -62,7 +63,8 @@ YOUR DOCUMENTS
 • Fingerprint lock and password-protected backups, also automatic
 • Home screen widgets
 
-YOUR SERVERS
+COMPUTER AND SERVERS
+• Your phone's files in a computer's browser, on the same network, if you turn it on
 • Windows and NAS network folders (SMB), SFTP, WebDAV, Nextcloud and S3 storage
 
 PERMISSIONS, ASKED ONLY WHEN NEEDED
@@ -73,4 +75,4 @@ PERMISSIONS, ASKED ONLY WHEN NEEDED
 • Microphone: for what you record and for the audio level on the camera screen
 • Notifications: for audio controls and the progress of operations
 
-Nothing you open, write or record reaches us. Files leave your phone only when you share them or copy them to a server you have connected.
+Nothing you open, write or record reaches us. Files leave your phone only when you share them, copy them to your server or let a computer in.

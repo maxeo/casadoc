@@ -4,7 +4,7 @@ GESTORE DI FILE
 • Memoria interna e schede SD, preferiti, file recenti, categorie
 • Ricerca per nome e, se la accendi, dentro i file
 • Copia, sposta, rinomina, condividi, anche a schermo spento
-• Cestino: recuperi quello che elimini per 30 giorni, o per quanto decidi tu
+• Cestino: recuperi quello che elimini per 30 giorni
 • Crea ed estrae archivi: zip, 7z, tar; apre anche rar, iso, cab
 • Pulizia: che cosa occupa spazio, file più grandi, doppioni, foto simili
 • Converte documenti, foto, libri, tabelle, video, audio e archivi in altri formati
@@ -29,23 +29,24 @@ DOCUMENTI E LIBRI
 • Codice, log, JSON, XML, Markdown, database SQLite, contatti, calendari, percorsi GPS
 
 FOTO, VIDEO E AUDIO
-• Foto anche RAW, PSD, TIFF, HEIC, AVIF e SVG, con i dati di scatto e la stampa
+• Foto anche RAW, PSD, TIFF, HEIC, AVIF e SVG
 • Taglia un video, sempre in una copia
-• Fa un PDF da foto, scansioni e pagine di altri PDF, raddrizzando i fogli
-• Video con velocità regolabile, sottotitoli, tracce audio e finestra piccola
-• Audio con copertina, capitoli, testi e timer di spegnimento, anche a schermo spento
+• Fa un PDF da foto, scansioni e altri PDF
+• Video con velocità, sottotitoli, tracce audio e finestra piccola
+• Audio con capitoli, testi e timer, anche a schermo spento
 
 EDITOR DI FOTO
-• Ritocco veloce, oppure editor avanzato con livelli, maschere, selezioni e regolazioni che puoi cambiare quando vuoi
-• Pennello correttivo, timbro, testi, disegno, filtri ed effetti
+• Ritocco veloce, oppure editor avanzato con livelli, maschere e selezioni
+• Pennello correttivo, timbro, testi, disegno, filtri, collage
+• Scontorna con un tocco; trova e copre telefoni, email, IBAN e volti
 • Apre e salva con i livelli PSD, GIMP, Krita e OpenRaster
 
 FOTOCAMERA ED EDITOR VIDEO
 • Foto e video con zoom, griglia, livella e timer
 • Sui telefoni che lo permettono: comandi manuali, notte, HDR, ritratto, rallentatore, due fotocamere insieme
-• Raffica e video accelerati
-• Editor con più tracce video e audio: tagli, effetti, transizioni, testi, musica, riduzione del rumore
-• Registri la voce guardando il video
+• Raffica e video accelerati; legge i codici QR
+• Editor con più tracce: tagli, effetti, transizioni, testi, musica, la tua voce
+• Crea un video da solo, da foto e riprese
 
 MODELLI 3D
 • STL, 3MF, OBJ, PLY, GLB, GCODE, STEP e DXF, con misure, volume e sezione
@@ -62,7 +63,8 @@ I TUOI DOCUMENTI
 • Blocco con l'impronta e copie di sicurezza con password, anche automatiche
 • Widget per la schermata iniziale
 
-I TUOI SERVER
+COMPUTER E SERVER
+• I file del telefono nel browser del computer, sulla stessa rete, se lo accendi tu
 • Cartelle di rete Windows e NAS (SMB), SFTP, WebDAV, Nextcloud e archivi S3
 
 PERMESSI, CHIESTI SOLO QUANDO SERVONO
@@ -73,4 +75,4 @@ PERMESSI, CHIESTI SOLO QUANDO SERVONO
 • Microfono: per quello che registri tu e per il livello dell'audio nella fotocamera
 • Notifiche: per i comandi dell'audio e l'avanzamento delle operazioni
 
-Niente di quello che apri, scrivi o registri arriva a noi. I file escono dal telefono solo se li condividi o li copi su un server che hai collegato.
+Niente di quello che apri, scrivi o registri arriva a noi. I file escono dal telefono solo se li condividi, li copi su un tuo server o fai entrare un computer.
