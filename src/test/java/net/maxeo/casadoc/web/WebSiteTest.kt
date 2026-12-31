@@ -54,12 +54,12 @@ class WebSiteTest {
     /** Ogni strada, senza essere entrati: o è una di quelle di chi bussa, o è 401. */
     @Test fun nothingWithoutASession() {
         val b = Browser(kit.server.port)
-        for (path in listOf("/", "/page.css", "/page.js", "/icon.svg", "/api/state")) assertEquals(path, 200, b.get(path).status)
+        for (path in listOf("/", "/page.css", "/page.js", "/icon.svg", "/api/state") + MODULES) assertEquals(path, 200, b.get(path).status)
         assertFalse(b.get("/api/state").json.yes("inside"))
         assertNull(b.get("/api/state").json["sign"])
-        for (path in listOf("list", "search", "picture", "text", "file", "zip")) assertEquals(path, 401, b.get("/api/$path", "at" to top, "q" to "a").status)
+        for (path in READS) assertEquals(path, 401, b.get("/api/$path", "at" to top, "q" to "a", "id" to "a").status)
         for (path in CHANGES) assertEquals(path, 401, b.post("/api/$path", ats(top)).status)
-        for (path in listOf("/x", "/api", "/api/", "/api/list/", "//api/list", "/page.html", "/../page.js", "/%2e%2e/page.js", "/web-access/page.js", "/api/vault")) assertEquals(path, 404, b.get(path).status)
+        for (path in listOf("/x", "/api", "/api/", "/api/list/", "//api/list", "/page.html", "/../page.js", "/%2e%2e/page.js", "/web-access/page.js", "/api/vault", "/frame/frame.js", "/frame.js", "/viewer/page.js", "/api/part/", "/api/part/x")) assertEquals(path, 404, b.get(path).status)
     }
 
     @Test fun aSessionIsOnlyForItsBrowser() {
@@ -90,12 +90,12 @@ class WebSiteTest {
         val body = """{"at":["${top}nota.txt"],"to":"${top}Foto"}""".toByteArray()
         for (path in CHANGES) {
             val json = "Content-Type" to "application/json"
-            val url = "/api/$path" + if (path == "upload") "?" + "at=$top&name=x.txt" else ""
+            val url = "/api/$path" + if (path == "upload") "?id=x&from=0" else ""
             assertEquals("$path senza segno", 403, b.send("POST", url, body, json, "Origin" to b.origin).status)
             assertEquals("$path segno falso", 403, b.send("POST", url, body, json, "Origin" to b.origin, "X-CasaDoc" to "x").status)
             assertEquals("$path senza origine", 403, b.send("POST", url, body, json, "X-CasaDoc" to b.sign!!).status)
             assertEquals("$path altra origine", 403, b.send("POST", url, body, json, "Origin" to "http://evil.example", "X-CasaDoc" to b.sign!!).status)
-            assertEquals("$path con GET", if (path == "zip") 404 else 405, b.get("/api/$path").status)
+            assertEquals("$path con GET", if (path in listOf("zip", "part")) 404 else 405, b.get("/api/$path").status)
             if (path != "upload" && path != "leave") assertEquals("$path da un modulo", 403, b.send("POST", url, body, "Content-Type" to "text/plain", "Origin" to b.origin, "X-CasaDoc" to b.sign!!).status)
         }
         for (path in listOf("page", "claim", "login", "ask")) {
@@ -121,7 +121,11 @@ class WebSiteTest {
         assertFalse("unsafe" in page.header("content-security-policy")!!)
         // con questa regola uno stile o uno script scritto lì dentro non partirebbe
         assertFalse(page.text, Regex("<script(?![^>]* src=)|<style|style=| on\\w+=|https?:").containsMatchIn(page.text))
-        assertFalse("innerHTML" in b.get("/page.js").text)
+        for (path in MODULES + "/page.js") b.get(path).let {
+            assertFalse(path, Regex("innerHTML|outerHTML|insertAdjacentHTML|document\\.write|\\beval\\(|new Function").containsMatchIn(it.text))
+            // ognuno chiede solo quello che c'è
+            for (m in Regex("from '\\./([a-z]+\\.js)'").findAll(it.text)) assertTrue("$path: ${m.value}", "/${m.groupValues[1]}" in MODULES)
+        }
         assertTrue(File("src/main/assets/web-access").walk().sumOf { it.length() } < 200_000)
     }
 
@@ -194,7 +198,7 @@ class WebSiteTest {
                 assertTrue("$path «$at»: ${it.status} ${it.text}", it.status in setOf(400, 404) || """"count":0""" in it.text)
                 assertFalse(SECRET in it.text)
             }
-            for (path in listOf("move", "copy")) b.post("/api/$path", ats("${top}nota.txt", to = at)).let { assertTrue("$path verso «$at»: ${it.text}", it.status == 400 || it.status == 404 || """"count":0""" in it.text) }
+            for (path in listOf("move", "copy")) b.post("/api/$path", ats("${top}nota.txt", to = at)).let { assertTrue("$path verso «$at»: ${it.text}", it.status in setOf(400, 404, if (path == "move" && at.startsWith("docs:")) 409 else 404) || """"count":0""" in it.text) }
             for (path in listOf("folder", "rename", "room")) assertEquals("$path «$at»", 404, b.post("/api/$path", JsonObject("at" to JsonText(at), "name" to JsonText("x"), "size" to JsonNumber(1L))).status)
             assertEquals("upload «$at»", 404, b.upload(at, "x.txt", byteArrayOf(1)).status)
         }
@@ -481,8 +485,9 @@ class WebSiteTest {
     @Test fun aBrokenUploadLeavesNothing() {
         val b = kit.inside()
         for (at in listOf(top, "docs")) {
+            val id = b.part(at, "meta.bin", 5_000_000).json["id"].text!!
             Socket(HERE, kit.server.port).use { s ->
-                s.getOutputStream().write(("POST /api/upload?at=$at&name=meta.bin HTTP/1.1\r\nHost: ${kit.server.host}\r\nOrigin: ${b.origin}\r\nX-CasaDoc: ${b.sign}\r\nContent-Length: 5000000\r\n" +
+                s.getOutputStream().write(("POST /api/upload?id=$id&from=0 HTTP/1.1\r\nHost: ${kit.server.host}\r\nOrigin: ${b.origin}\r\nX-CasaDoc: ${b.sign}\r\nContent-Length: 5000000\r\n" +
                     "Cookie: ${b.cookies.entries.joinToString("; ") { "${it.key}=${it.value}" }}\r\n\r\n").toByteArray())
                 s.getOutputStream().write(ByteArray(2_000_000))
                 Thread.sleep(300)
@@ -490,6 +495,7 @@ class WebSiteTest {
             }
             for (i in 1..100) if (kit.site.busy) Thread.sleep(50)
             assertFalse(kit.site.busy)
+            assertEquals(200, b.post("/api/part/drop", JsonObject("id" to JsonText(id))).status)
         }
         assertEquals(setOf("Foto", "nota.txt"), b.list("phone").keys)
         assertEquals(setOf("Foto", "nota.txt"), kit.phone.list()!!.toSet() - ".Casadoc")
@@ -499,17 +505,21 @@ class WebSiteTest {
 
     @Test fun disconnectingStopsAnUpload() {
         val b = kit.inside()
+        val id = b.part(top, "meta.bin", 500_000_000).json["id"].text!!
         Socket(HERE, kit.server.port).use { s ->
             s.soTimeout = 10_000
-            s.getOutputStream().write(("POST /api/upload?at=$top&name=meta.bin HTTP/1.1\r\nHost: ${kit.server.host}\r\nOrigin: ${b.origin}\r\nX-CasaDoc: ${b.sign}\r\nContent-Length: 500000000\r\n" +
+            s.getOutputStream().write(("POST /api/upload?id=$id&from=0 HTTP/1.1\r\nHost: ${kit.server.host}\r\nOrigin: ${b.origin}\r\nX-CasaDoc: ${b.sign}\r\nContent-Length: 500000000\r\n" +
                 "Cookie: ${b.cookies.entries.joinToString("; ") { "${it.key}=${it.value}" }}\r\n\r\n").toByteArray())
             s.getOutputStream().write(ByteArray(1_000_000))
             kit.access.clear()
             assertTrue(runCatching { repeat(400) { s.getOutputStream().write(ByteArray(1_000_000)) } }.isFailure)
         }
         for (i in 1..100) if (kit.site.busy) Thread.sleep(50)
-        assertTrue(leftovers.toString(), leftovers.isEmpty())
         assertFalse(File(kit.phone, "meta.bin").exists())
+        // quello che era arrivato aspetta chi lo riprende, ma non per sempre
+        kit.time.addAndGet(Uploads.KEEP + 1)
+        kit.uploads.tidy()
+        assertTrue(leftovers.toString(), leftovers.isEmpty())
     }
 
     @Test fun spaceIsCheckedFirst() {
@@ -558,7 +568,7 @@ class WebSiteTest {
             assertTrue("dentro sé stessa no", """"count":0""" in b.post("/api/move", ats(folder, to = folder)).text)
             assertTrue(""""count":1""" in b.post("/api/copy", ats(folder, to = b.list(at).getValue("Nuova (2)"))).text)
         }
-        assertEquals("fra le due parti no", 400, b.post("/api/move", ats(top + "nota.txt", to = "docs")).status)
+        assertEquals("fra le due parti si copia e basta", 409, b.post("/api/move", ats(top + "nota.txt", to = "docs")).status)
         assertTrue(""""count":0""" in b.post("/api/trash", ats(top)).text)
         assertTrue(leftovers.isEmpty())
     }
@@ -795,6 +805,8 @@ class WebSiteTest {
 
     private companion object {
         const val SECRET = "zucchero-amaro-7731"
-        val CHANGES = listOf("leave", "room", "folder", "rename", "move", "copy", "trash", "upload", "zip")
+        val MODULES = listOf("base", "door", "files", "list", "detail", "actions", "uploads", "look", "edit", "table").map { "/$it.js" }
+        val READS = listOf("list", "search", "picture", "text", "file", "zip", "spots", "bin", "part", "archive", "leaf", "events")
+        val CHANGES = listOf("leave", "room", "folder", "rename", "move", "copy", "trash", "upload", "zip", "restore", "undo", "part", "part/drop", "open", "close", "inside", "edit", "save")
     }
 }
