@@ -6,7 +6,7 @@ import java.io.File
 
 /**
  * Si salva sempre col selettore di CasaDoc: nessun contratto di Android per creare un file o scegliere una cartella. Per aprire, quelli di
- * Android stanno solo in `PickFiles.kt`, dietro la voce «Altre app».
+ * Android stanno solo in `PickFiles.kt`, dietro la voce «Altre app». La rubrica è un'altra cosa: lì si sceglie una persona, non un file.
  */
 class AndroidPickersTest {
     private val sources = File("src/main/java")
@@ -25,7 +25,7 @@ class AndroidPickersTest {
     }
 
     @Test fun androidOpensFilesOnlyFromOtherApps() {
-        val bad = found(listOf("OpenDocument\\(\\)", "OpenMultipleDocuments", "GetContent", "GetMultipleContents", "ACTION_OPEN_DOCUMENT", "ACTION_GET_CONTENT", "ACTION_PICK", "PickVisualMedia", "PickMultipleVisualMedia"), setOf("PickFiles.kt"))
+        val bad = found(listOf("OpenDocument\\(\\)", "OpenMultipleDocuments", "GetContent", "GetMultipleContents", "ACTION_OPEN_DOCUMENT", "ACTION_GET_CONTENT", "ACTION_PICK", "PickVisualMedia", "PickMultipleVisualMedia"), setOf("PickFiles.kt")).filterNot { "ACTION_PICK).setType(Phone.CONTENT_TYPE)" in it }
         assertTrue(bad.joinToString("\n", "Selettori di Android fuori da PickFiles:\n"), bad.isEmpty())
     }
 
