@@ -26,6 +26,10 @@
     <string name="pdf_pages">Páginas</string>
     <string name="pdf_text_only">Solo texto</string>
     <string name="pdf_leave_fill">Se perderá lo que has rellenado.</string>
+    <string name="pdf_save_form_title">¿El formulario sigue siendo rellenable?</string>
+    <string name="pdf_save_form_text">Si lo sigue siendo, podrás cambiar los campos y la firma, pero algunas apps muestran solo la firma y no lo que hay en los campos. Si lo haces definitivo, todo pasa a ser parte de la página: se ve en todas partes y ya no se cambia.</string>
+    <string name="pdf_save_form_final">Hacerlo definitivo</string>
+    <string name="pdf_save_form_open">Dejarlo rellenable</string>
     <string name="pdf_back_to_page">Volver a la página</string>
     <string name="pdf_go_to_page">Ir a la página</string>
     <string name="pdf_created_on">Creado el</string>

@@ -26,6 +26,10 @@
     <string name="pdf_pages">Seiten</string>
     <string name="pdf_text_only">Nur Text</string>
     <string name="pdf_leave_fill">Deine Eingaben gehen verloren.</string>
+    <string name="pdf_save_form_title">Soll das Formular ausfüllbar bleiben?</string>
+    <string name="pdf_save_form_text">Dann kannst du die Felder und die Unterschrift später noch ändern, aber manche Apps zeigen nur die Unterschrift und nicht den Inhalt der Felder. Endgültig wird alles Teil der Seite: überall sichtbar und nicht mehr änderbar.</string>
+    <string name="pdf_save_form_final">Endgültig machen</string>
+    <string name="pdf_save_form_open">Ausfüllbar lassen</string>
     <string name="pdf_back_to_page">Zurück zur Seite</string>
     <string name="pdf_go_to_page">Zur Seite gehen</string>
     <string name="pdf_created_on">Erstellt am</string>

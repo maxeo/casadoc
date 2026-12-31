@@ -26,6 +26,10 @@
     <string name="pdf_pages">Pagine</string>
     <string name="pdf_text_only">Solo testo</string>
     <string name="pdf_leave_fill">Quello che hai compilato andrà perso.</string>
+    <string name="pdf_save_form_title">Il modulo resta compilabile?</string>
+    <string name="pdf_save_form_text">Se resta compilabile potrai ancora cambiare i campi e la firma, ma alcune app mostrano solo la firma e non quello che c’è nei campi. Se lo rendi definitivo, tutto diventa parte della pagina: si vede ovunque e non si cambia più.</string>
+    <string name="pdf_save_form_final">Rendilo definitivo</string>
+    <string name="pdf_save_form_open">Lascialo compilabile</string>
     <string name="pdf_back_to_page">Torna alla pagina</string>
     <string name="pdf_go_to_page">Vai alla pagina</string>
     <string name="pdf_created_on">Creato il</string>

@@ -112,7 +112,7 @@ fun FillPanel(steps: List<FormStep>, at: Int, names: FormNames?, fill: PdfFill?,
                         Moves(at, last, slim, ends, actions)
                     }
                     FieldKind.CHOICE -> Options(field.options, value, low, false) { actions.set(field, it) }
-                    FieldKind.SIGNATURE -> Button(actions.sign, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(if (fill?.signatures?.get(field.name)?.signature == null) R.string.pdf_sign_with_finger else R.string.pdf_sign_again)) }
+                    FieldKind.SIGNATURE -> Button(actions.sign, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(if (fill?.signatures?.get(field.name)?.signature == null && field.ink == null) R.string.pdf_sign_with_finger else R.string.pdf_sign_again)) }
                     else -> if (step.isChoice) Options(step.boxes.distinctBy { it.option }.mapIndexed { i, b -> b.option to (names?.options?.get(b) ?: stringResource(R.string.pdf_choice_of, i + 1)) }, value, low, field.kind == FieldKind.CHECK) { actions.set(field, it) }
                     else {
                         val on = step.box.option

@@ -31,12 +31,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
-/** Un foglio dal basso con le voci una sotto l'altra, da scegliere una sola; [row] disegna la voce. */
+/** Un foglio dal basso con le voci una sotto l'altra, da scegliere una sola; [row] disegna la voce, [head] quello che sta prima di tutte. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun <T> ChoiceSheet(title: String, all: List<T>, chosen: T, onDismiss: () -> Unit, onChoose: (T) -> Unit, row: @Composable (T) -> Unit) =
+internal fun <T> ChoiceSheet(title: String, all: List<T>, chosen: T, onDismiss: () -> Unit, onChoose: (T) -> Unit, head: @Composable () -> Unit = {}, row: @Composable (T) -> Unit) =
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         SheetTitle(title)
+        head()
         Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup().navigationBarsPadding().padding(bottom = 16.dp)) {
             for (x in all) Row(
                 Modifier.fillMaxWidth().selectable(x == chosen, role = Role.RadioButton) {

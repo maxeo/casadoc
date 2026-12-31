@@ -26,6 +26,10 @@
     <string name="pdf_pages">页面</string>
     <string name="pdf_text_only">仅文本</string>
     <string name="pdf_leave_fill">已填写的内容会丢失。</string>
+    <string name="pdf_save_form_title">表单是否保持可填写？</string>
+    <string name="pdf_save_form_text">保持可填写，之后仍可更改字段和签名，但有些应用只显示签名，不显示字段中的内容。设为最终版后，所有内容都会成为页面的一部分：在任何地方都能看到，且无法再更改。</string>
+    <string name="pdf_save_form_final">设为最终版</string>
+    <string name="pdf_save_form_open">保持可填写</string>
     <string name="pdf_back_to_page">返回页面</string>
     <string name="pdf_go_to_page">转到页面</string>
     <string name="pdf_created_on">创建时间</string>

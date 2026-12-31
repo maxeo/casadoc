@@ -1098,14 +1098,14 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun saveEdit(document: Document?, item: ManifestItem, file: File, edit: PdfEdit) {
         val marks = edit.finished()
         val leaves = edit.leaves.toList()
-        saveCopy(document, item, file, if (marks.any { it.content is Content.Ink }) tr(R.string.library_suffix_signed) else tr(R.string.library_suffix_edited)) { target, folder -> PdfEditing.edit(file, target, leaves, marks, folder, locks.of(file)?.open?.password.orEmpty()) }
+        saveCopy(document, item, file, if (marks.any { it.content is Content.Ink }) tr(R.string.library_suffix_signed) else tr(R.string.library_suffix_edited)) { target, folder -> PdfEditing.edit(file, target, leaves, marks, folder, locks.of(file)?.open?.password.orEmpty(), edit.flat, edit.kept) }
     }
 
     /** Una copia compilata del modulo [file]. */
     fun saveFill(document: Document?, item: ManifestItem, file: File, fill: PdfFill) {
         val values = fill.finished()
         val signatures = fill.signatures.toMap()
-        saveCopy(document, item, file, if (signatures.isEmpty()) tr(R.string.library_suffix_filled) else tr(R.string.library_suffix_signed)) { target, folder -> PdfForm.fill(file, target, values, signatures, folder, locks.of(file)?.open?.password.orEmpty()) }
+        saveCopy(document, item, file, if (signatures.isEmpty()) tr(R.string.library_suffix_filled) else tr(R.string.library_suffix_signed)) { target, folder -> PdfForm.fill(file, target, values, signatures, folder, locks.of(file)?.open?.password.orEmpty(), fill.flat) }
     }
 
     internal fun saveCopy(d: Document?, item: ManifestItem, file: File, done: String, onSaved: () -> Unit = {}, write: (File, File) -> Unit) =

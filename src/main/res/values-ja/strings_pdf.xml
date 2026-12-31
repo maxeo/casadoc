@@ -26,6 +26,10 @@
     <string name="pdf_pages">ページ</string>
     <string name="pdf_text_only">テキストのみ</string>
     <string name="pdf_leave_fill">記入した内容は失われます。</string>
+    <string name="pdf_save_form_title">フォームを後から記入できるようにしますか？</string>
+    <string name="pdf_save_form_text">記入可能なままにすると後で欄や署名を変更できますが、アプリによっては署名だけが表示され、欄の内容が表示されません。確定すると、すべてがページの一部になり、どこでも表示され、変更できなくなります。</string>
+    <string name="pdf_save_form_final">確定する</string>
+    <string name="pdf_save_form_open">記入可能なままにする</string>
     <string name="pdf_back_to_page">ページに戻る</string>
     <string name="pdf_go_to_page">ページへ移動</string>
     <string name="pdf_created_on">作成日時</string>

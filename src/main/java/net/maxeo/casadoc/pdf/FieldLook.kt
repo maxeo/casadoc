@@ -4,9 +4,11 @@ import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.PDResources
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDButton
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDVariableText
 import java.io.ByteArrayOutputStream
@@ -29,6 +31,23 @@ internal class FieldLook(private val pdf: PDDocument, private val form: PDAcroFo
         }
         for (w in field.widgets) put(field, w, text, w.cosObject.getString(COSName.DA) ?: look)
         return whole
+    }
+
+    /** Una casella accesa di cui il modulo non ha il disegno resterebbe vuota: si fa la spunta. */
+    fun tick(field: PDButton) {
+        for (w in field.widgets) {
+            if ((w.appearanceState?.name ?: PdfForm.OFF) == PdfForm.OFF) continue
+            val stream = w.normalAppearanceStream ?: continue
+            if (!stream.cosObject.createInputStream().use { it.readBytes() }.toString(Charsets.ISO_8859_1).isBlank()) continue
+            val box = (stream.bBox?.takeIf { it.width > 0 && it.height > 0 } ?: w.rectangle?.let { PDRectangle(it.width, it.height) } ?: continue).also { stream.bBox = it }
+            val side = minOf(box.width, box.height)
+            val left = box.lowerLeftX + (box.width - side) / 2
+            val top = box.upperRightY - (box.height - side) / 2
+            if (stream.resources == null) stream.resources = PDResources()
+            stream.cosObject.createOutputStream(COSName.FLATE_DECODE).use { bytes ->
+                PDPageContentStream(pdf, stream, bytes).use { out -> PdfEditing.check(out, CheckShape.check.map { line -> line.map { Spot(left + it.x * side, top - it.y * side) } }, side) }
+            }
+        }
     }
 
     private fun clear(field: PDVariableText) {

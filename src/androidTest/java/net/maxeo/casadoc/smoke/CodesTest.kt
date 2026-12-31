@@ -5,7 +5,10 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.location.LocationManager
 import android.net.Uri
+import android.net.wifi.WifiManager
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import net.maxeo.casadoc.R
@@ -107,4 +110,26 @@ class CodesTest : SmokeBase() {
         screen.find(R.string.codes_camera_needed)
         screen.find(R.string.codes_from_photo)
     }
+
+    /** «Scegli la rete»: la rete scelta dall'elenco finisce nel campo del nome. Vuole un telefono collegato al Wi-Fi, con la posizione accesa. */
+    @Test fun laReteSiSceglie() {
+        assumeTrue(app.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED)
+        assumeTrue(app.getSystemService(LocationManager::class.java).isLocationEnabled)
+        // il nome della rete Android lo dà solo ad app aperta
+        screen.launch()
+        @Suppress("DEPRECATION")
+        val here = app.getSystemService(WifiManager::class.java).connectionInfo.ssid.trim('"')
+        assumeTrue(here.isNotEmpty() && here != "<unknown ssid>")
+        go(Section.TOOLS)
+        screen.press(R.string.codes_create)
+        screen.press(R.string.codes_wifi)
+        screen.press(R.string.codes_pick_network)
+        screen.wait("la rete collegata") { true.takeIf { screen.contains(screen.text(R.string.codes_current_network)) } }
+        shot("rete-elenco")
+        screen.press(here)
+        screen.wait("la rete nel campo") { true.takeIf { screen.contains(here) && !screen.contains(screen.text(R.string.codes_current_network)) } }
+        shot("rete-scelta")
+    }
+
+    private fun shot(name: String) = File(app.filesDir, "panel-out").apply { mkdirs() }.let { File(it, "$name.png") }.outputStream().use { screen.picture().compress(Bitmap.CompressFormat.PNG, 100, it) }
 }

@@ -4,6 +4,7 @@ import com.tom_roush.harmony.awt.geom.AffineTransform
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.tom_roush.pdfbox.pdmodel.graphics.blend.BlendMode
@@ -34,14 +35,19 @@ object PdfEditing {
         throw CasadocException(UiText(problem))
     }
 
-    /** Scrive in [target] una copia di [source] con le pagine di [leaves], in quell'ordine, e sopra [marks]; se si apre con [password], anche la copia. */
-    fun edit(source: File, target: File, leaves: List<Leaf>, marks: List<Mark>, temporaries: File, password: String = "") {
+    /** Scrive in [target] una copia di [source] con le pagine di [leaves], in quell'ordine, e sopra [marks]; se si apre con [password], anche la copia. Con [flat] un modulo
+     *  non si compila più: i valori diventano parte della pagina. Altrimenti anche le firme si possono ancora cambiare; se [kept], quelle che
+     *  c'erano già sono fra i [marks]. */
+    fun edit(source: File, target: File, leaves: List<Leaf>, marks: List<Mark>, temporaries: File, password: String = "", flat: Boolean = false, kept: Boolean = false) {
         try {
             open(source, temporaries, password).use { pdf ->
+                if (kept) KeptInk.erase(pdf) { it == null }
+                if (flat) PdfForm.flatten(pdf)
+                val form = pdf.documentCatalog.getAcroForm(null) != null
                 val pages = pdf.pages.toList()
                 for (leaf in leaves) if (leaf.turn != 0) pages[leaf.index].let { it.rotation = (it.rotation + leaf.turn) % 360 }
                 val letters = Lettering(pdf)
-                for (mark in marks) draw(pdf, mark, letters)
+                for (mark in marks) if (form && mark.content is Content.Ink) KeptInk.draw(pdf, mark, null) else draw(pdf, mark, letters)
                 letters.finish()
                 if (leaves.map { it.index } != pages.indices.toList()) {
                     for (p in pages) {
@@ -56,7 +62,7 @@ object PdfEditing {
                     // un indice o un collegamento può puntare ancora a una pagina tolta: il suo contenuto non deve restare nel file
                     val kept = leaves.map { it.index }.toSet()
                     pages.forEachIndexed { i, p ->
-                        if (i !in kept) for (key in listOf(COSName.CONTENTS, COSName.RESOURCES, COSName.ANNOTS, COSName.THUMB)) p.cosObject.removeItem(key)
+                        if (i !in kept) for (key in listOf(COSName.CONTENTS, COSName.RESOURCES, COSName.ANNOTS, COSName.THUMB, COSName.getPDFName("PieceInfo"))) p.cosObject.removeItem(key)
                     }
                 }
                 pdf.save(target)
@@ -68,14 +74,20 @@ object PdfEditing {
         }
     }
 
+    internal fun frame(page: PDPage) = page.cropBox.let { PageFrame(it.lowerLeftX, it.lowerLeftY, it.width, it.height, page.rotation) }
+
+    private fun Mark.at(s: Spot, frame: PageFrame) = frame.map(left + s.x * width, top + s.y * height)
+
+    internal fun ink(out: PDPageContentStream, mark: Mark, s: Signature, frame: PageFrame) =
+        strokes(out, s.strokes.map { line -> line.map { mark.at(it, frame) } }, s.pen * mark.width * frame.shownWidth, true)
+
     internal fun draw(pdf: PDDocument, mark: Mark, letters: Lettering) {
         val page = pdf.getPage(mark.page)
-        val box = page.cropBox
-        val frame = PageFrame(box.lowerLeftX, box.lowerLeftY, box.width, box.height, page.rotation)
-        fun at(s: Spot) = frame.map(mark.left + s.x * mark.width, mark.top + s.y * mark.height)
+        val frame = frame(page)
+        fun at(s: Spot) = mark.at(s, frame)
         PDPageContentStream(pdf, page, PDPageContentStream.AppendMode.APPEND, true, true).use { out ->
             when (val c = mark.content) {
-                is Content.Ink -> c.signature?.let { s -> strokes(out, s.strokes.map { it.map(::at) }, s.pen * mark.width * frame.shownWidth, true) }
+                is Content.Ink -> c.signature?.let { ink(out, mark, it, frame) }
                 is Content.Check -> strokes(out, (if (c.cross) CheckShape.cross else CheckShape.check).map { it.map(::at) }, CheckShape.PEN * mark.width * frame.shownWidth, false)
                 Content.Highlight -> {
                     out.setGraphicsStateParameters(PDExtendedGraphicsState().apply { blendMode = BlendMode.MULTIPLY })
@@ -105,6 +117,8 @@ object PdfEditing {
             }
         }
     }
+
+    internal fun check(out: PDPageContentStream, lines: List<List<Spot>>, side: Float) = strokes(out, lines, CheckShape.PEN * side, false)
 
     private fun strokes(out: PDPageContentStream, all: List<List<Spot>>, width: Float, smooth: Boolean) {
         out.setStrokingColor(INK[0], INK[1], INK[2])

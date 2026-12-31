@@ -2,6 +2,13 @@
 
 The section of a version becomes the notes of its GitHub release.
 
+## 0.4.14.3
+
+- “Create a code”: for a Wi-Fi network you can choose from the networks nearby instead of typing the name. Android asks for the location permission for this, only when you tap “Choose the network”; the password still has to be typed
+- PDF: when you save a form, CasaDoc asks whether it can still be filled in or becomes final. A final form shows what you wrote everywhere, also in apps that draw only the signature and not the fields
+- Fixed: in some PDF forms, a box you ticked looked empty once the form was saved
+- PDF: in a form that can still be filled in, the signature can be changed too. Tap it to sign again or, if you placed it with “Edit”, move, resize or remove it there
+
 ## 0.4.14.2
 
 - PDF: “Copy” and “Select all” now appear right next to the text you select, with “Read aloud” too, which starts from there

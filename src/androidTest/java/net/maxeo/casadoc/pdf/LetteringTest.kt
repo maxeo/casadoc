@@ -1,5 +1,9 @@
 package net.maxeo.casadoc.pdf
 
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.cos.COSArray
@@ -12,7 +16,10 @@ import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
 import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDCheckBox
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDSignatureField
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import net.maxeo.casadoc.ocr.OcrLine
@@ -128,6 +135,129 @@ class LetteringTest {
             assertTrue(it, "Bianchi" in it)
             assertFalse(it, "花子" in it)
         }
+    }
+
+    /** Reso definitivo, quello che si è scritto è nella pagina e non c'è più niente da compilare; altrimenti resta un modulo. */
+    @Test fun finalFormBecomesPage() {
+        val source = blank { page ->
+            text(page, "old", "Verdi")
+            text(page, "new", null, y = 600f)
+        }
+        val values = mapOf("new" to "Rossi")
+        val open = File(temp.root, "aperto.pdf")
+        PdfForm.fill(source, open, values, emptyMap(), temp.root)
+        assertNotNull(PdfForm.read(open, temp.root))
+        val filled = File(temp.root, "finito.pdf")
+        PdfForm.fill(source, filled, values, emptyMap(), temp.root, flat = true)
+        // chi firma con «Modifica» dopo aver compilato
+        val edited = File(temp.root, "modificato.pdf")
+        PdfEditing.edit(open, edited, listOf(Leaf(0)), emptyList(), temp.root, flat = true)
+        for (file in listOf(filled, edited)) {
+            assertNull(PdfForm.read(file, temp.root))
+            PDDocument.load(file).use { pdf ->
+                assertNull(pdf.documentCatalog.acroForm)
+                assertTrue(pdf.getPage(0).annotations.isEmpty())
+            }
+            text(file).let { assertTrue(it, "Rossi" in it && "Verdi" in it) }
+        }
+    }
+
+    /** Un tratto da un angolo all'altro. */
+    private fun ink() = listOf(listOf(Spot(100f, 100f), Spot(500f, 250f), Spot(900f, 400f))).let { Content.Ink(it, Signature.of(it, 10f)) }
+
+    /** Se nella parte [area] della prima pagina c'è dell'inchiostro, come la disegna Android. */
+    private fun inked(file: File, area: Area) = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+        PdfRenderer(fd).use { pdf ->
+            pdf.openPage(0).use { page ->
+                val b = Bitmap.createBitmap(595, 842, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
+                page.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                (area.left * 595).toInt().until((area.right * 595).toInt()).any { x -> (area.top * 842).toInt().until((area.bottom * 842).toInt()).any { y -> Color.red(b.getPixel(x, y)) < 100 } }
+            }
+        }
+    }
+
+    /** Se il modulo non ha il disegno della casella accesa, la spunta si vede lo stesso, da compilare o definitivo; spenta no. */
+    @Test fun checkWithoutDrawingIsShown() {
+        val source = blank { page ->
+            fields = fields + PDCheckBox(this).apply {
+                partialName = "si"
+                widgets[0].rectangle = PDRectangle(50f, 500f, 40f, 40f)
+                widgets[0].page = page
+                page.annotations = page.annotations + widgets[0]
+                fun empty() = PDFormXObject(PDDocument()).cosObject
+                widgets[0].cosObject.setItem(COSName.AP, COSDictionary().apply { setItem(COSName.N, COSDictionary().apply { setItem(COSName.getPDFName("Yes"), empty()); setItem(COSName.getPDFName("Off"), empty()) }) })
+                widgets[0].setAppearanceState("Off")
+            }
+        }
+        val area = PdfForm.read(source, temp.root)!!.boxes.single().area
+        val open = File(temp.root, "aperta.pdf")
+        PdfForm.fill(source, open, mapOf("si" to "Yes"), emptyMap(), temp.root)
+        assertTrue(inked(PdfForm.read(open, temp.root)!!.shown!!.file!!, area))
+        val done = File(temp.root, "definitiva.pdf")
+        PdfForm.fill(source, done, mapOf("si" to "Yes"), emptyMap(), temp.root, flat = true)
+        assertTrue(inked(done, area))
+        val off = File(temp.root, "spenta.pdf")
+        PdfForm.fill(open, off, mapOf("si" to PdfForm.OFF), emptyMap(), temp.root, flat = true)
+        assertFalse(inked(off, area))
+    }
+
+    /** In un modulo ancora da compilare la firma nel suo spazio si vede ovunque, e si rifà; reso definitivo resta e basta. */
+    @Test fun signatureInFieldCanBeRedone() {
+        val source = blank { page ->
+            text(page, "nome", null)
+            fields = fields + PDSignatureField(this).apply {
+                partialName = "firma"
+                widgets[0].rectangle = PDRectangle(50f, 500f, 200f, 60f)
+                widgets[0].page = page
+                page.annotations = page.annotations + widgets[0]
+            }
+        }
+        fun space(file: File) = PdfForm.read(file, temp.root)!!.boxes.single { it.field.kind == FieldKind.SIGNATURE }
+        val area = space(source).area
+        assertNull(space(source).field.ink)
+        var last = source
+        for (turn in 1..2) {
+            val signed = File(temp.root, "firmato$turn.pdf")
+            PdfForm.fill(last, signed, mapOf("nome" to "Rossi$turn"), mapOf("firma" to ink()), temp.root)
+            assertTrue(inked(signed, area))
+            val again = space(signed)
+            assertEquals(area, again.area)
+            assertEquals(ink().raw, again.field.ink!!.raw)
+            assertEquals(ink().signature!!.aspect, again.field.ink!!.signature!!.aspect, 0.01f)
+            PDDocument.load(signed).use { assertEquals(1, KeptInk.read(it).size) }
+            last = signed
+        }
+        val done = File(temp.root, "definitivo.pdf")
+        PdfForm.fill(last, done, emptyMap(), emptyMap(), temp.root, flat = true)
+        assertTrue(inked(done, area))
+        assertNull(PdfForm.read(done, temp.root))
+        PDDocument.load(done).use { assertTrue(KeptInk.read(it).isEmpty()) }
+    }
+
+    /** Anche quella messa a mano con «Modifica»: spostata non lascia niente dov'era, e si può togliere. */
+    @Test fun signatureByHandCanBeMovedAndRemoved() {
+        val source = blank { page -> text(page, "nome", "Verdi") }
+        val here = Area(0.1f, 0.5f, 0.5f, 0.62f)
+        val there = Area(0.5f, 0.75f, 0.9f, 0.87f)
+        val first = File(temp.root, "messa.pdf")
+        PdfEditing.edit(source, first, listOf(Leaf(0)), listOf(Mark(1, 0, here.left, here.top, 0.4f, 0.12f, ink())), temp.root)
+        assertTrue(inked(first, here))
+        val form = PdfForm.read(first, temp.root)!!
+        assertTrue(inked(form.shown!!.file!!, here))
+        assertFalse(inked(form.bare!!.file!!, here))
+        val moved = File(temp.root, "spostata.pdf")
+        PdfEditing.edit(first, moved, listOf(Leaf(0)), form.inks.map { it.copy(left = there.left, top = there.top) }, temp.root, kept = true)
+        assertFalse(inked(moved, here))
+        assertTrue(inked(moved, there))
+        // chi compila senza toccarla la lascia dov'è
+        val filled = File(temp.root, "compilata.pdf")
+        PdfForm.fill(moved, filled, mapOf("nome" to "Bianchi"), emptyMap(), temp.root)
+        assertTrue(inked(filled, there))
+        assertEquals(1, PdfForm.read(filled, temp.root)!!.inks.size)
+        val gone = File(temp.root, "tolta.pdf")
+        PdfEditing.edit(filled, gone, listOf(Leaf(0)), emptyList(), temp.root, kept = true)
+        assertFalse(inked(gone, there))
+        assertTrue(PdfForm.read(gone, temp.root)!!.inks.isEmpty())
     }
 
     /** Quello che manca anche nel telefono si segna, e il valore resta intero: un altro programma può averlo. */

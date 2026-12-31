@@ -48,6 +48,12 @@
     <string name="codes_number_hint">%1$s：%2$d桁（最後の数字は省略できます）</string>
     <string name="codes_caption">バーの下に内容を表示</string>
     <string name="codes_pick_contact">連絡先から選択</string>
+    <string name="codes_pick_network">ネットワークを選択</string>
+    <string name="codes_location_needed">近くのネットワークを表示するには、Androidが正確な位置情報の許可を求めます。CasaDocはこの一覧のためだけに使い、保存も送信もしません。パスワードは入力が必要です。</string>
+    <string name="codes_location_off">近くのネットワークは、スマートフォンの位置情報がオンのときだけ表示されます。</string>
+    <string name="codes_searching_networks">ネットワークを探しています…</string>
+    <string name="codes_no_networks">ネットワークが見つかりません。Wi-Fiがオンか確認するか、名前を入力してください。</string>
+    <string name="codes_current_network">接続中</string>
     <string name="codes_check_digit">最後の数字は %1$d のはずです。</string>
     <string name="codes_fill">項目を入力すると、ここにコードが表示されます。</string>
     <string name="codes_too_long">長すぎてコードに入りません。</string>

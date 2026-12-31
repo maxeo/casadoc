@@ -37,13 +37,15 @@ class FormBox(val field: FormField, val page: Int, val area: Area, val option: S
 
 /**
  * Un campo di un modulo. [name] è quello interno, che non si mostra mai; [hint] il nome che gli dà chi ha fatto il modulo, se è scritto per chi
- * compila. [options] sono i valori possibili di un elenco, con quello che si legge; [date] se il modulo ci vuole una data.
+ * compila. [options] sono i valori possibili di un elenco, con quello che si legge; [date] se il modulo ci vuole una data; [ink] la firma che c'è già,
+ * se si può cambiare.
  */
 class FormField(val name: String, val hint: String?, val kind: FieldKind, val value: String, val multiline: Boolean = false,
-                val maxLength: Int? = null, val options: List<Pair<String, String>> = emptyList(), val date: Boolean = false)
+                val maxLength: Int? = null, val options: List<Pair<String, String>> = emptyList(), val date: Boolean = false, val ink: Content.Ink? = null)
 
-/** I riquadri da compilare di un PDF, e una copia ([shown]) coi valori stampati sulla pagina: Android da solo non li disegna. */
-class PdfForm(val boxes: List<FormBox>, val shown: Source?) {
+/** I riquadri da compilare di un PDF, e una copia ([shown]) coi valori stampati sulla pagina: Android da solo non li disegna. Le firme messe a mano che
+ *  si possono ancora cambiare sono [inks]; [bare] è la copia senza, da mettere sotto mentre si cambiano. */
+class PdfForm(val boxes: List<FormBox>, val shown: Source?, val inks: List<Mark> = emptyList(), val bare: Source? = null) {
     companion object {
         const val OFF = "Off"
 
@@ -53,21 +55,31 @@ class PdfForm(val boxes: List<FormBox>, val shown: Source?) {
         fun read(source: Source, folder: File): PdfForm? = source.pdf(folder).use { pdf ->
             val form = pdf.documentCatalog.acroForm ?: return null
             if (pdf.isEncrypted || pdf.signatureDictionaries.isNotEmpty() || CasadocFormat.isSignedPdf(source.head(FileTypes.HEAD))) return null
-            val boxes = terminals(form).filter { !it.isReadOnly }.flatMap { boxesOf(pdf, it) }
+            val kept = KeptInk.read(pdf)
+            val loose = kept.filter { it.field == null }.map { it.mark }
+            val boxes = terminals(form).filter { !it.isReadOnly }.flatMap { boxesOf(pdf, it, kept) }
             if (boxes.isEmpty()) return null
             var shown: Source? = null
+            var bare: Source? = null
+            fun copy(name: String) = if (source.leavesTraces) File(folder, name).also(pdf::save).content() else BytesContent("", ByteArrayOutputStream().also(pdf::save).toByteArray())
             val flat = runCatching {
                 val letters = Lettering(pdf)
                 refresh(form, FieldLook(pdf, form, letters))
                 letters.finish()
                 form.flatten()
-                shown = if (source.leavesTraces) File(folder, "shown.pdf").also(pdf::save).content() else BytesContent("", ByteArrayOutputStream().also(pdf::save).toByteArray())
+                shown = copy("shown.pdf")
+                if (loose.isNotEmpty()) {
+                    KeptInk.erase(pdf) { it == null }
+                    bare = copy("bare.pdf")
+                }
             }.isSuccess
-            PdfForm(boxes, shown.takeIf { flat })
+            // senza la copia da mettere sotto, una firma spostata si vedrebbe due volte
+            PdfForm(boxes, shown.takeIf { flat }, loose.takeIf { flat && bare != null }.orEmpty(), bare)
         }
 
-        /** Scrive in [target] una copia di [source] compilata: resta un modulo, ancora da cambiare, protetto com'era; le firme si disegnano nel loro riquadro. */
-        fun fill(source: File, target: File, values: Map<String, String>, signatures: Map<String, Content.Ink>, folder: File, password: String = "") {
+        /** Scrive in [target] una copia di [source] compilata e protetta com'era: resta un modulo, ancora da cambiare, o con [flat] diventa parte della
+         *  pagina, che si vede dappertutto; le firme si disegnano nel loro riquadro. */
+        fun fill(source: File, target: File, values: Map<String, String>, signatures: Map<String, Content.Ink>, folder: File, password: String = "", flat: Boolean = false) {
             try {
                 load(source, folder, password).use { pdf ->
                     val can = pdf.currentAccessPermission
@@ -81,8 +93,9 @@ class PdfForm(val boxes: List<FormBox>, val shown: Source?) {
                     val look = FieldLook(pdf, form, letters)
                     refresh(form, look)
                     for ((name, value) in values) set(look, fields[name] ?: continue, value)
-                    for ((name, ink) in signatures) sign(pdf, fields[name] ?: continue, ink, letters)
+                    for ((name, ink) in signatures) sign(pdf, fields[name] ?: continue, ink, letters, !flat)
                     letters.finish()
+                    if (flat) flatten(pdf, form)
                     pdf.save(target)
                 }
             } catch (e: InvalidPasswordException) {
@@ -94,11 +107,28 @@ class PdfForm(val boxes: List<FormBox>, val shown: Source?) {
             }
         }
 
+        /** I campi di [pdf], se ne ha, diventano parte della pagina coi valori che hanno. */
+        internal fun flatten(pdf: PDDocument) {
+            val form = pdf.documentCatalog.acroForm ?: return
+            val letters = Lettering(pdf)
+            refresh(form, FieldLook(pdf, form, letters))
+            letters.finish()
+            flatten(pdf, form)
+        }
+
+        private fun flatten(pdf: PDDocument, form: PDAcroForm) {
+            if (form.hasXFA()) form.xfa = null
+            form.flatten()
+            KeptInk.settle(pdf)
+            pdf.documentCatalog.acroForm = null
+        }
+
         private fun load(source: File, folder: File, password: String = "") = PDDocument.load(source, password, MemoryUsageSetting.setupTempFileOnly().setTempDir(folder))
 
         private fun terminals(form: PDAcroForm) = form.fieldTree.filterIsInstance<PDTerminalField>()
 
-        private fun boxesOf(pdf: PDDocument, field: PDTerminalField): List<FormBox> {
+        private fun boxesOf(pdf: PDDocument, field: PDTerminalField, kept: List<KeptInk>): List<FormBox> {
+            val ink = kept.firstOrNull { it.field == field.fullyQualifiedName }?.mark?.content as? Content.Ink
             val widgets = field.widgets
             val kind = when {
                 field is PDTextField -> FieldKind.TEXT
@@ -117,9 +147,10 @@ class PdfForm(val boxes: List<FormBox>, val shown: Source?) {
             }
             val choices = if (field is PDChoice) field.optionsExportValues.zip(field.optionsDisplayValues) else emptyList()
             val shared = FormField(field.fullyQualifiedName, FieldNames.hint(field.alternateFieldName, listOf(field.fullyQualifiedName, field.partialName.orEmpty())), kind, value,
-                field is PDTextField && field.isMultiline, (field as? PDTextField)?.maxLen?.takeIf { it > 0 }, choices, isDate(field))
+                field is PDTextField && field.isMultiline, (field as? PDTextField)?.maxLen?.takeIf { it > 0 }, choices, isDate(field), ink)
             return widgets.mapIndexedNotNull { i, w ->
-                if (w.isHidden || w.isNoView || (field is PDButton && options[i].isEmpty())) return@mapIndexedNotNull null
+                // lo spazio di una firma che c'è già lo si è nascosto noi
+                if (w.isHidden && ink == null || w.isNoView || (field is PDButton && options[i].isEmpty())) return@mapIndexedNotNull null
                 val page = pageOf(pdf, w)
                 val r = w.rectangle
                 if (page < 0 || r == null) return@mapIndexedNotNull null
@@ -162,10 +193,12 @@ class PdfForm(val boxes: List<FormBox>, val shown: Source?) {
                     is PDTextField -> field.value.orEmpty()
                     else -> ""
                 }
+                if (!form.needAppearances && field is PDButton) runCatching { look.tick(field) }
                 if (!form.needAppearances && (value.isEmpty() || field.widgets.all { it.normalAppearanceStream != null })) continue
                 whole = runCatching {
                     if (field is PDVariableText && value.isNotEmpty()) set(look, field, value) else true.also { form.refreshAppearances(listOf(field)) }
                 }.getOrDefault(false) && whole
+                if (field is PDButton) runCatching { look.tick(field) }
             }
             // un segno che manca anche nel telefono resta da disegnare a chi ce l'ha: senza la richiesta non lo farebbe
             if (whole) form.setNeedAppearances(false)
@@ -173,7 +206,10 @@ class PdfForm(val boxes: List<FormBox>, val shown: Source?) {
 
         /** Falso se nel riquadro manca qualche segno: il valore del campo c'è comunque tutto. */
         private fun set(look: FieldLook, field: PDField, value: String): Boolean {
-            if (field !is PDVariableText) return true.also { field.setValue(value) }
+            if (field !is PDVariableText) return true.also {
+                field.setValue(value)
+                if (field is PDButton) look.tick(field)
+            }
             // sulla pagina va quello che si legge («Francia»), nel campo il suo valore («FR»)
             val shown = if (field is PDChoice) field.optionsExportValues.indexOf(value).let { field.optionsDisplayValues.getOrNull(it) } ?: value else value
             // il carattere del modulo manca o non ha quelle lettere. Cinese, giapponese e coreano spesso li nomina soltanto, e non tutti i lettori li hanno
@@ -182,16 +218,29 @@ class PdfForm(val boxes: List<FormBox>, val shown: Source?) {
             return whole
         }
 
-        private fun sign(pdf: PDDocument, field: PDTerminalField, ink: Content.Ink, letters: Lettering) {
+        /** Se [keep], la firma si può cambiare: il suo spazio resta, nascosto. */
+        private fun sign(pdf: PDDocument, field: PDTerminalField, ink: Content.Ink, letters: Lettering, keep: Boolean) {
             val signature = ink.signature ?: return
-            for (box in boxesOf(pdf, field)) {
+            val name = field.fullyQualifiedName
+            val boxes = boxesOf(pdf, field, KeptInk.read(pdf))
+            KeptInk.erase(pdf) { it == name }
+            for (box in boxes) {
                 val frame = frameOf(pdf, box.page)
                 val a = box.area.fit(signature.aspect, frame.shownWidth / frame.shownHeight)
-                PdfEditing.draw(pdf, Mark(0, box.page, a.left, a.top, a.right - a.left, a.bottom - a.top, ink), letters)
+                val mark = Mark(0, box.page, a.left, a.top, a.right - a.left, a.bottom - a.top, ink)
                 // firmato: il riquadro vuoto non serve più, e qualche programma lo mostrerebbe sopra la firma
+                if (keep) {
+                    KeptInk.draw(pdf, mark, name)
+                    continue
+                }
+                PdfEditing.draw(pdf, mark, letters)
                 val page = pdf.getPage(box.page)
                 val mine = field.widgets.map { it.cosObject }
                 page.annotations = page.annotations.filter { note -> mine.none { it === note.cosObject } }
+            }
+            if (keep) {
+                for (w in field.widgets) w.isHidden = true
+                return
             }
             val parent = field.parent
             if (parent == null) field.acroForm.fields = field.acroForm.fields.filter { it.cosObject !== field.cosObject }
