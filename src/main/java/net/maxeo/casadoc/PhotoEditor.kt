@@ -7,18 +7,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import net.maxeo.casadoc.edit.SafeFile
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
-import net.maxeo.casadoc.photo.decode.PhotoException
 import net.maxeo.casadoc.photoedit.PhotoWork
 import net.maxeo.casadoc.photoedit.PhotoWatcher
 import net.maxeo.casadoc.photoedit.PhotoOrder
@@ -28,7 +25,6 @@ import net.maxeo.casadoc.photoedit.CutTap
 import net.maxeo.casadoc.photoedit.LayerFiles
 import net.maxeo.casadoc.photoedit.Art
 import net.maxeo.casadoc.photoedit.DraftInfo
-import net.maxeo.casadoc.photoedit.Drafts
 import net.maxeo.casadoc.photoedit.Edits
 import net.maxeo.casadoc.photoedit.Layer
 import net.maxeo.casadoc.photoedit.Made
@@ -49,7 +45,6 @@ import net.maxeo.casadoc.ui.photoedit.label
 import net.maxeo.casadoc.photoedit.SaveFormat
 import net.maxeo.casadoc.photoedit.Spot
 import net.maxeo.casadoc.photoedit.label
-import net.maxeo.casadoc.photoedit.gl.Painter
 import net.maxeo.casadoc.photoedit.gl.Screen
 import net.maxeo.casadoc.retouch.RetouchPhoto
 import net.maxeo.casadoc.ui.Notice
@@ -218,12 +213,9 @@ class PhotoSession(private val owner: PhotoEditor, val work: PhotoWork) : PhotoW
 class PhotoEditor(private val model: AppViewModel) : PhotoHost {
     private val app = model.app
     private val library = app.library
-    private val drafts = Drafts(File(app.filesDir, Drafts.FOLDER))
+    private val desk = app.photoDesk
+    private val drafts get() = desk.drafts
     private val prefs = app.getSharedPreferences("photo-editor", 0)
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val writer = Dispatchers.IO.limitedParallelism(1)
-    private var keeping: Job? = null
 
     /** I documenti di cui c'è un'immagine a metà. */
     fun unfinishedIn(): Set<String> = drafts.documents()
@@ -305,14 +297,7 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
     /** Un file coi suoi livelli. */
     fun open(target: RetouchTarget, with: List<Uri> = emptyList()) = ready {
         begin(UiText(R.string.photoedit_opening_layers), copy = false) { store, _, progress ->
-            if (!target.file.isFile) throw FileProblem(UiText(R.string.common_file_gone))
-            val opened = LayerFiles.open(target.file, store) { progress.step((it * 1000).toLong(), 1000, "") }
-            val o = Painter(store).use { opened.checked(store, it, tr(R.string.photoedit_layer_as_it_was)) }
-            val named = o.project.copy(layers = o.project.layers.map { if (it.name.isEmpty()) it.copy(name = tr(R.string.photoedit_layer_photo)) else it })
-            val format = SaveFormat.ofLayers(target.file)
-            // un file di cui si perderebbe qualcosa non si riscrive: si salva una copia
-            val own = o.lost.isEmpty() && !model.retouching.passing(target) && target.file.extension.lowercase() == format?.extension
-            named to DraftInfo(target.item.title, place(target), if (own) place(target) else null, format, if (own) Drafts.stamp(target.file) else null, o.lost)
+            desk.layered(target.file, target.item.title, place(target), !model.retouching.passing(target), store, progress)
         }
         adding(with)
     }
@@ -387,10 +372,7 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
         // mai cambiata, o coi livelli che non si leggono più: si parte da quello che si vede
         val file = piece.file
         if (!usable(file)) throw FileProblem(UiText(R.string.common_file_gone))
-        val photo = RetouchPhoto.open(app, file)
-        val ref = PhotoFiles.bring(app, photo, store, photo.wide, progress)
-        val exif = photo.data.exif?.bytes?.also { File(folder, "exif.bin").writeBytes(it) }
-        PhotoFiles.project(ref, Retouch(), photo.wide, tr(R.string.photoedit_layer_photo), "") to DraftInfo(title, origin, exif = exif != null)
+        desk.plain(file, title, origin, store, folder, progress)
     }
 
     private fun layers(piece: PhotoEdits.Piece, store: PixelStore): PhotoProject? = piece.made?.layers?.takeIf(::usable)?.let {
@@ -446,23 +428,7 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
         opening = model.task {
             var kept = false
             try {
-                val (store, found) = model.waiting(label) {
-                    drafts.tidy(null)
-                    val folder = drafts.folder(id)
-                    val store = PixelStore(folder)
-                    try {
-                        val r = read(store, folder, Progress())
-                        drafts.save(id, r.first, r.second)
-                        store to r
-                    } catch (e: OutOfMemoryError) {
-                        throw FileProblem(RetouchPhoto.TOO_LARGE)
-                    } catch (e: PhotoException) {
-                        throw e
-                    } catch (e: IOException) {
-                        AppLog.error("CasadocPhoto", LogEvent.FILE_IO, e)
-                        throw if (e is net.maxeo.casadoc.l10n.ShownProblem) e else FileProblem(UiText(R.string.photo_damaged))
-                    }
-                }
+                val (store, found) = model.waiting(label) { desk.begin(id, read) }
                 kept = true
                 if (copy) model.retouching.close()
                 show(id, found.first, found.second, store)
@@ -481,31 +447,17 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
     private fun forget(id: String) {
         if (landing?.first == id) landing = null
         if (prefs.getString(OPEN, null) == id) prefs.edit().remove(OPEN).apply()
-        app.scope.launch(writer) { drafts.delete(id) }
+        desk.delete(id)
     }
 
     // ---------------------------------------------------------------- la bozza
 
-    override fun keep(w: PhotoWork) {
-        val (project, info) = w.project to w.info
-        val previous = keeping
-        keeping = app.scope.launch(writer) {
-            previous?.join()
-            // l'ultimo stato può essere già più avanti: si scrive solo quello
-            if (w.project !== project && w.open) return@launch
-            try {
-                drafts.save(w.id, project, info)
-            } catch (e: Exception) {
-                AppLog.error("CasadocPhoto", LogEvent.FILE_IO, e)
-                model.say(UiText(R.string.studio_not_saved))
-            }
-        }
-    }
+    override fun keep(w: PhotoWork) = desk.keep(w)
 
     /** Aspetta che l'ultimo passo sia su disco. */
     suspend fun flush() {
         session?.settle()
-        keeping?.join()
+        desk.flush()
     }
 
     // ---------------------------------------------------------------- salvare
@@ -522,18 +474,8 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
         val format = s.info.format ?: return
         val target = s.info.target ?: return copy(s, SaveChoice(format), leave)
         write(s, SaveChoice(format), leave) { temp, choice, _ ->
-            val still = { f: File -> Drafts.stamp(f) == s.info.stamp }
-            val done = when {
-                target.path != null -> SafeFile.replace(File(target.path), temp.length(), { out -> temp.inputStream().use { it.copyTo(out, 1 shl 16) } }, still)
-                target.document != null -> library.replaceAttachment(target.document, target.item!!, temp, still)
-                else -> {
-                    // il testo riconosciuto si ritrova dal contenuto: quello di adesso, dopo, non lo cercherebbe più nessuno
-                    library.file(target.item!!)?.let(app.ocr::forget)
-                    library.replaceFile(target.item, temp, still)
-                }
-            }
             // intanto l'ha cambiato qualcun altro: il suo resta, e il nostro va accanto
-            if (done) target to UiText(R.string.photoedit_saved) else fresh(s, temp, choice) to UiText(R.string.photoedit_saved_copy_changed)
+            if (desk.rewrite(s.info, temp)) target to UiText(R.string.photoedit_saved) else fresh(s, temp, choice) to UiText(R.string.photoedit_saved_copy_changed)
         }
     }
 
@@ -558,7 +500,7 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
         finishing = 0f
         finish = model.task {
             try {
-                keeping?.join()
+                desk.flush()
                 val info = withContext(Dispatchers.IO) { finished(s, coroutineContext) }
                 // da qui non si annulla più: la bozza dice già dove sono i file
                 withContext(NonCancellable) {
@@ -649,8 +591,7 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
         }
         session?.takeIf { it.id == id }?.let { s ->
             session = null
-            leave(s)
-            app.scope.launch(writer) { s.store.close() }
+            leave(s, keep = true)
         }
         if (model.videoEditor.session?.saved == true) landed(clip.project)
         return true
@@ -719,75 +660,47 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
         val project = s.project
         if (app.files.state.value == null) saving = true
         app.files.start(UiText(R.string.retouch_saving_photo)) { progress ->
-            val work = Retouching.folder()
-            val temp = File(work, UUID.randomUUID().toString())
             try {
-                if (!work.isDirectory && !work.mkdirs()) throw FileProblem(net.maxeo.casadoc.files.FileOperations.NO_SPACE)
-                PhotoFiles.write(project, s.store, choice, temp, work, drafts.exif(s.id).takeIf { s.info.exif && it.isFile }?.readBytes(), progress)
-                val (place, message) = put(temp, choice, progress)
-                val file = fileOf(place)
-                app.scope.launch(Dispatchers.Main) { saved(s, project, place, file, choice, leave) }
-                Notice(message, file.takeIf { place.path != null || place.document == null })
+                desk.write(s.work, project, choice, progress) { temp ->
+                    val (place, message) = put(temp, choice, progress)
+                    val file = desk.fileOf(place)
+                    app.scope.launch(Dispatchers.Main) { saved(s, project, place, choice, leave) }
+                    Notice(message, file.takeIf { place.path != null || place.document == null })
+                }
             } finally {
-                temp.delete()
                 app.scope.launch(Dispatchers.Main) { saving = false }
             }
         }
     }
 
-    private fun fileOf(p: PhotoPlace): File? = if (p.path != null) File(p.path) else if (p.document != null) library.attachment(p.document, p.item!!) else library.file(p.item!!)
+    /** Dove vanno i file che non hanno un posto loro: la cartella aperta. */
+    private val home get() = model.folder.takeIf { !model.closed(it) }
 
-    /** Un file nuovo accanto a quello di partenza; uno coi livelli, fatto da una foto del telefono, va in Documenti. */
-    private fun fresh(s: PhotoSession, temp: File, choice: SaveChoice): PhotoPlace {
-        val o = s.info.origin
-        val made = model.retouching.place(
-            // un nome scelto resta com'è; quello proposto prende la parola che lo distingue
-            file = o.path?.let(::File), item = o.item, document = o.document, volume = o.volume?.let(::File), title = choice.name ?: s.info.title, word = if (choice.name == null) tr(R.string.retouch_suffix) else "",
-            extension = choice.extension, mime = choice.mime,
-            size = temp.length(), documents = toDocuments(o, choice.layers),
-        ) { target -> if (!temp.renameTo(target)) temp.copyTo(target, overwrite = true) }
-        return if (made is File) PhotoPlace(made.path, o.volume) else if (o.document != null) PhotoPlace(null, document = o.document, item = made as String) else PhotoPlace(null, item = made as String)
-    }
+    private fun fresh(s: PhotoSession, temp: File, choice: SaveChoice): PhotoPlace = desk.fresh(s.info, temp, choice, ::home)
 
-    private fun toDocuments(o: PhotoPlace, layers: Boolean) = o.nowhere || layers && File(o.path.orEmpty()).extension.lowercase() !in LAYERED
+    private fun named(s: PhotoSession, typed: String?, extension: String, layers: Boolean): String = desk.named(s.info, typed, extension, layers, ::home)
 
-    // il nome che avrà il file nuovo, chiesto alla stessa regola che lo crea
-    private fun named(s: PhotoSession, typed: String?, extension: String, layers: Boolean): String {
-        val o = s.info.origin
-        return model.retouching.placeName(
-            o.path?.let(::File), o.item, o.document, typed ?: s.info.title, if (typed == null) tr(R.string.retouch_suffix) else "", extension, toDocuments(o, layers),
-        )
-    }
-
-    private fun saved(s: PhotoSession, project: PhotoProject, place: PhotoPlace, file: File?, choice: SaveChoice, leave: Boolean) {
+    private fun saved(s: PhotoSession, project: PhotoProject, place: PhotoPlace, choice: SaveChoice, leave: Boolean) {
         if (place.path != null) model.editing.changed(File(place.path)) else app.changed()
         // di una foto del montaggio se n'è fatta una copia: il montaggio l'aspetta ancora
         if (session !== s || s.info.origin.clip != null) return
-        val same = s.project === project
-        // da adesso si continua nel file nuovo; un'immagine finita invece non ha i livelli, e quello che si è fatto resta da salvare
-        s.info = if (choice.layers) s.info.copy(target = place, format = choice.format, stamp = file?.let(Drafts::stamp), changed = !same, lost = emptySet()) else s.info.copy(changed = s.info.changed && !same)
-        keep(s.work)
+        val same = desk.saved(s.work, project, place, choice)
         if (leave && same) close()
     }
 
-    /** La sessione non si usa più: i lavori in corso si buttano. */
-    private fun leave(s: PhotoSession) {
+    /** La sessione non si usa più: i lavori in corso si buttano, e con [keep] resta la bozza. */
+    private fun leave(s: PhotoSession, keep: Boolean) {
         s.hide()
-        s.work.open = false
+        desk.leave(s.work, keep)
     }
 
     /** Chiude senza salvare altro: la bozza si butta. */
     fun close() {
         val s = session ?: return
         session = null
-        leave(s)
+        leave(s, keep = false)
         warn = false
         prefs.edit().remove(OPEN).apply()
-        app.scope.launch(writer) {
-            keeping?.join()
-            s.store.close()
-            drafts.delete(s.id)
-        }
     }
 
     // ---------------------------------------------------------------- lavori lunghi sui livelli
@@ -888,12 +801,8 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost {
         val s = session?.takeIf { !saving } ?: return
         s.settle()
         session = null
-        leave(s)
+        leave(s, keep = true)
         warn = false
-        app.scope.launch(writer) {
-            keeping?.join()
-            s.store.close()
-        }
     }
 
     companion object {

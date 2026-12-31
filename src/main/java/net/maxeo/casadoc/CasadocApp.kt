@@ -147,6 +147,10 @@ class CasadocApp : Application() {
     /** Le immagini che l'editor video fa per i progetti. */
     val made by lazy { MadeFiles(library) }
 
+    /** Le immagini e i montaggi che si stanno modificando, sul telefono o in un browser. */
+    val photoDesk by lazy { PhotoDesk(this) }
+    val montageDesk by lazy { MontageDesk(this) }
+
     /** Il documento che si sta scrivendo: chi lo cambia da fuori passa da lì ([DocumentSession.outside]). */
     var writing: DocumentSession? = null
 

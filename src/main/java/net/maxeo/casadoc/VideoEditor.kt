@@ -6,12 +6,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.createVideo
@@ -188,10 +186,6 @@ class VideoEditor(private val model: AppViewModel) : MontageHost {
     private val studio get() = model.studio
     private val prefs = app.getSharedPreferences("video-editor", 0)
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val writer = Dispatchers.IO.limitedParallelism(1)
-    private var saving: Job? = null
-
     var session by mutableStateOf<EditorSession?>(null)
         private set
 
@@ -275,30 +269,12 @@ class VideoEditor(private val model: AppViewModel) : MontageHost {
         prefs.edit().putLong(POSITION, position).apply()
     }
 
-    override fun save(w: MontageWork, p: VideoProject) {
-        val previous = saving
-        saving = app.scope.launch(writer) {
-            previous?.join()
-            val saved = runCatching { studio.projects.save(p) }
-            val names = if (w.document) studio.projects.names(p.id) else emptyMap()
-            withContext(Dispatchers.Main) {
-                saved.onSuccess {
-                    w.names = names
-                    w.moved(studio.projects.moved(p.id))
-                    studio.voices.entered(studio.projects.moved(p.id).keys)
-                    val inside = studio.projects.moved(p.id).keys
-                    if (inside.isNotEmpty()) app.scope.launch(Dispatchers.IO) { app.made.entered(inside) }
-                    w.savedNow(it)
-                    if (w.saved) model.photoEditor.landed(p.id)
-                }.onFailure { model.say((it as? ShownProblem)?.text ?: UiText(R.string.studio_not_saved)) }
-            }
-        }
-    }
+    override fun save(w: MontageWork, p: VideoProject) = app.montageDesk.save(w, p) { model.photoEditor.landed(p.id) }
 
     /** Aspetta che l'ultimo passo sia su disco. */
     suspend fun flush() {
         session?.settle()
-        saving?.join()
+        app.montageDesk.flush()
     }
 
     fun close(): Job {
@@ -307,10 +283,9 @@ class VideoEditor(private val model: AppViewModel) : MontageHost {
             flush()
             val id = session?.takeIf { it.document }?.project?.id
             if (id != null) {
-                withContext(Dispatchers.IO) { runCatching { studio.projects.finish(id) } }
+                app.montageDesk.finish(id)
                 // il pezzo copiato userebbe le riprese dentro il documento, che può sparire o essere protetto
                 if (copied?.files.orEmpty().any { app.library.ownerOf(it) == id }) copied = null
-                app.changed()
             }
             closed()
             withContext(Dispatchers.IO) { app.made.tidy() }
