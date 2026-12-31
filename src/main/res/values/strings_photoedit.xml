@@ -98,6 +98,7 @@
     <string name="photoedit_width">Width</string>
     <string name="photoedit_height">Height</string>
     <string name="photoedit_size_limit">At most %1$s pixels per side and %2$s megapixels.</string>
+    <string name="photoedit_frame_size">A frame of the video keeps its size.</string>
     <string name="photoedit_anchor">Where the image stays when the canvas changes.</string>
     <string name="photoedit_anchor_top_left">Top left</string>
     <string name="photoedit_anchor_top">Top</string>

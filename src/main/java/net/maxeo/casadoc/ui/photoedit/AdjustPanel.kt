@@ -1,5 +1,15 @@
 package net.maxeo.casadoc.ui.photoedit
 
+import net.maxeo.casadoc.photoedit.PhotoCommands.show
+import net.maxeo.casadoc.photoedit.PhotoCommands.remove
+import net.maxeo.casadoc.photoedit.PhotoCommands.opacity
+import net.maxeo.casadoc.photoedit.PhotoCommands.adjust
+import net.maxeo.casadoc.photoedit.PhotoCommands.addAdjustment
+import net.maxeo.casadoc.photoedit.PhotoCommands.VALUE
+import net.maxeo.casadoc.photoedit.PhotoCommands.ON
+import net.maxeo.casadoc.photoedit.PhotoCommands.LAYERS
+import net.maxeo.casadoc.photoedit.PhotoCommands.LAYER
+import net.maxeo.casadoc.photoedit.PhotoCommands.ADJUSTMENT
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -54,7 +64,6 @@ import net.maxeo.casadoc.PhotoTool
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.l10n.tr
-import net.maxeo.casadoc.photoedit.Adjust
 import net.maxeo.casadoc.photoedit.Adjustment
 import net.maxeo.casadoc.photoedit.Balance
 import net.maxeo.casadoc.photoedit.BlackWhite
@@ -120,9 +129,7 @@ private fun KindRow(icon: ImageVector, label: Int, detail: Int, onClick: () -> U
 
 /** Una regolazione nuova: su tutto va in cima, su un livello solo ([only]) si aggancia a quello. Con una selezione vale solo lì. */
 internal fun addAdjustment(session: PhotoSession, k: AdjustKind, only: Layer? = null) {
-    val l = Layer(Edits.newId(), tr(k.label), Adjust(k.start), clipped = only != null, mask = session.project.selection)
-    session.step(Edits.add(session.project, l, (only ?: session.project.layers.last()).id))
-    session.selected = l.id
+    session.run(addAdjustment(ADJUSTMENT of k.start, LAYER of only?.id))
     session.tool = PhotoTool.ADJUST
 }
 
@@ -132,20 +139,20 @@ private fun Settings(session: PhotoSession, layer: Layer, a: Adjustment, room: D
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(kind.icon, null, tint = MaterialTheme.colorScheme.primary)
         Text(stringResource(kind.label), Modifier.weight(1f).padding(horizontal = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        IconAction(if (layer.visible) Icons.Eye else HiddenIcon, stringResource(if (layer.visible) R.string.photoedit_hide else R.string.photoedit_show)) { session.update(layer.id) { it.copy(visible = !it.visible) } }
-        IconAction(Icons.Restore, stringResource(R.string.photoedit_start_again), enabled = a != kind.start) { session.adjust(layer.id, false, kind.start) }
+        IconAction(if (layer.visible) Icons.Eye else HiddenIcon, stringResource(if (layer.visible) R.string.photoedit_hide else R.string.photoedit_show)) { session.run(show(LAYERS of listOf(layer.id), ON of !layer.visible)) }
+        IconAction(Icons.Restore, stringResource(R.string.photoedit_start_again), enabled = a != kind.start) { session.run(adjust(LAYER of layer.id, ADJUSTMENT of kind.start)) }
         IconAction(Icons.Trash, stringResource(R.string.common_delete)) {
             val below = Edits.siblings(session.project, layer.id).let { all -> all.getOrNull(all.indexOfFirst { it.id == layer.id } - 1) }
-            session.step(Edits.remove(session.project, layer.id))
+            session.run(remove(LAYERS of listOf(layer.id)))
             session.selected = below?.id ?: session.project.layers.lastOrNull()?.id
         }
         TextButton({ session.selected = session.project.layers.firstOrNull { it.adjustment == null }?.id }) { Text(stringResource(R.string.common_done)) }
     }
-    val live = { x: Adjustment -> session.adjust(layer.id, true, x) }
-    val step = { x: Adjustment -> session.adjust(layer.id, false, x) }
+    val live: (Adjustment) -> Unit = { x: Adjustment -> session.run(adjust(LAYER of layer.id, ADJUSTMENT of x), live = true) }
+    val step: (Adjustment) -> Unit = { x: Adjustment -> session.run(adjust(LAYER of layer.id, ADJUSTMENT of x)) }
     val done = session::settle
     AdjustControls(a, { histogram(session, layer) }, room, live, step, done)
-    PartSlider(stringResource(R.string.photoedit_strength), layer.opacity, done, 0f, 1f) { v -> session.update(layer.id, live = true) { it.copy(opacity = v) } }
+    PartSlider(stringResource(R.string.photoedit_strength), layer.opacity, done, 0f, 1f) { v -> session.run(opacity(LAYER of layer.id, VALUE of v), live = true) }
 }
 
 /**

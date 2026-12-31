@@ -1,5 +1,14 @@
 package net.maxeo.casadoc.ui.photoedit
 
+import net.maxeo.casadoc.photoedit.PhotoCommands.swapFilter
+import net.maxeo.casadoc.photoedit.PhotoCommands.remove
+import net.maxeo.casadoc.photoedit.PhotoCommands.opacity
+import net.maxeo.casadoc.photoedit.PhotoCommands.adjust
+import net.maxeo.casadoc.photoedit.PhotoCommands.addAdjustment
+import net.maxeo.casadoc.photoedit.PhotoCommands.VALUE
+import net.maxeo.casadoc.photoedit.PhotoCommands.LAYERS
+import net.maxeo.casadoc.photoedit.PhotoCommands.LAYER
+import net.maxeo.casadoc.photoedit.PhotoCommands.ADJUSTMENT
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -41,13 +50,11 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.PhotoSession
 import net.maxeo.casadoc.R
-import net.maxeo.casadoc.l10n.tr
+import net.maxeo.casadoc.photoedit.label
 import net.maxeo.casadoc.photoedit.Adjust
 import net.maxeo.casadoc.photoedit.Adjustment
-import net.maxeo.casadoc.photoedit.Edits
 import net.maxeo.casadoc.photoedit.Filter
 import net.maxeo.casadoc.photoedit.Layer
-import net.maxeo.casadoc.photoedit.PhotoProject
 import net.maxeo.casadoc.photoedit.Style
 import net.maxeo.casadoc.photoedit.Trick
 import net.maxeo.casadoc.photoedit.gl.Painter
@@ -56,33 +63,6 @@ import net.maxeo.casadoc.ui.Icons
 
 internal val FilterIcon = Icons.stroke("Filters", "M16 9a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12.500 15.500a5 5 0 1 0 5-5M6.500 10.500a5 5 0 1 0 5 5")
 internal val StyleIcon = Icons.stroke("Effects", "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16v4M17 18h4M5 4v3M3.500 5.500h3")
-
-internal val Mood.label get() = when (this) {
-    Mood.VIVID -> R.string.photoedit_mood_vivid
-    Mood.WARM -> R.string.photoedit_mood_warm
-    Mood.COLD -> R.string.photoedit_mood_cold
-    Mood.GOLDEN -> R.string.photoedit_mood_golden
-    Mood.PASTEL -> R.string.photoedit_mood_pastel
-    Mood.FADED -> R.string.photoedit_mood_faded
-    Mood.VINTAGE -> R.string.photoedit_mood_vintage
-    Mood.CINEMA -> R.string.photoedit_mood_cinema
-    Mood.DRAMA -> R.string.photoedit_mood_drama
-    Mood.NIGHT -> R.string.photoedit_mood_night
-    Mood.SEPIA -> R.string.photoedit_tint_sepia
-    Mood.MONO -> R.string.photoedit_mood_mono
-    Mood.NOIR -> R.string.photoedit_mood_noir
-    Mood.SILVER -> R.string.photoedit_mood_silver
-}
-
-internal val Trick.label get() = when (this) {
-    Trick.GLOW -> R.string.photoedit_trick_glow
-    Trick.PIXELS -> R.string.photoedit_trick_pixels
-    Trick.MOSAIC -> R.string.photoedit_trick_mosaic
-    Trick.SPLIT -> R.string.photoedit_trick_split
-    Trick.DOTS -> R.string.photoedit_trick_dots
-    Trick.SKETCH -> R.string.photoedit_trick_sketch
-    Trick.POSTER -> R.string.photoedit_trick_poster
-}
 
 /** I filtri e gli effetti, provati sulla foto che si sta modificando. */
 @Composable
@@ -112,18 +92,14 @@ internal fun FilterPanel(session: PhotoSession) {
     }.value
     fun name(a: Adjustment) = if (a is Style) a.kind.label else (a as Filter).mood.label
     fun same(a: Adjustment) = now?.adjustment.let { x -> if (x is Style) a is Style && x.kind == a.kind else x == a }
-    fun choose(a: Adjustment?) = when {
-        a == null -> if (now != null) session.step(Edits.remove(p, now.id)) else Unit
+    fun choose(a: Adjustment?): Any? = when {
+        a == null -> if (now != null) session.run(remove(LAYERS of listOf(now.id))) else Unit
         now != null -> {
             session.selected = now.id
             // restano quanto si vede e la grandezza scelte
-            session.update(now.id) { it.copy(name = tr(name(a)), visible = true, content = Adjust(if (a is Style) (now.adjustment as Style).copy(kind = a.kind) else a)) }
+            session.run(swapFilter(LAYER of now.id, ADJUSTMENT of a))
         }
-        else -> {
-            val l = Layer(Edits.newId(), tr(name(a)), Adjust(a), mask = p.selection)
-            session.step(Edits.add(p, l, p.layers.last().id))
-            session.selected = l.id
-        }
+        else -> session.run(addAdjustment(ADJUSTMENT of a))
     }
     SampleRow {
         Sample(samples[null], stringResource(R.string.photoedit_filter_none), now == null) { choose(null) }
@@ -132,9 +108,9 @@ internal fun FilterPanel(session: PhotoSession) {
     if (now == null) return
     val a = now.adjustment
     if (a is Style) {
-        PartSlider(stringResource(R.string.photoedit_amount), a.amount, session::settle, 0f, 1f) { session.adjust(now.id, true, a.copy(amount = it)) }
-        PartSlider(stringResource(R.string.photoedit_effect_size), a.size, session::settle, 0f, 0.3f) { session.adjust(now.id, true, a.copy(size = it)) }
-    } else PartSlider(stringResource(R.string.photoedit_strength), now.opacity, session::settle, 0f, 1f) { v -> session.update(now.id, live = true) { it.copy(opacity = v) } }
+        PartSlider(stringResource(R.string.photoedit_amount), a.amount, session::settle, 0f, 1f) { session.run(adjust(LAYER of now.id, ADJUSTMENT of a.copy(amount = it)), live = true) }
+        PartSlider(stringResource(R.string.photoedit_effect_size), a.size, session::settle, 0f, 0.3f) { session.run(adjust(LAYER of now.id, ADJUSTMENT of a.copy(size = it)), live = true) }
+    } else PartSlider(stringResource(R.string.photoedit_strength), now.opacity, session::settle, 0f, 1f) { v -> session.run(opacity(LAYER of now.id, VALUE of v), live = true) }
 }
 
 @Composable

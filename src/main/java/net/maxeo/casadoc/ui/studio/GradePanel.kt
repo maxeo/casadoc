@@ -41,7 +41,7 @@ import net.maxeo.casadoc.ui.photoedit.AdjustControls
 import net.maxeo.casadoc.ui.photoedit.PartSlider
 import net.maxeo.casadoc.ui.photoedit.counts
 import net.maxeo.casadoc.ui.photoedit.kindOf
-import net.maxeo.casadoc.ui.photoedit.label
+import net.maxeo.casadoc.photoedit.label
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.EffectKind
 import net.maxeo.casadoc.video.Grade

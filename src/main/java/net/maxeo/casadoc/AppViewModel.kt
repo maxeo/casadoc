@@ -500,7 +500,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val ready = ReadyMaking(this)
     val photoEditor = PhotoEditor(this)
     val improving = Improving(this)
-    val cutouts = Cutouts(this)
+    val cutouts get() = app.cutouts
     val studio = VideoStudio(app)
     val videoEditor = VideoEditor(this)
     val projectImporting = ProjectImporting(this)

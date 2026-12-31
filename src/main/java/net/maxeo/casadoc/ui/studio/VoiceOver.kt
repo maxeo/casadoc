@@ -34,6 +34,12 @@ import net.maxeo.casadoc.video.VideoProjects
 import net.maxeo.casadoc.video.VoiceClock
 import net.maxeo.casadoc.video.VoiceTakes
 import java.io.File
+import net.maxeo.casadoc.studio.VideoCommands.FILE
+import net.maxeo.casadoc.studio.VideoCommands.AT
+import net.maxeo.casadoc.studio.VideoCommands.FROM
+import net.maxeo.casadoc.studio.VideoCommands.TO
+import net.maxeo.casadoc.studio.VideoCommands.INSTEAD
+import net.maxeo.casadoc.studio.VideoCommands
 
 /** La voce registrata guardando il montaggio: a che punto si è, e la registrazione in corso. Tutto sul thread principale. */
 @Stable
@@ -268,12 +274,14 @@ internal class VoiceOver(private val model: AppViewModel, private val s: EditorS
                 return@launch
             }
             val gone = SoundEdits.find(s.project, old)?.file
-            s.step(VoiceTakes.add(s.project, voice, old), old)
+            val before = s.project.sounds.mapTo(HashSet()) { it.id }
+            s.run(VideoCommands.addVoice(FILE of voice.file.path, AT of voice.at, FROM of voice.start, TO of voice.end, INSTEAD of old))
+            val added = s.project.sounds.find { it.id !in before }?.id
             // annullando non ci si torna più: il file di quella rifatta non serve a nessuno
             if (gone != null && s.history.run { past + now + future }.none { gone in it.files }) withContext(Dispatchers.IO) { model.studio.voices.discard(gone) }
             s.clear()
-            s.selectedSound = voice.id
-            take = voice.id
+            s.selectedSound = added
+            take = added
             notice = why
             end()
         }

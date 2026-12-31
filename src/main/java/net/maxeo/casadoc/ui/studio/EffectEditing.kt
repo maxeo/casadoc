@@ -29,6 +29,12 @@ import net.maxeo.casadoc.video.ZoneTimes
 import net.maxeo.casadoc.studio.ZonePictures
 import net.maxeo.casadoc.video.lookAt
 import java.io.File
+import net.maxeo.casadoc.studio.VideoCommands.OVER
+import net.maxeo.casadoc.studio.VideoCommands.FROM
+import net.maxeo.casadoc.studio.VideoCommands.TO
+import net.maxeo.casadoc.studio.VideoCommands.EFFECT
+import net.maxeo.casadoc.studio.VideoCommands.KIND
+import net.maxeo.casadoc.studio.VideoCommands
 
 /** Lo spazio degli effetti nell'editor: il tratto su cui lavora, l'effetto di cui si vedono i cursori e quello che si sta provando. */
 @Stable
@@ -138,7 +144,7 @@ internal class EffectEditing(private val session: EditorSession, private val pre
     fun choose(kind: EffectKind, first: Effect = EffectShapes.first(kind)) {
         val span = target ?: return
         settle(commit = true)
-        if (at(kind) == null) session.step(over.let { if (it == null) Edits.choose(session.project, span.first, span.last, first) else OverlayEdits.choose(session.project, it, span.first, span.last, first) })
+        if (at(kind) == null) session.run(VideoCommands.addEffect(OVER of over, FROM of span.first, TO of span.last, EFFECT of first))
         current = kind
     }
 
@@ -146,8 +152,7 @@ internal class EffectEditing(private val session: EditorSession, private val pre
     fun change(to: Effect) {
         val span = target ?: return
         settle(commit = true)
-        val next = session.project.with(to, span)
-        if (next != session.project) session.step(next)
+        session.run(VideoCommands.effect(OVER of over, FROM of span.first, TO of span.last, EFFECT of to))
         current = to.kind
     }
 
@@ -169,14 +174,14 @@ internal class EffectEditing(private val session: EditorSession, private val pre
         from = null
         val next = session.project.with(to, span)
         // la prova resta sul video finché l'anteprima non prende il progetto nuovo
-        if (commit && base?.clips == session.project.clips && base.overlays == session.project.overlays && next != session.project) session.step(next) else preview.dropAttempt()
+        if (commit && base?.clips == session.project.clips && base.overlays == session.project.overlays && next != session.project) session.run(VideoCommands.effect(OVER of over, FROM of span.first, TO of span.last, EFFECT of to)) else preview.dropAttempt()
     }
 
     fun remove() {
         val span = target ?: return
         val kind = current ?: return
         settle(commit = false)
-        session.step(over.let { if (it == null) Edits.removeEffect(session.project, span.first, span.last, kind) else OverlayEdits.removeEffect(session.project, it, span.first, span.last, kind) })
+        session.run(VideoCommands.removeEffect(OVER of over, FROM of span.first, TO of span.last, KIND of kind))
         current = null
     }
 

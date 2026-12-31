@@ -14,7 +14,8 @@ import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.PhotoEdits
 import net.maxeo.casadoc.video.Pose
 import net.maxeo.casadoc.video.poseOf
-import net.maxeo.casadoc.video.posed
+import net.maxeo.casadoc.studio.VideoCommands.PIECE
+import net.maxeo.casadoc.studio.VideoCommands
 
 /** «Modifica»: quello che si può fare al pezzo [id], di A o di un'altra traccia. Ogni novità è una riga. */
 @Composable
@@ -47,15 +48,15 @@ private fun FreezeRow(id: String, s: EditorSession, editor: VideoEditor, sources
     val inside = Edits.clipAt(s.project, s.position) == index
     SheetRow(Icons.Photo, stringResource(R.string.video_freeze), if (inside) null else stringResource(R.string.video_freeze_move)) {
         close()
-        if (inside) editor.freeze(s, sources)
+        if (inside) editor.freeze(s)
     }
 }
 
 /** Il foglio resta aperto: si può girare più volte, e ogni tocco è un passo da annullare. */
 @Composable
 private fun PoseRows(id: String, pose: Pose, s: EditorSession) {
-    SheetRow(Icons.Rotate, stringResource(R.string.studio_rotate), pose.turn.takeIf { it != 0 }?.let { "$it°" }) { s.step(s.project.posed(id, Pose::turned)) }
-    Switch(stringResource(R.string.studio_mirror), null, pose.mirror) { s.step(s.project.posed(id, Pose::mirrored)) }
+    SheetRow(Icons.Rotate, stringResource(R.string.studio_rotate), pose.turn.takeIf { it != 0 }?.let { "$it°" }) { s.run(VideoCommands.turn(PIECE of id)) }
+    Switch(stringResource(R.string.studio_mirror), null, pose.mirror) { s.run(VideoCommands.mirror(PIECE of id)) }
 }
 
 /** Solo per le foto: l'editor avanzato, e il ritorno a quella di partenza. */
@@ -67,6 +68,6 @@ private fun PhotoRows(photo: PhotoEdits.Piece, s: EditorSession, photos: PhotoEd
     }
     if (photo.made != null) SheetRow(Icons.Undo, stringResource(R.string.video_photo_original), null) {
         close()
-        photos.original(s, photo)
+        s.run(VideoCommands.photoOriginal(PIECE of photo.id))
     }
 }

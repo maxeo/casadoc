@@ -68,7 +68,9 @@ object ProjectJson {
 
     // ---------------------------------------------------------------- testi, forme e disegni
 
-    private fun made(m: Made) = JsonObject("place" to place(m.by), "art" to when (val a = m.art) {
+    private fun made(m: Made) = JsonObject("place" to place(m.by), "art" to art(m.art))
+
+    fun art(a: Art): JsonObject = when (a) {
         Ink -> JsonObject("kind" to JsonText("ink"))
         is Words -> JsonObject(
             "kind" to JsonText("words"), "text" to JsonText(a.text), "size" to number(a.size), "color" to number(a.color), "face" to JsonText(a.face.name), "bold" to only(a.bold), "italic" to only(a.italic), "align" to JsonText(a.align.name),
@@ -78,19 +80,20 @@ object ProjectJson {
             "kind" to JsonText("figure"), "figure" to JsonText(a.kind.name), "width" to number(a.width), "height" to number(a.height), "color" to number(a.color), "thick" to number(a.thick), "fill" to a.fill?.let(::number), "round" to number(a.round),
             "shadow" to only(a.shadow),
         )
-    })
+    }
 
-    private fun made(o: JsonObject): Made {
-        val a = o.obj("art") ?: throw JsonException("disegno")
+    private fun made(o: JsonObject) = Made(art(o.obj("art") ?: throw JsonException("disegno")), place(o))
+
+    fun art(a: JsonObject): Art {
         fun color(name: String) = (a[name] as? JsonNumber)?.double?.toInt()?.and(0xffffff)
         fun size(name: String, most: Float = 100_000f) = a.float(name, 0f).coerceIn(-most, most)
-        return Made(when (a["kind"].text) {
+        return when (a["kind"].text) {
             "ink" -> Ink
             "words" -> Words(a.string("text").take(5000), size("size").coerceAtLeast(1f), color("color") ?: 0, Face.entries.find { it.name == a["face"].text } ?: Face.PLAIN, a.flag("bold"), a.flag("italic"), Align.entries.find { it.name == a["align"].text } ?: Align.CENTER,
                 a.float("spacing", 1.1f).coerceIn(0.5f, 3f), a.float("outline", 0f).coerceIn(0f, 1f), color("outlineColor") ?: 0, a.flag("shadow"), color("back"))
             "figure" -> Figure(FigureKind.entries.find { it.name == a["figure"].text } ?: throw JsonException("forma"), size("width"), size("height"), color("color") ?: 0, size("thick", 10_000f).coerceAtLeast(0f), color("fill"), a.float("round", 0f).coerceIn(0f, 1f), a.flag("shadow"))
             else -> throw JsonException("disegno")
-        }, place(o))
+        }
     }
 
     // ---------------------------------------------------------------- regolazioni

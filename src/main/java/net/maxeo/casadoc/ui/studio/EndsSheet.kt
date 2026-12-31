@@ -11,14 +11,17 @@ import net.maxeo.casadoc.EditorSession
 import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.video.Fades
+import net.maxeo.casadoc.studio.VideoCommands.FADE_IN
+import net.maxeo.casadoc.studio.VideoCommands.FADE_OUT
+import net.maxeo.casadoc.studio.VideoCommands
 
 /** Come comincia e come finisce il video: dal nero e nel nero, immagine e audio. */
 @Composable
 internal fun EndsSheet(s: EditorSession) {
     Title(stringResource(R.string.video_ends))
     val detail = stringResource(R.string.video_ends_detail)
-    FadeRows(stringResource(R.string.video_fade_from_black), detail, s.project.fadeIn) { s.step(s.project.copy(fadeIn = it)) }
-    FadeRows(stringResource(R.string.video_fade_to_black), detail, s.project.fadeOut) { s.step(s.project.copy(fadeOut = it)) }
+    FadeRows(stringResource(R.string.video_fade_from_black), detail, s.project.fadeIn) { s.run(VideoCommands.ends(FADE_IN of it)) }
+    FadeRows(stringResource(R.string.video_fade_to_black), detail, s.project.fadeOut) { s.run(VideoCommands.ends(FADE_OUT of it)) }
 }
 
 /** Una dissolvenza: l'interruttore e, da accesa, quanto dura; [length] 0 è spenta. */

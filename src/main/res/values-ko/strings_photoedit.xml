@@ -98,6 +98,7 @@
     <string name="photoedit_width">너비</string>
     <string name="photoedit_height">높이</string>
     <string name="photoedit_size_limit">한 변은 최대 %1$s픽셀, 전체는 %2$s메가픽셀까지입니다.</string>
+    <string name="photoedit_frame_size">동영상의 프레임은 크기를 바꿀 수 없습니다.</string>
     <string name="photoedit_anchor">캔버스가 바뀔 때 이미지가 놓일 위치입니다.</string>
     <string name="photoedit_anchor_top_left">왼쪽 위</string>
     <string name="photoedit_anchor_top">위</string>

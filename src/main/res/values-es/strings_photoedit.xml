@@ -98,6 +98,7 @@
     <string name="photoedit_width">Anchura</string>
     <string name="photoedit_height">Altura</string>
     <string name="photoedit_size_limit">Como máximo %1$s píxeles por lado y %2$s megapíxeles.</string>
+    <string name="photoedit_frame_size">Un fotograma del vídeo conserva su tamaño.</string>
     <string name="photoedit_anchor">Dónde queda la imagen cuando cambia el lienzo.</string>
     <string name="photoedit_anchor_top_left">Arriba a la izquierda</string>
     <string name="photoedit_anchor_top">Arriba</string>

@@ -98,6 +98,7 @@
     <string name="photoedit_width">Larghezza</string>
     <string name="photoedit_height">Altezza</string>
     <string name="photoedit_size_limit">Al massimo %1$s punti per lato e %2$s megapixel.</string>
+    <string name="photoedit_frame_size">Un fotogramma del montaggio resta grande com\'è.</string>
     <string name="photoedit_anchor">Dove resta l\'immagine quando cambia la tela.</string>
     <string name="photoedit_anchor_top_left">In alto a sinistra</string>
     <string name="photoedit_anchor_top">In alto</string>

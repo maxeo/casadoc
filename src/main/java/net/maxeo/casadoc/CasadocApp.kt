@@ -100,6 +100,9 @@ class CasadocApp : Application() {
     /** Il modello per scontornare le foto, e il suo scaricamento. */
     val cutout by lazy { CutoutDownload(noBackupFilesDir) { fetch -> (files.state.value == null).also { files.start(UiText(R.string.cutout_downloading), block = fetch) } } }
 
+    /** I soggetti scontornati, nelle foto aperte. */
+    val cutouts by lazy { Cutouts(this) }
+
     /** I file aperti di recente. */
     lateinit var recents: RecentFiles
         private set
