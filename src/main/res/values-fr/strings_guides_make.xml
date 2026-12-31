@@ -1,0 +1,69 @@
+<resources>
+    <string name="guide_cutout">Détourer une photo</string>
+    <string name="guide_cutout_detail">Retirer l\'arrière-plan d\'un geste</string>
+    <string name="guide_cutout_1">Ouvrez la photo avec «\u00A0%1$s\u00A0», faites glisser les boutons du bas et appuyez sur %2$s.</string>
+    <string name="guide_cutout_2">Appuyez sur ce que vous voulez garder.</string>
+    <string name="guide_cutout_3">Dans «\u00A0%1$s\u00A0», choisissez ce qui va derrière\u00A0: ici, %2$s.</string>
+    <string name="guide_cutout_4">Appuyez sur %1$s.</string>
+    <string name="guide_cutout_5">Choisissez le format et appuyez sur %1$s.</string>
+    <string name="guide_cutout_end">C\'est fait\u00A0: la photo d\'origine n\'a pas changé. La première fois, CasaDoc demande à télécharger un fichier\u00A0; ensuite, tout fonctionne sans connexion et la photo ne quitte jamais le téléphone.</string>
+
+    <string name="guide_hidedata">Masquer les données d\'une photo</string>
+    <string name="guide_hidedata_detail">Numéros, e-mails et visages, avant de l\'envoyer</string>
+    <string name="guide_hidedata_1">Ouvrez la photo et appuyez sur les trois points, %1$s.</string>
+    <string name="guide_hidedata_2">Appuyez sur %1$s\u00A0: CasaDoc cherche les données et les visages, et les couvre.</string>
+    <string name="guide_hidedata_3">Appuyez sur un nom pour le laisser visible\u00A0: ici, %1$s.</string>
+    <string name="guide_hidedata_4">S\'il manque quelque chose, appuyez sur %1$s.</string>
+    <string name="guide_hidedata_5">Passez un doigt sur ce que vous voulez couvrir.</string>
+    <string name="guide_hidedata_6">Appuyez sur %1$s.</string>
+    <string name="guide_hidedata_7">Lisez l\'avertissement, puis appuyez sur %1$s.</string>
+    <string name="guide_hidedata_end">C\'est fait\u00A0: dans la copie, les données sont couvertes. Regardez-la bien avant de l\'envoyer\u00A0: quelque chose a pu échapper.</string>
+
+    <string name="guide_collage">Faire un collage</string>
+    <string name="guide_collage_detail">De 2 à 9 photos en une seule image</string>
+    <string name="guide_collage_1">Dans %1$s, maintenez une photo appuyée.</string>
+    <string name="guide_collage_2">Appuyez sur une autre.</string>
+    <string name="guide_collage_3">Et encore une\u00A0: vous pouvez aller jusqu\'à 9.</string>
+    <string name="guide_collage_4">Appuyez sur les trois points, %1$s.</string>
+    <string name="guide_collage_5">Appuyez sur %1$s.</string>
+    <string name="guide_collage_6">Dans «\u00A0%1$s\u00A0», choisissez la disposition.</string>
+    <string name="guide_collage_7">Faites glisser une photo pour choisir la partie visible.</string>
+    <string name="guide_collage_8">Appuyez sur %1$s.</string>
+    <string name="guide_collage_end">C\'est fait\u00A0: le collage est une nouvelle image, et vos photos restent telles quelles. Pour ajouter du texte et des filtres, il y a «\u00A0%1$s\u00A0».</string>
+
+    <string name="guide_readyvideo">Créer une vidéo avec vos photos</string>
+    <string name="guide_readyvideo_detail">Avec votre musique, prête en un instant</string>
+    <string name="guide_readyvideo_1">Dans %1$s, maintenez une photo appuyée.</string>
+    <string name="guide_readyvideo_2">Appuyez sur les autres, vidéos comprises.</string>
+    <string name="guide_readyvideo_3">Appuyez sur les trois points, %1$s.</string>
+    <string name="guide_readyvideo_4">Appuyez sur %1$s\u00A0: CasaDoc fait le montage et le lance aussitôt.</string>
+    <string name="guide_readyvideo_5">Pour la musique, appuyez sur %1$s.</string>
+    <string name="guide_readyvideo_6">Choisissez la chanson\u00A0: les coupes suivent le rythme.</string>
+    <string name="guide_readyvideo_7">Pas convaincu\u00A0? Appuyez sur %1$s pour une autre version.</string>
+    <string name="guide_readyvideo_8">Quand elle vous plaît, appuyez sur %1$s.</string>
+    <string name="guide_readyvideo_end">C\'est fait\u00A0: c\'est un projet que vous pouvez encore modifier. Pour obtenir la vidéo, appuyez sur %1$s.</string>
+
+    <string name="guide_studio">Monter une vidéo</string>
+    <string name="guide_studio_detail">Retirer la partie inutile</string>
+    <string name="guide_studio_1">Dans %1$s, sous «\u00A0%2$s\u00A0», appuyez sur %3$s.</string>
+    <string name="guide_studio_2">Appuyez sur %1$s.</string>
+    <string name="guide_studio_3">Choisissez la vidéo.</string>
+    <string name="guide_studio_4">Faites glisser la bande jusqu\'à l\'endroit à couper.</string>
+    <string name="guide_studio_5">Appuyez sur %1$s.</string>
+    <string name="guide_studio_6">Appuyez sur le morceau inutile.</string>
+    <string name="guide_studio_7">Appuyez sur %1$s.</string>
+    <string name="guide_studio_8">Appuyez sur %1$s et choisissez la qualité.</string>
+    <string name="guide_studio_end">C\'est fait\u00A0: la vidéo d\'origine n\'a pas changé, et le projet reste enregistré pour le rouvrir.</string>
+
+    <string name="guide_vault">Créer le coffre-fort</string>
+    <string name="guide_vault_detail">Un dossier fermé à clé pour vos documents privés</string>
+    <string name="guide_vault_1">Dans %1$s, appuyez sur %2$s.</string>
+    <string name="guide_vault_2">Lisez comment il fonctionne, puis appuyez sur %1$s.</string>
+    <string name="guide_vault_3">Choisissez la protection\u00A0: «\u00A0%1$s\u00A0» convient à presque tout le monde. Puis appuyez sur %2$s.</string>
+    <string name="guide_vault_4">Appuyez sur %1$s\u00A0: c\'est votre clé de secours.</string>
+    <string name="guide_vault_5">Notez-le ou imprimez-le, et gardez-le loin du téléphone. Puis appuyez sur %1$s.</string>
+    <string name="guide_vault_6">Pour vérifier, saisissez le groupe demandé.</string>
+    <string name="guide_vault_7">Saisissez aussi le second.</string>
+    <string name="guide_vault_8">Appuyez sur %1$s.</string>
+    <string name="guide_vault_end">C\'est fait. Pour y mettre un document, ouvrez son menu et appuyez sur «\u00A0%1$s\u00A0». Si vous perdez le téléphone, seul le code le rouvre\u00A0: gardez-le bien.</string>
+</resources>

@@ -184,8 +184,8 @@ show a recorded visit, `tools/casadoc.mjs` creates and checks `.casadoc` files.
 
 Rules that hold everywhere:
 
-- **Network only for the user's connections.** Only the code in `cloud/` opens connections, and only to servers the user has added; the one
-  exception is `samplefiles/`, which downloads from GitHub the sample files and the model for cutting out photos, each only when the user asks
+- **Network only for the user's connections.** Only the code in `cloud/` opens connections, and only to servers the user has added; the
+  exceptions are `updates/`, which once a day, unless turned off, asks the Play Store or GitHub whether there is a new version, and `samplefiles/`, which downloads from GitHub the sample files and the model for cutting out photos, each only when the user asks
   for it. Nothing of the photo is sent. Only `web/` accepts connections: from the local network, while the user keeps “From your computer” on.
   The APK's
   permissions must be exactly those in `.github/permissions.txt`: the workflows check it, so a library cannot slip one in.

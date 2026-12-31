@@ -25,6 +25,7 @@ import net.maxeo.casadoc.photoedit.PixelRef
 import net.maxeo.casadoc.photoedit.PixelStore
 import net.maxeo.casadoc.photoedit.ProjectJson
 import net.maxeo.casadoc.photoedit.STILL
+import net.maxeo.casadoc.photoedit.Tags
 import net.maxeo.casadoc.retouch.Affine
 import java.io.File
 import java.io.IOException
@@ -162,7 +163,7 @@ class PsdOpener(private val file: File, private val store: PixelStore, private v
         if (r.blocks.keys.any { it in EFFECTS }) lost += Lost.EFFECTS
         val blend = Blend.of(key) ?: Blend.NORMAL.also { lost += Lost.BLENDING }
         val locks = r.blocks["lspf"]?.takeIf { it.size >= 4 }?.let { f.s32(it.at) } ?: 0
-        return Layer(Edits.newId(), r.name, content, r.opacity, blend, !r.hidden, locks < 0 || locks and 6 == 6, r.clipped, mask(r), r.fill)
+        return Layer(Edits.newId(), r.name, content, r.opacity, blend, !r.hidden, locks < 0 || locks and 6 == 6, r.clipped, mask(r), r.fill, r.blocks["lclr"]?.takeIf { it.size >= 2 }?.let { Tags.known(f.u16(it.at)) } ?: 0)
     }
 
     private fun content(r: Record): Content? {

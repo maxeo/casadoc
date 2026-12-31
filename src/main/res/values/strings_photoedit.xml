@@ -17,6 +17,17 @@
     <string name="photoedit_layer_as_it_was">How it looked</string>
     <string name="photoedit_layer_menu">Options for %1$s</string>
     <string name="photoedit_add_photo">Add photo</string>
+    <string name="photoedit_add_empty">Empty layer</string>
+    <string name="photoedit_layers_hold">Touch and hold one to select several.</string>
+    <string name="photoedit_pick_more">Select several</string>
+    <string name="photoedit_make_group">Group</string>
+    <string name="photoedit_tag">Color in the list</string>
+    <string name="photoedit_ungroup">Ungroup</string>
+    <string name="photoedit_into_group">Move into “%1$s”</string>
+    <string name="photoedit_out_of_group">Move out of the group</string>
+    <string name="photoedit_merge_picked">Merge</string>
+    <string name="photoedit_not_together">Only layers right next to each other can be put together.</string>
+    <string name="photoedit_not_merged">To merge them they must all be visible, with a picture at the bottom.</string>
     <string name="photoedit_take_photo">Take a photo</string>
     <string name="photoedit_group">Group</string>
     <string name="photoedit_adjustment">Adjustment</string>

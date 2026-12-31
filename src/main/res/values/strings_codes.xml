@@ -26,6 +26,7 @@
     <string name="codes_product">Product</string>
     <string name="codes_copy_password">Copy password</string>
     <string name="codes_wifi_settings">Open Wi-Fi settings</string>
+    <string name="codes_wifi_where">Android doesn’t show apps your saved networks. In your phone’s settings, open the network and tap Share: the password is usually there.</string>
     <string name="codes_add_contact">Add to contacts</string>
     <string name="codes_add_event">Add to calendar</string>
     <string name="codes_write_email">Write the email</string>
@@ -38,12 +39,15 @@
     <string name="codes_place">Place</string>
     <string name="codes_start">Starts</string>
     <string name="codes_end">Ends</string>
-    <string name="codes_make_text">Text or link</string>
-    <string name="codes_type">Type of code</string>
+    <string name="codes_make_text">Text</string>
+    <string name="codes_square">2D codes</string>
+    <string name="codes_bars">Barcodes (1D)</string>
     <string name="codes_open_network">Network without a password</string>
     <string name="codes_hidden_network">Hidden network</string>
     <string name="codes_number">Product number</string>
-    <string name="codes_number_hint">With or without the last digit</string>
+    <string name="codes_number_hint">%1$s: %2$d digits, the last one is optional</string>
+    <string name="codes_caption">Show the content under the bars</string>
+    <string name="codes_pick_contact">Choose from contacts</string>
     <string name="codes_check_digit">The last digit should be %1$d.</string>
     <string name="codes_fill">Fill in the fields: the code appears here.</string>
     <string name="codes_too_long">It’s too long for a code.</string>

@@ -1,0 +1,31 @@
+<resources>
+    <string name="guide_readcode">Ler um código QR ou de barras</string>
+    <string name="guide_readcode_detail">Com a câmera ou a partir de uma foto</string>
+    <string name="guide_readcode_1">Em %1$s, toque em %2$s.</string>
+    <string name="guide_readcode_2">Aponte para o código: ele é lido sozinho. Se estiver longe, amplie com o controle deslizante.</string>
+    <string name="guide_readcode_3">Você vê na hora o que está escrito. %1$s leva você à página, %2$s guarda para depois.</string>
+    <string name="guide_readcode_4">Para outro código, toque em %1$s.</string>
+    <string name="guide_readcode_5">Se o código estiver em uma foto, toque em %1$s.</string>
+    <string name="guide_readcode_6">Escolha a foto: aqui é o código de uma rede Wi-Fi.</string>
+    <string name="guide_readcode_end">Pronto: a senha é copiada com um toque. O CasaDoc nunca abre nada sozinho: você decide.</string>
+
+    <string name="guide_barcode">Criar um código de barras</string>
+    <string name="guide_barcode_detail">Com o número embaixo, pronto para imprimir</string>
+    <string name="guide_barcode_1">Em %1$s, toque em %2$s.</string>
+    <string name="guide_barcode_2">Escolha o tipo de código: para produtos, geralmente é EAN-13.</string>
+    <string name="guide_barcode_3">Digite o número: o CasaDoc acrescenta o último dígito.</string>
+    <string name="guide_barcode_4">Role para baixo: o código está pronto, com o número embaixo.</string>
+    <string name="guide_barcode_5">Se não quiser o número, desative “%1$s”.</string>
+    <string name="guide_barcode_6">Toque em %1$s e escolha onde colocá-lo.</string>
+    <string name="guide_barcode_end">Pronto: você também pode compartilhar, imprimir ou colocar em uma nota.</string>
+
+    <string name="guide_wificode">Passar o Wi-Fi com um código QR</string>
+    <string name="guide_wificode_detail">Os convidados se conectam sem digitar a senha</string>
+    <string name="guide_wificode_1">Em %1$s, toque em %2$s.</string>
+    <string name="guide_wificode_2">Toque em %1$s.</string>
+    <string name="guide_wificode_3">Digite o nome da rede, igual ao que aparece no celular.</string>
+    <string name="guide_wificode_4">Digite a senha.</string>
+    <string name="guide_wificode_5">Role para baixo: o código QR está pronto.</string>
+    <string name="guide_wificode_6">Toque em %1$s para guardá-lo, ou em %2$s para pendurá-lo em casa.</string>
+    <string name="guide_wificode_end">Pronto: quem apontar a câmera pode se conectar. A senha está no código: dê só a quem você quer na sua rede.</string>
+</resources>

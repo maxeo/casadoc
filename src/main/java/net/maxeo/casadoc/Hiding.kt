@@ -68,6 +68,9 @@ class HidingPhoto(val photo: HidePhoto, val target: RetouchTarget?, val vault: V
 
     /** Il riquadro fatto a mano che si sta correggendo. */
     var selected by mutableStateOf<Int?>(null)
+
+    /** Si è chiesto un riquadro nuovo: il prossimo dito lo disegna. Se no, un dito sposta un riquadro o la foto. */
+    var adding by mutableStateOf(false)
     internal var looking: Job? = null
     private var next = 0
 
@@ -89,7 +92,10 @@ class HidingPhoto(val photo: HidePhoto, val target: RetouchTarget?, val vault: V
     }
 
     /** Tutte le zone da coprire adesso. */
-    val zones get() = found.filter { it.id !in now.shown }.flatMap { it.zones } + now.drawn.map { zone(it.box) }
+    val zones get() = zones(null)
+
+    /** Le stesse mentre il dito sposta il riquadro [moving]. */
+    fun zones(moving: DrawnBox?) = found.filter { it.id !in now.shown }.flatMap { it.zones } + now.drawn.map { zone(if (it.id == moving?.id) moving.box else it.box) }
 
     fun step(next: HideChoices) {
         steps = steps.add(next)
@@ -101,6 +107,7 @@ class HidingPhoto(val photo: HidePhoto, val target: RetouchTarget?, val vault: V
         val d = DrawnBox(next++, inside(box))
         step(now.copy(drawn = now.drawn + d))
         selected = d.id
+        adding = false
     }
 
     fun change(id: Int, box: Box) = step(now.copy(drawn = now.drawn.map { if (it.id == id) it.copy(box = inside(box)) else it }))
@@ -115,7 +122,7 @@ class HidingPhoto(val photo: HidePhoto, val target: RetouchTarget?, val vault: V
     }
 
     /** Dentro la foto, e mai più piccolo di un punto. */
-    private fun inside(b: Box): Box {
+    internal fun inside(b: Box): Box {
         val (w, h) = b.width.coerceIn(1.0, photo.width.toDouble()) to b.height.coerceIn(1.0, photo.height.toDouble())
         val (l, t) = b.left.coerceIn(0.0, photo.width - w) to b.top.coerceIn(0.0, photo.height - h)
         return Box(l, t, l + w, t + h)

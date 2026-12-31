@@ -23,8 +23,11 @@ enum class Blend(val key: String) {
 
 /** I punti di un livello o di una maschera: il file [name] nella cartella della bozza (vedi [PixelFile]). [clear]: ha punti trasparenti. */
 data class PixelRef(val name: String, val width: Int, val height: Int, val clear: Boolean = true) {
-    /** I punti di quelli che vivono solo in memoria (vedi [PixelStore.loose]): ci sono finché qualcuno usa questo. */
-    internal var held: Any? = null
+    /**
+     * I punti di quelli che vivono solo in memoria (vedi [PixelStore.loose]): ci sono finché qualcuno usa questo. Si leggono da qui: un campo che nessuno legge R8 lo
+     * toglie, e nella versione pubblicata i punti sparivano mentre li si disegnava.
+     */
+    internal var held: LoosePixels? = null
 
     val box get() = Box(0.0, 0.0, width.toDouble(), height.toDouble())
 }
@@ -52,6 +55,8 @@ data class Layer(
     val clipped: Boolean = false, val mask: Mask? = null,
     /** Il riempimento, che gli altri programmi tengono a parte: vedi [Blend.filled]. Qui si conserva, non si cambia. */
     val fill: Float = 1f,
+    /** Il colore che lo segna nell'elenco, coi numeri dei PSD ([Tags]); 0: nessuno. Nell'immagine non si vede. */
+    val tag: Int = 0,
 ) {
     /** Quanto copre in tutto, dove le due cose non si possono dire separate. */
     val cover get() = opacity * fill
@@ -73,6 +78,17 @@ data class Layer(
         is Group -> content.copy(layers = content.layers.map { it.moved(by) })
         else -> content
     }, mask = mask?.copy(place = mask.place.then(by)))
+}
+
+/** I colori con cui si segnano i livelli nell'elenco, nell'ordine dei PSD dal numero 1. */
+object Tags {
+    private val COLORS = listOf(0xe5534b, 0xf0883e, 0xe3b341, 0x57ab5a, 0x539bf5, 0x986ee2, 0x909dab, 0x4cc3a5, 0x5c6bc0, 0xd6409f, 0xf062b8)
+
+    /** Quelli che ci sono in ogni versione di Photoshop: si propongono questi, gli altri si conservano. */
+    const val OFFERED = 7
+
+    fun known(tag: Int) = if (tag in 1..COLORS.size) tag else 0
+    fun color(tag: Int): Int? = COLORS.getOrNull(tag - 1)
 }
 
 /** Un'immagine a livelli, dal più basso. Non si cambia mai: ogni modifica ne fa un'altra, e i punti stanno in file che non cambiano nemmeno loro. */

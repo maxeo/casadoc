@@ -96,6 +96,16 @@ class PsdFilesTest {
         assertEquals(whole.project.layers.size, whole.checked(store, drawing, "Com'era").project.layers.size)
     }
 
+    @Test fun `le righe sottili di una piantina non sembrano un'immagine diversa`() {
+        val (w, h) = 1501 to 1099
+        val lines = picture(w, h) { x, y -> if (x % 5 == 0 || y % 7 == 0) color(0, 0, 0) else color(255, 255, 255) }
+        val p = PhotoProject(w, h, listOf(Layer("a", "Piantina", Picture(lines))))
+        assertEquals(p, Opened(p, emptySet(), picture(w, h) { x, y -> if (x % 5 == 0 || y % 7 == 0) color(0, 0, 0) else color(255, 255, 255) }).checked(store, drawing, "Com'era").project)
+        // una parte che manca davvero si dice ancora
+        val other = Opened(p, emptySet(), picture(w, h) { x, y -> if (x < 300 && y < 300) color(200, 0, 0) else if (x % 5 == 0 || y % 7 == 0) color(0, 0, 0) else color(255, 255, 255) }).checked(store, drawing, "Com'era")
+        assertEquals(setOf(Lost.LOOK), other.lost)
+    }
+
     // ---------------------------------------------------------------- i nostri
 
     private fun picture(w: Int, h: Int, color: (Int, Int) -> Int) = store.create(w, h, IntArray(w * h) { color(it % w, it / w) })
@@ -243,6 +253,18 @@ class PsdFilesTest {
         val d = a.indices.map { apart(a[it], b[it]) }
         // dove Luce vivida e Miscela dura saltano da un colore all'altro un arrotondamento basta a cambiare punto
         assertTrue("${d.average()}", d.count { it > 2 } < 8 && d.average() < 0.6)
+    }
+
+    @Test fun `il colore nell'elenco si conserva, anche per gli altri programmi`() {
+        val picture = Picture(store.create(8, 8, IntArray(64) { -1 }))
+        val p = PhotoProject(8, 8, listOf(Layer("a", "a", picture), Layer("g", "g", Group(listOf(Layer("b", "b", picture, tag = 11))), tag = 5)))
+        val file = written(p, "colori.psd")
+        fun tags(o: Opened) = o.project.all.associate { it.name to it.tag }
+        val all = mapOf("a" to 0, "b" to 11, "g" to 5)
+        assertEquals(all, tags(PsdOpener(file, store).open()))
+        // senza i nostri dati in fondo restano quelli dei livelli
+        RandomAccessFile(file, "rw").use { it.setLength(it.length() - 1) }
+        assertEquals(all, tags(PsdOpener(file, store).open()))
     }
 
     @Test fun `opacità e riempimento si riscrivono come stavano`() {

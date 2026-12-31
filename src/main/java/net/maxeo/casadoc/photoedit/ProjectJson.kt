@@ -31,7 +31,7 @@ object ProjectJson {
 
     private fun layer(l: Layer): JsonObject = JsonObject(
         "id" to JsonText(l.id), "name" to JsonText(l.name), "opacity" to number(l.opacity).takeIf { l.opacity != 1f }, "fill" to number(l.fill).takeIf { l.fill != 1f }, "blend" to JsonText(l.blend.name).takeIf { l.blend != Blend.NORMAL },
-        "hidden" to only(!l.visible), "locked" to only(l.locked), "clipped" to only(l.clipped),
+        "hidden" to only(!l.visible), "locked" to only(l.locked), "clipped" to only(l.clipped), "tag" to number(l.tag).takeIf { l.tag != 0 },
         "mask" to l.mask?.let(::mask),
         "picture" to (l.content as? Picture)?.let { JsonObject("pixels" to pixels(it.pixels), "place" to place(it.place), "made" to it.made?.let(::made)) },
         "group" to (l.content as? Group)?.let { g -> JsonObject("through" to JsonBool(g.through), "layers" to JsonArray(g.layers.map(::layer))) },
@@ -42,7 +42,7 @@ object ProjectJson {
         val content = o.obj("picture")?.let { Picture(pixels(it), place(it), it.obj("made")?.let(::made)) } ?: o.obj("group")?.let { g -> Group(g.list("layers").map(::layer), g.flag("through")) }
             ?: o.obj("adjust")?.let { Adjust(adjustment(it)) } ?: throw JsonException("livello")
         return Layer(o.string("id"), o.string("name"), content, o.float("opacity", 1f).coerceIn(0f, 1f), o["blend"].text?.let { b -> Blend.entries.find { it.name == b } } ?: Blend.NORMAL,
-            !o.flag("hidden"), o.flag("locked"), o.flag("clipped"), o.obj("mask")?.let(::mask), o.float("fill", 1f).coerceIn(0f, 1f))
+            !o.flag("hidden"), o.flag("locked"), o.flag("clipped"), o.obj("mask")?.let(::mask), o.float("fill", 1f).coerceIn(0f, 1f), Tags.known((o["tag"] as? JsonNumber)?.raw?.toIntOrNull() ?: 0))
     }
 
     private fun mask(m: Mask) = JsonObject("pixels" to pixels(m.pixels), "place" to place(m.place), "outside" to number(m.outside), "off" to only(!m.on))

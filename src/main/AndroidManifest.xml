@@ -189,6 +189,12 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- una volta al giorno, se c'è una versione nuova (updates) -->
+        <service
+            android:name=".updates.UpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- i widget della schermata iniziale: li chiama solo Android, che può anche se non sono «exported»; le altre app no -->
         <receiver
             android:name=".widget.RecordWidget"

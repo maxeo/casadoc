@@ -16,7 +16,8 @@
     <string name="hide_tax_code">Código fiscal italiano</string>
     <string name="hide_face">Cara</string>
     <string name="hide_drawn">Recuadro</string>
-    <string name="hide_hint">Toca un recuadro para tapar o mostrar lo que hay debajo. Arrastra un dedo para hacer otro, usa dos para ampliar.</string>
+    <string name="hide_hint">Toca un recuadro para tapar o mostrar lo que hay debajo. Arrastra un recuadro añadido por ti para moverlo, o arrastra en otro sitio para mover la foto. Usa dos dedos para ampliar.</string>
+    <string name="hide_draw">Pasa un dedo por encima de lo que quieres tapar.</string>
     <string name="hide_add">Añadir un recuadro</string>
     <string name="hide_smaller">Más pequeño</string>
     <string name="hide_bigger">Más grande</string>

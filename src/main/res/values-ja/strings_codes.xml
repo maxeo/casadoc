@@ -26,6 +26,7 @@
     <string name="codes_product">商品</string>
     <string name="codes_copy_password">パスワードをコピー</string>
     <string name="codes_wifi_settings">Wi-Fiの設定を開く</string>
+    <string name="codes_wifi_where">Androidは保存済みのネットワークをアプリに公開しません。スマートフォンの設定でネットワークを開き「共有」をタップすると、通常はパスワードが表示されます。</string>
     <string name="codes_add_contact">連絡先に追加</string>
     <string name="codes_add_event">カレンダーに追加</string>
     <string name="codes_write_email">メールを書く</string>
@@ -38,12 +39,15 @@
     <string name="codes_place">場所</string>
     <string name="codes_start">開始</string>
     <string name="codes_end">終了</string>
-    <string name="codes_make_text">テキストまたはリンク</string>
-    <string name="codes_type">コードの種類</string>
+    <string name="codes_make_text">テキスト</string>
+    <string name="codes_square">2次元コード</string>
+    <string name="codes_bars">バーコード（1次元）</string>
     <string name="codes_open_network">パスワードなしのネットワーク</string>
     <string name="codes_hidden_network">非公開ネットワーク</string>
     <string name="codes_number">商品番号</string>
-    <string name="codes_number_hint">最後の数字はあってもなくてもかまいません</string>
+    <string name="codes_number_hint">%1$s：%2$d桁（最後の数字は省略できます）</string>
+    <string name="codes_caption">バーの下に内容を表示</string>
+    <string name="codes_pick_contact">連絡先から選択</string>
     <string name="codes_check_digit">最後の数字は %1$d のはずです。</string>
     <string name="codes_fill">項目を入力すると、ここにコードが表示されます。</string>
     <string name="codes_too_long">長すぎてコードに入りません。</string>

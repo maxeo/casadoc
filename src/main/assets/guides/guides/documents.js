@@ -31,4 +31,15 @@
     tap(T('wait5'), 'wait', 5, { names: [k => k.n('lock_wait_minutes', 5)] }),
     tap(T('finger'), 'finger'),
   ] });
+
+  guide('vault', { topic: 'documents', screen: 'vault', icon: 'Safe', endNames: ['vault_items_move_in'], steps: [
+    tap(T('vault'), 'vault', null, { names: ['common_documents', 'vault_title'] }),
+    tap(T('level'), 'level', null, { names: ['vault_next'] }),
+    tap(T('reserve'), 'reserve', null, { names: ['vault_level_recommended', 'vault_next'] }),
+    tap(T('show'), 'show', null, { names: ['vault_code_create'] }),
+    tap(T('check'), 'check', null, { names: ['vault_show_kept'] }),
+    type(T('g0'), 'g0', () => CasaGuides.vault.groups[0]),
+    type(T('g1'), 'g1', () => CasaGuides.vault.groups[1]),
+    tap(T('verify'), 'verify', null, { names: ['vault_check'] }),
+  ] });
 })();

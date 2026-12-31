@@ -26,6 +26,7 @@
     <string name="codes_product">Prodotto</string>
     <string name="codes_copy_password">Copia la password</string>
     <string name="codes_wifi_settings">Apri le impostazioni Wi-Fi</string>
+    <string name="codes_wifi_where">Android non mostra alle app le reti salvate. Nelle impostazioni del telefono apri la rete e tocca Condividi: di solito la password è lì.</string>
     <string name="codes_add_contact">Aggiungi ai contatti</string>
     <string name="codes_add_event">Aggiungi al calendario</string>
     <string name="codes_write_email">Scrivi l’email</string>
@@ -38,12 +39,15 @@
     <string name="codes_place">Luogo</string>
     <string name="codes_start">Inizio</string>
     <string name="codes_end">Fine</string>
-    <string name="codes_make_text">Testo o collegamento</string>
-    <string name="codes_type">Tipo di codice</string>
+    <string name="codes_make_text">Testo</string>
+    <string name="codes_square">Codici 2D</string>
+    <string name="codes_bars">Codici a barre (1D)</string>
     <string name="codes_open_network">Rete senza password</string>
     <string name="codes_hidden_network">Rete nascosta</string>
     <string name="codes_number">Numero del prodotto</string>
-    <string name="codes_number_hint">Con o senza l’ultima cifra</string>
+    <string name="codes_number_hint">%1$s: %2$d cifre, l’ultima si può omettere</string>
+    <string name="codes_caption">Scrivi il contenuto sotto le barre</string>
+    <string name="codes_pick_contact">Scegli dai contatti</string>
     <string name="codes_check_digit">L’ultima cifra dovrebbe essere %1$d.</string>
     <string name="codes_fill">Compila i campi: il codice compare qui.</string>
     <string name="codes_too_long">È troppo lungo per un codice.</string>

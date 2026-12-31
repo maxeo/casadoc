@@ -26,6 +26,7 @@
     <string name="codes_product">商品</string>
     <string name="codes_copy_password">复制密码</string>
     <string name="codes_wifi_settings">打开 Wi-Fi 设置</string>
+    <string name="codes_wifi_where">Android 不会向应用显示已保存的网络。在手机设置中打开该网络并点按“分享”，通常可以看到密码。</string>
     <string name="codes_add_contact">添加到通讯录</string>
     <string name="codes_add_event">添加到日历</string>
     <string name="codes_write_email">写邮件</string>
@@ -38,12 +39,15 @@
     <string name="codes_place">地点</string>
     <string name="codes_start">开始</string>
     <string name="codes_end">结束</string>
-    <string name="codes_make_text">文字或链接</string>
-    <string name="codes_type">条码类型</string>
+    <string name="codes_make_text">文字</string>
+    <string name="codes_square">二维码（2D）</string>
+    <string name="codes_bars">条形码（1D）</string>
     <string name="codes_open_network">无密码网络</string>
     <string name="codes_hidden_network">隐藏网络</string>
     <string name="codes_number">商品编号</string>
-    <string name="codes_number_hint">可带或不带最后一位</string>
+    <string name="codes_number_hint">%1$s：%2$d 位数字，最后一位可省略</string>
+    <string name="codes_caption">在条码下方显示内容</string>
+    <string name="codes_pick_contact">从联系人中选择</string>
     <string name="codes_check_digit">最后一位应该是 %1$d。</string>
     <string name="codes_fill">填写内容后，条码会显示在这里。</string>
     <string name="codes_too_long">内容太长，条码装不下。</string>

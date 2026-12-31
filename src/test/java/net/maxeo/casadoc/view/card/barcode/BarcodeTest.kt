@@ -37,11 +37,11 @@ class BarcodeTest {
         return MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(Picture(rows))), hints).text
     }
 
-    private fun check(code: Barcode, format: BarcodeFormat, lengths: Iterable<Int>, pure: Boolean = false) {
+    private fun check(code: Barcode, format: BarcodeFormat, lengths: Iterable<Int>, pure: Boolean = false, scale: Int = 3) {
         val random = Random(3)
         for (n in lengths) {
             val text = String(CharArray(n) { (32 + random.nextInt(95)).toChar() })
-            val seen = runCatching { read(code, format, text.toByteArray(Charsets.ISO_8859_1), pure = pure) }.getOrElse { "$it" }
+            val seen = runCatching { read(code, format, text.toByteArray(Charsets.ISO_8859_1), scale, pure) }.getOrElse { "$it" }
             assertEquals("$code di $n caratteri", text, seen)
         }
     }
@@ -72,7 +72,11 @@ class BarcodeTest {
         for (x in listOf("12", "123", "1234", "12345", "AB123456CD", "0012345678905", "A1234567", "99999999Z")) assertEquals(x, read(Barcode.CODE128, BarcodeFormat.CODE_128, x.toByteArray()))
     }
 
+    // coi quadretti di tre punti ZXing non sempre trova i più piccoli
+    @Test fun dataMatrix() = check(Barcode.DATA_MATRIX, BarcodeFormat.DATA_MATRIX, listOf(1, 2, 3, 5, 8, 13, 20, 33, 50, 80, 130, 200, 400, 800, 1200), scale = 8)
+
     @Test fun tooMuch() {
+        assertNull(Barcode.DATA_MATRIX.svg(ByteArray(4000) { 65 }))
         assertNull(Barcode.QR.svg(ByteArray(2332)))
         assertNull(Barcode.AZTEC.svg(ByteArray(4000)))
         assertNull(Barcode.PDF417.svg(ByteArray(3000)))

@@ -17,13 +17,15 @@ class CodeReaderTest {
     @Test fun ogniCodiceCreatoSiRilegge() {
         val accents = "Perché è così: «città», à la carte, Ünïcödé — 10 €"
         for (text in listOf("Ciao", "https://example.com/a?b=1&c=%20#d", accents, "Emoji 🏠📄👨‍👩‍👧 日本語", "Riga uno\nRiga due", "Lorem ipsum ".repeat(40))) back(Barcode.QR, text)
-        for (code in listOf(Barcode.AZTEC, Barcode.PDF417)) for (text in listOf("Ciao", "Perché è così: città, à la carte, Ünïcödé", "Lorem ipsum ".repeat(30))) back(code, text)
+        for (code in listOf(Barcode.AZTEC, Barcode.PDF417, Barcode.DATA_MATRIX)) for (text in listOf("Ciao", "Perché è così: città, à la carte, Ünïcödé", "Lorem ipsum ".repeat(30))) back(code, text)
         back(Barcode.CODE128, "CasaDoc-2026 / abc")
         back(Barcode.CODE39, "CASADOC-39 $/+%.")
         back(Barcode.EAN13, "4006381333931")
         back(Barcode.EAN13, "5901234123457")
         back(Barcode.EAN8, "96385074")
         back(Barcode.UPCA, "036000291452")
+        for (number in listOf("01234565", "04252614")) back(Barcode.UPCE, number)
+        for (number in listOf("123456", "10012345678902", "12345678901234567890")) back(Barcode.ITF, number)
     }
 
     @Test fun piuCodiciInsieme() {

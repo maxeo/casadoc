@@ -161,6 +161,15 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             snackbar.showSnackbar(tr(R.string.problems_crashed), tr(R.string.problems_see), duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed
         ) reporting = true
     }
+    // con le notifiche spente la versione nuova si dice qui, una volta sola
+    val update = model.app.updates.untold
+    LaunchedEffect(update) {
+        if (update == null) return@LaunchedEffect
+        val page = model.app.updates.page()
+        val answer = snackbar.showSnackbar(tr(R.string.update_available), tr(R.string.update_action), duration = SnackbarDuration.Long)
+        if (answer == SnackbarResult.ActionPerformed) model.launch(page)
+        model.app.updates.told()
+    }
     LaunchedEffect(Unit) {
         model.launches.collect {
             try {

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">更新</string>
+    <string name="update_row_on">每天一次</string>
+    <string name="update_row_off">已关闭</string>
+    <string name="update_available">有新版本可用</string>
+    <string name="update_tap">点按即可更新 CasaDoc</string>
+    <string name="update_action">更新</string>
+    <string name="update_check">有新版本时提醒我</string>
+    <string name="update_check_detail">CasaDoc 每天向 Play 商店查询一次；如果不是从那里安装的，则向 GitHub 查询。它绝不会自行下载任何内容。</string>
+    <string name="update_get">获取新版本</string>
+    <string name="settings_keys_updates">更新 升级 新版本 最新</string>
+    <string name="settings_keys_update_check">提醒 通知 检查 每天 自动 play store 商店 github</string>
+    <string name="settings_keys_update_get">下载 安装 升级</string>
+</resources>

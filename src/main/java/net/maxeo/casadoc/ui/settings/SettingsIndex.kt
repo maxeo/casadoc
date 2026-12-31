@@ -22,7 +22,8 @@ enum class SettingsPage(@StringRes val title: Int, @StringRes val keys: Int) {
     SEARCH(R.string.settings_page_search, R.string.settings_keys_search),
     APPS(R.string.common_apps, R.string.settings_keys_apps),
     PDF(R.string.settings_page_pdf, R.string.settings_keys_pdf),
-    VIDEO(R.string.common_videos, R.string.settings_keys_video);
+    VIDEO(R.string.common_videos, R.string.settings_keys_video),
+    UPDATES(R.string.update_title, R.string.settings_keys_updates);
 
     /** Le voci, nell'ordine in cui si vedono. */
     val settings get() = Setting.entries.filter { it.page == this }
@@ -67,6 +68,9 @@ enum class Setting(val page: SettingsPage, @StringRes val title: Int, @StringRes
     RESUME_VIDEO(SettingsPage.VIDEO, R.string.settings_resume_video, R.string.settings_keys_resume_video),
     VIDEO_JUMP(SettingsPage.VIDEO, R.string.settings_video_jump, R.string.settings_keys_video_jump),
     HOLD_SPEED(SettingsPage.VIDEO, R.string.settings_hold_speed, R.string.settings_keys_hold_speed),
+
+    UPDATE_CHECK(SettingsPage.UPDATES, R.string.update_check, R.string.settings_keys_update_check, R.string.update_check_detail),
+    UPDATE_GET(SettingsPage.UPDATES, R.string.update_get, R.string.settings_keys_update_get, R.string.update_available),
 }
 
 /** Una voce della prima pagina: apre una [page], o fa qualcosa da sé (i widget, la copia di sicurezza…). */
@@ -82,6 +86,7 @@ enum class HomeItem(@StringRes val title: Int, @StringRes val keys: Int, val pag
     VIDEO(R.string.common_videos, R.string.settings_keys_video, SettingsPage.VIDEO),
     BACKUP(R.string.backup_title, R.string.settings_keys_backup, detail = R.string.backup_row_detail),
     CUTOUT(R.string.cutout_row, R.string.settings_keys_cutout, detail = R.string.cutout_row_detail),
+    UPDATES(R.string.update_title, R.string.settings_keys_updates, SettingsPage.UPDATES),
     INTRO(R.string.intro_show, R.string.settings_keys_intro, detail = R.string.intro_show_detail),
     GUIDES(R.string.guides_title, R.string.settings_keys_guides, detail = R.string.guides_settings_detail),
     SAMPLES(R.string.samples_title, R.string.settings_keys_samples, detail = R.string.samples_row_detail),
@@ -101,7 +106,7 @@ val SETTINGS_HOME = listOf(
     HomeGroup(R.string.settings_group_content, listOf(HomeItem.DOCUMENTS, HomeItem.PHONE, HomeItem.SEARCH, HomeItem.APPS)),
     HomeGroup(R.string.settings_group_viewers, listOf(HomeItem.PDF, HomeItem.VIDEO)),
     HomeGroup(R.string.settings_group_data, listOf(HomeItem.BACKUP, HomeItem.CUTOUT)),
-    HomeGroup(R.string.settings_group_info, listOf(HomeItem.INTRO, HomeItem.GUIDES, HomeItem.SAMPLES, HomeItem.PRIVACY, HomeItem.PROBLEMS, HomeItem.THANKS, HomeItem.COFFEE)),
+    HomeGroup(R.string.settings_group_info, listOf(HomeItem.UPDATES, HomeItem.INTRO, HomeItem.GUIDES, HomeItem.SAMPLES, HomeItem.PRIVACY, HomeItem.PROBLEMS, HomeItem.THANKS, HomeItem.COFFEE)),
     HomeGroup(R.string.dev_group, listOf(HomeItem.DEVELOPER)),
 )
 

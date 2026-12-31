@@ -1,0 +1,31 @@
+<resources>
+    <string name="guide_readcode">Read a QR code or barcode</string>
+    <string name="guide_readcode_detail">With the camera or from a photo</string>
+    <string name="guide_readcode_1">In %1$s, tap %2$s.</string>
+    <string name="guide_readcode_2">Point at the code: it reads by itself. If it is far away, zoom in with the slider.</string>
+    <string name="guide_readcode_3">You see what it says straight away. %1$s takes you to the page, %2$s keeps it for later.</string>
+    <string name="guide_readcode_4">For another code, tap %1$s.</string>
+    <string name="guide_readcode_5">If the code is in a photo, tap %1$s.</string>
+    <string name="guide_readcode_6">Choose the photo: here it is the code of a Wi-Fi network.</string>
+    <string name="guide_readcode_end">Done: you copy the password with one tap. CasaDoc never opens anything by itself: you decide.</string>
+
+    <string name="guide_barcode">Create a barcode</string>
+    <string name="guide_barcode_detail">With the number underneath, ready to print</string>
+    <string name="guide_barcode_1">In %1$s, tap %2$s.</string>
+    <string name="guide_barcode_2">Choose the type of code: for products it is usually EAN-13.</string>
+    <string name="guide_barcode_3">Type the number: CasaDoc adds the last digit.</string>
+    <string name="guide_barcode_4">Scroll down: the code is ready, with the number underneath.</string>
+    <string name="guide_barcode_5">If you don\'t want the number, turn off “%1$s”.</string>
+    <string name="guide_barcode_6">Tap %1$s and choose where to put it.</string>
+    <string name="guide_barcode_end">Done: you can also share it, print it or put it in a note.</string>
+
+    <string name="guide_wificode">Give out your Wi-Fi with a QR code</string>
+    <string name="guide_wificode_detail">Guests connect without typing the password</string>
+    <string name="guide_wificode_1">In %1$s, tap %2$s.</string>
+    <string name="guide_wificode_2">Tap %1$s.</string>
+    <string name="guide_wificode_3">Type the name of the network, exactly as it appears on the phone.</string>
+    <string name="guide_wificode_4">Type the password.</string>
+    <string name="guide_wificode_5">Scroll down: the QR code is ready.</string>
+    <string name="guide_wificode_6">Tap %1$s to keep it, or %2$s to hang it up at home.</string>
+    <string name="guide_wificode_end">Done: whoever points the camera at it can connect. The password is inside the code: give it only to people you want on your network.</string>
+</resources>

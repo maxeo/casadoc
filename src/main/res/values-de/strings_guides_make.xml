@@ -1,0 +1,69 @@
+<resources>
+    <string name="guide_cutout">Ein Foto freistellen</string>
+    <string name="guide_cutout_detail">Den Hintergrund mit einem Tippen entfernen</string>
+    <string name="guide_cutout_1">Öffne das Foto mit „%1$s“, wische die Tasten unten zur Seite und tippe auf %2$s.</string>
+    <string name="guide_cutout_2">Tippe auf das, was du behalten möchtest.</string>
+    <string name="guide_cutout_3">Wähle unter „%1$s“, was dahinter kommt: hier %2$s.</string>
+    <string name="guide_cutout_4">Tippe auf %1$s.</string>
+    <string name="guide_cutout_5">Wähle das Format und tippe auf %1$s.</string>
+    <string name="guide_cutout_end">Fertig: Das Originalfoto ist unverändert. Beim ersten Mal lädt CasaDoc auf Nachfrage eine Datei herunter; danach geht es ohne Internet, und das Foto verlässt nie das Handy.</string>
+
+    <string name="guide_hidedata">Daten in einem Foto verbergen</string>
+    <string name="guide_hidedata_detail">Nummern, E-Mails und Gesichter, bevor du es sendest</string>
+    <string name="guide_hidedata_1">Öffne das Foto und tippe auf die drei Punkte, %1$s.</string>
+    <string name="guide_hidedata_2">Tippe auf %1$s: CasaDoc sucht Daten und Gesichter und verdeckt sie.</string>
+    <string name="guide_hidedata_3">Tippe auf einen Namen, um ihn sichtbar zu lassen: hier %1$s.</string>
+    <string name="guide_hidedata_4">Fehlt etwas, tippe auf %1$s.</string>
+    <string name="guide_hidedata_5">Ziehe mit einem Finger über das, was du verdecken möchtest.</string>
+    <string name="guide_hidedata_6">Tippe auf %1$s.</string>
+    <string name="guide_hidedata_7">Lies den Hinweis und tippe dann auf %1$s.</string>
+    <string name="guide_hidedata_end">Fertig: In der Kopie sind die Daten verdeckt. Sieh sie dir vor dem Senden genau an: Etwas kann übersehen worden sein.</string>
+
+    <string name="guide_collage">Eine Collage machen</string>
+    <string name="guide_collage_detail">2 bis 9 Fotos in einem einzigen Bild</string>
+    <string name="guide_collage_1">Halte in %1$s ein Foto gedrückt.</string>
+    <string name="guide_collage_2">Tippe auf ein weiteres.</string>
+    <string name="guide_collage_3">Und noch eines: Bis zu 9 sind möglich.</string>
+    <string name="guide_collage_4">Tippe auf die drei Punkte, %1$s.</string>
+    <string name="guide_collage_5">Tippe auf %1$s.</string>
+    <string name="guide_collage_6">Wähle unter „%1$s“ die Anordnung.</string>
+    <string name="guide_collage_7">Ziehe ein Foto, um den sichtbaren Ausschnitt zu wählen.</string>
+    <string name="guide_collage_8">Tippe auf %1$s.</string>
+    <string name="guide_collage_end">Fertig: Die Collage ist ein neues Bild, deine Fotos bleiben, wie sie waren. Für Text und Filter gibt es „%1$s“.</string>
+
+    <string name="guide_readyvideo">Ein Video aus Fotos erstellen</string>
+    <string name="guide_readyvideo_detail">Mit deiner Musik, im Handumdrehen fertig</string>
+    <string name="guide_readyvideo_1">Halte in %1$s ein Foto gedrückt.</string>
+    <string name="guide_readyvideo_2">Tippe auf die anderen, auch auf Videos.</string>
+    <string name="guide_readyvideo_3">Tippe auf die drei Punkte, %1$s.</string>
+    <string name="guide_readyvideo_4">Tippe auf %1$s: CasaDoc schneidet das Video und spielt es sofort ab.</string>
+    <string name="guide_readyvideo_5">Für die Musik tippe auf %1$s.</string>
+    <string name="guide_readyvideo_6">Wähle das Lied: Die Schnitte folgen dem Takt.</string>
+    <string name="guide_readyvideo_7">Gefällt es dir nicht? Tippe auf %1$s für eine andere Version.</string>
+    <string name="guide_readyvideo_8">Wenn es dir gefällt, tippe auf %1$s.</string>
+    <string name="guide_readyvideo_end">Fertig: Es ist ein Projekt, das du noch ändern kannst. Um das Video zu erhalten, tippe auf %1$s.</string>
+
+    <string name="guide_studio">Ein Video schneiden</string>
+    <string name="guide_studio_detail">Den Teil entfernen, den du nicht brauchst</string>
+    <string name="guide_studio_1">Tippe in %1$s unter „%2$s“ auf %3$s.</string>
+    <string name="guide_studio_2">Tippe auf %1$s.</string>
+    <string name="guide_studio_3">Wähle das Video.</string>
+    <string name="guide_studio_4">Ziehe den Streifen bis zur Schnittstelle.</string>
+    <string name="guide_studio_5">Tippe auf %1$s.</string>
+    <string name="guide_studio_6">Tippe auf das Stück, das du nicht brauchst.</string>
+    <string name="guide_studio_7">Tippe auf %1$s.</string>
+    <string name="guide_studio_8">Tippe auf %1$s und wähle die Qualität.</string>
+    <string name="guide_studio_end">Fertig: Das Originalvideo ist unverändert, und das Projekt bleibt gespeichert, damit du es wieder öffnen kannst.</string>
+
+    <string name="guide_vault">Den Tresor erstellen</string>
+    <string name="guide_vault_detail">Ein verschlossener Ordner für private Dokumente</string>
+    <string name="guide_vault_1">Tippe in %1$s auf %2$s.</string>
+    <string name="guide_vault_2">Lies, wie es funktioniert, und tippe dann auf %1$s.</string>
+    <string name="guide_vault_3">Wähle den Schutz: „%1$s“ passt für fast alle. Tippe dann auf %2$s.</string>
+    <string name="guide_vault_4">Tippe auf %1$s: Das ist dein Ersatzschlüssel.</string>
+    <string name="guide_vault_5">Schreibe ihn auf oder drucke ihn, und bewahre ihn getrennt vom Handy auf. Tippe dann auf %1$s.</string>
+    <string name="guide_vault_6">Gib zur Kontrolle die gefragte Gruppe ein.</string>
+    <string name="guide_vault_7">Gib auch die zweite ein.</string>
+    <string name="guide_vault_8">Tippe auf %1$s.</string>
+    <string name="guide_vault_end">Fertig. Um ein Dokument hineinzulegen, öffne sein Menü und tippe auf „%1$s“. Verlierst du das Handy, öffnet nur der Code den Tresor wieder: Bewahre ihn gut auf.</string>
+</resources>

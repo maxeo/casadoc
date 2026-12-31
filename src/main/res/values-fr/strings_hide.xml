@@ -16,7 +16,8 @@
     <string name="hide_tax_code">Code fiscal italien</string>
     <string name="hide_face">Visage</string>
     <string name="hide_drawn">Cadre</string>
-    <string name="hide_hint">Touchez un cadre pour couvrir ou montrer ce qu\'il y a dessous. Faites glisser un doigt pour en ajouter un, deux pour agrandir.</string>
+    <string name="hide_hint">Touchez un cadre pour couvrir ou montrer ce qu\'il y a dessous. Faites glisser un cadre que vous avez ajouté pour le déplacer, ou glissez ailleurs pour déplacer la photo. Utilisez deux doigts pour agrandir.</string>
+    <string name="hide_draw">Passez un doigt sur ce que vous voulez couvrir.</string>
     <string name="hide_add">Ajouter un cadre</string>
     <string name="hide_smaller">Plus petit</string>
     <string name="hide_bigger">Plus grand</string>

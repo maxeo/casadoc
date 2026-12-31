@@ -26,6 +26,7 @@
     <string name="codes_product">상품</string>
     <string name="codes_copy_password">비밀번호 복사</string>
     <string name="codes_wifi_settings">Wi-Fi 설정 열기</string>
+    <string name="codes_wifi_where">Android는 저장된 네트워크를 앱에 보여 주지 않습니다. 휴대전화 설정에서 네트워크를 열고 공유를 탭하면 보통 비밀번호가 표시됩니다.</string>
     <string name="codes_add_contact">연락처에 추가</string>
     <string name="codes_add_event">캘린더에 추가</string>
     <string name="codes_write_email">이메일 쓰기</string>
@@ -38,12 +39,15 @@
     <string name="codes_place">장소</string>
     <string name="codes_start">시작</string>
     <string name="codes_end">종료</string>
-    <string name="codes_make_text">텍스트 또는 링크</string>
-    <string name="codes_type">코드 종류</string>
+    <string name="codes_make_text">텍스트</string>
+    <string name="codes_square">2차원 코드</string>
+    <string name="codes_bars">바코드(1차원)</string>
     <string name="codes_open_network">비밀번호 없는 네트워크</string>
     <string name="codes_hidden_network">숨겨진 네트워크</string>
     <string name="codes_number">상품 번호</string>
-    <string name="codes_number_hint">마지막 숫자는 있어도 없어도 됩니다</string>
+    <string name="codes_number_hint">%1$s: 숫자 %2$d자리, 마지막 숫자는 생략할 수 있습니다</string>
+    <string name="codes_caption">막대 아래에 내용 표시</string>
+    <string name="codes_pick_contact">연락처에서 선택</string>
     <string name="codes_check_digit">마지막 숫자는 %1$d이어야 합니다.</string>
     <string name="codes_fill">칸을 채우면 여기에 코드가 나타납니다.</string>
     <string name="codes_too_long">너무 길어 코드에 담을 수 없습니다.</string>

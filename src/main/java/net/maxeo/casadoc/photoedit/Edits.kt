@@ -85,6 +85,59 @@ object Edits {
         return replace(p, id) { listOf(it, fresh(l).copy(name = name)) }
     }
 
+    // ---------------------------------------------------------------- più livelli insieme
+
+    /** Quelli di [ids] che ci sono, dal basso; chi sta in un gruppo scelto è già compreso. */
+    fun picked(p: PhotoProject, ids: Set<String>): List<String> {
+        fun of(all: List<Layer>): List<String> = all.flatMap { l -> if (l.id in ids) listOf(l.id) else (l.content as? Group)?.let { of(it.layers) }.orEmpty() }
+        return of(p.layers)
+    }
+
+    /** I livelli [ids], coi loro agganciati, se stanno uno sopra l'altro e quello in basso non è agganciato ad altri; se no null: metterli insieme cambierebbe l'immagine. */
+    fun together(p: PhotoProject, ids: Set<String>): List<Layer>? {
+        val wanted = picked(p, ids)
+        if (wanted.size < 2) return null
+        val near = siblings(p, wanted[0])
+        val from = near.indexOfFirst { it.id == wanted[0] }
+        val last = near.indexOfFirst { it.id == wanted.last() }
+        if (from < 0 || last < from || near[from].clipped) return null
+        if (wanted.any { id -> near.none { it.id == id } } || near.subList(from, last + 1).any { it.id !in wanted && !it.clipped }) return null
+        return near.subList(from, last + 1) + near.drop(last + 1).takeWhile { it.clipped }
+    }
+
+    /** Mette [layers], presi da [together], in un gruppo che non cambia come si vedono. */
+    fun group(p: PhotoProject, layers: List<Layer>, id: String, name: String): PhotoProject {
+        val gone = layers.mapTo(HashSet()) { it.id }
+        return withSiblings(p, layers[0].id, siblings(p, layers[0].id).flatMap { l -> if (l.id == layers[0].id) listOf(Layer(id, name, Group(layers, through = true))) else if (l.id in gone) emptyList() else listOf(l) })
+    }
+
+    /** I livelli del gruppo [id] tornano per conto loro, al suo posto; opacità, fusione e maschera del gruppo se ne vanno con lui. */
+    fun ungroup(p: PhotoProject, id: String): PhotoProject {
+        val g = p.find(id) ?: return p
+        val inside = (g.content as? Group)?.layers ?: return p
+        return replace(p, id) { inside.map { it.copy(visible = it.visible && g.visible, clipped = it.clipped || g.clipped) } }
+    }
+
+    /** Il livello [id] in cima al gruppo [group]. */
+    fun into(p: PhotoProject, id: String, group: String): PhotoProject {
+        val l = p.find(id) ?: return p
+        if (p.find(group)?.content !is Group || l.all.any { it.id == group }) return p
+        val rest = withSiblings(p, id, siblings(p, id).filter { it.id != id }.let(::settled))
+        return update(rest, group) { g -> g.copy(content = (g.content as Group).let { it.copy(layers = it.layers + l.copy(clipped = false)) }) }
+    }
+
+    /** Il livello [id] fuori dal suo gruppo, subito sopra; un gruppo rimasto vuoto se ne va. */
+    fun out(p: PhotoProject, id: String): PhotoProject {
+        val l = p.find(id) ?: return p
+        val g = around(p, id).lastOrNull() ?: return p
+        val rest = (g.content as Group).layers.filter { it.id != id }.let(::settled)
+        val moved = add(replace(p, id) { emptyList() }, l.copy(clipped = false), g.id)
+        return if (rest.isEmpty()) replace(moved, g.id) { emptyList() } else update(moved, g.id) { it.copy(content = g.content.copy(layers = rest)) }
+    }
+
+    /** Toglie [ids]; la stessa se non resterebbe niente. */
+    fun remove(p: PhotoProject, ids: Set<String>): PhotoProject = picked(p, ids).fold(p) { now, id -> remove(now, id).also { if (it == now) return p } }
+
     /** Agganciato al livello sotto, o di nuovo per conto suo. */
     fun clip(p: PhotoProject, id: String, on: Boolean) = if (siblings(p, id).firstOrNull()?.id == id) p else update(p, id) { it.copy(clipped = on) }
 

@@ -17,6 +17,17 @@
     <string name="photoedit_layer_as_it_was">原来的样子</string>
     <string name="photoedit_layer_menu">%1$s的选项</string>
     <string name="photoedit_add_photo">添加照片</string>
+    <string name="photoedit_add_empty">空白图层</string>
+    <string name="photoedit_layers_hold">长按其中一个可选择多个。</string>
+    <string name="photoedit_pick_more">选择多个</string>
+    <string name="photoedit_make_group">编组</string>
+    <string name="photoedit_tag">列表中的颜色</string>
+    <string name="photoedit_ungroup">取消编组</string>
+    <string name="photoedit_into_group">移到“%1$s”</string>
+    <string name="photoedit_out_of_group">移出编组</string>
+    <string name="photoedit_merge_picked">合并</string>
+    <string name="photoedit_not_together">只能将上下相邻的图层放在一起。</string>
+    <string name="photoedit_not_merged">要合并，所有图层都必须可见，且最下面是图像。</string>
     <string name="photoedit_take_photo">拍照</string>
     <string name="photoedit_group">组</string>
     <string name="photoedit_adjustment">调整</string>

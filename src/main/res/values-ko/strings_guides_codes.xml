@@ -1,0 +1,31 @@
+<resources>
+    <string name="guide_readcode">QR 코드나 바코드 읽기</string>
+    <string name="guide_readcode_detail">카메라 또는 사진으로</string>
+    <string name="guide_readcode_1">%1$s 화면에서 %2$s 항목을 탭하세요.</string>
+    <string name="guide_readcode_2">코드를 비추면 저절로 읽습니다. 멀리 있으면 슬라이더로 확대하세요.</string>
+    <string name="guide_readcode_3">내용이 바로 보입니다. %1$s 버튼은 페이지로 이동하고, %2$s 버튼은 나중에 쓰도록 복사합니다.</string>
+    <string name="guide_readcode_4">다른 코드를 읽으려면 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_readcode_5">코드가 사진에 있으면 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_readcode_6">사진을 고르세요. 여기서는 Wi-Fi 코드입니다.</string>
+    <string name="guide_readcode_end">완료: 비밀번호는 한 번 탭하면 복사됩니다. CasaDoc은 아무것도 저절로 열지 않습니다.</string>
+
+    <string name="guide_barcode">바코드 만들기</string>
+    <string name="guide_barcode_detail">아래에 번호가 있고 바로 인쇄할 수 있어요</string>
+    <string name="guide_barcode_1">%1$s 화면에서 %2$s 항목을 탭하세요.</string>
+    <string name="guide_barcode_2">코드 종류를 고르세요. 상품에는 보통 EAN-13을 씁니다.</string>
+    <string name="guide_barcode_3">번호를 입력하세요. 마지막 숫자는 CasaDoc이 추가합니다.</string>
+    <string name="guide_barcode_4">아래로 스크롤하면 번호가 적힌 코드가 준비되어 있습니다.</string>
+    <string name="guide_barcode_5">번호가 필요 없으면 “%1$s” 설정을 끄세요.</string>
+    <string name="guide_barcode_6">%1$s 버튼을 탭하고 저장할 곳을 고르세요.</string>
+    <string name="guide_barcode_end">완료: 공유하거나 인쇄하거나 메모에 넣을 수도 있습니다.</string>
+
+    <string name="guide_wificode">QR 코드로 Wi-Fi 알려 주기</string>
+    <string name="guide_wificode_detail">손님이 비밀번호를 입력하지 않고 연결해요</string>
+    <string name="guide_wificode_1">%1$s 화면에서 %2$s 항목을 탭하세요.</string>
+    <string name="guide_wificode_2">%1$s 항목을 탭하세요.</string>
+    <string name="guide_wificode_3">네트워크 이름을 휴대전화에 보이는 그대로 입력하세요.</string>
+    <string name="guide_wificode_4">비밀번호를 입력하세요.</string>
+    <string name="guide_wificode_5">아래로 스크롤하면 QR 코드가 준비되어 있습니다.</string>
+    <string name="guide_wificode_6">보관하려면 %1$s, 집에 붙여 두려면 %2$s 버튼을 탭하세요.</string>
+    <string name="guide_wificode_end">완료: 코드를 비추면 연결할 수 있습니다. 코드 안에 비밀번호가 있으니 연결해도 되는 사람에게만 주세요.</string>
+</resources>

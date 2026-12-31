@@ -68,7 +68,7 @@ internal class Textures(private val store: PixelStore, private val fetch: Fetch)
         val seen = way.inverse().around(Box(0.0, 0.0, view.width.toDouble(), view.height.toDouble()))
         val box = Box(maxOf(0.0, seen.left), maxOf(0.0, seen.top), minOf(ref.width.toDouble(), seen.right), minOf(ref.height.toDouble(), seen.bottom))
         if (box.width <= 0 || box.height <= 0) return null
-        val file = store.file(ref.name)
+        val file = store.file(ref)
         var level = 0
         while (level + 1 < file.levelCount && way.zoom * (2 shl level) <= 1.0001) level++
         val base = (0 until file.levelCount).first { maxOf(file.widthAt(it), file.heightAt(it)) <= BASE || it == file.levelCount - 1 }

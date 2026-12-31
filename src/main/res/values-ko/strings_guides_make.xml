@@ -1,0 +1,69 @@
+<resources>
+    <string name="guide_cutout">사진 오려내기</string>
+    <string name="guide_cutout_detail">한 번 탭해서 배경 없애기</string>
+    <string name="guide_cutout_1">“%1$s” 메뉴로 사진을 열고 아래 버튼을 옆으로 밀어 %2$s 항목을 탭하세요.</string>
+    <string name="guide_cutout_2">남기고 싶은 것을 탭하세요.</string>
+    <string name="guide_cutout_3">“%1$s”에서 뒤에 놓을 것을 고르세요. 여기서는 %2$s입니다.</string>
+    <string name="guide_cutout_4">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_cutout_5">형식을 고르고 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_cutout_end">완료: 원본 사진은 그대로입니다. 처음에만 파일을 내려받을지 물어보고, 그다음부터는 인터넷 없이 작동하며 사진은 휴대전화 밖으로 나가지 않습니다.</string>
+
+    <string name="guide_hidedata">사진 속 정보 가리기</string>
+    <string name="guide_hidedata_detail">보내기 전에 번호, 이메일, 얼굴 가리기</string>
+    <string name="guide_hidedata_1">사진을 열고 점 세 개, %1$s 버튼을 탭하세요.</string>
+    <string name="guide_hidedata_2">%1$s 항목을 탭하면 CasaDoc이 정보와 얼굴을 찾아 가립니다.</string>
+    <string name="guide_hidedata_3">보여도 되는 것은 이름을 탭하세요. 여기서는 %1$s입니다.</string>
+    <string name="guide_hidedata_4">빠진 것이 있으면 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_hidedata_5">가리려는 부분 위를 손가락으로 끄세요.</string>
+    <string name="guide_hidedata_6">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_hidedata_7">안내를 읽고 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_hidedata_end">완료: 사본에서는 정보가 가려졌습니다. 놓친 것이 있을 수 있으니 보내기 전에 잘 확인하세요.</string>
+
+    <string name="guide_collage">콜라주 만들기</string>
+    <string name="guide_collage_detail">사진 2~9장을 한 장으로</string>
+    <string name="guide_collage_1">%1$s 화면에서 사진을 길게 누르세요.</string>
+    <string name="guide_collage_2">다른 사진을 탭하세요.</string>
+    <string name="guide_collage_3">한 장 더: 최대 9장까지 됩니다.</string>
+    <string name="guide_collage_4">점 세 개, %1$s 버튼을 탭하세요.</string>
+    <string name="guide_collage_5">%1$s 항목을 탭하세요.</string>
+    <string name="guide_collage_6">“%1$s”에서 배치를 고르세요.</string>
+    <string name="guide_collage_7">사진을 드래그해 보일 부분을 고르세요.</string>
+    <string name="guide_collage_8">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_collage_end">완료: 콜라주는 새 이미지이고 사진은 그대로입니다. 글자와 필터는 “%1$s”에서 추가할 수 있습니다.</string>
+
+    <string name="guide_readyvideo">사진으로 동영상 만들기</string>
+    <string name="guide_readyvideo_detail">내 음악과 함께 금방 완성</string>
+    <string name="guide_readyvideo_1">%1$s 화면에서 사진을 길게 누르세요.</string>
+    <string name="guide_readyvideo_2">다른 사진이나 동영상을 탭하세요.</string>
+    <string name="guide_readyvideo_3">점 세 개, %1$s 버튼을 탭하세요.</string>
+    <string name="guide_readyvideo_4">%1$s 항목을 탭하면 CasaDoc이 편집해 바로 재생합니다.</string>
+    <string name="guide_readyvideo_5">음악을 넣으려면 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_readyvideo_6">노래를 고르면 박자에 맞춰 장면이 바뀝니다.</string>
+    <string name="guide_readyvideo_7">마음에 들지 않으면 %1$s 버튼으로 다른 버전을 만드세요.</string>
+    <string name="guide_readyvideo_8">마음에 들면 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_readyvideo_end">완료: 아직 바꿀 수 있는 프로젝트입니다. 동영상으로 만들려면 %1$s 버튼을 탭하세요.</string>
+
+    <string name="guide_studio">동영상 편집하기</string>
+    <string name="guide_studio_detail">필요 없는 부분 잘라내기</string>
+    <string name="guide_studio_1">%1$s 화면의 “%2$s”에서 %3$s 버튼을 탭하세요.</string>
+    <string name="guide_studio_2">%1$s 항목을 탭하세요.</string>
+    <string name="guide_studio_3">동영상을 고르세요.</string>
+    <string name="guide_studio_4">자르고 싶은 곳까지 띠를 드래그하세요.</string>
+    <string name="guide_studio_5">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_studio_6">필요 없는 조각을 탭하세요.</string>
+    <string name="guide_studio_7">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_studio_8">%1$s 버튼을 탭하고 화질을 고르세요.</string>
+    <string name="guide_studio_end">완료: 원본 동영상은 그대로이고, 프로젝트는 저장되어 다시 열 수 있습니다.</string>
+
+    <string name="guide_vault">금고 만들기</string>
+    <string name="guide_vault_detail">개인 문서를 위한 잠긴 폴더</string>
+    <string name="guide_vault_1">%1$s 화면에서 %2$s 항목을 탭하세요.</string>
+    <string name="guide_vault_2">작동 방식을 읽고 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_vault_3">보호 수준을 고르세요. 대부분 “%1$s” 수준이면 충분합니다. 그런 다음 %2$s 버튼을 탭하세요.</string>
+    <string name="guide_vault_4">%1$s 버튼을 탭하세요. 예비 열쇠입니다.</string>
+    <string name="guide_vault_5">적거나 인쇄해서 휴대전화와 떨어진 곳에 두세요. 그런 다음 %1$s 버튼을 탭하세요.</string>
+    <string name="guide_vault_6">확인을 위해 요청한 그룹을 입력하세요.</string>
+    <string name="guide_vault_7">두 번째 그룹도 입력하세요.</string>
+    <string name="guide_vault_8">%1$s 버튼을 탭하세요.</string>
+    <string name="guide_vault_end">완료: 문서를 넣으려면 문서 메뉴에서 “%1$s” 항목을 탭하세요. 휴대전화를 잃어버리면 코드로만 금고를 다시 열 수 있으니 잘 보관하세요.</string>
+</resources>

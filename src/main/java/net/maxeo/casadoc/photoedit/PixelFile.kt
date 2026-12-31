@@ -188,6 +188,9 @@ class PixelFile private constructor(val width: Int, val height: Int, val channel
     }
 }
 
+/** I punti di un'immagine che sta solo in memoria. */
+internal class LoosePixels(val file: PixelFile, val data: IntArray)
+
 /** La cartella coi punti di un'immagine aperta. Si può usare da più thread. */
 class PixelStore(val folder: File) : Closeable {
     private val open = ConcurrentHashMap<String, PixelFile>()
@@ -199,21 +202,23 @@ class PixelStore(val folder: File) : Closeable {
     }
 
     // le maschere delle pennellate in corso: vivono un momento, solo in memoria
-    private val loose = HashMap<String, WeakReference<Pair<PixelFile, IntArray>>>()
+    private val loose = HashMap<String, WeakReference<LoosePixels>>()
     private var made = 0
 
     /** Una maschera piccola, o un'immagine, che resta in memoria, finché c'è chi usa il suo [PixelRef]. */
     fun loose(width: Int, height: Int, data: IntArray, channels: Int = 1): PixelRef = synchronized(loose) {
         val name = "loose-${made++}"
         loose.values.removeIf { it.get() == null }
-        val points = PixelFile.loose(width, height, name, channels) to data
+        val points = LoosePixels(PixelFile.loose(width, height, name, channels), data)
         loose[name] = WeakReference(points)
         PixelRef(name, width, height).also { it.held = points }
     }
 
     private fun loose(name: String) = if (name.startsWith("loose-")) synchronized(loose) { loose[name]?.get() ?: throw IOException("maschera passata") } else null
 
-    fun file(name: String): PixelFile = loose(name)?.first ?: open.getOrPut(name) { PixelFile.read(where(name)) }
+    fun file(ref: PixelRef): PixelFile = ref.held?.file ?: file(ref.name)
+
+    fun file(name: String): PixelFile = loose(name)?.file ?: open.getOrPut(name) { PixelFile.read(where(name)) }
 
     private fun channel(name: String) = channels.getOrPut(name) { RandomAccessFile(where(name), "r").channel }
 
@@ -248,12 +253,12 @@ class PixelStore(val folder: File) : Closeable {
 
     /** I punti di [ref] ridotti [level] volte a metà, da ([left], [top]) per [w] × [h]; fuori dall'immagine c'è [outside]. */
     fun read(ref: PixelRef, level: Int, left: Int, top: Int, w: Int, h: Int, into: IntArray = IntArray(w * h), outside: Int = 0): IntArray {
-        val p = file(ref.name)
+        val p = file(ref)
         val (pw, ph) = p.widthAt(level) to p.heightAt(level)
         val (l, t, r, b) = listOf(maxOf(0, left), maxOf(0, top), minOf(pw, left + w), minOf(ph, top + h))
         if (l > left || t > top || r < left + w || b < top + h) into.fill(outside, 0, w * h)
         if (l >= r || t >= b) return into
-        loose(ref.name)?.second?.let { data ->
+        (ref.held ?: loose(ref.name))?.data?.let { data ->
             for (row in t until b) System.arraycopy(data, row * pw + l, into, (row - top) * w + l - left, r - l)
             return into
         }
@@ -297,7 +302,7 @@ class PixelStore(val folder: File) : Closeable {
      * bordo, e li cambia sul posto. Gli altri riquadri restano dove sono.
      */
     fun patch(ref: PixelRef, places: Collection<Pair<Int, Int>>, change: (x: Int, y: Int, w: Int, h: Int, pixels: IntArray) -> Unit): PixelRef {
-        val old = file(ref.name)
+        val old = file(ref)
         val s = PixelFile.SIDE
         val name = newName()
         val target = File(folder, name)

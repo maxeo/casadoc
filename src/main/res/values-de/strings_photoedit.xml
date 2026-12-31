@@ -17,6 +17,17 @@
     <string name="photoedit_layer_as_it_was">So sah es aus</string>
     <string name="photoedit_layer_menu">Optionen für %1$s</string>
     <string name="photoedit_add_photo">Foto hinzufügen</string>
+    <string name="photoedit_add_empty">Leere Ebene</string>
+    <string name="photoedit_layers_hold">Halte eine gedrückt, um mehrere auszuwählen.</string>
+    <string name="photoedit_pick_more">Mehrere auswählen</string>
+    <string name="photoedit_make_group">Gruppieren</string>
+    <string name="photoedit_tag">Farbe in der Liste</string>
+    <string name="photoedit_ungroup">Gruppierung aufheben</string>
+    <string name="photoedit_into_group">In „%1$s“ verschieben</string>
+    <string name="photoedit_out_of_group">Aus der Gruppe nehmen</string>
+    <string name="photoedit_merge_picked">Vereinen</string>
+    <string name="photoedit_not_together">Nur direkt übereinanderliegende Ebenen lassen sich zusammenfassen.</string>
+    <string name="photoedit_not_merged">Zum Vereinen müssen alle sichtbar sein, mit einem Bild ganz unten.</string>
     <string name="photoedit_take_photo">Foto aufnehmen</string>
     <string name="photoedit_group">Gruppe</string>
     <string name="photoedit_adjustment">Korrektur</string>

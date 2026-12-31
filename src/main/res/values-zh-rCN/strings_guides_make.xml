@@ -1,0 +1,69 @@
+<resources>
+    <string name="guide_cutout">抠图</string>
+    <string name="guide_cutout_detail">点一下即可去除背景</string>
+    <string name="guide_cutout_1">用“%1$s”打开照片，滑动底部按钮，然后点按“%2$s”。</string>
+    <string name="guide_cutout_2">点按你想保留的内容。</string>
+    <string name="guide_cutout_3">在“%1$s”中选择背景：这里选“%2$s”。</string>
+    <string name="guide_cutout_4">点按“%1$s”。</string>
+    <string name="guide_cutout_5">选择格式，然后点按“%1$s”。</string>
+    <string name="guide_cutout_end">完成：原照片没有改变。首次使用时 CasaDoc 会询问是否下载一个文件，之后无需联网即可使用，照片始终不会离开手机。</string>
+
+    <string name="guide_hidedata">隐藏照片中的信息</string>
+    <string name="guide_hidedata_detail">发送前遮住号码、邮箱和人脸</string>
+    <string name="guide_hidedata_1">打开照片，点按三个点“%1$s”。</string>
+    <string name="guide_hidedata_2">点按“%1$s”：CasaDoc 会查找信息和人脸并将其遮住。</string>
+    <string name="guide_hidedata_3">点按名称可让它保持可见：这里是“%1$s”。</string>
+    <string name="guide_hidedata_4">如有遗漏，点按“%1$s”。</string>
+    <string name="guide_hidedata_5">用手指在要遮住的内容上拖动。</string>
+    <string name="guide_hidedata_6">点按“%1$s”。</string>
+    <string name="guide_hidedata_7">阅读提示，然后点按“%1$s”。</string>
+    <string name="guide_hidedata_end">完成：副本中的信息已遮住。可能有遗漏，发送前请仔细检查。</string>
+
+    <string name="guide_collage">制作拼图</string>
+    <string name="guide_collage_detail">将 2 到 9 张照片合成一张图片</string>
+    <string name="guide_collage_1">在“%1$s”中长按一张照片。</string>
+    <string name="guide_collage_2">点按另一张。</string>
+    <string name="guide_collage_3">再选一张：最多可选 9 张。</string>
+    <string name="guide_collage_4">点按三个点“%1$s”。</string>
+    <string name="guide_collage_5">点按“%1$s”。</string>
+    <string name="guide_collage_6">在“%1$s”中选择排列方式。</string>
+    <string name="guide_collage_7">拖动照片，选择显示的部分。</string>
+    <string name="guide_collage_8">点按“%1$s”。</string>
+    <string name="guide_collage_end">完成：拼图是一张新图片，原照片保持不变。要添加文字和滤镜，请使用“%1$s”。</string>
+
+    <string name="guide_readyvideo">用照片制作视频</string>
+    <string name="guide_readyvideo_detail">配上你的音乐，片刻即成</string>
+    <string name="guide_readyvideo_1">在“%1$s”中长按一张照片。</string>
+    <string name="guide_readyvideo_2">点按其他照片，视频也可以。</string>
+    <string name="guide_readyvideo_3">点按三个点“%1$s”。</string>
+    <string name="guide_readyvideo_4">点按“%1$s”：CasaDoc 会剪辑并立即播放。</string>
+    <string name="guide_readyvideo_5">要添加音乐，请点按“%1$s”。</string>
+    <string name="guide_readyvideo_6">选择歌曲：画面会随节奏切换。</string>
+    <string name="guide_readyvideo_7">不满意？点按“%1$s”换一个版本。</string>
+    <string name="guide_readyvideo_8">满意后，点按“%1$s”。</string>
+    <string name="guide_readyvideo_end">完成：这是一个仍可修改的项目。要生成视频，请点按“%1$s”。</string>
+
+    <string name="guide_studio">剪辑视频</string>
+    <string name="guide_studio_detail">去掉不需要的部分</string>
+    <string name="guide_studio_1">在“%1$s”的“%2$s”中，点按“%3$s”。</string>
+    <string name="guide_studio_2">点按“%1$s”。</string>
+    <string name="guide_studio_3">选择视频。</string>
+    <string name="guide_studio_4">将胶片条拖到要剪切的位置。</string>
+    <string name="guide_studio_5">点按“%1$s”。</string>
+    <string name="guide_studio_6">点按不需要的片段。</string>
+    <string name="guide_studio_7">点按“%1$s”。</string>
+    <string name="guide_studio_8">点按“%1$s”，然后选择画质。</string>
+    <string name="guide_studio_end">完成：原视频没有改变，项目已保存，可随时重新打开。</string>
+
+    <string name="guide_vault">创建保险箱</string>
+    <string name="guide_vault_detail">存放私密文档的加锁文件夹</string>
+    <string name="guide_vault_1">在“%1$s”中，点按“%2$s”。</string>
+    <string name="guide_vault_2">阅读工作方式，然后点按“%1$s”。</string>
+    <string name="guide_vault_3">选择保护级别：“%1$s”适合大多数人。然后点按“%2$s”。</string>
+    <string name="guide_vault_4">点按“%1$s”：这是你的备用钥匙。</string>
+    <string name="guide_vault_5">抄写或打印下来，并与手机分开存放。然后点按“%1$s”。</string>
+    <string name="guide_vault_6">为了核对，请输入要求的那一组。</string>
+    <string name="guide_vault_7">再输入第二组。</string>
+    <string name="guide_vault_8">点按“%1$s”。</string>
+    <string name="guide_vault_end">完成。要放入文档，请打开该文档的菜单并点按“%1$s”。如果手机丢失，只有恢复码能重新打开保险箱，请妥善保管。</string>
+</resources>

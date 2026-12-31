@@ -27,6 +27,57 @@
     tap(T('save'), 'save', null, { names: ['common_save'] }),
   ] });
 
+  guide('cutout', { topic: 'media', screen: 'photo-cutout', icon: 'Cut', steps: [
+    tap(T('cutout'), 'cutout', null, { names: ['retouch_photo', 'cutout_title'] }),
+    tap(T('keep'), 'keep'),
+    tap(T('b-blur'), 'behind', 'blur', { names: ['cutout_backdrop', 'cutout_blurred'] }),
+    tap(T('save'), 'save', null, { names: ['common_save'] }),
+    tap(A('saved'), 'saved', null, { names: ['common_save'] }),
+  ] });
+
+  guide('hidedata', { topic: 'media', screen: 'hide', icon: 'EyeOff', steps: [
+    tap(T('more'), 'more', null, { names: ['common_more'] }),
+    tap(T('hide'), 'hide', null, { names: ['hide_data'] }),
+    tap(T('email'), 'toggle', 'email', { names: ['hide_email'] }),
+    tap(T('add'), 'add', null, { names: ['hide_add'] }),
+    drag(T('from'), T('to'), 'draw'),
+    tap(T('save'), 'save', null, { names: ['common_save'] }),
+    tap(T('saved'), 'saved', null, { names: ['common_save'] }),
+  ] });
+
+  guide('collage', { topic: 'media', screen: 'many', icon: 'Grid', endNames: ['collage_edit'], steps: [
+    hold(T('lighthouse'), 'mark', 'lighthouse', { names: ['common_phone'] }),
+    tap(T('lake'), 'mark', 'lake'),
+    tap(T('dunes'), 'mark', 'dunes'),
+    tap(T('more'), 'more', null, { names: ['common_more'] }),
+    tap(T('collage'), 'collage', null, { names: ['collage_title'] }),
+    tap(T('layout2'), 'layout', 2, { names: ['collage_layout'] }),
+    drag(T('cell0'), T('cell-to'), 'pan'),
+    tap(T('save'), 'save', null, { names: ['common_save'] }),
+  ] });
+
+  guide('readyvideo', { topic: 'media', screen: 'many', icon: 'Music', endNames: ['studio_export'], steps: [
+    hold(T('lighthouse'), 'mark', 'lighthouse', { names: ['common_phone'] }),
+    tap(T('lake'), 'mark', 'lake'),
+    tap(T('more'), 'more', null, { names: ['common_more'] }),
+    tap(T('ready'), 'ready', null, { names: ['ready_title'] }),
+    tap(T('music'), 'music', null, { names: ['ready_music'] }),
+    tap(T('song'), 'song'),
+    tap(T('again'), 'again', null, { names: ['ready_again'] }),
+    tap(T('edit'), 'edit', null, { names: ['common_edit'] }),
+  ] });
+
+  guide('studio', { topic: 'media', screen: 'studio', icon: 'Film', steps: [
+    tap(T('add'), 'add', null, { names: ['tools_title', 'studio_title', 'studio_new'] }),
+    tap(T('phone'), 'phone', null, { names: ['studio_from_phone'] }),
+    tap(T('video'), 'pick'),
+    drag(T('from'), T('to'), 'seek', 12, { from: 0 }),
+    tap(T('split'), 'split', null, { names: ['studio_split'] }),
+    tap(T('clip1'), 'choose', 1),
+    tap(T('remove'), 'remove', null, { names: ['studio_remove'] }),
+    tap(T('out'), 'out', null, { names: ['studio_export'] }),
+  ] });
+
   guide('trim', { topic: 'media', screen: 'media-tools', icon: 'Film', steps: [
     tap(T('trim'), 'tool', 'trim', where('tools_trim')),
     tap(T('vlake'), 'pick', 'vlake'),

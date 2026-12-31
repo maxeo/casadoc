@@ -62,6 +62,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import net.maxeo.casadoc.AppSettings
 import net.maxeo.casadoc.AppTheme
 import net.maxeo.casadoc.AppViewModel
@@ -231,6 +232,7 @@ private fun HomeItem.icon() = when (this) {
     HomeItem.VIDEO -> Icons.Film
     HomeItem.BACKUP -> Icons.Save
     HomeItem.CUTOUT -> CutoutIcon
+    HomeItem.UPDATES -> Icons.Restore
     HomeItem.INTRO -> Icons.Info
     HomeItem.GUIDES -> Icons.Play
     HomeItem.SAMPLES -> Icons.Folder
@@ -274,6 +276,7 @@ private fun summary(item: HomeItem, model: AppViewModel, files: FilesViewModel, 
         HomeItem.APPS -> stringResource(apps.sort.label) + " · " + pluralStringResource(R.plurals.settings_summary_unused, settings.unusedDays, settings.unusedDays)
         HomeItem.PDF -> stringResource(if (settings.pdfDown) R.string.settings_pdf_down else R.string.settings_pdf_side)
         HomeItem.VIDEO -> pluralStringResource(R.plurals.settings_summary_jump, settings.videoJump, settings.videoJump)
+        HomeItem.UPDATES -> stringResource(if (model.app.updates.found != null) R.string.update_available else if (settings.updates) R.string.update_row_on else R.string.update_row_off)
         HomeItem.PROBLEMS -> stringResource(if (AppLog.kept()) R.string.problems_summary_on else R.string.problems_summary_off)
         HomeItem.CUTOUT -> stringResource(R.string.cutout_row_size, sizeText(model.cutouts.size))
         HomeItem.SAMPLES -> model.samples.let { s ->
@@ -301,12 +304,14 @@ private fun shown(model: AppViewModel): (Setting) -> Boolean {
     val theme = model.app.settings.canChooseTheme
     val lock = model.app.lock.on
     val inside = model.app.indexer.on
-    return remember(theme, lock, inside) {
+    val update = model.app.updates.found != null
+    return remember(theme, lock, inside, update) {
         { s ->
             when (s) {
                 Setting.THEME -> theme
                 Setting.LOCK_WAIT -> lock
                 Setting.SEARCH_PHOTOS, Setting.SEARCH_ERASE -> inside
+                Setting.UPDATE_GET -> update
                 else -> true
             }
         }
@@ -403,6 +408,12 @@ private fun SettingRow(s: Setting, model: AppViewModel, files: FilesViewModel, a
         Setting.RESUME_VIDEO -> Toggle(stringResource(s.title), null, settings.resumeVideo, m, settings::resumeVideo)
         Setting.VIDEO_JUMP -> Choice(stringResource(s.title), AppSettings.JUMPS, settings.videoJump, { "$it" }, modifier = m, onChoose = settings::videoJump)
         Setting.HOLD_SPEED -> Choice(stringResource(s.title), AppSettings.HOLD_SPEEDS, settings.holdSpeed, { speedLabel(it) }, modifier = m, onChoose = settings::holdSpeed)
+        Setting.UPDATE_CHECK -> Toggle(stringResource(s.title), stringResource(R.string.update_check_detail), settings.updates, m, model.app.updates::turn)
+        Setting.UPDATE_GET -> Column(m.fillMaxWidth().clickable { model.app.scope.launch { model.launch(model.app.updates.page()) } }.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(stringResource(s.title), style = MaterialTheme.typography.bodyLarge)
+            Text(model.app.updates.found?.version?.let { stringResource(R.string.settings_version, it) } ?: stringResource(R.string.update_available),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         // disegnate col blocco della loro pagina
         Setting.LOCK_WAIT, Setting.SEARCH_PHOTOS, Setting.SEARCH_ERASE -> Unit
     }

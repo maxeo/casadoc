@@ -16,7 +16,8 @@
     <string name="hide_tax_code">意大利税号</string>
     <string name="hide_face">人脸</string>
     <string name="hide_drawn">方框</string>
-    <string name="hide_hint">点按方框可遮住或显示下面的内容。用一根手指拖动可再画一个，用两根手指放大。</string>
+    <string name="hide_hint">点按方框可遮住或显示下面的内容。拖动自己添加的方框可移动它，在其他地方拖动可移动照片。用两根手指放大。</string>
+    <string name="hide_draw">用手指在要遮住的内容上拖动。</string>
     <string name="hide_add">添加方框</string>
     <string name="hide_smaller">缩小</string>
     <string name="hide_bigger">放大</string>

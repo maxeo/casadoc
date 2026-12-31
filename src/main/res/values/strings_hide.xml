@@ -16,7 +16,8 @@
     <string name="hide_tax_code">Italian tax code</string>
     <string name="hide_face">Face</string>
     <string name="hide_drawn">Box</string>
-    <string name="hide_hint">Tap a box to cover or show what is under it. Drag a finger to draw another, use two to zoom.</string>
+    <string name="hide_hint">Tap a box to cover or show what is under it. Drag a box you added to move it, or drag elsewhere to move the photo. Use two fingers to zoom.</string>
+    <string name="hide_draw">Drag a finger over what you want to cover.</string>
     <string name="hide_add">Add a box</string>
     <string name="hide_smaller">Smaller</string>
     <string name="hide_bigger">Larger</string>

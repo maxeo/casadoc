@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">업데이트</string>
+    <string name="update_row_on">하루에 한 번</string>
+    <string name="update_row_off">꺼짐</string>
+    <string name="update_available">새 버전이 있습니다</string>
+    <string name="update_tap">탭하여 CasaDoc 업데이트</string>
+    <string name="update_action">업데이트</string>
+    <string name="update_check">새 버전 알림</string>
+    <string name="update_check_detail">하루에 한 번 CasaDoc이 Play 스토어에 확인하고, 그곳에서 설치하지 않았다면 GitHub에 확인합니다. 스스로 다운로드하는 일은 없습니다.</string>
+    <string name="update_get">새 버전 받기</string>
+    <string name="settings_keys_updates">업데이트 갱신 새 버전 최신</string>
+    <string name="settings_keys_update_check">알림 확인 매일 자동 play store 스토어 github</string>
+    <string name="settings_keys_update_get">다운로드 설치 업데이트</string>
+</resources>

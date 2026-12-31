@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,6 +45,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -98,6 +102,9 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
     var snap by remember { mutableStateOf<Edits.Snap?>(null) }
     // il pannello abbassato lascia lo schermo alla foto; lo strumento resta in mano
     var lowered by rememberSaveable { mutableStateOf(false) }
+    // quanto può essere alto, in dp, se lo si è scelto trascinando la maniglia
+    var tall by rememberSaveable { mutableStateOf<Float?>(null) }
+    var content by remember { mutableIntStateOf(0) }
     val looking = remember(session) { Looking() }
     var crop by remember(session, project.width, project.height) { mutableStateOf(Retouch(tall = project.height > project.width)) }
     val leave = { if (editor.unsaved) leaving = true else editor.close() }
@@ -118,6 +125,7 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
         when {
             editor.saving -> Unit
             asking -> asking = false
+            session.picked.isNotEmpty() -> session.picked = emptySet()
             session.tool != null -> session.tool = null
             else -> leave()
         }
@@ -149,17 +157,32 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
             }
             BoxWithConstraints(Modifier.weight(1f)) {
                 val wide = maxWidth > maxHeight * 1.1f || maxWidth >= 840.dp
+                val room = maxHeight
+                val density = LocalDensity.current
+                val most = if (wide) room - 76.dp - 28.dp else minOf(tall?.dp ?: (room * 0.48f - 28.dp), room * 0.75f)
                 val view: @Composable (Modifier) -> Unit = { m -> View(model, session, looking, crop, { crop = it }, before, { before = it }, snap, { snap = it }, m) }
                 val panel: @Composable (Modifier) -> Unit = { m ->
                     Surface(m, color = MaterialTheme.colorScheme.surfaceContainer) {
                         Column {
-                            PanelHandle(lowered) { lowered = it }
+                            PanelHandle(lowered, { if (lowered) 0 else content }, {
+                                lowered = it
+                                // chiuso piccolissimo, si riapre grande come al solito
+                                if (!it && (tall ?: 100f) < LEAST) tall = null
+                            }, if (wide) null else { h ->
+                                tall = with(density) { h.toDp() }.value.coerceIn(0f, room.value * 0.75f)
+                                lowered = false
+                            }) {
+                                if (!wide && (tall ?: 100f) < LEAST) {
+                                    lowered = true
+                                    tall = null
+                                }
+                            }
                             // quello che si apre dalla lista comincia dall'alto
-                            if (!lowered) Column(Modifier.verticalScroll(remember(session.tool, session.layer?.id.takeIf { session.tool != PhotoTool.LAYERS && session.layer?.adjustment != null }) { androidx.compose.foundation.ScrollState(0) }).padding(bottom = 8.dp)) {
+                            if (!lowered) Column((if (wide) Modifier else Modifier.heightIn(max = most)).onSizeChanged { content = it.height }.verticalScroll(remember(session.tool, session.layer?.id.takeIf { session.tool != PhotoTool.LAYERS && session.layer?.adjustment != null }) { androidx.compose.foundation.ScrollState(0) }).padding(bottom = 8.dp)) {
                                 when (session.tool) {
-                                    PhotoTool.LAYERS -> LayersPanel(editor, session, gallery)
+                                    PhotoTool.LAYERS -> LayersPanel(editor, session, gallery, model::say)
                                     PhotoTool.MOVE -> MovePanel(session)
-                                    PhotoTool.ADJUST -> AdjustPanel(session, (if (wide) this@BoxWithConstraints.maxHeight - 76.dp else this@BoxWithConstraints.maxHeight * 0.48f) - 28.dp) { model.improving.photo(session, it) }
+                                    PhotoTool.ADJUST -> AdjustPanel(session, most) { model.improving.photo(session, it) }
                                     PhotoTool.FILTERS -> FilterPanel(session)
                                     PhotoTool.TEXT -> TextPanel(editor, session, looking.of(project).zoom)
                                     PhotoTool.DRAW -> DrawPanel(editor, session, looking.of(project).zoom)
@@ -184,7 +207,7 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
                     }
                 } else Column(Modifier.fillMaxSize()) {
                     view(Modifier.weight(1f).fillMaxWidth())
-                    if (session.tool != null) panel(Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight * 0.48f))
+                    if (session.tool != null) panel(Modifier.fillMaxWidth())
                     Tools(editor, session, gallery) { lowered = false }
                 }
             }
@@ -209,6 +232,9 @@ internal fun PhotoEditorScreen(model: AppViewModel, session: PhotoSession) = Cas
     if (editor.warn) LostDialog(session.info.lost) { editor.warn = false }
     if (editor.saving) SavingDialog(stringResource(R.string.retouch_saving_photo), null, editor.finishing, editor::stop.takeIf { editor.finishing != null })
 }
+
+/** Sotto questa altezza, in dp, il pannello lasciato si chiude. */
+private const val LEAST = 40f
 
 /** L'immagine, con sopra quello che serve allo strumento in mano. */
 @Composable
@@ -276,18 +302,32 @@ private fun View(
     }
 }
 
-/** La maniglia in cima al pannello: trascinata giù o toccata lo abbassa, e poi lo rialza. */
+/**
+ * La maniglia in cima al pannello: trascinata segue il dito, e il pannello resta alto quanto lo si lascia; toccata lo abbassa del tutto, o lo rialza.
+ * [height] è quanto è alto adesso quello che c'è sotto; [onHeight] null: qui l'altezza non si sceglie, e trascinando si abbassa e basta.
+ */
 @Composable
-private fun PanelHandle(lowered: Boolean, onLower: (Boolean) -> Unit) {
+private fun PanelHandle(lowered: Boolean, height: () -> Int, onLower: (Boolean) -> Unit, onHeight: ((Float) -> Unit)?, onDone: () -> Unit) {
     val label = stringResource(if (lowered) R.string.photoedit_panel_raise else R.string.photoedit_panel_lower)
     val lower by androidx.compose.runtime.rememberUpdatedState(onLower)
+    val resize by androidx.compose.runtime.rememberUpdatedState(onHeight)
+    val done by androidx.compose.runtime.rememberUpdatedState(onDone)
+    val tall by androidx.compose.runtime.rememberUpdatedState(height)
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Box(
-        Modifier.fillMaxWidth().clickable(role = Role.Button) { onLower(!lowered) }.semantics { contentDescription = label }.pointerInput(Unit) {
-            var by = 0f
-            detectVerticalDragGestures({ by = 0f }) { change, y ->
+        Modifier.fillMaxWidth().onGloballyPositioned { place[0] = it }.clickable(role = Role.Button) { onLower(!lowered) }.semantics { contentDescription = label }.pointerInput(Unit) {
+            // la maniglia si muove col pannello: il dito si misura sullo schermo, non su di lei
+            var from: Float? = null
+            var start = 0
+            detectVerticalDragGestures({ from = null }, { done() }, { done() }) { change, _ ->
                 change.consume()
-                by += y
-                if (kotlin.math.abs(by) > 20.dp.toPx()) lower(by > 0)
+                val y = place[0]?.takeIf { it.isAttached }?.localToRoot(change.position)?.y ?: return@detectVerticalDragGestures
+                val f = from ?: y.also {
+                    from = it
+                    start = tall()
+                }
+                val set = resize
+                if (set != null) set(start + f - y) else if (kotlin.math.abs(y - f) > 20.dp.toPx()) lower(y > f)
             }
         }.height(28.dp),
         Alignment.Center,

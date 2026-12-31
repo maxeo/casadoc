@@ -1,0 +1,31 @@
+<resources>
+    <string name="guide_readcode">扫描二维码或条形码</string>
+    <string name="guide_readcode_detail">使用相机或从照片中读取</string>
+    <string name="guide_readcode_1">在“%1$s”中，点按“%2$s”。</string>
+    <string name="guide_readcode_2">将相机对准条码，会自动读取。如果距离较远，请用滑块放大。</string>
+    <string name="guide_readcode_3">内容会立即显示。“%1$s”会带你前往网页，“%2$s”可留待以后使用。</string>
+    <string name="guide_readcode_4">要扫描另一个条码，请点按“%1$s”。</string>
+    <string name="guide_readcode_5">如果条码在照片中，请点按“%1$s”。</string>
+    <string name="guide_readcode_6">选择照片：这里是一个 Wi-Fi 网络的二维码。</string>
+    <string name="guide_readcode_end">完成：点一下即可复制密码。CasaDoc 不会自行打开任何内容，由你决定。</string>
+
+    <string name="guide_barcode">生成条形码</string>
+    <string name="guide_barcode_detail">下方带有数字，可直接打印</string>
+    <string name="guide_barcode_1">在“%1$s”中，点按“%2$s”。</string>
+    <string name="guide_barcode_2">选择条码类型：商品通常使用 EAN-13。</string>
+    <string name="guide_barcode_3">输入数字：最后一位由 CasaDoc 添加。</string>
+    <string name="guide_barcode_4">向下滚动：条码已生成，下方带有数字。</string>
+    <string name="guide_barcode_5">如果不需要数字，请关闭“%1$s”。</string>
+    <string name="guide_barcode_6">点按“%1$s”，然后选择保存位置。</string>
+    <string name="guide_barcode_end">完成：你还可以分享、打印或将其放入笔记。</string>
+
+    <string name="guide_wificode">用二维码分享 Wi-Fi</string>
+    <string name="guide_wificode_detail">客人无需输入密码即可连接</string>
+    <string name="guide_wificode_1">在“%1$s”中，点按“%2$s”。</string>
+    <string name="guide_wificode_2">点按“%1$s”。</string>
+    <string name="guide_wificode_3">输入网络名称，与手机上显示的完全一致。</string>
+    <string name="guide_wificode_4">输入密码。</string>
+    <string name="guide_wificode_5">向下滚动：二维码已生成。</string>
+    <string name="guide_wificode_6">点按“%1$s”保存，或点按“%2$s”打印后贴在家中。</string>
+    <string name="guide_wificode_end">完成：扫描后即可连接。二维码中包含密码，请只交给你允许连接的人。</string>
+</resources>

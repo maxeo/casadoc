@@ -250,7 +250,7 @@ internal fun ColorRow(title: String, session: PhotoSession, now: Int?, none: Boo
 }
 
 @Composable
-private fun Swatch(color: Int?, name: String, on: Boolean, onClick: () -> Unit) = Box(Modifier.size(48.dp).clip(CircleShape).selectable(on, role = Role.RadioButton, onClick = onClick).semantics { contentDescription = name }, Alignment.Center) {
+internal fun Swatch(color: Int?, name: String, on: Boolean, onClick: () -> Unit) = Box(Modifier.size(48.dp).clip(CircleShape).selectable(on, role = Role.RadioButton, onClick = onClick).semantics { contentDescription = name }, Alignment.Center) {
     val c = if (color == null) Color.Transparent else Color(color or (255 shl 24))
     Box(Modifier.size(34.dp).background(c, CircleShape).border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape), Alignment.Center) {
         if (on) Icon(Icons.Check, null, tint = if (color != null && c.luminance() > 0.5f) Color.Black else Color.White) else if (color == null) Icon(Icons.Close, null, tint = MaterialTheme.colorScheme.onSurface)

@@ -1,0 +1,69 @@
+<resources>
+    <string name="guide_cutout">Recortar una foto</string>
+    <string name="guide_cutout_detail">Quitar el fondo con un toque</string>
+    <string name="guide_cutout_1">Abre la foto con «%1$s», desliza los botones de abajo y toca %2$s.</string>
+    <string name="guide_cutout_2">Toca lo que quieres conservar.</string>
+    <string name="guide_cutout_3">En «%1$s» elige qué poner detrás: aquí, %2$s.</string>
+    <string name="guide_cutout_4">Toca %1$s.</string>
+    <string name="guide_cutout_5">Elige el formato y toca %1$s.</string>
+    <string name="guide_cutout_end">Listo: la foto original no ha cambiado. La primera vez CasaDoc pide descargar un archivo; después funciona sin conexión, y la foto nunca sale del teléfono.</string>
+
+    <string name="guide_hidedata">Ocultar los datos de una foto</string>
+    <string name="guide_hidedata_detail">Números, correos y caras, antes de enviarla</string>
+    <string name="guide_hidedata_1">Abre la foto y toca los tres puntos, %1$s.</string>
+    <string name="guide_hidedata_2">Toca %1$s: CasaDoc busca datos y caras, y los tapa.</string>
+    <string name="guide_hidedata_3">Toca un nombre para dejarlo visible: aquí, %1$s.</string>
+    <string name="guide_hidedata_4">Si falta algo, toca %1$s.</string>
+    <string name="guide_hidedata_5">Pasa un dedo por encima de lo que quieres tapar.</string>
+    <string name="guide_hidedata_6">Toca %1$s.</string>
+    <string name="guide_hidedata_7">Lee el aviso y toca %1$s.</string>
+    <string name="guide_hidedata_end">Listo: en la copia los datos están tapados. Mírala bien antes de enviarla: puede haberse escapado algo.</string>
+
+    <string name="guide_collage">Hacer un collage</string>
+    <string name="guide_collage_detail">De 2 a 9 fotos en una sola imagen</string>
+    <string name="guide_collage_1">En %1$s, mantén pulsada una foto.</string>
+    <string name="guide_collage_2">Toca otra.</string>
+    <string name="guide_collage_3">Y otra más: pueden ser hasta 9.</string>
+    <string name="guide_collage_4">Toca los tres puntos, %1$s.</string>
+    <string name="guide_collage_5">Toca %1$s.</string>
+    <string name="guide_collage_6">En «%1$s» elige cómo colocarlas.</string>
+    <string name="guide_collage_7">Arrastra una foto para elegir qué parte se ve.</string>
+    <string name="guide_collage_8">Toca %1$s.</string>
+    <string name="guide_collage_end">Listo: el collage es una imagen nueva, y tus fotos siguen como estaban. Para añadir textos y filtros está «%1$s».</string>
+
+    <string name="guide_readyvideo">Crear un vídeo con tus fotos</string>
+    <string name="guide_readyvideo_detail">Con tu música, listo en un momento</string>
+    <string name="guide_readyvideo_1">En %1$s, mantén pulsada una foto.</string>
+    <string name="guide_readyvideo_2">Toca las demás, también vídeos.</string>
+    <string name="guide_readyvideo_3">Toca los tres puntos, %1$s.</string>
+    <string name="guide_readyvideo_4">Toca %1$s: CasaDoc lo monta y lo reproduce enseguida.</string>
+    <string name="guide_readyvideo_5">Para la banda sonora, toca %1$s.</string>
+    <string name="guide_readyvideo_6">Elige la canción: los cortes siguen el ritmo.</string>
+    <string name="guide_readyvideo_7">¿No te convence? Toca %1$s para otra versión.</string>
+    <string name="guide_readyvideo_8">Cuando te guste, toca %1$s.</string>
+    <string name="guide_readyvideo_end">Listo: es un proyecto que aún puedes cambiar. Para obtener el vídeo, toca %1$s.</string>
+
+    <string name="guide_studio">Montar un vídeo</string>
+    <string name="guide_studio_detail">Quitar la parte que no necesitas</string>
+    <string name="guide_studio_1">En %1$s, en «%2$s», toca %3$s.</string>
+    <string name="guide_studio_2">Toca %1$s.</string>
+    <string name="guide_studio_3">Elige el vídeo.</string>
+    <string name="guide_studio_4">Arrastra la tira hasta donde quieres cortar.</string>
+    <string name="guide_studio_5">Toca %1$s.</string>
+    <string name="guide_studio_6">Toca el trozo que no necesitas.</string>
+    <string name="guide_studio_7">Toca %1$s.</string>
+    <string name="guide_studio_8">Toca %1$s y elige la calidad.</string>
+    <string name="guide_studio_end">Listo: el vídeo original no ha cambiado, y el proyecto queda guardado para volver a abrirlo.</string>
+
+    <string name="guide_vault">Crear la caja fuerte</string>
+    <string name="guide_vault_detail">Una carpeta cerrada con llave para tus documentos privados</string>
+    <string name="guide_vault_1">En %1$s, toca %2$s.</string>
+    <string name="guide_vault_2">Lee cómo funciona y toca %1$s.</string>
+    <string name="guide_vault_3">Elige la protección: «%1$s» sirve para casi todos. Después toca %2$s.</string>
+    <string name="guide_vault_4">Toca %1$s: es tu llave de repuesto.</string>
+    <string name="guide_vault_5">Escríbelo o imprímelo, y guárdalo lejos del teléfono. Después toca %1$s.</string>
+    <string name="guide_vault_6">Para comprobarlo, escribe el grupo que se te pide.</string>
+    <string name="guide_vault_7">Escribe también el segundo.</string>
+    <string name="guide_vault_8">Toca %1$s.</string>
+    <string name="guide_vault_end">Listo. Para meter un documento, abre su menú y toca «%1$s». Si pierdes el teléfono, solo el código vuelve a abrirla: guárdalo bien.</string>
+</resources>

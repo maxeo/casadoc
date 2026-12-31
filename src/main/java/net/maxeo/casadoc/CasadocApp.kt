@@ -42,6 +42,7 @@ import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.files.FileJobs
 import net.maxeo.casadoc.ui.web.CodeReader
 import net.maxeo.casadoc.vault.Vault
+import net.maxeo.casadoc.updates.Updates
 import net.maxeo.casadoc.vault.VaultContent
 import net.maxeo.casadoc.vault.VaultDisk
 import net.maxeo.casadoc.vault.VaultPlace
@@ -124,6 +125,9 @@ class CasadocApp : Application() {
     /** Le copie di sicurezza che si fanno da sole. */
     val autoBackups by lazy { AutoBackups(this) }
 
+    /** Le versioni nuove di CasaDoc. */
+    val updates by lazy { Updates(this) }
+
     /** Dove stanno le cassaforti. */
     val vaults by lazy { VaultPlace(File(filesDir, "vault"), VaultDisk(filesDir::roomLeft)) }
 
@@ -179,6 +183,7 @@ class CasadocApp : Application() {
         speechExport = SpeechExport(this, scope)
         indexer.attach()
         autoBackups.attach()
+        updates.attach()
         lock.start()
         // chi suona un file della cassaforte smette quando si chiude; in Comoda, finché si ascolta, resta aperta
         vault.listening = { player.state.value.run { playing && !traces } || fileAudio.state.value.run { playing && content.isVault } }
@@ -240,6 +245,7 @@ class CasadocApp : Application() {
     /** Le impostazioni sono state riscritte da un ripristino. */
     fun reloadSettings() {
         settings = AppSettings(this)
+        updates.attach()
     }
 
     fun changed() {

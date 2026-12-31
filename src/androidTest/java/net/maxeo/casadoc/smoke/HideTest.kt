@@ -76,16 +76,21 @@ class HideTest : SmokeBase() {
         screen.wait("il telefono scoperto") { true.takeIf { main { s.zones.size } == 1 } }
         screen.press(R.string.document_undo)
         screen.wait("il telefono di nuovo coperto") { true.takeIf { main { s.zones.size } == 2 } }
-        // un riquadro in più, coi pulsanti
+        // un riquadro in più, toccando dove va
+        fun view() = Rect().also(screen.find(screen.text(R.string.retouch_size, 1600, 1200))::getBoundsInScreen)
         val add = screen.text(R.string.hide_add)
         screen.reach(add)
         screen.press(add)
+        screen.wait("pronto") { true.takeIf { main { s.adding } } }
+        view().let { screen.shell("input tap ${it.centerX()} ${it.centerY()}") }
         screen.wait("il riquadro") { true.takeIf { main { s.now.drawn.size } == 1 } }
         screen.press(R.string.document_undo)
         screen.wait("il riquadro tolto, e i dati trovati ancora coperti") { true.takeIf { main { s.now.drawn.isEmpty() && s.zones.size == 2 } } }
 
         // col dito: trascinando si fa un riquadro, e nell'anteprima si vede coperto; un tocco su un dato lo scopre
-        fun view() = Rect().also(screen.find(screen.text(R.string.retouch_size, 1600, 1200))::getBoundsInScreen)
+        screen.reach(add)
+        screen.press(add)
+        screen.wait("pronto a disegnare") { true.takeIf { main { s.adding } } }
         val first = view()
         screen.shell("input swipe ${first.centerX()} ${first.centerY()} ${first.centerX() + 160} ${first.centerY() + 60} 600")
         val box = screen.wait("il riquadro col dito") { main { s.now.drawn.singleOrNull() } }.box
@@ -100,6 +105,17 @@ class HideTest : SmokeBase() {
             val (x, y) = at((box.left + box.right) / 2, (box.top + box.bottom) / 2)
             true.takeIf { screen.picture().getPixel(x, y).let { Color.red(it) + Color.green(it) + Color.blue(it) } < 30 }
         }
+        // partendo da dentro il riquadro si sposta, grande com'era, e annullando torna al suo posto
+        at((box.left + box.right) / 2, (box.top + box.bottom) / 2).let { (x, y) -> screen.shell("input swipe $x $y ${x - 120} ${y + 50} 600") }
+        val moved = screen.wait("il riquadro spostato") { main { s.now.drawn.singleOrNull()?.box?.takeIf { it != box } } }
+        assertTrue("$box $moved", moved.left < box.left - 50 && moved.top > box.top + 20)
+        assertEquals(box.width, moved.width, 0.01)
+        assertEquals(box.height, moved.height, 0.01)
+        screen.press(R.string.document_undo)
+        screen.wait("il riquadro di nuovo dov'era") { true.takeIf { main { s.now.drawn.singleOrNull()?.box } == box } }
+        // da fuori non se ne fa un altro: si sposta la foto, che se si vede tutta torna al suo posto
+        at(100.0, 1100.0).let { (x, y) -> screen.shell("input swipe $x $y ${x + 150} ${y - 60} 600") }
+        assertEquals(listOf(box), main { s.now.drawn.map { it.box } })
         val zone = main { s.found.first { it.kind == DataKind.PHONE }.zones[0] }
         at((zone.left + zone.right) / 2.0, (zone.top + zone.bottom) / 2.0).let { (x, y) -> screen.shell("input tap $x $y") }
         screen.wait("il telefono scoperto col dito") { true.takeIf { main { s.now.shown.size } == 1 } }

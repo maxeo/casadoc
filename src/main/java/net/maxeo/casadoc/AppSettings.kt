@@ -67,6 +67,10 @@ class AppSettings(private val context: Context) {
     var recentFiles by mutableStateOf(saved.getBoolean("recentFiles", true))
         private set
 
+    /** Una volta al giorno si chiede se c'è una versione nuova ([net.maxeo.casadoc.updates.Updates]). */
+    var updates by mutableStateOf(saved.getBoolean("updates", true))
+        private set
+
     /** Dopo quanti giorni senza aprirla un'app conta come non usata. */
     var unusedDays by mutableStateOf(saved.getInt("unusedDays", InstalledApp.UNUSED_DAYS))
         private set
@@ -185,6 +189,12 @@ class AppSettings(private val context: Context) {
     fun ocrExtra(x: OcrScript) {
         ocrExtra = if (x in ocrExtra) ocrExtra - x else ocrExtra + x
         saved.edit().putStringSet("ocrExtra", ocrExtra.map { it.name }.toSet()).apply()
+    }
+
+    /** Da [net.maxeo.casadoc.updates.Updates.turn], che mette in programma il controllo. */
+    fun updates(x: Boolean) {
+        updates = x
+        saved.edit().putBoolean("updates", x).apply()
     }
 
     fun resumeVideo(x: Boolean) {

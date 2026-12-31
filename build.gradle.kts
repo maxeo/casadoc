@@ -36,8 +36,8 @@ android {
         applicationId = "net.maxeo.casadoc"
         minSdk = 29
         targetSdk = 36
-        versionCode = 19
-        versionName = "0.4.14"
+        versionCode = 20
+        versionName = "0.4.14.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // per sceglierle nelle impostazioni (l10n/AppLanguage): «pt-rBR» diventa «pt-BR»
         buildConfigField("String", "LANGUAGES", "\"${languages.joinToString(",") { it.replace("-r", "-") }}\"")
@@ -214,6 +214,8 @@ dependencies {
     implementation("com.google.mlkit:text-recognition-korean:16.0.1")
     // lo scanner di documenti di Google: qui c'è solo chi lo apre, il resto sta nei servizi di Google del telefono
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
+    // chiede al Play Store se c'è una versione nuova, quando l'app viene da lì (updates/)
+    implementation("com.google.android.play:app-update:2.1.0")
     // LiteRT, per i modelli dentro l'app (vision/). La 2.1.3 è l'ultima che Kotlin 2.1 sa leggere: dalla 2.1.4 ci vuole il 2.2. Quello che si
     // porta dietro serve solo a scaricare modelli dal Play Store
     implementation("com.google.ai.edge.litert:litert:2.1.3") { isTransitive = false }
