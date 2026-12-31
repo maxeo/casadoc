@@ -108,6 +108,9 @@ class PdfEdit(val item: String, count: Int, page: Int) {
     val leaves = mutableStateListOf<Leaf>().apply { repeat(count) { add(Leaf(it)) } }
     val marks = mutableStateListOf<Mark>()
 
+    /** Se il modulo che c'è sotto non si potrà più compilare: si chiede salvando. */
+    var flat = false
+
     /** Il posto della pagina che si guarda in [leaves]. */
     var at by mutableIntStateOf(page)
     var selected by mutableStateOf<Int?>(null)
@@ -122,6 +125,17 @@ class PdfEdit(val item: String, count: Int, page: Int) {
     private var next = 0
 
     val leaf get() = leaves[at]
+
+    /** Se fra i [marks] ci sono le firme che nel PDF c'erano già. */
+    var kept = false
+        private set
+
+    /** Le firme messe a mano in un modulo ancora da compilare: si spostano, si rifanno o si tolgono come quelle nuove. */
+    fun restore(inks: List<Mark>) {
+        if (inks.isEmpty()) return
+        kept = true
+        for (m in inks) marks += m.copy(id = next++)
+    }
 
     fun add(left: Float, top: Float, width: Float, height: Float, content: Content) {
         val w = width.coerceAtMost(1f)
@@ -161,6 +175,8 @@ class PdfEdit(val item: String, count: Int, page: Int) {
     }
 
     fun remove(id: Int) {
+        // le prime sono quelle che c'erano già
+        if (kept) changed = true
         marks.removeAll { it.id == id }
         selected = null
     }

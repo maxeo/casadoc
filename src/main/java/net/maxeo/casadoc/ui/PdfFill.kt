@@ -42,6 +42,8 @@ import net.maxeo.casadoc.pdf.PdfForm
 class PdfFill(val item: String) {
     val values = mutableStateMapOf<String, String>()
     val signatures = mutableStateMapOf<String, Content.Ink>()
+    /** Se la copia non si potrà più compilare: si chiede salvando. */
+    var flat = false
     val changed get() = values.isNotEmpty() || signatures.isNotEmpty()
 
     // quelli scritti a mano: uno spazio in fondo, intanto che si scrive, ci può stare
@@ -61,6 +63,11 @@ class PdfFill(val item: String) {
         if (value == field.value) values.remove(field.name) else values[field.name] = value
     }
 }
+
+/** Salvando un modulo: se i campi restano da compilare o, con true a [onSave], diventano parte della pagina. */
+@Composable
+fun SaveFormDialog(onDismiss: () -> Unit, onSave: (Boolean) -> Unit) = ConfirmDialog(stringResource(R.string.pdf_save_form_title), stringResource(R.string.pdf_save_form_text),
+    stringResource(R.string.pdf_save_form_final), danger = false, onDismiss, stringResource(R.string.pdf_save_form_open) to { onSave(false) }) { onSave(true) }
 
 @Composable
 fun ChoiceDialog(title: String, options: List<Pair<String, String>>, chosen: String, onDismiss: () -> Unit, onPick: (String) -> Unit) = AlertDialog(onDismiss,
@@ -83,8 +90,9 @@ fun DrawScope.drawForm(form: PdfForm, page: Int, fill: PdfFill?, boxes: Boolean,
         val at = Offset(box.area.left * size.width, box.area.top * size.height)
         val area = Size((box.area.right - box.area.left) * size.width, (box.area.bottom - box.area.top) * size.height)
         val value = fill?.values?.get(box.field.name)
+        val signature = fill?.signatures?.get(box.field.name)
         // un valore nuovo copre quello stampato sulla pagina
-        if (value != null) drawRect(Color.White, at, area)
+        if (value != null || signature?.signature != null && box.field.ink != null) drawRect(Color.White, at, area)
         if (boxes) {
             drawRect(Color(0xFFD6E6FF), at, area, blendMode = BlendMode.Multiply)
             drawRect(Color(0xFF7FA6E0), at, area, style = Stroke(0.7.dp.toPx()))
@@ -93,13 +101,12 @@ fun DrawScope.drawForm(form: PdfForm, page: Int, fill: PdfFill?, boxes: Boolean,
             val line = 2.5.dp.toPx()
             drawRect(Color(0xFF0B6B88), at - Offset(line / 2, line / 2), Size(area.width + line, area.height + line), style = Stroke(line))
         }
-        val signature = fill?.signatures?.get(box.field.name)
         when {
             signature?.signature != null -> {
                 val a = box.area.fit(signature.signature.aspect, size.width / size.height)
                 drawMark(Mark(0, page, a.left, a.top, a.right - a.left, a.bottom - a.top, signature), size)
             }
-            box.field.kind == FieldKind.SIGNATURE -> if (boxes) write(tr(R.string.pdf_signature), at, area, size, Color(0xFF3B6FB6), false)
+            box.field.kind == FieldKind.SIGNATURE -> if (boxes && box.field.ink == null) write(tr(R.string.pdf_signature), at, area, size, Color(0xFF3B6FB6), false)
             value == null -> Unit
             box.field.kind == FieldKind.CHECK || box.field.kind == FieldKind.RADIO -> if (value == box.option) drawMark(square(box, page, size), size)
             else -> write(if (box.field.kind == FieldKind.CHOICE) box.field.options.firstOrNull { it.first == value }?.second ?: value else value, at, area, size, Color.Black, box.field.multiline)

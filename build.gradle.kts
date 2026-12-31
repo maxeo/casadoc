@@ -36,8 +36,8 @@ android {
         applicationId = "net.maxeo.casadoc"
         minSdk = 29
         targetSdk = 36
-        versionCode = 21
-        versionName = "0.4.14.2"
+        versionCode = 22
+        versionName = "0.4.14.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // per sceglierle nelle impostazioni (l10n/AppLanguage): «pt-rBR» diventa «pt-BR»
         buildConfigField("String", "LANGUAGES", "\"${languages.joinToString(",") { it.replace("-r", "-") }}\"")

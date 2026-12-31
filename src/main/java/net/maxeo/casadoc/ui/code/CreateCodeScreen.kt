@@ -112,6 +112,7 @@ internal fun CreateCodeScreen(model: AppViewModel, files: FilesViewModel) {
                         if (CodeCaption.fits(code)) Toggle(stringResource(R.string.codes_caption), null, draft.caption) { draft.caption = it }
                     }
                     Making.WIFI -> {
+                        PickNetwork(model, draft)
                         Field(draft.network, R.string.codes_network_name) { draft.network = it }
                         if (!draft.openNetwork) SecretField(draft.password, stringResource(R.string.codes_password), null) { draft.password = it }
                         Toggle(stringResource(R.string.codes_open_network), null, draft.openNetwork) { draft.openNetwork = it }
@@ -271,7 +272,7 @@ private fun Actions(model: AppViewModel, files: FilesViewModel, drawing: Drawing
 }
 
 @Composable
-private fun Action(icon: ImageVector, label: Int, run: () -> Unit) = OutlinedButton(run, Modifier.heightIn(min = 48.dp)) {
+internal fun Action(icon: ImageVector, label: Int, run: () -> Unit) = OutlinedButton(run, Modifier.heightIn(min = 48.dp)) {
     Icon(icon, null, Modifier.size(18.dp))
     Spacer(Modifier.width(6.dp))
     Text(stringResource(label))

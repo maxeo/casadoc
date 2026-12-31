@@ -48,6 +48,12 @@
     <string name="codes_number_hint">%1$s: %2$d cifre, l’ultima si può omettere</string>
     <string name="codes_caption">Scrivi il contenuto sotto le barre</string>
     <string name="codes_pick_contact">Scegli dai contatti</string>
+    <string name="codes_pick_network">Scegli la rete</string>
+    <string name="codes_location_needed">Per mostrare le reti vicine Android chiede la posizione precisa. CasaDoc la usa solo per questo elenco: non la salva e non la manda a nessuno. La password va comunque scritta.</string>
+    <string name="codes_location_off">Android mostra le reti vicine solo se la posizione del telefono è accesa.</string>
+    <string name="codes_searching_networks">Cerco le reti…</string>
+    <string name="codes_no_networks">Non trovo nessuna rete. Controlla che il Wi-Fi sia acceso, oppure scrivi il nome.</string>
+    <string name="codes_current_network">Collegata adesso</string>
     <string name="codes_check_digit">L’ultima cifra dovrebbe essere %1$d.</string>
     <string name="codes_fill">Compila i campi: il codice compare qui.</string>
     <string name="codes_too_long">È troppo lungo per un codice.</string>

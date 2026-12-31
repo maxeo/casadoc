@@ -26,6 +26,10 @@
     <string name="pdf_pages">Pages</string>
     <string name="pdf_text_only">Text only</string>
     <string name="pdf_leave_fill">What you filled in will be lost.</string>
+    <string name="pdf_save_form_title">Can the form still be filled in?</string>
+    <string name="pdf_save_form_text">If it can, you’ll be able to change the fields and the signature later, but some apps show only the signature and not what is in the fields. If you make it final, everything becomes part of the page: it shows everywhere and can’t be changed.</string>
+    <string name="pdf_save_form_final">Make it final</string>
+    <string name="pdf_save_form_open">Keep it fillable</string>
     <string name="pdf_back_to_page">Back to the page</string>
     <string name="pdf_go_to_page">Go to page</string>
     <string name="pdf_created_on">Created on</string>

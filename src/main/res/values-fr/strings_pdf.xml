@@ -26,6 +26,10 @@
     <string name="pdf_pages">Pages</string>
     <string name="pdf_text_only">Texte seul</string>
     <string name="pdf_leave_fill">Ce que vous avez rempli sera perdu.</string>
+    <string name="pdf_save_form_title">Le formulaire reste-t-il modifiable ?</string>
+    <string name="pdf_save_form_text">Dans ce cas, vous pourrez encore changer les champs et la signature, mais certaines applications ne montrent que la signature et pas le contenu des champs. Si vous le rendez définitif, tout fait partie de la page : visible partout et non modifiable.</string>
+    <string name="pdf_save_form_final">Le rendre définitif</string>
+    <string name="pdf_save_form_open">Le laisser modifiable</string>
     <string name="pdf_back_to_page">Retour à la page</string>
     <string name="pdf_go_to_page">Aller à la page</string>
     <string name="pdf_created_on">Créé le</string>

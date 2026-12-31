@@ -229,7 +229,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
             withContext(Dispatchers.IO + NonCancellable) { folder.deleteRecursively() }
         }
     }
-    val source = form?.shown ?: readable
+    val source = form?.bare?.takeIf { edit?.kept == true } ?: form?.shown ?: readable
     val opened by produceState<OpenedPdf?>(null, source) {
         value = withContext(Dispatchers.IO) {
             try {
@@ -244,8 +244,13 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     }
     val pages = opened?.pages
     DisposableEffect(pages) { onDispose { pages?.close() } }
+    var savingForm by rememberSaveable { mutableStateOf(false) }
     if (pages != null && edit != null) {
-        PdfEditor(pages, edit, copied, say, { onEdit(null) }) { onSave(edit) }
+        PdfEditor(pages, edit, copied, say, { onEdit(null) }) { if (form != null) savingForm = true else onSave(edit) }
+        if (savingForm) SaveFormDialog({ savingForm = false }) {
+            edit.flat = it
+            onSave(edit)
+        }
         return
     }
 
@@ -321,7 +326,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     }
 
     if (signing && step != null) {
-        SignaturePad(fill?.signatures?.get(step.field.name)?.raw.orEmpty(), { signing = false }) {
+        SignaturePad((fill?.signatures?.get(step.field.name) ?: step.field.ink)?.raw.orEmpty(), { signing = false }) {
             (fill ?: PdfFill(item.id).also(onFill)).signatures[step.field.name] = it
             signing = false
         }
@@ -329,7 +334,7 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
     }
     fun boxAt(page: Int, at: Offset) = form?.boxes.orEmpty().filter { it.page == page && at.x in it.area.left - 0.01f..it.area.right + 0.01f && at.y in it.area.top - 0.007f..it.area.bottom + 0.007f }
             .minByOrNull { kotlin.math.hypot((it.area.left + it.area.right) / 2 - at.x, (it.area.top + it.area.bottom) / 2 - at.y) }
-    fun signatureIn(field: FormField) = fill?.signatures?.get(field.name)?.takeIf { it.signature != null }
+    fun signatureIn(field: FormField) = (fill?.signatures?.get(field.name) ?: field.ink)?.takeIf { it.signature != null }
     var held by remember { mutableStateOf<FormField?>(null) }
     fun go(index: Int) {
         if (refused(open?.access?.fill)) return
@@ -358,10 +363,11 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         else onEdit(PdfEdit(item.id, pages!!.count, page).apply {
             signFirst = sign
             writeFirst = write
+            form?.let { restore(it.inks) }
         })
     }
     // se il modulo ha già il posto della firma, o un campo vuoto, si va lì
-    fun sign() = form?.let { FormSteps.toSign(it.boxes, fill?.signatures?.filterValues { ink -> ink.signature != null }?.keys.orEmpty()) }?.let {
+    fun sign() = form?.let { FormSteps.toSign(it.boxes, it.boxes.map { box -> box.field }.filter { field -> signatureIn(field) != null }.map { field -> field.name }.toSet()) }?.let {
         go(it)
         signing = open?.access?.fill != false
     } ?: change(sign = true)
@@ -691,7 +697,8 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
                     if (pages != null && pages.count > 1) Text(stringResource(R.string.common_position, page + 1, pages.count), style = MaterialTheme.typography.labelLarge)
                     if (filling) Button({
                         current = -1
-                        fill?.let(onSaveFill)
+                        // chi può solo compilare non può cambiare le pagine: resta un modulo
+                        if (open?.access?.edit != false) savingForm = true else fill?.let(onSaveFill)
                     }) { Text(stringResource(R.string.common_save)) }
                     else IconAction(Icons.Share, stringResource(R.string.common_share), onClick = onShare)
                     OverflowMenu(stringResource(R.string.common_more), menuGroups(buildList {
@@ -762,6 +769,12 @@ fun PdfViewer(locks: PdfLocks, item: ManifestItem, content: Content, actions: Li
         val ink = signatureIn(field)
         SignatureSheet(if (ink == null) null else { { copied.value = CopiedSignature(ink, null) } },
             copied.value?.let { c -> { (fill ?: PdfFill(item.id).also(onFill)).signatures[field.name] = c.ink } }) { held = null }
+    }
+    if (savingForm) SaveFormDialog({ savingForm = false }) { flat ->
+        fill?.let {
+            it.flat = flat
+            onSaveFill(it)
+        }
     }
     if (leaving) ConfirmDialog(stringResource(R.string.common_leave_title), stringResource(R.string.pdf_leave_fill), stringResource(R.string.common_leave), danger = true, { leaving = false }) {
         onFill(null)

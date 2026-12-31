@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.smoke
 
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -82,12 +83,23 @@ class FormTest : SmokeBase() {
         // manca il campo senza nome
         screen.find(R.string.pdf_fields_missing)
         screen.press(R.string.common_save)
+        screen.find(R.string.pdf_save_form_text)
+        File(app.filesDir, "panel-out").apply { mkdirs() }.let { File(it, "modulo-salva.png") }.outputStream().use { screen.picture().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        screen.press(R.string.pdf_save_form_open)
         val copy = screen.wait("la copia firmata") { app.library.list().firstOrNull { it.id !in kept && it.title.contains(tag) } }
         PDDocument.load(app.library.file(copy.id)!!).use { pdf ->
             val fields = pdf.documentCatalog.getAcroForm(null).fields.associate { it.partialName to it.valueAsString }
-            assertEquals(mapOf("fld_name" to "Anna Prova", "fld_start" to Formats.numericDate(LocalDate.now()), "fld_notes" to "Prima riga\nseconda riga", "fld_ok" to "Yes", "fld_code" to "", "fld_x" to ""), fields.mapValues { it.value.replace("\r\n", "\n").replace('\r', '\n') })
+            assertEquals(mapOf("fld_name" to "Anna Prova", "fld_start" to Formats.numericDate(LocalDate.now()), "fld_notes" to "Prima riga\nseconda riga", "fld_ok" to "Yes", "fld_code" to "", "fld_x" to "", "fld_sign" to ""), fields.mapValues { it.value.replace("\r\n", "\n").replace('\r', '\n') })
         }
         assertArrayEquals(before, original.readBytes())
+        // la copia si apre da sé: la firma si riprende da com'era. Il modulo si cerca a pagina già aperta
+        screen.find(screen.text(R.string.pdf_signature))
+        SystemClock.sleep(3000)
+        screen.press(R.string.pdf_signature)
+        screen.find(R.string.document_signature_box)
+        screen.press(R.string.common_done)
+        screen.find(R.string.pdf_sign_again)
+        File(app.filesDir, "panel-out").let { File(it, "modulo-firma.png") }.outputStream().use { screen.picture().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /** Girando il telefono, e chiudendo e riaprendo il riquadro, quello che si è scritto resta. */

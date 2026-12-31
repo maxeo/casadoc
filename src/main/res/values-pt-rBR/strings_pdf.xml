@@ -26,6 +26,10 @@
     <string name="pdf_pages">Páginas</string>
     <string name="pdf_text_only">Só texto</string>
     <string name="pdf_leave_fill">O que você preencheu será perdido.</string>
+    <string name="pdf_save_form_title">O formulário continua preenchível?</string>
+    <string name="pdf_save_form_text">Se continuar, você ainda poderá mudar os campos e a assinatura, mas alguns apps mostram só a assinatura e não o que está nos campos. Se torná-lo definitivo, tudo vira parte da página: aparece em qualquer lugar e não muda mais.</string>
+    <string name="pdf_save_form_final">Tornar definitivo</string>
+    <string name="pdf_save_form_open">Deixar preenchível</string>
     <string name="pdf_back_to_page">Voltar à página</string>
     <string name="pdf_go_to_page">Ir para a página</string>
     <string name="pdf_created_on">Criado em</string>

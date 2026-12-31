@@ -26,6 +26,10 @@
     <string name="pdf_pages">페이지</string>
     <string name="pdf_text_only">텍스트만</string>
     <string name="pdf_leave_fill">작성한 내용이 사라집니다.</string>
+    <string name="pdf_save_form_title">양식을 계속 작성할 수 있게 할까요?</string>
+    <string name="pdf_save_form_text">계속 작성할 수 있게 두면 나중에 필드와 서명을 바꿀 수 있지만, 일부 앱에서는 서명만 보이고 필드 내용은 보이지 않습니다. 확정하면 모든 내용이 페이지의 일부가 되어 어디서나 보이고 더 이상 바꿀 수 없습니다.</string>
+    <string name="pdf_save_form_final">확정하기</string>
+    <string name="pdf_save_form_open">작성 가능하게 두기</string>
     <string name="pdf_back_to_page">페이지로 돌아가기</string>
     <string name="pdf_go_to_page">페이지로 이동</string>
     <string name="pdf_created_on">만든 날짜</string>
