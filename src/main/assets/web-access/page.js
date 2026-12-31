@@ -238,6 +238,15 @@ function enter(mark) {
   $('folder').setAttribute('aria-label', t('upload_folder'))
   go(history.state?.at ?? 'docs', history.state?.q, true)
   news.start()
+  screenProof()
+}
+
+/** PROVA 1B: «Schermo dell'app», dove il telefono la offre. Il resto è in screen.js, che si dà solo a chi è entrato. */
+async function screenProof() {
+  const s = await (await get('/api/state')).json().catch(() => null)
+  $('app-screen')?.remove()
+  if (!s?.screen) return
+  $('leave').before(el('button', { id: 'app-screen', type: 'button', onclick: guard(async () => (await import('/screen.js')).open({ sign, call, note })) }, "Schermo dell'app (prova)"))
 }
 
 /** Apre una cartella, o una ricerca. L'indirizzo della pagina non cambia: i nomi dei file non devono restare fra le pagine viste. */

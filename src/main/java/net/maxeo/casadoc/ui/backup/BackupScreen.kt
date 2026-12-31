@@ -14,7 +14,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.Reserved
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -69,7 +70,7 @@ import net.maxeo.casadoc.ui.guides.HowToButton
 
 /** Fare una copia di Documenti in un file solo, e rimetterla. */
 @Composable
-fun BackupScreen(model: AppViewModel) {
+fun BackupScreen(@Suppress("UNUSED_PARAMETER") reserved: Reserved, model: AppViewModel) {
     val backups = model.backups
     val close = backups::close
     BackHandler(onBack = close)

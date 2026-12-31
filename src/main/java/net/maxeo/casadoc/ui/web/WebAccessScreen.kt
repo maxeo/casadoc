@@ -19,7 +19,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.Reserved
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -69,7 +70,7 @@ internal val ComputerIcon = Icons.stroke("Computer", "M5 5h14q1 0 1 1v9H4V6q0-1 
 
 /** «Dal computer»: accendere la pagina che si apre dal browser, vedere chi c'è e scegliere come si entra. */
 @Composable
-internal fun WebAccessScreen(model: AppViewModel) {
+internal fun WebAccessScreen(@Suppress("UNUSED_PARAMETER") reserved: Reserved, model: AppViewModel) {
     val web = model.app.web
     val s by web.state.collectAsState()
     val context = LocalContext.current
@@ -250,7 +251,7 @@ private fun PortDialog(s: WebAccess.State, close: () -> Unit, done: (Int) -> Uni
 
 /** Un dispositivo chiede di entrare senza password: si vede sopra qualunque schermata. */
 @Composable
-internal fun AskingDialog(model: AppViewModel) {
+internal fun AskingDialog(@Suppress("UNUSED_PARAMETER") reserved: Reserved, model: AppViewModel) {
     // nasce aprendo la sua schermata: leggerlo fa ripassare di qui
     model.webOpen
     val web = model.app.webOrNull ?: return

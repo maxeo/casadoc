@@ -57,6 +57,7 @@ import android.os.Build
 import android.os.CancellationSignal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.VaultFlow
 import net.maxeo.casadoc.CasadocApp
@@ -128,7 +129,7 @@ private fun CoveredWhenAway() {
  * richiesta. Lo stato delle schermate resta da parte e si ritrova, come quando Android ricrea la finestra.
  */
 @Composable
-fun LockGate(model: AppViewModel, content: @Composable () -> Unit) {
+fun LockGate(model: AppViewModel, reserved: Reserved?, content: @Composable () -> Unit) {
     val lock = model.app.lock
     Secret(lock, model.vault)
     val shown = if (lock.engaged) model.shown() else emptyList()
@@ -148,7 +149,7 @@ fun LockGate(model: AppViewModel, content: @Composable () -> Unit) {
     val holder = rememberSaveableStateHolder()
     if (shut == true) Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         // chi stava andando nella Cassaforte vede la sua porta: la sua richiesta è più forte, e apre anche qui
-        if (model.vault.atDoor && lock.asked == null) VaultHost(model)
+        if (reserved != null && model.vault.atDoor && lock.asked == null) VaultHost(reserved, model)
         else LockView(model, if (lock.scope != LockScope.APP && model.canLeave) model::leave else null)
     }
     else holder.SaveableStateProvider("app") {

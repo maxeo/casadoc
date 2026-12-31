@@ -19,6 +19,7 @@ import net.maxeo.casadoc.edit.SharedNote
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ui.AppRoot
 import net.maxeo.casadoc.ui.CasadocTheme
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.apps.AppsViewModel
 import net.maxeo.casadoc.ui.developer.DeveloperFrame
 import net.maxeo.casadoc.ui.files.FilesViewModel
@@ -45,7 +46,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { CasadocTheme { DeveloperFrame { LockGate(model) { AppRoot(model, files, apps) } } } }
+        setContent { CasadocTheme { DeveloperFrame { Reserved(this).let { r -> LockGate(model, r) { AppRoot(model, files, apps, r) } } } } }
         // a schermata pronta: prima, Android non la rifarebbe e resterebbe nella lingua del telefono
         window.decorView.post { AppLanguage.handOver(this) }
         // non dopo una rotazione, né riaprendo l'app dalle recenti: il file di allora è già nella libreria

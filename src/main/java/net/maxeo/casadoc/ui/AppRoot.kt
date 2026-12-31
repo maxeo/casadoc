@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
@@ -100,7 +100,7 @@ import java.io.File
 val LocalSave = compositionLocalOf<(String, ShareOption) -> Unit> { { _, _ -> } }
 
 @Composable
-fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
+fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel, reserved: Reserved?) {
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     // spazio in basso già occupato dalla schermata (lettore, barra): gli avvisi stanno sopra
@@ -226,7 +226,8 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
                         DocumentScreen(model, session)
                     }
                 }
-                if (model.settingsOpen && model.session == null) SettingsScreen(model, files, apps)
+                if (reserved == null) OnlyOnPhone(model)
+                if (reserved != null && model.settingsOpen && model.session == null) SettingsScreen(reserved, model, files, apps)
                 if (model.intro == IntroMode.AGAIN) IntroScreen(model, apps, IntroMode.AGAIN)
                 if (model.photoPdf.name != null) PhotoPdfScreen(model)
                 if (model.converting.files != null) ConvertScreen(model, files) { file ->
@@ -250,9 +251,9 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
                 net.maxeo.casadoc.ui.code.CodeScreens(model, files)
                 net.maxeo.casadoc.ui.studio.StudioScreens(model)
                 model.office.session?.let { OfficeEditorScreen(model, it) }
-                if (model.backups.open) BackupScreen(model)
-                if (model.webOpen) WebAccessScreen(model)
-                VaultHost(model)
+                if (reserved != null && model.backups.open) BackupScreen(reserved, model)
+                if (reserved != null && model.webOpen) WebAccessScreen(reserved, model)
+                if (reserved != null) VaultHost(reserved, model)
                 net.maxeo.casadoc.ui.books.BooksHost(model)
                 if (camera == null && projectCamera == null) GuidesScreen(model)
                 if (reporting) ReportPage { reporting = false }
@@ -280,10 +281,24 @@ fun AppRoot(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
             }
         }
         Dialogs(model)
-        net.maxeo.casadoc.ui.vault.VaultItemsDialogs(model)
+        if (reserved != null) net.maxeo.casadoc.ui.vault.VaultItemsDialogs(reserved, model)
         FileDialogs(files)
-        AskingDialog(model)
+        if (reserved != null) AskingDialog(reserved, model)
         WidgetCreation(model)
+    }
+}
+
+/** Sullo schermo mandato al browser chi apre una di quelle schermate resta dov'è, e lo si dice. */
+@Composable
+private fun OnlyOnPhone(model: AppViewModel) {
+    val asked = model.settingsOpen || model.backups.open || model.webOpen || model.vault.shown || model.vault.ask != null
+    LaunchedEffect(asked) {
+        if (!asked) return@LaunchedEffect
+        model.settingsOpen = false
+        model.backups.close()
+        model.webOpen = false
+        model.vault.leave()
+        model.say(UiText.plain("Si apre solo dal telefono"))
     }
 }
 

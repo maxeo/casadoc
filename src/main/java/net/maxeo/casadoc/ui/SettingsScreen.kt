@@ -23,7 +23,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -87,7 +87,7 @@ private const val PROBLEMS = "problems"
  * il telefono o cambiando lingua e tema, che rifanno la schermata.
  */
 @Composable
-fun SettingsScreen(model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
+fun SettingsScreen(@Suppress("UNUSED_PARAMETER") reserved: Reserved, model: AppViewModel, files: FilesViewModel, apps: AppsViewModel) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     // l'impostazione raggiunta dalla ricerca, da accendere per un momento

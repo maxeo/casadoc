@@ -6,10 +6,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.Reserved
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -41,7 +42,7 @@ import net.maxeo.casadoc.ui.pdf.PasswordDialog
 
 /** Le domande della cassaforte. Stanno in fondo all'app perché spostare dentro si chiede da Documenti. */
 @Composable
-fun VaultItemsDialogs(model: AppViewModel) {
+fun VaultItemsDialogs(@Suppress("UNUSED_PARAMETER") reserved: Reserved, model: AppViewModel) {
     val items = model.vaultItems
     val ask = items.ask ?: return
     val close = { if (items.ask === ask) items.ask = null }

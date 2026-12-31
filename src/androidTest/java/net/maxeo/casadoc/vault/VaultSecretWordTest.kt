@@ -121,7 +121,7 @@ class VaultSecretWordTest {
         a.setContent {
             CasadocTheme {
                 Box(Modifier.fillMaxSize()) { VaultItemsScreen(model, { }, { }, { }) }
-                VaultItemsDialogs(model)
+                VaultItemsDialogs(net.maxeo.casadoc.ui.Reserved(a), model)
             }
         }
     }

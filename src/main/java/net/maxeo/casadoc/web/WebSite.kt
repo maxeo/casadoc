@@ -55,6 +55,8 @@ class WebSite(
     /** Un'immagine piccola di un file, al più grande così; null se non ne ha. */
     private val picture: (File, Int) -> ByteArray?,
     private val clock: () -> Long,
+    /** PROVA 1B: l'app mandata al browser; null dove la prova non c'è, e allora le sue strade sono 404. */
+    private val screens: Screens? = null,
 ) {
     private val shelves = shelves.associateBy { it.top }
     private val zips = ConcurrentHashMap<String, Zip>()
@@ -117,6 +119,14 @@ class WebSite(
             "/api/copy" -> change(r) { g -> transfer(g, body(r), move = false) }
             "/api/trash" -> change(r) { g -> body(r).ats().let { ats -> lasting(g) { progress, _ -> shelf(ats).trash(ats, progress) } } }
             "/api/upload" -> change(r) { g -> upload(r, g) }
+            // anche la pagina della prova si dà solo a chi è entrato
+            "/screen.js" -> inside(r) { _ -> screens(); asset("screen.js", "text/javascript; charset=utf-8") }
+            "/screen.css" -> inside(r) { _ -> screens(); asset("screen.css", "text/css; charset=utf-8") }
+            "/api/screen" -> change(r) { g -> body(r).let { b -> json(screens().start(g, b.number("width"), b.number("height"), b.number("dpi"))) } }
+            "/api/screen/stop" -> change(r) { g -> screens().stop(g).let { ok() } }
+            "/api/screen/input" -> change(r) { g -> json(screens().input(g, body(r))) }
+            "/api/screen/frames" -> inside(r) { g -> screens().let { s -> HttpResponse(200, listOf("Content-Type" to "application/octet-stream"), -1) { out -> s.frames(g, out) } } }
+            "/api/screen/exact" -> inside(r) { g -> r.query["quality"]?.let { it.toIntOrNull()?.takeIf { q -> q in 1..100 } ?: throw HttpProblem(400) }.let { q -> HttpResponse.bytes(200, if (q == null) "image/png" else "image/jpeg", screens().exact(g, q) ?: throw HttpProblem(404)) } }
             else -> throw HttpProblem(404)
         }
         secured(answer)
@@ -178,6 +188,9 @@ class WebSite(
         }
     }
 
+    private fun screens() = screens ?: throw HttpProblem(404)
+    private fun JsonObject.number(name: String) = (this[name] as? JsonNumber)?.raw?.toIntOrNull() ?: throw HttpProblem(400)
+
     private fun shelf(at: String) = shelves[at.substringBefore(':')] ?: throw Missing()
 
     // tutte dalla stessa parte: fra Documenti e Telefono si passa scaricando e caricando
@@ -192,7 +205,7 @@ class WebSite(
     private fun page() = asset("page.html", "text/html; charset=utf-8")
 
     private fun state(g: Guest?) = json(JsonObject(
-        "inside" to JsonBool(g != null), "sign" to g?.let { JsonText(it.sign) }, "texts" to texts(),
+        "inside" to JsonBool(g != null), "screen" to JsonBool(g != null && screens != null), "sign" to g?.let { JsonText(it.sign) }, "texts" to texts(),
         "scan" to JsonBool(scans()), "password" to JsonBool(entry() == Entry.PASSWORD), "open" to JsonBool(entry() == Entry.OPEN), "shut" to JsonBool(access.shut),
     ))
 

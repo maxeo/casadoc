@@ -10,7 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.Reserved
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +43,7 @@ import net.maxeo.casadoc.ui.files.rememberSavePlace
 
 /** La Cassaforte sopra il resto dell'app. Da chiusa quello che contiene non si compone nemmeno: ci sono solo la porta e il codice. */
 @Composable
-fun VaultHost(model: AppViewModel) {
+fun VaultHost(@Suppress("UNUSED_PARAMETER") reserved: Reserved, model: AppViewModel) {
     val flow = model.vault
     val activity = LocalActivity.current ?: return
     // sta qui, e non nella pagina: scegliendo dove salvare quella può cambiare

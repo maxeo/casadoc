@@ -28,6 +28,7 @@ import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.files.PhoneStorage
 import net.maxeo.casadoc.view.card.barcode.Barcode
+import net.maxeo.casadoc.web.screen.PhoneScreens
 import java.io.File
 import java.io.IOException
 import java.security.SecureRandom
@@ -65,6 +66,9 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
     private val random = SecureRandom()
     private val storage = PhoneStorage(app)
     @Volatile private var running: Running? = null
+
+    /** PROVA 1B: l'app sullo schermo di un altro telefono. */
+    internal val screens = if (PhoneScreens.allowed) PhoneScreens(app) else null
     @Volatile private var password: String? = null
     private var watching: Job? = null
     private var following: Job? = null
@@ -218,7 +222,7 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
     private fun serve(place: LocalAddress, port: Int): Running {
         val host = "${place.address.hostAddress}:$port"
         val site = WebSite({ host }, access, listOf(DocumentShelf(app.library, ::held, ::documentsChanged), phone()), { entry }, scans, { name -> app.assets.open("web-access/$name").use { it.readBytes() } },
-            ::webTexts, ::code, ::picture, SystemClock::elapsedRealtime)
+            ::webTexts, ::code, ::picture, SystemClock::elapsedRealtime, screens)
         return Running(HttpServer(place.address, port, allowed = place::near, handle = site::handle), site, place)
     }
 
@@ -235,6 +239,7 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
         following?.cancel()
         files?.let(app.contentResolver::unregisterContentObserver)
         files = null
+        screens?.end()
         access.clear()
         state.value = idle().copy(problem = why)
         if (r == null) return
@@ -245,6 +250,8 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
 
     private fun show() {
         val r = running ?: return
+        // chi è stato scollegato non lascia lo schermo acceso
+        screens?.run { if (shown?.guest?.inside == false) end() }
         state.value = idle().copy(address = "http://${r.server.host}", guests = access.guests, asking = access.asking, shut = access.shut)
     }
 
