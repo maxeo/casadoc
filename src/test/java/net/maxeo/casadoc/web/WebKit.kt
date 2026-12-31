@@ -6,6 +6,7 @@ import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
 import net.maxeo.casadoc.format.JsonBool
+import net.maxeo.casadoc.format.JsonNumber
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
@@ -92,8 +93,17 @@ internal class Browser(val port: Int, val agent: String = "Mozilla/5.0 (Windows 
     fun post(path: String, body: JsonObject = JsonObject(), vararg headers: Pair<String, String>) =
         send("POST", path, Json.compact(body).toByteArray(), "Content-Type" to "application/json", "Origin" to origin, *listOfNotNull(sign?.let { "X-CasaDoc" to it }).toTypedArray(), *headers)
 
-    fun upload(at: String, name: String, bytes: ByteArray) =
-        send("POST", "/api/upload" + query(listOf("at" to at, "name" to name)), bytes, "Content-Type" to "application/octet-stream", "Origin" to origin, "X-CasaDoc" to sign.orEmpty())
+    /** Comincia un arrivo; [how] dice che cosa fare di un nome già preso. */
+    fun part(at: String, name: String, size: Long, how: String = "both", batch: String? = null) =
+        post("/api/part", JsonObject("at" to JsonText(at), "name" to JsonText(name), "size" to JsonNumber(size), "how" to JsonText(how), "batch" to batch?.let(::JsonText)))
+
+    fun fill(id: String, from: Long, bytes: ByteArray) =
+        send("POST", "/api/upload" + query(listOf("id" to id, "from" to "$from")), bytes, "Content-Type" to "application/octet-stream", "Origin" to origin, "X-CasaDoc" to sign.orEmpty())
+
+    fun upload(at: String, name: String, bytes: ByteArray, how: String = "both", batch: String? = null): Answer = part(at, name, bytes.size.toLong(), how, batch).let { a -> a.json["id"].text?.let { fill(it, 0, bytes) } ?: a }
+
+    /** La cornice di un file: niente biscotti, niente segno, un'origine che non è di nessuno. */
+    fun framed(id: String, path: String = "", method: String = "GET") = Browser(port).send(method, "/view/$id/$path", null, "Origin" to "null")
 
     fun login(password: String): JsonObject = post("/api/login", JsonObject("password" to JsonText(password))).json.also { a -> a["sign"].text?.let { sign = it } }
 
@@ -121,10 +131,14 @@ internal class WebKit(root: File, port: Int = 0, picture: (File, Int) -> ByteArr
     var entry = Entry.PASSWORD
     var password: String? = "cavallo-pila-graffetta"
     var held: (Set<String>) -> UiText? = { null }
+    var locked: Set<String> = emptySet()
+    var leaves: (File) -> Leaves? = { null }
     val changed: MutableList<File> = Collections.synchronizedList(ArrayList())
     val work = File(root, "work").also(WorkFiles::start)
     val access = Access({ entry }, { password }, time::get)
     private val volumeOf = { f: File -> if (f.startsWith(second)) second else phone }
+    val uploads = Uploads(time::get)
+    private fun asset(name: String) = File("src/main/assets/$name").takeIf { it.isFile }?.readBytes()
     val pictures: MutableList<File> = Collections.synchronizedList(ArrayList())
     val site: WebSite
     val server: HttpServer
@@ -132,10 +146,10 @@ internal class WebKit(root: File, port: Int = 0, picture: (File, Int) -> ByteArr
     init {
         lateinit var s: HttpServer
         site = WebSite({ s.host }, access, listOf(
-            DocumentShelf(library, { held(it) }) {},
-            PhoneShelf({ memories }, listOf(File(root, "app"), File(phone, "Android/media/net.maxeo.casadoc")), FileOperations(volumeOf), { Trashing(volumeOf, phone, null) }) { changed += it },
-        ), { entry }, { true }, { File("src/main/assets/web-access/$it").readBytes() }, ::webTexts, code, { f, side -> pictures += f; picture(f, side) }, time::get)
-        s = HttpServer(HERE, port, handle = site::handle)
+            DocumentShelf(library, { held(it) }, {}) { it in locked },
+            PhoneShelf({ memories }, listOf(File(root, "app"), File(phone, "Android/media/net.maxeo.casadoc")), FileOperations(volumeOf), { Trashing(volumeOf, phone, null) }, { changed += it }),
+        ), { entry }, { true }, { File("src/main/assets/web-access/$it").readBytes() }, ::webTexts, code, { f, side -> pictures += f; picture(f, side) }, time::get, uploads, Frames({ asset("viewer/$it") }, { asset("editor/$it") }, { asset("web-access/frame/$it")!! }), leaves = { leaves(it) })
+        s = HttpServer(HERE, port, framed = { it.startsWith(Openings.WAY) }, handle = site::handle)
         server = s
     }
 
@@ -145,7 +159,10 @@ internal class WebKit(root: File, port: Int = 0, picture: (File, Int) -> ByteArr
         check(it.login(password!!)["sign"] != null)
     }
 
-    override fun close() = server.close()
+    override fun close() {
+        server.close()
+        site.close()
+    }
 }
 
 internal fun JsonObject.yes(name: String) = (this[name] as? JsonBool)?.value == true

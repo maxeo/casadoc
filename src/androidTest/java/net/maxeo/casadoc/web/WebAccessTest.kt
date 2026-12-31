@@ -22,6 +22,8 @@ import net.maxeo.casadoc.code.Gray
 import net.maxeo.casadoc.edit.EditTarget
 import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonArray
+import net.maxeo.casadoc.format.JsonBool
+import net.maxeo.casadoc.format.JsonNumber
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
@@ -182,7 +184,13 @@ class WebAccessTest {
         val at = list("phone").getValue("Prova dal computer")
         val photo = java.io.ByteArrayOutputStream().also { android.graphics.Bitmap.createBitmap(900, 600, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) }.toByteArray()
         for (to in listOf(at, "docs")) {
-            assertEquals(200, send("/api/upload?at=${URLEncoder.encode(to, "UTF-8")}&name=l%27alba%20%F0%9F%98%80.png", photo, "application/octet-stream").status)
+            val part = post("/api/part", JsonObject("at" to JsonText(to), "name" to JsonText("l'alba 😀.png"), "size" to JsonNumber(photo.size.toLong()), "how" to JsonText("ask"))).let { (Json.parse(it.text) as JsonObject)["id"].text!! }
+            // in due volte, come quando la rete cade a metà
+            val half = photo.size / 2
+            for ((from, bytes) in listOf(0 to photo.copyOf(half), half to photo.copyOfRange(half, photo.size))) {
+                assertFalse("a metà non si vede", "l'alba 😀.png" in list(to))
+                assertEquals(200, send("/api/upload?id=$part&from=$from", bytes, "application/octet-stream").status)
+            }
             val file = list(to).getValue("l'alba 😀.png")
             assertTrue(photo.contentEquals(get("/api/file", "at" to file).bytes))
             for (large in listOf("0", "1")) get("/api/picture", "at" to file, "large" to large).let {
@@ -194,6 +202,46 @@ class WebAccessTest {
         assertTrue(""""count":1""" in post("/api/trash", ats(list(at).getValue("l'alba 😀.png"))).text)
         assertTrue(list(at).isEmpty())
         for (bad in listOf("Android/data", "Android/data/${context.packageName}", "Android/obb", ".Casadoc")) assertEquals(bad, 404, get("/api/list", "at" to list("phone").values.first().substringBefore('/') + "/" + bad).status)
+    }
+
+    /** I visori e l'editor dell'app dentro il browser: ogni tipo si apre, e un testo si salva solo se nessuno l'ha toccato intanto. */
+    @Test fun filesOpenAndAreEdited() {
+        login()
+        val at = list("phone").getValue("Prova dal computer")
+        Samples.pdf(File(folder, "prova.pdf"))
+        File(folder, "prova.md").writeText("# Titolo\n\ntesto")
+        File(folder, "prova.csv").writeText("a;b\n1;2\n")
+        for ((name, kind) in listOf("prova.md" to "page", "prova.csv" to "page", "prova.pdf" to "leaves")) {
+            val file = list(at).getValue(name)
+            val a = Json.parse(post("/api/open", JsonObject("at" to JsonText(file), "leaves" to JsonBool(true))).text) as JsonObject
+            assertEquals("$name: ${Json.compact(a)}", kind, a["kind"].text)
+            if (kind == "page") assertEquals(name, 200, get("/view/${a["id"].text}/").status)
+            else for (n in 0..1) get("/api/leaf", "id" to a["id"].text!!, "n" to "$n").let { assertNotNull(android.graphics.BitmapFactory.decodeByteArray(it.bytes, 0, it.bytes.size)) }
+        }
+        val text = list(at).getValue("prova.md")
+        val digest = (Json.parse(post("/api/edit", JsonObject("at" to JsonText(text))).text) as JsonObject)["digest"].text!!
+        fun save(what: String) = post("/api/save", JsonObject("at" to JsonText(text), "digest" to JsonText(digest), "text" to JsonText(what))).text
+        assertTrue("digest" in save("dal browser"))
+        assertEquals("dal browser", File(folder, "prova.md").readText())
+        File(folder, "prova.md").writeText("dal telefono")
+        assertTrue("conflict" in save("ancora dal browser"))
+        assertEquals("dal telefono", File(folder, "prova.md").readText())
+    }
+
+    /** Un archivio con la password: si vede che cosa c'è, e per guardarlo la si chiede. */
+    @Test fun lockedArchivesAskForTheirPassword() {
+        login()
+        val at = list("phone").getValue("Prova dal computer")
+        File(folder, "chiuso.zip").writeBytes(InstrumentationRegistry.getInstrumentation().context.assets.open("aes.zip.bin").use { it.readBytes() })
+        fun take(password: String): JsonObject {
+            val a = Json.parse(post("/api/open", JsonObject("at" to JsonText("$at/chiuso.zip"), "password" to JsonText(password))).text) as JsonObject
+            val id = a["id"].text!!
+            assertTrue("numeri.txt" in get("/api/archive", "id" to id, "path" to "").text)
+            return Json.parse(post("/api/inside", JsonObject("id" to JsonText(id), "path" to JsonText("due.txt"))).text) as JsonObject
+        }
+        assertEquals("""{"password":true,"wrong":false}""", Json.compact(take("")))
+        assertEquals("""{"password":true,"wrong":true}""", Json.compact(take("sbagliata")))
+        assertEquals(200, get("/api/file", "at" to take("segreta")["at"].text!!).status)
     }
 
     /** La Cassaforte vera, aperta e poi chiusa: nessuna strada la dà. */
@@ -251,9 +299,13 @@ class WebAccessTest {
             listOf("vault", "docs:vault", "docs:i/../vault", "$root/Android/data/${context.packageName}")
         for (at in places) {
             for (path in listOf("list", "file", "text", "picture")) assertEquals("$state $path $at", 404, look("/api/$path", "at" to at).status)
-            for (path in listOf("zip", "copy", "move", "trash")) post("/api/$path", ats(at)).let {
+            for (path in listOf("zip", "copy", "move", "trash")) post("/api/$path", ats(at, to = if (at.startsWith("docs")) "docs" else list("phone").values.first())).let {
                 replies += "$path $at" to it
                 assertTrue("$state $path $at ${it.text}", it.status in setOf(400, 404) || """"count":0""" in it.text)
+            }
+            for (path in listOf("open", "edit")) post("/api/$path", JsonObject("at" to JsonText(at))).let {
+                replies += "$path $at" to it
+                assertEquals("$state $path $at", 404, it.status)
             }
         }
         // l'indirizzo non è un percorso: quello che si scrive lì non arriva a nessun file
@@ -559,7 +611,7 @@ class WebAccessTest {
     @Test fun askingWithoutAPassword() {
         ask { app.web.choose(Entry.OPEN) }
         send("/api/page", "{}".toByteArray()).let { r -> cookie = r.headers["Set-Cookie"]!!.single().substringBefore(';') }
-        val number = ((Json.parse(post("/api/ask", JsonObject()).text) as JsonObject)["number"] as net.maxeo.casadoc.format.JsonNumber).raw
+        val number = ((Json.parse(post("/api/ask", JsonObject()).text) as JsonObject)["number"] as JsonNumber).raw
         until("la richiesta") { app.web.state.value.asking.size == 1 }
         val asking = ask { app.web.state.value.asking.single() }
         assertEquals(number, "${asking.number}")

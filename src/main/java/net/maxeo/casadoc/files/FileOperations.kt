@@ -17,6 +17,7 @@ import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.UUID
 import java.util.concurrent.CancellationException
+import java.util.concurrent.ConcurrentHashMap
 
 enum class Choice { KEEP_BOTH, REPLACE, SKIP }
 
@@ -47,6 +48,9 @@ class Outcome {
         internal set
     val failures = ArrayList<Failure>()
     val changed = LinkedHashSet<File>()
+
+    /** Di ognuno arrivato intero, dov'era e dov'è: serve per annullare. */
+    val arrived = ArrayList<Pair<File, File>>()
 }
 
 /**
@@ -194,6 +198,7 @@ class FileOperations(
         private fun arrived(source: File, target: File): Boolean {
             if (move) outcome.changed += source
             outcome.changed += target
+            outcome.arrived += source to target
             return true
         }
 
@@ -302,10 +307,36 @@ class FileOperations(
         if (bytes > 0 && freeSpace(folder) < bytes + RESERVE) throw FileProblem(NO_SPACE)
     }
 
+    /** Un file vuoto da riempire con calma, nella memoria di [folder]: poi [land] gli dà un nome, o [drop] lo toglie. Anche fermo per ore, [clean] lo lascia stare. */
+    fun part(folder: File): File = File(work(folder), "${UUID.randomUUID()}$PART").also {
+        parts += it
+        try {
+            Files.createFile(it.toPath())
+        } catch (e: IOException) {
+            parts -= it
+            throw if (freeSpace(folder) < RESERVE / 2) FileProblem(NO_SPACE) else e
+        }
+    }
+
+    /** Mette in [folder] il file [part], ormai intero, col nome [name] o uno libero. */
+    fun land(part: File, folder: File, name: String): File {
+        val made = synchronized(Renames) { FileNames.free(folder, name, false).takeIf { rename(part, it) } } ?: throw IOException("rename")
+        parts -= part
+        return made
+    }
+
+    fun drop(part: File) {
+        part.delete()
+        parts -= part
+    }
+
+    private fun work(folder: File) = workFolder(volumeOf(folder)).also {
+        // due insieme: chi arriva secondo la trova già fatta
+        if (!it.mkdirs() && !it.isDirectory) throw FileProblem(UiText(R.string.files_cannot_write_here))
+    }
+
     private fun stage(folder: File, block: (File) -> Unit) {
-        val work = workFolder(volumeOf(folder))
-        if (!work.isDirectory && !work.mkdirs()) throw FileProblem(UiText(R.string.files_cannot_write_here))
-        val temp = File(work, UUID.randomUUID().toString())
+        val temp = File(work(folder), UUID.randomUUID().toString())
         try {
             block(temp)
         } finally {
@@ -339,11 +370,15 @@ class FileOperations(
 
         private fun workFolder(volume: File) = File(volume, "${Trash.FOLDER}/temp")
 
-        private val OWN_NAME = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+        private const val PART = ".part"
+        private val OWN_NAME = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(\\$PART)?")
+
+        // i file di [part] ancora da finire
+        private val parts: MutableSet<File> = ConcurrentHashMap.newKeySet()
 
         /** Butta gli avanzi di un'operazione interrotta dalla chiusura dell'app: solo quando non ce n'è una in corso. Quello che non ha un nome dato da [stage] non è dell'app. */
         fun clean(volume: File) {
-            for (f in workFolder(volume).listFiles().orEmpty()) if (OWN_NAME.matches(f.name)) runCatching { FileTree.delete(f) }
+            for (f in workFolder(volume).listFiles().orEmpty()) if (OWN_NAME.matches(f.name) && f !in parts) runCatching { FileTree.delete(f) }
         }
 
         /** [files] senza quelli che stanno già dentro un'altra cartella dell'elenco. */
