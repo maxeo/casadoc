@@ -175,8 +175,8 @@ class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
         show(work)
     }
 
-    /** Le voci di Documenti che si stanno tagliando, o rimaste a metà. */
-    fun unfinishedIn(): Set<String> = desk.drafts.documents()
+    /** Le voci di Documenti che si stanno tagliando, o rimaste a metà, e quelle che ci si sono messe accanto. */
+    fun unfinishedIn(): Set<String> = desk.drafts.documents() + (desk.drafts.all().keys.flatMap { it.project.files } + session?.work?.files.orEmpty()).mapNotNull(app.library::ownerOf)
 
     /** L'audio aperto sta in Documenti: in quale voce. */
     val document get() = session?.work?.origin?.let { it.document ?: it.item }

@@ -33,7 +33,25 @@ import net.maxeo.casadoc.web.WebSite
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
-import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+
+/** Un salvataggio in corso, o l'ultimo finito: [code] è quello della richiesta. */
+class Saving(val code: String?, private val here: () -> Boolean) {
+    @Volatile var at = 0L to 1000L
+        private set
+
+    /** L'ultima riga da mandare. */
+    @Volatile var end: JsonObject? = null
+    val over = CountDownLatch(1)
+    val progress = Progress { done, total, _ ->
+        if (!here()) throw CancellationException()
+        at = done to total
+    }
+
+    fun stop() = progress.cancel()
+}
 
 /** Com'è andato un tentativo di aprire. */
 sealed interface Opening {
@@ -54,7 +72,7 @@ interface Editing {
     fun seat(id: String): Seat?
 
     /** Bloccante. */
-    fun unfinished(): JsonObject
+    fun unfinished(shelf: (String) -> Shelf): JsonObject
     fun forget(files: Collection<File>)
 }
 
@@ -69,7 +87,7 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
     private val ways = mapOf(
         "commands" to look { r, _ -> json(commands(r.query["kind"])) },
         "texts" to look { r, _ -> json(editTexts(r.query["kind"].orEmpty()) ?: throw HttpProblem(400)) },
-        "unfinished" to look { _, _ -> json(editing.unfinished()) },
+        "unfinished" to look { _, _ -> json(editing.unfinished(::shelf)) },
         "state" to look { r, g -> state(seat(r.query["id"], g)) },
         "picture" to look { r, g -> seat(r.query["id"], g).let { s -> image("image/png", s.picture(r.query["layer"] ?: throw HttpProblem(400))) } },
         "selection" to look { r, g -> seat(r.query["id"], g).let { s -> image("image/png", s.selection(box(r.query["box"]), (r.query["side"] ?: "1200").toIntOrNull() ?: throw HttpProblem(400))) } },
@@ -81,7 +99,7 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
         } },
         "frame" to look { r, g -> seat(r.query["id"], g).let { s ->
             val at = (r.query["at"] ?: "0").toLongOrNull()?.takeIf { it >= 0 } ?: throw HttpProblem(400)
-            image("image/jpeg", s.frame(r.query["file"] ?: throw HttpProblem(400), at, (r.query["side"] ?: "160").toIntOrNull() ?: throw HttpProblem(400)))
+            image("image/jpeg", s.frame(r.query["file"] ?: throw HttpProblem(400), at, (r.query["side"] ?: "160").toIntOrNull() ?: throw HttpProblem(400), r.query["piece"]))
         } },
         "formats" to look { r, g -> seat(r.query["id"], g).let { s -> json(s.formats(r.query["light"] == "1", r.query["compact"] == "1") ?: throw HttpProblem(404)) } },
         "hear" to Route(change = false, quiet = true) { r, g, _ -> answered { hear(seat(r.query["id"], g), g, r) } },
@@ -214,36 +232,55 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
         return HttpResponse(200, listOf("Content-Type" to type, "X-From" to "${film.from}", "X-Offset" to "${film.offset}", "X-Revision" to "$revision"), -1, film::close) { film.write(it, alive) }
     }
 
-    /** Salvare può durare: una riga di JSON ogni tanto dice a che punto è, l'ultima com'è finita. Se il browser se ne va si annulla. */
-    private fun save(s: Seat, g: Guest, b: JsonObject) = HttpResponse(200, listOf("Content-Type" to "application/x-ndjson"), -1) { out ->
-        val shown = AtomicLong()
-        fun line(o: JsonObject) {
-            out.write((Json.compact(o) + "\n").toByteArray())
-            out.flush()
-        }
-        val end = try {
-            val saved = s.save(b, Progress { done, total, _ ->
-                if (!g.inside || s.gone != null) throw CancellationException()
-                val now = clock()
-                if (now - shown.get() > 400) {
-                    shown.set(now)
-                    s.touched = now
-                    try {
-                        line(JsonObject("done" to JsonNumber(done), "total" to JsonNumber(total)))
-                    } catch (e: IOException) {
-                        throw CancellationException()
-                    }
+    /**
+     * Salvare può durare: due volte al secondo una riga di JSON dice a che punto è, l'ultima com'è finita. Se il browser se ne va, o ne chiede un altro, si
+     * annulla: quello nuovo aspetta che il vecchio abbia tolto i suoi file.
+     */
+    private fun save(s: Seat, g: Guest, b: JsonObject): HttpResponse {
+        val code = code(b)
+        return HttpResponse(200, listOf("Content-Type" to "application/x-ndjson"), -1) { out ->
+            fun line(o: JsonObject) {
+                out.write((Json.compact(o) + "\n").toByteArray())
+                out.flush()
+            }
+            val here = { g.inside && s.gone == null }
+            val mine = Saving(code, here)
+            val before = s.saving.getAndSet(mine)
+            before?.stop()
+            thread(name = "web-save") {
+                try {
+                    before?.over?.await()
+                    // la stessa richiesta, rimandata quando il file era già fatto
+                    mine.end = before?.end?.takeIf { code != null && before.code == code && it["name"] != null } ?: saved(s, b, mine.progress)
+                } finally {
+                    mine.over.countDown()
                 }
-            })
-            if (saved == null) JsonObject("error" to JsonText(UiText(R.string.edit_saves_itself).toString())) else JsonObject("name" to JsonText(saved.name), "at" to saved.at?.let(::JsonText))
-        } catch (e: HttpProblem) {
-            JsonObject("error" to JsonText(UiText(R.string.files_failed).toString()))
-        } catch (e: CancellationException) {
-            JsonObject("error" to JsonText((s.gone ?: UiText(R.string.common_cancelled)).toString()))
-        } catch (e: Exception) {
-            JsonObject("error" to JsonText(((e as? ShownProblem)?.text ?: UiText(if (e is IOException) R.string.files_failed_io else R.string.files_failed)).toString()))
+            }
+            try {
+                while (!mine.over.await(TICK, TimeUnit.MILLISECONDS)) {
+                    if (!here()) mine.stop()
+                    val (done, total) = mine.at
+                    line(JsonObject("done" to JsonNumber(done), "total" to JsonNumber(total)))
+                    s.touched = clock()
+                }
+                line(mine.end ?: JsonObject("error" to JsonText(UiText(R.string.files_failed).toString())))
+            } catch (e: IOException) {
+                mine.stop()
+                throw e
+            }
         }
-        line(end)
+    }
+
+    private fun saved(s: Seat, b: JsonObject, progress: Progress) = try {
+        progress.step(0, 1000, "")
+        val made = s.save(b, progress)
+        if (made == null) JsonObject("error" to JsonText(UiText(R.string.edit_saves_itself).toString())) else JsonObject("name" to JsonText(made.name), "at" to made.at?.let(::JsonText))
+    } catch (e: HttpProblem) {
+        JsonObject("error" to JsonText(UiText(R.string.files_failed).toString()))
+    } catch (e: CancellationException) {
+        JsonObject("error" to JsonText((s.gone ?: UiText(R.string.common_cancelled)).toString()))
+    } catch (e: Exception) {
+        JsonObject("error" to JsonText(((e as? ShownProblem)?.text ?: UiText(if (e is IOException) R.string.files_failed_io else R.string.files_failed)).toString()))
     }
 
     private fun json(value: net.maxeo.casadoc.format.JsonValue, status: Int = 200) = HttpResponse.bytes(status, "application/json; charset=utf-8", Json.compact(value).toByteArray())
@@ -252,5 +289,6 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
         const val ROOT = "/api/edit/"
         /** Quanti comandi in una volta. */
         private const val MOST = 100
+        private const val TICK = 500L
     }
 }

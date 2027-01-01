@@ -4,6 +4,7 @@ import net.maxeo.casadoc.format.Json
 import net.maxeo.casadoc.format.JsonObject
 import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.text
+import net.maxeo.casadoc.photoedit.Drafts
 import net.maxeo.casadoc.photoedit.PhotoPlace
 import java.io.File
 import java.io.FileOutputStream
@@ -11,7 +12,11 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /** Un audio lasciato a metà. */
-class SoundDraft(val id: String, val title: String, val origin: PhotoPlace, val file: File, val project: SoundProject)
+class SoundDraft(
+    val id: String, val title: String, val origin: PhotoPlace, val file: File, val project: SoundProject,
+    /** Il contenuto dei suoi file quando ci sono entrati, da [Drafts.mark]: un altro con lo stesso nome non è lui. Dal browser senza non si riapre. */
+    val marks: Map<File, String>,
+)
 
 /** Gli audio a metà, un file ciascuno in [root]: si scrivono a ogni passo, e si ritrovano riaprendo l'audio. Il suono non c'è: solo dove si è tagliato. */
 class SoundDrafts(private val root: File) {
@@ -29,7 +34,7 @@ class SoundDrafts(private val root: File) {
         val o = d.origin
         FileOutputStream(temp).use {
             it.write(Json.compact(JsonObject("title" to JsonText(d.title), "path" to o.path?.let(::JsonText), "volume" to o.volume?.let(::JsonText), "document" to o.document?.let(::JsonText), "item" to o.item?.let(::JsonText),
-                "file" to JsonText(d.file.path), "project" to SoundJson.write(d.project))).toByteArray())
+                "file" to JsonText(d.file.path), "marks" to JsonObject(d.marks.entries.associate { it.key.path to JsonText(it.value) }), "project" to SoundJson.write(d.project))).toByteArray())
             it.fd.sync()
         }
         Files.move(temp.toPath(), place(d.id).toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
@@ -38,7 +43,8 @@ class SoundDrafts(private val root: File) {
     /** Null se non c'è, o non si legge. */
     fun load(id: String): SoundDraft? = runCatching {
         val o = Json.parse(place(id).readText()) as JsonObject
-        SoundDraft(id, o["title"].text!!, PhotoPlace(o["path"].text, o["volume"].text, o["document"].text, o["item"].text), File(o["file"].text!!), SoundJson.read(o["project"]))
+        SoundDraft(id, o["title"].text!!, PhotoPlace(o["path"].text, o["volume"].text, o["document"].text, o["item"].text), File(o["file"].text!!), SoundJson.read(o["project"]),
+            (o["marks"] as? JsonObject)?.fields.orEmpty().entries.associate { File(it.key) to it.value.text!! })
     }.getOrNull()
 
     fun delete(id: String) {

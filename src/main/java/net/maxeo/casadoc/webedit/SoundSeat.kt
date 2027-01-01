@@ -19,7 +19,6 @@ import net.maxeo.casadoc.format.JsonValue
 import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.library.Library
-import net.maxeo.casadoc.photoedit.PhotoPlace
 import net.maxeo.casadoc.soundedit.SoundChapters
 import net.maxeo.casadoc.soundedit.SoundCommands
 import net.maxeo.casadoc.soundedit.SoundExport
@@ -41,11 +40,7 @@ internal fun SoundWork.keys(): Set<String> = setOf("draft:$id") + listOfNotNull(
 
 /** Un audio aperto in un browser: si ascolta là, e il telefono resta muto. */
 class SoundSeat(
-    private val app: CasadocApp, id: String, guest: Guest, clock: () -> Long,
-    /** Il file che il browser chiama così; bloccante, e lancia se non c'è o non si può. */
-    private val fileAt: (String) -> File,
-    /** Come il browser chiama un posto; bloccante, null se da lì non si raggiunge. */
-    private val atOf: (PhotoPlace) -> String?,
+    private val app: CasadocApp, id: String, guest: Guest, clock: () -> Long, private val reach: Reach,
     make: (SoundHost) -> SoundWork,
 ) : Seat(id, guest, app.scope, clock), SoundHost, SoundWatcher {
     private val desk = app.soundDesk
@@ -57,6 +52,8 @@ class SoundSeat(
         desk.measure(it)
     }
     override val keys get() = work.keys()
+    override val using get() = work.files + work.file
+    override fun lost() = desk.fileOf(work.origin)?.isFile != true || work.files.any { !reach.stays(it) }
 
     /** Il suono che si ascolta, col suo numero: cambia solo quando cambia l'audio, e intanto il browser può chiedere ancora pezzi di quello di prima. */
     private class Heard(val number: Long, val project: SoundProject) {
@@ -81,7 +78,7 @@ class SoundSeat(
         return {
             mapOf("kind" to JsonText("audio"), "draft" to JsonText(work.id).takeIf { changed }, "title" to JsonText(work.title), "undo" to JsonBool(undo), "redo" to JsonBool(redo), "changed" to JsonBool(changed),
                 "length" to JsonNumber(project.length), "sound" to JsonNumber(number), "copied" to JsonNumber(copied), "reading" to reading?.let { JsonNumber(it.toString()) },
-                "at" to atOf(work.origin)?.let(::JsonText), "project" to SoundJson.write(project, SoundCommands::tag),
+                "at" to reach.at(work.origin)?.let(::JsonText), "project" to SoundJson.write(project, SoundCommands::tag),
                 "files" to JsonObject(project.files.associate { f -> SoundCommands.tag(f) to JsonObject("name" to JsonText(nameOf(f)), "missing" to JsonBool(!f.isFile), "wave" to JsonBool(desk.maps.known(f) != null)) }),
                 "chapters" to JsonArray(SoundChapters.of(project, chapters).map { JsonObject("at" to JsonNumber(it.at), "title" to JsonText(it.title)) }))
         }
@@ -131,6 +128,7 @@ class SoundSeat(
     override fun save(how: JsonObject, progress: Progress): Saved? {
         val format = SoundExport.formats().find { it.name == how["format"].text } ?: throw HttpProblem(400)
         val name = how["name"].text?.let(Library::cleanTitle)?.takeIf { it.isNotBlank() }
+        if (name != null && unseen(name)) throw FileProblem(UiText(R.string.web_name_reserved, name.take(60)))
         val project = now {
             if (app.files.state.value != null) throw FileProblem(UiText(R.string.files_busy))
             work.settle()
@@ -150,7 +148,7 @@ class SoundSeat(
         now { work.savedNow(project) }
         if (place.path != null) app.files.changed() else app.changed()
         val title = if (place.document != null) app.library.open(place.document).manifest.let { m -> (m.audio + m.attachments).find { it.id == place.item }?.let(Library::nameOf) } else place.path?.let { File(it).name } ?: place.item?.let(app.library::file)?.name
-        return Saved(title ?: "", atOf(place))
+        return Saved(title ?: "", reach.at(place))
     }
 
     // ---------------------------------------------------------------- modificare
@@ -178,7 +176,7 @@ class SoundSeat(
     }
 
     override fun keep(w: SoundWork) = desk.keep(w)
-    override fun file(name: String) = fileAt(name)
+    override fun file(name: String) = reach.file(name)
     override fun measure(w: SoundWork) = desk.measure(w)
     override fun task(block: suspend () -> Unit): Job = super.task(block)
     override fun say(text: UiText) = super.say(text)
@@ -186,6 +184,8 @@ class SoundSeat(
     // ---------------------------------------------------------------- finire
 
     override suspend fun release(to: String?): Any? {
+        // finché si scrive il file resta a chi l'ha chiesto
+        if (saving.get()?.over?.count == 1L) return null
         work.settle()
         work.unwatch(this)
         handed(to)
@@ -196,7 +196,7 @@ class SoundSeat(
     override suspend fun close(keep: Boolean) {
         if (passed || !work.open) return
         work.unwatch(this)
-        desk.leave(work, keep)
+        desk.leave(work, keep && !dropped)
         finish(UiText(R.string.edit_closed))
     }
 

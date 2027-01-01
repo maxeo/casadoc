@@ -17,6 +17,9 @@ interface SoundMedia {
     fun length(file: File): Long
     fun chapters(file: File): List<SoundChapter>
 
+    /** Di che cosa è fatto [file] adesso. */
+    fun mark(file: File): String
+
     companion object {
         /** Suonerie e spartiti: non sono suoni registrati, non c'è niente da tagliare. */
         val SCORES = setOf("mid", "midi", "imy", "ota", "xmf", "mxmf", "rtttl", "rtx")
@@ -59,6 +62,8 @@ class SoundWork(
     /** Il file di partenza: copertina e titolo sono i suoi. */
     val file: File,
     start: SoundProject, chapters: Map<File, List<SoundChapter>>,
+    /** Vedi [SoundDraft.marks]. */
+    marks: Map<File, String>,
     /** Ripresa da una bozza: ci sono già delle modifiche. */
     private val resumed: Boolean = false,
 ) {
@@ -97,6 +102,9 @@ class SoundWork(
 
     /** I capitoli dei file di partenza. */
     var chapters = chapters
+        private set
+
+    var marks = marks
         private set
 
     /** Tutti i file che servono ancora, coi passi da annullare e da ripetere. */
@@ -184,9 +192,10 @@ class SoundWork(
     /** Mette a [at], o in fondo, i file che chi ospita chiama [names]. */
     internal fun add(names: List<String>, at: Long?) {
         started = host.task {
-            val found = withContext(Dispatchers.IO) { names.map { n -> host.file(n).let { Triple(it, host.media.length(it), host.media.chapters(it)) } } }
+            val (found, made) = withContext(Dispatchers.IO) { names.map { n -> host.file(n).let { Triple(it, host.media.length(it), host.media.chapters(it)) } }.let { all -> all to all.associate { it.first to host.media.mark(it.first) } } }
             if (!open) return@task
             chapters = chapters + found.associate { it.first to it.third }
+            marks = marks + made
             val before = project.pieces.size
             change { p -> SoundEdits.insert(p, at ?: p.length, found.map { (f, length, _) -> SoundEdits.whole(f, length) }) }
             if (project.pieces.size == before) throw FileProblem(UiText(R.string.sound_too_many))

@@ -97,6 +97,9 @@ class PhotoWork(host: PhotoHost, val id: String, val store: PixelStore, start: P
             told()
         }
 
+    /** Il contenuto dell'ultimo file scritto, da [Drafts.mark]. */
+    @Volatile internal var written: String? = null
+
     var selected: String? = start.layers.lastOrNull()?.id
         set(v) {
             field = v

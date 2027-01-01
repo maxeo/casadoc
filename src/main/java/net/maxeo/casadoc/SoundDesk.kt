@@ -20,6 +20,7 @@ import net.maxeo.casadoc.library.CopyName
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.media.Mp4
+import net.maxeo.casadoc.photoedit.Drafts
 import net.maxeo.casadoc.photoedit.PhotoPlace
 import net.maxeo.casadoc.soundedit.FileSource
 import net.maxeo.casadoc.soundedit.SoundChapter
@@ -62,14 +63,15 @@ class SoundDesk(private val app: CasadocApp) : SoundMedia {
     fun fresh(file: File, title: String, origin: PhotoPlace): (SoundHost) -> SoundWork {
         val start = SoundProject(listOf(SoundEdits.whole(file, length(file))))
         val chapters = mapOf(file to chapters(file))
-        return { SoundWork(it, UUID.randomUUID().toString(), title, origin, file, start, chapters) }
+        val marks = mapOf(file to mark(file))
+        return { SoundWork(it, UUID.randomUUID().toString(), title, origin, file, start, chapters, marks) }
     }
 
     /** La bozza [id], ripresa da dov'era; lancia se non si può più. Bloccante. */
     fun resume(id: String): (SoundHost) -> SoundWork {
         val d = drafts.load(id)?.let(::found) ?: throw FileProblem(UiText(R.string.common_file_gone))
         val chapters = d.project.files.associateWith(::chapters)
-        return { SoundWork(it, id, d.title, d.origin, d.file, d.project, chapters, resumed = true) }
+        return { SoundWork(it, id, d.title, d.origin, d.file, d.project, chapters, d.marks, resumed = true) }
     }
 
     /** Le bozze che si possono riprendere, con la data: quelle che hanno perso un file no. Bloccante. */
@@ -79,7 +81,7 @@ class SoundDesk(private val app: CasadocApp) : SoundMedia {
     private fun found(d: SoundDraft): SoundDraft? {
         val now = fileOf(d.origin)?.takeIf { it.isFile } ?: return null
         val p = if (now == d.file) d.project else SoundProject(d.project.pieces.map { if (it.file == d.file) it.copy(file = now) else it })
-        return if (p.files.all { it.isFile }) SoundDraft(d.id, d.title, d.origin, now, p) else null
+        return if (p.files.all { it.isFile }) SoundDraft(d.id, d.title, d.origin, now, p, d.marks.mapKeys { if (it.key == d.file) now else it.key }) else null
     }
 
     /** Il file che sta in [p]; di un documento vale anche una registrazione. Bloccante. */
@@ -103,6 +105,8 @@ class SoundDesk(private val app: CasadocApp) : SoundMedia {
         if (length < SoundEdits.SHORTEST) throw FileProblem(UiText(R.string.sound_too_short))
         return length
     }
+
+    override fun mark(file: File) = Drafts.mark(file)
 
     override fun chapters(file: File): List<SoundChapter> =
         if (FileTypes.extensionOf(file.name) in setOf("m4b", "m4a", "mp4")) Mp4.chapters(file).map { SoundChapter((it.start * 1_000_000).toLong(), it.title) } else emptyList()
@@ -149,7 +153,7 @@ class SoundDesk(private val app: CasadocApp) : SoundMedia {
     /** Riscrive la bozza di [w], o la toglie se non c'è niente da riprendere. Dal thread principale. */
     fun keep(w: SoundWork) {
         val previous = keeping
-        val d = if (w.changed) SoundDraft(w.id, w.title, w.origin, w.file, w.project) else null
+        val d = if (w.changed) SoundDraft(w.id, w.title, w.origin, w.file, w.project, w.marks) else null
         keeping = app.scope.launch(writer) {
             previous?.join()
             if (d != null && w.project !== d.project && w.open) return@launch
