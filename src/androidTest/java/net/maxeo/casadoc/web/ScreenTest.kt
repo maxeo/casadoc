@@ -434,6 +434,8 @@ class ScreenTest : ScreenKit() {
             runCatching { clearPhoneKeys() }
             shell("locksettings clear --old 1234")
             scenario.close()
+            // lanciata mentre la prima si sta ancora chiudendo, quella della prova dopo può non nascere
+            Thread.sleep(1000)
         }
     }
 }
