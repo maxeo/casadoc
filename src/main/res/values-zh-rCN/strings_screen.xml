@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_app">使用应用</string>
+    <string name="screen_page">使用网页</string>
+    <string name="screen_view">手机上的应用</string>
+    <string name="screen_sound">声音从装有 CasaDoc 的手机发出，不在这里播放。</string>
+    <string name="screen_busy_title">应用正在使用中</string>
+    <string name="screen_busy">“%1$s”正在其屏幕上使用。如果在这里打开，那边会关闭。</string>
+    <string name="screen_here">在这里打开</string>
+    <string name="screen_taken">应用已在另一台设备上打开。</string>
+    <string name="screen_closed">应用已在手机上关闭。</string>
+    <string name="screen_cannot">这部手机无法在这里显示应用。网页仍可照常使用。</string>
+    <string name="screen_keyboard">键盘</string>
+    <string name="screen_paste">输入或粘贴</string>
+    <string name="screen_paste_how">在这里输入或粘贴文字：它会插入到应用中光标所在的位置。</string>
+    <string name="screen_send">插入</string>
+    <string name="screen_take_copy">文字已准备好。</string>
+    <string name="screen_only_phone">此操作只能在手机上进行。</string>
+    <string name="screen_locked">受保护的内容无法从这里解锁。请在手机上解锁后查看。</string>
+    <string name="screen_vault_title">保险箱暂时关闭</string>
+    <string name="screen_vault_text">CasaDoc 也在“%1$s”的屏幕上打开着。为了不让任何人从那里看到保险箱，它在这部手机上也保持关闭。</string>
+    <string name="screen_vault_close">关闭那边并进入</string>
+    <string name="screen_open_on">应用已在 %1$s 上打开</string>
+    <string name="screen_open_note">在此期间，保险箱保持关闭。</string>
+</resources>

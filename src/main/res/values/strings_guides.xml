@@ -17,6 +17,7 @@
     <string name="guides_step">Step %1$d of %2$d</string>
     <string name="guides_phone">Sample phone. %1$s</string>
     <string name="guides_do_tap">Tap</string>
+    <string name="guides_do_click">Click</string>
     <string name="guides_do_hold">Touch and hold</string>
     <string name="guides_do_drag">Drag</string>
     <string name="guides_do_scroll">Scroll</string>

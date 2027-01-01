@@ -37,7 +37,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.AlertDialog
+import net.maxeo.casadoc.ui.window.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -131,7 +131,6 @@ import net.maxeo.casadoc.pdf.PdfTooLongException
 import net.maxeo.casadoc.pdf.PdfWindows
 import net.maxeo.casadoc.pdf.SearchStep
 import net.maxeo.casadoc.pdf.heavyPdf
-import net.maxeo.casadoc.ui.files.copyText
 import net.maxeo.casadoc.ui.pdf.PasswordDialog
 import java.io.File
 import java.io.IOException

@@ -3,9 +3,11 @@ package net.maxeo.casadoc.ui.files
 import androidx.annotation.PluralsRes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -61,12 +63,19 @@ class FileJobs(private val app: CasadocApp) {
 
     private val _messages = Channel<Notice>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
+
+    /** Gli stessi per chi guarda da un browser. Di quello che è protetto non sa mai di chi si parla. */
+    val away = MutableSharedFlow<Notice>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private var progress: Progress? = null
 
     fun say(message: UiText) = say(Notice(message))
 
-    fun say(notice: Notice) {
-        _messages.trySend(notice)
+    fun say(notice: Notice) = say(notice, notice)
+
+    // [bare] è quello che si dice a blocco chiuso
+    private fun say(notice: Notice, bare: Notice) {
+        _messages.trySend(if (app.lock.engaged) bare else notice)
+        away.tryEmit(if (app.lock.on) bare else notice)
     }
 
     fun changed() {
@@ -98,7 +107,7 @@ class FileJobs(private val app: CasadocApp) {
                 FileService.start(app)
             }
             try {
-                withContext(Dispatchers.IO) { block(own) }?.let { say(if (secret && app.lock.engaged) Notice(UiText(R.string.common_done)) else it) }
+                withContext(Dispatchers.IO) { block(own) }?.let { say(it, if (secret) Notice(UiText(R.string.common_done)) else it) }
             } catch (e: CancellationException) {
                 say(UiText(R.string.common_cancelled))
             } catch (e: Exception) {
@@ -107,7 +116,8 @@ class FileJobs(private val app: CasadocApp) {
                     is RemoteException -> AppLog.error("CasadocCloud", LogEvent.REMOTE, e)
                     is IOException -> AppLog.error("CasadocFiles", LogEvent.FILE_IO, e)
                 }
-                say(if (secret && app.lock.engaged) UiText(R.string.files_failed) else explain(e))
+                val why = Notice(explain(e))
+                say(why, if (secret) Notice(UiText(R.string.files_failed)) else why)
             } finally {
                 service.cancel()
                 question.value = null

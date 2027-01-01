@@ -15,6 +15,7 @@ import android.os.SystemClock
 import android.util.Range
 import android.view.Surface
 import androidx.annotation.RequiresApi
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.video.PairPoint
 import java.io.File
 import java.util.concurrent.CompletableFuture
@@ -31,6 +32,8 @@ internal data class Point(val index: Int, val x: Float, val y: Float)
 
 /** I callback usano un thread separato dalla coda che aspetta l'apertura e possiede le risorse. */
 internal class CameraSession(
+    /** Senza la finestra del telefono la fotocamera non si apre: Android la toglierebbe, ma un fotogramma passa. */
+    @Suppress("UNUSED_PARAMETER") reserved: Reserved,
     private val manager: CameraManager,
     private val callbacks: Handler,
     private val lenses: List<Lens>,

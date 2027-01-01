@@ -19,6 +19,7 @@ import net.maxeo.casadoc.l10n.Formats
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.SheetRow
+import net.maxeo.casadoc.ui.window.AlertDialog
 import net.maxeo.casadoc.video.PatchEdits
 import net.maxeo.casadoc.studio.VideoCommands.PIECE
 import net.maxeo.casadoc.studio.VideoCommands.PATCH

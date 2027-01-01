@@ -1,6 +1,7 @@
 package net.maxeo.casadoc.audio
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
@@ -9,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import net.maxeo.casadoc.CasadocApp
 import net.maxeo.casadoc.MainActivity
 import net.maxeo.casadoc.format.OggFile
+import net.maxeo.casadoc.ui.Reserved
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,9 +25,9 @@ class RecordingDeviceTest {
         // il microfono si può usare solo con l'app davanti
         val activity = instrumentation.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val before = app.library.list().map { it.id }.toSet()
-        record("First")
+        record(activity, "First")
         val stall = stall { app.recordings.stop() }
-        record("Second")
+        record(activity, "Second")
         app.recordings.stop()
         wait("two recordings") { app.library.list().count { it.id !in before } == 2 }
         val seconds = app.library.list().filter { it.id !in before }.map { OggFile.repair(app.library.file(it.id)!!)!! }
@@ -35,8 +37,8 @@ class RecordingDeviceTest {
         instrumentation.runOnMainSync { activity.finish() }
     }
 
-    private fun record(title: String) {
-        instrumentation.runOnMainSync { app.recordings.start(null, title) }
+    private fun record(activity: Activity, title: String) {
+        instrumentation.runOnMainSync { app.recordings.start(Reserved(activity), null, title) }
         wait(title) { app.recordings.state.value != null }
         SystemClock.sleep(3000)
     }

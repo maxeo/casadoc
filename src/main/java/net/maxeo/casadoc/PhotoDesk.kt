@@ -81,6 +81,9 @@ class PhotoDesk(private val app: CasadocApp) {
         }
     }
 
+    /** I file di cui [i] ha dentro i punti, e quello che riscrive. */
+    fun using(i: DraftInfo): List<File> = listOfNotNull(i.origin.takeIf { !it.nowhere }, i.target).mapNotNull(::fileOf) + i.added.map { it.file }
+
     /** Il contenuto di adesso del file in [p]; null se non ne ha uno suo. */
     private fun markOf(p: PhotoPlace) = if (p.nowhere || p.clip != null) null else try {
         fileOf(p)?.let(Drafts::mark)

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="web_title">Desde el ordenador</string>
-    <string name="web_about">Mira y gestiona tus archivos desde el navegador de un ordenador, una tableta u otro teléfono en la misma red, sin cable.</string>
+    <string name="web_about">Desde el navegador de un ordenador abres, editas y pasas los archivos del teléfono, también fotos, vídeos y audio. Desde otro teléfono o una tableta usas la app entera. Basta la misma red, sin cable.</string>
     <string name="web_stop">Detener</string>
-    <string name="web_how">Abre esta dirección en el navegador del ordenador, en la misma red Wi-Fi.</string>
+    <string name="web_how">Abre esta dirección en el navegador del otro dispositivo, en la misma red Wi-Fi.</string>
     <string name="web_unencrypted">La conexión no está cifrada: quien esté en la misma red puede leer lo que pasa, incluida la contraseña. No la uses en redes públicas.</string>
     <string name="web_protected">Mientras está activo, quien entra ve también los documentos sin desbloquear. A la Caja fuerte nunca se llega desde aquí.</string>
     <string name="web_scan">Escanear el código</string>
@@ -27,7 +27,7 @@
     <string name="web_port_used">Este puerto ya está en uso. ¿Vale el %1$d?</string>
     <string name="web_port_range">Escribe un número de 1024 a 65535.</string>
     <string name="web_port_refused">Los navegadores no abren este puerto: elige otro.</string>
-    <string name="web_asks">%1$s quiere ver tus archivos.</string>
+    <string name="web_asks">%1$s quiere usar tus archivos.</string>
     <string name="web_asks_number">Permítelo solo si su navegador muestra el número %1$d.</string>
     <string name="web_deny">Rechazar</string>
     <string name="web_network_changed">Has cambiado de red: la conexión desde el ordenador se ha detenido.</string>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_app">Utiliser l\'app</string>
+    <string name="screen_page">Utiliser la page</string>
+    <string name="screen_view">L\'app sur le téléphone</string>
+    <string name="screen_sound">Le son sort du téléphone avec CasaDoc, pas d\'ici.</string>
+    <string name="screen_busy_title">L\'app est en cours d\'utilisation</string>
+    <string name="screen_busy">«\u00A0%1$s\u00A0» l\'utilise sur son écran. Si vous l\'ouvrez ici, elle se ferme là-bas.</string>
+    <string name="screen_here">L\'ouvrir ici</string>
+    <string name="screen_taken">L\'app a été ouverte sur un autre appareil.</string>
+    <string name="screen_closed">L\'app a été fermée depuis le téléphone.</string>
+    <string name="screen_cannot">Ce téléphone ne peut pas afficher l\'app ici. La page fonctionne comme d\'habitude.</string>
+    <string name="screen_keyboard">Clavier</string>
+    <string name="screen_paste">Écrire ou coller</string>
+    <string name="screen_paste_how">Écrivez ou collez le texte ici\u00A0: il va là où se trouve le curseur dans l\'app.</string>
+    <string name="screen_send">Insérer</string>
+    <string name="screen_take_copy">Le texte est prêt.</string>
+    <string name="screen_only_phone">Cela ne se fait que sur le téléphone.</string>
+    <string name="screen_locked">Ce qui est protégé ne se déverrouille pas d\'ici. Déverrouillez-le sur le téléphone pour le voir là-bas.</string>
+    <string name="screen_vault_title">Le Coffre-fort est fermé pour l\'instant</string>
+    <string name="screen_vault_text">CasaDoc est aussi ouvert sur l\'écran de «\u00A0%1$s\u00A0». Pour que personne ne puisse voir le Coffre-fort de là-bas, il reste fermé sur ce téléphone aussi.</string>
+    <string name="screen_vault_close">Fermer là-bas et entrer</string>
+    <string name="screen_open_on">L\'app est ouverte sur %1$s</string>
+    <string name="screen_open_note">Tant qu\'elle l\'est, le Coffre-fort reste fermé.</string>
+</resources>

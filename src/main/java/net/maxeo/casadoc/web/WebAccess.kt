@@ -31,6 +31,7 @@ import net.maxeo.casadoc.photo.Thumbnails
 import net.maxeo.casadoc.ui.edit.pageWords
 import net.maxeo.casadoc.ui.files.PhoneStorage
 import net.maxeo.casadoc.view.card.barcode.Barcode
+import net.maxeo.casadoc.web.screen.PhoneScreens
 import net.maxeo.casadoc.webedit.EditSite
 import java.io.File
 import java.io.IOException
@@ -56,6 +57,8 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
         val guests: List<Guest> = emptyList(),
         val asking: List<Asking> = emptyList(),
         val shut: Boolean = false,
+        /** Chi sta usando l'app dal suo schermo ([screens]). */
+        val watching: Guest? = null,
         /** Perché non si è acceso, o si è spento da solo. */
         val problem: UiText? = null,
         /** La porta voluta è occupata: si propone questa. */
@@ -72,6 +75,9 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
     // più lunghi del sito: spento e riacceso, un caricamento a metà riprende
     private val uploads = Uploads(SystemClock::elapsedRealtime)
     @Volatile private var running: Running? = null
+
+    /** L'app sullo schermo di un altro telefono. */
+    internal val screens = PhoneScreens(app) { show() }
     @Volatile private var password: String? = null
     private var watching: Job? = null
     private var following: Job? = null
@@ -227,7 +233,7 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
         val shelves = listOf(DocumentShelf(app.library, ::held, ::documentsChanged) { app.lock.on && app.lock.isLocked(it) }, phone())
         val site = WebSite({ host }, access, shelves, { entry }, scans, { name -> app.assets.open("web-access/$name").use { it.readBytes() } },
             ::webTexts, ::code, ::picture, SystemClock::elapsedRealtime, uploads, Frames({ asset("viewer/$it") }, { asset("editor/$it") }, { asset("web-access/frame/$it")!! }), { pageWords(tr(R.string.common_text)) }, ::leaves,
-            EditSite(app.browserEditing, shelves, SystemClock::elapsedRealtime))
+            screens, EditSite(app.browserEditing, shelves, SystemClock::elapsedRealtime))
         return Running(HttpServer(place.address, port, allowed = place::near, framed = { it.startsWith(Openings.WAY) }, handle = site::handle), site, place)
     }
 
@@ -264,6 +270,7 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
         following?.cancel()
         files?.let(app.contentResolver::unregisterContentObserver)
         files = null
+        screens.clear()
         access.clear()
         state.value = idle().copy(problem = why)
         if (r == null) return
@@ -277,7 +284,9 @@ class WebAccess(private val app: CasadocApp, /** Il telefono sa inquadrare un co
 
     private fun show() {
         val r = running ?: return
-        state.value = idle().copy(address = "http://${r.server.host}", guests = access.guests, asking = access.asking, shut = access.shut)
+        // chi è stato scollegato non lascia lo schermo acceso
+        if (screens.shown?.guest?.inside == false) return screens.end()
+        state.value = idle().copy(address = "http://${r.server.host}", watching = screens.shown?.guest, guests = access.guests, asking = access.asking, shut = access.shut)
     }
 
     private fun watch(r: Running) {

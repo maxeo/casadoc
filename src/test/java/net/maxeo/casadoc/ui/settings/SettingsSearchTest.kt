@@ -110,7 +110,7 @@ class SettingsSearchTest {
     /** Le pagine disegnano le voci dalla descrizione: nessuna riga delle impostazioni fuori da lì. */
     @Test fun lePagineSeguonoLaDescrizione() {
         val views = File("src/main/java/net/maxeo/casadoc/ui/settings/SettingsViews.kt").readText()
-        val row = views.substringAfter("private fun SettingRow(").substringBefore("\n}\n")
+        val row = views.substringAfter("private fun Reserved.SettingRow(").substringBefore("\n}\n")
         for (s in Setting.entries) assertTrue("$s non si disegna", "Setting.${s.name}" in row)
         val outside = views.replace(row, "")
         assertFalse("righe disegnate fuori dalla descrizione", Regex("""\b(Toggle|Choice)\(""").containsMatchIn(outside))

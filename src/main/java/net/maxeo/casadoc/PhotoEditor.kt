@@ -219,7 +219,7 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost, Holder {
     private val library = app.library
     private val desk = app.photoDesk
     private val drafts get() = desk.drafts
-    private val prefs = app.getSharedPreferences("photo-editor", 0)
+    private val prefs = app.getSharedPreferences(if (model.viewer == null) "photo-editor" else "photo-editor-screen", 0)
 
     /** I documenti di cui c'è un'immagine a metà. */
     fun unfinishedIn(): Set<String> = drafts.documents()
@@ -245,9 +245,10 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost, Holder {
         if (session != null || opening?.isActive == true) return
         val id = prefs.getString(OPEN, null) ?: return
         opening = model.task {
+            desk.flush()
             val found = withContext(Dispatchers.IO) { drafts.load(id) }
             if (found == null) return@task forget(id)
-            if (found.second.origin.path == null && app.lock.engaged || app.editors.browser("draft:$id") != null) return@task
+            if (found.second.origin.path == null && model.lock.engaged || model.elsewhere("draft:$id") != null) return@task
             if (landing == null) back(id, found.first, found.second)
         }
     }
@@ -400,15 +401,15 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost, Holder {
     }
 
     /**
-     * Se c'è una modifica rimasta a metà prima si chiede che farne; quella di [place] anche se è stata cominciata da un browser. Se [place] un browser lo sta
-     * modificando adesso, si può continuare qui da dov'è.
+     * Se c'è una modifica rimasta a metà prima si chiede che farne; quella di [place] anche se è stata cominciata da un altro posto. Se [place] lo si sta
+     * modificando altrove adesso, si può continuare qui da dov'è.
      */
     private fun ready(place: PhotoPlace? = null, block: () -> Unit) {
         if (session != null || opening?.isActive == true) return
         val key = place?.key()
         model.fromBrowser(key) { work ->
             if (work is PhotoWork) return@fromBrowser adopt(work)
-            val id = prefs.getString(OPEN, null)?.takeIf { File(drafts.folder(it), Drafts.FILE).isFile && app.editors.browser("draft:$it") == null }
+            val id = prefs.getString(OPEN, null)?.takeIf { File(drafts.folder(it), Drafts.FILE).isFile && model.elsewhere("draft:$it") == null }
             if (id != null || key == null) {
                 coming = setOfNotNull(key)
                 if (id != null) unfinished = id to block else block()
@@ -426,11 +427,13 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost, Holder {
     // quello che si sta aprendo, finché la sessione non c'è
     private var coming = emptySet<String>()
 
-    // ---------------------------------------------------------------- fra il telefono e un browser
+    // ---------------------------------------------------------------- fra un posto e un altro
 
-    override val browser: String? get() = null
+    override val browser: String? get() = model.viewer?.name
 
     override fun holds(keys: Set<String>) = session?.work?.keys()?.any { it in keys } ?: (opening?.isActive == true && coming.any { it in keys })
+
+    override val using get() = session?.let { desk.using(it.info) }.orEmpty()
 
     override suspend fun asked(by: String): Boolean {
         val s = session ?: return false
@@ -447,11 +450,19 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost, Holder {
         warn = false
         endExport()
         prefs.edit().remove(OPEN).apply()
+        // il telefono se la prende senza chiedere: a chi guardava lo si dice
+        if (to == null) model.say(UiText(R.string.edit_now_phone))
         desk.flush()
         return s.work
     }
 
-    /** Continua qui quello che si stava facendo in un browser, passi da annullare compresi. */
+    /** Chi guardava da un browser se n'è andato: la bozza resta, anche col gesto lasciato a metà. */
+    internal fun away() {
+        session?.settle()
+        if (session?.info?.changed == false && !saving) close() else aside()
+    }
+
+    /** Continua qui quello che si stava facendo altrove, passi da annullare compresi. */
     private fun adopt(work: PhotoWork) {
         if (session != null) {
             desk.leave(work, keep = true)
@@ -465,10 +476,13 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost, Holder {
     fun resume() {
         val id = unfinished?.first ?: return
         unfinished = null
-        if (app.editors.browser("draft:$id") != null) return model.fromBrowser("draft:$id") { if (it is PhotoWork) adopt(it) }
+        if (model.elsewhere("draft:$id") != null) return model.fromBrowser("draft:$id") { if (it is PhotoWork) adopt(it) }
+        coming = coming + "draft:$id"
         opening = model.task {
+            desk.flush()
             val found = withContext(Dispatchers.IO) { drafts.load(id) } ?: return@task forget(id).also { model.say(UiText(R.string.photo_damaged)) }
-            if (found.second.origin.path == null && app.lock.engaged && !app.lock.ask()) return@task
+            if (found.second.origin.path == null && model.lock.engaged && !model.lock.ask()) return@task
+            if (!withContext(Dispatchers.IO) { model.shows(desk.using(found.second)) }) return@task model.say(UiText(R.string.screen_locked))
             back(id, found.first, found.second)
         }
     }
@@ -476,8 +490,8 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost, Holder {
     fun discard() {
         val (id, next) = unfinished ?: return
         unfinished = null
-        // intanto l'ha ripresa un browser: non si butta da sotto le sue mani
-        if (app.editors.browser("draft:$id") != null) return next()
+        // intanto l'ha ripresa qualcun altro: non si butta da sotto le sue mani
+        if (model.elsewhere("draft:$id") != null) return next()
         forget(id)
         next()
     }
@@ -670,7 +684,7 @@ class PhotoEditor(private val model: AppViewModel) : PhotoHost, Holder {
         val id = prefs.getString(OPEN, null) ?: return
         if (landing != null || session != null) return
         model.task {
-            if (app.editors.browser("draft:$id") != null) return@task
+            if (model.elsewhere("draft:$id") != null) return@task
             val info = withContext(Dispatchers.IO) { drafts.load(id) }?.second ?: return@task
             // se il pezzo non c'è più lo si dirà riprendendo la bozza, non qui
             if (info.ready != null && info.origin.clip?.project == project && landing == null && session == null) land(id, info)

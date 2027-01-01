@@ -54,6 +54,7 @@ import net.maxeo.casadoc.ui.files.PickRequest
 import net.maxeo.casadoc.ui.files.rememberFilePicker
 import net.maxeo.casadoc.ui.relativeDay
 import net.maxeo.casadoc.ui.rememberPicture
+import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import net.maxeo.casadoc.video.CopyName
 import net.maxeo.casadoc.video.VideoProject
 import net.maxeo.casadoc.video.VideoProjects
@@ -82,12 +83,12 @@ private fun ProjectsScreen(model: AppViewModel) {
     var projects by remember { mutableStateOf<List<VideoProject>?>(null) }
     var revision by remember { mutableIntStateOf(0) }
     // si rilegge anche tornando dall'editor
-    LaunchedEffect(revision, studio.open, studio.camera) { if (studio.open == null && studio.camera == null) projects = withContext(Dispatchers.IO) { studio.projects.list() } }
+    LaunchedEffect(revision, studio.open, studio.camera) { if (studio.open == null && studio.camera == null) projects = withContext(Dispatchers.IO) { studio.projects.list().filter { model.shows(it.files) } } }
     var creating by rememberSaveable { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<VideoProject?>(null) }
     var deleting by remember { mutableStateOf<VideoProject?>(null) }
-    // un progetto aperto in un browser si salva da lì: cambiargli nome o eliminarlo qui si perderebbe
-    fun free(p: VideoProject, block: () -> Unit) = model.app.editors.browser("project:${p.id}")?.let { model.say(UiText(R.string.edit_held, it.browser.orEmpty())) } ?: block()
+    // un progetto aperto altrove si salva da lì: cambiargli nome o eliminarlo qui si perderebbe
+    fun free(p: VideoProject, block: () -> Unit) = model.elsewhere("project:${p.id}")?.let { h -> model.say(h.browser?.let { UiText(R.string.edit_held, it) } ?: UiText(R.string.webedit_phone_has)) } ?: block()
     val sources = remember { Sources(context.applicationContext) }
     val rows = rememberLazyListState()
     fun duplicate(p: VideoProject) {
@@ -95,7 +96,7 @@ private fun ProjectsScreen(model: AppViewModel) {
             projects = editor.writing {
                 val names = CopyName({ tr(R.string.studio_copy_name, it) }, { name, n -> tr(R.string.studio_copy_name_number, name, n) })
                 studio.projects.load(p.id)?.let { studio.projects.save(it.copy(id = VideoProjects.newId(), name = names.of(it.name, studio.projects.list().map(VideoProject::name)))) }
-                studio.projects.list()
+                studio.projects.list().filter { model.shows(it.files) }
             } ?: return@launch
             // la copia è la più recente: sta in cima
             rows.scrollToItem(0)

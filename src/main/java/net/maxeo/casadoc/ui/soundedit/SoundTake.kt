@@ -3,7 +3,6 @@ package net.maxeo.casadoc.ui.soundedit
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,14 +28,16 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.audio.VoiceRecorder
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.studio.Level
 import net.maxeo.casadoc.ui.studio.clock
+import net.maxeo.casadoc.ui.window.AlertDialog
 import net.maxeo.casadoc.video.VoiceClock
 import java.io.File
 
 /** Una registrazione dal microfono del telefono, da mettere in un audio; [over] riceve il file quando è al suo posto, o null se non ce n'è. Tutto sul thread principale. */
 @Stable
-class SoundTake(private val app: CasadocApp, private val say: (UiText) -> Unit, private val over: (File?) -> Unit) {
+class SoundTake(private val reserved: Reserved, private val app: CasadocApp, private val say: (UiText) -> Unit, private val over: (File?) -> Unit) {
     enum class Phase { STARTING, RECORDING, SAVING, OVER }
 
     var phase by mutableStateOf(Phase.STARTING)
@@ -61,7 +62,7 @@ class SoundTake(private val app: CasadocApp, private val say: (UiText) -> Unit, 
         // anche quella dei documenti usa il microfono
         if (app.recordings.state.value != null) return refused()
         val target = withContext(Dispatchers.IO) { voices.create() }
-        val made = VoiceRecorder(target, VoiceClock(0, VoiceRecorder.RATE)) { why -> app.scope.launch(Dispatchers.Main) { stopped(UiText(if (why == VoiceRecorder.Stop.SPACE) R.string.audio_recording_space else R.string.voice_stopped)) } }
+        val made = VoiceRecorder(reserved, target, VoiceClock(0, VoiceRecorder.RATE)) { why -> app.scope.launch(Dispatchers.Main) { stopped(UiText(if (why == VoiceRecorder.Stop.SPACE) R.string.audio_recording_space else R.string.voice_stopped)) } }
         file = target
         recorder = made
         val heard = withContext(Dispatchers.IO) { made.start() }

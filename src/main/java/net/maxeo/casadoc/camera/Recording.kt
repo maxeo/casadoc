@@ -19,6 +19,7 @@ import android.provider.MediaStore.Video.Media
 import android.view.Surface
 import net.maxeo.casadoc.files.WorkFiles
 import net.maxeo.casadoc.retouch.VideoSource
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.video.Clip
 import net.maxeo.casadoc.video.PairCapture
 import net.maxeo.casadoc.video.PairLook
@@ -72,6 +73,7 @@ internal fun canEncode(width: Int, height: Int, fps: Int): Boolean =
  * Solo [finish] pubblica i file, dopo averli controllati. Uscendo in qualunque altro modo si cancellano anche le righe in sospeso.
  */
 internal class Recording(
+    @Suppress("UNUSED_PARAMETER") reserved: Reserved,
     private val context: Context,
     tracks: List<Track>,
     private val audio: Boolean,

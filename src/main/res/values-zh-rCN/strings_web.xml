@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="web_title">从电脑访问</string>
-    <string name="web_about">在同一网络的电脑、平板或其他手机的浏览器中查看和管理文件，无需数据线。</string>
+    <string name="web_about">在电脑的浏览器中打开、编辑和传输手机里的文件，包括照片、视频和音频。在其他手机或平板上则可使用完整应用。只需同一网络，无需数据线。</string>
     <string name="web_stop">停止</string>
-    <string name="web_how">在同一 Wi-Fi 网络的电脑浏览器中打开此地址。</string>
+    <string name="web_how">在同一 Wi-Fi 网络的另一台设备的浏览器中打开此地址。</string>
     <string name="web_unencrypted">连接未加密：同一网络中的人可以读取传输的内容，包括密码。请勿在公共网络上使用。</string>
     <string name="web_protected">开启期间，进入的人无需解锁即可看到文档。从这里永远无法访问保险箱。</string>
     <string name="web_scan">扫描二维码</string>
@@ -27,7 +27,7 @@
     <string name="web_port_used">此端口已被占用。使用 %1$d 可以吗？</string>
     <string name="web_port_range">请输入 1024 到 65535 之间的数字。</string>
     <string name="web_port_refused">浏览器不会打开此端口，请另选一个。</string>
-    <string name="web_asks">%1$s 想查看你的文件。</string>
+    <string name="web_asks">%1$s 想使用你的文件。</string>
     <string name="web_asks_number">仅当对方浏览器显示数字 %1$d 时才允许。</string>
     <string name="web_deny">拒绝</string>
     <string name="web_network_changed">网络已更改：来自电脑的连接已停止。</string>

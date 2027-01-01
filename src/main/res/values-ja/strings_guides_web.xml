@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_computer">パソコンからCasaDocを使う</string>
+    <string name="guide_computer_detail">ブラウザでファイルを開く、編集する、やり取りする</string>
+    <string name="guide_computer_1">「%1$s」の「%2$s」にある「%3$s」をタップします。</string>
+    <string name="guide_computer_2">「%1$s」をタップすると、アドレスが表示されます。</string>
+    <string name="guide_computer_3">同じWi-Fiネットワークにつないだパソコンでブラウザを開き、そのアドレスを入力します。</string>
+    <string name="guide_computer_4">スマートフォンで「%1$s」をタップし、パソコンに表示されたコードにカメラを向けます。</string>
+    <string name="guide_computer_5">スマートフォンのファイルが並びます。クリックで選択、ダブルクリックで開きます。</string>
+    <string name="guide_computer_6">「%1$s」をクリックすると、パソコンにも保存できます。</string>
+    <string name="guide_computer_7">「%1$s」でパソコンのファイルをスマートフォンに入れられます。ページにドラッグしてもかまいません。</string>
+    <string name="guide_computer_8">終わったら、上の「%1$s」をクリックします。</string>
+    <string name="guide_computer_end">完了です。金庫、設定、バックアップ、カメラ、マイクはスマートフォンでのみ使えます。</string>
+
+    <string name="guide_otherphone">別のスマートフォンからCasaDocを使う</string>
+    <string name="guide_otherphone_detail">ブラウザでアプリ全体を。タブレットでも使えます</string>
+    <string name="guide_otherphone_1">「%1$s」の「%2$s」にある「%3$s」をタップします。</string>
+    <string name="guide_otherphone_2">「%1$s」をタップすると、アドレスが表示されます。</string>
+    <string name="guide_otherphone_3">同じWi-Fiネットワークにつないだ別のスマートフォンでブラウザを開き、そのアドレスを入力します。</string>
+    <string name="guide_otherphone_4">このスマートフォンで「%1$s」をタップし、コードにカメラを向けます。</string>
+    <string name="guide_otherphone_5">いつものアプリがそのまま使えます。フォルダをタップします。</string>
+    <string name="guide_otherphone_6">ファイルのページに切り替えるには「%1$s」をタップします。</string>
+    <string name="guide_otherphone_7">「%1$s」をタップします。</string>
+    <string name="guide_otherphone_end">完了です。音はCasaDocのあるスマートフォンから出ます。金庫、設定、バックアップ、カメラ、マイクはそちらでのみ使えます。アプリを別の画面で開いている間は、そちらの金庫も閉じたままです。</string>
+
+    <string name="guide_webphoto">パソコンから写真を編集する</string>
+    <string name="guide_webphoto_detail">スマートフォンと同じツールを大きな画面で</string>
+    <string name="guide_webphoto_1">パソコンで開いたページで写真をクリックします。</string>
+    <string name="guide_webphoto_2">「%1$s」をクリックします。</string>
+    <string name="guide_webphoto_3">「%1$s」をクリックします。隣にはレイヤーやテキストなど、ほかのツールもあります。</string>
+    <string name="guide_webphoto_4">フィルターを選ぶと、写真がすぐに変わります。</string>
+    <string name="guide_webphoto_5">「%1$s」をクリックします。</string>
+    <string name="guide_webphoto_6">形式を選んで「%1$s」をクリックします。</string>
+    <string name="guide_webphoto_end">完了です。新しい写真はスマートフォンにでき、元の写真は変わりません。途中でやめても、下書きはスマートフォンに残ります。</string>
+
+    <string name="guide_webvideo">パソコンから動画を編集する</string>
+    <string name="guide_webvideo_detail">ブラウザでカット、結合、書き出し</string>
+    <string name="guide_webvideo_1">パソコンで開いたページで動画をクリックします。</string>
+    <string name="guide_webvideo_2">「%1$s」をクリックします。</string>
+    <string name="guide_webvideo_3">タイムラインの上の時間の目盛りで、カットしたい位置をクリックします。</string>
+    <string name="guide_webvideo_4">「%1$s」をクリックすると、動画が2つのクリップになります。</string>
+    <string name="guide_webvideo_5">いらないクリップをクリックします。</string>
+    <string name="guide_webvideo_6">「%1$s」をクリックします。</string>
+    <string name="guide_webvideo_7">仕上がったら「%1$s」をクリックします。</string>
+    <string name="guide_webvideo_8">形式を選んで、もう一度「%1$s」をクリックします。</string>
+    <string name="guide_webvideo_end">完了です。動画はスマートフォンにでき、そのあとダウンロードできます。音声の録音や新しい撮影はスマートフォンでのみ行えます。</string>
+
+    <string name="guide_cutaudio">音声をカットする</string>
+    <string name="guide_cutaudio_detail">必要な部分だけを残す</string>
+    <string name="guide_cutaudio_1">音声を開き、「%1$s」のメニューで「%2$s」をタップします。</string>
+    <string name="guide_cutaudio_2">始めたい位置に線が来るまで、波形をドラッグします。</string>
+    <string name="guide_cutaudio_3">「%1$s」をタップします。</string>
+    <string name="guide_cutaudio_4">終わりにしたい位置まで、もう一度波形をドラッグします。</string>
+    <string name="guide_cutaudio_5">「%1$s」をタップします。</string>
+    <string name="guide_cutaudio_6">「%1$s」をタップすると、ほかの部分が消えます。</string>
+    <string name="guide_cutaudio_7">「%1$s」をタップします。</string>
+    <string name="guide_cutaudio_8">形式を選んで、もう一度「%1$s」をタップします。</string>
+    <string name="guide_cutaudio_end">完了です。新しいファイルができ、元のファイルはそのままです。パソコンからもできます。</string>
+</resources>

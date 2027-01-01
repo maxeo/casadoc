@@ -29,6 +29,7 @@ import net.maxeo.casadoc.photoedit.Filter
 import net.maxeo.casadoc.photoedit.gl.Egl
 import net.maxeo.casadoc.photoedit.gl.Program
 import net.maxeo.casadoc.retouch.Mood
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.camera.LiveShader
 import net.maxeo.casadoc.video.Grade
 import net.maxeo.casadoc.video.Graded
@@ -103,7 +104,7 @@ class FilterSpeedTest {
         assertTrue("la vista", ready.await(20, TimeUnit.SECONDS))
         val pass = if (mode == "opengl") GlPass(texture!!, view.width, view.height) else null
         val broken = AtomicInteger()
-        val camera = FrameCamera(manager, { _, _, _ -> }, { broken.incrementAndGet() })
+        val camera = FrameCamera(Reserved(activity), manager, { _, _, _ -> }, { broken.incrementAndGet() })
         try {
             camera.open(lens, pass?.input ?: texture!!)
             val end = SystemClock.elapsedRealtime() + 20_000

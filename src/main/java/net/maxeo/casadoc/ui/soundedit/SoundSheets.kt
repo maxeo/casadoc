@@ -15,7 +15,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -71,6 +70,7 @@ import net.maxeo.casadoc.ui.studio.Switch
 import net.maxeo.casadoc.ui.studio.Title
 import net.maxeo.casadoc.ui.studio.clock
 import net.maxeo.casadoc.ui.studio.detail
+import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import net.maxeo.casadoc.video.Fades
 import net.maxeo.casadoc.video.SaveFormat
 import kotlin.math.roundToInt

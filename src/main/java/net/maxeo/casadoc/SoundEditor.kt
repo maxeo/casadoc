@@ -21,6 +21,7 @@ import net.maxeo.casadoc.soundedit.SoundWatcher
 import net.maxeo.casadoc.soundedit.SoundWork
 import net.maxeo.casadoc.ui.Notice
 import net.maxeo.casadoc.ui.files.AppOutside
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.soundedit.SoundTake
 import net.maxeo.casadoc.video.SaveFormat
 import net.maxeo.casadoc.webedit.Holder
@@ -137,7 +138,7 @@ class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
                 desk.flush()
                 val left = withContext(Dispatchers.IO) { desk.unfinished() }.entries.filter { it.key.origin.key() == origin.key() }.maxByOrNull { it.value }?.key
                 val asked = left?.let { Unfinished(it.id, target.file, target.item.title, origin) }
-                if (asked == null || app.editors.browser("draft:${asked.id}") != null) start(target.file, target.item.title, origin) else unfinished = asked
+                if (asked == null || model.elsewhere("draft:${asked.id}") != null) start(target.file, target.item.title, origin) else unfinished = asked
             }
         }
     }
@@ -182,14 +183,16 @@ class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
         coming = setOfNotNull("draft:$id", origin.key())
         opening = model.task {
             desk.flush()
-            show(model.waiting(UiText(R.string.retouch_opening)) { desk.resume(id) }(this))
+            val work = model.waiting(UiText(R.string.retouch_opening)) { desk.resume(id) }(this)
+            if (!withContext(Dispatchers.IO) { model.shows(work.files + work.file) }) return@task model.say(UiText(R.string.screen_locked))
+            show(work)
         }
     }
 
     fun restart() {
         val u = unfinished ?: return
         unfinished = null
-        if (app.editors.browser("draft:${u.id}") == null) desk.delete(u.id)
+        if (model.elsewhere("draft:${u.id}") == null) desk.delete(u.id)
         coming = setOfNotNull(u.origin.key())
         opening = model.task { start(u.file, u.title, u.origin) }
     }
@@ -200,12 +203,12 @@ class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
 
     // ---------------------------------------------------------------- registrare
 
-    /** Registra dal microfono del telefono, col permesso già dato: quello che si dice va dov'è l'indicatore, o se non c'è niente di aperto comincia un lavoro nuovo. */
-    fun record() {
+    /** Registra dal microfono del telefono, col permesso già dato e col telefono in mano: quello che si dice va dov'è l'indicatore, o se non c'è niente di aperto comincia un lavoro nuovo. */
+    fun record(reserved: Reserved) {
         if (take != null || saving) return
         hush()
         val s = session
-        take = SoundTake(app, model::say) { made ->
+        take = SoundTake(reserved, app, model::say) { made ->
             take = null
             // se intanto si è andati altrove la registrazione resta fra quelle del telefono
             if (made == null || session !== s || s == null && !listOpen) return@SoundTake
@@ -214,10 +217,12 @@ class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
         }
     }
 
-    // ---------------------------------------------------------------- fra il telefono e un browser
+    // ---------------------------------------------------------------- fra un posto e un altro
 
-    override val browser: String? get() = null
+    override val browser: String? get() = model.viewer?.name
     override fun holds(keys: Set<String>) = session?.work?.keys()?.any { it in keys } ?: (opening?.isActive == true && coming.any { it in keys })
+    override val using get() = session?.work?.run { files + file }.orEmpty()
+
     override suspend fun asked(by: String): Boolean = session?.let { model.hands(by, it.work.title) } == true
 
     override suspend fun release(to: String?): Any? {
@@ -225,11 +230,23 @@ class SoundEditor(private val model: AppViewModel) : SoundHost, Holder {
         s.work.settle()
         session = null
         s.work.unwatch(s)
+        // il telefono se lo prende senza chiedere: a chi guardava lo si dice
+        if (to == null) model.say(UiText(R.string.edit_now_phone))
         desk.flush()
         return s.work
     }
 
+    /** Chi guardava da un browser se n'è andato: la bozza resta, anche col gesto lasciato a metà. */
+    internal fun away() {
+        session?.work?.settle()
+        close()
+    }
+
     private fun adopt(work: SoundWork) {
+        if (session != null) {
+            app.scope.launch(Dispatchers.Main) { desk.leave(work, keep = true) }
+            return
+        }
         work.host = this
         show(work)
     }

@@ -2,14 +2,10 @@ package net.maxeo.casadoc.ui.code
 
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipDescription
-import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.PersistableBundle
 import android.provider.CalendarContract
 import android.provider.ContactsContract
 import android.provider.ContactsContract.Intents.Insert
@@ -39,6 +35,7 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.ui.IconAction
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.Panel
+import net.maxeo.casadoc.ui.copyText
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -200,12 +197,7 @@ private fun Labelled(icon: ImageVector, label: Int) {
     Text(stringResource(label))
 }
 
-private fun copy(context: Context, text: String, secret: Boolean = false) {
-    val clip = ClipData.newPlainText("CasaDoc", text)
-    // Android non la mostra nell'anteprima di quello che si è copiato
-    if (secret) clip.description.extras = PersistableBundle().apply { putBoolean(if (android.os.Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true) }
-    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
-}
+private fun copy(context: Context, text: String, secret: Boolean = false) = copyText(context, text, secret = secret)
 
 private fun share(context: Context, text: String): Intent = Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)
     .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(context, MainActivity::class.java), ComponentName(context.packageName, ShareOptions.OPENER)))

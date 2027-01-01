@@ -41,7 +41,7 @@
     <string name="websound_hint">Klicke auf die Wellenform, um dorthin zu springen und ein Stück auszuwählen; ziehe, um einen Abschnitt zu markieren. Das Mausrad scrollt, mit Strg zoomt es.</string>
     <string name="websound_nothing_chosen">Wähle zuerst ein Stück oder markiere einen Abschnitt</string>
     <string name="websound_here">Der Ton kommt aus diesem Computer</string>
-    <string name="websound_draft">Entwurf auf dem Telefon gespeichert</string>
+    <string name="websound_draft">Entwurf auf dem Smartphone gespeichert</string>
     <string name="websound_previous_chapter">Vorheriges Kapitel</string>
     <string name="websound_next_chapter">Nächstes Kapitel</string>
     <string name="sound_editor">Audioeditor</string>

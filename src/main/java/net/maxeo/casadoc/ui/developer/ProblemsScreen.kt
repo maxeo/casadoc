@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.ui.*
 import net.maxeo.casadoc.ui.files.FilesTop
@@ -29,7 +30,7 @@ private const val REPORT = "report"
 
 /** «Problemi e registro», per tutti: tenere o no il registro, leggerlo, e preparare una segnalazione. */
 @Composable
-internal fun ProblemsScreen(close: () -> Unit) {
+internal fun Reserved.ProblemsScreen(close: () -> Unit) {
     var inner by rememberSaveable { mutableStateOf<String?>(null) }
     val back = { if (inner != null) inner = null else close() }
     BackHandler(onBack = back)
@@ -46,7 +47,7 @@ internal fun ProblemsScreen(close: () -> Unit) {
 
 /** La segnalazione da sola, aperta dall'avviso dopo una chiusura improvvisa. */
 @Composable
-internal fun ReportPage(close: () -> Unit) {
+internal fun Reserved.ReportPage(close: () -> Unit) {
     BackHandler(onBack = close)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.navigationBarsPadding()) { ReportScreen(close) }
@@ -55,13 +56,13 @@ internal fun ReportPage(close: () -> Unit) {
 
 /** La colonna delle pagine: su uno schermo largo resta in mezzo, senza allungarsi. */
 @Composable
-internal fun PageColumn(content: @Composable ColumnScope.() -> Unit) =
+internal fun Reserved.PageColumn(content: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(16.dp), Arrangement.spacedBy(12.dp), content = content)
     }
 
 @Composable
-private fun ProblemsHome(onLog: () -> Unit, onReport: () -> Unit, back: () -> Unit) {
+private fun Reserved.ProblemsHome(onLog: () -> Unit, onReport: () -> Unit, back: () -> Unit) {
     FilesTop(stringResource(R.string.problems_title), back)
     var keep by remember { mutableStateOf(AppLog.kept()) }
     val summary by produceState<Pair<Int, Long>?>(null) {

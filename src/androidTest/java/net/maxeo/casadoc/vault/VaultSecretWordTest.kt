@@ -24,6 +24,7 @@ import net.maxeo.casadoc.VaultAsk
 import net.maxeo.casadoc.archive.Archives
 import net.maxeo.casadoc.format.FileKind
 import net.maxeo.casadoc.ui.CasadocTheme
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.vault.VaultItemsDialogs
 import net.maxeo.casadoc.ui.vault.VaultItemsScreen
 import org.junit.After
@@ -120,8 +121,8 @@ class VaultSecretWordTest {
     private fun showVault() = scenario.onActivity { a ->
         a.setContent {
             CasadocTheme {
-                Box(Modifier.fillMaxSize()) { VaultItemsScreen(model, { }, { }, { }) }
-                VaultItemsDialogs(model)
+                Box(Modifier.fillMaxSize()) { Reserved(a).VaultItemsScreen(model, { }, { }, { }) }
+                Reserved(a).VaultItemsDialogs(model)
             }
         }
     }

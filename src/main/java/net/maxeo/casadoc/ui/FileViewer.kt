@@ -33,7 +33,7 @@ fun FileViewer(model: AppViewModel, item: ManifestItem, content: Content, kind: 
         FileKind.PDF -> {
             // la copia nasce fra i documenti: se sono chiusi, prima si sblocca
             fun save(run: () -> Unit) {
-                model.viewModelScope.launch { if (!model.closed(null) || model.app.lock.ask()) run() }
+                model.viewModelScope.launch { if (!model.closed(null) || model.lock.ask()) run() }
             }
             PdfViewer(model.locks, item, content, actions, onShare, model::say, true,
                 model.pdfEdit?.takeIf { it.item == item.id }, { model.pdfEdit = it }, { file?.let { f -> save { model.saveEdit(null, item, f, it) } } },

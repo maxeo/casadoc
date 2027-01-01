@@ -1,9 +1,19 @@
 package net.maxeo.casadoc.vault
 
 import net.maxeo.casadoc.files.Progress
+import net.maxeo.casadoc.web.screen.ScreenBar
 
 /** La cassaforte aperta: i documenti sono in [store], qui sta come si riaprirà. */
 class OpenVault internal constructor(val folder: VaultFolder, private var written: VaultKeys, val store: SealedStore) : AutoCloseable {
+    init {
+        try {
+            ScreenBar.check()
+        } catch (e: VaultException) {
+            store.close()
+            throw e
+        }
+    }
+
     val keys: VaultKeys get() = written
 
     /** Dopo un'apertura riuscita, e solo allora, si mette a posto quello che era rimasto a metà. */

@@ -210,7 +210,7 @@ private fun fileActions(model: AppViewModel, files: FilesViewModel, chosen: List
         })
         add(MenuAction(Icons.Star, if (all.all { it.path in files.favorites }) tr(R.string.files_favorite_remove) else tr(R.string.files_favorite_add)) { files.toggleFavorites(all) })
         add(MenuAction(Icons.Copy, if (one != null) tr(R.string.common_copy_path) else tr(R.string.files_copy_paths)) {
-            copyText(model.app, all.joinToString("\n") { it.path })
+            model.copy(all.joinToString("\n") { it.path })
             files.select(emptyList())
         })
         add(MenuAction(Icons.Info, tr(R.string.common_info)) { ask(Ask.Info(all)) })

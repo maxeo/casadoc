@@ -71,6 +71,8 @@ class WebSite(
     private val words: () -> String = { "{}" },
     /** Le pagine di un PDF; null se non si apre. */
     private val leaves: (File) -> Leaves? = { null },
+    /** L'app intera mandata a un altro telefono; null dove non c'è, e allora le sue strade sono 404. */
+    private val screens: Screens? = null,
     /** Le strade degli editor: passano dagli stessi controlli di queste. */
     private val more: Routes? = null,
 ) {
@@ -181,6 +183,10 @@ class WebSite(
         "/api/inside" -> change(r) { g -> within(g, body(r)) }
         "/api/leaf" -> inside(r) { g -> leaf(r, g) }
         "/api/edit" -> change(r) { g -> edit(g, body(r)) }
+        "/api/screen" -> change(r) { g -> body(r).let { b -> json(screens().start(g, b.number("width"), b.number("height"), b.number("dpi"), (b["take"] as? JsonBool)?.value == true)) } }
+        "/api/screen/stop" -> change(r) { g -> body(r).let { screens().stop(g) }.let { ok() } }
+        "/api/screen/input" -> change(r) { g -> screens().input(g, body(r)).let { ok() } }
+        "/api/screen/frames" -> inside(r) { g -> screens().let { s -> HttpResponse(200, listOf("Content-Type" to "application/octet-stream"), -1) { out -> s.frames(g, out) } } }
         "/api/save" -> change(r) { g -> body(r, MAX_SAVE).let { b -> json(Edits.save(shelf(b.word("at")), b.word("at"), b, written.getOrPut(g) { ConcurrentHashMap.newKeySet() }, Passage { g.inside })) } }
         else -> more?.find(r.path)?.let { way ->
             if (way.change) change(r) { g -> way.serve(r, g, body(r)) } else if (way.quiet) read(r) { way.serve(r, known(r), JsonObject()) } else inside(r) { g -> way.serve(r, g, JsonObject()) }
@@ -247,6 +253,9 @@ class WebSite(
         }
     }
 
+    private fun screens() = screens ?: throw HttpProblem(404)
+    private fun JsonObject.number(name: String) = (this[name] as? JsonNumber)?.raw?.toIntOrNull() ?: throw HttpProblem(400)
+
     private fun shelf(at: String) = shelves[at.substringBefore(':')] ?: throw Missing()
 
     // tutte dalla stessa parte: fra Documenti e Telefono si copia e basta
@@ -261,7 +270,7 @@ class WebSite(
     private fun page() = asset("page.html", "text/html; charset=utf-8")
 
     private fun state(g: Guest?) = json(JsonObject(
-        "inside" to JsonBool(g != null), "sign" to g?.let { JsonText(it.sign) }, "texts" to texts(),
+        "inside" to JsonBool(g != null), "screen" to JsonBool(g != null && screens != null), "sign" to g?.let { JsonText(it.sign) }, "texts" to texts(),
         "scan" to JsonBool(scans()), "password" to JsonBool(entry() == Entry.PASSWORD), "open" to JsonBool(entry() == Entry.OPEN), "shut" to JsonBool(access.shut),
     ))
 
@@ -852,8 +861,8 @@ class WebSite(
         private const val GATHER = 300L
         private const val BEAT = 10_000L
         /** Quello che chiunque può leggere: la pagina, senza niente del telefono. */
-        private val ASSETS = listOf("page.css" to "text/css; charset=utf-8", "icon.svg" to "image/svg+xml").plus(
-            listOf("page", "base", "door", "files", "list", "detail", "actions", "uploads", "look", "edit", "table").map { "$it.js" to "text/javascript; charset=utf-8" }).associate { (name, type) -> "/$name" to type }
+        private val ASSETS = listOf("page.css" to "text/css; charset=utf-8", "screen.css" to "text/css; charset=utf-8", "icon.svg" to "image/svg+xml").plus(
+            listOf("page", "base", "door", "files", "list", "detail", "actions", "uploads", "look", "edit", "table", "screen").map { "$it.js" to "text/javascript; charset=utf-8" }).associate { (name, type) -> "/$name" to type }
         private val READABLE = setOf(Reader.TEXT, Reader.CSV, Reader.WEB)
         private val PICTURED = setOf(Category.PHOTOS, Category.VIDEOS, Category.AUDIO)
 

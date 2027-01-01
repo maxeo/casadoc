@@ -6,9 +6,16 @@ import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.l10n.tr
 
 /** Le parole della pagina, nella lingua dell'app. Dentro ci restano i segnaposto: li riempie la pagina, che li mette sempre come testo. */
-internal fun webTexts(): JsonObject = JsonObject(*(TEXTS.map { (name, id) -> name to JsonText(tr(id)) } +
+internal fun webTexts(): JsonObject = JsonObject(*((TEXTS + SCREEN).map { (name, id) -> name to JsonText(tr(id)) } +
     ("scan_how" to JsonText(listOf(R.string.tools_title, R.string.web_title, R.string.web_scan).joinToString(" → ") { tr(it) })) +
     ("shut" to JsonText(tr(R.string.web_page_shut, tr(R.string.web_reopen))))).toTypedArray())
+
+// l'app sullo schermo di un altro telefono
+private val SCREEN = listOf(
+    "app" to R.string.screen_app, "app_page" to R.string.screen_page, "app_view" to R.string.screen_view, "app_sound" to R.string.screen_sound, "app_busy_title" to R.string.screen_busy_title, "app_busy" to R.string.screen_busy,
+    "app_here" to R.string.screen_here, "app_taken" to R.string.screen_taken, "app_closed" to R.string.screen_closed, "app_cannot" to R.string.screen_cannot, "app_keyboard" to R.string.screen_keyboard, "app_paste" to R.string.screen_paste,
+    "app_paste_how" to R.string.screen_paste_how, "app_send" to R.string.screen_send, "app_full" to R.string.over_full, "app_copied" to R.string.common_copied, "app_take_copy" to R.string.screen_take_copy, "app_more" to R.string.common_more,
+)
 
 private val TEXTS = listOf(
     // si entra

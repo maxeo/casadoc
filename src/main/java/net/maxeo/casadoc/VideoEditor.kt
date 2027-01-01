@@ -186,7 +186,7 @@ class EditorSession(private val owner: VideoEditor, val work: MontageWork, posit
 class VideoEditor(private val model: AppViewModel) : MontageHost, Holder {
     private val app = model.app
     private val studio get() = model.studio
-    private val prefs = app.getSharedPreferences("video-editor", 0)
+    private val prefs = app.getSharedPreferences(if (model.viewer == null) "video-editor" else "video-editor-screen", 0)
 
     var session by mutableStateOf<EditorSession?>(null)
         private set
@@ -213,7 +213,9 @@ class VideoEditor(private val model: AppViewModel) : MontageHost, Holder {
     fun restore() {
         val id = prefs.getString(OPEN, null) ?: return
         // un documento può stare in una cartella protetta: con il blocco attivo si riapre solo dalla sua cartella
-        if (app.lock.engaged && studio.projects.isDocument(id)) return
+        if (model.lock.engaged && studio.projects.isDocument(id)) return
+        // chi guarda da lontano non lo sta chiedendo: la domanda si fa quando lo apre
+        if (model.viewer != null && model.elsewhere("project:$id") != null) return
         if (studio.open == null && studio.camera == null) studio.open = id
     }
 
@@ -227,8 +229,8 @@ class VideoEditor(private val model: AppViewModel) : MontageHost, Holder {
         if (session?.project?.id == id) return
         val given = adopted?.takeIf { it.project.id == id }
         adopted = null
-        if (given == null && app.editors.browser("project:$id") != null) {
-            // lo si sta modificando da un browser: si riapre solo se chi è qui vuole continuare lui
+        if (given == null && model.elsewhere("project:$id") != null) {
+            // lo si sta modificando da un altro posto: si riapre solo se chi è qui vuole continuare lui
             drop()
             studio.open = null
             return model.fromBrowser("project:$id") { work ->
@@ -244,11 +246,17 @@ class VideoEditor(private val model: AppViewModel) : MontageHost, Holder {
         }
         opening = true
         try {
+            app.montageDesk.flush()
             val (p, document, names) = withContext(Dispatchers.IO) { Triple(studio.projects.load(id), studio.projects.isDocument(id), studio.projects.names(id)) }
             if (p == null) {
                 studio.open = null
                 prefs.edit().remove(OPEN).apply()
                 return
+            }
+            if (!withContext(Dispatchers.IO) { model.shows(p.files) }) {
+                studio.open = null
+                prefs.edit().remove(OPEN).apply()
+                return model.say(UiText(R.string.screen_locked))
             }
             val at = if (prefs.getString(OPEN, null) == id) prefs.getLong(POSITION, 0) else 0
             prefs.edit().putString(OPEN, id).apply()
@@ -260,12 +268,15 @@ class VideoEditor(private val model: AppViewModel) : MontageHost, Holder {
         }
     }
 
-    // passato da un browser: lo prende [follow], che è chi apre
+    // passato da un altro posto: lo prende [follow], che è chi apre
     private var adopted: MontageWork? = null
 
-    override val browser: String? get() = null
+    override val browser: String? get() = model.viewer?.name
 
-    override fun holds(keys: Set<String>) = session?.work?.keys()?.any { it in keys } ?: listOfNotNull(studio.open, studio.camera?.id).any { "project:$it" in keys || "item:$it" in keys }
+    // quello appena toccato non è ancora suo: prima [follow] guarda se lo si sta modificando altrove
+    override fun holds(keys: Set<String>) = session?.work?.keys()?.any { it in keys } ?: listOfNotNull(studio.open.takeIf { opening }, adopted?.project?.id, studio.camera?.id).any { "project:$it" in keys || "item:$it" in keys }
+
+    override val using get() = session?.work?.files.orEmpty()
 
     override suspend fun asked(by: String): Boolean = session?.let { model.hands(by, it.project.name) } == true
 
@@ -280,8 +291,18 @@ class VideoEditor(private val model: AppViewModel) : MontageHost, Holder {
         session = null
         studio.open = null
         prefs.edit().remove(OPEN).apply()
+        if (to == null) model.say(UiText(R.string.edit_now_phone))
         app.montageDesk.flush()
         return s.work
+    }
+
+    /** Chi guardava da un browser se n'è andato: è tutto salvato, e tornando si riapre da dov'era. */
+    internal suspend fun away() {
+        session?.let { remember(it.position) }
+        flush()
+        session?.takeIf { it.document }?.let { app.montageDesk.finish(it.project.id) }
+        drop()
+        studio.open = null
     }
 
     /** Rilegge il progetto, cambiato da fuori (la fotocamera); i passi fatti restano. */

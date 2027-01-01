@@ -39,6 +39,7 @@ import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.studio.Sources
 import net.maxeo.casadoc.ui.Icons
 import net.maxeo.casadoc.ui.SheetRow
+import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import net.maxeo.casadoc.video.Edits
 import net.maxeo.casadoc.video.OverlayEdits
 import net.maxeo.casadoc.video.Sound

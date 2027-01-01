@@ -11,6 +11,7 @@ import net.maxeo.casadoc.developer.roomLeft
 import net.maxeo.casadoc.format.CasadocReader
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.video.VoiceClock
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -23,7 +24,7 @@ import kotlin.math.abs
  * Registra la voce in [file] (AAC, un canale, 48 kHz) mentre si guarda un montaggio, dicendo a [clock] quando è entrato ogni campione: per questo non basta
  * MediaRecorder. Il microfono è quello che sceglie Android. Se deve fermarsi da sé chiama [onStop], su un altro thread; il file si chiude con [finish].
  */
-class VoiceRecorder(private val file: File, private val clock: VoiceClock, private val onStop: (Stop) -> Unit) {
+class VoiceRecorder(@Suppress("UNUSED_PARAMETER") reserved: Reserved, private val file: File, private val clock: VoiceClock, private val onStop: (Stop) -> Unit) {
     /** Perché si è fermata: il microfono è passato a un'altra app o a una chiamata, manca lo spazio, o un errore. */
     enum class Stop { TAKEN, SPACE, FAILED }
 

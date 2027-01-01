@@ -1,0 +1,85 @@
+package net.maxeo.casadoc.web.screen
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Le porte chiuse a chi guarda l'app da un browser, controllate sui sorgenti: chi aggiunge un pezzo che non passa da lì cade qui, e deve pensarci.
+ * Gli elenchi di nomi sono chiusi apposta.
+ */
+class ScreenSourcesTest {
+    private val root = File("src/main/java/net/maxeo/casadoc")
+    private val sources = root.walk().filter { it.extension == "kt" }.associate { it.relativeTo(root).invariantSeparatorsPath to it.readText() }
+    private fun using(what: String) = Regex(what).let { r -> sources.filterValues(r::containsMatchIn).keys.sorted() }
+
+    /** Cassaforte, impostazioni, copie di sicurezza, «Dal computer»: ogni pezzo di schermata vuole il lasciapassare, che nasce solo da una finestra del telefono. */
+    @Test fun reservedScreensAskForThePass() {
+        val places = listOf("ui/vault/", "ui/backup/", "ui/web/", "ui/settings/", "ui/developer/", "ui/SettingsScreen.kt", "ui/lock/LockSettings.kt")
+        // pezzi senza contenuto, usati anche altrove
+        val free = setOf("SettingsButton", "SettingsDivider", "Version", "Toggle", "Choice",
+            // chi modifica che cosa: la domanda la deve vedere anche chi guarda
+            "HandDialogs")
+        val composable = Regex("""@Composable\s+(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:private|internal|public|inline|override)\s+)*fun\s+(?:<[^>]+>\s+)?(?:(\w+)\.)?(\w+)\(""")
+        for (place in places) {
+            val found = sources.filterKeys { it.startsWith(place) }.flatMap { (file, text) -> composable.findAll(text).map { Triple(file, it.groupValues[1], it.groupValues[2]) } }
+            assertTrue(place, found.any { it.second == "Reserved" })
+            assertEquals(place, emptyList<Any>(), found.filter { (_, on, name) -> on != "Reserved" && name !in free && name.first().isUpperCase() })
+        }
+    }
+
+    @Test fun thePassIsMadeOnlyByTheWindowsOfThePhone() {
+        assertEquals(listOf("MainActivity.kt", "ui/Reserved.kt", "widget/WidgetActivity.kt"), using("""(?<![\w.])Reserved\("""))
+        assertEquals(listOf("MainActivity.kt"), using("""LocalReserved provides"""))
+        // né un'attività finta, da cui farlo nascere
+        assertEquals(emptyList<String>(), sources.filterKeys { it.startsWith("web/") }.filterValues { "LocalActivity provides" in it || Regex(""":\s*(Component)?Activity\(""").containsMatchIn(it) }.keys.toList())
+    }
+
+    @Test fun cameraAndMicrophoneAskForThePass() {
+        // chi le accende davvero: sta dietro a un costruttore o a un metodo che chiede il lasciapassare
+        assertEquals(listOf("audio/VoiceRecorder.kt", "camera/Microphones.kt"), using("""(?<!\.)\bAudioRecord(\.Builder)?\("""))
+        assertEquals(listOf("audio/RecordingService.kt", "camera/Recording.kt"), using("""(?<![.\w])MediaRecorder\("""))
+        assertEquals(listOf("camera/CameraSession.kt", "camera/FrameCamera.kt"), using("""\bmanager\.openCamera\("""))
+        for (file in listOf("audio/VoiceRecorder.kt", "camera/Microphones.kt", "camera/CameraSession.kt", "camera/FrameCamera.kt", "camera/CameraEngine.kt", "camera/Recording.kt"))
+            assertTrue(file, Regex("""class ${file.substringAfterLast('/').removeSuffix(".kt")}\([^{]*\breserved: Reserved\b""").containsMatchIn(sources.getValue(file)))
+        // il servizio lo accende solo Recordings
+        assertEquals(listOf("audio/RecordingService.kt", "audio/Recordings.kt"), using("""RecordingService::class"""))
+        assertTrue(Regex("""fun start\([^{]*\breserved: Reserved\b""").containsMatchIn(sources.getValue("audio/Recordings.kt")))
+    }
+
+    /** Ogni chiave della cassaforte nasce in OpenVault, che prima chiede se lo schermo è acceso. */
+    @Test fun noVaultOpensMeanwhile() {
+        assertTrue(Regex("""init \{\s*try \{\s*ScreenBar\.check\(\)""").containsMatchIn(sources.getValue("vault/OpenVault.kt")))
+        // e una nata un attimo prima non arriva a essere quella aperta
+        val vault = sources.getValue("vault/Vault.kt")
+        assertTrue(Regex("""private fun opened\(x: OpenVault\) \{[^}]*ScreenBar\.check\(\)[\s\S]*?open = held\.put\(x\)""").containsMatchIn(vault))
+        assertEquals(1, Regex("""held\.put\(""").findAll(vault).count())
+    }
+
+    /** Una Dialog di Android sullo schermo del browser fa cadere l'app: le finestre si prendono da ui/window, che sul telefono dà quelle di sempre. */
+    @Test fun windowsComeFromOnePlace() {
+        assertEquals(listOf("ui/window/FlatWindows.kt"), using("""androidx\.compose\.(material3\.(AlertDialog|BasicAlertDialog|ModalBottomSheet|DatePickerDialog|TimePickerDialog)|ui\.window\.Dialog)\b"""))
+        val own = Regex("""(?<![\w.])(AlertDialog|BasicAlertDialog|ModalBottomSheet|Dialog)\(""")
+        for ((file, text) in sources) if (file != "ui/window/FlatWindows.kt") for (name in own.findAll(text).map { it.groupValues[1] }.toSet())
+            assertTrue("$file: $name", "import net.maxeo.casadoc.ui.window.$name\n" in text || "import net.maxeo.casadoc.ui.window.*\n" in text)
+        assertEquals(listOf("web/screen/ScreenWindow.kt"), using("""android\.app\.(AlertDialog|Dialog|Presentation|DatePickerDialog|TimePickerDialog)\b"""))
+    }
+
+    /** Gli appunti del telefono: li scrive copyText, che per chi guarda non ci passa, e li sorveglia la cassaforte. */
+    @Test fun theClipboardHasOneDoor() {
+        assertEquals(listOf("ui/Viewer.kt", "ui/vault/VaultItemsScreen.kt", "ui/window/FlatWindows.kt", "web/screen/ScreenWindow.kt"), using("""\bClipboardManager\b|CLIPBOARD_SERVICE|\bLocalClipboard\b"""))
+    }
+
+    /** Un'altra app si apre dal contesto della schermata, che nel browser rifiuta; quello dell'app non rifiuta. */
+    @Test fun otherAppsOpenFromTheScreen() {
+        assertEquals(listOf("ui/AppPackage.kt", "ui/apps/AppsViewModel.kt"), using("""\bapp\.startActivity\("""))
+        for (file in using("""\bapp\.startActivity\(""")) assertTrue(file, "viewer" in sources.getValue(file))
+    }
+
+    /** Il telefono sbloccato non apre a chi guarda: le schermate che vede anche lui chiedono al blocco della loro finestra. */
+    @Test fun screensAskTheLockOfTheirWindow() {
+        assertEquals(listOf("VaultFlow.kt", "audio/AudioPlayer.kt", "audio/FileAudioPlayer.kt", "audio/SpeechReader.kt", "backup/Backups.kt", "ui/files/FileJobs.kt", "ui/lock/LockGate.kt", "ui/web/WebAccessScreen.kt", "widget/WidgetDrawing.kt"),
+            using("""\bapp\.lock\.(engaged|ask|asked)\b"""))
+    }
+}

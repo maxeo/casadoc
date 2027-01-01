@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_computer">CasaDoc am Computer verwenden</string>
+    <string name="guide_computer_detail">Dateien im Browser öffnen, bearbeiten und übertragen</string>
+    <string name="guide_computer_1">Tippe in %1$s unter %2$s auf %3$s.</string>
+    <string name="guide_computer_2">Tippe auf %1$s: Eine Adresse erscheint.</string>
+    <string name="guide_computer_3">Öffne am Computer, der im selben WLAN ist, den Browser und gib diese Adresse ein.</string>
+    <string name="guide_computer_4">Tippe auf dem Handy auf %1$s und richte die Kamera auf den Code am Computer.</string>
+    <string name="guide_computer_5">Das sind die Dateien des Handys. Ein Klick wählt eine aus, ein Doppelklick öffnet sie.</string>
+    <string name="guide_computer_6">Klicke auf %1$s, um sie auch auf dem Computer zu haben.</string>
+    <string name="guide_computer_7">Mit %1$s legst du eine Datei vom Computer auf das Handy. Du kannst sie auch auf die Seite ziehen.</string>
+    <string name="guide_computer_8">Klicke oben auf %1$s, wenn du fertig bist.</string>
+    <string name="guide_computer_end">Fertig. Tresor, Einstellungen, Sicherungen, Kamera und Mikrofon gibt es nur auf dem Handy.</string>
+
+    <string name="guide_otherphone">CasaDoc auf einem anderen Handy verwenden</string>
+    <string name="guide_otherphone_detail">Die ganze App im Browser, auch auf einem Tablet</string>
+    <string name="guide_otherphone_1">Tippe in %1$s unter %2$s auf %3$s.</string>
+    <string name="guide_otherphone_2">Tippe auf %1$s: Eine Adresse erscheint.</string>
+    <string name="guide_otherphone_3">Öffne auf dem anderen Handy, das im selben WLAN ist, den Browser und gib diese Adresse ein.</string>
+    <string name="guide_otherphone_4">Tippe auf diesem Handy auf %1$s und richte die Kamera auf den Code.</string>
+    <string name="guide_otherphone_5">Das ist deine App, sie funktioniert wie immer. Tippe auf den Ordner.</string>
+    <string name="guide_otherphone_6">Um zur Seite mit den Dateien zu wechseln, tippe auf %1$s.</string>
+    <string name="guide_otherphone_7">Tippe auf %1$s.</string>
+    <string name="guide_otherphone_end">Fertig. Der Ton kommt aus dem Handy mit CasaDoc. Tresor, Einstellungen, Sicherungen, Kamera und Mikrofon gibt es nur dort, und solange die App woanders geöffnet ist, bleibt der Tresor auch dort geschlossen.</string>
+
+    <string name="guide_webphoto">Ein Foto am Computer bearbeiten</string>
+    <string name="guide_webphoto_detail">Dieselben Werkzeuge wie auf dem Handy, auf einem großen Bildschirm</string>
+    <string name="guide_webphoto_1">Klicke auf der am Computer geöffneten Seite auf das Foto.</string>
+    <string name="guide_webphoto_2">Klicke auf %1$s.</string>
+    <string name="guide_webphoto_3">Klicke auf %1$s. Daneben sind die anderen Werkzeuge, von Ebenen bis Text.</string>
+    <string name="guide_webphoto_4">Wähle einen Filter: Das Foto ändert sich sofort.</string>
+    <string name="guide_webphoto_5">Klicke auf %1$s.</string>
+    <string name="guide_webphoto_6">Wähle das Format und klicke auf %1$s.</string>
+    <string name="guide_webphoto_end">Fertig: Das neue Foto ist auf dem Handy, das Original bleibt unverändert. Wenn du mittendrin aufhörst, bleibt der Entwurf auf dem Handy.</string>
+
+    <string name="guide_webvideo">Ein Video am Computer schneiden</string>
+    <string name="guide_webvideo_detail">Im Browser schneiden, verbinden und exportieren</string>
+    <string name="guide_webvideo_1">Klicke auf der am Computer geöffneten Seite auf das Video.</string>
+    <string name="guide_webvideo_2">Klicke auf %1$s.</string>
+    <string name="guide_webvideo_3">Klicke über der Zeitleiste auf die Zeiten, dort, wo du schneiden willst.</string>
+    <string name="guide_webvideo_4">Klicke auf %1$s: Aus dem Video werden zwei Clips.</string>
+    <string name="guide_webvideo_5">Klicke auf den Clip, den du nicht brauchst.</string>
+    <string name="guide_webvideo_6">Klicke auf %1$s.</string>
+    <string name="guide_webvideo_7">Wenn dir das Video gefällt, klicke auf %1$s.</string>
+    <string name="guide_webvideo_8">Wähle das Format und klicke noch einmal auf %1$s.</string>
+    <string name="guide_webvideo_end">Fertig: Das Video entsteht auf dem Handy, danach kannst du es herunterladen. Sprachaufnahmen und neue Videos nimmst du nur mit dem Handy auf.</string>
+
+    <string name="guide_cutaudio">Eine Audiodatei schneiden</string>
+    <string name="guide_cutaudio_detail">Nur den Teil behalten, den du brauchst</string>
+    <string name="guide_cutaudio_1">Öffne eine Audiodatei und tippe im Menü %1$s auf %2$s.</string>
+    <string name="guide_cutaudio_2">Ziehe die Wellenform, bis die Linie dort ist, wo du anfangen willst.</string>
+    <string name="guide_cutaudio_3">Tippe auf %1$s.</string>
+    <string name="guide_cutaudio_4">Ziehe die Wellenform noch einmal, bis dahin, wo du aufhören willst.</string>
+    <string name="guide_cutaudio_5">Tippe auf %1$s.</string>
+    <string name="guide_cutaudio_6">Tippe auf %1$s: Der Rest verschwindet.</string>
+    <string name="guide_cutaudio_7">Tippe auf %1$s.</string>
+    <string name="guide_cutaudio_8">Wähle das Format und tippe noch einmal auf %1$s.</string>
+    <string name="guide_cutaudio_end">Fertig: Es gibt eine neue Datei, das Original bleibt unverändert. Das geht auch am Computer.</string>
+</resources>

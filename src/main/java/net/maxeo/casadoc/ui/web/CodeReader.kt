@@ -28,6 +28,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.camera.frameLens
 import net.maxeo.casadoc.code.CodeFormat
 import net.maxeo.casadoc.code.FoundCode
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.ui.code.CodeCamera
 import net.maxeo.casadoc.ui.code.Viewing
 import net.maxeo.casadoc.ui.files.FilesTop
@@ -42,7 +43,7 @@ internal object CodeReader {
 
 /** A tutto schermo; [found] riceve il testo di un codice nostro, che può essere scaduto. */
 @Composable
-internal fun ScanScreen(found: (String) -> Unit, close: () -> Unit) {
+internal fun Reserved.ScanScreen(found: (String) -> Unit, close: () -> Unit) {
     BackHandler(onBack = close)
     val context = LocalContext.current
     val manager = remember { context.getSystemService(CameraManager::class.java) }
@@ -55,7 +56,7 @@ internal fun ScanScreen(found: (String) -> Unit, close: () -> Unit) {
             FilesTop(stringResource(R.string.web_scan), close) {}
             Viewing(Modifier.weight(1f).fillMaxWidth(), lens != null, broken, { allowed = it }, R.string.web_camera_failed) {
                 key(round) {
-                    CodeCamera(lens!!, manager, 1f, false, Modifier.fillMaxSize(), { broken = true }, CodeReader::ours) { _, codes ->
+                    CodeCamera(this@ScanScreen, lens!!, manager, 1f, false, Modifier.fillMaxSize(), { broken = true }, CodeReader::ours) { _, codes ->
                         // due schermi insieme: non si sceglie a caso chi entra, si inquadra di nuovo
                         codes.singleOrNull()?.let { found(it.text) } ?: round++
                     }

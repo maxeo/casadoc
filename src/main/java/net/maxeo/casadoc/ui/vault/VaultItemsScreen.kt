@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.maxeo.casadoc.AppViewModel
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.VaultAsk
 import net.maxeo.casadoc.VaultItems
 import net.maxeo.casadoc.format.CasadocFormat
@@ -112,7 +113,7 @@ sealed interface ItemAsk {
 
 /** La cassaforte aperta. [onSettings] e [onCode] portano alle sue impostazioni e alla creazione del codice, [onAdd] a scegliere file dal telefono. */
 @Composable
-fun VaultItemsScreen(model: AppViewModel, onSettings: () -> Unit, onCode: () -> Unit, onAdd: () -> Unit) = Discreet {
+fun Reserved.VaultItemsScreen(model: AppViewModel, onSettings: () -> Unit, onCode: () -> Unit, onAdd: () -> Unit) = Discreet {
     val items = model.vaultItems
     Surface(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { }, color = MaterialTheme.colorScheme.background) {
         when {
@@ -129,7 +130,7 @@ fun VaultItemsScreen(model: AppViewModel, onSettings: () -> Unit, onCode: () -> 
 
 /** Dove si scrive senza che la tastiera impari, e quello che si copia è segnato come delicato. */
 @Composable
-internal fun Discreet(content: @Composable () -> Unit) {
+internal fun Reserved.Discreet(content: @Composable () -> Unit) {
     val context = LocalContext.current
     DisposableEffect(Unit) {
         val clipboard = context.getSystemService(ClipboardManager::class.java)
@@ -157,7 +158,7 @@ private const val SENSITIVE = "android.content.extra.IS_SENSITIVE"
 private fun editable(d: VaultSummary) = if (d.path == null) d.kind == CasadocFormat.KIND_NOTES else FileTypes.of(d.title)?.kind.let { it != FileKind.AUDIO && it != FileKind.ARCHIVE }
 
 @Composable
-private fun VaultList(model: AppViewModel, items: VaultItems, onSettings: () -> Unit, onCode: () -> Unit, onAdd: () -> Unit) {
+private fun Reserved.VaultList(model: AppViewModel, items: VaultItems, onSettings: () -> Unit, onCode: () -> Unit, onAdd: () -> Unit) {
     val documents = items.documents.orEmpty().filter { it.trashed == null }
     val found = items.found
     val tree = items.folders
@@ -269,7 +270,7 @@ private fun LazyGridScope.wide(content: @Composable () -> Unit) = item(span = { 
 
 /** Una cosa da fare, che si può rimandare alla prossima apertura: il codice, perché chi toglie il blocco schermo perderebbe tutto, o un'altra cassaforte da unire. */
 @Composable
-private fun Reminder(text: String, action: String, onAction: () -> Unit, onLater: () -> Unit) = Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer) {
+private fun Reserved.Reminder(text: String, action: String, onAction: () -> Unit, onLater: () -> Unit) = Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer) {
     Column(Modifier.padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons.Warning, null, Modifier.size(22.dp))
@@ -284,7 +285,7 @@ private fun Reminder(text: String, action: String, onAction: () -> Unit, onLater
 
 /** I documenti di una copia stanno tornando: si può fare altro, o fermarli. */
 @Composable
-private fun Joining(done: Float, onStop: () -> Unit) = Panel(Modifier.fillMaxWidth()) {
+private fun Reserved.Joining(done: Float, onStop: () -> Unit) = Panel(Modifier.fillMaxWidth()) {
     Column(Modifier.padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 4.dp), Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.vault_join_working), style = MaterialTheme.typography.bodyMedium)
         if (done < 0) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ done }, Modifier.fillMaxWidth())
@@ -294,7 +295,7 @@ private fun Joining(done: Float, onStop: () -> Unit) = Panel(Modifier.fillMaxWid
 
 /** Quello che aprendola non tornava. Non si elimina niente. */
 @Composable
-private fun Report(items: VaultItems, unread: Int) {
+private fun Reserved.Report(items: VaultItems, unread: Int) {
     val r = items.report ?: return
     val lines = listOfNotNull(
         r.damaged.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.vault_items_damaged, it, it) },
@@ -307,7 +308,7 @@ private fun Report(items: VaultItems, unread: Int) {
 }
 
 @Composable
-private fun VaultCard(items: VaultItems, d: VaultSummary, where: String?, modifier: Modifier, selected: Boolean?, onOpen: () -> Unit, onSelect: (() -> Unit)?, actions: List<MenuAction>) {
+private fun Reserved.VaultCard(items: VaultItems, d: VaultSummary, where: String?, modifier: Modifier, selected: Boolean?, onOpen: () -> Unit, onSelect: (() -> Unit)?, actions: List<MenuAction>) {
     val picture by produceState<Bitmap?>(null, d.id, d.size, d.path, d.covered) { value = items.picture(d) }
     SelectablePanel(modifier.fillMaxWidth(), selected, onOpen, onSelect) {
         Row(Modifier.padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 2.dp)) {
@@ -334,7 +335,7 @@ private fun VaultCard(items: VaultItems, d: VaultSummary, where: String?, modifi
 }
 
 @Composable
-private fun VaultTrash(model: AppViewModel, items: VaultItems) {
+private fun Reserved.VaultTrash(model: AppViewModel, items: VaultItems) {
     BackHandler { items.trashOpen = false }
     LightSystemIcons(false)
     val gone = items.documents.orEmpty().filter { it.trashed != null }.sortedByDescending { it.trashed }

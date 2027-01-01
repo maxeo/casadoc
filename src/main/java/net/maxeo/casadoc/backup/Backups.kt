@@ -107,6 +107,8 @@ class Backups(private val model: AppViewModel) {
     enum class Card { FAILED, REMIND }
 
     val card get() = when {
+        // delle copie si parla solo sul telefono
+        model.viewer != null -> null
         auto.state.on && auto.state.problem != null -> Card.FAILED
         BackupReminder.due(System.currentTimeMillis(), model.documentCount, first, maxOf(last, auto.state.checked), !reminding, quiet) -> Card.REMIND
         else -> null

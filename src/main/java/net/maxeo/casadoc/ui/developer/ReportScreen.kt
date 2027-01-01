@@ -1,8 +1,6 @@
 package net.maxeo.casadoc.ui.developer
 
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -22,11 +20,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import net.maxeo.casadoc.BuildConfig
 import net.maxeo.casadoc.R
+import net.maxeo.casadoc.ui.Reserved
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.ProblemReport
 import net.maxeo.casadoc.log.Report
 import net.maxeo.casadoc.log.ReportDevice
 import net.maxeo.casadoc.ui.*
+import net.maxeo.casadoc.ui.copyText
 import net.maxeo.casadoc.ui.files.FilesTop
 
 /** Il telefono come lo vede la segnalazione. */
@@ -42,7 +42,7 @@ private class Prepared(val link: Report, val full: Report)
  * GitHub la condivide.
  */
 @Composable
-internal fun ReportScreen(back: () -> Unit) {
+internal fun Reserved.ReportScreen(back: () -> Unit) {
     val context = LocalContext.current
     var description by rememberSaveable { mutableStateOf("") }
     var withLog by rememberSaveable { mutableStateOf(true) }
@@ -112,7 +112,7 @@ private fun open(context: Context, prepared: Prepared): Boolean {
 }
 
 private fun copy(context: Context, report: Report) =
-    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("CasaDoc", ProblemReport.plain(report)))
+    copyText(context, ProblemReport.plain(report))
 
 private fun share(context: Context, report: Report) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, report.title).putExtra(Intent.EXTRA_TEXT, ProblemReport.plain(report))

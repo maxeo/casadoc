@@ -17,6 +17,7 @@
     <string name="guides_step">Passo %1$d di %2$d</string>
     <string name="guides_phone">Telefono d\'esempio. %1$s</string>
     <string name="guides_do_tap">Tocca</string>
+    <string name="guides_do_click">Fai clic</string>
     <string name="guides_do_hold">Tieni premuto</string>
     <string name="guides_do_drag">Trascina</string>
     <string name="guides_do_scroll">Scorri</string>

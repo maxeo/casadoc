@@ -12,7 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -31,7 +31,6 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.library.LibraryFolder
-import net.maxeo.casadoc.ui.files.copyText
 
 /** Quello che si sta chiedendo su una cartella della libreria. */
 sealed interface FolderAsk {
@@ -50,7 +49,7 @@ fun folderActions(f: LibraryFolder, ask: (FolderAsk) -> Unit) = listOf(
 )
 
 fun copyPath(model: AppViewModel, path: String) {
-    copyText(model.app, path)
+    model.copy(path)
     model.say(UiText(R.string.common_path_copied))
 }
 

@@ -30,8 +30,10 @@ opens right there. No account, no ads and no analytics.
 - **Vault**: a folder of the library where documents are encrypted, opened with the fingerprint, face or PIN ([how](docs/vault-format.md)).
 - **Backups**: the whole library in one file, also automatic, on the phone or on a server, with a password if you want one.
 - **Servers and cloud**: add your own connections, then browse, open, edit and copy their files like the ones on the phone.
-- **From your computer**: the files on the phone in a browser on the same network, without a cable. Off until you turn it on; the connection is not
-  encrypted, and the vault is never reachable.
+- **Cut audio**: split, keep or remove a part, move, volume and fades. The original is never changed.
+- **From your computer**: the files on the phone in a browser on the same network, without a cable. Open them without downloading them, edit texts,
+  tables, photos, videos and audio, upload whole folders. From another phone or a tablet you use the whole app. Off until you turn it on; the
+  connection is not encrypted, and the vault, the settings and the backups are never reachable.
 - **Installed apps**: size, permissions and last use; extract an APK or uninstall.
 
 The app speaks English, Chinese (Simplified), French, German, Italian, Japanese, Korean, Portuguese (Brazil) and Spanish. Text recognition reads

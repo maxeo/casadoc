@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -77,6 +76,7 @@ import net.maxeo.casadoc.ui.edit.TopBackHandler
 import net.maxeo.casadoc.ui.files.FilePickerActivity
 import net.maxeo.casadoc.ui.files.PickFiles
 import net.maxeo.casadoc.ui.files.PickRequest
+import net.maxeo.casadoc.ui.guides.HowToButton
 import net.maxeo.casadoc.ui.retouch.CutIcon
 import net.maxeo.casadoc.ui.retouch.RetouchTop
 import net.maxeo.casadoc.ui.rememberMicrophone
@@ -88,6 +88,7 @@ import net.maxeo.casadoc.ui.studio.RangeIcon
 import net.maxeo.casadoc.ui.studio.SplitIcon
 import net.maxeo.casadoc.ui.studio.ToolButton
 import net.maxeo.casadoc.ui.studio.clock
+import net.maxeo.casadoc.ui.window.AlertDialog
 import kotlin.math.abs
 
 /** L'elenco dei lavori a metà, l'audio aperto, e la domanda su quello che si stava già modificando. */
@@ -137,8 +138,8 @@ private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocThe
         if (preview.playing) preview.play(s.project, s.position)
     }
     // a cartella chiusa le onde se ne sono andate
-    LaunchedEffect(model.app.lock.engaged) {
-        if (model.app.lock.engaged) return@LaunchedEffect
+    LaunchedEffect(model.lock.engaged) {
+        if (model.lock.engaged) return@LaunchedEffect
         snapshotFlow { s.reading }.first { it == null }
         desk.measure(s.work)
     }
@@ -176,7 +177,7 @@ private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocThe
 
     val microphone = rememberMicrophone(model) {
         preview.pause()
-        editor.record()
+        editor.record(it)
     }
 
     TopBackHandler(model) {
@@ -195,6 +196,7 @@ private fun SoundEditorScreen(model: AppViewModel, s: SoundSession) = CasadocThe
             RetouchTop(s.work.title, !editor.saving, editor::close, { preview.pause(); sheet = SoundSheet.SAVE }) {
                 IconAction(Icons.Undo, stringResource(R.string.document_undo), enabled = s.history.past.isNotEmpty()) { s.undo() }
                 IconAction(Icons.Redo, stringResource(R.string.document_redo), enabled = s.history.future.isNotEmpty()) { s.redo() }
+                HowToButton(model, "cutaudio")
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val width = maxWidth.value

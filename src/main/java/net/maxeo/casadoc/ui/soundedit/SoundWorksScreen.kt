@@ -44,6 +44,7 @@ import net.maxeo.casadoc.ui.files.PickRequest
 import net.maxeo.casadoc.ui.relativeDay
 import net.maxeo.casadoc.ui.rememberMicrophone
 import net.maxeo.casadoc.ui.studio.clock
+import net.maxeo.casadoc.ui.window.ModalBottomSheet
 import java.io.File
 
 internal val SoundIcon = Icons.stroke("SoundEditor", "M3 9v5M7 5v13M11 8v7M15 4v8M19 7v3M13 21l.800-3.200 5.700-5.700 2.400 2.400-5.700 5.700z")
@@ -62,16 +63,16 @@ internal fun SoundWorksScreen(model: AppViewModel) {
     LaunchedEffect(revision, editor.session) {
         if (editor.session != null) return@LaunchedEffect
         desk.flush()
-        works = withContext(Dispatchers.IO) { desk.unfinished() }.toList().sortedByDescending { it.second }
+        works = withContext(Dispatchers.IO) { desk.unfinished().filterKeys { model.shows(it.project.files + it.file) } }.toList().sortedByDescending { it.second }
     }
     var creating by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<SoundDraft?>(null) }
-    // uno aperto in un browser si salva da lì: eliminarlo qui si perderebbe
-    fun free(d: SoundDraft, block: () -> Unit) = model.app.editors.browser("draft:${d.id}")?.let { model.say(UiText(R.string.edit_held, it.browser.orEmpty())) } ?: block()
+    // uno aperto in un altro posto si salva da lì: eliminarlo qui si perderebbe
+    fun free(d: SoundDraft, block: () -> Unit) = model.elsewhere("draft:${d.id}")?.let { h -> model.say(h.browser?.let { UiText(R.string.edit_held, it) } ?: UiText(R.string.webedit_phone_has)) } ?: block()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         editor.create(result.data?.takeIf { result.resultCode == android.app.Activity.RESULT_OK }?.let(PickFiles::read).orEmpty().mapNotNull { it.path?.let(::File) })
     }
-    val microphone = rememberMicrophone(model) { editor.record() }
+    val microphone = rememberMicrophone(model) { editor.record(it) }
     BackHandler(editor.session == null) { editor.listOpen = false }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {

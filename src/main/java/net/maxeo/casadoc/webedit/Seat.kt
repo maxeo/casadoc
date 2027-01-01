@@ -62,7 +62,7 @@ abstract class Seat(val id: String, val guest: Guest, protected val scope: Corou
     @Volatile var origins: List<File> = emptyList()
 
     /** I file che adesso le servono, passi da annullare compresi. Da qualunque thread, e può leggere la libreria. */
-    open val using: Collection<File> get() = emptyList()
+    override val using: Collection<File> get() = emptyList()
 
     /** Uno di [using] non c'è più, o non si vede più dal browser. Bloccante. */
     open fun lost() = false
