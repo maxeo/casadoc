@@ -334,6 +334,9 @@ internal class Montage(
      */
     private fun apart(i: Int) = project.clips[i].let { (it.sound != ClipSound() || it.speed != 1f) && !it.sound.muted && !it.still && pieces.count { p -> p.index == i } > 1 && hasAudio(it.file) }
 
+    /** Esportando il suono di ogni pezzo dura quanto deve; l'anteprima ha i suoi tempi. */
+    private fun exact(length: Long): List<AudioProcessor> = if (live) emptyList() else listOf(ExactSound.Span(length))
+
     /** Un audio da solo, da [at] nel montaggio. */
     private class Heard(val file: File, val at: Long, val span: FileSpan, val processors: List<AudioProcessor>)
 
@@ -346,7 +349,7 @@ internal class Montage(
             val item = MediaItem.Builder().setUri(Uri.fromFile(h.file))
                 .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(h.span.start).setEndPositionUs(h.span.end).build()).build()
             b.addItem(EditedMediaItem.Builder(item).setDurationUs(lengthOf(h.file).coerceAtLeast(h.span.end)).setRemoveVideo(true).apply { if (h.span.speed != 1f) setSpeed(Paced.constant(h.span.speed)) }
-                .setEffects(Effects(Paced.tone(h.span.speed) + h.processors, emptyList())).build())
+                .setEffects(Effects(Paced.tone(h.span.speed) + h.processors + exact(h.span.length), emptyList())).build())
             done = h.at + h.span.length
         }
         // partendo da oltre la fine di una traccia il lettore resta in caricamento per sempre: nell'anteprima arrivano tutte in fondo
@@ -403,7 +406,7 @@ internal class Montage(
         // la dissolvenza agli estremi copre tutto: resta l'ultima
         faded(at, piece.length)?.let { video += it }
         val sound = if (apart(i)) piece.copy(sound = ClipSound(muted = true)) else piece
-        return item(piece, piece.file, piece.start, piece.end).setEffects(Effects(Paced.audio(c.speed) + clipAudio(sound), video)).build()
+        return item(piece, piece.file, piece.start, piece.end).setEffects(Effects(Paced.audio(c.speed) + clipAudio(sound) + exact(piece.length), video)).build()
     }
 
     private val ClipLooks.crosses get() = opening?.usesStill == true || closing?.usesStill == true
