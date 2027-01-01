@@ -3,6 +3,7 @@ package net.maxeo.casadoc.webedit
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.os.Build
 import android.os.Debug
 import android.os.Environment
@@ -212,13 +213,67 @@ class BrowserEditingTest {
         assertEquals(200, p.get("/api/edit/picture", "id" to id, "layer" to layer).first)
         val (status, lines) = p.send("/api/edit/save", """{"id":"$id","format":"PNG","side":1000,"name":"prova salvata"}""")
         assertEquals(200, status)
-        assertTrue(String(lines), "\"name\":\"prova salvata.png\"" in String(lines).trim().lines().last())
+        val saved = Json.parse(String(lines).trim().lines().last()) as JsonObject
+        assertEquals("prova salvata.png" to p.at("prova salvata.png"), saved["name"].text to saved["at"].text)
         assertEquals(1000, BitmapFactory.decodeFile(File(folder, "prova salvata.png").path).width)
         assertTrue("fuori dalla cartella no", "error" in String(p.send("/api/edit/save", """{"id":"$id","format":"PNG","name":"../fuori"}""").second))
         p.post("close", """{"id":"$id","discard":true}""")
         until("il canale chiuso") { s.over }
         assertTrue(app.photoDesk.drafts.all().none { it.value.first.title == "prova mare" })
         assertEquals(410, p.get("/api/edit/state", "id" to id).first)
+    }
+
+    /** Quello che la pagina chiede per disegnare i suoi pannelli. */
+    @Test fun thePageKnowsWhatIsThere() {
+        photo("prova chiesta.jpg", 1000, 800)
+        val p = page()
+        val o = p.open("prova chiesta.jpg")
+        val (id, layer) = o["id"].text!! to o.layer()
+        assertEquals(p.at("prova chiesta.jpg"), o["at"].text)
+        assertEquals(app.cutouts.present, o.yes("cutout"))
+        fun image(way: String, vararg q: Pair<String, String>) = p.get("/api/edit/$way", "id" to id, *q).let { (s, b) -> assertEquals("$way: ${String(b).take(200)}", 200, s); BitmapFactory.decodeByteArray(b, 0, b.size)!! }
+        fun json(way: String, vararg q: Pair<String, String>) = p.get("/api/edit/$way", "id" to id, *q).let { (s, b) -> assertEquals(way, 200, s); Json.parse(String(b)) as JsonObject }
+        assertEquals(404, p.get("/api/edit/selection", "id" to id).first)
+        p.act(id, """{"do":"select-shape","line":[100,100,500,100,500,500,100,500],"joining":"NEW"}""")
+        // metà dentro e metà fuori, a metà grandezza
+        val chosen = image("selection", "box" to "300,200,700,400", "side" to "200")
+        assertEquals(200 to 100, chosen.width to chosen.height)
+        assertEquals(listOf(255, 255, 0, 0), listOf(2, 97, 103, 197).map { Color.red(chosen.getPixel(it, 50)) })
+        val spot = json("point", "x" to "50", "y" to "60")
+        assertEquals(layer, spot["layer"].text)
+        near("il colore", Samples.GREEN, Color.parseColor(spot["color"].text))
+        assertTrue(json("point", "x" to "-5", "y" to "0").fields.isEmpty())
+        val more = p.act(id, """{"do":"add-adjustment","adjustment":{"kind":"invert"}}""")
+        val bars = (json("bars", "layer" to more.layer())["bars"] as JsonArray).items.map { one -> (one as JsonArray).items.map { (it as JsonNumber).raw.toLong() } }
+        assertEquals(listOf(256, 256, 256, 256), bars.map { it.size })
+        // sotto c'è ancora il verde di partenza
+        assertEquals((Samples.GREEN shr 8 and 255).toFloat(), bars[2].indices.maxByOrNull { bars[2][it] }!!.toFloat(), 4f)
+        assertEquals(404, p.get("/api/edit/bars", "id" to id, "layer" to "nessuno").first)
+        val since = System.nanoTime()
+        val plain = image("sample", "kind" to "filter")
+        val all = net.maxeo.casadoc.retouch.Mood.entries.map { image("sample", "kind" to "filter", "name" to it.name) }
+        android.util.Log.i("EditorProbe", "${all.size + 1} prove dei filtri in ${(System.nanoTime() - since) / 1_000_000} ms")
+        assertEquals(180 to 144, plain.width to plain.height)
+        assertTrue("qualcuno cambia", all.any { Color.green(it.getPixel(90, 70)) != Color.green(plain.getPixel(90, 70)) })
+        image("sample", "kind" to "style", "name" to "PIXELS")
+        assertEquals(404, p.get("/api/edit/sample", "id" to id, "kind" to "filter", "name" to "../x").first)
+        p.post("close", """{"id":"$id","discard":true}""")
+    }
+
+    /** Un allegato di un documento si riscrive lì, e una copia ci va accanto: niente nelle cartelle dell'app. */
+    @Test fun anAttachmentStaysInItsDocument() {
+        val f = photo("prova allegata.jpg", 400, 300)
+        val owner = app.library.create("prova documento").also { d -> app.library.addAttachment(d, f.inputStream(), f.name, "image/jpeg") }
+        val p = page()
+        val item = app.library.open(owner).manifest.attachments.single()
+        val at = "docs:a/$owner/${item.id}"
+        val o = p.post("open", """{"at":"$at"}""")
+        val id = o["id"].text!!
+        assertEquals(at, o["at"].text)
+        val saved = Json.parse(String(p.send("/api/edit/save", """{"id":"$id","format":"PNG"}""").second).trim().lines().last()) as JsonObject
+        assertTrue(Json.compact(saved), saved["at"].text!!.startsWith("docs:a/$owner/"))
+        assertEquals(2, app.library.open(owner).manifest.attachments.size)
+        p.post("close", """{"id":"$id","discard":true}""")
     }
 
     /** Il browser sparisce: quello che si è fatto resta, e si continua dal telefono. */
@@ -366,6 +421,36 @@ class BrowserEditingTest {
         assertEquals(410, p.get("/api/edit/state", "id" to id).first)
         assertEquals("phone", (p.post("open", """{"project":"${video.id}"}""")["held"] as JsonObject)["by"].text)
         main { model.videoEditor.close(); model.videoEditor.listOpen = false }
+    }
+
+    /** Il montaggio che va: arriva tutto, col tipo e gli scostamenti, e saltando quello di prima smette. */
+    @Test fun aMontageIsWatched() {
+        photo("prova uno.jpg", 1280, 720, Samples.GREEN)
+        val video = app.montageDesk.projects.create("prova montaggio", listOf(net.maxeo.casadoc.video.Clip("a", File(folder, "prova uno.jpg"), 0, 30_000_000, still = true)))
+        val p = page()
+        val id = p.post("open", """{"project":"${video.id}"}""")["id"].text!!
+        Stream(p, id)
+        fun watch(at: Long) = (URL("$base/api/edit/watch").openConnection() as HttpURLConnection).apply {
+            for ((k, v) in listOf("Cookie" to p.cookie, "Origin" to base, "Content-Type" to "application/json", "X-CasaDoc" to p.sign)) setRequestProperty(k, v)
+            readTimeout = 60_000
+            doOutput = true
+            outputStream.use { it.write("""{"id":"$id","at":$at}""".toByteArray()) }
+        }
+        val first = watch(0)
+        val since = System.nanoTime()
+        assertEquals(200, first.responseCode)
+        android.util.Log.i("EditorProbe", "primi byte del montaggio in ${(System.nanoTime() - since) / 1_000_000} ms")
+        assertTrue(first.contentType, first.contentType.startsWith("video/mp4; codecs=\"avc1."))
+        var broken = false
+        val reading = thread { try { first.inputStream.readBytes() } catch (e: java.io.IOException) { broken = true } }
+        val second = watch(27_000_000)
+        assertEquals(200, second.responseCode)
+        assertEquals("27000000" to "26800000", second.getHeaderField("X-From") to second.getHeaderField("X-Offset"))
+        assertTrue(second.inputStream.readBytes().size > 1_000)
+        reading.join(20_000)
+        assertTrue("quello di prima è interrotto, non finito", broken)
+        assertEquals(200, p.send("/api/edit/reached", """{"id":"$id","at":28000000}""").first)
+        p.post("close", """{"id":"$id"}""")
     }
 
     /** Un file coi livelli si riscrive, se nessun altro l'ha toccato. */

@@ -20,7 +20,9 @@ import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.JsonValue
 import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.l10n.UiText
+import net.maxeo.casadoc.photoedit.COUNTED
 import net.maxeo.casadoc.photoedit.CutTap
+import net.maxeo.casadoc.photoedit.Filter
 import net.maxeo.casadoc.photoedit.PhotoCommands
 import net.maxeo.casadoc.photoedit.PhotoFiles
 import net.maxeo.casadoc.photoedit.PhotoHost
@@ -33,7 +35,20 @@ import net.maxeo.casadoc.photoedit.PixelRef
 import net.maxeo.casadoc.photoedit.ProjectJson
 import net.maxeo.casadoc.photoedit.SaveChoice
 import net.maxeo.casadoc.photoedit.SaveFormat
+import net.maxeo.casadoc.photoedit.Selections
+import net.maxeo.casadoc.photoedit.Spot
+import net.maxeo.casadoc.photoedit.Style
+import net.maxeo.casadoc.photoedit.TRIAL
+import net.maxeo.casadoc.photoedit.Trick
+import net.maxeo.casadoc.photoedit.below
+import net.maxeo.casadoc.photoedit.counts
+import net.maxeo.casadoc.photoedit.hit
+import net.maxeo.casadoc.photoedit.tried
+import net.maxeo.casadoc.photoedit.trying
+import net.maxeo.casadoc.photoedit.under
+import net.maxeo.casadoc.retouch.Affine
 import net.maxeo.casadoc.retouch.Box
+import net.maxeo.casadoc.retouch.Mood
 import net.maxeo.casadoc.retouch.RetouchPhoto
 import net.maxeo.casadoc.ui.files.PhoneStorage
 import net.maxeo.casadoc.web.Guest
@@ -42,6 +57,8 @@ import net.maxeo.casadoc.web.namedBackup
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.IntBuffer
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /** I nomi di un'immagine a livelli: la bozza, e il file da cui viene o che si riscrive. */
 internal fun PhotoWork.keys(): Set<String> = setOf("draft:$id") + listOfNotNull(info.origin.takeIf { it.clip == null }?.key(), info.target?.key())
@@ -52,6 +69,8 @@ class PhotoSeat(
     private val app: CasadocApp, id: String, guest: Guest, clock: () -> Long, private val lens: PhotoLens,
     /** Il file che il browser chiama così; bloccante, e lancia se non c'è o non si può. */
     private val fileAt: (String) -> File,
+    /** Come il browser chiama quel posto; bloccante, null se da lì non si raggiunge. */
+    private val atOf: (PhotoPlace) -> String?,
     make: (PhotoHost) -> PhotoWork,
 ) : Seat(id, guest, app.scope, clock), PhotoHost, PhotoWatcher {
     private val desk = app.photoDesk
@@ -104,14 +123,51 @@ class PhotoSeat(
     override fun shot(): () -> Map<String, JsonValue?> {
         val (project, info) = work.project to work.info
         val (undo, redo, selected) = Triple(work.history.canUndo, work.history.canRedo, work.selected)
+        val cutout = app.cutouts.present
         return {
             mapOf("kind" to JsonText("photo"), "draft" to JsonText(work.id), "title" to JsonText(info.title), "undo" to JsonBool(undo), "redo" to JsonBool(redo), "changed" to JsonBool(info.changed),
                 "format" to info.format?.let { JsonText(it.name) }, "over" to JsonBool(info.format != null && info.target != null), "lost" to JsonArray(info.lost.map { JsonText(it.name) }).takeIf { info.lost.isNotEmpty() },
+                "at" to (info.target ?: info.origin).let(atOf)?.let(::JsonText), "cutout" to JsonBool(cutout),
                 "selected" to selected?.let(::JsonText), "project" to ProjectJson.write(project))
         }
     }
 
     override fun picture(layer: String): ByteArray? = runCatching { small(layer) }.getOrNull()
+
+    private fun <T> now(block: suspend () -> T): T = runBlocking { withContext(Dispatchers.Main) {
+        gone?.let { throw SeatGone(it) }
+        block()
+    } }
+
+    override fun selection(box: Box?, side: Int): ByteArray? {
+        val p = now { work.shown }
+        if (p.selection == null) return null
+        val b = PhotoLens.within(p, box)
+        val (wide, high) = b.right - b.left to b.bottom - b.top
+        val zoom = minOf(1.0, side.coerceIn(64, STILL) / maxOf(wide, high))
+        val (w, h) = (wide * zoom).roundToInt().coerceAtLeast(1) to (high * zoom).roundToInt().coerceAtLeast(1)
+        val much = Selections(work.store).shown(p, Affine.move(-b.left, -b.top).then(Affine.scale(zoom)), w, h)
+        return packed(Bitmap.createBitmap(IntArray(w * h) { much[it] * 0x10101 or (0xff shl 24) }, w, h, Bitmap.Config.ARGB_8888), Bitmap.CompressFormat.PNG)
+    }
+
+    override fun point(at: Spot): JsonObject {
+        val (layer, color) = now { work.project to work.colorAt(at) }.let { (p, c) -> work.store.hit(p, at.x, at.y) to c }
+        return JsonObject("layer" to layer?.let { JsonText(it.id) }, "color" to color?.let { JsonText("#%06x".format(Locale.ROOT, it)) })
+    }
+
+    override fun bars(layer: String): JsonObject? {
+        val b = now { work.base.takeIf { it.find(layer) != null }?.let { work.small(it.below(layer), COUNTED) } } ?: return null
+        val all = counts(IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) })
+        return JsonObject("bars" to JsonArray(all.map { one -> JsonArray(one.map { JsonNumber(it.toLong()) }) }))
+    }
+
+    override fun sample(effects: Boolean, name: String?): ByteArray? {
+        val a = if (name == null) null else (if (effects) Trick.entries.find { it.name == name }?.let { Style(it) } else Mood.entries.find { it.name == name }?.let { Filter(it) }) ?: return null
+        // un JPEG non ha trasparenza: sotto c'è il grigio degli scacchi
+        return packed(now { work.project.let { p -> work.small(p.under(p.tried(work.layer, effects)).trying(a), TRIAL, 0xa4a4a4) } }, Bitmap.CompressFormat.JPEG)
+    }
+
+    private fun packed(b: Bitmap, how: Bitmap.CompressFormat) = ByteArrayOutputStream().also { b.compress(how, 85, it) }.toByteArray()
 
     private fun small(layer: String): ByteArray? {
         val ref = (runBlocking { withContext(Dispatchers.Main) { if (gone == null) work.project.find(layer)?.content as? Picture else null } } ?: return null).pixels
@@ -120,7 +176,7 @@ class PhotoSeat(
         val (w, h) = f.widthAt(level) to f.heightAt(level)
         val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         b.copyPixelsFromBuffer(IntBuffer.wrap(work.store.read(ref, level, 0, 0, w, h).also(RetouchPhoto::multiply)))
-        return ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        return packed(b, Bitmap.CompressFormat.PNG)
     }
 
     // ---------------------------------------------------------------- modificare
@@ -157,7 +213,7 @@ class PhotoSeat(
 
     @Volatile private var saving = false
 
-    override fun save(how: JsonObject, progress: Progress): String {
+    override fun save(how: JsonObject, progress: Progress): Saved {
         val format = how["format"]?.let { f -> SaveFormat.entries.find { it.name == f.text } ?: throw HttpProblem(400) }
         fun whole(name: String, range: IntRange) = how[name]?.let { v -> (v as? JsonNumber)?.double?.takeIf { it % 1.0 == 0.0 && it.toInt() in range }?.toInt() ?: throw HttpProblem(400) }
         val name = how["name"]?.let { n -> n.text?.trim()?.takeIf { it.isNotEmpty() && it.length <= 200 } ?: throw HttpProblem(400) }
@@ -189,7 +245,7 @@ class PhotoSeat(
                     app.changed()
                 }
             }
-            return desk.fileOf(place)?.name.orEmpty()
+            return Saved(desk.fileOf(place)?.name.orEmpty(), atOf(place))
         } finally {
             saving = false
         }

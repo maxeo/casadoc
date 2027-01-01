@@ -20,6 +20,7 @@ import net.maxeo.casadoc.format.JsonText
 import net.maxeo.casadoc.format.JsonValue
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.studio.Copied
+import net.maxeo.casadoc.studio.DuckCurves
 import net.maxeo.casadoc.studio.MontageCover
 import net.maxeo.casadoc.studio.MontageHost
 import net.maxeo.casadoc.studio.MontageMedia
@@ -95,6 +96,29 @@ class VideoSeat(
         return true
     }
 
+    // ascoltare le voci di tutto il montaggio è lungo: si rifà solo se cambiano
+    private class Ducked(val voices: Any, val curves: DuckCurves)
+    @Volatile private var ducked: Ducked? = null
+
+    private fun curves(p: VideoProject, check: () -> Unit): DuckCurves {
+        if (p.sounds.none { it.ducks }) return DuckCurves.NONE
+        val voices = DuckCurves.voices(p)
+        return ducked?.takeIf { it.voices == voices }?.curves ?: DuckCurves.compute(app, p, check).also { ducked = Ducked(voices, it) }
+    }
+
+    private var film: MontageFilm? = null
+
+    override fun film(at: Long): Film {
+        val project = work.project
+        if (project.clips.isEmpty()) throw FileProblem(UiText(R.string.studio_export_failed))
+        val before = film?.also { it.close() }
+        return MontageFilm(app, sources, project, at.coerceIn(0, maxOf(0, project.length - 1)), { check -> curves(project, check) }, before).also { film = it }
+    }
+
+    override fun reached(at: Long) {
+        film?.reached(at)
+    }
+
     override fun shot(): () -> Map<String, JsonValue?> {
         val (project, names) = work.project to work.names
         val (undo, redo, saved) = Triple(work.history.canUndo, work.history.canRedo, work.saved)
@@ -165,6 +189,7 @@ class VideoSeat(
         work.settle()
         work.unwatch(this)
         frames.cancel()
+        film?.close()
     }
 
     override suspend fun close(keep: Boolean) {

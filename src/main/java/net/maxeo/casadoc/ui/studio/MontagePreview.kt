@@ -36,6 +36,7 @@ import net.maxeo.casadoc.studio.MontageExport
 import net.maxeo.casadoc.studio.Pace
 import net.maxeo.casadoc.studio.SoftMixer
 import net.maxeo.casadoc.studio.Sources
+import net.maxeo.casadoc.studio.without
 import net.maxeo.casadoc.video.Effect
 import net.maxeo.casadoc.video.HiddenZone
 import net.maxeo.casadoc.video.Keep
@@ -355,11 +356,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
             val begin = requestedMs ?: shownAt(at, project.length, zoning != null)
             val (made, composition) = withContext(Dispatchers.IO) {
                 MontageExport.writeBlank(blank)
-                // un pezzo che manca è nero, una seconda ripresa o una musica che manca non c'è
-                val shown = project.copy(clips = project.clips.map { c ->
-                    if (c.file in missing) c.copy(file = blank, still = true, second = null, framing = null, start = 0, end = c.length, speed = 1f, patches = emptyList())
-                    else c.copy(second = c.second?.takeIf { it.file !in missing }, patches = c.patches.filter { it.file !in missing })
-                }, sounds = project.sounds.filter { it.file !in missing }, overlays = project.overlays.filter { it.file !in missing }.map { o -> o.copy(patches = o.patches.filter { it.file !in missing }) })
+                val shown = project.without(missing, blank)
                 sources.prepare(shown.media)
                 // la misura la danno i file che ci sono, non l'immagine vuota
                 val plan = ExportPlan.of(shown.copy(clips = shown.clips.filter { it.file != blank }.ifEmpty { shown.clips }), sources::info, light = true) ?: return@withContext null

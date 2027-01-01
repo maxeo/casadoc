@@ -19,6 +19,8 @@ import net.maxeo.casadoc.format.text
 import net.maxeo.casadoc.l10n.ShownProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.photoedit.PhotoCommands
+import net.maxeo.casadoc.photoedit.Spot
+import net.maxeo.casadoc.retouch.Box
 import net.maxeo.casadoc.studio.VideoCommands
 import net.maxeo.casadoc.web.Guest
 import net.maxeo.casadoc.web.HttpProblem
@@ -63,16 +65,24 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
 
     private val ways = mapOf(
         "commands" to look { r, _ -> json(commands(r.query["kind"])) },
+        "texts" to look { r, _ -> json(editTexts(r.query["kind"].orEmpty()) ?: throw HttpProblem(400)) },
         "unfinished" to look { _, _ -> json(editing.unfinished()) },
         "state" to look { r, g -> state(seat(r.query["id"], g)) },
-        "picture" to look { r, g -> small(seat(r.query["id"], g), r.query["layer"] ?: throw HttpProblem(400)) },
+        "picture" to look { r, g -> seat(r.query["id"], g).let { s -> image("image/png", s.picture(r.query["layer"] ?: throw HttpProblem(400))) } },
+        "selection" to look { r, g -> seat(r.query["id"], g).let { s -> image("image/png", s.selection(box(r.query["box"]), (r.query["side"] ?: "1200").toIntOrNull() ?: throw HttpProblem(400))) } },
+        "point" to look { r, g -> seat(r.query["id"], g).let { s -> json(s.point(Spot(number(r.query["x"]), number(r.query["y"]))) ?: throw HttpProblem(404)) } },
+        "bars" to look { r, g -> seat(r.query["id"], g).let { s -> json(s.bars(r.query["layer"] ?: throw HttpProblem(400)) ?: throw HttpProblem(404)) } },
+        "sample" to look { r, g -> seat(r.query["id"], g).let { s ->
+            val effects = when (r.query["kind"]) { "filter" -> false; "style" -> true; else -> throw HttpProblem(400) }
+            image("image/jpeg", s.sample(effects, r.query["name"]))
+        } },
         "stream" to Route(change = false, quiet = true) { r, g, _ -> answered { stream(seat(r.query["id"], g), g) } },
         "open" to change(::open),
         "claim" to change { g, b -> json(JsonObject("given" to JsonBool(there { editing.claim(g, b, ::shelf) }))) },
         "answer" to change { g, b -> seat(b, g).let { s -> there { s.answer(b.word("asks"), b.yes("give")) } }.let { json(JsonObject()) } },
         "do" to change(::act),
         "step" to change { g, b -> seat(b, g).let { s ->
-            if (!there { alive(s); s.step(b.word("way")) }) throw HttpProblem(400)
+            s.once(code(b)) { if (!there { alive(s); s.step(b.word("way")) }) throw HttpProblem(400) }
             state(s)
         } },
         "view" to change { g, b -> seat(b, g).let { s ->
@@ -80,6 +90,8 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
             if (!there { alive(s); s.view(b) }) throw HttpProblem(400)
             json(JsonObject())
         } },
+        "watch" to change { g, b -> watch(seat(b, g), g, b.time("at")) },
+        "reached" to change { g, b -> seat(b, g).let { s -> there { s.reached(b.time("at")) } }.let { json(JsonObject()) } },
         "save" to change { g, b -> save(seat(b, g), g, b) },
         "close" to change { g, b -> seat(b, g).let { s -> there { editing.close(s, keep = !b.yes("discard")) } }.let { json(JsonObject()) } },
     )
@@ -115,6 +127,10 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
     private fun seat(b: JsonObject, g: Guest) = seat(b["id"].text, g)
     private fun alive(s: Seat) = s.gone?.let { throw SeatGone(it) } ?: Unit
     private fun JsonObject.word(name: String) = this[name].text ?: throw HttpProblem(400)
+    private fun JsonObject.time(name: String) = (this[name] as? JsonNumber)?.raw?.toLongOrNull()?.takeIf { it >= 0 } ?: throw HttpProblem(400)
+    private fun code(b: JsonObject) = b["once"]?.let { c -> c.text?.takeIf { it.length in 1..64 } ?: throw HttpProblem(400) }
+    private fun number(text: String?) = text?.toDoubleOrNull()?.takeIf(Double::isFinite) ?: throw HttpProblem(400)
+    private fun box(text: String?) = text?.split(',')?.map(::number)?.let { b -> if (b.size == 4 && b[0] < b[2] && b[1] < b[3]) Box(b[0], b[1], b[2], b[3]) else throw HttpProblem(400) }
     private fun JsonObject.yes(name: String) = (this[name] as? JsonBool)?.value == true
 
     private fun seen(s: Seat, b: JsonObject) {
@@ -145,17 +161,26 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
         seen(s, b)
         val orders = (b["orders"] as? JsonArray)?.items?.takeIf { it.size in 1..MOST } ?: throw HttpProblem(400)
         val live = b.yes("live")
-        there { alive(s); s.act(orders, live) }
+        s.once(code(b)) { there { alive(s); s.act(orders, live) } }
         s.touched = clock()
         return if (live) json(JsonObject("revision" to JsonNumber(s.revision))) else state(s)
     }
 
-    private fun small(s: Seat, layer: String) = s.picture(layer)?.let { HttpResponse.bytes(200, "image/png", it) } ?: throw HttpProblem(404)
+    private fun image(type: String, bytes: ByteArray?) = HttpResponse.bytes(200, type, bytes ?: throw HttpProblem(404))
 
     /** Il canale delle immagini e degli avvisi: resta aperto. */
     private fun stream(s: Seat, g: Guest) = HttpResponse(200, listOf("Content-Type" to "application/octet-stream"), -1) { out ->
         s.channel.write(out, { g.inside }) { there { if (s.gone == null) s.redraw() } }
         s.touched = clock()
+    }
+
+    /** Il montaggio che va, per MSE. La risposta comincia quando ci sono i primi byte: prima, un errore si può ancora dire. */
+    private fun watch(s: Seat, g: Guest, at: Long): HttpResponse {
+        val (film, revision) = there { alive(s); s.film(at) to s.revision }
+        if (film == null) throw HttpProblem(400)
+        val alive = { g.inside && s.gone == null }
+        val type = film.start(alive) ?: run { alive(s); throw HttpProblem(409) }
+        return HttpResponse(200, listOf("Content-Type" to type, "X-From" to "${film.from}", "X-Offset" to "${film.offset}", "X-Revision" to "$revision"), -1, film::close) { film.write(it, alive) }
     }
 
     /** Salvare può durare: una riga di JSON ogni tanto dice a che punto è, l'ultima com'è finita. Se il browser se ne va si annulla. */
@@ -166,7 +191,7 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
             out.flush()
         }
         val end = try {
-            val name = s.save(b, Progress { done, total, _ ->
+            val saved = s.save(b, Progress { done, total, _ ->
                 if (!g.inside || s.gone != null) throw CancellationException()
                 val now = clock()
                 if (now - shown.get() > 400) {
@@ -179,7 +204,7 @@ class EditSite(private val editing: Editing, shelves: List<Shelf>, private val c
                     }
                 }
             })
-            if (name == null) JsonObject("error" to JsonText(UiText(R.string.edit_saves_itself).toString())) else JsonObject("name" to JsonText(name))
+            if (saved == null) JsonObject("error" to JsonText(UiText(R.string.edit_saves_itself).toString())) else JsonObject("name" to JsonText(saved.name), "at" to saved.at?.let(::JsonText))
         } catch (e: HttpProblem) {
             JsonObject("error" to JsonText(UiText(R.string.files_failed).toString()))
         } catch (e: CancellationException) {
