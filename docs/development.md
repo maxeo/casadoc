@@ -158,7 +158,7 @@ One Gradle module, Kotlin and Jetpack Compose. In `src/main/java/net/maxeo/casad
 | `view/` | the readers: from a file to a page |
 | `code/` | QR codes and barcodes without Android: from an image to the codes in it (`CodeReader`; how the image is prepared is in `CodePrep`, where a code may be in `CodeSpots`), what they say and how to write them |
 | `cloud/` | remote folders: the `RemoteStore` contract and one folder per service (WebDAV, S3, SFTP, SMB) |
-| `web/`, `ui/web/` | “From your computer”: a small HTTP server without Android (`HttpServer`), who gets in (`Access`), the addresses (`WebSite`), what is reached (`Shelf`: documents and phone; `InnerShelf`: what was taken out of an archive), files that arrive in pieces (`Uploads`), files opened in the page (`Openings`), saving texts and tables (`Edits`), the switch and its service (`WebAccess`, `WebService`). The page is in `assets/web-access/`: plain modules, `page.js` starts them |
+| `web/`, `ui/web/` | “From your computer”: a small HTTP server without Android (`HttpServer`), who gets in (`Access`), the addresses (`WebSite`), what is reached (`Shelf`: documents and phone; `InnerShelf`: what was taken out of an archive), files that arrive in pieces (`Uploads`), files opened in the page (`Openings`), saving texts and tables (`Edits`), the switch and its service (`WebAccess`, `WebService`). The page is in `assets/web-access/`: plain modules, `page.js` starts them. `web/screen/` is the whole app on another phone's screen: a private virtual display with a `Presentation`, sent as JPEG strips (`ScreenFrames`), with touches and keys coming back (`ScreenInput`) |
 | `media/`, `audio/`, `photo/`, `pdf/`, `ocr/` | video, sound and read aloud, image decoders, PDF, text recognition |
 | `vision/` | what a picture shows, without UI, found on the phone: `FaceFinder` gives the faces. LiteRT runs the models of `assets/vision/`, on the processor only; `tools/vision/yunet.py` makes the one for faces. `CutoutEngine` finds the thing tapped in a photo, with a model that is not in the app: `CutoutModel` holds its address, size and SHA-256, `tools/vision/cutout.py` packs it |
 | `camera/` | Camera2 sessions, recording with MediaRecorder, microphone levels and publishing videos to MediaStore |
@@ -198,6 +198,12 @@ Rules that hold everywhere:
   when the document enters the vault. Every change needs the session's sign and our own `Origin`. The readers and the text editor run in a
   sandboxed frame of no origin: it has no cookie and no sign, only a ticket that reads the one file it shows (`Openings`), and the page treats its
   messages as untrusted. An upload stays in the work folder until it is whole, and never takes a name that is already there unless the user chose to replace it. After touching `web/`, run its unit tests and `WebAccessTest` on an emulator.
+- **The app in a browser has no pass.** With “Use the app” the same screens also run for someone far away, who must never reach the vault, the
+  settings, the backups, “From your computer”, the camera or the microphone. Those pieces are `Reserved.Something()`: they can be drawn only with a
+  `Reserved`, and only a window of the phone makes one. Camera and microphone ask for it too. While the screen is open no `OpenVault` can be
+  born (`ScreenBar`). A model knows who is looking from its `viewer`, null on the phone: ask `model.lock`, never `app.lock`, whether something is
+  locked, and copy with `copyText`. Dialogs and sheets come from `ui/window`, never from Material or Android, because that screen has no activity to
+  hang them on. `ScreenSourcesTest` holds the closed lists; after touching any of this run `ScreenTest` on an emulator, before and after Android 12.
 - **Files are not trusted.** Whatever comes from a file goes through `Html.text`, `Html.attribute` or `Html.link`; scripts in a file never run;
   rows, images and depth have limits. A broken file gives an `UnreadableException` with a clear message, never a crash.
 - **Nothing is half written.** Files are written aside and take their name only when complete.

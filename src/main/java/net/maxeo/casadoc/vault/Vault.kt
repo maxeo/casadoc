@@ -28,6 +28,7 @@ import net.maxeo.casadoc.files.Progress
 import net.maxeo.casadoc.lock.DeviceAuth
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
+import net.maxeo.casadoc.web.screen.ScreenBar
 
 /** Quello che di una cassaforte si sa anche da chiusa. [problem] se le sue chiavi non si leggono: non si tocca niente e lo si dice. */
 data class VaultState(val level: VaultLevel, val hasCode: Boolean, val hasPhone: Boolean, val problem: VaultProblem? = null) {
@@ -267,6 +268,13 @@ class Vault(private val app: CasadocApp) {
     }
 
     private fun opened(x: OpenVault) {
+        // nata un attimo prima che l'app si aprisse anche su un altro schermo
+        try {
+            ScreenBar.check()
+        } catch (e: VaultException) {
+            finish(x)
+            throw e
+        }
         open = held.put(x)
         refresh()
         timer.opened()

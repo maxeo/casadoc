@@ -47,7 +47,13 @@ class ScreenSourcesTest {
     }
 
     /** Ogni chiave della cassaforte nasce in OpenVault, che prima chiede se lo schermo è acceso. */
-    @Test fun noVaultOpensMeanwhile() = assertTrue(Regex("""init \{\s*try \{\s*ScreenBar\.check\(\)""").containsMatchIn(sources.getValue("vault/OpenVault.kt")))
+    @Test fun noVaultOpensMeanwhile() {
+        assertTrue(Regex("""init \{\s*try \{\s*ScreenBar\.check\(\)""").containsMatchIn(sources.getValue("vault/OpenVault.kt")))
+        // e una nata un attimo prima non arriva a essere quella aperta
+        val vault = sources.getValue("vault/Vault.kt")
+        assertTrue(Regex("""private fun opened\(x: OpenVault\) \{[^}]*ScreenBar\.check\(\)[\s\S]*?open = held\.put\(x\)""").containsMatchIn(vault))
+        assertEquals(1, Regex("""held\.put\(""").findAll(vault).count())
+    }
 
     /** Una Dialog di Android sullo schermo del browser fa cadere l'app: le finestre si prendono da ui/window, che sul telefono dà quelle di sempre. */
     @Test fun windowsComeFromOnePlace() {
