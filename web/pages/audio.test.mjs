@@ -252,7 +252,43 @@ const tests = {
     await p.seek(89.6 * S);
     await Promise.all([p.page.waitForEvent("load"), p.page.keyboard.press("Space")]);
     await p.ready();
-    assert.equal(await p.page.evaluate(() => history.state.editing.name), "onde.mp3");
+    const known = () => p.page.evaluate(() => Object.values(sessionStorage).join());
+    assert.match(await known(), /"name":"onde\.mp3"/);
+    // quello di prima si è chiuso davvero, non è rimasto ad aspettare una ricarica
+    assert.equal(p.phone.closed.length, 1);
+    assert.ok(!p.phone.closed[0].leaving);
+    await p.end();
+  },
+
+  async "ricaricando si ritrova lo stesso audio, coi passi da annullare, anche mentre va"() {
+    const p = await open();
+    const { page, phone } = p;
+    await p.ready();
+    await p.tap(45 * S);
+    await p.does("split", () => p.click("split"));
+    const id = phone.id;
+    const again = async () => {
+      await page.reload();
+      await p.ready();
+      await p.settled();
+      await page.waitForTimeout(300);
+      for (const where of ["#ask", "#banner"]) assert.equal(await page.locator(where).isVisible(), false, where);
+      assert.equal(await page.locator("[role=alert]").count(), 0);
+      assert.equal(phone.id, id);
+      assert.equal(phone.project.pieces.length, 2);
+      assert.equal((await p.deck()).playing, false);
+    };
+    await again();
+    await page.keyboard.press("Space");
+    await p.until(async () => (await import("/edit/tape.js")).deck.at > 200_000);
+    await again();
+    // e di nuovo si ascolta, e si annulla
+    await page.keyboard.press("Space");
+    await p.until(async () => (await import("/edit/tape.js")).deck.at > 200_000);
+    await p.click("undo");
+    await page.locator('[data-k="redo"]:not([disabled])').waitFor();
+    assert.equal(phone.project.pieces.length, 1);
+    assert.ok(!/faro|phone:/.test(await page.evaluate(() => JSON.stringify(history.state) + location.href)));
     await p.end();
   },
 

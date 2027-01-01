@@ -465,6 +465,36 @@ class BrowserEditingTest : BrowserTest() {
         main { model.soundEditor.close() }
     }
 
+    /** Ricaricando la pagina di un audio si ritrova la stessa sessione e si ascolta ancora, e passando a un altro quella di prima si chiude subito. */
+    @Test fun aReloadedAudioFindsItsWork() {
+        sound("prova ricaricato.wav", 10)
+        val p = page()
+        val at = p.at("prova ricaricato.wav").let { """{"at":${Json.compact(JsonText(it))}}""" }
+        val both = java.util.Collections.synchronizedList(ArrayList<JsonObject>())
+        List(2) { thread { both += p.post("open", at) } }.forEach { it.join() }
+        val id = both.map { it["id"].text }.distinct().single()!!
+        val s = Stream(p, id)
+        val cut = p.act(id, """{"do":"cut","from":2000000,"to":4000000}""")
+        p.post("close", """{"id":"$id","leaving":true}""")
+        until("il canale lasciato", 5) { s.over }
+        val again = p.post("open", at)
+        assertEquals(id, again["id"].text)
+        assertTrue(again.yes("undo"))
+        assertEquals(8_000_000L, again.number("length"))
+        Stream(p, id)
+        val (status, heard) = p.get("/api/edit/hear", "id" to id, "v" to "${cut.number("sound")}")
+        assertEquals(200, status)
+        assertTrue("${heard.size}", heard.size > 8 * 2 * 8_000)
+        Thread.sleep(BrowserEditing.SOON + 2_000)
+        assertNotNull("chi è tornato resta", app.browserEditing.seat(id))
+        // tanti uno dietro l'altro: ognuno si chiude, e il prossimo si apre sempre
+        p.post("close", """{"id":"$id"}""")
+        for (n in 1..6) {
+            sound("prova fila $n.wav", 2)
+            p.post("close", """{"id":"${p.open("prova fila $n.wav")["id"].text}"}""")
+        }
+    }
+
     /** Il browser se ne va, e il telefono riprende da dove si era; da uno all'altro passa tutto. */
     @Test fun anAudioPassesFromTheBrowserToThePhone() {
         val f = sound("prova passa.wav", 10)

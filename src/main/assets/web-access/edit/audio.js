@@ -161,7 +161,8 @@ function other(x, go = playing()) {
   if (!x) return
   stop()
   opened({ at: x.at, name: x.name, draft: null, project: null, play: go })
-  location.reload()
+  // non è una ricarica: questo si chiude subito, se no passandone tanti di fila il telefono li terrebbe tutti aperti
+  edit.session.close().catch(() => {}).finally(() => location.reload())
 }
 
 // ---------------------------------------------------------------- a destra: il pezzo scelto
