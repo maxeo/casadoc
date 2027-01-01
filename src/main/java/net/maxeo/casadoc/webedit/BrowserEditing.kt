@@ -67,7 +67,7 @@ class BrowserEditing(private val app: CasadocApp) : Editing {
 
     /**
      * Le foto a metà che [reach] può riprendere, fra quelle che vuole [which]. Quella di un montaggio torna lì, e si finisce sul telefono; una che ha perso il suo
-     * originale non si vede: può essere entrato in Cassaforte, e dentro ce n'è l'immagine. Bloccante.
+     * originale non si vede, nemmeno se adesso c'è un altro file col suo nome: può essere entrato in Cassaforte, e dentro ce n'è l'immagine. Bloccante.
      */
     private fun drafts(reach: Reach, which: (DraftInfo) -> Boolean = { true }) = app.photoDesk.drafts.all().filterValues { (i, _) -> i.changed && i.origin.clip == null && which(i) && reach.draft(i) }
     private fun DraftInfo.on(place: PhotoPlace) = origin.key() == place.key() || target?.key() == place.key()

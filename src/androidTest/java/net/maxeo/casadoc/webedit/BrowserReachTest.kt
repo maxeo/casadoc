@@ -26,6 +26,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlin.concurrent.thread
 
 /** Dagli editor del browser esce solo quello che il browser può raggiungere: non un file entrato in Cassaforte, tolto o nascosto, né quello che una zona copre. Solo sull'emulatore. */
@@ -42,6 +44,17 @@ class BrowserReachTest : BrowserTest() {
     private fun Page.montage(project: String) = post("open", """{"project":"$project"}""")
     private fun Page.unfinished() = String(get("/api/edit/unfinished").second)
     private fun last(b: ByteArray) = Json.parse(String(b).trim().lines().last()) as JsonObject
+
+    private fun Page.upload(name: String, data: ByteArray): Int {
+        val r = send("/api/part", """{"at":${quote(list("phone").getValue("Prova editor"))},"name":${quote(name)},"size":${data.size},"how":"both"}""")
+        val id = (Json.parse(String(r.second)) as JsonObject)["id"].text ?: error(String(r.second))
+        val c = URL("$base/api/upload?id=$id&from=0").openConnection() as HttpURLConnection
+        for ((k, v) in listOf("Cookie" to cookie, "Origin" to base, "Content-Type" to "application/octet-stream", "X-CasaDoc" to sign)) c.setRequestProperty(k, v)
+        c.doOutput = true
+        c.setFixedLengthStreamingMode(data.size)
+        c.outputStream.use { it.write(data) }
+        return c.responseCode
+    }
 
     /** Comincia a modificare [f] dal telefono, con sopra [more], e la lascia a metà. */
     private fun half(f: File, more: File? = null): String {
@@ -60,6 +73,33 @@ class BrowserReachTest : BrowserTest() {
     }
 
     // ---------------------------------------------------------------- le bozze
+
+    /** Cancellata la foto, un altro file col suo nome non fa tornare la sua bozza; nemmeno quella di una foto che le stava sopra. */
+    @Test fun aDeletedPhotoDoesNotComeBack() {
+        val p = page()
+        val blue = photo("prova blu.jpg", 900, 600, Samples.BLUE).readBytes()
+        val f = photo("prova segreta.jpg", 900, 600)
+        val draft = half(f)
+        assertTrue(draft in p.unfinished())
+        assertTrue(f.delete())
+        assertFalse(draft in p.unfinished())
+        assertEquals(200, p.upload(f.name, blue))
+        assertFalse(draft in p.unfinished())
+        assertEquals(404, p.send("/api/edit/open", """{"draft":"$draft"}""").first)
+        val o = p.open(f.name)
+        assertNull(o["unfinished"])
+        assertFalse("si vede quella che c'è", green(middle(Stream(p, o["id"].text!!).still())))
+        p.post("close", """{"id":"${o["id"].text}","discard":true}""")
+        // sopra un'altra
+        val over = photo("prova segreta sopra.jpg", 900, 600)
+        val both = half(photo("prova base.jpg", 900, 600, Samples.BLUE), over)
+        assertTrue(both in p.unfinished())
+        assertTrue(over.delete())
+        assertEquals(200, p.upload(over.name, blue))
+        assertFalse(both in p.unfinished())
+        assertEquals(404, p.send("/api/edit/open", """{"draft":"$both"}""").first)
+        assertTrue("sul telefono c'è ancora", app.photoDesk.drafts.load(both) != null)
+    }
 
     /** La bozza di una foto in una cartella nascosta dal browser non c'è, e lì dentro non si scrive. */
     @Test fun aHiddenFolderStaysClosed() {

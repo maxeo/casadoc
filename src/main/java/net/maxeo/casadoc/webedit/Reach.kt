@@ -5,6 +5,7 @@ import net.maxeo.casadoc.R
 import net.maxeo.casadoc.files.FileProblem
 import net.maxeo.casadoc.l10n.UiText
 import net.maxeo.casadoc.photoedit.DraftInfo
+import net.maxeo.casadoc.photoedit.Drafts
 import net.maxeo.casadoc.photoedit.PhotoPlace
 import net.maxeo.casadoc.studio.VideoCommands
 import net.maxeo.casadoc.ui.files.AppOutside
@@ -20,6 +21,7 @@ import net.maxeo.casadoc.web.Shelf
 import net.maxeo.casadoc.web.folded
 import net.maxeo.casadoc.web.namedBackup
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
 /** Un file che si chiama [name] dal browser poi non si vedrebbe. */
@@ -66,10 +68,18 @@ class Reach(private val app: CasadocApp, private val shelf: (String) -> Shelf) {
         else -> false
     }
 
-    /** Da dove viene un'immagine, si vede da qui: dentro la bozza ce ne sono i punti. */
+    /** Da dove viene un'immagine, e quello che ci è finito dentro, si vede da qui ed è ancora lo stesso: dentro la bozza ce ne sono i punti. */
     internal fun draft(i: DraftInfo): Boolean {
         val from = i.origin.takeIf { !it.nowhere && at(it) != null }?.let(app.photoDesk::fileOf) ?: return false
-        return from.isFile && (i.target == null || at(i.target) != null)
+        return same(from, i.mark) && kept(i)
+    }
+
+    private fun kept(i: DraftInfo) = (i.target == null || at(i.target) != null) && i.added.all { has(it.file) && same(it.file, it.mark) }
+
+    private fun same(f: File, mark: String?) = mark != null && try {
+        Drafts.mark(f) == mark
+    } catch (e: IOException) {
+        false
     }
 }
 

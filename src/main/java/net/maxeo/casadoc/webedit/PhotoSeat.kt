@@ -212,7 +212,10 @@ class PhotoSeat(
 
     override fun keep(w: PhotoWork) = desk.keep(w)
     override suspend fun <T> waiting(label: UiText, block: () -> T): T = withContext(Dispatchers.IO) { block() }
-    override fun <T> reading(name: String, use: (File, String) -> T): T = reach.file(name).let { use(it, it.nameWithoutExtension) }
+    override fun <T> reading(name: String, use: (File, String) -> T): T = reach.file(name).let {
+        desk.taking(work, it)
+        use(it, it.nameWithoutExtension)
+    }
     override fun bring(w: PhotoWork, file: File): PixelRef = PhotoFiles.bring(app, RetouchPhoto.open(app, file), w.store, w.project.wide, Progress())
     override fun cut(w: PhotoWork, p: PhotoProject, layer: String, tap: CutTap, near: Boolean) = app.cutouts.cut(w, p, layer, tap, near)
 

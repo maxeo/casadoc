@@ -14,6 +14,7 @@ import net.maxeo.casadoc.l10n.tr
 import net.maxeo.casadoc.log.AppLog
 import net.maxeo.casadoc.log.LogEvent
 import net.maxeo.casadoc.photo.decode.PhotoException
+import net.maxeo.casadoc.photoedit.Added
 import net.maxeo.casadoc.photoedit.DraftInfo
 import net.maxeo.casadoc.photoedit.Drafts
 import net.maxeo.casadoc.photoedit.LayerFiles
@@ -27,6 +28,8 @@ import net.maxeo.casadoc.photoedit.SaveFormat
 import net.maxeo.casadoc.photoedit.gl.Painter
 import net.maxeo.casadoc.retouch.Retouch
 import net.maxeo.casadoc.retouch.RetouchPhoto
+import net.maxeo.casadoc.video.ProjectPlace
+import net.maxeo.casadoc.video.Spot
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -59,7 +62,7 @@ class PhotoDesk(private val app: CasadocApp) {
             val folder = drafts.folder(id)
             val store = PixelStore(folder)
             try {
-                val r = read(store, folder, Progress())
+                val r = read(store, folder, Progress()).let { (p, i) -> p to i.copy(mark = markOf(i.origin)) }
                 drafts.save(id, r.first, r.second)
                 return Born(id, store, r.first, r.second)
             } catch (e: OutOfMemoryError) {
@@ -76,6 +79,21 @@ class PhotoDesk(private val app: CasadocApp) {
         } finally {
             coming -= id
         }
+    }
+
+    /** Il contenuto di adesso del file in [p]; null se non ne ha uno suo. */
+    private fun markOf(p: PhotoPlace) = if (p.nowhere || p.clip != null) null else try {
+        fileOf(p)?.let(Drafts::mark)
+    } catch (e: IOException) {
+        null
+    }
+
+    /** In [w] sta entrando [file]: la bozza se lo ricorda, se è un file del telefono o di Documenti. Da un altro thread. */
+    fun taking(w: PhotoWork, file: File) {
+        val base = library.projects?.base ?: return
+        if (ProjectPlace.spot(file, base).let { it !is Spot.Phone && it !is Spot.Document }) return
+        val one = Added(file, Drafts.mark(file))
+        app.scope.launch { if (one !in w.info.added) w.info = w.info.copy(added = w.info.added + one) }
     }
 
     /** Il file coi livelli [file]; con [own] salvando si può riscrivere lui, se non se ne perde niente. Bloccante. */
@@ -147,6 +165,7 @@ class PhotoDesk(private val app: CasadocApp) {
         try {
             if (!work.isDirectory && !work.mkdirs()) throw FileProblem(FileOperations.NO_SPACE)
             PhotoFiles.write(project, w.store, choice, temp, work, drafts.exif(w.id).takeIf { w.info.exif && it.isFile }?.readBytes(), progress)
+            w.written = Drafts.mark(temp)
             return put(temp)
         } finally {
             temp.delete()
@@ -193,7 +212,7 @@ class PhotoDesk(private val app: CasadocApp) {
      */
     fun saved(w: PhotoWork, project: PhotoProject, place: PhotoPlace, choice: SaveChoice): Boolean {
         val same = w.project === project
-        w.info = if (choice.layers) w.info.copy(target = place, format = choice.format, stamp = fileOf(place)?.let(Drafts::stamp), changed = !same, lost = emptySet()) else w.info.copy(changed = w.info.changed && !same)
+        w.info = if (choice.layers) w.info.copy(target = place, format = choice.format, stamp = fileOf(place)?.let(Drafts::stamp), changed = !same, lost = emptySet(), mark = if (place == w.info.origin) w.written else w.info.mark) else w.info.copy(changed = w.info.changed && !same)
         keep(w)
         return same
     }
