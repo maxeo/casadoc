@@ -24,6 +24,8 @@ export class Screen {
   #waiting = 0
   #idle = 0
   #again = null
+  // il lato chiesto per l'ultima immagine ferma
+  #asked = STILL
   #tries = 0
   #want = null
 
@@ -63,10 +65,14 @@ export class Screen {
       if (!moving) this.#loadRaw()
       return
     }
-    const side = Math.round(Math.max(this.frame.clientWidth, this.frame.clientHeight) * (devicePixelRatio || 1))
-    edit.session.look({ at: bench.at, side: clamp(side, 64, moving ? MOVING : STILL) })
+    if (!moving) this.#asked = this.#side()
+    edit.session.look({ at: bench.at, side: Math.min(this.#side(), moving ? MOVING : STILL) })
     this.#want = bench.at
     this.#expect()
+  }
+  /** Il lato che serve per vederla bene, com'è grande adesso il riquadro. */
+  #side() {
+    return clamp(Math.round(Math.max(this.frame.clientWidth, this.frame.clientHeight) * (devicePixelRatio || 1)), 64, STILL)
   }
   async #loadRaw() {
     const { raw } = this
@@ -87,7 +93,7 @@ export class Screen {
     // mentre il video va, o ne è già arrivata una più nuova
     if (!image || this.raw || this.mode === 'playing' || turn < this.#painted) return image?.close()
     this.#painted = turn
-    if (about.at === this.#want) this.#arrived()
+    if (about.at === this.#want && this.mode === 'still') this.#arrived()
     if (Math.abs(this.aspect - about.width / about.height) > 0.01) {
       this.aspect = about.width / about.height
       this.#fit()
@@ -279,6 +285,11 @@ export class Screen {
     this.frame.style.width = `${Math.round(wide)}px`
     this.frame.style.height = `${Math.round(wide / aspect)}px`
     this.paint()
+    // allargato il riquadro, quella di prima si vedrebbe sgranata
+    if (this.mode === 'still' && !this.raw && this.#side() > this.#asked * 1.1) {
+      clearTimeout(this.#idle)
+      this.#idle = setTimeout(() => this.look(), 220)
+    }
   }
   /** Ridisegna i segni sopra l'immagine. */
   paint() {

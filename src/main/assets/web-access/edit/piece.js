@@ -102,7 +102,7 @@ export function passagePanel() {
   const now = x.transition
   const most = longestPassage(project(), x)
   const put = (kind, length = now?.length ?? PASSAGE) => run('transition', { piece: x.id, kind, length: clamp(length, SHORTEST, Math.max(SHORTEST, most)) })
-  return [chips('passage', t('transition'), [[null, t('color_none')], ...PASSAGES.map(k => [k, t(`tr_${k.toLowerCase()}`)])], now?.kind ?? null, kind => kind ? put(kind) : run('transition', { piece: x.id })),
+  return [chips('passage', t('transition'), PASSAGES.map(k => [k, t(`tr_${k.toLowerCase()}`)]), now?.kind ?? null, kind => put(kind)),
     now && seg('passage-length', t('duration'), FADES.map(v => [v, seconds(v), null, v > most]), now.length, v => put(now.kind, v)), now && slider('passage-any', t('duration'), { from: SHORTEST, to: Math.max(SHORTEST * 2, Math.min(most, 5 * SECOND)), value: now.length, zero: PASSAGE, step: 100_000, shown: v => seconds(v), done: v => put(now.kind, v) }),
     hint(t('tr_most', seconds(most))), now && small('passage-see', t('review'), () => {
       bench.at = Math.min(x.at, plan().length - 1)

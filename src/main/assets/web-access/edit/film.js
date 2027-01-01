@@ -19,6 +19,8 @@ export class Film {
   #stop = null
   #url = null
   #timer = 0
+  // da dove si comincia, finché il lettore non c'è arrivato
+  #from = null
 
   /** [heard]: `broken()` il collegamento è caduto a metà. Il resto lo dice il lettore coi suoi eventi. */
   constructor(video, heard) {
@@ -44,7 +46,8 @@ export class Film {
       const b = source.addSourceBuffer(type)
       b.timestampOffset = +r.headers.get('X-Offset') / 1e6
       b.appendWindowStart = +r.headers.get('X-From') / 1e6
-      this.video.currentTime = at / 1e6
+      this.#from = at / 1e6
+      this.video.currentTime = this.#from
       this.#pour(r.body.getReader(), source, b, signal)
     } catch (e) {
       // il telefono smette quando nessuno legge più
@@ -55,7 +58,7 @@ export class Film {
   }
 
   #reached() {
-    send(ROOT + 'reached', { id: edit.session.id, at: Math.round(this.video.currentTime * 1e6) }).catch(e => {
+    send(ROOT + 'reached', { id: edit.session.id, at: Math.round((this.#from ?? this.video.currentTime) * 1e6) }).catch(e => {
       if (!(e instanceof Problem)) return
       // che la rete è caduta lo scopre chi tiene la sessione
       if (e.off) edit.session.refresh()
@@ -70,6 +73,12 @@ export class Film {
         if (signal.aborted) return
         if (done) break
         await this.#add(b, value, signal)
+        // all'inizio il file si dichiara cortissimo, e il lettore non va oltre: si va al punto giusto quando c'è davvero
+        if (this.#from != null && b.buffered.length) {
+          const from = Math.max(this.#from, b.buffered.start(0))
+          if (Math.abs(this.video.currentTime - from) > 0.01) this.video.currentTime = from
+          this.#from = null
+        }
       }
       if (source.readyState === 'open') source.endOfStream()
     } catch (e) {
@@ -89,7 +98,7 @@ export class Film {
       await end
     }
     for (let n = 0; ; n++) {
-      const seen = this.video.currentTime - (n ? 1 : BEHIND)
+      const seen = (this.#from ?? this.video.currentTime) - (n ? 1 : BEHIND)
       if (b.buffered.length && b.buffered.start(0) < seen - (n ? 0 : BEHIND)) await work(() => b.remove(0, seen))
       try {
         return await work(() => b.appendBuffer(piece))

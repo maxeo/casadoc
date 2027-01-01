@@ -478,7 +478,11 @@ const tests = {
   },
 
   async "il video va e si ferma senza un fotogramma nero"() {
-    const p = await open({ film: true });
+    // un file a pezzi si dichiara cortissimo: il punto chiesto prima che ci sia qualcosa Chrome lo perde
+    const p = await open({ film: true, before: () => {
+      const { get, set } = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "currentTime");
+      Object.defineProperty(HTMLMediaElement.prototype, "currentTime", { get, set(v) { if (this.buffered.length) set.call(this, v); } });
+    } });
     const { page, phone } = p;
     await p.ready();
     await page.waitForTimeout(400);
@@ -516,6 +520,7 @@ const tests = {
     await p.go(9);
     await page.waitForTimeout(700);
     assert.equal(phone.watched.at(-1), 9 * S);
+    await p.until(async () => { const { view, at } = (await import("/edit/bench.js")).bench; return view.mode === "playing" && at > 9.2e6; });
     await page.keyboard.press("Space");
     await page.waitForTimeout(200);
     const seen = await page.evaluate(() => (cancelAnimationFrame(window.look), window.seen));
@@ -697,6 +702,18 @@ const tests = {
     for (const [width, height] of [[1024, 700], [1280, 720], [390, 800]]) {
       const p = await open({ width, height });
       await p.ready();
+      // all'inizio, e allargando la finestra, l'immagine ferma si chiede grande quanto il suo riquadro
+      const sharp = async () => {
+        await p.page.waitForTimeout(600);
+        const r = await p.page.locator(".shown").boundingBox();
+        assert.ok(p.phone.looks.at(-1).side >= Math.max(r.width, r.height) / 1.1 - 1, `${p.phone.looks.at(-1).side} ${JSON.stringify(r)}`);
+      };
+      await sharp();
+      if (width === 1024) {
+        await p.page.setViewportSize({ width: 1700, height: 1100 });
+        await sharp();
+        await p.page.setViewportSize({ width, height });
+      }
       const check = async (what) => {
         await p.page.waitForTimeout(60);
         const bad = await p.page.evaluate(() => {
