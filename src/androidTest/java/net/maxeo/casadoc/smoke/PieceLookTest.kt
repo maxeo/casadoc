@@ -83,7 +83,11 @@ class PieceLookTest : SmokeBase() {
 
     private fun circle(film: Boolean) {
         val s = open(film = film)
-        screen.wait("il riquadro", 60) { true.takeIf { pink() > 0 } }
+        // ci si va come dall'app, dall'inizio del montaggio all'inizio del pezzo
+        main { s.position = 0 }
+        screen.press(R.string.studio_next_edit)
+        screen.wait("l'inizio del pezzo") { true.takeIf { s.position == 800_000L } }
+        runCatching { screen.wait("il riquadro", 60) { true.takeIf { pink() > 0 } } }.onFailure { shot("aspetto-manca-$film") }.getOrThrow()
         shot("aspetto-scelto-$film")
         screen.press(R.string.studio_two_views)
         screen.find(R.string.pair_circle)
@@ -123,12 +127,18 @@ class PieceLookTest : SmokeBase() {
         assertEquals(listOf(PairShape.TALL, PairShape.CIRCLE), listOf(1_600_000L, 1_800_000).map { shapeAt(s, it) })
     }
 
-    /** La riga della B, all'indicatore: lì sotto c'è il pezzo sopra. */
-    private fun above(): Pair<Int, Int> {
-        val strip = Rect().also(screen.find(R.string.studio_timeline)::getBoundsInScreen)
-        val row = Rect().also(screen.find(screen.text(R.string.over_track, "B"))::getBoundsInScreen)
-        return strip.centerX() to row.centerY()
+    /** Dov'è [text], quando la schermata ha finito di sistemarsi: scegliendo e lasciando un pezzo i pulsanti cambiano e il resto si sposta. */
+    private fun still(text: String): Rect {
+        var last = Rect()
+        return screen.wait("fermo: $text") {
+            SystemClock.sleep(400)
+            val now = Rect().also(screen.find(text)::getBoundsInScreen)
+            now.takeIf { it == last }.also { last = now }
+        }
     }
+
+    /** La riga della B, all'indicatore: lì sotto c'è il pezzo sopra. */
+    private fun above() = still(screen.text(R.string.studio_timeline)).centerX() to still(screen.text(R.string.over_track, "B")).centerY()
 
     /** Scorrendo col dito la striscia non si sposta mai niente; tenendo premuto, o su un pezzo già scelto, sì, ed è un passo solo. */
     @Test fun scorrereNonSpostaNienteTenerePremutoSi() {
@@ -144,22 +154,22 @@ class PieceLookTest : SmokeBase() {
         assertEquals(before, s.project)
         // sopra e sotto si torna a dov'era il pezzo
         main { s.clear(); s.position = 1_700_000 }
-        fun moved(what: String, go: () -> Unit) {
-            go()
+        fun moved(what: String, go: (Int, Int) -> Unit) {
+            val (a, b) = above()
+            Log.i("ZonesTest", "$what: la riga è a $a, $b")
+            go(a, b)
             val now = screen.wait(what) { s.project.overlays.single().takeIf { it.at != before.overlays.single().at } }
             assertEquals(before.copy(overlays = listOf(now), changed = s.project.changed), s.project)
             shot("striscia-$what")
             screen.press(R.string.document_undo)
             screen.wait("rimesso") { true.takeIf { s.project.overlays == before.overlays } }
         }
-        moved("tenendo-premuto") { screen.shell("input draganddrop $x $y ${x + 150} $y 1200") }
+        moved("tenendo-premuto") { a, b -> screen.shell("input draganddrop $a $b ${a + 150} $b 1200") }
         main { s.clear(); s.selectedOver = "sopra"; s.position = 1_700_000 }
-        SystemClock.sleep(500)
-        moved("gia-scelto") { screen.shell("input swipe $x $y ${x + 150} $y 900") }
+        moved("gia-scelto") { a, b -> screen.shell("input swipe $a $b ${a + 150} $b 900") }
         // lontano dalla striscia il gesto si lascia perdere
         main { s.clear(); s.selectedOver = "sopra"; s.position = 1_700_000 }
-        SystemClock.sleep(500)
-        screen.shell("input swipe $x $y ${x + 150} ${y - 900} 900")
+        above().let { (a, b) -> screen.shell("input swipe $a $b ${a + 150} ${b - 900} 900") }
         SystemClock.sleep(600)
         assertEquals(before.overlays, s.project.overlays)
     }
@@ -167,10 +177,14 @@ class PieceLookTest : SmokeBase() {
     /** Sull'immagine: si trascina senza aprire niente, e vicino al centro ci si ferma proprio lì. */
     @Test fun ilRiquadroSiTrascinaESiFermaAlCentro() {
         val s = open()
-        val seen = Rect().also(screen.find(R.string.webedit_video_preview)::getBoundsInScreen)
-        fun at(x: Float, y: Float) = "${(seen.left + x * seen.width()).toInt()} ${(seen.top + y * seen.height()).toInt()}"
+        val seen = still(screen.text(R.string.webedit_video_preview))
+        Log.i("ZonesTest", "l'immagine è a $seen")
         val before = s.project
-        screen.shell("input swipe ${at(.78f, .28f)} ${at(.507f, .493f)} 1200")
+        // un movimento per volta: con «swipe» su un telefono lento il dito si alza più avanti di dove si è visto
+        fun finger(what: String, x: Float, y: Float) = screen.shell("input motionevent $what ${(seen.left + x * seen.width()).toInt()} ${(seen.top + y * seen.height()).toInt()}")
+        finger("DOWN", .78f, .28f)
+        for (i in 1..8) finger("MOVE", .78f - .273f * i / 8, .28f + .213f * i / 8)
+        finger("UP", .507f, .493f)
         val look = screen.wait("spostato") { s.project.overlays.single().look.takeIf { it.x != before.overlays.single().look.x } }
         assertEquals(.5f to .5f, look.x to look.y)
         shot("immagine-al-centro")

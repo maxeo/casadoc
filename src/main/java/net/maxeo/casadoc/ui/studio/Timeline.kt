@@ -149,6 +149,9 @@ private const val EDGE = 40
 private const val EDGE_STEP = 5
 private const val EDGE_TICK = 16L
 
+/** Quanto si aspettano ancora, prima di sollevare un pezzo, i movimenti rimasti in coda: tre fotogrammi, in millisecondi. */
+private const val LATE = 48L
+
 /** Quanto fuori dalle strisce si lascia perdere quello che si porta, in dp. */
 private const val AWAY = 48
 
@@ -283,9 +286,16 @@ internal fun Timeline(state: StripState, frames: FrameCache, label: String, acti
                     var anchor = s.position
                     var anchorX = down.position.x
                     while (true) {
-                        val wait = down.uptimeMillis + viewConfiguration.longPressTimeoutMillis - android.os.SystemClock.uptimeMillis()
-                        val event = if (lifted) null else if (held == null || moved) awaitPointerEvent(PointerEventPass.Main)
+                        val due = down.uptimeMillis + viewConfiguration.longPressTimeoutMillis
+                        val wait = due - android.os.SystemClock.uptimeMillis()
+                        var event = if (lifted) null else if (held == null || moved) awaitPointerEvent(PointerEventPass.Main)
                             else withTimeoutOrNull(wait.coerceAtLeast(1)) { awaitPointerEvent(PointerEventPass.Main) }
+                        // se il telefono era occupato il tempo passa prima che arrivino i movimenti già fatti: conta se il dito si era mosso prima, non dopo
+                        if (event == null && !lifted) event = withTimeoutOrNull(LATE) { awaitPointerEvent(PointerEventPass.Main) }?.takeIf { e ->
+                            fun far(at: Long, to: Offset) = at < due && (to - down.position).getDistance() >= viewConfiguration.touchSlop
+                            val c = e.changes.firstOrNull { it.id == down.id }
+                            c == null || !c.pressed || e.changes.count { it.pressed } > 1 || far(c.uptimeMillis, c.position) || c.historical.any { far(it.uptimeMillis, it.position) }
+                        }
                         if (event == null) {
                             val piece = checkNotNull(held)
                             val from = if (piece.sound) checkNotNull(SoundEdits.find(s.project, piece.id)).at else if (piece.id == null) starts[piece.index] else checkNotNull(OverlayEdits.find(s.project, piece.id)).at
@@ -304,7 +314,12 @@ internal fun Timeline(state: StripState, frames: FrameCache, label: String, acti
                             return@awaitEachGesture
                         }
                         val pressed = event.changes.filter { it.pressed }
-                        if (pressed.isEmpty()) break
+                        if (pressed.isEmpty()) {
+                            // un colpo di dito così svelto che si vede solo dove si è alzato: non è un tocco, e non sceglie niente
+                            val up = event.changes.firstOrNull { it.id == down.id }
+                            if (!moved && up != null && (up.position - down.position).getDistance() >= viewConfiguration.touchSlop) return@awaitEachGesture
+                            break
+                        }
                         if (pressed.size >= 2) {
                             val (a, b) = pressed[0].position to pressed[1].position
                             val span = abs(a.x - b.x).coerceAtLeast(1f)
