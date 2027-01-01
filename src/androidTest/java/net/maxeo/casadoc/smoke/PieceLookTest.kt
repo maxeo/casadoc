@@ -3,8 +3,11 @@ package net.maxeo.casadoc.smoke
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
+import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import net.maxeo.casadoc.AppViewModel
@@ -61,8 +64,15 @@ class PieceLookTest : SmokeBase() {
             else made.copy(clips = made.clips.map { it.copy(second = SecondView(film("aspetto-seconda", Samples.PINK), 0, PairLook(shape = PairShape.TALL))) }))
         main { model.videoEditor.listOpen = true; model.studio.open = made.id }
         val s = screen.wait("l'editor video") { model.videoEditor.session?.takeIf { it.project.id == made.id } }
-        main { s.clear(); if (paired) s.selected = 0 else s.selectedOver = "sopra"; s.position = 1_700_000 }
+        main { s.clear(); if (paired) s.selected = 0 else s.selectedOver = "sopra" }
+        go(s, 1_700_000)
         return s
+    }
+
+    /** Porta l'indicatore ad [at] dalla striscia, come fa chi la usa: scrivendo solo la posizione l'anteprima resterebbe dov'era. */
+    private fun go(s: EditorSession, at: Long) {
+        screen.find(R.string.studio_timeline).performAction(AccessibilityAction.ACTION_SET_PROGRESS.id, Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, at.toFloat()) })
+        screen.wait("l'indicatore") { true.takeIf { s.position == at } }
     }
 
     @After fun clean() {
@@ -88,7 +98,7 @@ class PieceLookTest : SmokeBase() {
     private fun circle(film: Boolean) {
         val s = open(film = film)
         // ci si va come dall'app, dall'inizio del montaggio all'inizio del pezzo
-        main { s.position = 0 }
+        go(s, 0)
         screen.press(R.string.studio_next_edit)
         screen.wait("l'inizio del pezzo") { true.takeIf { s.position == 800_000L } }
         runCatching { screen.wait("il riquadro", 60) { true.takeIf { pink() > 0 } } }.onFailure { shot("aspetto-manca-$film") }.getOrThrow()
@@ -106,6 +116,37 @@ class PieceLookTest : SmokeBase() {
         shot("aspetto-tutto-$film")
     }
 
+    /**
+     * Dopo aver scelto il cerchio, guarda il contorno e l'immagine in [frame] finché non cambiano e un po' dopo: il contorno non deve cambiare prima, e il rosa
+     * non deve mai sparire.
+     */
+    private fun together(frame: Rect, name: String) {
+        var early = 0L
+        var late = 0L
+        var empty = 0L
+        val start = SystemClock.uptimeMillis()
+        var last = start
+        var quiet = 0
+        val seen = StringBuilder()
+        while (quiet < 8 && last - start < 20_000) {
+            val now = screen.picture()
+            fun at(x: Float, y: Float) = now.getPixel((frame.left + x * frame.width()).toInt(), (frame.top + y * frame.height()).toInt())
+            fun pink(x: Float) = at(x, .28f).let { Color.red(it) > 150 && Color.green(it) < 80 }
+            val image = if (pink(.64f)) 'R' else if (pink(.78f)) 'C' else '-'
+            val mark = if (at(.62f, .12f).let { Color.red(it) > 200 && Color.green(it) in 130..210 && Color.blue(it) < 130 }) 'R' else 'C'
+            val time = SystemClock.uptimeMillis()
+            if (image == '-') empty += time - last else if (image == 'R' && mark == 'C') early += time - last else if (image == 'C' && mark == 'R') late += time - last
+            if (image != mark) File(out, "schermata-contorno-$name-$image$mark.png").outputStream().use { now.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            quiet = if (image == 'C' && mark == 'C') quiet + 1 else 0
+            seen.append(' ').append(time - start).append(image).append(mark)
+            last = time
+        }
+        Log.i("ZonesTest", "$name: contorno in anticipo di $early ms, in ritardo di $late, senza il pezzo per $empty:$seen")
+        assertEquals("$seen", 8, quiet)
+        // prima dell'immagine mai, a parte qualche fotogramma; dopo sì, se il lettore si sta ancora chiudendo e tiene occupata la schermata
+        assertTrue("$early, $late e $empty ms:$seen", early < 250 && late < 1_500 && empty < 250)
+    }
+
     @Test fun daQuiInPoiDivideEUnAnnullaRimette() {
         val s = open()
         val before = s.project
@@ -115,29 +156,7 @@ class PieceLookTest : SmokeBase() {
         screen.press(R.string.pair_circle)
         screen.wait("i due pezzi") { true.takeIf { s.project.overlays.size == 2 } }
         assertEquals(listOf(PairShape.TALL, PairShape.CIRCLE), listOf(1_600_000L, 1_700_000).map { shapeAt(s, it) })
-        // finché l'immagine è ancora il rettangolo lo è anche il contorno: la maniglia sta sul suo angolo
-        var early = 0L
-        var late = 0L
-        var last = SystemClock.uptimeMillis()
-        val seen = ArrayList<Pair<Boolean, Boolean>>()
-        // finché non cambia, e poi ancora un po'
-        while (seen.size < 120 && seen.takeLast(8).let { it.size < 8 || it.any { (image, _) -> image } }) {
-            val now = screen.picture()
-            fun at(x: Float, y: Float) = now.getPixel((frame.left + x * frame.width()).toInt(), (frame.top + y * frame.height()).toInt())
-            val image = at(.64f, .28f).let { Color.red(it) > 150 && Color.green(it) < 80 }
-            val mark = at(.62f, .12f).let { Color.red(it) > 200 && Color.green(it) in 130..210 && Color.blue(it) < 130 }
-            val time = SystemClock.uptimeMillis()
-            if (image != mark) {
-                if (image) early += time - last else late += time - last
-                File(out, "schermata-contorno-${seen.size}.png").outputStream().use { now.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            }
-            last = time
-            seen += image to mark
-        }
-        Log.i("ZonesTest", "contorno in anticipo di $early ms, in ritardo di $late: $seen")
-        assertEquals(false to false, seen.last())
-        // prima dell'immagine mai, a parte qualche fotogramma; dopo sì, se il lettore si sta ancora chiudendo e tiene occupata la schermata
-        assertTrue("$early e $late ms, $seen", early < 250 && late < 1_500)
+        together(frame, "da-qui")
         shot("aspetto-da-qui")
         screen.press(R.string.document_undo)
         screen.wait("com'era") { true.takeIf { s.project.overlays == before.overlays } }
@@ -150,16 +169,7 @@ class PieceLookTest : SmokeBase() {
         screen.press(R.string.studio_two_views)
         screen.press(R.string.pair_circle)
         screen.wait("il cerchio") { true.takeIf { s.project.clips.single().second?.look?.shape == PairShape.CIRCLE } }
-        val from = SystemClock.uptimeMillis()
-        // tolto il contorno del rettangolo, sul suo angolo torna il verde
-        screen.wait("il contorno tondo") {
-            val now = Rect().also(screen.find(R.string.webedit_video_preview)::getBoundsInScreen)
-            val p = screen.picture().getPixel((now.left + .62f * now.width()).toInt(), (now.top + .12f * now.height()).toInt())
-            true.takeIf { Color.red(p) < 120 && Color.green(p) > 120 }
-        }
-        val took = SystemClock.uptimeMillis() - from
-        Log.i("ZonesTest", "due camere: contorno dopo $took ms, $frame")
-        assertTrue("$took", took < 1_200)
+        together(frame, "due-camere")
         shot("due-camere-cerchio")
     }
 
@@ -200,7 +210,8 @@ class PieceLookTest : SmokeBase() {
         SystemClock.sleep(800)
         assertEquals(before, s.project)
         // sopra e sotto si torna a dov'era il pezzo
-        main { s.clear(); s.position = 1_700_000 }
+        main { s.clear() }
+        go(s, 1_700_000)
         fun moved(what: String, go: (Int, Int) -> Unit) {
             val (a, b) = above()
             Log.i("ZonesTest", "$what: la riga è a $a, $b")
@@ -212,10 +223,12 @@ class PieceLookTest : SmokeBase() {
             screen.wait("rimesso") { true.takeIf { s.project.overlays == before.overlays } }
         }
         moved("tenendo-premuto") { a, b -> screen.shell("input draganddrop $a $b ${a + 150} $b 1200") }
-        main { s.clear(); s.selectedOver = "sopra"; s.position = 1_700_000 }
+        main { s.clear(); s.selectedOver = "sopra" }
+        go(s, 1_700_000)
         moved("gia-scelto") { a, b -> screen.shell("input swipe $a $b ${a + 150} $b 900") }
         // lontano dalla striscia il gesto si lascia perdere
-        main { s.clear(); s.selectedOver = "sopra"; s.position = 1_700_000 }
+        main { s.clear(); s.selectedOver = "sopra" }
+        go(s, 1_700_000)
         above().let { (a, b) -> screen.shell("input swipe $a $b ${a + 150} ${b - 900} 900") }
         SystemClock.sleep(600)
         assertEquals(before.overlays, s.project.overlays)

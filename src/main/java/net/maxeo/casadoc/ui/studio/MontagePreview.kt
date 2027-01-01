@@ -269,6 +269,8 @@ class MontagePreview(private val context: Context, private val sources: Sources,
     /** Il fotogramma della composizione [of] è disegnato; da un altro thread. */
     private fun finished(of: Int) {
         if (before != null && of == turn) scope.launch {
+            // una composizione nuova disegna già mentre si prepara, ma sullo schermo arriva solo quello che disegna dopo il salto
+            if (frameDue) return@launch
             following?.cancel()
             // da disegnato a visibile passa ancora un fotogramma
             delay(BETWEEN)
@@ -455,7 +457,7 @@ class MontagePreview(private val context: Context, private val sources: Sources,
                     }, zoning = zoning, keepTrial = { key ->
                         drew()
                         keepTrial?.takeIf { it.first == key }?.second
-                    }, keeping = keeping, watching = LayersEffect.Watching(pace, { going }, { on -> if (on != slowed) scope.launch { slowed = on && going } }, { scope.launch { repaint() } }, { finished(mine) }), hardware = hardware).let { it to it.build() }.also { (made, _) ->
+                    }, keeping = keeping, watching = LayersEffect.Watching(pace, { going }, { on -> if (on != slowed) scope.launch { slowed = on && going } }, { scope.launch { repaint() } }, { finished(mine) }, { !going && before != null }), hardware = hardware).let { it to it.build() }.also { (made, _) ->
                     // quello che si vede subito c'è già; il resto arriva dopo il primo fotogramma
                     while (made.tend(begin * 1000, only = true) != Montage.Tended.NOTHING) ensureActive()
                 }

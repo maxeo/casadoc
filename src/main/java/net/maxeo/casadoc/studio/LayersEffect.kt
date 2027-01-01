@@ -26,9 +26,11 @@ internal class LayersEffect(val layers: List<Layer>, val watching: Watching?) : 
 
     /**
      * Mentre si guarda l'anteprima: [playing] se sta andando, e allora qualche pezzo può restare fermo; [slowed] lo dice. [late] quando, da fermo, un
-     * pezzo non è ancora arrivato al suo fotogramma: bisogna ridisegnare. [done] finito ogni disegno.
+     * pezzo non è ancora arrivato al suo fotogramma: bisogna ridisegnare. [done] finito ogni disegno. [patient] se
+     * intanto si vede ancora l'immagine di prima: meglio tenerla un po' di più che farne vedere una senza un pezzo.
      */
-    class Watching(val pace: Pace, val playing: () -> Boolean, val slowed: (Boolean) -> Unit, val late: () -> Unit = {}, val done: () -> Unit = {})
+    class Watching(val pace: Pace, val playing: () -> Boolean, val slowed: (Boolean) -> Unit, val late: () -> Unit = {}, val done: () -> Unit = {},
+        val patient: () -> Boolean = { false })
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = LayersProgram(this, context)
 }
@@ -82,7 +84,7 @@ private class LayersProgram(private val effect: LayersEffect, private val contex
             val seen = here.drop(maxOf(0, covering))
             val still = still(seen, presentationTimeUs)
             // guardando non si resta sul nero finché non sono pronti tutti: chi non si è ancora aperto si aggiunge ai disegni dopo, dal basso
-            val soon = SystemClock.elapsedRealtime() + SOON
+            val soon = SystemClock.elapsedRealtime() + if (effect.watching?.patient?.invoke() == true) PATIENT else SOON
             var missing = false
             var shown = seen.filter {
                 val shot = drawn(it).shot
@@ -158,6 +160,9 @@ private class LayersProgram(private val effect: LayersEffect, private val contex
 
         /** Dopo questi millesimi, in un disegno non si aprono altri decodificatori. */
         const val SOON = 250L
+
+        /** Lo stesso da fermi, con l'immagine di prima ancora lì. */
+        const val PATIENT = 1_500L
 
         const val COPY = """
 precision highp float;
